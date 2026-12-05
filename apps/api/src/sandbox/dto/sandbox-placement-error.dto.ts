@@ -7,90 +7,74 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { BillingRestriction } from '../../billing/enums/billing-restriction.enum';
-import { MachineUnavailableReason } from '../../marketplace/enums/machine-unavailable-reason.enum';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import {
+	BillingRestriction,
+	billingRestrictionSchema,
+} from '../../billing/enums/billing-restriction.enum';
+import { machineUnavailableReasonSchema } from '../../marketplace/enums/machine-unavailable-reason.enum';
+import { automaticPaymentsRequiredErrorSchema } from '../../settlement/dto/automatic-payments.dto';
 import { SandboxPlacementErrorCode } from '../enums/sandbox-placement-error-code.enum';
 import {
-	SandboxPlacementAlternativeDto,
-	SandboxQuoteDto,
+	sandboxPlacementAlternativeSchema,
+	sandboxQuoteSchema,
 } from './sandbox-quote.dto';
 
-const PLACEMENT_ERROR_CODE_PROPERTY = {
-	enum: SandboxPlacementErrorCode,
-	enumName: 'SandboxPlacementErrorCode',
-} as const;
-
-@ApiSchema({ name: 'MachineUnavailableError' })
-export class MachineUnavailableErrorDto {
-	@ApiProperty({
-		...PLACEMENT_ERROR_CODE_PROPERTY,
-		example: SandboxPlacementErrorCode.MACHINE_UNAVAILABLE,
+export const machineUnavailableErrorSchema = contract(
+	'MachineUnavailableError',
+	z.object({
+		code: z.literal(SandboxPlacementErrorCode.MACHINE_UNAVAILABLE),
+		message: z.string(),
+		machineId: z.uuid(),
+		reason: machineUnavailableReasonSchema,
+		alternatives: z.array(sandboxPlacementAlternativeSchema),
 	})
-	code: SandboxPlacementErrorCode.MACHINE_UNAVAILABLE;
+);
 
-	@ApiProperty() message: string;
-
-	@ApiProperty({ format: 'uuid' }) machineId: string;
-
-	@ApiProperty({
-		enum: MachineUnavailableReason,
-		enumName: 'MachineUnavailableReason',
+export const priceChangedErrorSchema = contract(
+	'PriceChangedError',
+	z.object({
+		code: z.literal(SandboxPlacementErrorCode.PRICE_CHANGED),
+		message: z.string(),
+		quote: sandboxQuoteSchema,
 	})
-	reason: MachineUnavailableReason;
+);
 
-	@ApiProperty({ type: [SandboxPlacementAlternativeDto] })
-	alternatives: SandboxPlacementAlternativeDto[];
-}
-
-@ApiSchema({ name: 'PriceChangedError' })
-export class PriceChangedErrorDto {
-	@ApiProperty({
-		...PLACEMENT_ERROR_CODE_PROPERTY,
-		example: SandboxPlacementErrorCode.PRICE_CHANGED,
+export const priceAboveMaximumErrorSchema = contract(
+	'PriceAboveMaximumError',
+	z.object({
+		code: z.literal(SandboxPlacementErrorCode.PRICE_ABOVE_MAXIMUM),
+		message: z.string(),
+		hourlyPriceMicroUsd: z.string(),
+		maxHourlyPriceMicroUsd: z.string(),
 	})
-	code: SandboxPlacementErrorCode.PRICE_CHANGED;
+);
 
-	@ApiProperty() message: string;
+export type PlacementErrorSchema =
+	| typeof machineUnavailableErrorSchema
+	| typeof priceChangedErrorSchema
+	| typeof priceAboveMaximumErrorSchema;
 
-	@ApiProperty({ type: SandboxQuoteDto }) quote: SandboxQuoteDto;
-}
-
-@ApiSchema({ name: 'PriceAboveMaximumError' })
-export class PriceAboveMaximumErrorDto {
-	@ApiProperty({
-		...PLACEMENT_ERROR_CODE_PROPERTY,
-		example: SandboxPlacementErrorCode.PRICE_ABOVE_MAXIMUM,
+const billingRestrictedErrorSchema = contract(
+	'BillingRestrictedError',
+	z.object({
+		code: billingRestrictionSchema.meta({
+			example: BillingRestriction.INSUFFICIENT_CREDIT,
+		}),
+		message: z.string(),
+		requiredMicroUsd: z.string().meta({
+			description:
+				'What the balance or budget must hold before the sandbox may start',
+		}),
+		availableMicroUsd: z.string().meta({
+			description:
+				'What the balance or budget holds: the free escrow balance less everything issued and unclaimed',
+		}),
 	})
-	code: SandboxPlacementErrorCode.PRICE_ABOVE_MAXIMUM;
+);
 
-	@ApiProperty() message: string;
-
-	@ApiProperty() hourlyPriceMicroUsd: string;
-
-	@ApiProperty() maxHourlyPriceMicroUsd: string;
-}
-
-@ApiSchema({ name: 'BillingRestrictedError' })
-export class BillingRestrictedErrorDto {
-	@ApiProperty({
-		enum: BillingRestriction,
-		enumName: 'BillingRestriction',
-		example: BillingRestriction.INSUFFICIENT_CREDIT,
-	})
-	code: BillingRestriction;
-
-	@ApiProperty() message: string;
-
-	@ApiProperty({
-		description:
-			'What the balance or budget must hold before the sandbox may start',
-	})
-	requiredMicroUsd: string;
-
-	@ApiProperty({
-		description:
-			'What the balance or budget holds: the free escrow balance less everything issued and unclaimed',
-	})
-	availableMicroUsd: string;
-}
+export const paymentRequiredErrorSchema = z.discriminatedUnion('code', [
+	billingRestrictedErrorSchema,
+	automaticPaymentsRequiredErrorSchema,
+]);

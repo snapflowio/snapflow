@@ -7,19 +7,19 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
-import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
+import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
-@ApiSchema({ name: 'ForkSandbox' })
-export class ForkSandboxDto {
-	@ApiPropertyOptional({
-		description:
-			'The name for the forked sandbox. If not provided, a unique name will be generated.',
-		example: 'my-forked-sandbox',
+export const forkSandboxSchema = contract(
+	'ForkSandbox',
+	z.strictObject({
+		name: safeDisplayString.optional().meta({
+			description:
+				'The name for the forked sandbox. If not provided, a unique name will be generated.',
+			example: 'my-forked-sandbox',
+		}),
 	})
-	@IsOptional()
-	@IsString()
-	@IsSafeDisplayString()
-	name?: string;
-}
+);
+
+export type ForkSandboxDto = z.output<typeof forkSandboxSchema>;

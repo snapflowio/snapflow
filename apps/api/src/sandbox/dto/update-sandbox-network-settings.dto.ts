@@ -7,61 +7,32 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import {
-	IsBoolean,
-	IsInt,
-	IsString,
-	Max,
-	Min,
-	ValidateIf,
-} from 'class-validator';
-import {
-	MAXIMUM_EGRESS_BANDWIDTH_BPS,
-	MINIMUM_EGRESS_BANDWIDTH_BPS,
-	NETWORK_ALLOW_LIST_EXAMPLE,
-} from '../constants/network.constants';
+	domainAllowList,
+	egressBandwidthBps,
+	networkAllowList,
+} from './fields/network-policy.field';
 
-@ApiSchema({ name: 'UpdateSandboxNetworkSettings' })
-export class UpdateSandboxNetworkSettingsDto {
-	@ApiPropertyOptional({
-		description:
-			'Whether to block all network access for the sandbox. Block-all clears the allow lists, so turning it off needs networkAllowList or domainAllowList (an empty string allows all egress)',
-		example: false,
+export const updateSandboxNetworkSettingsSchema = contract(
+	'UpdateSandboxNetworkSettings',
+	z.strictObject({
+		networkBlockAll: z.boolean().optional().meta({
+			description:
+				'Whether to block all network access for the sandbox. Block-all clears the allow lists, so turning it off needs networkAllowList or domainAllowList (an empty string allows all egress)',
+			example: false,
+		}),
+		networkAllowList: networkAllowList.optional(),
+		domainAllowList: domainAllowList.optional(),
+		egressBandwidthBps: egressBandwidthBps.nullable().optional().meta({
+			description:
+				'Maximum sandbox egress bandwidth in bits per second; null removes the limit',
+			example: 10_000_000,
+		}),
 	})
-	@ValidateIf((_, value) => value !== undefined)
-	@IsBoolean()
-	networkBlockAll?: boolean;
+);
 
-	@ApiPropertyOptional({
-		description:
-			'Comma-separated list of allowed CIDR network addresses for the sandbox',
-		example: NETWORK_ALLOW_LIST_EXAMPLE,
-	})
-	@ValidateIf((_, value) => value !== undefined)
-	@IsString()
-	networkAllowList?: string;
-
-	@ApiPropertyOptional({
-		description: 'Comma-separated list of allowed domains for the sandbox',
-		example: 'example.com,api.snapflow.io',
-	})
-	@ValidateIf((_, value) => value !== undefined)
-	@IsString()
-	domainAllowList?: string;
-
-	@ApiPropertyOptional({
-		description:
-			'Maximum sandbox egress bandwidth in bits per second; null removes the limit',
-		example: 10_000_000,
-		minimum: MINIMUM_EGRESS_BANDWIDTH_BPS,
-		maximum: MAXIMUM_EGRESS_BANDWIDTH_BPS,
-		nullable: true,
-		type: Number,
-	})
-	@ValidateIf((_, value) => value !== undefined && value !== null)
-	@IsInt()
-	@Min(MINIMUM_EGRESS_BANDWIDTH_BPS)
-	@Max(MAXIMUM_EGRESS_BANDWIDTH_BPS)
-	egressBandwidthBps?: number | null;
-}
+export type UpdateSandboxNetworkSettingsDto = z.output<
+	typeof updateSandboxNetworkSettingsSchema
+>;

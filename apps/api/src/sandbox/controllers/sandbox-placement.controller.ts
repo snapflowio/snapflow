@@ -21,7 +21,6 @@ import {
 	ApiBearerAuth,
 	ApiOperation,
 	ApiParam,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import { Audit } from '../../audit/decorators/audit.decorator';
@@ -43,9 +42,16 @@ import {
 import { SandboxPlacementControlService } from '../../placement/services/sandbox-placement-control.service';
 import { ApiPaymentRequiredResponse } from '../decorators/api-payment-required-response.decorator';
 import { ApiPlacementConflictResponse } from '../decorators/api-placement-conflict-response.decorator';
-import { SandboxDto } from '../dto/sandbox.dto';
-import { MoveSandboxDto } from '../dto/sandbox-placement.dto';
-import { MachineUnavailableErrorDto } from '../dto/sandbox-placement-error.dto';
+import {
+	type SandboxDto,
+	sandboxSchema,
+	toSandboxDto,
+} from '../dto/sandbox.dto';
+import {
+	type MoveSandboxDto,
+	moveSandboxSchema,
+} from '../dto/sandbox-placement.dto';
+import { machineUnavailableErrorSchema } from '../dto/sandbox-placement-error.dto';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
 import { SandboxLifecycleService } from '../services/lifecycle/sandbox-lifecycle.service';
 import { SandboxService } from '../services/sandbox/sandbox.service';
@@ -76,8 +82,8 @@ export class SandboxPlacementController {
 		operationId: 'moveSandbox',
 	})
 	@ApiParam(SANDBOX_PARAMETER)
-	@ApiResponse({ status: HttpStatus.ACCEPTED, type: SandboxDto })
-	@ApiPlacementConflictResponse(MachineUnavailableErrorDto)
+	@ApiContractResponse({ status: HttpStatus.ACCEPTED, schema: sandboxSchema })
+	@ApiPlacementConflictResponse(machineUnavailableErrorSchema)
 	@ApiPaymentRequiredResponse()
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -90,9 +96,9 @@ export class SandboxPlacementController {
 	async moveSandbox(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Body() input: MoveSandboxDto
+		@Body({ schema: moveSandboxSchema }) input: MoveSandboxDto
 	): Promise<SandboxDto> {
-		return SandboxDto.from(
+		return toSandboxDto(
 			await this.lifecycle.move(
 				sandboxIdOrName,
 				authContext.organizationId,

@@ -12,7 +12,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { isValidUuid } from '../../common/utils/uuid.util';
-import { CreateSandboxDto } from '../../sandbox/dto/create-sandbox.dto';
+import type { CreateSandboxDto } from '../../sandbox/dto/create-sandbox.dto';
 import { SettingsService } from '../../settings/services/settings.service';
 import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotErrorCode } from '../enums/snapshot-error-code.enum';

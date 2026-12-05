@@ -56,7 +56,7 @@ import { SnapshotService } from '../../../snapshot/services/snapshot.service';
 import { Volume } from '../../../volume/entities/volume.entity';
 import { VolumeState } from '../../../volume/enums/volume-state.enum';
 import { VolumeProvisioningService } from '../../../volume/services/volume-provisioning.service';
-import { StartSandboxDto } from '../../dto/sandbox-placement.dto';
+import { startSandboxSchema } from '../../dto/sandbox-placement.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxIdlePolicyManager } from '../../managers/sandbox-idle-policy.manager';
@@ -219,7 +219,11 @@ export class SandboxFundingPolicyService {
 		);
 		for (const { id } of sandboxes) {
 			try {
-				await this.lifecycle.start(id, organizationId, new StartSandboxDto());
+				await this.lifecycle.start(
+					id,
+					organizationId,
+					startSandboxSchema.parse({})
+				);
 			} catch (error) {
 				this.logger.warn(
 					`Could not restart sandbox ${id} after funding returned: ${errorMessage(error)}`

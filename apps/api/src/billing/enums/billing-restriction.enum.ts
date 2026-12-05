@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum BillingRestriction {
 	INSUFFICIENT_CREDIT = 'insufficient_credit',
 	MONTHLY_BUDGET_EXHAUSTED = 'monthly_budget_exhausted',
@@ -14,3 +17,8 @@ export enum BillingRestriction {
 	API_KEY_BUDGET_WOULD_BE_EXCEEDED = 'api_key_budget_would_be_exceeded',
 	API_KEY_CONCURRENCY_EXHAUSTED = 'api_key_concurrency_exhausted',
 }
+
+export const billingRestrictionSchema = contract(
+	'BillingRestriction',
+	z.enum(BillingRestriction)
+);

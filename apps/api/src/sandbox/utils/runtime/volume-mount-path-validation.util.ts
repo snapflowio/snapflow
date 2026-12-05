@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { SandboxVolume } from '../../dto/sandbox-volume.dto';
+import type { SandboxVolumeDto } from '../../dto/sandbox-volume.dto';
 
 const ROOT_MOUNT_PATHS: ReadonlySet<string> = new Set(['/', '//']);
 const RELATIVE_SEGMENTS = ['/../', '/./'] as const;
@@ -80,10 +80,10 @@ function assertNoErrors(errors: readonly (string | null)[]): void {
 	}
 }
 
-export function validateMountPaths(volumes: SandboxVolume[]): void {
+export function validateMountPaths(volumes: SandboxVolumeDto[]): void {
 	assertNoErrors(volumes.map((volume) => mountPathError(volume.mountPath)));
 }
 
-export function validateSubpaths(volumes: SandboxVolume[]): void {
+export function validateSubpaths(volumes: SandboxVolumeDto[]): void {
 	assertNoErrors(volumes.map((volume) => subpathError(volume.subpath)));
 }

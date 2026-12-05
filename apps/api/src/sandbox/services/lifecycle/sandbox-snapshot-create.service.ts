@@ -47,7 +47,7 @@ import {
 	type SnapshotSandboxShape,
 	snapshotSandboxShape,
 } from '../../../snapshot/utils/snapshot-shape.util';
-import { CreateSandboxDto } from '../../dto/create-sandbox.dto';
+import type { CreateSandboxDto } from '../../dto/create-sandbox.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-code.enum';

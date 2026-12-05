@@ -100,7 +100,9 @@ function toPlacementRequest(value: PlacementValues): SandboxPlacementRequest {
 			kind: PlacementKind.Pinned,
 			machineId: value.machineId.trim(),
 			wholeMachine: value.wholeMachine || undefined,
-			maxHourlyPriceMicroUsd,
+			maxHourlyPriceMicroUsd: value.wholeMachine
+				? maxHourlyPriceMicroUsd
+				: undefined,
 		};
 	}
 	return {

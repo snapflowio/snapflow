@@ -10,6 +10,7 @@
 import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { SortDirection } from '@snapflow/schemas/common/enums/sort-direction.enum';
 import { z } from 'zod';
 import { CommonErrorCode } from '../../../common/enums/common-error-code.enum';
 import {
@@ -22,16 +23,13 @@ import {
 	constrainedCountries,
 	parseLocationConstraint,
 } from '../../../location/utils/location-constraint.util';
-import {
-	ListSandboxesQueryDto,
-	SandboxListSortDirection,
-	SandboxListSortField,
-} from '../../dto/list-sandboxes-query.dto';
-import { ListSandboxesResponseDto } from '../../dto/list-sandboxes-response.dto';
-import { SandboxListItemDto } from '../../dto/sandbox-list-item.dto';
+import type { ListSandboxesQueryDto } from '../../dto/list-sandboxes-query.dto';
+import { toSandboxDto } from '../../dto/sandbox.dto';
+import type { ListSandboxesResponseDto } from '../../dto/sandbox-list-item.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
+import { SandboxListSortField } from '../../enums/sandbox-list-sort-field.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 
 const SANDBOX_ALIAS = 'sandbox';
@@ -55,9 +53,9 @@ const SORT_COLUMNS = {
 } as const satisfies Record<SandboxListSortField, string>;
 
 const SORT_ORDERS = {
-	[SandboxListSortDirection.ASC]: QueryOrder.ASC,
-	[SandboxListSortDirection.DESC]: QueryOrder.DESC,
-} as const satisfies Record<SandboxListSortDirection, QueryOrder>;
+	[SortDirection.ASC]: QueryOrder.ASC,
+	[SortDirection.DESC]: QueryOrder.DESC,
+} as const satisfies Record<SortDirection, QueryOrder>;
 
 function sandboxQuery(manager: EntityManager) {
 	return manager
@@ -78,7 +76,7 @@ const SORT_VALUE_SCHEMAS = {
 
 const SANDBOX_CURSOR_SCHEMA = z.object({
 	sort: z.enum(SandboxListSortField),
-	order: z.enum(SandboxListSortDirection),
+	order: z.enum(SortDirection),
 	sortValue: z.union([z.string(), z.number()]),
 	id: z.string(),
 });
@@ -121,7 +119,7 @@ export class SandboxSearchService {
 		const items = rows.slice(0, query.limit);
 		const last = items.at(-1);
 		return {
-			items: items.map(SandboxListItemDto.from),
+			items: items.map(toSandboxDto),
 			nextCursor:
 				rows.length > query.limit && last ? encodeCursor(last, query) : null,
 		};

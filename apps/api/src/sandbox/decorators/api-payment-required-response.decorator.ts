@@ -7,27 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { applyDecorators, HttpStatus } from '@nestjs/common';
-import { ApiExtraModels, ApiResponse, getSchemaPath } from '@nestjs/swagger';
-import { AutomaticPaymentsRequiredErrorBridgeDto } from '../../settlement/dto/automatic-payments.bridge';
-import { BillingRestrictedErrorDto } from '../dto/sandbox-placement-error.dto';
+import { HttpStatus } from '@nestjs/common';
+import { ApiResponse } from '@nestjs/swagger';
+import { paymentRequiredErrorSchema } from '../dto/sandbox-placement-error.dto';
 
 export function ApiPaymentRequiredResponse(): MethodDecorator & ClassDecorator {
-	return applyDecorators(
-		ApiExtraModels(
-			BillingRestrictedErrorDto,
-			AutomaticPaymentsRequiredErrorBridgeDto
-		),
-		ApiResponse({
-			status: HttpStatus.PAYMENT_REQUIRED,
-			description:
-				'The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox',
-			schema: {
-				oneOf: [
-					{ $ref: getSchemaPath(BillingRestrictedErrorDto) },
-					{ $ref: getSchemaPath(AutomaticPaymentsRequiredErrorBridgeDto) },
-				],
-			},
-		})
-	);
+	return ApiResponse({
+		status: HttpStatus.PAYMENT_REQUIRED,
+		description:
+			'The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox',
+		standardSchema: paymentRequiredErrorSchema,
+	});
 }

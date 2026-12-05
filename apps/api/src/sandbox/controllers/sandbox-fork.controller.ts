@@ -25,7 +25,6 @@ import {
 	ApiHeader,
 	ApiOperation,
 	ApiParam,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -36,6 +35,7 @@ import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { OrganizationAccessService } from '../../auth/services/organization-access.service';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ApiErrorResponse } from '../../common/decorators/api-error-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
@@ -46,12 +46,21 @@ import {
 	RequiredOrganizationPermissions,
 } from '../../organization/decorators/required-organization-permissions.decorator';
 import { ApiPaymentRequiredResponse } from '../decorators/api-payment-required-response.decorator';
-import { ForkSandboxDto } from '../dto/fork-sandbox.dto';
 import {
-	ListSandboxForksQueryDto,
-	SandboxPageDto,
+	type ForkSandboxDto,
+	forkSandboxSchema,
+} from '../dto/fork-sandbox.dto';
+import {
+	type ListSandboxForksQueryDto,
+	listSandboxForksQuerySchema,
 } from '../dto/list-sandbox-forks.dto';
-import { SandboxDto } from '../dto/sandbox.dto';
+import {
+	type SandboxDto,
+	type SandboxPageDto,
+	sandboxPageSchema,
+	sandboxSchema,
+	toSandboxDto,
+} from '../dto/sandbox.dto';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
 import { SandboxApiKeyBudgetService } from '../services/admission/sandbox-api-key-budget.service';
 import { SandboxForkService } from '../services/lifecycle/sandbox-fork.service';
@@ -79,10 +88,10 @@ export class SandboxForkController {
 		summary: 'Fork a sandbox',
 		operationId: 'forkSandbox',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Fork operation has been initiated',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@ApiPaymentRequiredResponse()
 	@UseGuards(SandboxAccessGuard)
@@ -102,7 +111,7 @@ export class SandboxForkController {
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() dto: ForkSandboxDto,
+		@Body({ schema: forkSandboxSchema }) dto: ForkSandboxDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<SandboxDto> {
 		const managedSecretsAllowed = await canUseManagedSecrets(
@@ -133,7 +142,7 @@ export class SandboxForkController {
 				);
 				await attributeToApiKey(manager, sandbox, authContext.credential);
 				return {
-					body: SandboxDto.from(sandbox),
+					body: toSandboxDto(sandbox),
 					status: HttpStatus.OK,
 					resource: { type: AuditTarget.SANDBOX, id: sandbox.id },
 				};
@@ -151,7 +160,7 @@ export class SandboxForkController {
 		operationId: 'getSandboxForks',
 	})
 	@ApiParam({ name: 'sandboxIdOrName', type: String })
-	@ApiResponse({ status: HttpStatus.OK, type: SandboxPageDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: sandboxPageSchema })
 	@UseGuards(SandboxAccessGuard)
 	@RequiredAnyOrganizationPermissions({
 		sandboxes: ['read', 'write', 'delete'],
@@ -159,7 +168,8 @@ export class SandboxForkController {
 	async getSandboxForks(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Query() query: ListSandboxForksQueryDto
+		@Query({ schema: listSandboxForksQuerySchema })
+		query: ListSandboxForksQueryDto
 	): Promise<SandboxPageDto> {
 		const page = await this.forks.getForkChildren(
 			authContext.organizationId,
@@ -170,7 +180,7 @@ export class SandboxForkController {
 		);
 		return {
 			...page,
-			items: page.items.map((sandbox) => SandboxDto.from(sandbox)),
+			items: page.items.map(toSandboxDto),
 		};
 	}
 
@@ -180,7 +190,11 @@ export class SandboxForkController {
 		operationId: 'getSandboxAncestors',
 	})
 	@ApiParam({ name: 'sandboxIdOrName', type: String })
-	@ApiResponse({ status: HttpStatus.OK, type: [SandboxDto] })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: sandboxSchema,
+		isArray: true,
+	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredAnyOrganizationPermissions({
 		sandboxes: ['read', 'write', 'delete'],
@@ -193,6 +207,6 @@ export class SandboxForkController {
 			authContext.organizationId,
 			sandboxIdOrName
 		);
-		return ancestors.map((sandbox) => SandboxDto.from(sandbox));
+		return ancestors.map(toSandboxDto);
 	}
 }

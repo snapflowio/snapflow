@@ -20,8 +20,6 @@ import {
 import type { Secret } from '../entities/secret.entity';
 import type { SecretVersion } from '../entities/secret-version.entity';
 
-export const SECRET_BINDING_SCHEMA_ID = 'SecretBindingDto';
-
 const SECRET_ENVIRONMENT_NAME_EXAMPLE = 'DATABASE_PASSWORD';
 
 const secretName = z.string().nonempty().max(SECRET_LIMITS.NAME_MAX_LENGTH);
@@ -60,7 +58,7 @@ export const createSecretVersionSchema = contract(
 export type CreateSecretVersionDto = z.output<typeof createSecretVersionSchema>;
 
 export const secretBindingSchema = contract(
-	SECRET_BINDING_SCHEMA_ID,
+	'SecretBindingDto',
 	z.strictObject({
 		name: z
 			.string()

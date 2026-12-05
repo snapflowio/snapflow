@@ -7,308 +7,98 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { DEFAULT_PAGE_LIMIT } from '@snapflow/schemas/common/constants/query-limits.constants';
-import { Transform, Type } from 'class-transformer';
 import {
-	IsArray,
-	IsBoolean,
-	IsDate,
-	IsEnum,
-	IsInt,
-	IsOptional,
-	IsString,
-	Min,
-} from 'class-validator';
-import { PageLimit } from '../../common/decorators/page-limit.decorator';
-import { ToArray } from '../../common/decorators/to-array.decorator';
-import { IsLocationCode } from '../../location/validators/is-location-code.validator';
-import { SandboxState } from '../enums/sandbox-state.enum';
+	SortDirection,
+	sortDirectionSchema,
+} from '@snapflow/schemas/common/enums/sort-direction.enum';
+import { dateTimeCodec } from '@snapflow/schemas/common/fields/date-time.field';
+import {
+	queryArray,
+	queryBoolean,
+	queryInteger,
+} from '@snapflow/schemas/common/fields/query.field';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
+import { locationCode } from '../../location/dto/fields/location-code.field';
+import {
+	SandboxListSortField,
+	sandboxListSortFieldSchema,
+} from '../enums/sandbox-list-sort-field.enum';
+import { SandboxState, sandboxStateSchema } from '../enums/sandbox-state.enum';
 
-export enum SandboxListSortField {
-	NAME = 'name',
-	CPU = 'cpu',
-	MEMORY = 'memory_gib',
-	DISK = 'disk_gib',
-	LAST_ACTIVITY_AT = 'last_activity_at',
-	CREATED_AT = 'created_at',
+const RANGE_START_EXAMPLE = '2024-01-01T00:00:00Z';
+const RANGE_END_EXAMPLE = '2024-12-31T23:59:59Z';
+
+function resourceFilter(description: string) {
+	return queryInteger()
+		.min(MINIMUM_POSITIVE_INTEGER)
+		.optional()
+		.meta({ description });
 }
 
-export enum SandboxListSortDirection {
-	ASC = 'asc',
-	DESC = 'desc',
+function timeFilter(description: string, example: string) {
+	return dateTimeCodec.optional().meta({ description, example });
 }
 
-const DEFAULT_SANDBOX_LIST_SORT_FIELD = SandboxListSortField.LAST_ACTIVITY_AT;
-const DEFAULT_SANDBOX_LIST_SORT_DIRECTION = SandboxListSortDirection.DESC;
-
-const LIST_SANDBOXES_QUERY_VALID_STATES = Object.values(SandboxState).filter(
-	(state) => state !== SandboxState.DESTROYED
-);
-
-@ApiSchema({ name: 'ListSandboxesQuery' })
-export class ListSandboxesQueryDto {
-	@ApiProperty({
-		name: 'cursor',
-		description: 'Pagination cursor from a previous response',
-		required: false,
-		type: String,
-	})
-	@IsOptional()
-	@IsString()
-	cursor?: string;
-
-	@PageLimit()
-	limit = DEFAULT_PAGE_LIMIT;
-
-	@ApiProperty({
-		name: 'id',
+export const listSandboxesQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	id: z.string().optional().meta({
 		description: 'Filter by ID prefix (case-insensitive)',
-		required: false,
-		type: String,
-	})
-	@IsOptional()
-	@IsString()
-	id?: string;
-
-	@ApiProperty({
-		name: 'name',
+	}),
+	name: z.string().optional().meta({
 		description: 'Filter by name prefix (case-insensitive)',
-		required: false,
-		type: String,
-	})
-	@IsOptional()
-	@IsString()
-	name?: string;
-
-	@ApiProperty({
-		name: 'labels',
+	}),
+	labels: z.string().optional().meta({
 		description: 'JSON encoded labels to filter by',
-		required: false,
-		type: String,
 		example: '{"label1": "value1", "label2": "value2"}',
-	})
-	@IsOptional()
-	@IsString()
-	labels?: string;
-
-	@ApiProperty({
-		name: 'includeErroredDeleted',
+	}),
+	includeErroredDeleted: queryBoolean().meta({
 		description: 'Include results with errored state and deleted desired state',
-		required: false,
-		type: Boolean,
-		default: false,
-	})
-	@IsOptional()
-	@Transform(({ value }) => value === 'true' || value === true)
-	@IsBoolean()
-	includeErroredDeleted?: boolean;
-
-	@ApiProperty({
-		name: 'states',
-		description: 'List of states to filter by.',
-		required: false,
-		enum: SandboxState,
-		enumName: 'SandboxState',
-		isArray: true,
-	})
-	@IsOptional()
-	@ToArray()
-	@IsArray()
-	@IsEnum(LIST_SANDBOXES_QUERY_VALID_STATES, {
-		each: true,
-		message: `each value must be one of the following values: ${LIST_SANDBOXES_QUERY_VALID_STATES.join(', ')}`,
-	})
-	states?: SandboxState[];
-
-	@ApiProperty({
-		name: 'snapshots',
+	}),
+	states: queryArray(sandboxStateSchema)
+		.refine((states) => !states?.includes(SandboxState.DESTROYED), {
+			message: 'Destroyed sandboxes are not listed',
+		})
+		.meta({ description: 'List of states to filter by.' }),
+	snapshots: queryArray(z.string()).meta({
 		description: 'List of snapshot names to filter by',
-		required: false,
-		type: [String],
-	})
-	@IsOptional()
-	@ToArray()
-	@IsArray()
-	@IsString({ each: true })
-	snapshots?: string[];
-
-	@ApiProperty({
-		name: 'locations',
+	}),
+	locations: queryArray(locationCode).meta({
 		description:
 			'Continents (e.g. europe) or ISO 3166-1 alpha-2 countries (e.g. DE) to filter by',
-		required: false,
-		type: [String],
-	})
-	@IsOptional()
-	@ToArray()
-	@IsArray()
-	@IsLocationCode({ each: true })
-	locations?: string[];
-
-	@ApiProperty({
-		name: 'minCpu',
-		description: 'Minimum CPU',
-		required: false,
-		type: Number,
-		minimum: 1,
-	})
-	@IsOptional()
-	@Type(() => Number)
-	@IsInt()
-	@Min(1)
-	minCpu?: number;
-
-	@ApiProperty({
-		name: 'maxCpu',
-		description: 'Maximum CPU',
-		required: false,
-		type: Number,
-		minimum: 1,
-	})
-	@IsOptional()
-	@Type(() => Number)
-	@IsInt()
-	@Min(1)
-	maxCpu?: number;
-
-	@ApiProperty({
-		name: 'minMemoryGiB',
-		description: 'Minimum memory in GiB',
-		required: false,
-		type: Number,
-		minimum: 1,
-	})
-	@IsOptional()
-	@Type(() => Number)
-	@IsInt()
-	@Min(1)
-	minMemoryGiB?: number;
-
-	@ApiProperty({
-		name: 'maxMemoryGiB',
-		description: 'Maximum memory in GiB',
-		required: false,
-		type: Number,
-		minimum: 1,
-	})
-	@IsOptional()
-	@Type(() => Number)
-	@IsInt()
-	@Min(1)
-	maxMemoryGiB?: number;
-
-	@ApiProperty({
-		name: 'minDiskGiB',
-		description: 'Minimum disk space in GiB',
-		required: false,
-		type: Number,
-		minimum: 1,
-	})
-	@IsOptional()
-	@Type(() => Number)
-	@IsInt()
-	@Min(1)
-	minDiskGiB?: number;
-
-	@ApiProperty({
-		name: 'maxDiskGiB',
-		description: 'Maximum disk space in GiB',
-		required: false,
-		type: Number,
-		minimum: 1,
-	})
-	@IsOptional()
-	@Type(() => Number)
-	@IsInt()
-	@Min(1)
-	maxDiskGiB?: number;
-
-	@ApiProperty({
-		name: 'isRecoverable',
+	}),
+	minCpu: resourceFilter('Minimum CPU'),
+	maxCpu: resourceFilter('Maximum CPU'),
+	minMemoryGiB: resourceFilter('Minimum memory in GiB'),
+	maxMemoryGiB: resourceFilter('Maximum memory in GiB'),
+	minDiskGiB: resourceFilter('Minimum disk space in GiB'),
+	maxDiskGiB: resourceFilter('Maximum disk space in GiB'),
+	isRecoverable: z.stringbool().optional().meta({
 		description: 'Filter by recoverable status',
-		required: false,
-		type: Boolean,
-		default: undefined,
-	})
-	@IsOptional()
-	@Transform(({ value }) => value === 'true' || value === true)
-	@IsBoolean()
-	isRecoverable?: boolean;
+	}),
+	createdAtAfter: timeFilter(
+		'Include items created after this timestamp',
+		RANGE_START_EXAMPLE
+	),
+	createdAtBefore: timeFilter(
+		'Include items created before this timestamp',
+		RANGE_END_EXAMPLE
+	),
+	lastEventAfter: timeFilter(
+		'Include items with last event after this timestamp',
+		RANGE_START_EXAMPLE
+	),
+	lastEventBefore: timeFilter(
+		'Include items with last event before this timestamp',
+		RANGE_END_EXAMPLE
+	),
+	sort: sandboxListSortFieldSchema
+		.default(SandboxListSortField.LAST_ACTIVITY_AT)
+		.meta({ description: 'Field to sort by' }),
+	order: sortDirectionSchema
+		.default(SortDirection.DESC)
+		.meta({ description: 'Direction to sort by' }),
+});
 
-	@ApiProperty({
-		name: 'createdAtAfter',
-		description: 'Include items created after this timestamp',
-		required: false,
-		type: String,
-		format: 'date-time',
-		example: '2024-01-01T00:00:00Z',
-	})
-	@IsOptional()
-	@Type(() => Date)
-	@IsDate()
-	createdAtAfter?: Date;
-
-	@ApiProperty({
-		name: 'createdAtBefore',
-		description: 'Include items created before this timestamp',
-		required: false,
-		type: String,
-		format: 'date-time',
-		example: '2024-12-31T23:59:59Z',
-	})
-	@IsOptional()
-	@Type(() => Date)
-	@IsDate()
-	createdAtBefore?: Date;
-
-	@ApiProperty({
-		name: 'lastEventAfter',
-		description: 'Include items with last event after this timestamp',
-		required: false,
-		type: String,
-		format: 'date-time',
-		example: '2024-01-01T00:00:00Z',
-	})
-	@IsOptional()
-	@Type(() => Date)
-	@IsDate()
-	lastEventAfter?: Date;
-
-	@ApiProperty({
-		name: 'lastEventBefore',
-		description: 'Include items with last event before this timestamp',
-		required: false,
-		type: String,
-		format: 'date-time',
-		example: '2024-12-31T23:59:59Z',
-	})
-	@IsOptional()
-	@Type(() => Date)
-	@IsDate()
-	lastEventBefore?: Date;
-
-	@ApiProperty({
-		name: 'sort',
-		description: 'Field to sort by',
-		required: false,
-		enum: SandboxListSortField,
-		enumName: 'SandboxListSortField',
-		default: DEFAULT_SANDBOX_LIST_SORT_FIELD,
-	})
-	@IsOptional()
-	@IsEnum(SandboxListSortField)
-	sort = DEFAULT_SANDBOX_LIST_SORT_FIELD;
-
-	@ApiProperty({
-		name: 'order',
-		description: 'Direction to sort by',
-		required: false,
-		enum: SandboxListSortDirection,
-		enumName: 'SandboxListSortDirection',
-		default: DEFAULT_SANDBOX_LIST_SORT_DIRECTION,
-	})
-	@IsOptional()
-	@IsEnum(SandboxListSortDirection)
-	order = DEFAULT_SANDBOX_LIST_SORT_DIRECTION;
-}
+export type ListSandboxesQueryDto = z.output<typeof listSandboxesQuerySchema>;

@@ -23,7 +23,6 @@ import {
 	ApiHeader,
 	ApiOperation,
 	ApiParam,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
@@ -32,6 +31,7 @@ import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ApiErrorResponse } from '../../common/decorators/api-error-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
@@ -42,7 +42,11 @@ import {
 	createSandboxSnapshotSchema,
 } from '../../snapshot/dto/create-sandbox-snapshot.dto';
 import { ApiPaymentRequiredResponse } from '../decorators/api-payment-required-response.decorator';
-import { SandboxDto } from '../dto/sandbox.dto';
+import {
+	type SandboxDto,
+	sandboxSchema,
+	toSandboxDto,
+} from '../dto/sandbox.dto';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
 import { SandboxCaptureService } from '../services/lifecycle/sandbox-capture.service';
 
@@ -67,10 +71,10 @@ export class SandboxCaptureController {
 		description: 'ID or name of the sandbox',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Sandbox backup has been initiated',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -101,7 +105,7 @@ export class SandboxCaptureController {
 					authContext.organizationId
 				);
 				return {
-					body: SandboxDto.from(sandbox),
+					body: toSandboxDto(sandbox),
 					status: HttpStatus.OK,
 					resource: { type: AuditTarget.SANDBOX, id: sandbox.id },
 				};
@@ -120,10 +124,10 @@ export class SandboxCaptureController {
 		summary: 'Create a snapshot from a sandbox',
 		operationId: 'createSandboxSnapshot',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Snapshot creation has been initiated',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@ApiPaymentRequiredResponse()
 	@UseGuards(SandboxAccessGuard)
@@ -163,7 +167,7 @@ export class SandboxCaptureController {
 					dto
 				);
 				return {
-					body: SandboxDto.from(sandbox),
+					body: toSandboxDto(sandbox),
 					status: HttpStatus.OK,
 					resource: { type: AuditTarget.SANDBOX, id: sandbox.id },
 				};

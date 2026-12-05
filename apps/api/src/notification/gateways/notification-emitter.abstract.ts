@@ -12,7 +12,7 @@ import type { FundingNoticeEvent } from '../../billing/events/funding-notice.eve
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { MachineDto } from '../../machine/dto/machine.dto';
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import { SandboxDto } from '../../sandbox/dto/sandbox.dto';
+import type { SandboxDto } from '../../sandbox/dto/sandbox.dto';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import type { SandboxPriceIncreaseScheduledEvent } from '../../sandbox/events/sandbox-price-increase-scheduled.event';

@@ -7,18 +7,24 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { IsBoundedRecord } from '../../common/validators/is-bounded-record.validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { boundedRecord } from '../../common/dto/fields/record.field';
 import { SANDBOX_LABEL_LIMITS } from '../constants/sandbox.constants';
 
-@ApiSchema({ name: 'SandboxLabels' })
-export class SandboxLabelsDto {
-	@ApiProperty({
-		description: 'Key-value pairs of labels',
-		example: { environment: 'dev', team: 'backend' },
-		type: 'object',
-		additionalProperties: { type: 'string' },
+export const sandboxLabels = boundedRecord(
+	z.string().max(SANDBOX_LABEL_LIMITS.maxValueLength),
+	SANDBOX_LABEL_LIMITS
+);
+
+export const sandboxLabelsSchema = contract(
+	'SandboxLabels',
+	z.strictObject({
+		labels: sandboxLabels.meta({
+			description: 'Key-value pairs of labels',
+			example: { environment: 'dev', team: 'backend' },
+		}),
 	})
-	@IsBoundedRecord(SANDBOX_LABEL_LIMITS)
-	labels: { [key: string]: string };
-}
+);
+
+export type SandboxLabelsDto = z.output<typeof sandboxLabelsSchema>;

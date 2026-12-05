@@ -16,11 +16,14 @@ import {
 	SandboxCapability,
 	SandboxMode,
 } from '@snapflow/api-client';
+import { PLACEMENT_LOCATION_LIMIT } from '@snapflow/schemas/location/constants/location.constants';
+import {
+	MAXIMUM_EGRESS_BANDWIDTH_BPS,
+	MINIMUM_EGRESS_BANDWIDTH_BPS,
+} from '@snapflow/schemas/sandbox/constants/network.constants';
 import * as z from 'zod';
 import {
 	domainAllowListSchema,
-	MAXIMUM_EGRESS_BANDWIDTH_BPS,
-	MINIMUM_EGRESS_BANDWIDTH_BPS,
 	NETWORK_BLOCK_ALL_CONFLICT_MESSAGE,
 	networkAllowListSchema,
 	splitAllowList,
@@ -35,7 +38,6 @@ import { usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 const SANDBOX_NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
 const IMMEDIATE_AUTO_DELETE_INTERVAL = 0;
-const MAXIMUM_PLACEMENT_LOCATIONS = 16;
 export const SOURCE = {
 	IMAGE: 'image',
 	SNAPSHOT: 'snapshot',
@@ -169,7 +171,7 @@ const createSandboxFieldsSchema = (
 		networkBlockAll: z.boolean(),
 		placementCategory: z.union([z.literal(''), z.enum(MachineCategory)]),
 		placementKind: z.enum(PlacementKind),
-		locations: z.array(z.string()).max(MAXIMUM_PLACEMENT_LOCATIONS),
+		locations: z.array(z.string()).max(PLACEMENT_LOCATION_LIMIT),
 		ownMachinesOnly: z.boolean(),
 		interruptible: z.boolean(),
 		secretBindings: keyValueLines,

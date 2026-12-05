@@ -24,8 +24,6 @@ export const COUNTRY_CODE_PATTERN = /^[A-Z]{2}$/;
 
 export const NON_COUNTRY_CODE_PATTERN = /^(?:AA|Q[M-Z]|X[A-JL-Z]|ZZ|EU|EZ|UN)$/;
 
-export const PLACEMENT_LOCATION_LIMIT = 16;
-
 export const EARTH_RADIUS_KM = 6_371;
 
 export const PROXIMITY_BAND_KM = 500;

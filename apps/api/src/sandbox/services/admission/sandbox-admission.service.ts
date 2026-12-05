@@ -9,6 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { MINIMUM_EGRESS_BANDWIDTH_BPS } from '@snapflow/schemas/sandbox/constants/network.constants';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { isValidUuid } from '../../../common/utils/uuid.util';
 import type { EffectiveOrganizationLimits } from '../../../organization/types/organization-limits.types';
@@ -20,9 +21,8 @@ import { SettingsService } from '../../../settings/services/settings.service';
 import { AutomaticPaymentsService } from '../../../settlement/services/vouchers/automatic-payments.service';
 import { VolumeErrorCode } from '../../../volume/enums/volume-error-code.enum';
 import { VolumeService } from '../../../volume/services/volume.service';
-import { MINIMUM_EGRESS_BANDWIDTH_BPS } from '../../constants/network.constants';
-import { CreateSandboxDto } from '../../dto/create-sandbox.dto';
-import { SandboxVolume } from '../../dto/sandbox-volume.dto';
+import type { CreateSandboxDto } from '../../dto/create-sandbox.dto';
+import type { SandboxVolumeDto } from '../../dto/sandbox-volume.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
@@ -39,7 +39,6 @@ import {
 	resolveModeAutoDeleteInterval,
 } from '../../utils/runtime/sandbox-interval.util';
 import { assertOrganizationEgressBandwidth } from '../../utils/runtime/sandbox-network-settings.util';
-import { resolveSandboxRuntimeConfiguration } from '../../utils/runtime/sandbox-runtime-configuration.util';
 import {
 	validateMountPaths,
 	validateSubpaths,
@@ -131,8 +130,8 @@ export class SandboxAdmissionService {
 
 	async resolveVolumes(
 		organizationId: string,
-		volumes?: SandboxVolume[]
-	): Promise<SandboxVolume[] | undefined> {
+		volumes?: SandboxVolumeDto[]
+	): Promise<SandboxVolumeDto[] | undefined> {
 		if (volumes === undefined || volumes.length === 0) {
 			return volumes;
 		}
@@ -175,27 +174,23 @@ export class SandboxAdmissionService {
 		>,
 		placement: Pick<ResolvedPlacement, 'request'>,
 		shape: AdmittedSandboxShape,
-		volumes: SandboxVolume[] | undefined
+		volumes: SandboxVolumeDto[] | undefined
 	): Promise<Sandbox> {
-		const runtimeConfiguration =
-			resolveSandboxRuntimeConfiguration(createSandboxDto);
 		const sandbox = new Sandbox({ name: createSandboxDto.name });
 		sandbox.organizationId = organizationLimits.organizationId;
 		sandbox.mode = createSandboxDto.mode;
 		sandbox.capabilities = normalizeSandboxCapabilities(
 			createSandboxDto.capabilities
 		);
-		sandbox.osUser = runtimeConfiguration.osUser;
-		sandbox.env = runtimeConfiguration.env;
+		sandbox.osUser = createSandboxDto.user;
+		sandbox.env = createSandboxDto.env ?? {};
 		sandbox.labels = requireCustomerLabels(createSandboxDto.labels ?? {});
 		sandbox.cpu = shape.cpu;
 		sandbox.gpu = shape.gpu;
 		sandbox.mem = shape.mem;
 		sandbox.disk = shape.disk;
 		applyPlacement(sandbox, placement);
-		if (createSandboxDto.voucherSigning !== undefined) {
-			sandbox.voucherSigning = createSandboxDto.voucherSigning;
-		}
+		sandbox.voucherSigning = createSandboxDto.voucherSigning;
 		applyNetworkPolicy(sandbox, createSandboxDto, organizationLimits);
 		await this.applyIdleIntervals(sandbox, createSandboxDto);
 		if (volumes !== undefined) {

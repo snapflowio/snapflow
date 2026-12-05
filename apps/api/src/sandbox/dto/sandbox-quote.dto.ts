@@ -7,151 +7,86 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
-import {
-	ArrayMinSize,
-	IsArray,
-	IsEnum,
-	IsInt,
-	IsOptional,
-	IsString,
-	Max,
-	Min,
-	ValidateNested,
-} from 'class-validator';
-import { BillingRestriction } from '../../billing/enums/billing-restriction.enum';
-import { componentRef } from '../../common/dto/api-property.bridge';
-import {
-	type LocationDto,
-	locationSchema,
-} from '../../location/dto/location.dto';
-import { GpuType } from '../../machine/enums/gpu-type.enum';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { billingRestrictionSchema } from '../../billing/enums/billing-restriction.enum';
+import { positiveInteger } from '../../common/dto/fields/number.field';
+import { locationSchema } from '../../location/dto/location.dto';
 import { MARKUP_BASIS_POINTS_DESCRIPTION } from '../../marketplace/constants/marketplace.constants';
-import { MachineUnavailableReason } from '../../marketplace/enums/machine-unavailable-reason.enum';
-import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
-import { SandboxPlacementRequestDto } from './sandbox-placement.dto';
+import { machineUnavailableReasonSchema } from '../../marketplace/enums/machine-unavailable-reason.enum';
+import { placementKindSchema } from '../../marketplace/enums/placement-kind.enum';
+import { gpuTypePreferences, sandboxGpu } from './fields/resource.field';
+import { sandboxPlacementRequestSchema } from './sandbox-placement.dto';
 
-@ApiSchema({ name: 'SandboxQuoteRequest' })
-export class SandboxQuoteRequestDto {
-	@ApiProperty({ type: SandboxPlacementRequestDto })
-	@ValidateNested()
-	@Type(() => SandboxPlacementRequestDto)
-	placement: SandboxPlacementRequestDto;
-
-	@ApiPropertyOptional({
-		description:
-			'Snapshot (ID or name) whose resources are quoted; resources must then be omitted',
+export const sandboxQuoteRequestSchema = contract(
+	'SandboxQuoteRequest',
+	z.strictObject({
+		placement: sandboxPlacementRequestSchema,
+		snapshot: z.string().optional().meta({
+			description:
+				'Snapshot (ID or name) whose resources are quoted; resources must then be omitted',
+		}),
+		cpu: positiveInteger.optional(),
+		memory: positiveInteger.optional(),
+		disk: positiveInteger.optional(),
+		gpu: sandboxGpu.optional(),
+		gpuType: gpuTypePreferences.optional(),
 	})
-	@IsOptional()
-	@IsString()
-	snapshot?: string;
+);
 
-	@ApiPropertyOptional({ type: 'integer', minimum: 1 })
-	@IsOptional()
-	@IsInt()
-	@Min(1)
-	cpu?: number;
+export type SandboxQuoteRequestDto = z.output<typeof sandboxQuoteRequestSchema>;
 
-	@ApiPropertyOptional({ type: 'integer', minimum: 1 })
-	@IsOptional()
-	@IsInt()
-	@Min(1)
-	memory?: number;
-
-	@ApiPropertyOptional({ type: 'integer', minimum: 1 })
-	@IsOptional()
-	@IsInt()
-	@Min(1)
-	disk?: number;
-
-	@ApiPropertyOptional({ type: 'integer', minimum: 0, maximum: 1 })
-	@IsOptional()
-	@IsInt()
-	@Min(0)
-	@Max(1)
-	gpu?: number;
-
-	@ApiPropertyOptional({
-		enum: GpuType,
-		enumName: 'GpuType',
-		isArray: true,
+export const sandboxPlacementAlternativeSchema = contract(
+	'SandboxPlacementAlternative',
+	z.object({
+		machineId: z.uuid(),
+		location: locationSchema.nullable(),
+		priceCardId: z.uuid().optional(),
+		hourlyPriceMicroUsd: z.string(),
+		reliabilityBasisPoints: z.int(),
 	})
-	@IsOptional()
-	@Transform(({ value }) =>
-		Array.isArray(value) || value === undefined || value === null
-			? value
-			: [value]
-	)
-	@IsArray()
-	@ArrayMinSize(1)
-	@IsEnum(GpuType, { each: true })
-	gpuType?: GpuType[];
-}
+);
 
-@ApiSchema({ name: 'SandboxPlacementAlternative' })
-export class SandboxPlacementAlternativeDto {
-	@ApiProperty({ format: 'uuid' }) machineId: string;
-	@ApiProperty({ ...componentRef(locationSchema), nullable: true })
-	location: LocationDto | null;
-	@ApiPropertyOptional({ format: 'uuid' }) priceCardId?: string;
-	@ApiProperty() hourlyPriceMicroUsd: string;
-	@ApiProperty() reliabilityBasisPoints: number;
-}
+export type SandboxPlacementAlternativeDto = z.input<
+	typeof sandboxPlacementAlternativeSchema
+>;
 
-@ApiSchema({ name: 'SandboxQuote' })
-export class SandboxQuoteDto {
-	@ApiProperty({ enum: PlacementKind, enumName: 'PlacementKind' })
-	placementKind: PlacementKind;
-
-	@ApiProperty({
-		description:
-			'The quote rents the whole machine: the shape is its full offered shape and the price its machine price',
+export const sandboxQuoteSchema = contract(
+	'SandboxQuote',
+	z.object({
+		placementKind: placementKindSchema,
+		wholeMachine: z.boolean().meta({
+			description:
+				'The quote rents the whole machine: the shape is its full offered shape and the price its machine price',
+		}),
+		available: z.boolean(),
+		unavailableReason: machineUnavailableReasonSchema.optional(),
+		billingRestriction: billingRestrictionSchema.optional(),
+		eligibleMachineCount: z.int(),
+		machineId: z.uuid().optional(),
+		priceCardId: z.uuid().optional().meta({
+			description:
+				'Absent when the sandbox would run unpriced on a machine of its organization',
+		}),
+		hourlyPriceMicroUsd: z.string(),
+		hostHourlyMicroUsd: z.string(),
+		markupHourlyMicroUsd: z.string(),
+		markupBasisPoints: z
+			.int()
+			.meta({ description: MARKUP_BASIS_POINTS_DESCRIPTION }),
+		stoppedHourlyPriceMicroUsd: z.string(),
+		dailyPriceMicroUsd: z.string(),
+		monthlyPriceMicroUsd: z.string(),
+		minimumFundingMicroUsd: z.string().meta({
+			description:
+				'What the spendable balance must hold before this sandbox may start: an hour of everything the organization would then be running',
+		}),
+		wholeMachineHourlyPriceMicroUsd: z.string().optional().meta({
+			description:
+				'All-in hourly price of renting the whole quoted machine; absent on a machine of the organization',
+		}),
+		priceLockDays: z.int(),
 	})
-	wholeMachine: boolean;
+);
 
-	@ApiProperty() available: boolean;
-
-	@ApiPropertyOptional({
-		enum: MachineUnavailableReason,
-		enumName: 'MachineUnavailableReason',
-	})
-	unavailableReason?: MachineUnavailableReason;
-
-	@ApiPropertyOptional({
-		enum: BillingRestriction,
-		enumName: 'BillingRestriction',
-	})
-	billingRestriction?: BillingRestriction;
-
-	@ApiProperty() eligibleMachineCount: number;
-
-	@ApiPropertyOptional({ format: 'uuid' }) machineId?: string;
-
-	@ApiPropertyOptional({
-		format: 'uuid',
-		description:
-			'Absent when the sandbox would run unpriced on a machine of its organization',
-	})
-	priceCardId?: string;
-
-	@ApiProperty() hourlyPriceMicroUsd: string;
-	@ApiProperty() hostHourlyMicroUsd: string;
-	@ApiProperty() markupHourlyMicroUsd: string;
-	@ApiProperty({ description: MARKUP_BASIS_POINTS_DESCRIPTION })
-	markupBasisPoints: number;
-	@ApiProperty() stoppedHourlyPriceMicroUsd: string;
-	@ApiProperty() dailyPriceMicroUsd: string;
-	@ApiProperty() monthlyPriceMicroUsd: string;
-	@ApiProperty({
-		description:
-			'What the spendable balance must hold before this sandbox may start: an hour of everything the organization would then be running',
-	})
-	minimumFundingMicroUsd: string;
-	@ApiPropertyOptional({
-		description:
-			'All-in hourly price of renting the whole quoted machine; absent on a machine of the organization',
-	})
-	wholeMachineHourlyPriceMicroUsd?: string;
-	@ApiProperty() priceLockDays: number;
-}
+export type SandboxQuoteDto = z.input<typeof sandboxQuoteSchema>;

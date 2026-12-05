@@ -56,6 +56,7 @@ import {
 	RESTING_STATE_BY_DESIRED_STATE,
 	SYNCHRONIZATION_TERMINAL_STATES,
 } from '../constants/sandbox-state-machine.constants';
+import type { SandboxVolumeDto } from '../dto/sandbox-volume.dto';
 import { SandboxCapability } from '../enums/sandbox-capability.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxMode } from '../enums/sandbox-mode.enum';
@@ -64,7 +65,6 @@ import {
 	paymentHoldLimitSql,
 	placedMachineLocationSql,
 } from '../queries/sandbox-formula.query';
-import type { SandboxVolumeMount } from '../types/sandbox-storage.types';
 import { awaitsAutomaticRestart } from '../utils/state/automatic-restart.util';
 import { getSandboxInvariantChanges } from '../utils/state/sandbox-invariants.util';
 import { assertSandboxDesiredStateAcceptsState } from '../utils/state/sandbox-state-validation.util';
@@ -651,7 +651,7 @@ export class Sandbox {
 		columnType: 'jsonb',
 		defaultRaw: "'[]'::jsonb",
 	})
-	volumes: SandboxVolumeMount[] = [];
+	volumes: SandboxVolumeDto[] = [];
 
 	@Property({
 		type: 'datetime',

@@ -7,7 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
+import {
+	ApiProperty,
+	ApiPropertyOptional,
+	ApiSchema,
+	getSchemaPath,
+} from '@nestjs/swagger';
+import { contractId } from '@snapflow/schemas/common/utils/contract.util';
 import { Type } from 'class-transformer';
 import {
 	IsArray,
@@ -20,7 +26,10 @@ import {
 	Min,
 	ValidateNested,
 } from 'class-validator';
-import { SandboxCapability } from '../../sandbox/enums/sandbox-capability.enum';
+import {
+	SandboxCapability,
+	sandboxCapabilitySchema,
+} from '../../sandbox/enums/sandbox-capability.enum';
 import { MachineRuntimeFeature } from '../enums/machine-runtime-feature.enum';
 import type {
 	MachinePlatformArtifact,
@@ -47,9 +56,8 @@ class MachinePlatformArtifactDto implements MachinePlatformArtifact {
 
 	@ApiProperty({
 		description: 'Guest capabilities supplied by the bundle',
-		enum: SandboxCapability,
-		enumName: 'SandboxCapability',
-		isArray: true,
+		type: 'array',
+		items: { $ref: getSchemaPath(contractId(sandboxCapabilitySchema)) },
 	})
 	@IsArray()
 	@IsEnum(SandboxCapability, { each: true })

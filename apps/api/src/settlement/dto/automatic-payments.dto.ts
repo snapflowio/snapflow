@@ -56,10 +56,13 @@ export function toAutomaticPaymentsGapDto(
 	};
 }
 
-const automaticPaymentsRequiredErrorSchema = automaticPaymentsGapFields.extend({
-	code: z.literal(SettlementErrorCode.AUTOMATIC_PAYMENTS_REQUIRED),
-	message: z.string(),
-});
+export const automaticPaymentsRequiredErrorSchema = contract(
+	'AutomaticPaymentsRequiredError',
+	automaticPaymentsGapFields.extend({
+		code: z.literal(SettlementErrorCode.AUTOMATIC_PAYMENTS_REQUIRED),
+		message: z.string(),
+	})
+);
 
 export type AutomaticPaymentsRequiredErrorDto = z.input<
 	typeof automaticPaymentsRequiredErrorSchema

@@ -26,7 +26,7 @@ import type { OrganizationAuthorizationChangedEvent } from '../../organization/e
 import type { OrganizationDeletedEvent } from '../../organization/events/organization-deleted.event';
 import type { OrganizationMembershipChangedEvent } from '../../organization/events/organization-membership-changed.event';
 import { SandboxEvents } from '../../sandbox/constants/sandbox-events.constants';
-import { SandboxDto } from '../../sandbox/dto/sandbox.dto';
+import { type SandboxDto, toSandboxDto } from '../../sandbox/dto/sandbox.dto';
 import { SandboxCreatedEvent } from '../../sandbox/events/sandbox-create.event';
 import { SandboxDesiredStateUpdatedEvent } from '../../sandbox/events/sandbox-desired-state-updated.event';
 import { SandboxPriceIncreaseScheduledEvent } from '../../sandbox/events/sandbox-price-increase-scheduled.event';
@@ -233,7 +233,7 @@ export class NotificationService {
 
 	private async currentSandboxDto(sandboxId: string): Promise<SandboxDto> {
 		const returnDestroyed = true;
-		return SandboxDto.from(
+		return toSandboxDto(
 			await this.sandboxService.findOne(sandboxId, returnDestroyed)
 		);
 	}

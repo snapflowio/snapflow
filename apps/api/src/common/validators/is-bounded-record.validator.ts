@@ -22,12 +22,6 @@ export interface BoundedRecordLimits {
 
 const BOUNDED_RECORD_VALIDATOR = 'isBoundedRecord';
 
-export function isStringOfMaxLength(
-	maxLength: number
-): (value: unknown) => boolean {
-	return (value) => typeof value === 'string' && value.length <= maxLength;
-}
-
 function isBoundedRecord(
 	value: unknown,
 	{ maxEntries, maxKeyLength, keyPattern, isValue }: BoundedRecordLimits

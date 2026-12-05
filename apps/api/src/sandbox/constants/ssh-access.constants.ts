@@ -8,11 +8,11 @@
  */
 
 import type { ApiHeaderOptions } from '@nestjs/swagger';
+import { SSH_ACCESS_LIFETIME_LIMITS } from '@snapflow/schemas/sandbox/constants/ssh-access.constants';
 
 export const SSH_ACCESS = {
+	...SSH_ACCESS_LIFETIME_LIMITS,
 	defaultLifetimeMinutes: 60,
-	minimumLifetimeMinutes: 1,
-	maximumLifetimeMinutes: 8 * 60,
 	standardPort: 22,
 } as const;
 

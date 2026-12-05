@@ -7,26 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsBoolean, IsOptional } from 'class-validator';
-import {
-	CursorPageDto,
-	CursorPageQueryDto,
-} from '../../common/dto/cursor-page.dto';
-import { SandboxDto } from './sandbox.dto';
+import { queryBoolean } from '@snapflow/schemas/common/fields/query.field';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import * as z from 'zod';
 
-@ApiSchema({ name: 'ListSandboxForksQuery' })
-export class ListSandboxForksQueryDto extends CursorPageQueryDto {
-	@ApiPropertyOptional({ type: Boolean, default: false })
-	@IsOptional()
-	@Transform(({ value }) => value === true || value === 'true')
-	@IsBoolean()
-	includeDestroyed = false;
-}
+export const listSandboxForksQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	includeDestroyed: queryBoolean(),
+});
 
-@ApiSchema({ name: 'SandboxPage' })
-export class SandboxPageDto extends CursorPageDto<SandboxDto> {
-	@ApiProperty({ type: SandboxDto, isArray: true })
-	declare items: SandboxDto[];
-}
+export type ListSandboxForksQueryDto = z.output<
+	typeof listSandboxForksQuerySchema
+>;

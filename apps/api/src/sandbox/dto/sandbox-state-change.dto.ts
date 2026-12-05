@@ -7,32 +7,24 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsEnum, IsInt, Max, Min } from 'class-validator';
+import { queryInteger } from '@snapflow/schemas/common/fields/query.field';
+import * as z from 'zod';
 import { CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS } from '../../infra/control-wake/constants/control-wake.constants';
-import { SandboxState } from '../enums/sandbox-state.enum';
+import { sandboxStateSchema } from '../enums/sandbox-state.enum';
 
-@ApiSchema({ name: 'AwaitSandboxStateChangeQuery' })
-export class AwaitSandboxStateChangeQueryDto {
-	@ApiProperty({
+export const awaitSandboxStateChangeQuerySchema = z.strictObject({
+	observedState: sandboxStateSchema.meta({
 		description: 'The state the caller last observed',
-		enum: SandboxState,
-		enumName: 'SandboxState',
-	})
-	@IsEnum(SandboxState)
-	observedState: SandboxState;
+	}),
+	waitSeconds: queryInteger()
+		.nonnegative()
+		.max(CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS)
+		.meta({
+			description:
+				'How long to wait for the state to change before returning the unchanged sandbox',
+		}),
+});
 
-	@ApiProperty({
-		description:
-			'How long to wait for the state to change before returning the unchanged sandbox',
-		type: 'integer',
-		minimum: 0,
-		maximum: CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS,
-	})
-	@Type(() => Number)
-	@IsInt()
-	@Min(0)
-	@Max(CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS)
-	waitSeconds: number;
-}
+export type AwaitSandboxStateChangeQueryDto = z.output<
+	typeof awaitSandboxStateChangeQuerySchema
+>;

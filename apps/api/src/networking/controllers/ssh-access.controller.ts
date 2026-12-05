@@ -40,6 +40,7 @@ import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { ForbidImpersonation } from '../../auth/decorators/forbid-impersonation.decorator';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { apiError } from '../../common/utils/error/api-error.util';
@@ -49,8 +50,14 @@ import {
 	RequiredOrganizationPermissions,
 } from '../../organization/decorators/required-organization-permissions.decorator';
 import { SSH_ACCESS } from '../../sandbox/constants/ssh-access.constants';
-import { SshAccessDto } from '../../sandbox/dto/ssh-access.dto';
-import { SshAccessGrantDto } from '../../sandbox/dto/ssh-access-grant.dto';
+import {
+	type SshAccessDto,
+	type SshAccessGrantDto,
+	sshAccessGrantSchema,
+	sshAccessSchema,
+	toSshAccessDto,
+	toSshAccessGrantDto,
+} from '../../sandbox/dto/ssh-access.dto';
 import { SandboxAccessGuard } from '../../sandbox/guards/sandbox-access.guard';
 import { SandboxService } from '../../sandbox/services/sandbox/sandbox.service';
 import { NetworkingErrorCode } from '../enums/networking-error-code.enum';
@@ -85,7 +92,7 @@ export class SshAccessController {
 			default: SSH_ACCESS.defaultLifetimeMinutes,
 		},
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SshAccessDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: sshAccessSchema })
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
 	@Audit({
@@ -150,7 +157,7 @@ export class SshAccessController {
 			response.setHeader(CustomHeaders.IDEMPOTENCY_REPLAYED.name, 'true');
 		}
 		const relay = await this.relays.waitForActive(result.body.token);
-		return SshAccessDto.from(
+		return toSshAccessDto(
 			result.body,
 			relay.host,
 			relay.port,
@@ -164,7 +171,11 @@ export class SshAccessController {
 		operationId: 'listSshAccess',
 	})
 	@ApiParam({ name: 'sandboxIdOrName', type: 'string' })
-	@ApiResponse({ status: HttpStatus.OK, type: [SshAccessGrantDto] })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: sshAccessGrantSchema,
+		isArray: true,
+	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredAnyOrganizationPermissions({
 		sandboxes: ['read', 'write', 'delete'],
@@ -177,7 +188,7 @@ export class SshAccessController {
 			sandboxIdOrName,
 			authContext.organizationId
 		);
-		return grants.map((grant) => SshAccessGrantDto.from(grant));
+		return grants.map(toSshAccessGrantDto);
 	}
 
 	@Delete(':sandboxIdOrName/ssh-access/:accessId')

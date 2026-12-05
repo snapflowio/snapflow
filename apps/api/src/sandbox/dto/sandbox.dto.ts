@@ -8,44 +8,224 @@
  */
 
 import { wrap } from '@mikro-orm/core';
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { componentRef } from '../../common/dto/api-property.bridge';
-import {
-	type LocationDto,
-	locationSchema,
-	toLocationDto,
-} from '../../location/dto/location.dto';
-import { GpuType } from '../../machine/enums/gpu-type.enum';
-import { sandboxPlacementDto } from '../../placement/utils/sandbox-placement.util';
-import { VoucherLimit } from '../../settlement/enums/voucher-limit.enum';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { flag } from '../../common/dto/fields/boolean.field';
+import { locationSchema, toLocationDto } from '../../location/dto/location.dto';
+import { GpuType, gpuTypeSchema } from '../../machine/enums/gpu-type.enum';
+import { voucherLimitSchema } from '../../settlement/enums/voucher-limit.enum';
 import {
 	type BuildInfoDto,
 	buildInfoSchema,
 	toBuildInfoDto,
 } from '../../snapshot/dto/build-info.dto';
-import { BackupState } from '../../volume/enums/backup-state.enum';
-import { NETWORK_ALLOW_LIST_EXAMPLE } from '../constants/network.constants';
+import {
+	BackupState,
+	backupStateSchema,
+} from '../../volume/enums/backup-state.enum';
 import {
 	DEFAULT_SANDBOX_OS_USER,
 	EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES,
+	EXAMPLE_SANDBOX_AUTO_INTERVAL_MINUTES,
 	SANDBOX_OS_USER_DESCRIPTION,
 } from '../constants/sandbox.constants';
-import { Sandbox } from '../entities/sandbox.entity';
-import { SandboxCapability } from '../enums/sandbox-capability.enum';
-import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
-import { SandboxMode } from '../enums/sandbox-mode.enum';
-import { SandboxState } from '../enums/sandbox-state.enum';
+import type { Sandbox } from '../entities/sandbox.entity';
+import { sandboxCapabilitySchema } from '../enums/sandbox-capability.enum';
+import {
+	SandboxDesiredState,
+	sandboxDesiredStateSchema,
+} from '../enums/sandbox-desired-state.enum';
+import { SandboxMode, sandboxModeSchema } from '../enums/sandbox-mode.enum';
+import { SandboxState, sandboxStateSchema } from '../enums/sandbox-state.enum';
 import { expectedStartSeconds } from '../utils/runtime/expected-start.util';
 import { deriveSandboxResponseState } from '../utils/sandbox-response-state.util';
+import { networkAllowList } from './fields/network-policy.field';
 import {
-	PAUSE_REASON_PROPERTY,
-	PAUSED_FOR_PAYMENT_PROPERTY,
-} from './sandbox-payment-hold.properties';
-import { SandboxPlacementDto } from './sandbox-placement.dto';
-import { SandboxVolume } from './sandbox-volume.dto';
+	sandboxPlacementSchema,
+	toSandboxPlacementDto,
+} from './sandbox-placement.dto';
+import { sandboxVolumeSchema } from './sandbox-volume.dto';
+
+const TIMESTAMP_EXAMPLE = '2024-10-01T12:00:00Z';
+const stringRecord = z.record(z.string(), z.string());
+
+function timestamp(description: string) {
+	return z.iso
+		.datetime()
+		.optional()
+		.meta({ description, example: TIMESTAMP_EXAMPLE });
+}
+
+export const sandboxFields = z.object({
+	id: z.string().meta({
+		description: 'The ID of the sandbox',
+		example: 'sandbox123',
+	}),
+	organizationId: z.string().meta({
+		description: 'The ID of the organization that owns the sandbox',
+		example: '123e4567-e89b-12d3-a456-426614174000',
+	}),
+	name: z.string().meta({
+		description: 'The name of the sandbox',
+		example: 'MySandbox',
+	}),
+	mode: sandboxModeSchema.meta({
+		description:
+			'Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.',
+		example: SandboxMode.EPHEMERAL,
+	}),
+	capabilities: z.array(sandboxCapabilitySchema).meta({
+		description: 'Guest platform capabilities enabled for the sandbox.',
+	}),
+	snapshot: z.string().optional().meta({
+		description: 'The snapshot used for the sandbox',
+		example: 'snapflowio/sandbox:latest',
+	}),
+	user: z.string().meta({
+		description: SANDBOX_OS_USER_DESCRIPTION,
+		example: DEFAULT_SANDBOX_OS_USER,
+	}),
+	env: stringRecord.meta({
+		description: 'Environment variables for the sandbox',
+		example: { NODE_ENV: 'production' },
+	}),
+	labels: stringRecord.meta({
+		description: 'Labels for the sandbox',
+		example: { environment: 'dev', team: 'backend' },
+	}),
+	networkBlockAll: z.boolean().meta({
+		description: 'Whether to block all network access for the sandbox',
+		example: false,
+	}),
+	networkAllowList: networkAllowList.optional(),
+	domainAllowList: z.string().optional().meta({
+		description: 'Comma-separated list of allowed domains for the sandbox',
+		example: 'example.com,*.snapflow.io',
+	}),
+	egressBandwidthBps: z.number().nullable().optional().meta({
+		description: 'Maximum egress bandwidth in bits per second',
+	}),
+	networkThrottleBandwidthBps: z.number().nullable().optional().meta({
+		description:
+			'Fair-use egress limit in bits per second, set while the monthly egress cap is exceeded',
+	}),
+	networkThrottleConnectionsPerSecond: z.int().nullable().optional().meta({
+		description:
+			'New outbound connections per second the sandbox may open while it is throttled for abuse',
+	}),
+	placement: sandboxPlacementSchema.meta({
+		description: 'Where the sandbox may run',
+	}),
+	location: locationSchema.nullable().meta({
+		description:
+			'Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown',
+	}),
+	cpu: z
+		.int()
+		.meta({ description: 'The CPU quota for the sandbox', example: 2 }),
+	gpu: z
+		.int()
+		.meta({ description: 'The GPU quota for the sandbox', example: 0 }),
+	gpuType: gpuTypeSchema.optional().meta({
+		description: 'The GPU type assigned to the sandbox',
+		example: GpuType.H100,
+	}),
+	memory: z.int().meta({
+		description: 'The memory quota for the sandbox',
+		example: 4,
+	}),
+	disk: z
+		.int()
+		.meta({ description: 'The disk quota for the sandbox', example: 10 }),
+	state: sandboxStateSchema.optional().meta({
+		description: 'The state of the sandbox',
+		example: SandboxState.CREATING,
+	}),
+	desiredState: sandboxDesiredStateSchema.optional().meta({
+		description: 'The desired state of the sandbox',
+		example: SandboxDesiredState.DESTROYED,
+	}),
+	pausedForPayment: flag(
+		'Whether Snapflow paused the sandbox because its vouchers stopped covering its usage; it resumes once they cover it again'
+	),
+	pauseReason: voucherLimitSchema.nullable().meta({
+		description:
+			'Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again',
+	}),
+	errorReason: z.string().optional().meta({
+		description: 'The error reason of the sandbox',
+		example: 'The sandbox is not running',
+	}),
+	stopReason: z.string().optional().meta({
+		description:
+			'Why the sandbox stopped when the machine stopped it without a request, for example after a crash. Cleared when the sandbox starts again.',
+		example: 'the sandbox VM exited unexpectedly',
+	}),
+	preemptedAt: z.iso.datetime().optional().meta({
+		description:
+			'When an on-demand sandbox took the capacity of this interruptible sandbox; it is stopped and archived, and cleared when the sandbox starts again',
+	}),
+	recoverable: z.boolean().optional().meta({
+		description: 'Whether the sandbox error is recoverable.',
+		example: true,
+	}),
+	backupState: backupStateSchema.optional().meta({
+		description: 'The state of the backup',
+		example: BackupState.NONE,
+	}),
+	backupErrorReason: z.string().optional().meta({
+		description: 'The failure reason for the most recent backup attempt',
+		example: 'Backup upload timed out',
+	}),
+	backupCreatedAt: timestamp('The creation timestamp of the last backup'),
+	autoStopInterval: z.int().optional().meta({
+		description: 'Auto-stop interval in minutes (0 means disabled)',
+		example: EXAMPLE_SANDBOX_AUTO_INTERVAL_MINUTES,
+	}),
+	expectedStartSeconds: z.int().nullable().optional().meta({
+		description:
+			'About how many seconds starting the sandbox takes now: a stopped sandbox restarts on its machine, an archived one restores from Snapflow storage first; null while it is not stopped or archived',
+	}),
+	autoArchiveInterval: z.int().optional().meta({
+		description: 'Auto-archive interval in minutes',
+		example: EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES,
+	}),
+	autoDeleteInterval: z.int().optional().meta({
+		description:
+			'Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)',
+		example: EXAMPLE_SANDBOX_AUTO_INTERVAL_MINUTES,
+	}),
+	volumes: z.array(sandboxVolumeSchema).optional().meta({
+		description: 'Array of volumes attached to the sandbox',
+	}),
+	buildInfo: buildInfoSchema.optional().meta({
+		description: 'Build information for the sandbox',
+	}),
+	createdAt: timestamp('The creation timestamp of the sandbox'),
+	updatedAt: timestamp('The last update timestamp of the sandbox'),
+	lastActivityAt: timestamp('The last activity timestamp of the sandbox'),
+	daemonVersion: z.string().optional().meta({
+		description: 'The version of the daemon running in the sandbox',
+		example: '1.0.0',
+	}),
+	machineId: z.string().optional().meta({
+		description: 'The machine ID of the sandbox',
+		example: 'machine123',
+	}),
+	linkedSandboxId: z.string().optional().meta({
+		description:
+			'ID of the sandbox this sandbox is linked to. When set, the sandbox is co-located on the same machine as the linked sandbox.',
+		example: 'sandbox123',
+	}),
+});
+
+export const sandboxSchema = contract('Sandbox', sandboxFields);
+
+export type SandboxDto = z.input<typeof sandboxSchema>;
 
 function isoTimestamp(value: Date | null | undefined): string | undefined {
-	return value ? new Date(value).toISOString() : undefined;
+	return value?.toISOString();
 }
 
 function buildInfoSummary(sandbox: Sandbox): BuildInfoDto | undefined {
@@ -56,372 +236,57 @@ function buildInfoSummary(sandbox: Sandbox): BuildInfoDto | undefined {
 	return toBuildInfoDto(buildInfo);
 }
 
-@ApiSchema({ name: 'Sandbox' })
-export class SandboxDto {
-	@ApiProperty({
-		description: 'The ID of the sandbox',
-		example: 'sandbox123',
-	})
-	id: string;
-
-	@ApiProperty({
-		description: 'The ID of the organization that owns the sandbox',
-		example: '123e4567-e89b-12d3-a456-426614174000',
-	})
-	organizationId: string;
-
-	@ApiProperty({
-		description: 'The name of the sandbox',
-		example: 'MySandbox',
-	})
-	name: string;
-
-	@ApiProperty({
-		description:
-			'Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.',
-		enum: SandboxMode,
-		enumName: 'SandboxMode',
-		example: SandboxMode.EPHEMERAL,
-	})
-	mode: SandboxMode;
-
-	@ApiProperty({
-		description: 'Guest platform capabilities enabled for the sandbox.',
-		enum: SandboxCapability,
-		enumName: 'SandboxCapability',
-		isArray: true,
-	})
-	capabilities: SandboxCapability[];
-
-	@ApiPropertyOptional({
-		description: 'The snapshot used for the sandbox',
-		example: 'snapflowio/sandbox:latest',
-	})
-	snapshot?: string;
-
-	@ApiProperty({
-		description: SANDBOX_OS_USER_DESCRIPTION,
-		example: DEFAULT_SANDBOX_OS_USER,
-	})
-	user: string;
-
-	@ApiProperty({
-		description: 'Environment variables for the sandbox',
-		type: 'object',
-		additionalProperties: { type: 'string' },
-		example: { NODE_ENV: 'production' },
-	})
-	env: Record<string, string>;
-
-	@ApiProperty({
-		description: 'Labels for the sandbox',
-		type: 'object',
-		additionalProperties: { type: 'string' },
-		example: { environment: 'dev', team: 'backend' },
-	})
-	labels: { [key: string]: string };
-
-	@ApiProperty({
-		description: 'Whether to block all network access for the sandbox',
-		example: false,
-	})
-	networkBlockAll: boolean;
-
-	@ApiPropertyOptional({
-		description:
-			'Comma-separated list of allowed CIDR network addresses for the sandbox',
-		example: NETWORK_ALLOW_LIST_EXAMPLE,
-	})
-	networkAllowList?: string;
-
-	@ApiPropertyOptional({
-		description: 'Comma-separated list of allowed domains for the sandbox',
-		example: 'example.com,*.snapflow.io',
-	})
-	domainAllowList?: string;
-
-	@ApiPropertyOptional({
-		description: 'Maximum egress bandwidth in bits per second',
-		nullable: true,
-		type: Number,
-	})
-	egressBandwidthBps?: number | null;
-
-	@ApiPropertyOptional({
-		description:
-			'Fair-use egress limit in bits per second, set while the monthly egress cap is exceeded',
-		nullable: true,
-		type: Number,
-	})
-	networkThrottleBandwidthBps?: number | null;
-
-	@ApiPropertyOptional({
-		description:
-			'New outbound connections per second the sandbox may open while it is throttled for abuse',
-		nullable: true,
-		type: 'integer',
-	})
-	networkThrottleConnectionsPerSecond?: number | null;
-
-	@ApiProperty({
-		description: 'Where the sandbox may run',
-		type: SandboxPlacementDto,
-	})
-	placement: SandboxPlacementDto;
-
-	@ApiProperty({
-		description:
-			'Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown',
-		...componentRef(locationSchema),
-		nullable: true,
-	})
-	location: LocationDto | null;
-
-	@ApiProperty({
-		description: 'The CPU quota for the sandbox',
-		example: 2,
-	})
-	cpu: number;
-
-	@ApiProperty({
-		description: 'The GPU quota for the sandbox',
-		example: 0,
-	})
-	gpu: number;
-
-	@ApiPropertyOptional({
-		description: 'The GPU type assigned to the sandbox',
-		enum: GpuType,
-		enumName: 'GpuType',
-		example: GpuType.H100,
-	})
-	gpuType?: GpuType;
-
-	@ApiProperty({
-		description: 'The memory quota for the sandbox',
-		example: 4,
-	})
-	memory: number;
-
-	@ApiProperty({
-		description: 'The disk quota for the sandbox',
-		example: 10,
-	})
-	disk: number;
-
-	@ApiPropertyOptional({
-		description: 'The state of the sandbox',
-		enum: SandboxState,
-		enumName: 'SandboxState',
-		example: Object.values(SandboxState)[0],
-		required: false,
-	})
-	state?: SandboxState;
-
-	@ApiPropertyOptional({
-		description: 'The desired state of the sandbox',
-		enum: SandboxDesiredState,
-		enumName: 'SandboxDesiredState',
-		example: Object.values(SandboxDesiredState)[0],
-		required: false,
-	})
-	desiredState?: SandboxDesiredState;
-
-	@ApiProperty(PAUSED_FOR_PAYMENT_PROPERTY)
-	pausedForPayment: boolean;
-
-	@ApiProperty(PAUSE_REASON_PROPERTY)
-	pauseReason: VoucherLimit | null;
-
-	@ApiPropertyOptional({
-		description: 'The error reason of the sandbox',
-		example: 'The sandbox is not running',
-		required: false,
-	})
-	errorReason?: string;
-
-	@ApiPropertyOptional({
-		description:
-			'Why the sandbox stopped when the machine stopped it without a request, for example after a crash. Cleared when the sandbox starts again.',
-		example: 'the sandbox VM exited unexpectedly',
-		required: false,
-	})
-	stopReason?: string;
-
-	@ApiPropertyOptional({
-		type: String,
-		format: 'date-time',
-		description:
-			'When an on-demand sandbox took the capacity of this interruptible sandbox; it is stopped and archived, and cleared when the sandbox starts again',
-		required: false,
-	})
-	preemptedAt?: Date;
-
-	@ApiPropertyOptional({
-		description: 'Whether the sandbox error is recoverable.',
-		example: true,
-		required: false,
-	})
-	recoverable?: boolean;
-
-	@ApiPropertyOptional({
-		description: 'The state of the backup',
-		enum: BackupState,
-		enumName: 'BackupState',
-		example: Object.values(BackupState)[0],
-		required: false,
-	})
-	backupState?: BackupState;
-
-	@ApiPropertyOptional({
-		description: 'The failure reason for the most recent backup attempt',
-		example: 'Backup upload timed out',
-		required: false,
-	})
-	backupErrorReason?: string;
-
-	@ApiPropertyOptional({
-		description: 'The creation timestamp of the last backup',
-		example: '2024-10-01T12:00:00Z',
-		required: false,
-	})
-	backupCreatedAt?: string;
-
-	@ApiPropertyOptional({
-		description: 'Auto-stop interval in minutes (0 means disabled)',
-		example: 30,
-		required: false,
-	})
-	autoStopInterval?: number;
-
-	@ApiPropertyOptional({
-		type: Number,
-		nullable: true,
-		description:
-			'About how many seconds starting the sandbox takes now: a stopped sandbox restarts on its machine, an archived one restores from Snapflow storage first; null while it is not stopped or archived',
-	})
-	expectedStartSeconds?: number | null;
-
-	@ApiPropertyOptional({
-		description: 'Auto-archive interval in minutes',
-		example: EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES,
-		required: false,
-	})
-	autoArchiveInterval?: number;
-
-	@ApiPropertyOptional({
-		description:
-			'Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)',
-		example: 30,
-		required: false,
-	})
-	autoDeleteInterval?: number;
-
-	@ApiPropertyOptional({
-		description: 'Array of volumes attached to the sandbox',
-		type: [SandboxVolume],
-		required: false,
-	})
-	volumes?: SandboxVolume[];
-
-	@ApiPropertyOptional({
-		description: 'Build information for the sandbox',
-		...componentRef(buildInfoSchema),
-		required: false,
-	})
-	buildInfo?: BuildInfoDto;
-
-	@ApiPropertyOptional({
-		description: 'The creation timestamp of the sandbox',
-		example: '2024-10-01T12:00:00Z',
-		required: false,
-	})
-	createdAt?: string;
-
-	@ApiPropertyOptional({
-		description: 'The last update timestamp of the sandbox',
-		example: '2024-10-01T12:00:00Z',
-		required: false,
-	})
-	updatedAt?: string;
-
-	@ApiPropertyOptional({
-		description: 'The last activity timestamp of the sandbox',
-		example: '2024-10-01T12:00:00Z',
-		required: false,
-	})
-	lastActivityAt?: string;
-
-	@ApiPropertyOptional({
-		description: 'The version of the daemon running in the sandbox',
-		example: '1.0.0',
-		required: false,
-	})
-	daemonVersion?: string;
-
-	@ApiPropertyOptional({
-		description: 'The machine ID of the sandbox',
-		example: 'machine123',
-		required: false,
-	})
-	machineId?: string;
-
-	@ApiPropertyOptional({
-		description:
-			'ID of the sandbox this sandbox is linked to. When set, the sandbox is co-located on the same machine as the linked sandbox.',
-		example: 'sandbox123',
-		required: false,
-	})
-	linkedSandboxId?: string;
-
-	static from(sandbox: Sandbox): SandboxDto {
-		return {
-			id: sandbox.id,
-			organizationId: sandbox.organizationId,
-			name: sandbox.name,
-			mode: sandbox.mode,
-			capabilities: sandbox.capabilities,
-			location: toLocationDto(sandbox),
-			snapshot: sandbox.snapshot ?? undefined,
-			user: sandbox.osUser,
-			env: sandbox.env,
-			cpu: sandbox.cpu,
-			gpu: sandbox.gpu,
-			gpuType: sandbox.gpuType ?? undefined,
-			memory: sandbox.mem,
-			disk: sandbox.disk,
-			networkBlockAll: sandbox.networkBlockAll,
-			networkAllowList: sandbox.networkAllowList ?? undefined,
-			domainAllowList: sandbox.domainAllowList ?? undefined,
-			egressBandwidthBps: sandbox.egressBandwidthBps,
-			networkThrottleBandwidthBps: sandbox.networkThrottleBandwidthBps,
-			networkThrottleConnectionsPerSecond:
-				sandbox.networkThrottleConnectionsPerSecond,
-			placement: sandboxPlacementDto(sandbox),
-			labels: sandbox.labels ?? {},
-			volumes: sandbox.volumes,
-			state: deriveSandboxResponseState(sandbox.state, sandbox.desiredState),
-			desiredState: sandbox.desiredState,
-			pausedForPayment: sandbox.pausedForPayment,
-			pauseReason: sandbox.paymentHoldLimit,
-			errorReason: sandbox.errorReason ?? undefined,
-			stopReason: sandbox.stopReason ?? undefined,
-			preemptedAt: sandbox.preemptedAt ?? undefined,
-			recoverable: sandbox.recoverable,
-			backupState: sandbox.backupState,
-			backupErrorReason: sandbox.backupErrorReason ?? undefined,
-			backupCreatedAt: isoTimestamp(sandbox.lastBackupAt),
-			autoStopInterval: sandbox.autoStopInterval,
-			autoArchiveInterval: sandbox.autoArchiveInterval,
-			autoDeleteInterval: sandbox.autoDeleteInterval,
-			expectedStartSeconds: expectedStartSeconds(sandbox.state, sandbox.disk),
-			createdAt: isoTimestamp(sandbox.createdAt),
-			updatedAt: isoTimestamp(sandbox.updatedAt),
-			lastActivityAt: isoTimestamp(sandbox.lastActivityAt?.lastActivityAt),
-			buildInfo: buildInfoSummary(sandbox),
-			daemonVersion: sandbox.daemonVersion ?? undefined,
-			machineId: sandbox.machineId ?? undefined,
-			linkedSandboxId: sandbox.linkedSandboxId ?? undefined,
-		};
-	}
+export function toSandboxDto(sandbox: Sandbox): SandboxDto {
+	return {
+		id: sandbox.id,
+		organizationId: sandbox.organizationId,
+		name: sandbox.name,
+		mode: sandbox.mode,
+		capabilities: sandbox.capabilities,
+		location: toLocationDto(sandbox),
+		snapshot: sandbox.snapshot ?? undefined,
+		user: sandbox.osUser,
+		env: sandbox.env,
+		cpu: sandbox.cpu,
+		gpu: sandbox.gpu,
+		gpuType: sandbox.gpuType ?? undefined,
+		memory: sandbox.mem,
+		disk: sandbox.disk,
+		networkBlockAll: sandbox.networkBlockAll,
+		networkAllowList: sandbox.networkAllowList ?? undefined,
+		domainAllowList: sandbox.domainAllowList ?? undefined,
+		egressBandwidthBps: sandbox.egressBandwidthBps,
+		networkThrottleBandwidthBps: sandbox.networkThrottleBandwidthBps,
+		networkThrottleConnectionsPerSecond:
+			sandbox.networkThrottleConnectionsPerSecond,
+		placement: toSandboxPlacementDto(sandbox),
+		labels: sandbox.labels ?? {},
+		volumes: sandbox.volumes,
+		state: deriveSandboxResponseState(sandbox.state, sandbox.desiredState),
+		desiredState: sandbox.desiredState,
+		pausedForPayment: sandbox.pausedForPayment,
+		pauseReason: sandbox.paymentHoldLimit,
+		errorReason: sandbox.errorReason ?? undefined,
+		stopReason: sandbox.stopReason ?? undefined,
+		preemptedAt: isoTimestamp(sandbox.preemptedAt),
+		recoverable: sandbox.recoverable,
+		backupState: sandbox.backupState,
+		backupErrorReason: sandbox.backupErrorReason ?? undefined,
+		backupCreatedAt: isoTimestamp(sandbox.lastBackupAt),
+		autoStopInterval: sandbox.autoStopInterval,
+		autoArchiveInterval: sandbox.autoArchiveInterval,
+		autoDeleteInterval: sandbox.autoDeleteInterval,
+		expectedStartSeconds: expectedStartSeconds(sandbox.state, sandbox.disk),
+		createdAt: isoTimestamp(sandbox.createdAt),
+		updatedAt: isoTimestamp(sandbox.updatedAt),
+		lastActivityAt: isoTimestamp(sandbox.lastActivityAt?.lastActivityAt),
+		buildInfo: buildInfoSummary(sandbox),
+		daemonVersion: sandbox.daemonVersion ?? undefined,
+		machineId: sandbox.machineId ?? undefined,
+		linkedSandboxId: sandbox.linkedSandboxId ?? undefined,
+	};
 }
+
+export const sandboxPageSchema = cursorPage('SandboxPage', sandboxSchema);
+
+export type SandboxPageDto = z.input<typeof sandboxPageSchema>;

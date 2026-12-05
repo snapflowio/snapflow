@@ -7,213 +7,208 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
+import { decimalString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { PLACEMENT_LOCATION_LIMIT } from '@snapflow/schemas/location/constants/location.constants';
+import * as z from 'zod';
+import { locationCode } from '../../location/dto/fields/location-code.field';
+import { machineCategorySchema } from '../../marketplace/enums/machine-category.enum';
+import { machineTierSchema } from '../../marketplace/enums/machine-tier.enum';
 import {
-	ArrayMaxSize,
-	ArrayMinSize,
-	IsArray,
-	IsBoolean,
-	IsEnum,
-	IsOptional,
-	IsUUID,
-	Matches,
-	ValidateIf,
-} from 'class-validator';
-import { PLACEMENT_LOCATION_LIMIT } from '../../location/constants/location.constants';
-import { IsLocationCode } from '../../location/validators/is-location-code.validator';
-import { MachineCategory } from '../../marketplace/enums/machine-category.enum';
-import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
-import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
-import { WhenMachineUnavailable } from '../enums/when-machine-unavailable.enum';
+	PlacementKind,
+	placementKindSchema,
+} from '../../marketplace/enums/placement-kind.enum';
+import type { Sandbox } from '../entities/sandbox.entity';
+import {
+	WhenMachineUnavailable,
+	whenMachineUnavailableSchema,
+} from '../enums/when-machine-unavailable.enum';
 
-const isPinned = (placement: SandboxPlacementRequestDto) =>
-	placement.kind === PlacementKind.PINNED;
+const PLACEMENT_REQUEST_MESSAGES = {
+	MACHINE_REQUIRED: 'Required for pinned placement',
+	NOT_FOR_KIND: 'Not accepted for this placement kind',
+} as const;
 
-const isFlexible = (placement: SandboxPlacementRequestDto) =>
-	placement.kind === PlacementKind.FLEXIBLE;
-
-const takesMaximumPrice = (placement: SandboxPlacementRequestDto) =>
-	isFlexible(placement) || placement.wholeMachine === true;
-
-@ApiSchema({ name: 'SandboxPlacementRequest' })
-export class SandboxPlacementRequestDto {
-	@ApiProperty({ enum: PlacementKind, enumName: 'PlacementKind' })
-	@IsEnum(PlacementKind)
-	kind: PlacementKind;
-
-	@ApiPropertyOptional({
-		format: 'uuid',
+const sandboxPlacementRequestFields = z.strictObject({
+	kind: placementKindSchema,
+	machineId: z.uuid().optional().meta({
 		description: 'Machine to pin the sandbox to; required for pinned placement',
-	})
-	@ValidateIf(isPinned)
-	@IsUUID()
-	machineId?: string;
-
-	@ApiPropertyOptional({
-		format: 'uuid',
+	}),
+	expectedPriceCardId: z.uuid().optional().meta({
 		description:
 			'Price card the caller accepted; a different current card fails with price_changed',
-	})
-	@ValidateIf(
-		(placement: SandboxPlacementRequestDto) =>
-			isPinned(placement) && placement.expectedPriceCardId !== undefined
-	)
-	@IsUUID()
-	expectedPriceCardId?: string;
-
-	@ApiPropertyOptional({ enum: MachineCategory, enumName: 'MachineCategory' })
-	@ValidateIf(
-		(placement: SandboxPlacementRequestDto) =>
-			isFlexible(placement) && placement.category !== undefined
-	)
-	@IsEnum(MachineCategory)
-	category?: MachineCategory;
-
-	@ApiPropertyOptional({
-		type: [String],
-		maxItems: PLACEMENT_LOCATION_LIMIT,
-		example: ['DE', 'europe'],
-		description:
-			'Continents (e.g. europe) or ISO 3166-1 alpha-2 countries (e.g. DE) the sandbox may run in, most preferred first; omitted places it on the best machine nearest to the caller',
-	})
-	@ValidateIf(
-		(placement: SandboxPlacementRequestDto) =>
-			isFlexible(placement) && placement.locations !== undefined
-	)
-	@IsArray()
-	@ArrayMinSize(1)
-	@ArrayMaxSize(PLACEMENT_LOCATION_LIMIT)
-	@IsLocationCode({ each: true })
-	locations?: string[];
-
-	@ApiPropertyOptional({
+	}),
+	category: machineCategorySchema.optional(),
+	locations: z
+		.array(locationCode)
+		.min(1)
+		.max(PLACEMENT_LOCATION_LIMIT)
+		.optional()
+		.meta({
+			example: ['DE', 'europe'],
+			description:
+				'Continents (e.g. europe) or ISO 3166-1 alpha-2 countries (e.g. DE) the sandbox may run in, most preferred first; omitted places it on the best machine nearest to the caller',
+		}),
+	ownMachinesOnly: z.boolean().optional().meta({
 		default: false,
 		description:
 			"Place the sandbox only on the organization's own machines; machine time on them is free and does not count against quotas, while network traffic through Snapflow edges is still billed",
-	})
-	@ValidateIf(
-		(placement: SandboxPlacementRequestDto) =>
-			isFlexible(placement) && placement.ownMachinesOnly !== undefined
-	)
-	@IsBoolean()
-	ownMachinesOnly?: boolean;
-
-	@ApiPropertyOptional({
+	}),
+	wholeMachine: z.boolean().optional().meta({
 		default: false,
 		description:
 			"Rent the whole pinned machine at its machine price: the sandbox takes the machine's full offered shape, starts only while no other sandbox runs there, and keeps every other sandbox off it while it runs",
-	})
-	@IsOptional()
-	@IsBoolean()
-	wholeMachine?: boolean;
-
-	@ApiPropertyOptional({ enum: MachineTier, enumName: 'MachineTier' })
-	@ValidateIf(
-		(placement: SandboxPlacementRequestDto) =>
-			isFlexible(placement) && placement.minimumTier !== undefined
-	)
-	@IsEnum(MachineTier)
-	minimumTier?: MachineTier;
-
-	@ApiPropertyOptional({
+	}),
+	minimumTier: machineTierSchema.optional(),
+	interruptible: z.boolean().optional().meta({
 		default: false,
 		description:
 			"Run on hosts' idle capacity at the interruptible price; the sandbox is stopped and archived when an on-demand sandbox needs the capacity, and starts again on any machine",
-	})
-	@ValidateIf(
-		(placement: SandboxPlacementRequestDto) =>
-			isFlexible(placement) && placement.interruptible !== undefined
-	)
-	@IsBoolean()
-	interruptible?: boolean;
-
-	@ApiPropertyOptional({
-		type: String,
+	}),
+	maxHourlyPriceMicroUsd: decimalString.optional().meta({
 		description:
 			'Highest all-in hourly price accepted, in micro-USD; flexible placement or a whole-machine rental',
-	})
-	@ValidateIf(
-		(placement: SandboxPlacementRequestDto) =>
-			takesMaximumPrice(placement) &&
-			placement.maxHourlyPriceMicroUsd !== undefined
-	)
-	@Matches(DECIMAL_STRING_PATTERN)
-	maxHourlyPriceMicroUsd?: string;
+	}),
+});
+
+type PlacementRequestField = keyof z.output<
+	typeof sandboxPlacementRequestFields
+>;
+
+const PINNED_ONLY_FIELDS = [
+	'machineId',
+	'expectedPriceCardId',
+] as const satisfies readonly PlacementRequestField[];
+
+const FLEXIBLE_ONLY_FIELDS = [
+	'category',
+	'locations',
+	'ownMachinesOnly',
+	'minimumTier',
+	'interruptible',
+] as const satisfies readonly PlacementRequestField[];
+
+const WHOLE_MACHINE_ONLY_FIELDS = [
+	'maxHourlyPriceMicroUsd',
+] as const satisfies readonly PlacementRequestField[];
+
+function irrelevantFields(
+	placement: z.output<typeof sandboxPlacementRequestFields>
+): PlacementRequestField[] {
+	if (placement.kind === PlacementKind.FLEXIBLE) return [...PINNED_ONLY_FIELDS];
+	return placement.wholeMachine
+		? [...FLEXIBLE_ONLY_FIELDS]
+		: [...FLEXIBLE_ONLY_FIELDS, ...WHOLE_MACHINE_ONLY_FIELDS];
 }
 
-@ApiSchema({ name: 'SandboxPlacement' })
-export class SandboxPlacementDto {
-	@ApiProperty({ enum: PlacementKind, enumName: 'PlacementKind' })
-	kind: PlacementKind;
+export const sandboxPlacementRequestSchema = contract(
+	'SandboxPlacementRequest',
+	sandboxPlacementRequestFields.superRefine((placement, context) => {
+		if (
+			placement.kind === PlacementKind.PINNED &&
+			placement.machineId === undefined
+		) {
+			context.addIssue({
+				code: 'custom',
+				path: ['machineId'],
+				message: PLACEMENT_REQUEST_MESSAGES.MACHINE_REQUIRED,
+			});
+		}
+		for (const field of irrelevantFields(placement)) {
+			if (placement[field] === undefined) continue;
+			context.addIssue({
+				code: 'custom',
+				path: [field],
+				message: PLACEMENT_REQUEST_MESSAGES.NOT_FOR_KIND,
+			});
+		}
+	})
+);
 
-	@ApiPropertyOptional({ format: 'uuid' })
-	machineId?: string;
+export type SandboxPlacementRequestDto = z.output<
+	typeof sandboxPlacementRequestSchema
+>;
 
-	@ApiPropertyOptional({ enum: MachineCategory, enumName: 'MachineCategory' })
-	category?: MachineCategory;
+export const sandboxPlacementSchema = contract(
+	'SandboxPlacement',
+	z.object({
+		kind: placementKindSchema,
+		machineId: z.uuid().optional(),
+		category: machineCategorySchema.optional(),
+		locations: z.array(z.string()),
+		ownMachinesOnly: z.boolean(),
+		wholeMachine: z.boolean(),
+		interruptible: z.boolean(),
+		minimumTier: machineTierSchema.optional(),
+		maxHourlyPriceMicroUsd: z.string().optional(),
+		startWaitUntil: z.iso.datetime().optional(),
+	})
+);
 
-	@ApiProperty({ type: [String] })
-	locations: string[];
+export type SandboxPlacementDto = z.input<typeof sandboxPlacementSchema>;
 
-	@ApiProperty()
-	ownMachinesOnly: boolean;
+type PlacementColumns = Pick<
+	Sandbox,
+	| 'placementKind'
+	| 'pinnedMachineId'
+	| 'placementCategory'
+	| 'placementLocations'
+	| 'placementOwnMachinesOnly'
+	| 'placementWholeMachine'
+	| 'placementInterruptible'
+	| 'placementMinimumTier'
+	| 'maxHourlyPriceMicroUsd'
+	| 'startWaitUntil'
+>;
 
-	@ApiProperty()
-	wholeMachine: boolean;
-
-	@ApiProperty()
-	interruptible: boolean;
-
-	@ApiPropertyOptional({ enum: MachineTier, enumName: 'MachineTier' })
-	minimumTier?: MachineTier;
-
-	@ApiPropertyOptional({ type: String })
-	maxHourlyPriceMicroUsd?: string;
-
-	@ApiPropertyOptional({ type: String, format: 'date-time' })
-	startWaitUntil?: Date;
+export function toSandboxPlacementDto(
+	sandbox: PlacementColumns
+): SandboxPlacementDto {
+	return {
+		kind: sandbox.placementKind,
+		machineId: sandbox.pinnedMachineId ?? undefined,
+		category: sandbox.placementCategory ?? undefined,
+		locations: sandbox.placementLocations,
+		ownMachinesOnly: sandbox.placementOwnMachinesOnly,
+		wholeMachine: sandbox.placementWholeMachine,
+		interruptible: sandbox.placementInterruptible,
+		minimumTier: sandbox.placementMinimumTier ?? undefined,
+		maxHourlyPriceMicroUsd: sandbox.maxHourlyPriceMicroUsd ?? undefined,
+		startWaitUntil: sandbox.startWaitUntil?.toISOString(),
+	};
 }
 
-@ApiSchema({ name: 'StartSandbox' })
-export class StartSandboxDto {
-	@ApiPropertyOptional({
-		enum: WhenMachineUnavailable,
-		enumName: 'WhenMachineUnavailable',
-		default: WhenMachineUnavailable.FAIL,
-		description:
-			'What a pinned sandbox does when its machine is full, offline, draining or unlisted',
-	})
-	@IsOptional()
-	@IsEnum(WhenMachineUnavailable)
-	whenMachineUnavailable: WhenMachineUnavailable = WhenMachineUnavailable.FAIL;
+const maxHourlyPriceMicroUsd = decimalString.optional();
 
-	@ApiPropertyOptional({
-		type: String,
-		description:
-			'Highest all-in hourly price accepted when the sandbox moves, in micro-USD',
+export const startSandboxSchema = contract(
+	'StartSandbox',
+	z.strictObject({
+		whenMachineUnavailable: whenMachineUnavailableSchema
+			.default(WhenMachineUnavailable.FAIL)
+			.meta({
+				description:
+					'What a pinned sandbox does when its machine is full, offline, draining or unlisted',
+			}),
+		maxHourlyPriceMicroUsd: maxHourlyPriceMicroUsd.meta({
+			description:
+				'Highest all-in hourly price accepted when the sandbox moves, in micro-USD',
+		}),
 	})
-	@IsOptional()
-	@Matches(DECIMAL_STRING_PATTERN)
-	maxHourlyPriceMicroUsd?: string;
-}
+);
 
-@ApiSchema({ name: 'MoveSandbox' })
-export class MoveSandboxDto {
-	@ApiPropertyOptional({
-		format: 'uuid',
-		description:
-			'Machine to move to; omitted moves to the best matching machine',
-	})
-	@IsOptional()
-	@IsUUID()
-	machineId?: string;
+export type StartSandboxDto = z.output<typeof startSandboxSchema>;
 
-	@ApiPropertyOptional({
-		type: String,
-		description: 'Highest all-in hourly price accepted, in micro-USD',
+export const moveSandboxSchema = contract(
+	'MoveSandbox',
+	z.strictObject({
+		machineId: z.uuid().optional().meta({
+			description:
+				'Machine to move to; omitted moves to the best matching machine',
+		}),
+		maxHourlyPriceMicroUsd: maxHourlyPriceMicroUsd.meta({
+			description: 'Highest all-in hourly price accepted, in micro-USD',
+		}),
 	})
-	@IsOptional()
-	@Matches(DECIMAL_STRING_PATTERN)
-	maxHourlyPriceMicroUsd?: string;
-}
+);
+
+export type MoveSandboxDto = z.output<typeof moveSandboxSchema>;
