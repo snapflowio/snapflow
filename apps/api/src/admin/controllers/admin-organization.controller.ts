@@ -38,6 +38,7 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { CreateOrganizationQuotaDto } from '../../organization/dto/create-organization-quota.dto';
 import { OrganizationLimitsDto } from '../../organization/dto/organization-limits.dto';
 import { OrganizationQuotaDto } from '../../organization/dto/organization-quota.dto';
@@ -50,9 +51,12 @@ import { OrganizationSuspensionService } from '../../organization/services/organ
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
 import {
-	AdminOrganizationDto,
-	AdminOrganizationListQueryDto,
-	AdminOrganizationPageDto,
+	type AdminOrganizationDto,
+	type AdminOrganizationListQueryDto,
+	type AdminOrganizationPageDto,
+	adminOrganizationListQuerySchema,
+	adminOrganizationPageSchema,
+	adminOrganizationSchema,
 } from '../dto/admin-organization.dto';
 import { AdminOrganizationService } from '../services/admin-organization.service';
 
@@ -99,9 +103,13 @@ export class AdminOrganizationController {
 		summary: 'List and search organizations',
 		operationId: 'adminListOrganizations',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: AdminOrganizationPageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: adminOrganizationPageSchema,
+	})
 	list(
-		@Query() query: AdminOrganizationListQueryDto
+		@Query({ schema: adminOrganizationListQuerySchema })
+		query: AdminOrganizationListQueryDto
 	): Promise<AdminOrganizationPageDto> {
 		return this.organizations.list(query);
 	}
@@ -112,7 +120,10 @@ export class AdminOrganizationController {
 		operationId: 'adminGetOrganization',
 	})
 	@ApiParam(ORGANIZATION_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: AdminOrganizationDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: adminOrganizationSchema,
+	})
 	get(
 		@Param('organizationId') organizationId: string
 	): Promise<AdminOrganizationDto> {

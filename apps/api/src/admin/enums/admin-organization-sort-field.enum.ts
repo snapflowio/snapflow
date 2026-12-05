@@ -7,7 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum AdminOrganizationSortField {
 	NAME = 'name',
 	CREATED_AT = 'created_at',
 }
+
+export const adminOrganizationSortFieldSchema = contract(
+	'AdminOrganizationSortField',
+	z.enum(AdminOrganizationSortField)
+);
