@@ -26,7 +26,10 @@ import {
 
 const PLACEMENT_REQUEST_MESSAGES = {
 	MACHINE_REQUIRED: 'Required for pinned placement',
-	NOT_FOR_KIND: 'Not accepted for this placement kind',
+	PINNED_ONLY: 'Only accepted for pinned placement',
+	FLEXIBLE_ONLY: 'Only accepted for flexible placement',
+	MAXIMUM_PRICE_ONLY:
+		'Only accepted for flexible placement or a whole-machine rental',
 } as const;
 
 const sandboxPlacementRequestFields = z.strictObject({
@@ -88,17 +91,29 @@ const FLEXIBLE_ONLY_FIELDS = [
 	'interruptible',
 ] as const satisfies readonly PlacementRequestField[];
 
-const WHOLE_MACHINE_ONLY_FIELDS = [
-	'maxHourlyPriceMicroUsd',
-] as const satisfies readonly PlacementRequestField[];
+type RejectedField = readonly [PlacementRequestField, string];
 
-function irrelevantFields(
+function rejectedFields(
 	placement: z.output<typeof sandboxPlacementRequestFields>
-): PlacementRequestField[] {
-	if (placement.kind === PlacementKind.FLEXIBLE) return [...PINNED_ONLY_FIELDS];
+): RejectedField[] {
+	if (placement.kind === PlacementKind.FLEXIBLE) {
+		return PINNED_ONLY_FIELDS.map((field) => [
+			field,
+			PLACEMENT_REQUEST_MESSAGES.PINNED_ONLY,
+		]);
+	}
+	const flexibleOnly = FLEXIBLE_ONLY_FIELDS.map(
+		(field): RejectedField => [field, PLACEMENT_REQUEST_MESSAGES.FLEXIBLE_ONLY]
+	);
 	return placement.wholeMachine
-		? [...FLEXIBLE_ONLY_FIELDS]
-		: [...FLEXIBLE_ONLY_FIELDS, ...WHOLE_MACHINE_ONLY_FIELDS];
+		? flexibleOnly
+		: [
+				...flexibleOnly,
+				[
+					'maxHourlyPriceMicroUsd',
+					PLACEMENT_REQUEST_MESSAGES.MAXIMUM_PRICE_ONLY,
+				],
+			];
 }
 
 export const sandboxPlacementRequestSchema = contract(
@@ -114,13 +129,9 @@ export const sandboxPlacementRequestSchema = contract(
 				message: PLACEMENT_REQUEST_MESSAGES.MACHINE_REQUIRED,
 			});
 		}
-		for (const field of irrelevantFields(placement)) {
+		for (const [field, message] of rejectedFields(placement)) {
 			if (placement[field] === undefined) continue;
-			context.addIssue({
-				code: 'custom',
-				path: [field],
-				message: PLACEMENT_REQUEST_MESSAGES.NOT_FOR_KIND,
-			});
+			context.addIssue({ code: 'custom', path: [field], message });
 		}
 	})
 );
