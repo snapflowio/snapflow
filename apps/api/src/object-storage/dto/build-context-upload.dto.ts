@@ -23,7 +23,7 @@ export const createBuildContextUploadsSchema = contract(
 	z.strictObject({
 		hashes: z
 			.array(z.string().regex(BUILD_CONTEXT_HASH_PATTERN))
-			.min(1)
+			.nonempty()
 			.max(MAXIMUM_BUILD_CONTEXTS)
 			.check(uniqueItems)
 			.meta({

@@ -57,7 +57,7 @@ export function toWebhookDeliveryDto(
 		endpointId: delivery.endpointId,
 		messageId: message.id,
 		eventType: message.eventType,
-		payload: { ...message.payload },
+		payload: message.payload,
 		status: delivery.status,
 		attempts: delivery.attempts,
 		nextAttemptAt: delivery.nextAttemptAt?.toISOString() ?? null,

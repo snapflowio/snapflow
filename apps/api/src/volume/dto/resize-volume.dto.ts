@@ -9,15 +9,19 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
-
-const MAXIMUM_VOLUME_SIZE_GIB = 16_384;
+import { VOLUME_LIMITS } from '../constants/volume.constants';
 
 export const resizeVolumeSchema = contract(
 	'ResizeVolumeDto',
 	z.strictObject({
-		targetSizeGiB: z.int().min(1).max(MAXIMUM_VOLUME_SIZE_GIB).meta({
-			description: 'New volume size in GiB. Persistent volumes cannot shrink.',
-		}),
+		targetSizeGiB: z
+			.int()
+			.min(VOLUME_LIMITS.MINIMUM_SIZE_GIB)
+			.max(VOLUME_LIMITS.MAXIMUM_SIZE_GIB)
+			.meta({
+				description:
+					'New volume size in GiB. Persistent volumes cannot shrink.',
+			}),
 	})
 );
 

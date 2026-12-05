@@ -10,6 +10,10 @@
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import {
+	AUDIT_ACTOR_TYPE,
+	AUDIT_CREDENTIAL_TYPE,
+} from '../constants/audit-principal.constants';
 import type { AuditLog } from '../entities/audit-log.entity';
 
 export const auditLogSchema = contract(
@@ -17,10 +21,13 @@ export const auditLogSchema = contract(
 	z.object({
 		id: z.string(),
 		actorId: z.string(),
-		actorType: z.string(),
+		actorType: contract('AuditActorType', z.enum(AUDIT_ACTOR_TYPE)),
 		actorDisplayName: z.string().optional(),
 		actorEmail: z.string().optional(),
-		credentialType: z.string(),
+		credentialType: contract(
+			'AuditCredentialType',
+			z.enum(AUDIT_CREDENTIAL_TYPE)
+		),
 		credentialId: z.string().optional(),
 		organizationId: z.string().optional(),
 		userId: z.string().optional(),

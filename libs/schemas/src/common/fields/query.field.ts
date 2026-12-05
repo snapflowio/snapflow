@@ -38,18 +38,13 @@ export function queryArray<Item extends z.ZodType>(item: Item) {
 	}, z.array(item).optional());
 }
 
-export function pageLimit(
-	defaultValue = DEFAULT_PAGE_LIMIT,
-	maximum = MAXIMUM_PAGE_LIMIT
-) {
-	return z.coerce
-		.number()
-		.int()
-		.min(MINIMUM_PAGE_LIMIT)
-		.max(maximum)
-		.default(defaultValue)
-		.meta({ description: 'Number of results per page' });
-}
+export const pageLimit = z.coerce
+	.number()
+	.int()
+	.min(MINIMUM_PAGE_LIMIT)
+	.max(MAXIMUM_PAGE_LIMIT)
+	.default(DEFAULT_PAGE_LIMIT)
+	.meta({ description: 'Number of results per page' });
 
 export function searchQuery(description: string) {
 	return z

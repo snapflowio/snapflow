@@ -976,13 +976,32 @@ export type ApproveQuotaIncreaseRequest = {
     note?: string;
 };
 
+export const AuditActorType = {
+    Human: 'human',
+    Machine: 'machine',
+    Edge: 'edge',
+    System: 'system'
+} as const;
+
+export type AuditActorType = typeof AuditActorType[keyof typeof AuditActorType];
+
+export const AuditCredentialType = {
+    Session: 'session',
+    ApiKey: 'api_key',
+    MachineDpop: 'machine_dpop',
+    EdgeSession: 'edge_session',
+    System: 'system'
+} as const;
+
+export type AuditCredentialType = typeof AuditCredentialType[keyof typeof AuditCredentialType];
+
 export type AuditLog = {
     id: string;
     actorId: string;
-    actorType: string;
+    actorType: AuditActorType;
     actorDisplayName?: string;
     actorEmail?: string;
-    credentialType: string;
+    credentialType: AuditCredentialType;
     credentialId?: string;
     organizationId?: string;
     userId?: string;

@@ -11,23 +11,20 @@ import { uniqueItems } from '@snapflow/schemas/common/refinements/unique-items.r
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
-import {
-	WEBHOOK_LIMITS,
-	WEBHOOK_URL_PROTOCOL_PATTERN,
-} from '../constants/webhook.constants';
+import { WEBHOOK_LIMITS } from '../constants/webhook.constants';
 import type { WebhookEndpoint } from '../entities/webhook-endpoint.entity';
 import { webhookEndpointDisabledReasonSchema } from '../enums/webhook-endpoint-disabled-reason.enum';
 import { webhookSubscribableEventTypeSchema } from '../enums/webhook-event-type.enum';
 
 const webhookEndpointFields = z.strictObject({
 	url: z
-		.url({ protocol: WEBHOOK_URL_PROTOCOL_PATTERN })
+		.url()
 		.max(WEBHOOK_LIMITS.URL_MAX_LENGTH)
 		.meta({ example: 'https://example.com/webhooks/snapflow' }),
 	description: z.string().max(WEBHOOK_LIMITS.DESCRIPTION_MAX_LENGTH).optional(),
 	eventTypes: z
 		.array(webhookSubscribableEventTypeSchema)
-		.min(1)
+		.nonempty()
 		.check(uniqueItems),
 });
 

@@ -19,6 +19,7 @@ import {
 import {
 	SECRET_ENVIRONMENT_NAME_PATTERN,
 	SECRET_LIMITS,
+	SECRET_RESOURCE_VERSION_INITIAL,
 } from '../constants/secret.constants';
 import type { SecretBindingDto } from './secret.dto';
 
@@ -33,6 +34,6 @@ export class SecretBindingBridgeDto implements SecretBindingDto {
 
 	@IsOptional()
 	@IsInt()
-	@Min(1)
+	@Min(SECRET_RESOURCE_VERSION_INITIAL)
 	version?: number;
 }

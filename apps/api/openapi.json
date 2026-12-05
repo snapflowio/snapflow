@@ -14831,6 +14831,25 @@
           }
         }
       },
+      "AuditActorType": {
+        "type": "string",
+        "enum": [
+          "human",
+          "machine",
+          "edge",
+          "system"
+        ]
+      },
+      "AuditCredentialType": {
+        "type": "string",
+        "enum": [
+          "session",
+          "api_key",
+          "machine_dpop",
+          "edge_session",
+          "system"
+        ]
+      },
       "AuditLog": {
         "type": "object",
         "properties": {
@@ -14841,7 +14860,7 @@
             "type": "string"
           },
           "actorType": {
-            "type": "string"
+            "$ref": "#/components/schemas/AuditActorType"
           },
           "actorDisplayName": {
             "type": "string"
@@ -14850,7 +14869,7 @@
             "type": "string"
           },
           "credentialType": {
-            "type": "string"
+            "$ref": "#/components/schemas/AuditCredentialType"
           },
           "credentialId": {
             "type": "string"
@@ -29284,14 +29303,18 @@
         "properties": {
           "name": {
             "type": "string",
+            "maxLength": 128,
+            "pattern": "^(?!__proto__$)[A-Za-z_][A-Za-z0-9_]*$",
             "example": "DATABASE_PASSWORD"
           },
           "secretId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "version": {
             "type": "integer",
-            "minimum": -9007199254740991,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "secretVersionId": {

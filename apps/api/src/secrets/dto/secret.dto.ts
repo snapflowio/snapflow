@@ -13,6 +13,7 @@ import { cursorPage } from '../../common/dto/cursor-page.dto';
 import {
 	SECRET_ENVIRONMENT_NAME_PATTERN,
 	SECRET_LIMITS,
+	SECRET_RESOURCE_VERSION_INITIAL,
 } from '../constants/secret.constants';
 import type { Secret } from '../entities/secret.entity';
 import type { SecretVersion } from '../entities/secret-version.entity';
@@ -65,7 +66,7 @@ export const secretBindingSchema = contract(
 			.max(SECRET_LIMITS.ENVIRONMENT_NAME_MAX_LENGTH)
 			.meta({ example: SECRET_ENVIRONMENT_NAME_EXAMPLE }),
 		secretId: z.uuid(),
-		version: z.int().min(1).optional(),
+		version: z.int().min(SECRET_RESOURCE_VERSION_INITIAL).optional(),
 	})
 );
 
@@ -86,12 +87,7 @@ export type ReplaceSandboxSecretBindingsDto = z.output<
 
 const sandboxSecretBindingMetadataSchema = contract(
 	'SandboxSecretBindingMetadataDto',
-	z.object({
-		name: z.string().meta({ example: SECRET_ENVIRONMENT_NAME_EXAMPLE }),
-		secretId: z.string(),
-		version: z.int().optional(),
-		secretVersionId: z.string(),
-	})
+	secretBindingSchema.extend({ secretVersionId: z.string() })
 );
 
 export const sandboxSecretBindingSetSchema = contract(

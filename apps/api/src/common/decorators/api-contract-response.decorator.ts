@@ -15,7 +15,7 @@ import {
 import { ApiResponse } from '@nestjs/swagger';
 import type * as z from 'zod';
 
-export interface ApiContractResponseOptions {
+interface ApiContractResponseOptions {
 	status: HttpStatus;
 	schema: z.ZodType;
 	description?: string;

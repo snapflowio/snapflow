@@ -120,7 +120,7 @@ export const setUserAccessSchema = contract(
 	z.strictObject({
 		userIds: z
 			.array(z.uuid())
-			.min(1)
+			.nonempty()
 			.max(USER_ACCESS_DECISION_MAXIMUM)
 			.check(uniqueItems)
 			.meta({ description: 'Users to approve or reject' }),

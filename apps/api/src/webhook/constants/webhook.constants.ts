@@ -59,8 +59,6 @@ export const WEBHOOK_USER_AGENT = 'Snapflow-Webhooks/1.0';
 export const WEBHOOK_HTTP_METHOD = 'POST';
 export const WEBHOOK_SUCCESS_STATUS = { MINIMUM: 200, MAXIMUM: 299 } as const;
 
-export const WEBHOOK_URL_PROTOCOL_PATTERN = /^https?$/;
-
 export const WEBHOOK_PROTOCOL = {
 	HTTPS: 'https:',
 	HTTP: 'http:',

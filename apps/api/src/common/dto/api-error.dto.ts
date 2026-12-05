@@ -20,7 +20,7 @@ import { CommonErrorCode } from '../enums/common-error-code.enum';
 
 const API_ERROR_SCHEMA_NAME = 'ApiError';
 
-export const apiErrorCodeSchema = contract(
+const apiErrorCodeSchema = contract(
 	API_ERROR_CODE_SCHEMA_NAME,
 	z.enum(API_ERROR_CODES)
 );

@@ -10,17 +10,20 @@
 import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
-
-const MAXIMUM_CREATED_VOLUME_SIZE_GIB = 2_048;
+import { VOLUME_LIMITS } from '../constants/volume.constants';
 
 export const createVolumeSchema = contract(
 	'CreateVolume',
 	z.strictObject({
 		name: safeDisplayString,
-		sizeGiB: z.int().min(1).max(MAXIMUM_CREATED_VOLUME_SIZE_GIB).meta({
-			description: 'Persistent block volume size in GiB',
-			example: 10,
-		}),
+		sizeGiB: z
+			.int()
+			.min(VOLUME_LIMITS.MINIMUM_SIZE_GIB)
+			.max(VOLUME_LIMITS.MAXIMUM_CREATED_SIZE_GIB)
+			.meta({
+				description: 'Persistent block volume size in GiB',
+				example: VOLUME_LIMITS.EXAMPLE_SIZE_GIB,
+			}),
 	})
 );
 
