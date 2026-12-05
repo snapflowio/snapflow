@@ -2,8 +2,8 @@
   "chainId": 84532,
   "createX": "0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed",
   "escrow": {
-    "address": "0x9f32135ff726c0a33d26E8183A249eB99C9aC67B",
-    "blockNumber": 67642501,
+    "address": "0x7eFdcB619C92A412ed9498aceCC75fc612BBF2A8",
+    "blockNumber": 67661929,
     "constructorArgs": {
       "claimLimits": {
         "customerHourly": 500000000,
@@ -30,11 +30,11 @@
         "withdrawalDelay": 172800
       }
     },
-    "deployer": "0x8B73cE766F680047C01dD5E012a6cF416623a443",
-    "salt": "0x8b73ce766f680047c01dd5e012a6cf416623a44300657363726f772e76310000"
+    "deployer": "0xa8456a526EBE408E9685291AA2fba64f713d044E",
+    "salt": "0xa8456a526ebe408e9685291aa2fba64f713d044e00657363726f772e76310000"
   },
   "router": {
-    "address": "0xAAB5ACA56680d29497de9b0D8e96Ec82136af6E1",
-    "salt": "0x8b73ce766f680047c01dd5e012a6cf416623a44300726f757465722e76310000"
+    "address": "0xB61b3945Acc8eFd240fd08120E022f546F5cce57",
+    "salt": "0xa8456a526ebe408e9685291aa2fba64f713d044e00726f757465722e76310000"
   }
 }
