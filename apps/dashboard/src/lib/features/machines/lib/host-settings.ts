@@ -13,19 +13,28 @@ import type {
 	MachineOffer,
 } from '@snapflow/api-client';
 import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
-import { formatTimeLabel } from '#lib/components/ui/chip/chip-time-picker.svelte';
+import { MINUTES_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import {
-	formatCount,
-	MINUTES_PER_DAY,
-	MINUTES_PER_HOUR,
-} from '#lib/utils/format.ts';
-import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
-import {
-	DEFAULT_MAINTENANCE_WINDOW,
+	MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC,
+	MACHINE_MAINTENANCE_WINDOW,
 	MACHINE_OFFER_LIMITS,
-	MAINTENANCE_WINDOW_LIMITS,
-	UNCLAIMED_FLOAT_LIMITS,
-} from './host-settings-limits.ts';
+	MACHINE_UNCLAIMED_FLOAT_LIMITS,
+} from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
+import { formatTimeLabel } from '#lib/components/ui/chip/chip-time-picker.svelte';
+import { formatCount, MINUTES_PER_DAY } from '#lib/utils/format.ts';
+import {
+	formatMicroUsdAmount,
+	MICRO_USD_PER_USD,
+	usdInputToMicroUsd,
+} from '#lib/utils/usd.ts';
+
+const DEFAULT_MAINTENANCE_WINDOW: MachineMaintenanceWindow = {
+	startMinuteUtc: MACHINE_MAINTENANCE_WINDOW.DEFAULT_START_MINUTE_UTC,
+	durationMinutes: MACHINE_MAINTENANCE_WINDOW.DEFAULT_DURATION_MINUTES,
+};
+
+const DEFAULT_UNCLAIMED_FLOAT_BASE_UNITS =
+	BigInt(MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC) * MICRO_USD_PER_USD;
 
 export interface HostSettingsDraft {
 	customWindow: boolean;
@@ -128,7 +137,7 @@ export const DEFAULT_WINDOW_START_LABEL = formatTimeLabel(
 );
 
 export const DEFAULT_UNCLAIMED_FLOAT_AMOUNT = formatMicroUsdAmount(
-	UNCLAIMED_FLOAT_LIMITS.DEFAULT_BASE_UNITS.toString()
+	DEFAULT_UNCLAIMED_FLOAT_BASE_UNITS.toString()
 );
 
 export const DEFAULT_UNCLAIMED_FLOAT_LABEL = `${DEFAULT_UNCLAIMED_FLOAT_AMOUNT} USDC`;
@@ -155,8 +164,8 @@ function floatError(value: string): string | undefined {
 	if (value.trim() === '') return undefined;
 	const baseUnits = usdInputToMicroUsd(value);
 	if (baseUnits === null) return 'Enter a USDC amount, like 25 or 12.50.';
-	return BigInt(baseUnits) > UNCLAIMED_FLOAT_LIMITS.MAXIMUM_BASE_UNITS
-		? `Use at most ${formatMicroUsdAmount(UNCLAIMED_FLOAT_LIMITS.MAXIMUM_BASE_UNITS.toString())} USDC.`
+	return BigInt(baseUnits) > MACHINE_UNCLAIMED_FLOAT_LIMITS.MAXIMUM
+		? `Use at most ${formatMicroUsdAmount(MACHINE_UNCLAIMED_FLOAT_LIMITS.MAXIMUM.toString())} USDC.`
 		: undefined;
 }
 
@@ -165,7 +174,7 @@ export function hostSettingsErrors(
 ): HostSettingsErrors {
 	const errors: HostSettingsErrors = {};
 	const { MINIMUM_DURATION_MINUTES, MAXIMUM_DURATION_MINUTES } =
-		MAINTENANCE_WINDOW_LIMITS;
+		MACHINE_MAINTENANCE_WINDOW;
 	if (draft.customWindow && clockToMinutes(draft.windowStart) === null) {
 		errors.windowStart = 'Pick a start time.';
 	}

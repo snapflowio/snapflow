@@ -15,10 +15,6 @@ import (
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
-const (
-	executionResultSchemaVersion = 1
-)
-
 func jobErrorCodes() map[machinev1alpha1.MachineErrorCode]apiclient.JobErrorCode {
 	return map[machinev1alpha1.MachineErrorCode]apiclient.JobErrorCode{
 		machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_UNSPECIFIED:                       apiclient.JobErrorCodeUnspecified,
@@ -67,11 +63,11 @@ func executionResult(
 	if err == nil {
 		outcome = apiclient.JobExecutionResultDtoOutcomeSucceeded
 	}
-	timings := map[string]any{
-		workload.TimingTotal: workload.DurationMilliseconds(duration),
+	timings := map[string]float32{
+		workload.TimingTotal: float32(workload.DurationMilliseconds(duration)),
 	}
 	return apiclient.JobExecutionResultDto{
-		SchemaVersion:   executionResultSchemaVersion,
+		SchemaVersion:   apiclient.JobExecutionResultDtoSchemaVersionN1,
 		Outcome:         outcome,
 		Phase:           apiclient.JobExecutionResultDtoPhase(classification.Phase),
 		ErrorCode:       jobErrorCode(classification.Code),

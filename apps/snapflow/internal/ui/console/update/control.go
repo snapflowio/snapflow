@@ -269,7 +269,7 @@ func waitForNoWork(ctx context.Context, channel machineChannel, initial *apiclie
 	}, drainTimeoutMessage)
 }
 
-func noAllocatedWork(sandboxes, cpu *float32, memoryMiB *int, diskGiB *float32) bool {
+func noAllocatedWork(sandboxes *int, cpu *float32, memoryMiB *int, diskGiB *float32) bool {
 	return unallocated(sandboxes) && unallocated(cpu) && unallocated(memoryMiB) && unallocated(diskGiB)
 }
 

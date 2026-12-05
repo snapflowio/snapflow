@@ -40,8 +40,6 @@ export type FleetLifetime = (typeof FLEET_LIFETIME_OPTIONS)[number]['value'];
 
 export const DEFAULT_FLEET_LIFETIME: FleetLifetime = SEVEN_DAYS_SECONDS;
 
-export const ENROLLMENT_KEY_NAME_MAX_LENGTH = 64;
-
 const ENROLLMENT_KEY_BADGES = {
 	used: { label: 'Used', variant: 'neutral' },
 	disabled: { label: 'Disabled', variant: 'neutral' },

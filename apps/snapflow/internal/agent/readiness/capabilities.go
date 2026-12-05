@@ -74,7 +74,7 @@ func toAPIPlatformArtifacts(values []guestrelease.Artifact) ([]apiclient.Machine
 			Digest:          artifact.Digest,
 			Platform:        artifact.Platform,
 			Capabilities:    capabilities,
-			ProtocolVersion: float32(artifact.ProtocolVersion),
+			ProtocolVersion: artifact.ProtocolVersion,
 		})
 	}
 	return artifacts, nil

@@ -109,9 +109,8 @@ func waitForMinimumPollCycle(
 }
 
 func (s *Poller) pollJobs(ctx context.Context, limit int) ([]apiclient.Job, error) {
-	timeout := float32(control.LongPollWait.Seconds())
-	requested := float32(limit)
-	response, err := s.client.PollJobsWithResponse(ctx, &apiclient.PollJobsParams{Timeout: &timeout, Limit: &requested})
+	timeout := int(control.LongPollWait.Seconds())
+	response, err := s.client.PollJobsWithResponse(ctx, &apiclient.PollJobsParams{Timeout: &timeout, Limit: &limit})
 	if err := apierror.CheckResponse(pollOperation, response, err); err != nil {
 		if apierror.HasStatus(err, http.StatusRequestTimeout) {
 			return nil, nil

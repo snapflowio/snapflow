@@ -8,6 +8,7 @@
 -->
 
 <script lang="ts">
+import { API_KEY_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/api-key.constants';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import SettingsSection from '#lib/components/settings/settings-section.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -15,7 +16,6 @@ import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
 import ChipSwitch from '#lib/components/ui/chip/chip-switch.svelte';
 import {
 	ENROLLMENT_KEY_KIND_OPTIONS,
-	ENROLLMENT_KEY_NAME_MAX_LENGTH,
 	EnrollmentKeyKind,
 	FLEET_LIFETIME_OPTIONS,
 } from '#lib/features/machines/lib/enrollment-key.ts';
@@ -66,7 +66,7 @@ function submit(event: SubmitEvent): void {
 					<ChipInput
 						{id}
 						autocomplete="off"
-						maxlength={ENROLLMENT_KEY_NAME_MAX_LENGTH}
+						maxlength={API_KEY_NAME_MAX_LENGTH}
 						placeholder="office-rack"
 						bind:value={enrollment.name}
 						error={enrollment.nameError !== null}

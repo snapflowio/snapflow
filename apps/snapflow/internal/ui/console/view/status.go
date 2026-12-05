@@ -93,7 +93,7 @@ func controlPlaneRows(machine *apiclient.MachineIdentityStatus) []string {
 	return []string{
 		Row(text.LabelState, machineState(machine)),
 		Row(text.LabelScheduling, scheduling(machine)),
-		Row(text.LabelSandboxes, text.SandboxCount(int(optionalNumber(machine.CurrentStartedSandboxes)))),
+		Row(text.LabelSandboxes, text.SandboxCount(optionalCount(machine.CurrentStartedSandboxes))),
 		Row(text.LabelCPU, text.Usage(optionalNumber(machine.CurrentCpuUsagePercentage),
 			optionalNumber(machine.CurrentAllocatedCpu), machine.Cpu, text.UnitVCPU)),
 		Row(text.LabelMemory, text.Usage(optionalNumber(machine.CurrentMemoryUsagePercentage),

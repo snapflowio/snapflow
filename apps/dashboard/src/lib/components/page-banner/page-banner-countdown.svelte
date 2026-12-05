@@ -8,9 +8,9 @@
 -->
 
 <script lang="ts" module>
+import { MINUTES_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	MILLISECONDS_PER_SECOND,
-	MINUTES_PER_HOUR,
 	SECONDS_PER_MINUTE,
 } from '#lib/utils/format.ts';
 

@@ -12,6 +12,7 @@ import {
 	type MachineEnrollmentKey,
 	MachinePayoutState,
 } from '@snapflow/api-client';
+import { API_KEY_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/api-key.constants';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { requestBenchmarkMutationOptions } from '#lib/api/listings.ts';
 import {
@@ -24,7 +25,6 @@ import { hostEscrowBalanceQueryOptions } from '#lib/api/settlement/escrow.ts';
 import {
 	DEFAULT_FLEET_LIFETIME,
 	defaultEnrollmentKeyName,
-	ENROLLMENT_KEY_NAME_MAX_LENGTH,
 	EnrollmentKeyKind,
 	type FleetLifetime,
 } from '#lib/features/machines/lib/enrollment-key.ts';
@@ -40,7 +40,7 @@ import { Clock } from '#lib/utils/clock.svelte.ts';
 
 const ENROLLMENT_REFRESH_MILLISECONDS = 5_000;
 const CLOCK_TICK_MILLISECONDS = 60_000;
-const NAME_TOO_LONG_MESSAGE = `Use at most ${ENROLLMENT_KEY_NAME_MAX_LENGTH} characters.`;
+const NAME_TOO_LONG_MESSAGE = `Use at most ${API_KEY_NAME_MAX_LENGTH} characters.`;
 
 export class MachineEnrollment {
 	readonly #permission = getOrganizationPermission();
@@ -120,7 +120,7 @@ export class MachineEnrollment {
 
 	readonly #trimmedName = $derived(this.name.trim());
 	readonly nameError = $derived(
-		this.#trimmedName.length > ENROLLMENT_KEY_NAME_MAX_LENGTH
+		this.#trimmedName.length > API_KEY_NAME_MAX_LENGTH
 			? NAME_TOO_LONG_MESSAGE
 			: null
 	);
