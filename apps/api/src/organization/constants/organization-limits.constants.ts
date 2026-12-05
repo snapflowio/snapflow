@@ -16,11 +16,7 @@ export const organizationRateLimitsCacheKey = (
 	organizationId: string
 ): string => `${ORGANIZATION_RATE_LIMITS_CACHE.keyPrefix}${organizationId}`;
 
-export const STORAGE_CAP_GIB_MINIMUM = 0;
-
 export const ORGANIZATION_LIMIT_MINIMUM = 1;
-
-export const ORGANIZATION_QUOTA_MINIMUM = 0;
 
 export const StorageErrorCode = {
 	STORAGE_CAP_REACHED: 'snapflow_storage_cap_reached',

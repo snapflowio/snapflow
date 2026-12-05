@@ -8,10 +8,9 @@
 -->
 
 <script lang="ts" module>
+import { QUOTA_INCREASE_REQUEST_LIMITS } from '@snapflow/schemas/organization/constants/quota-increase-request.constants';
 import * as z from 'zod';
 
-const USE_CASE_MINIMUM_LENGTH = 20;
-const USE_CASE_MAXIMUM_LENGTH = 2000;
 const USE_CASE_ROWS = 5;
 const WHOLE_NUMBER_PATTERN = /^\d+$/;
 const NOT_A_WHOLE_NUMBER = 'Enter a whole number';
@@ -30,10 +29,10 @@ const requestSchema = z.object({
 		.string()
 		.trim()
 		.min(
-			USE_CASE_MINIMUM_LENGTH,
-			`Describe your use case in at least ${USE_CASE_MINIMUM_LENGTH} characters`
+			QUOTA_INCREASE_REQUEST_LIMITS.useCaseMinimumLength,
+			`Describe your use case in at least ${QUOTA_INCREASE_REQUEST_LIMITS.useCaseMinimumLength} characters`
 		)
-		.max(USE_CASE_MAXIMUM_LENGTH),
+		.max(QUOTA_INCREASE_REQUEST_LIMITS.useCaseMaximumLength),
 });
 
 type RequestValues = z.infer<typeof requestSchema>;
@@ -142,7 +141,7 @@ function close(): void {
 						label="Use case"
 						placeholder="What you run on Snapflow, and why you need more"
 						rows={USE_CASE_ROWS}
-						maxlength={USE_CASE_MAXIMUM_LENGTH}
+						maxlength={QUOTA_INCREASE_REQUEST_LIMITS.useCaseMaximumLength}
 					/>
 				{/snippet}
 			</form.AppField>

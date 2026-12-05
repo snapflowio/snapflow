@@ -7,44 +7,38 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { QuotaTierDto } from './quota-tier.dto';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { quotaTierSchema } from './quota-tier.dto';
 
-@ApiSchema({ name: 'OrganizationQuotaTier' })
-export class OrganizationQuotaTierDto {
-	@ApiProperty({
-		description:
-			'Tier the organization holds; 0 until an owner verifies their email address',
+export const organizationQuotaTierSchema = contract(
+	'OrganizationQuotaTier',
+	z.object({
+		tier: z.int().meta({
+			description:
+				'Tier the organization holds; 0 until an owner verifies their email address',
+		}),
+		nextTier: z.int().nullable().meta({
+			description: 'Tier above the current one; null at the highest tier',
+		}),
+		verifiedEmail: z.boolean().meta({
+			description: 'An owner of the organization has a verified email address',
+		}),
+		lifetimeDepositMicroUsd: z.string().meta({
+			description:
+				'Confirmed USDC deposits of the organization in total, micro-USD, as a decimal string',
+		}),
+		trailingDepositMicroUsd: z.string().meta({
+			description:
+				'Confirmed USDC deposits of the organization in the trailing window, micro-USD, as a decimal string',
+		}),
+		trailingWindowDays: z
+			.int()
+			.meta({ description: 'Days the trailing deposit window covers' }),
+		tiers: z.array(quotaTierSchema),
 	})
-	tier: number;
+);
 
-	@ApiProperty({
-		type: Number,
-		nullable: true,
-		description: 'Tier above the current one; null at the highest tier',
-	})
-	nextTier: number | null;
-
-	@ApiProperty({
-		description: 'An owner of the organization has a verified email address',
-	})
-	verifiedEmail: boolean;
-
-	@ApiProperty({
-		description:
-			'Confirmed USDC deposits of the organization in total, micro-USD, as a decimal string',
-	})
-	lifetimeDepositMicroUsd: string;
-
-	@ApiProperty({
-		description:
-			'Confirmed USDC deposits of the organization in the trailing window, micro-USD, as a decimal string',
-	})
-	trailingDepositMicroUsd: string;
-
-	@ApiProperty({ description: 'Days the trailing deposit window covers' })
-	trailingWindowDays: number;
-
-	@ApiProperty({ type: [QuotaTierDto] })
-	tiers: QuotaTierDto[];
-}
+export type OrganizationQuotaTierDto = z.input<
+	typeof organizationQuotaTierSchema
+>;

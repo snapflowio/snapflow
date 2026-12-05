@@ -7,7 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum GpuType {
 	H100 = 'h100',
 	RTX_PRO_6000 = 'rtx_pro_6000',
 }
+
+export const gpuTypeSchema = contract('GpuType', z.enum(GpuType));

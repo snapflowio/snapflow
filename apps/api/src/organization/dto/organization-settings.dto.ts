@@ -7,51 +7,47 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsOptional, Max, Min } from 'class-validator';
-import { ARCHIVE_AFTER_STOPPED_DAYS } from '../../settings/constants/settings.constants';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { archiveAfterStoppedDays } from './fields/archive-after-stopped-days.field';
 
 const ARCHIVE_AFTER_STOPPED_DAYS_DESCRIPTION =
 	'Days a stopped sandbox stays on its machine before it is archived to Snapflow storage; 0 archives it once its stop backup completed';
 
-@ApiSchema({ name: 'OrganizationSettings' })
-export class OrganizationSettingsDto {
-	@ApiProperty()
-	telemetryEnabled: boolean;
+const SANDBOX_LIMITED_NETWORK_EGRESS_DESCRIPTION =
+	'Limit network egress of new sandboxes';
 
-	@ApiProperty({ description: 'Limit network egress of new sandboxes' })
-	sandboxLimitedNetworkEgress: boolean;
-
-	@ApiProperty({
-		type: 'integer',
-		minimum: ARCHIVE_AFTER_STOPPED_DAYS.MINIMUM,
-		maximum: ARCHIVE_AFTER_STOPPED_DAYS.MAXIMUM,
-		description: ARCHIVE_AFTER_STOPPED_DAYS_DESCRIPTION,
+export const organizationSettingsSchema = contract(
+	'OrganizationSettings',
+	z.object({
+		telemetryEnabled: z.boolean(),
+		sandboxLimitedNetworkEgress: z
+			.boolean()
+			.meta({ description: SANDBOX_LIMITED_NETWORK_EGRESS_DESCRIPTION }),
+		archiveAfterStoppedDays: archiveAfterStoppedDays.meta({
+			description: ARCHIVE_AFTER_STOPPED_DAYS_DESCRIPTION,
+		}),
 	})
-	archiveAfterStoppedDays: number;
-}
+);
 
-@ApiSchema({ name: 'UpdateOrganizationSettings' })
-export class UpdateOrganizationSettingsDto {
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsBoolean()
-	telemetryEnabled?: boolean;
+export type OrganizationSettingsDto = z.input<
+	typeof organizationSettingsSchema
+>;
 
-	@ApiPropertyOptional({ description: 'Limit network egress of new sandboxes' })
-	@IsOptional()
-	@IsBoolean()
-	sandboxLimitedNetworkEgress?: boolean;
-
-	@ApiPropertyOptional({
-		type: 'integer',
-		minimum: ARCHIVE_AFTER_STOPPED_DAYS.MINIMUM,
-		maximum: ARCHIVE_AFTER_STOPPED_DAYS.MAXIMUM,
-		description: ARCHIVE_AFTER_STOPPED_DAYS_DESCRIPTION,
+export const updateOrganizationSettingsSchema = contract(
+	'UpdateOrganizationSettings',
+	z.strictObject({
+		telemetryEnabled: z.boolean().optional(),
+		sandboxLimitedNetworkEgress: z
+			.boolean()
+			.optional()
+			.meta({ description: SANDBOX_LIMITED_NETWORK_EGRESS_DESCRIPTION }),
+		archiveAfterStoppedDays: archiveAfterStoppedDays
+			.optional()
+			.meta({ description: ARCHIVE_AFTER_STOPPED_DAYS_DESCRIPTION }),
 	})
-	@IsOptional()
-	@IsInt()
-	@Min(ARCHIVE_AFTER_STOPPED_DAYS.MINIMUM)
-	@Max(ARCHIVE_AFTER_STOPPED_DAYS.MAXIMUM)
-	archiveAfterStoppedDays?: number;
-}
+);
+
+export type UpdateOrganizationSettingsDto = z.output<
+	typeof updateOrganizationSettingsSchema
+>;

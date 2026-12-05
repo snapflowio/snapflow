@@ -7,78 +7,49 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { applyDecorators } from '@nestjs/common';
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-	IsBoolean,
-	IsDefined,
-	IsInt,
-	Min,
-	ValidateNested,
-} from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import { FIRST_QUOTA_TIER } from '../constants/organization-quota-tier.constants';
-import type { QuotaTier, QuotaTierLimits } from '../types/quota-tier.types';
 
-const MINIMUM_QUANTITY = 0;
-
-function Quantity(description: string) {
-	return applyDecorators(
-		ApiProperty({ description, minimum: MINIMUM_QUANTITY }),
-		IsInt(),
-		Min(MINIMUM_QUANTITY)
-	);
+function quantity(description: string) {
+	return z.int().nonnegative().meta({ description });
 }
 
-@ApiSchema({ name: 'QuotaTierLimits' })
-export class QuotaTierLimitsDto implements QuotaTierLimits {
-	@Quantity('vCPUs the sandboxes of the organization may use in total')
-	totalCpu: number;
-
-	@Quantity('GiB of memory the sandboxes of the organization may use in total')
-	totalMemory: number;
-
-	@Quantity('GiB of disk the sandboxes of the organization may use in total')
-	totalDisk: number;
-
-	@Quantity('GPUs the sandboxes of the organization may use in total')
-	totalGpu: number;
-
-	@Quantity('vCPUs one sandbox may use')
-	maxCpuPerSandbox: number;
-
-	@Quantity('GiB of memory one sandbox may use')
-	maxMemoryPerSandbox: number;
-
-	@Quantity('GiB of disk one sandbox may use')
-	maxDiskPerSandbox: number;
-}
-
-@ApiSchema({ name: 'QuotaTier' })
-export class QuotaTierDto implements QuotaTier {
-	@ApiProperty({ minimum: FIRST_QUOTA_TIER })
-	@IsInt()
-	@Min(FIRST_QUOTA_TIER)
-	tier: number;
-
-	@ApiProperty({
-		description:
-			'An owner of the organization must have a verified email address',
+export const quotaTierLimitsSchema = contract(
+	'QuotaTierLimits',
+	z.strictObject({
+		totalCpu: quantity(
+			'vCPUs the sandboxes of the organization may use in total'
+		),
+		totalMemory: quantity(
+			'GiB of memory the sandboxes of the organization may use in total'
+		),
+		totalDisk: quantity(
+			'GiB of disk the sandboxes of the organization may use in total'
+		),
+		totalGpu: quantity(
+			'GPUs the sandboxes of the organization may use in total'
+		),
+		maxCpuPerSandbox: quantity('vCPUs one sandbox may use'),
+		maxMemoryPerSandbox: quantity('GiB of memory one sandbox may use'),
+		maxDiskPerSandbox: quantity('GiB of disk one sandbox may use'),
 	})
-	@IsBoolean()
-	requiresVerifiedEmail: boolean;
+);
 
-	@Quantity('Confirmed USDC deposits, cents, the organization made in total')
-	lifetimeDepositCents: number;
-
-	@Quantity(
-		'Confirmed USDC deposits, cents, the organization made in the trailing window; 0 needs none'
-	)
-	trailingDepositCents: number;
-
-	@ApiProperty({ type: QuotaTierLimitsDto })
-	@IsDefined()
-	@ValidateNested()
-	@Type(() => QuotaTierLimitsDto)
-	limits: QuotaTierLimitsDto;
-}
+export const quotaTierSchema = contract(
+	'QuotaTier',
+	z.strictObject({
+		tier: z.int().min(FIRST_QUOTA_TIER),
+		requiresVerifiedEmail: z.boolean().meta({
+			description:
+				'An owner of the organization must have a verified email address',
+		}),
+		lifetimeDepositCents: quantity(
+			'Confirmed USDC deposits, cents, the organization made in total'
+		),
+		trailingDepositCents: quantity(
+			'Confirmed USDC deposits, cents, the organization made in the trailing window; 0 needs none'
+		),
+		limits: quotaTierLimitsSchema,
+	})
+);

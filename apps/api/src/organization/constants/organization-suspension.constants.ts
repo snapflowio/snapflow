@@ -14,6 +14,8 @@ export const ORGANIZATION_SUSPENSION = {
 	DEACTIVATE_SNAPSHOTS_LOCK_KEY: 'deactivate-suspended-organization-snapshots',
 } as const;
 
+export const ORGANIZATION_SUSPENSION_REASON_MAX_LENGTH = 500;
+
 export const ORGANIZATION_SUSPENSION_REASON = {
 	EMAIL_UNVERIFIED: 'Please verify your email address',
 	OWNER_BANNED: 'The organization owner account is suspended',

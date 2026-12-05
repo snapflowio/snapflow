@@ -7,79 +7,56 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { GpuType } from '../../machine/enums/gpu-type.enum';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { gpuTypeSchema } from '../../machine/enums/gpu-type.enum';
 
-@ApiSchema({ name: 'QuotaUsageOverview' })
-export class QuotaUsageOverviewDto {
-	@ApiProperty({
-		description:
-			'vCPUs the organization may run at once: the larger of its quota tier and its custom limit',
+const nullableLimit = z.int().nullable();
+
+export const quotaUsageOverviewSchema = contract(
+	'QuotaUsageOverview',
+	z.object({
+		totalCpuQuota: z.int().meta({
+			description:
+				'vCPUs the organization may run at once: the larger of its quota tier and its custom limit',
+		}),
+		currentCpuUsage: z.int(),
+		totalMemoryQuota: z.int(),
+		currentMemoryUsage: z.int(),
+		totalDiskQuota: z.int(),
+		currentDiskUsage: z.int(),
+		totalGpuQuota: z.int(),
+		currentGpuUsage: z.int(),
+		allowedGpuTypes: z.array(gpuTypeSchema).optional(),
+		maxCpuPerSandbox: nullableLimit,
+		maxMemoryPerSandbox: nullableLimit,
+		maxDiskPerSandbox: nullableLimit,
+		maxDiskPerNonEphemeralSandbox: nullableLimit,
+		maxCpuPerGpuSandbox: nullableLimit,
+		maxMemoryPerGpuSandbox: nullableLimit,
+		maxDiskPerGpuSandbox: nullableLimit,
 	})
-	totalCpuQuota: number;
-	@ApiProperty()
-	currentCpuUsage: number;
+);
 
-	@ApiProperty()
-	totalMemoryQuota: number;
-	@ApiProperty()
-	currentMemoryUsage: number;
+export type QuotaUsageOverviewDto = z.input<typeof quotaUsageOverviewSchema>;
 
-	@ApiProperty()
-	totalDiskQuota: number;
-	@ApiProperty()
-	currentDiskUsage: number;
-
-	@ApiProperty()
-	totalGpuQuota: number;
-	@ApiProperty()
-	currentGpuUsage: number;
-
-	@ApiPropertyOptional({ enum: GpuType, enumName: 'GpuType', isArray: true })
-	allowedGpuTypes?: GpuType[];
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxCpuPerSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxMemoryPerSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxDiskPerSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxDiskPerNonEphemeralSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxCpuPerGpuSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxMemoryPerGpuSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxDiskPerGpuSandbox: number | null;
-}
-
-@ApiSchema({ name: 'OrganizationUsageOverview' })
-export class OrganizationUsageOverviewDto {
-	@ApiProperty({ type: QuotaUsageOverviewDto })
-	quotaUsage: QuotaUsageOverviewDto;
-
-	@ApiProperty()
-	currentSnapshotUsage: number;
-
-	@ApiProperty()
-	currentVolumeUsage: number;
-
-	@ApiProperty({
-		description:
-			'Compressed bytes the organization keeps in Snapflow storage, as a decimal string',
+export const organizationUsageOverviewSchema = contract(
+	'OrganizationUsageOverview',
+	z.object({
+		quotaUsage: quotaUsageOverviewSchema,
+		currentSnapshotUsage: z.int(),
+		currentVolumeUsage: z.int(),
+		storedBytes: z.string().meta({
+			description:
+				'Compressed bytes the organization keeps in Snapflow storage, as a decimal string',
+		}),
+		storageCapBytes: z.string().meta({
+			description:
+				'Bytes of Snapflow storage the organization may keep, as a decimal string',
+		}),
 	})
-	storedBytes: string;
+);
 
-	@ApiProperty({
-		description:
-			'Bytes of Snapflow storage the organization may keep, as a decimal string',
-	})
-	storageCapBytes: string;
-}
+export type OrganizationUsageOverviewDto = z.input<
+	typeof organizationUsageOverviewSchema
+>;

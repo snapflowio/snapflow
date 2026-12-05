@@ -39,12 +39,25 @@ import {
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
-import { CreateOrganizationQuotaDto } from '../../organization/dto/create-organization-quota.dto';
-import { OrganizationLimitsDto } from '../../organization/dto/organization-limits.dto';
-import { OrganizationQuotaDto } from '../../organization/dto/organization-quota.dto';
-import { OrganizationSuspensionDto } from '../../organization/dto/organization-suspension.dto';
-import { UpdateOrganizationLimitsDto } from '../../organization/dto/update-organization-limits.dto';
-import { UpdateOrganizationQuotaDto } from '../../organization/dto/update-organization-quota.dto';
+import {
+	type OrganizationLimitsDto,
+	organizationLimitsSchema,
+	toOrganizationLimitsDto,
+	type UpdateOrganizationLimitsDto,
+	updateOrganizationLimitsSchema,
+} from '../../organization/dto/organization-limits.dto';
+import {
+	type CreateOrganizationQuotaDto,
+	createOrganizationQuotaSchema,
+	type OrganizationQuotaDto,
+	organizationQuotaSchema,
+	type UpdateOrganizationQuotaDto,
+	updateOrganizationQuotaSchema,
+} from '../../organization/dto/organization-quota.dto';
+import {
+	type OrganizationSuspensionDto,
+	organizationSuspensionSchema,
+} from '../../organization/dto/organization-suspension.dto';
 import { OrganizationLimitsService } from '../../organization/services/organization-limits.service';
 import { OrganizationQuotaService } from '../../organization/services/organization-quota.service';
 import { OrganizationSuspensionService } from '../../organization/services/organization-suspension.service';
@@ -136,11 +149,14 @@ export class AdminOrganizationController {
 		operationId: 'adminGetOrganizationLimits',
 	})
 	@ApiParam(ORGANIZATION_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: OrganizationLimitsDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: organizationLimitsSchema,
+	})
 	async getLimits(
 		@Param('organizationId') organizationId: string
 	): Promise<OrganizationLimitsDto> {
-		return OrganizationLimitsDto.from(await this.limits.get(organizationId));
+		return toOrganizationLimitsDto(await this.limits.get(organizationId));
 	}
 
 	@Patch(':organizationId/limits')
@@ -149,7 +165,10 @@ export class AdminOrganizationController {
 		operationId: 'adminUpdateOrganizationLimits',
 	})
 	@ApiParam(ORGANIZATION_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: OrganizationLimitsDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: organizationLimitsSchema,
+	})
 	@Audit({
 		action: AuditAction.UPDATE_QUOTA,
 		...ORGANIZATION_TARGET,
@@ -161,9 +180,10 @@ export class AdminOrganizationController {
 	})
 	async updateLimits(
 		@Param('organizationId') organizationId: string,
-		@Body() changes: UpdateOrganizationLimitsDto
+		@Body({ schema: updateOrganizationLimitsSchema })
+		changes: UpdateOrganizationLimitsDto
 	): Promise<OrganizationLimitsDto> {
-		return OrganizationLimitsDto.from(
+		return toOrganizationLimitsDto(
 			await this.limits.update(organizationId, changes)
 		);
 	}
@@ -174,7 +194,11 @@ export class AdminOrganizationController {
 		operationId: 'adminListOrganizationQuotas',
 	})
 	@ApiParam(ORGANIZATION_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: [OrganizationQuotaDto] })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: organizationQuotaSchema,
+		isArray: true,
+	})
 	listQuotas(
 		@Param('organizationId') organizationId: string
 	): Promise<OrganizationQuotaDto[]> {
@@ -188,7 +212,10 @@ export class AdminOrganizationController {
 		operationId: 'adminCreateOrganizationQuota',
 	})
 	@ApiParam(ORGANIZATION_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.CREATED, type: OrganizationQuotaDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: organizationQuotaSchema,
+	})
 	@Audit({
 		action: AuditAction.CREATE_ORGANIZATION_QUOTA,
 		...ORGANIZATION_TARGET,
@@ -199,7 +226,8 @@ export class AdminOrganizationController {
 	})
 	createQuota(
 		@Param('organizationId') organizationId: string,
-		@Body() createDto: CreateOrganizationQuotaDto
+		@Body({ schema: createOrganizationQuotaSchema })
+		createDto: CreateOrganizationQuotaDto
 	): Promise<OrganizationQuotaDto> {
 		return this.quotas.create(organizationId, createDto);
 	}
@@ -219,7 +247,8 @@ export class AdminOrganizationController {
 	})
 	async updateQuota(
 		@Param('organizationId') organizationId: string,
-		@Body() updateDto: UpdateOrganizationQuotaDto
+		@Body({ schema: updateOrganizationQuotaSchema })
+		updateDto: UpdateOrganizationQuotaDto
 	): Promise<void> {
 		await this.quotas.update(organizationId, updateDto);
 	}
@@ -261,7 +290,8 @@ export class AdminOrganizationController {
 	})
 	async suspend(
 		@Param('organizationId') organizationId: string,
-		@Body() suspension: OrganizationSuspensionDto
+		@Body({ schema: organizationSuspensionSchema })
+		suspension: OrganizationSuspensionDto
 	): Promise<void> {
 		await this.suspensions.suspend(organizationId, suspension);
 	}

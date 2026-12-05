@@ -25,7 +25,7 @@ import {
 import {
 	LimitsNoticeKind,
 	NO_QUOTA_TIER,
-	QUOTA_INCREASE_REQUEST,
+	QUOTA_INCREASE_REQUEST_HISTORY_LIMIT,
 } from '../constants/organization-quota-tier.constants';
 import {
 	type AdminQuotaIncreaseRequestPageDto,
@@ -33,7 +33,8 @@ import {
 	type CreateQuotaIncreaseRequestDto,
 	type DenyQuotaIncreaseRequestDto,
 	type ListQuotaIncreaseRequestsQueryDto,
-	QuotaIncreaseRequestDto,
+	type QuotaIncreaseRequestDto,
+	toQuotaIncreaseRequestDto,
 } from '../dto/quota-increase-request.dto';
 import { Organization } from '../entities/organization.entity';
 import { OrganizationQuotaIncreaseRequest } from '../entities/organization-quota-increase-request.entity';
@@ -96,7 +97,7 @@ export class OrganizationQuotaIncreaseRequestService {
 			if (isUniqueViolation(error)) throw alreadyPending();
 			throw error;
 		}
-		return QuotaIncreaseRequestDto.from(request);
+		return toQuotaIncreaseRequestDto(request);
 	}
 
 	async listForOrganization(
@@ -107,10 +108,10 @@ export class OrganizationQuotaIncreaseRequestService {
 			{ organizationId },
 			{
 				orderBy: { createdAt: 'DESC', id: 'DESC' },
-				limit: QUOTA_INCREASE_REQUEST.historyLimit,
+				limit: QUOTA_INCREASE_REQUEST_HISTORY_LIMIT,
 			}
 		);
-		return requests.map(QuotaIncreaseRequestDto.from);
+		return requests.map(toQuotaIncreaseRequestDto);
 	}
 
 	async list(
@@ -143,7 +144,7 @@ export class OrganizationQuotaIncreaseRequestService {
 			items: page.items.map((request) => {
 				const organization = byId.get(request.organizationId);
 				return {
-					...QuotaIncreaseRequestDto.from(request),
+					...toQuotaIncreaseRequestDto(request),
 					organizationName: organization?.name ?? null,
 					organizationTier: organization?.quotaTier ?? NO_QUOTA_TIER,
 				};
@@ -221,7 +222,7 @@ export class OrganizationQuotaIncreaseRequestService {
 				)
 			);
 			await manager.flush();
-			return QuotaIncreaseRequestDto.from(request);
+			return toQuotaIncreaseRequestDto(request);
 		});
 	}
 

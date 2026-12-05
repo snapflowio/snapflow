@@ -15,7 +15,7 @@ import {
 	HttpStatus,
 	Post,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import {
 	Audit,
@@ -28,6 +28,7 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import {
 	isOrganizationAuthContext,
@@ -35,10 +36,15 @@ import {
 } from '../../common/types/organization-auth-context.types';
 import { ACTIVE_ORGANIZATION_ROUTE } from '../constants/organization-routes.constants';
 import { RequiredOrganizationPermissions } from '../decorators/required-organization-permissions.decorator';
-import { OrganizationQuotaTierDto } from '../dto/organization-quota-tier.dto';
 import {
-	CreateQuotaIncreaseRequestDto,
-	QuotaIncreaseRequestDto,
+	type OrganizationQuotaTierDto,
+	organizationQuotaTierSchema,
+} from '../dto/organization-quota-tier.dto';
+import {
+	type CreateQuotaIncreaseRequestDto,
+	createQuotaIncreaseRequestSchema,
+	type QuotaIncreaseRequestDto,
+	quotaIncreaseRequestSchema,
 } from '../dto/quota-increase-request.dto';
 import { OrganizationQuotaIncreaseRequestService } from '../services/organization-quota-increase-request.service';
 import { OrganizationQuotaTierService } from '../services/organization-quota-tier.service';
@@ -61,7 +67,10 @@ export class OrganizationQuotaTierController {
 			'Get the quota tier of the active organization, the tier ladder and its progress toward the next tier',
 		operationId: 'getOrganizationQuotaTier',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: OrganizationQuotaTierDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: organizationQuotaTierSchema,
+	})
 	getQuotaTier(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
 	): Promise<OrganizationQuotaTierDto> {
@@ -75,7 +84,11 @@ export class OrganizationQuotaTierController {
 			'List the most recent requests for higher limits of the active organization',
 		operationId: 'listOrganizationQuotaIncreaseRequests',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: [QuotaIncreaseRequestDto] })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: quotaIncreaseRequestSchema,
+		isArray: true,
+	})
 	listQuotaIncreaseRequests(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
 	): Promise<QuotaIncreaseRequestDto[]> {
@@ -90,7 +103,10 @@ export class OrganizationQuotaTierController {
 		summary: 'Request higher limits for the active organization',
 		operationId: 'createOrganizationQuotaIncreaseRequest',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: QuotaIncreaseRequestDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: quotaIncreaseRequestSchema,
+	})
 	@Audit({
 		action: AuditAction.REQUEST_QUOTA_INCREASE,
 		targetType: AuditTarget.ORGANIZATION,
@@ -103,7 +119,8 @@ export class OrganizationQuotaTierController {
 	})
 	createQuotaIncreaseRequest(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: CreateQuotaIncreaseRequestDto
+		@Body({ schema: createQuotaIncreaseRequestSchema })
+		input: CreateQuotaIncreaseRequestDto
 	): Promise<QuotaIncreaseRequestDto> {
 		return this.requests.create(
 			authContext.organizationId,
