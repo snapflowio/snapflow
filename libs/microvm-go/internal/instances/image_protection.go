@@ -23,7 +23,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
-func (m *Manager) protectedImageDirs() (map[string]bool, error) {
+func (m *Manager) ProtectedImageDirs() (map[string]bool, error) {
 	instances, err := instancestore.ListRecords(m.paths)
 	if err != nil {
 		return nil, fmt.Errorf("list instance metadata: %w", err)

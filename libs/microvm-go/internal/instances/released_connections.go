@@ -16,7 +16,6 @@ package instances
 
 import (
 	"context"
-	"log/slog"
 	"sync"
 	"time"
 
@@ -58,7 +57,7 @@ func (m *Manager) captureReleasedConnections(ctx context.Context, metadata insta
 	}
 	connections, err := m.networks.ReadConnections(ctx, (*network.Allocation)(metadata.Network))
 	if err != nil {
-		slog.WarnContext(ctx, "could not take the final connection sample before network release",
+		m.logger.WarnContext(ctx, "could not take the final connection sample before network release",
 			"instance_id", metadata.ID, "error", err)
 	}
 	m.released.add(microvm.ConnectionRelease{

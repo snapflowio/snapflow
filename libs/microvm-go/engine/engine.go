@@ -22,6 +22,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/builds"
+	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/instances"
 	"github.com/snapflowio/microvm-go/internal/jail"
@@ -45,39 +46,30 @@ type Engine struct {
 	prepared  microvm.Prepared
 }
 
-func Open(ctx context.Context, cfg Config) (*Engine, error) {
-	managerConfig, err := managerConfiguration(cfg)
+func Open(ctx context.Context, cfg Config, opts ...Option) (*Engine, error) {
+	logger := resolveOptions(opts).logger
+	valid, err := cfg.validated()
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(managerConfig.Paths.DataDir(), dataDirMode); err != nil {
+	paths := datadir.New(valid.dataDir)
+	if err := os.MkdirAll(paths.DataDir(), dataDirMode); err != nil {
 		return nil, fmt.Errorf("create microvm data dir: %w", err)
 	}
-	identities, err := jail.OpenIdentityRegistry(managerConfig.Paths.SystemJailIdentitiesDir())
+	identities, err := jail.OpenIdentityRegistry(paths.SystemJailIdentitiesDir())
 	if err != nil {
 		return nil, err
 	}
-	launcher, err := newLauncher(cfg, managerConfig.Paths, identities)
+	launcher, err := newLauncher(cfg, paths, identities, logger)
 	if err != nil {
 		return nil, err
 	}
-	managerConfig.Launcher = launcher
-	manager, err := instances.NewManager(ctx, managerConfig)
-	if err != nil {
+	opened := &Engine{launcher: launcher}
+	if err := opened.compose(cfg, valid, paths, logger); err != nil {
 		return nil, err
 	}
-	if err := manager.Recover(ctx); err != nil {
+	if err := opened.manager.Recover(ctx); err != nil {
 		return nil, fmt.Errorf("recover instance state: %w", err)
-	}
-	opened := &Engine{
-		manager:   manager,
-		images:    manager.Images(),
-		volumes:   manager.Volumes(),
-		templates: manager.Templates(),
-		builds:    manager.Builds(),
-		networks:  manager.Networks(),
-		admission: manager.Admission(),
-		launcher:  launcher,
 	}
 	if opened.prepared, err = opened.prepare(ctx, cfg.Guest); err != nil {
 		return nil, err

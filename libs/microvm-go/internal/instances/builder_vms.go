@@ -35,11 +35,11 @@ import (
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
-type builderVMs struct {
+type BuilderVMs struct {
 	manager *Manager
 }
 
-func (vms builderVMs) Start(ctx context.Context, spec builds.Spec) (phases builds.Phases, returnErr error) {
+func (vms BuilderVMs) Start(ctx context.Context, spec builds.Spec) (phases builds.Phases, returnErr error) {
 	m := vms.manager
 	if spec.ID == "" {
 		return builds.Phases{}, errors.New("builder VM ID is required")
@@ -94,7 +94,7 @@ func (vms builderVMs) Start(ctx context.Context, spec builds.Spec) (phases build
 	return phases, nil
 }
 
-func (vms builderVMs) DiskHeadroom(id string) (int64, error) {
+func (vms BuilderVMs) DiskHeadroom(id string) (int64, error) {
 	m := vms.manager
 	metadata, err := m.readBuilder(id)
 	if err != nil {
@@ -173,7 +173,7 @@ func (m *Manager) launchBuilder(ctx context.Context, metadata instancestore.Reco
 		return err
 	}
 	if err := transaction.Defer("builder VMM process", func(context.Context) error {
-		return vm.Terminate(process)
+		return m.launcher.Terminate(process)
 	}); err != nil {
 		return err
 	}
@@ -183,13 +183,13 @@ func (m *Manager) launchBuilder(ctx context.Context, metadata instancestore.Reco
 	if err := cloudhypervisor.WritePID(m.paths.InstancePID(metadata.ID), process); err != nil {
 		return fmt.Errorf("persist builder VMM PID: %w", err)
 	}
-	if err := m.persistRuntimeState(&metadata, microvm.StateStarted); err != nil {
+	if err := m.PersistState(&metadata, microvm.StateStarted); err != nil {
 		return fmt.Errorf("persist builder runtime metadata: %w", err)
 	}
 	return nil
 }
 
-func (vms builderVMs) Stop(ctx context.Context, id string) error {
+func (vms BuilderVMs) Stop(ctx context.Context, id string) error {
 	m := vms.manager
 	guard, err := m.lifecycle.Lock(ctx, id)
 	if err != nil {
@@ -206,7 +206,7 @@ func (vms builderVMs) Stop(ctx context.Context, id string) error {
 	return m.reconcileInternalBuilder(ctx, metadata)
 }
 
-func (vms builderVMs) Dial(ctx context.Context, id string, port uint16) (net.Conn, error) {
+func (vms BuilderVMs) Dial(ctx context.Context, id string, port uint16) (net.Conn, error) {
 	m := vms.manager
 	guard, err := m.lifecycle.ReadLock(ctx, id)
 	if err != nil {

@@ -14,7 +14,10 @@
 
 package preflight
 
-import "net/netip"
+import (
+	"log/slog"
+	"net/netip"
+)
 
 const (
 	BoundaryInternet       = "internet"
@@ -31,6 +34,7 @@ const (
 type IsolationConfig struct {
 	MachineServicePorts []uint16
 	PublicAddresses     []netip.Addr
+	Logger              *slog.Logger
 }
 
 type IsolationOutcome struct {

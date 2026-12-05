@@ -18,7 +18,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -175,7 +174,7 @@ func (s *Store) readyRecordAt(path string) (Record, bool, error) {
 		return Record{}, false, fmt.Errorf("parse prepared image platform %s: %w", path, err)
 	}
 	if _, err := s.validateReady(record, platform); err != nil {
-		slog.Debug("prepared image metadata is not ready", "path", path, "error", err)
+		s.logger.Debug("prepared image metadata is not ready", "path", path, "error", err)
 		return record, false, nil
 	}
 	return record, true, nil

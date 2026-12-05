@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"runtime"
 	"slices"
@@ -50,6 +51,7 @@ type Config struct {
 	BuildLogPath           func(string) (string, error)
 	Preflight              preflight.Report
 	GPUs                   microvm.GPUInventory
+	Logger                 *slog.Logger
 }
 
 func Open(ctx context.Context, cfg Config) (*Runtime, error) {
@@ -63,7 +65,7 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 		return nil, errors.New("microVM desktop support is enabled but the signed guest release has no desktop extension")
 	}
 	supported := supportedCapabilities(cfg.DesktopEnabled)
-	opened, err := engine.Open(ctx, engineConfig(cfg, guestRelease, platform, supported))
+	opened, err := engine.Open(ctx, engineConfig(cfg, guestRelease, platform, supported), engine.WithLogger(cfg.Logger))
 	if err != nil {
 		return nil, fmt.Errorf("open microVM engine: %w", err)
 	}

@@ -55,12 +55,13 @@ func stratumMarkers() [][]byte {
 }
 
 type stratumInspector struct {
+	logger *slog.Logger
 	queue  *nfqueue.Nfqueue
 	cancel context.CancelFunc
 	hits   atomic.Uint64
 }
 
-func startStratumInspector(parent context.Context, namespace string) (*stratumInspector, error) {
+func startStratumInspector(parent context.Context, namespace string, logger *slog.Logger) (*stratumInspector, error) {
 	ns, err := netns.GetFromName(namespace)
 	if err != nil {
 		return nil, fmt.Errorf("open network namespace %s: %w", namespace, err)
@@ -79,7 +80,7 @@ func startStratumInspector(parent context.Context, namespace string) (*stratumIn
 		return nil, fmt.Errorf("open stratum inspection queue in %s: %w", namespace, err)
 	}
 	ctx, cancel := context.WithCancel(context.WithoutCancel(parent))
-	inspector := &stratumInspector{queue: queue, cancel: cancel}
+	inspector := &stratumInspector{logger: logger, queue: queue, cancel: cancel}
 	if err := queue.RegisterWithErrorFunc(ctx, inspector.inspect, inspector.failed(namespace)); err != nil {
 		cancel()
 		return nil, errors.Join(fmt.Errorf("register stratum inspection in %s: %w", namespace, err), queue.Close())
@@ -97,14 +98,14 @@ func (inspector *stratumInspector) inspect(attribute nfqueue.Attribute) int {
 		inspector.hits.Add(1)
 	}
 	if err := inspector.queue.SetVerdictWithOption(*attribute.PacketID, verdict, nfqueue.WithConnMark(mark)); err != nil {
-		slog.Debug("could not return a stratum inspection verdict", "error", err)
+		inspector.logger.Debug("could not return a stratum inspection verdict", "error", err)
 	}
 	return hookContinue
 }
 
 func (inspector *stratumInspector) failed(namespace string) nfqueue.ErrorFunc {
 	return func(err error) int {
-		slog.Debug("stratum inspection queue reported an error", "namespace", namespace, "error", err)
+		inspector.logger.Debug("stratum inspection queue reported an error", "namespace", namespace, "error", err)
 		return hookContinue
 	}
 }

@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"time"
 
@@ -205,7 +204,7 @@ func (m *Manager) observeNetworkMeter(ctx context.Context, metadata *instancesto
 func (m *Manager) releaseMeteredNetwork(ctx context.Context, metadata *instancestore.Record) error {
 	meterErr := m.observeNetworkMeter(ctx, metadata)
 	if meterErr != nil {
-		slog.WarnContext(ctx, "could not take the final network meter sample before release", "instance_id", metadata.ID, "error", meterErr)
+		m.logger.WarnContext(ctx, "could not take the final network meter sample before release", "instance_id", metadata.ID, "error", meterErr)
 	}
 	if err := m.releaseNetwork(ctx, *metadata); err != nil {
 		return err

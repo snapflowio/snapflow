@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"sync"
 	"time"
 
@@ -55,7 +54,7 @@ func (pool *Pool) fillOne(ctx context.Context) bool {
 			continue
 		}
 		if err != nil {
-			slog.WarnContext(ctx, "could not inspect a runtime template for its pool", "template_key", candidate.keyID, "error", err)
+			pool.cache.logger.WarnContext(ctx, "could not inspect a runtime template for its pool", "template_key", candidate.keyID, "error", err)
 			pool.withdraw(candidate.keyID)
 			continue
 		}
@@ -71,7 +70,7 @@ func (pool *Pool) addMember(ctx context.Context, keyID string, key Key, seedID s
 		if !admission.IsInsufficient(err) {
 			pool.withdraw(keyID)
 		}
-		slog.WarnContext(ctx, "could not fill the runtime template pool", "template_key", keyID, "error", err)
+		pool.cache.logger.WarnContext(ctx, "could not fill the runtime template pool", "template_key", keyID, "error", err)
 		return false
 	}
 	pool.cache.admission.BeginPreemptible(member.ID, func() { pool.reclaimMember(ctx, member.ID) })
@@ -80,7 +79,7 @@ func (pool *Pool) addMember(ctx context.Context, keyID string, key Key, seedID s
 		pool.discardMember(ctx, member.ID)
 		return false
 	}
-	slog.InfoContext(ctx, "runtime template pool member ready",
+	pool.cache.logger.InfoContext(ctx, "runtime template pool member ready",
 		"template_key", keyID,
 		"instance_id", member.ID,
 		"total_ms", time.Since(startedAt).Milliseconds(),
@@ -97,7 +96,7 @@ func (pool *Pool) reclaimMember(ctx context.Context, memberID string) {
 		defer pool.cache.admission.EndPreemptible(memberID)
 		pool.remove(memberID)
 		if err := pool.destroyMember(ctx, memberID); err != nil {
-			slog.WarnContext(ctx, "could not reclaim a runtime template pool member", "instance_id", memberID, "error", err)
+			pool.cache.logger.WarnContext(ctx, "could not reclaim a runtime template pool member", "instance_id", memberID, "error", err)
 		}
 	})
 }
@@ -132,7 +131,7 @@ func (pool *Pool) Drain(ctx context.Context) error {
 
 func (pool *Pool) discardMember(ctx context.Context, memberID string) {
 	if err := pool.destroyMember(ctx, memberID); err != nil {
-		slog.WarnContext(ctx, "could not discard a runtime template pool member", "instance_id", memberID, "error", err)
+		pool.cache.logger.WarnContext(ctx, "could not discard a runtime template pool member", "instance_id", memberID, "error", err)
 	}
 }
 

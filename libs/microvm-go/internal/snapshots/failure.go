@@ -16,7 +16,6 @@ package snapshots
 
 import (
 	"context"
-	"log/slog"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
@@ -46,12 +45,12 @@ func RestoreFailure(code microvm.Code, cause error) error {
 	return &microvm.Error{Code: code, Op: OperationRestore, Err: cause}
 }
 
-func ResumeFailure(ctx context.Context, spec cloudhypervisor.Config, process cloudhypervisor.Process, cause error) error {
+func (m *Manager) ResumeFailure(ctx context.Context, spec cloudhypervisor.Config, process cloudhypervisor.Process, cause error) error {
 	if process.Running() {
 		return RestoreFailure(microvm.CodeRestoreGuestNotReady, cause)
 	}
 	diagnostic := cloudhypervisor.WithLogTail(cause, spec.VMMLogPath)
-	slog.ErrorContext(ctx, "the VMM exited after it resumed a restored snapshot",
+	m.logger.ErrorContext(ctx, "the VMM exited after it resumed a restored snapshot",
 		"instance_id", spec.ID,
 		"exit", process.ExitDescription(),
 		"error", diagnostic,

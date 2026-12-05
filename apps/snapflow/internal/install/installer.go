@@ -104,7 +104,7 @@ func installCandidate(ctx context.Context, profile config.Profile, candidate Can
 	return record, RecordUpdate(profile, UpdatePhaseReady, nil, "")
 }
 
-func InstallLocal(ctx context.Context, profile config.Profile, bundlePath string) (ReleaseRecord, error) {
+func Local(ctx context.Context, profile config.Profile, bundlePath string) (ReleaseRecord, error) {
 	if profile.Name != config.Development {
 		return ReleaseRecord{}, errors.New("only the development profile installs a local Snapflow bundle")
 	}

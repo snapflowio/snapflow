@@ -43,10 +43,10 @@ var errErofsStreamAbandoned = errors.New("the utility VM stopped reading the roo
 
 type ErofsBuilder struct {
 	admission *admission.Controller
-	maintain  volumes.MaintainFunc
+	maintain  volumes.Maintainer
 }
 
-func NewErofsBuilder(controller *admission.Controller, maintain volumes.MaintainFunc) ErofsBuilder {
+func NewErofsBuilder(controller *admission.Controller, maintain volumes.Maintainer) ErofsBuilder {
 	return ErofsBuilder{admission: controller, maintain: maintain}
 }
 
@@ -71,7 +71,7 @@ func (builder ErofsBuilder) Build(ctx context.Context, build erofs.BuildRequest)
 		output.CloseWithError(err)
 		streamed <- err
 	}()
-	result, buildErr := builder.maintain(ctx, volumes.Maintenance{
+	result, buildErr := builder.maintain.MaintainFilesystem(ctx, volumes.Maintenance{
 		Operation: fsmaintenance.OperationBuildErofs,
 		Target:    build.DiskPath,
 		Scratch:   scratch,

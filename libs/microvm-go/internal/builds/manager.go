@@ -19,7 +19,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -132,7 +131,7 @@ func (m *Manager) Build(ctx context.Context, request microvm.BuildRequest) (reco
 		return images.Record{}, err
 	}
 	phases.total = time.Since(startedAt)
-	phases.log(ctx, request.Image)
+	phases.log(ctx, m.config.Logger, request.Image)
 	return record, nil
 }
 
@@ -149,7 +148,7 @@ func (m *Manager) runBuild(ctx, buildCtx context.Context, job buildJob, phases *
 	live := m.openLiveBuildLog(logReference(job.request))
 	lease, err := m.awaitBuilder(buildCtx, job, live)
 	if err != nil {
-		closeLiveBuildLog(ctx, job, live)
+		m.closeLiveBuildLog(ctx, job, live)
 		return m.writeFailedBuildLogs(ctx, job, buildLog{builder: builderLogsOf(err)}, err)
 	}
 	phases.builder = time.Since(acquiredAt)
@@ -158,7 +157,7 @@ func (m *Manager) runBuild(ctx, buildCtx context.Context, job buildJob, phases *
 	phases.daemonReady = lease.builder.readyTime
 	solvedAt := time.Now()
 	progress, solveErr := solve(buildCtx, lease.client(), job, live)
-	closeLiveBuildLog(ctx, job, live)
+	m.closeLiveBuildLog(ctx, job, live)
 	phases.solve = time.Since(solvedAt)
 	phases.progress = progress
 	m.releaseDisk(lease.builder.id)
@@ -168,16 +167,16 @@ func (m *Manager) runBuild(ctx, buildCtx context.Context, job buildJob, phases *
 		result.builder = readLogs(m.config.Paths, lease.builder.id)
 		return m.writeFailedBuildLogs(ctx, job, result, solveErr)
 	}
-	warnCacheExportFailure(ctx, job.request.Image, progress)
+	m.warnCacheExportFailure(ctx, job.request.Image, progress)
 	if err := m.writeBuildLogs(ctx, logReference(job.request), job.request.BuildLogUploadURL, result); err != nil {
-		slog.WarnContext(ctx, "could not deliver the build log of a successful build", "image", job.request.Image, "error", err)
+		m.config.Logger.WarnContext(ctx, "could not deliver the build log of a successful build", "image", job.request.Image, "error", err)
 	}
 	return nil
 }
 
-func closeLiveBuildLog(ctx context.Context, job buildJob, live *liveBuildLog) {
+func (m *Manager) closeLiveBuildLog(ctx context.Context, job buildJob, live *liveBuildLog) {
 	if err := live.Close(); err != nil {
-		slog.WarnContext(ctx, "could not stream the live build log", "image", job.request.Image, "error", err)
+		m.config.Logger.WarnContext(ctx, "could not stream the live build log", "image", job.request.Image, "error", err)
 	}
 }
 
@@ -188,15 +187,15 @@ func (m *Manager) awaitBuilder(ctx context.Context, job buildJob, live io.Writer
 		lease, err := m.leaseBuilder(ctx, job)
 		if err == nil || !admission.IsInsufficient(err) {
 			if err == nil && !waitingSince.IsZero() {
-				slog.InfoContext(ctx, "builder capacity became available", "image", job.request.Image, "waited", time.Since(waitingSince))
+				m.config.Logger.InfoContext(ctx, "builder capacity became available", "image", job.request.Image, "waited", time.Since(waitingSince))
 			}
 			return lease, err
 		}
 		if waitingSince.IsZero() {
 			waitingSince = time.Now()
-			slog.InfoContext(ctx, "waiting for builder capacity", "image", job.request.Image, "reason", err)
+			m.config.Logger.InfoContext(ctx, "waiting for builder capacity", "image", job.request.Image, "reason", err)
 			if _, writeErr := fmt.Fprintf(live, builderWaitNotice, err); writeErr != nil {
-				slog.WarnContext(ctx, "could not stream the live build log", "image", job.request.Image, "error", writeErr)
+				m.config.Logger.WarnContext(ctx, "could not stream the live build log", "image", job.request.Image, "error", writeErr)
 			}
 		}
 		select {

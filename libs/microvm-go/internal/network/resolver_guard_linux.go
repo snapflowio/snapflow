@@ -57,6 +57,7 @@ type resolverStats struct {
 type resolvedAnswer func(instanceID string, request, response *dns.Msg) error
 
 type resolverGuard struct {
+	logger    *slog.Logger
 	upstreams *upstreamResolvers
 	identify  func(netip.Addr) (string, bool)
 	resolved  resolvedAnswer
@@ -67,13 +68,14 @@ type resolverGuard struct {
 	servers []*dns.Server
 }
 
-func newResolverGuard(upstreams []string, identify func(netip.Addr) (string, bool), resolved resolvedAnswer) (*resolverGuard, error) {
+func newResolverGuard(upstreams []string, identify func(netip.Addr) (string, bool), resolved resolvedAnswer, logger *slog.Logger) (*resolverGuard, error) {
 	resolvers, err := newUpstreamResolvers(upstreams)
 	if err != nil {
 		return nil, err
 	}
 	return &resolverGuard{
 		upstreams: resolvers,
+		logger:    logger,
 		identify:  identify,
 		resolved:  resolved,
 		inflight:  make(chan struct{}, resolverGuardQueries),
@@ -99,7 +101,7 @@ func (guard *resolverGuard) start(ctx context.Context) error {
 	for _, server := range guard.servers {
 		go func() {
 			if err := server.ActivateAndServe(); err != nil {
-				slog.Error("the sandbox DNS guard stopped", "error", err)
+				guard.logger.Error("the sandbox DNS guard stopped", "error", err)
 			}
 		}()
 	}
@@ -109,7 +111,7 @@ func (guard *resolverGuard) start(ctx context.Context) error {
 func (guard *resolverGuard) ServeDNS(writer dns.ResponseWriter, request *dns.Msg) {
 	response := guard.answer(writer, request)
 	if err := writer.WriteMsg(response); err != nil {
-		slog.Debug("could not answer a sandbox DNS query", "error", err)
+		guard.logger.Debug("could not answer a sandbox DNS query", "error", err)
 	}
 }
 
@@ -144,14 +146,14 @@ func (guard *resolverGuard) answer(writer dns.ResponseWriter, request *dns.Msg) 
 	defer cancel()
 	response, err := guard.upstreams.forward(ctx, writer.RemoteAddr().Network(), request)
 	if err != nil {
-		slog.Debug("the upstream resolvers did not answer a sandbox query", "instance_id", instanceID, "error", err)
+		guard.logger.Debug("the upstream resolvers did not answer a sandbox query", "instance_id", instanceID, "error", err)
 		return failure(request, dns.RcodeServerFailure)
 	}
 	if response.Rcode != dns.RcodeSuccess {
 		return response
 	}
 	if err := guard.resolved(instanceID, request, response); err != nil {
-		slog.Warn("could not allow the addresses of an allowed domain", "instance_id", instanceID, "error", err)
+		guard.logger.Warn("could not allow the addresses of an allowed domain", "instance_id", instanceID, "error", err)
 		return failure(request, dns.RcodeServerFailure)
 	}
 	return response

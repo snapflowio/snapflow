@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/guestlog"
@@ -40,7 +39,7 @@ func (l *Launcher) SuperviseConsoleLogs(ctx context.Context, listInstanceIDs fun
 		case <-ticker.C:
 		}
 		if err := l.trimConsoleLogs(listInstanceIDs); err != nil {
-			slog.WarnContext(ctx, "could not cap microVM console logs", "error", err)
+			l.logger.WarnContext(ctx, "could not cap microVM console logs", "error", err)
 		}
 	}
 }

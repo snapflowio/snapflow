@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 )
 
@@ -67,7 +66,7 @@ func (s *Server) thawRootLocked() error {
 	}
 	err := s.filesystem.Thaw()
 	if errors.Is(err, errThawedElsewhere) {
-		slog.Warn("guest root filesystem was thawed outside the agent before the machine resumed it", "error", err)
+		s.logger.Warn("guest root filesystem was thawed outside the agent before the machine resumed it", "error", err)
 		err = nil
 	}
 	if err != nil {
@@ -86,5 +85,5 @@ func (s *Server) autoThawRoot(generation uint64) {
 	ctx, cancel := context.WithTimeout(context.Background(), componentHookRequestTimeout)
 	defer cancel()
 	err := errors.Join(s.thawRootLocked(), s.resumeComponents(ctx))
-	slog.Warn("guest root filesystem thawed by the safety timer after the machine never resumed it", "error", err)
+	s.logger.Warn("guest root filesystem thawed by the safety timer after the machine never resumed it", "error", err)
 }

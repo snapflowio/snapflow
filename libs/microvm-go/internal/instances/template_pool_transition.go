@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -31,7 +30,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/templates"
 )
 
-func (vms templateVMs) PrepareMember(ctx context.Context, keyID string, key templates.Key, seedID string) (templates.Member, error) {
+func (vms TemplateVMs) PrepareMember(ctx context.Context, keyID string, key templates.Key, seedID string) (templates.Member, error) {
 	memberID := uuid.NewString()
 	target := microvm.ForkRequest{ID: memberID, AssignmentGeneration: templates.SeedGeneration}
 	if err := vms.manager.forkTemplate(ctx, keyID, key, seedID, target, forks.Options{AvailableCapacity: true}); err != nil {
@@ -107,7 +106,7 @@ func (m *Manager) claimPooledTemplate(ctx context.Context, keyID string, request
 	}
 	var unavailable *templates.UnavailableError
 	if ctx.Err() == nil && errors.As(err, &unavailable) {
-		slog.WarnContext(ctx, "pooled runtime template VM was unusable; forking the template", "instance_id", request.ID, "template_key", keyID, "error", err)
+		m.logger.WarnContext(ctx, "pooled runtime template VM was unusable; forking the template", "instance_id", request.ID, "template_key", keyID, "error", err)
 		return false, nil
 	}
 	return false, err
@@ -244,7 +243,7 @@ func (m *Manager) completeInterruptedPoolClaim(directoryID string, metadata inst
 }
 
 func (m *Manager) discardInterruptedPoolMember(ctx context.Context, metadata instancestore.Record) error {
-	if err := cloudhypervisor.Kill(m.launcher.VM(vmSpec(metadata)).Process(ctx)); err != nil {
+	if err := cloudhypervisor.Kill(m.logger, m.launcher.VM(vmSpec(metadata)).Process(ctx)); err != nil {
 		return fmt.Errorf("stop template pool member VMM: %w", err)
 	}
 	return errors.Join(

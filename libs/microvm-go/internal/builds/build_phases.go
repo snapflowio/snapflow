@@ -38,9 +38,9 @@ type buildPhases struct {
 	progress    string
 }
 
-func (phases buildPhases) log(ctx context.Context, image string) {
+func (phases buildPhases) log(ctx context.Context, logger *slog.Logger, image string) {
 	export := exportDuration(phases.progress)
-	slog.InfoContext(
+	logger.InfoContext(
 		ctx,
 		"image build finished",
 		"image", image,

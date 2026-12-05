@@ -53,12 +53,12 @@ type Archive struct {
 
 type DiskBudget func(contentBytes int64) (compressedLimit int64, err error)
 
-func Receive(ctx context.Context, conn net.Conn, destination io.Writer, budget DiskBudget) (Archive, error) {
+func Receive(ctx context.Context, logger *slog.Logger, conn net.Conn, destination io.Writer, budget DiskBudget) (Archive, error) {
 	ctx, watchdog := stallwatch.Watch(ctx, stallwatch.Window)
 	defer watchdog.Stop()
 	stop := context.AfterFunc(ctx, func() {
 		if err := conn.SetDeadline(time.Now()); err != nil {
-			slog.WarnContext(ctx, "could not interrupt the cancelled root filesystem export", "error", err)
+			logger.WarnContext(ctx, "could not interrupt the cancelled root filesystem export", "error", err)
 		}
 	})
 	defer stop()

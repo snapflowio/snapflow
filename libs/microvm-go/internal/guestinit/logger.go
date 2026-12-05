@@ -18,6 +18,7 @@ package guestinit
 
 import (
 	"fmt"
+	"log/slog"
 	"os"
 	"time"
 )
@@ -71,4 +72,8 @@ func runBootPhase(bootStarted time.Time, phase bootPhase, operation func() error
 	err := operation()
 	logBootMilestone(bootStarted, phaseStarted, phase, err)
 	return err
+}
+
+func newControlLogger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(os.Stderr, nil))
 }

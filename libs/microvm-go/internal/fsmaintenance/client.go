@@ -40,7 +40,7 @@ type Request struct {
 	Body      io.Reader
 }
 
-func Run(ctx context.Context, conn net.Conn, request Request) (Result, error) {
+func Run(ctx context.Context, logger *slog.Logger, conn net.Conn, request Request) (Result, error) {
 	ctx, watchdog := stallwatch.Watch(ctx, stallwatch.Window)
 	defer watchdog.Stop()
 	if request.Body != nil {
@@ -48,7 +48,7 @@ func Run(ctx context.Context, conn net.Conn, request Request) (Result, error) {
 	}
 	stop := context.AfterFunc(ctx, func() {
 		if err := conn.SetDeadline(time.Now()); err != nil {
-			slog.WarnContext(ctx, "could not interrupt the cancelled filesystem maintenance", "error", err)
+			logger.WarnContext(ctx, "could not interrupt the cancelled filesystem maintenance", "error", err)
 		}
 	})
 	defer stop()

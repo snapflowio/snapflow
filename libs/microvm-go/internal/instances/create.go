@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"reflect"
 	"time"
@@ -52,7 +51,7 @@ func (m *Manager) Create(ctx context.Context, request microvm.CreateRequest) (st
 	if err := templateFallbackAllowed(ctx, templateErr); err != nil {
 		return "", err
 	}
-	logTemplateFallback(ctx, request.ID, templateErr)
+	m.logTemplateFallback(ctx, request.ID, templateErr)
 	m.templates.ReclaimDisk(ctx, diskGiB)
 	instanceID, err := m.createCold(ctx, request)
 	if err != nil {
@@ -102,17 +101,17 @@ func templateFallbackAllowed(ctx context.Context, err error) error {
 	return nil
 }
 
-func logTemplateFallback(ctx context.Context, instanceID string, err error) {
+func (m *Manager) logTemplateFallback(ctx context.Context, instanceID string, err error) {
 	var notPrepared *templates.NotPreparedError
 	if errors.As(err, &notPrepared) {
-		slog.InfoContext(ctx, "microVM template is not prepared yet; using cold boot", "instance_id", instanceID, "template_key", notPrepared.KeyID)
+		m.logger.InfoContext(ctx, "microVM template is not prepared yet; using cold boot", "instance_id", instanceID, "template_key", notPrepared.KeyID)
 		return
 	}
 	if errors.Is(err, templates.ErrNotPrepared) {
-		slog.InfoContext(ctx, "microVM template is not prepared yet; using cold boot", "instance_id", instanceID)
+		m.logger.InfoContext(ctx, "microVM template is not prepared yet; using cold boot", "instance_id", instanceID)
 		return
 	}
-	slog.WarnContext(ctx, "microVM template restore unavailable; using cold boot", "instance_id", instanceID, "error", err)
+	m.logger.WarnContext(ctx, "microVM template restore unavailable; using cold boot", "instance_id", instanceID, "error", err)
 }
 
 type createOptions struct {
@@ -206,7 +205,7 @@ func (m *Manager) createLocked(ctx context.Context, request microvm.CreateReques
 		"prepare_ms", preparationDuration.Milliseconds(),
 	}
 	attributes = append(attributes, preparation.Attributes()...)
-	slog.InfoContext(ctx, "microVM instance ready", append(attributes, boot.Attributes()...)...)
+	m.logger.InfoContext(ctx, "microVM instance ready", append(attributes, boot.Attributes()...)...)
 	transaction.Commit()
 	return metadata.ID, nil
 }

@@ -30,7 +30,7 @@ type foundation struct {
 	store     *state.Store
 	identity  *state.Identity
 	session   *control.Session
-	policy    control.ControlPolicy
+	policy    control.Policy
 	policies  *control.PolicyMaintainer
 }
 

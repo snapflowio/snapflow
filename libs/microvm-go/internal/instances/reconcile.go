@@ -187,7 +187,7 @@ func (m *Manager) reconcileEntry(ctx context.Context, instanceID string, recover
 
 func (m *Manager) reconcileInternalBuilder(ctx context.Context, metadata instancestore.Record) error {
 	if process := m.launcher.VM(vmSpec(metadata)).Process(ctx); process.Running() {
-		if err := vm.Terminate(process); err != nil {
+		if err := m.launcher.Terminate(process); err != nil {
 			return fmt.Errorf("terminate orphaned builder VMM: %w", err)
 		}
 	}
@@ -209,7 +209,7 @@ func (m *Manager) reconcileInstanceMetadata(ctx context.Context, metadata instan
 	}
 	if process.Running() {
 		metadata.PID = process.PID
-		return metadata, m.persistRuntimeState(&metadata, nextState)
+		return metadata, m.PersistState(&metadata, nextState)
 	}
 	return m.reconcileExitedProcess(ctx, metadata, nextState)
 }
@@ -233,7 +233,7 @@ func removeStaleRuntimeArtifact(path string) error {
 
 func (m *Manager) removeOrphanInstanceState(instanceID string) error {
 	if process, err := cloudhypervisor.ReadPID(m.paths.InstancePID(instanceID)); err == nil {
-		if err := vm.Terminate(process); err != nil {
+		if err := m.launcher.Terminate(process); err != nil {
 			return fmt.Errorf("terminate orphan VMM: %w", err)
 		}
 	}

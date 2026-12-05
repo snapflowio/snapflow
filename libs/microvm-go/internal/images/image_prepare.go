@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
@@ -145,7 +144,7 @@ func (s *Store) prepareImage(ctx context.Context, metadata Metadata, image v1.Im
 	if err := s.Write(record); err != nil {
 		return Record{}, err
 	}
-	logPreparation(ctx, metadata, fetchDuration, conversion, time.Since(startedAt))
+	s.logPreparation(ctx, metadata, fetchDuration, conversion, time.Since(startedAt))
 	return record, nil
 }
 
@@ -176,12 +175,12 @@ func installDisk[T any](diskPath string, write func(temporaryPath string) (T, er
 	return written, nil
 }
 
-func logPreparation(ctx context.Context, metadata Metadata, fetch time.Duration, conversion erofs.ConversionReport, total time.Duration) {
+func (s *Store) logPreparation(ctx context.Context, metadata Metadata, fetch time.Duration, conversion erofs.ConversionReport, total time.Duration) {
 	var compressed, uncompressed int64
 	for index, layer := range conversion.Layers {
 		compressed += layer.CompressedBytes
 		uncompressed += layer.UncompressedBytes
-		slog.InfoContext(
+		s.logger.InfoContext(
 			ctx,
 			"image layer converted",
 			"digest", metadata.Digest,
@@ -193,7 +192,7 @@ func logPreparation(ctx context.Context, metadata Metadata, fetch time.Duration,
 			"convert_ms", layer.Duration.Milliseconds(),
 		)
 	}
-	slog.InfoContext(
+	s.logger.InfoContext(
 		ctx,
 		"image prepared",
 		"reference", metadata.Reference,

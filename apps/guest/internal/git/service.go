@@ -7,7 +7,7 @@
 
 package git
 
-type GitStatus struct {
+type RepositoryStatus struct {
 	CurrentBranch   string        `json:"currentBranch" validate:"required"`
 	Files           []*FileStatus `json:"fileStatus" validate:"required"`
 	BranchPublished bool          `json:"branchPublished"`

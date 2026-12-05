@@ -17,7 +17,6 @@ package images
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/google/go-containerregistry/pkg/v1/remote"
@@ -76,7 +75,7 @@ func (s *Store) installDiskArtifact(ctx context.Context, ref Reference, registry
 	if err := s.Write(record); err != nil {
 		return Record{}, err
 	}
-	slog.InfoContext(
+	s.logger.InfoContext(
 		ctx,
 		"disk artifact installed",
 		"reference", record.Reference,

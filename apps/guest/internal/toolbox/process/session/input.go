@@ -22,26 +22,26 @@ import (
 // @Description	Send input data to a running command in a session for interactive execution
 // @Tags			Processes
 // @Accept			json
-// @Param			sessionId	path	string					true	"Session ID"
-// @Param			commandId	path	string					true	"Command ID"
-// @Param			request		body	SessionSendInputRequest	true	"Input send request"
+// @Param			sessionId	path	string				true	"Session ID"
+// @Param			commandId	path	string				true	"Command ID"
+// @Param			request		body	SendInputRequest	true	"Input send request"
 // @Success		204
 // @Router			/process/session/{sessionId}/command/{commandId}/input [post]
 // @id				SendInput
-func (s *SessionController) SendInput(c *echo.Context) error {
-	sessionId := c.Param("sessionId")
-	commandId := c.Param("commandId")
+func (s *Controller) SendInput(c *echo.Context) error {
+	sessionID := c.Param("sessionId")
+	commandID := c.Param("commandId")
 
-	if sessionId == session.EntrypointID {
+	if sessionID == session.EntrypointID {
 		return common_errors.NewBadRequestError(errors.New("can't send input to entrypoint session"))
 	}
 
-	var request SessionSendInputRequest
+	var request SendInputRequest
 	if err := httpx.BindBody(c, &request); err != nil {
 		return common_errors.NewInvalidBodyRequestError(err)
 	}
 
-	err := s.sessions.SendInput(sessionId, commandId, request.Data)
+	err := s.sessions.SendInput(sessionID, commandID, request.Data)
 	if err != nil {
 		return err
 	}

@@ -51,7 +51,7 @@ func (m *Manager) bootInstance(
 		return err
 	}
 	if err := transaction.Defer("instance VMM process", func(context.Context) error {
-		return vm.Terminate(process)
+		return m.launcher.Terminate(process)
 	}); err != nil {
 		return err
 	}

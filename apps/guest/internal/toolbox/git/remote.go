@@ -29,7 +29,7 @@ func basicAuth(username, password *string) *go_git_http.BasicAuth {
 }
 
 func remoteOperation(c *echo.Context, operation func(*git.Service, context.Context, *go_git_http.BasicAuth) error) error {
-	var req GitRepoRequest
+	var req RepoRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return common_errors.NewInvalidBodyRequestError(fmt.Errorf("invalid request body: %w", err))
 	}

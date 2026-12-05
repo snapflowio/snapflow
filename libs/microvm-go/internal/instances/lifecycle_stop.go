@@ -18,13 +18,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
-	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
 const (
@@ -60,7 +58,7 @@ func (m *Manager) stopLocked(ctx context.Context, instanceID string, options mic
 	timer := &vm.PhaseTimer{}
 	runtimeState := metadata.State
 	if err := timer.Time(stopPersistIntentPhase, func() error {
-		return m.persistRuntimeState(&metadata, microvm.StateStopping)
+		return m.PersistState(&metadata, microvm.StateStopping)
 	}); err != nil {
 		return fmt.Errorf("persist stopping instance state: %w", err)
 	}
@@ -76,11 +74,11 @@ func (m *Manager) stopLocked(ctx context.Context, instanceID string, options mic
 	}
 	snapshotCleanupErr := m.resetStoppedInstance(&metadata)
 	if err := timer.Time(stopCommitPhase, func() error {
-		return m.persistRuntimeState(&metadata, microvm.StateStopped)
+		return m.PersistState(&metadata, microvm.StateStopped)
 	}); err != nil {
 		return errors.Join(stopErr, snapshotCleanupErr, fmt.Errorf("persist stopped instance state: %w", err))
 	}
-	slog.InfoContext(ctx, "microVM instance stopped", append([]any{
+	m.logger.InfoContext(ctx, "microVM instance stopped", append([]any{
 		"instance_id", metadata.ID,
 		"quiesced", quiesced,
 		"total_ms", time.Since(startedAt).Milliseconds(),
@@ -156,7 +154,7 @@ func (m *Manager) haltInstanceVMM(
 	}
 	resumeErr := m.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), *metadata)
 	if resumeErr == nil {
-		resumeErr = m.persistRuntimeState(metadata, microvm.StateStarted)
+		resumeErr = m.PersistState(metadata, microvm.StateStarted)
 	}
 	if resumeErr == nil && runtimeState == microvm.StatePaused {
 		resumeErr = m.pauseLocked(context.WithoutCancel(ctx), metadata.ID)
@@ -172,7 +170,7 @@ func (m *Manager) quiesceBeforeStop(
 	graceful bool,
 ) error {
 	if options.Force {
-		volumes.FlushBestEffort(ctx, m.volumeInstance(metadata), runtimeState, operationForceStopVolumes)
+		m.volumes.FlushBestEffort(ctx, m.volumeInstance(metadata), runtimeState, operationForceStopVolumes)
 		return nil
 	}
 	if !graceful {

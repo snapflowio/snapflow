@@ -54,7 +54,7 @@ func (l *Launcher) StartUtility(ctx context.Context, spec Spec) (cloudhypervisor
 	if err := cloudhypervisor.WritePID(l.paths.InstancePID(spec.ID), process); err != nil {
 		return cloudhypervisor.Process{}, errors.Join(
 			fmt.Errorf("persist utility VM VMM PID: %w", err),
-			Terminate(process),
+			l.Terminate(process),
 		)
 	}
 	return process, nil
@@ -62,7 +62,7 @@ func (l *Launcher) StartUtility(ctx context.Context, spec Spec) (cloudhypervisor
 
 func (v *VM) Discard(ctx context.Context) error {
 	if process := v.Process(ctx); process.Running() {
-		if err := Terminate(process); err != nil {
+		if err := v.launcher.Terminate(process); err != nil {
 			return fmt.Errorf("terminate utility VM VMM: %w", err)
 		}
 	}

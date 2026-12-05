@@ -17,7 +17,6 @@ package guestcontrol
 import (
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"slices"
 	"sync"
@@ -152,7 +151,7 @@ func (s *Server) ageVolumeLease(generation uint64) bool {
 	}
 	s.volumes.lapsed = true
 	err := s.thawVolumesLocked()
-	slog.Warn("guest volume freeze lease lapsed; thawed the volumes the machine stopped renewing", "error", err)
+	s.logger.Warn("guest volume freeze lease lapsed; thawed the volumes the machine stopped renewing", "error", err)
 	return len(s.volumes.frozen) == 0
 }
 
@@ -170,7 +169,7 @@ func (s *Server) thawVolumesLocked() error {
 		switch {
 		case errors.Is(err, errThawedElsewhere):
 			s.volumes.lapsed = true
-			slog.Warn("guest volume was thawed outside the agent; the freeze did not hold", "mount_path", volume.path, "error", err)
+			s.logger.Warn("guest volume was thawed outside the agent; the freeze did not hold", "mount_path", volume.path, "error", err)
 		case err != nil:
 			remaining = append(remaining, volume)
 			thawErrors = append(thawErrors, err)

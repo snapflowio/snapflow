@@ -100,7 +100,7 @@ func (m *Manager) launchUtilityVM(ctx context.Context, metadata instancestore.Re
 	metadata.PID = process.PID
 	now := time.Now().UTC()
 	metadata.StartedAt = &now
-	if err := m.persistRuntimeState(&metadata, microvm.StateStarted); err != nil {
+	if err := m.PersistState(&metadata, microvm.StateStarted); err != nil {
 		return instancestore.Record{}, fmt.Errorf("persist utility VM runtime metadata: %w", err)
 	}
 	return metadata, nil

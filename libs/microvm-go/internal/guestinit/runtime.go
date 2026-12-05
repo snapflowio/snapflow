@@ -156,7 +156,7 @@ type guestServices struct {
 
 func startGuestServices(bootStarted time.Time, cfg *configdrive.Config, store *guestconfig.Store, children *childReaper) (*guestServices, error) {
 	phaseStarted := time.Now()
-	controlService, err := guestcontrol.StartService(store, guestcontrol.ListenServicePort)
+	controlService, err := guestcontrol.StartService(store, guestcontrol.ListenServicePort, newControlLogger())
 	logBootMilestone(bootStarted, phaseStarted, bootPhaseControl, err)
 	if err != nil {
 		return nil, err

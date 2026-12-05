@@ -21,7 +21,7 @@ import (
 // @Tags			Git
 // @Produce		json
 // @Param			path	query		string	true	"Repository path"
-// @Success		200		{object}	git.GitStatus
+// @Success		200		{object}	git.RepositoryStatus
 // @Router			/git/status [get]
 // @id				GetStatus
 func GetStatus(c *echo.Context) error {

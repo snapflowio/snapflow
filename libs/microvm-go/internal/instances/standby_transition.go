@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"time"
 
@@ -73,7 +72,7 @@ func (m *Manager) standbyLocked(ctx context.Context, instanceID string) error {
 	now := time.Now().UTC()
 	metadata.PID = 0
 	metadata.StoppedAt = &now
-	return m.persistRuntimeState(&metadata, microvm.StateStandby)
+	return m.PersistState(&metadata, microvm.StateStandby)
 }
 
 func (m *Manager) validateStandbySource(ctx context.Context, metadata instancestore.Record) error {
@@ -152,7 +151,7 @@ func (m *Manager) claimStandbySnapshot(metadata *instancestore.Record, stagedDir
 	if err := snapshots.ClaimDirectory(metadata, stagedDir); err != nil {
 		return err
 	}
-	if err := m.persistRuntimeState(metadata, metadata.State); err != nil {
+	if err := m.PersistState(metadata, metadata.State); err != nil {
 		metadata.OwnSnapshot = nil
 		return fmt.Errorf("persist the standby snapshot ownership: %w", err)
 	}
@@ -193,7 +192,7 @@ func (m *Manager) stageSnapshot(ctx context.Context, metadata *instancestore.Rec
 func (m *Manager) watchVMMOOM(ctx context.Context, metadata instancestore.Record) jail.OOMWatch {
 	watch, err := jail.WatchOOM(m.launcher.VM(vmSpec(metadata)).Process(ctx).PID)
 	if err != nil {
-		slog.WarnContext(ctx, "could not watch the VMM memory cgroup during the snapshot", "instance_id", metadata.ID, "error", err)
+		m.logger.WarnContext(ctx, "could not watch the VMM memory cgroup during the snapshot", "instance_id", metadata.ID, "error", err)
 	}
 	return watch
 }
@@ -222,7 +221,7 @@ func (m *Manager) releaseStandbyNetwork(ctx context.Context, metadata *instances
 		return
 	}
 	if err := m.releaseMeteredNetwork(ctx, metadata); err != nil {
-		slog.WarnContext(ctx, "could not release standby network allocation", "instance_id", metadata.ID, "error", err)
+		m.logger.WarnContext(ctx, "could not release standby network allocation", "instance_id", metadata.ID, "error", err)
 		return
 	}
 	clearNetworkIdentity(metadata)

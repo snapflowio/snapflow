@@ -14,7 +14,7 @@ import (
 	"fmt"
 	"time"
 
-	distributionreference "github.com/distribution/reference"
+	"github.com/distribution/reference"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -83,11 +83,11 @@ func (cfg Config) validate() error {
 	if err := cfg.Identity.Validate(); err != nil {
 		return fmt.Errorf("validate the machine benchmark identity: %w", err)
 	}
-	named, err := distributionreference.ParseNormalizedNamed(cfg.BenchmarkImage)
+	named, err := reference.ParseNormalizedNamed(cfg.BenchmarkImage)
 	if err != nil {
 		return fmt.Errorf("the guest release benchmark image is invalid: %w", err)
 	}
-	if _, pinned := named.(distributionreference.Digested); !pinned {
+	if _, pinned := named.(reference.Digested); !pinned {
 		return errors.New("the guest release benchmark image must be pinned by digest")
 	}
 	return nil

@@ -22,12 +22,12 @@ import (
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body	GitCloneRequest	true	"Clone repository request"
+// @Param			request	body	CloneRequest	true	"Clone repository request"
 // @Success		200
 // @Router			/git/clone [post]
 // @id				CloneRepository
 func CloneRepository(c *echo.Context) error {
-	var req GitCloneRequest
+	var req CloneRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return common_errors.NewInvalidBodyRequestError(fmt.Errorf("invalid request body: %w", err))
 	}

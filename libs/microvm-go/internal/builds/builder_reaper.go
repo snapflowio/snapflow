@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -36,7 +35,7 @@ func (pool *builderPool) run(ctx context.Context) {
 	for {
 		pool.stopIdle(ctx, pool.now().Add(-builderIdleTimeout))
 		if err := pool.pruneStateDisks(); err != nil {
-			slog.WarnContext(ctx, "could not prune organization builder state", "error", err)
+			pool.config.Logger.WarnContext(ctx, "could not prune organization builder state", "error", err)
 		}
 		select {
 		case <-ctx.Done():

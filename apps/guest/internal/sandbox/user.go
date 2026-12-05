@@ -15,7 +15,7 @@ import (
 	"strings"
 	"syscall"
 
-	mobyuser "github.com/moby/sys/user"
+	"github.com/moby/sys/user"
 	"github.com/snapflowio/common-go/pkg/guestspec"
 )
 
@@ -57,9 +57,9 @@ func LookupUser(spec string) (User, error) {
 	if spec == "" {
 		spec = rootUserName
 	}
-	resolved, err := mobyuser.GetExecUserPath(
+	resolved, err := user.GetExecUserPath(
 		spec,
-		&mobyuser.ExecUser{Uid: 0, Gid: 0, Home: rootHome},
+		&user.ExecUser{Uid: 0, Gid: 0, Home: rootHome},
 		passwdPath,
 		groupPath,
 	)
@@ -95,7 +95,7 @@ func LookupUser(spec string) (User, error) {
 
 func passwdAccount(spec string, uid int) (string, string) {
 	name, _, _ := strings.Cut(spec, userSpecSep)
-	users, err := mobyuser.ParsePasswdFileFilter(passwdPath, func(entry mobyuser.User) bool {
+	users, err := user.ParsePasswdFileFilter(passwdPath, func(entry user.User) bool {
 		return entry.Uid == uid
 	})
 	if err != nil || len(users) == 0 {

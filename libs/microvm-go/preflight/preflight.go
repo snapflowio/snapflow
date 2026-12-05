@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,6 +33,13 @@ const (
 	socketLayoutProbeID = "00000000-0000-4000-8000-000000000000"
 	dataDirMode         = 0o755
 )
+
+func loggerOrDiscard(logger *slog.Logger) *slog.Logger {
+	if logger == nil {
+		return slog.New(slog.DiscardHandler)
+	}
+	return logger
+}
 
 type Config struct {
 	DataDir string

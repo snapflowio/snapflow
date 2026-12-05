@@ -21,7 +21,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
 const (
@@ -53,15 +52,15 @@ func (m *Manager) pauseLocked(ctx context.Context, instanceID string) error {
 	if !instance.Running(ctx) {
 		return microvm.Errorf(microvm.CodeInvalidState, operationPause, "instance must be running before it can be paused")
 	}
-	volumes.FlushBestEffort(ctx, m.volumeInstance(metadata), metadata.State, operationPauseVolumes)
+	m.volumes.FlushBestEffort(ctx, m.volumeInstance(metadata), metadata.State, operationPauseVolumes)
 	if err := instance.Pause(ctx); err != nil {
-		volumes.ThawBestEffort(context.WithoutCancel(ctx), m.volumeInstance(metadata), operationPauseVolumes)
+		m.volumes.ThawBestEffort(context.WithoutCancel(ctx), m.volumeInstance(metadata), operationPauseVolumes)
 		return fmt.Errorf("pause instance vCPUs: %w", err)
 	}
-	if err := m.persistRuntimeState(&metadata, microvm.StatePaused); err != nil {
+	if err := m.PersistState(&metadata, microvm.StatePaused); err != nil {
 		resumeErr := instance.Resume(context.WithoutCancel(ctx))
 		if resumeErr == nil {
-			volumes.ThawBestEffort(context.WithoutCancel(ctx), m.volumeInstance(metadata), operationPauseVolumes)
+			m.volumes.ThawBestEffort(context.WithoutCancel(ctx), m.volumeInstance(metadata), operationPauseVolumes)
 		}
 		return errors.Join(
 			fmt.Errorf("persist paused instance state: %w", err),
@@ -115,13 +114,13 @@ func (m *Manager) resumeLocked(ctx context.Context, instanceID string) error {
 	now := time.Now().UTC()
 	metadata.StartedAt = &now
 	metadata.StoppedAt = nil
-	if err := m.persistRuntimeState(&metadata, microvm.StateStarted); err != nil {
+	if err := m.PersistState(&metadata, microvm.StateStarted); err != nil {
 		pauseErr := instance.Pause(context.WithoutCancel(ctx))
 		return errors.Join(
 			fmt.Errorf("persist resumed instance state: %w", err),
 			annotate("pause instance after state persistence failure", pauseErr),
 		)
 	}
-	volumes.ThawBestEffort(ctx, m.volumeInstance(metadata), operationResumeVolumes)
+	m.volumes.ThawBestEffort(ctx, m.volumeInstance(metadata), operationResumeVolumes)
 	return nil
 }

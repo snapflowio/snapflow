@@ -41,7 +41,7 @@ func statusOf(code git.StatusCode) Status {
 	}
 }
 
-func (s *Service) GetGitStatus(ctx context.Context) (*GitStatus, error) {
+func (s *Service) GetGitStatus(ctx context.Context) (*RepositoryStatus, error) {
 	repo, err := git.PlainOpen(s.WorkDir)
 	if err != nil {
 		return nil, err
@@ -69,7 +69,7 @@ func (s *Service) GetGitStatus(ctx context.Context) (*GitStatus, error) {
 	}
 	upstream := s.upstreamBranch(ctx)
 	ahead, behind := s.aheadBehind(ctx, upstream)
-	return &GitStatus{
+	return &RepositoryStatus{
 		CurrentBranch:   ref.Name().Short(),
 		Files:           files,
 		BranchPublished: upstream != "",

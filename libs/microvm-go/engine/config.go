@@ -17,6 +17,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"path/filepath"
 	"strings"
@@ -24,12 +25,8 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/admission"
-	"github.com/snapflowio/microvm-go/internal/builds"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
-	"github.com/snapflowio/microvm-go/internal/gpu"
-	"github.com/snapflowio/microvm-go/internal/instances"
 	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/transfer"
@@ -93,7 +90,7 @@ type TransferConfig struct {
 	TrustedOrigins []string
 }
 
-func newLauncher(cfg Config, paths datadir.Layout, identities *jail.IdentityRegistry) (*vm.Launcher, error) {
+func newLauncher(cfg Config, paths datadir.Layout, identities *jail.IdentityRegistry, logger *slog.Logger) (*vm.Launcher, error) {
 	binary, err := cloudhypervisor.BinaryInfo{
 		Path:    cfg.Assets.CloudHypervisor,
 		Version: cfg.Assets.CloudHypervisorVersion,
@@ -109,6 +106,7 @@ func newLauncher(cfg Config, paths datadir.Layout, identities *jail.IdentityRegi
 		Identities:           identities,
 		SerialConsole:        cfg.Guest.SerialConsole,
 		TransparentHugePages: preflight.CheckTransparentHugePages() == nil,
+		Logger:               logger,
 	}), nil
 }
 
@@ -149,46 +147,6 @@ func (c Config) validated() (validatedConfig, error) {
 		return validatedConfig{}, err
 	}
 	return validatedConfig{dataDir: filepath.Clean(dataDir), registry: registry, transfers: transfers}, nil
-}
-
-func managerConfiguration(cfg Config) (instances.Config, error) {
-	valid, err := cfg.validated()
-	if err != nil {
-		return instances.Config{}, err
-	}
-	dataDir := valid.dataDir
-	paths := datadir.New(dataDir)
-	leased, err := gpu.Leased(paths)
-	if err != nil {
-		return instances.Config{}, err
-	}
-	gpus := preflight.IncludeLeasedGPUs(cfg.GPUs, leased)
-	passthroughGPUs, err := preflight.PassthroughGPUCount(gpus)
-	if err != nil {
-		return instances.Config{}, fmt.Errorf("detect machine GPU capacity: %w", err)
-	}
-	quarantine := gpu.NewQuarantine(paths.SystemGPUQuarantineDir())
-	detect := func() (admission.Resources, error) { return admission.DetectCapacity(dataDir) }
-	capacity := capacityProbe(detect, listableGPUs(int64(passthroughGPUs), quarantine), cfg.Offer)
-	return instances.Config{
-		Paths:                paths,
-		GPUQuarantine:        quarantine,
-		GPUs:                 gpus,
-		Builds:               builds.Config{LogPath: cfg.Builds.LogPath, BuilderImage: cfg.Builds.Image, WorkspaceGiB: cfg.Builds.WorkspaceGiB},
-		Transfers:            valid.transfers,
-		Capacity:             capacity,
-		GuestBundles:         append([]guest.Bundle(nil), cfg.Guest.Bundles...),
-		GuestBundleRegistry:  valid.registry,
-		TrustedRegistryHosts: append([]string(nil), cfg.Images.TrustedRegistryHosts...),
-		PinnedImages:         append([]string(nil), cfg.Images.PinnedImages...),
-		MachineServicePorts:  append([]uint16(nil), cfg.Guest.MachineServicePorts...),
-		TemplateCacheLimit:   cfg.Templates.CacheEntries,
-		TemplateCacheBytes:   cfg.Templates.CacheBytes,
-		TemplateMaxUnused:    cfg.Templates.MaxUnusedAge,
-		TemplateBuildLimit:   cfg.Templates.BuildLimit,
-		TemplatePoolSize:     cfg.Templates.PoolSize,
-		NetworkPoolSize:      cfg.Network.PoolSize,
-	}, nil
 }
 
 func validateAssets(assets Assets) error {

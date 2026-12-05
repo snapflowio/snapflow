@@ -39,13 +39,15 @@ type Maintenance struct {
 	Stage     func() error
 }
 
-type MaintainFunc func(ctx context.Context, maintenance Maintenance) (fsmaintenance.Result, error)
-
-type Filesystems struct {
-	maintain MaintainFunc
+type Maintainer interface {
+	MaintainFilesystem(ctx context.Context, maintenance Maintenance) (fsmaintenance.Result, error)
 }
 
-func NewFilesystems(maintain MaintainFunc) Filesystems {
+type Filesystems struct {
+	maintain Maintainer
+}
+
+func NewFilesystems(maintain Maintainer) Filesystems {
 	return Filesystems{maintain: maintain}
 }
 
@@ -77,7 +79,7 @@ func (filesystems Filesystems) EnsureJournal(ctx context.Context, path string) e
 }
 
 func (filesystems Filesystems) repair(ctx context.Context, path string) error {
-	_, err := filesystems.maintain(ctx, Maintenance{
+	_, err := filesystems.maintain.MaintainFilesystem(ctx, Maintenance{
 		Operation: fsmaintenance.OperationRepair, Target: path,
 	})
 	return errors.Join(err, fileio.ReclaimOwnership(path))
@@ -98,7 +100,7 @@ func (filesystems Filesystems) maintainCopy(ctx context.Context, path string, st
 			returnErr = errors.Join(returnErr, fileio.Remove(staging, "staged filesystem maintenance image"))
 		}
 	}()
-	if _, err := filesystems.maintain(ctx, Maintenance{
+	if _, err := filesystems.maintain.MaintainFilesystem(ctx, Maintenance{
 		Operation: operation, Target: staging, DiskGiB: admission.DiskGiB(max(info.Size(), stagedBytes)),
 		Stage: func() error {
 			if err := filecopy.File(ctx, path, staging); err != nil {

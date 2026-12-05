@@ -51,7 +51,7 @@ func (m *Manager) ValidateStandby(metadata instancestore.Record, snapshotDir str
 func (m *Manager) ReleaseRestored(metadata *instancestore.Record) error {
 	owned := metadata.OwnSnapshot
 	metadata.OwnSnapshot = nil
-	if err := m.persist(metadata, microvm.StateRestoring); err != nil {
+	if err := m.persist.PersistState(metadata, microvm.StateRestoring); err != nil {
 		metadata.OwnSnapshot = owned
 		return fmt.Errorf("release the restored snapshot before the guest resumes: %w", err)
 	}

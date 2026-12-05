@@ -23,12 +23,11 @@ import (
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
-	"github.com/snapflowio/microvm-go/internal/vm"
 )
 
 func (m *Manager) commitStarted(metadata *instancestore.Record, process cloudhypervisor.Process) error {
 	if err := cloudhypervisor.WritePID(m.paths.InstancePID(metadata.ID), process); err != nil {
-		terminateErr := vm.Terminate(process)
+		terminateErr := m.launcher.Terminate(process)
 		return errors.Join(
 			fmt.Errorf("write VMM pid: %w", err),
 			annotate("terminate VMM after PID persistence failure", terminateErr),
@@ -42,11 +41,11 @@ func (m *Manager) commitStarted(metadata *instancestore.Record, process cloudhyp
 	metadata.StoppedAt = nil
 	metadata.ExitCode = nil
 	metadata.ExitMessage = ""
-	if err := m.persistRuntimeState(metadata, microvm.StateStarted); err != nil {
-		terminateErr := vm.Terminate(process)
+	if err := m.PersistState(metadata, microvm.StateStarted); err != nil {
+		terminateErr := m.launcher.Terminate(process)
 		removeErr := fileio.Remove(m.paths.InstancePID(metadata.ID), "VMM pid")
 		metadata.PID = 0
-		rollbackErr := m.persistRuntimeState(metadata, microvm.StateError)
+		rollbackErr := m.PersistState(metadata, microvm.StateError)
 		return errors.Join(
 			fmt.Errorf("persist started instance state: %w", err),
 			annotate("terminate VMM after state failure", terminateErr),
@@ -57,7 +56,7 @@ func (m *Manager) commitStarted(metadata *instancestore.Record, process cloudhyp
 	return nil
 }
 
-func (m *Manager) persistRuntimeState(metadata *instancestore.Record,
+func (m *Manager) PersistState(metadata *instancestore.Record,
 	next microvm.State,
 ) error {
 	return m.writeRuntimeState(metadata, next, true)

@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"maps"
 	"sync"
 	"time"
@@ -86,7 +85,7 @@ func (c *Controller) ReserveAvailable(ctx context.Context, id string, target Res
 func (c *Controller) logLedger(message, id string, requested Resources) {
 	claimed := c.Claimed()
 	capacity := c.Capacity()
-	slog.Debug(
+	c.logger.Debug(
 		message,
 		"instance_id", id,
 		"requested_vcpus", requested.CPUVCPUs,

@@ -23,7 +23,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
@@ -70,11 +69,11 @@ func (l *Launcher) PrefetchWorkingSet(ctx context.Context, instanceID, snapshotD
 	}
 	if err != nil {
 		if ctx.Err() == nil {
-			slog.WarnContext(ctx, "could not prefetch the recorded guest memory working set", "instance_id", instanceID, "error", err)
+			l.logger.WarnContext(ctx, "could not prefetch the recorded guest memory working set", "instance_id", instanceID, "error", err)
 		}
 		return
 	}
-	slog.DebugContext(ctx, "guest memory working set prefetch issued",
+	l.logger.DebugContext(ctx, "guest memory working set prefetch issued",
 		"instance_id", instanceID,
 		"ranges", len(set.Ranges),
 		"bytes", set.bytes(),
@@ -89,10 +88,10 @@ func (l *Launcher) RecordWorkingSet(ctx context.Context, instanceID string, pid 
 		err = writeWorkingSet(l.workingSetPath(instanceID), set)
 	}
 	if err != nil {
-		slog.WarnContext(ctx, "could not record the restored guest memory working set", "instance_id", instanceID, "error", err)
+		l.logger.WarnContext(ctx, "could not record the restored guest memory working set", "instance_id", instanceID, "error", err)
 		return
 	}
-	slog.DebugContext(ctx, "guest memory working set recorded",
+	l.logger.DebugContext(ctx, "guest memory working set recorded",
 		"instance_id", instanceID,
 		"ranges", len(set.Ranges),
 		"bytes", set.bytes(),

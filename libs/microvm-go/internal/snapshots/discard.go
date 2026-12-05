@@ -17,7 +17,6 @@ package snapshots
 import (
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -38,7 +37,7 @@ func (m *Manager) DiscardLatest(instanceID string) error {
 	}
 	m.background.Go(func() {
 		if err := os.RemoveAll(discarded); err != nil {
-			slog.Warn("could not remove retired instance snapshot", "instance_id", instanceID, "path", discarded, "error", err)
+			m.logger.Warn("could not remove retired instance snapshot", "instance_id", instanceID, "path", discarded, "error", err)
 		}
 		m.admission.RequestSample()
 	})

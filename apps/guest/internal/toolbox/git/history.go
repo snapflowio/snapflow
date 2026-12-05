@@ -23,13 +23,13 @@ const (
 	maximumHistoryLimit = 500
 )
 
-type GitHistoryRequest struct {
+type HistoryRequest struct {
 	Path   string `query:"path"`
 	Limit  int    `query:"limit"`
 	Offset int    `query:"offset"`
 }
 
-func (r *GitHistoryRequest) window() (int, int, error) {
+func (r *HistoryRequest) window() (int, int, error) {
 	if r.Path == "" {
 		return 0, 0, errors.New("path is required")
 	}
@@ -52,11 +52,11 @@ func (r *GitHistoryRequest) window() (int, int, error) {
 // @Param			path	query	string	true	"Repository path"
 // @Param			limit	query	int		false	"Commits per page (1-500, default 50)"
 // @Param			offset	query	int		false	"Commits to skip before the page (default 0)"
-// @Success		200		{array}	git.GitCommitInfo
+// @Success		200		{array}	git.CommitInfo
 // @Router			/git/history [get]
 // @id				GetCommitHistory
 func GetCommitHistory(c *echo.Context) error {
-	var request GitHistoryRequest
+	var request HistoryRequest
 	if err := httpx.BindQuery(c, &request); err != nil {
 		return common_errors.NewBadRequestError(err)
 	}

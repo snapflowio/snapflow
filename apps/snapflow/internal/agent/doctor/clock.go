@@ -12,12 +12,12 @@ import (
 	"errors"
 	"fmt"
 
-	godbus "github.com/godbus/dbus/v5"
+	"github.com/godbus/dbus/v5"
 )
 
 const (
 	timedateService         = "org.freedesktop.timedate1"
-	timedateObject          = godbus.ObjectPath("/org/freedesktop/timedate1")
+	timedateObject          = dbus.ObjectPath("/org/freedesktop/timedate1")
 	propertiesGetMethod     = "org.freedesktop.DBus.Properties.Get"
 	ntpSynchronizedProperty = "NTPSynchronized"
 	dbusCallFlags           = 0
@@ -26,7 +26,7 @@ const (
 var errClockUnsynchronized = errors.New("the system clock is not synchronized to a time source")
 
 func clockSynchronized(ctx context.Context) error {
-	connection, err := godbus.ConnectSystemBus(godbus.WithContext(ctx))
+	connection, err := dbus.ConnectSystemBus(dbus.WithContext(ctx))
 	if err != nil {
 		return fmt.Errorf("connect to the system bus to read the clock state: %w", err)
 	}

@@ -31,7 +31,7 @@ func (m *Manager) prepareGuestForSnapshot(ctx context.Context, metadata instance
 	if mountPaths := volumes.WritableMountPaths(mountedVolumes(metadata.VolumeAttachments)); len(mountPaths) > 0 {
 		instance := m.volumeInstance(metadata)
 		quiesceVolumes = func(quiesceCtx context.Context, client *guestcontrol.Client) error {
-			_, err := volumes.FreezeUntilStalled(quiesceCtx, instance, client, mountPaths)
+			_, err := m.volumes.FreezeUntilStalled(quiesceCtx, instance, client, mountPaths)
 			return err
 		}
 	}
@@ -97,7 +97,7 @@ func (m *Manager) resumeSnapshotSource(ctx context.Context, metadata *instancest
 	}
 	metadata.SnapshotIdentityQuiesced = false
 	metadata.SnapshotControlAuthToken = ""
-	if err := m.persistRuntimeState(metadata, microvm.StateStarted); err != nil {
+	if err := m.PersistState(metadata, microvm.StateStarted); err != nil {
 		return fmt.Errorf("persist resumed snapshot source: %w", err)
 	}
 	return nil
@@ -119,7 +119,7 @@ func (m *Manager) recoverQuiescedSnapshotSource(ctx context.Context, metadata *i
 	}
 	metadata.SnapshotIdentityQuiesced = false
 	metadata.SnapshotControlAuthToken = ""
-	if err := m.persistRuntimeState(metadata, microvm.StateStarted); err != nil {
+	if err := m.PersistState(metadata, microvm.StateStarted); err != nil {
 		return fmt.Errorf("persist recovered snapshot source: %w", err)
 	}
 	return nil

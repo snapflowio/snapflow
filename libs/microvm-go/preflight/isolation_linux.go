@@ -52,6 +52,7 @@ func ProbeIsolation(ctx context.Context, config IsolationConfig) (outcomes []Iso
 	manager := network.NewManager(network.Config{
 		NamespacePrefix:     probeNamespacePrefix,
 		MachineServicePorts: config.MachineServicePorts,
+		Logger:              loggerOrDiscard(config.Logger),
 	})
 	cleanup := cleanupStack{nftrules.RemoveMachine, releasedProbeNetworks(manager)}
 	defer func() { err = errors.Join(err, cleanup.run()) }()

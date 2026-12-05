@@ -17,7 +17,7 @@ import (
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body	GitRepoRequest	true	"Pull request"
+// @Param			request	body	RepoRequest	true	"Pull request"
 // @Success		200
 // @Router			/git/pull [post]
 // @id				PullChanges

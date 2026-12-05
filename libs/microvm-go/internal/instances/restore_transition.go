@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
@@ -97,7 +96,7 @@ func (m *Manager) restoreLocked(ctx context.Context, instanceID string, startOpt
 		stopPrefetch()
 		return m.failRestore(ctx, attempt, err)
 	}
-	logRestoreReady(ctx, attempt, timings)
+	m.logRestoreReady(ctx, attempt, timings)
 	if attempt.memoryMode == vm.MemoryCopyOnWrite {
 		m.recordMemoryWorkingSet(ctx, instanceID, attempt.process)
 	}
@@ -147,7 +146,7 @@ func (m *Manager) beginRestore(ctx context.Context, attempt *restoreAttempt) err
 		return fmt.Errorf("attach standby restore network: %w", err)
 	}
 	attempt.allocatedNetwork = allocatedNetwork
-	if err := m.persistRuntimeState(&attempt.metadata, microvm.StateRestoring); err != nil {
+	if err := m.PersistState(&attempt.metadata, microvm.StateRestoring); err != nil {
 		persistErr := fmt.Errorf("persist instance restore intent: %w", err)
 		if !allocatedNetwork {
 			return persistErr
@@ -202,7 +201,7 @@ func (m *Manager) resumeRestored(
 ) error {
 	spec := m.restoredVMMDiagnostics(attempt.metadata)
 	if err := m.launcher.VM(vmSpec(attempt.metadata)).Resume(ctx); err != nil {
-		return snapshots.ResumeFailure(ctx, spec, attempt.process, err)
+		return m.snapshots.ResumeFailure(ctx, spec, attempt.process, err)
 	}
 	timings.vmmResumedAt = time.Now()
 	initialization, err := vm.RestoreInitialization(vmSpec(attempt.metadata), startOptions)
@@ -212,12 +211,12 @@ func (m *Manager) resumeRestored(
 	guestClient, err := m.restoreGuest(ctx, &attempt.metadata, attempt.process, initialization)
 	attempt.initializationStarted = attempt.initializationStarted || (initialization != nil && vm.RestoreReachedWorkload(err))
 	if err != nil {
-		return snapshots.ResumeFailure(ctx, spec, attempt.process, err)
+		return m.snapshots.ResumeFailure(ctx, spec, attempt.process, err)
 	}
 	defer guestClient.Close()
 	timings.guestRestoredAt = time.Now()
 	if timings.guest, err = m.launcher.VM(vmSpec(attempt.metadata)).CompleteRestore(ctx, attempt.process, guestClient); err != nil {
-		return snapshots.ResumeFailure(ctx, spec, attempt.process, err)
+		return m.snapshots.ResumeFailure(ctx, spec, attempt.process, err)
 	}
 	committed := attempt.metadata
 	committed.RestoreIdentityPending = false
@@ -238,7 +237,7 @@ func (m *Manager) failRestore(ctx context.Context, attempt *restoreAttempt, caus
 		if attempt.process.Running() {
 			attempt.metadata.PID = attempt.process.PID
 		}
-		persistErr := m.persistRuntimeState(&attempt.metadata, microvm.StateError)
+		persistErr := m.PersistState(&attempt.metadata, microvm.StateError)
 		return errors.Join(cause, cleanupErr, annotate("persist instance with incomplete restore cleanup", persistErr))
 	}
 	if attempt.allocatedNetwork {
@@ -253,7 +252,7 @@ func (m *Manager) failRestore(ctx context.Context, attempt *restoreAttempt, caus
 		nextState = microvm.StateError
 		cause = errors.Join(cause, annotate("discard the snapshot the resumed guest moved past", m.snapshots.Forget(&attempt.metadata)))
 	}
-	persistErr := m.persistRuntimeState(&attempt.metadata, nextState)
+	persistErr := m.PersistState(&attempt.metadata, nextState)
 	failure := errors.Join(cause, annotate("persist failed instance restore", persistErr))
 	if attempt.kind == snapshots.RestoreKindTemplate && !attempt.initializationStarted {
 		return templates.Unavailable(failure)
@@ -261,9 +260,8 @@ func (m *Manager) failRestore(ctx context.Context, attempt *restoreAttempt, caus
 	return failure
 }
 
-func logRestoreReady(ctx context.Context, attempt *restoreAttempt, timings restoreTimings) {
-	slog.InfoContext(
-		ctx,
+func (m *Manager) logRestoreReady(ctx context.Context, attempt *restoreAttempt, timings restoreTimings) {
+	m.logger.InfoContext(ctx,
 		"microVM snapshot restore ready",
 		"instance_id", attempt.metadata.ID,
 		"restore_kind", attempt.kind,
@@ -291,7 +289,7 @@ func (m *Manager) restoreGuest(
 		return nil, err
 	}
 	if len(volumes.WritableMountPaths(mountedVolumes(metadata.VolumeAttachments))) > 0 {
-		volumes.WarnThaw(ctx, metadata.ID, snapshots.OperationRestore, volumes.ThawAfterSnapshot(ctx, restored))
+		m.volumes.WarnThaw(ctx, metadata.ID, snapshots.OperationRestore, volumes.ThawAfterSnapshot(ctx, restored))
 	}
 	metadata.RestoreControlAuthToken = ""
 	metadata.WorkloadInitialized = metadata.WorkloadInitialized || initialization != nil

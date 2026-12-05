@@ -55,14 +55,14 @@ type memoryFileMapping struct {
 	offset int64
 }
 
-func observeRestoredMemory(ctx context.Context, instanceID string, process cloudhypervisor.Process) MemoryMode {
+func observeRestoredMemory(ctx context.Context, logger *slog.Logger, instanceID string, process cloudhypervisor.Process) MemoryMode {
 	mapped, err := MapsMemoryFile(process.PID)
 	if err != nil {
-		slog.WarnContext(ctx, "could not inspect how the VMM restored guest memory", "instance_id", instanceID, "error", err)
+		logger.WarnContext(ctx, "could not inspect how the VMM restored guest memory", "instance_id", instanceID, "error", err)
 		return memoryUnknown
 	}
 	if !mapped {
-		slog.WarnContext(ctx, "the VMM copied guest memory instead of mapping the snapshot copy-on-write", "instance_id", instanceID)
+		logger.WarnContext(ctx, "the VMM copied guest memory instead of mapping the snapshot copy-on-write", "instance_id", instanceID)
 		return memoryCopy
 	}
 	return MemoryCopyOnWrite

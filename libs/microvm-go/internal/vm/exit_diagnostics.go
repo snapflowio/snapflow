@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -63,7 +62,7 @@ func (v *VM) ExplainExit(ctx context.Context, process cloudhypervisor.Process, c
 	if !errors.As(cause, &withConsole) {
 		explained = v.WithGuestConsole(ctx, explained)
 	}
-	slog.WarnContext(ctx, "microVM process exited before the guest was ready",
+	v.launcher.logger.WarnContext(ctx, "microVM process exited before the guest was ready",
 		"instance_id", instanceID,
 		"exit", exit,
 		"error", explained,
@@ -75,11 +74,11 @@ func (v *VM) ExplainExit(ctx context.Context, process cloudhypervisor.Process, c
 func (l *Launcher) keepBootFailureLogs(ctx context.Context, instanceID string) string {
 	kept := l.paths.SystemBootFailure(instanceID)
 	if err := l.linkBootFailureLogs(instanceID, kept); err != nil {
-		slog.WarnContext(ctx, "could not keep the logs of a failed boot", "instance_id", instanceID, "error", err)
+		l.logger.WarnContext(ctx, "could not keep the logs of a failed boot", "instance_id", instanceID, "error", err)
 		return ""
 	}
 	if err := l.pruneBootFailureLogs(); err != nil {
-		slog.WarnContext(ctx, "could not prune the logs of earlier failed boots", "error", err)
+		l.logger.WarnContext(ctx, "could not prune the logs of earlier failed boots", "error", err)
 	}
 	return kept
 }
@@ -136,7 +135,7 @@ func (v *VM) WithGuestConsole(ctx context.Context, cause error) error {
 	instanceID := v.spec.ID
 	tail, err := guestlog.ReadTail(v.launcher.paths.InstanceAppLog(instanceID), diagnosticTailBytes)
 	if err != nil {
-		slog.DebugContext(ctx, "guest console tail unavailable", "instance_id", instanceID, "error", err)
+		v.launcher.logger.DebugContext(ctx, "guest console tail unavailable", "instance_id", instanceID, "error", err)
 		return cause
 	}
 	if len(tail) == 0 {
@@ -151,7 +150,7 @@ func (v *VM) WithGuestConsole(ctx context.Context, cause error) error {
 func (l *Launcher) vmmEventsExcerpt(ctx context.Context, instanceID string) string {
 	tail, err := guestlog.ReadTail(l.paths.InstanceVMMEvents(instanceID), diagnosticTailBytes)
 	if err != nil {
-		slog.DebugContext(ctx, "VMM event log tail unavailable", "instance_id", instanceID, "error", err)
+		l.logger.DebugContext(ctx, "VMM event log tail unavailable", "instance_id", instanceID, "error", err)
 		return ""
 	}
 	if len(tail) == 0 {

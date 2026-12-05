@@ -14,6 +14,8 @@
 
 package cloudhypervisor
 
+import "log/slog"
+
 const PageCacheHeadroomBytes = 512 << 20
 
 type VMState string
@@ -75,6 +77,7 @@ type Config struct {
 	NetworkNamespace string
 	Jail             JailPaths
 	Background       bool
+	Logger           *slog.Logger
 }
 
 type JailPaths struct {

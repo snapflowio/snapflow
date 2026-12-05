@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"syscall"
 	"time"
@@ -132,7 +133,7 @@ func ReadPID(path string) (Process, error) {
 	return record, nil
 }
 
-func Terminate(process Process, gracePeriod time.Duration) error {
+func Terminate(logger *slog.Logger, process Process, gracePeriod time.Duration) error {
 	if !process.Running() {
 		return nil
 	}
@@ -141,28 +142,28 @@ func Terminate(process Process, gracePeriod time.Duration) error {
 		if !process.Running() {
 			return nil
 		}
-		return errors.Join(fmt.Errorf("inspect VMM process %d signal handlers: %w", process.PID, err), Kill(process))
+		return errors.Join(fmt.Errorf("inspect VMM process %d signal handlers: %w", process.PID, err), Kill(logger, process))
 	}
 	if !handled {
-		return Kill(process)
+		return Kill(logger, process)
 	}
 	if err := process.signal(syscall.SIGTERM); err != nil {
 		return fmt.Errorf("signal VMM process %d: %w", process.PID, err)
 	}
-	if process.waitForExit(gracePeriod) {
-		return nil
+	if !process.waitForExit(logger, gracePeriod) {
+		return Kill(logger, process)
 	}
-	return Kill(process)
+	return nil
 }
 
-func Kill(process Process) error {
+func Kill(logger *slog.Logger, process Process) error {
 	if !process.Running() {
 		return nil
 	}
 	if err := process.signal(syscall.SIGKILL); err != nil {
 		return fmt.Errorf("kill VMM process %d: %w", process.PID, err)
 	}
-	if !process.waitForExit(processKillWait) {
+	if !process.waitForExit(logger, processKillWait) {
 		return fmt.Errorf("VMM process %d is still running after SIGKILL", process.PID)
 	}
 	return nil
@@ -178,9 +179,9 @@ func (process Process) signal(signal syscall.Signal) error {
 	return nil
 }
 
-func (process Process) waitForExit(timeout time.Duration) bool {
+func (process Process) waitForExit(logger *slog.Logger, timeout time.Duration) bool {
 	if process.exited == nil {
-		return awaitProcessExit(process, timeout)
+		return awaitProcessExit(logger, process, timeout)
 	}
 	deadline := time.NewTimer(timeout)
 	defer deadline.Stop()

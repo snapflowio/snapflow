@@ -10,6 +10,7 @@ package doctor
 import (
 	"context"
 	"errors"
+	"log/slog"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/preflight"
@@ -47,6 +48,7 @@ func (report *Diagnosis) checkIsolationProbe(ctx context.Context, cfg *config.Co
 	outcomes, err := preflight.ProbeIsolation(ctx, preflight.IsolationConfig{
 		MachineServicePorts: cfg.Runtime.HostServicePorts,
 		PublicAddresses:     settings.PublicAddresses,
+		Logger:              slog.Default(),
 	})
 	for _, outcome := range outcomes {
 		report.add(isolationCheckPrefix+outcome.Boundary, true, outcome.Err, boundaryDetail(outcome), boundaryRemediation(outcome))

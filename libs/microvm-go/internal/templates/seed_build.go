@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
@@ -48,7 +47,7 @@ func (c *Cache) buildSeed(ctx context.Context, request microvm.CreateRequest) (r
 	if cause == nil {
 		return err
 	}
-	slog.InfoContext(ctx, "runtime template seed gave way to workloads", "instance_id", request.ID, "reason", cause)
+	c.logger.InfoContext(ctx, "runtime template seed gave way to workloads", "instance_id", request.ID, "reason", cause)
 	return fmt.Errorf("%w: %w", errDeferred, cause)
 }
 

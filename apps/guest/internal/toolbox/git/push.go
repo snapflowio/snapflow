@@ -17,7 +17,7 @@ import (
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body	GitRepoRequest	true	"Push request"
+// @Param			request	body	RepoRequest	true	"Push request"
 // @Success		200
 // @Router			/git/push [post]
 // @id				PushChanges

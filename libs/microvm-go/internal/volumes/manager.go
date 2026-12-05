@@ -45,18 +45,20 @@ type Config struct {
 	Filesystems    Filesystems
 	Admission      *admission.Controller
 	ReserveDisk    ReserveFunc
-	Hold           HoldFunc
+	Hold           Holder
 	Transfers      transfer.Policy
 	CloneAvailable bool
+	Logger         *slog.Logger
 }
 
 type Manager struct {
 	paths            datadir.Layout
+	logger           *slog.Logger
 	store            *localBlockStore
 	filesystems      Filesystems
 	admission        *admission.Controller
 	reserveDisk      ReserveFunc
-	hold             HoldFunc
+	hold             Holder
 	transfers        transfer.Policy
 	cloneAvailable   bool
 	overlayTemplates singleflight.Group
@@ -69,7 +71,8 @@ func NewManager(config Config) *Manager {
 		paths: config.Paths, store: newLocalBlockStore(config.Paths, config.Filesystems), filesystems: config.Filesystems,
 		admission: config.Admission, reserveDisk: config.ReserveDisk, hold: config.Hold,
 		transfers: config.Transfers, cloneAvailable: config.CloneAvailable,
-		locks: make(map[string]*sync.RWMutex),
+		logger: config.Logger,
+		locks:  make(map[string]*sync.RWMutex),
 	}
 }
 
@@ -187,7 +190,7 @@ func (m *Manager) attach(ctx context.Context, volumeID string, request attachReq
 		return MountedVolume{}, fmt.Errorf("attach %s volume device: %w", m.store.Kind(), err)
 	}
 	if err := m.filesystems.EnsureJournal(ctx, diskPath); err != nil {
-		slog.WarnContext(ctx, "could not add a journal to the detached volume filesystem", "volume_id", volumeID, "error", err)
+		m.logger.WarnContext(ctx, "could not add a journal to the detached volume filesystem", "volume_id", volumeID, "error", err)
 	}
 	volume.Generation = request.Generation
 	volume.Attachment = attachment

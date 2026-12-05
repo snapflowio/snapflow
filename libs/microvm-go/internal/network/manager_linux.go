@@ -21,7 +21,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net"
 	"net/netip"
 	"os"
@@ -159,7 +158,7 @@ func (m *Manager) buildNamespace(ctx context.Context, id string, allocation Allo
 		return err
 	}
 	if err := m.ensureInspector(ctx, allocation.Namespace); err != nil {
-		slog.WarnContext(ctx, "could not start stratum inspection; sandbox traffic is not inspected", "namespace", allocation.Namespace, "error", err)
+		m.config.Logger.WarnContext(ctx, "could not start stratum inspection; sandbox traffic is not inspected", "namespace", allocation.Namespace, "error", err)
 	}
 	m.applyMu.Lock()
 	defer m.applyMu.Unlock()
@@ -189,7 +188,7 @@ func (m *Manager) Release(ctx context.Context, id string, allocation *Allocation
 	if m.slots.drain(allocation.Slot, id) {
 		m.teardown(*allocation)
 	}
-	slog.DebugContext(ctx, "released instance network", "instance_id", id, "namespace", allocation.Namespace)
+	m.config.Logger.DebugContext(ctx, "released instance network", "instance_id", id, "namespace", allocation.Namespace)
 	return m.applyMachine(false)
 }
 
@@ -206,7 +205,7 @@ func (m *Manager) Reassign(ctx context.Context, allocation Allocation, instanceI
 	if resolver != nil {
 		resolver.forget(from)
 	}
-	slog.DebugContext(ctx, "reassigned instance network", "from", from, "to", instanceID, "namespace", allocation.Namespace)
+	m.config.Logger.DebugContext(ctx, "reassigned instance network", "from", from, "to", instanceID, "namespace", allocation.Namespace)
 	return allocation, nil
 }
 

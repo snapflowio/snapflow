@@ -128,7 +128,7 @@ func installRelease(ctx context.Context, profile config.Profile, bundlePath stri
 		if bundlePath == "" {
 			return install.ReleaseRecord{}, cli.ConfigurationFailure(errors.New(text.ReleaseBundleRequired))
 		}
-		return install.InstallLocal(ctx, profile, bundlePath)
+		return install.Local(ctx, profile, bundlePath)
 	}
 	if bundlePath != "" {
 		return install.ReleaseRecord{}, cli.ConfigurationFailure(errors.New(text.ReleaseBundleProductionOnly))

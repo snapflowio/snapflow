@@ -69,7 +69,7 @@ func (m *Manager) CleanupFailedRestore(ctx context.Context, metadata *instancest
 		return RestoreFailure(microvm.CodeRestoreCleanupIncomplete, errors.New("runtime metadata is required"))
 	}
 	var cleanupErrors []error
-	if err := cloudhypervisor.Terminate(process, cloudhypervisor.TerminationGracePeriod); err != nil {
+	if err := cloudhypervisor.Terminate(m.logger, process, cloudhypervisor.TerminationGracePeriod); err != nil {
 		cleanupErrors = append(cleanupErrors, fmt.Errorf("terminate failed restore VMM: %w", err))
 	}
 	for _, artifact := range []struct {

@@ -18,14 +18,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
-	"github.com/snapflowio/microvm-go/internal/vm"
 )
 
 func (m *Manager) reconcileLiveProcess(
@@ -44,7 +42,7 @@ func (m *Manager) reconcileLiveProcess(
 		}
 	}
 	if metadata.RestoreIdentityPending {
-		if err := vm.Terminate(process); err != nil {
+		if err := m.launcher.Terminate(process); err != nil {
 			return process, nextState, fmt.Errorf("terminate restore with uncommitted guest identity: %w", err)
 		}
 		metadata.PID = 0
@@ -56,7 +54,7 @@ func (m *Manager) reconcileLiveProcess(
 		}
 		nextState = metadata.State
 	}
-	return settleLiveState(metadata, process, nextState)
+	return m.settleLiveState(metadata, process, nextState)
 }
 
 func (m *Manager) terminateInterruptedSeed(
@@ -64,8 +62,8 @@ func (m *Manager) terminateInterruptedSeed(
 	metadata instancestore.Record,
 	process cloudhypervisor.Process,
 ) (cloudhypervisor.Process, microvm.State, error) {
-	slog.WarnContext(ctx, "terminating interrupted runtime template seed", "instance_id", metadata.ID, "state", metadata.State)
-	if err := vm.Terminate(process); err != nil {
+	m.logger.WarnContext(ctx, "terminating interrupted runtime template seed", "instance_id", metadata.ID, "state", metadata.State)
+	if err := m.launcher.Terminate(process); err != nil {
 		return process, metadata.State, fmt.Errorf("terminate interrupted runtime template seed: %w", err)
 	}
 	return cloudhypervisor.Process{}, metadata.State, nil
@@ -76,8 +74,8 @@ func (m *Manager) reconcileInFlightStartup(ctx context.Context, metadata instanc
 	if readinessErr == nil {
 		return process, nil
 	}
-	slog.WarnContext(ctx, "terminating incomplete runtime startup", "instance_id", metadata.ID, "error", readinessErr)
-	if err := vm.Terminate(process); err != nil {
+	m.logger.WarnContext(ctx, "terminating incomplete runtime startup", "instance_id", metadata.ID, "error", readinessErr)
+	if err := m.launcher.Terminate(process); err != nil {
 		return process, errors.Join(readinessErr, fmt.Errorf("terminate incomplete runtime startup: %w", err))
 	}
 	return cloudhypervisor.Process{}, nil
@@ -104,18 +102,18 @@ func (m *Manager) reconcileQuiescedSource(ctx context.Context, metadata *instanc
 	if recoverErr == nil {
 		return m.launcher.VM(vmSpec(*metadata)).Process(ctx), nil
 	}
-	slog.WarnContext(
+	m.logger.WarnContext(
 		ctx, "failed to recover quiesced snapshot source; stopping inconsistent VM",
 		"instance_id", metadata.ID,
 		"error", recoverErr,
 	)
-	if err := vm.Terminate(process); err != nil {
+	if err := m.launcher.Terminate(process); err != nil {
 		return process, errors.Join(recoverErr, fmt.Errorf("terminate unrecoverable snapshot source: %w", err))
 	}
 	return cloudhypervisor.Process{}, nil
 }
 
-func settleLiveState(metadata *instancestore.Record, process cloudhypervisor.Process, nextState microvm.State) (cloudhypervisor.Process, microvm.State, error) {
+func (m *Manager) settleLiveState(metadata *instancestore.Record, process cloudhypervisor.Process, nextState microvm.State) (cloudhypervisor.Process, microvm.State, error) {
 	switch nextState {
 	case microvm.StateCreating, microvm.StateStarting, microvm.StateRestoring:
 		metadata.StartedAt = timePointer(time.Now().UTC())
@@ -124,7 +122,7 @@ func settleLiveState(metadata *instancestore.Record, process cloudhypervisor.Pro
 	case microvm.StateStarted, microvm.StatePaused:
 		return process, nextState, nil
 	default:
-		if err := vm.Terminate(process); err != nil {
+		if err := m.launcher.Terminate(process); err != nil {
 			return process, nextState, fmt.Errorf("terminate VMM inconsistent with persisted state %s: %w", nextState, err)
 		}
 		return cloudhypervisor.Process{}, nextState, nil
@@ -159,11 +157,11 @@ func (m *Manager) reconcileExitedProcess(
 	}
 	if nextState == microvm.StateStopped && unplannedStop(metadata.State) {
 		if err := m.readWorkloadExit(&metadata); err != nil {
-			slog.WarnContext(ctx, "failed to read instance workload exit status", "instance_id", metadata.ID, "error", err)
+			m.logger.WarnContext(ctx, "failed to read instance workload exit status", "instance_id", metadata.ID, "error", err)
 		}
 		recordUnplannedStop(&metadata, interruptedByRestartReason, metadata.State == microvm.StateStarted, now)
 	}
-	return metadata, m.persistRuntimeState(&metadata, nextState)
+	return metadata, m.PersistState(&metadata, nextState)
 }
 
 func exitedProcessState(metadata instancestore.Record, nextState microvm.State, ownsSnapshot bool) microvm.State {

@@ -16,7 +16,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/storer"
 )
 
-type GitCommitInfo struct {
+type CommitInfo struct {
 	Hash      string    `json:"hash" validate:"required"`
 	Author    string    `json:"author" validate:"required"`
 	Email     string    `json:"email" validate:"required"`
@@ -24,7 +24,7 @@ type GitCommitInfo struct {
 	Timestamp time.Time `json:"timestamp" validate:"required"`
 } // @name GitCommitInfo
 
-func (s *Service) Log(offset, limit int) ([]GitCommitInfo, error) {
+func (s *Service) Log(offset, limit int) ([]CommitInfo, error) {
 	repo, err := git.PlainOpen(s.WorkDir)
 	if err != nil {
 		return nil, fmt.Errorf("open repository %s: %w", s.WorkDir, err)
@@ -39,14 +39,14 @@ func (s *Service) Log(offset, limit int) ([]GitCommitInfo, error) {
 	}
 	defer commits.Close()
 
-	history := make([]GitCommitInfo, 0, limit)
+	history := make([]CommitInfo, 0, limit)
 	skipped := 0
 	err = commits.ForEach(func(commit *object.Commit) error {
 		if skipped < offset {
 			skipped++
 			return nil
 		}
-		history = append(history, GitCommitInfo{
+		history = append(history, CommitInfo{
 			Hash:      commit.Hash.String(),
 			Author:    commit.Author.Name,
 			Email:     commit.Author.Email,

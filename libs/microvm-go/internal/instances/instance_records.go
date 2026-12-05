@@ -30,11 +30,15 @@ import (
 	"github.com/snapflowio/microvm-go/internal/vm"
 )
 
-type instanceRecords struct {
+type Records struct {
 	paths datadir.Layout
 }
 
-func (r instanceRecords) GPUHolders() (gpu.Holders, error) {
+func NewRecords(paths datadir.Layout) Records {
+	return Records{paths: paths}
+}
+
+func (r Records) GPUHolders() (gpu.Holders, error) {
 	listing, err := instancestore.List(r.paths)
 	if err != nil {
 		return gpu.Holders{}, err
@@ -51,7 +55,7 @@ func (r instanceRecords) GPUHolders() (gpu.Holders, error) {
 	return holders, nil
 }
 
-func (r instanceRecords) InstanceAllocation(id string) (admission.Resources, error) {
+func (r Records) InstanceAllocation(id string) (admission.Resources, error) {
 	metadata, err := instancestore.Read(r.paths, id)
 	if err != nil {
 		return admission.Resources{}, err
@@ -59,7 +63,7 @@ func (r instanceRecords) InstanceAllocation(id string) (admission.Resources, err
 	return admissionInstance(metadata).Allocation(), nil
 }
 
-func (r instanceRecords) SupportDiskAllocations() ([]admission.Allocation, error) {
+func (r Records) SupportDiskAllocations() ([]admission.Allocation, error) {
 	listing, err := instancestore.List(r.paths)
 	if err != nil {
 		return nil, fmt.Errorf("list instances for machine support disk usage: %w", err)
@@ -67,7 +71,7 @@ func (r instanceRecords) SupportDiskAllocations() ([]admission.Allocation, error
 	return r.supportDiskAllocations(listing.Instances)
 }
 
-func (r instanceRecords) supportDiskAllocations(instances []instancestore.Record) ([]admission.Allocation, error) {
+func (r Records) supportDiskAllocations(instances []instancestore.Record) ([]admission.Allocation, error) {
 	breakdown, err := diskusage.Collect(r.paths, supportInstances(instances))
 	if err != nil {
 		return nil, fmt.Errorf("measure machine support disk usage: %w", err)

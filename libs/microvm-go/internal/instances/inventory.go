@@ -17,7 +17,6 @@ package instances
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"sort"
 
 	"github.com/snapflowio/microvm-go"
@@ -31,7 +30,7 @@ func (m *Manager) List(ctx context.Context) ([]microvm.Observation, error) {
 		return nil, fmt.Errorf("list instances: %w", err)
 	}
 	for instanceID, readErr := range listing.Unreadable {
-		slog.WarnContext(ctx, "instance list omits quarantined instance", "instance_id", instanceID, "error", readErr)
+		m.logger.WarnContext(ctx, "instance list omits quarantined instance", "instance_id", instanceID, "error", readErr)
 	}
 	metadata := listing.Instances
 	sort.Slice(metadata, func(left, right int) bool {
@@ -66,7 +65,7 @@ func (m *Manager) observeIdle(ctx context.Context, metadata instancestore.Record
 	}
 	guard, acquired, err := m.lifecycle.TryLock(metadata.ID)
 	if err != nil {
-		slog.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
+		m.logger.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
 	}
 	if !acquired {
 		return observation(metadata, infoFromRecord(metadata), false)
@@ -90,7 +89,7 @@ func (m *Manager) settled(metadata instancestore.Record) bool {
 func (m *Manager) observeSettled(ctx context.Context, metadata instancestore.Record) microvm.Observation {
 	info, err := m.recordInfo(ctx, metadata, metadata.State)
 	if err != nil {
-		slog.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
+		m.logger.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
 		return observation(metadata, infoFromRecord(metadata), false)
 	}
 	return observation(metadata, info, true)
@@ -99,7 +98,7 @@ func (m *Manager) observeSettled(ctx context.Context, metadata instancestore.Rec
 func (m *Manager) observeLocked(ctx context.Context, metadata instancestore.Record) microvm.Observation {
 	info, err := m.infoLocked(ctx, metadata.ID)
 	if err != nil {
-		slog.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
+		m.logger.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
 		return observation(metadata, infoFromRecord(metadata), false)
 	}
 	return observation(metadata, info, true)

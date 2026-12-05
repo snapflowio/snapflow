@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"maps"
 	"os"
 	"slices"
@@ -165,7 +164,7 @@ func (c *Cache) claimQueued(keyID string) (queuedSeed, bool) {
 
 func (c *Cache) enqueueLocked(ctx context.Context, keyID string, seed queuedSeed) {
 	if _, queued := c.queue[keyID]; !queued {
-		slog.DebugContext(ctx, "runtime template seed queued", "template_key", keyID)
+		c.logger.DebugContext(ctx, "runtime template seed queued", "template_key", keyID)
 	}
 	c.queue[keyID] = seed
 	select {
@@ -176,7 +175,7 @@ func (c *Cache) enqueueLocked(ctx context.Context, keyID string, seed queuedSeed
 
 func (c *Cache) deferLocked(ctx context.Context, keyID string, seed queuedSeed, cause error) {
 	if seed.reason != cause.Error() {
-		slog.DebugContext(ctx, "runtime template seed deferred", "template_key", keyID, "reason", cause)
+		c.logger.DebugContext(ctx, "runtime template seed deferred", "template_key", keyID, "reason", cause)
 	}
 	seed.reason = cause.Error()
 	c.queue[keyID] = seed
@@ -198,7 +197,7 @@ func (c *Cache) recordOutcome(ctx context.Context, keyID string, seed queuedSeed
 	if !errors.Is(err, errDeferred) {
 		delete(c.queue, keyID)
 		if err != nil {
-			slog.WarnContext(ctx, "could not prepare runtime template", "template_key", keyID, "error", err)
+			c.logger.WarnContext(ctx, "could not prepare runtime template", "template_key", keyID, "error", err)
 		}
 		return
 	}
@@ -232,7 +231,7 @@ func (c *Cache) seedOnce(ctx context.Context, keyID string, key Key, request mic
 	if err := c.recordSeed(ctx, keyID, key, seedID); err != nil {
 		return "", err
 	}
-	slog.InfoContext(ctx, "runtime template prepared", "template_key", keyID, "build_ms", time.Since(startedAt).Milliseconds())
+	c.logger.InfoContext(ctx, "runtime template prepared", "template_key", keyID, "build_ms", time.Since(startedAt).Milliseconds())
 	return seedID, nil
 }
 
@@ -307,7 +306,7 @@ func (c *Cache) storedLocked(ctx context.Context, keyID string, key Key) (manife
 		}
 		c.invalidateLocked(keyID)
 	case !errors.Is(err, os.ErrNotExist):
-		slog.WarnContext(ctx, "discarding unreadable runtime template manifest", "template_key", keyID, "error", err)
+		c.logger.WarnContext(ctx, "discarding unreadable runtime template manifest", "template_key", keyID, "error", err)
 		c.invalidateLocked(keyID)
 	}
 	return manifest{}, false
@@ -320,7 +319,7 @@ func (c *Cache) touchLocked(ctx context.Context, keyID string, stored manifest) 
 	}
 	stored.LastUsedAt = now
 	if err := c.writeManifest(keyID, stored); err != nil {
-		slog.WarnContext(ctx, "could not update runtime template usage", "template_key", keyID, "error", err)
+		c.logger.WarnContext(ctx, "could not update runtime template usage", "template_key", keyID, "error", err)
 	}
 }
 

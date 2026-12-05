@@ -57,13 +57,13 @@ func readLeases(paths datadir.Layout) (leases []lease, unreadable []error, err e
 	return leases, unreadable, nil
 }
 
-func Leased(paths datadir.Layout) ([]microvm.GPU, error) {
+func Leased(paths datadir.Layout, logger *slog.Logger) ([]microvm.GPU, error) {
 	leases, unreadable, err := readLeases(paths)
 	if err != nil {
 		return nil, err
 	}
 	for _, failure := range unreadable {
-		slog.Warn("a GPU lease journal is unreadable; its GPU stays out of the inventory", "error", failure)
+		logger.Warn("a GPU lease journal is unreadable; its GPU stays out of the inventory", "error", failure)
 	}
 	var leased []microvm.GPU
 	for _, lease := range leases {

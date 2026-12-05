@@ -20,7 +20,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"maps"
 	"net/netip"
 	"os"
@@ -80,7 +79,7 @@ func (m *Manager) startResolver(ctx context.Context) (bool, error) {
 	if running {
 		return false, nil
 	}
-	resolver, err := newResolverGuard(upstreamResolverAddresses(), m.identify, m.allowResolved)
+	resolver, err := newResolverGuard(upstreamResolverAddresses(), m.identify, m.allowResolved, m.config.Logger)
 	if err != nil {
 		return false, err
 	}
@@ -124,7 +123,7 @@ func (m *Manager) refreshPool(ctx context.Context) bool {
 	startedAt := time.Now()
 	resolved, failures := resolver.resolveHosts(resolveContext, hosts)
 	if len(failures) > 0 {
-		slog.WarnContext(ctx, "blocked hosts did not resolve; keeping their last addresses and retrying", "hosts", len(failures), "error", joinHostErrors(failures))
+		m.config.Logger.WarnContext(ctx, "blocked hosts did not resolve; keeping their last addresses and retrying", "hosts", len(failures), "error", joinHostErrors(failures))
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -169,7 +168,7 @@ func (m *Manager) ensureInspector(ctx context.Context, namespace string) error {
 	if running {
 		return nil
 	}
-	inspector, err := startStratumInspector(ctx, namespace)
+	inspector, err := startStratumInspector(ctx, namespace, m.config.Logger)
 	if err != nil {
 		return err
 	}

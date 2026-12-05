@@ -25,21 +25,21 @@ import (
 // @Tags			Processes
 // @Accept			json
 // @Produce		json
-// @Param			sessionId	path		string					true	"Session ID"
-// @Param			request		body		SessionExecuteRequest	true	"Command execution request"
-// @Success		200			{object}	SessionExecuteResponse
-// @Success		202			{object}	SessionExecuteResponse
+// @Param			sessionId	path		string			true	"Session ID"
+// @Param			request		body		ExecuteRequest	true	"Command execution request"
+// @Success		200			{object}	ExecuteResponse
+// @Success		202			{object}	ExecuteResponse
 // @Header			200			{string}	X-Snapflow-Output-Truncated	"Set to true when the returned output is the tail of a longer log"
 // @Router			/process/session/{sessionId}/exec [post]
 // @id				SessionExecuteCommand
-func (s *SessionController) SessionExecuteCommand(c *echo.Context) error {
-	sessionId := c.Param("sessionId")
+func (s *Controller) SessionExecuteCommand(c *echo.Context) error {
+	sessionID := c.Param("sessionId")
 
-	if sessionId == session.EntrypointID {
+	if sessionID == session.EntrypointID {
 		return common_errors.NewBadRequestError(errors.New("can't execute command in entrypoint session"))
 	}
 
-	var request SessionExecuteRequest
+	var request ExecuteRequest
 	if err := httpx.BindBody(c, &request); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, fmt.Errorf("invalid request body: %w", err).Error())
 	}
@@ -48,20 +48,20 @@ func (s *SessionController) SessionExecuteCommand(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, errors.New("command cannot be empty").Error())
 	}
 
-	executeResult, err := s.sessions.Execute(c.Request().Context(), sessionId, "", request.Command, request.RunAsync, request.SuppressInputEcho)
+	executeResult, err := s.sessions.Execute(c.Request().Context(), sessionID, "", request.Command, request.RunAsync, request.SuppressInputEcho)
 	if err != nil {
 		return fmt.Errorf("failed to execute command: %w", err)
 	}
 
 	if request.RunAsync {
-		return c.JSON(http.StatusAccepted, &SessionExecuteResponse{
-			CommandId: executeResult.CommandID,
+		return c.JSON(http.StatusAccepted, &ExecuteResponse{
+			CommandID: executeResult.CommandID,
 		})
 	}
 
 	common.MarkTruncated(c.Response().Header(), executeResult.Truncated)
-	return c.JSON(http.StatusOK, &SessionExecuteResponse{
-		CommandId: executeResult.CommandID,
+	return c.JSON(http.StatusOK, &ExecuteResponse{
+		CommandID: executeResult.CommandID,
 		Output:    &executeResult.Output,
 		Stdout:    &executeResult.Stdout,
 		Stderr:    &executeResult.Stderr,

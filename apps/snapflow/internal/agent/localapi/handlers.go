@@ -57,11 +57,11 @@ func (handlers *handlers) machineInfo(writer http.ResponseWriter, request *http.
 	handlers.writeJSON(writer, request, MachineInfoResponse{
 		ServiceHealth: toServiceInfo(handlers.runtime.Health(healthContext)),
 		Metrics: &MachineMetrics{
-			CurrentCpuLoadAverage:        float64(metrics.CPULoadAverage),
-			CurrentCpuUsagePercentage:    float64(metrics.CPUUsagePercentage),
+			CurrentCPULoadAverage:        float64(metrics.CPULoadAverage),
+			CurrentCPUUsagePercentage:    float64(metrics.CPUUsagePercentage),
 			CurrentMemoryUsagePercentage: float64(metrics.MemoryUsagePercentage),
 			CurrentDiskUsagePercentage:   float64(metrics.DiskUsagePercentage),
-			CurrentAllocatedCpu:          float64(metrics.AllocatedCPU),
+			CurrentAllocatedCPU:          float64(metrics.AllocatedCPU),
 			CurrentAllocatedMemoryMiB:    metrics.AllocatedMemoryMiB,
 			CurrentAllocatedDiskGiB:      float64(metrics.AllocatedDiskGiB),
 			CurrentSnapshotCount:         int(metrics.SnapshotCount),

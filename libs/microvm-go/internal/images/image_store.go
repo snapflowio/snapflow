@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"sync"
 
@@ -32,7 +33,9 @@ import (
 
 const imagePreparationConcurrency = 2
 
-type ProtectedFunc func() (map[string]bool, error)
+type Protector interface {
+	ProtectedImageDirs() (map[string]bool, error)
+}
 
 type StoreConfig struct {
 	Paths          datadir.Layout
@@ -42,11 +45,13 @@ type StoreConfig struct {
 	Pinned         []string
 	Bundles        []guest.Bundle
 	BundleRegistry *microvm.Registry
-	Protected      ProtectedFunc
+	Protected      Protector
+	Logger         *slog.Logger
 }
 
 type Store struct {
 	paths          datadir.Layout
+	logger         *slog.Logger
 	formatter      *erofs.Formatter
 	guard          *RegistryGuard
 	uploader       transfer.Uploader
@@ -57,7 +62,7 @@ type Store struct {
 	pinned         []string
 	bundles        []guest.Bundle
 	bundleRegistry *microvm.Registry
-	protected      ProtectedFunc
+	protected      Protector
 
 	preparingMu sync.Mutex
 	preparing   map[string]int
@@ -95,6 +100,7 @@ func NewStore(cfg StoreConfig) (*Store, error) {
 		pinned:         append([]string(nil), cfg.Pinned...),
 		bundles:        cloneBundles(cfg.Bundles),
 		protected:      cfg.Protected,
+		logger:         cfg.Logger,
 		bundleRegistry: cloneRegistry(cfg.BundleRegistry),
 	}
 	if err := store.reclaimStaleCache(); err != nil {

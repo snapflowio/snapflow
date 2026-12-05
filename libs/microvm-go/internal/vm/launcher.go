@@ -17,6 +17,7 @@ package vm
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
 
@@ -36,10 +37,12 @@ type Config struct {
 	Identities           *jail.IdentityRegistry
 	SerialConsole        bool
 	TransparentHugePages bool
+	Logger               *slog.Logger
 }
 
 type Launcher struct {
 	paths                datadir.Layout
+	logger               *slog.Logger
 	kernelPath           string
 	initrdPath           string
 	binary               cloudhypervisor.BinaryInfo
@@ -52,6 +55,7 @@ type Launcher struct {
 func NewLauncher(config Config) *Launcher {
 	return &Launcher{
 		paths:                config.Paths,
+		logger:               config.Logger,
 		kernelPath:           strings.TrimSpace(config.KernelPath),
 		initrdPath:           strings.TrimSpace(config.InitrdPath),
 		binary:               config.Binary,

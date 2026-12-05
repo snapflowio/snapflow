@@ -17,7 +17,6 @@ package vm
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
@@ -30,22 +29,22 @@ type VM struct {
 	spec     Spec
 }
 
-func Terminate(process cloudhypervisor.Process) error {
-	return cloudhypervisor.Terminate(process, cloudhypervisor.TerminationGracePeriod)
+func (l *Launcher) Terminate(process cloudhypervisor.Process) error {
+	return cloudhypervisor.Terminate(l.logger, process, cloudhypervisor.TerminationGracePeriod)
 }
 
 func (v *VM) Stop(ctx context.Context, request microvm.StopRequest) error {
 	process := v.Process(ctx)
 	if !request.Force {
 		if shutdownErr := cloudhypervisor.NewClient(v.spec.SocketPath).Shutdown(ctx); shutdownErr != nil {
-			slog.DebugContext(ctx, "VMM shutdown was unavailable; terminating the VMM process", "instance_id", v.spec.ID, "error", shutdownErr)
+			v.launcher.logger.DebugContext(ctx, "VMM shutdown was unavailable; terminating the VMM process", "instance_id", v.spec.ID, "error", shutdownErr)
 		}
 	}
 	gracePeriod := request.GracePeriod
 	if gracePeriod == 0 {
 		gracePeriod = cloudhypervisor.TerminationGracePeriod
 	}
-	if err := cloudhypervisor.Terminate(process, gracePeriod); err != nil {
+	if err := cloudhypervisor.Terminate(v.launcher.logger, process, gracePeriod); err != nil {
 		return fmt.Errorf("terminate microvm process: %w", err)
 	}
 	v.removeProcessArtifacts(ctx)
@@ -69,13 +68,13 @@ func (v *VM) Process(ctx context.Context) cloudhypervisor.Process {
 		return cloudhypervisor.Process{}
 	}
 	if err := cloudhypervisor.WritePID(pidPath, process); err != nil {
-		slog.Warn("could not repair runtime PID record", "instance_id", v.spec.ID, "pid", process.PID, "error", err)
+		v.launcher.logger.Warn("could not repair runtime PID record", "instance_id", v.spec.ID, "pid", process.PID, "error", err)
 	}
 	return process
 }
 
 func (v *VM) Kill(ctx context.Context, process cloudhypervisor.Process) error {
-	if err := cloudhypervisor.Kill(process); err != nil {
+	if err := cloudhypervisor.Kill(v.launcher.logger, process); err != nil {
 		return fmt.Errorf("kill microvm process: %w", err)
 	}
 	v.removeProcessArtifacts(ctx)
@@ -89,7 +88,7 @@ func (v *VM) removeProcessArtifacts(ctx context.Context) {
 		"vsock":      v.spec.VsockSocket,
 	} {
 		if err := removeSocketPath(path); err != nil {
-			slog.WarnContext(ctx, "could not remove stopped instance process artifact", "instance_id", v.spec.ID, "artifact", description, "path", path, "error", err)
+			v.launcher.logger.WarnContext(ctx, "could not remove stopped instance process artifact", "instance_id", v.spec.ID, "artifact", description, "path", path, "error", err)
 		}
 	}
 }

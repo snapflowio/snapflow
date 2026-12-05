@@ -33,7 +33,9 @@ const (
 	backupReservationPrefix = "volume-backup:"
 )
 
-type HoldFunc func(ctx context.Context, instanceID string, use func(instance Instance, state microvm.State) error) error
+type Holder interface {
+	HoldInstance(ctx context.Context, instanceID string, use func(instance Instance, state microvm.State) error) error
+}
 
 type backupWork struct {
 	volumeID             string
@@ -52,7 +54,7 @@ type backupWork struct {
 
 func (m *Manager) BackUpAttached(ctx context.Context, instanceID string, request microvm.VolumeBackupRequest) ([]microvm.VolumeBackupResult, error) {
 	return m.backUp(ctx, backupReservationPrefix+instanceID, request.Items, func(work []backupWork) error {
-		return m.hold(ctx, instanceID, func(instance Instance, state microvm.State) error {
+		return m.hold.HoldInstance(ctx, instanceID, func(instance Instance, state microvm.State) error {
 			return m.snapshotAttached(ctx, instance, state, work)
 		})
 	})
@@ -224,7 +226,7 @@ func (m *Manager) snapshotAttached(ctx context.Context, instance Instance, state
 	}
 	copyCtx := ctx
 	if running {
-		frozenCtx, thawFrozen, err := freeze(ctx, instance, backupMountPaths(instance.Attachments, work))
+		frozenCtx, thawFrozen, err := m.freeze(ctx, instance, backupMountPaths(instance.Attachments, work))
 		if err != nil {
 			return err
 		}

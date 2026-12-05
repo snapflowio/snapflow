@@ -30,6 +30,7 @@ import (
 
 type Server struct {
 	config           *guestconfig.Store
+	logger           *slog.Logger
 	secretPaths      secretEnvironmentPaths
 	workloadMu       sync.Mutex
 	quiesceMu        sync.Mutex
@@ -59,7 +60,7 @@ func defaultSecretEnvironmentPaths() secretEnvironmentPaths {
 	}
 }
 
-func NewServer(config *guestconfig.Store) (*Server, error) {
+func NewServer(config *guestconfig.Store, logger *slog.Logger) (*Server, error) {
 	if config == nil {
 		return nil, fmt.Errorf("guest init config store is required")
 	}
@@ -73,6 +74,7 @@ func NewServer(config *guestconfig.Store) (*Server, error) {
 	}
 	return &Server{
 		buildDigest:     buildDigest,
+		logger:          logger,
 		config:          config,
 		secretPaths:     defaultSecretEnvironmentPaths(),
 		filesystem:      newRootFilesystemQuiescer(),
@@ -84,7 +86,7 @@ func NewServer(config *guestconfig.Store) (*Server, error) {
 }
 
 func (s *Server) Handler() http.Handler {
-	e := echo.NewWithConfig(echo.Config{HTTPErrorHandler: typedHTTPErrorHandler})
+	e := echo.NewWithConfig(echo.Config{HTTPErrorHandler: s.typedHTTPErrorHandler})
 	e.Use(middleware.Recover())
 	e.Use(boundedControlRequests())
 	e.Use(s.authenticate)
@@ -103,7 +105,7 @@ func (s *Server) Handler() http.Handler {
 	return e
 }
 
-func typedHTTPErrorHandler(c *echo.Context, err error) {
+func (s *Server) typedHTTPErrorHandler(c *echo.Context, err error) {
 	response, unwrapErr := echo.UnwrapResponse(c.Response())
 	if unwrapErr == nil && response.Committed {
 		return
@@ -116,7 +118,7 @@ func typedHTTPErrorHandler(c *echo.Context, err error) {
 		code = "GUEST_CONTROL_REQUEST_REJECTED"
 		message = http.StatusText(status)
 	} else {
-		slog.ErrorContext(c.Request().Context(), "guest control request failed", "error", err)
+		s.logger.ErrorContext(c.Request().Context(), "guest control request failed", "error", err)
 	}
 	if writeErr := writeProblem(
 		c,
@@ -126,7 +128,7 @@ func typedHTTPErrorHandler(c *echo.Context, err error) {
 		false,
 		nil,
 	); writeErr != nil {
-		slog.ErrorContext(c.Request().Context(), "write guest control problem response", "error", writeErr)
+		s.logger.ErrorContext(c.Request().Context(), "write guest control problem response", "error", writeErr)
 	}
 }
 

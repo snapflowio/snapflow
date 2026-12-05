@@ -22,12 +22,12 @@ import (
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body	GitCheckoutRequest	true	"Checkout request"
+// @Param			request	body	CheckoutRequest	true	"Checkout request"
 // @Success		200
 // @Router			/git/checkout [post]
 // @id				CheckoutBranch
 func CheckoutBranch(c *echo.Context) error {
-	var req GitCheckoutRequest
+	var req CheckoutRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return common_errors.NewInvalidBodyRequestError(fmt.Errorf("invalid request body: %w", err))
 	}

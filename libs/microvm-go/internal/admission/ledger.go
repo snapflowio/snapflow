@@ -17,7 +17,6 @@ package admission
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"os"
 	"time"
 )
@@ -49,7 +48,7 @@ func (c *Controller) Refresh(id string) {
 	case errors.Is(err, os.ErrNotExist):
 		c.Remove(id)
 	default:
-		slog.Warn("could not refresh instance resource allocation", "instance_id", id, "error", err)
+		c.logger.Warn("could not refresh instance resource allocation", "instance_id", id, "error", err)
 	}
 }
 
@@ -85,7 +84,7 @@ func (c *Controller) Supervise(ctx context.Context) {
 		case <-c.samples:
 		}
 		if err := errors.Join(c.SampleSupportDisk(), c.refreshCapacity()); err != nil {
-			slog.WarnContext(ctx, "could not sample machine disk usage", "error", err)
+			c.logger.WarnContext(ctx, "could not sample machine disk usage", "error", err)
 		}
 	}
 }

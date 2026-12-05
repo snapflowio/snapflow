@@ -116,7 +116,6 @@ func classifyDaemonCode(code string) Classification {
 }
 
 func classifyEngineCode(code microvm.Code) Classification {
-	//exhaustive:enforce
 	switch code {
 	case microvm.CodeInvalidRequest:
 		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INVALID_REQUEST, Phase: PhaseAdmission}

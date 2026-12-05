@@ -15,6 +15,7 @@
 package builds
 
 import (
+	"log/slog"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
@@ -52,6 +53,7 @@ type Config struct {
 	Filesystems          volumes.Filesystems
 	ReclaimDisk          admission.ReclaimFunc
 	VMs                  builderVM
+	Logger               *slog.Logger
 }
 
 func (c Config) Normalize() Config {

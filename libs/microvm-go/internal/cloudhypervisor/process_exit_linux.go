@@ -25,7 +25,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func awaitProcessExit(process Process, timeout time.Duration) bool {
+func awaitProcessExit(logger *slog.Logger, process Process, timeout time.Duration) bool {
 	descriptor, err := unix.PidfdOpen(process.PID, 0)
 	if err != nil {
 		return !process.Running()
@@ -33,7 +33,7 @@ func awaitProcessExit(process Process, timeout time.Duration) bool {
 	pidfd := os.NewFile(uintptr(descriptor), "pidfd")
 	defer func() {
 		if err := pidfd.Close(); err != nil {
-			slog.Warn("could not close the VMM process descriptor", "pid", process.PID, "error", err)
+			logger.Warn("could not close the VMM process descriptor", "pid", process.PID, "error", err)
 		}
 	}()
 	if !process.Running() {
@@ -50,7 +50,7 @@ func awaitProcessExit(process Process, timeout time.Duration) bool {
 		case errors.Is(err, unix.EINTR):
 			continue
 		case err != nil:
-			slog.Warn("could not wait for the VMM process to exit", "pid", process.PID, "error", err)
+			logger.Warn("could not wait for the VMM process to exit", "pid", process.PID, "error", err)
 			return !process.Running()
 		case ready > 0:
 			return true

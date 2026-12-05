@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"time"
 
@@ -28,7 +27,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/gpu"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
-	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
 const operationDestroyVolumes = "destroy"
@@ -62,10 +60,10 @@ func (m *Manager) destroyLocked(ctx context.Context, instanceID string) error {
 		return err
 	}
 	runtimeState := metadata.State
-	if err := m.persistRuntimeState(&metadata, microvm.StateDestroying); err != nil {
+	if err := m.PersistState(&metadata, microvm.StateDestroying); err != nil {
 		return fmt.Errorf("persist destroying instance state: %w", err)
 	}
-	volumes.FlushBestEffort(ctx, m.volumeInstance(metadata), runtimeState, operationDestroyVolumes)
+	m.volumes.FlushBestEffort(ctx, m.volumeInstance(metadata), runtimeState, operationDestroyVolumes)
 	instance := m.launcher.VM(vmSpec(metadata))
 	stopErr := instance.Kill(ctx, instance.Process(ctx))
 	if stopErr != nil && instance.Running(ctx) {
@@ -83,7 +81,7 @@ func (m *Manager) destroyLocked(ctx context.Context, instanceID string) error {
 	}
 	now := time.Now().UTC()
 	metadata.StoppedAt = &now
-	if err := m.persistRuntimeState(&metadata, microvm.StateDestroyed); err != nil {
+	if err := m.PersistState(&metadata, microvm.StateDestroyed); err != nil {
 		return fmt.Errorf("persist destroyed instance state: %w", err)
 	}
 	if err := m.removeInstanceStateDirectories(instanceID); err != nil {
@@ -181,7 +179,7 @@ func (m *Manager) startLocked(ctx context.Context, instanceID string, request mi
 		"total_ms", time.Since(startupStartedAt).Milliseconds(),
 		"prepare_ms", bootStartedAt.Sub(startupStartedAt).Milliseconds(),
 	}
-	slog.InfoContext(ctx, "microVM instance ready", append(attributes, boot.Attributes()...)...)
+	m.logger.InfoContext(ctx, "microVM instance ready", append(attributes, boot.Attributes()...)...)
 	return nil
 }
 
@@ -202,15 +200,18 @@ func (m *Manager) readStartableInstance(instanceID string) (instancestore.Record
 func (m *Manager) startFromCurrentState(ctx context.Context, instanceID string, metadata instancestore.Record, request microvm.StartRequest) (bool, error) {
 	switch metadata.State {
 	case microvm.StateStarted:
-		if process := m.launcher.VM(vmSpec(metadata)).Process(ctx); process.Running() {
-			return true, m.adoptRunningProcess(&metadata, process)
+		process := m.launcher.VM(vmSpec(metadata)).Process(ctx)
+		if !process.Running() {
+			return false, nil
 		}
+		return true, m.adoptRunningProcess(&metadata, process)
 	case microvm.StatePaused:
 		return true, m.resumeLocked(ctx, instanceID)
 	case microvm.StateStandby:
 		return true, m.restoreOrColdBootLocked(ctx, instanceID, request)
+	default:
+		return false, nil
 	}
-	return false, nil
 }
 
 func (m *Manager) adoptRunningProcess(metadata *instancestore.Record, process cloudhypervisor.Process) error {
@@ -293,7 +294,7 @@ func (m *Manager) persistFailedStart(ctx context.Context, transaction *rollbackT
 	metadata.PID = 0
 	return errors.Join(
 		rollbackErr,
-		annotate("persist failed instance start", m.persistRuntimeState(metadata, microvm.StateError)),
+		annotate("persist failed instance start", m.PersistState(metadata, microvm.StateError)),
 	)
 }
 

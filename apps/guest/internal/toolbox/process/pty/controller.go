@@ -22,16 +22,16 @@ import (
 	"github.com/snapflowio/guest/internal/wsstream"
 )
 
-func NewPTYController(logger *slog.Logger, workDir string) *PTYController {
-	return &PTYController{
+func NewPTYController(logger *slog.Logger, workDir string) *Controller {
+	return &Controller{
 		logger:   logger.With(slog.String("component", "PTY_controller")),
 		workDir:  workDir,
 		sessions: NewPTYManager(),
 	}
 }
 
-func (p *PTYController) sessionInfo(req PTYCreateRequest) PTYSessionInfo {
-	info := PTYSessionInfo{
+func (p *Controller) sessionInfo(req CreateRequest) SessionInfo {
+	info := SessionInfo{
 		ID:        req.ID,
 		Cwd:       req.Cwd,
 		Envs:      req.Envs,
@@ -63,12 +63,12 @@ func (p *PTYController) sessionInfo(req PTYCreateRequest) PTYSessionInfo {
 // @Tags			Processes
 // @Accept			json
 // @Produce		json
-// @Param			request	body		PTYCreateRequest	true	"PTY session creation request"
-// @Success		201		{object}	PTYCreateResponse
+// @Param			request	body		CreateRequest	true	"PTY session creation request"
+// @Success		201		{object}	CreateResponse
 // @Router			/process/pty [post]
 // @id				CreatePtySession
-func (p *PTYController) CreatePTYSession(c *echo.Context) error {
-	var req PTYCreateRequest
+func (p *Controller) CreatePTYSession(c *echo.Context) error {
+	var req CreateRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
 	}
@@ -78,7 +78,7 @@ func (p *PTYController) CreatePTYSession(c *echo.Context) error {
 	}
 
 	info := p.sessionInfo(req)
-	session := &PTYSession{
+	session := &Session{
 		info:     info,
 		clients:  make(map[string]*wsClient),
 		logger:   p.logger.With(slog.String("sessionId", req.ID)),
@@ -97,18 +97,18 @@ func (p *PTYController) CreatePTYSession(c *echo.Context) error {
 		}
 	}
 
-	return c.JSON(http.StatusCreated, PTYCreateResponse{SessionID: req.ID})
+	return c.JSON(http.StatusCreated, CreateResponse{SessionID: req.ID})
 }
 
 // @Summary		List all PTY sessions
 // @Description	Get a list of all active pseudo-terminal sessions
 // @Tags			Processes
 // @Produce		json
-// @Success		200	{object}	PTYListResponse
+// @Success		200	{object}	ListResponse
 // @Router			/process/pty [get]
 // @id				ListPtySessions
-func (p *PTYController) ListPTYSessions(c *echo.Context) error {
-	return c.JSON(http.StatusOK, PTYListResponse{Sessions: p.sessions.List()})
+func (p *Controller) ListPTYSessions(c *echo.Context) error {
+	return c.JSON(http.StatusOK, ListResponse{Sessions: p.sessions.List()})
 }
 
 // @Summary		Get PTY session information
@@ -116,10 +116,10 @@ func (p *PTYController) ListPTYSessions(c *echo.Context) error {
 // @Tags			Processes
 // @Produce		json
 // @Param			sessionId	path		string	true	"PTY session ID"
-// @Success		200			{object}	PTYSessionInfo
+// @Success		200			{object}	SessionInfo
 // @Router			/process/pty/{sessionId} [get]
 // @id				GetPtySession
-func (p *PTYController) GetPTYSession(c *echo.Context) error {
+func (p *Controller) GetPTYSession(c *echo.Context) error {
 	id := c.Param("sessionId")
 	if id == "" {
 		return c.JSON(http.StatusBadRequest, map[string]any{"error": "session ID is required"})
@@ -139,7 +139,7 @@ func (p *PTYController) GetPTYSession(c *echo.Context) error {
 // @Success		200			{object}	map[string]any
 // @Router			/process/pty/{sessionId} [delete]
 // @id				DeletePtySession
-func (p *PTYController) DeletePTYSession(c *echo.Context) error {
+func (p *Controller) DeletePTYSession(c *echo.Context) error {
 	id := c.Param("sessionId")
 	if id == "" {
 		return c.JSON(http.StatusBadRequest, map[string]any{"error": "session ID is required"})
@@ -160,7 +160,7 @@ func (p *PTYController) DeletePTYSession(c *echo.Context) error {
 // @Success		101			"Switching Protocols - WebSocket connection established"
 // @Router			/process/pty/{sessionId}/connect [get]
 // @id				ConnectPtySession
-func (p *PTYController) ConnectPTYSession(c *echo.Context) error {
+func (p *Controller) ConnectPTYSession(c *echo.Context) error {
 	id := c.Param("sessionId")
 	if id == "" {
 		return c.JSON(http.StatusBadRequest, map[string]any{"error": "session ID is required"})
@@ -196,18 +196,18 @@ func (p *PTYController) ConnectPTYSession(c *echo.Context) error {
 // @Tags			Processes
 // @Accept			json
 // @Produce		json
-// @Param			sessionId	path		string				true	"PTY session ID"
-// @Param			request		body		PTYResizeRequest	true	"Resize request with new dimensions"
-// @Success		200			{object}	PTYSessionInfo
+// @Param			sessionId	path		string			true	"PTY session ID"
+// @Param			request		body		ResizeRequest	true	"Resize request with new dimensions"
+// @Success		200			{object}	SessionInfo
 // @Router			/process/pty/{sessionId}/resize [post]
 // @id				ResizePtySession
-func (p *PTYController) ResizePTYSession(c *echo.Context) error {
+func (p *Controller) ResizePTYSession(c *echo.Context) error {
 	id := c.Param("sessionId")
 	if id == "" {
 		return c.JSON(http.StatusBadRequest, map[string]any{"error": "session ID is required"})
 	}
 
-	var req PTYResizeRequest
+	var req ResizeRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
 	}

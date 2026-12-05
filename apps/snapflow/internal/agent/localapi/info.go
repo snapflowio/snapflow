@@ -8,11 +8,11 @@
 package localapi
 
 type MachineMetrics struct {
-	CurrentCpuLoadAverage        float64 `json:"currentCpuLoadAverage"`
-	CurrentCpuUsagePercentage    float64 `json:"currentCpuUsagePercentage"`
+	CurrentCPULoadAverage        float64 `json:"currentCpuLoadAverage"`
+	CurrentCPUUsagePercentage    float64 `json:"currentCpuUsagePercentage"`
 	CurrentMemoryUsagePercentage float64 `json:"currentMemoryUsagePercentage"`
 	CurrentDiskUsagePercentage   float64 `json:"currentDiskUsagePercentage"`
-	CurrentAllocatedCpu          float64 `json:"currentAllocatedCpu"`
+	CurrentAllocatedCPU          float64 `json:"currentAllocatedCpu"`
 	CurrentAllocatedMemoryMiB    int64   `json:"currentAllocatedMemoryMiB"`
 	CurrentAllocatedDiskGiB      float64 `json:"currentAllocatedDiskGiB"`
 	CurrentSnapshotCount         int     `json:"currentSnapshotCount"`

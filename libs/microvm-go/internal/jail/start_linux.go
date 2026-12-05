@@ -91,7 +91,7 @@ func Start(command *exec.Cmd, spec Spec, apiSocket *os.File) (*Launch, error) {
 	return launch, nil
 }
 
-func (launch *Launch) Exec(ctx context.Context) (returnErr error) {
+func (launch *Launch) Exec(ctx context.Context, logger *slog.Logger) (returnErr error) {
 	defer func() {
 		returnErr = errors.Join(returnErr, launch.execSync.Close())
 	}()
@@ -105,7 +105,7 @@ func (launch *Launch) Exec(ctx context.Context) (returnErr error) {
 	}
 	stop := context.AfterFunc(ctx, func() {
 		if err := launch.execSync.SetReadDeadline(time.Now()); err != nil {
-			slog.Warn("could not interrupt the wait for the jailed VMM", "jail_id", launch.spec.ID, "error", err)
+			logger.Warn("could not interrupt the wait for the jailed VMM", "jail_id", launch.spec.ID, "error", err)
 		}
 	})
 	defer stop()

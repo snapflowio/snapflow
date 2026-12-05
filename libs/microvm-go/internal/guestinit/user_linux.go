@@ -21,7 +21,7 @@ import (
 	"strings"
 	"syscall"
 
-	mobyuser "github.com/moby/sys/user"
+	"github.com/moby/sys/user"
 )
 
 type workloadIdentity struct {
@@ -36,9 +36,9 @@ func resolveWorkloadIdentity(userSpec string) (workloadIdentity, error) {
 	if spec == "" {
 		return workloadIdentity{}, fmt.Errorf("workload OS user is required")
 	}
-	resolved, err := mobyuser.GetExecUserPath(
+	resolved, err := user.GetExecUserPath(
 		spec,
-		&mobyuser.ExecUser{Uid: 0, Gid: 0, Home: "/root"},
+		&user.ExecUser{Uid: 0, Gid: 0, Home: "/root"},
 		"/etc/passwd",
 		"/etc/group",
 	)

@@ -152,6 +152,8 @@ func (reporter *statusReporter) apply(ctx context.Context, revision uint64, resu
 				ctx, "Control plane found a sandbox status invalid",
 				"sandbox_id", sandboxID, "reason", acknowledgement.GetReason(),
 			)
+		case machinev1alpha1.SandboxObservedStatusVerdict_SANDBOX_OBSERVED_STATUS_VERDICT_ACCEPTED,
+			machinev1alpha1.SandboxObservedStatusVerdict_SANDBOX_OBSERVED_STATUS_VERDICT_UNSPECIFIED:
 		}
 	}
 }

@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"strings"
 
@@ -53,7 +52,7 @@ func (s *Store) Remove(ctx context.Context, imageName string) error {
 	if err := s.unlinkReference(imageName); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	protected, err := s.protected()
+	protected, err := s.protected.ProtectedImageDirs()
 	if err != nil {
 		return fmt.Errorf("find images held by runtimes: %w", err)
 	}
@@ -64,7 +63,7 @@ func (s *Store) Remove(ctx context.Context, imageName string) error {
 }
 
 func (s *Store) ReleaseOrphans(ctx context.Context) error {
-	protected, err := s.protected()
+	protected, err := s.protected.ProtectedImageDirs()
 	if err != nil {
 		return fmt.Errorf("find images held by runtimes: %w", err)
 	}
@@ -72,7 +71,7 @@ func (s *Store) ReleaseOrphans(ctx context.Context) error {
 		return s.isPinned(record.Reference, record)
 	})
 	if released > 0 {
-		slog.InfoContext(ctx, "orphaned images released", "released", released)
+		s.logger.InfoContext(ctx, "orphaned images released", "released", released)
 	}
 	return err
 }
@@ -104,8 +103,8 @@ func (s *Store) Get(ctx context.Context, imageName string) (microvm.ImageInfo, e
 }
 
 func (s *Store) quarantineCorrupt(ctx context.Context, imageName string, cause error) error {
-	slog.ErrorContext(ctx, "Quarantining an image whose metadata is corrupt", "image", imageName, "error", cause)
-	protected, err := s.protected()
+	s.logger.ErrorContext(ctx, "Quarantining an image whose metadata is corrupt", "image", imageName, "error", cause)
+	protected, err := s.protected.ProtectedImageDirs()
 	if err != nil {
 		return fmt.Errorf("find images held by runtimes: %w", err)
 	}

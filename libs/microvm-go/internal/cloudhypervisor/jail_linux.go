@@ -71,7 +71,7 @@ func startJailed(ctx context.Context, cfg Config, spec launchSpec, output, apiSo
 	if err := jail.Place(ctx, cfg.ID, command.Process.Pid, limits); err != nil {
 		return nil, errors.Join(err, launch.Abandon(), killJailInit(command), command.Wait())
 	}
-	if err := launch.Exec(ctx); err != nil {
+	if err := launch.Exec(ctx, cfg.Logger); err != nil {
 		return nil, errors.Join(err, killJailInit(command), command.Wait())
 	}
 	return command, nil

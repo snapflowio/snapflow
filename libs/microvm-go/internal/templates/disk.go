@@ -16,7 +16,6 @@ package templates
 
 import (
 	"context"
-	"log/slog"
 
 	"github.com/snapflowio/microvm-go/internal/admission"
 )
@@ -31,7 +30,7 @@ func (c *Cache) ReclaimDisk(ctx context.Context, diskGiB int64, protectedKeyIDs 
 		evicted, err := c.evictLeastRecentlyUsed(ctx, protectedKeyIDs...)
 		if err != nil {
 			if ctx.Err() == nil {
-				slog.WarnContext(ctx, "could not evict a runtime template for disk capacity", "error", err)
+				c.logger.WarnContext(ctx, "could not evict a runtime template for disk capacity", "error", err)
 			}
 			return
 		}
@@ -39,7 +38,7 @@ func (c *Cache) ReclaimDisk(ctx context.Context, diskGiB int64, protectedKeyIDs 
 			return
 		}
 		if err := c.admission.SampleSupportDisk(); err != nil {
-			slog.WarnContext(ctx, "could not resample machine support disk usage", "error", err)
+			c.logger.WarnContext(ctx, "could not resample machine support disk usage", "error", err)
 			return
 		}
 	}

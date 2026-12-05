@@ -22,12 +22,12 @@ import (
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body	GitDeleteBranchRequest	true	"Delete branch request"
+// @Param			request	body	DeleteBranchRequest	true	"Delete branch request"
 // @Success		204
 // @Router			/git/branches [delete]
 // @id				DeleteBranch
 func DeleteBranch(c *echo.Context) error {
-	var req GitDeleteBranchRequest
+	var req DeleteBranchRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return common_errors.NewInvalidBodyRequestError(fmt.Errorf("invalid request body: %w", err))
 	}

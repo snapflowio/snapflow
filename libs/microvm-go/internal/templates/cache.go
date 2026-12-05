@@ -16,6 +16,7 @@ package templates
 
 import (
 	"context"
+	"log/slog"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -71,10 +72,12 @@ type Config struct {
 	Seeds           SeedBooter
 	Members         MemberPreparer
 	Instances       Destroyer
+	Logger          *slog.Logger
 }
 
 type Cache struct {
 	paths            datadir.Layout
+	logger           *slog.Logger
 	seeds            SeedBooter
 	instances        Destroyer
 	images           *images.Store
@@ -108,6 +111,7 @@ func NewCache(cfg Config) *Cache {
 	fingerprint, fingerprintErr := readMachineFingerprint()
 	cache := &Cache{
 		paths:           cfg.Paths,
+		logger:          cfg.Logger,
 		seeds:           cfg.Seeds,
 		instances:       cfg.Instances,
 		images:          cfg.Images,

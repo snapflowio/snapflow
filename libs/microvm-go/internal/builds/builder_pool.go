@@ -21,7 +21,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net"
 	"os"
 	"path/filepath"
@@ -274,7 +273,7 @@ func (pool *builderPool) ensureStateDisk(ctx context.Context, key string) (strin
 	err := os.Chtimes(path, now, now)
 	if err == nil {
 		if journalErr := pool.config.Filesystems.EnsureJournal(ctx, path); journalErr != nil {
-			slog.WarnContext(ctx, "could not add a journal to the organization builder state disk", "builder", key, "error", journalErr)
+			pool.config.Logger.WarnContext(ctx, "could not add a journal to the organization builder state disk", "builder", key, "error", journalErr)
 		}
 		return path, nil
 	}
@@ -322,7 +321,7 @@ func (pool *builderPool) reclaim(ctx context.Context, builder *warmBuilder) {
 		pool.config.Admission.EndPreemptible(builder.id)
 		return
 	}
-	slog.InfoContext(ctx, "stopping an idle organization builder to free capacity for a waiting workload", "builder_id", builder.id)
+	pool.config.Logger.InfoContext(ctx, "stopping an idle organization builder to free capacity for a waiting workload", "builder_id", builder.id)
 	pool.stopRetired(ctx, builder)
 }
 
@@ -352,7 +351,7 @@ func (pool *builderPool) stop(ctx context.Context, builder *warmBuilder) {
 	stopErrors = append(stopErrors, pool.config.VMs.Stop(stopContext, builder.id))
 	pool.config.Admission.EndPreemptible(builder.id)
 	if err := errors.Join(stopErrors...); err != nil {
-		slog.Warn("could not stop organization builder", "builder_id", builder.id, "error", err)
+		pool.config.Logger.Warn("could not stop organization builder", "builder_id", builder.id, "error", err)
 	}
 }
 

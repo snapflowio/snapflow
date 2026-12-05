@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -119,7 +118,7 @@ func (s *Store) releaseOrphan(repository, digestHexValue string, protected map[s
 		return false, nil
 	}
 	if errors.Is(err, errCorruptMetadata) {
-		slog.Error("Removing an orphaned image whose metadata is corrupt", "image", digestDir, "error", err)
+		s.logger.Error("Removing an orphaned image whose metadata is corrupt", "image", digestDir, "error", err)
 		return s.removeDigest(repository, digestHexValue, protected)
 	}
 	if err != nil {

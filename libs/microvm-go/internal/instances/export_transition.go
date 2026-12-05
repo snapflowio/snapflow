@@ -259,7 +259,7 @@ func (m *Manager) archiveRootfsInVM(
 			if err != nil {
 				return err
 			}
-			received, receiveErr := rootfsexport.Receive(ctx, conn, destination, func(contentBytes int64) (int64, error) {
+			received, receiveErr := rootfsexport.Receive(ctx, m.logger, conn, destination, func(contentBytes int64) (int64, error) {
 				return m.reserveImageExportDisk(ctx, metadata.ID, contentBytes, disk)
 			})
 			if err := errors.Join(receiveErr, conn.Close()); err != nil {

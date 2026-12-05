@@ -22,12 +22,12 @@ import (
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body	GitAddRequest	true	"Add files request"
+// @Param			request	body	AddRequest	true	"Add files request"
 // @Success		200
 // @Router			/git/add [post]
 // @id				AddFiles
 func AddFiles(c *echo.Context) error {
-	var req GitAddRequest
+	var req AddRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return common_errors.NewInvalidBodyRequestError(fmt.Errorf("invalid request body: %w", err))
 	}

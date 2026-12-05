@@ -28,7 +28,7 @@ func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, pre
 	if err != nil {
 		return fmt.Errorf("initialize build log storage: %w", err)
 	}
-	gpus, hostInventory := probeMachine(ctx)
+	gpus, hostInventory := probeMachine(ctx, daemon.logger)
 	prepared.hostInventory = hostInventory
 	sandboxRuntime, err := sandboxruntime.Open(ctx, sandboxruntime.Config{
 		DataDir: runtimeConfig.DataDirectory, Release: ready.release,
@@ -51,6 +51,7 @@ func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, pre
 		BuildLogPath:           buildLogs.Path,
 		Preflight:              ready.preflight,
 		GPUs:                   gpus,
+		Logger:                 daemon.logger,
 	})
 	if err != nil {
 		return fmt.Errorf("initialize microVM workload runtime: %w", err)

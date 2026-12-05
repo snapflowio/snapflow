@@ -33,6 +33,7 @@ type preemptibleClaim struct {
 
 type Controller struct {
 	mu             sync.Mutex
+	logger         *slog.Logger
 	probe          func() (Resources, error)
 	records        Records
 	samples        chan struct{}
@@ -55,6 +56,7 @@ type Config struct {
 	Probe          func() (Resources, error)
 	CPUGranularity int64
 	Records        Records
+	Logger         *slog.Logger
 }
 
 func NewController(config Config) (*Controller, error) {
@@ -73,6 +75,7 @@ func NewController(config Config) (*Controller, error) {
 	}
 	return &Controller{
 		probe:          config.Probe,
+		logger:         config.Logger,
 		records:        config.Records,
 		cpuGranularity: config.CPUGranularity,
 		samples:        make(chan struct{}, 1),
@@ -91,7 +94,7 @@ func NewController(config Config) (*Controller, error) {
 func (c *Controller) Rebuild(ctx context.Context, allocations []Allocation) {
 	c.replace(allocations)
 	claimed := c.Claimed()
-	slog.InfoContext(
+	c.logger.InfoContext(
 		ctx,
 		"admission ledger rebuilt from running instances",
 		"allocated_vcpus", claimed.CPUVCPUs,

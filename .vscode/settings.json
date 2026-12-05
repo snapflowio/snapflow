@@ -45,6 +45,9 @@
 	},
 	"gopls": {
 		"formatting.gofumpt": true,
+		"build.env": {
+			"GOOS": "linux"
+		},
 		"build.directoryFilters": [
 			"-**/.git",
 			"-**/.moon",

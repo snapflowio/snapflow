@@ -20,7 +20,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"maps"
 	"slices"
 )
@@ -60,11 +59,11 @@ func (m *Manager) fillPool(ctx context.Context) {
 		if err != nil {
 			m.slots.drain(slot, pooledHolder)
 			m.slots.free(slot)
-			slog.ErrorContext(ctx, "could not address a pooled sandbox network", "slot", slot, "error", err)
+			m.config.Logger.ErrorContext(ctx, "could not address a pooled sandbox network", "slot", slot, "error", err)
 			return
 		}
 		if err := m.buildPooledSlot(ctx, allocation); err != nil {
-			slog.ErrorContext(ctx, "could not prepare a pooled sandbox network", "namespace", allocation.Namespace, "error", err)
+			m.config.Logger.ErrorContext(ctx, "could not prepare a pooled sandbox network", "namespace", allocation.Namespace, "error", err)
 			if m.slots.drain(slot, pooledHolder) {
 				m.teardown(allocation)
 			}
@@ -103,7 +102,7 @@ func (m *Manager) drainPool() {
 	for _, slot := range m.slots.takePooled() {
 		allocation, err := m.allocation(slot)
 		if err != nil {
-			slog.Error("could not address a pooled sandbox network for teardown", "slot", slot, "error", err)
+			m.config.Logger.Error("could not address a pooled sandbox network for teardown", "slot", slot, "error", err)
 			continue
 		}
 		m.teardown(allocation)
@@ -114,7 +113,7 @@ func (m *Manager) drainPool() {
 func (m *Manager) teardown(allocation Allocation) {
 	m.teardowns.Go(func() {
 		if err := m.removeSlot(allocation); err != nil {
-			slog.Error("could not tear down a released sandbox network; network maintenance retries it",
+			m.config.Logger.Error("could not tear down a released sandbox network; network maintenance retries it",
 				"namespace", allocation.Namespace, "error", err)
 			m.mu.Lock()
 			m.failedTeardowns[allocation.Slot] = allocation

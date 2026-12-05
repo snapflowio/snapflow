@@ -23,13 +23,13 @@ import (
 // @Tags			Processes
 // @Accept			json
 // @Produce		json
-// @Param			request	body		CodeRunRequest	true	"Code execution request"
-// @Success		200		{object}	CodeRunResponse
+// @Param			request	body		Request	true	"Code execution request"
+// @Success		200		{object}	Response
 // @Header			200		{string}	X-Snapflow-Output-Truncated	"Set to true when the captured output exceeded the limit and was cut"
 // @Router			/process/code-run [post]
 // @id				CodeRun
 func CodeRun(c *echo.Context) error {
-	var request CodeRunRequest
+	var request Request
 	if err := httpx.BindBody(c, &request); err != nil {
 		return common_errors.NewInvalidBodyRequestError(err)
 	}
@@ -56,7 +56,7 @@ func CodeRun(c *echo.Context) error {
 	output, artifacts := ParseArtifacts(string(result.Output))
 	stdout, _ := ParseArtifacts(string(result.Stdout))
 	common.MarkTruncated(c.Response().Header(), result.Truncated)
-	return c.JSON(http.StatusOK, CodeRunResponse{
+	return c.JSON(http.StatusOK, Response{
 		ExitCode:  result.ExitCode,
 		Result:    output,
 		Stdout:    stdout,

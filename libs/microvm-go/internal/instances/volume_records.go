@@ -31,7 +31,7 @@ func (m *Manager) volumeInstance(metadata instancestore.Record) volumes.Instance
 	}
 }
 
-func (m *Manager) holdVolumeInstance(ctx context.Context, instanceID string, use func(volumes.Instance, microvm.State) error) error {
+func (m *Manager) HoldInstance(ctx context.Context, instanceID string, use func(volumes.Instance, microvm.State) error) error {
 	guard, err := m.lifecycle.Lock(ctx, instanceID)
 	if err != nil {
 		return fmt.Errorf("acquire instance lifecycle lock for volume backup: %w", err)

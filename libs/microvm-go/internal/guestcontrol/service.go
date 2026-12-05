@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"sync"
@@ -48,14 +49,14 @@ type Service struct {
 	closing   atomic.Bool
 }
 
-func StartService(store *guestconfig.Store, listen ListenerFactory) (*Service, error) {
+func StartService(store *guestconfig.Store, listen ListenerFactory, logger *slog.Logger) (*Service, error) {
 	if store == nil {
 		return nil, fmt.Errorf("guest init configuration store is required")
 	}
 	if listen == nil {
 		return nil, fmt.Errorf("guest init listener factory is required")
 	}
-	controlServer, err := NewServer(store)
+	controlServer, err := NewServer(store, logger)
 	if err != nil {
 		return nil, fmt.Errorf("create instance control server: %w", err)
 	}

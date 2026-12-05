@@ -14,11 +14,14 @@
 
 package network
 
+import "log/slog"
+
 type Config struct {
 	NamespacePrefix     string
 	MachineServicePorts []uint16
 	PoolSize            int
 	TAPOwner            func(instanceID string) (uid, gid uint32, err error) `json:"-"`
+	Logger              *slog.Logger                                         `json:"-"`
 }
 
 type Allocation struct {

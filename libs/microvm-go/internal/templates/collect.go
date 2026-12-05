@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -212,7 +211,7 @@ func (c *Cache) discardLocked(planned *eviction, keyID, reason string) {
 		planned.fail(fmt.Errorf("remove %s runtime template %s: %w", reason, keyID, err))
 		return
 	}
-	slog.Info("collected runtime template", "template_key", keyID, "reason", reason)
+	c.logger.Info("collected runtime template", "template_key", keyID, "reason", reason)
 	planned.settled = append(planned.settled, keyID)
 }
 
@@ -235,7 +234,7 @@ func (c *Cache) planOrphanSeedsLocked(planned *eviction, templates []storedTempl
 		if building || reclaiming || isReferenced {
 			continue
 		}
-		slog.Info("collected runtime template seed without a manifest", "seed_id", instance.ID, "state", instance.State)
+		c.logger.Info("collected runtime template seed without a manifest", "seed_id", instance.ID, "state", instance.State)
 		c.reclaiming[instance.ID] = struct{}{}
 		planned.seeds = append(planned.seeds, instance.ID)
 	}
@@ -285,7 +284,7 @@ func (c *Cache) evictLocked(planned *eviction, candidate storedTemplate, reason 
 		planned.fail(fmt.Errorf("remove runtime template manifest %s: %w", candidate.keyID, err))
 		return false
 	}
-	slog.Info(
+	c.logger.Info(
 		"collected runtime template",
 		"template_key", candidate.keyID,
 		"reason", reason,
@@ -371,10 +370,10 @@ func (c *Cache) SuperviseCollection(ctx context.Context) {
 		case <-c.collections:
 		}
 		if err := c.Collect(ctx); err != nil && ctx.Err() == nil {
-			slog.WarnContext(ctx, "could not fully collect runtime templates", "error", err)
+			c.logger.WarnContext(ctx, "could not fully collect runtime templates", "error", err)
 		}
 		if err := c.images.ReleaseOrphans(ctx); err != nil && ctx.Err() == nil {
-			slog.WarnContext(ctx, "could not release orphaned images", "error", err)
+			c.logger.WarnContext(ctx, "could not release orphaned images", "error", err)
 		}
 		c.admission.RequestSample()
 	}

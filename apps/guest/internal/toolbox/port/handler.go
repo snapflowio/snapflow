@@ -25,7 +25,7 @@ const (
 
 var errPortZero = errors.New("invalid port: must be between 1 and 65535")
 
-type PortList struct {
+type List struct {
 	Ports []uint `json:"ports" validate:"required"`
 } //	@name	PortList
 
@@ -37,7 +37,7 @@ type IsPortInUseResponse struct {
 // @Description	List the TCP ports something listens on inside the sandbox, read when the request arrives
 // @Tags			Ports
 // @Produce		json
-// @Success		200	{object}	PortList
+// @Success		200	{object}	List
 // @Router			/port [get]
 // @id				GetPorts
 func GetPorts(c *echo.Context) error {
@@ -45,7 +45,7 @@ func GetPorts(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	ports := PortList{Ports: make([]uint, 0, len(listening))}
+	ports := List{Ports: make([]uint, 0, len(listening))}
 	for port := range listening {
 		ports.Ports = append(ports.Ports, uint(port))
 	}

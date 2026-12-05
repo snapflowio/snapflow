@@ -9,6 +9,7 @@ package daemon
 
 import (
 	"context"
+	"log/slog"
 	"os"
 
 	"github.com/snapflowio/microvm-go"
@@ -26,8 +27,8 @@ func loadActiveRelease(installationRoot string) (release.VerifiedRelease, error)
 	return release.LoadActive(installationRoot, true)
 }
 
-func probeMachine(ctx context.Context) (microvm.GPUInventory, HostInventory) {
-	gpus := preflight.DetectGPUs(ctx)
+func probeMachine(ctx context.Context, logger *slog.Logger) (microvm.GPUInventory, HostInventory) {
+	gpus := preflight.DetectGPUs(ctx, logger)
 	uuids := make([]string, 0, len(gpus.Devices))
 	for _, device := range gpus.Devices {
 		uuids = append(uuids, device.UUID)

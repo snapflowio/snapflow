@@ -20,7 +20,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net"
 	"net/netip"
 	"net/url"
@@ -156,15 +155,15 @@ func (registry cacheRegistry) cacheExports(dockerfile string) []client.CacheOpti
 	}}
 }
 
-func warnCacheExportFailure(ctx context.Context, image, progress string) {
+func (m *Manager) warnCacheExportFailure(ctx context.Context, image, progress string) {
 	vertex := cacheExportVertexPattern.FindStringSubmatch(progress)
 	if vertex == nil {
-		slog.WarnContext(ctx, "BuildKit skipped the build cache export", "image", image)
+		m.config.Logger.WarnContext(ctx, "BuildKit skipped the build cache export", "image", image)
 		return
 	}
 	failure := regexp.MustCompile(`(?m)^#` + vertex[1] + ` ERROR: (.*)$`).FindStringSubmatch(progress)
 	if failure != nil {
-		slog.WarnContext(ctx, "BuildKit could not export the build cache", "image", image, "error", failure[1])
+		m.config.Logger.WarnContext(ctx, "BuildKit could not export the build cache", "image", image, "error", failure[1])
 	}
 }
 

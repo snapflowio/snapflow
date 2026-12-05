@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 
 	"github.com/snapflowio/microvm-go"
@@ -55,7 +54,7 @@ func (s *Store) PrepareBundles(ctx context.Context, platform string, capabilitie
 		return nil, err
 	}
 	if err := s.releaseStaleBundles(ctx, append(records, pinned...)); err != nil {
-		slog.WarnContext(ctx, "could not release stale platform bundles", "error", err)
+		s.logger.WarnContext(ctx, "could not release stale platform bundles", "error", err)
 	}
 	return prepared, nil
 }
@@ -132,7 +131,7 @@ func (s *Store) releaseStaleBundles(ctx context.Context, current []Record) error
 		}
 		keep[record.Repository][record.Digest] = true
 	}
-	protected, err := s.protected()
+	protected, err := s.protected.ProtectedImageDirs()
 	if err != nil {
 		return fmt.Errorf("find platform bundles held by runtimes: %w", err)
 	}
@@ -142,7 +141,7 @@ func (s *Store) releaseStaleBundles(ctx context.Context, current []Record) error
 			return fmt.Errorf("release stale platform bundles of %s: %w", repository, err)
 		}
 		if released > 0 {
-			slog.InfoContext(ctx, "stale platform bundles released", "repository", repository, "released", released)
+			s.logger.InfoContext(ctx, "stale platform bundles released", "repository", repository, "released", released)
 		}
 	}
 	return nil

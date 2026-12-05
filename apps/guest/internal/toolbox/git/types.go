@@ -7,12 +7,12 @@
 
 package git
 
-type GitAddRequest struct {
+type AddRequest struct {
 	Path  string   `json:"path" validate:"required"`
 	Files []string `json:"files" validate:"required"`
 } //	@name	GitAddRequest
 
-type GitCloneRequest struct {
+type CloneRequest struct {
 	URL             string  `json:"url" validate:"required"`
 	Path            string  `json:"path" validate:"required"`
 	Username        *string `json:"username,omitempty"`
@@ -22,7 +22,7 @@ type GitCloneRequest struct {
 	InsecureSkipTLS *bool   `json:"insecure_skip_tls,omitempty"`
 } //	@name	GitCloneRequest
 
-type GitCommitRequest struct {
+type CommitRequest struct {
 	Path       string `json:"path" validate:"required"`
 	Message    string `json:"message" validate:"required"`
 	Author     string `json:"author" validate:"required"`
@@ -30,16 +30,16 @@ type GitCommitRequest struct {
 	AllowEmpty bool   `json:"allow_empty,omitempty"`
 } //	@name	GitCommitRequest
 
-type GitCommitResponse struct {
+type CommitResponse struct {
 	Hash string `json:"hash" validate:"required"`
 } //	@name	GitCommitResponse
 
-type GitBranchRequest struct {
+type BranchRequest struct {
 	Path string `json:"path" validate:"required"`
 	Name string `json:"name" validate:"required"`
 } //	@name	GitBranchRequest
 
-type GitDeleteBranchRequest struct {
+type DeleteBranchRequest struct {
 	Path string `json:"path" validate:"required"`
 	Name string `json:"name" validate:"required"`
 } //	@name	GitDeleteBranchRequest
@@ -48,13 +48,13 @@ type ListBranchResponse struct {
 	Branches []string `json:"branches" validate:"required"`
 } //	@name	ListBranchResponse
 
-type GitRepoRequest struct {
+type RepoRequest struct {
 	Path     string  `json:"path" validate:"required"`
 	Username *string `json:"username,omitempty"`
 	Password *string `json:"password,omitempty"`
 } //	@name	GitRepoRequest
 
-type GitCheckoutRequest struct {
+type CheckoutRequest struct {
 	Path   string `json:"path" validate:"required"`
 	Branch string `json:"branch" validate:"required"`
 } //	@name	GitCheckoutRequest

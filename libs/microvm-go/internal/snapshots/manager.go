@@ -15,6 +15,7 @@
 package snapshots
 
 import (
+	"log/slog"
 	"sync"
 
 	"github.com/snapflowio/microvm-go"
@@ -23,14 +24,17 @@ import (
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
-type PersistFunc func(metadata *instancestore.Record, next microvm.State) error
+type Persister interface {
+	PersistState(metadata *instancestore.Record, next microvm.State) error
+}
 
 type Config struct {
 	Paths      datadir.Layout
 	VMMVersion string
 	Admission  *admission.Controller
 	Background *sync.WaitGroup
-	Persist    PersistFunc
+	Persist    Persister
+	Logger     *slog.Logger
 }
 
 type Manager struct {
@@ -39,7 +43,8 @@ type Manager struct {
 	vmmVersion string
 	admission  *admission.Controller
 	background *sync.WaitGroup
-	persist    PersistFunc
+	persist    Persister
+	logger     *slog.Logger
 }
 
 func NewManager(config Config) *Manager {
@@ -50,6 +55,7 @@ func NewManager(config Config) *Manager {
 		admission:  config.Admission,
 		background: config.Background,
 		persist:    config.Persist,
+		logger:     config.Logger,
 	}
 }
 

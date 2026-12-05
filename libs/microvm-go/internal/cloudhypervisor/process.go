@@ -82,7 +82,7 @@ func launch(ctx context.Context, cfg Config, spec launchSpec) (Process, error) {
 	go func() {
 		exit.err = command.Wait()
 		close(exited)
-		logVMMExit(spec.Name, exit.err)
+		logVMMExit(cfg.Logger, spec.Name, exit.err)
 	}()
 	if err == nil {
 		err = closeErr
@@ -117,6 +117,9 @@ func prepareVMMLaunch(ctx context.Context, cfg Config, spec launchSpec) error {
 	if cfg.Binary == "" {
 		return fmt.Errorf("%s binary path is required", spec.Name)
 	}
+	if cfg.Logger == nil {
+		return fmt.Errorf("%s logger is required", spec.Name)
+	}
 	if err := vmsocket.ValidateUnixPath(cfg.SocketPath); err != nil {
 		return fmt.Errorf("validate %s API socket: %w", spec.Name, err)
 	}
@@ -141,7 +144,7 @@ func abortVMMLaunch(pid int, name string, cause error, exited <-chan struct{}) e
 	return cause
 }
 
-func logVMMExit(name string, waitErr error) {
+func logVMMExit(logger *slog.Logger, name string, waitErr error) {
 	if waitErr == nil {
 		return
 	}
@@ -149,11 +152,11 @@ func logVMMExit(name string, waitErr error) {
 	if errors.As(waitErr, &exitErr) {
 		if status, ok := exitErr.Sys().(syscall.WaitStatus); ok && status.Signaled() &&
 			(status.Signal() == syscall.SIGTERM || status.Signal() == syscall.SIGKILL) {
-			slog.Debug("VMM process stopped", "name", name, "error", waitErr)
+			logger.Debug("VMM process stopped", "name", name, "error", waitErr)
 			return
 		}
 	}
-	slog.Warn("VMM process exited with an error", "name", name, "error", waitErr)
+	logger.Warn("VMM process exited with an error", "name", name, "error", waitErr)
 }
 
 func WithLogTail(err error, path string) error {

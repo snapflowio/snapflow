@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
@@ -75,7 +74,7 @@ func (m *Manager) GateWriter(ctx context.Context, metadata *instancestore.Record
 }
 
 func (m *Manager) retireStandby(ctx context.Context, metadata *instancestore.Record, cause error) error {
-	slog.WarnContext(
+	m.logger.WarnContext(
 		ctx,
 		"discarding a standby snapshot written by another Cloud Hypervisor release; the instance cold boots from its persisted disk",
 		"instance_id", metadata.ID,
@@ -90,7 +89,7 @@ func (m *Manager) retireStandby(ctx context.Context, metadata *instancestore.Rec
 	metadata.StoppedAt = &now
 	metadata.ExitCode = nil
 	metadata.ExitMessage = microvm.UnplannedStopSnapshotIncompatible.String()
-	if err := m.persist(metadata, microvm.StateStopped); err != nil {
+	if err := m.persist.PersistState(metadata, microvm.StateStopped); err != nil {
 		return errors.Join(cause, fmt.Errorf("persist the instance without its unrestorable snapshot: %w", err))
 	}
 	return &StandbyRetiredError{cause: cause}

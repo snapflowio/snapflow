@@ -25,12 +25,12 @@ import (
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body		GitCommitRequest	true	"Commit request"
-// @Success		200		{object}	GitCommitResponse
+// @Param			request	body		CommitRequest	true	"Commit request"
+// @Success		200		{object}	CommitResponse
 // @Router			/git/commit [post]
 // @id				CommitChanges
 func CommitChanges(c *echo.Context) error {
-	var req GitCommitRequest
+	var req CommitRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return common_errors.NewInvalidBodyRequestError(fmt.Errorf("invalid request body: %w", err))
 	}
@@ -51,7 +51,7 @@ func CommitChanges(c *echo.Context) error {
 		return classifyGitError(err)
 	}
 
-	return c.JSON(http.StatusOK, GitCommitResponse{
+	return c.JSON(http.StatusOK, CommitResponse{
 		Hash: commitSha,
 	})
 }

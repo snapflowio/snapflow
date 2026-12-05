@@ -22,12 +22,12 @@ import (
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body	GitBranchRequest	true	"Create branch request"
+// @Param			request	body	BranchRequest	true	"Create branch request"
 // @Success		201
 // @Router			/git/branches [post]
 // @id				CreateBranch
 func CreateBranch(c *echo.Context) error {
-	var req GitBranchRequest
+	var req BranchRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return common_errors.NewInvalidBodyRequestError(fmt.Errorf("invalid request body: %w", err))
 	}

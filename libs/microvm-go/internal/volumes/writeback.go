@@ -33,6 +33,7 @@ const (
 )
 
 type vmmWriteback struct {
+	logger   *slog.Logger
 	pid      int
 	budget   int64
 	first    int64
@@ -40,14 +41,14 @@ type vmmWriteback struct {
 	observed bool
 }
 
-func observeWriteback(ctx context.Context, process cloudhypervisor.Process, budget int64) *vmmWriteback {
-	writeback := &vmmWriteback{pid: process.PID, budget: budget}
+func (m *Manager) observeWriteback(ctx context.Context, process cloudhypervisor.Process, budget int64) *vmmWriteback {
+	writeback := &vmmWriteback{logger: m.logger, pid: process.PID, budget: budget}
 	if !process.Running() {
 		return writeback
 	}
 	written, err := processWrittenBytes(process.PID)
 	if err != nil {
-		slog.WarnContext(ctx, "could not observe the VMM writeback; a timed-out volume freeze is not retried", "pid", process.PID, "error", err)
+		m.logger.WarnContext(ctx, "could not observe the VMM writeback; a timed-out volume freeze is not retried", "pid", process.PID, "error", err)
 		return writeback
 	}
 	writeback.first, writeback.previous, writeback.observed = written, written, true
@@ -60,7 +61,7 @@ func (writeback *vmmWriteback) advanced(ctx context.Context) bool {
 	}
 	written, err := processWrittenBytes(writeback.pid)
 	if err != nil {
-		slog.WarnContext(ctx, "could not observe the VMM writeback", "pid", writeback.pid, "error", err)
+		writeback.logger.WarnContext(ctx, "could not observe the VMM writeback", "pid", writeback.pid, "error", err)
 		return false
 	}
 	if written <= writeback.previous || written-writeback.first > writeback.budget {

@@ -32,11 +32,11 @@ const (
 // @Param			sessionId	path		string						true	"Session ID"
 // @Param			commandId	path		string						true	"Command ID"
 // @Param			follow		query		boolean						false	"Follow logs in real-time (WebSocket only)"
-// @Success		200			{object}	SessionCommandLogsResponse	"Log content"
+// @Success		200			{object}	CommandLogsResponse			"Log content"
 // @Header			200			{string}	X-Snapflow-Output-Truncated	"Set to true when the returned output is the tail of a longer log"
 // @Router			/process/session/{sessionId}/command/{commandId}/logs [get]
 // @id				GetSessionCommandLogs
-func (s *SessionController) GetSessionCommandLogs(c *echo.Context) error {
+func (s *Controller) GetSessionCommandLogs(c *echo.Context) error {
 	return s.respondWithLogs(c, c.Param("sessionId"), c.Param("commandId"))
 }
 
@@ -45,15 +45,15 @@ func (s *SessionController) GetSessionCommandLogs(c *echo.Context) error {
 // @Tags			Processes
 // @Produce		json
 // @Param			follow	query		boolean						false	"Follow logs in real-time (WebSocket only)"
-// @Success		200		{object}	SessionCommandLogsResponse	"Entrypoint log content"
+// @Success		200		{object}	CommandLogsResponse			"Entrypoint log content"
 // @Header			200		{string}	X-Snapflow-Output-Truncated	"Set to true when the returned output is the tail of a longer log"
 // @Router			/process/session/entrypoint/logs [get]
 // @id				GetEntrypointLogs
-func (s *SessionController) GetEntrypointLogs(c *echo.Context) error {
+func (s *Controller) GetEntrypointLogs(c *echo.Context) error {
 	return s.respondWithLogs(c, session.EntrypointID, session.EntrypointCommand)
 }
 
-func (s *SessionController) respondWithLogs(c *echo.Context, sessionID, commandID string) error {
+func (s *Controller) respondWithLogs(c *echo.Context, sessionID, commandID string) error {
 	if c.Request().Header.Get(upgradeHeader) == websocketUpgrade {
 		return s.streamLogs(c, sessionID, commandID)
 	}
@@ -63,14 +63,14 @@ func (s *SessionController) respondWithLogs(c *echo.Context, sessionID, commandI
 	}
 	common.MarkTruncated(c.Response().Header(), truncated)
 	combined, stdout, stderr := session.Demux(output)
-	return c.JSON(http.StatusOK, SessionCommandLogsResponse{
+	return c.JSON(http.StatusOK, CommandLogsResponse{
 		Output: string(combined),
 		Stdout: string(stdout),
 		Stderr: string(stderr),
 	})
 }
 
-func (s *SessionController) streamLogs(c *echo.Context, sessionID, commandID string) error {
+func (s *Controller) streamLogs(c *echo.Context, sessionID, commandID string) error {
 	stream, err := s.sessions.OpenCommandLog(sessionID, commandID)
 	if err != nil {
 		return err

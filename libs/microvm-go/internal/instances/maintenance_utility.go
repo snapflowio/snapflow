@@ -26,7 +26,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
-func (m *Manager) maintainFilesystem(ctx context.Context, maintenance volumes.Maintenance) (fsmaintenance.Result, error) {
+func (m *Manager) MaintainFilesystem(ctx context.Context, maintenance volumes.Maintenance) (fsmaintenance.Result, error) {
 	var result fsmaintenance.Result
 	err := m.runUtilityVM(ctx, utilityRun{
 		diskGiB: maintenance.DiskGiB,
@@ -39,7 +39,7 @@ func (m *Manager) maintainFilesystem(ctx context.Context, maintenance volumes.Ma
 			if err != nil {
 				return err
 			}
-			result, err = fsmaintenance.Run(ctx, conn, fsmaintenance.Request{
+			result, err = fsmaintenance.Run(ctx, m.logger, conn, fsmaintenance.Request{
 				Operation: maintenance.Operation, Header: maintenance.Header, Body: maintenance.Body,
 			})
 			if err != nil {

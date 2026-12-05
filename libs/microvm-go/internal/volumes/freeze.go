@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net"
 	"time"
 
@@ -50,7 +49,7 @@ func (instance Instance) controlClient() (*guestcontrol.Client, error) {
 	return guestcontrol.NewClient(instance.VsockSocket, instance.ControlAuthToken)
 }
 
-func freeze(ctx context.Context, instance Instance, mountPaths []string) (context.Context, func() error, error) {
+func (m *Manager) freeze(ctx context.Context, instance Instance, mountPaths []string) (context.Context, func() error, error) {
 	if len(mountPaths) == 0 {
 		return ctx, func() error { return nil }, nil
 	}
@@ -58,7 +57,7 @@ func freeze(ctx context.Context, instance Instance, mountPaths []string) (contex
 	if err != nil {
 		return nil, nil, err
 	}
-	frozenAt, err := FreezeUntilStalled(ctx, instance, client, mountPaths)
+	frozenAt, err := m.FreezeUntilStalled(ctx, instance, client, mountPaths)
 	if err != nil {
 		defer client.Close()
 		thawErr := thaw(ctx, client)
@@ -71,7 +70,7 @@ func freeze(ctx context.Context, instance Instance, mountPaths []string) (contex
 	renewCtx, stopRenewing := context.WithCancel(ctx)
 	leaseEnd := make(chan time.Time, 1)
 	go func() {
-		leaseEnd <- renewFreeze(renewCtx, client, frozenAt.Add(guestcontrol.VolumeFreezeLease), cancelCopy)
+		leaseEnd <- m.renewFreeze(renewCtx, client, frozenAt.Add(guestcontrol.VolumeFreezeLease), cancelCopy)
 	}()
 	return copyCtx, func() error {
 		defer client.Close()
@@ -90,7 +89,7 @@ func freeze(ctx context.Context, instance Instance, mountPaths []string) (contex
 	}, nil
 }
 
-func renewFreeze(ctx context.Context, client *guestcontrol.Client, heldUntil time.Time, lapse context.CancelCauseFunc) time.Time {
+func (m *Manager) renewFreeze(ctx context.Context, client *guestcontrol.Client, heldUntil time.Time, lapse context.CancelCauseFunc) time.Time {
 	ticker := time.NewTicker(guestcontrol.VolumeFreezeLease / freezeRenewalsPerLease)
 	defer ticker.Stop()
 	for {
@@ -110,7 +109,7 @@ func renewFreeze(ctx context.Context, client *guestcontrol.Client, heldUntil tim
 			lapse(errFreezeLapsed)
 			return time.Time{}
 		default:
-			slog.WarnContext(ctx, "could not renew the guest volume freeze lease", "error", err)
+			m.logger.WarnContext(ctx, "could not renew the guest volume freeze lease", "error", err)
 			if time.Now().After(heldUntil) {
 				lapse(errFreezeLapsed)
 			}
@@ -135,32 +134,32 @@ func freezeLapsed(err error) bool {
 	return errors.As(err, &problem) && problem.Code == guestcontrol.VolumeFreezeLapsedCode
 }
 
-func FlushBestEffort(ctx context.Context, instance Instance, state microvm.State, operation string) {
+func (m *Manager) FlushBestEffort(ctx context.Context, instance Instance, state microvm.State, operation string) {
 	mountPaths := WritableMountPaths(instance.Attachments)
 	if len(mountPaths) == 0 || !guestMayAnswer(state) || !instance.VM.Process(ctx).Running() {
 		return
 	}
-	if err := flush(ctx, instance, state, mountPaths); err != nil {
-		slog.WarnContext(ctx, "could not flush guest volumes; unsynced guest writes may be lost", "instance_id", instance.ID, "operation", operation, "error", err)
+	if err := m.flush(ctx, instance, state, mountPaths); err != nil {
+		m.logger.WarnContext(ctx, "could not flush guest volumes; unsynced guest writes may be lost", "instance_id", instance.ID, "operation", operation, "error", err)
 	}
 }
 
-func ThawBestEffort(ctx context.Context, instance Instance, operation string) {
+func (m *Manager) ThawBestEffort(ctx context.Context, instance Instance, operation string) {
 	if len(WritableMountPaths(instance.Attachments)) == 0 {
 		return
 	}
 	client, err := instance.controlClient()
 	if err != nil {
-		WarnThaw(ctx, instance.ID, operation, err)
+		m.WarnThaw(ctx, instance.ID, operation, err)
 		return
 	}
 	defer client.Close()
-	WarnThaw(ctx, instance.ID, operation, ThawAfterSnapshot(ctx, client))
+	m.WarnThaw(ctx, instance.ID, operation, ThawAfterSnapshot(ctx, client))
 }
 
-func WarnThaw(ctx context.Context, instanceID, operation string, err error) {
+func (m *Manager) WarnThaw(ctx context.Context, instanceID, operation string, err error) {
 	if err != nil {
-		slog.WarnContext(ctx, "could not thaw guest volumes; the guest lease thaws them", "instance_id", instanceID, "operation", operation, "error", err)
+		m.logger.WarnContext(ctx, "could not thaw guest volumes; the guest lease thaws them", "instance_id", instanceID, "operation", operation, "error", err)
 	}
 }
 
@@ -173,7 +172,7 @@ func guestMayAnswer(state microvm.State) bool {
 	}
 }
 
-func flush(ctx context.Context, instance Instance, state microvm.State, mountPaths []string) error {
+func (m *Manager) flush(ctx context.Context, instance Instance, state microvm.State, mountPaths []string) error {
 	if state != microvm.StateStarted {
 		if _, err := instance.VM.ResumeIfPaused(ctx); err != nil {
 			return err
@@ -184,13 +183,13 @@ func flush(ctx context.Context, instance Instance, state microvm.State, mountPat
 		return err
 	}
 	defer client.Close()
-	_, err = FreezeUntilStalled(ctx, instance, client, mountPaths)
+	_, err = m.FreezeUntilStalled(ctx, instance, client, mountPaths)
 	return err
 }
 
-func FreezeUntilStalled(ctx context.Context, instance Instance, client *guestcontrol.Client, mountPaths []string) (time.Time, error) {
+func (m *Manager) FreezeUntilStalled(ctx context.Context, instance Instance, client *guestcontrol.Client, mountPaths []string) (time.Time, error) {
 	process := instance.VM.Process(ctx)
-	writeback := observeWriteback(ctx, process, instance.MemoryBytes)
+	writeback := m.observeWriteback(ctx, process, instance.MemoryBytes)
 	var sentAt time.Time
 	err := process.RetryWhileRunning(
 		ctx,

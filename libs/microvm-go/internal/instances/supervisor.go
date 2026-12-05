@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"sync"
 	"time"
@@ -76,7 +75,7 @@ func (m *Manager) Shutdown(ctx context.Context) error {
 func (m *Manager) superviseAll(ctx context.Context, inFlight *sync.WaitGroup) {
 	listing, err := instancestore.List(m.paths)
 	if err != nil {
-		slog.WarnContext(ctx, "failed to list instances for supervision", "error", err)
+		m.logger.WarnContext(ctx, "failed to list instances for supervision", "error", err)
 		return
 	}
 	for _, instance := range listing.Instances {
@@ -86,7 +85,7 @@ func (m *Manager) superviseAll(ctx context.Context, inFlight *sync.WaitGroup) {
 		inFlight.Go(func() {
 			defer m.endSupervision(instance.ID)
 			if err := m.superviseInstance(ctx, instance.ID); err != nil && !errors.Is(err, context.Canceled) {
-				slog.WarnContext(ctx, "instance supervision failed", "instance_id", instance.ID, "error", err)
+				m.logger.WarnContext(ctx, "instance supervision failed", "instance_id", instance.ID, "error", err)
 			}
 		})
 	}
@@ -171,7 +170,7 @@ func restartStatusIsStable(metadata instancestore.Record, now time.Time) bool {
 
 func (m *Manager) recordUnexpectedExit(ctx context.Context, metadata *instancestore.Record) error {
 	if err := m.readWorkloadExit(metadata); err != nil {
-		slog.WarnContext(ctx, "failed to read instance workload exit status", "instance_id", metadata.ID, "error", err)
+		m.logger.WarnContext(ctx, "failed to read instance workload exit status", "instance_id", metadata.ID, "error", err)
 	}
 	if err := m.launcher.VM(vmSpec(*metadata)).Stop(ctx, microvm.StopRequest{}); err != nil {
 		return fmt.Errorf("clean up exited instance process resources: %w", err)
@@ -184,7 +183,7 @@ func (m *Manager) recordUnexpectedExit(ctx context.Context, metadata *instancest
 	metadata.PID = 0
 	metadata.StoppedAt = &now
 	recordUnplannedStop(metadata, unexpectedExitReason, restart, now)
-	if err := m.persistRuntimeState(metadata, microvm.StateStopped); err != nil {
+	if err := m.PersistState(metadata, microvm.StateStopped); err != nil {
 		return fmt.Errorf("persist unexpected instance exit: %w", err)
 	}
 	return nil
@@ -250,7 +249,7 @@ func (m *Manager) restartInstanceLocked(ctx context.Context, metadata *instances
 
 func (m *Manager) enterCrashLoop(metadata *instancestore.Record) error {
 	metadata.ExitMessage = fmt.Sprintf(crashLoopReasonFormat, metadata.RestartStatus.Attempts)
-	if err := m.persistRuntimeState(metadata, microvm.StateError); err != nil {
+	if err := m.PersistState(metadata, microvm.StateError); err != nil {
 		return fmt.Errorf("persist crash-looping instance: %w", err)
 	}
 	return nil
@@ -278,7 +277,7 @@ func (m *Manager) maintainNetworks(ctx context.Context) {
 		case <-ticker.C:
 		}
 		if err := m.networks.Maintain(ctx); err != nil {
-			slog.WarnContext(ctx, "could not maintain sandbox networking", "error", err)
+			m.logger.WarnContext(ctx, "could not maintain sandbox networking", "error", err)
 		}
 	}
 }

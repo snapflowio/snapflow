@@ -32,5 +32,5 @@ func Restore(ctx context.Context, config cloudhypervisor.Config, snapshotPath st
 	if err != nil {
 		return Restored{}, err
 	}
-	return Restored{Process: process, Memory: observeRestoredMemory(ctx, config.ID, process)}, nil
+	return Restored{Process: process, Memory: observeRestoredMemory(ctx, config.Logger, config.ID, process)}, nil
 }

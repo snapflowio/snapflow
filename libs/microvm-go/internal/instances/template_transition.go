@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"maps"
 	"time"
 
@@ -36,11 +35,11 @@ const (
 	templateSourceFork templateSource = "fork"
 )
 
-type templateVMs struct {
+type TemplateVMs struct {
 	manager *Manager
 }
 
-func (vms templateVMs) BootSeed(ctx context.Context, request microvm.CreateRequest) error {
+func (vms TemplateVMs) BootSeed(ctx context.Context, request microvm.CreateRequest) error {
 	if _, err := vms.manager.createColdWithOptions(ctx, request, createOptions{templateSeed: true}); err != nil {
 		return fmt.Errorf("boot runtime template seed: %w", err)
 	}
@@ -85,7 +84,7 @@ func (m *Manager) createFromTemplate(ctx context.Context, request microvm.Create
 	if err != nil {
 		return "", err
 	}
-	slog.InfoContext(
+	m.logger.InfoContext(
 		ctx,
 		"microVM instance restored from template",
 		"instance_id", request.ID,
@@ -174,7 +173,7 @@ func (m *Manager) startTemplateTarget(ctx context.Context, keyID string, request
 		m.templatePool.Discard(ctx, keyID)
 	}
 	if cleanupErr != nil {
-		slog.ErrorContext(ctx, "could not fully clean up failed template target", "instance_id", request.ID, "error", failure)
+		m.logger.ErrorContext(ctx, "could not fully clean up failed template target", "instance_id", request.ID, "error", failure)
 	}
 	return failure
 }

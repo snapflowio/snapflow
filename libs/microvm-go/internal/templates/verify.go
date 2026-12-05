@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"sort"
 )
@@ -33,7 +32,7 @@ func (c *Cache) PreparedKeys(ctx context.Context) ([]string, error) {
 	}
 	for _, keyID := range invalid {
 		if removeErr := c.remove(ctx, keyID); removeErr != nil {
-			slog.WarnContext(ctx, "could not discard invalid runtime template", "template_key", keyID, "error", removeErr)
+			c.logger.WarnContext(ctx, "could not discard invalid runtime template", "template_key", keyID, "error", removeErr)
 		}
 	}
 	return keys, nil
@@ -59,7 +58,7 @@ func (c *Cache) listPrepared(ctx context.Context) ([]string, []string, error) {
 			continue
 		}
 		if err := c.validatePrepared(entry.Name()); err != nil {
-			slog.WarnContext(ctx, "discarding invalid runtime template", "template_key", entry.Name(), "error", err)
+			c.logger.WarnContext(ctx, "discarding invalid runtime template", "template_key", entry.Name(), "error", err)
 			invalid = append(invalid, entry.Name())
 			continue
 		}
@@ -87,7 +86,7 @@ func (c *Cache) validatePrepared(directory string) error {
 func (c *Cache) VerifyStored(ctx context.Context) {
 	keys, err := c.keysByRecentUse()
 	if err != nil {
-		slog.WarnContext(ctx, "could not list runtime templates for content verification", "error", err)
+		c.logger.WarnContext(ctx, "could not list runtime templates for content verification", "error", err)
 		return
 	}
 	for _, keyID := range keys {
@@ -98,9 +97,9 @@ func (c *Cache) VerifyStored(ctx context.Context) {
 		if verifyErr == nil || errors.Is(verifyErr, os.ErrNotExist) {
 			continue
 		}
-		slog.WarnContext(ctx, "removing runtime template that failed content verification", "template_key", keyID, "error", verifyErr)
+		c.logger.WarnContext(ctx, "removing runtime template that failed content verification", "template_key", keyID, "error", verifyErr)
 		if removeErr := c.remove(ctx, keyID); removeErr != nil {
-			slog.WarnContext(ctx, "could not remove unverified runtime template", "template_key", keyID, "error", removeErr)
+			c.logger.WarnContext(ctx, "could not remove unverified runtime template", "template_key", keyID, "error", removeErr)
 		}
 	}
 }

@@ -46,13 +46,13 @@ func exitReason(exitCode int) string {
 	}
 }
 
-func (s *PTYSession) Info() PTYSessionInfo {
+func (s *Session) Info() SessionInfo {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.info
 }
 
-func (s *PTYSession) start() error {
+func (s *Session) start() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.info.Active {
@@ -94,7 +94,7 @@ func (s *PTYSession) start() error {
 	return nil
 }
 
-func (s *PTYSession) awaitExit(cmd *exec.Cmd) {
+func (s *Session) awaitExit(cmd *exec.Cmd) {
 	exitCode, err := common.ExitCode(cmd.Wait())
 	if err != nil {
 		exitCode = processFailure
@@ -114,7 +114,7 @@ func (s *PTYSession) awaitExit(cmd *exec.Cmd) {
 	s.logger.Debug("PTY session process exited and cleaned up", "sessionId", sessionID, "exitCode", exitCode, "exitReason", exitReason(exitCode), "error", err)
 }
 
-func (s *PTYSession) kill() {
+func (s *Session) kill() {
 	s.mu.Lock()
 	if !s.info.Active {
 		s.mu.Unlock()
@@ -135,7 +135,7 @@ func (s *PTYSession) kill() {
 	s.registry.Delete(sessionID)
 }
 
-func (s *PTYSession) ptyReadLoop(ptmx *os.File) {
+func (s *Session) ptyReadLoop(ptmx *os.File) {
 	buffer := make([]byte, readBufferSize)
 	for {
 		read, err := ptmx.Read(buffer)
@@ -148,7 +148,7 @@ func (s *PTYSession) ptyReadLoop(ptmx *os.File) {
 	}
 }
 
-func (s *PTYSession) inputWriteLoop(ptmx *os.File, input <-chan []byte, stopped <-chan struct{}) {
+func (s *Session) inputWriteLoop(ptmx *os.File, input <-chan []byte, stopped <-chan struct{}) {
 	for {
 		select {
 		case <-stopped:
@@ -161,7 +161,7 @@ func (s *PTYSession) inputWriteLoop(ptmx *os.File, input <-chan []byte, stopped 
 	}
 }
 
-func (s *PTYSession) sendToPTY(data []byte) error {
+func (s *Session) sendToPTY(data []byte) error {
 	s.mu.Lock()
 	input, stopped := s.inCh, s.stopped
 	s.mu.Unlock()
@@ -176,7 +176,7 @@ func (s *PTYSession) sendToPTY(data []byte) error {
 	}
 }
 
-func (s *PTYSession) resize(cols, rows uint16) error {
+func (s *Session) resize(cols, rows uint16) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.info.Active {

@@ -34,7 +34,8 @@ const (
 	pciDomainLength      = 4
 )
 
-func DetectGPUs(ctx context.Context) microvm.GPUInventory {
+func DetectGPUs(ctx context.Context, logger *slog.Logger) microvm.GPUInventory {
+	logger = loggerOrDiscard(logger)
 	cmd := exec.CommandContext(
 		ctx,
 		"nvidia-smi",
@@ -43,11 +44,11 @@ func DetectGPUs(ctx context.Context) microvm.GPUInventory {
 	)
 	output, err := cmd.Output()
 	if errors.Is(err, exec.ErrNotFound) {
-		slog.Info("nvidia-smi is not installed; this machine offers no NVIDIA GPUs")
+		logger.Info("nvidia-smi is not installed; this machine offers no NVIDIA GPUs")
 		return microvm.GPUInventory{}
 	}
 	if err != nil {
-		slog.Warn("nvidia-smi failed; this machine offers no GPUs until snapflowd restarts",
+		logger.Warn("nvidia-smi failed; this machine offers no GPUs until snapflowd restarts",
 			"error", err, "stderr", commandStderr(err))
 		return microvm.GPUInventory{}
 	}
@@ -56,7 +57,7 @@ func DetectGPUs(ctx context.Context) microvm.GPUInventory {
 	for _, line := range strings.Split(string(output), "\n") {
 		device, err := parseGPURow(line)
 		if err != nil {
-			slog.Debug("skipping unparseable GPU row", "row", line, "error", err)
+			logger.Debug("skipping unparseable GPU row", "row", line, "error", err)
 			continue
 		}
 		name := normalizeGPUName(device.Name)

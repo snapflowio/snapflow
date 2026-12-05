@@ -36,7 +36,8 @@ func PassthroughGPUCount(info microvm.GPUInventory) (int, error) {
 	return passthroughCapableCount(info, discovered), nil
 }
 
-func IncludeLeasedGPUs(info microvm.GPUInventory, leased []microvm.GPU) microvm.GPUInventory {
+func IncludeLeasedGPUs(info microvm.GPUInventory, leased []microvm.GPU, logger *slog.Logger) microvm.GPUInventory {
+	logger = loggerOrDiscard(logger)
 	known := make(map[string]struct{}, len(info.Devices)+len(leased))
 	for _, device := range info.Devices {
 		known[normalizePCIBusID(device.PCIAddress)] = struct{}{}
@@ -48,12 +49,12 @@ func IncludeLeasedGPUs(info microvm.GPUInventory, leased []microvm.GPU) microvm.
 			continue
 		}
 		if !pci.AddressPattern.MatchString(address) {
-			slog.Warn("a GPU lease names an invalid PCI address", "pci_address", lease.PCIAddress)
+			logger.Warn("a GPU lease names an invalid PCI address", "pci_address", lease.PCIAddress)
 			continue
 		}
 		device, err := pci.ReadGPU(address)
 		if err != nil {
-			slog.Warn("a leased GPU is no longer a GPU on this machine", "pci_address", address, "error", err)
+			logger.Warn("a leased GPU is no longer a GPU on this machine", "pci_address", address, "error", err)
 			continue
 		}
 		known[address] = struct{}{}

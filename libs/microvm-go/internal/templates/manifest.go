@@ -18,7 +18,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
@@ -89,7 +88,7 @@ func (m manifest) recordedDiskUsage() templateDiskUsage {
 func (c *Cache) diskUsage(stored manifest) templateDiskUsage {
 	metadata, err := instancestore.Read(c.paths, stored.SeedID)
 	if err != nil {
-		slog.Warn("could not read runtime template seed metadata; counting its recorded artifact sizes", "seed_id", stored.SeedID, "error", err)
+		c.logger.Warn("could not read runtime template seed metadata; counting its recorded artifact sizes", "seed_id", stored.SeedID, "error", err)
 		return stored.recordedDiskUsage()
 	}
 	return templateDiskUsage{
@@ -107,7 +106,7 @@ func (c *Cache) reclaimableBytes(stored manifest, usage templateDiskUsage) int64
 	memoryPath := c.seedSnapshotPath(stored.SeedID, snapshotMemoryFile)
 	links, err := linkCount(memoryPath)
 	if err != nil {
-		slog.Warn("could not count the links of runtime template memory; treating it as still mapped", "seed_id", stored.SeedID, "error", err)
+		c.logger.Warn("could not count the links of runtime template memory; treating it as still mapped", "seed_id", stored.SeedID, "error", err)
 		return usage.unshared
 	}
 	if links > soleLink {
@@ -151,7 +150,7 @@ func (c *Cache) writeManifest(keyID string, stored manifest) error {
 
 func (c *Cache) invalidateLocked(keyID string) {
 	if err := os.RemoveAll(c.paths.SystemTemplate(keyID)); err != nil {
-		slog.Warn("could not invalidate runtime template", "template_key", keyID, "error", err)
+		c.logger.Warn("could not invalidate runtime template", "template_key", keyID, "error", err)
 	}
 }
 

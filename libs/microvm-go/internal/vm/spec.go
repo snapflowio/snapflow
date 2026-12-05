@@ -148,6 +148,7 @@ func (l *Launcher) HypervisorConfig(ctx context.Context, spec Spec, assets Asset
 		NetworkNamespace: spec.namespacePath(),
 		Jail:             jailPaths,
 		Background:       spec.TemplateSeed,
+		Logger:           l.logger,
 	}, nil
 }
 

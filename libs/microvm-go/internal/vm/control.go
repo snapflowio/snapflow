@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"path/filepath"
 	"strings"
 	"time"
@@ -94,7 +93,7 @@ func (v *VM) Snapshot(ctx context.Context, path string) (returnErr error) {
 	if err := cloudhypervisor.FinalizeStagedSnapshot(path, paths.InstanceDir(v.spec.Slot()), paths.InstanceDir(v.spec.ID)); err != nil {
 		return fmt.Errorf("prepare the snapshot for copy-on-write restore: %w", err)
 	}
-	slog.InfoContext(ctx, "microVM snapshot written",
+	v.launcher.logger.InfoContext(ctx, "microVM snapshot written",
 		"instance_id", v.spec.ID,
 		"vmm_version", v.spec.VMMVersion,
 		"total_ms", time.Since(startedAt).Milliseconds(),

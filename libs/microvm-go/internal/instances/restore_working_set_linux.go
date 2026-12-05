@@ -18,7 +18,6 @@ package instances
 
 import (
 	"context"
-	"log/slog"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
@@ -38,17 +37,17 @@ func (m *Manager) recordMemoryWorkingSet(ctx context.Context, instanceID string,
 	m.background.Go(func() {
 		guard, err := m.lifecycle.ReadLock(recordCtx, instanceID)
 		if err != nil {
-			slog.WarnContext(recordCtx, "could not lock the instance to record its guest memory working set", "instance_id", instanceID, "error", err)
+			m.logger.WarnContext(recordCtx, "could not lock the instance to record its guest memory working set", "instance_id", instanceID, "error", err)
 			return
 		}
 		defer guard.Release()
 		metadata, err := m.readInstance(instanceID)
 		if err != nil {
-			slog.WarnContext(recordCtx, "could not record the restored guest memory working set", "instance_id", instanceID, "error", err)
+			m.logger.WarnContext(recordCtx, "could not record the restored guest memory working set", "instance_id", instanceID, "error", err)
 			return
 		}
 		if metadata.State != microvm.StateStarted || metadata.PID != process.PID || !process.Running() {
-			slog.DebugContext(recordCtx, "skipped the guest memory working set of a VMM that already stopped", "instance_id", instanceID)
+			m.logger.DebugContext(recordCtx, "skipped the guest memory working set of a VMM that already stopped", "instance_id", instanceID)
 			return
 		}
 		m.launcher.RecordWorkingSet(recordCtx, instanceID, process.PID)
