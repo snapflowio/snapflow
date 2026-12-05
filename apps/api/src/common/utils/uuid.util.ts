@@ -11,6 +11,6 @@ import * as z from 'zod';
 
 const uuidSchema = z.uuid();
 
-export function isValidUuid(value: unknown): value is string {
+export function isValidUuid(value: string): boolean {
 	return uuidSchema.safeParse(value).success;
 }

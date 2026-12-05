@@ -16,11 +16,6 @@
 
 export const DECIMAL_STRING_PATTERN = /^\d+$/;
 
-export const ETHEREUM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
-
-export const SEMVER_PATTERN =
-	/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
-
 export const HTML_TAG_PATTERN = /<[a-zA-Z/][^>]*>?/;
 
 export const EMBEDDED_URL_PATTERN =

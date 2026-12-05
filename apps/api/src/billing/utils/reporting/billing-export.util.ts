@@ -8,6 +8,7 @@
  */
 
 import type { CsvRow } from '@snapflow/contracts';
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants';
 import { decimalScale } from '../../../common/utils/fixed-point.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
@@ -114,7 +115,7 @@ function readQuantity(
 	name: string
 ): string {
 	const value = Reflect.get(quantities, name);
-	if (typeof value !== 'string' || !/^\d+$/.test(value)) {
+	if (typeof value !== 'string' || !DECIMAL_STRING_PATTERN.test(value)) {
 		throw new Error(`Billing export quantity ${name} is invalid`);
 	}
 	return value;

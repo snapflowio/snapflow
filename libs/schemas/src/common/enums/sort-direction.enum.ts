@@ -14,15 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import * as z from 'zod';
-import { contract } from '../utils/contract.util.js';
-
 export enum SortDirection {
 	ASC = 'asc',
 	DESC = 'desc',
 }
-
-export const sortDirectionSchema = contract(
-	'SortDirection',
-	z.enum(SortDirection)
-);

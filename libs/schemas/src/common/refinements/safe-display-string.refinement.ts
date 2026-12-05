@@ -14,7 +14,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import * as z from 'zod';
 import {
 	CONTROL_CHARACTER_PATTERN,
 	EMBEDDED_URL_PATTERN,
@@ -28,7 +27,3 @@ export function isSafeDisplayString(value: string): boolean {
 		!CONTROL_CHARACTER_PATTERN.test(value)
 	);
 }
-
-export const safeDisplayString = z.refine<string>(isSafeDisplayString, {
-	message: 'Must not contain HTML tags, URLs, or control characters',
-});

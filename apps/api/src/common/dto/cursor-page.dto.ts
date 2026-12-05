@@ -9,21 +9,12 @@
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { DEFAULT_PAGE_LIMIT } from '@snapflow/schemas/common/constants/query-limits.constants';
-import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import * as z from 'zod';
 import { PageLimit } from '../decorators/page-limit.decorator';
 
 export interface CursorPage<T> {
 	items: T[];
 	nextCursor: string | null;
-}
-
-export function cursorPage<Item extends z.ZodType>(id: string, item: Item) {
-	return contract(
-		id,
-		z.object({ items: z.array(item), nextCursor: z.string().nullable() })
-	);
 }
 
 @ApiSchema({ name: 'CursorPageQuery' })
