@@ -807,6 +807,21 @@ func (e JobExecutionResultDtoPhase) Valid() bool {
 	}
 }
 
+// Defines values for JobExecutionResultDtoSchemaVersion.
+const (
+	JobExecutionResultDtoSchemaVersionN1 JobExecutionResultDtoSchemaVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the JobExecutionResultDtoSchemaVersion enum.
+func (e JobExecutionResultDtoSchemaVersion) Valid() bool {
+	switch e {
+	case JobExecutionResultDtoSchemaVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for JobStatus.
 const (
 	JobStatusCompleted  JobStatus = "completed"
@@ -1732,7 +1747,7 @@ type CreateIspComplaint struct {
 // CreateMachineEnrollmentKey defines model for CreateMachineEnrollmentKey.
 type CreateMachineEnrollmentKey struct {
 	// ExpiresIn Lifetime in seconds; defaults to 3600 for a single-use key and 604800 for a fleet key, at most 86400 and 7776000
-	ExpiresIn *float32 `json:"expiresIn,omitempty"`
+	ExpiresIn *int `json:"expiresIn,omitempty"`
 
 	// Name Example: rack-a
 	Name string `json:"name"`
@@ -2340,7 +2355,7 @@ type Job struct {
 	// CreatedAt The creation timestamp of the job
 	//
 	// Example: 2024-10-01T12:00:00Z
-	CreatedAt string `json:"createdAt"`
+	CreatedAt time.Time `json:"createdAt"`
 
 	// ErrorMessage Error message if the job failed
 	//
@@ -2392,7 +2407,7 @@ type Job struct {
 	// UpdatedAt The last update timestamp of the job
 	//
 	// Example: 2024-10-01T12:00:00Z
-	UpdatedAt *string `json:"updatedAt,omitempty"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
 }
 
 // JobResourceType The type of resource this job operates on
@@ -2405,18 +2420,32 @@ type JobErrorCode string
 
 // JobExecutionResultDto defines model for JobExecutionResultDto.
 type JobExecutionResultDto struct {
-	Diagnostic      *string                      `json:"diagnostic,omitempty"`
-	ErrorCode       JobErrorCode                 `json:"errorCode"`
-	Evidence        *map[string]interface{}      `json:"evidence,omitempty"`
-	Outcome         JobExecutionResultDtoOutcome `json:"outcome"`
-	Phase           JobExecutionResultDtoPhase   `json:"phase"`
-	ReleaseIdentity string                       `json:"releaseIdentity"`
-	Retryable       bool                         `json:"retryable"`
-	RuntimeIdentity string                       `json:"runtimeIdentity"`
+	Diagnostic      *string                                                         `json:"diagnostic,omitempty"`
+	ErrorCode       JobErrorCode                                                    `json:"errorCode"`
+	Evidence        *map[string]JobExecutionResultDto_Evidence_AdditionalProperties `json:"evidence,omitempty"`
+	Outcome         JobExecutionResultDtoOutcome                                    `json:"outcome"`
+	Phase           JobExecutionResultDtoPhase                                      `json:"phase"`
+	ReleaseIdentity string                                                          `json:"releaseIdentity"`
+	Retryable       bool                                                            `json:"retryable"`
+	RuntimeIdentity string                                                          `json:"runtimeIdentity"`
 
 	// SchemaVersion Example: 1
-	SchemaVersion float32                 `json:"schemaVersion"`
-	TimingsMs     *map[string]interface{} `json:"timingsMs,omitempty"`
+	SchemaVersion JobExecutionResultDtoSchemaVersion `json:"schemaVersion"`
+	TimingsMs     *map[string]float32                `json:"timingsMs,omitempty"`
+}
+
+// JobExecutionResultDtoEvidence0 defines model for JobExecutionResultDto.Evidence.0.
+type JobExecutionResultDtoEvidence0 = string
+
+// JobExecutionResultDtoEvidence1 defines model for JobExecutionResultDto.Evidence.1.
+type JobExecutionResultDtoEvidence1 = float32
+
+// JobExecutionResultDtoEvidence2 defines model for JobExecutionResultDto.Evidence.2.
+type JobExecutionResultDtoEvidence2 = bool
+
+// JobExecutionResultDto_Evidence_AdditionalProperties defines model for JobExecutionResultDto.evidence.AdditionalProperties.
+type JobExecutionResultDto_Evidence_AdditionalProperties struct {
+	union json.RawMessage
 }
 
 // JobExecutionResultDtoOutcome defines model for JobExecutionResultDto.Outcome.
@@ -2425,10 +2454,13 @@ type JobExecutionResultDtoOutcome string
 // JobExecutionResultDtoPhase defines model for JobExecutionResultDto.Phase.
 type JobExecutionResultDtoPhase string
 
-// JobStatus The status of the job
+// JobExecutionResultDtoSchemaVersion Example: 1
+type JobExecutionResultDtoSchemaVersion float32
+
+// JobStatus defines model for JobStatus.
 type JobStatus string
 
-// JobType The type of the job
+// JobType defines model for JobType.
 type JobType string
 
 // ListingState defines model for ListingState.
@@ -2476,7 +2508,7 @@ type Machine struct {
 	// CreatedAt The creation timestamp of the machine
 	//
 	// Example: 2023-10-01T12:00:00Z
-	CreatedAt string `json:"createdAt"`
+	CreatedAt time.Time `json:"createdAt"`
 
 	// CurrentAllocatedCpu Current allocated CPU
 	//
@@ -2511,12 +2543,12 @@ type Machine struct {
 	// CurrentSnapshotCount Current snapshot count
 	//
 	// Example: 12
-	CurrentSnapshotCount *float32 `json:"currentSnapshotCount,omitempty"`
+	CurrentSnapshotCount *int `json:"currentSnapshotCount,omitempty"`
 
 	// CurrentStartedSandboxes Current number of started sandboxes
 	//
 	// Example: 5
-	CurrentStartedSandboxes *float32 `json:"currentStartedSandboxes,omitempty"`
+	CurrentStartedSandboxes *int `json:"currentStartedSandboxes,omitempty"`
 
 	// Diagnostics The latest `snapflow doctor` checks the machine ran; null until it reports them
 	Diagnostics *MachineDiagnostics `json:"diagnostics"`
@@ -2548,7 +2580,7 @@ type Machine struct {
 	// LastChecked The last time the machine was checked
 	//
 	// Example: 2024-10-01T12:00:00Z
-	LastChecked *string `json:"lastChecked,omitempty"`
+	LastChecked *time.Time `json:"lastChecked,omitempty"`
 
 	// LocalBenchmark The latest `snapflow doctor --benchmark` report; null until one is run
 	LocalBenchmark *MachineLocalBenchmark `json:"localBenchmark"`
@@ -2592,7 +2624,7 @@ type Machine struct {
 	// UpdatedAt The last update timestamp of the machine
 	//
 	// Example: 2023-10-01T12:00:00Z
-	UpdatedAt string `json:"updatedAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 
 	// VcpuGranularity vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this
 	//
@@ -2805,7 +2837,7 @@ type MachineEnrollmentKeyList struct {
 	Items []MachineEnrollmentKey `json:"items"`
 }
 
-// MachineEnrollmentPhase Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired
+// MachineEnrollmentPhase defines model for MachineEnrollmentPhase.
 type MachineEnrollmentPhase string
 
 // MachineEnrollmentProof defines model for MachineEnrollmentProof.
@@ -2859,7 +2891,7 @@ type MachineFull struct {
 	// CreatedAt The creation timestamp of the machine
 	//
 	// Example: 2023-10-01T12:00:00Z
-	CreatedAt string `json:"createdAt"`
+	CreatedAt time.Time `json:"createdAt"`
 
 	// CurrentAllocatedCpu Current allocated CPU
 	//
@@ -2894,12 +2926,12 @@ type MachineFull struct {
 	// CurrentSnapshotCount Current snapshot count
 	//
 	// Example: 12
-	CurrentSnapshotCount *float32 `json:"currentSnapshotCount,omitempty"`
+	CurrentSnapshotCount *int `json:"currentSnapshotCount,omitempty"`
 
 	// CurrentStartedSandboxes Current number of started sandboxes
 	//
 	// Example: 5
-	CurrentStartedSandboxes *float32 `json:"currentStartedSandboxes,omitempty"`
+	CurrentStartedSandboxes *int `json:"currentStartedSandboxes,omitempty"`
 
 	// Diagnostics The latest `snapflow doctor` checks the machine ran; null until it reports them
 	Diagnostics *MachineDiagnostics `json:"diagnostics"`
@@ -2934,7 +2966,7 @@ type MachineFull struct {
 	// LastChecked The last time the machine was checked
 	//
 	// Example: 2024-10-01T12:00:00Z
-	LastChecked *string `json:"lastChecked,omitempty"`
+	LastChecked *time.Time `json:"lastChecked,omitempty"`
 
 	// LocalBenchmark The latest `snapflow doctor --benchmark` report; null until one is run
 	LocalBenchmark *MachineLocalBenchmark `json:"localBenchmark"`
@@ -2984,7 +3016,7 @@ type MachineFull struct {
 	// UpdatedAt The last update timestamp of the machine
 	//
 	// Example: 2023-10-01T12:00:00Z
-	UpdatedAt string `json:"updatedAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 
 	// VcpuGranularity vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this
 	//
@@ -3185,7 +3217,7 @@ type MachineIdentityStatus struct {
 	// CreatedAt The creation timestamp of the machine
 	//
 	// Example: 2023-10-01T12:00:00Z
-	CreatedAt string `json:"createdAt"`
+	CreatedAt time.Time `json:"createdAt"`
 
 	// CurrentAllocatedCpu Current allocated CPU
 	//
@@ -3220,12 +3252,12 @@ type MachineIdentityStatus struct {
 	// CurrentSnapshotCount Current snapshot count
 	//
 	// Example: 12
-	CurrentSnapshotCount *float32 `json:"currentSnapshotCount,omitempty"`
+	CurrentSnapshotCount *int `json:"currentSnapshotCount,omitempty"`
 
 	// CurrentStartedSandboxes Current number of started sandboxes
 	//
 	// Example: 5
-	CurrentStartedSandboxes *float32 `json:"currentStartedSandboxes,omitempty"`
+	CurrentStartedSandboxes *int `json:"currentStartedSandboxes,omitempty"`
 
 	// Diagnostics The latest `snapflow doctor` checks the machine ran; null until it reports them
 	Diagnostics *MachineDiagnostics `json:"diagnostics"`
@@ -3260,7 +3292,7 @@ type MachineIdentityStatus struct {
 	// LastChecked The last time the machine was checked
 	//
 	// Example: 2024-10-01T12:00:00Z
-	LastChecked *string `json:"lastChecked,omitempty"`
+	LastChecked *time.Time `json:"lastChecked,omitempty"`
 
 	// LocalBenchmark The latest `snapflow doctor --benchmark` report; null until one is run
 	LocalBenchmark *MachineLocalBenchmark `json:"localBenchmark"`
@@ -3318,7 +3350,7 @@ type MachineIdentityStatus struct {
 	// UpdatedAt The last update timestamp of the machine
 	//
 	// Example: 2023-10-01T12:00:00Z
-	UpdatedAt string `json:"updatedAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 
 	// VcpuGranularity vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this
 	//
@@ -3490,7 +3522,7 @@ type MachinePlatformArtifact struct {
 	Platform string `json:"platform"`
 
 	// ProtocolVersion Guest control protocol implemented by this child
-	ProtocolVersion float32 `json:"protocolVersion"`
+	ProtocolVersion int `json:"protocolVersion"`
 }
 
 // MachineQualificationCheckDto defines model for MachineQualificationCheckDto.
@@ -3798,7 +3830,7 @@ type MachineSshAccessDto struct {
 	SandboxId string    `json:"sandboxId"`
 }
 
-// MachineState The state of the machine
+// MachineState defines model for MachineState.
 type MachineState string
 
 // MachineTier defines model for MachineTier.
@@ -3851,44 +3883,44 @@ type MachineTrafficReport struct {
 // MachineTrustDto defines model for MachineTrustDto.
 type MachineTrustDto struct {
 	// AttestationBasisPoints Share of the machine's billed compute its signed receipts attested, in basis points
-	AttestationBasisPoints float32 `json:"attestationBasisPoints"`
+	AttestationBasisPoints int `json:"attestationBasisPoints"`
 
 	// ExcludedWorkloadCount Workloads the machine is kept off after failing them
-	ExcludedWorkloadCount float32 `json:"excludedWorkloadCount"`
+	ExcludedWorkloadCount int `json:"excludedWorkloadCount"`
 
 	// HealthBasisPoints Recent health the trust circuit breaker restricts below, in basis points
-	HealthBasisPoints           float32 `json:"healthBasisPoints"`
-	MachineAttributableFailures float32 `json:"machineAttributableFailures"`
-	MachineId                   string  `json:"machineId"`
-	NeutralEventCount           float32 `json:"neutralEventCount"`
-	ObservationWindowEndedAt    *string `json:"observationWindowEndedAt,omitempty"`
-	ObservationWindowStartedAt  *string `json:"observationWindowStartedAt,omitempty"`
+	HealthBasisPoints           int        `json:"healthBasisPoints"`
+	MachineAttributableFailures int        `json:"machineAttributableFailures"`
+	MachineId                   string     `json:"machineId"`
+	NeutralEventCount           int        `json:"neutralEventCount"`
+	ObservationWindowEndedAt    *time.Time `json:"observationWindowEndedAt,omitempty"`
+	ObservationWindowStartedAt  *time.Time `json:"observationWindowStartedAt,omitempty"`
 
 	// PlatformObservedEventCount Window events the platform observed itself rather than the machine reported
-	PlatformObservedEventCount float32                            `json:"platformObservedEventCount"`
-	ProbationEndsAt            *string                            `json:"probationEndsAt,omitempty"`
+	PlatformObservedEventCount int                                `json:"platformObservedEventCount"`
+	ProbationEndsAt            *time.Time                         `json:"probationEndsAt,omitempty"`
 	QualificationChecks        []MachineQualificationCheckDto     `json:"qualificationChecks"`
-	QualificationExpiresAt     *string                            `json:"qualificationExpiresAt,omitempty"`
+	QualificationExpiresAt     *time.Time                         `json:"qualificationExpiresAt,omitempty"`
 	QualificationReason        *string                            `json:"qualificationReason,omitempty"`
 	QualificationReasons       []string                           `json:"qualificationReasons"`
 	QualificationState         *MachineTrustDtoQualificationState `json:"qualificationState,omitempty"`
 	Qualified                  bool                               `json:"qualified"`
 
 	// QuarantinedLineCount Billing lines quarantined from billing because evidence the machine signed failed audit
-	QuarantinedLineCount  float32 `json:"quarantinedLineCount"`
-	ReconciledWindowCount float32 `json:"reconciledWindowCount"`
-	RelapseCount          float32 `json:"relapseCount"`
+	QuarantinedLineCount  int `json:"quarantinedLineCount"`
+	ReconciledWindowCount int `json:"reconciledWindowCount"`
+	RelapseCount          int `json:"relapseCount"`
 
 	// ReliabilityBasisPoints Lower confidence bound of the decayed success share, in basis points
-	ReliabilityBasisPoints   float32                   `json:"reliabilityBasisPoints"`
-	RestrictedUntil          *string                   `json:"restrictedUntil,omitempty"`
+	ReliabilityBasisPoints   int                       `json:"reliabilityBasisPoints"`
+	RestrictedUntil          *time.Time                `json:"restrictedUntil,omitempty"`
 	RestrictionReason        *MachineRestrictionReason `json:"restrictionReason,omitempty"`
-	SuccessfulSamples        float32                   `json:"successfulSamples"`
+	SuccessfulSamples        int                       `json:"successfulSamples"`
 	TrustStage               MachineTrustStage         `json:"trustStage"`
-	UnattributedFailureCount float32                   `json:"unattributedFailureCount"`
+	UnattributedFailureCount int                       `json:"unattributedFailureCount"`
 
 	// UptimeBasisPoints Decayed share of time the platform saw the machine online, in basis points
-	UptimeBasisPoints float32 `json:"uptimeBasisPoints"`
+	UptimeBasisPoints int `json:"uptimeBasisPoints"`
 }
 
 // MachineTrustDtoQualificationState defines model for MachineTrustDto.QualificationState.
@@ -3997,7 +4029,7 @@ type MachineUpdateDecision struct {
 	UpdateNow bool `json:"updateNow"`
 }
 
-// MachineUpdateDecisionReason required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly
+// MachineUpdateDecisionReason defines model for MachineUpdateDecisionReason.
 type MachineUpdateDecisionReason string
 
 // MachineUpdatePhase defines model for MachineUpdatePhase.
@@ -4113,7 +4145,7 @@ type MachineVoucherSigner struct {
 // NetworkProtocol defines model for NetworkProtocol.
 type NetworkProtocol string
 
-// PayoutReadiness Whether the organization that owns the machine has a payout wallet that can receive its earnings
+// PayoutReadiness defines model for PayoutReadiness.
 type PayoutReadiness string
 
 // PollJobsResponse defines model for PollJobsResponse.
@@ -4528,10 +4560,10 @@ type CreateMachinePriceCardParams struct {
 // PollJobsParams defines parameters for PollJobs.
 type PollJobsParams struct {
 	// Timeout Timeout in seconds for long polling (default and maximum: 25)
-	Timeout *float32 `form:"timeout,omitempty" json:"timeout,omitempty"`
+	Timeout *int `form:"timeout,omitempty" json:"timeout,omitempty"`
 
 	// Limit Maximum number of jobs to return (default: 10, max: 100)
-	Limit *float32 `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ListMachinesParams defines parameters for ListMachines.
@@ -4540,7 +4572,7 @@ type ListMachinesParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit Number of results per page
-	Limit *float32 `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Location Only machines in this continent (e.g. europe) or ISO 3166-1 alpha-2 country (e.g. DE)
 	Location *string `form:"location,omitempty" json:"location,omitempty"`
@@ -4577,7 +4609,7 @@ type ListMachineUsagePlacementsParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit Number of results per page
-	Limit *float32 `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // EnrollDevelopmentMachineJSONRequestBody defines body for EnrollDevelopmentMachine for application/json ContentType.
@@ -4684,6 +4716,94 @@ type CreateIspComplaintJSONRequestBody = CreateIspComplaint
 
 // ResolveSshAccessRelayJSONRequestBody defines body for ResolveSshAccessRelay for application/json ContentType.
 type ResolveSshAccessRelayJSONRequestBody = ResolveSshRelayDto
+
+// AsJobExecutionResultDtoEvidence0 returns the union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as a JobExecutionResultDtoEvidence0
+func (t JobExecutionResultDto_Evidence_AdditionalProperties) AsJobExecutionResultDtoEvidence0() (JobExecutionResultDtoEvidence0, error) {
+	var body JobExecutionResultDtoEvidence0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromJobExecutionResultDtoEvidence0 overwrites any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as the provided JobExecutionResultDtoEvidence0
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) FromJobExecutionResultDtoEvidence0(v JobExecutionResultDtoEvidence0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeJobExecutionResultDtoEvidence0 performs a merge with any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties, using the provided JobExecutionResultDtoEvidence0
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) MergeJobExecutionResultDtoEvidence0(v JobExecutionResultDtoEvidence0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsJobExecutionResultDtoEvidence1 returns the union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as a JobExecutionResultDtoEvidence1
+func (t JobExecutionResultDto_Evidence_AdditionalProperties) AsJobExecutionResultDtoEvidence1() (JobExecutionResultDtoEvidence1, error) {
+	var body JobExecutionResultDtoEvidence1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromJobExecutionResultDtoEvidence1 overwrites any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as the provided JobExecutionResultDtoEvidence1
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) FromJobExecutionResultDtoEvidence1(v JobExecutionResultDtoEvidence1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeJobExecutionResultDtoEvidence1 performs a merge with any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties, using the provided JobExecutionResultDtoEvidence1
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) MergeJobExecutionResultDtoEvidence1(v JobExecutionResultDtoEvidence1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsJobExecutionResultDtoEvidence2 returns the union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as a JobExecutionResultDtoEvidence2
+func (t JobExecutionResultDto_Evidence_AdditionalProperties) AsJobExecutionResultDtoEvidence2() (JobExecutionResultDtoEvidence2, error) {
+	var body JobExecutionResultDtoEvidence2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromJobExecutionResultDtoEvidence2 overwrites any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as the provided JobExecutionResultDtoEvidence2
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) FromJobExecutionResultDtoEvidence2(v JobExecutionResultDtoEvidence2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeJobExecutionResultDtoEvidence2 performs a merge with any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties, using the provided JobExecutionResultDtoEvidence2
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) MergeJobExecutionResultDtoEvidence2(v JobExecutionResultDtoEvidence2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t JobExecutionResultDto_Evidence_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -7715,7 +7835,7 @@ func NewPollJobsRequest(server string, params *PollJobsParams) (*http.Request, e
 
 		if params.Timeout != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timeout", *params.Timeout, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timeout", *params.Timeout, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -7727,7 +7847,7 @@ func NewPollJobsRequest(server string, params *PollJobsParams) (*http.Request, e
 
 		if params.Limit != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -7887,7 +8007,7 @@ func NewListMachinesRequest(server string, params *ListMachinesParams) (*http.Re
 
 		if params.Limit != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9151,7 +9271,7 @@ func NewListMachineUsagePlacementsRequest(server string, params *ListMachineUsag
 
 		if params.Limit != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

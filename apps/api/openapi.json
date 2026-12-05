@@ -1184,7 +1184,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -1193,10 +1195,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -1205,6 +1208,7 @@
             "in": "query",
             "description": "Only machines in this continent (e.g. europe) or ISO 3166-1 alpha-2 country (e.g. DE)",
             "schema": {
+              "description": "Only machines in this continent (e.g. europe) or ISO 3166-1 alpha-2 country (e.g. DE)",
               "type": "string"
             }
           },
@@ -1214,8 +1218,10 @@
             "in": "query",
             "description": "Only machines this enrollment key last enrolled",
             "schema": {
+              "description": "Only machines this enrollment key last enrolled",
+              "type": "string",
               "format": "uuid",
-              "type": "string"
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         ],
@@ -1338,7 +1344,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -1347,10 +1355,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           }
         ],
@@ -5123,9 +5132,12 @@
             "in": "query",
             "description": "Timeout in seconds for long polling (default and maximum: 25)",
             "schema": {
-              "maximum": 25,
+              "default": 25,
+              "description": "Timeout in seconds for long polling (default and maximum: 25)",
               "example": 25,
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
             }
           },
           {
@@ -5134,8 +5146,12 @@
             "in": "query",
             "description": "Maximum number of jobs to return (default: 10, max: 100)",
             "schema": {
+              "default": 10,
+              "description": "Maximum number of jobs to return (default: 10, max: 100)",
               "example": 10,
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           }
         ],
@@ -5620,7 +5636,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -5629,10 +5647,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -5641,6 +5660,7 @@
             "in": "query",
             "description": "Only machines in this continent (e.g. europe) or ISO 3166-1 alpha-2 country (e.g. DE)",
             "schema": {
+              "description": "Only machines in this continent (e.g. europe) or ISO 3166-1 alpha-2 country (e.g. DE)",
               "type": "string"
             }
           },
@@ -5650,8 +5670,10 @@
             "in": "query",
             "description": "Only machines this enrollment key last enrolled",
             "schema": {
+              "description": "Only machines this enrollment key last enrolled",
+              "type": "string",
               "format": "uuid",
-              "type": "string"
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         ],
@@ -6243,8 +6265,10 @@
             "in": "query",
             "description": "Assignment generation the machine converges",
             "schema": {
+              "type": "integer",
               "minimum": 1,
-              "type": "integer"
+              "maximum": 9007199254740991,
+              "description": "Assignment generation the machine converges"
             }
           },
           {
@@ -6253,8 +6277,10 @@
             "in": "query",
             "description": "Spec generation the machine converges",
             "schema": {
+              "type": "integer",
               "minimum": 1,
-              "type": "integer"
+              "maximum": 9007199254740991,
+              "description": "Spec generation the machine converges"
             }
           }
         ],
@@ -6613,8 +6639,9 @@
             "required": true,
             "in": "query",
             "schema": {
+              "type": "string",
               "format": "uuid",
-              "type": "string"
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         ],
@@ -6647,7 +6674,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -6656,10 +6685,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           }
         ],
@@ -13915,7 +13945,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "payloadDigest": {
             "type": "string"
@@ -13942,7 +13973,8 @@
           "acceptedStorageDeltaMillis",
           "acceptedInternetEgressDeltaBytes",
           "acceptedInternetIngressDeltaBytes"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AccountDeletionBlockersDto": {
         "type": "object",
@@ -17321,35 +17353,40 @@
         "properties": {
           "name": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
             "example": "rack-a"
           },
           "singleUse": {
-            "type": "boolean",
             "default": true,
-            "description": "True for a key that enrolls one machine; false for a fleet key that enrolls any number until it expires"
+            "description": "True for a key that enrolls one machine; false for a fleet key that enrolls any number until it expires",
+            "type": "boolean"
           },
           "expiresIn": {
-            "type": "number",
             "description": "Lifetime in seconds; defaults to 3600 for a single-use key and 604800 for a fleet key, at most 86400 and 7776000",
+            "type": "integer",
             "minimum": 600,
             "maximum": 7776000
           }
         },
         "required": [
           "name"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateMachineSessionDto": {
         "type": "object",
         "properties": {
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "machineId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateOrganizationQuota": {
         "type": "object",
@@ -18025,16 +18062,17 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "name": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "start": {
-            "type": "string",
             "nullable": true,
-            "description": "First characters of the key, for display"
+            "description": "First characters of the key, for display",
+            "type": "string"
           },
           "singleUse": {
             "type": "boolean"
@@ -18044,28 +18082,33 @@
             "description": "False once a single-use key enrolled its machine, the key was disabled, or its creator can no longer enroll machines"
           },
           "expiresAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastUsedAt": {
+            "nullable": true,
+            "description": "When the key last enrolled a machine",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the key last enrolled a machine"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdByUserId": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "machineCount": {
             "type": "integer",
             "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "How many machines this key enrolled; a machine enrolled again with another key counts for that key"
           },
           "key": {
@@ -18091,7 +18134,8 @@
           "machineCount",
           "key",
           "installCommand"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CustomDomainDto": {
         "type": "object",
@@ -20010,19 +20054,24 @@
         "properties": {
           "name": {
             "type": "string",
+            "minLength": 3,
+            "maxLength": 255,
             "example": "garage-4090"
           },
           "identityPublicKey": {
             "type": "string",
+            "maxLength": 1024,
             "description": "PEM-encoded Ed25519 public identity key"
           },
           "hostAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "Address of the machine's secp256k1 host key, the on-chain host of its payment channels"
           },
           "issuedAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "description": "Time the proof was signed, within five minutes of now"
           },
           "nonce": {
@@ -20035,14 +20084,16 @@
           },
           "hostSignature": {
             "type": "string",
-            "description": "0x-prefixed 65-byte EIP-191 personal_sign signature of the proof message by the host key",
-            "pattern": "^0x[0-9a-fA-F]{130}$"
+            "pattern": "^0x[0-9a-fA-F]{130}$",
+            "description": "0x-prefixed 65-byte EIP-191 personal_sign signature of the proof message by the host key"
           },
           "appVersion": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 128
           },
           "token": {
             "type": "string",
+            "maxLength": 256,
             "description": "The enrollment key from the dashboard; a single-use key is spent by the first enrollment"
           }
         },
@@ -20055,7 +20106,8 @@
           "identitySignature",
           "hostSignature",
           "token"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EscrowAccount": {
         "type": "object",
@@ -22003,13 +22055,13 @@
           },
           "resourceType": {
             "type": "string",
-            "description": "The type of resource this job operates on",
             "enum": [
               "sandbox",
               "snapshot",
               "volume",
               "machine"
             ],
+            "description": "The type of resource this job operates on",
             "example": "sandbox"
           },
           "resourceId": {
@@ -22018,53 +22070,63 @@
             "example": "sandbox123"
           },
           "payload": {
-            "type": "string",
-            "description": "Job-specific JSON-encoded payload data (operational metadata)"
+            "description": "Job-specific JSON-encoded payload data (operational metadata)",
+            "type": "string"
           },
           "traceContext": {
-            "type": "object",
             "description": "OpenTelemetry trace context for distributed tracing (W3C Trace Context format)",
-            "additionalProperties": {
-              "type": "string"
-            },
             "example": {
               "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+            },
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
             }
           },
           "errorMessage": {
-            "type": "string",
             "description": "Error message if the job failed",
-            "example": "Failed to create sandbox"
+            "example": "Failed to create sandbox",
+            "type": "string"
           },
           "attempt": {
             "type": "integer",
-            "description": "Current one-based execution attempt",
-            "format": "int32"
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "format": "int32",
+            "description": "Current one-based execution attempt"
           },
           "maxAttempts": {
             "type": "integer",
-            "description": "Maximum permitted execution attempts",
-            "format": "int32"
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "format": "int32",
+            "description": "Maximum permitted execution attempts"
           },
           "leaseToken": {
-            "type": "string",
             "description": "Opaque token proving ownership of the current job lease",
-            "format": "uuid"
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "leaseExpiresAt": {
-            "type": "string",
             "description": "Expiration time of the current job lease",
-            "format": "date-time"
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdAt": {
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "The creation timestamp of the job",
             "example": "2024-10-01T12:00:00Z"
           },
           "updatedAt": {
-            "type": "string",
             "description": "The last update timestamp of the job",
-            "example": "2024-10-01T12:00:00Z"
+            "example": "2024-10-01T12:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -22076,7 +22138,8 @@
           "attempt",
           "maxAttempts",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "JobErrorCode": {
         "type": "string",
@@ -22112,6 +22175,9 @@
         "properties": {
           "schemaVersion": {
             "type": "number",
+            "enum": [
+              1
+            ],
             "example": 1
           },
           "outcome": {
@@ -22137,31 +22203,46 @@
             ]
           },
           "errorCode": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/JobErrorCode"
-              }
-            ]
+            "$ref": "#/components/schemas/JobErrorCode"
           },
           "retryable": {
             "type": "boolean"
           },
           "diagnostic": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 512
           },
           "runtimeIdentity": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 256
           },
           "releaseIdentity": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 256
           },
           "timingsMs": {
             "type": "object",
-            "additionalProperties": true
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0
+            }
           },
           "evidence": {
             "type": "object",
-            "additionalProperties": true
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            }
           }
         },
         "required": [
@@ -22172,7 +22253,8 @@
           "retryable",
           "runtimeIdentity",
           "releaseIdentity"
-        ]
+        ],
+        "additionalProperties": false
       },
       "JobStatus": {
         "type": "string",
@@ -22181,8 +22263,7 @@
           "in_progress",
           "completed",
           "failed"
-        ],
-        "description": "The status of the job"
+        ]
       },
       "JobType": {
         "type": "string",
@@ -22199,8 +22280,7 @@
           "restore_volume",
           "qualify_machine",
           "benchmark_machine"
-        ],
-        "description": "The type of the job"
+        ]
       },
       "LinkPaymentWallet": {
         "type": "object",
@@ -22341,13 +22421,14 @@
             "example": "machine123"
           },
           "organizationId": {
-            "type": "string",
             "description": "Organization that owns this machine",
-            "format": "uuid"
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "identityKeyId": {
-            "type": "string",
-            "description": "Registered Ed25519 machine identity key ID"
+            "description": "Registered Ed25519 machine identity key ID",
+            "type": "string"
           },
           "cpu": {
             "type": "number",
@@ -22356,16 +22437,22 @@
           },
           "allocatableMemoryMiB": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Memory in MiB the machine admits sandboxes against: its RAM, less the host reserve, capped by the offer",
             "example": 15360
           },
           "vmMemoryOverheadMiB": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Memory in MiB each sandbox VM consumes beyond its guest memory",
             "example": 256
           },
           "vcpuGranularity": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this",
             "example": 2
           },
@@ -22375,53 +22462,59 @@
             "example": 100
           },
           "currentCpuUsagePercentage": {
-            "type": "number",
             "description": "Current CPU usage percentage",
-            "example": 45.6
+            "example": 45.6,
+            "type": "number"
           },
           "currentMemoryUsagePercentage": {
-            "type": "number",
             "description": "Current RAM usage percentage",
-            "example": 68.2
+            "example": 68.2,
+            "type": "number"
           },
           "currentDiskUsagePercentage": {
-            "type": "number",
             "description": "Current disk usage percentage",
-            "example": 33.8
+            "example": 33.8,
+            "type": "number"
           },
           "currentAllocatedCpu": {
-            "type": "number",
             "description": "Current allocated CPU",
-            "example": 4000
+            "example": 4000,
+            "type": "number"
           },
           "currentAllocatedMemoryMiB": {
-            "type": "integer",
             "description": "Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead",
-            "example": 5376
+            "example": 5376,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "currentAllocatedDiskGiB": {
-            "type": "number",
             "description": "Current allocated disk in GiB",
-            "example": 50000
+            "example": 50000,
+            "type": "number"
           },
           "currentSnapshotCount": {
-            "type": "number",
             "description": "Current snapshot count",
-            "example": 12
+            "example": 12,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "currentStartedSandboxes": {
-            "type": "number",
             "description": "Current number of started sandboxes",
-            "example": 5
+            "example": 5,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "location": {
+            "nullable": true,
             "description": "Where the machine is, from IP geolocation of its connections; null until it is known",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ],
-            "nullable": true
+            ]
           },
           "name": {
             "type": "string",
@@ -22438,13 +22531,15 @@
             ]
           },
           "readinessReason": {
-            "type": "string",
-            "description": "Host-safe explanation for a failed readiness transition"
+            "description": "Host-safe explanation for a failed readiness transition",
+            "type": "string"
           },
           "lastChecked": {
-            "type": "string",
             "description": "The last time the machine was checked",
-            "example": "2024-10-01T12:00:00Z"
+            "example": "2024-10-01T12:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "unschedulable": {
             "type": "boolean",
@@ -22480,9 +22575,8 @@
             ]
           },
           "diagnostics": {
-            "description": "The latest `snapflow doctor` checks the machine ran; null until it reports them",
             "nullable": true,
-            "type": "object",
+            "description": "The latest `snapflow doctor` checks the machine ran; null until it reports them",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineDiagnostics"
@@ -22490,9 +22584,8 @@
             ]
           },
           "paymentHolds": {
-            "description": "Sandboxes the machine paused until their customers pay, as it last reported them; null until it reports them",
             "nullable": true,
-            "type": "object",
+            "description": "Sandboxes the machine paused until their customers pay, as it last reported them; null until it reports them",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachinePaymentHolds"
@@ -22500,9 +22593,8 @@
             ]
           },
           "localBenchmark": {
-            "description": "The latest `snapflow doctor --benchmark` report; null until one is run",
             "nullable": true,
-            "type": "object",
+            "description": "The latest `snapflow doctor --benchmark` report; null until one is run",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineLocalBenchmark"
@@ -22518,18 +22610,23 @@
             ]
           },
           "enrollmentKeyId": {
-            "type": "string",
+            "nullable": true,
             "description": "The enrollment key that last enrolled the machine; it stays set after the key is revoked",
+            "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "createdAt": {
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "The creation timestamp of the machine",
             "example": "2023-10-01T12:00:00Z"
           },
           "updatedAt": {
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "The last update timestamp of the machine",
             "example": "2023-10-01T12:00:00Z"
           },
@@ -22539,9 +22636,9 @@
             "example": "0"
           },
           "appVersion": {
-            "type": "string",
             "description": "The machine release version",
-            "example": "v0.0.0-dev"
+            "example": "v0.0.0-dev",
+            "type": "string"
           }
         },
         "required": [
@@ -22564,7 +22661,8 @@
           "createdAt",
           "updatedAt",
           "apiVersion"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineAbuseFinding": {
         "type": "object",
@@ -22797,19 +22895,22 @@
           },
           "placementPriceId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "endedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "sandboxId",
           "placementPriceId",
           "endedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineConnectionFlow": {
         "type": "object",
@@ -22904,19 +23005,23 @@
         "properties": {
           "schemaVersion": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "revision": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "issuedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "guestRegistryUrl": {
             "type": "string",
@@ -22942,7 +23047,8 @@
           "desktopEnabled",
           "serialConsoleEnabled",
           "connectionToken"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineDesiredState": {
         "type": "object",
@@ -22986,7 +23092,8 @@
         },
         "required": [
           "revision"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineDetail": {
         "type": "object",
@@ -23278,16 +23385,12 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "Check name, as `snapflow doctor --json` reports it",
+            "maxLength": 64,
             "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-            "maxLength": 64
+            "description": "Check name, as `snapflow doctor --json` reports it"
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineDiagnosticStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineDiagnosticStatus"
           },
           "required": {
             "type": "boolean",
@@ -23298,8 +23401,8 @@
             "maxLength": 2048
           },
           "remediation": {
-            "type": "string",
             "description": "What the host should do when the check did not pass",
+            "type": "string",
             "maxLength": 2048
           }
         },
@@ -23308,7 +23411,8 @@
           "status",
           "required",
           "detail"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineDiagnosticStatus": {
         "type": "string",
@@ -23335,6 +23439,7 @@
           "checkedAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "description": "When the machine ran the checks"
           }
         },
@@ -23342,7 +23447,8 @@
           "ready",
           "checks",
           "checkedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineEdgeBindingDesiredState": {
         "type": "string",
@@ -23357,15 +23463,18 @@
         "properties": {
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "organizationId": {
             "type": "string",
             "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "description": "Organization owning the machine"
           },
           "hostAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The registered host key address"
           }
         },
@@ -23373,23 +23482,25 @@
           "machineId",
           "organizationId",
           "hostAddress"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineEnrollmentKey": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "name": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "start": {
-            "type": "string",
             "nullable": true,
-            "description": "First characters of the key, for display"
+            "description": "First characters of the key, for display",
+            "type": "string"
           },
           "singleUse": {
             "type": "boolean"
@@ -23399,28 +23510,33 @@
             "description": "False once a single-use key enrolled its machine, the key was disabled, or its creator can no longer enroll machines"
           },
           "expiresAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastUsedAt": {
+            "nullable": true,
+            "description": "When the key last enrolled a machine",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the key last enrolled a machine"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdByUserId": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "machineCount": {
             "type": "integer",
             "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "How many machines this key enrolled; a machine enrolled again with another key counts for that key"
           }
         },
@@ -23435,7 +23551,8 @@
           "createdByUserId",
           "createdAt",
           "machineCount"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineEnrollmentKeyList": {
         "type": "object",
@@ -23449,7 +23566,8 @@
         },
         "required": [
           "items"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineEnrollmentPhase": {
         "type": "string",
@@ -23467,27 +23585,31 @@
           "unresponsive",
           "failed",
           "decommissioned"
-        ],
-        "description": "Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired"
+        ]
       },
       "MachineEnrollmentProof": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
+            "minLength": 3,
+            "maxLength": 255,
             "example": "garage-4090"
           },
           "identityPublicKey": {
             "type": "string",
+            "maxLength": 1024,
             "description": "PEM-encoded Ed25519 public identity key"
           },
           "hostAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "Address of the machine's secp256k1 host key, the on-chain host of its payment channels"
           },
           "issuedAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "description": "Time the proof was signed, within five minutes of now"
           },
           "nonce": {
@@ -23500,11 +23622,12 @@
           },
           "hostSignature": {
             "type": "string",
-            "description": "0x-prefixed 65-byte EIP-191 personal_sign signature of the proof message by the host key",
-            "pattern": "^0x[0-9a-fA-F]{130}$"
+            "pattern": "^0x[0-9a-fA-F]{130}$",
+            "description": "0x-prefixed 65-byte EIP-191 personal_sign signature of the proof message by the host key"
           },
           "appVersion": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 128
           }
         },
         "required": [
@@ -23515,7 +23638,8 @@
           "nonce",
           "identitySignature",
           "hostSignature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineFull": {
         "type": "object",
@@ -23526,13 +23650,14 @@
             "example": "machine123"
           },
           "organizationId": {
-            "type": "string",
             "description": "Organization that owns this machine",
-            "format": "uuid"
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "identityKeyId": {
-            "type": "string",
-            "description": "Registered Ed25519 machine identity key ID"
+            "description": "Registered Ed25519 machine identity key ID",
+            "type": "string"
           },
           "cpu": {
             "type": "number",
@@ -23541,16 +23666,22 @@
           },
           "allocatableMemoryMiB": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Memory in MiB the machine admits sandboxes against: its RAM, less the host reserve, capped by the offer",
             "example": 15360
           },
           "vmMemoryOverheadMiB": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Memory in MiB each sandbox VM consumes beyond its guest memory",
             "example": 256
           },
           "vcpuGranularity": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this",
             "example": 2
           },
@@ -23560,53 +23691,59 @@
             "example": 100
           },
           "currentCpuUsagePercentage": {
-            "type": "number",
             "description": "Current CPU usage percentage",
-            "example": 45.6
+            "example": 45.6,
+            "type": "number"
           },
           "currentMemoryUsagePercentage": {
-            "type": "number",
             "description": "Current RAM usage percentage",
-            "example": 68.2
+            "example": 68.2,
+            "type": "number"
           },
           "currentDiskUsagePercentage": {
-            "type": "number",
             "description": "Current disk usage percentage",
-            "example": 33.8
+            "example": 33.8,
+            "type": "number"
           },
           "currentAllocatedCpu": {
-            "type": "number",
             "description": "Current allocated CPU",
-            "example": 4000
+            "example": 4000,
+            "type": "number"
           },
           "currentAllocatedMemoryMiB": {
-            "type": "integer",
             "description": "Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead",
-            "example": 5376
+            "example": 5376,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "currentAllocatedDiskGiB": {
-            "type": "number",
             "description": "Current allocated disk in GiB",
-            "example": 50000
+            "example": 50000,
+            "type": "number"
           },
           "currentSnapshotCount": {
-            "type": "number",
             "description": "Current snapshot count",
-            "example": 12
+            "example": 12,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "currentStartedSandboxes": {
-            "type": "number",
             "description": "Current number of started sandboxes",
-            "example": 5
+            "example": 5,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "location": {
+            "nullable": true,
             "description": "Where the machine is, from IP geolocation of its connections; null until it is known",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ],
-            "nullable": true
+            ]
           },
           "name": {
             "type": "string",
@@ -23623,13 +23760,15 @@
             ]
           },
           "readinessReason": {
-            "type": "string",
-            "description": "Host-safe explanation for a failed readiness transition"
+            "description": "Host-safe explanation for a failed readiness transition",
+            "type": "string"
           },
           "lastChecked": {
-            "type": "string",
             "description": "The last time the machine was checked",
-            "example": "2024-10-01T12:00:00Z"
+            "example": "2024-10-01T12:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "unschedulable": {
             "type": "boolean",
@@ -23665,9 +23804,8 @@
             ]
           },
           "diagnostics": {
-            "description": "The latest `snapflow doctor` checks the machine ran; null until it reports them",
             "nullable": true,
-            "type": "object",
+            "description": "The latest `snapflow doctor` checks the machine ran; null until it reports them",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineDiagnostics"
@@ -23675,9 +23813,8 @@
             ]
           },
           "paymentHolds": {
-            "description": "Sandboxes the machine paused until their customers pay, as it last reported them; null until it reports them",
             "nullable": true,
-            "type": "object",
+            "description": "Sandboxes the machine paused until their customers pay, as it last reported them; null until it reports them",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachinePaymentHolds"
@@ -23685,9 +23822,8 @@
             ]
           },
           "localBenchmark": {
-            "description": "The latest `snapflow doctor --benchmark` report; null until one is run",
             "nullable": true,
-            "type": "object",
+            "description": "The latest `snapflow doctor --benchmark` report; null until one is run",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineLocalBenchmark"
@@ -23703,18 +23839,23 @@
             ]
           },
           "enrollmentKeyId": {
-            "type": "string",
+            "nullable": true,
             "description": "The enrollment key that last enrolled the machine; it stays set after the key is revoked",
+            "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "createdAt": {
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "The creation timestamp of the machine",
             "example": "2023-10-01T12:00:00Z"
           },
           "updatedAt": {
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "The last update timestamp of the machine",
             "example": "2023-10-01T12:00:00Z"
           },
@@ -23724,14 +23865,13 @@
             "example": "0"
           },
           "appVersion": {
-            "type": "string",
             "description": "The machine release version",
-            "example": "v0.0.0-dev"
+            "example": "v0.0.0-dev",
+            "type": "string"
           },
           "marketplace": {
-            "description": "Marketplace tier and listing state of the machine; null before the machine exists",
             "nullable": true,
-            "type": "object",
+            "description": "Marketplace tier and listing state of the machine; null before the machine exists",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineMarketplaceStatus"
@@ -23748,8 +23888,9 @@
           },
           "retiringVolumes": {
             "type": "integer",
-            "description": "Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online"
           }
         },
         "required": [
@@ -23775,7 +23916,8 @@
           "marketplace",
           "enrollmentPhase",
           "retiringVolumes"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineFullPage": {
         "type": "object",
@@ -23787,14 +23929,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineHealthMetrics": {
         "type": "object",
@@ -23821,9 +23964,10 @@
           },
           "currentAllocatedMemoryMiB": {
             "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead",
-            "example": 5376,
-            "minimum": 0
+            "example": 5376
           },
           "currentAllocatedDiskGiB": {
             "type": "number",
@@ -23832,17 +23976,20 @@
           },
           "currentSupportCpu": {
             "type": "number",
+            "minimum": 0,
             "description": "CPU cores the machine holds outside sandboxes, such as for image builders",
             "example": 2
           },
           "currentSupportMemoryMiB": {
             "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "Memory in MiB the machine holds outside sandboxes, such as for image builders",
-            "example": 4352,
-            "minimum": 0
+            "example": 4352
           },
           "currentSupportDiskGiB": {
             "type": "number",
+            "minimum": 0,
             "description": "Disk in GiB the machine holds outside sandboxes: image builders and their build disks, image caches and volumes",
             "example": 40
           },
@@ -23863,21 +24010,24 @@
           },
           "allocatableMemoryMiB": {
             "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "Memory in MiB the machine admits sandboxes against: its RAM, less the host reserve, capped by the offer",
-            "example": 15360,
-            "minimum": 0
+            "example": 15360
           },
           "vmMemoryOverheadMiB": {
             "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "Memory in MiB each sandbox VM consumes beyond its guest memory",
-            "example": 256,
-            "minimum": 0
+            "example": 256
           },
           "vcpuGranularity": {
             "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
             "description": "vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this",
-            "example": 2,
-            "minimum": 1
+            "example": 2
           },
           "diskGiB": {
             "type": "number",
@@ -23886,9 +24036,10 @@
           },
           "passthroughGpuCount": {
             "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "GPUs the machine can pass through to sandboxes and admits workloads against",
-            "example": 1,
-            "minimum": 0
+            "example": 1
           }
         },
         "required": [
@@ -23909,14 +24060,15 @@
           "vcpuGranularity",
           "diskGiB",
           "passthroughGpuCount"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineHealthcheck": {
         "type": "object",
         "properties": {
           "inventoryDigest": {
-            "type": "string",
             "description": "SHA-256 digest over the sorted machine hardware fingerprint components",
+            "type": "string",
             "pattern": "^[0-9a-f]{64}$"
           },
           "readiness": {
@@ -23946,8 +24098,9 @@
             }
           },
           "sshHostPublicKey": {
+            "description": "Authorized-key representation of the SSH relay key on the machine",
             "type": "string",
-            "description": "Authorized-key representation of the SSH relay key on the machine"
+            "maxLength": 1024
           },
           "appVersion": {
             "type": "string",
@@ -23958,7 +24111,8 @@
         "required": [
           "readiness",
           "appVersion"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineHostEarnings": {
         "type": "object",
@@ -23974,17 +24128,19 @@
             "description": "Earnings the host key's claims credited that are still inside the escrow's withdrawal delay, micro-USD"
           },
           "nextUnlockAt": {
+            "nullable": true,
+            "description": "When the next locked earnings become available; null while none are locked",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the next locked earnings become available; null while none are locked"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "availableAmount",
           "lockedAmount",
           "nextUnlockAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineHostSettings": {
         "type": "object",
@@ -23992,7 +24148,6 @@
           "maintenanceWindow": {
             "nullable": true,
             "description": "The daily UTC window the platform lets the machine start release updates in; null keeps the default, 04:00 to 06:00 UTC",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineMaintenanceWindow"
@@ -24008,18 +24163,19 @@
             ]
           },
           "maxUnclaimedFloat": {
-            "type": "string",
             "nullable": true,
-            "pattern": "^[1-9][0-9]{0,12}$",
             "description": "Most signed but unclaimed value, in USDC base units, a payment channel may carry before the machine holds its sandbox; null keeps the default of 25 USDC",
-            "example": "25000000"
+            "example": "25000000",
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,12}$"
           }
         },
         "required": [
           "maintenanceWindow",
           "offer",
           "maxUnclaimedFloat"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineHostSettingsDocument": {
         "type": "object",
@@ -24033,25 +24189,26 @@
             ]
           },
           "maxUnclaimedFloat": {
-            "type": "string",
             "nullable": true,
-            "pattern": "^[1-9][0-9]{0,12}$",
             "description": "Most signed but unclaimed value, in USDC base units, a payment channel may carry before the machine holds its sandbox; null keeps the default of 25 USDC",
-            "example": "25000000"
+            "example": "25000000",
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,12}$"
           },
           "schemaVersion": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "traffic": {
             "$ref": "#/components/schemas/MachineTrafficPolicy"
           },
           "publicAddresses": {
-            "description": "Public IPv4 addresses the platform sees this machine connect from; sandboxes must not reach them, since they lead back to the host's router and its port forwards",
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Public IPv4 addresses the platform sees this machine connect from; sandboxes must not reach them, since they lead back to the host's router and its port forwards"
           },
           "digest": {
             "type": "string",
@@ -24065,7 +24222,8 @@
           "traffic",
           "publicAddresses",
           "digest"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineIdentityStatus": {
         "type": "object",
@@ -24076,13 +24234,14 @@
             "example": "machine123"
           },
           "organizationId": {
-            "type": "string",
             "description": "Organization that owns this machine",
-            "format": "uuid"
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "identityKeyId": {
-            "type": "string",
-            "description": "Registered Ed25519 machine identity key ID"
+            "description": "Registered Ed25519 machine identity key ID",
+            "type": "string"
           },
           "cpu": {
             "type": "number",
@@ -24091,16 +24250,22 @@
           },
           "allocatableMemoryMiB": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Memory in MiB the machine admits sandboxes against: its RAM, less the host reserve, capped by the offer",
             "example": 15360
           },
           "vmMemoryOverheadMiB": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Memory in MiB each sandbox VM consumes beyond its guest memory",
             "example": 256
           },
           "vcpuGranularity": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this",
             "example": 2
           },
@@ -24110,53 +24275,59 @@
             "example": 100
           },
           "currentCpuUsagePercentage": {
-            "type": "number",
             "description": "Current CPU usage percentage",
-            "example": 45.6
+            "example": 45.6,
+            "type": "number"
           },
           "currentMemoryUsagePercentage": {
-            "type": "number",
             "description": "Current RAM usage percentage",
-            "example": 68.2
+            "example": 68.2,
+            "type": "number"
           },
           "currentDiskUsagePercentage": {
-            "type": "number",
             "description": "Current disk usage percentage",
-            "example": 33.8
+            "example": 33.8,
+            "type": "number"
           },
           "currentAllocatedCpu": {
-            "type": "number",
             "description": "Current allocated CPU",
-            "example": 4000
+            "example": 4000,
+            "type": "number"
           },
           "currentAllocatedMemoryMiB": {
-            "type": "integer",
             "description": "Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead",
-            "example": 5376
+            "example": 5376,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "currentAllocatedDiskGiB": {
-            "type": "number",
             "description": "Current allocated disk in GiB",
-            "example": 50000
+            "example": 50000,
+            "type": "number"
           },
           "currentSnapshotCount": {
-            "type": "number",
             "description": "Current snapshot count",
-            "example": 12
+            "example": 12,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "currentStartedSandboxes": {
-            "type": "number",
             "description": "Current number of started sandboxes",
-            "example": 5
+            "example": 5,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "location": {
+            "nullable": true,
             "description": "Where the machine is, from IP geolocation of its connections; null until it is known",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ],
-            "nullable": true
+            ]
           },
           "name": {
             "type": "string",
@@ -24173,13 +24344,15 @@
             ]
           },
           "readinessReason": {
-            "type": "string",
-            "description": "Host-safe explanation for a failed readiness transition"
+            "description": "Host-safe explanation for a failed readiness transition",
+            "type": "string"
           },
           "lastChecked": {
-            "type": "string",
             "description": "The last time the machine was checked",
-            "example": "2024-10-01T12:00:00Z"
+            "example": "2024-10-01T12:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "unschedulable": {
             "type": "boolean",
@@ -24215,9 +24388,8 @@
             ]
           },
           "diagnostics": {
-            "description": "The latest `snapflow doctor` checks the machine ran; null until it reports them",
             "nullable": true,
-            "type": "object",
+            "description": "The latest `snapflow doctor` checks the machine ran; null until it reports them",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineDiagnostics"
@@ -24225,9 +24397,8 @@
             ]
           },
           "paymentHolds": {
-            "description": "Sandboxes the machine paused until their customers pay, as it last reported them; null until it reports them",
             "nullable": true,
-            "type": "object",
+            "description": "Sandboxes the machine paused until their customers pay, as it last reported them; null until it reports them",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachinePaymentHolds"
@@ -24235,9 +24406,8 @@
             ]
           },
           "localBenchmark": {
-            "description": "The latest `snapflow doctor --benchmark` report; null until one is run",
             "nullable": true,
-            "type": "object",
+            "description": "The latest `snapflow doctor --benchmark` report; null until one is run",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineLocalBenchmark"
@@ -24253,18 +24423,23 @@
             ]
           },
           "enrollmentKeyId": {
-            "type": "string",
+            "nullable": true,
             "description": "The enrollment key that last enrolled the machine; it stays set after the key is revoked",
+            "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "createdAt": {
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "The creation timestamp of the machine",
             "example": "2023-10-01T12:00:00Z"
           },
           "updatedAt": {
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "The last update timestamp of the machine",
             "example": "2023-10-01T12:00:00Z"
           },
@@ -24274,14 +24449,13 @@
             "example": "0"
           },
           "appVersion": {
-            "type": "string",
             "description": "The machine release version",
-            "example": "v0.0.0-dev"
+            "example": "v0.0.0-dev",
+            "type": "string"
           },
           "marketplace": {
-            "description": "Marketplace tier and listing state of the machine; null before the machine exists",
             "nullable": true,
-            "type": "object",
+            "description": "Marketplace tier and listing state of the machine; null before the machine exists",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineMarketplaceStatus"
@@ -24298,8 +24472,9 @@
           },
           "retiringVolumes": {
             "type": "integer",
-            "description": "Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online"
           },
           "payouts": {
             "description": "Whether the organization that owns the machine has a payout wallet that can receive its earnings",
@@ -24344,7 +24519,8 @@
           "retiringVolumes",
           "payouts",
           "payoutState"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineListing": {
         "type": "object",
@@ -24519,7 +24695,8 @@
           },
           "recordedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "architecture": {
             "type": "string",
@@ -24531,7 +24708,8 @@
           },
           "logicalCpus": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "samples": {
             "type": "integer",
@@ -24548,8 +24726,9 @@
           },
           "releaseAssetBytes": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           },
           "cacheState": {
             "type": "string",
@@ -24603,7 +24782,8 @@
           "storageWriteBytesPerSecond",
           "storageReadBytesPerSecond",
           "apiHealthLatencyNanos"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineLocations": {
         "type": "object",
@@ -24635,23 +24815,24 @@
         "properties": {
           "startMinuteUtc": {
             "type": "integer",
-            "description": "Minute of the UTC day the window opens at; 240 is 04:00 UTC",
             "minimum": 0,
             "maximum": 1439,
+            "description": "Minute of the UTC day the window opens at; 240 is 04:00 UTC",
             "example": 240
           },
           "durationMinutes": {
             "type": "integer",
-            "description": "How long the window stays open; it may run past midnight",
             "minimum": 60,
             "maximum": 720,
+            "description": "How long the window stays open; it may run past midnight",
             "example": 120
           }
         },
         "required": [
           "startMinuteUtc",
           "durationMinutes"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineMarket": {
         "type": "object",
@@ -24744,25 +24925,13 @@
         "type": "object",
         "properties": {
           "tier": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineTier"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineTier"
           },
           "listingState": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ListingState"
-              }
-            ]
+            "$ref": "#/components/schemas/ListingState"
           },
           "visibility": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ListingVisibility"
-              }
-            ]
+            "$ref": "#/components/schemas/ListingVisibility"
           },
           "reasons": {
             "type": "array",
@@ -24771,18 +24940,19 @@
             }
           },
           "latestBenchmark": {
+            "nullable": true,
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineBenchmark"
               }
-            ],
-            "nullable": true
+            ]
           },
           "benchmarkExpiresAt": {
+            "nullable": true,
+            "description": "When the passed benchmark the machine holds expires; null while it holds none that has not expired",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the passed benchmark the machine holds expires; null while it holds none that has not expired"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -24792,45 +24962,51 @@
           "reasons",
           "latestBenchmark",
           "benchmarkExpiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineMeasurementDistribution": {
         "type": "object",
         "properties": {
           "p50": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           },
           "p95": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           },
           "p99": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           }
         },
         "required": [
           "p50",
           "p95",
           "p99"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineObservedStatusReportDto": {
         "type": "object",
         "properties": {
           "report": {
             "type": "string",
-            "description": "Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReport",
-            "maxLength": 98304
+            "maxLength": 98304,
+            "description": "Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReport"
           }
         },
         "required": [
           "report"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineObservedStatusResultDto": {
         "type": "object",
@@ -24842,38 +25018,40 @@
         },
         "required": [
           "result"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineOffer": {
         "type": "object",
         "properties": {
           "vcpus": {
-            "type": "integer",
             "nullable": true,
+            "description": "Most vCPUs offered; null offers all the machine admits",
+            "type": "integer",
             "minimum": 1,
-            "maximum": 1024,
-            "description": "Most vCPUs offered; null offers all the machine admits"
+            "maximum": 1024
           },
           "memoryGiB": {
-            "type": "integer",
             "nullable": true,
+            "description": "Most memory offered, in GiB; null offers all the machine admits",
+            "type": "integer",
             "minimum": 1,
-            "maximum": 16384,
-            "description": "Most memory offered, in GiB; null offers all the machine admits"
+            "maximum": 16384
           },
           "diskGiB": {
-            "type": "integer",
             "nullable": true,
+            "description": "Most disk offered, in GiB; null offers all the machine admits",
+            "type": "integer",
             "minimum": 1,
-            "maximum": 1048576,
-            "description": "Most disk offered, in GiB; null offers all the machine admits"
+            "maximum": 1048576
           }
         },
         "required": [
           "vcpus",
           "memoryGiB",
           "diskGiB"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachinePassedBenchmark": {
         "type": "object",
@@ -24909,23 +25087,21 @@
         "properties": {
           "sandboxId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "reason": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachinePaymentHoldReason"
-              }
-            ]
+            "$ref": "#/components/schemas/MachinePaymentHoldReason"
           },
           "detail": {
             "type": "string",
-            "description": "The amounts or window behind the reason",
-            "maxLength": 2048
+            "maxLength": 2048,
+            "description": "The amounts or window behind the reason"
           },
           "heldAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "description": "When the machine held it"
           }
         },
@@ -24934,7 +25110,8 @@
           "reason",
           "detail",
           "heldAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachinePaymentHoldReason": {
         "type": "string",
@@ -24948,49 +25125,55 @@
         "type": "object",
         "properties": {
           "holds": {
-            "description": "Sandboxes the machine paused until their customers pay",
             "maxItems": 1000,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MachinePaymentHold"
-            }
+            },
+            "description": "Sandboxes the machine paused until their customers pay"
           },
           "observedAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "description": "When the machine read its holds"
           }
         },
         "required": [
           "holds",
           "observedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachinePayoutPin": {
         "type": "object",
         "properties": {
           "current": {
-            "type": "string",
+            "nullable": true,
             "description": "The payout address the escrow pays the host key's earnings to, as indexed; null before the first registration",
-            "nullable": true
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "pending": {
-            "type": "string",
+            "nullable": true,
             "description": "A scheduled payout address change, as indexed; null when none is pending",
-            "nullable": true
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "effectiveAt": {
+            "nullable": true,
+            "description": "When the pending change takes effect on its own, unless the current payout address cancels it first",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the pending change takes effect on its own, unless the current payout address cancels it first"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "current",
           "pending",
           "effectiveAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachinePayoutState": {
         "type": "string",
@@ -25019,13 +25202,15 @@
           },
           "capabilities": {
             "type": "array",
-            "description": "Guest capabilities supplied by the bundle",
             "items": {
               "$ref": "#/components/schemas/SandboxCapability"
-            }
+            },
+            "description": "Guest capabilities supplied by the bundle"
           },
           "protocolVersion": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
             "description": "Guest control protocol implemented by this child"
           }
         },
@@ -25035,7 +25220,8 @@
           "platform",
           "capabilities",
           "protocolVersion"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineQualificationCheckDto": {
         "type": "object",
@@ -25058,26 +25244,25 @@
           "passed",
           "durationMs",
           "reasonCode"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineReadiness": {
         "type": "object",
         "properties": {
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineReadinessState"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineReadinessState"
           },
           "reason": {
+            "description": "Bounded host-safe reason when readiness failed",
             "type": "string",
-            "description": "Bounded host-safe reason when readiness failed"
+            "maxLength": 1024
           }
         },
         "required": [
           "state"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineReadinessState": {
         "type": "string",
@@ -25114,6 +25299,7 @@
           "quotedAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "The settlement chain's clock (block time) when the quote was made; a HostWithdrawal deadline counts its lifetime from it"
           }
         },
@@ -25123,23 +25309,28 @@
           "maximumMicroUsd",
           "hostWithdrawalNonce",
           "quotedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineReleaseSummaryDto": {
         "type": "object",
         "properties": {
           "digest": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 2048
           },
           "channel": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 2048
           },
           "version": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 2048
           },
           "installedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           }
         },
         "required": [
@@ -25147,7 +25338,8 @@
           "channel",
           "version",
           "installedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineReliabilityEventDto": {
         "type": "object",
@@ -25159,20 +25351,24 @@
             "type": "string"
           },
           "jobId": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "jobAttempt": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "sandboxId": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "specGeneration": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "faultDomain": {
             "type": "string",
@@ -25225,7 +25421,19 @@
           },
           "evidence": {
             "type": "object",
-            "additionalProperties": true
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            }
           },
           "source": {
             "description": "Who observed the event: the platform outranks what the machine reports",
@@ -25243,7 +25451,9 @@
             "type": "string"
           },
           "observedAt": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -25260,7 +25470,8 @@
           "selfDealt",
           "eventKind",
           "observedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineReliabilityEventPageDto": {
         "type": "object",
@@ -25272,48 +25483,54 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineReliabilitySource": {
         "type": "string",
         "enum": [
           "machine",
           "platform"
-        ],
-        "description": "Who observed the event: the platform outranks what the machine reports"
+        ]
       },
       "MachineReportablePlacementDto": {
         "type": "object",
         "properties": {
           "placementId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "sandboxId": {
             "type": "string"
           },
           "assignmentGeneration": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "fencingToken": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "placedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "releasedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -25322,7 +25539,8 @@
           "assignmentGeneration",
           "fencingToken",
           "placedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineReportablePlacementPageDto": {
         "type": "object",
@@ -25334,14 +25552,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineRestrictionReason": {
         "type": "string",
@@ -25372,8 +25591,9 @@
           },
           "controlProtocolVersion": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "machineIdentity": {
             "type": "string",
@@ -25408,8 +25628,8 @@
             }
           },
           "guestReleaseDigest": {
-            "type": "string",
-            "description": "Pinned digest of the atomic guest-platform release index"
+            "description": "Pinned digest of the atomic guest-platform release index",
+            "type": "string"
           },
           "platformArtifacts": {
             "type": "array",
@@ -25425,6 +25645,7 @@
           },
           "builderImage": {
             "type": "string",
+            "minLength": 1,
             "description": "Image the machine builds snapshots with; the API pre-warms it on the machine"
           }
         },
@@ -25442,7 +25663,8 @@
           "platformArtifacts",
           "features",
           "builderImage"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineRuntimeFeature": {
         "type": "string",
@@ -25522,7 +25744,8 @@
         "required": [
           "digest",
           "document"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineSandboxSecretsDto": {
         "type": "object",
@@ -25534,7 +25757,8 @@
         },
         "required": [
           "secrets"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineServiceHealth": {
         "type": "object",
@@ -25550,22 +25774,24 @@
             "example": false
           },
           "errorReason": {
-            "type": "string",
             "description": "Error reason if the service is unhealthy",
-            "example": "Cannot connect to the machine"
+            "example": "Cannot connect to the machine",
+            "type": "string"
           }
         },
         "required": [
           "serviceName",
           "healthy"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineSessionDto": {
         "type": "object",
         "properties": {
           "sessionId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "tokenType": {
             "type": "string",
@@ -25579,10 +25805,13 @@
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "generation": {
             "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647,
             "format": "int32"
           }
         },
@@ -25592,14 +25821,16 @@
           "token",
           "expiresAt",
           "generation"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineSettlementChannel": {
         "type": "object",
         "properties": {
           "paymentChannelId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "channelId": {
             "type": "string",
@@ -25607,28 +25838,26 @@
           },
           "customerAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "hostAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The machine's host key the channel pays"
           },
           "salt": {
             "type": "string"
           },
           "signingMode": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VoucherSigningMode"
-              }
-            ]
+            "$ref": "#/components/schemas/VoucherSigningMode"
           },
           "sandboxes": {
-            "description": "The sandboxes the channel pays for whose charges are still being metered",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MachineChannelSandbox"
-            }
+            },
+            "description": "The sandboxes the channel pays for whose charges are still being metered"
           },
           "chargedAmount": {
             "type": "string",
@@ -25643,6 +25872,7 @@
           "coveredAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "Until when a signed voucher covered everything the channel was charged; once it falls more than voucherGraceIntervals behind, the sandboxes are unpaid"
           },
           "voucherLimit": {
@@ -25657,7 +25887,6 @@
           "voucher": {
             "nullable": true,
             "description": "Latest signed voucher, none before the first one is signed",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineSignedVoucher"
@@ -25666,7 +25895,6 @@
           },
           "signer": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineVoucherSigner"
@@ -25679,10 +25907,11 @@
             "description": "What the customer requested to withdraw; claims still draw on it until it unlocks"
           },
           "customerWithdrawalUnlockAt": {
+            "nullable": true,
+            "description": "When the customer's pending withdrawal unlocks, on the escrow's unfrozen clock; Snapflow claims the channel before then",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the customer's pending withdrawal unlocks, on the escrow's unfrozen clock; Snapflow claims the channel before then"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -25701,47 +25930,48 @@
           "signer",
           "customerPendingAmount",
           "customerWithdrawalUnlockAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineSettlementDocument": {
         "type": "object",
         "properties": {
           "schemaVersion": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Version of this document shape"
           },
           "digest": {
             "type": "string"
           },
           "domain": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/EscrowDomain"
-              }
-            ]
+            "$ref": "#/components/schemas/EscrowDomain"
           },
           "windows": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/EscrowWindows"
-              }
-            ]
+            "$ref": "#/components/schemas/EscrowWindows"
           },
           "voucherIntervalSeconds": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "voucherGraceIntervals": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "hostAddress": {
-            "type": "string",
+            "nullable": true,
             "description": "The machine's current host key, null before it enrolled one",
-            "nullable": true
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "payoutWalletAddress": {
-            "type": "string",
+            "nullable": true,
             "description": "The organization's sanctions-screened payout wallet: the only payout address the host key may register, and the one settlements require the escrow to pay",
-            "nullable": true
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "payout": {
             "$ref": "#/components/schemas/MachinePayoutPin"
@@ -25755,28 +25985,30 @@
             ]
           },
           "payoutRegistration": {
+            "nullable": true,
+            "description": "The host key's latest payout registration",
             "allOf": [
               {
                 "$ref": "#/components/schemas/HostPayoutRegistration"
               }
-            ],
-            "nullable": true,
-            "description": "The host key's latest payout registration"
+            ]
           },
           "payoutNonce": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "The host key's payoutNonceOf, which its next PayoutAddress commits to; null while the chain is unreachable"
+            "description": "The host key's payoutNonceOf, which its next PayoutAddress commits to; null while the chain is unreachable",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "claimDeadline": {
+            "nullable": true,
+            "description": "The earliest claim deadline among the key's unclaimed vouchers; the agent settles on its own before it once only HOST_EXIT_WINDOW remains",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "The earliest claim deadline among the key's unclaimed vouchers; the agent settles on its own before it once only HOST_EXIT_WINDOW remains"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "platformMarkupBps": {
             "type": "integer",
+            "minimum": -9007199254740991,
             "maximum": 2000,
             "description": "Snapflow's markup, fixed by the escrow: the escrow takes platformFee(cumulative) = cumulative * markup / (10000 + markup) of each channel's claims as its fee"
           },
@@ -25788,7 +26020,6 @@
           "earnings": {
             "nullable": true,
             "description": "The host key's credited earnings read from the escrow: claims lock them for the withdrawal delay, and a settlement withdraws only the available part; null without a host key or while the chain is unreachable",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineHostEarnings"
@@ -25799,13 +26030,13 @@
             "$ref": "#/components/schemas/MachineSettlementRelayer"
           },
           "latestSettlement": {
+            "nullable": true,
+            "description": "The host key's latest settlement",
             "allOf": [
               {
                 "$ref": "#/components/schemas/HostSettlement"
               }
-            ],
-            "nullable": true,
-            "description": "The host key's latest settlement"
+            ]
           },
           "channels": {
             "type": "array",
@@ -25834,27 +26065,32 @@
           "relayer",
           "latestSettlement",
           "channels"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineSettlementRelayer": {
         "type": "object",
         "properties": {
           "address": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "Snapflow's relayer: the relayer a HostWithdrawal sent through the settle endpoint names"
           },
           "maxBatchSize": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Most claims one settlement may carry (MAX_BATCH_SIZE)"
           },
           "signatureLifetimeSeconds": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Seconds ahead of now the HostWithdrawal deadline should lie"
           },
           "quote": {
             "nullable": true,
             "description": "The current relay fee quote, priced from the chain's live gas plus the relay fee margin: base + perClaim * claims, at most maximum; null while the chain is unreachable",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineRelayFeeQuote"
@@ -25867,17 +26103,20 @@
           "maxBatchSize",
           "signatureLifetimeSeconds",
           "quote"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineSignedVoucher": {
         "type": "object",
         "properties": {
           "customer": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "Paying funding wallet"
           },
           "host": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "Paid host: a machine's host key, or the escrow contract itself for Snapflow's platform charges"
           },
           "salt": {
@@ -25901,7 +26140,9 @@
             "description": "Commitment to the usage receipt chains of the sandboxes the channel paid for when the voucher was issued"
           },
           "sequence": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "digest": {
             "type": "string",
@@ -25909,6 +26150,7 @@
           },
           "signer": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The key that signed; claims name it as the signer"
           },
           "signature": {
@@ -25926,20 +26168,22 @@
           "digest",
           "signer",
           "signature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineSnapshotInventoryReportDto": {
         "type": "object",
         "properties": {
           "inventory": {
             "type": "string",
-            "description": "Proto3 JSON of machine.v1alpha1.MachineSnapshotInventory",
-            "maxLength": 98304
+            "maxLength": 98304,
+            "description": "Proto3 JSON of machine.v1alpha1.MachineSnapshotInventory"
           }
         },
         "required": [
           "inventory"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineSnapshotRegistryCredentialsDto": {
         "type": "object",
@@ -25951,7 +26195,8 @@
         },
         "required": [
           "credentials"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineSshAccessDto": {
         "type": "object",
@@ -25981,8 +26226,7 @@
           "disabled",
           "decommissioned",
           "unresponsive"
-        ],
-        "description": "The state of the machine"
+        ]
       },
       "MachineTier": {
         "type": "string",
@@ -25998,45 +26242,46 @@
         "properties": {
           "uploadBandwidthLimitMbps": {
             "type": "integer",
-            "description": "Upload limit of every sandbox on this machine, Mbps",
             "minimum": 1,
-            "maximum": 32000
+            "maximum": 32000,
+            "description": "Upload limit of every sandbox on this machine, Mbps"
           },
           "downloadBandwidthLimitMbps": {
             "type": "integer",
-            "description": "Download limit of every sandbox on this machine, Mbps",
             "minimum": 1,
-            "maximum": 32000
+            "maximum": 32000,
+            "description": "Download limit of every sandbox on this machine, Mbps"
           },
           "machineUploadLimitMbps": {
-            "type": "integer",
             "nullable": true,
+            "description": "Combined upload limit of all sandboxes on this machine, Mbps, from its measured uplink; null until the uplink is measured",
+            "type": "integer",
             "minimum": 1,
-            "description": "Combined upload limit of all sandboxes on this machine, Mbps, from its measured uplink; null until the uplink is measured"
+            "maximum": 9007199254740991
           },
           "burstMib": {
             "type": "integer",
-            "description": "Traffic a sandbox may send or receive at full speed before its limits apply, MiB",
             "minimum": 0,
-            "maximum": 1024
+            "maximum": 1024,
+            "description": "Traffic a sandbox may send or receive at full speed before its limits apply, MiB"
           },
           "packetsPerSecond": {
             "type": "integer",
-            "description": "Packets per second a sandbox may send",
             "minimum": 1000,
-            "maximum": 1000000
+            "maximum": 1000000,
+            "description": "Packets per second a sandbox may send"
           },
           "newConnectionsPerSecond": {
             "type": "integer",
-            "description": "New outbound connections per second a sandbox may open",
             "minimum": 1,
-            "maximum": 10000
+            "maximum": 10000,
+            "description": "New outbound connections per second a sandbox may open"
           },
           "maxConnections": {
             "type": "integer",
-            "description": "Open connections a sandbox may hold",
             "minimum": 64,
-            "maximum": 262144
+            "maximum": 262144,
+            "description": "Open connections a sandbox may hold"
           },
           "enforcement": {
             "description": "Observe counts over-limit traffic; enforce drops it",
@@ -26047,9 +26292,9 @@
             ]
           },
           "monthlyTrafficCapGb": {
-            "type": "number",
             "nullable": true,
-            "description": "The host's monthly traffic cap, GB; the machine reports reaching it"
+            "description": "The host's monthly traffic cap, GB; the machine reports reaching it",
+            "type": "number"
           }
         },
         "required": [
@@ -26062,25 +26307,27 @@
           "maxConnections",
           "enforcement",
           "monthlyTrafficCapGb"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineTrafficReport": {
         "type": "object",
         "properties": {
           "month": {
             "type": "string",
-            "description": "The UTC month the count covers, as YYYY-MM",
             "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "description": "The UTC month the count covers, as YYYY-MM",
             "example": "2026-11"
           },
           "bytes": {
             "type": "string",
-            "description": "Bytes every sandbox on the machine sent and received this month, as a decimal string",
-            "pattern": "^\\d{1,20}$"
+            "pattern": "^\\d{1,20}$",
+            "description": "Bytes every sandbox on the machine sent and received this month, as a decimal string"
           },
           "observedAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "description": "When the machine read its counters"
           }
         },
@@ -26088,7 +26335,8 @@
           "month",
           "bytes",
           "observedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineTrustDto": {
         "type": "object",
@@ -26100,53 +26348,73 @@
             "type": "boolean"
           },
           "trustStage": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineTrustStage"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineTrustStage"
           },
           "reliabilityBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
             "description": "Lower confidence bound of the decayed success share, in basis points"
           },
           "healthBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
             "description": "Recent health the trust circuit breaker restricts below, in basis points"
           },
           "attestationBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
             "description": "Share of the machine's billed compute its signed receipts attested, in basis points"
           },
           "uptimeBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
             "description": "Decayed share of time the platform saw the machine online, in basis points"
           },
           "platformObservedEventCount": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "Window events the platform observed itself rather than the machine reported"
           },
           "successfulSamples": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "machineAttributableFailures": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "unattributedFailureCount": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "neutralEventCount": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "quarantinedLineCount": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "Billing lines quarantined from billing because evidence the machine signed failed audit"
           },
           "reconciledWindowCount": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "excludedWorkloadCount": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "Workloads the machine is kept off after failing them"
           },
           "restrictionReason": {
@@ -26158,15 +26426,21 @@
             ]
           },
           "restrictedUntil": {
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "probationEndsAt": {
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "relapseCount": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "qualificationReasons": {
             "type": "array",
@@ -26175,20 +26449,26 @@
             }
           },
           "qualificationExpiresAt": {
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "observationWindowStartedAt": {
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "observationWindowEndedAt": {
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "qualificationState": {
-            "type": "string",
             "nullable": true,
+            "type": "string",
             "enum": [
               "pending",
               "accepted",
@@ -26197,8 +26477,8 @@
             ]
           },
           "qualificationReason": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "qualificationChecks": {
             "type": "array",
@@ -26226,7 +26506,8 @@
           "relapseCount",
           "qualificationReasons",
           "qualificationChecks"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineTrustStage": {
         "type": "string",
@@ -26315,51 +26596,50 @@
         "properties": {
           "edgeId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "edgeHost": {
             "type": "string"
           },
           "edgePort": {
             "type": "integer",
-            "format": "int32",
             "minimum": 1,
-            "maximum": 65535
+            "maximum": 65535,
+            "format": "int32"
           },
           "bindingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "bindingRevision": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "bindingDigest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           },
           "targetRevision": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "targetDigest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           },
           "desiredState": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineEdgeBindingDesiredState"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineEdgeBindingDesiredState"
           },
           "leaseExpiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "targets": {
             "type": "array",
@@ -26380,7 +26660,8 @@
           "desiredState",
           "leaseExpiresAt",
           "targets"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineTunnelCertificateDto": {
         "type": "object",
@@ -26409,12 +26690,14 @@
         "properties": {
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "machineSessionGeneration": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "version": {
             "type": "string",
@@ -26422,16 +26705,17 @@
           },
           "digest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           },
           "generatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "bindings": {
             "type": "array",
@@ -26448,43 +26732,43 @@
           "generatedAt",
           "expiresAt",
           "bindings"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineTunnelTargetDto": {
         "type": "object",
         "properties": {
           "backendId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "exposureId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "exposureGeneration": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "sandboxId": {
             "type": "string"
           },
           "assignmentGeneration": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "placementFencingTokenHash": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           },
           "protocol": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NetworkProtocol"
-              }
-            ]
+            "$ref": "#/components/schemas/NetworkProtocol"
           },
           "targetHost": {
             "type": "string"
@@ -26493,25 +26777,22 @@
             "type": "string"
           },
           "guestService": {
-            "type": "string",
-            "description": "Host-local authenticated guest service to proxy for this HTTP target"
+            "description": "Host-local authenticated guest service to proxy for this HTTP target",
+            "type": "string"
           },
           "targetPort": {
             "type": "integer",
-            "format": "int32",
             "minimum": 1,
-            "maximum": 65535
+            "maximum": 65535,
+            "format": "int32"
           },
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureBackendState"
-              }
-            ]
+            "$ref": "#/components/schemas/ExposureBackendState"
           },
           "leaseExpiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -26526,7 +26807,8 @@
           "targetPort",
           "state",
           "leaseExpiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineTunnelTargetPlanAcknowledgementDto": {
         "type": "object",
@@ -26666,7 +26948,8 @@
           "updateNow",
           "reason",
           "maintenanceWindow"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineUpdateDecisionReason": {
         "type": "string",
@@ -26675,8 +26958,7 @@
           "window_open",
           "outside_window",
           "rollout_busy"
-        ],
-        "description": "required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly"
+        ]
       },
       "MachineUpdatePhase": {
         "type": "string",
@@ -26693,23 +26975,32 @@
         "type": "object",
         "properties": {
           "channel": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 2048
           },
           "phase": {
+            "$ref": "#/components/schemas/MachineUpdatePhase"
+          },
+          "candidate": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/MachineUpdatePhase"
+                "$ref": "#/components/schemas/MachineReleaseSummaryDto"
               }
             ]
           },
-          "candidate": {
-            "$ref": "#/components/schemas/MachineReleaseSummaryDto"
-          },
           "active": {
-            "$ref": "#/components/schemas/MachineReleaseSummaryDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineReleaseSummaryDto"
+              }
+            ]
           },
           "previous": {
-            "$ref": "#/components/schemas/MachineReleaseSummaryDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineReleaseSummaryDto"
+              }
+            ]
           },
           "lastFailure": {
             "type": "string",
@@ -26717,103 +27008,120 @@
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           }
         },
         "required": [
           "channel",
           "phase",
           "updatedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineUsageReceiptDto": {
         "type": "object",
         "properties": {
           "placementId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "sandboxId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "assignmentGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "fencingToken": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "generationId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "sequence": {
             "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$",
             "description": "Monotonic unsigned sequence in the runtime generation"
           },
           "previousDigest": {
             "type": "string",
-            "description": "Payload digest of the previous reading in the placement runtime generation, or 64 zeros for its first reading",
-            "pattern": "^[0-9a-f]{64}$"
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Payload digest of the previous reading in the placement runtime generation, or 64 zeros for its first reading"
           },
           "sampledAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineUsageRuntimeState"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineUsageRuntimeState"
           },
           "runningMillis": {
             "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$",
             "description": "Cumulative milliseconds the runtime spent started in its generation"
           },
           "internetEgressBytes": {
             "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$",
             "description": "Cumulative bytes the guest sent to the internet in the runtime generation (billable egress candidate)"
           },
           "internetIngressBytes": {
             "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$",
             "description": "Cumulative bytes the guest received on connections it opened to the internet in the runtime generation"
           },
           "hostEgressBytes": {
             "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$",
             "description": "Cumulative bytes the guest sent to the host, which relays Edge exposure responses"
           },
           "hostIngressBytes": {
             "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$",
             "description": "Cumulative bytes the host sent to the guest, which relays Edge exposure requests"
           },
           "tapEgressBytes": {
             "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$",
             "description": "Cumulative frame bytes the guest transmitted on its TAP device"
           },
           "tapIngressBytes": {
             "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$",
             "description": "Cumulative frame bytes the guest received on its TAP device"
           },
           "cpu": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "memoryGiB": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "diskGiB": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "gpu": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "signature": {
             "type": "string",
+            "minLength": 1,
             "description": "Ed25519 signature encoded as unpadded base64url"
           }
         },
@@ -26839,7 +27147,8 @@
           "diskGiB",
           "gpu",
           "signature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineUsageRuntimeState": {
         "type": "string",
@@ -26980,24 +27289,28 @@
         "properties": {
           "signerAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "expiresAt": {
+            "nullable": true,
+            "description": "When the key expires; vouchers it signed stay claimable for the escrow's claim window after it",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the key expires; vouchers it signed stay claimable for the escrow's claim window after it"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "thawEndsAt": {
+            "nullable": true,
+            "description": "When the key's thaw ends; vouchers it signed must be claimed before then",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the key's thaw ends; vouchers it signed must be claimed before then"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "revokedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -27005,7 +27318,8 @@
           "expiresAt",
           "thawEndsAt",
           "revokedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MoveSandbox": {
         "type": "object",
@@ -27785,8 +28099,7 @@
           "not_set_up",
           "blocked",
           "ready"
-        ],
-        "description": "Whether the organization that owns the machine has a payout wallet that can receive its earnings"
+        ]
       },
       "PendingAutoTopUpChange": {
         "type": "object",
@@ -28013,16 +28326,17 @@
         "type": "object",
         "properties": {
           "jobs": {
-            "description": "List of jobs",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Job"
-            }
+            },
+            "description": "List of jobs"
           }
         },
         "required": [
           "jobs"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PreparedWalletTransaction": {
         "type": "object",
@@ -29117,32 +29431,37 @@
         "properties": {
           "leaseToken": {
             "type": "string",
-            "description": "Opaque lease token returned with the claimed job",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Opaque lease token returned with the claimed job"
           },
           "attempt": {
             "type": "integer",
-            "description": "Execution attempt returned with the claimed job",
+            "minimum": 1,
+            "maximum": 2147483647,
             "format": "int32",
-            "minimum": 1
+            "description": "Execution attempt returned with the claimed job"
           }
         },
         "required": [
           "leaseToken",
           "attempt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RenewMachineSessionDto": {
         "type": "object",
         "properties": {
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "expiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ReplaceSandboxSecretBindingsDto": {
         "type": "object",
@@ -32129,24 +32448,26 @@
           },
           "leaseToken": {
             "type": "string",
-            "description": "Opaque lease token returned with the claimed job",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Opaque lease token returned with the claimed job"
           },
           "attempt": {
             "type": "integer",
-            "description": "Execution attempt returned with the claimed job",
+            "minimum": 1,
+            "maximum": 2147483647,
             "format": "int32",
-            "minimum": 1
+            "description": "Execution attempt returned with the claimed job"
           },
           "errorMessage": {
-            "type": "string",
             "description": "Error message if the job failed",
             "example": "Failed to create sandbox",
+            "type": "string",
             "maxLength": 2048
           },
           "resultMetadata": {
-            "type": "string",
             "description": "Result metadata for the job",
+            "type": "string",
             "maxLength": 1048576
           },
           "executionResult": {
@@ -32158,7 +32479,8 @@
           "leaseToken",
           "attempt",
           "executionResult"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateMachineDrainingDto": {
         "type": "object",
@@ -32170,7 +32492,8 @@
         },
         "required": [
           "draining"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateMachineListing": {
         "type": "object",
@@ -32213,7 +32536,8 @@
         },
         "required": [
           "unschedulable"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateOrganizationLimits": {
         "type": "object",

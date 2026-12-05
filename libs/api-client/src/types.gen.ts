@@ -3781,7 +3781,7 @@ export const JobErrorCode = {
 export type JobErrorCode = typeof JobErrorCode[keyof typeof JobErrorCode];
 
 export type JobExecutionResultDto = {
-    schemaVersion: number;
+    schemaVersion: 1;
     outcome: 'succeeded' | 'failed';
     phase: 'admission' | 'image' | 'storage' | 'hypervisor' | 'guest_readiness' | 'guest_service' | 'network' | 'workload' | 'cleanup' | 'unknown';
     errorCode: JobErrorCode;
@@ -3790,16 +3790,13 @@ export type JobExecutionResultDto = {
     runtimeIdentity: string;
     releaseIdentity: string;
     timingsMs?: {
-        [key: string]: unknown;
+        [key: string]: number;
     };
     evidence?: {
-        [key: string]: unknown;
+        [key: string]: string | number | boolean;
     };
 };
 
-/**
- * The status of the job
- */
 export const JobStatus = {
     Pending: 'pending',
     InProgress: 'in_progress',
@@ -3807,14 +3804,8 @@ export const JobStatus = {
     Failed: 'failed'
 } as const;
 
-/**
- * The status of the job
- */
 export type JobStatus = typeof JobStatus[keyof typeof JobStatus];
 
-/**
- * The type of the job
- */
 export const JobType = {
     CreateBackup: 'create_backup',
     BackupVolumes: 'backup_volumes',
@@ -3830,9 +3821,6 @@ export const JobType = {
     BenchmarkMachine: 'benchmark_machine'
 } as const;
 
-/**
- * The type of the job
- */
 export type JobType = typeof JobType[keyof typeof JobType];
 
 export type LinkPaymentWallet = {
@@ -4403,9 +4391,6 @@ export type MachineEnrollmentKeyList = {
     items: Array<MachineEnrollmentKey>;
 };
 
-/**
- * Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired
- */
 export const MachineEnrollmentPhase = {
     Connecting: 'connecting',
     Connected: 'connected',
@@ -4422,9 +4407,6 @@ export const MachineEnrollmentPhase = {
     Decommissioned: 'decommissioned'
 } as const;
 
-/**
- * Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired
- */
 export type MachineEnrollmentPhase = typeof MachineEnrollmentPhase[keyof typeof MachineEnrollmentPhase];
 
 export type MachineEnrollmentProof = {
@@ -5258,7 +5240,7 @@ export type MachineReliabilityEventDto = {
     reasonCode: string;
     evidenceDigest: string;
     evidence: {
-        [key: string]: unknown;
+        [key: string]: string | number | boolean;
     };
     /**
      * Who observed the event: the platform outranks what the machine reports
@@ -5277,14 +5259,8 @@ export type MachineReliabilityEventPageDto = {
     nextCursor: string | null;
 };
 
-/**
- * Who observed the event: the platform outranks what the machine reports
- */
 export const MachineReliabilitySource = { Machine: 'machine', Platform: 'platform' } as const;
 
-/**
- * Who observed the event: the platform outranks what the machine reports
- */
 export type MachineReliabilitySource = typeof MachineReliabilitySource[keyof typeof MachineReliabilitySource];
 
 export type MachineReportablePlacementDto = {
@@ -5596,9 +5572,6 @@ export type MachineSshAccessDto = {
     expiresAt: string;
 };
 
-/**
- * The state of the machine
- */
 export const MachineState = {
     Initializing: 'initializing',
     Ready: 'ready',
@@ -5609,9 +5582,6 @@ export const MachineState = {
     Unresponsive: 'unresponsive'
 } as const;
 
-/**
- * The state of the machine
- */
 export type MachineState = typeof MachineState[keyof typeof MachineState];
 
 export const MachineTier = {
@@ -5850,9 +5820,6 @@ export type MachineUpdateDecision = {
     maintenanceWindow: MachineMaintenanceWindow;
 };
 
-/**
- * required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly
- */
 export const MachineUpdateDecisionReason = {
     Required: 'required',
     WindowOpen: 'window_open',
@@ -5860,9 +5827,6 @@ export const MachineUpdateDecisionReason = {
     RolloutBusy: 'rollout_busy'
 } as const;
 
-/**
- * required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly
- */
 export type MachineUpdateDecisionReason = typeof MachineUpdateDecisionReason[keyof typeof MachineUpdateDecisionReason];
 
 export const MachineUpdatePhase = {
@@ -6314,18 +6278,12 @@ export const PaymentWalletPurpose = { Funding: 'funding', Payout: 'payout' } as 
 
 export type PaymentWalletPurpose = typeof PaymentWalletPurpose[keyof typeof PaymentWalletPurpose];
 
-/**
- * Whether the organization that owns the machine has a payout wallet that can receive its earnings
- */
 export const PayoutReadiness = {
     NotSetUp: 'not_set_up',
     Blocked: 'blocked',
     Ready: 'ready'
 } as const;
 
-/**
- * Whether the organization that owns the machine has a payout wallet that can receive its earnings
- */
 export type PayoutReadiness = typeof PayoutReadiness[keyof typeof PayoutReadiness];
 
 export type PendingAutoTopUpChange = {
