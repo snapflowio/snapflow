@@ -14,13 +14,14 @@ import {
 	type NestModule,
 	type OnModuleInit,
 } from '@nestjs/common';
-import { APP_GUARD, HttpAdapterHost } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR, HttpAdapterHost } from '@nestjs/core';
 import type { NextFunction, Request, Response } from 'express';
 import { AuthModule } from '../auth/auth.module';
 import { SnapflowAuthGuard } from '../auth/guards/auth.guard';
 import { SystemActionGuard } from '../auth/guards/system-action.guard';
 import { CommonErrorCode } from '../common/enums/common-error-code.enum';
 import { RateLimitGuard } from '../common/guards/rate-limit.guard';
+import { ContractSerializerInterceptor } from '../common/interceptors/contract-serializer.interceptor';
 import { VersionHeaderMiddleware } from '../common/middleware/version-header.middleware';
 import { commonApiError } from '../common/utils/error/api-error.util';
 import {
@@ -50,6 +51,7 @@ import { SettingsModule } from '../settings/settings.module';
 		{ provide: APP_GUARD, useClass: MaintenanceGuard },
 		{ provide: APP_GUARD, useClass: SystemActionGuard },
 		{ provide: APP_GUARD, useClass: TermsAcceptanceGuard },
+		{ provide: APP_INTERCEPTOR, useClass: ContractSerializerInterceptor },
 	],
 })
 export class AppHttpModule implements NestModule, OnModuleInit {

@@ -7,7 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { Logger, type Type, ValidationPipe } from '@nestjs/common';
+import {
+	Logger,
+	StandardSchemaValidationPipe,
+	type Type,
+	ValidationPipe,
+} from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule } from '@nestjs/swagger';
@@ -83,7 +88,8 @@ export async function bootstrap() {
 			forbidUnknownValues: true,
 			transform: true,
 			whitelist: true,
-		})
+		}),
+		new StandardSchemaValidationPipe()
 	);
 
 	app.setGlobalPrefix(API_GLOBAL_PREFIX);
