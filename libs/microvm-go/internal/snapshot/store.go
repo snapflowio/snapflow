@@ -80,7 +80,6 @@ func (s Store) createFromInstance(ctx context.Context, id string, source state.I
 		Kind:             kind,
 		SourceInstanceID: source.ID,
 		SourceImage:      source.Image,
-		SourceHypervisor: source.Hypervisor,
 		CreatedAt:        time.Now().UTC(),
 		SizeBytes:        size,
 	}

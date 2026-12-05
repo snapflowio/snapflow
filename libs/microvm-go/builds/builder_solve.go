@@ -19,7 +19,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 
 	"github.com/moby/buildkit/client"
 	"github.com/moby/buildkit/session"
@@ -37,8 +36,9 @@ const (
 	ociMediaTypesAttribute = "oci-mediatypes"
 	compressionAttribute   = "compression"
 	uncompressedLayers     = "uncompressed"
+	tarAttribute           = "tar"
 	enabledAttribute       = "true"
-	outputPermission       = 0o600
+	disabledAttribute      = "false"
 )
 
 func solveOptions(job buildJob, contextFS fsutil.FS) client.SolveOpt {
@@ -51,10 +51,9 @@ func solveOptions(job buildJob, contextFS fsutil.FS) client.SolveOpt {
 			Attrs: map[string]string{
 				ociMediaTypesAttribute: enabledAttribute,
 				compressionAttribute:   uncompressedLayers,
+				tarAttribute:           disabledAttribute,
 			},
-			Output: func(map[string]string) (io.WriteCloser, error) {
-				return os.OpenFile(job.workspace.output, os.O_CREATE|os.O_EXCL|os.O_WRONLY, outputPermission)
-			},
+			OutputDir: job.workspace.oci,
 		}},
 		CacheImports: job.cache.cacheImports(job.request.Dockerfile),
 		CacheExports: job.cache.cacheExports(job.request.Dockerfile),

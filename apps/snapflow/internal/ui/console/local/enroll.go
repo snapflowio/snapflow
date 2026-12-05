@@ -80,6 +80,8 @@ type EnrollConfig struct {
 	Version string
 	Service *ServiceManager
 	Log     io.Writer
+
+	DiscardUnclaimed bool
 }
 
 type EnrollResult struct {
@@ -172,7 +174,7 @@ func (run *enrollRun) inspect(ctx context.Context) (EnrollNote, error) {
 	_, err = fetchIdentityStatus(ctx, identity, run.cfg.Version)
 	switch {
 	case identityRevoked(err):
-		return "", run.reenroll(fmt.Errorf("%w: %w", ErrMachineRevoked, err))
+		return "", run.replaceRevoked(ctx, fmt.Errorf("%w: %w", ErrMachineRevoked, err))
 	case err != nil:
 		fmt.Fprintln(run.cfg.Log, enrollmentUnconfirmed, err)
 	}
@@ -186,6 +188,13 @@ func (run *enrollRun) reenroll(cause error) error {
 	}
 	run.enroll = true
 	return nil
+}
+
+func (run *enrollRun) replaceRevoked(ctx context.Context, cause error) error {
+	if err := run.reenroll(cause); err != nil || run.cfg.DiscardUnclaimed {
+		return err
+	}
+	return requireNoVouchers(ctx, run.machine.Machine.StateDirectory)
 }
 
 func (run *enrollRun) preflight(ctx context.Context) (EnrollNote, error) {

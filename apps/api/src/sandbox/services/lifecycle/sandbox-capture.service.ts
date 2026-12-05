@@ -169,16 +169,12 @@ export class SandboxCaptureService {
 
 		const registry = this.snapshotManagerRegistry.internal();
 
-		await this.snapshotQuota.assertAllowed(
-			organizationId,
-			sandbox.sandboxClass,
-			{
-				cpu: sandbox.cpu,
-				memory: sandbox.mem,
-				disk: sandbox.disk,
-				gpu: sandbox.gpu,
-			}
-		);
+		await this.snapshotQuota.assertAllowed(organizationId, {
+			cpu: sandbox.cpu,
+			memory: sandbox.mem,
+			disk: sandbox.disk,
+			gpu: sandbox.gpu,
+		});
 
 		return persistUniquelyNamed(dto.name, () =>
 			this.entityManager.transactional(

@@ -109,18 +109,6 @@ func (b *Backend) persistSnapshotPause(metadata *state.InstanceMetadata) error {
 	return nil
 }
 
-func (b *Backend) persistMemorySnapshotPause(metadata *state.InstanceMetadata) (*state.MemoryDiffBase, error) {
-	if metadata == nil {
-		return nil, fmt.Errorf("instance metadata is required")
-	}
-	base := metadata.MemoryDiffBase
-	metadata.MemoryDiffBase = base.Invalidated()
-	if err := b.persistSnapshotPause(metadata); err != nil {
-		return nil, err
-	}
-	return base, nil
-}
-
 func (b *Backend) resumeSnapshotSource(ctx context.Context, metadata *state.InstanceMetadata) error {
 	if metadata == nil {
 		return fmt.Errorf("instance metadata is required")

@@ -109,32 +109,40 @@ func (s *Server) Run(ctx context.Context) error {
 		Interpreter: interpreterController,
 	})
 	interpreterController.PrewarmDefaultContext(ctx)
-	loaded := make(chan *manager.Plugin, 1)
-	go func() { loaded <- s.loadComputerUse(ctx) }()
+	initialLoad := make(chan struct{})
+	go func() {
+		defer close(initialLoad)
+		s.loadComputerUse(ctx)
+	}()
 
 	s.logger.Info("Starting toolbox server", "address", address)
 	serveErr := httpserver.Serve(ctx, &http.Server{Handler: router}, listener)
-	s.stopComputerUse(<-loaded)
+	<-initialLoad
+	s.stopComputerUse(s.computerUse.Shutdown())
 	return serveErr
 }
 
-func (s *Server) loadComputerUse(ctx context.Context) *manager.Plugin {
+func (s *Server) loadComputerUse(ctx context.Context) {
 	if s.cfg.ComputerUsePluginPath == "" {
 		s.computerUse.MarkUnavailable()
 		s.logger.Info("Computer use is unavailable because the sandbox was created without the desktop capability")
-		return nil
+		return
 	}
+	s.computerUse.Load(func() (*manager.Plugin, error) {
+		return s.startComputerUse(ctx)
+	})
+}
+
+func (s *Server) startComputerUse(ctx context.Context) (*manager.Plugin, error) {
 	loaded, err := manager.Load(ctx, s.logger, s.cfg.ComputerUsePluginPath)
 	if err != nil {
-		s.computerUse.MarkFailed(err)
 		s.logger.Error("Failed to load the computer-use plugin; continuing without computer use", "error", err)
-		return nil
+		return nil, err
 	}
-	s.computerUse.Set(loaded.ComputerUse)
 	if err := loaded.ComputerUse.Start(); err != nil {
 		s.logger.Error("Failed to start the desktop; it can still be started on demand", "error", err)
 	}
-	return loaded
+	return loaded, nil
 }
 
 func (s *Server) stopComputerUse(loaded *manager.Plugin) {

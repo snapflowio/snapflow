@@ -48,6 +48,9 @@ func Run() error {
 	if err := prepareRoot(bootStarted, cfg, injectedFile); err != nil {
 		return err
 	}
+	if err := raiseOpenFileLimit(); err != nil {
+		return err
+	}
 	children := startChildReaper()
 	configurationStore, err := guestconfig.OpenStore(guestconfig.DefaultConfigPath)
 	if err != nil {
@@ -274,7 +277,7 @@ func runDeferredWorkload(
 	if pendingInitialization == nil {
 		return 0, false, errors.New("deferred workload initialization is required")
 	}
-	workload, output, err := startConfiguredWorkload(ctx, cfg, workloadEnv)
+	workload, output, err := startConfiguredWorkload(ctx, cfg, workloadEnv, children)
 	if err != nil {
 		return 0, false, err
 	}

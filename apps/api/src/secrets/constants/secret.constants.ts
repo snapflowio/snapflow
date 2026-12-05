@@ -16,7 +16,8 @@ export const SECRET_LIMITS = {
 	ENVIRONMENT_NAME_MAX_LENGTH: 128,
 } as const;
 
-export const SECRET_ENVIRONMENT_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+export const SECRET_ENVIRONMENT_NAME_PATTERN =
+	/^(?!__proto__$)[A-Za-z_][A-Za-z0-9_]*$/;
 export const SECRET_RESOURCE_VERSION_INITIAL = 1;
 
 export const SECRET_PROBLEM_CODE = {

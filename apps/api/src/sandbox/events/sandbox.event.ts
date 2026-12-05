@@ -14,7 +14,6 @@ type SandboxEventData = Readonly<
 		Sandbox,
 		| 'id'
 		| 'organizationId'
-		| 'sandboxClass'
 		| 'snapshot'
 		| 'cpu'
 		| 'mem'
@@ -32,7 +31,6 @@ export abstract class SandboxEvent {
 		this.sandbox = {
 			id: sandbox.id,
 			organizationId: sandbox.organizationId,
-			sandboxClass: sandbox.sandboxClass,
 			snapshot: sandbox.snapshot,
 			cpu: sandbox.cpu,
 			mem: sandbox.mem,

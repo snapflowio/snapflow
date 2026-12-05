@@ -24,7 +24,6 @@ import type { CustomerMachineParams } from '../../../machine/types/machine-sched
 import { lockMachinesForUpdate } from '../../../machine/utils/machine-lock.util';
 import { machineWorkloadFingerprint } from '../../../machine/utils/machine-workload-fingerprint.util';
 import { decodeSandboxSpec } from '../../../machine/utils/proto/sandbox-runtime-spec.util';
-import { PlacementKind } from '../../../marketplace/enums/placement-kind.enum';
 import { NoAvailableMachineError } from '../../../placement/exceptions/no-available-machine.exception';
 import { MachineReservationService } from '../../../placement/services/machine-reservation.service';
 import { MachineSchedulingService } from '../../../placement/services/machine-scheduling.service';
@@ -35,9 +34,10 @@ import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { UNOBSERVED_CREATE_CANDIDATES_SQL } from '../../queries/unobserved-create.query';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
+import { createRelocatable } from '../../utils/runtime/create-relocation.util';
 
-const PINNED_CREATE_UNOBSERVED_REASON =
-	'The pinned machine did not report the sandbox create';
+const FIXED_MACHINE_CREATE_UNOBSERVED_REASON =
+	'The machine this sandbox must run on did not report the sandbox create';
 
 function machineIsLive(machine: Machine | null, now: Date): boolean {
 	return (
@@ -101,12 +101,12 @@ export class UnobservedCreateReassignmentService {
 		if (!sandbox?.runtimeSpec || !oldMachineId) return;
 		const source = decodeSandboxSpec(sandbox.runtimeSpec).source;
 		if (source.case !== 'image') return;
-		if (sandbox.placementKind === PlacementKind.PINNED) {
+		if (!createRelocatable(sandbox)) {
 			await this.sandboxRepository.update(sandbox.id, {
 				entity: sandbox,
 				updateData: {
 					state: SandboxState.ERROR,
-					errorReason: PINNED_CREATE_UNOBSERVED_REASON,
+					errorReason: FIXED_MACHINE_CREATE_UNOBSERVED_REASON,
 					recoverable: false,
 				},
 			});
@@ -177,7 +177,6 @@ export class UnobservedCreateReassignmentService {
 		return {
 			customerOrganizationId: sandbox.organizationId,
 			placement: placementRequest(sandbox),
-			sandboxClass: sandbox.sandboxClass,
 			snapshotRef,
 			excludedMachineIds: [excludedMachineId],
 			gpu: 0,
@@ -189,7 +188,6 @@ export class UnobservedCreateReassignmentService {
 			capabilities: sandbox.capabilities,
 			workloadFingerprint: machineWorkloadFingerprint({
 				snapshot: sandbox.snapshot ?? null,
-				sandboxClass: sandbox.sandboxClass,
 				mode: sandbox.mode,
 				capabilities: sandbox.capabilities,
 				...ResourceShape.fromSandbox(sandbox),

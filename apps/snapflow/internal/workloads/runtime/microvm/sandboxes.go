@@ -20,7 +20,7 @@ import (
 
 func (runtime *Runtime) Materialize(ctx context.Context, request sandboxruntime.MaterializeRequest) (sandboxruntime.StartResult, error) {
 	if fork := request.Spec.GetFork(); fork != nil {
-		return runtime.fork(ctx, request, fork.GetSourceSandboxId())
+		return runtime.fork(ctx, request, fork)
 	}
 	return runtime.create(ctx, request)
 }
@@ -44,15 +44,20 @@ func (runtime *Runtime) create(ctx context.Context, request sandboxruntime.Mater
 	return runtime.readyResult(ctx, instanceID)
 }
 
-func (runtime *Runtime) fork(ctx context.Context, request sandboxruntime.MaterializeRequest, sourceID string) (sandboxruntime.StartResult, error) {
+func (runtime *Runtime) fork(
+	ctx context.Context,
+	request sandboxruntime.MaterializeRequest,
+	source *machinev1alpha1.SandboxForkSource,
+) (sandboxruntime.StartResult, error) {
 	targetID := request.Assignment.SandboxID
 	secretEnv := maps.Clone(request.Secrets.GetEnv())
 	defer workload.ClearSecrets(secretEnv)
-	instanceID, err := runtime.engine.Fork(ctx, sourceID, types.ForkRequest{
+	instanceID, err := runtime.engine.Fork(ctx, source.GetSourceSandboxId(), types.ForkRequest{
 		ID:                   targetID,
 		Start:                request.Start,
 		SecretEnv:            secretEnv,
 		AssignmentGeneration: int(request.Assignment.Generation),
+		SnapshotDiskGiB:      int64(source.GetSnapshotDiskGib()),
 	})
 	if err != nil {
 		return sandboxruntime.StartResult{}, err

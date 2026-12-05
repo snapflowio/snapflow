@@ -10,7 +10,6 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { QuotaTierDto } from '../../organization/dto/quota-tier.dto';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import {
 	AbuseEnforcementMode,
 	DrainingMode,
@@ -38,9 +37,6 @@ export class SettingsDto {
 		description: 'Image every installation imports as its default snapshot',
 	})
 	defaultSnapshot: string | null;
-
-	@ApiProperty({ enum: SandboxClass, enumName: 'SandboxClass' })
-	defaultSandboxClass: SandboxClass;
 
 	@ApiProperty({ description: 'Limit network egress of new organizations' })
 	sandboxDefaultLimitedNetworkEgress: boolean;

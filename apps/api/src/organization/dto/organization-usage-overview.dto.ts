@@ -9,13 +9,9 @@
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 
 @ApiSchema({ name: 'QuotaUsageOverview' })
 export class QuotaUsageOverviewDto {
-	@ApiProperty({ enum: SandboxClass, enumName: 'SandboxClass' })
-	sandboxClass: SandboxClass;
-
 	@ApiProperty({
 		description:
 			'vCPUs the organization may run at once: the larger of its quota tier and its custom limit',
@@ -66,10 +62,8 @@ export class QuotaUsageOverviewDto {
 
 @ApiSchema({ name: 'OrganizationUsageOverview' })
 export class OrganizationUsageOverviewDto {
-	@ApiProperty({
-		type: [QuotaUsageOverviewDto],
-	})
-	quotaUsage: QuotaUsageOverviewDto[];
+	@ApiProperty({ type: QuotaUsageOverviewDto })
+	quotaUsage: QuotaUsageOverviewDto;
 
 	@ApiProperty()
 	currentSnapshotUsage: number;

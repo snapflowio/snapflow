@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	"golang.org/x/mod/semver"
 )
 
@@ -60,7 +61,7 @@ func (selected ChannelRelease) validate() error {
 		return fmt.Errorf("release architecture %q is not supported", selected.Architecture)
 	case !releaseVersion(selected.Version):
 		return fmt.Errorf("release version %q is not a semantic version", selected.Version)
-	case !validSHA256(selected.SHA256):
+	case !release.ValidSHA256(selected.SHA256):
 		return errors.New("release has an invalid SHA-256 digest")
 	case selected.Length <= 0 || selected.Length > selected.Product.maximumBundleBytes():
 		return errors.New("release asset has an invalid length")

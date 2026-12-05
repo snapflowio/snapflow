@@ -18,14 +18,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math/rand/v2"
 	"time"
+
+	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
-const (
-	Unlimited        = 0
-	jitterSpanFactor = 2
-)
+const Unlimited = 0
 
 type permanentError struct {
 	err error
@@ -58,13 +56,8 @@ func After(delay time.Duration) error {
 type Schedule func() time.Duration
 
 func Exponential(initial, maximum time.Duration, factor, jitter float64) Schedule {
-	delay := float64(initial)
-	return func() time.Duration {
-		current := delay
-		delay = min(delay*factor, float64(maximum))
-		multiplier := 1 - jitter + rand.Float64()*(jitterSpanFactor*jitter)
-		return min(time.Duration(current*multiplier), maximum)
-	}
+	backoff := reconnect.Backoff{Minimum: initial, Maximum: maximum, Factor: factor, Jitter: jitter}
+	return backoff.Next
 }
 
 func Do[T any](ctx context.Context, attempts int, schedule Schedule, operation func() (T, error)) (T, error) {

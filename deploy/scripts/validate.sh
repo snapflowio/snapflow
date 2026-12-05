@@ -17,6 +17,8 @@ readonly crd_schemas='https://raw.githubusercontent.com/datreeio/CRDs-catalog/ma
 readonly k3s_only_kinds="HelmChartConfig"
 readonly substitution_opt_out='.metadata.annotations["kustomize.toolkit.fluxcd.io/substitute"] == "disabled"'
 readonly catalog_outdated_kinds="ClusterImagePolicy"
+readonly image_apps=".github/filters/images.yml"
+readonly image_group="applications"
 readonly kustomizations=(
 	infrastructure/controllers
 	infrastructure/openbao-configure
@@ -52,6 +54,33 @@ missing_dependencies() {
 		/^---/ { kind = ""; in_depends = 0 }
 		END { for (name in needed) if (!(name in defined)) print name }
 	'
+}
+
+copy_sources() {
+	awk '
+		/\\$/ { sub(/\\$/, ""); joined = joined $0 " "; next }
+		{ print joined $0; joined = "" }
+	' "$1" | awk '
+		toupper($1) == "COPY" || toupper($1) == "ADD" {
+			staged = 0; count = 0
+			for (i = 2; i <= NF; i++) {
+				if ($i ~ /^--from=/) staged = 1
+				else if ($i !~ /^--/) words[++count] = $i
+			}
+			if (!staged) for (i = 1; i < count; i++) print words[i]
+		}
+	'
+}
+
+uncovered_image_files() {
+	local app="$1" dockerfile="$2" listed patterns sources
+	listed="$(APP="${app}" yq --exit-status '.[strenv(APP)][] | ":(glob)" + .' "${image_apps}")" || {
+		echo "error: ${image_apps} has no patterns for ${app}" >&2
+		return 1
+	}
+	mapfile -t patterns <<<"${listed}"
+	mapfile -t sources < <(copy_sources "${dockerfile}")
+	comm -23 <(git ls-files -- "${dockerfile}" "${sources[@]}" | sort -u) <(git ls-files -- "${patterns[@]}" | sort -u)
 }
 
 export SNAPFLOW_CHART_DIGEST="${placeholder_digest}"
@@ -124,6 +153,20 @@ kubeconform_strict <<<"${rendered}"
 missing="$(missing_dependencies <<<"${rendered}")"
 if [[ -n "${missing}" ]]; then
 	echo "error: ${cluster} deploys stages that depend on stages it does not deploy: ${missing}" >&2
+	exit 1
+fi
+
+echo "Validating that ${image_apps} covers every file each image copies"
+images="$(docker buildx bake --progress quiet --print "${image_group}" | jq --exit-status --raw-output '.target | to_entries[] | "\(.key) \(.value.dockerfile)"')"
+uncovered_images=0
+while read -r app dockerfile; do
+	uncovered="$(uncovered_image_files "${app}" "${dockerfile}")"
+	if [[ -n "${uncovered}" ]]; then
+		printf 'error: %s copies files that its %s patterns do not cover, so changing them would not rebuild it:\n%s\n' "${app}" "${image_apps}" "${uncovered}" >&2
+		uncovered_images=1
+	fi
+done <<<"${images}"
+if ((uncovered_images)); then
 	exit 1
 fi
 

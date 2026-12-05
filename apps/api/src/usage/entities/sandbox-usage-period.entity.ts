@@ -21,7 +21,6 @@ import { GpuType } from '../../machine/enums/gpu-type.enum';
 import { PlacementPrice } from '../../marketplace/entities/placement-price.entity';
 import { Organization } from '../../organization/entities/organization.entity';
 import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { UsageMode } from '../constants/usage-lifecycle.constants';
 
 @Entity({ tableName: 'sandbox_usage_periods' })
@@ -203,14 +202,6 @@ export class SandboxUsagePeriod {
 	})
 	runningSince: Date | null = null;
 
-	@Property({
-		type: 'string',
-		columnType: 'varchar',
-		fieldName: 'sandboxClass',
-		default: SandboxClass.LINUX_VM,
-	})
-	sandboxClass: SandboxClass = SandboxClass.LINUX_VM;
-
 	static fromUsagePeriod(usagePeriod: SandboxUsagePeriod): SandboxUsagePeriod {
 		const usagePeriodEntity = new SandboxUsagePeriod();
 		usagePeriodEntity.sandboxId = usagePeriod.sandboxId;
@@ -229,7 +220,6 @@ export class SandboxUsagePeriod {
 		usagePeriodEntity.gpuType = usagePeriod.gpuType;
 		usagePeriodEntity.mem = usagePeriod.mem;
 		usagePeriodEntity.disk = usagePeriod.disk;
-		usagePeriodEntity.sandboxClass = usagePeriod.sandboxClass;
 		usagePeriodEntity.minimumMillis = usagePeriod.minimumMillis;
 		usagePeriodEntity.runningSince = usagePeriod.runningSince;
 		return usagePeriodEntity;

@@ -18,9 +18,6 @@ import type { MachineRuntimeCapabilities } from '../../types/machine-runtime.typ
 const MACHINE_ENVIRONMENT_CAPABILITY_FIELDS = [
 	'kvmAvailable',
 	'cgroupV2Available',
-	'firecrackerSnapshotAvailable',
-	'firecrackerTemplateAvailable',
-	'hypervisors',
 	'guestPlatforms',
 	'features',
 ] as const satisfies readonly (keyof MachineRuntimeCapabilities)[];

@@ -8,8 +8,6 @@
 package release
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -107,7 +105,7 @@ func rejectUndeclaredFiles(root string, declared map[string]File) error {
 	return nil
 }
 
-func verifyFile(filePath string, expected File, requireRootOwnership bool) (resultErr error) {
+func verifyFile(filePath string, expected File, requireRootOwnership bool) error {
 	info, err := os.Lstat(filePath)
 	if err != nil {
 		return fmt.Errorf("inspect Snapflow release file %q: %w", expected.Path, err)
@@ -126,24 +124,10 @@ func verifyFile(filePath string, expected File, requireRootOwnership bool) (resu
 			return err
 		}
 	}
-	file, err := os.Open(filePath)
-	if err != nil {
-		return fmt.Errorf("open Snapflow release file %q: %w", expected.Path, err)
-	}
-	defer func() {
-		if err := file.Close(); err != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close Snapflow release file %q: %w", expected.Path, err))
-		}
-	}()
-	hash := sha256.New()
-	written, err := io.Copy(hash, io.LimitReader(file, expected.Size+1))
+	actual, err := fileDigest(filePath, expected.Size)
 	if err != nil {
 		return fmt.Errorf("hash Snapflow release file %q: %w", expected.Path, err)
 	}
-	if written != expected.Size {
-		return fmt.Errorf("the Snapflow release file %q changed while being verified", expected.Path)
-	}
-	actual := digestPrefix + hex.EncodeToString(hash.Sum(nil))
 	if actual != expected.SHA256 {
 		return fmt.Errorf("the Snapflow release file %q digest %s does not match manifest %s", expected.Path, actual, expected.SHA256)
 	}

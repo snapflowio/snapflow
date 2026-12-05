@@ -154,7 +154,11 @@ func (b *Backend) startLocked(ctx context.Context, instanceID string, request ty
 	if err := b.validateBootPrerequisites(); err != nil {
 		return err
 	}
-	assets := bootAssets{hypervisorBinary: metadata.HypervisorBin, kernelPath: b.kernelPath, initrdPath: b.initrdPath}
+	hypervisorBinary, err := b.hypervisorBinary(ctx)
+	if err != nil {
+		return err
+	}
+	assets := bootAssets{hypervisorBinary: hypervisorBinary, kernelPath: b.kernelPath, initrdPath: b.initrdPath}
 	assets.record(&metadata)
 	if metadata.GPUQuota > 0 {
 		defer b.finishGPUAssignment(metadata.ID)
@@ -176,7 +180,7 @@ func (b *Backend) startLocked(ctx context.Context, instanceID string, request ty
 	transaction.Commit()
 	attributes := []any{
 		"instance_id", metadata.ID,
-		"hypervisor", metadata.Hypervisor,
+		"vmm_version", metadata.VMMVersion,
 		"total_ms", time.Since(startupStartedAt).Milliseconds(),
 		"prepare_ms", bootStartedAt.Sub(startupStartedAt).Milliseconds(),
 	}
@@ -207,7 +211,7 @@ func (b *Backend) startFromCurrentState(ctx context.Context, instanceID string, 
 	case types.RuntimeStatePaused:
 		return true, b.resumeLocked(ctx, instanceID)
 	case types.RuntimeStateStandby:
-		return true, b.restoreLocked(ctx, instanceID, request)
+		return true, b.restoreOrColdBootLocked(ctx, instanceID, request)
 	}
 	return false, nil
 }

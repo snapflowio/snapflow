@@ -135,7 +135,12 @@ export class AbuseIntakeService {
 			.fork()
 			.transactional((manager) => this.record(manager, dto, reporter));
 		if (report.abuseCaseId && owner) {
-			await this.secure(report, report.abuseCaseId, owner);
+			await this.secure(report, report.abuseCaseId, owner).catch(
+				(error: unknown) =>
+					this.logger.error(
+						`Could not secure abuse case ${report.abuseCaseId} for report ${report.id}: ${errorMessage(error)}`
+					)
+			);
 		}
 		await this.acknowledge(report);
 		return { id: report.id, respondBy: report.dueAt };
@@ -203,12 +208,18 @@ export class AbuseIntakeService {
 		caseId: string,
 		owner: HostnameOwner
 	): Promise<void> {
-		await this.evidence.capture(caseId, owner.sandboxId, {
-			previewUrl: report.url
-				? capturableReportUrl(report.url, owner.kind)
-				: null,
-			restricted: report.restricted,
-		});
+		await this.evidence
+			.capture(caseId, owner.sandboxId, {
+				previewUrl: report.url
+					? capturableReportUrl(report.url, owner.kind)
+					: null,
+				restricted: report.restricted,
+			})
+			.catch((error: unknown) =>
+				this.logger.error(
+					`Could not capture evidence for abuse case ${caseId}: ${errorMessage(error)}`
+				)
+			);
 		if (IMMEDIATE_TAKEDOWN_CATEGORIES.has(report.category)) {
 			await this.actions.apply(
 				caseId,

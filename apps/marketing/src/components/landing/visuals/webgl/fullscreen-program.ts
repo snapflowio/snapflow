@@ -18,6 +18,8 @@ const HEX_RADIX = 16;
 const RED_CHANNEL = [1, 3] as const;
 const GREEN_CHANNEL = [3, 5] as const;
 const BLUE_CHANNEL = [5, 7] as const;
+const SHADER_COMPILE_STAGE = 'shader compile';
+const PROGRAM_LINK_STAGE = 'program link';
 
 export type RgbColor = readonly [number, number, number];
 
@@ -35,6 +37,15 @@ export type CanvasSize = {
 	height: number;
 };
 
+function reportGlFailure(
+	gl: WebGLRenderingContext,
+	stage: string,
+	log: string | null
+) {
+	if (gl.isContextLost()) return;
+	reportError(new Error(`WebGL ${stage} failed: ${log ?? ''}`));
+}
+
 function compileShader(
 	gl: WebGLRenderingContext,
 	type: number,
@@ -45,6 +56,7 @@ function compileShader(
 	gl.shaderSource(shader, source);
 	gl.compileShader(shader);
 	if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+	reportGlFailure(gl, SHADER_COMPILE_STAGE, gl.getShaderInfoLog(shader));
 	gl.deleteShader(shader);
 	return null;
 }
@@ -69,9 +81,12 @@ export function createFullscreenProgram<Name extends string>(
 	gl.attachShader(program, vertex);
 	gl.attachShader(program, fragment);
 	gl.linkProgram(program);
-	const buffer = gl.getProgramParameter(program, gl.LINK_STATUS)
-		? gl.createBuffer()
-		: null;
+	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+		reportGlFailure(gl, PROGRAM_LINK_STAGE, gl.getProgramInfoLog(program));
+		release();
+		return null;
+	}
+	const buffer = gl.createBuffer();
 	if (!buffer) {
 		release();
 		return null;

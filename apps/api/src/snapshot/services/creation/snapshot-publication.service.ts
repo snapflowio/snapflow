@@ -9,7 +9,10 @@
 
 import { fromJsonString } from '@bufbuild/protobuf';
 import { Injectable, Logger } from '@nestjs/common';
-import { PublishSnapshotPayloadSchema } from '@snapflow/machine-proto';
+import {
+	PublishSnapshotPayloadSchema,
+	type SnapshotInfoResult,
+} from '@snapflow/machine-proto';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { ImageReference } from '../../../common/values/image-reference.value';
 import { MachineRegistryCredentialService } from '../../../docker-registry/services/access/machine-registry-credential.service';
@@ -23,6 +26,9 @@ import { Machine } from '../../../machine/entities/machine.entity';
 import type { Job } from '../../../machine-job/entities/job.entity';
 import { JobConflictException } from '../../../machine-job/exceptions/job-conflict.exception';
 import { MachineJobDispatchService } from '../../../machine-job/services/machine-job-dispatch.service';
+import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
+import { OrganizationQuotaService } from '../../../organization/services/organization-quota.service';
+import { getEffectivePerSandboxLimits } from '../../../organization/utils/sandbox-limits.util';
 import { Snapshot } from '../../entities/snapshot.entity';
 import { SnapshotState } from '../../enums/snapshot-state.enum';
 import { SnapshotRepository } from '../../repositories/snapshot.repository';
@@ -32,17 +38,18 @@ const SNAPSHOT_IMAGE_TAG = 'snapflow';
 const CONTENT_ADDRESSED_REF = new RegExp(
 	`/${SNAPSHOT_IMAGE_PREFIX}([a-f0-9]{64}):${SNAPSHOT_IMAGE_TAG}$`
 );
+const DIGEST_MISMATCH_REASON =
+	'The published image does not match the inspected image; create the snapshot again';
+const OVERSIZED_IMAGE_REASON = (sizeGiB: number, maximumGiB: number) =>
+	`The image needs ${Math.ceil(sizeGiB)} GiB of disk, more than the ${maximumGiB} GiB allowed per sandbox`;
 
 function digestMismatch(ref: Snapshot['ref'], hash: string): boolean {
 	const named = ref ? CONTENT_ADDRESSED_REF.exec(ref)?.[1] : undefined;
 	return named !== undefined && named !== hash;
 }
 
-interface PublishedImage {
-	hash: string;
-	sizeGB: number;
-	entrypoint?: string[];
-}
+type PublishedImage = Pick<SnapshotInfoResult, 'hash' | 'sizeGb'> &
+	Partial<Pick<SnapshotInfoResult, 'entrypoint'>>;
 
 @Injectable()
 export class SnapshotPublicationService {
@@ -55,7 +62,9 @@ export class SnapshotPublicationService {
 		private readonly registryLookup: DockerRegistryLookupService,
 		private readonly registryImages: DockerRegistryImageCleanupService,
 		private readonly machineJobDispatch: MachineJobDispatchService,
-		private readonly registryCredentials: MachineRegistryCredentialService
+		private readonly registryCredentials: MachineRegistryCredentialService,
+		private readonly organizationLimits: OrganizationLimitsService,
+		private readonly quotas: OrganizationQuotaService
 	) {}
 
 	async inspect(snapshot: Snapshot, machine: Machine): Promise<void> {
@@ -183,17 +192,10 @@ export class SnapshotPublicationService {
 		identity: Pick<Partial<Snapshot>, 'ref' | 'digest'>
 	): Promise<Snapshot | null> {
 		if (identity.digest && digestMismatch(snapshot.ref, image.hash)) {
-			await this.snapshotRepository.update(snapshot.id, {
-				updateData: {
-					state: SnapshotState.ERROR,
-					errorReason:
-						'The published image does not match the inspected image; create the snapshot again',
-				},
-			});
 			this.logger.warn(
 				`Snapshot ${snapshot.id} was published as ${image.hash}, not as ${snapshot.ref}`
 			);
-			return null;
+			return this.reject(snapshot, DIGEST_MISMATCH_REASON);
 		}
 		const updateData: Partial<Snapshot> = {
 			...(identity.digest && { digest: identity.digest }),
@@ -202,10 +204,39 @@ export class SnapshotPublicationService {
 				image.entrypoint?.length && { entrypoint: image.entrypoint }),
 		};
 		if (snapshot.size == null && snapshot.organizationId) {
-			updateData.size = image.sizeGB;
+			const maximumGiB = await this.maximumDiskGiB(
+				snapshot,
+				snapshot.organizationId
+			);
+			if (image.sizeGb > maximumGiB) {
+				return this.reject(
+					snapshot,
+					OVERSIZED_IMAGE_REASON(image.sizeGb, maximumGiB)
+				);
+			}
+			updateData.size = image.sizeGb;
 		}
 		if (Object.keys(updateData).length === 0) return snapshot;
 		return this.snapshotRepository.update(snapshot.id, { updateData });
+	}
+
+	private async maximumDiskGiB(
+		snapshot: Pick<Snapshot, 'gpu'>,
+		organizationId: string
+	): Promise<number> {
+		const [limits, quota] = await Promise.all([
+			this.organizationLimits.get(organizationId),
+			this.quotas.find(organizationId),
+		]);
+		return getEffectivePerSandboxLimits(limits, quota, snapshot.gpu > 0)
+			.maxDiskPerSandbox;
+	}
+
+	private async reject(snapshot: Snapshot, errorReason: string): Promise<null> {
+		await this.snapshotRepository.update(snapshot.id, {
+			updateData: { state: SnapshotState.ERROR, errorReason },
+		});
+		return null;
 	}
 
 	private async releasePushedSource(snapshot: Snapshot): Promise<void> {

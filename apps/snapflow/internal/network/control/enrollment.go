@@ -11,7 +11,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -112,11 +111,10 @@ func settlementChainID(ctx context.Context, api *apiclient.ClientWithResponses) 
 	if err != nil {
 		return 0, err
 	}
-	chainID := float64(settings.Settlement.ChainId)
-	if chainID <= 0 || chainID != math.Trunc(chainID) {
-		return 0, fmt.Errorf("the API reports an invalid settlement chain id %v", settings.Settlement.ChainId)
+	if !settings.Settlement.ChainId.Valid() {
+		return 0, fmt.Errorf("the API reports an unsupported settlement chain id %v", settings.Settlement.ChainId)
 	}
-	return uint64(chainID), nil
+	return uint64(settings.Settlement.ChainId), nil
 }
 
 func (client enrollmentClient) identity(enrolled *apiclient.MachineEnrollment, keys state.EnrollmentKeys) (*state.Identity, error) {

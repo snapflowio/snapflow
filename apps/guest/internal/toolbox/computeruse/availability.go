@@ -34,9 +34,11 @@ const (
 )
 
 var (
-	ErrUnavailable = errors.New("computer use is not available because the sandbox was created without the desktop capability")
-	errNotLoaded   = errors.New("computer-use plugin is not loaded yet")
-	errLoadFailed  = errors.New("computer-use plugin failed to initialize")
+	ErrUnavailable  = errors.New("computer use is not available because the sandbox was created without the desktop capability")
+	errNotLoaded    = errors.New("computer-use plugin is not loaded yet")
+	errLoadFailed   = errors.New("computer-use plugin failed to initialize")
+	errPluginExited = errors.New("computer-use plugin exited and is reloading")
+	errStopping     = errors.New("computer use is stopping")
 )
 
 type UnavailableResponse struct {

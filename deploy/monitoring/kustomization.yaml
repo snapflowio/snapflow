@@ -9,5 +9,6 @@ resources:
   - alloy.yaml
   - postgres.yaml
   - rules.yaml
+  - flux.yaml
 components:
   - ../components/helm-release-defaults

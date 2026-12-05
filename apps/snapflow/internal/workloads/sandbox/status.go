@@ -71,6 +71,9 @@ func observedStatus(view sandboxView, observedAt time.Time) (*machinev1alpha1.Sa
 		status.ErrorReason = &reason
 		status.Recoverable = workload.IsRecoverable(reason)
 	}
+	if view.runtime != nil {
+		status.ForkDiskGib = uint32(max(view.runtime.Info.ForkDiskGiB, 0))
+	}
 	if state == machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_STOPPED && view.runtime != nil {
 		reportStop(status, view.runtime.Info)
 	}

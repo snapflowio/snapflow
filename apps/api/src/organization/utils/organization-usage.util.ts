@@ -8,7 +8,6 @@
  */
 
 import type { Sandbox } from '../../sandbox/entities/sandbox.entity';
-import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 
 export const SANDBOX_QUOTA_RESOURCES = [
 	'cpu',
@@ -18,11 +17,6 @@ export const SANDBOX_QUOTA_RESOURCES = [
 ] as const;
 
 export type SandboxQuotaResource = (typeof SANDBOX_QUOTA_RESOURCES)[number];
-
-export interface SandboxUsageScope {
-	organizationId: string;
-	sandboxClass: SandboxClass;
-}
 
 export type SandboxResourceAmounts = Record<SandboxQuotaResource, number>;
 

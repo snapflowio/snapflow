@@ -40,13 +40,13 @@ enable_root_controllers() {
 	done
 }
 
-configure_firecracker_cgroup() {
+configure_vm_isolation_cgroup() {
 	if [[ ! -r "$controllers_file" || ! -e "$subtree_control_file" ]]; then
-		printf 'warning: cgroup v2 delegation is unavailable; production Firecracker isolation cannot be qualified\n' >&2
+		printf 'warning: cgroup v2 delegation is unavailable; production VM isolation cannot be qualified\n' >&2
 		return
 	fi
 	if ! grep -qw "$cgroup_controller" "$controllers_file"; then
-		printf 'warning: cgroup v2 does not expose the %s controller; production Firecracker isolation cannot be qualified\n' \
+		printf 'warning: cgroup v2 does not expose the %s controller; production VM isolation cannot be qualified\n' \
 			"$cgroup_controller" >&2
 		return
 	fi
@@ -79,9 +79,9 @@ grant_device_access() {
 	fi
 }
 
-grant_device_access /dev/kvm "Firecracker and Cloud Hypervisor require nested KVM"
+grant_device_access /dev/kvm "Cloud Hypervisor requires nested KVM"
 grant_device_access /dev/net/tun "microVM networking requires TUN/TAP"
-configure_firecracker_cgroup
+configure_vm_isolation_cgroup
 
 if [[ -e /dev/vfio/vfio ]]; then
 	grant_device_access /dev/vfio/vfio "VFIO control device"

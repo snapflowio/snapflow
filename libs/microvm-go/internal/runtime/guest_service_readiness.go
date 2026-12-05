@@ -23,8 +23,6 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/internal/exitinfo"
-	"github.com/snapflowio/microvm-go/internal/guestoutput"
 	"github.com/snapflowio/microvm-go/internal/socketdial"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vsock"
@@ -34,11 +32,6 @@ import (
 const (
 	guestServiceLivenessInterval  = time.Second
 	guestServiceReadinessBackstop = 5 * time.Minute
-)
-
-const (
-	guestConsoleTailBytes  = 2048
-	guestConsoleLinePrefix = "guest> "
 )
 
 type guestLiveness interface {
@@ -74,17 +67,9 @@ func (b *Backend) waitForGuestServicesReady(
 		return probeErr
 	}, retryableGuestError)
 	if err != nil {
-		return fmt.Errorf("wait for guest service readiness: %w%s", watchdog.Err(err), b.guestConsoleExcerpt(metadata.ID))
+		return b.withGuestConsole(ctx, fmt.Errorf("wait for guest service readiness: %w", watchdog.Err(err)), metadata.ID)
 	}
 	return nil
-}
-
-func (b *Backend) guestConsoleExcerpt(instanceID string) string {
-	tail, err := exitinfo.ReadTail(b.paths.InstanceAppLog(instanceID), guestConsoleTailBytes)
-	if err != nil || len(tail) == 0 {
-		return ""
-	}
-	return "\nguest console (tail):\n" + guestoutput.Quoted(string(tail), guestConsoleTailBytes, guestConsoleLinePrefix)
 }
 
 func healthCheckedServices(services []guest.Service) []guest.Service {

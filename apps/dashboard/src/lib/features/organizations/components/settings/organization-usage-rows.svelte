@@ -13,7 +13,6 @@ import type {
 	QuotaUsageOverview,
 } from '@snapflow/api-client';
 import { QUOTA_WARNING_RATIO } from '#lib/components/ui/meter.svelte';
-import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import { formatBytes } from '#lib/utils/format.ts';
 
 type CurrentKey = Extract<keyof QuotaUsageOverview, `current${string}Usage`>;
@@ -42,7 +41,6 @@ interface UsageRow {
 
 type UsageLevel = 'normal' | 'warning' | 'limit';
 
-const LABEL_SEPARATOR = ' · ';
 const STORAGE_ROW_ID = 'storage';
 const STORAGE_DESCRIPTION =
 	'Archived sandboxes, snapshots, templates and volume backups.';
@@ -78,7 +76,6 @@ const USAGE_METRICS: readonly UsageMetric[] = [
 ];
 
 function quotaRows(quota: QuotaUsageOverview): UsageRow[] {
-	const classLabel = sandboxClassLabel(quota.sandboxClass);
 	return USAGE_METRICS.flatMap((metric) => {
 		const current = quota[metric.current];
 		const maximum = quota[metric.maximum];
@@ -86,8 +83,8 @@ function quotaRows(quota: QuotaUsageOverview): UsageRow[] {
 		const perSandbox = metric.perSandbox ? quota[metric.perSandbox] : null;
 		return [
 			{
-				id: `${quota.sandboxClass}-${metric.current}`,
-				label: [classLabel, metric.label].join(LABEL_SEPARATOR),
+				id: metric.current,
+				label: metric.label,
 				current,
 				maximum,
 				valueText: `${current} / ${maximum} ${metric.unit}`,
@@ -104,7 +101,7 @@ function usageRows(usage: OrganizationUsageOverview): UsageRow[] {
 	const stored = Number(usage.storedBytes);
 	const cap = Number(usage.storageCapBytes);
 	return [
-		...usage.quotaUsage.flatMap(quotaRows),
+		...quotaRows(usage.quotaUsage),
 		{
 			id: STORAGE_ROW_ID,
 			label: 'Snapflow storage',

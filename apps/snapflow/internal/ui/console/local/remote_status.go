@@ -73,7 +73,7 @@ func (result *StatusResult) inspectControlPlane(ctx context.Context, cfg *config
 }
 
 func identityRevoked(err error) bool {
-	return apierror.HasStatus(err, http.StatusForbidden) || apierror.HasStatus(err, http.StatusNotFound)
+	return errors.Is(control.CheckRemoved(err), control.ErrMachineRemoved) || apierror.HasStatus(err, http.StatusNotFound)
 }
 
 func fetchIdentityStatus(

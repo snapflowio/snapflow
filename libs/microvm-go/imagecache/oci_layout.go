@@ -16,7 +16,6 @@ package imagecache
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -28,18 +27,31 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/match"
 	"github.com/google/go-containerregistry/pkg/v1/partial"
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
-const layoutReferenceAnnotation = "org.opencontainers.image.ref.name"
+const (
+	layoutReferenceAnnotation = "org.opencontainers.image.ref.name"
+	ingestDirectory           = "ingest"
+)
 
 type OCILayoutCache struct {
-	path  layout.Path
-	index sync.RWMutex
+	path      layout.Path
+	index     sync.RWMutex
+	pendingMu sync.Mutex
+	pending   map[gcr.Hash]int
 }
 
 func NewOCILayoutCache(dir string) (*OCILayoutCache, error) {
 	if err := os.MkdirAll(filepath.Join(dir, blobDirectory, sha256Algorithm), filemode.SharedDirectory); err != nil {
 		return nil, fmt.Errorf("create OCI cache directory: %w", err)
+	}
+	ingest := filepath.Join(dir, ingestDirectory)
+	if err := os.RemoveAll(ingest); err != nil {
+		return nil, fmt.Errorf("remove interrupted OCI blob writes: %w", err)
+	}
+	if err := os.MkdirAll(ingest, filemode.SharedDirectory); err != nil {
+		return nil, fmt.Errorf("create OCI ingest directory: %w", err)
 	}
 	path, err := layout.FromPath(dir)
 	if err != nil {
@@ -48,13 +60,18 @@ func NewOCILayoutCache(dir string) (*OCILayoutCache, error) {
 			return nil, fmt.Errorf("create OCI layout: %w", err)
 		}
 	}
-	return &OCILayoutCache{path: path}, nil
+	return &OCILayoutCache{path: path, pending: make(map[gcr.Hash]int)}, nil
 }
 
 func (c *OCILayoutCache) PullImage(ctx context.Context, image gcr.Image, layoutTag string) error {
 	if _, err := c.Image(layoutTag); err == nil {
 		return nil
 	}
+	blobs, err := imageBlobDigests(image)
+	if err != nil {
+		return err
+	}
+	defer c.holdBlobs(blobs)()
 	if err := c.writeImageBlobs(ctx, image); err != nil {
 		return err
 	}
@@ -75,6 +92,24 @@ func (c *OCILayoutCache) PullImage(ctx context.Context, image gcr.Image, layoutT
 	return nil
 }
 
+func (c *OCILayoutCache) holdBlobs(blobs []gcr.Hash) func() {
+	c.pendingMu.Lock()
+	defer c.pendingMu.Unlock()
+	for _, blob := range blobs {
+		c.pending[blob]++
+	}
+	return func() {
+		c.pendingMu.Lock()
+		defer c.pendingMu.Unlock()
+		for _, blob := range blobs {
+			c.pending[blob]--
+			if c.pending[blob] == 0 {
+				delete(c.pending, blob)
+			}
+		}
+	}
+}
+
 func (c *OCILayoutCache) Remove(layoutTag string) error {
 	return c.removeEntries(match.Annotation(layoutReferenceAnnotation, layoutTag))
 }
@@ -91,16 +126,82 @@ func (c *OCILayoutCache) removeEntries(matcher match.Matcher) error {
 	if err := c.path.RemoveDescriptors(matcher); err != nil {
 		return fmt.Errorf("remove OCI layout entries: %w", err)
 	}
-	unreferenced, err := c.path.GarbageCollect()
+	referenced, err := c.referencedBlobs()
 	if err != nil {
-		return fmt.Errorf("find unreferenced OCI layout blobs: %w", err)
+		return fmt.Errorf("find referenced OCI layout blobs: %w", err)
 	}
-	for _, blob := range unreferenced {
-		if err := c.path.RemoveBlob(blob); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("remove OCI layout blob %s: %w", blob, err)
+	return c.removeUnreferencedBlobs(referenced)
+}
+
+func (c *OCILayoutCache) referencedBlobs() (map[gcr.Hash]struct{}, error) {
+	index, err := c.path.ImageIndex()
+	if err != nil {
+		return nil, fmt.Errorf("read OCI index: %w", err)
+	}
+	manifest, err := index.IndexManifest()
+	if err != nil {
+		return nil, fmt.Errorf("read OCI index manifest: %w", err)
+	}
+	referenced := make(map[gcr.Hash]struct{})
+	for _, descriptor := range manifest.Manifests {
+		image, err := c.path.Image(descriptor.Digest)
+		if err != nil {
+			return nil, fmt.Errorf("read OCI layout image %s: %w", descriptor.Digest, err)
+		}
+		blobs, err := imageBlobDigests(image)
+		if err != nil {
+			return nil, err
+		}
+		for _, blob := range blobs {
+			referenced[blob] = struct{}{}
+		}
+	}
+	return referenced, nil
+}
+
+func (c *OCILayoutCache) removeUnreferencedBlobs(referenced map[gcr.Hash]struct{}) error {
+	entries, err := os.ReadDir(filepath.Join(string(c.path), blobDirectory, sha256Algorithm))
+	if err != nil {
+		return fmt.Errorf("list OCI layout blobs: %w", err)
+	}
+	for _, entry := range entries {
+		if !entry.Type().IsRegular() || !digestDirectoryPattern.MatchString(entry.Name()) {
+			continue
+		}
+		blob := gcr.Hash{Algorithm: sha256Algorithm, Hex: entry.Name()}
+		if _, kept := referenced[blob]; kept {
+			continue
+		}
+		if err := c.removeUnlessPending(blob); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+func (c *OCILayoutCache) removeUnlessPending(blob gcr.Hash) error {
+	c.pendingMu.Lock()
+	defer c.pendingMu.Unlock()
+	if c.pending[blob] > 0 {
+		return nil
+	}
+	return resourcecleanup.Remove(c.blobPath(blob), "OCI layout blob "+blob.String())
+}
+
+func imageBlobDigests(image gcr.Image) ([]gcr.Hash, error) {
+	digest, err := image.Digest()
+	if err != nil {
+		return nil, fmt.Errorf("read image digest: %w", err)
+	}
+	manifest, err := image.Manifest()
+	if err != nil {
+		return nil, fmt.Errorf("read image manifest: %w", err)
+	}
+	blobs := []gcr.Hash{digest, manifest.Config.Digest}
+	for _, layer := range manifest.Layers {
+		blobs = append(blobs, layer.Digest)
+	}
+	return blobs, nil
 }
 
 func (c *OCILayoutCache) Image(layoutTag string) (gcr.Image, error) {

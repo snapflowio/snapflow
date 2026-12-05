@@ -26,14 +26,14 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+
+	"github.com/snapflowio/microvm-go/host"
 )
 
 const (
-	KeySchemaVersion          = 6
-	SnapshotFormat            = "firecracker-full-v1"
-	FirecrackerCPUTemplate    = "none"
+	KeySchemaVersion          = 1
+	SnapshotFormat            = "cloud-hypervisor-copy-on-write-v1"
 	cpuInfoPath               = "/proc/cpuinfo"
-	kernelReleasePath         = "/proc/sys/kernel/osrelease"
 	cpuInfoFieldSeparator     = ":"
 	cpuSignatureFieldJoiner   = "="
 	cpuSignatureArchSeparator = ":"
@@ -44,14 +44,13 @@ type Key struct {
 	SnapshotFormat        string   `json:"snapshotFormat"`
 	ImageDigest           string   `json:"imageDigest"`
 	ImageCacheFormat      string   `json:"imageCacheFormat"`
-	FirecrackerDigest     string   `json:"firecrackerDigest"`
+	VMMDigest             string   `json:"vmmDigest"`
 	KernelDigest          string   `json:"kernelDigest"`
 	InitrdDigest          string   `json:"initrdDigest"`
 	PlatformBundleDigests []string `json:"platformBundleDigests,omitempty"`
 	GuestConfigDigest     string   `json:"guestConfigDigest"`
 	NetworkDigest         string   `json:"networkDigest"`
 	CPUSignature          string   `json:"cpuSignature"`
-	CPUTemplate           string   `json:"cpuTemplate"`
 	HostKernelRelease     string   `json:"hostKernelRelease"`
 	Platform              string   `json:"platform"`
 	CPUVCPUs              int64    `json:"cpuVcpus"`
@@ -82,7 +81,7 @@ func readHostFingerprint() (HostFingerprint, error) {
 	if err != nil {
 		return HostFingerprint{}, fmt.Errorf("identify template host CPU: %w", err)
 	}
-	kernelRelease, err := hostKernelRelease()
+	kernelRelease, err := host.HostKernelRelease()
 	if err != nil {
 		return HostFingerprint{}, fmt.Errorf("identify template host kernel: %w", err)
 	}
@@ -117,16 +116,4 @@ func hostCPUSignature() (string, error) {
 	sort.Strings(values)
 	digest := sha256.Sum256([]byte(strings.Join(values, "\n")))
 	return runtime.GOARCH + cpuSignatureArchSeparator + hex.EncodeToString(digest[:]), nil
-}
-
-func hostKernelRelease() (string, error) {
-	data, err := os.ReadFile(kernelReleasePath)
-	if err != nil {
-		return "", err
-	}
-	release := strings.TrimSpace(string(data))
-	if release == "" {
-		return "", errors.New("host kernel release is empty")
-	}
-	return release, nil
 }

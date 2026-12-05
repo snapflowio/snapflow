@@ -16,14 +16,37 @@ package template
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"syscall"
 )
 
+const soleLink = 1
+
 func fileInode(info os.FileInfo) (uint64, error) {
-	stat, ok := info.Sys().(*syscall.Stat_t)
-	if !ok {
-		return 0, errors.New("file system identity is unavailable")
+	stat, err := fileStat(info)
+	if err != nil {
+		return 0, err
 	}
 	return stat.Ino, nil
+}
+
+func linkCount(path string) (uint64, error) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return 0, fmt.Errorf("inspect %s: %w", path, err)
+	}
+	stat, err := fileStat(info)
+	if err != nil {
+		return 0, err
+	}
+	return uint64(stat.Nlink), nil
+}
+
+func fileStat(info os.FileInfo) (*syscall.Stat_t, error) {
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return nil, errors.New("file system identity is unavailable")
+	}
+	return stat, nil
 }

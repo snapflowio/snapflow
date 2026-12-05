@@ -20,35 +20,73 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor/vmmapi"
 	"github.com/snapflowio/microvm-go/internal/atomicfile"
 )
 
 const (
-	snapshotConfigFile     = "config.json"
 	snapshotConfigFileMode = 0o644
 	snapshotNetworksKey    = "net"
 	snapshotHostMACKey     = "host_mac"
+	snapshotMemoryKey      = "memory"
+	snapshotHugePagesKey   = "thp"
+	snapshotSerialKey      = "serial"
+	snapshotModeKey        = "mode"
 )
 
-func editSnapshotConfig(snapshotPath string, edit func(map[string]any) (map[string]any, bool)) error {
-	configPath := filepath.Join(snapshotPath, snapshotConfigFile)
-	data, err := os.ReadFile(configPath)
+func FinalizeStagedSnapshot(snapshotPath, vmmDataDir, hostDataDir string) error {
+	config, err := readSnapshotConfig(snapshotPath)
 	if err != nil {
-		return fmt.Errorf("read Cloud Hypervisor snapshot configuration: %w", err)
+		return err
+	}
+	if vmmDataDir != hostDataDir {
+		config = rewriteForkConfig(config, vmmDataDir, hostDataDir)
+	}
+	forgetHostMACs(config)
+	if err := disableCopyOnWriteHugePages(config); err != nil {
+		return err
+	}
+	data, err := encodeSnapshotConfig(config)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(snapshotPath, SnapshotConfigFile), data, snapshotConfigFileMode); err != nil {
+		return fmt.Errorf("write Cloud Hypervisor snapshot configuration: %w", err)
+	}
+	return nil
+}
+
+func readSnapshotConfig(snapshotPath string) (map[string]any, error) {
+	data, err := os.ReadFile(filepath.Join(snapshotPath, SnapshotConfigFile))
+	if err != nil {
+		return nil, fmt.Errorf("read Cloud Hypervisor snapshot configuration: %w", err)
 	}
 	var config map[string]any
 	if err := json.Unmarshal(data, &config); err != nil {
-		return fmt.Errorf("decode Cloud Hypervisor snapshot configuration: %w", err)
+		return nil, fmt.Errorf("decode Cloud Hypervisor snapshot configuration: %w", err)
 	}
-	edited, changed := edit(config)
-	if !changed {
-		return nil
-	}
-	updated, err := json.MarshalIndent(edited, "", "  ")
+	return config, nil
+}
+
+func encodeSnapshotConfig(config map[string]any) ([]byte, error) {
+	data, err := json.MarshalIndent(config, "", "  ")
 	if err != nil {
-		return fmt.Errorf("encode Cloud Hypervisor snapshot configuration: %w", err)
+		return nil, fmt.Errorf("encode Cloud Hypervisor snapshot configuration: %w", err)
 	}
-	if err := atomicfile.Replace(configPath, updated, snapshotConfigFileMode); err != nil {
+	return data, nil
+}
+
+func editSnapshotConfig(snapshotPath string, edit func(map[string]any) map[string]any) error {
+	config, err := readSnapshotConfig(snapshotPath)
+	if err != nil {
+		return err
+	}
+	data, err := encodeSnapshotConfig(edit(config))
+	if err != nil {
+		return err
+	}
+	configPath := filepath.Join(snapshotPath, SnapshotConfigFile)
+	if err := atomicfile.Replace(configPath, data, snapshotConfigFileMode); err != nil {
 		return fmt.Errorf("write Cloud Hypervisor snapshot configuration: %w", err)
 	}
 	if err := atomicfile.Commit(configPath); err != nil {
@@ -57,21 +95,35 @@ func editSnapshotConfig(snapshotPath string, edit func(map[string]any) (map[stri
 	return nil
 }
 
-func forgetHostMACs(config map[string]any) (map[string]any, bool) {
+func forgetHostMACs(config map[string]any) {
 	networks, ok := config[snapshotNetworksKey].([]any)
 	if !ok {
-		return config, false
+		return
 	}
-	changed := false
 	for _, entry := range networks {
-		network, ok := entry.(map[string]any)
-		if !ok {
-			continue
-		}
-		if _, recorded := network[snapshotHostMACKey]; recorded {
+		if network, ok := entry.(map[string]any); ok {
 			delete(network, snapshotHostMACKey)
-			changed = true
 		}
 	}
-	return config, changed
+}
+
+func disableCopyOnWriteHugePages(config map[string]any) error {
+	memory, ok := config[snapshotMemoryKey].(map[string]any)
+	if !ok {
+		return fmt.Errorf("the Cloud Hypervisor snapshot configuration has no %q section", snapshotMemoryKey)
+	}
+	memory[snapshotHugePagesKey] = false
+	return nil
+}
+
+func snapshotSerialMode(config map[string]any) vmmapi.ConsoleMode {
+	serial, ok := config[snapshotSerialKey].(map[string]any)
+	if !ok {
+		return ""
+	}
+	mode, ok := serial[snapshotModeKey].(string)
+	if !ok {
+		return ""
+	}
+	return vmmapi.ConsoleMode(mode)
 }

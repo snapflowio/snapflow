@@ -17,11 +17,11 @@ package guest
 import (
 	"encoding/base64"
 	"fmt"
+	"maps"
 	"net/url"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 )
 
@@ -361,28 +361,13 @@ type Workload struct {
 
 func cloneManifest(source Manifest) Manifest {
 	result := source
-	result.Args = append([]string(nil), source.Args...)
-	result.Services = append([]Service(nil), source.Services...)
-	result.RequiredCapabilities = append([]Capability(nil), source.RequiredCapabilities...)
-	result.Capabilities = append([]Capability(nil), source.Capabilities...)
+	result.Args = slices.Clone(source.Args)
+	result.Services = slices.Clone(source.Services)
+	result.RequiredCapabilities = slices.Clone(source.RequiredCapabilities)
+	result.Capabilities = slices.Clone(source.Capabilities)
 	result.CapabilityExtensions = cloneCapabilityExtensions(source.CapabilityExtensions)
-	if source.Env != nil {
-		result.Env = make(map[string]string, len(source.Env))
-		keys := make([]string, 0, len(source.Env))
-		for key := range source.Env {
-			keys = append(keys, key)
-		}
-		sort.Strings(keys)
-		for _, key := range keys {
-			result.Env[key] = source.Env[key]
-		}
-	}
-	if source.EnvSources != nil {
-		result.EnvSources = make(map[string]EnvironmentSource, len(source.EnvSources))
-		for name, value := range source.EnvSources {
-			result.EnvSources[name] = value
-		}
-	}
+	result.Env = maps.Clone(source.Env)
+	result.EnvSources = maps.Clone(source.EnvSources)
 	return result
 }
 

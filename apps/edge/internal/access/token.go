@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	tokenVersion       = 2
+	tokenVersion       = 1
 	tokenUUIDBytes     = 16
 	tokenNonceBytes    = 16
 	tokenExpiryBytes   = 8

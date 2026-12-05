@@ -33,7 +33,7 @@ func copyRegularFileReflink(srcPath, dstPath string, perms fs.FileMode) (retErr 
 	}
 	defer src.Close()
 
-	dst, err := os.OpenFile(dstPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, perms)
+	dst, err := os.OpenFile(dstPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perms)
 	if err != nil {
 		return err
 	}

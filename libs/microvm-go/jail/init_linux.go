@@ -31,22 +31,25 @@ import (
 )
 
 const (
-	specFileDescriptor  = 3
-	initFailureExitCode = 125
-	jailDirMode         = 0o755
-	deviceNodeMode      = 0o600
-	placeholderFileMode = 0o600
-	oldRootName         = ".old-root"
-	procMount           = "/proc"
-	sysMount            = "/sys"
-	devMount            = "/dev"
-	tmpfsOptions        = "mode=0755,size=1m"
-	bindFlags           = unix.MS_BIND | unix.MS_REC
-	hardenedFlags       = unix.MS_NOSUID | unix.MS_NODEV
-	procFlags           = unix.MS_NOSUID | unix.MS_NODEV | unix.MS_NOEXEC
-	oomScoreAdjustPath  = "/proc/self/oom_score_adj"
-	VMMOOMScoreAdjust   = 500
-	jailCreationMask    = 0
+	specFileDescriptor      = 3
+	APISocketFileDescriptor = 4
+	execSyncFileDescriptor  = 5
+	apiSocketBacklog        = unix.SOMAXCONN
+	initFailureExitCode     = 125
+	jailDirMode             = 0o755
+	deviceNodeMode          = 0o600
+	placeholderFileMode     = 0o600
+	oldRootName             = ".old-root"
+	procMount               = "/proc"
+	sysMount                = "/sys"
+	devMount                = "/dev"
+	tmpfsOptions            = "mode=0755,size=1m"
+	bindFlags               = unix.MS_BIND | unix.MS_REC
+	hardenedFlags           = unix.MS_NOSUID | unix.MS_NODEV
+	procFlags               = unix.MS_NOSUID | unix.MS_NODEV | unix.MS_NOEXEC
+	oomScoreAdjustPath      = "/proc/self/oom_score_adj"
+	VMMOOMScoreAdjust       = 500
+	jailCreationMask        = 0
 )
 
 func Init() {
@@ -54,7 +57,10 @@ func Init() {
 		return
 	}
 	runtime.LockOSThread()
-	fmt.Fprintf(os.Stderr, "snapflow jail: %v\n", run())
+	unix.CloseOnExec(execSyncFileDescriptor)
+	failure := run()
+	fmt.Fprintf(os.Stderr, "snapflow jail: %v\n", failure)
+	fmt.Fprintf(os.NewFile(execSyncFileDescriptor, "jail-exec-sync"), "%v", failure)
 	os.Exit(initFailureExitCode)
 }
 
@@ -68,6 +74,9 @@ func run() error {
 	}
 	if err := spec.Validate(); err != nil {
 		return err
+	}
+	if err := unix.Listen(APISocketFileDescriptor, apiSocketBacklog); err != nil {
+		return fmt.Errorf("listen on the VMM API socket: %w", err)
 	}
 	inheritedMask := unix.Umask(jailCreationMask)
 	if err := buildRoot(spec); err != nil {

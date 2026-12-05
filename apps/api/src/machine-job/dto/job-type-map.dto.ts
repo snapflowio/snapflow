@@ -17,6 +17,9 @@ interface JobTypeMap {
 	[JobType.BACKUP_VOLUMES]: {
 		resourceType: [ResourceType.SANDBOX];
 	};
+	[JobType.BACKUP_DETACHED_VOLUME]: {
+		resourceType: [ResourceType.VOLUME];
+	};
 	[JobType.BUILD_SNAPSHOT]: {
 		resourceType: [ResourceType.SANDBOX, ResourceType.SNAPSHOT];
 	};

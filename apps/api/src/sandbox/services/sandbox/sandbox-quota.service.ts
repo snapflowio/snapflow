@@ -8,7 +8,7 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { OrganizationQuotaDto } from '../../../organization/dto/organization-quota.dto';
 import { organizationSandboxUsage } from '../../../organization/queries/organization-sandbox-usage.query';
 import { OrganizationService } from '../../../organization/services/organization.service';
@@ -27,11 +27,8 @@ import {
 	PER_SANDBOX_TIER_LIMIT,
 	PERSISTENT_DISK_LIMIT_EXCEEDED_MESSAGE,
 	QUOTA_EXCEEDED_MESSAGE,
-	SANDBOX_CLASS_NOT_ALLOWED_MESSAGE,
 	TOTAL_QUOTA_TIER_LIMIT,
 } from '../../constants/resource-limit-messages.constants';
-import { SandboxClass } from '../../enums/sandbox-class.enum';
-import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxLimitExceededException } from '../../exceptions/sandbox-limit-exceeded.exception';
 import type { SandboxQuotaRequest } from '../../types/sandbox-quota.types';
 import {
@@ -44,7 +41,6 @@ const NON_EPHEMERAL_SANDBOXES_FORBIDDEN = 0;
 
 export interface PerSandboxLimitCheck {
 	organizationId: string;
-	sandboxClass: SandboxClass;
 	requested: PerSandboxRequest;
 	ephemeral: boolean;
 	limits: PerSandboxLimits;
@@ -105,7 +101,6 @@ export class SandboxQuotaService {
 					violation.maximum,
 					await this.tierHint(
 						check.organizationId,
-						check.sandboxClass,
 						PER_SANDBOX_TIER_LIMIT[violation.resource]
 					)
 				)
@@ -127,7 +122,6 @@ export class SandboxQuotaService {
 		const { cpu, memory, disk, gpu } = request.usage;
 		return this.assertPerSandboxLimits({
 			organizationId: request.organizationLimits.organizationId,
-			sandboxClass: request.sandboxClass,
 			requested: { cpu, memory, disk },
 			ephemeral: request.ephemeral,
 			limits: getEffectivePerSandboxLimits(
@@ -140,26 +134,18 @@ export class SandboxQuotaService {
 
 	private tierHint(
 		organizationId: string,
-		sandboxClass: SandboxClass,
 		limit: QuotaTierLimitKey
 	): Promise<string> {
-		return this.quotaTiers.limitHint(organizationId, sandboxClass, limit);
+		return this.quotaTiers.limitHint(organizationId, limit);
 	}
 
 	private async resolveQuota(
 		request: SandboxQuotaRequest
 	): Promise<OrganizationQuotaDto> {
-		const { organizationLimits, sandboxClass } = request;
-		const quota =
+		return (
 			request.quota ??
-			(await this.quotas.find(organizationLimits.organizationId, sandboxClass));
-		if (!quota) {
-			throw new ForbiddenException({
-				code: SandboxErrorCode.CLASS_NOT_ALLOWED,
-				message: SANDBOX_CLASS_NOT_ALLOWED_MESSAGE(sandboxClass),
-			});
-		}
-		return quota;
+			(await this.quotas.find(request.organizationLimits.organizationId))
+		);
 	}
 
 	private async assertTotalQuota(
@@ -182,11 +168,7 @@ export class SandboxQuotaService {
 			throw SandboxLimitExceededException.quota(
 				QUOTA_EXCEEDED_MESSAGE[exceeded](
 					limits[exceeded],
-					await this.tierHint(
-						organizationId,
-						request.sandboxClass,
-						TOTAL_QUOTA_TIER_LIMIT[exceeded]
-					)
+					await this.tierHint(organizationId, TOTAL_QUOTA_TIER_LIMIT[exceeded])
 				)
 			);
 		}
@@ -199,10 +181,7 @@ export class SandboxQuotaService {
 	): Promise<SandboxQuotaResource | undefined> {
 		const used = await organizationSandboxUsage(
 			manager,
-			{
-				organizationId: request.organizationLimits.organizationId,
-				sandboxClass: request.sandboxClass,
-			},
+			request.organizationLimits.organizationId,
 			request.excludeSandboxId ?? null
 		);
 		return SANDBOX_QUOTA_RESOURCES.find(

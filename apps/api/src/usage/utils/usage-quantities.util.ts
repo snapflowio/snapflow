@@ -12,9 +12,11 @@ import {
 	fixed,
 	parseFixed,
 } from '../../common/utils/fixed-point.util';
+import type { ResourceShapeFields } from '../../common/values/resource-shape.value';
 import type { UsageQuantities } from '../../marketplace/types/pricing.types';
 import { USAGE_RESOURCE_SCALE } from '../constants/usage-accounting.constants';
 import { UsageMode } from '../constants/usage-lifecycle.constants';
+import type { SandboxUsagePeriod } from '../entities/sandbox-usage-period.entity';
 
 export interface AllocationUnits {
 	cpu: bigint;
@@ -22,6 +24,11 @@ export interface AllocationUnits {
 	diskGiB: bigint;
 	gpu: bigint;
 }
+
+type PeriodAllocationFields = Pick<
+	SandboxUsagePeriod,
+	'cpu' | 'mem' | 'disk' | 'gpu'
+>;
 
 type AllocationColumns = Record<keyof AllocationUnits, string>;
 
@@ -38,6 +45,26 @@ export function allocationUnits(value: number, name: string): bigint {
 		USAGE_RESOURCE_SCALE,
 		name
 	);
+}
+
+export function shapeUnits(shape: ResourceShapeFields): AllocationUnits {
+	return {
+		cpu: allocationUnits(shape.cpu, 'CPU'),
+		memoryGiB: allocationUnits(shape.memoryGiB, 'memory'),
+		diskGiB: allocationUnits(shape.diskGiB, 'disk'),
+		gpu: allocationUnits(shape.gpu, 'GPU'),
+	};
+}
+
+export function periodAllocation(
+	period: PeriodAllocationFields
+): AllocationUnits {
+	return shapeUnits({
+		cpu: period.cpu,
+		memoryGiB: period.mem,
+		diskGiB: period.disk,
+		gpu: period.gpu,
+	});
 }
 
 export function parseAllocation(columns: AllocationColumns): AllocationUnits {
@@ -58,7 +85,7 @@ export function allocationColumns(units: AllocationUnits): AllocationColumns {
 	};
 }
 
-function quantitiesFor(
+export function quantitiesFor(
 	units: AllocationUnits,
 	runningMillis: bigint,
 	stoppedMillis: bigint

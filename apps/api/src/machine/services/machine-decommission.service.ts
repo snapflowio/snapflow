@@ -16,6 +16,7 @@ import { settleSequentially } from '../../common/utils/concurrency/sequential-as
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { incrementInSlidingWindow } from '../../infra/redis/utils/redis-window-counter.util';
 import { SANDBOX_WORKER_LIMITS } from '../../sandbox/constants/sandbox.constants';
+import { retiringVolumeCounts } from '../../volume/queries/volume-retirement.query';
 import { MACHINE_DECOMMISSION_CHECK } from '../constants/machine.constants';
 import { activeSandboxCounts } from '../queries/machine-active-sandbox-count.query';
 import { MachineService } from './machine.service';
@@ -61,12 +62,17 @@ export class MachineDecommissionService {
 			this.entityManager,
 			machineIds
 		);
+		const volumeCounts = await retiringVolumeCounts(
+			this.entityManager,
+			machineIds
+		);
 		this.logger.debug(`Checking ${machineIds.length} withdrawn machines`);
 		await settleSequentially(machineIds, async (machineId) => {
 			try {
 				await this.evaluateDrainingMachine(
 					machineId,
-					sandboxCounts.get(machineId) ?? 0
+					sandboxCounts.get(machineId) ?? 0,
+					volumeCounts.get(machineId) ?? 0
 				);
 			} catch (error) {
 				this.logger.error(
@@ -79,13 +85,21 @@ export class MachineDecommissionService {
 
 	private async evaluateDrainingMachine(
 		machineId: string,
-		activeSandboxCount: number
+		activeSandboxCount: number,
+		retiringVolumeCount: number
 	): Promise<void> {
 		const checkKey = `${MACHINE_DECOMMISSION_CHECK.DRAINING_CHECK_KEY_PREFIX}${machineId}`;
 		if (activeSandboxCount > 0) {
 			await this.redis.del(checkKey);
 			this.logger.debug(
 				`Machine ${machineId} still has ${activeSandboxCount} sandboxes not destroyed, reset its draining checks`
+			);
+			return;
+		}
+		if (retiringVolumeCount > 0) {
+			await this.redis.del(checkKey);
+			this.logger.debug(
+				`Machine ${machineId} is online and still holds ${retiringVolumeCount} volumes without a final backup, reset its draining checks`
 			);
 			return;
 		}

@@ -15,11 +15,12 @@ import { ClaimLimits, DepositCaps, EscrowRoles, EscrowWindows, FeeTerms } from "
 import { DeterministicDeployer } from "./DeterministicDeployer.sol";
 
 abstract contract EscrowDeployer is DeterministicDeployer {
-    bytes11 internal constant ESCROW_SALT_LABEL = "escrow.v3";
-    bytes11 internal constant ROUTER_SALT_LABEL = "router.v4";
+    bytes11 internal constant ESCROW_SALT_LABEL = "escrow.v1";
+    bytes11 internal constant ROUTER_SALT_LABEL = "router.v1";
 
     string private constant REGISTRY_DIRECTORY = "deployments/";
     string private constant REGISTRY_EXTENSION = ".json";
+    string private constant PENDING_REGISTRY_EXTENSION = ".pending.json";
     string private constant ROUTER_REGISTRY_KEY = ".router";
 
     struct EscrowConfig {
@@ -85,7 +86,7 @@ abstract contract EscrowDeployer is DeterministicDeployer {
         _require(address(router.escrow()) == address(escrow), "router.escrow");
         _require(address(router.token()) == address(escrow.token()), "router.token");
         if (vm.isContext(VmSafe.ForgeContext.ScriptBroadcast)) {
-            vm.writeJson(_routerRecord(router), _registryPath(), ROUTER_REGISTRY_KEY);
+            vm.writeJson(_routerRecord(router), _registryPath(REGISTRY_EXTENSION), ROUTER_REGISTRY_KEY);
         }
     }
 
@@ -99,8 +100,8 @@ abstract contract EscrowDeployer is DeterministicDeployer {
         return vm.serializeBytes32("router", "salt", deploymentSalt(msg.sender, ROUTER_SALT_LABEL));
     }
 
-    function _registryPath() private view returns (string memory) {
-        return string.concat(REGISTRY_DIRECTORY, vm.toString(block.chainid), REGISTRY_EXTENSION);
+    function _registryPath(string memory extension) private view returns (string memory) {
+        return string.concat(REGISTRY_DIRECTORY, vm.toString(block.chainid), extension);
     }
 
     function _recordDeployment(EscrowDeployment memory deployment, EscrowConfig memory config) private {
@@ -141,7 +142,7 @@ abstract contract EscrowDeployer is DeterministicDeployer {
         vm.serializeAddress("registry", "createX", address(CREATEX));
         vm.serializeString("registry", "router", router);
         string memory registry = vm.serializeString("registry", "escrow", escrow);
-        vm.writeJson(registry, _registryPath());
+        vm.writeJson(registry, _registryPath(PENDING_REGISTRY_EXTENSION));
     }
 
     function _assertEscrow(EscrowDeployment memory deployment, EscrowConfig memory config) private view {

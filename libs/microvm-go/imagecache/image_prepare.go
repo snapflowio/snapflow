@@ -32,12 +32,11 @@ func preparationKey(repository, digest string) string {
 	return repository + "@" + digest
 }
 
-func (s *ImageStore) prepareOnce(ctx context.Context, key string, prepare func(context.Context) (ImageRecord, error)) (ImageRecord, error) {
-	results := s.flights.DoChan(key, func() (any, error) {
+func (s *ImageStore) prepareOnce(ctx context.Context, repository, digest string, prepare func(context.Context) (ImageRecord, error)) (ImageRecord, error) {
+	results := s.flights.DoChan(preparationKey(repository, digest), func() (any, error) {
 		s.slots <- struct{}{}
 		defer func() { <-s.slots }()
-		s.releases.RLock()
-		defer s.releases.RUnlock()
+		defer s.beginPreparing(digestHex(digest))()
 		return prepare(context.WithoutCancel(ctx))
 	})
 	select {
@@ -55,11 +54,37 @@ func (s *ImageStore) prepareOnce(ctx context.Context, key string, prepare func(c
 	}
 }
 
+func (s *ImageStore) beginPreparing(digestHexValue string) func() {
+	s.releases.RLock()
+	defer s.releases.RUnlock()
+	s.preparingMu.Lock()
+	defer s.preparingMu.Unlock()
+	s.preparing[digestHexValue]++
+	return func() {
+		s.preparingMu.Lock()
+		defer s.preparingMu.Unlock()
+		s.preparing[digestHexValue]--
+		if s.preparing[digestHexValue] == 0 {
+			delete(s.preparing, digestHexValue)
+		}
+	}
+}
+
+func (s *ImageStore) isPreparing(digestHexValue string) bool {
+	s.preparingMu.Lock()
+	defer s.preparingMu.Unlock()
+	return s.preparing[digestHexValue] > 0
+}
+
+func (s *ImageStore) retained(digestDir, digestHexValue string, protected map[string]bool) bool {
+	return protected[digestDir] || s.isPreparing(digestHexValue)
+}
+
 func (s *ImageStore) materializeResolved(ctx context.Context, metadata ImageMetadata, image Image) (ImageRecord, error) {
 	if record, err := s.linkCached(metadata); err == nil {
 		return record, nil
 	}
-	_, err := s.prepareOnce(ctx, preparationKey(metadata.Repository, metadata.Digest), func(ctx context.Context) (ImageRecord, error) {
+	_, err := s.prepareOnce(ctx, metadata.Repository, metadata.Digest, func(ctx context.Context) (ImageRecord, error) {
 		if cached, cacheErr := s.cachedDigest(metadata.Repository, metadata.Digest, metadata.Platform); cacheErr == nil {
 			return cached, nil
 		}
@@ -128,7 +153,7 @@ func installDisk[T any](diskPath string, write func(temporaryPath string) (T, er
 	if err := os.MkdirAll(filepath.Dir(diskPath), filemode.SharedDirectory); err != nil {
 		return result, fmt.Errorf("create prepared image directory: %w", err)
 	}
-	temporaryPath, err := reserveTemporaryPath(filepath.Dir(diskPath), ".rootfs-*")
+	temporaryPath, err := reserveTemporaryPath(filepath.Dir(diskPath), temporaryDiskPrefix+temporaryPathSuffix)
 	if err != nil {
 		return result, err
 	}

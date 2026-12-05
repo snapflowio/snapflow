@@ -17,7 +17,6 @@ package network
 import (
 	"net/netip"
 	"slices"
-	"strings"
 )
 
 const applicationDNSCanary = "use-application-dns.net"
@@ -72,11 +71,5 @@ func encryptedDNSHosts() []string {
 }
 
 func isEncryptedDNSDomain(name string) bool {
-	name = canonicalDomain(name)
-	for _, domain := range encryptedDNSDomains() {
-		if name == domain || strings.HasSuffix(name, "."+domain) {
-			return true
-		}
-	}
-	return false
+	return matchesDomain(name, encryptedDNSDomains())
 }

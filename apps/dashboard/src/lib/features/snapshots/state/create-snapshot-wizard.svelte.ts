@@ -23,8 +23,6 @@ import {
 	type CreateSnapshotValues,
 	createDefaultValues,
 	createSnapshotSchema,
-	getAvailableSandboxClasses,
-	SANDBOX_CLASS_OPTIONS,
 	toCreateSnapshot,
 } from '#lib/features/snapshots/lib/create-snapshot-form.ts';
 
@@ -74,40 +72,20 @@ export class CreateSnapshotWizard {
 	readonly #values: { readonly current: CreateSnapshotValues };
 
 	readonly #defaultValues = createDefaultValues();
-	readonly #selectedQuotaUsage;
 	readonly gpuOptions;
 	readonly gpuAvailable;
-	readonly sandboxClassOptions;
 	readonly currentStep = $derived(
 		CREATE_SNAPSHOT_STEPS[this.step] ?? CREATE_SNAPSHOT_STEPS[FIRST_STEP]
-	);
-	readonly selectedClassLabel = $derived(
-		SANDBOX_CLASS_OPTIONS.find(
-			(option) => option.value === this.values.sandboxClass
-		)?.label
 	);
 
 	constructor(options: () => CreateSnapshotWizardOptions) {
 		this.#options = options;
-		this.#selectedQuotaUsage = $derived(
-			options().usage?.quotaUsage.find(
-				(quotaUsage) => quotaUsage.sandboxClass === this.values.sandboxClass
-			)
-		);
 		this.gpuOptions = $derived(
-			getGpuOptions(this.#selectedQuotaUsage?.allowedGpuTypes)
+			getGpuOptions(options().usage?.quotaUsage.allowedGpuTypes)
 		);
 		this.gpuAvailable = $derived(
-			(this.#selectedQuotaUsage?.totalGpuQuota ?? 0) > 0 &&
+			(options().usage?.quotaUsage.totalGpuQuota ?? 0) > 0 &&
 				this.gpuOptions.length > 0
-		);
-		const availableSandboxClasses = $derived(
-			getAvailableSandboxClasses(options().usage)
-		);
-		this.sandboxClassOptions = $derived(
-			SANDBOX_CLASS_OPTIONS.filter((option) =>
-				availableSandboxClasses.includes(option.value)
-			)
 		);
 		this.form = createSnapshotForm({
 			advance: this.#goToNextStep,

@@ -21,13 +21,13 @@ import (
 	"github.com/snapflowio/edge/internal/admit"
 	"github.com/snapflowio/edge/internal/proxy"
 	"github.com/snapflowio/tunnel-go/protocol"
+	"github.com/snapflowio/tunnel-go/reconnect"
 	"github.com/snapflowio/tunnel-go/transport"
 )
 
 const (
-	tcpNetwork             = "tcp"
-	clientHelloTimeout     = 10 * time.Second
-	maxClassifyingSessions = 8192
+	tcpNetwork         = "tcp"
+	clientHelloTimeout = 10 * time.Second
 )
 
 type OriginStreams interface {
@@ -36,6 +36,7 @@ type OriginStreams interface {
 
 type Admission interface {
 	AdmitHTTPConnection(source netip.Addr) (*admit.Permit, admit.Result)
+	AdmitTLSClassification(source netip.Addr) (*admit.Permit, admit.Result)
 }
 
 type Dependencies struct {
@@ -65,7 +66,6 @@ type Router struct {
 	origins     OriginStreams
 	admission   Admission
 	fallback    *fallbackListener
-	classifying chan struct{}
 	idleTimeout time.Duration
 	logger      *slog.Logger
 	counters    counters
@@ -92,7 +92,6 @@ func New(address string, config Config, dependencies Dependencies) (*Router, err
 		origins:     dependencies.Origins,
 		admission:   dependencies.Admission,
 		fallback:    newFallbackListener(resolved),
-		classifying: make(chan struct{}, maxClassifyingSessions),
 		idleTimeout: config.IdleTimeout,
 		logger:      slog.Default(),
 	}, nil
@@ -127,7 +126,7 @@ func (router *Router) Run(ctx context.Context) error {
 	defer stop()
 	var connections sync.WaitGroup
 	var acceptErr error
-	retry := proxy.NewAcceptRetry()
+	retry := reconnect.NewAcceptRetry()
 	for {
 		connection, err := listener.Accept()
 		if err != nil {
@@ -139,14 +138,13 @@ func (router *Router) Run(ctx context.Context) error {
 			break
 		}
 		retry.Reset()
-		select {
-		case router.classifying <- struct{}{}:
-		default:
+		permit, admitted := router.admitClassification(connection)
+		if !admitted {
 			router.counters.dropped.Add(1)
 			proxy.CloseAndLog(router.logger, "unclassified HTTPS connection", connection)
 			continue
 		}
-		connections.Go(func() { router.handle(ctx, connection) })
+		connections.Go(func() { router.handle(ctx, connection, permit) })
 	}
 	closeErr := router.fallback.Close()
 	connections.Wait()
@@ -156,9 +154,18 @@ func (router *Router) Run(ctx context.Context) error {
 	return errors.Join(acceptErr, closeErr)
 }
 
-func (router *Router) handle(ctx context.Context, connection net.Conn) {
+func (router *Router) admitClassification(connection net.Conn) (*admit.Permit, bool) {
+	source, valid := proxy.SourceAddress(connection.RemoteAddr())
+	if !valid {
+		return nil, false
+	}
+	permit, result := router.admission.AdmitTLSClassification(source.Addr())
+	return permit, result == admit.ResultAllowed
+}
+
+func (router *Router) handle(ctx context.Context, connection net.Conn, permit *admit.Permit) {
 	serverName, consumed, err := router.classify(ctx, connection)
-	<-router.classifying
+	permit.Release()
 	if err != nil {
 		router.logger.Debug("could not read the TLS client hello", "remote_address", connection.RemoteAddr(), "error", err)
 	}

@@ -192,7 +192,6 @@ export class SnapshotLifecycleManager {
 			.findBestAvailableMachine({
 				customerOrganizationId: snapshot.organizationId ?? null,
 				placement: trustedPlatformPlacement(),
-				sandboxClass: snapshot.sandboxClass,
 				gpu: snapshot.gpu,
 				gpuType: snapshot.gpuType ?? null,
 				...(snapshot.buildInfo && SNAPSHOT_BUILDER_SHAPE),

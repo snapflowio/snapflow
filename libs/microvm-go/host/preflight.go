@@ -20,10 +20,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/kvm"
 	"github.com/snapflowio/microvm-go/layout"
@@ -40,17 +40,18 @@ type PreflightConfig struct {
 }
 
 type PreflightReport struct {
-	KVMAvailable                 bool
-	FirecrackerSnapshotAvailable bool
-	FirecrackerTemplateAvailable bool
-	CgroupV2Available            bool
-	JailCgroupAvailable          bool
-	SystemdAvailable             bool
-	NetworkPolicyAvailable       bool
-	IPv4ForwardingEnabled        bool
-	HostToolsAvailable           bool
-	DataDir                      string
-	Warnings                     []string
+	KVMAvailable           bool
+	HostKernelSupported    bool
+	SnapshotAvailable      bool
+	TemplateAvailable      bool
+	CgroupV2Available      bool
+	JailCgroupAvailable    bool
+	SystemdAvailable       bool
+	NetworkPolicyAvailable bool
+	IPv4ForwardingEnabled  bool
+	HostToolsAvailable     bool
+	DataDir                string
+	Warnings               []string
 }
 
 func Preflight(ctx context.Context, config PreflightConfig) (PreflightReport, error) {
@@ -70,10 +71,8 @@ func Preflight(ctx context.Context, config PreflightConfig) (PreflightReport, er
 }
 
 func validateSocketLayout(paths layout.Paths) error {
-	for _, hv := range hypervisor.SupportedHypervisors() {
-		if err := hypervisor.ValidateUnixSocketPath(paths.InstanceSocket(socketLayoutProbeID, hypervisor.APISocketName(hv))); err != nil {
-			return fmt.Errorf("validate %s socket layout: %w", hv, err)
-		}
+	if err := hypervisor.ValidateUnixSocketPath(paths.InstanceSocket(socketLayoutProbeID, cloudhypervisor.APISocketName)); err != nil {
+		return fmt.Errorf("validate VMM socket layout: %w", err)
 	}
 	return nil
 }
@@ -81,14 +80,16 @@ func validateSocketLayout(paths layout.Paths) error {
 func (report *PreflightReport) checkHost(ctx context.Context) {
 	report.NetworkPolicyAvailable = report.passes(CheckNftablesAccess())
 	report.KVMAvailable = report.passes(kvm.CheckAccess())
+	report.HostKernelSupported = report.passes(HostKernelCompatibility())
 	report.IPv4ForwardingEnabled = report.passes(CheckIPv4Forwarding())
 	report.CgroupV2Available = report.passes(checkCgroupV2())
 	report.JailCgroupAvailable = report.CgroupV2Available && report.passes(ValidateJailCgroup())
 	report.SystemdAvailable = report.passes(CheckSystemd(ctx))
 	report.warn(checkDataDirStorage(report.DataDir))
-	report.FirecrackerSnapshotAvailable = report.passes(FirecrackerSnapshotCompatibility(report.DataDir))
-	report.FirecrackerTemplateAvailable = report.FirecrackerSnapshotAvailable &&
-		report.passes(FirecrackerTemplateCloneCompatibility(report.DataDir))
+	report.warn(TransparentHugePageDefragCompatibility())
+	report.SnapshotAvailable = report.passes(SnapshotCompatibility(report.DataDir))
+	report.TemplateAvailable = report.SnapshotAvailable &&
+		report.passes(TemplateCloneCompatibility(report.DataDir))
 }
 
 func (report *PreflightReport) passes(err error) bool {
@@ -102,47 +103,26 @@ func (report *PreflightReport) warn(err error) {
 	}
 }
 
-func FirecrackerTemplateCloneCompatibility(dataDir string) error {
+func TemplateCloneCompatibility(dataDir string) error {
 	if err := checkHardlinkSupport(dataDir); err != nil {
-		return fmt.Errorf("firecracker template cache requires hard-link support: %w", err)
+		return fmt.Errorf("prepared template cache requires hard-link support: %w", err)
 	}
 	if err := checkReflinkSupport(dataDir); err != nil {
-		return fmt.Errorf("firecracker prepared templates require copy-on-write reflink support: %w", err)
+		return fmt.Errorf("prepared templates require copy-on-write reflink support: %w", err)
 	}
 	return nil
 }
 
-func FirecrackerSnapshotCompatibility(dataDir string) error {
+func SnapshotCompatibility(dataDir string) error {
 	if err := kvm.CheckAccess(); err != nil {
-		return fmt.Errorf("firecracker snapshot restore requires KVM: %w", err)
+		return fmt.Errorf("snapshot restore requires KVM: %w", err)
 	}
-	if err := firecrackerSnapshotCPUCompatibility(); err != nil {
-		return err
-	}
-	if err := checkHardlinkSupport(dataDir); err != nil {
-		return fmt.Errorf("firecracker template cache requires hard-link support: %w", err)
-	}
-	return nil
-}
-
-func firecrackerSnapshotCPUCompatibility() error {
-	if runtime.GOARCH != "amd64" {
-		return nil
-	}
-	data, err := os.ReadFile("/proc/cpuinfo")
+	info, err := os.Stat(strings.TrimSpace(dataDir))
 	if err != nil {
-		return fmt.Errorf("read host CPU information: %w", err)
+		return fmt.Errorf("snapshot storage is unavailable: %w", err)
 	}
-	for _, line := range strings.Split(string(data), "\n") {
-		name, value, found := strings.Cut(line, ":")
-		if !found || strings.TrimSpace(name) != "flags" {
-			continue
-		}
-		for _, flag := range strings.Fields(value) {
-			if flag == "rtm" || flag == "hle" {
-				return errors.New("firecracker snapshot templates require a custom CPU template on hosts that expose Intel TSX")
-			}
-		}
+	if !info.IsDir() {
+		return fmt.Errorf("snapshot storage %s is not a directory", dataDir)
 	}
 	return nil
 }

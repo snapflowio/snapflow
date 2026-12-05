@@ -35,7 +35,7 @@ export class SandboxToolbox {
 			origin === null
 				? null
 				: {
-						client: createToolboxClient(origin, () => void this.refresh()),
+						client: createToolboxClient(origin, this.refresh),
 						sandboxId,
 					}
 		);

@@ -33,6 +33,7 @@ const SQUASH_VELOCITY = 1500;
 const MIN_FRAME_MS = 16;
 const TRIGGER_VISIBILITY_INTERVAL_MS = 150;
 const VELOCITY_TIME_CONSTANT_MS = 50;
+const DISMISS_KEY = 'Escape';
 
 interface PointerSnapshot {
 	x: number;
@@ -172,6 +173,12 @@ export class FloatingTooltipTracker {
 		);
 	}
 
+	#dismiss = (event: KeyboardEvent): void => {
+		if (event.key !== DISMISS_KEY || !this.state.visible) return;
+		event.stopPropagation();
+		this.#hide();
+	};
+
 	readonly track: Attachment<HTMLElement> = (trigger) => {
 		const unlessPrevented =
 			<E extends Event>(handler: (event: E) => void) =>
@@ -197,6 +204,7 @@ export class FloatingTooltipTracker {
 				unlessPrevented(() => this.#focus(trigger))
 			),
 			on(trigger, 'blur', unlessPrevented(this.#hide)),
+			on(trigger, 'keydown', unlessPrevented(this.#dismiss)),
 		];
 		return () => {
 			for (const off of listeners) off();

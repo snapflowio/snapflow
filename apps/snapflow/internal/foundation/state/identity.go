@@ -26,8 +26,8 @@ import (
 
 const (
 	identitySingletonID   = 1
-	identitySchemaVersion = 3
-	identityKind          = "snapflow.machine.identity.v3"
+	identitySchemaVersion = 1
+	identityKind          = "snapflow.machine.identity.v1"
 	keyIDPrefix           = "ed25519:"
 )
 

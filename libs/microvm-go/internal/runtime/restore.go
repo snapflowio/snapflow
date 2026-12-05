@@ -34,8 +34,10 @@ import (
 
 type restoreAttempt struct {
 	metadata              state.InstanceMetadata
+	kind                  restoreKind
 	snapshotDir           string
 	process               hypervisor.Process
+	memoryMode            restoredMemoryMode
 	allocatedNetwork      bool
 	initializationStarted bool
 }
@@ -65,6 +67,10 @@ func (b *Backend) restoreLocked(ctx context.Context, instanceID string, startOpt
 	if err := b.validateStandbyRestore(ctx, metadata); err != nil {
 		return err
 	}
+	kind := instanceRestoreKind(metadata)
+	if err := b.gateSnapshotWriter(ctx, &metadata, kind); err != nil {
+		return err
+	}
 	restoreResources := activeInstanceResources(metadata)
 	if instanceNetworkEnabled(metadata) && !instanceHasNetwork(metadata) {
 		restoreResources.NetworkSlots = 1
@@ -76,21 +82,35 @@ func (b *Backend) restoreLocked(ctx context.Context, instanceID string, startOpt
 	defer reservation.Finish()
 	attempt := &restoreAttempt{
 		metadata:              metadata,
+		kind:                  kind,
 		snapshotDir:           b.paths.InstanceLatestSnapshot(instanceID),
 		initializationStarted: metadata.WorkloadInitialized,
 	}
 	if err := b.validateStandbySnapshot(attempt.metadata, attempt.snapshotDir); err != nil {
 		return err
 	}
+	stopPrefetch := b.prefetchRestoredMemory(ctx, attempt)
 	if err := b.beginRestore(ctx, attempt); err != nil {
+		stopPrefetch()
 		return err
 	}
 	timings.networkReadyAt = time.Now()
 	if err := b.runRestore(ctx, attempt, startOptions, &timings); err != nil {
+		stopPrefetch()
 		return b.failRestore(ctx, attempt, err)
 	}
-	logRestoreReady(ctx, attempt.metadata, timings)
+	logRestoreReady(ctx, attempt, timings)
+	if attempt.memoryMode == restoredMemoryCopyOnWrite {
+		b.recordMemoryWorkingSet(ctx, instanceID, attempt.process)
+	}
 	return nil
+}
+
+func (b *Backend) prefetchRestoredMemory(ctx context.Context, attempt *restoreAttempt) context.CancelFunc {
+	if attempt.kind == restoreKindTemplate {
+		return func() {}
+	}
+	return b.startMemoryPrefetch(ctx, attempt.metadata.ID, attempt.snapshotDir)
 }
 
 func (b *Backend) validateStandbyRestore(ctx context.Context, metadata state.InstanceMetadata) error {
@@ -115,13 +135,6 @@ func (b *Backend) validateStandbySnapshot(metadata state.InstanceMetadata, snaps
 			http.StatusConflict,
 			"the standby snapshot was not taken of this instance's current state",
 			standbySnapshotNotOwnedCode,
-		)
-	}
-	if metadata.SnapshotFailureCode != "" {
-		return mvmerrors.New(
-			http.StatusConflict,
-			"instance standby snapshot was invalidated after a terminal restore failure",
-			metadata.SnapshotFailureCode,
 		)
 	}
 	if !metadata.SnapshotIdentityQuiesced || metadata.SnapshotControlAuthToken == "" {
@@ -163,20 +176,42 @@ func (b *Backend) runRestore(
 	startOptions types.StartOptions,
 	timings *restoreTimings,
 ) error {
+	if err := b.launchRestore(ctx, attempt, timings); err != nil {
+		return err
+	}
+	return b.resumeRestored(ctx, attempt, startOptions, timings)
+}
+
+func (b *Backend) launchRestore(ctx context.Context, attempt *restoreAttempt, timings *restoreTimings) error {
+	attempt.metadata.VMMSlot = ""
 	spec, err := b.buildSpec(ctx, attempt.metadata)
 	if err != nil {
 		return err
 	}
 	timings.specReadyAt = time.Now()
-	if attempt.process, err = b.restoreVM(ctx, spec, attempt.snapshotDir); err != nil {
+	restored, err := b.restoreVM(ctx, spec, attempt.snapshotDir)
+	if err != nil {
 		return err
 	}
+	attempt.process, attempt.memoryMode = restored.process, restored.memoryMode
+	attempt.metadata.HypervisorBin = spec.HypervisorBin
 	timings.vmmRestoredAt = time.Now()
-	if err := b.releaseRestoredSnapshot(&attempt.metadata); err != nil {
-		return err
-	}
+	return b.releaseRestoredSnapshot(&attempt.metadata)
+}
+
+func (b *Backend) restoredVMMDiagnostics(metadata state.InstanceMetadata) hypervisor.VM {
+	return hypervisor.VM{ID: vmmSlot(metadata), VMMLogPath: b.paths.InstanceVMMLog(metadata.ID)}
+}
+
+func (b *Backend) resumeRestored(
+	ctx context.Context,
+	attempt *restoreAttempt,
+	startOptions types.StartOptions,
+	timings *restoreTimings,
+) error {
+	spec := b.restoredVMMDiagnostics(attempt.metadata)
 	if err := b.resumeVM(ctx, attempt.metadata); err != nil {
-		return classifyPostResumeRestoreFailure(spec, attempt.process, err)
+		return classifyPostResumeRestoreFailure(ctx, spec, attempt.process, err)
 	}
 	timings.vmmResumedAt = time.Now()
 	initialization, err := restoreWorkloadInitialization(attempt.metadata, startOptions)
@@ -186,18 +221,18 @@ func (b *Backend) runRestore(
 	guestClient, err := b.restoreGuest(ctx, &attempt.metadata, attempt.process, initialization)
 	attempt.initializationStarted = attempt.initializationStarted || (initialization != nil && restoreReachedWorkload(err))
 	if err != nil {
-		return classifyPostResumeRestoreFailure(spec, attempt.process, err)
+		return classifyPostResumeRestoreFailure(ctx, spec, attempt.process, err)
 	}
 	defer guestClient.Close()
 	timings.guestRestoredAt = time.Now()
 	if timings.guest, err = b.completeRestoredGuest(ctx, &attempt.metadata, attempt.process, guestClient); err != nil {
-		return classifyPostResumeRestoreFailure(spec, attempt.process, err)
+		return classifyPostResumeRestoreFailure(ctx, spec, attempt.process, err)
 	}
 	committed := attempt.metadata
 	committed.RestoreIdentityPending = false
 	committed.SnapshotIdentityQuiesced = false
 	committed.SnapshotControlAuthToken = ""
-	committed.MemoryDiffBase = b.restoredMemoryDiffBase(ctx, spec, attempt.process, attempt.snapshotDir)
+	committed.SnapshotVMMVersion = ""
 	if err := b.commitStarted(&committed, attempt.process); err != nil {
 		return err
 	}
@@ -207,7 +242,6 @@ func (b *Backend) runRestore(
 
 func (b *Backend) failRestore(ctx context.Context, attempt *restoreAttempt, cause error) error {
 	cleanupCtx := context.WithoutCancel(ctx)
-	invalidateSnapshotAfterRestoreFailure(&attempt.metadata, cause)
 	if cleanupErr := b.cleanupFailedRestore(ctx, &attempt.metadata, attempt.process); cleanupErr != nil {
 		attempt.metadata.PID = 0
 		if attempt.process.Running() {
@@ -225,12 +259,12 @@ func (b *Backend) failRestore(ctx context.Context, attempt *restoreAttempt, caus
 	attempt.metadata.PID = 0
 	nextState := types.RuntimeStateStandby
 	if !b.ownsLatestSnapshot(attempt.metadata) {
-		nextState = types.RuntimeStateStopped
+		nextState = types.RuntimeStateError
 		cause = errors.Join(cause, resourcecleanup.Wrap("discard the snapshot the resumed guest moved past", b.forgetInstanceSnapshot(&attempt.metadata)))
 	}
 	persistErr := b.persistRuntimeState(&attempt.metadata, nextState)
 	failure := errors.Join(cause, resourcecleanup.Wrap("persist failed instance restore", persistErr))
-	if attempt.metadata.TemplateKey != "" && !attempt.initializationStarted {
+	if attempt.kind == restoreKindTemplate && !attempt.initializationStarted {
 		return templateUnavailable(failure)
 	}
 	return failure
@@ -243,18 +277,19 @@ func (b *Backend) releaseRestoredSnapshot(metadata *state.InstanceMetadata) erro
 		metadata.OwnSnapshot = owned
 		return fmt.Errorf("release the restored snapshot before the guest resumes: %w", err)
 	}
-	if err := atomicfile.Commit(b.paths.InstanceMetadata(metadata.ID)); err != nil {
+	if err := atomicfile.CommitReplaced(b.paths.InstanceMetadata(metadata.ID)); err != nil {
 		return fmt.Errorf("commit the restored snapshot release before the guest resumes: %w", err)
 	}
 	return nil
 }
 
-func logRestoreReady(ctx context.Context, metadata state.InstanceMetadata, timings restoreTimings) {
+func logRestoreReady(ctx context.Context, attempt *restoreAttempt, timings restoreTimings) {
 	slog.InfoContext(
 		ctx,
 		"microVM snapshot restore ready",
-		"instance_id", metadata.ID,
-		"template_restore", metadata.TemplateKey != "",
+		"instance_id", attempt.metadata.ID,
+		"restore_kind", attempt.kind,
+		"restore_memory_mode", attempt.memoryMode,
 		"total_ms", time.Since(timings.startedAt).Milliseconds(),
 		"network_ms", timings.networkReadyAt.Sub(timings.startedAt).Milliseconds(),
 		"spec_ms", timings.specReadyAt.Sub(timings.networkReadyAt).Milliseconds(),

@@ -18,7 +18,6 @@ import {
 	SANDBOX_OS_USER_DESCRIPTION,
 } from '../constants/sandbox.constants';
 import { Sandbox } from '../entities/sandbox.entity';
-import { SandboxClass } from '../enums/sandbox-class.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxMode } from '../enums/sandbox-mode.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
@@ -50,7 +49,7 @@ export class SandboxListItemDto {
 
 	@ApiProperty({
 		description:
-			'Immutable workload mode. Ephemeral workloads use Firecracker; standard workloads use Cloud Hypervisor.',
+			'Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.',
 		enum: SandboxMode,
 		enumName: 'SandboxMode',
 		example: SandboxMode.EPHEMERAL,
@@ -71,15 +70,6 @@ export class SandboxListItemDto {
 		required: false,
 	})
 	machineId?: string;
-
-	@ApiPropertyOptional({
-		description: 'The class of the sandbox',
-		enum: SandboxClass,
-		enumName: 'SandboxClass',
-		example: Object.values(SandboxClass)[0],
-		required: false,
-	})
-	sandboxClass?: SandboxClass;
 
 	@ApiPropertyOptional({
 		description: 'The state of the sandbox',
@@ -246,7 +236,6 @@ export class SandboxListItemDto {
 			mode: sandbox.mode,
 			location: LocationDto.from(sandbox),
 			machineId: sandbox.machineId ?? undefined,
-			sandboxClass: sandbox.sandboxClass,
 			state: deriveSandboxResponseState(sandbox.state, sandbox.desiredState),
 			desiredState: sandbox.desiredState,
 			pausedForPayment: sandbox.pausedForPayment,

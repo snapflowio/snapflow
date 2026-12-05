@@ -43,6 +43,7 @@ func (b *Backend) bootInstance(
 	timer *phaseTimer,
 ) error {
 	var process hypervisor.Process
+	metadata.VMMSlot = ""
 	if err := timer.time(vmmLaunchPhase, func() error {
 		var startErr error
 		process, startErr = b.startVMWithAssets(ctx, *metadata, assets)
@@ -51,7 +52,7 @@ func (b *Backend) bootInstance(
 		return err
 	}
 	if err := transaction.Defer("instance VMM process", func(context.Context) error {
-		return b.terminateVMM(*metadata, process)
+		return terminateVMM(process)
 	}); err != nil {
 		return err
 	}
@@ -63,17 +64,17 @@ func (b *Backend) bootInstance(
 	if err := timer.time(guestReadyPhase, func() error {
 		return b.waitForGuestReadyWithClient(ctx, *metadata, process, guestClient)
 	}); err != nil {
-		return err
+		return b.explainVMMExit(ctx, *metadata, process, err)
 	}
 	if err := timer.time(guestServicesPhase, func() error {
 		return b.waitForGuestServicesReady(ctx, *metadata, process, guestClient)
 	}); err != nil {
-		return err
+		return b.explainVMMExit(ctx, *metadata, process, err)
 	}
 	if err := timer.time(secretInjectionPhase, func() error {
 		return b.injectRuntimeSecretsWithClient(ctx, *metadata, process, secretEnv, guestClient)
 	}); err != nil {
-		return err
+		return b.explainVMMExit(ctx, *metadata, process, err)
 	}
 	if err := timer.time(workloadReadyPhase, func() error {
 		return b.waitForWorkloadReadyWithClient(ctx, *metadata, process, guestClient)
@@ -82,9 +83,8 @@ func (b *Backend) bootInstance(
 			http.StatusUnprocessableEntity,
 			"the workload did not become ready",
 			"MICROVM_WORKLOAD_START_FAILED",
-			err,
+			b.explainVMMExit(ctx, *metadata, process, err),
 		)
 	}
-	metadata.MemoryDiffBase = b.bootedMemoryDiffBase(*metadata, process)
 	return b.commitStarted(metadata, process)
 }

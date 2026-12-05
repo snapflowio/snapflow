@@ -364,9 +364,6 @@ export class CreateSandboxWizard {
 		if (corrections.gpuType !== undefined) {
 			this.form.setFieldValue('gpuType', corrections.gpuType, options);
 		}
-		if (corrections.mode) {
-			this.form.setFieldValue('mode', corrections.mode, options);
-		}
 	}
 
 	#goToNextStep = (target: Exclude<WizardSubmitTarget, 'create'>): void => {

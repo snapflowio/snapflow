@@ -38,7 +38,6 @@ import {
 	quotaTierInputError,
 } from '#lib/features/admin/state/quota-tier-draft.svelte.ts';
 import { tierLabel } from '#lib/features/organizations/lib/quota-tiers.ts';
-import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 
 let {
 	tier,
@@ -95,23 +94,16 @@ function submit() {
 				}
 			)}
 		{/each}
-		{#each draft.classLimits as classLimit (classLimit.sandboxClass)}
-			<section class="flex flex-col gap-y-4">
-				<h3 class="font-medium text-(--text-primary) text-sm">
-					{sandboxClassLabel(classLimit.sandboxClass)}
-				</h3>
-				{#each QUOTA_TIER_LIMIT_FIELDS as field (field.name)}
-					{@render quantityInput(
-						`${id}-${classLimit.sandboxClass}-${field.name}`,
-						field.label,
-						field.unit,
-						() => classLimit.inputs[field.name],
-						(value) => {
-							classLimit.inputs[field.name] = value;
-						}
-					)}
-				{/each}
-			</section>
+		{#each QUOTA_TIER_LIMIT_FIELDS as field (field.name)}
+			{@render quantityInput(
+				`${id}-${field.name}`,
+				field.label,
+				field.unit,
+				() => draft.limits[field.name],
+				(value) => {
+					draft.limits[field.name] = value;
+				}
+			)}
 		{/each}
 	</ChipModalBody>
 	<ChipModalFooter onCancel={close} cancelDisabled={pending}>

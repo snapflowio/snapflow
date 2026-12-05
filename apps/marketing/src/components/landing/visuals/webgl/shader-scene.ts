@@ -18,6 +18,12 @@ import { observeVisibility } from './observe-visibility';
 
 const MILLISECONDS_PER_SECOND = 1000;
 const SCENE_UNIFORMS = ['u_resolution', 'u_time'] as const;
+const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
+	antialias: false,
+	alpha: false,
+};
+const CONTEXT_LOST_EVENT = 'webglcontextlost';
+const CONTEXT_RESTORED_EVENT = 'webglcontextrestored';
 
 type SceneUniform = (typeof SCENE_UNIFORMS)[number];
 
@@ -65,29 +71,31 @@ export function startShaderScene<
 		([uniform, customProperty]) =>
 			[uniform, readCssColor(customProperty)] as const
 	);
-	const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
-	const program = gl
-		? createFullscreenProgram<Name | PaletteName | SceneUniform>(
-				gl,
-				fragmentShader,
-				[
-					...SCENE_UNIFORMS,
-					...uniformNames,
-					...palette.map(([uniform]) => uniform),
-				]
-			)
-		: null;
-	if (!(gl && program) || colors.some(([, rgb]) => rgb === null)) {
-		program?.dispose();
-		return null;
-	}
-
-	for (const [uniform, rgb] of colors) {
-		if (rgb) program.uniform3fv(uniform, rgb);
-	}
+	const gl = canvas.getContext('webgl', CONTEXT_ATTRIBUTES);
+	if (!gl || colors.some(([, rgb]) => rgb === null)) return null;
+	const sceneUniforms = [
+		...SCENE_UNIFORMS,
+		...uniformNames,
+		...palette.map(([uniform]) => uniform),
+	];
+	const createProgram = () => {
+		const created = createFullscreenProgram<Name | PaletteName | SceneUniform>(
+			gl,
+			fragmentShader,
+			sceneUniforms
+		);
+		if (!created) return null;
+		for (const [uniform, rgb] of colors) {
+			if (rgb) created.uniform3fv(uniform, rgb);
+		}
+		return created;
+	};
+	let program = createProgram();
+	if (!program) return null;
 
 	let drawn = false;
 	const draw = (seconds: number) => {
+		if (!program) return;
 		onFrame?.(seconds, program);
 		program.uniform1f('u_time', seconds);
 		program.draw();
@@ -96,24 +104,42 @@ export function startShaderScene<
 		onFirstFrame?.();
 	};
 
-	const canvasSize = observeCanvasSize(canvas, cellSize, (size) => {
+	const applySize = (size: CanvasSize) => {
+		if (!program) return;
 		gl.viewport(0, 0, size.width, size.height);
 		program.uniform2f('u_resolution', size.width, size.height);
 		onResize?.(size, program);
 		if (stillFrameSeconds !== null) draw(stillFrameSeconds);
-	});
+	};
+	const canvasSize = observeCanvasSize(canvas, cellSize, applySize);
 	const visibility = observeVisibility(canvas.closest('section') ?? canvas);
 
 	let frame = 0;
-	if (stillFrameSeconds === null) {
-		const loop = (timestamp: number) => {
-			if (canvasSize.current() && (!drawn || visibility.current())) {
-				draw(timestamp / MILLISECONDS_PER_SECOND);
-			}
-			frame = requestAnimationFrame(loop);
-		};
+	const loop = (timestamp: number) => {
+		if (canvasSize.current() && (!drawn || visibility.current())) {
+			draw(timestamp / MILLISECONDS_PER_SECOND);
+		}
 		frame = requestAnimationFrame(loop);
-	}
+	};
+	const startLoop = () => {
+		if (stillFrameSeconds === null) frame = requestAnimationFrame(loop);
+	};
+	startLoop();
+
+	const handleContextLost = (event: Event) => {
+		event.preventDefault();
+		cancelAnimationFrame(frame);
+		program = null;
+	};
+	const handleContextRestored = () => {
+		program = createProgram();
+		if (!program) return;
+		const size = canvasSize.current();
+		if (size) applySize(size);
+		startLoop();
+	};
+	canvas.addEventListener(CONTEXT_LOST_EVENT, handleContextLost);
+	canvas.addEventListener(CONTEXT_RESTORED_EVENT, handleContextRestored);
 
 	return {
 		redraw: () => {
@@ -123,9 +149,11 @@ export function startShaderScene<
 		},
 		dispose: () => {
 			cancelAnimationFrame(frame);
+			canvas.removeEventListener(CONTEXT_LOST_EVENT, handleContextLost);
+			canvas.removeEventListener(CONTEXT_RESTORED_EVENT, handleContextRestored);
 			canvasSize.dispose();
 			visibility.dispose();
-			program.dispose();
+			program?.dispose();
 		},
 	};
 }

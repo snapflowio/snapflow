@@ -19,41 +19,61 @@ package runtime
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
+	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"golang.org/x/sys/unix"
 )
 
 const (
-	processMapsPathFormat     = "/proc/%d/maps"
-	processMapFilesPathFormat = "/proc/%d/map_files/%s"
-	processMapsRangeField     = 0
-	processMapsDeviceField    = 3
-	processMapsInodeField     = 4
-	processMapsPathField      = 5
-	deletedMappingSuffix      = " (deleted)"
+	processMapsPathFormat  = "/proc/%d/maps"
+	processMapsPathField   = 5
+	processMapsRangeField  = 0
+	processMapsOffsetField = 2
+	processMapsRangeSplit  = "-"
+	deletedMappingSuffix   = " (deleted)"
+	hexadecimalBase        = 16
+	addressBits            = 64
 )
 
-type mappedFileIdentity struct {
-	device string
-	inode  string
+type memoryFileMapping struct {
+	start  uint64
+	end    uint64
+	offset int64
 }
 
-type mappedFile struct {
-	identity     mappedFileIdentity
-	addressRange string
+func observeRestoredMemory(ctx context.Context, instanceID string, process hypervisor.Process) restoredMemoryMode {
+	mapped, err := vmmMapsMemoryFile(process.PID, cloudhypervisor.SnapshotMemoryFile)
+	if err != nil {
+		slog.WarnContext(ctx, "could not inspect how the VMM restored guest memory", "instance_id", instanceID, "error", err)
+		return restoredMemoryUnknown
+	}
+	if !mapped {
+		slog.WarnContext(ctx, "the VMM copied guest memory instead of mapping the snapshot copy-on-write", "instance_id", instanceID)
+		return restoredMemoryCopy
+	}
+	return restoredMemoryCopyOnWrite
 }
 
-func vmmMappedMemoryFiles(pid int, memoryFile string) ([]mappedFile, error) {
+func vmmMapsMemoryFile(pid int, memoryFile string) (bool, error) {
+	mappings, err := vmmMemoryFileMappings(pid, memoryFile)
+	return len(mappings) > 0, err
+}
+
+func vmmMemoryFileMappings(pid int, memoryFile string) ([]memoryFileMapping, error) {
 	data, err := os.ReadFile(fmt.Sprintf(processMapsPathFormat, pid))
 	if err != nil {
 		return nil, fmt.Errorf("read VMM memory mappings: %w", err)
 	}
-	var mapped []mappedFile
+	var mappings []memoryFileMapping
 	scanner := bufio.NewScanner(bytes.NewReader(data))
 	for scanner.Scan() {
 		fields := strings.Fields(scanner.Text())
@@ -64,31 +84,36 @@ func vmmMappedMemoryFiles(pid int, memoryFile string) ([]mappedFile, error) {
 		if filepath.Base(path) != memoryFile {
 			continue
 		}
-		mapped = append(mapped, mappedFile{
-			identity:     mappedFileIdentity{device: fields[processMapsDeviceField], inode: fields[processMapsInodeField]},
-			addressRange: fields[processMapsRangeField],
-		})
+		mapping, err := parseMemoryFileMapping(fields)
+		if err != nil {
+			return nil, err
+		}
+		mappings = append(mappings, mapping)
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("scan VMM memory mappings: %w", err)
 	}
-	return mapped, nil
+	return mappings, nil
 }
 
-func mappedMemoryFile(pid int, memoryFile string) (string, error) {
-	mapped, err := vmmMappedMemoryFiles(pid, memoryFile)
+func parseMemoryFileMapping(fields []string) (memoryFileMapping, error) {
+	start, end, found := strings.Cut(fields[processMapsRangeField], processMapsRangeSplit)
+	if !found {
+		return memoryFileMapping{}, fmt.Errorf("parse VMM memory mapping range %q", fields[processMapsRangeField])
+	}
+	startAddress, err := strconv.ParseUint(start, hexadecimalBase, addressBits)
 	if err != nil {
-		return "", err
+		return memoryFileMapping{}, fmt.Errorf("parse VMM memory mapping start: %w", err)
 	}
-	if len(mapped) == 0 {
-		return "", errMemoryFileNotMapped
+	endAddress, err := strconv.ParseUint(end, hexadecimalBase, addressBits)
+	if err != nil {
+		return memoryFileMapping{}, fmt.Errorf("parse VMM memory mapping end: %w", err)
 	}
-	for _, file := range mapped[1:] {
-		if file.identity != mapped[0].identity {
-			return "", errMemoryFileMappingAmbiguous
-		}
+	offset, err := strconv.ParseInt(fields[processMapsOffsetField], hexadecimalBase, addressBits)
+	if err != nil {
+		return memoryFileMapping{}, fmt.Errorf("parse VMM memory mapping offset: %w", err)
 	}
-	return fmt.Sprintf(processMapFilesPathFormat, pid, mapped[0].addressRange), nil
+	return memoryFileMapping{start: startAddress, end: endAddress, offset: offset}, nil
 }
 
 func fileIdentity(path string) (state.FileIdentity, error) {

@@ -10,11 +10,9 @@
 import type { OrganizationQuotaDto } from '../../organization/dto/organization-quota.dto';
 import type { EffectiveOrganizationLimits } from '../../organization/types/organization-limits.types';
 import type { SandboxResourceAmounts } from '../../organization/utils/organization-usage.util';
-import type { SandboxClass } from '../enums/sandbox-class.enum';
 
 export interface SandboxQuotaRequest {
 	organizationLimits: EffectiveOrganizationLimits;
-	sandboxClass: SandboxClass;
 	usage: SandboxResourceAmounts;
 	ephemeral: boolean;
 	ownMachinesOnly: boolean;

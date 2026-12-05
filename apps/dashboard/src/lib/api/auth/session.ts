@@ -7,7 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { type QueryClient, queryOptions } from '@tanstack/svelte-query';
+import {
+	mutationOptions,
+	type QueryClient,
+	queryOptions,
+} from '@tanstack/svelte-query';
 import { authClient } from './client.ts';
 import { unwrapAuthResult } from './result.ts';
 
@@ -39,14 +43,21 @@ export function refreshSession(queryClient: QueryClient): Promise<void> {
 	return queryClient.invalidateQueries({ queryKey: authQueryKeys.session() });
 }
 
-export const SIGN_OUT_FAILED_MESSAGE = 'Failed to sign out';
+const SIGN_OUT_FAILED_MESSAGE = 'Failed to sign out';
 
-export async function signOut(queryClient: QueryClient): Promise<void> {
+async function signOut(queryClient: QueryClient): Promise<void> {
 	try {
 		unwrapAuthResult(await authClient.signOut());
 	} finally {
 		await refreshSession(queryClient);
 	}
+}
+
+export function signOutMutationOptions() {
+	return mutationOptions<void, Error, void>({
+		mutationFn: (_variables, { client }) => signOut(client),
+		meta: { failure: SIGN_OUT_FAILED_MESSAGE },
+	});
 }
 
 export function notifySessionChanged(): void {

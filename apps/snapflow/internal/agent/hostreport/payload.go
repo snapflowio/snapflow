@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
@@ -36,10 +37,10 @@ func diagnosticsReport(diagnosis doctor.Diagnosis, checkedAt time.Time) (apiclie
 			return apiclient.MachineDiagnostics{}, fmt.Errorf("unsupported doctor check status %q", check.Status)
 		}
 		reported := apiclient.MachineDiagnosticCheck{
-			Name: check.Name, Status: status, Required: check.Required, Detail: truncate(check.Detail),
+			Name: check.Name, Status: status, Required: check.Required, Detail: workload.BoundedReason(check.Detail, maximumTextRunes),
 		}
 		if check.Remediation != "" {
-			remediation := truncate(check.Remediation)
+			remediation := workload.BoundedReason(check.Remediation, maximumTextRunes)
 			reported.Remediation = &remediation
 		}
 		checks = append(checks, reported)
@@ -59,7 +60,7 @@ func paymentHoldsReport(holds []state.SandboxPaymentHold, observedAt time.Time) 
 			return apiclient.MachinePaymentHolds{}, fmt.Errorf("held sandbox id %q: %w", hold.SandboxID, err)
 		}
 		reported = append(reported, apiclient.MachinePaymentHold{
-			SandboxId: sandboxID, Reason: reason, Detail: truncate(hold.Detail), HeldAt: hold.HeldAt.UTC(),
+			SandboxId: sandboxID, Reason: reason, Detail: workload.BoundedReason(hold.Detail, maximumTextRunes), HeldAt: hold.HeldAt.UTC(),
 		})
 	}
 	return apiclient.MachinePaymentHolds{Holds: reported, ObservedAt: observedAt.UTC()}, nil
@@ -86,12 +87,4 @@ func benchmarkReport(report doctor.BenchmarkReport) apiclient.MachineLocalBenchm
 
 func distribution(measured doctor.Distribution) apiclient.MachineMeasurementDistribution {
 	return apiclient.MachineMeasurementDistribution{P50: measured.P50, P95: measured.P95, P99: measured.P99}
-}
-
-func truncate(text string) string {
-	runes := []rune(text)
-	if len(runes) <= maximumTextRunes {
-		return text
-	}
-	return string(runes[:maximumTextRunes])
 }

@@ -18,6 +18,7 @@ import {
 	BILLING_LINE_SCHEMA_VERSION,
 	BillingBeneficiaryKind,
 	BillingLineSourceType,
+	SANDBOX_RESOURCE_SKU,
 } from '../../constants/billing.constants';
 import { BillingLineItem } from '../../entities/billing-line-item.entity';
 import {
@@ -62,7 +63,7 @@ export class BillingLineItemService {
 			placementId: billable.placementId,
 			machineId: billable.machineId,
 			assignmentGeneration: billable.assignmentGeneration,
-			resourceSku: period.sandboxClass,
+			resourceSku: SANDBOX_RESOURCE_SKU,
 			periodStart: billable.startAt,
 			periodEnd: billable.endAt,
 			serviceThrough: billable.endAt,

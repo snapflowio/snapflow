@@ -7,11 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type {
-	QuotaTier,
-	QuotaTierClassLimits,
-	SandboxClass,
-} from '@snapflow/api-client';
+import type { QuotaTier } from '@snapflow/api-client';
 import {
 	QUOTA_TIER_DEPOSIT_FIELDS,
 	QUOTA_TIER_LIMIT_FIELDS,
@@ -25,11 +21,6 @@ const QUOTA_TIER_INPUT_ERROR = 'Enter a whole number';
 
 interface NamedField<TName extends string> {
 	name: TName;
-}
-
-interface ClassLimitInputs {
-	sandboxClass: SandboxClass;
-	inputs: Partial<Record<QuotaTierLimitKey, string>>;
 }
 
 function parseQuantity(text: string): number | null {
@@ -68,18 +59,6 @@ function parsedQuantities<TName extends string>(
 	return hasEveryField(parsed, fields) ? parsed : null;
 }
 
-function parsedClassLimits(
-	classLimits: readonly ClassLimitInputs[]
-): QuotaTierClassLimits[] | null {
-	const parsed: QuotaTierClassLimits[] = [];
-	for (const { sandboxClass, inputs } of classLimits) {
-		const limits = parsedQuantities(QUOTA_TIER_LIMIT_FIELDS, inputs);
-		if (!limits) return null;
-		parsed.push({ sandboxClass, ...limits });
-	}
-	return parsed;
-}
-
 export function quotaTierInputError(text: string | undefined): string | null {
 	return parseQuantity(text ?? '') === null ? QUOTA_TIER_INPUT_ERROR : null;
 }
@@ -88,30 +67,27 @@ export class QuotaTierDraft {
 	readonly #number: number;
 	requiresVerifiedEmail: boolean;
 	deposits: Partial<Record<QuotaTierDepositKey, string>>;
-	classLimits: ClassLimitInputs[];
+	limits: Partial<Record<QuotaTierLimitKey, string>>;
 
 	constructor(tier: () => QuotaTier) {
 		const initial = tier();
 		this.#number = initial.tier;
 		this.requiresVerifiedEmail = $state(initial.requiresVerifiedEmail);
 		this.deposits = $state(quantityInputs(QUOTA_TIER_DEPOSIT_FIELDS, initial));
-		this.classLimits = $state(
-			initial.classLimits.map((limits) => ({
-				sandboxClass: limits.sandboxClass,
-				inputs: quantityInputs(QUOTA_TIER_LIMIT_FIELDS, limits),
-			}))
+		this.limits = $state(
+			quantityInputs(QUOTA_TIER_LIMIT_FIELDS, initial.limits)
 		);
 	}
 
 	readonly tier: QuotaTier | null = $derived.by(() => {
 		const deposits = parsedQuantities(QUOTA_TIER_DEPOSIT_FIELDS, this.deposits);
-		const classLimits = parsedClassLimits(this.classLimits);
-		if (!(deposits && classLimits)) return null;
+		const limits = parsedQuantities(QUOTA_TIER_LIMIT_FIELDS, this.limits);
+		if (!(deposits && limits)) return null;
 		return {
 			tier: this.#number,
 			requiresVerifiedEmail: this.requiresVerifiedEmail,
 			...deposits,
-			classLimits,
+			limits,
 		};
 	});
 }

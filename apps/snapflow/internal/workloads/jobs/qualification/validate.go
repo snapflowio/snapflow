@@ -15,6 +15,7 @@ import (
 	"time"
 
 	distributionreference "github.com/distribution/reference"
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 )
 
 const minimumNonceLength = 32
@@ -67,7 +68,7 @@ func validateBinding(cfg Config, request Request) error {
 	if !identityBound || !sessionBound {
 		return errors.New("machine qualification request identity or session binding is invalid")
 	}
-	if len(request.Nonce) < minimumNonceLength || !validSHA256Digest(request.InputFingerprint) || !validSHA256Digest(cfg.ReleaseDigest) {
+	if len(request.Nonce) < minimumNonceLength || !release.ValidSHA256(request.InputFingerprint) || !release.ValidSHA256(cfg.ReleaseDigest) {
 		return errors.New("machine qualification nonce or digest binding is invalid")
 	}
 	return nil

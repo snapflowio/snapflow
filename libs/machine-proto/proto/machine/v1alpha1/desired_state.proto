@@ -60,6 +60,7 @@ message SandboxBackupSource {
 
 message SandboxForkSource {
   string source_sandbox_id = 1 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
+  uint32 snapshot_disk_gib = 2;
 }
 
 message SandboxSpec {
@@ -176,6 +177,7 @@ message SandboxObservedStatus {
   bool                      payment_held             = 10;
   optional string           stop_reason              = 11;
   bool                      restarting               = 12;
+  uint32                    fork_disk_gib            = 13;
 }
 
 message SandboxObservedStatusReport {

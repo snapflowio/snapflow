@@ -18,9 +18,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"net/netip"
-	"slices"
 	"strconv"
-	"sync"
 )
 
 const (
@@ -48,17 +46,23 @@ func upstreamResolverAddresses() []string {
 	return []string{defaultResolver, googleResolver, quad9Resolver}
 }
 
-func NamespaceName(instanceID string) string { return namespacePrefix + instanceID }
+func SlotCapacity() int {
+	return slotCapacity(netip.MustParsePrefix(defaultTransit).Masked())
+}
 
-func allocationFor(instanceID string, slot int, transit netip.Prefix, dns string) (Allocation, error) {
+func slotName(prefix string, slot int) string {
+	return prefix + strconv.FormatInt(int64(slot), slotBase)
+}
+
+func allocationFor(namespaces string, slot int, transit netip.Prefix, dns string) (Allocation, error) {
 	host, sandbox, err := transitPair(transit, slot)
 	if err != nil {
 		return Allocation{}, err
 	}
 	return Allocation{
 		Slot:           slot,
-		Namespace:      NamespaceName(instanceID),
-		HostVeth:       VethPrefix + strconv.FormatInt(int64(slot), slotBase),
+		Namespace:      slotName(namespaces, slot),
+		HostVeth:       slotName(VethPrefix, slot),
 		TransitHost:    host.String(),
 		TransitSandbox: sandbox.String(),
 		TAPDevice:      TAPName,
@@ -86,57 +90,4 @@ func slotCapacity(transit netip.Prefix) int {
 		return 0
 	}
 	return 1 << (ipv4Bits - transit.Bits() - 1)
-}
-
-type slotRegistry struct {
-	mu       sync.Mutex
-	capacity int
-	byID     map[string]int
-}
-
-func newSlotRegistry(capacity int) *slotRegistry {
-	return &slotRegistry{capacity: capacity, byID: make(map[string]int)}
-}
-
-func (registry *slotRegistry) reserve(id string) (int, error) {
-	registry.mu.Lock()
-	defer registry.mu.Unlock()
-	if slot, ok := registry.byID[id]; ok {
-		return slot, nil
-	}
-	used := make([]bool, registry.capacity)
-	for _, slot := range registry.byID {
-		used[slot] = true
-	}
-	slot := slices.Index(used, false)
-	if slot < 0 {
-		return 0, fmt.Errorf("all %d sandbox network slots are in use", registry.capacity)
-	}
-	registry.byID[id] = slot
-	return slot, nil
-}
-
-func (registry *slotRegistry) release(id string) {
-	registry.mu.Lock()
-	defer registry.mu.Unlock()
-	delete(registry.byID, id)
-}
-
-func (registry *slotRegistry) replace(allocations map[string]Allocation) error {
-	registry.mu.Lock()
-	defer registry.mu.Unlock()
-	byID := make(map[string]int, len(allocations))
-	owners := make(map[int]string, len(allocations))
-	for id, allocation := range allocations {
-		if allocation.Slot < 0 || allocation.Slot >= registry.capacity {
-			return fmt.Errorf("instance %s holds transit slot %d outside the configured range", id, allocation.Slot)
-		}
-		if owner, taken := owners[allocation.Slot]; taken {
-			return fmt.Errorf("instances %s and %s hold the same transit slot %d", owner, id, allocation.Slot)
-		}
-		owners[allocation.Slot] = id
-		byID[id] = allocation.Slot
-	}
-	registry.byID = byID
-	return nil
 }

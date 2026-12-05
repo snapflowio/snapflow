@@ -307,6 +307,26 @@ func (m *Manager) Snapshot(ctx context.Context, volumeID, destination string) er
 	return nil
 }
 
+func (m *Manager) SnapshotDetached(ctx context.Context, volumeID, destination string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	lock := m.lock(volumeID)
+	lock.Lock()
+	defer lock.Unlock()
+	volume, err := load(m.paths, volumeID)
+	if err != nil {
+		return err
+	}
+	if volume.Attachment != nil {
+		return ErrInUse
+	}
+	if err := m.store.Snapshot(ctx, volumeID, destination); err != nil {
+		return fmt.Errorf("snapshot detached volume %s: %w", volumeID, err)
+	}
+	return nil
+}
+
 func (m *Manager) Restore(ctx context.Context, volumeID string, request RestoreRequest) (returnErr error) {
 	if err := ctx.Err(); err != nil {
 		return err

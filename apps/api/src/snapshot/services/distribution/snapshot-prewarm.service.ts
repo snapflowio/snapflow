@@ -121,7 +121,6 @@ export class SnapshotPrewarmService {
 		});
 		if (
 			!snapshot ||
-			snapshot.sandboxClass !== machine.sandboxClass ||
 			!machineSatisfiesGpuRequest(machine, {
 				gpu: snapshot.gpu,
 				gpuType: snapshot.gpuType ?? null,

@@ -54,7 +54,7 @@ func (s *ImageStore) EnsureDiskArtifact(ctx context.Context, reference string, r
 	if record, err := s.cachedDigest(ref.Repository(), ref.Digest(), wanted); err == nil {
 		return record, nil
 	}
-	return s.prepareOnce(ctx, preparationKey(ref.Repository(), ref.Digest()), func(ctx context.Context) (ImageRecord, error) {
+	return s.prepareOnce(ctx, ref.Repository(), ref.Digest(), func(ctx context.Context) (ImageRecord, error) {
 		if record, err := s.cachedDigest(ref.Repository(), ref.Digest(), wanted); err == nil {
 			return record, nil
 		}

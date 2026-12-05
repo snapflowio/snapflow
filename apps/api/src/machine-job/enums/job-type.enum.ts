@@ -10,6 +10,7 @@
 export enum JobType {
 	CREATE_BACKUP = 'create_backup',
 	BACKUP_VOLUMES = 'backup_volumes',
+	BACKUP_DETACHED_VOLUME = 'backup_detached_volume',
 	BUILD_SNAPSHOT = 'build_snapshot',
 	PUBLISH_SNAPSHOT = 'publish_snapshot',
 	INSPECT_SNAPSHOT_IN_REGISTRY = 'inspect_snapshot_in_registry',
@@ -24,4 +25,9 @@ export enum JobType {
 export const BACKUP_JOB_TYPES: readonly JobType[] = [
 	JobType.CREATE_BACKUP,
 	JobType.BACKUP_VOLUMES,
+];
+
+export const VOLUME_BACKUP_JOB_TYPES: readonly JobType[] = [
+	...BACKUP_JOB_TYPES,
+	JobType.BACKUP_DETACHED_VOLUME,
 ];

@@ -27,7 +27,6 @@ import {
 	DEFAULT_SANDBOX_MEMORY_GIB,
 	DEFAULT_SNAPSHOT_IMAGE_NAME,
 } from '../../sandbox/constants/sandbox.constants';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 import { BuildInfo } from './build-info.entity';
 
@@ -170,14 +169,6 @@ export class Snapshot {
 		default: DEFAULT_SANDBOX_DISK_GIB,
 	})
 	disk = DEFAULT_SANDBOX_DISK_GIB;
-
-	@Property({
-		type: 'string',
-		columnType: 'varchar',
-		fieldName: 'sandboxClass',
-		default: SandboxClass.LINUX_VM,
-	})
-	sandboxClass: SandboxClass = SandboxClass.LINUX_VM;
 
 	@Property({
 		type: 'string[]',

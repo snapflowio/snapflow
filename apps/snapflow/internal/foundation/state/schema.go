@@ -14,7 +14,7 @@ import (
 	"fmt"
 )
 
-const baselineSchemaVersion = 7
+const baselineSchemaVersion = 1
 
 type schemaMigration struct {
 	statements         []string

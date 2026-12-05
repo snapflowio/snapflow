@@ -51,6 +51,7 @@ type Reporter struct {
 	log         *slog.Logger
 	deps        Dependencies
 	diagnosedAt time.Time
+	diagnosis   doctor.Diagnosis
 	diagnostics sent
 	holds       sent
 	benchmark   sent
@@ -80,12 +81,16 @@ func (reporter *Reporter) report(ctx context.Context) {
 	reporter.warn(ctx, "benchmark", reporter.reportBenchmark(ctx, now))
 	reporter.warn(ctx, "traffic", reporter.reportTraffic(ctx, now))
 	if reporter.diagnosedAt.IsZero() || now.Sub(reporter.diagnosedAt) >= diagnosticsInterval {
-		err := reporter.reportDiagnostics(ctx, now)
-		if err == nil {
-			reporter.diagnosedAt = now
-		}
-		reporter.warn(ctx, "diagnostics", err)
+		reporter.diagnose(ctx, now)
 	}
+	reporter.warn(ctx, "diagnostics", reporter.reportDiagnostics(ctx, now))
+}
+
+func (reporter *Reporter) diagnose(ctx context.Context, now time.Time) {
+	diagnoseContext, cancel := context.WithTimeout(ctx, diagnosticsTimeout)
+	defer cancel()
+	reporter.diagnosis = doctor.CheckMachine(diagnoseContext, doctor.DiagnoseConfig{Config: reporter.deps.Config})
+	reporter.diagnosedAt = now
 }
 
 func (reporter *Reporter) reportHolds(ctx context.Context, now time.Time) error {
@@ -125,14 +130,11 @@ func (reporter *Reporter) reportBenchmark(ctx context.Context, now time.Time) er
 }
 
 func (reporter *Reporter) reportDiagnostics(ctx context.Context, now time.Time) error {
-	diagnoseContext, cancel := context.WithTimeout(ctx, diagnosticsTimeout)
-	diagnosis := doctor.CheckMachine(diagnoseContext, doctor.DiagnoseConfig{Config: reporter.deps.Config})
-	cancel()
-	fingerprint, err := fingerprintOf(diagnosis)
+	fingerprint, err := fingerprintOf(reporter.diagnosis)
 	if err != nil || !reporter.diagnostics.due(fingerprint, now, true) {
 		return err
 	}
-	payload, err := diagnosticsReport(diagnosis, now)
+	payload, err := diagnosticsReport(reporter.diagnosis, reporter.diagnosedAt)
 	if err != nil {
 		return err
 	}

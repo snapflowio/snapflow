@@ -30,7 +30,7 @@ import (
 const restoreScratchCopies = 2
 
 func (b *Backend) RestoreVolumeBackup(ctx context.Context, volumeID string, request types.RestoreVolumeBackup) (returnErr error) {
-	reservation, err := b.reserveResources(
+	reservation, err := b.reserveNewDisk(
 		ctx,
 		"volume-restore:"+request.Manifest.ArtifactID,
 		requestedResources(0, 0, restoreScratchGiB(request), 0),

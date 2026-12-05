@@ -53,10 +53,7 @@ const isSubmitting = form.useSelector((state) => state.isSubmitting);
 	{#snippet children(step)}
 		<div bind:this={wizard.fieldsElement} class="flex flex-col gap-y-6">
 			{#if CREATE_SNAPSHOT_STEPS[step]?.key === 'source'}
-				<CreateSnapshotSourceStep
-					{form}
-					sandboxClassOptions={wizard.sandboxClassOptions}
-				/>
+				<CreateSnapshotSourceStep {form} />
 			{:else if CREATE_SNAPSHOT_STEPS[step]?.key === 'runtime'}
 				<CreateSnapshotRuntimeStep
 					{form}
@@ -64,10 +61,7 @@ const isSubmitting = form.useSelector((state) => state.isSubmitting);
 					gpuOptions={wizard.gpuOptions}
 				/>
 			{:else}
-				<CreateSnapshotReviewStep
-					classLabel={wizard.selectedClassLabel}
-					values={wizard.values}
-				/>
+				<CreateSnapshotReviewStep values={wizard.values} />
 			{/if}
 		</div>
 	{/snippet}

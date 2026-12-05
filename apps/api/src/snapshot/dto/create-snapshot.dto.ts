@@ -23,7 +23,6 @@ import {
 } from 'class-validator';
 import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { CreateBuildInfoDto } from './create-build-info.dto';
 
 function gpuTypeList(value: unknown): unknown {
@@ -129,15 +128,4 @@ export class CreateSnapshotDto {
 	@ValidateNested()
 	@Type(() => CreateBuildInfoDto)
 	buildInfo?: CreateBuildInfoDto;
-
-	@ApiPropertyOptional({
-		description:
-			'Target sandbox class. Determines which machines can run sandboxes created from this snapshot.',
-		enum: SandboxClass,
-		enumName: 'SandboxClass',
-		example: SandboxClass.LINUX_VM,
-	})
-	@IsOptional()
-	@IsEnum(SandboxClass)
-	sandboxClass?: SandboxClass;
 }

@@ -39,6 +39,9 @@ func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, pre
 		TemplateCacheBytes:   templateCacheBytes,
 		TemplateMaxUnusedAge: runtimeConfig.TemplateMaxUnusedAge,
 		TemplateBuildLimit:   templateBuildLimit,
+		TemplatePoolSize:     runtimeConfig.TemplatePoolSize,
+		BuilderWorkspaceGiB:  runtimeConfig.BuilderWorkspaceGiB,
+		NetworkPoolSize:      runtimeConfig.NetworkPoolSize,
 		Offer: microvm.Offer{
 			CPUVCPUs: runtimeConfig.OfferedVCPUs, MemoryGiB: runtimeConfig.OfferedMemoryGiB, DiskGiB: runtimeConfig.OfferedDiskGiB,
 		},

@@ -46,6 +46,7 @@ type pendingChildStatus struct {
 }
 
 type childReaper struct {
+	startMu       sync.Mutex
 	mu            sync.Mutex
 	registrations map[int]*childRegistration
 	pending       map[int]pendingChildStatus

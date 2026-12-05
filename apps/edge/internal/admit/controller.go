@@ -49,6 +49,7 @@ type Controller struct {
 
 	httpRequest    *scopeLimiter
 	httpConnection *scopeLimiter
+	tlsClassifying *scopeLimiter
 	httpStream     *scopeLimiter
 	tcp            *scopeLimiter
 	udpFlow        *scopeLimiter
@@ -78,6 +79,13 @@ func New() *Controller {
 			perOwner:   maximumHTTPConnections,
 			perRoute:   maximumHTTPConnections,
 			perBinding: maximumHTTPConnections,
+		}),
+		tlsClassifying: newScopeLimiter(scopeLimits{
+			global:     maximumTLSClassifying,
+			perSource:  tlsClassifyingPerSource,
+			perOwner:   maximumTLSClassifying,
+			perRoute:   maximumTLSClassifying,
+			perBinding: maximumTLSClassifying,
 		}),
 		httpStream: newScopeLimiter(scopeLimits{
 			global:             maximumHTTPStreams,
@@ -153,6 +161,12 @@ func (controller *Controller) AdmitHTTPConnection(
 	source netip.Addr,
 ) (*Permit, Result) {
 	return controller.admit(nil, controller.httpConnection, source, Scope{})
+}
+
+func (controller *Controller) AdmitTLSClassification(
+	source netip.Addr,
+) (*Permit, Result) {
+	return controller.admit(controller.httpRate, controller.tlsClassifying, source, Scope{})
 }
 
 func (controller *Controller) AdmitTCP(

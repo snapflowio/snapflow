@@ -82,7 +82,9 @@ export function machineHealthUpdate(
 		...(healthcheck.appVersion ? { appVersion: healthcheck.appVersion } : {}),
 		...(healthcheck.runtimeCapabilities === undefined
 			? {}
-			: { runtimeCapabilities: healthcheck.runtimeCapabilities }),
+			: {
+					runtimeCapabilities: healthcheck.runtimeCapabilities,
+				}),
 		...healthcheck.metrics,
 		...completeMachineActivation(
 			machine,

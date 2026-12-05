@@ -35,6 +35,10 @@ func (p *Plugin) Close() {
 	p.cancel()
 }
 
+func (p *Plugin) Exited() bool {
+	return p.client.Exited()
+}
+
 func Load(ctx context.Context, logger *slog.Logger, path string) (*Plugin, error) {
 	if err := requirePluginFile(path); err != nil {
 		return nil, err

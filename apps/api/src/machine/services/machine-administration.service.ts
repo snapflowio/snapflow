@@ -21,12 +21,20 @@ import { apiError } from '../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../common/utils/error/database-error.util';
 import { errorDetail } from '../../common/utils/error/error.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
+import { Job } from '../../machine-job/entities/job.entity';
+import { JobProjectionStatus } from '../../machine-job/enums/job-projection-status.enum';
+import { JobStatus } from '../../machine-job/enums/job-status.enum';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
 import { ListingState } from '../../marketplace/enums/listing-state.enum';
+import { enqueueVolumeMachineRetiredNotice } from '../../notification/utils/notice-outbox.util';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
+import { Volume } from '../../volume/entities/volume.entity';
+import { VolumeState } from '../../volume/enums/volume-state.enum';
+import { retiredVolumeOrganizationIds } from '../../volume/queries/volume-retirement.query';
 import {
 	JOB_MACHINE_API_VERSION,
+	MACHINE_DECOMMISSIONED_JOB_FAILURE,
 	MACHINE_IDENTITY_REVOKED_REASON,
 } from '../constants/machine.constants';
 import {
@@ -45,7 +53,6 @@ import { MachineNotFoundException } from '../exceptions/machine-not-found.except
 import { lockMachineForUpdate } from '../utils/machine-lock.util';
 import { releasesUpdateSlot } from '../utils/updates/machine-update-slot.util';
 import { MachineEdgeFenceService } from './connection/machine-edge-fence.service';
-import { MachineService } from './machine.service';
 
 function assertValidMachineName(name: string): void {
 	if (!MACHINE_NAME_REGEX.test(name)) {
@@ -73,7 +80,6 @@ function assertValidMachineName(name: string): void {
 export class MachineAdministrationService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly machines: MachineService,
 		private readonly edgeFence: MachineEdgeFenceService
 	) {}
 
@@ -87,7 +93,6 @@ export class MachineAdministrationService {
 			name: createMachineDto.name,
 			apiVersion: JOB_MACHINE_API_VERSION,
 			appVersion: createMachineDto.appVersion,
-			sandboxClass: createMachineDto.sandboxClass,
 		});
 
 		try {
@@ -117,38 +122,60 @@ export class MachineAdministrationService {
 	}
 
 	async revokeIdentity(id: string): Promise<void> {
-		await this.entityManager.transactional(async (manager) => {
+		await this.entityManager.transactional((manager) =>
+			this.revokeLocked(manager, id, MachineState.DISABLED)
+		);
+	}
+
+	private async revokeLocked(
+		manager: EntityManager,
+		id: string,
+		state: MachineState
+	): Promise<void> {
+		const machine = await lockMachineForUpdate(manager, id);
+		if (!machine) throw new MachineNotFoundException(id);
+		const finalState =
+			machine.state === MachineState.DECOMMISSIONED ? machine.state : state;
+		if (
+			machine.identityPublicKey === null &&
+			machine.identityKeyId === null &&
+			machine.state === finalState &&
+			machine.readinessReason === MACHINE_IDENTITY_REVOKED_REASON
+		) {
+			return;
+		}
+		const now = await databaseNow(manager);
+		machine.identityPublicKey = null;
+		machine.identityKeyId = null;
+		machine.identityKeyRegisteredAt = null;
+		machine.unschedulable = true;
+		machine.draining = true;
+		machine.state = finalState;
+		machine.readinessReason = MACHINE_IDENTITY_REVOKED_REASON;
+		machine.sshHostPublicKey = null;
+		machine.serviceHealth = null;
+		machine.runtimeCapabilities = null;
+		machine.updateStatus = null;
+		machine.lastChecked = null;
+		machine.sessionGeneration += 1;
+		machine.sessionExpiresAt = null;
+		await manager.nativeUpdate(
+			MachineSession,
+			{ machineId: id, revokedAt: null },
+			{ revokedAt: now, updatedAt: now }
+		);
+		await this.edgeFence.republish(manager, id, now);
+	}
+
+	private updateLocked(
+		id: string,
+		update: (machine: Machine) => void
+	): Promise<Machine> {
+		return this.entityManager.transactional(async (manager) => {
 			const machine = await lockMachineForUpdate(manager, id);
-			if (!machine) throw new MachineNotFoundException();
-			if (
-				machine.identityPublicKey === null &&
-				machine.identityKeyId === null &&
-				machine.state === MachineState.DISABLED &&
-				machine.readinessReason === MACHINE_IDENTITY_REVOKED_REASON
-			) {
-				return;
-			}
-			const now = await databaseNow(manager);
-			machine.identityPublicKey = null;
-			machine.identityKeyId = null;
-			machine.identityKeyRegisteredAt = null;
-			machine.unschedulable = true;
-			machine.draining = true;
-			machine.state = MachineState.DISABLED;
-			machine.readinessReason = MACHINE_IDENTITY_REVOKED_REASON;
-			machine.sshHostPublicKey = null;
-			machine.serviceHealth = null;
-			machine.runtimeCapabilities = null;
-			machine.updateStatus = null;
-			machine.lastChecked = null;
-			machine.sessionGeneration += 1;
-			machine.sessionExpiresAt = null;
-			await manager.nativeUpdate(
-				MachineSession,
-				{ machineId: id, revokedAt: null },
-				{ revokedAt: now, updatedAt: now }
-			);
-			await this.edgeFence.republish(manager, id, now);
+			if (!machine) throw new MachineNotFoundException(id);
+			update(machine);
+			return machine;
 		});
 	}
 
@@ -181,6 +208,18 @@ export class MachineAdministrationService {
 						)
 					);
 				}
+				const volumes = await manager.count(Volume, {
+					homeMachineId: id,
+					state: { $ne: VolumeState.DELETED },
+				});
+				if (volumes > 0) {
+					throw new ConflictException(
+						apiError(
+							MachineApiErrorCode.DELETE_BLOCKED,
+							`Volumes are still stored on this machine (${volumes}). Decommission it instead; Snapflow takes a final backup of each volume before it retires the machine.`
+						)
+					);
+				}
 				await manager.nativeDelete(Machine, { id });
 			});
 		} catch (error) {
@@ -196,22 +235,17 @@ export class MachineAdministrationService {
 		}
 	}
 
-	async updateSchedulingStatus(
-		id: string,
-		unschedulable: boolean
-	): Promise<Machine> {
-		const machine = await this.machines.findOneOrFail(id);
-		machine.unschedulable = unschedulable;
-		await this.entityManager.flush();
-		return machine;
+	updateSchedulingStatus(id: string, unschedulable: boolean): Promise<Machine> {
+		return this.updateLocked(id, (machine) => {
+			machine.unschedulable = unschedulable;
+		});
 	}
 
-	async updateDrainingStatus(id: string, draining: boolean): Promise<Machine> {
-		const machine = await this.machines.findOneOrFail(id);
-		machine.draining = draining;
-		if (!draining) machine.withdrawnAt = null;
-		await this.entityManager.flush();
-		return machine;
+	updateDrainingStatus(id: string, draining: boolean): Promise<Machine> {
+		return this.updateLocked(id, (machine) => {
+			machine.draining = draining;
+			if (!draining) machine.withdrawnAt = null;
+		});
 	}
 
 	async withdraw(id: string): Promise<Machine> {
@@ -232,37 +266,56 @@ export class MachineAdministrationService {
 		});
 	}
 
-	async requestUpdateDrain(id: string): Promise<Machine> {
-		const machine = await this.machines.findOneOrFail(id);
-		machine.unschedulable = true;
-		machine.draining = true;
-		await this.entityManager.flush();
-		return machine;
+	requestUpdateDrain(id: string): Promise<Machine> {
+		return this.updateLocked(id, (machine) => {
+			machine.unschedulable = true;
+			machine.draining = true;
+		});
 	}
 
-	async reportUpdateStatus(
+	reportUpdateStatus(
 		id: string,
 		status: MachineUpdateStatusDto
 	): Promise<Machine> {
-		const machine = await this.machines.findOneOrFail(id);
-		const abandonedDrain =
-			status.phase === MachineUpdatePhase.FAILED &&
-			machine.updateStatus?.phase === MachineUpdatePhase.DRAINING &&
-			machine.withdrawnAt === null;
-		machine.updateStatus = status;
-		if (releasesUpdateSlot(status.phase)) machine.updateSlotGrantedAt = null;
-		if (abandonedDrain) {
-			machine.unschedulable = false;
-			machine.draining = false;
-		}
-		await this.entityManager.flush();
-		return machine;
+		return this.updateLocked(id, (machine) => {
+			const abandonedDrain =
+				status.phase === MachineUpdatePhase.FAILED &&
+				machine.updateStatus?.phase === MachineUpdatePhase.DRAINING &&
+				machine.withdrawnAt === null;
+			machine.updateStatus = status;
+			if (releasesUpdateSlot(status.phase)) machine.updateSlotGrantedAt = null;
+			if (abandonedDrain) {
+				machine.unschedulable = false;
+				machine.draining = false;
+			}
+		});
 	}
 
 	async decommission(id: string): Promise<void> {
-		await this.revokeIdentity(id);
-		const machine = await this.machines.findOneOrFail(id);
-		machine.state = MachineState.DECOMMISSIONED;
-		await this.entityManager.flush();
+		await this.entityManager.transactional(async (manager) => {
+			await this.revokeLocked(manager, id, MachineState.DECOMMISSIONED);
+			const now = await databaseNow(manager);
+			await manager.nativeUpdate(
+				Job,
+				{ machineId: id, completedAt: null },
+				{
+					status: JobStatus.FAILED,
+					completedAt: now,
+					errorMessage: MACHINE_DECOMMISSIONED_JOB_FAILURE,
+					leaseToken: null,
+					leaseExpiresAt: null,
+					leasedBySessionId: null,
+					projectionStatus: JobProjectionStatus.PENDING,
+					projectionError: null,
+					updatedAt: now,
+				}
+			);
+			for (const organizationId of await retiredVolumeOrganizationIds(
+				manager,
+				id
+			)) {
+				await enqueueVolumeMachineRetiredNotice(manager, organizationId, id);
+			}
+		});
 	}
 }

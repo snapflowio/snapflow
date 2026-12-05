@@ -184,6 +184,7 @@ export class MachineSelfController {
 	): Promise<void> {
 		await this.machineHealthService.updateMachineHealth(
 			machineContext.machineId,
+			session,
 			healthcheck
 		);
 		await this.machineCapacityService.recordObservation(

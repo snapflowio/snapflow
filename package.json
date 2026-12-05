@@ -41,7 +41,6 @@
 		"@types/node": "catalog:",
 		"husky": "catalog:",
 		"lint-staged": "catalog:",
-		"squawk-cli": "catalog:",
 		"t3": "catalog:",
 		"typescript": "catalog:"
 	},

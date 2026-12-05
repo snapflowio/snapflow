@@ -21,13 +21,13 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/snapflowio/microvm-go/hypervisor"
 )
 
+const executablePermissionBits = 0o111
+
 type HostAssets struct {
-	Firecracker     string
-	CloudHypervisor string
+	CloudHypervisor        string
+	CloudHypervisorVersion string
 }
 
 type Manager struct {
@@ -42,42 +42,30 @@ func NewManager(assets HostAssets) (Manager, error) {
 	return Manager{assets: normalized}, nil
 }
 
-func (manager Manager) Resolve(ctx context.Context, selected hypervisor.Hypervisor) (string, error) {
+func (manager Manager) Resolve(ctx context.Context) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	switch selected {
-	case hypervisor.HypervisorFirecracker:
-		if err := verifyExecutable(manager.assets.Firecracker); err != nil {
-			return "", fmt.Errorf("firecracker executable: %w", err)
-		}
-		return manager.assets.Firecracker, nil
-	case hypervisor.HypervisorCloudHypervisor:
-		if err := verifyExecutable(manager.assets.CloudHypervisor); err != nil {
-			return "", fmt.Errorf("cloud hypervisor executable: %w", err)
-		}
-		return manager.assets.CloudHypervisor, nil
-	default:
-		return "", fmt.Errorf("%w %q", hypervisor.ErrInvalidHypervisor, selected)
+	if err := verifyExecutable(manager.assets.CloudHypervisor); err != nil {
+		return "", fmt.Errorf("cloud hypervisor executable: %w", err)
 	}
+	return manager.assets.CloudHypervisor, nil
+}
+
+func (manager Manager) Version() string {
+	return manager.assets.CloudHypervisorVersion
 }
 
 func (assets HostAssets) normalized() (HostAssets, error) {
-	values := []struct {
-		name  string
-		value *string
-	}{
-		{name: "Firecracker", value: &assets.Firecracker},
-		{name: "Cloud Hypervisor", value: &assets.CloudHypervisor},
+	path := filepath.Clean(strings.TrimSpace(assets.CloudHypervisor))
+	if path == "." || !filepath.IsAbs(path) {
+		return HostAssets{}, errors.New("cloud hypervisor path must be absolute")
 	}
-	for _, candidate := range values {
-		value := filepath.Clean(strings.TrimSpace(*candidate.value))
-		if value == "." || !filepath.IsAbs(value) {
-			return HostAssets{}, fmt.Errorf("%s path must be absolute", candidate.name)
-		}
-		*candidate.value = value
+	version := strings.TrimSpace(assets.CloudHypervisorVersion)
+	if version == "" {
+		return HostAssets{}, errors.New("cloud hypervisor version is required")
 	}
-	return assets, nil
+	return HostAssets{CloudHypervisor: path, CloudHypervisorVersion: version}, nil
 }
 
 func verifyExecutable(path string) error {
@@ -88,7 +76,7 @@ func verifyExecutable(path string) error {
 	if !info.Mode().IsRegular() {
 		return errors.New("path is not a regular file")
 	}
-	if info.Mode().Perm()&0o111 == 0 {
+	if info.Mode().Perm()&executablePermissionBits == 0 {
 		return errors.New("path is not executable")
 	}
 	return nil

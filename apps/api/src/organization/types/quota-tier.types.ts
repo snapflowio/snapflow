@@ -8,10 +8,8 @@
  */
 
 import type { MicroUsd } from '../../common/values/micro-usd.value';
-import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 
-export interface QuotaTierClassLimits {
-	sandboxClass: SandboxClass;
+export interface QuotaTierLimits {
 	totalCpu: number;
 	totalMemory: number;
 	totalDisk: number;
@@ -26,13 +24,10 @@ export interface QuotaTier {
 	requiresVerifiedEmail: boolean;
 	lifetimeDepositCents: number;
 	trailingDepositCents: number;
-	classLimits: QuotaTierClassLimits[];
+	limits: QuotaTierLimits;
 }
 
-export type QuotaTierLimitKey = Exclude<
-	keyof QuotaTierClassLimits,
-	'sandboxClass'
->;
+export type QuotaTierLimitKey = keyof QuotaTierLimits;
 
 export interface QuotaTierStanding {
 	organizationId: string;

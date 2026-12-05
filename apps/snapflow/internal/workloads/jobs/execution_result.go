@@ -43,6 +43,8 @@ func jobErrorCodes() map[machinev1alpha1.MachineErrorCode]apiclient.JobErrorCode
 		machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_DEADLINE_EXCEEDED:                 apiclient.JobErrorCodeDeadlineExceeded,
 		machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_UNKNOWN:                           apiclient.JobErrorCodeUnknown,
 		machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_MACHINE_BUSY:                      apiclient.JobErrorCodeMachineBusy,
+		machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_SNAPSHOT_INCOMPATIBLE:             apiclient.JobErrorCodeSnapshotIncompatible,
+		machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RESTORE_FAILED:                    apiclient.JobErrorCodeRestoreFailed,
 	}
 }
 

@@ -19,6 +19,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/edge/internal/routes"
+	"github.com/snapflowio/tunnel-go/protocol"
 	"github.com/snapflowio/tunnel-go/transport"
 )
 
@@ -35,6 +36,8 @@ const (
 	negativeTargetCacheLimit      = 10_000
 	targetUnavailableCacheTTL     = 2 * time.Second
 	targetCapacityCacheTTL        = time.Second
+	reassemblySessionByteLimit    = 16 * protocol.MaxUDPMessageBytes
+	reassemblyEdgeByteLimit       = 64 << 20
 )
 
 var (
@@ -88,6 +91,7 @@ type Registry struct {
 	nextNegativeTargetPrune time.Time
 	sessionNum              atomic.Int32
 	datagrams               datagramMetrics
+	reassemblyBudget        *protocol.ReassemblyBudget
 	bindingFenceRejections  atomic.Uint64
 	draining                atomic.Bool
 	acknowledgementChanges  chan struct{}
@@ -101,6 +105,10 @@ func New(
 		dependencies.Routes == nil {
 		return nil, errors.New("tunnel registry requires edge identity, a listener, TLS, and routes")
 	}
+	reassemblyBudget, err := protocol.NewReassemblyBudget(reassemblyEdgeByteLimit)
+	if err != nil {
+		return nil, fmt.Errorf("initialize edge UDP reassembly budget: %w", err)
+	}
 	return &Registry{
 		config:                 config,
 		logger:                 slog.Default(),
@@ -111,6 +119,7 @@ func New(
 		sessions:               make(map[uuid.UUID]*sessionPool),
 		backendStreams:         make(map[uuid.UUID]int64),
 		negativeTargets:        make(map[negativeTargetKey]time.Time),
+		reassemblyBudget:       reassemblyBudget,
 		acknowledgementChanges: make(chan struct{}, 1),
 	}, nil
 }

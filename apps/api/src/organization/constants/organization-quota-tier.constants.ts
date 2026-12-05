@@ -8,7 +8,6 @@
  */
 
 import { CronExpression } from '@nestjs/schedule';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import type { QuotaTier } from '../types/quota-tier.types';
 
 export const NO_QUOTA_TIER = 0;
@@ -27,72 +26,60 @@ export const DEFAULT_QUOTA_TIERS: readonly QuotaTier[] = [
 		requiresVerifiedEmail: true,
 		lifetimeDepositCents: 0,
 		trailingDepositCents: 0,
-		classLimits: [
-			{
-				sandboxClass: SandboxClass.LINUX_VM,
-				totalCpu: 10,
-				totalMemory: 10,
-				totalDisk: 30,
-				totalGpu: 0,
-				maxCpuPerSandbox: 4,
-				maxMemoryPerSandbox: 8,
-				maxDiskPerSandbox: 10,
-			},
-		],
+		limits: {
+			totalCpu: 10,
+			totalMemory: 10,
+			totalDisk: 30,
+			totalGpu: 0,
+			maxCpuPerSandbox: 4,
+			maxMemoryPerSandbox: 8,
+			maxDiskPerSandbox: 10,
+		},
 	},
 	{
 		tier: 2,
 		requiresVerifiedEmail: true,
 		lifetimeDepositCents: TIER_2_LIFETIME_DEPOSIT_USD * CENTS_PER_USD,
 		trailingDepositCents: 0,
-		classLimits: [
-			{
-				sandboxClass: SandboxClass.LINUX_VM,
-				totalCpu: 100,
-				totalMemory: 200,
-				totalDisk: 300,
-				totalGpu: 1,
-				maxCpuPerSandbox: 16,
-				maxMemoryPerSandbox: 64,
-				maxDiskPerSandbox: 100,
-			},
-		],
+		limits: {
+			totalCpu: 100,
+			totalMemory: 200,
+			totalDisk: 300,
+			totalGpu: 1,
+			maxCpuPerSandbox: 16,
+			maxMemoryPerSandbox: 64,
+			maxDiskPerSandbox: 100,
+		},
 	},
 	{
 		tier: 3,
 		requiresVerifiedEmail: true,
 		lifetimeDepositCents: TIER_3_LIFETIME_DEPOSIT_USD * CENTS_PER_USD,
 		trailingDepositCents: 0,
-		classLimits: [
-			{
-				sandboxClass: SandboxClass.LINUX_VM,
-				totalCpu: 250,
-				totalMemory: 500,
-				totalDisk: 2_000,
-				totalGpu: 4,
-				maxCpuPerSandbox: 32,
-				maxMemoryPerSandbox: 128,
-				maxDiskPerSandbox: 250,
-			},
-		],
+		limits: {
+			totalCpu: 250,
+			totalMemory: 500,
+			totalDisk: 2_000,
+			totalGpu: 4,
+			maxCpuPerSandbox: 32,
+			maxMemoryPerSandbox: 128,
+			maxDiskPerSandbox: 250,
+		},
 	},
 	{
 		tier: 4,
 		requiresVerifiedEmail: true,
 		lifetimeDepositCents: TIER_3_LIFETIME_DEPOSIT_USD * CENTS_PER_USD,
 		trailingDepositCents: TIER_4_TRAILING_DEPOSIT_USD * CENTS_PER_USD,
-		classLimits: [
-			{
-				sandboxClass: SandboxClass.LINUX_VM,
-				totalCpu: 500,
-				totalMemory: 1_000,
-				totalDisk: 5_000,
-				totalGpu: 8,
-				maxCpuPerSandbox: 64,
-				maxMemoryPerSandbox: 256,
-				maxDiskPerSandbox: 500,
-			},
-		],
+		limits: {
+			totalCpu: 500,
+			totalMemory: 1_000,
+			totalDisk: 5_000,
+			totalGpu: 8,
+			maxCpuPerSandbox: 64,
+			maxMemoryPerSandbox: 256,
+			maxDiskPerSandbox: 500,
+		},
 	},
 ];
 

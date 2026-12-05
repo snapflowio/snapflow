@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -28,10 +29,12 @@ const (
 	defaultReassemblyMessagesPerFlow = 8
 	defaultReassemblyBytes           = 32 << 20
 	defaultReassemblyTTL             = 5 * time.Second
+	reassemblyPruneDivisor           = 4
 )
 
 var (
 	errReassemblyCapacity    = errors.New("reassembly capacity reached")
+	errReassemblyBudget      = errors.New("reassembly budget must hold at least one datagram")
 	errReassemblyLength      = errors.New("datagram length changed during reassembly")
 	errConflictingDuplicate  = errors.New("conflicting duplicate fragment")
 	errOverlappingFragments  = errors.New("overlapping datagram fragments")
@@ -43,6 +46,41 @@ type ReassemblerConfig struct {
 	MaxMessagesPerFlow int
 	MaxBytes           int
 	TTL                time.Duration
+	Budget             *ReassemblyBudget
+}
+
+type ReassemblyBudget struct {
+	used  atomic.Int64
+	limit int64
+}
+
+func NewReassemblyBudget(limit int64) (*ReassemblyBudget, error) {
+	if limit < MaxUDPMessageBytes {
+		return nil, errReassemblyBudget
+	}
+	return &ReassemblyBudget{limit: limit}, nil
+}
+
+func (budget *ReassemblyBudget) reserve(bytes int) bool {
+	if budget == nil {
+		return true
+	}
+	size := int64(bytes)
+	for {
+		used := budget.used.Load()
+		if used+size > budget.limit {
+			return false
+		}
+		if budget.used.CompareAndSwap(used, used+size) {
+			return true
+		}
+	}
+}
+
+func (budget *ReassemblyBudget) release(bytes int) {
+	if budget != nil {
+		budget.used.Add(-int64(bytes))
+	}
 }
 
 func DefaultReassemblerConfig() ReassemblerConfig {
@@ -91,6 +129,7 @@ type Reassembler struct {
 	messages   map[reassemblyKey]*partialMessage
 	flowCounts map[reassemblyFlowKey]int
 	bytes      int
+	nextPrune  time.Time
 }
 
 func NewReassembler(config ReassemblerConfig) (*Reassembler, error) {
@@ -117,7 +156,10 @@ func (r *Reassembler) Add(fragment Datagram, now time.Time) ([]byte, bool, error
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.pruneLocked(now)
+	if !now.Before(r.nextPrune) {
+		r.pruneLocked(now)
+		r.nextPrune = now.Add(r.config.TTL / reassemblyPruneDivisor)
+	}
 
 	key := newReassemblyKey(fragment)
 	message, err := r.messageLocked(key, int(fragment.TotalLength), now)
@@ -149,7 +191,8 @@ func (r *Reassembler) messageLocked(key reassemblyKey, totalLength int, now time
 	}
 	if len(r.messages) >= r.config.MaxMessages ||
 		r.flowCounts[key.reassemblyFlowKey] >= r.config.MaxMessagesPerFlow ||
-		r.bytes+totalLength > r.config.MaxBytes {
+		r.bytes+totalLength > r.config.MaxBytes ||
+		!r.config.Budget.reserve(totalLength) {
 		return nil, errReassemblyCapacity
 	}
 	message := &partialMessage{
@@ -202,6 +245,14 @@ func (r *Reassembler) Prune(now time.Time) int {
 	return r.pruneLocked(now)
 }
 
+func (r *Reassembler) Close() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for key, message := range r.messages {
+		r.removeLocked(key, message)
+	}
+}
+
 func (r *Reassembler) pruneLocked(now time.Time) int {
 	removed := 0
 	for key, message := range r.messages {
@@ -216,6 +267,7 @@ func (r *Reassembler) pruneLocked(now time.Time) int {
 func (r *Reassembler) removeLocked(key reassemblyKey, message *partialMessage) {
 	delete(r.messages, key)
 	r.bytes -= len(message.payload)
+	r.config.Budget.release(len(message.payload))
 	if remaining := r.flowCounts[key.reassemblyFlowKey] - 1; remaining > 0 {
 		r.flowCounts[key.reassemblyFlowKey] = remaining
 	} else {

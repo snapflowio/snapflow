@@ -379,12 +379,11 @@ export function PrivacyPage() {
 
 			<p>
 				Sandboxes are isolated using microVMs, resource limits, and per-Sandbox
-				network controls. Sandboxes run only on Linux machines, using
-				Firecracker or Cloud Hypervisor through KVM. Sandbox runtime state is
-				ephemeral and is destroyed when the Sandbox is deleted. Persistent
-				Volume contents remain until the Volume is deleted. Encrypted backup
-				artifacts remain according to the configured backup policy and our
-				retention practices.
+				network controls. Sandboxes run only on Linux machines, using Cloud
+				Hypervisor through KVM. Sandbox runtime state is ephemeral and is
+				destroyed when the Sandbox is deleted. Persistent Volume contents remain
+				until the Volume is deleted. Encrypted backup artifacts remain according
+				to the configured backup policy and our retention practices.
 			</p>
 
 			<h2 id="data-retention">Data Retention</h2>

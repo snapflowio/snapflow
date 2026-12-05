@@ -10,16 +10,10 @@
 import { ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { IsArray, IsEnum, IsInt, IsOptional, Min } from 'class-validator';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { ORGANIZATION_QUOTA_MINIMUM } from '../constants/organization-limits.constants';
 
 @ApiSchema({ name: 'UpdateOrganizationQuota' })
 export class UpdateOrganizationQuotaDto {
-	@ApiPropertyOptional({ enum: SandboxClass, enumName: 'SandboxClass' })
-	@IsOptional()
-	@IsEnum(SandboxClass)
-	sandboxClass?: SandboxClass;
-
 	@ApiPropertyOptional({
 		type: Number,
 		nullable: true,

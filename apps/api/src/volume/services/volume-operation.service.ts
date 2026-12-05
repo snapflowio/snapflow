@@ -24,12 +24,12 @@ import {
 	apiError,
 	commonApiError,
 } from '../../common/utils/error/api-error.util';
+import { machineRetired } from '../../machine/utils/machine-lock.util';
 import { JobType } from '../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../machine-job/enums/resource-type.enum';
 import { JobService } from '../../machine-job/services/job.service';
 import { MachineSchedulingService } from '../../placement/services/machine-scheduling.service';
 import { platformWorkloadPlacement } from '../../placement/utils/sandbox-placement.util';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { SandboxErrorCode } from '../../sandbox/enums/sandbox-error-code.enum';
 import { Volume } from '../entities/volume.entity';
 import { VolumeErrorCode } from '../enums/volume-error-code.enum';
@@ -127,6 +127,14 @@ export class VolumeOperationService {
 					volume.sizeGiB = targetSizeGiB;
 					return volume;
 				}
+				if (await machineRetired(manager, volume.homeMachineId)) {
+					throw new ConflictException(
+						apiError(
+							VolumeErrorCode.NOT_READY,
+							`The machine that holds volume ${volume.id} was retired. Restore the volume, then resize it.`
+						)
+					);
+				}
 				await this.jobService.createJob(
 					manager,
 					JobType.RESIZE_VOLUME,
@@ -204,7 +212,6 @@ export class VolumeOperationService {
 		const parameters = {
 			customerOrganizationId: volume.organizationId,
 			placement: platformWorkloadPlacement(),
-			sandboxClass: SandboxClass.LINUX_VM,
 			gpu: 0,
 			gpuType: null,
 			requiresVolumes: true,

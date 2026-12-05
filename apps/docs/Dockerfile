@@ -20,6 +20,7 @@ RUN npm install -g corepack@0.36.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json biome.json ./
 COPY apps/docs/package.json apps/docs/package.json
 COPY libs/consent/package.json libs/consent/package.json
+COPY libs/theme/package.json libs/theme/package.json
 COPY libs/sdk-typescript/package.json libs/sdk-typescript/package.json
 COPY libs/api-client/package.json libs/api-client/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
@@ -34,6 +35,7 @@ COPY libs/api-client libs/api-client
 COPY libs/contracts libs/contracts
 COPY libs/toolbox-api-client libs/toolbox-api-client
 COPY libs/consent libs/consent
+COPY libs/theme libs/theme
 COPY apps/docs apps/docs
 
 ARG PUBLIC_SITE_URL
@@ -52,11 +54,16 @@ WORKDIR /build/apps/docs
 RUN ../../node_modules/.bin/astro build \
 	&& printf '{"application":"docs","release":"%s","revision":"%s"}\n' \
 		"$SNAPFLOW_RELEASE_VERSION" "$SNAPFLOW_SOURCE_REVISION" \
-		> ../../dist/apps/docs/version.json
+		> ../../dist/apps/docs/version.json \
+	&& node scripts/render-nginx-config.ts \
+		../../dist/apps/docs \
+		nginx.conf \
+		/build/nginx.conf \
+		"$PUBLIC_POSTHOG_HOST"
 
-FROM cgr.dev/chainguard/nginx:latest@sha256:7f1cc53f9c57ecfd182fa7a266f6178c5ba4b0a826421b87a753021db7d3d430 AS runtime
+FROM cgr.dev/chainguard/nginx:latest@sha256:4d55e189f7a719394e102b83d5037f95461d13b90eddb46a7a9e16653d10b4dc AS runtime
 
-COPY apps/docs/nginx.conf /etc/nginx/nginx.conf
+COPY --from=builder /build/nginx.conf /etc/nginx/nginx.conf
 COPY --from=builder /build/dist/apps/docs/ /srv/snapflow/docs/
 
 USER 65532

@@ -68,6 +68,12 @@ function claimVolume(volume: Volume, claim: AttachmentClaim): void {
 	volume.fencingToken = randomUUID();
 }
 
+function releaseVolume(volume: Volume): void {
+	volume.activeAttachmentId = null;
+	volume.activeMachineId = null;
+	volume.fencingToken = null;
+}
+
 @Injectable()
 export class VolumeAttachmentService {
 	constructor(private readonly entityManager: EntityManager) {}
@@ -120,9 +126,26 @@ export class VolumeAttachmentService {
 			{ orderBy: { id: 'ASC' }, lockMode: LockMode.PESSIMISTIC_WRITE }
 		);
 		for (const volume of volumes) {
-			volume.activeAttachmentId = null;
-			volume.activeMachineId = null;
-			volume.fencingToken = null;
+			releaseVolume(volume);
+		}
+	}
+
+	claimCustody(volume: Volume, machineId: string): void {
+		claimVolume(volume, { sandboxId: volume.id, machineId });
+	}
+
+	async releaseCustody(
+		manager: EntityManager,
+		volumeId: string,
+		fencingToken: string
+	): Promise<void> {
+		const volume = await manager.findOne(
+			Volume,
+			{ id: volumeId, activeAttachmentId: volumeId, fencingToken },
+			{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
+		if (volume) {
+			releaseVolume(volume);
 		}
 	}
 }

@@ -9,12 +9,10 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { currentAssessmentSql } from '../../marketplace/queries/machine-assessment.query';
-import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 
 const SCHEDULABLE_MACHINE_EXISTS_SQL = `SELECT EXISTS (
 	SELECT 1 FROM machine
-	WHERE machine."sandboxClass" = ?
-		AND machine.unschedulable = false AND machine.draining = false
+	WHERE machine.unschedulable = false AND machine.draining = false
 ) AS exists`;
 
 const CURRENT_ASSESSMENT_EXISTS_SQL = `SELECT EXISTS (
@@ -34,10 +32,9 @@ async function exists(
 }
 
 export function schedulableMachineExists(
-	manager: EntityManager,
-	sandboxClass: SandboxClass
+	manager: EntityManager
 ): Promise<boolean> {
-	return exists(manager, SCHEDULABLE_MACHINE_EXISTS_SQL, [sandboxClass]);
+	return exists(manager, SCHEDULABLE_MACHINE_EXISTS_SQL, []);
 }
 
 export function currentAssessmentExists(

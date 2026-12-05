@@ -122,9 +122,7 @@ func publishWorkloadInitialization(ctx context.Context, data, digest []byte) err
 
 func (s *Server) applySecrets(c *echo.Context) error {
 	request := ApplySecretsRequest{}
-	decoder := json.NewDecoder(http.MaxBytesReader(c.Response(), c.Request().Body, maxSecretEnvironmentPayloadBytes))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&request); err != nil {
+	if err := decodeBoundedJSON(c, &request, maxSecretEnvironmentPayloadBytes); err != nil {
 		return writeProblem(c, http.StatusBadRequest, "SECRET_REQUEST_INVALID", "Secret environment request is invalid", false, nil)
 	}
 	if err := request.Validate(); err != nil {

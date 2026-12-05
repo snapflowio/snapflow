@@ -58,7 +58,6 @@ export function sandboxCreatedWebhook(sandbox: Sandbox): WebhookPublication {
 			sandboxId: sandbox.id,
 			organizationId: sandbox.organizationId,
 			name: sandbox.name,
-			sandboxClass: sandbox.sandboxClass,
 			snapshot: sandbox.snapshot ?? null,
 			state: sandbox.state,
 			cpu: sandbox.cpu,

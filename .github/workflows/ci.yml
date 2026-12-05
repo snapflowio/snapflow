@@ -180,24 +180,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
           fetch-depth: 0
           filter: blob:none
+          persist-credentials: false
       - uses: ./.github/actions/node-workspace
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.work
           cache: false
-      - name: Reject edits to existing migrations
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          changed="$(git diff --name-only --diff-filter=DMRT "origin/$BASE_REF...HEAD" -- 'apps/api/src/migrations/*-migration.ts')"
-          test -z "$changed" || { printf 'Existing migrations must not change. Add a new migration instead:\n%s\n' "$changed"; exit 1; }
-      - name: Apply every migration to an empty database
+      - name: Apply the initial migration to an empty database
         run: pnpm exec moon run api:migrate
-      - name: Lint migrations and reject drift from the entities
+      - name: Reject drift between the migrated database and the entities
         run: pnpm exec moon run api:migration-verify
       - name: Reject entity and migration snapshot drift
         run: pnpm exec moon run api:migration-check

@@ -7,36 +7,74 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { Logger } from '@nestjs/common';
+import { errorMessage } from '../../common/utils/error/error.util';
+
 export class RefreshingValue<Value> {
+	private readonly logger = new Logger(RefreshingValue.name);
 	private current: { value: Value; expiresAt: number } | null = null;
 	private loading: Promise<Value> | null = null;
 
 	constructor(
+		private readonly description: string,
 		private readonly load: () => Promise<Value>,
 		private readonly lifetimeMilliseconds: number
 	) {}
 
-	async get(): Promise<Value> {
-		if (this.current && Date.now() < this.current.expiresAt) {
-			return this.current.value;
+	get(): Promise<Value> {
+		if (!this.current) return this.refresh();
+		this.revalidateIfExpired();
+		return Promise.resolve(this.current.value);
+	}
+
+	peek(): Value | null {
+		if (!this.current) {
+			this.revalidate();
+			return null;
 		}
-		this.loading ??= this.reload().finally(() => {
-			this.loading = null;
-		});
-		try {
-			return await this.loading;
-		} catch (error) {
-			if (this.current) return this.current.value;
-			throw error;
+		this.revalidateIfExpired();
+		return this.current.value;
+	}
+
+	private revalidateIfExpired(): void {
+		if (this.current && Date.now() >= this.current.expiresAt) {
+			this.revalidate();
 		}
 	}
 
+	private revalidate(): void {
+		this.refresh().catch((error: unknown) => {
+			this.logger.warn(
+				`Could not load ${this.description}: ${errorMessage(error)}`
+			);
+		});
+	}
+
+	private refresh(): Promise<Value> {
+		this.loading ??= this.reload().finally(() => {
+			this.loading = null;
+		});
+		return this.loading;
+	}
+
 	private async reload(): Promise<Value> {
-		const value = await this.load();
-		this.current = {
-			value,
-			expiresAt: Date.now() + this.lifetimeMilliseconds,
-		};
-		return value;
+		try {
+			const value = await this.load();
+			this.current = {
+				value,
+				expiresAt: Date.now() + this.lifetimeMilliseconds,
+			};
+			return value;
+		} catch (error) {
+			if (!this.current) throw error;
+			this.logger.warn(
+				`Could not refresh ${this.description}; keeping the last value: ${errorMessage(error)}`
+			);
+			this.current = {
+				...this.current,
+				expiresAt: Date.now() + this.lifetimeMilliseconds,
+			};
+			return this.current.value;
+		}
 	}
 }

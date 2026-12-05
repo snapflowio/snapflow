@@ -231,7 +231,6 @@ const ERROR_CATALOG: Readonly<Partial<Record<ErrorCode, ErrorCatalogEntry>>> = {
 		action: ErrorAction.OPEN_SECRETS,
 	},
 	[ApiErrorCode.GpuTypeNotAllowed]: { action: ErrorAction.OPEN_LIMITS },
-	[ApiErrorCode.SandboxClassNotAllowed]: { action: ErrorAction.OPEN_LIMITS },
 	[ApiErrorCode.PersistentSandboxNotAllowed]: {
 		action: ErrorAction.OPEN_LIMITS,
 	},

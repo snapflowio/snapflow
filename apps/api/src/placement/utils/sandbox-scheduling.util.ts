@@ -16,7 +16,6 @@ import { placementRequest } from './sandbox-placement.util';
 type SchedulableSandbox = Pick<
 	Sandbox,
 	| 'organizationId'
-	| 'sandboxClass'
 	| 'snapshot'
 	| 'mode'
 	| 'capabilities'
@@ -45,7 +44,6 @@ export function sandboxSchedulingParameters(
 	return {
 		customerOrganizationId: sandbox.organizationId,
 		placement: placementRequest(sandbox),
-		sandboxClass: sandbox.sandboxClass,
 		...ResourceShape.fromSandbox(sandbox),
 		gpuType: sandbox.gpuType ?? null,
 		mode: sandbox.mode,
@@ -53,7 +51,6 @@ export function sandboxSchedulingParameters(
 		volumeIds: sandbox.volumes.map(({ volumeId }) => volumeId),
 		workloadFingerprint: machineWorkloadFingerprint({
 			snapshot: sandbox.snapshot ?? null,
-			sandboxClass: sandbox.sandboxClass,
 			mode: sandbox.mode,
 			capabilities: sandbox.capabilities,
 			...ResourceShape.fromSandbox(sandbox),

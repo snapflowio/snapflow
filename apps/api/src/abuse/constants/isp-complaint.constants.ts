@@ -46,6 +46,7 @@ export const CONNECTION_RECORDS = {
 	bucketSeconds: 60 * SECONDS_PER_MINUTE,
 	maximumPerReport: 20_000,
 	cleanupBatchSize: 10_000,
+	cleanupMaximumBatches: 100,
 	maximumWindowSeconds: SECONDS_PER_DAY,
 	maximumClockSkewSeconds: SECONDS_PER_MINUTE,
 	releaseGraceSeconds: 10 * SECONDS_PER_MINUTE,

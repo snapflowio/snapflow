@@ -214,16 +214,13 @@ export class HostEarningsService {
 		addresses: readonly Address[]
 	): Promise<ReadonlyMap<Address, HostEarningsState> | null> {
 		try {
-			const states = await Promise.all(
-				addresses.map(
-					async (address) =>
-						[
-							address,
-							hostEarningsState(await this.chain.hostEarnings(address)),
-						] as const
-				)
+			const states = await this.chain.hostEarningsMany(addresses);
+			return new Map(
+				addresses.map((address, index) => [
+					address,
+					hostEarningsState(states[index]),
+				])
 			);
-			return new Map(states);
 		} catch (error) {
 			this.logger.warn(
 				`Serving host earnings without the locked and available split: ${errorMessage(error)}`

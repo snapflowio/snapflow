@@ -27,6 +27,7 @@ overrides:
   'engine.io@<6.6.12': ^6.6.12
   'ws@>=8.0.0 <8.23.0': ^8.23.0
   'minimatch@>=11.0.0 <11.0.8': ^11.0.8
+  'dompurify@<3.5.0': ^3.5.0
 
 auditConfig:
   ignoreGhsas:
@@ -104,7 +105,6 @@ catalog:
   '@shikijs/langs': 4.6.0
   '@shikijs/themes': 4.6.0
   'smol-toml': 1.9.1
-  'squawk-cli': 2.74.0
   'svelte': 5.57.3
   'svelte-check': 4.7.8
   'svelte-sonner': 1.2.3
@@ -235,4 +235,6 @@ catalog:
   'semver': 7.8.5
   '@types/semver': ^7.8.0
   import-in-the-middle: ^3.3.3
-  ignore: ^7.0.17
+  picomatch: ^4.0.7
+  '@types/picomatch': ^4.0.3
+  json-stream-stringify: 3.1.7

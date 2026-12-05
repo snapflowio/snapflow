@@ -22,6 +22,7 @@ func RequireHost(report host.PreflightReport) error {
 		description string
 	}{
 		{met: report.KVMAvailable, description: "KVM is unavailable"},
+		{met: report.HostKernelSupported, description: "the host kernel is older than Cloud Hypervisor supports"},
 		{met: report.NetworkPolicyAvailable, description: "host nftables network policy support is unavailable"},
 		{met: report.IPv4ForwardingEnabled, description: "IPv4 forwarding is disabled"},
 		{met: report.HostToolsAvailable, description: "the required filesystem tool mkfs.ext4 (e2fsprogs) is unavailable"},

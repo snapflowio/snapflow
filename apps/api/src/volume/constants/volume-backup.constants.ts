@@ -36,7 +36,13 @@ export const VOLUME_BACKUP_SCHEDULE = {
 	LOCK_TTL_SECONDS: SECONDS_PER_MINUTE,
 } as const;
 
+export const VOLUME_RETIREMENT_BACKUP = {
+	VOLUME_BATCH_SIZE: 50,
+	LOCK_TTL_SECONDS: SECONDS_PER_MINUTE,
+} as const;
+
 export const VolumeBackupJobName = {
 	SCHEDULE_RUNNING: 'schedule-running-volume-backups',
 	PRUNE: 'prune-volume-backups',
+	BACK_UP_RETIRING: 'back-up-retiring-machine-volumes',
 } as const;

@@ -23,7 +23,6 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
-	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -253,45 +252,42 @@ func (guard *resolverGuard) forget(instanceID string) {
 	delete(guard.stats, instanceID)
 }
 
-func (guard *resolverGuard) resolveHosts(ctx context.Context, hosts []string) []netip.Addr {
+func (guard *resolverGuard) resolveHosts(ctx context.Context, hosts []string) (map[string][]netip.Addr, map[string]error) {
 	var (
-		mu        sync.Mutex
-		group     sync.WaitGroup
-		failures  []error
-		addresses = make(map[netip.Addr]struct{})
+		mu       sync.Mutex
+		group    sync.WaitGroup
+		resolved = make(map[string][]netip.Addr, len(hosts))
+		failures = make(map[string]error)
 	)
 	for _, host := range hosts {
 		group.Go(func() {
 			response, err := guard.upstreams.lookupA(ctx, host)
 			mu.Lock()
 			defer mu.Unlock()
-			if err != nil {
-				failures = append(failures, fmt.Errorf("%s: %w", host, err))
-				return
+			switch {
+			case errors.Is(err, errNoAddresses):
+				resolved[host] = nil
+			case err != nil:
+				failures[host] = err
+			default:
+				resolved[host] = poolAddresses(response.Answer)
 			}
-			recordPoolAddresses(response.Answer, addresses)
 		})
 	}
 	group.Wait()
-	if len(failures) > 0 {
-		slog.DebugContext(ctx, "some blocked hosts did not resolve", "error", errors.Join(failures...))
-	}
-	sorted := make([]netip.Addr, 0, len(addresses))
-	for address := range addresses {
-		sorted = append(sorted, address)
-	}
-	slices.SortFunc(sorted, netip.Addr.Compare)
-	return sorted
+	return resolved, failures
 }
 
-func recordPoolAddresses(answers []dns.RR, addresses map[netip.Addr]struct{}) {
+func poolAddresses(answers []dns.RR) []netip.Addr {
+	var addresses []netip.Addr
 	for _, answer := range answers {
 		record, ok := answer.(*dns.A)
 		if !ok {
 			continue
 		}
 		if address, ok := netip.AddrFromSlice(record.A); ok && !addressIsProtected(address.Unmap()) {
-			addresses[address.Unmap()] = struct{}{}
+			addresses = append(addresses, address.Unmap())
 		}
 	}
+	return addresses
 }

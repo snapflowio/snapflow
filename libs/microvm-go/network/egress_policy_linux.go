@@ -36,7 +36,7 @@ func (m *Manager) ApplyEgressPolicy(_ context.Context, binding PolicyBinding) er
 	m.mu.Lock()
 	m.bindLocked(binding)
 	m.mu.Unlock()
-	return errors.Join(m.applyBinding(binding.InstanceID), m.applyHost())
+	return errors.Join(m.applyBinding(binding.InstanceID), m.applyHost(false))
 }
 
 func (m *Manager) RemoveEgressPolicy(_ context.Context, instanceID string) error {
@@ -44,7 +44,7 @@ func (m *Manager) RemoveEgressPolicy(_ context.Context, instanceID string) error
 	m.unbindLocked(instanceID)
 	delete(m.resolved, instanceID)
 	m.mu.Unlock()
-	return m.applyHost()
+	return m.applyHost(false)
 }
 
 func (m *Manager) ReconcileEgressPolicies(_ context.Context, bindings []PolicyBinding) error {
@@ -62,7 +62,7 @@ func (m *Manager) ReconcileEgressPolicies(_ context.Context, bindings []PolicyBi
 			failures = append(failures, fmt.Errorf("instance %s: %w", binding.InstanceID, err))
 		}
 	}
-	return errors.Join(append(failures, m.applyHost())...)
+	return errors.Join(append(failures, m.applyHost(false))...)
 }
 
 func (m *Manager) applyBinding(instanceID string) error {
@@ -175,7 +175,7 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (netru
 		PoolAddresses: pool,
 		Resolvers:     resolvers,
 		ResolverPort:  resolverPort,
-		StratumQueue:  m.stratumQueue(binding.InstanceID),
+		StratumQueue:  m.stratumQueue(binding.Namespace),
 		TAP:           TAPName, Uplink: namespaceUplink, GuestMAC: mac,
 		GuestIP: netip.MustParseAddr(GuestIP), TransitIP: transit,
 		Denied: denied, Peers: peers,

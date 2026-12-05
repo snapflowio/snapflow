@@ -23,7 +23,6 @@ import {
 	CursorPageDto,
 	CursorPageQueryDto,
 } from '../../common/dto/cursor-page.dto';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { QUOTA_INCREASE_REQUEST } from '../constants/organization-quota-tier.constants';
 import type { OrganizationQuotaIncreaseRequest } from '../entities/organization-quota-increase-request.entity';
 import { QuotaIncreaseRequestStatus } from '../enums/quota-increase-request-status.enum';
@@ -45,9 +44,6 @@ export class QuotaIncreaseRequestDto {
 
 	@ApiProperty({ format: 'uuid' })
 	organizationId: string;
-
-	@ApiProperty({ enum: SandboxClass, enumName: 'SandboxClass' })
-	sandboxClass: SandboxClass;
 
 	@ApiProperty({ description: 'vCPUs requested in total' })
 	requestedCpu: number;
@@ -95,7 +91,6 @@ export class QuotaIncreaseRequestDto {
 		return {
 			id: request.id,
 			organizationId: request.organizationId,
-			sandboxClass: request.sandboxClass,
 			requestedCpu: request.requestedCpu,
 			requestedMemory: request.requestedMemory,
 			requestedDisk: request.requestedDisk,
@@ -139,10 +134,6 @@ export class ListQuotaIncreaseRequestsQueryDto extends CursorPageQueryDto {
 
 @ApiSchema({ name: 'CreateQuotaIncreaseRequest' })
 export class CreateQuotaIncreaseRequestDto {
-	@ApiProperty({ enum: SandboxClass, enumName: 'SandboxClass' })
-	@IsEnum(SandboxClass)
-	sandboxClass: SandboxClass;
-
 	@RequestedQuantity('vCPUs the organization needs in total')
 	requestedCpu: number;
 

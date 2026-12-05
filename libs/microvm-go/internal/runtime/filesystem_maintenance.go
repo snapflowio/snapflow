@@ -150,7 +150,7 @@ func (b *Backend) maintainFilesystem(ctx context.Context, maintenance filesystem
 				Operation: maintenance.operation, Header: maintenance.header, Body: maintenance.body,
 			})
 			if err != nil {
-				return fmt.Errorf("%s in a utility VM: %w%s", maintenance.operation, err, b.guestConsoleExcerpt(metadata.ID))
+				return b.withGuestConsole(ctx, fmt.Errorf("%s in a utility VM: %w", maintenance.operation, err), metadata.ID)
 			}
 			return nil
 		},
@@ -164,11 +164,7 @@ func (b *Backend) prepareFilesystemMaintainer(ctx context.Context, id string, ma
 			return state.InstanceMetadata{}, err
 		}
 	}
-	hv, err := b.utilityHypervisor(ctx)
-	if err != nil {
-		return state.InstanceMetadata{}, err
-	}
-	metadata, err := b.newUtilityMetadata(ctx, id, types.CreateRequest{}, hv)
+	metadata, err := b.newUtilityMetadata(ctx, id, types.CreateRequest{})
 	if err != nil {
 		return state.InstanceMetadata{}, err
 	}

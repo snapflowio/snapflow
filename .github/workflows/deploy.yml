@@ -52,5 +52,5 @@ jobs:
             echo '```'
             cat "${RUNNER_TEMP}/release.txt"
             echo '```'
-            echo "Flux applies it within a few minutes. To roll back, run the Roll back workflow with an earlier commit."
+            echo "Flux applies a release tagged latest within a few minutes. To deploy another release, run the Roll back workflow with its commit."
           } >>"$GITHUB_STEP_SUMMARY"

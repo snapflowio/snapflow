@@ -93,7 +93,6 @@ const NEXT_STEPS: Readonly<Partial<Record<SnapflowErrorCode, string>>> = {
 	[ApiErrorCode.SandboxResourceLimitExceeded]: `Request fewer resources, or contact ${SUPPORT_EMAIL} to raise the per-sandbox limit.`,
 	[ApiErrorCode.PersistentSandboxNotAllowed]:
 		'Create the sandbox with mode: SandboxMode.Ephemeral.',
-	[ApiErrorCode.SandboxClassNotAllowed]: `Choose another sandbox class, or contact ${SUPPORT_EMAIL} to enable it.`,
 	[ApiErrorCode.NoAvailableMachine]:
 		'Widen placement.locations or the GPU types, remove placement.machineId, or retry later.',
 	[ApiErrorCode.MachineUnavailable]:

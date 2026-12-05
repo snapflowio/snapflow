@@ -9,7 +9,6 @@
 
 import {
 	type ListSandboxesData,
-	SandboxClass,
 	SandboxListSortDirection,
 	SandboxListSortField,
 	SandboxState,
@@ -19,7 +18,7 @@ import type { ResourceSegment } from '#lib/components/resource/resource-options.
 import { locationCodeLabel } from '#lib/features/locations/lib/location-format.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
 import { formatDate } from '#lib/utils/format.ts';
-import { sandboxClassLabel, sandboxStateLabel } from './sandbox-state.ts';
+import { sandboxStateLabel } from './sandbox-state.ts';
 
 const SANDBOX_PAGE_SIZE = 100;
 const MINIMUM_RESOURCE_FILTER = 1;
@@ -83,7 +82,6 @@ export const sandboxListSchema = z.object({
 	state: searchParamArray(z.enum(SandboxState)).catch([]),
 	snapshot: searchParamArray(z.string()).catch([]),
 	location: searchParamArray(z.string()).catch([]),
-	class: searchParamArray(z.enum(SandboxClass)).catch([]),
 	recoverable: z.stringbool().optional().catch(undefined),
 	minCpu: textParam,
 	maxCpu: textParam,
@@ -182,7 +180,6 @@ export const SANDBOX_FILTER_KEYS: readonly SandboxFilterKey[] = [
 	'state',
 	'snapshot',
 	'location',
-	'class',
 	'recoverable',
 	'minCpu',
 	'maxCpu',
@@ -267,7 +264,6 @@ export function sandboxFilterTags(
 		['State', multiValue(values.state, sandboxStateLabel), ['state']],
 		['Snapshot', multiValue(values.snapshot), ['snapshot']],
 		['Location', multiValue(values.location, locationCodeLabel), ['location']],
-		['Class', multiValue(values.class, sandboxClassLabel), ['class']],
 		['Recoverable', booleanValue(values.recoverable), ['recoverable']],
 		['CPU', rangeValue(values.minCpu, values.maxCpu), ['minCpu', 'maxCpu']],
 		[
@@ -330,7 +326,6 @@ export function listSandboxesQuery(
 		states: viewStates(values),
 		snapshots: nonEmpty(values.snapshot),
 		locations: nonEmpty(values.location),
-		sandboxClasses: nonEmpty(values.class),
 		minCpu: numberFilter(values.minCpu),
 		maxCpu: numberFilter(values.maxCpu),
 		minMemoryGiB: numberFilter(values.minMemory),

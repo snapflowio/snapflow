@@ -42,6 +42,9 @@ const (
 	DevelopmentEnrollmentSecretEnvironment = "SNAPFLOW_DEVELOPMENT_MACHINE_ENROLLMENT_SECRET"
 
 	DefaultTemplateMaxUnusedAge = 24 * time.Hour
+	DefaultTemplatePoolSize     = 1
+	DefaultBuilderWorkspaceGiB  = 20
+	DefaultNetworkPoolSize      = 2
 	DefaultMaxUnclaimedFloat    = 25_000_000
 )
 
@@ -82,6 +85,9 @@ type RuntimeConfig struct {
 	OfferedMemoryGiB      int64
 	OfferedDiskGiB        int64
 	TemplateMaxUnusedAge  time.Duration
+	TemplatePoolSize      int
+	BuilderWorkspaceGiB   int64
+	NetworkPoolSize       int
 }
 
 type SSHConfig struct {
@@ -147,6 +153,9 @@ func defaults(profile Profile) Config {
 			ReleaseRoot:           profile.InstallationRoot,
 			ManagementRuntimeRoot: profile.RuntimeRoot,
 			TemplateMaxUnusedAge:  DefaultTemplateMaxUnusedAge,
+			TemplatePoolSize:      DefaultTemplatePoolSize,
+			BuilderWorkspaceGiB:   DefaultBuilderWorkspaceGiB,
+			NetworkPoolSize:       DefaultNetworkPoolSize,
 		},
 		SSH:        SSHConfig{HostKeyFile: productionSSHHostKeyFile},
 		Settlement: SettlementConfig{MaxUnclaimedFloat: DefaultMaxUnclaimedFloat},
@@ -183,6 +192,15 @@ func (cfg RuntimeConfig) validate(productionSecurity bool) error {
 	}
 	if cfg.TemplateMaxUnusedAge <= 0 {
 		return errors.New("the template maximum unused age must be positive")
+	}
+	if cfg.TemplatePoolSize < 0 {
+		return errors.New("the template pool size cannot be negative")
+	}
+	if cfg.BuilderWorkspaceGiB <= 0 {
+		return errors.New("the builder workspace size must be positive")
+	}
+	if cfg.NetworkPoolSize < 0 {
+		return errors.New("the sandbox network pool size cannot be negative")
 	}
 	return nil
 }

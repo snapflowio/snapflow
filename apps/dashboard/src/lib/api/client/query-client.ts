@@ -33,14 +33,20 @@ export function createQueryClient(): QueryClient {
 			},
 		},
 		mutationCache: new MutationCache({
-			onSuccess: async (data, variables, _result, mutation) => {
-				const { invalidates = [], success } = mutation.meta ?? {};
+			onSettled: async (_data, _error, _variables, _result, mutation) => {
+				const { invalidates = [] } = mutation.meta ?? {};
 				await Promise.all(
 					invalidates.map((queryKey) =>
 						queryClient.invalidateQueries({ queryKey })
 					)
 				);
-				const message = resolveMutationMessage(success, data, variables);
+			},
+			onSuccess: (data, variables, _result, mutation) => {
+				const message = resolveMutationMessage(
+					mutation.meta?.success,
+					data,
+					variables
+				);
 				if (message) toast.success(message);
 			},
 			onError: (error, variables, _result, mutation) => {

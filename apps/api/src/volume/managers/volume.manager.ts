@@ -16,6 +16,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
+import { machineRetired } from '../../machine/utils/machine-lock.util';
 import { JobType } from '../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../machine-job/enums/resource-type.enum';
 import { JobService } from '../../machine-job/services/job.service';
@@ -81,7 +82,10 @@ export class VolumeManager {
 							`Volume ${volume.id} still has an active attachment`
 						);
 					}
-					if (!volume.homeMachineId) {
+					if (
+						!volume.homeMachineId ||
+						(await machineRetired(manager, volume.homeMachineId))
+					) {
 						markVolumeDeleted(volume);
 						return;
 					}

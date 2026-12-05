@@ -189,11 +189,7 @@ func (s *ImageStore) Remove(imageRef string) error {
 	}
 
 	if ref.IsDigest() {
-		alias := s.paths.ImageDigestAliasLink(ref.Repository(), ref.DigestHex())
-		if err := os.Remove(alias); !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-		return os.RemoveAll(s.paths.ImageDigestDir(ref.Repository(), ref.DigestHex()))
+		return resourcecleanup.Remove(s.paths.ImageDigestAliasLink(ref.Repository(), ref.DigestHex()), "image digest alias link")
 	}
 	if ref.Tag() != "" {
 		return os.Remove(s.paths.ImageTagLink(ref.Repository(), ref.Tag()))

@@ -10,12 +10,10 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '../../common/utils/canonical-json.util';
 import type { SandboxCapability } from '../../sandbox/enums/sandbox-capability.enum';
-import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import type { SandboxMode } from '../../sandbox/enums/sandbox-mode.enum';
 
 interface MachineWorkloadIdentity {
 	snapshot: string | null;
-	sandboxClass: SandboxClass;
 	mode: SandboxMode;
 	capabilities: readonly SandboxCapability[];
 	cpu: number;

@@ -120,6 +120,11 @@ func (b *Backend) reserveResources(ctx context.Context, id string, resources adm
 	return &resourceReservation{backend: b, id: id, inner: reservation}, nil
 }
 
+func (b *Backend) reserveNewDisk(ctx context.Context, id string, resources admission.Resources) (*resourceReservation, error) {
+	b.reclaimTemplateDisk(ctx, resources.DiskGiB)
+	return b.reserveResources(ctx, id, resources)
+}
+
 func (b *Backend) reserveAvailableResources(ctx context.Context, id string, resources admission.Resources) (*resourceReservation, error) {
 	reservation, err := b.admission.ReserveAvailable(ctx, id, resources)
 	if err != nil {

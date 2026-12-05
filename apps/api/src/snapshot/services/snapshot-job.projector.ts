@@ -10,6 +10,10 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+	SnapshotDigestResultSchema,
+	SnapshotInfoResultSchema,
+} from '@snapflow/machine-proto';
 import { isUUID } from 'class-validator';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { Machine } from '../../machine/entities/machine.entity';
@@ -21,10 +25,7 @@ import type {
 	JobProjection,
 	JobTypeProjector,
 } from '../../machine-job/types/job-projection.types';
-import {
-	getSnapshotDigestJobResultMetadata,
-	getSnapshotJobResultMetadata,
-} from '../../machine-job/utils/job-result-metadata.util';
+import { validJobResult } from '../../machine-job/utils/job-result-metadata.util';
 import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 import {
@@ -81,7 +82,7 @@ export class SnapshotJobProjector implements JobTypeProjector {
 			);
 			return;
 		}
-		const result = getSnapshotDigestJobResultMetadata(job);
+		const result = validJobResult(job, SnapshotDigestResultSchema);
 		if (!result) {
 			await this.fail(snapshot, SnapshotState.ERROR, INVALID_RESULT_REASON);
 			return;
@@ -177,16 +178,15 @@ export class SnapshotJobProjector implements JobTypeProjector {
 			await this.fail(snapshot, failedState, job.errorMessage || failureReason);
 			return;
 		}
-		const result = getSnapshotJobResultMetadata(job);
+		const result = validJobResult(job, SnapshotInfoResultSchema);
 		if (!result) {
 			await this.fail(snapshot, failedState, INVALID_RESULT_REASON);
 			return;
 		}
-		const accepted = await this.publication.recordPublishedImage(snapshot, {
-			hash: result.hash,
-			sizeGB: result.sizeGB,
-			entrypoint: result.entrypoint,
-		});
+		const accepted = await this.publication.recordPublishedImage(
+			snapshot,
+			result
+		);
 		if (accepted) {
 			await this.activation.activateIfHeld(snapshot);
 		}

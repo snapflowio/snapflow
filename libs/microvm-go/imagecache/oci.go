@@ -80,43 +80,14 @@ func FetchImage(ctx context.Context, guard *RegistryGuard, imageRef string, regi
 		return ImageMetadata{}, nil, fmt.Errorf("fetch image manifest for %s on %s: %w", normalized.String(), platform, err)
 	}
 
-	config, err := image.ConfigFile()
+	metadata, err := MetadataFromImage(normalized.String(), normalized.Repository(), image)
 	if err != nil {
-		return ImageMetadata{}, nil, fmt.Errorf("read image config for %s: %w", normalized.String(), err)
+		return ImageMetadata{}, nil, err
 	}
-	digest, err := image.Digest()
-	if err != nil {
-		return ImageMetadata{}, nil, fmt.Errorf("read image digest for %s: %w", normalized.String(), err)
+	if !platform.Matches(metadata.Platform) {
+		return ImageMetadata{}, nil, fmt.Errorf("%w: requested %s but manifest is %s", ErrInvalidPlatform, platform, metadata.Platform)
 	}
-	manifest, err := image.Manifest()
-	if err != nil {
-		return ImageMetadata{}, nil, fmt.Errorf("read image manifest for %s: %w", normalized.String(), err)
-	}
-
-	actualPlatform := Platform{
-		OS:           config.OS,
-		Architecture: config.Architecture,
-		Variant:      config.Variant,
-	}.Normalize()
-	if err := actualPlatform.Validate(); err != nil {
-		return ImageMetadata{}, nil, fmt.Errorf("image platform: %w", err)
-	}
-	if !platform.Matches(actualPlatform) {
-		return ImageMetadata{}, nil, fmt.Errorf("%w: requested %s but manifest is %s", ErrInvalidPlatform, platform, actualPlatform)
-	}
-
-	return ImageMetadata{
-		Reference:  normalized.String(),
-		Repository: normalized.Repository(),
-		Digest:     digest.String(),
-		Platform:   actualPlatform,
-		Entrypoint: append([]string(nil), config.Config.Entrypoint...),
-		Cmd:        append([]string(nil), config.Config.Cmd...),
-		Env:        envSliceToMap(config.Config.Env),
-		Labels:     maps.Clone(config.Config.Labels),
-		WorkingDir: config.Config.WorkingDir,
-		SizeBytes:  imageSizeBytes(manifest),
-	}, image, nil
+	return metadata, image, nil
 }
 
 func MetadataFromImage(reference, repository string, image gcr.Image) (ImageMetadata, error) {

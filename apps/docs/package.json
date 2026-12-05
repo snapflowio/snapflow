@@ -7,6 +7,7 @@
 		"@astrojs/starlight": "catalog:",
 		"@astrojs/starlight-tailwind": "catalog:",
 		"@snapflow/consent": "workspace:*",
+		"@snapflow/theme": "workspace:*",
 		"astro": "catalog:",
 		"starlight-links-validator": "catalog:",
 		"starlight-llms-txt": "catalog:",

@@ -15,6 +15,7 @@ import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { createRangeFilter } from '../../common/utils/pagination/range-filter.util';
 import { addMilliseconds } from '../../common/utils/time.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
+import { TransactionCommitHooks } from '../../infra/database/subscribers/transaction-commit-hooks.subscriber';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import {
@@ -26,6 +27,8 @@ import { UpdateAuditLogInternalDto } from '../dto/update-audit-log-internal.dto'
 import { AuditLog } from '../entities/audit-log.entity';
 import type { AuditLogFilter } from '../types/audit-filter.types';
 
+type CompletedAuditLogDto = CreateAuditLogInternalDto & { statusCode: number };
+
 const MERGE_AUDIT_METADATA_SQL = `coalesce("metadata", '{}'::jsonb) || ?::jsonb`;
 
 @Injectable()
@@ -36,7 +39,8 @@ export class AuditService {
 		private readonly entityManager: EntityManager,
 		private readonly orm: MikroORM,
 		private readonly configService: TypedConfigService,
-		private readonly redisLockProvider: RedisLockProvider
+		private readonly redisLockProvider: RedisLockProvider,
+		private readonly commitHooks: TransactionCommitHooks
 	) {}
 
 	async createLog(createDto: CreateAuditLogInternalDto): Promise<AuditLog> {
@@ -45,14 +49,19 @@ export class AuditService {
 		return auditLog;
 	}
 
-	async createCompletedLog(
-		createDto: CreateAuditLogInternalDto & { statusCode: number }
-	): Promise<void> {
+	async createCompletedLog(createDto: CompletedAuditLogDto): Promise<void> {
 		const auditLog = new AuditLog(createDto);
 		await this.entityManager.fork().persist(auditLog).flush();
-		if (this.configService.get('audit.consoleLogEnabled')) {
-			this.logger.log(`AUDIT_ENTRY: ${JSON.stringify(auditLog)}`);
-		}
+		this.echo(auditLog);
+	}
+
+	stageCompletedLog(
+		manager: EntityManager,
+		createDto: CompletedAuditLogDto
+	): void {
+		const auditLog = new AuditLog(createDto);
+		manager.persist(auditLog);
+		this.commitHooks.runAfterCommit(manager, () => this.echo(auditLog));
 	}
 
 	async updateLog(
@@ -88,7 +97,12 @@ export class AuditService {
 		}
 
 		if (this.configService.get('audit.consoleLogEnabled')) {
-			const auditLog = await manager.findOneOrFail(AuditLog, { id });
+			this.echo(await manager.findOneOrFail(AuditLog, { id }));
+		}
+	}
+
+	private echo(auditLog: AuditLog): void {
+		if (this.configService.get('audit.consoleLogEnabled')) {
 			this.logger.log(`AUDIT_ENTRY: ${JSON.stringify(auditLog)}`);
 		}
 	}

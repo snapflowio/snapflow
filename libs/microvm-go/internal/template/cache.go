@@ -72,6 +72,7 @@ type Cache struct {
 	building         map[string]struct{}
 	reclaiming       map[string]struct{}
 	queue            map[string]queuedSeed
+	misses           map[string]time.Time
 	queued           chan struct{}
 	collections      chan struct{}
 	retention        retention
@@ -94,6 +95,7 @@ func New(cfg Config, seeds Seeds) *Cache {
 		building:       make(map[string]struct{}),
 		reclaiming:     make(map[string]struct{}),
 		queue:          make(map[string]queuedSeed),
+		misses:         make(map[string]time.Time),
 		queued:         make(chan struct{}, 1),
 		collections:    make(chan struct{}, 1),
 		retention:      retention{retained: make(map[string]struct{}), released: make(map[string]struct{})},

@@ -21,13 +21,11 @@ import (
 	"log/slog"
 	"os"
 	"sort"
-	"time"
 
+	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
-
-const inventoryLockWait = 500 * time.Millisecond
 
 func (backend *Backend) RuntimeInventory(ctx context.Context) ([]types.RuntimeObservation, error) {
 	listing, err := state.ListInstances(backend.paths)
@@ -68,14 +66,39 @@ func (backend *Backend) RuntimeObservation(ctx context.Context, instanceID strin
 }
 
 func (backend *Backend) observeIdle(ctx context.Context, metadata state.InstanceMetadata) types.RuntimeObservation {
-	lockContext, cancel := context.WithTimeout(ctx, inventoryLockWait)
-	defer cancel()
-	guard, err := backend.lifecycle.Lock(lockContext, metadata.ID)
+	if backend.settled(metadata) {
+		return backend.observeSettled(ctx, metadata)
+	}
+	guard, acquired, err := backend.lifecycle.TryLock(metadata.ID)
 	if err != nil {
+		slog.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
+	}
+	if !acquired {
 		return observation(metadata, runtimeInfoFromMetadata(metadata), false)
 	}
 	defer guard.Release()
 	return backend.observeLocked(ctx, metadata)
+}
+
+func (backend *Backend) settled(metadata state.InstanceMetadata) bool {
+	switch metadata.State {
+	case "":
+		return false
+	case types.RuntimeStateStarted:
+		process, err := hypervisor.ReadPID(backend.paths.InstancePID(metadata.ID))
+		return err == nil && process.PID == metadata.PID
+	default:
+		return true
+	}
+}
+
+func (backend *Backend) observeSettled(ctx context.Context, metadata state.InstanceMetadata) types.RuntimeObservation {
+	info, err := backend.runtimeInfo(ctx, metadata, metadata.State)
+	if err != nil {
+		slog.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
+		return observation(metadata, runtimeInfoFromMetadata(metadata), false)
+	}
+	return observation(metadata, info, true)
 }
 
 func (backend *Backend) observeLocked(ctx context.Context, metadata state.InstanceMetadata) types.RuntimeObservation {
@@ -112,7 +135,7 @@ func (backend *Backend) PreparedImageDigests(ctx context.Context) ([]string, err
 }
 
 func controlPlaneManaged(metadata state.InstanceMetadata) bool {
-	return !metadata.TemplateSeed && !isInternalVM(metadata)
+	return !metadata.TemplateSeed && !isPoolMember(metadata) && !isInternalVM(metadata)
 }
 
 func runtimeInfoFromMetadata(metadata state.InstanceMetadata) types.RuntimeInfo {

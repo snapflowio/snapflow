@@ -15,7 +15,6 @@ import { apiError } from '../../../common/utils/error/api-error.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { MachineMarketplaceService } from '../../../marketplace/services/machine-marketplace.service';
-import { SandboxClass } from '../../../sandbox/enums/sandbox-class.enum';
 import {
 	currentHostKey,
 	hostKeyHasUnsettledCharges,
@@ -127,7 +126,6 @@ export class MachineRegistrationService {
 						organizationId: request.organizationId,
 						name: request.name,
 						appVersion: request.appVersion ?? undefined,
-						sandboxClass: SandboxClass.LINUX_VM,
 					},
 					manager
 				);

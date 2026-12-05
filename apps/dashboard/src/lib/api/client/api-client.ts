@@ -10,6 +10,7 @@
 import { ApiErrorCode } from '@snapflow/api-client';
 import { client } from '@snapflow/api-client/client.gen';
 import { ORGANIZATION_CONTEXT_HEADER } from '@snapflow/organization-access';
+import { createRetryingFetch } from '@snapflow/sdk/retrying-fetch';
 import { type Fetcher, withAdminMfaStepUp } from '#lib/api/admin/mfa-fetch.ts';
 import { reauthentication } from '#lib/api/auth/reauthentication.svelte.ts';
 import { ClientErrorCode, HttpStatus } from '#lib/api/errors/error-catalog.ts';
@@ -136,7 +137,7 @@ export function configureApiClient(onSessionRejected: () => void): void {
 	client.setConfig({
 		baseUrl: API_BASE_PATH,
 		credentials: 'include',
-		fetch: withAdminMfaStepUp(fetchWithTimeout),
+		fetch: withAdminMfaStepUp(createRetryingFetch(fetchWithTimeout)),
 	});
 	client.interceptors.request.use((request) => {
 		const organizationId = activeOrganizationContext();

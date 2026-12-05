@@ -14,6 +14,7 @@ import {
 	toJsonString,
 } from '@bufbuild/protobuf';
 import {
+	BackupDetachedVolumePayloadSchema,
 	BackupVolumesPayloadSchema,
 	BuildSnapshotPayloadSchema,
 	CreateBackupPayloadSchema,
@@ -93,6 +94,12 @@ export function backupVolumesPayload(
 		volumeBackups,
 		assignmentGeneration,
 	});
+}
+
+export function backupDetachedVolumePayload(
+	volumeBackup: VolumeBackupRequest
+): string {
+	return encode(BackupDetachedVolumePayloadSchema, { volumeBackup });
 }
 
 export function buildSnapshotPayload(input: BuildSnapshotPayloadInput): string {

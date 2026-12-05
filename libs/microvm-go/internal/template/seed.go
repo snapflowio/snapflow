@@ -22,6 +22,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
@@ -31,9 +32,16 @@ import (
 )
 
 type queuedSeed struct {
-	key     Key
-	request types.CreateRequest
-	reason  string
+	key      Key
+	request  types.CreateRequest
+	reason   string
+	demanded bool
+}
+
+type SeedCandidate struct {
+	KeyID    string
+	Request  types.CreateRequest
+	Demanded bool
 }
 
 func (c *Cache) PreparedSeed(ctx context.Context, keyID string, key Key) (string, error) {
@@ -46,45 +54,122 @@ func (c *Cache) PreparedSeed(ctx context.Context, keyID string, key Key) (string
 	return "", ErrNotPrepared
 }
 
+func (c *Cache) StoredSeed(ctx context.Context, keyID string, key Key) (string, error) {
+	c.mu.Lock()
+	prepared := c.preparedLocked(ctx, keyID, key)
+	c.mu.Unlock()
+	if prepared {
+		return SeedID(keyID), nil
+	}
+	return "", ErrNotPrepared
+}
+
 func (c *Cache) Prepare(ctx context.Context, keyID string, key Key, request types.CreateRequest) {
+	c.prepare(ctx, keyID, queuedSeed{key: key, request: request})
+}
+
+func (c *Cache) PrepareDemanded(ctx context.Context, keyID string, key Key, request types.CreateRequest) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.preparedLocked(ctx, keyID, key) {
+	_, queued := c.queue[keyID]
+	if !queued && !c.repeatedMissLocked(keyID, time.Now()) {
 		return
 	}
-	c.enqueueLocked(ctx, keyID, queuedSeed{key: key, request: request})
+	c.prepareLocked(ctx, keyID, queuedSeed{key: key, request: request, demanded: true})
+}
+
+func (c *Cache) repeatedMissLocked(keyID string, now time.Time) bool {
+	window := c.touchInterval()
+	maps.DeleteFunc(c.misses, func(_ string, missedAt time.Time) bool { return now.Sub(missedAt) >= window })
+	if _, missed := c.misses[keyID]; missed {
+		delete(c.misses, keyID)
+		return true
+	}
+	c.misses[keyID] = now
+	return false
+}
+
+func (c *Cache) prepare(ctx context.Context, keyID string, seed queuedSeed) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.prepareLocked(ctx, keyID, seed)
+}
+
+func (c *Cache) prepareLocked(ctx context.Context, keyID string, seed queuedSeed) {
+	if c.preparedLocked(ctx, keyID, seed.key) {
+		return
+	}
+	if queued, found := c.queue[keyID]; found {
+		seed.reason = queued.reason
+		seed.demanded = seed.demanded || queued.demanded
+	}
+	c.enqueueLocked(ctx, keyID, seed)
 }
 
 func (c *Cache) Queued() <-chan struct{} {
 	return c.queued
 }
 
-func (c *Cache) BuildQueued(ctx context.Context, ready func(types.CreateRequest) error) {
+func (c *Cache) BuildQueued(ctx context.Context, ready func(context.Context, SeedCandidate) error) {
 	for ctx.Err() == nil {
 		keyID, seed, found := c.nextReady(ctx, ready)
 		if !found {
 			return
 		}
-		if result := <-c.build(ctx, keyID, seed.key, seed.request); result.Err != nil {
+		if result := <-c.build(ctx, keyID, seed); errors.Is(result.Err, ErrDeferred) {
 			return
 		}
 	}
 }
 
-func (c *Cache) nextReady(ctx context.Context, ready func(types.CreateRequest) error) (string, queuedSeed, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	keys := slices.Sorted(maps.Keys(c.queue))
-	for _, keyID := range keys {
-		seed := c.queue[keyID]
-		if err := ready(seed.request); err != nil {
-			c.deferLocked(ctx, keyID, seed, err)
+func (c *Cache) nextReady(ctx context.Context, ready func(context.Context, SeedCandidate) error) (string, queuedSeed, bool) {
+	for _, candidate := range c.queuedCandidates() {
+		if err := ready(ctx, candidate); err != nil {
+			c.deferQueued(ctx, candidate.KeyID, err)
 			continue
 		}
-		delete(c.queue, keyID)
-		return keyID, seed, true
+		if seed, claimed := c.claimQueued(candidate.KeyID); claimed {
+			return candidate.KeyID, seed, true
+		}
 	}
 	return "", queuedSeed{}, false
+}
+
+func (c *Cache) queuedCandidates() []SeedCandidate {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	candidates := make([]SeedCandidate, 0, len(c.queue))
+	for keyID, seed := range c.queue {
+		candidates = append(candidates, SeedCandidate{KeyID: keyID, Request: seed.request, Demanded: seed.demanded})
+	}
+	slices.SortFunc(candidates, func(left, right SeedCandidate) int {
+		if left.Demanded != right.Demanded {
+			if left.Demanded {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(left.KeyID, right.KeyID)
+	})
+	return candidates
+}
+
+func (c *Cache) deferQueued(ctx context.Context, keyID string, cause error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if seed, queued := c.queue[keyID]; queued {
+		c.deferLocked(ctx, keyID, seed, cause)
+	}
+}
+
+func (c *Cache) claimQueued(keyID string) (queuedSeed, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	seed, queued := c.queue[keyID]
+	if queued {
+		delete(c.queue, keyID)
+	}
+	return seed, queued
 }
 
 func (c *Cache) enqueueLocked(ctx context.Context, keyID string, seed queuedSeed) {
@@ -106,17 +191,17 @@ func (c *Cache) deferLocked(ctx context.Context, keyID string, seed queuedSeed, 
 	c.queue[keyID] = seed
 }
 
-func (c *Cache) build(ctx context.Context, keyID string, key Key, request types.CreateRequest) <-chan singleflight.Result {
+func (c *Cache) build(ctx context.Context, keyID string, seed queuedSeed) <-chan singleflight.Result {
 	return c.builds.DoChan(keyID, func() (any, error) {
 		buildContext, cancel := context.WithTimeout(ctx, buildTimeout)
 		defer cancel()
-		seedID, err := c.seedOnce(buildContext, keyID, key, request)
-		c.recordOutcome(buildContext, keyID, key, request, err)
+		seedID, err := c.seedOnce(buildContext, keyID, seed.key, seed.request)
+		c.recordOutcome(buildContext, keyID, seed, err)
 		return seedID, err
 	})
 }
 
-func (c *Cache) recordOutcome(ctx context.Context, keyID string, key Key, request types.CreateRequest, err error) {
+func (c *Cache) recordOutcome(ctx context.Context, keyID string, seed queuedSeed, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if !errors.Is(err, ErrDeferred) {
@@ -126,7 +211,7 @@ func (c *Cache) recordOutcome(ctx context.Context, keyID string, key Key, reques
 		}
 		return
 	}
-	c.deferLocked(ctx, keyID, queuedSeed{key: key, request: request}, err)
+	c.deferLocked(ctx, keyID, seed, err)
 	c.enqueueLocked(ctx, keyID, c.queue[keyID])
 }
 

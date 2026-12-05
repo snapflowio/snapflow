@@ -29,6 +29,8 @@ const (
 	tcpNetwork = "tcp"
 )
 
+var errNoAddresses = errors.New("the name has no addresses")
+
 type upstreamResolvers struct {
 	servers   []string
 	clients   map[string]*dns.Client
@@ -86,11 +88,14 @@ func (upstreams *upstreamResolvers) lookupA(ctx context.Context, domain string) 
 	if err != nil {
 		return nil, err
 	}
+	if response.Rcode == dns.RcodeNameError {
+		return nil, fmt.Errorf("%w: DNS response code %s", errNoAddresses, dns.RcodeToString[response.Rcode])
+	}
 	if response.Rcode != dns.RcodeSuccess {
 		return nil, fmt.Errorf("DNS response code %s", dns.RcodeToString[response.Rcode])
 	}
 	if len(response.Answer) == 0 {
-		return nil, errors.New("empty DNS answer")
+		return nil, fmt.Errorf("%w: empty DNS answer", errNoAddresses)
 	}
 	return response, nil
 }
