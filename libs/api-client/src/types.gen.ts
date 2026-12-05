@@ -6953,9 +6953,6 @@ export type ResolveSshRelayDto = {
 
 export type ResolveVerificationReview = {
     outcome: VerificationReviewOutcome;
-    /**
-     * Why the review is resolved this way; kept with the review and in the audit log
-     */
     reason: string;
 };
 
@@ -8236,9 +8233,6 @@ export type UpdateAdminMachineTier = {
      */
     tierCap?: MachineTier | null;
     datacenterApproved?: boolean;
-    /**
-     * Why the change is made; kept as the reason of a new tier cap and in the audit log
-     */
     reason: string;
 };
 

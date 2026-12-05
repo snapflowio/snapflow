@@ -18,7 +18,7 @@ import {
 } from '../../constants/benchmark-policy.constants';
 import type { MachineBenchmark } from '../../entities/machine-benchmark.entity';
 import { BenchmarkDeferralReason } from '../../enums/benchmark-deferral-reason.enum';
-import { type BenchmarkFailure } from '../../enums/benchmark-failure-code.enum';
+import type { BenchmarkFailure } from '../../enums/benchmark-failure-code.enum';
 import { BenchmarkState } from '../../enums/benchmark-state.enum';
 
 export function jobDeferralReason(

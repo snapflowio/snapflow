@@ -48,3 +48,5 @@ export const MACHINE_TIER_POLICY = {
 	EVALUATION_WINDOW_DAYS: 30,
 	BATCH_SIZE: 200,
 } as const;
+
+export const TIER_REASON_MAXIMUM_LENGTH = 255;

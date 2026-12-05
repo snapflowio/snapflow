@@ -29,6 +29,14 @@ export function queryArray<Item extends z.ZodType>(item: Item) {
 	}, z.array(item).optional());
 }
 
+export function queryInteger() {
+	return z.coerce.number().check(z.int());
+}
+
+export function queryBoolean() {
+	return z.stringbool().default(false);
+}
+
 interface PageLimitBounds {
 	readonly defaultLimit: number;
 	readonly maximumLimit: number;
@@ -43,9 +51,7 @@ export function pageLimit({
 	defaultLimit,
 	maximumLimit,
 }: PageLimitBounds = DEFAULT_PAGE_LIMIT_BOUNDS) {
-	return z.coerce
-		.number()
-		.check(z.int())
+	return queryInteger()
 		.min(MINIMUM_PAGE_LIMIT)
 		.max(maximumLimit)
 		.default(defaultLimit)

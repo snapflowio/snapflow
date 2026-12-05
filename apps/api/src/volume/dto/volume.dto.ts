@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { queryBoolean } from '@snapflow/schemas/common/fields/query.field';
 import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
@@ -97,10 +98,9 @@ export function toVolumeDto(volume: Volume): VolumeDto {
 
 export const listVolumesQuerySchema = z.strictObject({
 	...cursorPageQueryShape,
-	includeDeleted: z
-		.stringbool()
-		.default(false)
-		.meta({ description: 'Include deleted volumes in the response' }),
+	includeDeleted: queryBoolean().meta({
+		description: 'Include deleted volumes in the response',
+	}),
 });
 
 export type ListVolumesQueryDto = z.output<typeof listVolumesQuerySchema>;

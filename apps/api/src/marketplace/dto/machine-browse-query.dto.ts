@@ -10,6 +10,8 @@
 import {
 	pageLimit,
 	queryArray,
+	queryBoolean,
+	queryInteger,
 } from '@snapflow/schemas/common/fields/query.field';
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
@@ -36,17 +38,15 @@ import {
 import { machineCategorySchema } from '../enums/machine-category.enum';
 import { machineTierSchema } from '../enums/machine-tier.enum';
 
-const queryInteger = z.coerce.number().check(z.int());
-
 const machineShapeQueryShape = {
-	cpu: queryInteger.min(MINIMUM_SHAPE_RESOURCE).default(DEFAULT_SANDBOX_CPU),
-	memoryGiB: queryInteger
+	cpu: queryInteger().min(MINIMUM_SHAPE_RESOURCE).default(DEFAULT_SANDBOX_CPU),
+	memoryGiB: queryInteger()
 		.min(MINIMUM_SHAPE_RESOURCE)
 		.default(DEFAULT_SANDBOX_MEMORY_GIB),
-	diskGiB: queryInteger
+	diskGiB: queryInteger()
 		.min(MINIMUM_SHAPE_RESOURCE)
 		.default(DEFAULT_SANDBOX_DISK_GIB),
-	gpu: queryInteger.min(MINIMUM_SHAPE_GPU).default(DEFAULT_SANDBOX_GPU),
+	gpu: queryInteger().min(MINIMUM_SHAPE_GPU).default(DEFAULT_SANDBOX_GPU),
 };
 
 export const machineShapeQuerySchema = z.strictObject(machineShapeQueryShape);
@@ -56,7 +56,7 @@ export type MachineShapeQueryDto = z.output<typeof machineShapeQuerySchema>;
 export const listListingsQuerySchema = z.strictObject({
 	...machineShapeQueryShape,
 	gpuType: queryArray(gpuTypeSchema),
-	minimumGpuMemoryGiB: queryInteger
+	minimumGpuMemoryGiB: queryInteger()
 		.min(MINIMUM_SHAPE_RESOURCE)
 		.optional()
 		.meta({ description: 'Least memory of each GPU, in GiB' }),
@@ -79,18 +79,21 @@ export const listListingsQuerySchema = z.strictObject({
 	maxHourlyPriceMicroUsd: decimalString
 		.optional()
 		.meta({ description: 'Highest all-in hourly price for the shape' }),
-	minimumReliabilityBasisPoints: queryInteger
+	minimumReliabilityBasisPoints: queryInteger()
 		.nonnegative()
 		.max(BASIS_POINTS_SCALE)
 		.optional(),
-	persistentVolumes: z.stringbool().default(false),
-	includeUnavailable: z.stringbool().default(false),
+	persistentVolumes: queryBoolean(),
+	includeUnavailable: queryBoolean(),
 	sort: machineBrowseSortSchema.default(MachineBrowseSort.VALUE).meta({
 		description:
 			'value ranks benchmarked performance per dollar, weighted by reliability',
 	}),
 	cursor: cursorPageQueryShape.cursor,
-	limit: pageLimit(MACHINE_BROWSE_PAGE_LIMIT),
+	limit: pageLimit({
+		defaultLimit: MACHINE_BROWSE_PAGE_LIMIT.DEFAULT,
+		maximumLimit: MACHINE_BROWSE_PAGE_LIMIT.MAXIMUM,
+	}),
 });
 
 export type ListListingsQueryDto = z.output<typeof listListingsQuerySchema>;

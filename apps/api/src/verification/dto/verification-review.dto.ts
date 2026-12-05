@@ -18,12 +18,11 @@ import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { requiredText } from '../../common/dto/fields/text.field';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
+import { RESOLUTION_REASON_MAXIMUM_LENGTH } from '../constants/verification-review.constants';
 import type { VerificationReview } from '../entities/verification-review.entity';
 import { verificationReviewKindSchema } from '../enums/verification-review-kind.enum';
 import { verificationReviewOutcomeSchema } from '../enums/verification-review-outcome.enum';
 import { verificationReviewStateSchema } from '../enums/verification-review-state.enum';
-
-const RESOLUTION_REASON_MAXIMUM_LENGTH = 1_000;
 
 export const verificationReviewSchema = contract(
 	'VerificationReview',
@@ -89,10 +88,7 @@ export const resolveVerificationReviewSchema = contract(
 	'ResolveVerificationReview',
 	z.strictObject({
 		outcome: verificationReviewOutcomeSchema,
-		reason: requiredText(
-			RESOLUTION_REASON_MAXIMUM_LENGTH,
-			'Why the review is resolved this way; kept with the review and in the audit log'
-		),
+		reason: requiredText(RESOLUTION_REASON_MAXIMUM_LENGTH),
 	})
 );
 

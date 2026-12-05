@@ -28968,8 +28968,7 @@
           "reason": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 1000,
-            "description": "Why the review is resolved this way; kept with the review and in the audit log"
+            "maxLength": 1000
           }
         },
         "required": [
@@ -31537,8 +31536,7 @@
           "reason": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 255,
-            "description": "Why the change is made; kept as the reason of a new tier cap and in the audit log"
+            "maxLength": 255
           }
         },
         "required": [

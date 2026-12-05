@@ -21,6 +21,7 @@ import {
 	type BenchmarkState,
 	benchmarkStateSchema,
 } from '../../verification/enums/benchmark-state.enum';
+import { MONTHLY_TRAFFIC_CAP_MINIMUM_GB } from '../constants/marketplace.constants';
 import type { MachineListing } from '../entities/machine-listing.entity';
 import { listingStateSchema } from '../enums/listing-state.enum';
 import { listingVisibilitySchema } from '../enums/listing-visibility.enum';
@@ -28,8 +29,6 @@ import { machineCategorySchema } from '../enums/machine-category.enum';
 import { machineTierSchema } from '../enums/machine-tier.enum';
 import type { MachineUtilization } from '../queries/machine-utilization.query';
 import { type PriceCardDto, priceCardSchema } from './price-card.dto';
-
-const MONTHLY_TRAFFIC_CAP_MINIMUM_GB = 1;
 
 const INTERRUPTIBLE_ENABLED_DESCRIPTION =
 	'Let interruptible sandboxes use idle capacity; they stop when on-demand sandboxes need it';

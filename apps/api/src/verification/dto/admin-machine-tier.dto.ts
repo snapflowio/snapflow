@@ -23,9 +23,8 @@ import { machineUtilizationSchema } from '../../marketplace/dto/host-machine.dto
 import { machineCategorySchema } from '../../marketplace/enums/machine-category.enum';
 import { machineTierSchema } from '../../marketplace/enums/machine-tier.enum';
 import type { MachineUtilization } from '../../marketplace/queries/machine-utilization.query';
+import { TIER_REASON_MAXIMUM_LENGTH } from '../constants/machine-tier.constants';
 import { adminListingFlagSchema } from '../enums/admin-listing-flag.enum';
-
-const TIER_REASON_MAXIMUM_LENGTH = 255;
 
 export const adminListingSchema = contract(
 	'AdminListing',
@@ -98,10 +97,7 @@ export const updateAdminMachineTierSchema = contract(
 			description: 'Highest tier the machine may hold; null removes the cap',
 		}),
 		datacenterApproved: z.boolean().optional(),
-		reason: requiredText(
-			TIER_REASON_MAXIMUM_LENGTH,
-			'Why the change is made; kept as the reason of a new tier cap and in the audit log'
-		),
+		reason: requiredText(TIER_REASON_MAXIMUM_LENGTH),
 	})
 );
 

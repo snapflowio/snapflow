@@ -11,8 +11,9 @@ import * as z from 'zod';
 
 export function requiredText(
 	maxLength: number,
-	description: string,
+	description?: string,
 	base: z.ZodString = z.string()
 ) {
-	return base.nonempty().max(maxLength).meta({ description });
+	const text = base.nonempty().max(maxLength);
+	return description === undefined ? text : text.meta({ description });
 }
