@@ -33,14 +33,14 @@ const (
 	contentTypeHeader = "Content-Type"
 )
 
-type BackupRemote struct {
+type backupRemote struct {
 	policy   transfer.Policy
 	client   *http.Client
 	uploader transfer.Uploader
 }
 
-func NewBackupRemote(policy transfer.Policy) BackupRemote {
-	return BackupRemote{policy: policy, client: transferClient(), uploader: transfer.NewUploader(policy)}
+func newBackupRemote(policy transfer.Policy) backupRemote {
+	return backupRemote{policy: policy, client: transferClient(), uploader: transfer.NewUploader(policy)}
 }
 
 func transferClient() *http.Client {
@@ -52,7 +52,7 @@ func transferClient() *http.Client {
 	}
 }
 
-func (r BackupRemote) Put(ctx context.Context, rawURL string, body io.ReaderAt, sizeBytes int64) error {
+func (r backupRemote) Put(ctx context.Context, rawURL string, body io.ReaderAt, sizeBytes int64) error {
 	target, err := r.policy.Parse(rawURL)
 	if err != nil {
 		return fmt.Errorf("backup upload URL: %w", err)
@@ -63,7 +63,7 @@ func (r BackupRemote) Put(ctx context.Context, rawURL string, body io.ReaderAt, 
 	return err
 }
 
-func (r BackupRemote) putOnce(ctx context.Context, target *url.URL, body io.Reader, sizeBytes int64) error {
+func (r backupRemote) putOnce(ctx context.Context, target *url.URL, body io.Reader, sizeBytes int64) error {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPut, target.String(), io.NopCloser(body))
 	if err != nil {
 		return retry.Permanent(fmt.Errorf("create backup upload request: %w", err))
@@ -83,7 +83,7 @@ func (r BackupRemote) putOnce(ctx context.Context, target *url.URL, body io.Read
 	return fileio.Close(response.Body, "backup upload response")
 }
 
-func (r BackupRemote) Get(ctx context.Context, rawURL string, limitBytes int64) ([]byte, error) {
+func (r backupRemote) Get(ctx context.Context, rawURL string, limitBytes int64) ([]byte, error) {
 	target, err := r.policy.Parse(rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("backup download URL: %w", err)
@@ -93,7 +93,7 @@ func (r BackupRemote) Get(ctx context.Context, rawURL string, limitBytes int64) 
 	})
 }
 
-func (r BackupRemote) getOnce(ctx context.Context, target *url.URL, limitBytes int64) (_ []byte, returnErr error) {
+func (r backupRemote) getOnce(ctx context.Context, target *url.URL, limitBytes int64) (_ []byte, returnErr error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 	if err != nil {
 		return nil, retry.Permanent(fmt.Errorf("create backup download request: %w", err))
@@ -121,7 +121,7 @@ func (r BackupRemote) getOnce(ctx context.Context, target *url.URL, limitBytes i
 	return data, nil
 }
 
-func (r BackupRemote) Ranges(rawURL string) (RangeReader, error) {
+func (r backupRemote) Ranges(rawURL string) (RangeReader, error) {
 	target, err := r.policy.Parse(rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("backup pack URL: %w", err)

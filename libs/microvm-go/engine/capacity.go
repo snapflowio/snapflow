@@ -20,13 +20,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
-	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/gpu"
-)
-
-const (
-	bytesPerMiB          = 1 << 20
-	mebibytesPerGibibyte = 1 << 10
 )
 
 func capacityProbe(
@@ -51,16 +45,9 @@ func offeredCapacity(admittable admission.Resources, offer microvm.Offer) (admis
 		return admission.Resources{}, errors.New("offered capacity must not be negative")
 	}
 	admittable.CPUVCPUs = capped(admittable.CPUVCPUs, offer.CPUVCPUs)
-	admittable.MemoryMiB = capped(admittable.MemoryMiB, offeredMemoryFootprintMiB(offer.MemoryGiB))
+	admittable.MemoryMiB = capped(admittable.MemoryMiB, admission.MemoryFootprintMiB(offer.MemoryGiB))
 	admittable.DiskGiB = capped(admittable.DiskGiB, offer.DiskGiB)
 	return admittable, nil
-}
-
-func offeredMemoryFootprintMiB(offeredGiB int64) int64 {
-	if offeredGiB == microvm.AllAdmittable {
-		return microvm.AllAdmittable
-	}
-	return offeredGiB*mebibytesPerGibibyte + cloudhypervisor.MemoryOverheadBytes/bytesPerMiB
 }
 
 func capped(admittable, offered int64) int64 {

@@ -29,7 +29,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/state"
+	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
 const (
@@ -46,11 +46,11 @@ func NewStore(paths datadir.Layout) Store {
 	return Store{paths: paths}
 }
 
-func (s Store) CreateStoppedWithID(ctx context.Context, id string, source state.InstanceMetadata, name string) (Snapshot, error) {
+func (s Store) CreateStoppedWithID(ctx context.Context, id string, source instancestore.Record, name string) (Snapshot, error) {
 	return s.createFromInstance(ctx, id, source, name, KindStopped)
 }
 
-func (s Store) createFromInstance(ctx context.Context, id string, source state.InstanceMetadata, name string, kind Kind) (created Snapshot, returnErr error) {
+func (s Store) createFromInstance(ctx context.Context, id string, source instancestore.Record, name string, kind Kind) (created Snapshot, returnErr error) {
 	if _, err := uuid.Parse(id); err != nil {
 		return Snapshot{}, fmt.Errorf("invalid snapshot id %q: %w", id, err)
 	}
@@ -94,7 +94,7 @@ func (s Store) createFromInstance(ctx context.Context, id string, source state.I
 	return snapshot, nil
 }
 
-func (s Store) copySnapshotPayload(ctx context.Context, payloadDir string, source state.InstanceMetadata) error {
+func (s Store) copySnapshotPayload(ctx context.Context, payloadDir string, source instancestore.Record) error {
 	files := []struct {
 		source string
 		name   string

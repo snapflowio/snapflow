@@ -26,6 +26,8 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
+const TerminationGracePeriod = 2 * time.Second
+
 const (
 	processKillWait   = 2 * time.Second
 	pidRecordMode     = 0o600

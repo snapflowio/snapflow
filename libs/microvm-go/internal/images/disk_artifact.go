@@ -25,7 +25,7 @@ import (
 	"github.com/snapflowio/microvm-go/erofs"
 )
 
-func (s *Store) EnsureDiskArtifact(ctx context.Context, reference string, registry *microvm.Registry, platform string) (Record, error) {
+func (s *Store) ensureDiskArtifact(ctx context.Context, reference string, registry *microvm.Registry, platform string) (Record, error) {
 	ref, err := ParseReference(reference)
 	if err != nil {
 		return Record{}, err

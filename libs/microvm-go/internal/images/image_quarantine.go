@@ -20,9 +20,9 @@ import (
 	"os"
 )
 
-var ErrCorruptMetadata = errors.New("image metadata is corrupt")
+var errCorruptMetadata = errors.New("image metadata is corrupt")
 
-func (s *Store) Quarantine(imageRef string, protected map[string]bool) error {
+func (s *Store) quarantine(imageRef string, protected map[string]bool) error {
 	ref, err := ParseReference(imageRef)
 	if err != nil {
 		return err

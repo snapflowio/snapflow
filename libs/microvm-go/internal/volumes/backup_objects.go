@@ -31,7 +31,7 @@ type Object struct {
 	DataKey    string
 }
 
-type PublishRequest struct {
+type publishRequest struct {
 	VolumeID          string
 	ArtifactID        string
 	DataKey           string
@@ -49,7 +49,7 @@ type Published struct {
 	ReferencedArtifactIDs []string
 }
 
-type RestoreObjects struct {
+type restoreObjects struct {
 	VolumeID                string
 	Manifest                Object
 	Packs                   []Object
@@ -57,15 +57,15 @@ type RestoreObjects struct {
 	DestinationPath         string
 }
 
-func (r BackupRemote) FetchManifest(ctx context.Context, object Object, volumeID string, maxVolumeSizeBytes int64) (BackupManifest, error) {
-	sealed, err := r.Get(ctx, object.URL, ManifestSizeLimit(maxVolumeSizeBytes))
+func (r backupRemote) FetchManifest(ctx context.Context, object Object, volumeID string, maxVolumeSizeBytes int64) (BackupManifest, error) {
+	sealed, err := r.Get(ctx, object.URL, manifestSizeLimit(maxVolumeSizeBytes))
 	if err != nil {
 		return BackupManifest{}, fmt.Errorf("fetch backup manifest %s: %w", object.ArtifactID, err)
 	}
 	return OpenBackupManifest(sealed, object.DataKey, volumeID, object.ArtifactID, maxVolumeSizeBytes)
 }
 
-func (r BackupRemote) PublishBackup(ctx context.Context, request PublishRequest) (Published, error) {
+func (r backupRemote) publishBackup(ctx context.Context, request publishRequest) (Published, error) {
 	result, err := r.writePack(ctx, request)
 	if err != nil {
 		return Published{}, err
@@ -88,7 +88,7 @@ func (r BackupRemote) PublishBackup(ctx context.Context, request PublishRequest)
 	}, nil
 }
 
-func (r BackupRemote) writePack(ctx context.Context, request PublishRequest) (_ BackupResult, returnErr error) {
+func (r backupRemote) writePack(ctx context.Context, request publishRequest) (_ BackupResult, returnErr error) {
 	source, err := os.Open(request.SourcePath)
 	if err != nil {
 		return BackupResult{}, fmt.Errorf("open volume snapshot: %w", err)
@@ -119,7 +119,7 @@ func (r BackupRemote) writePack(ctx context.Context, request PublishRequest) (_ 
 	return result, nil
 }
 
-func (r BackupRemote) RestoreBackup(ctx context.Context, request RestoreObjects) error {
+func (r backupRemote) restoreBackup(ctx context.Context, request restoreObjects) error {
 	if request.ExpectedVolumeSizeBytes <= 0 {
 		return errors.New("expected restored volume size must be positive")
 	}

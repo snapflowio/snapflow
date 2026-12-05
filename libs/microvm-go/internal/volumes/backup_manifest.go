@@ -70,11 +70,11 @@ func blockLength(volumeSizeBytes, index int64) int64 {
 	return min(BlockSize, volumeSizeBytes-index*BlockSize)
 }
 
-func ManifestSizeLimit(volumeSizeBytes int64) int64 {
+func manifestSizeLimit(volumeSizeBytes int64) int64 {
 	return manifestEnvelopeBytes + blockCount(volumeSizeBytes)*maxManifestEntryBytes
 }
 
-func PackSizeLimit(volumeSizeBytes int64) int64 {
+func packSizeLimit(volumeSizeBytes int64) int64 {
 	return blockCount(volumeSizeBytes) * maxChunkBytes
 }
 
@@ -113,7 +113,7 @@ func OpenBackupManifest(sealed []byte, dataKey, volumeID, artifactID string, max
 	if err != nil {
 		return BackupManifest{}, fmt.Errorf("authenticate backup manifest %s: %w", artifactID, err)
 	}
-	decoder, err := newDecoder(ManifestSizeLimit(maxVolumeSizeBytes))
+	decoder, err := newDecoder(manifestSizeLimit(maxVolumeSizeBytes))
 	if err != nil {
 		return BackupManifest{}, err
 	}

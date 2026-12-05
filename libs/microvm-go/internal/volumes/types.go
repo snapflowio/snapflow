@@ -39,7 +39,7 @@ type Volume struct {
 	UpdatedAt  time.Time   `json:"updatedAt"`
 }
 
-type AttachRequest struct {
+type attachRequest struct {
 	InstanceID   string
 	MountPath    string
 	Subpath      string
@@ -48,7 +48,7 @@ type AttachRequest struct {
 	FencingToken string
 }
 
-type RestoreRequest struct {
+type restoreRequest struct {
 	Source       string
 	InstanceID   string
 	Generation   uint64

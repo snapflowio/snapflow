@@ -17,7 +17,12 @@ package images
 import (
 	"strings"
 	"time"
+
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/configdrive"
 )
+
+const digestSeparator = "@"
 
 type Status string
 
@@ -50,6 +55,26 @@ type Record struct {
 	Entitlements []string          `json:"entitlements,omitempty"`
 	CreatedAt    time.Time         `json:"createdAt"`
 	UpdatedAt    time.Time         `json:"updatedAt"`
+}
+
+func (r Record) DigestReference() string {
+	return r.Repository + digestSeparator + r.Digest
+}
+
+func (r Record) Info() microvm.ImageInfo {
+	return microvm.ImageInfo{
+		Reference:  r.Reference,
+		Repository: r.Repository,
+		Digest:     r.Digest,
+		Platform:   r.Platform,
+		Entrypoint: append([]string(nil), r.Entrypoint...),
+		Command:    append([]string(nil), r.Cmd...),
+		SizeBytes:  r.SizeBytes,
+	}
+}
+
+func (r Record) ConfigDriveImage() configdrive.Image {
+	return configdrive.Image{Entrypoint: r.Entrypoint, Cmd: r.Cmd, WorkingDir: r.WorkingDir, Env: r.Env}
 }
 
 func (r Record) DigestHex() string {

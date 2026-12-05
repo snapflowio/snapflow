@@ -14,7 +14,11 @@
 
 package microvm
 
-const AllAdmittable int64 = 0
+const (
+	AllAdmittable int64 = 0
+	BytesPerMiB         = 1 << 20
+	BytesPerGiB         = 1 << 30
+)
 
 type Allocation struct {
 	CPUVCPUs  int64

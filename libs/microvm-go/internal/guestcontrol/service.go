@@ -104,7 +104,7 @@ func (listener machineOnlyListener) Accept() (net.Conn, error) {
 			return conn, nil
 		}
 		if err := conn.Close(); err != nil {
-			return nil, fmt.Errorf("reject a instance control connection that is not from the machine: %w", err)
+			return nil, fmt.Errorf("reject an instance control connection that is not from the machine: %w", err)
 		}
 	}
 }

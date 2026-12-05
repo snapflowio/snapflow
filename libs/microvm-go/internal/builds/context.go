@@ -80,7 +80,6 @@ func PrepareContext(
 	root string,
 	request microvm.BuildRequest,
 	config Config,
-	transfers transfer.Policy,
 ) error {
 	config = config.Normalize()
 	if err := os.MkdirAll(root, fileio.PrivateDirectory); err != nil {
@@ -90,7 +89,7 @@ func PrepareContext(
 		return fmt.Errorf("secure build context: %w", err)
 	}
 	for _, archive := range request.Contexts {
-		if err := downloadAndExtractContext(ctx, root, archive, config, transfers); err != nil {
+		if err := downloadAndExtractContext(ctx, root, archive, config); err != nil {
 			return err
 		}
 	}
@@ -124,17 +123,16 @@ func downloadAndExtractContext(
 	root string,
 	archive microvm.BuildContextArchive,
 	config Config,
-	transfers transfer.Policy,
 ) error {
 	expectedHash, err := buildContextSHA256(archive.Hash)
 	if err != nil {
 		return err
 	}
-	target, err := transfers.Parse(archive.DownloadURL)
+	target, err := config.Transfers.Parse(archive.DownloadURL)
 	if err != nil {
 		return fmt.Errorf("build context URL: %w", err)
 	}
-	response, err := fetchContextArchive(ctx, target, transfers)
+	response, err := fetchContextArchive(ctx, target, config.Transfers)
 	if err != nil {
 		return fmt.Errorf("download build context %s: %w", archive.Hash, err)
 	}
@@ -154,7 +152,7 @@ func downloadAndExtractContext(
 	if actualHash != expectedHash {
 		return fmt.Errorf("build context checksum mismatch: expected %s got %s", expectedHash, actualHash)
 	}
-	return extractTarArchive(archivePath, root, config.WorkspaceGiB*bytesPerGiB, config.MaxContextEntries)
+	return extractTarArchive(archivePath, root, config.WorkspaceGiB*microvm.BytesPerGiB, config.MaxContextEntries)
 }
 
 func fetchContextArchive(ctx context.Context, target *url.URL, transfers transfer.Policy) (*http.Response, error) {

@@ -49,15 +49,8 @@ func AlignToBlock(size int64) int64 {
 }
 
 func Format(ctx context.Context, path string, sizeBytes int64) error {
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, fileio.PrivateFile)
-	if err != nil {
+	if err := fileio.CreateSparse(path, sizeBytes, os.O_TRUNC); err != nil {
 		return fmt.Errorf("create ext4 disk: %w", err)
-	}
-	if err := file.Truncate(sizeBytes); err != nil {
-		return errors.Join(fmt.Errorf("size ext4 disk: %w", err), fileio.Close(file, "ext4 disk"))
-	}
-	if err := file.Close(); err != nil {
-		return fmt.Errorf("close ext4 disk: %w", err)
 	}
 	mkfsPath, err := MkfsPath()
 	if err != nil {
@@ -107,12 +100,6 @@ func Create(ctx context.Context, path string, sizeBytes int64, prepare func(stri
 
 func MaintenanceStaging(path string) string {
 	return path + maintenanceStagingSuffix
-}
-
-type Maintainer interface {
-	Grow(ctx context.Context, path string, targetBytes int64, prepare func(staging string) error) error
-	EnsureJournal(ctx context.Context, path string) error
-	Repair(ctx context.Context, path string) error
 }
 
 func HasJournal(path string) (journaled bool, returnErr error) {

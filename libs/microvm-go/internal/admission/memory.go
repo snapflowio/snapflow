@@ -14,18 +14,20 @@
 
 package admission
 
-import "math"
+import (
+	"math"
+
+	"github.com/snapflowio/microvm-go"
+)
 
 const (
-	mebibyte               = 1 << 20
-	gibibyte               = 1 << 30
-	evictionThresholdBytes = 100 * mebibyte
+	evictionThresholdBytes = 100 * microvm.BytesPerMiB
 	percent                = 100
 
-	firstTierBytes     = 4 * gibibyte
-	secondTierBytes    = 8 * gibibyte
-	thirdTierBytes     = 16 * gibibyte
-	fourthTierBytes    = 128 * gibibyte
+	firstTierBytes     = 4 * microvm.BytesPerGiB
+	secondTierBytes    = 8 * microvm.BytesPerGiB
+	thirdTierBytes     = 16 * microvm.BytesPerGiB
+	fourthTierBytes    = 128 * microvm.BytesPerGiB
 	firstTierShare     = 25
 	secondTierShare    = 20
 	thirdTierShare     = 10
@@ -71,5 +73,5 @@ func AdmittableMemory(totalBytes uint64) uint64 {
 }
 
 func admittableMemoryMiB(totalBytes uint64) int64 {
-	return max(minimumAdmittableMemoryMiB, int64(AdmittableMemory(totalBytes)/mebibyte))
+	return max(minimumAdmittableMemoryMiB, int64(AdmittableMemory(totalBytes)/microvm.BytesPerMiB))
 }

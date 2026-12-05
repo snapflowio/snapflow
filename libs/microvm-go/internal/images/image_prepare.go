@@ -29,7 +29,7 @@ import (
 )
 
 func preparationKey(repository, digest string) string {
-	return repository + "@" + digest
+	return repository + digestSeparator + digest
 }
 
 func (s *Store) prepareOnce(ctx context.Context, repository, digest string, prepare func(context.Context) (Record, error)) (Record, error) {

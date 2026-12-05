@@ -14,10 +14,7 @@
 
 package cloudhypervisor
 
-const (
-	MemoryOverheadBytes    = 256 << 20
-	PageCacheHeadroomBytes = 512 << 20
-)
+const PageCacheHeadroomBytes = 512 << 20
 
 type VMState string
 

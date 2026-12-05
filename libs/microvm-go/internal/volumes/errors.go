@@ -16,6 +16,8 @@ package volumes
 
 import "errors"
 
+const operationBackUp = "back up volumes"
+
 var (
 	ErrAlreadyExists = errors.New("volume already exists")
 	ErrInUse         = errors.New("volume is in use")

@@ -29,7 +29,7 @@ type repositoryContents struct {
 	digests []string
 }
 
-func (s *Store) ReleaseOrphans(ctx context.Context, protected map[string]bool, kept func(Record) bool) (int, error) {
+func (s *Store) releaseOrphans(ctx context.Context, protected map[string]bool, kept func(Record) bool) (int, error) {
 	s.releases.Lock()
 	defer s.releases.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -118,7 +118,7 @@ func (s *Store) releaseOrphan(repository, digestHexValue string, protected map[s
 	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
 	}
-	if errors.Is(err, ErrCorruptMetadata) {
+	if errors.Is(err, errCorruptMetadata) {
 		slog.Error("Removing an orphaned image whose metadata is corrupt", "image", digestDir, "error", err)
 		return s.removeDigest(repository, digestHexValue, protected)
 	}

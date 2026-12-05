@@ -23,53 +23,42 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
-	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/images"
-	"github.com/snapflowio/microvm-go/internal/transfer"
 )
 
 const (
-	bytesPerGiB      = 1024 * 1024 * 1024
 	contextDirectory = "context"
 	ociDirectory     = "oci"
 
 	builderWaitNotice = "[snapflow] waiting for builder capacity: %v\n"
+
+	buildDiskAllocationPrefix = "__build__:"
 )
 
 type Manager struct {
-	paths     datadir.Layout
-	images    *images.Store
 	config    Config
-	transfers transfer.Policy
-	machine   BuilderMachine
 	builders  *builderPool
 	slots     chan struct{}
+	diskMu    sync.Mutex
+	diskHolds map[string]int
 }
 
-func NewManager(
-	paths datadir.Layout,
-	store *images.Store,
-	machine BuilderMachine,
-	config Config,
-	transfers transfer.Policy,
-) (*Manager, error) {
-	if machine == nil {
-		return nil, errors.New("isolated build machine is required")
+func NewManager(config Config) (*Manager, error) {
+	if config.VMs == nil {
+		return nil, errors.New("isolated builder VMs are required")
 	}
 	config = config.Normalize()
 	return &Manager{
-		paths:     paths,
-		images:    store,
 		config:    config,
-		transfers: transfers,
-		machine:   machine,
-		builders:  newBuilderPool(machine, paths, config),
+		builders:  newBuilderPool(config),
 		slots:     make(chan struct{}, config.MaxConcurrent),
+		diskHolds: make(map[string]int),
 	}, nil
 }
 
@@ -114,7 +103,7 @@ func (m *Manager) Build(ctx context.Context, request microvm.BuildRequest) (reco
 
 	startedAt := time.Now()
 	phases := buildPhases{}
-	workspace := newBuildWorkspace(m.paths.SystemBuild(newBuilderInstanceID()))
+	workspace := newBuildWorkspace(m.config.Paths.SystemBuild(newBuilderInstanceID()))
 	defer func() {
 		resultErr = errors.Join(resultErr, workspace.remove())
 	}()
@@ -122,7 +111,7 @@ func (m *Manager) Build(ctx context.Context, request microvm.BuildRequest) (reco
 	if err != nil {
 		return images.Record{}, err
 	}
-	if err := PrepareContext(buildCtx, workspace.context, request, m.config, m.transfers); err != nil {
+	if err := PrepareContext(buildCtx, workspace.context, request, m.config); err != nil {
 		return images.Record{}, err
 	}
 	credentials, err := newRegistryCredentials(request.SourceRegistries, cache)
@@ -165,18 +154,18 @@ func (m *Manager) runBuild(ctx, buildCtx context.Context, job buildJob, phases *
 	}
 	phases.builder = time.Since(acquiredAt)
 	phases.cold = lease.cold
-	phases.machine = lease.builder.phases
+	phases.vm = lease.builder.phases
 	phases.daemonReady = lease.builder.readyTime
 	solvedAt := time.Now()
 	progress, solveErr := solve(buildCtx, lease.client(), job, live)
 	closeLiveBuildLog(ctx, job, live)
 	phases.solve = time.Since(solvedAt)
 	phases.progress = progress
-	m.machine.ReleaseBuildDisk(lease.builder.id)
+	m.releaseDisk(lease.builder.id)
 	lease.finish(buildCtx, solveErr)
 	result := buildLog{progress: progress}
 	if solveErr != nil {
-		result.builder = m.machine.BuilderLogs(lease.builder.id)
+		result.builder = readLogs(m.config.Paths, lease.builder.id)
 		return m.writeFailedBuildLogs(ctx, job, result, solveErr)
 	}
 	warnCacheExportFailure(ctx, job.request.Image, progress)
@@ -195,7 +184,7 @@ func closeLiveBuildLog(ctx context.Context, job buildJob, live *liveBuildLog) {
 func (m *Manager) awaitBuilder(ctx context.Context, job buildJob, live io.Writer) (builderLease, error) {
 	var waitingSince time.Time
 	for {
-		released := m.machine.CapacityReleased()
+		released := m.config.Admission.Released()
 		lease, err := m.leaseBuilder(ctx, job)
 		if err == nil || !admission.IsInsufficient(err) {
 			if err == nil && !waitingSince.IsZero() {
@@ -223,7 +212,7 @@ func (m *Manager) leaseBuilder(ctx context.Context, job buildJob) (builderLease,
 	if err != nil {
 		return builderLease{}, fmt.Errorf("acquire organization builder: %w", err)
 	}
-	if err := m.machine.ReserveBuildDisk(ctx, lease.builder.id); err != nil {
+	if err := m.reserveDisk(ctx, lease.builder.id); err != nil {
 		lease.finish(ctx, nil)
 		return builderLease{}, fmt.Errorf("reserve build disk: %w", err)
 	}
@@ -254,7 +243,7 @@ func (m *Manager) importOutput(ctx context.Context, workspace buildWorkspace, re
 	}
 	phases.load = time.Since(startedAt)
 	startedAt = time.Now()
-	record, err := m.images.ImportImage(ctx, request.Image, image)
+	record, err := m.config.Images.ImportImage(ctx, request.Image, image)
 	if err != nil {
 		return images.Record{}, err
 	}
@@ -266,7 +255,7 @@ func (m *Manager) importOutput(ctx context.Context, workspace buildWorkspace, re
 		return images.Record{}, errors.New("internal registry is required when build push is enabled")
 	}
 	startedAt = time.Now()
-	if err := m.images.Push(ctx, image, request.Image, request.Registry); err != nil {
+	if err := m.config.Images.Push(ctx, image, request.Image, request.Registry); err != nil {
 		return images.Record{}, err
 	}
 	phases.push = time.Since(startedAt)

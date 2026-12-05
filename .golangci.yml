@@ -634,36 +634,54 @@ linters:
             - &microvm-engine
               pkg: "github.com/snapflowio/microvm-go/engine$"
               desc: "only commands and applications open the engine"
-            - &microvm-runtime
-              pkg: "github.com/snapflowio/microvm-go/internal/runtime$"
-              desc: "only the engine composes the runtime backend"
+            - &microvm-instances
+              pkg: "github.com/snapflowio/microvm-go/internal/instances$"
+              desc: "only the engine composes the instance manager"
             - &microvm-cloudhypervisor
               pkg: "github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-              desc: "the Cloud Hypervisor VMM is wired by the runtime"
+              desc: "the Cloud Hypervisor VMM is wired by the instance manager"
             - &microvm-network
               pkg: "github.com/snapflowio/microvm-go/internal/network$"
-              desc: "machine networking is wired by the runtime"
+              desc: "machine networking is wired by the instance manager"
             -
               pkg: "github.com/snapflowio/microvm-go/preflight"
-              desc: "machine preflight is wired by the runtime"
+              desc: "machine preflight is wired by the instance manager"
             - &microvm-images
               pkg: "github.com/snapflowio/microvm-go/internal/images"
-              desc: "the image store is wired by the runtime"
+              desc: "the image store is wired by the instance manager"
             - &microvm-erofs
               pkg: "github.com/snapflowio/microvm-go/erofs"
-              desc: "EROFS conversion is wired by the runtime"
+              desc: "EROFS conversion is wired by the instance manager"
             - &microvm-builds
               pkg: "github.com/snapflowio/microvm-go/internal/builds"
-              desc: "image builds are wired by the runtime"
+              desc: "image builds are wired by the instance manager"
             - &microvm-volumes
               pkg: "github.com/snapflowio/microvm-go/internal/volumes"
-              desc: "volumes are wired by the runtime"
+              desc: "volumes are wired by the instance manager"
             -
               pkg: "github.com/snapflowio/microvm-go/internal/gpu"
-              desc: "GPU passthrough is wired by the runtime"
+              desc: "GPU passthrough is wired by the instance manager"
             -
               pkg: "github.com/snapflowio/microvm-go/reexec"
               desc: "only commands dispatch the re-exec entry points"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/admission"
+              desc: "machine capacity admission is wired by the instance manager"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/vm$"
+              desc: "machine resources sit below single VMs"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/instancestore"
+              desc: "machine resources take plain inputs; the record owner converts persisted records"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/snapshots"
+              desc: "snapshots build on machine resources"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/templates"
+              desc: "templates build on machine resources"
+            - &microvm-forks
+              pkg: "github.com/snapflowio/microvm-go/internal/forks"
+              desc: "live forks build on machine resources"
         microvm-go-vocabulary:
           list-mode: lax
           files:
@@ -687,20 +705,162 @@ linters:
             - "**/libs/microvm-go/preflight/**"
           deny:
             - *microvm-engine
-            - *microvm-runtime
+            - *microvm-instances
             - *microvm-cloudhypervisor
             - *microvm-images
             - *microvm-erofs
             - *microvm-builds
             - *microvm-volumes
-        microvm-go-runtime-owner:
+        microvm-go-vm:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/vm/**"
+          deny:
+            - *microvm-engine
+            - *microvm-instances
+            - *microvm-images
+            - *microvm-erofs
+            - *microvm-builds
+            - *microvm-forks
+            - *microvm-volumes
+            -
+              pkg: "github.com/snapflowio/microvm-go/preflight"
+              desc: "machine preflight is wired by the engine"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/admission"
+              desc: "single VMs do not reserve machine capacity"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/gpu"
+              desc: "GPU assignment is decided above single VMs"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/snapshots"
+              desc: "snapshot ownership and restore build on single VMs"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/templates"
+              desc: "templates build on single VMs"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/instancestore"
+              desc: "single VMs run from a vm.Spec; callers convert persisted records"
+        microvm-go-snapshots:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/snapshots/**"
+          deny:
+            - *microvm-engine
+            - *microvm-instances
+            - *microvm-images
+            - *microvm-erofs
+            - *microvm-builds
+            - *microvm-forks
+            -
+              pkg: "github.com/snapflowio/microvm-go/preflight"
+              desc: "machine preflight is wired by the engine"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/templates"
+              desc: "templates build on instance snapshots"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/vm"
+              desc: "snapshots and vm are siblings at the same layer; snapshots uses cloudhypervisor directly"
+        microvm-go-volumes:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/volumes/**"
+          deny:
+            - *microvm-engine
+            - *microvm-instances
+            - *microvm-images
+            - *microvm-erofs
+            - *microvm-builds
+            - *microvm-forks
+            -
+              pkg: "github.com/snapflowio/microvm-go/preflight"
+              desc: "machine preflight is wired by the engine"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/vm"
+              desc: "volumes and vm are siblings at the same layer; the instance manager hands volumes a VM handle or a callback"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/instancestore"
+              desc: "volumes works on its own types; the instance manager converts persisted records"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/snapshots"
+              desc: "volumes and snapshots are siblings at the same layer"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/templates"
+              desc: "templates build on volumes"
+        microvm-go-images:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/images/**"
+          deny:
+            - *microvm-engine
+            - *microvm-instances
+            - *microvm-builds
+            - *microvm-forks
+            - *microvm-volumes
+            -
+              pkg: "github.com/snapflowio/microvm-go/preflight"
+              desc: "machine preflight is wired by the engine"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/vm"
+              desc: "images and vm are siblings at the same layer; the instance manager runs the image export VM"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/instancestore"
+              desc: "images works on its own types; the instance manager converts persisted records"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/snapshots"
+              desc: "images and snapshots are siblings at the same layer"
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/templates"
+              desc: "templates build on images"
+        microvm-go-templates:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/templates/**"
+          deny:
+            - *microvm-engine
+            - *microvm-instances
+            - *microvm-builds
+            - *microvm-forks
+        microvm-go-forks:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/forks/**"
+          deny:
+            - *microvm-engine
+            - *microvm-instances
+            - *microvm-builds
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/templates"
+              desc: "forks and templates are siblings at the same layer; templates fork through the instance manager"
+        microvm-go-builds:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/builds/**"
+          deny:
+            - *microvm-engine
+            - *microvm-instances
+            - *microvm-forks
+            -
+              pkg: "github.com/snapflowio/microvm-go/internal/templates"
+              desc: "builds and templates are siblings at the same layer"
+        microvm-go-instances-owner:
           list-mode: lax
           files:
             - "**/libs/microvm-go/**"
             - "!**/libs/microvm-go/engine/**"
-            - "!**/libs/microvm-go/internal/runtime/**"
+            - "!**/libs/microvm-go/internal/instances/**"
           deny:
-            - *microvm-runtime
+            - *microvm-instances
+        microvm-go-instancestore:
+          list-mode: strict
+          files:
+            - "**/libs/microvm-go/internal/instancestore/**"
+          allow:
+            - "$gostd"
+            - "github.com/snapflowio/microvm-go$"
+            - "github.com/snapflowio/microvm-go/guest$"
+            - "github.com/snapflowio/microvm-go/internal/datadir$"
+            - "github.com/snapflowio/microvm-go/internal/fileio$"
         snapflow-console:
           list-mode: lax
           files:

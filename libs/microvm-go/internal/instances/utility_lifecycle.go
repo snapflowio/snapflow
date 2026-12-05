@@ -1,0 +1,124 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package instances
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/instancestore"
+	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
+)
+
+type utilityRun struct {
+	diskGiB int64
+	prepare func(id string) (instancestore.Record, error)
+	use     func(metadata instancestore.Record) error
+}
+
+func (m *Manager) runUtilityVM(ctx context.Context, spec utilityRun) (returnErr error) {
+	id := uuid.NewString()
+	guard, err := m.lifecycle.Lock(ctx, id)
+	if err != nil {
+		return fmt.Errorf("acquire utility VM lifecycle lock: %w", err)
+	}
+	defer guard.Release()
+	reservation, err := m.templates.ReserveDisk(ctx, id, admission.Footprint(vm.UtilityVCPUs, vm.UtilityMemoryGiB, spec.diskGiB, 0))
+	if err != nil {
+		return err
+	}
+	defer reservation.Finish()
+	defer func() {
+		returnErr = errors.Join(returnErr, m.discardUtilityVM(context.WithoutCancel(ctx), id))
+	}()
+	if err := os.MkdirAll(m.paths.InstanceLogsDir(id), fileio.SharedDirectory); err != nil {
+		return fmt.Errorf("create utility VM logs directory: %w", err)
+	}
+	metadata, err := spec.prepare(id)
+	if err != nil {
+		return err
+	}
+	metadata, err = m.launchUtilityVM(ctx, metadata)
+	reservation.Finish()
+	if err != nil {
+		return err
+	}
+	return spec.use(metadata)
+}
+
+func (m *Manager) newUtilityRecord(ctx context.Context, id, platform string, request microvm.CreateRequest) (instancestore.Record, error) {
+	request.ID = id
+	request.CPUQuota = vm.UtilityVCPUs
+	request.MemoryQuota = vm.UtilityMemoryGiB
+	metadata := instancestore.NewRecord(request, platform)
+	if err := initializeIdentity(&metadata); err != nil {
+		return instancestore.Record{}, err
+	}
+	metadata.ConfigDisk = m.paths.InstanceConfigDisk(id)
+	metadata.SocketPath, metadata.VsockSocket = m.launcher.SocketPaths(id)
+	metadata.VsockCID = vmsocket.GuestCID
+	hypervisorBinary, err := m.launcher.Binary(ctx)
+	if err != nil {
+		return instancestore.Record{}, err
+	}
+	metadata.HypervisorBin = hypervisorBinary
+	return metadata, nil
+}
+
+func (m *Manager) writeUtilityConfig(metadata instancestore.Record, initMode string) error {
+	if err := vm.WriteUtilityConfig(vm.UtilitySpec{Spec: vmSpec(metadata), InitMode: initMode}); err != nil {
+		return err
+	}
+	return m.writeInstance(metadata)
+}
+
+func (m *Manager) launchUtilityVM(ctx context.Context, metadata instancestore.Record) (instancestore.Record, error) {
+	process, err := m.launcher.StartUtility(ctx, vmSpec(metadata))
+	if err != nil {
+		return instancestore.Record{}, err
+	}
+	metadata.PID = process.PID
+	now := time.Now().UTC()
+	metadata.StartedAt = &now
+	if err := m.persistRuntimeState(&metadata, microvm.StateStarted); err != nil {
+		return instancestore.Record{}, fmt.Errorf("persist utility VM runtime metadata: %w", err)
+	}
+	return metadata, nil
+}
+
+func (m *Manager) discardUtilityVM(ctx context.Context, id string) error {
+	metadata, err := instancestore.Read(m.paths, id)
+	if errors.Is(err, os.ErrNotExist) {
+		return m.removeInstanceStateDirectories(id)
+	}
+	if err != nil {
+		return err
+	}
+	if err := m.launcher.VM(vmSpec(metadata)).Discard(ctx); err != nil {
+		return err
+	}
+	if err := m.removeInstanceStateDirectories(id); err != nil {
+		return fmt.Errorf("remove utility VM state: %w", err)
+	}
+	return nil
+}

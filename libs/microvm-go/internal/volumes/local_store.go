@@ -30,27 +30,27 @@ import (
 )
 
 const (
-	LocalBlockStoreKind  = "local"
+	localBlockStoreKind  = "local"
 	restoreStagingSuffix = ".restore"
 )
 
-type LocalBlockStore struct {
+type localBlockStore struct {
 	paths       datadir.Layout
-	filesystems ext4.Maintainer
+	filesystems Filesystems
 }
 
-func NewLocalBlockStore(paths datadir.Layout, filesystems ext4.Maintainer) *LocalBlockStore {
-	return &LocalBlockStore{paths: paths, filesystems: filesystems}
+func newLocalBlockStore(paths datadir.Layout, filesystems Filesystems) *localBlockStore {
+	return &localBlockStore{paths: paths, filesystems: filesystems}
 }
 
-func (store *LocalBlockStore) Kind() string { return LocalBlockStoreKind }
+func (store *localBlockStore) Kind() string { return localBlockStoreKind }
 
-func (store *LocalBlockStore) Ensure(ctx context.Context, request microvm.EnsureVolumeRequest) error {
+func (store *localBlockStore) Ensure(ctx context.Context, request microvm.EnsureVolumeRequest) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	diskPath := store.paths.VolumeData(request.ID)
-	expectedBytes := request.SizeGiB * gib
+	expectedBytes := request.SizeGiB * microvm.BytesPerGiB
 	info, err := os.Stat(diskPath)
 	if err == nil {
 		if info.Size() != expectedBytes {
@@ -69,7 +69,7 @@ func (store *LocalBlockStore) Ensure(ctx context.Context, request microvm.Ensure
 	return nil
 }
 
-func (store *LocalBlockStore) Attach(ctx context.Context, volumeID string) (string, error) {
+func (store *localBlockStore) Attach(ctx context.Context, volumeID string) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
@@ -80,14 +80,14 @@ func (store *LocalBlockStore) Attach(ctx context.Context, volumeID string) (stri
 	return path, nil
 }
 
-func (store *LocalBlockStore) Detach(_ context.Context, _, diskPath string) error {
+func (store *localBlockStore) Detach(_ context.Context, _, diskPath string) error {
 	if err := fileio.SyncPaths(diskPath); err != nil {
 		return fmt.Errorf("sync detached local volume: %w", err)
 	}
 	return nil
 }
 
-func (store *LocalBlockStore) Delete(ctx context.Context, volumeID string) error {
+func (store *localBlockStore) Delete(ctx context.Context, volumeID string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func removeInterruptedStaging(current string) error {
 	)
 }
 
-func (store *LocalBlockStore) Snapshot(ctx context.Context, volumeID, destination string) error {
+func (store *localBlockStore) Snapshot(ctx context.Context, volumeID, destination string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -112,7 +112,7 @@ func (store *LocalBlockStore) Snapshot(ctx context.Context, volumeID, destinatio
 	return nil
 }
 
-func (store *LocalBlockStore) Restore(ctx context.Context, volumeID, source string, expectedBytes int64) (returnErr error) {
+func (store *localBlockStore) Restore(ctx context.Context, volumeID, source string, expectedBytes int64) (returnErr error) {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -167,7 +167,7 @@ func swapIntoPlace(staging, current string) error {
 	return err
 }
 
-func (store *LocalBlockStore) Resize(ctx context.Context, volumeID string, targetBytes int64) error {
+func (store *localBlockStore) Resize(ctx context.Context, volumeID string, targetBytes int64) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -179,7 +179,7 @@ func (store *LocalBlockStore) Resize(ctx context.Context, volumeID string, targe
 	if targetBytes < info.Size() {
 		return fmt.Errorf("local volume cannot shrink from %d to %d bytes", info.Size(), targetBytes)
 	}
-	if err := store.filesystems.Grow(ctx, path, targetBytes, func(staging string) error {
+	if err := store.filesystems.grow(ctx, path, targetBytes, func(staging string) error {
 		return preallocate(staging, targetBytes)
 	}); err != nil {
 		return fmt.Errorf("grow volume filesystem: %w", err)

@@ -19,9 +19,11 @@ import (
 	"fmt"
 	"os"
 	"time"
+
+	"github.com/snapflowio/microvm-go"
 )
 
-func (m *Manager) Snapshot(ctx context.Context, volumeID, destination string) error {
+func (m *Manager) snapshot(ctx context.Context, volumeID, destination string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -37,7 +39,7 @@ func (m *Manager) Snapshot(ctx context.Context, volumeID, destination string) er
 	return nil
 }
 
-func (m *Manager) SnapshotDetached(ctx context.Context, volumeID, destination string) error {
+func (m *Manager) snapshotDetached(ctx context.Context, volumeID, destination string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -57,7 +59,7 @@ func (m *Manager) SnapshotDetached(ctx context.Context, volumeID, destination st
 	return nil
 }
 
-func (m *Manager) Restore(ctx context.Context, volumeID string, request RestoreRequest) (returnErr error) {
+func (m *Manager) restore(ctx context.Context, volumeID string, request restoreRequest) (returnErr error) {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -78,12 +80,12 @@ func (m *Manager) Restore(ctx context.Context, volumeID string, request RestoreR
 	if err != nil {
 		return fmt.Errorf("stat restored volume: %w", err)
 	}
-	volumeSize := volume.SizeGiB * gib
+	volumeSize := volume.SizeGiB * microvm.BytesPerGiB
 	if info.Size() > volumeSize {
 		return fmt.Errorf("restored volume has size %d, larger than the volume size %d", info.Size(), volumeSize)
 	}
 	if info.Size() < volumeSize {
-		if err := m.filesystems.Grow(ctx, request.Source, volumeSize, nil); err != nil {
+		if err := m.filesystems.grow(ctx, request.Source, volumeSize, nil); err != nil {
 			return fmt.Errorf("grow restored volume image to %d bytes: %w", volumeSize, err)
 		}
 	}

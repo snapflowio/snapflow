@@ -15,14 +15,24 @@
 package datadir
 
 import (
+	"fmt"
 	"path/filepath"
 	"strconv"
+	"strings"
 )
 
 const (
 	DiscardedSnapshotPrefix = "discarded-"
 	StagedSnapshotName      = "staged"
+	maxInstanceIDLength     = 128
 )
+
+func ValidateInstanceID(id string) error {
+	if id == "" || id == "." || id == ".." || len(id) > maxInstanceIDLength || filepath.Base(id) != id || strings.ContainsRune(id, 0) {
+		return fmt.Errorf("invalid instance id %q", id)
+	}
+	return nil
+}
 
 type Layout struct {
 	dataDir string

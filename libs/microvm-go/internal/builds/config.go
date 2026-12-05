@@ -18,6 +18,11 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/transfer"
+	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
 const (
@@ -40,6 +45,13 @@ type Config struct {
 	MaxContextEntries    int
 	Timeout              time.Duration
 	MachineGateway       string
+	Paths                datadir.Layout
+	Images               *images.Store
+	Transfers            transfer.Policy
+	Admission            *admission.Controller
+	Filesystems          volumes.Filesystems
+	ReclaimDisk          admission.ReclaimFunc
+	VMs                  builderVM
 }
 
 func (c Config) Normalize() Config {

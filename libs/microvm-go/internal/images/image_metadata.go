@@ -62,7 +62,7 @@ func (s *Store) Read(repository, digest string) (Record, error) {
 	}
 	var record Record
 	if err := json.Unmarshal(data, &record); err != nil {
-		return Record{}, fmt.Errorf("%w: decode image metadata: %w", ErrCorruptMetadata, err)
+		return Record{}, fmt.Errorf("%w: decode image metadata: %w", errCorruptMetadata, err)
 	}
 	return record, nil
 }
@@ -96,7 +96,7 @@ func (s *Store) readLinked(repository, link string) (Record, error) {
 	return s.Read(repository, digestHexValue)
 }
 
-func (s *Store) LoadImage(imageRef string) (Record, v1.Image, error) {
+func (s *Store) loadImage(imageRef string) (Record, v1.Image, error) {
 	record, err := s.ReadReference(imageRef)
 	if err != nil {
 		return Record{}, nil, err
@@ -181,7 +181,7 @@ func (s *Store) readyRecordAt(path string) (Record, bool, error) {
 	return record, true, nil
 }
 
-func (s *Store) Remove(imageRef string) error {
+func (s *Store) unlinkReference(imageRef string) error {
 	ref, err := ParseReference(imageRef)
 	if err != nil {
 		return err

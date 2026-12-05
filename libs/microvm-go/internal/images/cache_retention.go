@@ -109,7 +109,7 @@ func (s *Store) heldDigests() (map[string]struct{}, error) {
 	return held, nil
 }
 
-func (s *Store) ReleaseUnkept(ctx context.Context, repository string, keep, protected map[string]bool) (int, error) {
+func (s *Store) releaseUnkept(ctx context.Context, repository string, keep, protected map[string]bool) (int, error) {
 	s.releases.Lock()
 	defer s.releases.Unlock()
 	if err := ctx.Err(); err != nil {

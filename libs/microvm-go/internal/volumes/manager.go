@@ -20,40 +20,60 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/datadir"
-	"github.com/snapflowio/microvm-go/internal/ext4"
 	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/transfer"
+	"golang.org/x/sync/singleflight"
 )
 
 const (
-	gib                 = int64(1024 * 1024 * 1024)
-	maxVolumeSizeGiB    = (1<<63 - 1) / gib
+	maxVolumeSizeGiB    = (1<<63 - 1) / microvm.BytesPerGiB
 	volumeDirectoryMode = 0o700
 )
 
-type Manager struct {
-	paths       datadir.Layout
-	store       *LocalBlockStore
-	filesystems ext4.Maintainer
-	locksMu     sync.Mutex
-	locks       map[string]*sync.RWMutex
+type ReserveFunc func(ctx context.Context, id string, resources admission.Resources) (*admission.Reservation, error)
+
+type Config struct {
+	Paths          datadir.Layout
+	Filesystems    Filesystems
+	Admission      *admission.Controller
+	ReserveDisk    ReserveFunc
+	Hold           HoldFunc
+	Transfers      transfer.Policy
+	CloneAvailable bool
 }
 
-func NewManager(paths datadir.Layout, filesystems ext4.Maintainer) *Manager {
+type Manager struct {
+	paths            datadir.Layout
+	store            *localBlockStore
+	filesystems      Filesystems
+	admission        *admission.Controller
+	reserveDisk      ReserveFunc
+	hold             HoldFunc
+	transfers        transfer.Policy
+	cloneAvailable   bool
+	overlayTemplates singleflight.Group
+	locksMu          sync.Mutex
+	locks            map[string]*sync.RWMutex
+}
+
+func NewManager(config Config) *Manager {
 	return &Manager{
-		paths: paths, store: NewLocalBlockStore(paths, filesystems), filesystems: filesystems,
+		paths: config.Paths, store: newLocalBlockStore(config.Paths, config.Filesystems), filesystems: config.Filesystems,
+		admission: config.Admission, reserveDisk: config.ReserveDisk, hold: config.Hold,
+		transfers: config.Transfers, cloneAvailable: config.CloneAvailable,
 		locks: make(map[string]*sync.RWMutex),
 	}
 }
 
-func (m *Manager) Ensure(ctx context.Context, request microvm.EnsureVolumeRequest) (result Volume, returnErr error) {
+func (m *Manager) ensure(ctx context.Context, request microvm.EnsureVolumeRequest) (result Volume, returnErr error) {
 	if err := ctx.Err(); err != nil {
 		return Volume{}, err
 	}
@@ -133,7 +153,7 @@ func (m *Manager) provision(ctx context.Context, request microvm.EnsureVolumeReq
 	return volume, nil
 }
 
-func (m *Manager) Attach(ctx context.Context, volumeID string, request AttachRequest) (MountedVolume, error) {
+func (m *Manager) attach(ctx context.Context, volumeID string, request attachRequest) (MountedVolume, error) {
 	if err := ctx.Err(); err != nil {
 		return MountedVolume{}, err
 	}
@@ -178,7 +198,7 @@ func (m *Manager) Attach(ctx context.Context, volumeID string, request AttachReq
 	return m.mounted(volume, *attachment, diskPath), nil
 }
 
-func validateAttachRequest(request AttachRequest) error {
+func validateAttachRequest(request attachRequest) error {
 	if strings.TrimSpace(request.InstanceID) == "" || strings.TrimSpace(request.FencingToken) == "" {
 		return errors.New("instance id and fencing token are required")
 	}
@@ -194,7 +214,7 @@ func validateAttachRequest(request AttachRequest) error {
 	return validateSubpath(request.Subpath)
 }
 
-func (m *Manager) reattach(ctx context.Context, volume Volume, request AttachRequest) (MountedVolume, error) {
+func (m *Manager) reattach(ctx context.Context, volume Volume, request attachRequest) (MountedVolume, error) {
 	current := volume.Attachment
 	if current.InstanceID != request.InstanceID || current.Generation != request.Generation || current.FencingToken != request.FencingToken {
 		return MountedVolume{}, fmt.Errorf("%w: attached to instance %s", ErrInUse, current.InstanceID)
@@ -206,7 +226,7 @@ func (m *Manager) reattach(ctx context.Context, volume Volume, request AttachReq
 	return m.mounted(volume, *current, diskPath), nil
 }
 
-func (m *Manager) Detach(ctx context.Context, volumeID, instanceID, fencingToken string) error {
+func (m *Manager) detach(ctx context.Context, volumeID, instanceID, fencingToken string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -235,7 +255,7 @@ func (m *Manager) Detach(ctx context.Context, volumeID, instanceID, fencingToken
 	return save(m.paths, volume)
 }
 
-func (m *Manager) Delete(ctx context.Context, volumeID string) error {
+func (m *Manager) delete(ctx context.Context, volumeID string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -258,7 +278,7 @@ func (m *Manager) Delete(ctx context.Context, volumeID string) error {
 	return nil
 }
 
-func (m *Manager) Resize(ctx context.Context, volumeID string, targetSizeGiB int64) (Volume, error) {
+func (m *Manager) resize(ctx context.Context, volumeID string, targetSizeGiB int64) (Volume, error) {
 	if err := ctx.Err(); err != nil {
 		return Volume{}, err
 	}
@@ -281,7 +301,7 @@ func (m *Manager) Resize(ctx context.Context, volumeID string, targetSizeGiB int
 	if targetSizeGiB == volume.SizeGiB {
 		return volume, nil
 	}
-	if err := m.store.Resize(ctx, volumeID, targetSizeGiB*gib); err != nil {
+	if err := m.store.Resize(ctx, volumeID, targetSizeGiB*microvm.BytesPerGiB); err != nil {
 		return Volume{}, fmt.Errorf("resize %s volume: %w", m.store.Kind(), err)
 	}
 	volume.SizeGiB = targetSizeGiB
@@ -292,7 +312,7 @@ func (m *Manager) Resize(ctx context.Context, volumeID string, targetSizeGiB int
 	return volume, nil
 }
 
-func (m *Manager) Get(ctx context.Context, volumeID string) (Volume, error) {
+func (m *Manager) get(ctx context.Context, volumeID string) (Volume, error) {
 	if err := ctx.Err(); err != nil {
 		return Volume{}, err
 	}
@@ -312,7 +332,7 @@ func (m *Manager) List(ctx context.Context) ([]Volume, error) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		volume, err := m.Get(ctx, id)
+		volume, err := m.get(ctx, id)
 		if err != nil {
 			return nil, fmt.Errorf("load volume %s: %w", id, err)
 		}
@@ -338,34 +358,4 @@ func (m *Manager) mounted(volume Volume, attachment Attachment, diskPath string)
 		MountPath: attachment.MountPath, Subpath: attachment.Subpath, ReadOnly: attachment.ReadOnly,
 		Generation: attachment.Generation, FencingToken: attachment.FencingToken,
 	}
-}
-
-func validateMountPath(value string) error {
-	for _, component := range strings.Split(filepath.ToSlash(value), "/") {
-		if component == ".." {
-			return errors.New("volume mount path cannot contain path traversal")
-		}
-	}
-	clean := filepath.Clean(value)
-	if !filepath.IsAbs(clean) || clean == string(filepath.Separator) {
-		return errors.New("volume mount path must be an absolute non-root path")
-	}
-	return nil
-}
-
-func validateSubpath(value string) error {
-	if value == "" {
-		return nil
-	}
-	normalized := filepath.ToSlash(value)
-	for _, component := range strings.Split(normalized, "/") {
-		if component == ".." {
-			return errors.New("volume subpath cannot contain path traversal")
-		}
-	}
-	clean := filepath.Clean(value)
-	if filepath.IsAbs(clean) || clean == "." {
-		return errors.New("volume subpath must be a non-empty relative path")
-	}
-	return nil
 }

@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/snapflowio/microvm-go"
 )
 
 const (
@@ -78,6 +79,20 @@ func ResolvePlatform(value string) (Platform, error) {
 		return MachinePlatform(), nil
 	}
 	return ParsePlatform(value)
+}
+
+func (p Platform) RequireNative() error {
+	normalized := p.Normalize()
+	if normalized.Architecture == runtime.GOARCH {
+		return nil
+	}
+	return microvm.Errorf(
+		microvm.CodeEmulationUnavailable,
+		operationCheckPlatform,
+		"instance platform %s cannot run on a linux/%s machine",
+		normalized.String(),
+		runtime.GOARCH,
+	)
 }
 
 func (p Platform) Normalize() Platform {

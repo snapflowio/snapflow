@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -30,9 +31,11 @@ import (
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/gpu"
+	"github.com/snapflowio/microvm-go/internal/instances"
+	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/network"
-	"github.com/snapflowio/microvm-go/internal/runtime"
 	"github.com/snapflowio/microvm-go/internal/transfer"
+	"github.com/snapflowio/microvm-go/internal/vm"
 	"github.com/snapflowio/microvm-go/preflight"
 )
 
@@ -66,70 +69,98 @@ type Config struct {
 	Offer                  microvm.Offer
 }
 
+const dataDirMode = 0o755
+
 type Engine struct {
-	*runtime.Backend
+	*instances.Manager
+	launcher *vm.Launcher
 }
 
 func Open(ctx context.Context, cfg Config) (*Engine, error) {
-	runtimeConfig, err := runtimeConfiguration(cfg)
+	managerConfig, err := managerConfiguration(cfg)
 	if err != nil {
 		return nil, err
 	}
-	backend, err := runtime.NewBackend(ctx, runtimeConfig)
+	if err := os.MkdirAll(managerConfig.Paths.DataDir(), dataDirMode); err != nil {
+		return nil, fmt.Errorf("create microvm data dir: %w", err)
+	}
+	identities, err := jail.OpenIdentityRegistry(managerConfig.Paths.SystemJailIdentitiesDir())
 	if err != nil {
 		return nil, err
 	}
-	return &Engine{Backend: backend}, nil
+	launcher, err := newLauncher(cfg, managerConfig.Paths, identities)
+	if err != nil {
+		return nil, err
+	}
+	managerConfig.Launcher = launcher
+	manager, err := instances.NewManager(ctx, managerConfig)
+	if err != nil {
+		return nil, err
+	}
+	return &Engine{Manager: manager, launcher: launcher}, nil
 }
 
-func runtimeConfiguration(cfg Config) (runtime.Config, error) {
+func newLauncher(cfg Config, paths datadir.Layout, identities *jail.IdentityRegistry) (*vm.Launcher, error) {
+	binary, err := cloudhypervisor.BinaryInfo{
+		Path:    cfg.Assets.CloudHypervisor,
+		Version: cfg.Assets.CloudHypervisorVersion,
+	}.Normalized()
+	if err != nil {
+		return nil, fmt.Errorf("configure immutable machine assets: %w", err)
+	}
+	return vm.NewLauncher(vm.Config{
+		Paths:                paths,
+		KernelPath:           filepath.Clean(cfg.Assets.Kernel),
+		InitrdPath:           filepath.Clean(cfg.Assets.Initrd),
+		Binary:               binary,
+		Identities:           identities,
+		SerialConsole:        cfg.SerialConsole,
+		TransparentHugePages: preflight.CheckTransparentHugePages() == nil,
+	}), nil
+}
+
+func managerConfiguration(cfg Config) (instances.Config, error) {
 	dataDir := strings.TrimSpace(cfg.DataDir)
 	if dataDir == "" || !filepath.IsAbs(dataDir) {
-		return runtime.Config{}, errors.New("microvm data directory must be an absolute path")
+		return instances.Config{}, errors.New("microvm data directory must be an absolute path")
 	}
 	if cfg.NetworkPoolSize < 0 || cfg.NetworkPoolSize >= network.SlotCapacity() {
-		return runtime.Config{}, fmt.Errorf("the sandbox network pool size must be between 0 and %d", network.SlotCapacity()-1)
+		return instances.Config{}, fmt.Errorf("the sandbox network pool size must be between 0 and %d", network.SlotCapacity()-1)
 	}
 	if cfg.BuilderWorkspaceGiB <= 0 {
-		return runtime.Config{}, errors.New("the builder workspace size must be positive")
+		return instances.Config{}, errors.New("the builder workspace size must be positive")
 	}
 	if err := validateAssets(cfg.Assets); err != nil {
-		return runtime.Config{}, err
+		return instances.Config{}, err
 	}
 	if err := guest.ValidateBundles(cfg.GuestBundles); err != nil {
-		return runtime.Config{}, err
+		return instances.Config{}, err
 	}
 	registry, err := guestBundleRegistry(cfg.GuestBundleRegistryURL)
 	if err != nil {
-		return runtime.Config{}, err
+		return instances.Config{}, err
 	}
 	transfers, err := transfer.NewPolicy(cfg.TrustedTransferOrigins)
 	if err != nil {
-		return runtime.Config{}, err
+		return instances.Config{}, err
 	}
 	paths := datadir.New(filepath.Clean(dataDir))
-	leased, err := leasedGPUs(paths)
+	leased, err := gpu.Leased(paths)
 	if err != nil {
-		return runtime.Config{}, err
+		return instances.Config{}, err
 	}
 	gpus := preflight.IncludeLeasedGPUs(cfg.GPUs, leased)
 	passthroughGPUs, err := preflight.PassthroughGPUCount(gpus)
 	if err != nil {
-		return runtime.Config{}, fmt.Errorf("detect machine GPU capacity: %w", err)
+		return instances.Config{}, fmt.Errorf("detect machine GPU capacity: %w", err)
 	}
 	quarantine := gpu.NewQuarantine(paths.SystemGPUQuarantineDir())
 	detect := func() (admission.Resources, error) { return admission.DetectCapacity(dataDir) }
 	capacity := capacityProbe(detect, listableGPUs(int64(passthroughGPUs), quarantine), cfg.Offer)
-	return runtime.Config{
-		Paths:         paths,
-		GPUQuarantine: quarantine,
-		GPUs:          gpus,
-		KernelPath:    filepath.Clean(cfg.Assets.Kernel),
-		InitrdPath:    filepath.Clean(cfg.Assets.Initrd),
-		VMMBinary: cloudhypervisor.BinaryInfo{
-			Path:    cfg.Assets.CloudHypervisor,
-			Version: cfg.Assets.CloudHypervisorVersion,
-		},
+	return instances.Config{
+		Paths:                paths,
+		GPUQuarantine:        quarantine,
+		GPUs:                 gpus,
 		Builds:               builds.Config{LogPath: cfg.BuildLogPath, BuilderImage: cfg.BuilderImage, WorkspaceGiB: cfg.BuilderWorkspaceGiB},
 		Transfers:            transfers,
 		Capacity:             capacity,
@@ -137,7 +168,6 @@ func runtimeConfiguration(cfg Config) (runtime.Config, error) {
 		GuestBundleRegistry:  registry,
 		TrustedRegistryHosts: append([]string(nil), cfg.TrustedRegistryHosts...),
 		PinnedImages:         append([]string(nil), cfg.PinnedImages...),
-		SerialConsole:        cfg.SerialConsole,
 		MachineServicePorts:  append([]uint16(nil), cfg.MachineServicePorts...),
 		TemplateCacheLimit:   cfg.TemplateCacheEntries,
 		TemplateCacheBytes:   cfg.TemplateCacheBytes,

@@ -19,6 +19,7 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -27,11 +28,14 @@ func (e *Engine) Prepare(ctx context.Context, request microvm.PrepareRequest) (m
 	var bundles []microvm.PreparedBundle
 	group, groupContext := errgroup.WithContext(ctx)
 	group.Go(func() error {
-		return e.PrepareHypervisor(groupContext)
+		return e.launcher.VerifyBinary(groupContext)
 	})
 	group.Go(func() error {
+		if _, err := images.ResolvePlatform(request.Platform); err != nil {
+			return err
+		}
 		var err error
-		prepared, err = e.PrepareBootAssets(groupContext, request.Platform)
+		prepared, err = e.launcher.PrepareBootAssets(groupContext)
 		return err
 	})
 	group.Go(func() error {

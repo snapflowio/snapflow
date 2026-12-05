@@ -16,6 +16,11 @@ package images
 
 import "errors"
 
+const (
+	operationCheckPlatform = "check platform"
+	OperationPrepareBundle = "prepare platform bundle"
+)
+
 var (
 	ErrInvalidPlatform  = errors.New("invalid microvm platform")
 	ErrInvalidReference = errors.New("invalid OCI image reference")

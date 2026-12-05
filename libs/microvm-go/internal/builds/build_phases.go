@@ -28,7 +28,7 @@ type buildPhases struct {
 	context     time.Duration
 	builder     time.Duration
 	cold        bool
-	machine     BuilderPhases
+	vm          Phases
 	daemonReady time.Duration
 	solve       time.Duration
 	load        time.Duration
@@ -47,9 +47,9 @@ func (phases buildPhases) log(ctx context.Context, image string) {
 		"builder_cold", phases.cold,
 		"context_ms", phases.context.Milliseconds(),
 		"builder_ms", phases.builder.Milliseconds(),
-		"builder_image_ms", phases.machine.BuilderImage.Milliseconds(),
-		"vm_prepare_ms", phases.machine.Prepare.Milliseconds(),
-		"vm_launch_ms", phases.machine.Launch.Milliseconds(),
+		"builder_image_ms", phases.vm.BuilderImage.Milliseconds(),
+		"vm_prepare_ms", phases.vm.Prepare.Milliseconds(),
+		"vm_launch_ms", phases.vm.Launch.Milliseconds(),
 		"daemon_ready_ms", phases.daemonReady.Milliseconds(),
 		"buildkit_solve_ms", max(phases.solve-export, 0).Milliseconds(),
 		"buildkit_export_ms", export.Milliseconds(),

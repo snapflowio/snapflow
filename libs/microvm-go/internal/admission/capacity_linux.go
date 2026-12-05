@@ -22,13 +22,13 @@ import (
 	"runtime"
 	"strings"
 
-	"golang.org/x/sys/unix"
-
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
+	"golang.org/x/sys/unix"
 )
 
 const (
-	minimumDiskReserveBytes = 10 * gibibyte
+	minimumDiskReserveBytes = 10 * microvm.BytesPerGiB
 	diskReservePercent      = 10
 )
 
@@ -60,7 +60,7 @@ func admittableDiskBytes(availableBytes, filesystemBytes uint64) uint64 {
 }
 
 func maxOneGiB(bytes uint64) int64 {
-	value := int64(bytes / gibibyte)
+	value := int64(bytes / microvm.BytesPerGiB)
 	if value < 1 {
 		return 1
 	}

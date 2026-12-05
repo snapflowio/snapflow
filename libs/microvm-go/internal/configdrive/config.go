@@ -98,12 +98,16 @@ type Network struct {
 	DNS     string
 }
 
+type Image struct {
+	Entrypoint []string
+	Cmd        []string
+	WorkingDir string
+	Env        map[string]string
+}
+
 type BuildRequest struct {
 	OSUser             string
-	ImageEntrypoint    []string
-	ImageCmd           []string
-	ImageWorkingDir    string
-	ImageEnv           map[string]string
+	Image              Image
 	RuntimeEnv         map[string]string
 	Entrypoint         []string
 	ManagedWorkload    bool
@@ -122,15 +126,15 @@ type BuildRequest struct {
 }
 
 func Build(req BuildRequest) Config {
-	entrypoint := append([]string(nil), req.ImageEntrypoint...)
-	command := append([]string(nil), req.ImageCmd...)
+	entrypoint := append([]string(nil), req.Image.Entrypoint...)
+	command := append([]string(nil), req.Image.Cmd...)
 	if req.ManagedWorkload {
 		entrypoint = append([]string(nil), req.Entrypoint...)
 		command = nil
 	} else if len(req.Entrypoint) > 0 {
 		entrypoint = append([]string(nil), req.Entrypoint...)
 	}
-	workdir := req.ImageWorkingDir
+	workdir := req.Image.WorkingDir
 	if workdir == "" {
 		workdir = "/"
 	}
@@ -154,7 +158,7 @@ func Build(req BuildRequest) Config {
 		Entrypoint:       entrypoint,
 		Cmd:              command,
 		Workdir:          workdir,
-		Env:              mergeEnv(req.ImageEnv, req.RuntimeEnv),
+		Env:              mergeEnv(req.Image.Env, req.RuntimeEnv),
 		InitMode:         InitModeExec,
 		Hostname:         req.Hostname,
 		MachineID:        req.MachineID,

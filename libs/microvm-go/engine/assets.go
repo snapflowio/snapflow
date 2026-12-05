@@ -16,11 +16,11 @@ package engine
 
 import (
 	"github.com/snapflowio/microvm-go/internal/datadir"
-	"github.com/snapflowio/microvm-go/internal/state"
+	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
 func ReferencedAssets(dataDir string) ([]string, error) {
-	instances, err := state.ListInstanceMetadata(datadir.New(dataDir))
+	instances, err := instancestore.ListRecords(datadir.New(dataDir))
 	if err != nil {
 		return nil, err
 	}

@@ -22,7 +22,7 @@ import (
 	"path/filepath"
 )
 
-func (s *Store) Release(ctx context.Context, record Record, protected map[string]bool) error {
+func (s *Store) release(ctx context.Context, record Record, protected map[string]bool) error {
 	s.releases.Lock()
 	defer s.releases.Unlock()
 	if err := ctx.Err(); err != nil {

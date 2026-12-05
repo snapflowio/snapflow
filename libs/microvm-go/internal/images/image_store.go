@@ -24,6 +24,7 @@ import (
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/erofs"
+	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/transfer"
 	"golang.org/x/sync/singleflight"
@@ -31,22 +32,32 @@ import (
 
 const imagePreparationConcurrency = 2
 
+type ProtectedFunc func() (map[string]bool, error)
+
 type StoreConfig struct {
-	Paths     datadir.Layout
-	Formatter *erofs.Formatter
-	Guard     *RegistryGuard
-	Transfers transfer.Policy
+	Paths          datadir.Layout
+	Formatter      *erofs.Formatter
+	Guard          *RegistryGuard
+	Transfers      transfer.Policy
+	Pinned         []string
+	Bundles        []guest.Bundle
+	BundleRegistry *microvm.Registry
+	Protected      ProtectedFunc
 }
 
 type Store struct {
-	paths     datadir.Layout
-	formatter *erofs.Formatter
-	guard     *RegistryGuard
-	uploader  transfer.Uploader
-	layout    *OCILayoutCache
-	slots     chan struct{}
-	flights   singleflight.Group
-	releases  sync.RWMutex
+	paths          datadir.Layout
+	formatter      *erofs.Formatter
+	guard          *RegistryGuard
+	uploader       transfer.Uploader
+	layout         *OCILayoutCache
+	slots          chan struct{}
+	flights        singleflight.Group
+	releases       sync.RWMutex
+	pinned         []string
+	bundles        []guest.Bundle
+	bundleRegistry *microvm.Registry
+	protected      ProtectedFunc
 
 	preparingMu sync.Mutex
 	preparing   map[string]int
@@ -66,18 +77,25 @@ func NewStore(cfg StoreConfig) (*Store, error) {
 	if cfg.Guard == nil {
 		return nil, errors.New("image store registry guard is required")
 	}
+	if cfg.Protected == nil {
+		return nil, errors.New("image store protected directory source is required")
+	}
 	layoutCache, err := NewOCILayoutCache(cfg.Paths.SystemOCICache())
 	if err != nil {
 		return nil, err
 	}
 	store := &Store{
-		paths:     cfg.Paths,
-		formatter: cfg.Formatter,
-		guard:     cfg.Guard,
-		uploader:  transfer.NewUploader(cfg.Transfers),
-		layout:    layoutCache,
-		slots:     make(chan struct{}, imagePreparationConcurrency),
-		preparing: make(map[string]int),
+		paths:          cfg.Paths,
+		formatter:      cfg.Formatter,
+		guard:          cfg.Guard,
+		uploader:       transfer.NewUploader(cfg.Transfers),
+		layout:         layoutCache,
+		slots:          make(chan struct{}, imagePreparationConcurrency),
+		preparing:      make(map[string]int),
+		pinned:         append([]string(nil), cfg.Pinned...),
+		bundles:        cloneBundles(cfg.Bundles),
+		protected:      cfg.Protected,
+		bundleRegistry: cloneRegistry(cfg.BundleRegistry),
 	}
 	if err := store.reclaimStaleCache(); err != nil {
 		return nil, fmt.Errorf("reclaim stale image cache: %w", err)
@@ -116,7 +134,7 @@ func (s *Store) Materialize(ctx context.Context, imageRef string, registry *micr
 	return record, s.entitle(registry, record.Repository, record.Digest)
 }
 
-func (s *Store) Resolve(ctx context.Context, imageRef string, registry *microvm.Registry, platform string) (Record, error) {
+func (s *Store) resolve(ctx context.Context, imageRef string, registry *microvm.Registry, platform string) (Record, error) {
 	metadata, err := Inspect(ctx, s.guard, imageRef, registry, platform)
 	if err != nil {
 		return Record{}, err
@@ -138,7 +156,7 @@ func (s *Store) ImportImage(ctx context.Context, imageRef string, image v1.Image
 	if err != nil {
 		return Record{}, err
 	}
-	metadata, err := MetadataFromImage(ref.String(), ref.Repository(), image)
+	metadata, err := metadataFromImage(ref.String(), ref.Repository(), image)
 	if err != nil {
 		return Record{}, err
 	}

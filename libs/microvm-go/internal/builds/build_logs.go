@@ -34,7 +34,7 @@ const (
 
 type buildLog struct {
 	progress string
-	builder  BuilderLogs
+	builder  Logs
 }
 
 func (log buildLog) content() string {
@@ -73,7 +73,7 @@ func (m *Manager) writeBuildLogs(
 			writeErrors = append(writeErrors, fmt.Errorf("write public build log: %w", err))
 		}
 	}
-	if err := uploadBuildLog(ctx, m.transfers, uploadURL, []byte(content)); err != nil {
+	if err := uploadBuildLog(ctx, m.config.Transfers, uploadURL, []byte(content)); err != nil {
 		writeErrors = append(writeErrors, err)
 	}
 	return errors.Join(writeErrors...)

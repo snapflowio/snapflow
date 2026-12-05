@@ -78,7 +78,7 @@ func Fetch(ctx context.Context, guard *RegistryGuard, imageRef string, registry 
 		return Metadata{}, nil, fmt.Errorf("fetch image manifest for %s on %s: %w", normalized.String(), platform, err)
 	}
 
-	metadata, err := MetadataFromImage(normalized.String(), normalized.Repository(), image)
+	metadata, err := metadataFromImage(normalized.String(), normalized.Repository(), image)
 	if err != nil {
 		return Metadata{}, nil, err
 	}
@@ -88,7 +88,7 @@ func Fetch(ctx context.Context, guard *RegistryGuard, imageRef string, registry 
 	return metadata, image, nil
 }
 
-func MetadataFromImage(reference, repository string, image v1.Image) (Metadata, error) {
+func metadataFromImage(reference, repository string, image v1.Image) (Metadata, error) {
 	config, err := image.ConfigFile()
 	if err != nil {
 		return Metadata{}, fmt.Errorf("read image config for %s: %w", reference, err)

@@ -1,0 +1,225 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package volumes
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"time"
+
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
+)
+
+const freezeRenewalsPerLease = 3
+
+var errFreezeLapsed = errors.New("guest volume freeze lease lapsed before the thaw; the copy may be torn")
+
+type VM interface {
+	Process(ctx context.Context) cloudhypervisor.Process
+	ResumeIfPaused(ctx context.Context) (bool, error)
+}
+
+type Instance struct {
+	ID               string
+	VsockSocket      string
+	ControlAuthToken string
+	MemoryBytes      int64
+	Attachments      []MountedVolume
+	VM               VM
+}
+
+func (instance Instance) controlClient() (*guestcontrol.Client, error) {
+	return guestcontrol.NewClient(instance.VsockSocket, instance.ControlAuthToken)
+}
+
+func freeze(ctx context.Context, instance Instance, mountPaths []string) (context.Context, func() error, error) {
+	if len(mountPaths) == 0 {
+		return ctx, func() error { return nil }, nil
+	}
+	client, err := instance.controlClient()
+	if err != nil {
+		return nil, nil, err
+	}
+	frozenAt, err := FreezeUntilStalled(ctx, instance, client, mountPaths)
+	if err != nil {
+		defer client.Close()
+		thawErr := thaw(ctx, client)
+		if thawErr != nil {
+			thawErr = fmt.Errorf("thaw guest volumes after failed freeze: %w", thawErr)
+		}
+		return nil, nil, errors.Join(fmt.Errorf("freeze guest volumes: %w", err), thawErr)
+	}
+	copyCtx, cancelCopy := context.WithCancelCause(ctx)
+	renewCtx, stopRenewing := context.WithCancel(ctx)
+	leaseEnd := make(chan time.Time, 1)
+	go func() {
+		leaseEnd <- renewFreeze(renewCtx, client, frozenAt.Add(guestcontrol.VolumeFreezeLease), cancelCopy)
+	}()
+	return copyCtx, func() error {
+		defer client.Close()
+		stopRenewing()
+		heldUntil := <-leaseEnd
+		cancelCopy(context.Canceled)
+		lapsed := time.Now().After(heldUntil)
+		thawErr := thaw(ctx, client)
+		if freezeLapsed(thawErr) {
+			lapsed, thawErr = true, nil
+		}
+		if lapsed {
+			return errors.Join(errFreezeLapsed, thawErr)
+		}
+		return thawErr
+	}, nil
+}
+
+func renewFreeze(ctx context.Context, client *guestcontrol.Client, heldUntil time.Time, lapse context.CancelCauseFunc) time.Time {
+	ticker := time.NewTicker(guestcontrol.VolumeFreezeLease / freezeRenewalsPerLease)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return heldUntil
+		case <-ticker.C:
+		}
+		sentAt := time.Now()
+		err := client.RenewVolumeFreeze(ctx)
+		switch {
+		case err == nil:
+			heldUntil = sentAt.Add(guestcontrol.VolumeFreezeLease)
+		case ctx.Err() != nil:
+			return heldUntil
+		case freezeLapsed(err):
+			lapse(errFreezeLapsed)
+			return time.Time{}
+		default:
+			slog.WarnContext(ctx, "could not renew the guest volume freeze lease", "error", err)
+			if time.Now().After(heldUntil) {
+				lapse(errFreezeLapsed)
+			}
+		}
+	}
+}
+
+func thaw(ctx context.Context, client *guestcontrol.Client) error {
+	defer client.Close()
+	return client.ThawVolumes(context.WithoutCancel(ctx))
+}
+
+func ThawAfterSnapshot(ctx context.Context, client *guestcontrol.Client) error {
+	if err := client.ThawVolumes(ctx); err != nil && !freezeLapsed(err) {
+		return fmt.Errorf("thaw guest volumes: %w", err)
+	}
+	return nil
+}
+
+func freezeLapsed(err error) bool {
+	var problem *guest.ControlProblem
+	return errors.As(err, &problem) && problem.Code == guestcontrol.VolumeFreezeLapsedCode
+}
+
+func FlushBestEffort(ctx context.Context, instance Instance, state microvm.State, operation string) {
+	mountPaths := WritableMountPaths(instance.Attachments)
+	if len(mountPaths) == 0 || !guestMayAnswer(state) || !instance.VM.Process(ctx).Running() {
+		return
+	}
+	if err := flush(ctx, instance, state, mountPaths); err != nil {
+		slog.WarnContext(ctx, "could not flush guest volumes; unsynced guest writes may be lost", "instance_id", instance.ID, "operation", operation, "error", err)
+	}
+}
+
+func ThawBestEffort(ctx context.Context, instance Instance, operation string) {
+	if len(WritableMountPaths(instance.Attachments)) == 0 {
+		return
+	}
+	client, err := instance.controlClient()
+	if err != nil {
+		WarnThaw(ctx, instance.ID, operation, err)
+		return
+	}
+	defer client.Close()
+	WarnThaw(ctx, instance.ID, operation, ThawAfterSnapshot(ctx, client))
+}
+
+func WarnThaw(ctx context.Context, instanceID, operation string, err error) {
+	if err != nil {
+		slog.WarnContext(ctx, "could not thaw guest volumes; the guest lease thaws them", "instance_id", instanceID, "operation", operation, "error", err)
+	}
+}
+
+func guestMayAnswer(state microvm.State) bool {
+	switch state {
+	case microvm.StateStarted, microvm.StatePaused, microvm.StateStopping:
+		return true
+	default:
+		return false
+	}
+}
+
+func flush(ctx context.Context, instance Instance, state microvm.State, mountPaths []string) error {
+	if state != microvm.StateStarted {
+		if _, err := instance.VM.ResumeIfPaused(ctx); err != nil {
+			return err
+		}
+	}
+	client, err := instance.controlClient()
+	if err != nil {
+		return err
+	}
+	defer client.Close()
+	_, err = FreezeUntilStalled(ctx, instance, client, mountPaths)
+	return err
+}
+
+func FreezeUntilStalled(ctx context.Context, instance Instance, client *guestcontrol.Client, mountPaths []string) (time.Time, error) {
+	process := instance.VM.Process(ctx)
+	writeback := observeWriteback(ctx, process, instance.MemoryBytes)
+	var sentAt time.Time
+	err := process.RetryWhileRunning(
+		ctx,
+		func() error {
+			sentAt = time.Now()
+			return client.FreezeVolumes(ctx, mountPaths)
+		},
+		func(err error) bool {
+			return guestRequestTimedOut(err) && writeback.advanced(ctx)
+		},
+	)
+	return sentAt, err
+}
+
+func guestRequestTimedOut(err error) bool {
+	var netErr net.Error
+	return errors.As(err, &netErr) && netErr.Timeout()
+}
+
+func WritableMountPaths(attachments []MountedVolume) []string {
+	return selectedWritableMountPaths(attachments, func(string) bool { return true })
+}
+
+func selectedWritableMountPaths(attachments []MountedVolume, include func(volumeID string) bool) []string {
+	var mountPaths []string
+	for _, attachment := range attachments {
+		if !attachment.ReadOnly && include(attachment.VolumeID) {
+			mountPaths = append(mountPaths, attachment.MountPath)
+		}
+	}
+	return mountPaths
+}

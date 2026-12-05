@@ -11,6 +11,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+
 package builds
 
 import (
@@ -86,7 +87,7 @@ func (pool *builderPool) pruneStateDisks() error {
 		if index < builderStateDiskLimit && state.lastUsed.After(cutoff) {
 			continue
 		}
-		if err := os.RemoveAll(filepath.Dir(pool.paths.SystemBuilderState(state.key))); err != nil {
+		if err := os.RemoveAll(filepath.Dir(pool.config.Paths.SystemBuilderState(state.key))); err != nil {
 			removeErrors = append(removeErrors, fmt.Errorf("remove organization builder state %s: %w", state.key, err))
 		}
 	}
@@ -94,7 +95,7 @@ func (pool *builderPool) pruneStateDisks() error {
 }
 
 func (pool *builderPool) listStates() ([]builderState, error) {
-	entries, err := os.ReadDir(pool.paths.SystemBuildersDir())
+	entries, err := os.ReadDir(pool.config.Paths.SystemBuildersDir())
 	if errors.Is(err, os.ErrNotExist) {
 		return []builderState{}, nil
 	}
@@ -106,7 +107,7 @@ func (pool *builderPool) listStates() ([]builderState, error) {
 		if !entry.IsDir() {
 			continue
 		}
-		info, err := os.Stat(pool.paths.SystemBuilderState(entry.Name()))
+		info, err := os.Stat(pool.config.Paths.SystemBuilderState(entry.Name()))
 		if errors.Is(err, os.ErrNotExist) {
 			states = append(states, builderState{key: entry.Name()})
 			continue
