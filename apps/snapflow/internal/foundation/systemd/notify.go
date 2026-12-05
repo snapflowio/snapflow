@@ -15,12 +15,6 @@ import (
 )
 
 const (
-	Ready    = sddaemon.SdNotifyReady
-	Stopping = sddaemon.SdNotifyStopping
-	Watchdog = sddaemon.SdNotifyWatchdog
-)
-
-const (
 	statusPrefix        = "STATUS="
 	extendTimeoutFormat = "EXTEND_TIMEOUT_USEC=%d"
 )

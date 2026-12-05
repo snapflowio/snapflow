@@ -23,27 +23,25 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/filewait"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
 const secretEnvironmentWaitTimeout = 30 * time.Second
 
-func waitForSecretEnvironment(ctx context.Context, cfg *Config) (map[string]string, error) {
+func waitForSecretEnvironment(ctx context.Context, cfg *guestconfig.Boot) (map[string]string, error) {
 	if !cfg.RequireSecretEnv {
 		return nil, nil
 	}
 	waitContext, cancel := context.WithTimeout(ctx, secretEnvironmentWaitTimeout)
 	defer cancel()
 	values := map[string]string{}
-	data, err := filewait.Read(waitContext, control.WorkloadSecretsPath, func(data []byte) error {
+	data, err := fileio.WaitRead(waitContext, guestcontrol.WorkloadSecretsPath, func(data []byte) error {
 		if err := json.Unmarshal(data, &values); err != nil {
 			return fmt.Errorf("decode secret environment: %w", err)
 		}
-		if err := (control.ApplySecretsRequest{Values: values}).Validate(); err != nil {
+		if err := (guestcontrol.ApplySecretsRequest{Values: values}).Validate(); err != nil {
 			return fmt.Errorf("validate secret environment: %w", err)
 		}
 		return nil
@@ -52,13 +50,13 @@ func waitForSecretEnvironment(ctx context.Context, cfg *Config) (map[string]stri
 		return nil, fmt.Errorf("wait for secret environment: %w", err)
 	}
 	digest := sha256.Sum256(data)
-	if err := atomicfile.Replace(control.WorkloadSecretsAppliedPath, digest[:], filemode.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(guestcontrol.WorkloadSecretsAppliedPath, digest[:], fileio.PrivateFile); err != nil {
 		return nil, fmt.Errorf("acknowledge consumed secret environment: %w", err)
 	}
-	if err := atomicfile.Commit(control.WorkloadSecretsAppliedPath); err != nil {
+	if err := fileio.SyncPaths(guestcontrol.WorkloadSecretsAppliedPath); err != nil {
 		return nil, fmt.Errorf("acknowledge consumed secret environment: %w", err)
 	}
-	if err := resourcecleanup.Remove(control.WorkloadSecretsPath, "consumed secret environment"); err != nil {
+	if err := fileio.Remove(guestcontrol.WorkloadSecretsPath, "consumed secret environment"); err != nil {
 		return nil, err
 	}
 	return values, nil

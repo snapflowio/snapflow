@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/distribution/distribution/v3"
-	storagedriver "github.com/distribution/distribution/v3/registry/storage/driver"
+	"github.com/distribution/distribution/v3/registry/storage/driver"
 	"github.com/opencontainers/go-digest"
 )
 
@@ -35,9 +35,9 @@ func ManifestRevisionLinkPath(repository string, revision digest.Digest) string 
 	return path.Join(repositoriesRoot, repository, manifestRevisionsDir, revision.Algorithm().String(), revision.Encoded(), linkFile)
 }
 
-func ModifiedAt(ctx context.Context, driver storagedriver.StorageDriver, target string) (time.Time, bool, error) {
-	info, err := driver.Stat(ctx, target)
-	var missing storagedriver.PathNotFoundError
+func ModifiedAt(ctx context.Context, storageDriver driver.StorageDriver, target string) (time.Time, bool, error) {
+	info, err := storageDriver.Stat(ctx, target)
+	var missing driver.PathNotFoundError
 	if errors.As(err, &missing) {
 		return time.Time{}, false, nil
 	}

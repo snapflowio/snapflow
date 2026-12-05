@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"time"
 
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const settlementEscrowSingletonID = 1

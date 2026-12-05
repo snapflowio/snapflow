@@ -12,23 +12,23 @@ import (
 	"errors"
 	"time"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
-	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/common-go/pkg/httperror"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 const startFailedExitCode = -1
 
-func RunScript(ctx context.Context, script common.ShellScript, timeoutSeconds *uint32) (common.ShellResult, error) {
+func RunScript(ctx context.Context, script shell.Script, timeoutSeconds *uint32) (shell.Result, error) {
 	if timeoutSeconds != nil && *timeoutSeconds > 0 {
 		script.Timeout = time.Duration(*timeoutSeconds) * time.Second
 	}
-	result, err := common.RunShellScript(ctx, script)
+	result, err := shell.Run(ctx, script)
 	if err != nil {
 		message := []byte(err.Error())
-		return common.ShellResult{Output: message, Stderr: message, ExitCode: startFailedExitCode}, nil
+		return shell.Result{Output: message, Stderr: message, ExitCode: startFailedExitCode}, nil
 	}
 	if result.TimedOut {
-		return result, common_errors.NewRequestTimeoutError(errors.New("command execution timeout"))
+		return result, httperror.NewRequestTimeout(errors.New("command execution timeout"))
 	}
 	return result, nil
 }

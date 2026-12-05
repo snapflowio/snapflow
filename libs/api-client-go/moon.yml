@@ -20,7 +20,7 @@ tasks:
       - "/apps/api/openapi.json"
       - "oapi-codegen.yaml"
     outputs:
-      - "client.gen.go"
+      - "apiclient/client.gen.go"
 
   build:
     command: "go"

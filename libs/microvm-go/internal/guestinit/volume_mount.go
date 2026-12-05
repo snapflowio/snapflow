@@ -22,10 +22,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/internal/configdrive"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 )
 
-func mountConfiguredVolumes(cfg *Config) error {
+func mountConfiguredVolumes(cfg *guestconfig.Boot) error {
 	for _, volume := range cfg.VolumeMounts {
 		if err := mountConfiguredVolume(volume); err != nil {
 			return err
@@ -34,7 +34,7 @@ func mountConfiguredVolumes(cfg *Config) error {
 	return nil
 }
 
-func mountConfiguredVolume(volume configdrive.VolumeMount) error {
+func mountConfiguredVolume(volume guestconfig.VolumeMount) error {
 	device := filepath.Clean(volume.Device)
 	if !strings.HasPrefix(device, virtioBlockDevicePrefix) {
 		return fmt.Errorf("volume device %q is not a virtio block device", volume.Device)
@@ -76,7 +76,7 @@ func volumeMountFlags(mode string) (uintptr, error) {
 	}
 }
 
-func mountVolumeSubpath(volume configdrive.VolumeMount, device, target string, flags uintptr) error {
+func mountVolumeSubpath(volume guestconfig.VolumeMount, device, target string, flags uintptr) error {
 	cleanSubpath := filepath.Clean(volume.Subpath)
 	if filepath.IsAbs(cleanSubpath) || cleanSubpath == "." || cleanSubpath == ".." || strings.HasPrefix(cleanSubpath, ".."+string(filepath.Separator)) {
 		return fmt.Errorf("volume subpath %q must be a non-empty relative path", volume.Subpath)

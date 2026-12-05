@@ -16,8 +16,8 @@ import (
 	"path/filepath"
 	"time"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
-	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/common-go/pkg/httperror"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 const (
@@ -30,7 +30,7 @@ func (s *Service) CommandLog(sessionID, commandID string) ([]byte, bool, error) 
 	if err != nil {
 		return nil, false, err
 	}
-	output, truncated, err := common.ReadTail(target.outputPath(), common.MaxCapturedOutputBytes)
+	output, truncated, err := shell.ReadTail(target.outputPath(), shell.MaxCapturedOutputBytes)
 	if err != nil {
 		return nil, false, logFileError(err)
 	}
@@ -136,10 +136,10 @@ func commandExited(exitCodePath string) (bool, error) {
 func logFileError(err error) error {
 	switch {
 	case errors.Is(err, os.ErrNotExist):
-		return common_errors.NewNotFoundError(err)
+		return httperror.NewNotFound(err)
 	case errors.Is(err, os.ErrPermission):
-		return common_errors.NewForbiddenError(err)
+		return httperror.NewForbidden(err)
 	default:
-		return common_errors.NewInternalServerError(err)
+		return httperror.NewInternal(err)
 	}
 }

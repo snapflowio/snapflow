@@ -21,7 +21,7 @@ import (
 	"github.com/snapflowio/edge/internal/control"
 	"github.com/snapflowio/edge/internal/routes"
 	"github.com/snapflowio/edge/internal/traffic"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (

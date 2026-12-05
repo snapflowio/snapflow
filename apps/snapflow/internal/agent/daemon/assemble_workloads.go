@@ -13,7 +13,6 @@ import (
 	"math/big"
 	"path/filepath"
 
-	"github.com/snapflowio/snapflow/internal/agent/health"
 	"github.com/snapflowio/snapflow/internal/agent/telemetry"
 	"github.com/snapflowio/snapflow/internal/billing/meter"
 	"github.com/snapflowio/snapflow/internal/billing/settlement"
@@ -85,12 +84,10 @@ func (daemon *Daemon) prepareSettlement(ctx context.Context, ready *foundation, 
 }
 
 func (daemon *Daemon) prepareHealth(prepared *services) {
-	prepared.health = health.New(
-		health.Config{SSHHostPublicKey: prepared.sshGateway.PublicHostKey(), Version: daemon.version},
-		health.Dependencies{
-			Client: daemon.client, Collector: prepared.metrics, Runtime: prepared.runtime, Inventory: prepared.hostInventory,
-		},
-	)
+	prepared.health = newHealthReporter(healthReporterConfig{
+		Version: daemon.version, SSHHostPublicKey: prepared.sshGateway.PublicHostKey(),
+		Client: daemon.client, Collector: prepared.metrics, Runtime: prepared.runtime, Inventory: prepared.machineInventory,
+	})
 }
 
 func (daemon *Daemon) prepareJobs(ready *foundation, prepared *services) error {
@@ -103,7 +100,7 @@ func (daemon *Daemon) prepareJobs(ready *foundation, prepared *services) error {
 		jobs.ExecutorDependencies{
 			Client: daemon.client, Runtime: prepared.runtime, Outbox: outbox,
 			LocalRuntimes: prepared.localRuntimes, Converger: prepared.converger, Snapshots: prepared.snapshots,
-			Session: ready.session.Credentials(), Identity: ready.identity, HostInventory: prepared.hostInventory,
+			Session: ready.session.Credentials(), Identity: ready.identity, MachineInventory: prepared.machineInventory,
 		},
 	)
 	if err != nil {

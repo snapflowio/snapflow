@@ -21,12 +21,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
-type ProfileName = deployment.Profile
-
 const (
-	Development = deployment.Development
-	Production  = deployment.Production
-
 	DevelopmentInstallationRoot = "/opt/snapflow-development"
 	productionInstallationRoot  = "/opt/snapflow"
 
@@ -66,13 +61,13 @@ func (profile Profile) ValidateGuestRegistry(policyURL, immutableReference strin
 	if !strings.EqualFold(referenceHost, registry.Host) {
 		return errors.New("signed guest release and control policy registry origins differ")
 	}
-	if profile.Name == Development {
+	if profile.Name == deployment.Development {
 		if registry.Scheme != "http" || registry.Host != "registry:5000" {
 			return errors.New("development profile requires the local registry origin")
 		}
 		return nil
 	}
-	if profile.Name != Production {
+	if profile.Name != deployment.Production {
 		return fmt.Errorf("unsupported Snapflow profile %q", profile.Name)
 	}
 	if registry.Scheme != "https" {
@@ -87,11 +82,11 @@ func (profile Profile) ValidateAPIURL(value string) error {
 		return errors.New("control-plane API URL must be an absolute URL without credentials, query, or fragment")
 	}
 	switch profile.Name {
-	case Development:
+	case deployment.Development:
 		if parsed.Scheme != "http" || !loopbackHost(parsed.Hostname()) {
 			return errors.New("development control-plane API must use HTTP on a loopback host")
 		}
-	case Production:
+	case deployment.Production:
 		if !sameOrigin(parsed, ProductionAPIOrigin) {
 			return errors.New("production profile requires the Snapflow production API origin")
 		}
@@ -116,7 +111,7 @@ func loopbackHost(host string) bool {
 }
 
 type Profile struct {
-	Name                        ProfileName
+	Name                        deployment.Profile
 	Channel                     updates.Channel
 	InstallationRoot            string
 	ReleaseStateRoot            string
@@ -131,7 +126,7 @@ type Profile struct {
 	ProductionSecurity          bool
 }
 
-func ParseProfile(value string) (ProfileName, error) {
+func ParseProfile(value string) (deployment.Profile, error) {
 	profile, err := deployment.ParseProfile(value)
 	if err != nil {
 		return "", fmt.Errorf("machine %w", err)
@@ -139,11 +134,11 @@ func ParseProfile(value string) (ProfileName, error) {
 	return profile, nil
 }
 
-func RuntimeProfile(name ProfileName) (Profile, error) {
+func RuntimeProfile(name deployment.Profile) (Profile, error) {
 	switch name {
-	case Development:
+	case deployment.Development:
 		return Profile{
-			Name: Development, Channel: updates.BetaChannel,
+			Name: deployment.Development, Channel: updates.BetaChannel,
 			InstallationRoot:     DevelopmentInstallationRoot,
 			ReleaseStateRoot:     DevelopmentReleaseStateRoot,
 			RuntimeRoot:          DevelopmentRuntimeRoot,
@@ -153,9 +148,9 @@ func RuntimeProfile(name ProfileName) (Profile, error) {
 			APIURL:               developmentAPIURL,
 			TrustedRegistryHosts: []string{net.JoinHostPort(developmentSnapshotRegistryHostname, strconv.Itoa(developmentSnapshotManagerPort))},
 		}, nil
-	case Production:
+	case deployment.Production:
 		return Profile{
-			Name: Production, Channel: updates.StableChannel,
+			Name: deployment.Production, Channel: updates.StableChannel,
 			InstallationRoot:    productionInstallationRoot,
 			ReleaseStateRoot:    productionReleaseStateRoot,
 			RuntimeRoot:         productionRuntimeRoot,
@@ -172,7 +167,7 @@ func RuntimeProfile(name ProfileName) (Profile, error) {
 }
 
 func (profile Profile) UpdateConfig(client *http.Client) (updates.ClientConfig, error) {
-	if profile.Name != Production {
+	if profile.Name != deployment.Production {
 		return updates.ClientConfig{}, errors.New("only production machines install published Snapflow releases; development releases come from the development release tooling")
 	}
 	return updates.ClientConfig{StateRoot: profile.ReleaseStateRoot, HTTPClient: client}, nil

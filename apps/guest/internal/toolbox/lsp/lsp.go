@@ -67,16 +67,16 @@ func (l *Controller) client(languageID, pathToProject string) (*Client, error) {
 // @Tags			Language servers
 // @Accept			json
 // @Produce		json
-// @Param			request	body	LspServerRequest	true	"LSP server request"
+// @Param			request	body	ServerRequest	true	"LSP server request"
 // @Success		200
 // @Router			/lsp/start [post]
 // @id				Start
 func (l *Controller) Start(c *echo.Context) error {
-	request, err := bindBody[LspServerRequest](c)
+	request, err := bindBody[ServerRequest](c)
 	if err != nil {
 		return err
 	}
-	if err := l.service.Start(c.Request().Context(), request.LanguageId, request.PathToProject); err != nil {
+	if err := l.service.Start(c.Request().Context(), request.LanguageID, request.PathToProject); err != nil {
 		l.logger.Error("error starting LSP server", "error", err)
 		return echo.NewHTTPError(http.StatusInternalServerError, errors.New("error starting LSP server").Error())
 	}
@@ -88,16 +88,16 @@ func (l *Controller) Start(c *echo.Context) error {
 // @Tags			Language servers
 // @Accept			json
 // @Produce		json
-// @Param			request	body	LspServerRequest	true	"LSP server request"
+// @Param			request	body	ServerRequest	true	"LSP server request"
 // @Success		200
 // @Router			/lsp/stop [post]
 // @id				Stop
 func (l *Controller) Stop(c *echo.Context) error {
-	request, err := bindBody[LspServerRequest](c)
+	request, err := bindBody[ServerRequest](c)
 	if err != nil {
 		return err
 	}
-	if err := l.service.Shutdown(c.Request().Context(), request.LanguageId, request.PathToProject); err != nil {
+	if err := l.service.Shutdown(c.Request().Context(), request.LanguageID, request.PathToProject); err != nil {
 		l.logger.Error("error stopping LSP server", "error", err)
 		return echo.NewHTTPError(http.StatusInternalServerError, errors.New("error stopping LSP server").Error())
 	}
@@ -109,20 +109,20 @@ func (l *Controller) Stop(c *echo.Context) error {
 // @Tags			Language servers
 // @Accept			json
 // @Produce		json
-// @Param			request	body	LspDocumentRequest	true	"Document request"
+// @Param			request	body	DocumentRequest	true	"Document request"
 // @Success		200
 // @Router			/lsp/did-open [post]
 // @id				DidOpen
 func (l *Controller) DidOpen(c *echo.Context) error {
-	request, err := bindBody[LspDocumentRequest](c)
+	request, err := bindBody[DocumentRequest](c)
 	if err != nil {
 		return err
 	}
-	client, err := l.client(request.LanguageId, request.PathToProject)
+	client, err := l.client(request.LanguageID, request.PathToProject)
 	if err != nil {
 		return err
 	}
-	if err := client.DidOpen(c.Request().Context(), request.Uri, request.LanguageId); err != nil {
+	if err := client.DidOpen(c.Request().Context(), request.URI, request.LanguageID); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
 	}
 	return c.NoContent(http.StatusOK)
@@ -133,20 +133,20 @@ func (l *Controller) DidOpen(c *echo.Context) error {
 // @Tags			Language servers
 // @Accept			json
 // @Produce		json
-// @Param			request	body	LspDocumentRequest	true	"Document request"
+// @Param			request	body	DocumentRequest	true	"Document request"
 // @Success		200
 // @Router			/lsp/did-close [post]
 // @id				DidClose
 func (l *Controller) DidClose(c *echo.Context) error {
-	request, err := bindBody[LspDocumentRequest](c)
+	request, err := bindBody[DocumentRequest](c)
 	if err != nil {
 		return err
 	}
-	client, err := l.client(request.LanguageId, request.PathToProject)
+	client, err := l.client(request.LanguageID, request.PathToProject)
 	if err != nil {
 		return err
 	}
-	if err := client.NotifyDidClose(c.Request().Context(), request.Uri); err != nil {
+	if err := client.NotifyDidClose(c.Request().Context(), request.URI); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
 	}
 	return c.NoContent(http.StatusOK)
@@ -157,21 +157,21 @@ func (l *Controller) DidClose(c *echo.Context) error {
 // @Tags			Language servers
 // @Accept			json
 // @Produce		json
-// @Param			request	body		LspCompletionParams	true	"Completion request"
+// @Param			request	body		CompletionRequest	true	"Completion request"
 // @Success		200		{object}	CompletionList
 // @Router			/lsp/completions [post]
 // @id				Completions
 func (l *Controller) Completions(c *echo.Context) error {
-	request, err := bindBody[LspCompletionParams](c)
+	request, err := bindBody[CompletionRequest](c)
 	if err != nil {
 		return err
 	}
-	client, err := l.client(request.LanguageId, request.PathToProject)
+	client, err := l.client(request.LanguageID, request.PathToProject)
 	if err != nil {
 		return err
 	}
 	list, err := client.GetCompletion(c.Request().Context(), CompletionParams{
-		TextDocument: TextDocumentIdentifier{URI: request.Uri},
+		TextDocument: TextDocumentIdentifier{URI: request.URI},
 		Position:     request.Position,
 		Context:      request.Context,
 	})
@@ -188,7 +188,7 @@ func (l *Controller) Completions(c *echo.Context) error {
 // @Param			languageId		query	string	true	"Language ID (e.g., python, typescript)"
 // @Param			pathToProject	query	string	true	"Path to project"
 // @Param			uri				query	string	true	"Document URI"
-// @Success		200				{array}	LspSymbol
+// @Success		200				{array}	Symbol
 // @Router			/lsp/document-symbols [get]
 // @id				DocumentSymbols
 func (l *Controller) DocumentSymbols(c *echo.Context) error {
@@ -214,7 +214,7 @@ func (l *Controller) DocumentSymbols(c *echo.Context) error {
 // @Param			query			query	string	true	"Search query"
 // @Param			languageId		query	string	true	"Language ID (e.g., python, typescript)"
 // @Param			pathToProject	query	string	true	"Path to project"
-// @Success		200				{array}	LspSymbol
+// @Success		200				{array}	Symbol
 // @Router			/lsp/workspacesymbols [get]
 // @id				WorkspaceSymbols
 func (l *Controller) WorkspaceSymbols(c *echo.Context) error {

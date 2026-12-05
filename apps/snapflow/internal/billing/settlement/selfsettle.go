@@ -18,9 +18,10 @@ import (
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/types"
+	"github.com/snapflowio/contracts-go/escrow"
 	"github.com/snapflowio/contracts-go/escrowhash"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -234,7 +235,7 @@ func (service *Service) exitCalldata(
 		calldata, err := chain.contract.TryPackClaimBatch(items)
 		return calldata, false, err
 	}
-	withdrawal := escrowhash.HostWithdrawal{Host: service.host.Address(), Relayer: common.Address{}, RelayFee: new(big.Int)}
+	withdrawal := escrow.HostWithdrawal{Host: service.host.Address(), Relayer: common.Address{}, RelayFee: new(big.Int)}
 	if withdrawal.Nonce, err = chain.hostWithdrawalNonceOf(ctx, withdrawal.Host); err != nil {
 		return nil, false, err
 	}

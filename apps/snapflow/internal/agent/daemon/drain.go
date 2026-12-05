@@ -12,9 +12,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/snapflowio/snapflow/internal/agent/health"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const startupFailureReason = "Snapflow startup did not complete phase: "
@@ -68,7 +67,7 @@ func (daemon *Daemon) publishFinalReadiness(ctx context.Context, state apiclient
 	if daemon.client == nil {
 		return
 	}
-	if err := health.ReportReadiness(context.WithoutCancel(ctx), daemon.client, daemon.version, state, reason); err != nil {
+	if err := reportReadiness(context.WithoutCancel(ctx), daemon.client, daemon.version, state, reason); err != nil {
 		daemon.logger.Warn("Failed to publish final machine readiness", "state", state, "error", err)
 	}
 }

@@ -11,6 +11,7 @@ linters:
     - dupl
     - errcheck
     - errorlint
+    - exhaustive
     - forcetypeassert
     - funlen
     - gochecknoglobals
@@ -18,6 +19,7 @@ linters:
     - gocognit
     - gocyclo
     - govet
+    - importas
     - maintidx
     - mnd
     - nestif
@@ -25,6 +27,46 @@ linters:
     - revive
     - staticcheck
   settings:
+    exhaustive:
+      default-signifies-exhaustive: true
+    importas:
+      no-unaliased: false
+      no-extra-aliases: true
+      alias:
+        - pkg: "github.com/google/go-containerregistry/pkg/v1"
+          alias: "v1"
+        - pkg: "github.com/google/go-containerregistry/pkg/v1/types"
+          alias: "registrytypes"
+        - pkg: "github.com/opencontainers/image-spec/specs-go/v1"
+          alias: "ocispec"
+        - pkg: "github.com/docker/cli/cli/config/types"
+          alias: "clitypes"
+        - pkg: "github.com/aws/aws-sdk-go-v2/service/s3/types"
+          alias: "s3types"
+        - pkg: "github.com/coreos/go-systemd/v22/dbus"
+          alias: "sdbus"
+        - pkg: "github.com/coreos/go-systemd/v22/daemon"
+          alias: "sddaemon"
+        - pkg: "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+          alias: "machinev1alpha1"
+        - pkg: "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+          alias: "validatepb"
+        - pkg: "github.com/go-git/go-git/v5/plumbing/transport/http"
+          alias: "githttp"
+        - pkg: "github.com/swaggo/http-swagger/v2"
+          alias: "httpSwagger"
+        - pkg: "github.com/hashicorp/go-plugin"
+          alias: "goplugin"
+        - pkg: "golang.org/x/crypto/ssh"
+          alias: "gossh"
+        - pkg: "golang.org/x/image/draw"
+          alias: "xdraw"
+        - pkg: "math/rand/v2"
+          alias: "mathrand"
+        - pkg: "modernc.org/sqlite"
+          alias: "moderncsqlite"
+        - pkg: "github.com/sigstore/sigstore-go/pkg/tuf"
+          alias: "sigstoretuf"
     errcheck:
       check-blank: true
       check-type-assertions: true
@@ -40,9 +82,13 @@ linters:
     revive:
       rules:
         - name: exported
-          disabled: true
-        - name: package-comments
-          disabled: true
+          arguments:
+            - "disable-checks-on-constants"
+            - "disable-checks-on-functions"
+            - "disable-checks-on-methods"
+            - "disable-checks-on-types"
+            - "disable-checks-on-variables"
+        - name: var-naming
     gocognit:
       min-complexity: 15
     gocyclo:
@@ -64,7 +110,6 @@ linters:
             - "**/apps/snapflow/internal/supplychain/release/**"
             - "**/apps/snapflow/internal/foundation/state/**"
             - "**/apps/snapflow/internal/agent/inventory/**"
-            - "**/apps/snapflow/internal/workloads/runtime/*.go"
             - "**/apps/snapflow/internal/network/tunnel/plan/**"
           deny:
             - pkg: "github.com/snapflowio/snapflow/internal"
@@ -85,7 +130,8 @@ linters:
             - "**/apps/snapflow/internal/agent/telemetry/**"
           allow:
             - "github.com/snapflowio/snapflow/internal/agent/readiness"
-            - "github.com/snapflowio/snapflow/internal/workloads/runtime$"
+            - "github.com/snapflowio/snapflow/internal/supplychain/guestrelease$"
+            - "github.com/snapflowio/snapflow/internal/workloads/sandboxruntime$"
           deny:
             - pkg: "github.com/snapflowio/snapflow/internal"
               desc: "readiness metrics depend only on the runtime contracts"
@@ -110,10 +156,10 @@ linters:
               desc: "leaf packages must not depend on telemetry"
             -
               pkg: "github.com/snapflowio/snapflow/internal/agent/inventory"
-              desc: "host inventory is wired by the daemon"
+              desc: "machine inventory is wired by the daemon"
             - &snapflow-microvm
-              pkg: "github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
-              desc: "only the daemon opens the microVM runtime; everything else uses the internal/workloads/runtime contracts"
+              pkg: "github.com/snapflowio/snapflow/internal/workloads/sandboxruntime$"
+              desc: "foundation, supply-chain, network and UI packages declare the runtime methods they need instead of importing the sandbox runtime"
             - &snapflow-sandbox
               pkg: "github.com/snapflowio/snapflow/internal/workloads/sandbox$"
               desc: "daemon components are composed only by the daemon"
@@ -132,11 +178,8 @@ linters:
             - &snapflow-localapi
               pkg: "github.com/snapflowio/snapflow/internal/agent/localapi$"
               desc: "daemon components are composed only by the daemon"
-            - &snapflow-health
-              pkg: "github.com/snapflowio/snapflow/internal/agent/health$"
-              desc: "daemon components are composed only by the daemon"
-            - &snapflow-hostreport
-              pkg: "github.com/snapflowio/snapflow/internal/agent/hostreport$"
+            - &snapflow-machinereport
+              pkg: "github.com/snapflowio/snapflow/internal/agent/machinereport$"
               desc: "daemon components are composed only by the daemon"
             - &snapflow-jobs
               pkg: "github.com/snapflowio/snapflow/internal/workloads/jobs"
@@ -156,17 +199,17 @@ linters:
             - "**/apps/snapflow/internal/network/control/**"
             - "**/apps/snapflow/internal/install/**"
             - "**/apps/snapflow/internal/supplychain/guestrelease/**"
-            - "**/apps/snapflow/internal/workloads/runtime/microvm/**"
+            - "**/apps/snapflow/internal/workloads/sandboxruntime/**"
             - "!$test"
           deny:
+            - *snapflow-microvm
             - *snapflow-sandbox
             - *snapflow-meter
             - *snapflow-snapshot
             - *snapflow-tunnel
             - *snapflow-sshgateway
             - *snapflow-localapi
-            - *snapflow-health
-            - *snapflow-hostreport
+            - *snapflow-machinereport
             - *snapflow-jobs
             - *snapflow-daemon
             - *snapflow-console
@@ -177,21 +220,19 @@ linters:
             - "**/apps/snapflow/internal/agent/doctor/**"
           deny:
             - *snapflow-install
-            - *snapflow-microvm
             - *snapflow-sandbox
             - *snapflow-meter
             - *snapflow-snapshot
             - *snapflow-tunnel
             - *snapflow-sshgateway
             - *snapflow-localapi
-            - *snapflow-health
-            - *snapflow-hostreport
+            - *snapflow-machinereport
             - *snapflow-jobs
             - *snapflow-daemon
             - *snapflow-console
             - *snapflow-releaser
             - pkg: "github.com/snapflowio/snapflow/internal/network/control"
-              desc: "doctor checks run locally and offline; reporting them is the host reporter's job"
+              desc: "doctor checks run locally and offline; reporting them is the machine reporter's job"
         snapflow-components:
           list-mode: lax
           files:
@@ -202,11 +243,9 @@ linters:
             - "**/apps/snapflow/internal/network/tunnel/**"
             - "**/apps/snapflow/internal/network/sshgateway/**"
             - "**/apps/snapflow/internal/agent/localapi/**"
-            - "**/apps/snapflow/internal/agent/health/**"
-            - "**/apps/snapflow/internal/agent/hostreport/**"
+            - "**/apps/snapflow/internal/agent/machinereport/**"
           deny:
             - *snapflow-install
-            - *snapflow-microvm
             - *snapflow-daemon
             - *snapflow-console
             - *snapflow-releaser
@@ -219,8 +258,7 @@ linters:
             - "**/apps/snapflow/internal/network/tunnel/**"
             - "**/apps/snapflow/internal/network/sshgateway/**"
             - "**/apps/snapflow/internal/agent/localapi/**"
-            - "**/apps/snapflow/internal/agent/health/**"
-            - "**/apps/snapflow/internal/agent/hostreport/**"
+            - "**/apps/snapflow/internal/agent/machinereport/**"
           deny:
             - *snapflow-sandbox
             - *snapflow-meter
@@ -228,8 +266,7 @@ linters:
             - *snapflow-tunnel
             - *snapflow-sshgateway
             - *snapflow-localapi
-            - *snapflow-health
-            - *snapflow-hostreport
+            - *snapflow-machinereport
             - *snapflow-jobs
         snapflow-jobs:
           list-mode: lax
@@ -241,23 +278,51 @@ linters:
             - *snapflow-tunnel
             - *snapflow-sshgateway
             - *snapflow-localapi
-            - *snapflow-health
         snapflow-microvm-engine:
           list-mode: lax
           files:
             - "**/apps/snapflow/**"
-            - "!**/apps/snapflow/internal/workloads/runtime/microvm/**"
+            - "!**/apps/snapflow/internal/workloads/sandboxruntime/**"
+            - "!**/apps/snapflow/cmd/snapflow/**"
           deny:
-            - pkg: "github.com/snapflowio/microvm-go$"
-              desc: "the microVM engine is reached only through internal/workloads/runtime/microvm"
-            - pkg: "github.com/snapflowio/microvm-go/hypervisor/"
-              desc: "hypervisor backends are wired only by internal/workloads/runtime/microvm"
+            - pkg: "github.com/snapflowio/microvm-go/engine$"
+              desc: "the microVM engine is opened only by internal/workloads/sandboxruntime"
+        snapflow-microvm-preflight:
+          list-mode: lax
+          files:
+            - "**/apps/snapflow/**"
+            - "!**/apps/snapflow/internal/agent/doctor/**"
+            - "!**/apps/snapflow/internal/agent/daemon/**"
+            - "!**/apps/snapflow/internal/workloads/sandboxruntime/**"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/preflight$"
+              desc: "machine preflight runs only in the doctor, the daemon bootstrap and the sandbox runtime"
+        snapflow-microvm-erofs:
+          list-mode: lax
+          files:
+            - "**/apps/snapflow/**"
+            - "!**/apps/snapflow/internal/supplychain/guestrelease/**"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/erofs$"
+              desc: "guest disk artifacts are built only by the guest release publisher"
+        snapflow-microvm-reexec:
+          list-mode: lax
+          files:
+            - "**/apps/snapflow/**"
+            - "!**/apps/snapflow/cmd/snapflow/**"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/reexec$"
+              desc: "only the snapflow command dispatches the microVM re-exec entry points"
         snapflow-microvm:
           list-mode: lax
           files:
-            - "**/apps/snapflow/internal/**"
-            - "!**/apps/snapflow/internal/agent/daemon/**"
-            - "!**/apps/snapflow/internal/workloads/runtime/microvm/**"
+            - "**/apps/snapflow/internal/foundation/**"
+            - "**/apps/snapflow/internal/install/**"
+            - "**/apps/snapflow/internal/supplychain/**"
+            - "**/apps/snapflow/internal/network/**"
+            - "**/apps/snapflow/internal/ui/**"
+            - "**/apps/snapflow/internal/agent/abuse/**"
+            - "**/apps/snapflow/internal/agent/telemetry/**"
           deny:
             - *snapflow-microvm
         snapflow-daemon-product:
@@ -489,8 +554,6 @@ linters:
               desc: "only the command composes the SSH server"
             - pkg: "github.com/snapflowio/guest/internal/terminal$"
               desc: "only the command composes the terminal server"
-            - pkg: "github.com/snapflowio/guest/internal/lifecycle$"
-              desc: "only the command composes the lifecycle server"
         guest-toolbox-handlers:
           list-mode: lax
           files:
@@ -501,7 +564,7 @@ linters:
               desc: "toolbox handler packages must not depend on each other"
             - pkg: "github.com/snapflowio/guest/internal/toolbox/fs"
               desc: "toolbox handler packages must not depend on each other"
-            - pkg: "github.com/snapflowio/guest/internal/toolbox/git"
+            - pkg: "github.com/snapflowio/guest/internal/toolbox/githandler"
               desc: "toolbox handler packages must not depend on each other"
             - pkg: "github.com/snapflowio/guest/internal/toolbox/lsp"
               desc: "toolbox handler packages must not depend on each other"
@@ -548,6 +611,7 @@ linters:
             - "**/libs/microvm-go/**"
           allow:
             - "github.com/snapflowio/tunnel-go/reconnect$"
+            - "github.com/snapflowio/tunnel-go/stallwatch$"
             - "github.com/snapflowio/tunnel-go/streamio$"
           deny:
             - pkg: "github.com/snapflowio/common-go"
@@ -576,74 +640,254 @@ linters:
             - *lib-tunnel
             - *lib-machine-proto
             - *lib-api-client
-        microvm-go-leaf:
+        microvm-go-vocabulary:
           list-mode: lax
           files:
-            - "**/libs/microvm-go/layout/**"
-            - "**/libs/microvm-go/types/**"
+            - "**/libs/microvm-go/*.go"
+          allow:
+            - "github.com/snapflowio/microvm-go/guest$"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/"
+              desc: "the root vocabulary imports only the guest contract"
+        microvm-go-guest-contract:
+          list-mode: lax
+          files:
             - "**/libs/microvm-go/guest/**"
-            - "**/libs/microvm-go/restartpolicy/**"
           deny:
-            - &microvm-root
-              pkg: "github.com/snapflowio/microvm-go$"
-              desc: "only commands and applications compose the engine"
-            - &microvm-runtime
-              pkg: "github.com/snapflowio/microvm-go/internal/runtime$"
-              desc: "only the engine root composes the runtime backend"
-            -
-              pkg: "github.com/snapflowio/microvm-go/hypervisor"
-              desc: "hypervisor backends are wired by the runtime"
-            - &microvm-network
-              pkg: "github.com/snapflowio/microvm-go/network"
-              desc: "host networking is wired by the runtime"
-            -
-              pkg: "github.com/snapflowio/microvm-go/host"
-              desc: "host preflight is wired by the runtime"
-            - &microvm-imagecache
-              pkg: "github.com/snapflowio/microvm-go/imagecache"
-              desc: "the image cache is wired by the runtime"
-            - &microvm-builds
-              pkg: "github.com/snapflowio/microvm-go/builds"
-              desc: "image builds are wired by the runtime"
+            - pkg: "github.com/snapflowio/microvm-go$"
+              desc: "the guest contract imports nothing else in the module"
+            - pkg: "github.com/snapflowio/microvm-go/"
+              desc: "the guest contract imports nothing else in the module"
+        microvm-go-public-entry-points:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/**"
+            - "**/libs/microvm-go/erofs/**"
+            - "**/libs/microvm-go/preflight/**"
+            - "**/libs/microvm-go/reexec/**"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/engine$"
+              desc: "only commands and applications open the engine"
+            - pkg: "github.com/snapflowio/microvm-go/reexec$"
+              desc: "only commands dispatch the re-exec entry points"
+        microvm-go-l0:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/datadir/**"
+            - "**/libs/microvm-go/internal/fileio/**"
+            - "**/libs/microvm-go/internal/guestlog/**"
+            - "**/libs/microvm-go/internal/vmsocket/**"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/internal/"
+              desc: "L0 primitives import only the root vocabulary and the guest contract"
+            - &microvm-preflight
+              pkg: "github.com/snapflowio/microvm-go/preflight$"
+              desc: "machine preflight sits above the primitives and machine resources"
+            - &microvm-erofs
+              pkg: "github.com/snapflowio/microvm-go/erofs$"
+              desc: "EROFS formatting sits above the primitives and machine resources"
+        microvm-go-l1:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/admission/**"
+            - "**/libs/microvm-go/internal/diskusage/**"
+            - "**/libs/microvm-go/internal/ext4/**"
+            - "**/libs/microvm-go/internal/filecopy/**"
+            - "**/libs/microvm-go/internal/fsmaintenance/**"
+            - "**/libs/microvm-go/internal/gpu/**"
+            - "**/libs/microvm-go/internal/guestconfig/**"
+            - "**/libs/microvm-go/internal/jail/**"
+            - "**/libs/microvm-go/internal/network/**"
+            - "**/libs/microvm-go/internal/transfer/**"
+            - "**/libs/microvm-go/preflight/**"
+            - "**/libs/microvm-go/erofs/**"
+            - "**/libs/microvm-go/reexec/**"
+          deny:
+            - &microvm-cloudhypervisor
+              pkg: "github.com/snapflowio/microvm-go/internal/cloudhypervisor"
+              desc: "VMM and guest-channel packages are imported only by higher layers"
+            - &microvm-guestcontrol
+              pkg: "github.com/snapflowio/microvm-go/internal/guestcontrol$"
+              desc: "VMM and guest-channel packages are imported only by higher layers"
+            - &microvm-guestinit
+              pkg: "github.com/snapflowio/microvm-go/internal/guestinit$"
+              desc: "the in-VM init is composed only by cmd/guest-init"
+            - &microvm-rootfsexport
+              pkg: "github.com/snapflowio/microvm-go/internal/rootfsexport$"
+              desc: "VMM and guest-channel packages are imported only by higher layers"
+            - &microvm-vm
+              pkg: "github.com/snapflowio/microvm-go/internal/vm$"
+              desc: "single-VM and artifact packages are imported only by higher layers"
+            - &microvm-images
+              pkg: "github.com/snapflowio/microvm-go/internal/images$"
+              desc: "single-VM and artifact packages are imported only by higher layers"
             - &microvm-volumes
-              pkg: "github.com/snapflowio/microvm-go/volumes"
-              desc: "volumes are wired by the runtime"
-            -
-              pkg: "github.com/snapflowio/microvm-go/devices"
-              desc: "devices are wired by the runtime"
-        microvm-go-hypervisor-contract:
+              pkg: "github.com/snapflowio/microvm-go/internal/volumes$"
+              desc: "single-VM and artifact packages are imported only by higher layers"
+            - &microvm-snapshots
+              pkg: "github.com/snapflowio/microvm-go/internal/snapshots$"
+              desc: "single-VM and artifact packages are imported only by higher layers"
+            - &microvm-instancestore
+              pkg: "github.com/snapflowio/microvm-go/internal/instancestore$"
+              desc: "lower layers take plain inputs; the record owner converts persisted records"
+            - &microvm-templates
+              pkg: "github.com/snapflowio/microvm-go/internal/templates$"
+              desc: "feature packages are imported only by the instance manager and the engine"
+            - &microvm-forks
+              pkg: "github.com/snapflowio/microvm-go/internal/forks$"
+              desc: "feature packages are imported only by the instance manager and the engine"
+            - &microvm-builds
+              pkg: "github.com/snapflowio/microvm-go/internal/builds$"
+              desc: "feature packages are imported only by the instance manager and the engine"
+        microvm-go-l1-siblings:
           list-mode: lax
           files:
-            - "**/libs/microvm-go/hypervisor/*.go"
+            - "**/libs/microvm-go/internal/admission/**"
+            - "**/libs/microvm-go/internal/diskusage/**"
+            - "**/libs/microvm-go/internal/ext4/**"
+            - "**/libs/microvm-go/internal/filecopy/**"
+            - "**/libs/microvm-go/internal/fsmaintenance/**"
+            - "**/libs/microvm-go/internal/gpu/**"
+            - "**/libs/microvm-go/internal/guestconfig/**"
+            - "**/libs/microvm-go/internal/jail/**"
+            - "**/libs/microvm-go/internal/network/**"
+            - "**/libs/microvm-go/internal/transfer/**"
           deny:
-            - pkg: "github.com/snapflowio/microvm-go/hypervisor/"
-              desc: "the hypervisor contract must not depend on a backend"
-        microvm-go-host:
+            - *microvm-preflight
+            - *microvm-erofs
+            - pkg: "github.com/snapflowio/microvm-go/internal/admission$"
+              desc: "machine resources are siblings and do not import each other"
+            - pkg: "github.com/snapflowio/microvm-go/internal/diskusage$"
+              desc: "machine resources are siblings and do not import each other"
+            - pkg: "github.com/snapflowio/microvm-go/internal/ext4$"
+              desc: "machine resources are siblings and do not import each other"
+            - pkg: "github.com/snapflowio/microvm-go/internal/filecopy$"
+              desc: "machine resources are siblings and do not import each other"
+            - pkg: "github.com/snapflowio/microvm-go/internal/fsmaintenance$"
+              desc: "machine resources are siblings and do not import each other"
+            - pkg: "github.com/snapflowio/microvm-go/internal/gpu$"
+              desc: "machine resources are siblings and do not import each other"
+            - pkg: "github.com/snapflowio/microvm-go/internal/guestconfig$"
+              desc: "machine resources are siblings and do not import each other"
+            - pkg: "github.com/snapflowio/microvm-go/internal/jail$"
+              desc: "machine resources are siblings and do not import each other"
+            - pkg: "github.com/snapflowio/microvm-go/internal/network$"
+              desc: "machine resources are siblings and do not import each other"
+            - pkg: "github.com/snapflowio/microvm-go/internal/transfer$"
+              desc: "machine resources are siblings and do not import each other"
+        microvm-go-l2:
           list-mode: lax
           files:
-            - "**/libs/microvm-go/host/**"
+            - "**/libs/microvm-go/internal/cloudhypervisor/**"
+            - "**/libs/microvm-go/internal/guestcontrol/**"
+            - "**/libs/microvm-go/internal/guestinit/**"
+            - "**/libs/microvm-go/internal/rootfsexport/**"
           deny:
-            - *microvm-root
-            - *microvm-runtime
-            - *microvm-imagecache
-            - *microvm-builds
+            - *microvm-preflight
+            - *microvm-erofs
+            - *microvm-vm
+            - *microvm-images
             - *microvm-volumes
-            - *microvm-network
-        microvm-go-runtime-owner:
+            - *microvm-snapshots
+            - *microvm-instancestore
+            - *microvm-templates
+            - *microvm-forks
+            - *microvm-builds
+        microvm-go-l2-siblings:
           list-mode: lax
           files:
-            - "**/libs/microvm-go/**"
-            - "!**/libs/microvm-go/*.go"
-            - "!**/libs/microvm-go/internal/runtime/**"
+            - "**/libs/microvm-go/internal/cloudhypervisor/**"
+            - "**/libs/microvm-go/internal/guestcontrol/**"
+            - "**/libs/microvm-go/internal/rootfsexport/**"
           deny:
-            - *microvm-runtime
+            - pkg: "github.com/snapflowio/microvm-go/internal/cloudhypervisor$"
+              desc: "VMM and guest-channel packages are siblings and do not import each other"
+            - *microvm-guestcontrol
+            - *microvm-guestinit
+            - *microvm-rootfsexport
+        microvm-go-guestinit:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/guestinit/**"
+          deny:
+            - *microvm-cloudhypervisor
+        microvm-go-l3:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/vm/**"
+            - "**/libs/microvm-go/internal/images/**"
+            - "**/libs/microvm-go/internal/volumes/**"
+            - "**/libs/microvm-go/internal/snapshots/**"
+          deny:
+            - *microvm-preflight
+            - *microvm-guestinit
+            - *microvm-vm
+            - *microvm-images
+            - *microvm-volumes
+            - *microvm-snapshots
+            - *microvm-templates
+            - *microvm-forks
+            - *microvm-builds
+        microvm-go-l3-instancestore:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/vm/**"
+            - "**/libs/microvm-go/internal/images/**"
+            - "**/libs/microvm-go/internal/volumes/**"
+          deny:
+            - *microvm-instancestore
+        microvm-go-instancestore:
+          list-mode: strict
+          files:
+            - "**/libs/microvm-go/internal/instancestore/**"
+          allow:
+            - "$gostd"
+            - "github.com/snapflowio/microvm-go$"
+            - "github.com/snapflowio/microvm-go/guest$"
+            - "github.com/snapflowio/microvm-go/internal/datadir$"
+            - "github.com/snapflowio/microvm-go/internal/fileio$"
+        microvm-go-l4:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/internal/templates/**"
+            - "**/libs/microvm-go/internal/forks/**"
+            - "**/libs/microvm-go/internal/builds/**"
+          deny:
+            - *microvm-guestinit
+            - *microvm-templates
+            - *microvm-forks
+            - *microvm-builds
+        microvm-go-instances-owner:
+          list-mode: lax
+          files:
+            - "$all"
+            - "!**/libs/microvm-go/engine/**"
+            - "!**/libs/microvm-go/internal/instances/**"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/internal/instances$"
+              desc: "only the engine composes the instance manager"
+        microvm-go-vmmapi:
+          list-mode: lax
+          files:
+            - "$all"
+            - "!**/libs/microvm-go/internal/cloudhypervisor/**"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/internal/cloudhypervisor/vmmapi"
+              desc: "only internal/cloudhypervisor talks to the generated Cloud Hypervisor API client"
+        guest-microvm-contract:
+          list-mode: lax
+          files:
+            - "**/apps/guest/**"
+          allow:
+            - "github.com/snapflowio/microvm-go/guest$"
+          deny:
+            - *lib-microvm
         snapflow-console:
           list-mode: lax
           files:
             - "**/apps/snapflow/internal/ui/console/**"
           deny:
             - *snapflow-localapi
-            - *snapflow-health
             - *snapflow-telemetry
         snapflow-cli:
           list-mode: lax
@@ -660,6 +904,9 @@ linters:
       - linters:
           - staticcheck
         text: "QF1003:"
+      - linters:
+          - revive
+        path-except: "(^|/)(libs/microvm-go|apps/snapflow|apps/guest|libs/computer-use)/"
       - linters:
           - dupl
           - funlen

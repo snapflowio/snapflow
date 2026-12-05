@@ -16,12 +16,12 @@ import { Machine } from '../entities/machine.entity';
 import { MachineState } from '../enums/machine-state.enum';
 import { machineHostSettings } from '../utils/host-settings/machine-host-settings.util';
 import { MachineServiceHealthDto } from './machine-health.dto';
+import { MachineHostSettingsDto } from './machine-host-settings.dto';
 import {
 	MachineDiagnosticsDto,
 	MachineLocalBenchmarkDto,
 	MachinePaymentHoldsDto,
-} from './machine-host-report.dto';
-import { MachineHostSettingsDto } from './machine-host-settings.dto';
+} from './machine-report.dto';
 import { MachineRuntimeCapabilitiesDto } from './machine-runtime-capabilities.dto';
 import { MachineUpdateStatusDto } from './machine-update-status.dto';
 
@@ -292,9 +292,9 @@ export class MachineDto {
 			serviceHealth: machine.serviceHealth ?? undefined,
 			runtimeCapabilities: machine.runtimeCapabilities ?? undefined,
 			updateStatus: machine.updateStatus ?? undefined,
-			diagnostics: machine.hostReport.diagnostics,
-			paymentHolds: machine.hostReport.paymentHolds,
-			localBenchmark: machine.hostReport.localBenchmark,
+			diagnostics: machine.report.diagnostics,
+			paymentHolds: machine.report.paymentHolds,
+			localBenchmark: machine.report.localBenchmark,
 			hostSettings: machineHostSettings(machine.hostSettings),
 			enrollmentKeyId: machine.enrollmentKeyId,
 			createdAt: machine.createdAt.toISOString(),

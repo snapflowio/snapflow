@@ -10,8 +10,9 @@ package readiness
 import (
 	"fmt"
 
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type apiEnum interface {
@@ -61,7 +62,7 @@ func toAPIEnums[T apiEnum](values []string, description string) ([]T, error) {
 	return mapped, nil
 }
 
-func toAPIPlatformArtifacts(values []sandboxruntime.PlatformArtifact) ([]apiclient.MachinePlatformArtifact, error) {
+func toAPIPlatformArtifacts(values []guestrelease.Artifact) ([]apiclient.MachinePlatformArtifact, error) {
 	artifacts := make([]apiclient.MachinePlatformArtifact, 0, len(values))
 	for _, artifact := range values {
 		capabilities, err := toAPIEnums[apiclient.SandboxCapability](artifact.Capabilities, "sandbox capability")

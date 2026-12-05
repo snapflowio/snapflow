@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 )
@@ -52,7 +53,7 @@ func Reset(ctx context.Context, cfg ResetConfig) (result ResetResult, resultErr 
 		return ResetResult{}, err
 	}
 	if err := runLifecycleCLI(ctx, executor, paths.workspace, lifecycleCLI,
-		"release", "reset", "--profile", string(config.Development), "--yes"); err != nil {
+		"release", "reset", "--profile", string(deployment.Development), "--yes"); err != nil {
 		return ResetResult{}, err
 	}
 	if err := os.RemoveAll(paths.state); err != nil {

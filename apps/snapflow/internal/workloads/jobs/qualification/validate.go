@@ -14,7 +14,7 @@ import (
 	"slices"
 	"time"
 
-	distributionreference "github.com/distribution/reference"
+	"github.com/distribution/reference"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
 )
 
@@ -99,11 +99,11 @@ func withinLimit(value, maximum int64) bool {
 }
 
 func validateCanary(canary Canary) error {
-	parsedCanary, err := distributionreference.ParseAnyReference(canary.Snapshot)
+	parsedCanary, err := reference.ParseAnyReference(canary.Snapshot)
 	if err != nil {
 		return fmt.Errorf("machine qualification canary snapshot is invalid: %w", err)
 	}
-	if _, immutable := parsedCanary.(distributionreference.Digested); !immutable {
+	if _, immutable := parsedCanary.(reference.Digested); !immutable {
 		return errors.New("machine qualification canary snapshot must use an immutable digest")
 	}
 	if canary.CPU <= 0 || canary.MemoryGiB <= 0 || canary.StorageGiB <= 0 {

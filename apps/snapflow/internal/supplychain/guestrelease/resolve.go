@@ -20,8 +20,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	registrytypes "github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/snapflowio/common-go/pkg/guestspec"
+	"github.com/snapflowio/microvm-go/erofs"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/imagecache"
 )
 
 const (
@@ -46,7 +46,7 @@ type artifactKind struct {
 func releaseArtifactKind(artifactName string) (artifactKind, bool) {
 	switch artifactName {
 	case guestspec.CoreArtifactName, guestspec.DesktopArtifactName:
-		return artifactKind{indexType: componentArtifactType, platformType: imagecache.DiskArtifactType}, true
+		return artifactKind{indexType: componentArtifactType, platformType: erofs.DiskArtifactType}, true
 	case BenchmarkArtifactName:
 		return artifactKind{indexType: benchmarkArtifactType}, true
 	default:

@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/distribution/distribution/v3"
-	storagedriver "github.com/distribution/distribution/v3/registry/storage/driver"
+	"github.com/distribution/distribution/v3/registry/storage/driver"
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
@@ -64,8 +64,8 @@ func listCaches(ctx context.Context, opened registrystore.Store) ([]cacheEntry, 
 	return caches, nil
 }
 
-func cacheLastUsed(ctx context.Context, driver storagedriver.StorageDriver, repository string) (time.Time, error) {
-	modified, _, err := registrystore.ModifiedAt(ctx, driver, registrystore.TagLinkPath(repository, cacheTag))
+func cacheLastUsed(ctx context.Context, storageDriver driver.StorageDriver, repository string) (time.Time, error) {
+	modified, _, err := registrystore.ModifiedAt(ctx, storageDriver, registrystore.TagLinkPath(repository, cacheTag))
 	if err != nil {
 		return time.Time{}, fmt.Errorf("inspect build cache %s: %w", repository, err)
 	}

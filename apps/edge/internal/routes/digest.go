@@ -12,8 +12,8 @@ import (
 	"errors"
 	"fmt"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/google/uuid"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
 
@@ -80,7 +80,7 @@ type httpPolicyDigest struct {
 	AllowedOrigins      []string                       `json:"allowedOrigins"`
 	AllowCredentials    bool                           `json:"allowCredentials"`
 	ShowBrowserWarning  bool                           `json:"showBrowserWarning"`
-	AbuseCaseID         *openapi_types.UUID            `json:"abuseCaseId"`
+	AbuseCaseID         *uuid.UUID                     `json:"abuseCaseId"`
 }
 
 type tcpRouteDigest struct {

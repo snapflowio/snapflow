@@ -16,8 +16,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
-	tunnelprotocol "github.com/snapflowio/tunnel-go/protocol"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"github.com/snapflowio/tunnel-go/protocol"
 )
 
 type sessionWindow struct {
@@ -112,13 +112,13 @@ func latest(left, right time.Time) time.Time {
 	return left
 }
 
-func usageNetworkProtocol(value tunnelprotocol.Protocol) (apiclient.NetworkProtocol, error) {
+func usageNetworkProtocol(value protocol.Protocol) (apiclient.NetworkProtocol, error) {
 	switch value {
-	case tunnelprotocol.ProtocolHTTP:
+	case protocol.ProtocolHTTP:
 		return apiclient.NetworkProtocolHttp, nil
-	case tunnelprotocol.ProtocolTCP:
+	case protocol.ProtocolTCP:
 		return apiclient.NetworkProtocolTcp, nil
-	case tunnelprotocol.ProtocolUDP:
+	case protocol.ProtocolUDP:
 		return apiclient.NetworkProtocolUdp, nil
 	default:
 		return "", fmt.Errorf("unsupported usage network protocol %q", value)

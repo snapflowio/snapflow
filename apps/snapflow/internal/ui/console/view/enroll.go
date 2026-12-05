@@ -8,7 +8,7 @@
 package view
 
 import (
-	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
 )
@@ -43,7 +43,7 @@ func EnrollPhaseFinished(progress local.EnrollProgress) string {
 
 func Enrolled(result local.EnrollResult) string {
 	title := text.EnrolledTitle
-	if result.Profile == config.Development {
+	if result.Profile == deployment.Development {
 		title = text.DevelopmentEnrolledTitle
 	}
 	dashboard := result.MachineURL

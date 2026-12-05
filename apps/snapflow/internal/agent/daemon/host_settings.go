@@ -14,7 +14,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
@@ -123,7 +123,7 @@ func (watcher *hostSettingsWatcher) apply(
 		return fmt.Errorf("%w: the host settings changed", control.ErrRestartRequired), nil
 	}
 	daemon.setHostSettings(settings)
-	if err := daemon.applyHostNetwork(ctx); err != nil {
+	if err := daemon.applyMachineNetwork(ctx); err != nil {
 		return nil, err
 	}
 	return nil, nil

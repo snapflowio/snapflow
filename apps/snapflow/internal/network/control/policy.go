@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -28,7 +28,7 @@ const (
 
 var ErrRestartRequired = errors.New("machine control policy changed; restart is required")
 
-type ControlPolicy struct {
+type Policy struct {
 	SchemaVersion        int
 	Revision             int
 	IssuedAt             time.Time
@@ -39,7 +39,7 @@ type ControlPolicy struct {
 	ConnectionToken      string
 }
 
-func (policy ControlPolicy) Validate(observedAt time.Time) error {
+func (policy Policy) Validate(observedAt time.Time) error {
 	if policy.SchemaVersion <= 0 || policy.Revision <= 0 {
 		return errors.New("control policy schema version and revision must be positive")
 	}
@@ -63,10 +63,10 @@ type PolicyMaintainer struct {
 	log        *slog.Logger
 	client     *Client
 	production bool
-	initial    ControlPolicy
+	initial    Policy
 }
 
-func NewPolicyMaintainer(client *Client, production bool, initial ControlPolicy) *PolicyMaintainer {
+func NewPolicyMaintainer(client *Client, production bool, initial Policy) *PolicyMaintainer {
 	return &PolicyMaintainer{log: slog.Default(), client: client, production: production, initial: initial}
 }
 
@@ -96,7 +96,7 @@ func (maintainer *PolicyMaintainer) Run(ctx context.Context) error {
 	}
 }
 
-func validateRefresh(active, refreshed ControlPolicy) error {
+func validateRefresh(active, refreshed Policy) error {
 	if !runtimePolicyChanged(active, refreshed) {
 		return nil
 	}
@@ -106,7 +106,7 @@ func validateRefresh(active, refreshed ControlPolicy) error {
 	return fmt.Errorf("%w: revision %d replaces revision %d", ErrRestartRequired, refreshed.Revision, active.Revision)
 }
 
-func runtimePolicyChanged(active, refreshed ControlPolicy) bool {
+func runtimePolicyChanged(active, refreshed Policy) bool {
 	return active.SchemaVersion != refreshed.SchemaVersion ||
 		active.GuestRegistryURL != refreshed.GuestRegistryURL ||
 		active.DesktopEnabled != refreshed.DesktopEnabled ||
@@ -118,7 +118,7 @@ func ResolvePolicy(
 	ctx context.Context,
 	client *Client,
 	production bool,
-) (ControlPolicy, error) {
+) (Policy, error) {
 	return fetchPolicy(ctx, production, client, time.Now())
 }
 
@@ -127,16 +127,16 @@ func fetchPolicy(
 	production bool,
 	client *Client,
 	observedAt time.Time,
-) (ControlPolicy, error) {
+) (Policy, error) {
 	result, err := client.GetMachineControlPolicyWithResponse(ctx)
 	response, err := apierror.Decode(policyFetchOperation, result, err, (*apiclient.GetMachineControlPolicyResult).GetJSON200)
 	if err != nil {
-		return ControlPolicy{}, err
+		return Policy{}, err
 	}
 	if response == nil {
-		return ControlPolicy{}, errors.New("control policy response is empty")
+		return Policy{}, errors.New("control policy response is empty")
 	}
-	resolved := ControlPolicy{
+	resolved := Policy{
 		SchemaVersion:        response.SchemaVersion,
 		Revision:             response.Revision,
 		IssuedAt:             response.IssuedAt,
@@ -147,12 +147,12 @@ func fetchPolicy(
 		ConnectionToken:      response.ConnectionToken,
 	}
 	if err := resolved.Validate(observedAt); err != nil {
-		return ControlPolicy{}, fmt.Errorf("validate control policy: %w", err)
+		return Policy{}, fmt.Errorf("validate control policy: %w", err)
 	}
 	if production {
 		registry, parseErr := url.Parse(resolved.GuestRegistryURL)
 		if parseErr != nil || registry.Scheme != secureScheme {
-			return ControlPolicy{}, errors.New("production control policy guest registry must use HTTPS")
+			return Policy{}, errors.New("production control policy guest registry must use HTTPS")
 		}
 	}
 	return resolved, nil

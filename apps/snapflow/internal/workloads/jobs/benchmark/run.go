@@ -14,9 +14,9 @@ import (
 	"fmt"
 	"time"
 
-	distributionreference "github.com/distribution/reference"
+	"github.com/distribution/reference"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
@@ -41,13 +41,18 @@ func (machineBusyError) Error() string {
 
 func (machineBusyError) ErrorCode() string { return workload.ErrorCodeMachineBusy }
 
+type Runtime interface {
+	canary.Runtime
+	Inventory(context.Context) ([]microvm.Observation, error)
+}
+
 type Config struct {
-	Runtime        canary.Runtime
-	LocalRuntimes  *sandbox.LocalRuntimes
-	Converger      canary.Converger
-	Identity       *state.Identity
-	HostInventory  func(context.Context) (*machinev1alpha1.HostInventory, error)
-	BenchmarkImage string
+	Runtime          Runtime
+	LocalRuntimes    *sandbox.LocalRuntimes
+	Converger        canary.Converger
+	Identity         *state.Identity
+	MachineInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
+	BenchmarkImage   string
 }
 
 func Run(ctx context.Context, cfg Config, job Job) (json.RawMessage, error) {
@@ -61,7 +66,7 @@ func Run(ctx context.Context, cfg Config, job Job) (json.RawMessage, error) {
 	if err := assertIdle(ctx, cfg.Runtime); err != nil {
 		return nil, err
 	}
-	hostInventory, err := cfg.HostInventory(ctx)
+	machineInventory, err := cfg.MachineInventory(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("collect the host inventory: %w", err)
 	}
@@ -71,30 +76,30 @@ func Run(ctx context.Context, cfg Config, job Job) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	return sign(cfg.Identity, challenge, cfg.BenchmarkImage, measurements, hostInventory, time.Now())
+	return sign(cfg.Identity, challenge, cfg.BenchmarkImage, measurements, machineInventory, time.Now())
 }
 
 func (cfg Config) validate() error {
 	if err := cfg.Identity.Validate(); err != nil {
 		return fmt.Errorf("validate the machine benchmark identity: %w", err)
 	}
-	named, err := distributionreference.ParseNormalizedNamed(cfg.BenchmarkImage)
+	named, err := reference.ParseNormalizedNamed(cfg.BenchmarkImage)
 	if err != nil {
 		return fmt.Errorf("the guest release benchmark image is invalid: %w", err)
 	}
-	if _, pinned := named.(distributionreference.Digested); !pinned {
+	if _, pinned := named.(reference.Digested); !pinned {
 		return errors.New("the guest release benchmark image must be pinned by digest")
 	}
 	return nil
 }
 
-func assertIdle(ctx context.Context, sandboxRuntime canary.Runtime) error {
-	observations, err := sandboxRuntime.RuntimeInventory(ctx)
+func assertIdle(ctx context.Context, sandboxRuntime Runtime) error {
+	observations, err := sandboxRuntime.Inventory(ctx)
 	if err != nil {
 		return fmt.Errorf("inspect running sandboxes: %w", err)
 	}
 	for _, observation := range observations {
-		if observation.Info.State == microvmtypes.RuntimeStateStarted {
+		if observation.Info.State == microvm.StateStarted {
 			return machineBusyError{}
 		}
 	}

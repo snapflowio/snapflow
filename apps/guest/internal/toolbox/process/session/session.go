@@ -13,7 +13,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/session"
 )
@@ -27,17 +27,17 @@ import (
 // @Success		201
 // @Router			/process/session [post]
 // @id				CreateSession
-func (s *SessionController) CreateSession(c *echo.Context) error {
+func (s *Controller) CreateSession(c *echo.Context) error {
 	var request CreateSessionRequest
 	if err := httpx.BindBody(c, &request); err != nil {
-		return common_errors.NewInvalidBodyRequestError(err)
+		return httperror.NewInvalidBody(err)
 	}
 
-	if request.SessionId == session.EntrypointID {
-		return common_errors.NewBadRequestError(errors.New("provided session ID is reserved and cannot be created/overridden"))
+	if request.SessionID == session.EntrypointID {
+		return httperror.NewBadRequest(errors.New("provided session ID is reserved and cannot be created/overridden"))
 	}
 
-	err := s.sessions.Create(c.Request().Context(), request.SessionId)
+	err := s.sessions.Create(c.Request().Context(), request.SessionID)
 	if err != nil {
 		return err
 	}
@@ -52,14 +52,14 @@ func (s *SessionController) CreateSession(c *echo.Context) error {
 // @Success		204
 // @Router			/process/session/{sessionId} [delete]
 // @id				DeleteSession
-func (s *SessionController) DeleteSession(c *echo.Context) error {
-	sessionId := c.Param("sessionId")
+func (s *Controller) DeleteSession(c *echo.Context) error {
+	sessionID := c.Param("sessionId")
 
-	if sessionId == session.EntrypointID {
-		return common_errors.NewBadRequestError(errors.New("can't delete entrypoint session"))
+	if sessionID == session.EntrypointID {
+		return httperror.NewBadRequest(errors.New("can't delete entrypoint session"))
 	}
 
-	err := s.sessions.Delete(c.Request().Context(), sessionId)
+	err := s.sessions.Delete(c.Request().Context(), sessionID)
 	if err != nil {
 		return err
 	}
@@ -71,18 +71,18 @@ func (s *SessionController) DeleteSession(c *echo.Context) error {
 // @Description	Get a list of all active shell sessions
 // @Tags			Processes
 // @Produce		json
-// @Success		200	{array}	SessionDTO
+// @Success		200	{array}	DTO
 // @Router			/process/session [get]
 // @id				ListSessions
-func (s *SessionController) ListSessions(c *echo.Context) error {
+func (s *Controller) ListSessions(c *echo.Context) error {
 	sessions, err := s.sessions.List()
 	if err != nil {
 		return err
 	}
 
-	sessionDTOs := make([]SessionDTO, 0, len(sessions))
+	sessionDTOs := make([]DTO, 0, len(sessions))
 	for index := range sessions {
-		sessionDTOs = append(sessionDTOs, *SessionToDTO(&sessions[index]))
+		sessionDTOs = append(sessionDTOs, *ToDTO(&sessions[index]))
 	}
 
 	return c.JSON(http.StatusOK, sessionDTOs)
@@ -93,18 +93,18 @@ func (s *SessionController) ListSessions(c *echo.Context) error {
 // @Tags			Processes
 // @Produce		json
 // @Param			sessionId	path		string	true	"Session ID"
-// @Success		200			{object}	SessionDTO
+// @Success		200			{object}	DTO
 // @Router			/process/session/{sessionId} [get]
 // @id				GetSession
-func (s *SessionController) GetSession(c *echo.Context) error {
-	sessionId := c.Param("sessionId")
+func (s *Controller) GetSession(c *echo.Context) error {
+	sessionID := c.Param("sessionId")
 
-	found, err := s.sessions.Get(sessionId)
+	found, err := s.sessions.Get(sessionID)
 	if err != nil {
 		return err
 	}
 
-	return c.JSON(http.StatusOK, SessionToDTO(found))
+	return c.JSON(http.StatusOK, ToDTO(found))
 }
 
 // @Summary		Get session command details
@@ -116,11 +116,11 @@ func (s *SessionController) GetSession(c *echo.Context) error {
 // @Success		200			{object}	CommandDTO
 // @Router			/process/session/{sessionId}/command/{commandId} [get]
 // @id				GetSessionCommand
-func (s *SessionController) GetSessionCommand(c *echo.Context) error {
-	sessionId := c.Param("sessionId")
-	cmdId := c.Param("commandId")
+func (s *Controller) GetSessionCommand(c *echo.Context) error {
+	sessionID := c.Param("sessionId")
+	cmdID := c.Param("commandId")
 
-	command, err := s.sessions.GetCommand(sessionId, cmdId)
+	command, err := s.sessions.GetCommand(sessionID, cmdID)
 	if err != nil {
 		return err
 	}
@@ -132,14 +132,14 @@ func (s *SessionController) GetSessionCommand(c *echo.Context) error {
 // @Description	Get details of an entrypoint session including its commands
 // @Tags			Processes
 // @Produce		json
-// @Success		200	{object}	SessionDTO
+// @Success		200	{object}	DTO
 // @Router			/process/session/entrypoint [get]
 // @id				GetEntrypointSession
-func (s *SessionController) GetEntrypointSession(c *echo.Context) error {
+func (s *Controller) GetEntrypointSession(c *echo.Context) error {
 	found, err := s.sessions.Get(session.EntrypointID)
 	if err != nil {
 		return err
 	}
 
-	return c.JSON(http.StatusOK, SessionToDTO(found))
+	return c.JSON(http.StatusOK, ToDTO(found))
 }

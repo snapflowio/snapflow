@@ -20,15 +20,16 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
-func configureManagedHosts(cfg *Config) error {
-	entries := make([]control.HostEntry, len(cfg.Hosts))
+func configureManagedHosts(cfg *guestconfig.Boot) error {
+	entries := make([]guestcontrol.HostsEntry, len(cfg.Hosts))
 	for index, entry := range cfg.Hosts {
-		entries[index] = control.HostEntry{Address: entry.Address, Aliases: append([]string(nil), entry.Aliases...)}
+		entries[index] = guestcontrol.HostsEntry{Address: entry.Address, Aliases: append([]string(nil), entry.Aliases...)}
 	}
-	if err := control.WriteManagedHosts(filepath.Join(newRoot, "etc", "hosts"), entries); err != nil {
+	if err := guestcontrol.WriteManagedHosts(filepath.Join(newRoot, "etc", "hosts"), entries); err != nil {
 		return fmt.Errorf("configure managed hosts: %w", err)
 	}
 	return nil

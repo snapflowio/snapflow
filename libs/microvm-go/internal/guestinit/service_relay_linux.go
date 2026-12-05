@@ -29,6 +29,7 @@ import (
 
 	"github.com/mdlayher/vsock"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/tunnel-go/reconnect"
 	"github.com/snapflowio/tunnel-go/streamio"
 )
@@ -55,7 +56,7 @@ type platformServiceRelay struct {
 	connections   map[net.Conn]struct{}
 }
 
-func startPlatformServiceRelays(cfg *Config) (*platformServiceRelays, error) {
+func startPlatformServiceRelays(cfg *guestconfig.Boot) (*platformServiceRelays, error) {
 	services := automaticPlatformServices(cfg)
 	relays := &platformServiceRelays{
 		relays: make([]*platformServiceRelay, 0, len(services)),
@@ -79,7 +80,7 @@ func startPlatformServiceRelays(cfg *Config) (*platformServiceRelays, error) {
 	return relays, nil
 }
 
-func automaticPlatformServices(cfg *Config) []guest.Service {
+func automaticPlatformServices(cfg *guestconfig.Boot) []guest.Service {
 	seenPorts := make(map[uint32]struct{})
 	var services []guest.Service
 	for _, component := range platformComponents(cfg) {

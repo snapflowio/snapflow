@@ -11,8 +11,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/system"
+	"github.com/snapflowio/common-go/pkg/deployment"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 )
 
@@ -24,14 +24,14 @@ func (daemon *Daemon) retire(ctx context.Context) {
 }
 
 func (daemon *Daemon) disableServices(ctx context.Context) error {
-	if daemon.cfg.Profile.Name == config.Development {
+	if daemon.cfg.Profile.Name == deployment.Development {
 		return nil
 	}
-	units := []string{system.UpdateTimerUnit, system.ServiceUnit}
+	units := []string{systemd.UpdateTimerUnit, systemd.ServiceUnit}
 	if err := systemd.Disable(ctx, units...); err != nil {
 		return fmt.Errorf("disable the Snapflow services: %w", err)
 	}
-	if err := systemd.QueueStop(ctx, append(units, system.VMSliceUnit)...); err != nil {
+	if err := systemd.QueueStop(ctx, append(units, microvm.SystemdSlice)...); err != nil {
 		return fmt.Errorf("stop the Snapflow services: %w", err)
 	}
 	return nil

@@ -1,0 +1,60 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Snapflow is licensed under the GNU Affero General Public License v3.0.
+// You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+//
+// SPDX-License-Identifier: AGPL-3.0
+
+package githandler
+
+type AddRequest struct {
+	Path  string   `json:"path" validate:"required"`
+	Files []string `json:"files" validate:"required"`
+} //	@name	GitAddRequest
+
+type CloneRequest struct {
+	URL             string  `json:"url" validate:"required"`
+	Path            string  `json:"path" validate:"required"`
+	Username        *string `json:"username,omitempty"`
+	Password        *string `json:"password,omitempty"`
+	Branch          *string `json:"branch,omitempty"`
+	CommitID        *string `json:"commit_id,omitempty"`
+	InsecureSkipTLS *bool   `json:"insecure_skip_tls,omitempty"`
+} //	@name	GitCloneRequest
+
+type CommitRequest struct {
+	Path       string `json:"path" validate:"required"`
+	Message    string `json:"message" validate:"required"`
+	Author     string `json:"author" validate:"required"`
+	Email      string `json:"email" validate:"required"`
+	AllowEmpty bool   `json:"allow_empty,omitempty"`
+} //	@name	GitCommitRequest
+
+type CommitResponse struct {
+	Hash string `json:"hash" validate:"required"`
+} //	@name	GitCommitResponse
+
+type BranchRequest struct {
+	Path string `json:"path" validate:"required"`
+	Name string `json:"name" validate:"required"`
+} //	@name	GitBranchRequest
+
+type DeleteBranchRequest struct {
+	Path string `json:"path" validate:"required"`
+	Name string `json:"name" validate:"required"`
+} //	@name	GitDeleteBranchRequest
+
+type ListBranchResponse struct {
+	Branches []string `json:"branches" validate:"required"`
+} //	@name	ListBranchResponse
+
+type RepoRequest struct {
+	Path     string  `json:"path" validate:"required"`
+	Username *string `json:"username,omitempty"`
+	Password *string `json:"password,omitempty"`
+} //	@name	GitRepoRequest
+
+type CheckoutRequest struct {
+	Path   string `json:"path" validate:"required"`
+	Branch string `json:"branch" validate:"required"`
+} //	@name	GitCheckoutRequest

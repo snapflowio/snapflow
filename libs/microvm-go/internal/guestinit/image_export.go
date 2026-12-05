@@ -22,22 +22,22 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 )
 
 const (
-	imageExportRoot          = "/export"
-	imageExportOverlayFlags  = syscall.MS_RDONLY | syscall.MS_NOSUID | syscall.MS_NODEV | syscall.MS_NOEXEC
-	hostTeardownPollInterval = time.Hour
+	imageExportRoot             = "/export"
+	imageExportOverlayFlags     = syscall.MS_RDONLY | syscall.MS_NOSUID | syscall.MS_NODEV | syscall.MS_NOEXEC
+	machineTeardownPollInterval = time.Hour
 )
 
 func runImageExport(bootStarted time.Time) error {
 	if err := runBootPhase(bootStarted, bootPhaseRootFilesystem, mountImageExportRoot); err != nil {
 		return err
 	}
-	listener, err := control.ListenHostVSock(rootfsexport.Port)
+	listener, err := guestcontrol.Listen(rootfsexport.Port)
 	if err != nil {
 		return err
 	}
@@ -46,13 +46,13 @@ func runImageExport(bootStarted time.Time) error {
 	}); err != nil {
 		Log("export root filesystem: %v", err)
 	}
-	awaitHostTeardown()
+	awaitMachineTeardown()
 	return nil
 }
 
-func awaitHostTeardown() {
+func awaitMachineTeardown() {
 	for {
-		time.Sleep(hostTeardownPollInterval)
+		time.Sleep(machineTeardownPollInterval)
 	}
 }
 
@@ -60,7 +60,7 @@ func mountImageExportRoot() error {
 	if err := mountRootLayers(imageExportOverlayFlags, ""); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(imageExportRoot, filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(imageExportRoot, fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create %s: %w", imageExportRoot, err)
 	}
 	options := fmt.Sprintf("lowerdir=%s:%s", overlayUpperDir, lowerDir)

@@ -13,12 +13,12 @@ import (
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/logging"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/agent/daemon"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
-	"github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
 	"github.com/spf13/cobra"
 )
 

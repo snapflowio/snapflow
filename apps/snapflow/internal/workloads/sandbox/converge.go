@@ -17,10 +17,10 @@ import (
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
@@ -35,18 +35,13 @@ type runtimeMissingError struct{}
 func (runtimeMissingError) Error() string     { return "the sandbox runtime no longer exists" }
 func (runtimeMissingError) ErrorCode() string { return workload.ErrorCodeRuntimeMissing }
 
-type staleAssignmentCoder interface {
-	error
-	ErrorCode() string
-}
-
 type ConvergerConfig struct {
 	RuntimeIdentity string
 	ReleaseIdentity string
 }
 
 type ConvergerDependencies struct {
-	Runtime   sandboxruntime.Sandboxes
+	Runtime   Runtime
 	Client    *control.Client
 	Snapshots SnapshotSource
 	Meter     UsageMeter
@@ -54,7 +49,7 @@ type ConvergerDependencies struct {
 }
 
 type Converger struct {
-	runtime         sandboxruntime.Sandboxes
+	runtime         Runtime
 	client          *control.Client
 	snapshots       SnapshotSource
 	meter           UsageMeter
@@ -100,12 +95,15 @@ func (converger *Converger) Converge(ctx context.Context, target Target) (state.
 	return run.finish(actErr), nil
 }
 
-func (converger *Converger) observe(ctx context.Context, sandboxID string) (*microvmtypes.RuntimeObservation, error) {
-	observation, found, err := converger.runtime.RuntimeObservation(ctx, sandboxID)
+func (converger *Converger) observe(ctx context.Context, sandboxID string) (*microvm.Observation, error) {
+	observation, err := converger.runtime.Observe(ctx, sandboxID)
+	if errors.Is(err, microvm.ErrNotFound) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
-	if !found || !observation.ControlPlaneManaged {
+	if !observation.ControlPlaneManaged {
 		return nil, nil
 	}
 	return &observation, nil
@@ -207,11 +205,6 @@ func (converger *Converger) result(err error, timings map[string]uint32) *machin
 		result.Diagnostic = &diagnostic
 	}
 	return result
-}
-
-func isStaleAssignment(err error) bool {
-	var coded staleAssignmentCoder
-	return errors.As(err, &coded) && coded.ErrorCode() == sandboxruntime.StaleAssignmentErrorCode
 }
 
 func discardSecrets(secrets *machinev1alpha1.SandboxSecrets) {

@@ -13,12 +13,12 @@ import (
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/computer-use/plugin"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse"
 	"github.com/snapflowio/guest/internal/toolbox/fs"
-	"github.com/snapflowio/guest/internal/toolbox/git"
+	"github.com/snapflowio/guest/internal/toolbox/githandler"
 	"github.com/snapflowio/guest/internal/toolbox/lsp"
 	"github.com/snapflowio/guest/internal/toolbox/port"
 	"github.com/snapflowio/guest/internal/toolbox/process"
@@ -39,9 +39,9 @@ type routerDeps struct {
 func (s *Server) newRouter(deps routerDeps) *echo.Echo {
 	r := echo.NewWithConfig(echo.Config{
 		Logger: s.logger,
-		HTTPErrorHandler: common_errors.NewHTTPErrorHandler(func(ctx *echo.Context, err error) common_errors.ErrorResponse {
+		HTTPErrorHandler: httperror.NewHandler(func(ctx *echo.Context, err error) httperror.Response {
 			request := ctx.Request()
-			return common_errors.ErrorResponse{
+			return httperror.Response{
 				StatusCode: http.StatusInternalServerError,
 				Message:    err.Error(),
 				Code:       internalServerErrorCode,
@@ -52,7 +52,7 @@ func (s *Server) newRouter(deps routerDeps) *echo.Echo {
 		}),
 		Validator: newRequestValidator(),
 	})
-	r.Use(common_errors.Recovery())
+	r.Use(httperror.Recovery())
 	r.Use(middleware.RequestLogger())
 	r.Use(newCredentialMiddleware(s.cfg.AuthHeader, s.cfg.AuthTokenFile))
 
@@ -131,18 +131,18 @@ func (s *Server) registerProcessRoutes(group *echo.Group, interpreterController 
 }
 
 func registerGitRoutes(group *echo.Group) {
-	group.GET("/branches", git.ListBranches)
-	group.GET("/history", git.GetCommitHistory)
-	group.GET("/status", git.GetStatus)
+	group.GET("/branches", githandler.ListBranches)
+	group.GET("/history", githandler.GetCommitHistory)
+	group.GET("/status", githandler.GetStatus)
 
-	group.POST("/add", git.AddFiles)
-	group.POST("/branches", git.CreateBranch)
-	group.POST("/checkout", git.CheckoutBranch)
-	group.DELETE("/branches", git.DeleteBranch)
-	group.POST("/clone", git.CloneRepository)
-	group.POST("/commit", git.CommitChanges)
-	group.POST("/pull", git.PullChanges)
-	group.POST("/push", git.PushChanges)
+	group.POST("/add", githandler.AddFiles)
+	group.POST("/branches", githandler.CreateBranch)
+	group.POST("/checkout", githandler.CheckoutBranch)
+	group.DELETE("/branches", githandler.DeleteBranch)
+	group.POST("/clone", githandler.CloneRepository)
+	group.POST("/commit", githandler.CommitChanges)
+	group.POST("/pull", githandler.PullChanges)
+	group.POST("/push", githandler.PushChanges)
 }
 
 func registerLSPRoutes(group *echo.Group, controller *lsp.Controller) {

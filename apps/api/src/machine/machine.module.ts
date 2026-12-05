@@ -71,7 +71,7 @@ import { MachineQualificationAppraisalService } from './services/qualification/m
 import { MachineReassessmentService } from './services/qualification/machine-reassessment.service';
 import { MachineReliabilityService } from './services/qualification/machine-reliability.service';
 import { MachineReliabilityRetentionService } from './services/qualification/machine-reliability-retention.service';
-import { MachineHostReportService } from './services/reports/machine-host-report.service';
+import { MachineReportService } from './services/reports/machine-report.service';
 import { MachineTrafficService } from './services/reports/machine-traffic.service';
 import { MachineUpdateDecisionService } from './services/updates/machine-update-decision.service';
 import { MachineUsageService } from './services/usage/machine-usage.service';
@@ -127,7 +127,7 @@ import { MachineUsageService } from './services/usage/machine-usage.service';
 		MachineEnrollmentKeyDirectoryService,
 		MachineEnrollmentService,
 		MachineHealthService,
-		MachineHostReportService,
+		MachineReportService,
 		MachineJobNotificationService,
 		MachineDirectoryService,
 		MachineHostSettingsService,

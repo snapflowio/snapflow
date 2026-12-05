@@ -24,7 +24,7 @@ import (
 	"path/filepath"
 	"regexp"
 
-	mobyuser "github.com/moby/sys/user"
+	"github.com/moby/sys/user"
 )
 
 const (
@@ -59,16 +59,16 @@ func ensureWorkloadUser(name string, files accountFiles) error {
 	if !accountNamePattern.MatchString(name) {
 		return nil
 	}
-	users, err := mobyuser.ParsePasswdFile(files.passwd)
+	users, err := user.ParsePasswdFile(files.passwd)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("read %s: %w", files.passwd, err)
 	}
-	for _, user := range users {
-		if user.Name == name {
+	for _, account := range users {
+		if account.Name == name {
 			return nil
 		}
 	}
-	groups, err := mobyuser.ParseGroupFile(files.group)
+	groups, err := user.ParseGroupFile(files.group)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("read %s: %w", files.group, err)
 	}
@@ -94,10 +94,10 @@ func ensureWorkloadUser(name string, files accountFiles) error {
 	return nil
 }
 
-func firstFreeID(users []mobyuser.User, groups []mobyuser.Group) (int, error) {
+func firstFreeID(users []user.User, groups []user.Group) (int, error) {
 	taken := make(map[int]struct{}, len(users)+len(groups))
-	for _, user := range users {
-		taken[user.Uid] = struct{}{}
+	for _, account := range users {
+		taken[account.Uid] = struct{}{}
 	}
 	for _, group := range groups {
 		taken[group.Gid] = struct{}{}

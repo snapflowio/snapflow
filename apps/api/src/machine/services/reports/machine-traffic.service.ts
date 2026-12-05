@@ -15,12 +15,12 @@ import { formatStatementMonth } from '../../../billing/utils/reporting/billing-s
 import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { MachineListing } from '../../../marketplace/entities/machine-listing.entity';
-import type { MachineTrafficReportDto } from '../../dto/machine-host-report.dto';
+import type { MachineTrafficReportDto } from '../../dto/machine-report.dto';
 import {
 	clearPreviousMonthTrafficCaps,
 	platformObservedTrafficBytes,
 } from '../../queries/machine-traffic.query';
-import { assertTrafficReportPlausible } from '../../utils/reports/machine-host-report.util';
+import { assertTrafficReportPlausible } from '../../utils/reports/machine-report.util';
 
 @Injectable()
 export class MachineTrafficService {

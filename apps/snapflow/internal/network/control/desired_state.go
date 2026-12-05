@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
 

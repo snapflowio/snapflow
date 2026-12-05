@@ -15,7 +15,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 func stateDescriptions() map[apiclient.MachineState]string {

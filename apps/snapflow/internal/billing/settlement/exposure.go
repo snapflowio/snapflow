@@ -12,7 +12,7 @@ import (
 	"math/big"
 
 	"github.com/snapflowio/contracts-go/escrowhash"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 func channelAmounts(channel apiclient.MachineSettlementChannel) (claimed, cumulative *big.Int, err error) {

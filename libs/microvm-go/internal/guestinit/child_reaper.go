@@ -24,7 +24,7 @@ import (
 	"syscall"
 	"time"
 
-	reaper "github.com/ramr/go-reaper"
+	"github.com/ramr/go-reaper"
 )
 
 const (

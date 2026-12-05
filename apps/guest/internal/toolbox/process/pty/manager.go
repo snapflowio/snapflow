@@ -13,32 +13,32 @@ import (
 	"github.com/snapflowio/guest/internal/syncmap"
 )
 
-func NewPTYManager() *PTYManager {
-	return &PTYManager{sessions: syncmap.New[string, *PTYSession]()}
+func NewPTYManager() *Manager {
+	return &Manager{sessions: syncmap.New[string, *Session]()}
 }
 
-func (m *PTYManager) Add(s *PTYSession) bool {
+func (m *Manager) Add(s *Session) bool {
 	return m.sessions.SetIfAbsent(s.info.ID, s)
 }
 
-func (m *PTYManager) Get(id string) (*PTYSession, bool) {
+func (m *Manager) Get(id string) (*Session, bool) {
 	return m.sessions.Get(id)
 }
 
-func (m *PTYManager) Delete(id string) (*PTYSession, bool) {
+func (m *Manager) Delete(id string) (*Session, bool) {
 	return m.sessions.Pop(id)
 }
 
-func (m *PTYManager) List() []PTYSessionInfo {
+func (m *Manager) List() []SessionInfo {
 	sessions := m.sessions.Values()
-	out := make([]PTYSessionInfo, 0, len(sessions))
+	out := make([]SessionInfo, 0, len(sessions))
 	for _, s := range sessions {
 		out = append(out, s.Info())
 	}
 	return out
 }
 
-func (m *PTYManager) VerifyPTYSessionReady(id string) (*PTYSession, error) {
+func (m *Manager) VerifyPTYSessionReady(id string) (*Session, error) {
 	session, ok := m.Get(id)
 	if !ok {
 		return nil, fmt.Errorf("PTY session %s not found", id)
@@ -56,7 +56,7 @@ func (m *PTYManager) VerifyPTYSessionReady(id string) (*PTYSession, error) {
 	return session, nil
 }
 
-func (m *PTYManager) VerifyPTYSessionForResize(id string) (*PTYSession, error) {
+func (m *Manager) VerifyPTYSessionForResize(id string) (*Session, error) {
 	session, ok := m.Get(id)
 	if !ok {
 		return nil, fmt.Errorf("PTY session %s not found", id)

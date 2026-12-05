@@ -20,7 +20,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/stallwatch"
+	"github.com/snapflowio/tunnel-go/stallwatch"
 )
 
 const (

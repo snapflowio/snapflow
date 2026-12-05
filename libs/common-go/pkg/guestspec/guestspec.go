@@ -48,6 +48,7 @@ const (
 	DesktopMountPath      = platformMountPath + "/" + DesktopArtifactName
 	GuestDaemonPath       = CoreMountPath + "/" + componentsDirectory + "/snapflow-guest"
 	ComputerUsePluginPath = DesktopMountPath + "/" + componentsDirectory + "/snapflow-desktop"
+	DesktopSandboxRoot    = "/mnt/sandbox"
 )
 
 const (

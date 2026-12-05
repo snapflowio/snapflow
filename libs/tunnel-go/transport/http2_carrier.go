@@ -27,7 +27,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	yamux "github.com/libp2p/go-yamux/v5"
+	"github.com/libp2p/go-yamux/v5"
 	"github.com/quic-go/quic-go"
 	"github.com/snapflowio/tunnel-go/protocol"
 	"github.com/snapflowio/tunnel-go/streamio"

@@ -13,7 +13,7 @@ import (
 	"github.com/snapflowio/edge/internal/access"
 	"github.com/snapflowio/edge/internal/meter"
 	"github.com/snapflowio/edge/internal/proxy"
-	httpproxy "github.com/snapflowio/edge/internal/proxy/http"
+	"github.com/snapflowio/edge/internal/proxy/httpproxy"
 	"github.com/snapflowio/edge/internal/proxy/tcp"
 	"github.com/snapflowio/edge/internal/proxy/udp"
 	"github.com/snapflowio/edge/internal/speedtest"

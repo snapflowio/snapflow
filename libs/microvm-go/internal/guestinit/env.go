@@ -21,9 +21,11 @@ import (
 	"os"
 	"sort"
 	"strings"
+
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 )
 
-func buildWorkloadEnv(cfg *Config, secretEnv map[string]string) []string {
+func buildWorkloadEnv(cfg *guestconfig.Boot, secretEnv map[string]string) []string {
 	env := map[string]string{
 		"HOME":                 "/root",
 		"PATH":                 "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
@@ -69,7 +71,7 @@ func environmentEntries(env map[string]string) []string {
 	return entries
 }
 
-func commandArgs(cfg *Config) []string {
+func commandArgs(cfg *guestconfig.Boot) []string {
 	args := append([]string(nil), cfg.Entrypoint...)
 	args = append(args, cfg.Cmd...)
 	for i := range args {

@@ -12,8 +12,8 @@ import (
 	"errors"
 	"fmt"
 
-	microvmtypes "github.com/snapflowio/microvm-go/types"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
@@ -35,21 +35,21 @@ const (
 	operationWipe        = "wipe"
 )
 
-func settledStates() map[microvmtypes.RuntimeState]bool {
-	return map[microvmtypes.RuntimeState]bool{
-		microvmtypes.RuntimeStateStarted: true,
-		microvmtypes.RuntimeStateStopped: true,
-		microvmtypes.RuntimeStatePaused:  true,
-		microvmtypes.RuntimeStateStandby: true,
-		microvmtypes.RuntimeStateError:   true,
+func settledStates() map[microvm.State]bool {
+	return map[microvm.State]bool{
+		microvm.StateStarted: true,
+		microvm.StateStopped: true,
+		microvm.StatePaused:  true,
+		microvm.StateStandby: true,
+		microvm.StateError:   true,
 	}
 }
 
-func suspended(current microvmtypes.RuntimeState) bool {
-	return current == microvmtypes.RuntimeStatePaused || current == microvmtypes.RuntimeStateStandby
+func suspended(current microvm.State) bool {
+	return current == microvm.StatePaused || current == microvm.StateStandby
 }
 
-func (run *run) act(ctx context.Context, observation *microvmtypes.RuntimeObservation) error {
+func (run *run) act(ctx context.Context, observation *microvm.Observation) error {
 	if run.desired.GetLifecycle() == machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_DESTROYED {
 		return run.destroy(ctx, observation != nil)
 	}
@@ -113,7 +113,7 @@ func (run *run) materialize(ctx context.Context) error {
 	return nil
 }
 
-func restoresOver(observation microvmtypes.RuntimeObservation, desired *machinev1alpha1.SandboxDesiredState) bool {
+func restoresOver(observation microvm.Observation, desired *machinev1alpha1.SandboxDesiredState) bool {
 	backup := desired.GetRestoreFromBackup()
 	return backup != "" && backup != observation.Image
 }
@@ -133,7 +133,7 @@ func (run *run) adopt(ctx context.Context) error {
 		return nil
 	}
 	if err := run.step(operationAdopt, func() error { return run.converger.runtime.Adopt(ctx, run.assignment) }); err != nil {
-		if isStaleAssignment(err) {
+		if errors.Is(err, microvm.ErrStaleAssignment) {
 			return fmt.Errorf("%w: %w", errSuperseded, err)
 		}
 		return err
@@ -148,7 +148,7 @@ type pendingSpec struct {
 	network bool
 }
 
-func (run *run) reconcile(ctx context.Context, info microvmtypes.RuntimeInfo) error {
+func (run *run) reconcile(ctx context.Context, info microvm.Info) error {
 	current := info.State
 	if recovery := run.desired.GetDirectives().GetRecovery(); recovery != nil {
 		if run.bootsAfterRecovery() {
@@ -164,7 +164,7 @@ func (run *run) reconcile(ctx context.Context, info microvmtypes.RuntimeInfo) er
 		}); err != nil {
 			return err
 		}
-		current = microvmtypes.RuntimeStateStopped
+		current = microvm.StateStopped
 	}
 	pending := pendingSpec{
 		resize:  resourcesDiffer(info, run.desired.GetSpec().GetResources()),
@@ -183,18 +183,18 @@ func (run *run) reconcile(ctx context.Context, info microvmtypes.RuntimeInfo) er
 	}
 }
 
-func (run *run) hold(ctx context.Context, current microvmtypes.RuntimeState, pending pendingSpec) error {
-	if current == microvmtypes.RuntimeStateStopped {
+func (run *run) hold(ctx context.Context, current microvm.State, pending pendingSpec) error {
+	if current == microvm.StateStopped {
 		if err := run.keepStopped(ctx); err != nil {
 			return err
 		}
 	}
-	if current == microvmtypes.RuntimeStateStarted {
+	if current == microvm.StateStarted {
 		if err := run.step(operationPause, func() error { return run.converger.runtime.Pause(ctx, run.assignment) }); err != nil {
 			return err
 		}
 		run.meter(ctx)
-		current = microvmtypes.RuntimeStatePaused
+		current = microvm.StatePaused
 	}
 	if suspended(current) {
 		pending.resize = false
@@ -202,7 +202,7 @@ func (run *run) hold(ctx context.Context, current microvmtypes.RuntimeState, pen
 	return run.applySpec(ctx, pending)
 }
 
-func resourcesDiffer(info microvmtypes.RuntimeInfo, resources *machinev1alpha1.SandboxResources) bool {
+func resourcesDiffer(info microvm.Info, resources *machinev1alpha1.SandboxResources) bool {
 	return info.CPUVCPUs != int64(resources.GetCpuQuota()) ||
 		info.MemoryGiB != int64(resources.GetMemoryQuota()) ||
 		info.StorageGiB < int64(resources.GetStorageQuota())
@@ -225,12 +225,12 @@ func (run *run) applySpec(ctx context.Context, pending pendingSpec) error {
 	})
 }
 
-func (run *run) stop(ctx context.Context, current microvmtypes.RuntimeState, pending pendingSpec) error {
+func (run *run) stop(ctx context.Context, current microvm.State, pending pendingSpec) error {
 	force := run.desired.GetDirectives().GetForceStop()
 	if err := run.step(operationStop, func() error { return run.converger.runtime.Stop(ctx, run.assignment, force) }); err != nil {
 		return err
 	}
-	if current != microvmtypes.RuntimeStateStopped {
+	if current != microvm.StateStopped {
 		run.meter(ctx)
 	}
 	return run.applySpec(ctx, pending)
@@ -240,9 +240,9 @@ func (run *run) keepStopped(ctx context.Context) error {
 	return run.step(operationStop, func() error { return run.converger.runtime.Stop(ctx, run.assignment, false) })
 }
 
-func (run *run) start(ctx context.Context, current microvmtypes.RuntimeState, pending pendingSpec) error {
+func (run *run) start(ctx context.Context, current microvm.State, pending pendingSpec) error {
 	runtime := run.converger.runtime
-	cold := current != microvmtypes.RuntimeStateStarted && !suspended(current)
+	cold := current != microvm.StateStarted && !suspended(current)
 	if !cold {
 		pending.resize = false
 	}
@@ -252,7 +252,7 @@ func (run *run) start(ctx context.Context, current microvmtypes.RuntimeState, pe
 	var started sandboxruntime.StartResult
 	var err error
 	switch {
-	case current == microvmtypes.RuntimeStateStarted:
+	case current == microvm.StateStarted:
 		err = run.step(operationReady, func() error {
 			version, readyErr := runtime.DaemonVersion(ctx, run.assignment.SandboxID)
 			started.DaemonVersion = version
@@ -270,7 +270,7 @@ func (run *run) start(ctx context.Context, current microvmtypes.RuntimeState, pe
 	if err != nil {
 		return err
 	}
-	if current != microvmtypes.RuntimeStateStarted {
+	if current != microvm.StateStarted {
 		run.sample()
 	}
 	run.record.DaemonVersion = started.DaemonVersion
@@ -307,21 +307,21 @@ func (run *run) boot(ctx context.Context) (sandboxruntime.StartResult, error) {
 	return started, err
 }
 
-func (run *run) standby(ctx context.Context, current microvmtypes.RuntimeState) error {
+func (run *run) standby(ctx context.Context, current microvm.State) error {
 	runtime := run.converger.runtime
 	switch current {
-	case microvmtypes.RuntimeStateStandby:
+	case microvm.StateStandby:
 		return nil
-	case microvmtypes.RuntimeStatePaused:
+	case microvm.StatePaused:
 		if err := run.step(operationResume, func() error {
 			_, resumeErr := runtime.Resume(ctx, run.assignment)
 			return resumeErr
 		}); err != nil {
 			return err
 		}
-	case microvmtypes.RuntimeStateStopped:
+	case microvm.StateStopped:
 		return run.keepStopped(ctx)
-	case microvmtypes.RuntimeStateStarted:
+	case microvm.StateStarted:
 	default:
 		return fmt.Errorf("a %s sandbox runtime cannot be paused", current)
 	}

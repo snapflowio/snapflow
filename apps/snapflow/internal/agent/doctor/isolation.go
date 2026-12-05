@@ -12,15 +12,14 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
-	microvmhost "github.com/snapflowio/microvm-go/host"
+	"github.com/snapflowio/microvm-go/preflight"
 )
 
 const (
-	CheckHostKernel     = "host-kernel"
+	CheckKernel         = "kernel"
 	CheckHugePageDefrag = "hugepage-defrag"
 	CheckLandlock       = "landlock"
 	CheckKSM            = "ksm"
@@ -49,56 +48,43 @@ const (
 )
 
 const (
-	liveSysfs  = "/sys"
-	liveProcfs = "/proc"
-	liveRootfs = "/"
+	sysfsRoot      = "/sys"
+	procfsRoot     = "/proc"
+	filesystemRoot = "/"
 )
 
-type hostInspector struct {
-	sysfs        string
-	procfs       string
-	rootfs       string
-	lookPath     func(string) (string, error)
-	landlockABI  func() (int, error)
-	libraryCache func(context.Context) ([]byte, error)
-}
-
-func liveHost() hostInspector {
-	return hostInspector{sysfs: liveSysfs, procfs: liveProcfs, rootfs: liveRootfs, lookPath: exec.LookPath, libraryCache: ldconfigCache, landlockABI: landlockABIVersion}
-}
-
-func (report *Diagnosis) checkHostIsolation(ctx context.Context, inspector hostInspector) {
-	report.add(CheckHostKernel, true, microvmhost.HostKernelCompatibility(), hostKernelDetail(), hostKernelRemediation())
-	report.add(CheckHugePageDefrag, false, microvmhost.TransparentHugePageDefragCompatibility(), hugePageDefragDetail, hugePageDefragRemediation())
-	report.add(CheckLandlock, true, inspector.landlock(), landlockDetail, landlockRemediation)
-	report.add(CheckKSM, true, inspector.ksmStopped(), ksmDetail, ksmRemediation)
-	report.add(CheckCPUMitigations, true, inspector.cpuMitigations(), mitigationsDetail, mitigationsRemediation)
-	gpus, err := microvmhost.DiscoverPassthroughGPUs()
+func (report *Diagnosis) checkMachineIsolation(ctx context.Context) {
+	report.add(CheckKernel, true, preflight.CheckKernel(), kernelDetail(), kernelRemediation())
+	report.add(CheckHugePageDefrag, false, preflight.CheckTransparentHugePages(), hugePageDefragDetail, hugePageDefragRemediation())
+	report.add(CheckLandlock, true, checkLandlock(), landlockDetail, landlockRemediation)
+	report.add(CheckKSM, true, checkKSM(), ksmDetail, ksmRemediation)
+	report.add(CheckCPUMitigations, true, checkCPUMitigations(), mitigationsDetail, mitigationsRemediation)
+	gpus, err := preflight.NvidiaGPUs()
 	if err != nil {
 		report.add(CheckGPUDiscovery, false, err, "", gpuDiscoveryRemediation)
 		return
 	}
-	release, releaseErr := microvmhost.HostKernelRelease()
-	report.checkGPUIsolation(ctx, inspector, release, releaseErr, nvidiaGPUs(gpus))
+	release, releaseErr := preflight.KernelRelease()
+	report.checkGPUIsolation(ctx, release, releaseErr, gpus)
 }
 
-func hostKernelDetail() string {
+func kernelDetail() string {
 	return fmt.Sprintf("Linux %d.%d+ runs the pinned Cloud Hypervisor release",
-		microvmhost.MinimumHostKernelMajor, microvmhost.MinimumHostKernelMinor)
+		preflight.MinimumKernelMajor, preflight.MinimumKernelMinor)
 }
 
-func hostKernelRemediation() string {
-	return fmt.Sprintf("upgrade the host to Linux %d.%d or newer; Cloud Hypervisor refuses older kernels",
-		microvmhost.MinimumHostKernelMajor, microvmhost.MinimumHostKernelMinor)
+func kernelRemediation() string {
+	return fmt.Sprintf("upgrade the machine to Linux %d.%d or newer; Cloud Hypervisor refuses older kernels",
+		preflight.MinimumKernelMajor, preflight.MinimumKernelMinor)
 }
 
 func hugePageDefragRemediation() string {
 	return fmt.Sprintf("run `echo %s | sudo tee %s` and persist it across reboots; the default modes stall microVM page faults on memory compaction",
-		microvmhost.TransparentHugePageDefragDefer, microvmhost.TransparentHugePageDefragPath)
+		preflight.TransparentHugePageDefragDefer, preflight.TransparentHugePageDefragPath)
 }
 
-func (inspector hostInspector) landlock() error {
-	abi, err := inspector.landlockABI()
+func checkLandlock() error {
+	abi, err := landlockABIVersion()
 	if err != nil {
 		return err
 	}
@@ -108,8 +94,8 @@ func (inspector hostInspector) landlock() error {
 	return nil
 }
 
-func (inspector hostInspector) ksmStopped() error {
-	value, err := os.ReadFile(filepath.Join(inspector.sysfs, ksmRunPath))
+func checkKSM() error {
+	value, err := os.ReadFile(filepath.Join(sysfsRoot, ksmRunPath))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
@@ -123,8 +109,8 @@ func (inspector hostInspector) ksmStopped() error {
 	return nil
 }
 
-func (inspector hostInspector) cpuMitigations() error {
-	directory := filepath.Join(inspector.sysfs, vulnerabilitiesPath)
+func checkCPUMitigations() error {
+	directory := filepath.Join(sysfsRoot, vulnerabilitiesPath)
 	entries, err := os.ReadDir(directory)
 	if err != nil {
 		return fmt.Errorf("read CPU vulnerability status: %w", err)

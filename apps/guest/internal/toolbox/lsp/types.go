@@ -7,21 +7,21 @@
 
 package lsp
 
-type LspServerRequest struct {
-	LanguageId    string `json:"languageId" validate:"required"`
+type ServerRequest struct {
+	LanguageID    string `json:"languageId" validate:"required"`
 	PathToProject string `json:"pathToProject" validate:"required"`
 } //	@name	LspServerRequest
 
-type LspDocumentRequest struct {
-	LanguageId    string `json:"languageId" validate:"required"`
+type DocumentRequest struct {
+	LanguageID    string `json:"languageId" validate:"required"`
 	PathToProject string `json:"pathToProject" validate:"required"`
-	Uri           string `json:"uri" validate:"required"`
+	URI           string `json:"uri" validate:"required"`
 } //	@name	LspDocumentRequest
 
-type LspCompletionParams struct {
-	LanguageId    string             `json:"languageId" validate:"required"`
+type CompletionRequest struct {
+	LanguageID    string             `json:"languageId" validate:"required"`
 	PathToProject string             `json:"pathToProject" validate:"required"`
-	Uri           string             `json:"uri" validate:"required"`
-	Position      LspPosition        `json:"position" binding:"required"`
+	URI           string             `json:"uri" validate:"required"`
+	Position      Position           `json:"position" binding:"required"`
 	Context       *CompletionContext `json:"context,omitempty"`
 } //	@name	LspCompletionParams

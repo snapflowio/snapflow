@@ -12,8 +12,8 @@ import (
 	"fmt"
 	"strings"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/google/uuid"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/protocol"
 )
 
@@ -142,7 +142,7 @@ func validHTTPRoutePath(value string) bool {
 		!strings.ContainsAny(value, invalidHTTPRoutePathCharacters)
 }
 
-func abuseCaseID(id *openapi_types.UUID) string {
+func abuseCaseID(id *uuid.UUID) string {
 	if id == nil {
 		return ""
 	}

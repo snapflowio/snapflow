@@ -1,0 +1,204 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package instances
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/gpu"
+	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/instancestore"
+	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
+)
+
+const (
+	prepareGPUPhase            = "prepare_gpu_ms"
+	prepareDiskPhase           = "prepare_disk_ms"
+	prepareVolumesPhase        = "prepare_volumes_ms"
+	preparePlatformPhase       = "prepare_platform_bundles_ms"
+	prepareIdentityPhase       = "prepare_identity_ms"
+	prepareNetworkPhase        = "prepare_network_ms"
+	prepareEgressPhase         = "prepare_egress_ms"
+	prepareConfigDrivePhase    = "prepare_config_drive_ms"
+	prepareBootAssetsPhase     = "prepare_boot_assets_wait_ms"
+	prepareMetadataCommitPhase = "prepare_metadata_commit_ms"
+	prepareLinkedPeerPhase     = "prepare_linked_peer_ms"
+	instanceLogsDirectoryMode  = 0o755
+)
+
+type createSpec struct {
+	request           microvm.CreateRequest
+	record            images.Record
+	platform          images.Platform
+	requiresSecretEnv bool
+	options           createOptions
+}
+
+func (m *Manager) prepareCreate(ctx context.Context, spec createSpec, timer *vm.PhaseTimer) (instancestore.Record, vm.Assets, error) {
+	assetsContext, cancelAssets := context.WithCancel(ctx)
+	defer cancelAssets()
+	type bootAssetsResult struct {
+		assets vm.Assets
+		err    error
+	}
+	assetsReady := make(chan bootAssetsResult, 1)
+	go func() {
+		assets, resolveErr := m.launcher.ResolveAssets(assetsContext)
+		assetsReady <- bootAssetsResult{assets: assets, err: resolveErr}
+	}()
+
+	metadata, err := m.prepareInstance(ctx, spec, timer)
+	if err != nil {
+		cancelAssets()
+		<-assetsReady
+		return metadata, vm.Assets{}, m.releasePreparation(ctx, err, &metadata)
+	}
+	var assetsResult bootAssetsResult
+	if err := timer.Time(prepareBootAssetsPhase, func() error {
+		assetsResult = <-assetsReady
+		return assetsResult.err
+	}); err != nil {
+		return metadata, vm.Assets{}, m.releasePreparation(ctx, fmt.Errorf("prepare microVM boot assets: %w", err), &metadata)
+	}
+	recordAssets(&metadata, assetsResult.assets)
+	if err := timer.Time(prepareMetadataCommitPhase, func() error {
+		return m.writeInstance(metadata)
+	}); err != nil {
+		return metadata, vm.Assets{}, m.releasePreparation(ctx, err, &metadata)
+	}
+	return metadata, assetsResult.assets, nil
+}
+
+func (m *Manager) releasePreparation(ctx context.Context, cause error, metadata *instancestore.Record) error {
+	err := cause
+	if len(metadata.GPUAssignments) > 0 {
+		err = errors.Join(err, annotate("release GPU lease after preparation failure", m.releaseGPUDevices(context.WithoutCancel(ctx), metadata)))
+	}
+	if len(mountedVolumes(metadata.VolumeAttachments)) > 0 {
+		err = errors.Join(err, annotate("detach instance volumes after preparation failure", m.volumes.DetachAll(context.WithoutCancel(ctx), metadata.ID, mountedVolumes(metadata.VolumeAttachments))))
+	}
+	if instanceHasNetwork(*metadata) {
+		err = errors.Join(err, annotate("release instance network after preparation failure", m.releaseNetwork(context.WithoutCancel(ctx), *metadata)))
+	}
+	return err
+}
+
+func (m *Manager) prepareInstance(ctx context.Context, spec createSpec, timer *vm.PhaseTimer) (instancestore.Record, error) {
+	metadata := m.newInstanceMetadata(spec)
+	if spec.request.GPUQuota > 0 {
+		if err := timer.Time(prepareGPUPhase, func() error {
+			return m.assignInstanceGPUs(ctx, &metadata)
+		}); err != nil {
+			return metadata, err
+		}
+		defer m.gpuAllocator.Finish(metadata.ID)
+	}
+	for _, step := range m.instancePreparationSteps(ctx, spec, &metadata) {
+		if err := timer.Time(step.phase, step.run); err != nil {
+			return metadata, err
+		}
+	}
+	return metadata, nil
+}
+
+type preparationStep struct {
+	phase string
+	run   func() error
+}
+
+func (m *Manager) newInstanceMetadata(spec createSpec) instancestore.Record {
+	request := spec.request
+	metadata := instancestore.NewRecord(request, spec.platform.String())
+	metadata.TemplateSeed = spec.options.templateSeed
+	metadata.RequiresSecretEnv = spec.requiresSecretEnv
+	metadata.ResolvedImage = spec.record.DigestReference()
+	metadata.RootfsDisk = m.paths.ImageDisk(spec.record.Repository, spec.record.DigestHex())
+	m.assignInstancePaths(&metadata)
+	metadata.VsockCID = vmsocket.GuestCID
+	metadata.State = microvm.StateCreating
+	return metadata
+}
+
+func (m *Manager) assignInstancePaths(metadata *instancestore.Record) {
+	metadata.OverlayDisk = m.paths.InstanceOverlay(metadata.ID)
+	metadata.ConfigDisk = m.paths.InstanceConfigDisk(metadata.ID)
+	metadata.SocketPath, metadata.VsockSocket = m.launcher.SocketPaths(metadata.ID)
+}
+
+func (m *Manager) assignInstanceGPUs(ctx context.Context, metadata *instancestore.Record) error {
+	gpuAssignments, err := m.gpuAllocator.Assign(ctx, metadata.ID, metadata.GPUQuota)
+	if err != nil {
+		return err
+	}
+	metadata.GPUAssignments = gpuAssignmentRecords(gpuAssignments)
+	metadata.PCIDevices = gpu.PCIPaths(gpuAssignments)
+	return nil
+}
+
+func (m *Manager) instancePreparationSteps(ctx context.Context, spec createSpec, metadata *instancestore.Record) []preparationStep {
+	request := spec.request
+	guestAssetPlatform := spec.record.Platform
+	return []preparationStep{
+		{phase: prepareDiskPhase, run: func() error {
+			if err := os.MkdirAll(m.paths.InstanceLogsDir(request.ID), instanceLogsDirectoryMode); err != nil {
+				return fmt.Errorf("create instance logs directory: %w", err)
+			}
+			return m.volumes.CreateOverlay(ctx, metadata.OverlayDisk, request.StorageQuota)
+		}},
+		{phase: prepareVolumesPhase, run: func() error {
+			return m.prepareVolumeAttachments(ctx, metadata, request.Volumes)
+		}},
+		{phase: preparePlatformPhase, run: func() error {
+			return m.preparePlatformBundles(ctx, metadata, guestAssetPlatform)
+		}},
+		{phase: prepareIdentityPhase, run: func() error {
+			return initializeIdentity(metadata)
+		}},
+		{phase: prepareNetworkPhase, run: func() error {
+			return m.allocateInstanceNetwork(ctx, metadata)
+		}},
+		{phase: prepareEgressPhase, run: func() error {
+			return m.applyInstanceEgressPolicy(ctx, *metadata)
+		}},
+		{phase: prepareConfigDrivePhase, run: func() error {
+			return vm.WriteConfigDrive(vmSpec(*metadata), spec.record.ConfigDriveImage())
+		}},
+	}
+}
+
+func (m *Manager) allocateInstanceNetwork(ctx context.Context, metadata *instancestore.Record) error {
+	allocation, err := m.networks.Allocate(ctx, metadata.ID)
+	if err != nil {
+		return err
+	}
+	applyNetworkAllocation(metadata, allocation)
+	return nil
+}
+
+func (m *Manager) applyInstanceEgressPolicy(ctx context.Context, metadata instancestore.Record) error {
+	policy, err := instanceEgressPolicy(metadata)
+	if err != nil {
+		return microvm.Errorf(microvm.CodeInvalidRequest, operationApplyEgress, "%w", err)
+	}
+	if err := m.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(metadata, policy)); err != nil {
+		return fmt.Errorf("apply instance egress policy: %w", err)
+	}
+	return nil
+}

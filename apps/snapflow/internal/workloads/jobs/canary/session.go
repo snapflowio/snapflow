@@ -14,7 +14,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
-	"github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 )
 
 type Session struct {
@@ -28,7 +28,7 @@ func (session *Session) Execute(ctx context.Context, request toolboxapi.ExecuteR
 		return toolboxapi.ExecuteResponse{}, fmt.Errorf("resolve the canary toolbox: %w", err)
 	}
 	var result toolboxapi.ExecuteResponse
-	if err := runtime.CallGuestService(ctx, target, http.MethodPost, toolboxapi.ExecutePath, request, &result); err != nil {
+	if err := sandboxruntime.CallGuestService(ctx, target, http.MethodPost, toolboxapi.ExecutePath, request, &result); err != nil {
 		return toolboxapi.ExecuteResponse{}, fmt.Errorf("call the canary toolbox: %w", err)
 	}
 	return result, nil

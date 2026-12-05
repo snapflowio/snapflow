@@ -23,7 +23,6 @@ import (
 	"github.com/GehirnInc/crypt/sha256_crypt"
 	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/common-go/pkg/guestspec"
-	"github.com/snapflowio/computer-use/pkg/desktopenv"
 	"github.com/snapflowio/microvm-go/guest"
 )
 
@@ -50,7 +49,7 @@ type desktopCredentialSource struct {
 func hostDesktopCredential() desktopCredentialSource {
 	return desktopCredentialSource{
 		user: guest.ServiceBasicAuthUsername,
-		file: filepath.Join(desktopenv.SandboxRoot, guest.ServiceCredentialPath(guestspec.DesktopService)),
+		file: filepath.Join(guestspec.DesktopSandboxRoot, guest.ServiceCredentialPath(guestspec.DesktopService)),
 	}
 }
 

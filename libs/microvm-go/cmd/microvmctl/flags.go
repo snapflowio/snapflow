@@ -1,0 +1,114 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/snapflowio/microvm-go/engine"
+)
+
+const (
+	envImage                            = "MICROVMCTL_IMAGE"
+	envCloudHypervisor                  = "MICROVMCTL_CLOUD_HYPERVISOR"
+	envCloudHypervisorVersion           = "MICROVMCTL_CLOUD_HYPERVISOR_VERSION"
+	envKernel                           = "MICROVMCTL_KERNEL"
+	envInitrd                           = "MICROVMCTL_INITRD"
+	defaultCPUs                   int64 = 1
+	defaultMemoryGiB              int64 = 1
+	defaultStorageGiB             int64 = 4
+	defaultBuilderWorkspaceGiB    int64 = 8
+	defaultOSUser                       = "root"
+	defaultEntrypoint                   = "sleep infinity"
+	snapflowdStateRoot                  = "/var/lib/snapflow"
+	snapflowdDevelopmentStateRoot       = "/var/lib/snapflow-development"
+)
+
+type commonFlags struct {
+	dataDir string
+}
+
+type sessionFlags struct {
+	commonFlags
+	assets              engine.Assets
+	builderWorkspaceGiB int64
+}
+
+type instanceFlags struct {
+	sessionFlags
+	image      string
+	entrypoint string
+	osUser     string
+	cpus       int64
+	memoryGiB  int64
+	storageGiB int64
+}
+
+func newFlagSet(name string) *flag.FlagSet {
+	flags := flag.NewFlagSet(name, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	return flags
+}
+
+func (common *commonFlags) register(flags *flag.FlagSet) {
+	flags.StringVar(&common.dataDir, "data-dir", "", "microVM data directory owned by microvmctl")
+}
+
+func (common *commonFlags) absoluteDataDir() (string, error) {
+	if strings.TrimSpace(common.dataDir) == "" {
+		return "", fmt.Errorf("%w: --data-dir is required", errUsage)
+	}
+	dataDir, err := filepath.Abs(strings.TrimSpace(common.dataDir))
+	if err != nil {
+		return "", fmt.Errorf("resolve the data directory: %w", err)
+	}
+	for _, root := range []string{snapflowdStateRoot, snapflowdDevelopmentStateRoot} {
+		if dataDir == root || strings.HasPrefix(dataDir, root+string(filepath.Separator)) {
+			return "", fmt.Errorf("refusing %s: snapflowd owns data under %s", dataDir, root)
+		}
+	}
+	return dataDir, nil
+}
+
+func (session *sessionFlags) register(flags *flag.FlagSet) {
+	session.commonFlags.register(flags)
+	flags.StringVar(&session.assets.CloudHypervisor, "cloud-hypervisor", os.Getenv(envCloudHypervisor), "Cloud Hypervisor binary")
+	flags.StringVar(&session.assets.CloudHypervisorVersion, "cloud-hypervisor-version", os.Getenv(envCloudHypervisorVersion), "Cloud Hypervisor version")
+	flags.StringVar(&session.assets.Kernel, "kernel", os.Getenv(envKernel), "guest kernel")
+	flags.StringVar(&session.assets.Initrd, "initrd", os.Getenv(envInitrd), "guest initrd")
+	flags.Int64Var(&session.builderWorkspaceGiB, "builder-workspace-gib", defaultBuilderWorkspaceGiB, "builder VM workspace in GiB")
+}
+
+func (instance *instanceFlags) register(flags *flag.FlagSet) {
+	instance.sessionFlags.register(flags)
+	flags.StringVar(&instance.image, "image", os.Getenv(envImage), "OCI image the instance boots")
+	flags.StringVar(&instance.entrypoint, "entrypoint", defaultEntrypoint, "workload command; empty keeps the image entrypoint")
+	flags.StringVar(&instance.osUser, "user", defaultOSUser, "guest OS user of the workload")
+	flags.Int64Var(&instance.cpus, "cpus", defaultCPUs, "vCPUs")
+	flags.Int64Var(&instance.memoryGiB, "memory-gib", defaultMemoryGiB, "memory in GiB")
+	flags.Int64Var(&instance.storageGiB, "storage-gib", defaultStorageGiB, "root disk in GiB")
+}
+
+func (instance *instanceFlags) validate() error {
+	if strings.TrimSpace(instance.image) == "" {
+		return fmt.Errorf("%w: an image is required (--image or %s)", errUsage, envImage)
+	}
+	return nil
+}

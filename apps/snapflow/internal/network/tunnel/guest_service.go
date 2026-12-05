@@ -17,7 +17,7 @@ import (
 	"net/http/httputil"
 	"time"
 
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/network/tunnel/plan"
 )
 
@@ -38,8 +38,8 @@ func (manager *Manager) dialGuestService(
 	return newGuestServiceConnection(upstream) //nolint:contextcheck // the proxied connection serves requests under their own request contexts
 }
 
-func newGuestServiceConnection(target *microvmtypes.ProxyTarget) (net.Conn, error) {
-	if target == nil || target.URL == nil || target.Transport == nil {
+func newGuestServiceConnection(target microvm.ProxyTarget) (net.Conn, error) {
+	if target.URL == nil || target.Transport == nil {
 		return nil, errors.New("guest service target is incomplete")
 	}
 	proxy := &httputil.ReverseProxy{

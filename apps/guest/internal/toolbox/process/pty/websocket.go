@@ -17,7 +17,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func (s *PTYSession) attachWebSocket(ws *websocket.Conn) {
+func (s *Session) attachWebSocket(ws *websocket.Conn) {
 	cl := &wsClient{
 		id:     uuid.NewString(),
 		conn:   ws,
@@ -57,7 +57,7 @@ func (s *PTYSession) attachWebSocket(ws *websocket.Conn) {
 	s.logger.Debug("Client detached from PTY session", "clientId", cl.id, "sessionId", s.info.ID, "clientCount", remaining)
 }
 
-func (s *PTYSession) clientWriter(cl *wsClient) {
+func (s *Session) clientWriter(cl *wsClient) {
 	s.mu.Lock()
 	stopped := s.stopped
 	s.mu.Unlock()
@@ -81,7 +81,7 @@ func (s *PTYSession) clientWriter(cl *wsClient) {
 	}
 }
 
-func (s *PTYSession) clientReader(cl *wsClient) {
+func (s *Session) clientReader(cl *wsClient) {
 	conn := cl.conn
 	conn.SetReadLimit(readLimit)
 
@@ -104,7 +104,7 @@ func (s *PTYSession) clientReader(cl *wsClient) {
 	}
 }
 
-func (s *PTYSession) broadcast(b []byte) {
+func (s *Session) broadcast(b []byte) {
 	s.clientsMu.RLock()
 	for _, cl := range s.clients {
 		select {
@@ -117,7 +117,7 @@ func (s *PTYSession) broadcast(b []byte) {
 	s.clientsMu.RUnlock()
 }
 
-func (s *PTYSession) closeClientsWithExitCode(exitCode int) {
+func (s *Session) closeClientsWithExitCode(exitCode int) {
 	wsCloseCode := websocket.CloseInternalServerErr
 	var exitReasonStr *string
 	if exitCode == 0 {

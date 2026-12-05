@@ -14,27 +14,23 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/host"
+	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
-	"github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
-const preflightWarningJoiner = "; "
-
 type foundation struct {
 	release   release.VerifiedRelease
-	preflight host.PreflightReport
+	preflight preflight.Report
 	database  *state.Database
 	store     *state.Store
 	identity  *state.Identity
 	session   *control.Session
-	policy    control.ControlPolicy
+	policy    control.Policy
 	policies  *control.PolicyMaintainer
 }
 
@@ -53,7 +49,7 @@ func (daemon *Daemon) bootstrap(ctx context.Context) (*foundation, error) {
 			ready.release, err = loadActiveRelease(daemon.cfg.Runtime.ReleaseRoot)
 			return err
 		}},
-		{PhaseHostPreflight, func() error {
+		{PhasePreflight, func() error {
 			var err error
 			ready.preflight, err = daemon.preflight(ctx, ready.release)
 			return err
@@ -87,18 +83,18 @@ func (daemon *Daemon) acquireLease() error {
 	return nil
 }
 
-func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRelease) (host.PreflightReport, error) {
-	report, err := microvm.HostPreflight(ctx, daemon.cfg.Runtime.DataDirectory)
+func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRelease) (preflight.Report, error) {
+	report, err := preflight.Run(ctx, preflight.Config{DataDir: daemon.cfg.Runtime.DataDirectory})
 	if err != nil {
-		return host.PreflightReport{}, err
+		return preflight.Report{}, err
 	}
-	if err := sandboxruntime.RequireHost(report); err != nil {
-		return host.PreflightReport{}, err
+	if err := requireMicroVMSupport(report); err != nil {
+		return preflight.Report{}, err
 	}
 	if !report.TemplateAvailable {
 		daemon.logger.Warn(
 			"Prepared sandbox templates are unavailable; sandboxes will use cold boot",
-			"reason", strings.Join(report.Warnings, preflightWarningJoiner),
+			"reason", strings.Join(report.Warnings, preflightWarningSeparator),
 		)
 	}
 	return report, nil

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/common-go/pkg/processlock"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
@@ -92,7 +93,7 @@ func InspectUpdateStatus(profile config.Profile) (UpdateStatus, error) {
 }
 
 func ReconcileAbandonedUpdate(profile config.Profile) (bool, error) {
-	if profile.Name != config.Production {
+	if profile.Name != deployment.Production {
 		return false, nil
 	}
 	if pending, err := updateInProgress(profile); err != nil || !pending {

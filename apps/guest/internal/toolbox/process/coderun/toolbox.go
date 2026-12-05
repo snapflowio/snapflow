@@ -14,7 +14,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/snapflowio/guest/internal/util"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 //go:embed matplotlib_wrapper.py
@@ -51,12 +51,12 @@ func pythonRunCommand(code string, argv []string) string {
 		wrappedCode := strings.Replace(matplotlibWrapper, encodedCodePlaceholder, encodedCode, 1)
 		encodedCode = base64.StdEncoding.EncodeToString([]byte(wrappedCode))
 	}
-	return fmt.Sprintf("printf '%%s' '%s' | base64 -d | python3 -u - %s", encodedCode, util.ShellQuoteJoin(argv))
+	return fmt.Sprintf("printf '%%s' '%s' | base64 -d | python3 -u - %s", encodedCode, shell.QuoteJoin(argv))
 }
 
 func javascriptRunCommand(code string, argv []string) string {
 	encodedCode := base64.StdEncoding.EncodeToString([]byte(nodeArgvPrelude + code))
-	return fmt.Sprintf("printf '%%s' '%s' | base64 -d | node - %s", encodedCode, util.ShellQuoteJoin(argv))
+	return fmt.Sprintf("printf '%%s' '%s' | base64 -d | node - %s", encodedCode, shell.QuoteJoin(argv))
 }
 
 func typescriptRunCommand(code string, argv []string) string {
@@ -64,7 +64,7 @@ func typescriptRunCommand(code string, argv []string) string {
 	parts := []string{
 		`_f=/tmp/dtn_$$.ts`,
 		fmt.Sprintf(`printf '%%s' '%s' | base64 -d > "$_f"`, encodedCode),
-		fmt.Sprintf(`npm_config_loglevel=error npx ts-node -T --ignore-diagnostics %d -O '{"module":"CommonJS"}' "$_f" %s`, tsNodeIgnoredDiagnostic, util.ShellQuoteJoin(argv)),
+		fmt.Sprintf(`npm_config_loglevel=error npx ts-node -T --ignore-diagnostics %d -O '{"module":"CommonJS"}' "$_f" %s`, tsNodeIgnoredDiagnostic, shell.QuoteJoin(argv)),
 		`_dtn_ec=$?`,
 		`rm -f "$_f"`,
 		`exit $_dtn_ec`,

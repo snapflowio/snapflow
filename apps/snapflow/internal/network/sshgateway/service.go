@@ -18,8 +18,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	"github.com/snapflowio/tunnel-go/reconnect"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/sync/singleflight"
@@ -38,9 +38,13 @@ const (
 	gatewayPort                  = 2220
 )
 
+type Runtime interface {
+	GuestServiceTarget(context.Context, string, string) (microvm.ProxyTarget, error)
+}
+
 type Service struct {
 	log         *slog.Logger
-	runtime     sandboxruntime.GuestServices
+	runtime     Runtime
 	client      *control.Client
 	port        int
 	hostSigner  ssh.Signer
@@ -72,7 +76,7 @@ func (s *Service) Prepare(ctx context.Context) error {
 	return nil
 }
 
-func New(hostKeyFile string, runtime sandboxruntime.GuestServices, client *control.Client) (*Service, error) {
+func New(hostKeyFile string, runtime Runtime, client *control.Client) (*Service, error) {
 	hostKey, err := loadOrCreateHostKey(hostKeyFile)
 	if err != nil {
 		return nil, err

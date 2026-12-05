@@ -58,8 +58,8 @@ import {
 	MACHINE_OPTIONAL_STRING_COLUMN,
 	MACHINE_OPTIONAL_TIMESTAMP_COLUMN,
 } from './machine.columns';
-import { MachineHostReport } from './machine-host-report.embeddable';
 import { MachineHostSettings } from './machine-host-settings.embeddable';
+import { MachineReport } from './machine-report.embeddable';
 
 @Entity({ tableName: 'machine' })
 @Unique({
@@ -387,8 +387,8 @@ export class Machine {
 	})
 	updateStatus: MachineUpdateStatus | null;
 
-	@Embedded({ entity: () => MachineHostReport, prefix: false })
-	hostReport = new MachineHostReport();
+	@Embedded({ entity: () => MachineReport, prefix: false })
+	report = new MachineReport();
 
 	@Embedded({ entity: () => MachineHostSettings, prefix: false })
 	hostSettings = new MachineHostSettings();

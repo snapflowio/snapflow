@@ -14,10 +14,10 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -38,9 +38,13 @@ type Dependencies struct {
 	Client       *control.Client
 	DesiredState *control.DesiredState
 	Store        Store
-	Runtime      sandboxruntime.Inventory
+	Runtime      Runtime
 	Holds        Holds
 	HostKey      *state.HostKey
+}
+
+type Runtime interface {
+	Inventory(context.Context) ([]microvm.Observation, error)
 }
 
 type Config struct {
@@ -54,7 +58,7 @@ type Service struct {
 	chainOffset    atomic.Int64
 	client         *control.Client
 	store          Store
-	runtime        sandboxruntime.Inventory
+	runtime        Runtime
 	holds          Holds
 	host           *state.HostKey
 	maxFloat       *big.Int

@@ -29,15 +29,14 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 	"github.com/snapflowio/microvm-go/guest"
-	guestconfig "github.com/snapflowio/microvm-go/guest/config"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/filewait"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
 const platformComponentSocketTimeout = 5 * time.Second
 
-func installInjectedFile(cfg *Config, content []byte) error {
+func installInjectedFile(cfg *guestconfig.Boot, content []byte) error {
 	if cfg.InjectedFilePath == "" {
 		return nil
 	}
@@ -45,16 +44,16 @@ func installInjectedFile(cfg *Config, content []byte) error {
 	if err != nil {
 		return fmt.Errorf("resolve injected file destination: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(target), filemode.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(target), fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create injected file destination: %w", err)
 	}
-	if err := os.WriteFile(target, content, filemode.PrivateFile); err != nil {
+	if err := os.WriteFile(target, content, fileio.PrivateFile); err != nil {
 		return fmt.Errorf("install injected file: %w", err)
 	}
 	return nil
 }
 
-func writeGuestInitConfig(cfg *Config) error {
+func writeGuestInitConfig(cfg *guestconfig.Boot) error {
 	if cfg.GuestInit.ProjectDir == "" {
 		cfg.GuestInit.ProjectDir = cfg.Workdir
 	}
@@ -71,10 +70,10 @@ func writeGuestInitConfig(cfg *Config) error {
 	if err != nil {
 		return fmt.Errorf("encode guest init config: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(guestconfig.DefaultConfigPath), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(guestconfig.DefaultPath), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create guest init config directory: %w", err)
 	}
-	if err := os.WriteFile(guestconfig.DefaultConfigPath, data, filemode.PrivateFile); err != nil {
+	if err := os.WriteFile(guestconfig.DefaultPath, data, fileio.PrivateFile); err != nil {
 		return fmt.Errorf("write guest init config: %w", err)
 	}
 	return nil
@@ -91,7 +90,7 @@ type runningPlatformComponents struct {
 	components []*runningPlatformComponent
 }
 
-func startPlatformComponents(cfg *Config, children *childReaper) (*runningPlatformComponents, error) {
+func startPlatformComponents(cfg *guestconfig.Boot, children *childReaper) (*runningPlatformComponents, error) {
 	manifests := platformComponents(cfg)
 	running := &runningPlatformComponents{components: make([]*runningPlatformComponent, 0, len(manifests))}
 	for _, manifest := range manifests {
@@ -138,7 +137,7 @@ func (r *runningPlatformComponents) WaitForLifecycleSockets(timeout time.Duratio
 	return nil
 }
 
-func (r *runningPlatformComponents) DeliverWorkload(ctx context.Context, cfg *Config, secretEnv map[string]string) error {
+func (r *runningPlatformComponents) DeliverWorkload(ctx context.Context, cfg *guestconfig.Boot, secretEnv map[string]string) error {
 	for _, component := range r.components {
 		workload, err := platformComponentWorkload(cfg, secretEnv, component.manifest)
 		if err != nil {
@@ -172,7 +171,7 @@ func (c *runningPlatformComponent) deliverWorkload(ctx context.Context, workload
 func (c *runningPlatformComponent) redeliverWorkload(ctx context.Context) error {
 	waitContext, cancel := context.WithTimeout(ctx, platformComponentSocketTimeout)
 	defer cancel()
-	if err := filewait.Exists(waitContext, c.manifest.LifecycleSocket); err != nil {
+	if err := fileio.WaitExists(waitContext, c.manifest.LifecycleSocket); err != nil {
 		return fmt.Errorf("wait for restarted platform component %q lifecycle socket: %w", c.manifest.Name, err)
 	}
 	c.mu.Lock()
@@ -186,13 +185,13 @@ func (c *runningPlatformComponent) redeliverWorkload(ctx context.Context) error 
 
 func (c *runningPlatformComponent) notifyWorkload(ctx context.Context, workload guest.Workload) error {
 	hook := guest.LifecycleHook{Name: c.manifest.Name, SocketPath: c.manifest.LifecycleSocket, Operations: guest.LifecycleOperationsFor(c.manifest)}
-	if err := control.NotifyComponent(ctx, hook, guest.LifecycleOperationWorkload, workload); err != nil {
+	if err := guestcontrol.NotifyComponent(ctx, hook, guest.LifecycleOperationWorkload, workload); err != nil {
 		return fmt.Errorf("deliver workload to platform component %q: %w", c.manifest.Name, err)
 	}
 	return nil
 }
 
-func platformComponentWorkload(cfg *Config, secretEnv map[string]string, manifest guest.Manifest) (guest.Workload, error) {
+func platformComponentWorkload(cfg *guestconfig.Boot, secretEnv map[string]string, manifest guest.Manifest) (guest.Workload, error) {
 	env := make(map[string]string, len(cfg.Env)+len(secretEnv)+len(manifest.EnvSources))
 	for key, value := range cfg.Env {
 		if strings.TrimSpace(key) == "" || strings.Contains(key, "=") {
@@ -214,8 +213,8 @@ func platformComponentWorkload(cfg *Config, secretEnv map[string]string, manifes
 	return guest.Workload{Env: env}, nil
 }
 
-func writeServiceCredentials(cfg *Config, manifest guest.Manifest) error {
-	if err := os.MkdirAll(guest.ServiceCredentialRoot, filemode.PrivateDirectory); err != nil {
+func writeServiceCredentials(cfg *guestconfig.Boot, manifest guest.Manifest) error {
+	if err := os.MkdirAll(guest.ServiceCredentialRoot, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create guest service credential directory: %w", err)
 	}
 	for _, service := range manifest.Services {
@@ -226,14 +225,14 @@ func writeServiceCredentials(cfg *Config, manifest guest.Manifest) error {
 		if token == "" {
 			return fmt.Errorf("credential for service %q is missing", service.Name)
 		}
-		if err := os.WriteFile(guest.ServiceCredentialPath(service.Name), []byte(token+"\n"), filemode.OwnerReadOnlyFile); err != nil {
+		if err := os.WriteFile(guest.ServiceCredentialPath(service.Name), []byte(token+"\n"), fileio.OwnerReadOnlyFile); err != nil {
 			return fmt.Errorf("write credential for service %q: %w", service.Name, err)
 		}
 	}
 	return nil
 }
 
-func platformComponents(cfg *Config) []guest.Manifest {
+func platformComponents(cfg *guestconfig.Boot) []guest.Manifest {
 	var components []guest.Manifest
 	for _, bundle := range cfg.PlatformBundles {
 		components = append(components, bundle.Components...)

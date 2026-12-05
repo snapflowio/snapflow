@@ -19,7 +19,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/billing/settlement"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	"github.com/snapflowio/snapflow/internal/foundation/system"
+	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 )
 
 type UninstallResult struct {
@@ -56,7 +56,7 @@ func Uninstall(ctx context.Context, cfg UninstallConfig) (UninstallResult, error
 			return result, err
 		}
 	}
-	removed, err := system.Remove(ctx)
+	removed, err := systemd.RemoveFiles(ctx)
 	result.Removed = append(result.Removed, removed...)
 	if err != nil {
 		return result, err

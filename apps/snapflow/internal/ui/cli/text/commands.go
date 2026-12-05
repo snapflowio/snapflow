@@ -10,7 +10,7 @@ package text
 import (
 	"fmt"
 
-	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/common-go/pkg/deployment"
 )
 
 const (
@@ -39,7 +39,7 @@ func Run(command string) string {
 }
 
 func ProfileCommand(command, profile string) string {
-	if profile == string(config.Production) {
+	if profile == string(deployment.Production) {
 		return command
 	}
 	return command + profileFlag + profile

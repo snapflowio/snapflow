@@ -11,7 +11,7 @@ import (
 	"context"
 	"fmt"
 
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type jobHandler func(*Executor, context.Context, *apiclient.Job) (any, error)

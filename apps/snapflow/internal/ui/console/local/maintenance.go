@@ -15,13 +15,14 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/common-go/pkg/apierror"
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 	"github.com/snapflowio/snapflow/internal/ui/console/update"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const updateDecisionRequest = "ask the control plane whether this machine may update now"
@@ -37,7 +38,7 @@ type UpdateCheck struct {
 }
 
 type MaintenanceConfig struct {
-	Profile           config.ProfileName
+	Profile           deployment.Profile
 	Release           updates.ChannelRelease
 	Service           *ServiceManager
 	ReleaseFilesInUse update.ReleaseFilesInUse
@@ -45,7 +46,7 @@ type MaintenanceConfig struct {
 	Version           string
 }
 
-func UpdateDecision(ctx context.Context, profileName config.ProfileName, version string) (*apiclient.MachineUpdateDecision, error) {
+func UpdateDecision(ctx context.Context, profileName deployment.Profile, version string) (*apiclient.MachineUpdateDecision, error) {
 	if _, err := maintenanceProfile(profileName); err != nil {
 		return nil, err
 	}
@@ -75,7 +76,7 @@ func UpdateDecision(ctx context.Context, profileName config.ProfileName, version
 	return decision, nil
 }
 
-func CheckUpdate(ctx context.Context, profileName config.ProfileName, requested updates.Channel) (UpdateCheck, error) {
+func CheckUpdate(ctx context.Context, profileName deployment.Profile, requested updates.Channel) (UpdateCheck, error) {
 	profile, err := maintenanceProfile(profileName)
 	if err != nil {
 		return UpdateCheck{}, err
@@ -100,7 +101,7 @@ func CheckUpdate(ctx context.Context, profileName config.ProfileName, requested 
 	return check, nil
 }
 
-func ResumeStoppedService(ctx context.Context, profileName config.ProfileName, service *ServiceManager) error {
+func ResumeStoppedService(ctx context.Context, profileName deployment.Profile, service *ServiceManager) error {
 	profile, err := maintenanceProfile(profileName)
 	if err != nil {
 		return err
@@ -147,8 +148,8 @@ func (cfg MaintenanceConfig) updateConfig() (update.Config, error) {
 	}, nil
 }
 
-func maintenanceProfile(name config.ProfileName) (config.Profile, error) {
-	if name == config.Development {
+func maintenanceProfile(name deployment.Profile) (config.Profile, error) {
+	if name == deployment.Development {
 		return config.Profile{}, ErrDevelopmentMaintenance
 	}
 	return config.RuntimeProfile(name)

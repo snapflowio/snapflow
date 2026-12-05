@@ -13,9 +13,9 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
-	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/session"
-	"github.com/snapflowio/guest/internal/wsstream"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 const (
@@ -32,11 +32,11 @@ const (
 // @Param			sessionId	path		string						true	"Session ID"
 // @Param			commandId	path		string						true	"Command ID"
 // @Param			follow		query		boolean						false	"Follow logs in real-time (WebSocket only)"
-// @Success		200			{object}	SessionCommandLogsResponse	"Log content"
+// @Success		200			{object}	CommandLogsResponse			"Log content"
 // @Header			200			{string}	X-Snapflow-Output-Truncated	"Set to true when the returned output is the tail of a longer log"
 // @Router			/process/session/{sessionId}/command/{commandId}/logs [get]
 // @id				GetSessionCommandLogs
-func (s *SessionController) GetSessionCommandLogs(c *echo.Context) error {
+func (s *Controller) GetSessionCommandLogs(c *echo.Context) error {
 	return s.respondWithLogs(c, c.Param("sessionId"), c.Param("commandId"))
 }
 
@@ -45,15 +45,15 @@ func (s *SessionController) GetSessionCommandLogs(c *echo.Context) error {
 // @Tags			Processes
 // @Produce		json
 // @Param			follow	query		boolean						false	"Follow logs in real-time (WebSocket only)"
-// @Success		200		{object}	SessionCommandLogsResponse	"Entrypoint log content"
+// @Success		200		{object}	CommandLogsResponse			"Entrypoint log content"
 // @Header			200		{string}	X-Snapflow-Output-Truncated	"Set to true when the returned output is the tail of a longer log"
 // @Router			/process/session/entrypoint/logs [get]
 // @id				GetEntrypointLogs
-func (s *SessionController) GetEntrypointLogs(c *echo.Context) error {
+func (s *Controller) GetEntrypointLogs(c *echo.Context) error {
 	return s.respondWithLogs(c, session.EntrypointID, session.EntrypointCommand)
 }
 
-func (s *SessionController) respondWithLogs(c *echo.Context, sessionID, commandID string) error {
+func (s *Controller) respondWithLogs(c *echo.Context, sessionID, commandID string) error {
 	if c.Request().Header.Get(upgradeHeader) == websocketUpgrade {
 		return s.streamLogs(c, sessionID, commandID)
 	}
@@ -61,28 +61,28 @@ func (s *SessionController) respondWithLogs(c *echo.Context, sessionID, commandI
 	if err != nil {
 		return err
 	}
-	common.MarkTruncated(c.Response().Header(), truncated)
+	shell.MarkTruncated(c.Response().Header(), truncated)
 	combined, stdout, stderr := session.Demux(output)
-	return c.JSON(http.StatusOK, SessionCommandLogsResponse{
+	return c.JSON(http.StatusOK, CommandLogsResponse{
 		Output: string(combined),
 		Stdout: string(stdout),
 		Stderr: string(stderr),
 	})
 }
 
-func (s *SessionController) streamLogs(c *echo.Context, sessionID, commandID string) error {
+func (s *Controller) streamLogs(c *echo.Context, sessionID, commandID string) error {
 	stream, err := s.sessions.OpenCommandLog(sessionID, commandID)
 	if err != nil {
 		return err
 	}
-	conn, err := wsstream.Upgrade(c.Response(), c.Request())
+	conn, err := httpx.UpgradeWebSocket(c.Response(), c.Request())
 	if err != nil {
 		s.logger.Debug("Failed to upgrade the log stream", "error", err)
 		return stream.Close()
 	}
 	ctx, cancel := context.WithCancel(c.Request().Context())
 	defer cancel()
-	inbound := wsstream.ReadInbound(conn, func(messageType int, payload []byte) {
+	inbound := httpx.ReadWebSocket(conn, func(messageType int, payload []byte) {
 		s.logger.Debug("Ignored inbound log stream message", "messageType", messageType, "bytes", len(payload))
 	})
 	go func() {
@@ -100,7 +100,7 @@ func (s *SessionController) streamLogs(c *echo.Context, sessionID, commandID str
 		s.logger.Debug("Command log stream ended with an error", "error", err)
 		closeCode = websocket.CloseInternalServerErr
 	}
-	if err := wsstream.Close(conn, closeCode, ""); err != nil {
+	if err := httpx.CloseWebSocket(conn, closeCode, ""); err != nil {
 		s.logger.Debug("Failed to close the log stream", "error", err)
 	}
 	return nil

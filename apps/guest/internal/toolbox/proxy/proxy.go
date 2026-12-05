@@ -21,9 +21,9 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
 	"github.com/snapflowio/common-go/pkg/guestspec"
-	"github.com/snapflowio/common-go/pkg/httpproxy"
+	"github.com/snapflowio/common-go/pkg/httperror"
+	"github.com/snapflowio/common-go/pkg/proxybuffer"
 )
 
 const (
@@ -46,7 +46,7 @@ func New(logger *slog.Logger) *Handler {
 	return &Handler{
 		logger:    logger.With(slog.String("component", "proxy")),
 		transport: newTransport(),
-		buffers:   httpproxy.NewResponseBufferPool(),
+		buffers:   proxybuffer.NewPool(),
 	}
 }
 
@@ -70,12 +70,12 @@ func targetURL(ctx *echo.Context) (*url.URL, error) {
 	port := ctx.Param(PortParameter)
 	parsed, err := strconv.ParseUint(port, 10, portBits)
 	if err != nil || parsed == 0 {
-		return nil, common_errors.NewBadRequestError(fmt.Errorf("target port %q must be a number between 1 and 65535", port))
+		return nil, httperror.NewBadRequest(fmt.Errorf("target port %q must be a number between 1 and 65535", port))
 	}
 	address := net.JoinHostPort(targetHost, strconv.FormatUint(parsed, 10))
 	target, err := url.Parse(targetScheme + "://" + address + targetPath(ctx, port))
 	if err != nil {
-		return nil, common_errors.NewBadRequestError(fmt.Errorf("parse target URL: %w", err))
+		return nil, httperror.NewBadRequest(fmt.Errorf("parse target URL: %w", err))
 	}
 	return target, nil
 }

@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"net/netip"
 
-	"github.com/snapflowio/microvm-go/network"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 )
 
@@ -22,19 +22,19 @@ const (
 	bitsPerKilobit   = 1000
 )
 
-type hostNetworkApplier interface {
-	SetTrafficPolicy(context.Context, network.TrafficPolicy) error
+type machineNetworkApplier interface {
+	SetTrafficPolicy(context.Context, microvm.TrafficPolicy) error
 	SetPublicAddresses(context.Context, []netip.Addr) error
 }
 
-func (daemon *Daemon) bindHostNetwork(ctx context.Context, target hostNetworkApplier) error {
+func (daemon *Daemon) bindMachineNetwork(ctx context.Context, target machineNetworkApplier) error {
 	daemon.settingsMu.Lock()
 	daemon.trafficTarget = target
 	daemon.settingsMu.Unlock()
-	return daemon.applyHostNetwork(ctx)
+	return daemon.applyMachineNetwork(ctx)
 }
 
-func (daemon *Daemon) applyHostNetwork(ctx context.Context) error {
+func (daemon *Daemon) applyMachineNetwork(ctx context.Context) error {
 	daemon.settingsMu.Lock()
 	target, settings := daemon.trafficTarget, daemon.hostSettings
 	daemon.settingsMu.Unlock()
@@ -43,7 +43,7 @@ func (daemon *Daemon) applyHostNetwork(ctx context.Context) error {
 	}
 	var failures []error
 	if err := target.SetPublicAddresses(ctx, settings.PublicAddresses); err != nil {
-		failures = append(failures, fmt.Errorf("protect the host's public addresses from sandboxes: %w", err))
+		failures = append(failures, fmt.Errorf("protect the machine's public addresses from sandboxes: %w", err))
 	}
 	if err := target.SetTrafficPolicy(ctx, trafficPolicy(settings.Traffic)); err != nil {
 		failures = append(failures, fmt.Errorf("apply the sandbox traffic policy: %w", err))
@@ -51,14 +51,14 @@ func (daemon *Daemon) applyHostNetwork(ctx context.Context) error {
 	return errors.Join(failures...)
 }
 
-func trafficPolicy(settings *state.TrafficSettings) network.TrafficPolicy {
+func trafficPolicy(settings *state.TrafficSettings) microvm.TrafficPolicy {
 	if settings == nil {
-		return network.TrafficPolicy{}
+		return microvm.TrafficPolicy{}
 	}
-	return network.TrafficPolicy{
+	return microvm.TrafficPolicy{
 		UploadBPS:               uint64(settings.UploadKbps) * bitsPerKilobit,
 		DownloadBPS:             uint64(settings.DownloadKbps) * bitsPerKilobit,
-		HostUploadBPS:           uint64(settings.HostUploadKbps) * bitsPerKilobit,
+		MachineUploadBPS:        uint64(settings.MachineUploadKbps) * bitsPerKilobit,
 		BurstBytes:              uint64(settings.BurstMiB) * bytesPerMebibyte,
 		PacketsPerSecond:        settings.PacketsPerSecond,
 		NewConnectionsPerSecond: settings.NewConnectionsPerSecond,

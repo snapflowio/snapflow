@@ -17,7 +17,6 @@ import (
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/microvm-go/guest"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 )
 
 const (
@@ -35,12 +34,20 @@ type releaseConfig struct {
 	BenchmarkImage string
 }
 
+type Artifact struct {
+	Name            string
+	Digest          string
+	Platform        string
+	Capabilities    []string
+	ProtocolVersion int
+}
+
 type Release struct {
 	Digest         string
 	Version        string
 	Platform       string
 	Bundles        []guest.Bundle
-	Artifacts      []sandboxruntime.PlatformArtifact
+	Artifacts      []Artifact
 	BenchmarkImage string
 }
 
@@ -66,7 +73,7 @@ func newRelease(cfg releaseConfig) (*Release, error) {
 	}
 	desktopImage := strings.TrimSpace(cfg.DesktopImage)
 	bundles := []guest.Bundle{coreBundle(version, releaseDigest.String(), strings.TrimSpace(cfg.CoreImage), desktopImage)}
-	artifacts := []sandboxruntime.PlatformArtifact{{
+	artifacts := []Artifact{{
 		Name: guestspec.CoreArtifactName, Digest: coreDigest.String(), Platform: platform,
 		Capabilities:    []string{string(guest.SandboxCapabilityDeveloperTools)},
 		ProtocolVersion: guest.ControlProtocolVersion,
@@ -77,7 +84,7 @@ func newRelease(cfg releaseConfig) (*Release, error) {
 			return nil, fmt.Errorf("desktop artifact: %w", err)
 		}
 		bundles = append(bundles, desktopBundle(version, releaseDigest.String(), desktopImage))
-		artifacts = append(artifacts, sandboxruntime.PlatformArtifact{
+		artifacts = append(artifacts, Artifact{
 			Name: guestspec.DesktopArtifactName, Digest: desktopDigest.String(), Platform: platform,
 			Capabilities: []string{
 				string(guest.SandboxCapabilityDesktop),

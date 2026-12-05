@@ -13,24 +13,22 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/snapflowio/microvm-go/devices"
-	"github.com/snapflowio/microvm-go/jail"
+	"github.com/snapflowio/microvm-go/engine"
+	"github.com/snapflowio/microvm-go/reexec"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/console"
-	"github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
 	"github.com/spf13/cobra"
 )
 
 var version = "v0.0.0-dev"
 
 func main() {
-	jail.Init()
-	devices.Init()
+	reexec.Init()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	application := console.New(
 		console.Config{
 			In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Environ: os.Environ(),
-			ReleaseFilesInUse: microvm.ReferencedHostAssets,
+			ReleaseFilesInUse: engine.ReferencedAssets,
 			Version:           version,
 			Commands:          []*cobra.Command{newDaemonCommand()},
 		},

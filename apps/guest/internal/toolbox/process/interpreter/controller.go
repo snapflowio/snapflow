@@ -18,10 +18,9 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
-	"github.com/snapflowio/guest/internal/wsstream"
 )
 
 func NewInterpreterController(logger *slog.Logger, workDir string) *Controller {
@@ -87,24 +86,24 @@ func (c *Controller) CreateContext(ctx *echo.Context) error {
 // @Header			101	{string}	Connection	"Upgrade"
 // @id				ExecuteInterpreterCode
 func (c *Controller) Execute(ctx *echo.Context) error {
-	ws, err := wsstream.Upgrade(ctx.Response(), ctx.Request())
+	ws, err := httpx.UpgradeWebSocket(ctx.Response(), ctx.Request())
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "websocket upgrade failed").Wrap(err)
 	}
 	request, rejection := readExecuteRequest(ws)
 	if rejection != nil {
-		return writeWSError(ws, rejection.message, rejection.code)
+		return httpx.CloseWebSocket(ws, rejection.code, rejection.message)
 	}
-	inbound := wsstream.ReadInbound(ws, func(messageType int, payload []byte) {
+	inbound := httpx.ReadWebSocket(ws, func(messageType int, payload []byte) {
 		c.logger.Debug("Ignored inbound interpreter WebSocket message", "messageType", messageType, "bytes", len(payload))
 	})
 	timeout, rejection := executeTimeout(request)
 	if rejection != nil {
-		return writeWSError(ws, rejection.message, rejection.code)
+		return httpx.CloseWebSocket(ws, rejection.code, rejection.message)
 	}
 	target, rejection := c.resolveContext(ctx.Request().Context(), request)
 	if rejection != nil {
-		return writeWSError(ws, rejection.message, rejection.code)
+		return httpx.CloseWebSocket(ws, rejection.code, rejection.message)
 	}
 	var envs map[string]string
 	if request.Envs != nil {
@@ -166,10 +165,6 @@ func (c *Controller) resolveContext(ctx context.Context, request ExecuteRequest)
 	return target, nil
 }
 
-func writeWSError(ws *websocket.Conn, value string, closeCode int) error {
-	return wsstream.Close(ws, closeCode, value)
-}
-
 // @Summary		Delete an interpreter context
 // @Description	Deletes an interpreter context and shuts down its worker process
 // @Tags			Code interpreter
@@ -192,7 +187,7 @@ func (c *Controller) DeleteContext(ctx *echo.Context) error {
 
 	err := c.contexts.Delete(id)
 	if err != nil {
-		if common_errors.IsNotFoundError(err) {
+		if httperror.IsNotFound(err) {
 			return echo.NewHTTPError(http.StatusNotFound, err.Error())
 		}
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())

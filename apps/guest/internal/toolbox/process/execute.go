@@ -14,11 +14,11 @@ import (
 	"strings"
 
 	"github.com/labstack/echo/v5"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 // @Summary		Execute a command
@@ -34,19 +34,19 @@ import (
 func ExecuteCommand(c *echo.Context) error {
 	var request toolboxapi.ExecuteRequest
 	if err := httpx.BindBody(c, &request); err != nil {
-		return common_errors.NewBadRequestError(fmt.Errorf("invalid request body: %w", err))
+		return httperror.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
 	}
 	if strings.TrimSpace(request.Command) == "" {
-		return common_errors.NewBadRequestError(errors.New("command cannot be empty or whitespace-only"))
+		return httperror.NewBadRequest(errors.New("command cannot be empty or whitespace-only"))
 	}
-	if err := common.ValidateEnvKeys(request.Envs); err != nil {
-		return common_errors.NewBadRequestError(err)
+	if err := shell.ValidateEnvKeys(request.Envs); err != nil {
+		return httperror.NewBadRequest(err)
 	}
 	user, err := sandbox.ResolveUser(request.User)
 	if err != nil {
-		return common_errors.NewBadRequestError(err)
+		return httperror.NewBadRequest(err)
 	}
-	result, err := RunScript(c.Request().Context(), common.ShellScript{
+	result, err := RunScript(c.Request().Context(), shell.Script{
 		Script: request.Command,
 		Dir:    sandbox.CommandDir(request.Cwd, ""),
 		Envs:   request.Envs,
@@ -55,7 +55,7 @@ func ExecuteCommand(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	common.MarkTruncated(c.Response().Header(), result.Truncated)
+	shell.MarkTruncated(c.Response().Header(), result.Truncated)
 	return c.JSON(http.StatusOK, toolboxapi.ExecuteResponse{
 		ExitCode: result.ExitCode,
 		Result:   string(result.Output),

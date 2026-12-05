@@ -27,7 +27,7 @@ import (
 	"syscall"
 
 	"github.com/klauspost/compress/zstd"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"golang.org/x/sys/unix"
 )
 
@@ -146,7 +146,7 @@ func (archive *rootfsArchive) copyFile(path string) error {
 		return fmt.Errorf("open archive file %s: %w", path, err)
 	}
 	if _, err := io.Copy(archive.writer, source); err != nil {
-		return errors.Join(fmt.Errorf("write archive file %s: %w", path, err), resourcecleanup.Close(source, path))
+		return errors.Join(fmt.Errorf("write archive file %s: %w", path, err), fileio.Close(source, path))
 	}
 	if err := source.Close(); err != nil {
 		return fmt.Errorf("close archive file %s: %w", path, err)

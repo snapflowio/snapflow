@@ -11,7 +11,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
@@ -44,7 +44,7 @@ func runStatus(ctx context.Context, console *cli.Console, options statusOptions,
 		return err
 	}
 	statusConfig := local.StatusConfig{Config: configuration, Version: version}
-	if configuration.Profile.Name != config.Development {
+	if configuration.Profile.Name != deployment.Development {
 		statusConfig.Service, err = local.NewServiceManager(configuration.Profile.Name)
 		if err != nil {
 			return err

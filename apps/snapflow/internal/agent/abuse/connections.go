@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/types"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -24,31 +24,31 @@ const (
 	connectionReportBatchSize = 64
 )
 
-type workload struct {
+type subject struct {
 	id     uuid.UUID
 	tenant uuid.UUID
 }
 
-func sandboxWorkload(id uuid.UUID) workload {
-	return workload{id: id}
+func sandboxWorkload(id uuid.UUID) subject {
+	return subject{id: id}
 }
 
-func parseWorkload(instanceID, buildTenant string) (workload, error) {
+func parseWorkload(instanceID, buildTenant string) (subject, error) {
 	id, err := uuid.Parse(instanceID)
 	if err != nil {
-		return workload{}, fmt.Errorf("parse workload ID %q: %w", instanceID, err)
+		return subject{}, fmt.Errorf("parse workload ID %q: %w", instanceID, err)
 	}
 	if buildTenant == "" {
 		return sandboxWorkload(id), nil
 	}
 	tenant, err := uuid.Parse(buildTenant)
 	if err != nil {
-		return workload{}, fmt.Errorf("parse build tenant %q of builder %s: %w", buildTenant, id, err)
+		return subject{}, fmt.Errorf("parse build tenant %q of builder %s: %w", buildTenant, id, err)
 	}
-	return workload{id: id, tenant: tenant}, nil
+	return subject{id: id, tenant: tenant}, nil
 }
 
-func (subject workload) builder() bool {
+func (subject subject) builder() bool {
 	return subject.tenant != uuid.Nil
 }
 
@@ -58,8 +58,8 @@ type flowWindow struct {
 }
 
 type workloadFlows struct {
-	workload
-	flows      map[types.ConnectionRecord]*flowWindow
+	subject
+	flows      map[microvm.ConnectionRecord]*flowWindow
 	overflowed bool
 }
 
@@ -96,7 +96,7 @@ func (ledger *connectionLedger) retain(present map[uuid.UUID]struct{}) {
 	}
 }
 
-func (ledger *connectionLedger) observe(subject workload, sample types.AbuseSample) {
+func (ledger *connectionLedger) observe(subject subject, sample microvm.AbuseSample) {
 	if sample.Running && !sample.Guard.Available {
 		ledger.degraded = true
 		return
@@ -104,7 +104,7 @@ func (ledger *connectionLedger) observe(subject workload, sample types.AbuseSamp
 	ledger.record(subject, sample.Guard.Connections, sample.SampledAt)
 }
 
-func (ledger *connectionLedger) observeReleased(batch types.ReleasedConnectionBatch, local LocalWorkloads) {
+func (ledger *connectionLedger) observeReleased(batch microvm.ConnectionReleases, local LocalWorkloads) {
 	if !batch.Complete {
 		ledger.degraded = true
 	}
@@ -122,17 +122,17 @@ func (ledger *connectionLedger) observeReleased(batch types.ReleasedConnectionBa
 	}
 }
 
-func (ledger *connectionLedger) record(subject workload, connections []types.ConnectionRecord, sampledAt time.Time) {
+func (ledger *connectionLedger) record(subject subject, connections []microvm.ConnectionRecord, sampledAt time.Time) {
 	ledger.checkGap(subject.id, sampledAt)
 	if len(connections) == 0 {
 		return
 	}
 	entry := ledger.workloads[subject.id]
 	if entry == nil {
-		entry = &workloadFlows{workload: subject, flows: make(map[types.ConnectionRecord]*flowWindow)}
+		entry = &workloadFlows{subject: subject, flows: make(map[microvm.ConnectionRecord]*flowWindow)}
 		ledger.workloads[subject.id] = entry
 	}
-	if len(connections) >= types.ConnectionRecordCapacity {
+	if len(connections) >= microvm.ConnectionRecordCapacity {
 		entry.overflowed = true
 	}
 	for _, record := range connections {
@@ -144,7 +144,7 @@ func (ledger *connectionLedger) record(subject workload, connections []types.Con
 			entry.overflowed = true
 			continue
 		}
-		entry.flows[record] = &flowWindow{firstSeen: sampledAt.Add(-types.ConnectionRecordWindow), lastSeen: sampledAt}
+		entry.flows[record] = &flowWindow{firstSeen: sampledAt.Add(-microvm.ConnectionRecordWindow), lastSeen: sampledAt}
 	}
 }
 
@@ -153,7 +153,7 @@ func (ledger *connectionLedger) checkGap(id uuid.UUID, sampledAt time.Time) {
 	if !known {
 		previous = ledger.previousPass
 	}
-	if sampledAt.Sub(previous) > types.ConnectionRecordWindow {
+	if sampledAt.Sub(previous) > microvm.ConnectionRecordWindow {
 		ledger.degraded = true
 	}
 	if sampledAt.After(previous) || !known {
@@ -211,7 +211,7 @@ func (ledger *connectionLedger) newReport(now time.Time) apiclient.MachineConnec
 	}
 }
 
-func connectionFlows(flows map[types.ConnectionRecord]*flowWindow) []apiclient.MachineConnectionFlow {
+func connectionFlows(flows map[microvm.ConnectionRecord]*flowWindow) []apiclient.MachineConnectionFlow {
 	result := make([]apiclient.MachineConnectionFlow, 0, len(flows))
 	for record, window := range flows {
 		result = append(result, apiclient.MachineConnectionFlow{

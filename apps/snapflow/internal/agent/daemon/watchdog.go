@@ -11,8 +11,10 @@ import (
 	"context"
 	"time"
 
+	sddaemon "github.com/coreos/go-systemd/v22/daemon"
+
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 )
 
 const (
@@ -30,7 +32,7 @@ type watchdog struct {
 }
 
 func (daemon *Daemon) startWatchdog() *watchdog {
-	if err := systemd.Notify(systemd.Ready); err != nil {
+	if err := systemd.Notify(sddaemon.SdNotifyReady); err != nil {
 		daemon.logger.Warn("Failed to report readiness to systemd", "error", err)
 	}
 	interval, err := systemd.WatchdogInterval()
@@ -70,13 +72,13 @@ func (daemon *Daemon) ping(ctx context.Context, dog *watchdog, probe healthProbe
 			return
 		}
 	}
-	if err := systemd.Notify(systemd.Watchdog); err != nil {
+	if err := systemd.Notify(sddaemon.SdNotifyWatchdog); err != nil {
 		daemon.logger.Warn("Failed to ping the systemd watchdog", "error", err)
 	}
 }
 
 func (daemon *Daemon) notifyStopping() {
-	if err := systemd.Notify(systemd.Stopping); err != nil {
+	if err := systemd.Notify(sddaemon.SdNotifyStopping); err != nil {
 		daemon.logger.Warn("Failed to report shutdown to systemd", "error", err)
 	}
 }

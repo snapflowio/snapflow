@@ -17,9 +17,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -42,7 +42,7 @@ type signedReceipt struct {
 func signReceipt(
 	identity *state.Identity,
 	placement apiclient.MachineReportablePlacementDto,
-	sample microvmtypes.RuntimeUsageSample,
+	sample microvm.UsageSample,
 	previousDigest string,
 ) (signedReceipt, error) {
 	receipt, err := newReceipt(placement, sample, previousDigest)
@@ -64,7 +64,7 @@ func signReceipt(
 
 func newReceipt(
 	placement apiclient.MachineReportablePlacementDto,
-	sample microvmtypes.RuntimeUsageSample,
+	sample microvm.UsageSample,
 	previousDigest string,
 ) (*apiclient.MachineUsageReceiptDto, error) {
 	runtimeState := apiclient.MachineUsageRuntimeState(sample.State)
@@ -104,8 +104,8 @@ func newReceipt(
 		RunningMillis:        strconv.FormatUint(sample.RunningMillis, decimalBase),
 		InternetEgressBytes:  strconv.FormatUint(sample.InternetEgressBytes, decimalBase),
 		InternetIngressBytes: strconv.FormatUint(sample.InternetIngressBytes, decimalBase),
-		HostEgressBytes:      strconv.FormatUint(sample.HostEgressBytes, decimalBase),
-		HostIngressBytes:     strconv.FormatUint(sample.HostIngressBytes, decimalBase),
+		HostEgressBytes:      strconv.FormatUint(sample.MachineEgressBytes, decimalBase),
+		HostIngressBytes:     strconv.FormatUint(sample.MachineIngressBytes, decimalBase),
 		TapEgressBytes:       strconv.FormatUint(sample.TapEgressBytes, decimalBase),
 		TapIngressBytes:      strconv.FormatUint(sample.TapIngressBytes, decimalBase),
 		Cpu:                  cpu,

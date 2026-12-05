@@ -20,8 +20,8 @@ import (
 	goplugin "github.com/hashicorp/go-plugin"
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/computer-use/plugin"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 type Plugin struct {
@@ -131,8 +131,8 @@ func selfCheck(ctx context.Context, logger *slog.Logger, path string) *Failure {
 	cmd := exec.CommandContext(ctx, path, guestspec.ComputerUseSelfCheckArgument)
 	cmd.Stdout = &output
 	cmd.Stderr = &output
-	cmd.WaitDelay = common.PipeDrainTimeout
-	exitCode, err := common.ExitCode(cmd.Run())
+	cmd.WaitDelay = shell.PipeDrainTimeout
+	exitCode, err := shell.ExitCode(cmd.Run())
 	if err == nil && exitCode == 0 {
 		return nil
 	}

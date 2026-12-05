@@ -9,12 +9,12 @@ package computeruse
 
 import "github.com/snapflowio/computer-use/plugin"
 
-type ComputerUseStartResponse struct {
+type StartResponse struct {
 	Message string                          `json:"message"`
 	Status  map[string]plugin.ProcessStatus `json:"status"`
 } //	@name	ComputerUseStartResponse
 
-type ComputerUseStopResponse struct {
+type StopResponse struct {
 	Message string                          `json:"message"`
 	Status  map[string]plugin.ProcessStatus `json:"status"`
 } //	@name	ComputerUseStopResponse

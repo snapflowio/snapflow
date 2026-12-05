@@ -12,7 +12,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
@@ -83,7 +83,7 @@ func systemService(selection cli.ProfileFlags) (*local.ServiceManager, error) {
 	if err != nil {
 		return nil, err
 	}
-	if profile == config.Development {
+	if profile == deployment.Development {
 		return nil, cli.Fail(cli.ExitConfigurationError, errors.New(text.DevelopmentService), text.DevelopmentHint)
 	}
 	return local.NewServiceManager(profile)

@@ -9,39 +9,29 @@ package daemon
 
 import (
 	"context"
+	"log/slog"
 	"os"
 
-	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/snapflow/internal/agent/abuse"
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/agent/inventory"
-	"github.com/snapflowio/snapflow/internal/agent/telemetry"
-	"github.com/snapflowio/snapflow/internal/network/tunnel"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
-const hostRootDirectory = "/"
+const machineRootDirectory = "/"
 
-type Runtime interface {
-	sandboxruntime.SandboxRuntime
-	sandboxruntime.UsageSampler
-	abuse.Runtime
-	telemetry.RuntimeSource
-	tunnel.RuntimeTargetDialer
-}
-
-type HostInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
+type MachineInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
 
 func loadActiveRelease(installationRoot string) (release.VerifiedRelease, error) {
 	return release.LoadActive(installationRoot, true)
 }
 
-func probeHost(ctx context.Context) (host.HostGPUInfo, HostInventory) {
-	gpus := host.DetectHostGPUs(ctx)
+func probeMachine(ctx context.Context, logger *slog.Logger) (microvm.GPUInventory, MachineInventory) {
+	gpus := preflight.DetectGPUs(ctx, logger)
 	uuids := make([]string, 0, len(gpus.Devices))
 	for _, device := range gpus.Devices {
 		uuids = append(uuids, device.UUID)
 	}
-	return gpus, inventory.NewCollector(inventory.Sources{System: os.DirFS(hostRootDirectory), GPUUUIDs: uuids})
+	return gpus, inventory.NewCollector(inventory.Sources{System: os.DirFS(machineRootDirectory), GPUUUIDs: uuids})
 }

@@ -62,12 +62,12 @@ func (h *Handler) changeState(c *echo.Context, change func(plugin.Lifecycle) err
 // @Description	Start all computer use processes and return their status
 // @Tags			Computer use
 // @Produce		json
-// @Success		200	{object}	ComputerUseStartResponse
+// @Success		200	{object}	StartResponse
 // @Router			/computeruse/start [post]
 // @id				StartComputerUse
 func (h *Handler) StartComputerUse(c *echo.Context) error {
 	return h.changeState(c, plugin.Lifecycle.Start, "start", func(status map[string]plugin.ProcessStatus) any {
-		return ComputerUseStartResponse{Message: startedMessage, Status: status}
+		return StartResponse{Message: startedMessage, Status: status}
 	})
 }
 
@@ -75,12 +75,12 @@ func (h *Handler) StartComputerUse(c *echo.Context) error {
 // @Description	Stop all computer use processes and return their status
 // @Tags			Computer use
 // @Produce		json
-// @Success		200	{object}	ComputerUseStopResponse
+// @Success		200	{object}	StopResponse
 // @Router			/computeruse/stop [post]
 // @id				StopComputerUse
 func (h *Handler) StopComputerUse(c *echo.Context) error {
 	return h.changeState(c, plugin.Lifecycle.Stop, "stop", func(status map[string]plugin.ProcessStatus) any {
-		return ComputerUseStopResponse{Message: stoppedMessage, Status: status}
+		return StopResponse{Message: stoppedMessage, Status: status}
 	})
 }
 

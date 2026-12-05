@@ -75,8 +75,8 @@ type WorkspaceSymbolClientCapabilities struct {
 }
 
 type Range struct {
-	Start LspPosition `json:"start" validate:"required"`
-	End   LspPosition `json:"end" validate:"required"`
+	Start Position `json:"start" validate:"required"`
+	End   Position `json:"end" validate:"required"`
 } //	@name	Range
 
 type TextDocumentIdentifier struct {
@@ -90,7 +90,7 @@ type VersionedTextDocumentIdentifier struct {
 
 type CompletionParams struct {
 	TextDocument TextDocumentIdentifier `json:"textDocument" validate:"required"`
-	Position     LspPosition            `json:"position" binding:"required"`
+	Position     Position               `json:"position" binding:"required"`
 	Context      *CompletionContext     `json:"context,omitempty"`
 } //	@name	CompletionParams
 
@@ -114,23 +114,23 @@ type CompletionList struct {
 	Items        []CompletionItem `json:"items" validate:"required"`
 } //	@name	CompletionList
 
-type LspSymbol struct {
-	Kind     int         `json:"kind" validate:"required"`
-	Location LspLocation `json:"location" validate:"required"`
-	Name     string      `json:"name" validate:"required"`
+type Symbol struct {
+	Kind     int      `json:"kind" validate:"required"`
+	Location Location `json:"location" validate:"required"`
+	Name     string   `json:"name" validate:"required"`
 } //	@name	LspSymbol
 
-type LspLocation struct {
-	Range LspRange `json:"range" validate:"required"`
-	URI   string   `json:"uri" validate:"required"`
+type Location struct {
+	Range SymbolRange `json:"range" validate:"required"`
+	URI   string      `json:"uri" validate:"required"`
 } //	@name	LspLocation
 
-type LspRange struct {
-	End   LspPosition `json:"end" validate:"required"`
-	Start LspPosition `json:"start" validate:"required"`
+type SymbolRange struct {
+	End   Position `json:"end" validate:"required"`
+	Start Position `json:"start" validate:"required"`
 } //	@name	LspRange
 
-type LspPosition struct {
+type Position struct {
 	Character int `json:"character" validate:"min=0" binding:"required"`
 	Line      int `json:"line" validate:"min=0" binding:"required"`
 } //	@name	LspPosition
@@ -163,8 +163,8 @@ func (c *Client) NotifyDidClose(ctx context.Context, uri string) error {
 	return c.conn.Notify(ctx, "textDocument/didClose", textDocumentParams{TextDocument: TextDocumentIdentifier{URI: uri}})
 }
 
-func (c *Client) GetWorkspaceSymbols(ctx context.Context, query string) ([]LspSymbol, error) {
-	var symbols []LspSymbol
+func (c *Client) GetWorkspaceSymbols(ctx context.Context, query string) ([]Symbol, error) {
+	var symbols []Symbol
 	err := c.conn.Call(ctx, "workspace/symbol", WorkspaceSymbolParams{Query: query}, &symbols)
 	return symbols, err
 }
@@ -209,8 +209,8 @@ func (c *Client) DidOpen(ctx context.Context, uri, languageID string) error {
 	}})
 }
 
-func (c *Client) GetDocumentSymbols(ctx context.Context, uri string) ([]LspSymbol, error) {
-	var symbols []LspSymbol
+func (c *Client) GetDocumentSymbols(ctx context.Context, uri string) ([]Symbol, error) {
+	var symbols []Symbol
 	err := c.conn.Call(ctx, "textDocument/documentSymbol", textDocumentParams{TextDocument: TextDocumentIdentifier{URI: uri}}, &symbols)
 	return symbols, err
 }

@@ -13,9 +13,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
@@ -33,8 +34,9 @@ const (
 )
 
 type Runtime interface {
-	sandboxruntime.Inventory
-	sandboxruntime.Templates
+	Inventory(context.Context) ([]microvm.Observation, error)
+	PrepareTemplate(context.Context, string, *machinev1alpha1.TemplatePreparation) (string, error)
+	RetainTemplates([]string)
 	PullImage(context.Context, string, *machinev1alpha1.Registry) error
 	ImageInfo(context.Context, string) (sandboxruntime.ImageInfo, error)
 	RemoveImage(context.Context, string) error

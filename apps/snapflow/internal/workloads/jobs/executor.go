@@ -18,10 +18,9 @@ import (
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -44,21 +43,21 @@ type ExecutorConfig struct {
 }
 
 type ExecutorDependencies struct {
-	Client        *control.Client
-	Runtime       sandboxruntime.SandboxRuntime
-	Outbox        *Outbox
-	LocalRuntimes *sandbox.LocalRuntimes
-	Converger     canary.Converger
-	Snapshots     Snapshots
-	Session       control.SessionCredentials
-	Identity      *state.Identity
-	HostInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
+	Client           *control.Client
+	Runtime          Runtime
+	Outbox           *Outbox
+	LocalRuntimes    *sandbox.LocalRuntimes
+	Converger        canary.Converger
+	Snapshots        Snapshots
+	Session          control.SessionCredentials
+	Identity         *state.Identity
+	MachineInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
 }
 
 type Executor struct {
 	log                    *slog.Logger
 	client                 *control.Client
-	runtime                sandboxruntime.SandboxRuntime
+	runtime                Runtime
 	outbox                 *Outbox
 	localRuntimes          *sandbox.LocalRuntimes
 	converger              canary.Converger
@@ -68,7 +67,7 @@ type Executor struct {
 	releaseIdentity        string
 	identity               *state.Identity
 	qualificationDirectory string
-	hostInventory          func(context.Context) (*machinev1alpha1.HostInventory, error)
+	machineInventory       func(context.Context) (*machinev1alpha1.HostInventory, error)
 	inFlightMu             sync.Mutex
 	inFlight               map[string]*execution
 }
@@ -93,7 +92,7 @@ func NewExecutor(cfg ExecutorConfig, deps ExecutorDependencies) (*Executor, erro
 		releaseIdentity:        strings.TrimSpace(cfg.ReleaseIdentity),
 		identity:               deps.Identity,
 		qualificationDirectory: cfg.QualificationDirectory,
-		hostInventory:          deps.HostInventory,
+		machineInventory:       deps.MachineInventory,
 		inFlight:               make(map[string]*execution),
 	}, nil
 }

@@ -26,7 +26,7 @@ type Daemon struct {
 	client         *control.Client
 	settingsMu     sync.Mutex
 	hostSettings   state.HostSettings
-	trafficTarget  hostNetworkApplier
+	trafficTarget  machineNetworkApplier
 	reportedUpdate string
 	stopTimeout    time.Duration
 }

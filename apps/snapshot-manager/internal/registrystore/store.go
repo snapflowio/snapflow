@@ -16,7 +16,7 @@ import (
 	"github.com/distribution/distribution/v3"
 	"github.com/distribution/distribution/v3/configuration"
 	"github.com/distribution/distribution/v3/registry/storage"
-	storagedriver "github.com/distribution/distribution/v3/registry/storage/driver"
+	"github.com/distribution/distribution/v3/registry/storage/driver"
 	"github.com/distribution/distribution/v3/registry/storage/driver/factory"
 	"github.com/distribution/reference"
 	"github.com/opencontainers/go-digest"
@@ -35,20 +35,20 @@ const (
 )
 
 type Store struct {
-	Driver    storagedriver.StorageDriver
+	Driver    driver.StorageDriver
 	Namespace distribution.Namespace
 }
 
 func Open(ctx context.Context, storageConfiguration configuration.Storage) (Store, error) {
-	driver, err := factory.Create(ctx, storageConfiguration.Type(), storageConfiguration.Parameters())
+	storageDriver, err := factory.Create(ctx, storageConfiguration.Type(), storageConfiguration.Parameters())
 	if err != nil {
 		return Store{}, fmt.Errorf("open registry storage: %w", err)
 	}
-	namespace, err := storage.NewRegistry(ctx, driver, storage.EnableDelete)
+	namespace, err := storage.NewRegistry(ctx, storageDriver, storage.EnableDelete)
 	if err != nil {
 		return Store{}, fmt.Errorf("open registry namespace: %w", err)
 	}
-	return Store{Driver: driver, Namespace: namespace}, nil
+	return Store{Driver: storageDriver, Namespace: namespace}, nil
 }
 
 func (opened Store) Repository(ctx context.Context, name string) (distribution.Repository, error) {
@@ -77,7 +77,7 @@ func TagLinkPath(repository, tag string) string {
 }
 
 func IgnoreMissing(err error) error {
-	if errors.As(err, &storagedriver.PathNotFoundError{}) {
+	if errors.As(err, &driver.PathNotFoundError{}) {
 		return nil
 	}
 	return err

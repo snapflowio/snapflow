@@ -14,7 +14,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/edge/internal/certs"
 	"github.com/snapflowio/edge/internal/control"
-	httpproxy "github.com/snapflowio/edge/internal/proxy/http"
+	"github.com/snapflowio/edge/internal/proxy/httpproxy"
 	"github.com/snapflowio/edge/internal/telemetry"
 	"github.com/snapflowio/edge/internal/tunnel"
 )

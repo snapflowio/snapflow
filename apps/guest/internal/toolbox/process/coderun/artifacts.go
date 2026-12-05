@@ -19,7 +19,7 @@ type rawArtifact struct {
 	Value json.RawMessage `json:"value"`
 }
 
-func ParseArtifacts(output string) (cleanedOutput string, artifacts *CodeRunArtifacts) {
+func ParseArtifacts(output string) (cleanedOutput string, artifacts *Artifacts) {
 	var charts []Chart
 	lines := strings.Split(output, "\n")
 	filtered := make([]string, 0, len(lines))
@@ -51,7 +51,7 @@ func ParseArtifacts(output string) (cleanedOutput string, artifacts *CodeRunArti
 
 	cleanedOutput = strings.Join(filtered, "\n")
 	if len(charts) > 0 {
-		artifacts = &CodeRunArtifacts{Charts: charts}
+		artifacts = &Artifacts{Charts: charts}
 	}
 
 	return cleanedOutput, artifacts

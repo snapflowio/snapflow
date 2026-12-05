@@ -24,9 +24,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
-	"github.com/snapflowio/microvm-go/internal/initrd"
 )
 
 const (
@@ -62,22 +61,22 @@ func build(initPath, outputPath, toolsPath string) error {
 		return err
 	}
 	names := fsmaintenance.Tools()
-	tools := make([]initrd.Tool, 0, len(names))
+	tools := make([]guestTool, 0, len(names))
 	for _, name := range names {
 		executable, err := readExecutable("guest tool", filepath.Join(toolsPath, name))
 		if err != nil {
 			return err
 		}
-		tools = append(tools, initrd.Tool{Name: name, Executable: executable})
+		tools = append(tools, guestTool{Name: name, Executable: executable})
 	}
 	var archive bytes.Buffer
-	if err := initrd.WriteArchive(&archive, contents, tools); err != nil {
+	if err := writeInitrd(&archive, contents, tools); err != nil {
 		return err
 	}
-	if err := atomicfile.Replace(outputPath, archive.Bytes(), initrdMode); err != nil {
+	if err := fileio.WriteAtomic(outputPath, archive.Bytes(), initrdMode); err != nil {
 		return fmt.Errorf("publish initrd: %w", err)
 	}
-	return atomicfile.Commit(outputPath)
+	return fileio.SyncPaths(outputPath)
 }
 
 func readExecutable(description, path string) ([]byte, error) {

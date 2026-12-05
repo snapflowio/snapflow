@@ -19,10 +19,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/logging"
-	"github.com/snapflowio/guest/cmd/snapflow-guest/config"
-	"github.com/snapflowio/guest/internal/common"
-	"github.com/snapflowio/guest/internal/git"
-	"github.com/snapflowio/guest/internal/lifecycle"
+	"github.com/snapflowio/guest/internal/gitrepo"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/session"
 	"github.com/snapflowio/guest/internal/ssh"
@@ -88,12 +85,12 @@ func run() int {
 	if len(args) == 2 && args[0] == entrypointCommand && args[1] == entrypointLogsCommand {
 		return printEntrypointLogs(ctx, logger)
 	}
-	if err := os.MkdirAll(common.StateDirectory, stateDirectoryMode); err != nil {
-		logger.Error("Failed to prepare the state directory", "path", common.StateDirectory, "error", err)
+	if err := os.MkdirAll(sandbox.StateDirectory, stateDirectoryMode); err != nil {
+		logger.Error("Failed to prepare the state directory", "path", sandbox.StateDirectory, "error", err)
 		return exitConfigurationError
 	}
 
-	cfg, err := config.Load()
+	cfg, err := loadConfig()
 	if err != nil {
 		logger.Error("Failed to get config", "error", err)
 		return exitConfigurationError
@@ -114,7 +111,7 @@ func run() int {
 	fileHandler := logging.NewHandler(logging.Options{Writer: logWriter, Level: logging.BuildLevel, NoColor: true})
 	logger = slog.New(slog.NewMultiHandler(consoleHandler, fileHandler))
 	slog.SetDefault(logger)
-	git.ConfigureTransport()
+	gitrepo.ConfigureTransport()
 	if err := sandbox.ProtectAgentFromOOM(); err != nil {
 		logger.Warn("Failed to protect the guest daemon from the OOM killer", "error", err)
 	}
@@ -140,20 +137,20 @@ func printEntrypointLogs(ctx context.Context, logger *slog.Logger) int {
 	return exitRuntimeError
 }
 
-func serve(ctx context.Context, logger *slog.Logger, cfg config.Config) error {
+func serve(ctx context.Context, logger *slog.Logger, cfg config) error {
 	workDir, err := os.Getwd()
 	if err != nil {
 		return fmt.Errorf("resolve the working directory: %w", err)
 	}
 	sessions := session.New(session.Config{
-		ConfigDir:              common.StateDirectory,
+		ConfigDir:              sandbox.StateDirectory,
 		TerminationGracePeriod: terminationGracePeriod,
 	}, session.Dependencies{Logger: logger})
 	if err := sessions.Prepare(); err != nil {
 		return err
 	}
 	return supervise(ctx, []component{
-		{name: "lifecycle", run: lifecycle.New(logger, guestspec.LifecycleSocket).Run},
+		{name: "lifecycle", run: newLifecycleServer(logger, guestspec.LifecycleSocket).Run},
 		{name: "toolbox", run: toolbox.New(toolbox.Config{
 			Version:               version,
 			WorkDir:               workDir,

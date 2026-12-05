@@ -12,8 +12,8 @@ import (
 	"fmt"
 	"strings"
 
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const maximumReasonLength = 1024

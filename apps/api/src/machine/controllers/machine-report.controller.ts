@@ -19,9 +19,9 @@ import {
 	MachineLocalBenchmarkDto,
 	MachinePaymentHoldsDto,
 	MachineTrafficReportDto,
-} from '../dto/machine-host-report.dto';
+} from '../dto/machine-report.dto';
 import { MachineSessionGuard } from '../guards/machine-session.guard';
-import { MachineHostReportService } from '../services/reports/machine-host-report.service';
+import { MachineReportService } from '../services/reports/machine-report.service';
 import { MachineTrafficService } from '../services/reports/machine-traffic.service';
 
 @Controller('machines/reports/v1')
@@ -30,7 +30,7 @@ import { MachineTrafficService } from '../services/reports/machine-traffic.servi
 @SessionGuarded(MachineSessionGuard)
 export class MachineReportController {
 	constructor(
-		private readonly reports: MachineHostReportService,
+		private readonly reports: MachineReportService,
 		private readonly traffic: MachineTrafficService
 	) {}
 

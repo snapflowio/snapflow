@@ -13,13 +13,13 @@ import (
 	"github.com/snapflowio/guest/internal/session"
 )
 
-type SessionController struct {
+type Controller struct {
 	logger   *slog.Logger
 	sessions *session.Service
 }
 
-func NewSessionController(logger *slog.Logger, sessions *session.Service) *SessionController {
-	return &SessionController{
+func NewSessionController(logger *slog.Logger, sessions *session.Service) *Controller {
+	return &Controller{
 		logger:   logger.With(slog.String("component", "session_controller")),
 		sessions: sessions,
 	}

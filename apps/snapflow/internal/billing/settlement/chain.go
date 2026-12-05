@@ -106,10 +106,10 @@ func (chain *escrowChain) claimDeadlineOf(ctx context.Context, customer, signer 
 	return deadline, nil
 }
 
-func (chain *escrowChain) payoutOf(ctx context.Context, host common.Address) (escrowhash.PayoutPin, error) {
+func (chain *escrowChain) payoutOf(ctx context.Context, host common.Address) (escrow.PayoutPin, error) {
 	pin, err := bind.Call(chain.instance, chain.callOpts(ctx), chain.contract.PackPayoutOf(host), chain.contract.UnpackPayoutOf)
 	if err != nil {
-		return escrowhash.PayoutPin{}, fmt.Errorf("read payoutOf(%s): %w", host.Hex(), err)
+		return escrow.PayoutPin{}, fmt.Errorf("read payoutOf(%s): %w", host.Hex(), err)
 	}
 	return pin, nil
 }

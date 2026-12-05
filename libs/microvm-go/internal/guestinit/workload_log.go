@@ -24,8 +24,7 @@ import (
 	"strconv"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const workloadLogLimitBytes = 16 << 20
@@ -35,11 +34,11 @@ type workloadLog struct {
 }
 
 func attachWorkloadLog(cmd *exec.Cmd) *workloadLog {
-	if err := os.MkdirAll(guest.WorkloadLogDirectory, filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(guest.WorkloadLogDirectory, fileio.SharedDirectory); err != nil {
 		Log("workload log unavailable: create directory: %v", err)
 		return nil
 	}
-	file, err := os.OpenFile(filepath.Join(guest.WorkloadLogDirectory, guest.LogOutputFile), os.O_CREATE|os.O_WRONLY|os.O_TRUNC|os.O_APPEND, filemode.SharedFile)
+	file, err := os.OpenFile(filepath.Join(guest.WorkloadLogDirectory, guest.LogOutputFile), os.O_CREATE|os.O_WRONLY|os.O_TRUNC|os.O_APPEND, fileio.SharedFile)
 	if err != nil {
 		Log("workload log unavailable: open file: %v", err)
 		return nil
@@ -68,7 +67,7 @@ func (output *workloadLog) finish(exitCode int) {
 		return
 	}
 	output.close()
-	if err := atomicfile.Replace(filepath.Join(guest.WorkloadLogDirectory, guest.LogExitCodeFile), []byte(strconv.Itoa(exitCode)), filemode.SharedFile); err != nil {
+	if err := fileio.WriteAtomic(filepath.Join(guest.WorkloadLogDirectory, guest.LogExitCodeFile), []byte(strconv.Itoa(exitCode)), fileio.SharedFile); err != nil {
 		Log("record workload exit code: %v", err)
 	}
 }

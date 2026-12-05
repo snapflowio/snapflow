@@ -29,7 +29,6 @@ import (
 	"github.com/snapflowio/common-go/pkg/deployment"
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
-	"github.com/snapflowio/computer-use/pkg/desktopenv"
 	"golang.org/x/sys/unix"
 )
 
@@ -154,7 +153,7 @@ func enterDesktopRoot(mounts []desktopMount) error {
 	if err := unix.Mount("", "/", "", unix.MS_REC|unix.MS_PRIVATE, ""); err != nil {
 		return fmt.Errorf("make desktop mounts private: %w", err)
 	}
-	if err := unix.PivotRoot(desktopExtensionRoot, extensionPath(desktopenv.SandboxRoot)); err != nil {
+	if err := unix.PivotRoot(desktopExtensionRoot, extensionPath(guestspec.DesktopSandboxRoot)); err != nil {
 		return fmt.Errorf("enter desktop extension root: %w", err)
 	}
 	if err := os.Chdir("/"); err != nil {
@@ -185,7 +184,7 @@ func extensionPath(path string) string {
 }
 
 func workloadPath(path string) string {
-	return filepath.Join(desktopenv.SandboxRoot, strings.TrimPrefix(filepath.Clean(path), "/"))
+	return filepath.Join(guestspec.DesktopSandboxRoot, strings.TrimPrefix(filepath.Clean(path), "/"))
 }
 
 func requireDirectory(path string) error {

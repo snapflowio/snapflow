@@ -10,60 +10,60 @@ package session
 import "github.com/snapflowio/guest/internal/session"
 
 type CreateSessionRequest struct {
-	SessionId string `json:"sessionId" validate:"required"`
+	SessionID string `json:"sessionId" validate:"required"`
 } //	@name	CreateSessionRequest
 
-type SessionExecuteRequest struct {
+type ExecuteRequest struct {
 	Command           string `json:"command" validate:"required"`
 	RunAsync          bool   `json:"runAsync"`
 	SuppressInputEcho bool   `json:"suppressInputEcho"`
 } //	@name	SessionExecuteRequest
 
-type SessionSendInputRequest struct {
+type SendInputRequest struct {
 	Data string `json:"data" validate:"required"`
 } //	@name	SessionSendInputRequest
 
-type SessionExecuteResponse struct {
-	CommandId string  `json:"cmdId" validate:"required"`
+type ExecuteResponse struct {
+	CommandID string  `json:"cmdId" validate:"required"`
 	Output    *string `json:"output"`
 	Stdout    *string `json:"stdout"`
 	Stderr    *string `json:"stderr"`
 	ExitCode  *int    `json:"exitCode"`
 } //	@name	SessionExecuteResponse
 
-type SessionCommandLogsResponse struct {
+type CommandLogsResponse struct {
 	Output string `json:"output" validate:"required"`
 	Stdout string `json:"stdout" validate:"required"`
 	Stderr string `json:"stderr" validate:"required"`
 } //	@name	SessionCommandLogsResponse
 
 type CommandDTO struct {
-	Id       string `json:"id" validate:"required"`
+	ID       string `json:"id" validate:"required"`
 	Command  string `json:"command" validate:"required"`
 	ExitCode *int   `json:"exitCode,omitempty"`
 } //	@name	Command
 
-type SessionDTO struct {
-	SessionId string        `json:"sessionId" validate:"required"`
+type DTO struct {
+	SessionID string        `json:"sessionId" validate:"required"`
 	Commands  []*CommandDTO `json:"commands" validate:"required"`
 } //	@name	Session
 
 func CommandToDTO(c *session.Command) *CommandDTO {
 	return &CommandDTO{
-		Id:       c.ID,
+		ID:       c.ID,
 		Command:  c.Command,
 		ExitCode: c.ExitCode,
 	}
 }
 
-func SessionToDTO(s *session.Session) *SessionDTO {
+func ToDTO(s *session.Session) *DTO {
 	commands := make([]*CommandDTO, 0, len(s.Commands))
 	for index := range s.Commands {
 		commands = append(commands, CommandToDTO(&s.Commands[index]))
 	}
 
-	return &SessionDTO{
-		SessionId: s.ID,
+	return &DTO{
+		SessionID: s.ID,
 		Commands:  commands,
 	}
 }

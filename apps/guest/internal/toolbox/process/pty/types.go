@@ -39,14 +39,14 @@ const (
 	defaultRows uint16 = 24
 )
 
-type PTYController struct {
+type Controller struct {
 	logger   *slog.Logger
 	workDir  string
-	sessions *PTYManager
+	sessions *Manager
 }
 
-type PTYManager struct {
-	sessions *syncmap.Map[string, *PTYSession]
+type Manager struct {
+	sessions *syncmap.Map[string, *Session]
 }
 
 type wsClient struct {
@@ -60,12 +60,12 @@ type wsClient struct {
 	writeMu   sync.Mutex
 }
 
-type PTYSession struct {
+type Session struct {
 	logger *slog.Logger
 
-	info PTYSessionInfo
+	info SessionInfo
 
-	registry *PTYManager
+	registry *Manager
 
 	cmd     *exec.Cmd
 	ptmx    *os.File
@@ -80,7 +80,7 @@ type PTYSession struct {
 	mu sync.Mutex
 }
 
-type PTYSessionInfo struct {
+type SessionInfo struct {
 	ID        string            `json:"id" validate:"required"`
 	Cwd       string            `json:"cwd" validate:"required"`
 	Envs      map[string]string `json:"envs" validate:"required"`
@@ -91,7 +91,7 @@ type PTYSessionInfo struct {
 	LazyStart bool              `json:"lazyStart" validate:"required"`
 } //	@name	PtySessionInfo
 
-type PTYCreateRequest struct {
+type CreateRequest struct {
 	ID        string            `json:"id"`
 	Cwd       string            `json:"cwd,omitempty"`
 	Envs      map[string]string `json:"envs,omitempty"`
@@ -100,15 +100,15 @@ type PTYCreateRequest struct {
 	LazyStart bool              `json:"lazyStart,omitempty"`
 } //	@name	PtyCreateRequest
 
-type PTYCreateResponse struct {
+type CreateResponse struct {
 	SessionID string `json:"sessionId" validate:"required"`
 } //	@name	PtyCreateResponse
 
-type PTYListResponse struct {
-	Sessions []PTYSessionInfo `json:"sessions" validate:"required"`
+type ListResponse struct {
+	Sessions []SessionInfo `json:"sessions" validate:"required"`
 } //	@name	PtyListResponse
 
-type PTYResizeRequest struct {
+type ResizeRequest struct {
 	Cols uint16 `json:"cols" validate:"required,min=1,max=1000"`
 	Rows uint16 `json:"rows" validate:"required,min=1,max=1000"`
 } //	@name	PtyResizeRequest

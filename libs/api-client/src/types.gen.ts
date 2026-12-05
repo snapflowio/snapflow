@@ -5678,7 +5678,7 @@ export type MachineTrafficPolicy = {
     /**
      * Combined upload limit of all sandboxes on this machine, Mbps, from its measured uplink; null until the uplink is measured
      */
-    hostUploadLimitMbps: number | null;
+    machineUploadLimitMbps: number | null;
     /**
      * Traffic a sandbox may send or receive at full speed before its limits apply, MiB
      */

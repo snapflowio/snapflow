@@ -21,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
@@ -55,7 +56,7 @@ type Config struct {
 }
 
 type Result struct {
-	Profile      config.ProfileName `json:"profile"`
+	Profile      deployment.Profile `json:"profile"`
 	Version      string             `json:"version"`
 	GuestRelease string             `json:"guestRelease"`
 	BundleDigest string             `json:"bundleDigest"`
@@ -171,11 +172,11 @@ func installRelease(
 	built builtRelease,
 ) (Result, error) {
 	if err := runLifecycleCLI(ctx, executor, paths.workspace, built.lifecycleCLI,
-		"release", "install", "--profile", string(config.Development), "--bundle", built.bundle); err != nil {
+		"release", "install", "--profile", string(deployment.Development), "--bundle", built.bundle); err != nil {
 		return Result{}, fmt.Errorf("install development Snapflow release: %w", err)
 	}
 	if err := runLifecycleCLI(ctx, executor, paths.workspace, built.lifecycleCLI,
-		"release", "verify", "--profile", string(config.Development)); err != nil {
+		"release", "verify", "--profile", string(deployment.Development)); err != nil {
 		return Result{}, fmt.Errorf("verify activated development Snapflow release: %w", err)
 	}
 	installed, err := release.LoadActive(config.DevelopmentInstallationRoot, true)
@@ -186,7 +187,7 @@ func installRelease(
 		return Result{}, errors.New("activated development Snapflow release identity does not match the prepared release")
 	}
 	return Result{
-		Profile: config.Development, Version: identity.version,
+		Profile: deployment.Development, Version: identity.version,
 		GuestRelease: built.guestRelease, BundleDigest: installed.BundleDigest,
 		NextCommands: []string{text.DevelopmentServeTask, text.DevelopmentDoctorTask},
 	}, nil

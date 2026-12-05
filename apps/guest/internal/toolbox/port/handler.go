@@ -15,7 +15,7 @@ import (
 	"strconv"
 
 	"github.com/labstack/echo/v5"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 )
 
 const (
@@ -25,7 +25,7 @@ const (
 
 var errPortZero = errors.New("invalid port: must be between 1 and 65535")
 
-type PortList struct {
+type List struct {
 	Ports []uint `json:"ports" validate:"required"`
 } //	@name	PortList
 
@@ -37,7 +37,7 @@ type IsPortInUseResponse struct {
 // @Description	List the TCP ports something listens on inside the sandbox, read when the request arrives
 // @Tags			Ports
 // @Produce		json
-// @Success		200	{object}	PortList
+// @Success		200	{object}	List
 // @Router			/port [get]
 // @id				GetPorts
 func GetPorts(c *echo.Context) error {
@@ -45,7 +45,7 @@ func GetPorts(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	ports := PortList{Ports: make([]uint, 0, len(listening))}
+	ports := List{Ports: make([]uint, 0, len(listening))}
 	for port := range listening {
 		ports.Ports = append(ports.Ports, uint(port))
 	}
@@ -64,10 +64,10 @@ func GetPorts(c *echo.Context) error {
 func IsPortInUse(c *echo.Context) error {
 	port, err := strconv.ParseUint(c.Param(PortParameter), decimalBase, portBits)
 	if err != nil {
-		return common_errors.NewBadRequestError(fmt.Errorf("invalid port: %w", err))
+		return httperror.NewBadRequest(fmt.Errorf("invalid port: %w", err))
 	}
 	if port == 0 {
-		return common_errors.NewBadRequestError(errPortZero)
+		return httperror.NewBadRequest(errPortZero)
 	}
 	listening, err := listeningPorts()
 	if err != nil {

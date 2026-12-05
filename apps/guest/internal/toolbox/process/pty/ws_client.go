@@ -7,7 +7,7 @@
 
 package pty
 
-import "github.com/snapflowio/guest/internal/wsstream"
+import "github.com/snapflowio/guest/internal/httpx"
 
 func (cl *wsClient) writeMessage(messageType int, data []byte) error {
 	cl.writeMu.Lock()
@@ -27,7 +27,7 @@ func (cl *wsClient) close() {
 func (cl *wsClient) closeWith(code int, reason string) {
 	cl.closeOnce.Do(func() {
 		close(cl.done)
-		if err := wsstream.Close(cl.conn, code, reason); err != nil {
+		if err := httpx.CloseWebSocket(cl.conn, code, reason); err != nil {
 			cl.logger.Debug("failed to close WebSocket client", "clientId", cl.id, "code", code, "error", err)
 		}
 	})

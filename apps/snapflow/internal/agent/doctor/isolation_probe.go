@@ -10,8 +10,10 @@ package doctor
 import (
 	"context"
 	"errors"
+	"log/slog"
 
-	"github.com/snapflowio/microvm-go/network"
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
@@ -26,7 +28,7 @@ const (
 	blockedDetail             = "guest cannot reach "
 	isolationBoundaryFix      = "do not serve sandboxes from this machine; a sandbox network boundary is open. "
 	isolationUpdateFix        = "update Snapflow and rerun the probe, and report the output of `snapflow doctor --isolation --json` if it persists"
-	isolationInternetFix      = "check the host's internet access and that no host firewall drops traffic forwarded from sfh* interfaces"
+	isolationInternetFix      = "check the machine's internet access and that no machine firewall drops traffic forwarded from sfh* interfaces"
 	isolationSandboxesRunning = "stop Snapflow so no sandbox is running, then "
 )
 
@@ -38,14 +40,16 @@ func (report *Diagnosis) checkIsolationProbe(ctx context.Context, cfg *config.Co
 		report.add(CheckIsolationProbe, false, errIsolationProbeNotRun, "", isolationSandboxesRunning+rerun)
 		return
 	}
-	probeConfig := network.DefaultConfig()
-	probeConfig.HostServicePorts = cfg.Runtime.HostServicePorts
 	settings, err := state.LoadHostSettings(cfg.Machine.StateDirectory)
 	if err != nil {
 		report.add(CheckIsolationProbe, true, err, isolationProbeDetail, isolationUpdateFix)
 		return
 	}
-	outcomes, err := network.ProbeIsolation(ctx, probeConfig, settings.PublicAddresses)
+	outcomes, err := preflight.ProbeIsolation(ctx, preflight.IsolationConfig{
+		MachineServicePorts: cfg.Runtime.MachineServicePorts,
+		PublicAddresses:     settings.PublicAddresses,
+		Logger:              slog.Default(),
+	})
 	for _, outcome := range outcomes {
 		report.add(isolationCheckPrefix+outcome.Boundary, true, outcome.Err, boundaryDetail(outcome), boundaryRemediation(outcome))
 	}
@@ -53,21 +57,21 @@ func (report *Diagnosis) checkIsolationProbe(ctx context.Context, cfg *config.Co
 		return
 	}
 	remediation := isolationUpdateFix
-	if errors.Is(err, network.ErrSandboxesRunning) {
+	if errors.Is(err, microvm.ErrInstancesRunning) {
 		remediation = isolationSandboxesRunning + rerun
 	}
 	report.add(CheckIsolationProbe, true, err, isolationProbeDetail, remediation)
 }
 
-func boundaryDetail(outcome network.ProbeOutcome) string {
+func boundaryDetail(outcome preflight.IsolationOutcome) string {
 	if outcome.Reachable {
 		return reachableDetail + outcome.Target
 	}
 	return blockedDetail + outcome.Target
 }
 
-func boundaryRemediation(outcome network.ProbeOutcome) string {
-	if outcome.Boundary == network.BoundaryInternet {
+func boundaryRemediation(outcome preflight.IsolationOutcome) string {
+	if outcome.Boundary == preflight.BoundaryInternet {
 		return isolationInternetFix
 	}
 	return isolationBoundaryFix + isolationUpdateFix

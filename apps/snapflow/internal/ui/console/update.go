@@ -12,13 +12,13 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
 	"github.com/snapflowio/snapflow/internal/ui/console/view"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/spf13/cobra"
 )
 
@@ -92,7 +92,7 @@ func runUpdate(
 	return nil
 }
 
-func resumeStoppedService(ctx context.Context, console *cli.Console, selection cli.ProfileFlags, profile config.ProfileName) {
+func resumeStoppedService(ctx context.Context, console *cli.Console, selection cli.ProfileFlags, profile deployment.Profile) {
 	manager, err := systemService(selection)
 	if err == nil {
 		err = local.ResumeStoppedService(ctx, profile, manager)
@@ -103,7 +103,7 @@ func resumeStoppedService(ctx context.Context, console *cli.Console, selection c
 }
 
 func skipUnlessAllowed(
-	ctx context.Context, console *cli.Console, profile config.ProfileName, version string, asJSON bool,
+	ctx context.Context, console *cli.Console, profile deployment.Profile, version string, asJSON bool,
 ) (bool, error) {
 	decision, err := local.UpdateDecision(ctx, profile, version)
 	if err != nil {

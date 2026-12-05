@@ -7,7 +7,7 @@
 
 package coderun
 
-type CodeRunRequest struct {
+type Request struct {
 	Code     string            `json:"code" validate:"required"`
 	Language string            `json:"language" validate:"required"`
 	Argv     []string          `json:"argv,omitempty"`
@@ -15,15 +15,15 @@ type CodeRunRequest struct {
 	Timeout  *uint32           `json:"timeout,omitempty"`
 } //	@name	CodeRunRequest
 
-type CodeRunResponse struct {
-	ExitCode  int               `json:"exitCode" validate:"required"`
-	Result    string            `json:"result" validate:"required"`
-	Stdout    string            `json:"stdout" validate:"required"`
-	Stderr    string            `json:"stderr" validate:"required"`
-	Artifacts *CodeRunArtifacts `json:"artifacts,omitempty"`
+type Response struct {
+	ExitCode  int        `json:"exitCode" validate:"required"`
+	Result    string     `json:"result" validate:"required"`
+	Stdout    string     `json:"stdout" validate:"required"`
+	Stderr    string     `json:"stderr" validate:"required"`
+	Artifacts *Artifacts `json:"artifacts,omitempty"`
 } //	@name	CodeRunResponse
 
-type CodeRunArtifacts struct {
+type Artifacts struct {
 	Charts []Chart `json:"charts,omitempty"`
 } //	@name	CodeRunArtifacts
 

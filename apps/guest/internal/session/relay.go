@@ -19,8 +19,8 @@ import (
 	"syscall"
 
 	"github.com/snapflowio/common-go/pkg/atomicfile"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/shell"
 	"github.com/snapflowio/microvm-go/guest"
 )
 
@@ -60,7 +60,7 @@ func startRelay(created *command, user sandbox.User, async bool, logger *slog.Lo
 	if err != nil {
 		return nil, fmt.Errorf("open command log: %w", err)
 	}
-	output := &relay{command: created, logger: logger, log: guest.NewMarkedLog(logFile, common.MaxCapturedOutputBytes)}
+	output := &relay{command: created, logger: logger, log: guest.NewMarkedLog(logFile, shell.MaxCapturedOutputBytes)}
 	created.attachLog(output.log)
 	if err := output.openPipes(async); err != nil {
 		return nil, errors.Join(err, output.release())

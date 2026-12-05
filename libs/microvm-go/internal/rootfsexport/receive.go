@@ -29,8 +29,8 @@ import (
 	"time"
 
 	"github.com/klauspost/compress/zstd"
-	"github.com/snapflowio/microvm-go/internal/guestoutput"
-	"github.com/snapflowio/microvm-go/stallwatch"
+	"github.com/snapflowio/microvm-go/internal/guestlog"
+	"github.com/snapflowio/tunnel-go/stallwatch"
 )
 
 const (
@@ -53,12 +53,12 @@ type Archive struct {
 
 type DiskBudget func(contentBytes int64) (compressedLimit int64, err error)
 
-func Receive(ctx context.Context, conn net.Conn, destination io.Writer, budget DiskBudget) (Archive, error) {
+func Receive(ctx context.Context, logger *slog.Logger, conn net.Conn, destination io.Writer, budget DiskBudget) (Archive, error) {
 	ctx, watchdog := stallwatch.Watch(ctx, stallwatch.Window)
 	defer watchdog.Stop()
 	stop := context.AfterFunc(ctx, func() {
 		if err := conn.SetDeadline(time.Now()); err != nil {
-			slog.WarnContext(ctx, "could not interrupt the cancelled root filesystem export", "error", err)
+			logger.WarnContext(ctx, "could not interrupt the cancelled root filesystem export", "error", err)
 		}
 	})
 	defer stop()
@@ -116,7 +116,7 @@ func receiveBody(response *http.Response, destination io.Writer, budget DiskBudg
 		return Archive{}, fmt.Errorf("%w of %d bytes", ErrArchiveTooLarge, limit)
 	}
 	if status := response.Trailer.Get(StatusTrailer); status != StatusComplete {
-		return Archive{}, fmt.Errorf("%w: %s", ErrExportFailed, guestoutput.Line(status, statusTrailerBytes))
+		return Archive{}, fmt.Errorf("%w: %s", ErrExportFailed, guestlog.Line(status, statusTrailerBytes))
 	}
 	archive := Archive{CompressedBytes: received}
 	compressedHash.Sum(archive.CompressedSHA256[:0])
