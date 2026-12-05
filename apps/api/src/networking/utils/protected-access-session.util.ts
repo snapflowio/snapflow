@@ -16,7 +16,7 @@ import { SYSTEM_EXPOSURE_SERVICE } from '../constants/exposure.constants';
 import { NETWORKING_LIMITS } from '../constants/networking.constants';
 import { PROTECTED_ACCESS } from '../constants/protected-access.constants';
 
-const STORED_RECORD_VERSION = 3;
+const STORED_RECORD_VERSION = 1;
 const EDGE_AUDIENCE = 'snapflow-edge';
 
 const accessCredentialSchema = z.object({

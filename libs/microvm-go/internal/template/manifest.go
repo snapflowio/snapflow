@@ -32,7 +32,7 @@ import (
 )
 
 const (
-	manifestSchemaVersion = 5
+	manifestSchemaVersion = 1
 	manifestFileMode      = 0o600
 	snapshotConfigFile    = cloudhypervisor.SnapshotConfigFile
 	snapshotStateFile     = cloudhypervisor.SnapshotStateFile

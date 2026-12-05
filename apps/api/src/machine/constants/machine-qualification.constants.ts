@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const MACHINE_QUALIFICATION_SCHEMA_VERSION = 2 as const;
+export const MACHINE_QUALIFICATION_SCHEMA_VERSION = 1 as const;
 export const MACHINE_QUALIFICATION_POLICY = {
-	VERSION: 2,
+	VERSION: 1,
 	AUDIENCE: 'snapflow-control-plane',
 	CHALLENGE_TTL_SECONDS: 300,
 	QUALIFICATION_TTL_HOURS: 24,

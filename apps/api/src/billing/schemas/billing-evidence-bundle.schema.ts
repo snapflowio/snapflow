@@ -17,7 +17,7 @@ import {
 } from '../../usage/schemas/machine-usage-envelope.schema';
 import { billingLineQuantitiesSchema } from './billing-line-quantities.schema';
 
-export const BILLING_EVIDENCE_SCHEMA_VERSION = 5;
+export const BILLING_EVIDENCE_SCHEMA_VERSION = 1;
 
 const nonnegativeDecimal = z.string().regex(/^\d+(?:\.\d+)?$/);
 

@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	KeySchemaVersion          = 7
+	KeySchemaVersion          = 1
 	SnapshotFormat            = "cloud-hypervisor-copy-on-write-v1"
 	cpuInfoPath               = "/proc/cpuinfo"
 	cpuInfoFieldSeparator     = ":"

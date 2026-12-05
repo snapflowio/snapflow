@@ -17,7 +17,7 @@ const MEBIBYTE = 1024 * 1024;
 const GIBIBYTE = 1024 * MEBIBYTE;
 const SPEEDTEST_TOKEN_BUDGET_GIB = 128;
 
-export const BENCHMARK_SUITE_VERSION = 2;
+export const BENCHMARK_SUITE_VERSION = 1;
 
 export const GUEST_RELEASE = {
 	REPOSITORY: 'snapflowio/platform',
@@ -48,7 +48,7 @@ export const BENCHMARK_PROTOCOL = {
 	GEMM_ELEMENT_OFFSET: 4,
 	GEMM_ELEMENT_BYTES: 4,
 	SAMPLE_INDEX_BYTES: 8,
-	SPEEDTEST_RECEIPT_DOMAIN: 'snapflow.speedtest-receipt.v2',
+	SPEEDTEST_RECEIPT_DOMAIN: 'snapflow.speedtest-receipt.v1',
 } as const;
 
 export const BENCHMARK_LABEL = {

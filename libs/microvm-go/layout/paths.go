@@ -112,7 +112,7 @@ func (p Paths) SystemBootFailure(id string) string {
 	return filepath.Join(p.SystemBootFailuresDir(), id)
 }
 
-const ImageCacheFormat = "v3"
+const ImageCacheFormat = "v1"
 
 const ImageDiskName = "rootfs.erofs"
 
