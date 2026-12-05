@@ -13,6 +13,7 @@ import { SSH_ACCESS } from '../constants/ssh-access.constants';
 import type { SshAccess } from '../entities/ssh-access.entity';
 
 const SSH_ACCESS_ID_EXAMPLE = '123e4567-e89b-12d3-a456-426614174000';
+const SSH_ACCESS_CREATED_AT_EXAMPLE = '2025-01-01T11:00:00.000Z';
 
 const sshAccessFields = z.object({
 	id: z.string().meta({
@@ -33,11 +34,11 @@ const sshAccessFields = z.object({
 	}),
 	createdAt: z.iso.datetime().meta({
 		description: 'When the SSH access was created',
-		example: '2025-01-01T11:00:00.000Z',
+		example: SSH_ACCESS_CREATED_AT_EXAMPLE,
 	}),
 	updatedAt: z.iso.datetime().meta({
 		description: 'When the SSH access was last updated',
-		example: '2025-01-01T11:00:00.000Z',
+		example: SSH_ACCESS_CREATED_AT_EXAMPLE,
 	}),
 	sshCommand: z.string().meta({
 		description: 'SSH command to connect to the sandbox',

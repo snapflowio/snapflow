@@ -97,7 +97,7 @@ export const sandboxListSchema = z.object({
 	includeErroredDeleted: z.stringbool().catch(false),
 	sort: z.enum(SANDBOX_SORT_FIELDS).catch(SandboxListSortField.LastActivityAt),
 	order: z.enum(SortDirection).catch(SortDirection.Desc),
-	cursor: searchParamArray(z.string()).catch([]),
+	cursor: searchParamArray(z.string().nonempty()).catch([]),
 	machine: z.string().min(1).optional().catch(undefined),
 	preset: z.string().min(1).optional().catch(undefined),
 	create: z.stringbool().optional().catch(undefined),

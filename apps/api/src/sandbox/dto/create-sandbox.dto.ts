@@ -19,6 +19,7 @@ import {
 	voucherSigningModeSchema,
 } from '../../settlement/enums/voucher-signing-mode.enum';
 import { createBuildInfoSchema } from '../../snapshot/dto/create-build-info.dto';
+import { EGRESS_BANDWIDTH_BPS_EXAMPLE } from '../constants/network.constants';
 import {
 	DEFAULT_SANDBOX_CPU,
 	DEFAULT_SANDBOX_DISK_GIB,
@@ -96,7 +97,7 @@ export const createSandboxSchema = contract(
 		domainAllowList: domainAllowList.optional(),
 		egressBandwidthBps: egressBandwidthBps.optional().meta({
 			description: 'Maximum sandbox egress bandwidth in bits per second',
-			example: 10_000_000,
+			example: EGRESS_BANDWIDTH_BPS_EXAMPLE,
 		}),
 		placement: sandboxPlacementRequestSchema.optional().meta({
 			description:

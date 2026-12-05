@@ -10,3 +10,4 @@
 export const NETWORK_ALLOW_LIST_EXAMPLE_ENTRY = '1.1.1.0/24';
 export const NETWORK_ALLOW_LIST_EXAMPLE = `${NETWORK_ALLOW_LIST_EXAMPLE_ENTRY},8.8.8.0/24`;
 export const DOMAIN_ALLOW_LIST_EXAMPLE = 'example.com,api.snapflow.io';
+export const EGRESS_BANDWIDTH_BPS_EXAMPLE = 10_000_000;

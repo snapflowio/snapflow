@@ -29361,9 +29361,9 @@
             "example": "1.1.1.0/24,8.8.8.0/24"
           },
           "domainAllowList": {
+            "type": "string",
             "description": "Comma-separated list of allowed domains for the sandbox",
-            "example": "example.com,*.snapflow.io",
-            "type": "string"
+            "example": "example.com,api.snapflow.io"
           },
           "egressBandwidthBps": {
             "description": "Maximum egress bandwidth in bits per second",

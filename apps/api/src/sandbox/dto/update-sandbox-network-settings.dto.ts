@@ -9,6 +9,7 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { EGRESS_BANDWIDTH_BPS_EXAMPLE } from '../constants/network.constants';
 import {
 	domainAllowList,
 	egressBandwidthBps,
@@ -28,7 +29,7 @@ export const updateSandboxNetworkSettingsSchema = contract(
 		egressBandwidthBps: egressBandwidthBps.nullable().optional().meta({
 			description:
 				'Maximum sandbox egress bandwidth in bits per second; null removes the limit',
-			example: 10_000_000,
+			example: EGRESS_BANDWIDTH_BPS_EXAMPLE,
 		}),
 	})
 );

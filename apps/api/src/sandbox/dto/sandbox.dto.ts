@@ -41,7 +41,10 @@ import { SandboxMode, sandboxModeSchema } from '../enums/sandbox-mode.enum';
 import { SandboxState, sandboxStateSchema } from '../enums/sandbox-state.enum';
 import { expectedStartSeconds } from '../utils/runtime/expected-start.util';
 import { deriveSandboxResponseState } from '../utils/sandbox-response-state.util';
-import { networkAllowList } from './fields/network-policy.field';
+import {
+	domainAllowList,
+	networkAllowList,
+} from './fields/network-policy.field';
 import {
 	sandboxPlacementSchema,
 	toSandboxPlacementDto,
@@ -96,10 +99,7 @@ export const sandboxFields = z.object({
 		example: false,
 	}),
 	networkAllowList: networkAllowList.optional(),
-	domainAllowList: z.string().optional().meta({
-		description: 'Comma-separated list of allowed domains for the sandbox',
-		example: 'example.com,*.snapflow.io',
-	}),
+	domainAllowList: domainAllowList.optional(),
 	egressBandwidthBps: z.number().nullable().optional().meta({
 		description: 'Maximum egress bandwidth in bits per second',
 	}),
