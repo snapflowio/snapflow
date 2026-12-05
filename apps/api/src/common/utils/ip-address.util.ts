@@ -107,6 +107,11 @@ export function isPublicHost(host: string): boolean {
 	);
 }
 
+export function isPublicUrl(value: string): boolean {
+	const url = URL.parse(value);
+	return url !== null && isPublicHost(url.host);
+}
+
 export function isPublicIpAddress(address: string): boolean {
 	const family = ipFamily(address);
 	if (family === undefined || NON_PUBLIC_ADDRESSES.check(address, family)) {

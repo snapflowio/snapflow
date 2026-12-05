@@ -7,8 +7,4 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { DockerRegistry } from '../entities/docker-registry.entity';
-import type { CreateDockerRegistryDto } from './create-docker-registry.dto';
-
-export type CreateDockerRegistryInternalDto = CreateDockerRegistryDto &
-	Pick<DockerRegistry, 'registryType'>;
+export const REGISTRY_URL_PROTOCOL_PATTERN = /^https?$/;

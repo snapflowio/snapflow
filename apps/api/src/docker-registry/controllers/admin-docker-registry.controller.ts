@@ -41,16 +41,23 @@ import {
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
 import {
-	AdminCreateDockerRegistryDto,
-	AdminUpdateDockerRegistryDto,
+	type AdminCreateDockerRegistryDto,
+	type AdminUpdateDockerRegistryDto,
+	adminCreateDockerRegistrySchema,
+	adminUpdateDockerRegistrySchema,
 } from '../dto/admin-docker-registry.dto';
-import { DockerRegistryDto } from '../dto/docker-registry.dto';
+import {
+	type DockerRegistryDto,
+	dockerRegistrySchema,
+	toDockerRegistryDto,
+} from '../dto/docker-registry.dto';
 import { DockerRegistryService } from '../services/docker-registry.service';
 
 const REPLAYED = 'true';
@@ -78,10 +85,14 @@ export class AdminDockerRegistryController {
 		summary: 'List the registries the platform owns',
 		operationId: 'adminListPlatformRegistries',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: [DockerRegistryDto] })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: dockerRegistrySchema,
+		isArray: true,
+	})
 	async list(): Promise<DockerRegistryDto[]> {
 		return (await this.dockerRegistryService.findPlatformRegistries()).map(
-			DockerRegistryDto.from
+			toDockerRegistryDto
 		);
 	}
 
@@ -92,7 +103,10 @@ export class AdminDockerRegistryController {
 		summary: 'Create a platform registry that machines pull images with',
 		operationId: 'adminCreatePlatformRegistry',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: DockerRegistryDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: dockerRegistrySchema,
+	})
 	@Audit({
 		action: AuditAction.CREATE,
 		targetType: AuditTarget.DOCKER_REGISTRY,
@@ -102,7 +116,8 @@ export class AdminDockerRegistryController {
 	async create(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() input: AdminCreateDockerRegistryDto,
+		@Body({ schema: adminCreateDockerRegistrySchema })
+		input: AdminCreateDockerRegistryDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<DockerRegistryDto> {
 		const result = await this.idempotency.execute(
@@ -121,7 +136,7 @@ export class AdminDockerRegistryController {
 						manager
 					);
 				return {
-					body: DockerRegistryDto.from(registry),
+					body: toDockerRegistryDto(registry),
 					status: HttpStatus.CREATED,
 					resource: { type: AuditTarget.DOCKER_REGISTRY, id: registry.id },
 				};
@@ -139,7 +154,7 @@ export class AdminDockerRegistryController {
 		operationId: 'adminUpdatePlatformRegistry',
 	})
 	@ApiParam({ name: 'id', description: 'ID of the docker registry' })
-	@ApiResponse({ status: HttpStatus.OK, type: DockerRegistryDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: dockerRegistrySchema })
 	@Audit({
 		action: AuditAction.UPDATE,
 		targetType: AuditTarget.DOCKER_REGISTRY,
@@ -148,10 +163,11 @@ export class AdminDockerRegistryController {
 	})
 	async update(
 		@Param('id') registryId: string,
-		@Body() input: AdminUpdateDockerRegistryDto
+		@Body({ schema: adminUpdateDockerRegistrySchema })
+		input: AdminUpdateDockerRegistryDto
 	): Promise<DockerRegistryDto> {
 		await this.dockerRegistryService.assertPlatformRegistry(registryId);
-		return DockerRegistryDto.from(
+		return toDockerRegistryDto(
 			await this.dockerRegistryService.update(registryId, input)
 		);
 	}

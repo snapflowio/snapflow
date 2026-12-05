@@ -7,44 +7,46 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import {
 	REGISTRY_JWK,
 	REGISTRY_TOKEN,
 } from '../constants/registry-token.constants';
 
-@ApiSchema({ name: 'RegistryJsonWebKey' })
-export class RegistryJsonWebKeyDto {
-	@ApiProperty({ enum: [REGISTRY_JWK.KEY_TYPE] })
-	kty: typeof REGISTRY_JWK.KEY_TYPE = REGISTRY_JWK.KEY_TYPE;
+const registryJsonWebKeySchema = contract(
+	'RegistryJsonWebKey',
+	z.object({
+		kty: z.literal(REGISTRY_JWK.KEY_TYPE),
+		crv: z.literal(REGISTRY_JWK.CURVE),
+		alg: z.literal(REGISTRY_TOKEN.ALGORITHM),
+		use: z.literal(REGISTRY_JWK.USE),
+		kid: z.string().meta({ description: 'Key id carried in the token header' }),
+		x: z.string().meta({ description: 'Base64url Ed25519 public key' }),
+	})
+);
 
-	@ApiProperty({ enum: [REGISTRY_JWK.CURVE] })
-	crv: typeof REGISTRY_JWK.CURVE = REGISTRY_JWK.CURVE;
+type RegistryJsonWebKeyDto = z.input<typeof registryJsonWebKeySchema>;
 
-	@ApiProperty({ enum: [REGISTRY_TOKEN.ALGORITHM] })
-	alg: typeof REGISTRY_TOKEN.ALGORITHM = REGISTRY_TOKEN.ALGORITHM;
+export const registryJsonWebKeySetSchema = contract(
+	'RegistryJsonWebKeySet',
+	z.object({ keys: z.array(registryJsonWebKeySchema) })
+);
 
-	@ApiProperty({ enum: [REGISTRY_JWK.USE] })
-	use: typeof REGISTRY_JWK.USE = REGISTRY_JWK.USE;
+export type RegistryJsonWebKeySetDto = z.input<
+	typeof registryJsonWebKeySetSchema
+>;
 
-	@ApiProperty({ description: 'Key id carried in the token header' })
-	kid: string;
-
-	@ApiProperty({ description: 'Base64url Ed25519 public key' })
-	x: string;
-
-	constructor(kid: string, x: string) {
-		this.kid = kid;
-		this.x = x;
-	}
-}
-
-@ApiSchema({ name: 'RegistryJsonWebKeySet' })
-export class RegistryJsonWebKeySetDto {
-	@ApiProperty({ type: [RegistryJsonWebKeyDto] })
-	keys: RegistryJsonWebKeyDto[];
-
-	constructor(keys: RegistryJsonWebKeyDto[]) {
-		this.keys = keys;
-	}
+export function toRegistryJsonWebKeyDto(
+	kid: string,
+	x: string
+): RegistryJsonWebKeyDto {
+	return {
+		kty: REGISTRY_JWK.KEY_TYPE,
+		crv: REGISTRY_JWK.CURVE,
+		alg: REGISTRY_TOKEN.ALGORITHM,
+		use: REGISTRY_JWK.USE,
+		kid,
+		x,
+	};
 }

@@ -7,80 +7,69 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { CursorPageDto } from '../../common/dto/cursor-page.dto';
-import { DockerRegistry } from '../entities/docker-registry.entity';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import type { DockerRegistry } from '../entities/docker-registry.entity';
 import { RegistryType } from '../enums/registry-type.enum';
 
-@ApiSchema({ name: 'DockerRegistry' })
-export class DockerRegistryDto {
-	@ApiProperty({
-		description: 'Registry ID',
-		example: '123e4567-e89b-12d3-a456-426614174000',
+const TIMESTAMP_EXAMPLE = '2024-01-31T12:00:00Z';
+
+export const dockerRegistrySchema = contract(
+	'DockerRegistry',
+	z.object({
+		id: z.string().meta({
+			description: 'Registry ID',
+			example: '123e4567-e89b-12d3-a456-426614174000',
+		}),
+		name: z
+			.string()
+			.meta({ description: 'Registry name', example: 'My Docker Hub' }),
+		url: z.string().meta({
+			description: 'Registry URL',
+			example: 'https://registry.hub.docker.com',
+		}),
+		username: z
+			.string()
+			.meta({ description: 'Registry username', example: 'username' }),
+		project: z
+			.string()
+			.meta({ description: 'Registry project', example: 'my-project' }),
+		registryType: z.enum(RegistryType).meta({
+			description: 'Registry type',
+			example: RegistryType.INTERNAL,
+		}),
+		createdAt: z.iso.datetime().meta({
+			description: 'Creation timestamp',
+			example: TIMESTAMP_EXAMPLE,
+		}),
+		updatedAt: z.iso.datetime().meta({
+			description: 'Last update timestamp',
+			example: TIMESTAMP_EXAMPLE,
+		}),
 	})
-	id: string;
+);
 
-	@ApiProperty({
-		description: 'Registry name',
-		example: 'My Docker Hub',
-	})
-	name: string;
+export type DockerRegistryDto = z.input<typeof dockerRegistrySchema>;
 
-	@ApiProperty({
-		description: 'Registry URL',
-		example: 'https://registry.hub.docker.com',
-	})
-	url: string;
-
-	@ApiProperty({
-		description: 'Registry username',
-		example: 'username',
-	})
-	username: string;
-
-	@ApiProperty({
-		description: 'Registry project',
-		example: 'my-project',
-	})
-	project: string;
-
-	@ApiProperty({
-		description: 'Registry type',
-		enum: RegistryType,
-		example: RegistryType.INTERNAL,
-	})
-	registryType: RegistryType;
-
-	@ApiProperty({
-		description: 'Creation timestamp',
-		example: '2024-01-31T12:00:00Z',
-	})
-	createdAt: Date;
-
-	@ApiProperty({
-		description: 'Last update timestamp',
-		example: '2024-01-31T12:00:00Z',
-	})
-	updatedAt: Date;
-
-	static from(dockerRegistry: DockerRegistry): DockerRegistryDto {
-		const dto: DockerRegistryDto = {
-			id: dockerRegistry.id,
-			name: dockerRegistry.name,
-			url: dockerRegistry.url,
-			username: dockerRegistry.username,
-			project: dockerRegistry.project,
-			registryType: dockerRegistry.registryType,
-			createdAt: dockerRegistry.createdAt,
-			updatedAt: dockerRegistry.updatedAt,
-		};
-
-		return dto;
-	}
+export function toDockerRegistryDto(
+	dockerRegistry: DockerRegistry
+): DockerRegistryDto {
+	return {
+		id: dockerRegistry.id,
+		name: dockerRegistry.name,
+		url: dockerRegistry.url,
+		username: dockerRegistry.username,
+		project: dockerRegistry.project,
+		registryType: dockerRegistry.registryType,
+		createdAt: dockerRegistry.createdAt.toISOString(),
+		updatedAt: dockerRegistry.updatedAt.toISOString(),
+	};
 }
 
-@ApiSchema({ name: 'DockerRegistryPage' })
-export class DockerRegistryPageDto extends CursorPageDto<DockerRegistryDto> {
-	@ApiProperty({ type: DockerRegistryDto, isArray: true })
-	declare items: DockerRegistryDto[];
-}
+export const dockerRegistryPageSchema = cursorPage(
+	'DockerRegistryPage',
+	dockerRegistrySchema
+);
+
+export type DockerRegistryPageDto = z.input<typeof dockerRegistryPageSchema>;

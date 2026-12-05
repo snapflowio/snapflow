@@ -17,12 +17,12 @@ import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { isValidUuid } from '../../common/utils/uuid.util';
 import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
 import { MAXIMUM_ORGANIZATION_REGISTRIES } from '../constants/docker-registry-persistence.constants';
-import type { CreateDockerRegistryInternalDto } from '../dto/create-docker-registry-internal.dto';
-import { UpdateDockerRegistryDto } from '../dto/update-docker-registry.dto';
+import type { UpdateDockerRegistryDto } from '../dto/update-docker-registry.dto';
 import { DockerRegistry } from '../entities/docker-registry.entity';
 import { DockerRegistryErrorCode } from '../enums/docker-registry-error-code.enum';
 import { RegistryType } from '../enums/registry-type.enum';
 import { DockerRegistryNotFoundException } from '../exceptions/docker-registry-not-found.exception';
+import type { CreateDockerRegistryInput } from '../types/docker-registry.types';
 import { normalizeRegistryUrl } from '../utils/docker-registry-url.util';
 import { EcrCredentialsService } from './access/ecr-credentials.service';
 import { RegistryPasswordCipher } from './access/registry-password-cipher.service';
@@ -38,7 +38,7 @@ export class DockerRegistryService {
 	) {}
 
 	async create(
-		createDto: CreateDockerRegistryInternalDto,
+		createDto: CreateDockerRegistryInput,
 		organizationId: string | null,
 		manager: EntityManager
 	): Promise<DockerRegistry> {
@@ -83,7 +83,7 @@ export class DockerRegistryService {
 	}
 
 	async createPlatformRegistry(
-		createDto: Omit<CreateDockerRegistryInternalDto, 'registryType'>,
+		createDto: Omit<CreateDockerRegistryInput, 'registryType'>,
 		manager: EntityManager
 	): Promise<DockerRegistry> {
 		return this.create(
