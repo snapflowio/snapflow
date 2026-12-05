@@ -59,8 +59,6 @@ const accessInvalidates = () => [
 	adminGetWaitlistQueryKey(),
 ];
 
-export const WAITLIST_APPROVAL_MAXIMUM = 100;
-
 export function adminWaitlistQueryOptions() {
 	return adminGetWaitlistOptions();
 }

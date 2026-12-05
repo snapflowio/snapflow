@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const USER_ACCESS_DECISION_MAXIMUM = 100;
-
 export const USER_ACCESS_EMAIL = {
 	WAITLISTED: {
 		noticeKey: 'waitlisted',

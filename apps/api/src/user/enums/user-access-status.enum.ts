@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum UserAccessStatus {
 	PENDING = 'pending',
 	APPROVED = 'approved',
@@ -17,3 +20,13 @@ export enum UserAccessDecision {
 	APPROVED = 'approved',
 	REJECTED = 'rejected',
 }
+
+export const userAccessStatusSchema = contract(
+	'UserAccessStatus',
+	z.enum(UserAccessStatus)
+);
+
+export const userAccessDecisionSchema = contract(
+	'UserAccessDecision',
+	z.enum(UserAccessDecision)
+);

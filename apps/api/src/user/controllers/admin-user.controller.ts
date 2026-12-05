@@ -21,7 +21,6 @@ import {
 	ApiBearerAuth,
 	ApiOperation,
 	ApiParam,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import { Audit } from '../../audit/decorators/audit.decorator';
@@ -32,17 +31,25 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredSystemRole } from '../decorators/required-system-role.decorator';
 import {
-	AdminUserDto,
-	AdminUserListQueryDto,
-	AdminUserPageDto,
-	SetRestrictedEvidenceAccessDto,
-	SetUserAccessDto,
-	UserAccessResultDto,
-	WaitlistDto,
+	type AdminUserDto,
+	type AdminUserListQueryDto,
+	type AdminUserPageDto,
+	adminUserListQuerySchema,
+	adminUserPageSchema,
+	adminUserSchema,
+	type SetRestrictedEvidenceAccessDto,
+	type SetUserAccessDto,
+	setRestrictedEvidenceAccessSchema,
+	setUserAccessSchema,
+	type UserAccessResultDto,
+	userAccessResultSchema,
+	type WaitlistDto,
+	waitlistSchema,
 } from '../dto/admin-user.dto';
 import { SystemRole } from '../enums/system-role.enum';
 import { AdminUserService } from '../services/admin-user.service';
@@ -60,8 +67,10 @@ export class AdminUserController {
 		summary: 'List and search users',
 		operationId: 'adminListUsers',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: AdminUserPageDto })
-	list(@Query() query: AdminUserListQueryDto): Promise<AdminUserPageDto> {
+	@ApiContractResponse({ status: HttpStatus.OK, schema: adminUserPageSchema })
+	list(
+		@Query({ schema: adminUserListQuerySchema }) query: AdminUserListQueryDto
+	): Promise<AdminUserPageDto> {
 		return this.users.list(query);
 	}
 
@@ -70,7 +79,7 @@ export class AdminUserController {
 		summary: 'Get the sign-up mode and how many accounts wait for approval',
 		operationId: 'adminGetWaitlist',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: WaitlistDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: waitlistSchema })
 	waitlist(): Promise<WaitlistDto> {
 		return this.users.waitlist();
 	}
@@ -81,7 +90,10 @@ export class AdminUserController {
 			'Approve or reject waitlisted users; approved users are emailed that they can sign in',
 		operationId: 'adminSetUserAccess',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: UserAccessResultDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: userAccessResultSchema,
+	})
 	@Audit({
 		action: AuditAction.SET_USER_ACCESS,
 		targetType: AuditTarget.USER,
@@ -93,14 +105,16 @@ export class AdminUserController {
 			changed: (result: UserAccessResultDto) => result.changed,
 		},
 	})
-	setAccess(@Body() access: SetUserAccessDto): Promise<UserAccessResultDto> {
+	setAccess(
+		@Body({ schema: setUserAccessSchema }) access: SetUserAccessDto
+	): Promise<UserAccessResultDto> {
 		return this.users.setAccess(access.userIds, access.status);
 	}
 
 	@Get(':userId')
 	@ApiOperation({ summary: 'Get a user', operationId: 'adminGetUser' })
 	@ApiParam({ name: 'userId', description: 'User ID' })
-	@ApiResponse({ status: HttpStatus.OK, type: AdminUserDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: adminUserSchema })
 	get(@Param('userId', ParseUUIDPipe) userId: string): Promise<AdminUserDto> {
 		return this.users.get(userId);
 	}
@@ -112,7 +126,7 @@ export class AdminUserController {
 		operationId: 'adminSetRestrictedEvidenceAccess',
 	})
 	@ApiParam({ name: 'userId', description: 'User ID' })
-	@ApiResponse({ status: HttpStatus.OK, type: AdminUserDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: adminUserSchema })
 	@Audit({
 		action: AuditAction.SET_RESTRICTED_EVIDENCE_ACCESS,
 		targetType: AuditTarget.USER,
@@ -121,7 +135,8 @@ export class AdminUserController {
 	setRestrictedEvidenceAccess(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('userId', ParseUUIDPipe) userId: string,
-		@Body() access: SetRestrictedEvidenceAccessDto
+		@Body({ schema: setRestrictedEvidenceAccessSchema })
+		access: SetRestrictedEvidenceAccessDto
 	): Promise<AdminUserDto> {
 		return this.users.setRestrictedEvidenceAccess(
 			context.userId,

@@ -16,18 +16,22 @@ import {
 	NotFoundException,
 	Post,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	AllowAuthMethods,
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { TermsAcceptanceExempt } from '../../legal/decorators/terms-acceptance-exempt.decorator';
-import { AcceptLegalDocumentDto } from '../../legal/dto/accept-legal-document.dto';
+import {
+	type AcceptLegalDocumentDto,
+	acceptLegalDocumentSchema,
+} from '../../legal/dto/accept-legal-document.dto';
 import { assertAcceptedBySelf } from '../../legal/utils/legal-version.util';
-import { UserDto } from '../dto/user.dto';
+import { toUserDto, type UserDto, userSchema } from '../dto/user.dto';
 import { UserService } from '../services/user.service';
 import { userNotFound } from '../utils/user-error.util';
 
@@ -42,10 +46,10 @@ export class UserController {
 		summary: 'Get authenticated user',
 		operationId: 'getAuthenticatedUser',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'User details',
-		type: UserDto,
+		schema: userSchema,
 	})
 	async getAuthenticatedUser(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
@@ -54,7 +58,7 @@ export class UserController {
 		if (!user) {
 			throw new NotFoundException(userNotFound(authContext.userId));
 		}
-		return UserDto.from(user);
+		return toUserDto(user);
 	}
 
 	@Post('me/terms-acceptance')
@@ -65,13 +69,13 @@ export class UserController {
 		summary: 'Accept the current Terms of Service',
 		operationId: 'acceptTerms',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: UserDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: userSchema })
 	async acceptTerms(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: AcceptLegalDocumentDto
+		@Body({ schema: acceptLegalDocumentSchema }) input: AcceptLegalDocumentDto
 	): Promise<UserDto> {
 		assertAcceptedBySelf(authContext.credential);
-		return UserDto.from(
+		return toUserDto(
 			await this.userService.acceptTerms(authContext.userId, input.version)
 		);
 	}
