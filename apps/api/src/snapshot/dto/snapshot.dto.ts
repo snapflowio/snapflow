@@ -10,7 +10,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEnum, IsOptional } from 'class-validator';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 import { BuildInfoDto } from './build-info.dto';
@@ -99,17 +98,6 @@ export class SnapshotDto {
 	@IsOptional()
 	ref?: string;
 
-	@ApiPropertyOptional({
-		description: 'The sandbox class of the snapshot',
-		enum: SandboxClass,
-		enumName: 'SandboxClass',
-		example: SandboxClass.LINUX_VM,
-		required: false,
-	})
-	@IsEnum(SandboxClass)
-	@IsOptional()
-	sandboxClass?: SandboxClass;
-
 	static from(snapshot: Snapshot): SnapshotDto {
 		return {
 			id: snapshot.id,
@@ -141,7 +129,6 @@ export class SnapshotDto {
 				: undefined,
 			initialMachineId: snapshot.initialMachineId ?? undefined,
 			ref: snapshot.ref ?? undefined,
-			sandboxClass: snapshot.sandboxClass,
 		};
 	}
 }

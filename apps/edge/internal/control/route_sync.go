@@ -17,9 +17,8 @@ import (
 )
 
 const (
-	routeReadTimeout         = 30 * time.Second
-	routeReadFailureDelay    = time.Second
-	minimumRouteReadInterval = 250 * time.Millisecond
+	routeReadTimeout      = 30 * time.Second
+	routeReadFailureDelay = time.Second
 )
 
 var errEmptyRouteRead = errors.New(
@@ -28,17 +27,14 @@ var errEmptyRouteRead = errors.New(
 
 func (coordinator *Coordinator) runRouteRefresh(ctx context.Context) {
 	failureBackoff := reconnect.DefaultBackoff()
-	for {
-		startedAt := time.Now()
-		var delay time.Duration
-		if err := coordinator.refreshRoutes(ctx); err != nil {
-			coordinator.reportControlFailure(ctx, routeControlOperation, err)
-			delay = max(routeReadFailureDelay, failureBackoff.Next())
-		} else {
+	for ctx.Err() == nil {
+		err := coordinator.refreshRoutes(ctx)
+		if err == nil {
 			failureBackoff.Reset()
-			delay = minimumRouteReadInterval - time.Since(startedAt)
+			continue
 		}
-		if !reconnect.Wait(ctx, delay) {
+		coordinator.reportControlFailure(ctx, routeControlOperation, err)
+		if !reconnect.Wait(ctx, max(routeReadFailureDelay, failureBackoff.Next())) {
 			return
 		}
 	}

@@ -45,8 +45,8 @@ type InstanceMetadata struct {
 	Image                    string                        `json:"image"`
 	ResolvedImage            string                        `json:"resolvedImage,omitempty"`
 	Platform                 string                        `json:"platform"`
-	Hypervisor               hypervisor.Hypervisor         `json:"hypervisor"`
 	HypervisorBin            string                        `json:"hypervisorBin,omitempty"`
+	VMMVersion               string                        `json:"vmmVersion,omitempty"`
 	KernelPath               string                        `json:"kernelPath,omitempty"`
 	InitrdPath               string                        `json:"initrdPath,omitempty"`
 	OSUser                   string                        `json:"osUser"`
@@ -88,10 +88,8 @@ type InstanceMetadata struct {
 	ExitCode                 *int                          `json:"exitCode,omitempty"`
 	ExitMessage              string                        `json:"exitMessage,omitempty"`
 	SnapshotIdentityQuiesced bool                          `json:"snapshotIdentityQuiesced,omitempty"`
-	SnapshotFailureCode      string                        `json:"snapshotFailureCode,omitempty"`
-	SnapshotInvalidatedAt    *time.Time                    `json:"snapshotInvalidatedAt,omitempty"`
 	RestoreIdentityPending   bool                          `json:"restoreIdentityPending,omitempty"`
-	MemoryDiffBase           *MemoryDiffBase               `json:"memoryDiffBase,omitempty"`
+	SnapshotVMMVersion       string                        `json:"snapshotVmmVersion,omitempty"`
 	OwnSnapshot              *SnapshotOwnership            `json:"ownSnapshot,omitempty"`
 	SnapshotGeneration       uint64                        `json:"snapshotGeneration,omitempty"`
 	GenerationID             string                        `json:"generationId"`
@@ -100,6 +98,8 @@ type InstanceMetadata struct {
 	RestoreControlAuthToken  string                        `json:"restoreControlAuthToken,omitempty"`
 	TemplateSeed             bool                          `json:"templateSeed,omitempty"`
 	TemplateKey              string                        `json:"templateKey,omitempty"`
+	TemplatePool             string                        `json:"templatePool,omitempty"`
+	VMMSlot                  string                        `json:"vmmSlot,omitempty"`
 	BuildTenant              string                        `json:"buildTenant,omitempty"`
 	ImageExportSource        string                        `json:"imageExportSource,omitempty"`
 	FilesystemMaintenance    string                        `json:"filesystemMaintenance,omitempty"`
@@ -131,7 +131,7 @@ type PlatformBundleMetadata struct {
 	Components    []guest.Manifest          `json:"components"`
 }
 
-func NewInstanceMetadata(request types.CreateRequest, hv hypervisor.Hypervisor, platform imagecache.Platform) InstanceMetadata {
+func NewInstanceMetadata(request types.CreateRequest, platform imagecache.Platform) InstanceMetadata {
 	persistentRequest := types.PersistentCreateRequest(request)
 	now := time.Now().UTC()
 	return InstanceMetadata{
@@ -140,7 +140,6 @@ func NewInstanceMetadata(request types.CreateRequest, hv hypervisor.Hypervisor, 
 		UserID:        request.UserID,
 		Image:         request.Image,
 		Platform:      platform.String(),
-		Hypervisor:    hv,
 		OSUser:        request.OSUser,
 		CPUQuota:      request.CPUQuota,
 		GPUQuota:      request.GPUQuota,
@@ -174,14 +173,19 @@ func ReadInstanceMetadata(paths layout.Paths, id string) (InstanceMetadata, erro
 	if err := json.Unmarshal(data, &metadata); err != nil {
 		return InstanceMetadata{}, fmt.Errorf("decode instance metadata %s: %w", id, err)
 	}
-	if err := upgradeLegacyRestartPolicy(data, &metadata); err != nil {
-		return InstanceMetadata{}, fmt.Errorf("upgrade instance metadata %s: %w", id, err)
-	}
 	return metadata, nil
 }
 
 func WriteInstanceMetadata(paths layout.Paths, metadata InstanceMetadata) error {
-	if err := ValidateInstanceID(metadata.ID); err != nil {
+	return writeInstanceMetadata(paths, metadata.ID, metadata, durableState(metadata.State))
+}
+
+func CommitInstanceMetadataIn(paths layout.Paths, directoryID string, metadata InstanceMetadata) error {
+	return writeInstanceMetadata(paths, directoryID, metadata, true)
+}
+
+func writeInstanceMetadata(paths layout.Paths, directoryID string, metadata InstanceMetadata, durable bool) error {
+	if err := errors.Join(ValidateInstanceID(directoryID), ValidateInstanceID(metadata.ID)); err != nil {
 		return err
 	}
 	metadata.UpdatedAt = time.Now().UTC()
@@ -189,11 +193,11 @@ func WriteInstanceMetadata(paths layout.Paths, metadata InstanceMetadata) error 
 	if err != nil {
 		return fmt.Errorf("encode instance metadata %s: %w", metadata.ID, err)
 	}
-	target := paths.InstanceMetadata(metadata.ID)
+	target := paths.InstanceMetadata(directoryID)
 	if err := atomicfile.Replace(target, data, metadataFileMode); err != nil {
 		return fmt.Errorf("install instance metadata %s: %w", metadata.ID, err)
 	}
-	if !durableState(metadata.State) {
+	if !durable {
 		return nil
 	}
 	if err := atomicfile.Commit(target); err != nil {

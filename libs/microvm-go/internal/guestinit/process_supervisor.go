@@ -81,7 +81,7 @@ func (supervisor *processSupervisor) start(ctx context.Context) (*exec.Cmd, erro
 	command.Stdout = os.Stdout
 	command.Stderr = os.Stderr
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	if err := command.Start(); err != nil {
+	if err := supervisor.children.start(command); err != nil {
 		return nil, fmt.Errorf("start %s: %w", supervisor.spec.name, err)
 	}
 	Log("%s started pid=%d", supervisor.spec.name, command.Process.Pid)

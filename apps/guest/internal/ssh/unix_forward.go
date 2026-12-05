@@ -11,7 +11,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -187,7 +186,7 @@ func (h *forwardedUnixHandler) forwardConnection(ctx context.Context, conn *goss
 		return
 	}
 	go gossh.DiscardRequests(requests)
-	h.bicopy(ctx, channel, accepted)
+	proxyStreams(ctx, h.logger, channel, accepted)
 }
 
 func (h *forwardedUnixHandler) handleDirect(server *ssh.Server, connection *gossh.ServerConn, newChannel gossh.NewChannel, ctx ssh.Context) {
@@ -211,39 +210,17 @@ func (h *forwardedUnixHandler) handleDirect(server *ssh.Server, connection *goss
 	}
 	h.logger.Debug("Handling SSH direct unix stream", "server", server.Addr, "remote", connection.RemoteAddr())
 	go gossh.DiscardRequests(requests)
-	h.bicopy(ctx, channel, dialed)
+	proxyStreams(ctx, h.logger, channel, dialed)
 }
 
 func (h *forwardedUnixHandler) reject(newChannel gossh.NewChannel, message string) {
-	if err := newChannel.Reject(gossh.ConnectionFailed, message); err != nil {
-		h.logger.Debug("Failed to reject the SSH unix channel", "error", err)
-	}
+	rejectChannel(h.logger, newChannel, gossh.ConnectionFailed, message)
 }
 
 func (h *forwardedUnixHandler) closeListener(listener net.Listener, socketPath string) {
 	if err := listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
 		h.logger.Debug("Failed to close the SSH unix forward listener", "socketPath", socketPath, "error", err)
 	}
-}
-
-func (h *forwardedUnixHandler) bicopy(ctx context.Context, first, second io.ReadWriteCloser) {
-	ctx, cancel := context.WithCancel(ctx)
-	var copies sync.WaitGroup
-	copyStream := func(destination io.Writer, source io.Reader) {
-		defer cancel()
-		if _, err := io.Copy(destination, source); err != nil && !errors.Is(err, net.ErrClosed) {
-			h.logger.Debug("SSH forwarding stream copy ended", "error", err)
-		}
-	}
-	copies.Go(func() { copyStream(first, second) })
-	copies.Go(func() { copyStream(second, first) })
-	<-ctx.Done()
-	for _, stream := range []io.Closer{first, second} {
-		if err := stream.Close(); err != nil {
-			h.logger.Debug("Failed to close an SSH forwarding stream", "error", err)
-		}
-	}
-	copies.Wait()
 }
 
 func allowedSocketPath(socketPath string, user sandbox.User) error {

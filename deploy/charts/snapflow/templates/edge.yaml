@@ -81,6 +81,11 @@ spec:
                   key: enrollment-secret
             - name: SNAPFLOW_EDGE_PASSTHROUGH_IDLE_TIMEOUT
               value: {{ printf "%ds" (int $root.Values.edge.passthroughIdleTimeoutSeconds) | quote }}
+            - name: GOMEMLIMIT
+              valueFrom:
+                resourceFieldRef:
+                  containerName: edge
+                  resource: limits.memory
             {{- with $root.Values.origin.site }}
             - name: SNAPFLOW_EDGE_ORIGIN_SITE
               value: {{ . | quote }}

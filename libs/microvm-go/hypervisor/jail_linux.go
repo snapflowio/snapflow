@@ -46,7 +46,7 @@ func baseDevices() []string {
 	return []string{"/dev/kvm", "/dev/net/tun", "/dev/urandom"}
 }
 
-func startJailed(ctx context.Context, cfg VM, spec LaunchSpec, output *os.File) (*exec.Cmd, error) {
+func startJailed(ctx context.Context, cfg VM, spec LaunchSpec, output, apiSocket *os.File) (*exec.Cmd, error) {
 	jailSpec, err := jailSpec(cfg, spec)
 	if err != nil {
 		return nil, err
@@ -55,7 +55,8 @@ func startJailed(ctx context.Context, cfg VM, spec LaunchSpec, output *os.File) 
 	if err != nil {
 		return nil, err
 	}
-	if err := jail.Start(command, jailSpec); err != nil {
+	launch, err := jail.Start(command, jailSpec, apiSocket)
+	if err != nil {
 		return nil, err
 	}
 	limits := vmmDiskLimits(cfg)
@@ -67,9 +68,19 @@ func startJailed(ctx context.Context, cfg VM, spec LaunchSpec, output *os.File) 
 		limits.CPUWeight = backgroundCPUWeight
 	}
 	if err := jail.Place(ctx, cfg.ID, command.Process.Pid, limits); err != nil {
-		return nil, errors.Join(err, command.Process.Kill(), command.Wait())
+		return nil, errors.Join(err, launch.Abandon(), killJailInit(command), command.Wait())
+	}
+	if err := launch.Exec(ctx); err != nil {
+		return nil, errors.Join(err, killJailInit(command), command.Wait())
 	}
 	return command, nil
+}
+
+func killJailInit(command *exec.Cmd) error {
+	if err := command.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+		return err
+	}
+	return nil
 }
 
 func vmmDiskLimits(cfg VM) jail.Limits {

@@ -1,4 +1,5 @@
 ---
+import { createHash } from 'node:crypto';
 import chivoMonoFont from '@snapflow/theme/fonts/ChivoMono-latin.woff2?url';
 import chaletFont from '@snapflow/theme/fonts/chalet_londonnineteensixty.woff2?url';
 import instrumentSansFont from '@snapflow/theme/fonts/InstrumentSans-latin.woff2?url';
@@ -42,6 +43,15 @@ const PAGE_LOADING_FAIL_OPEN_MS = 25_000;
 const PAGE_LOADING_SCRIPT = `const root = document.documentElement;
 root.setAttribute('${PAGE_LOADING_ATTRIBUTE}', '');
 setTimeout(() => root.removeAttribute('${PAGE_LOADING_ATTRIBUTE}'), ${PAGE_LOADING_FAIL_OPEN_MS});`;
+const CSP_SCRIPT_HASH_ALGORITHM = 'sha256';
+if (pageLoader) {
+	const digest = createHash(CSP_SCRIPT_HASH_ALGORITHM)
+		.update(PAGE_LOADING_SCRIPT)
+		.digest('base64');
+	Astro.csp?.insertScriptHash(
+		`${CSP_SCRIPT_HASH_ALGORITHM}-${digest}` as const
+	);
+}
 ---
 
 <!doctype html>

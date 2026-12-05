@@ -112,7 +112,10 @@ export class EscrowDeposit {
 		if (this.pending) return DepositProgress.Signing;
 		const submission = this.submission;
 		if (!submission) return null;
-		if (this.#inputs.observed(submission.transactionHash)) {
+		if (
+			submission.transactionHash !== null &&
+			this.#inputs.observed(submission.transactionHash)
+		) {
 			return DepositProgress.Confirming;
 		}
 		const indexed = this.#account?.indexedThroughBlock ?? null;

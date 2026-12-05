@@ -8,26 +8,17 @@
 -->
 
 <script lang="ts" module>
-import { SandboxClass, SandboxState } from '@snapflow/api-client';
-import {
-	sandboxClassLabel,
-	sandboxStateLabel,
-} from '#lib/features/sandboxes/lib/sandbox-state.ts';
+import { SandboxState } from '@snapflow/api-client';
+import { sandboxStateLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 
 const FILTERABLE_STATES = Object.values(SandboxState).filter(
 	(state) => state !== SandboxState.Destroyed
 );
-const FILTERABLE_CLASSES = Object.values(SandboxClass);
 const STATE_OPTIONS = FILTERABLE_STATES.map((state) => ({
 	value: state,
 	label: sandboxStateLabel(state),
 }));
-const CLASS_OPTIONS = FILTERABLE_CLASSES.map((sandboxClass) => ({
-	value: sandboxClass,
-	label: sandboxClassLabel(sandboxClass),
-}));
 const STATE_VALUES = new Set<string>(FILTERABLE_STATES);
-const CLASS_VALUES = new Set<string>(FILTERABLE_CLASSES);
 const ANY_BOOLEAN = 'all';
 const BOOLEAN_OPTIONS = [
 	{ value: ANY_BOOLEAN, label: 'Any' },
@@ -54,10 +45,6 @@ type DateField =
 
 function isSandboxState(value: string): value is SandboxState {
 	return STATE_VALUES.has(value);
-}
-
-function isSandboxClass(value: string): value is SandboxClass {
-	return CLASS_VALUES.has(value);
 }
 
 function booleanFilterValue(value: boolean | undefined): string {
@@ -149,13 +136,6 @@ const quickFields = $derived<ResourceQuickFilterField[]>([
 				state: values.filter(isSandboxState),
 				view: SandboxView.All,
 			}),
-	},
-	{
-		id: 'class',
-		label: 'Class',
-		options: CLASS_OPTIONS,
-		values: params.current.class,
-		onChange: (values) => filter({ class: values.filter(isSandboxClass) }),
 	},
 	{
 		id: 'location',

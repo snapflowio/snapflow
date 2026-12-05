@@ -71,7 +71,7 @@ func (s *ImageStore) linkPreparedDisk(source, target ImageRecord) (resultErr err
 	if err := os.MkdirAll(filepath.Dir(targetPath), filemode.SharedDirectory); err != nil {
 		return fmt.Errorf("create target image directory: %w", err)
 	}
-	temporaryPath, err := reserveTemporaryPath(filepath.Dir(targetPath), ".rootfs-link-*")
+	temporaryPath, err := reserveTemporaryPath(filepath.Dir(targetPath), temporaryDiskLinkPrefix+temporaryPathSuffix)
 	if err != nil {
 		return err
 	}
@@ -89,6 +89,12 @@ func (s *ImageStore) linkPreparedDisk(source, target ImageRecord) (resultErr err
 	}
 	return nil
 }
+
+const (
+	temporaryDiskPrefix     = ".rootfs-"
+	temporaryDiskLinkPrefix = temporaryDiskPrefix + "link-"
+	temporaryPathSuffix     = "*"
+)
 
 func reserveTemporaryPath(dir, pattern string) (string, error) {
 	temporary, err := os.CreateTemp(dir, pattern)

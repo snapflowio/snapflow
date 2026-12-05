@@ -46,8 +46,18 @@ func (b *Backend) runtimeInfoLocked(ctx context.Context, instanceID string) (typ
 	if err != nil {
 		return types.RuntimeInfo{}, fmt.Errorf("read instance runtime info: %w", err)
 	}
+	return b.runtimeInfo(ctx, metadata, runtimeState)
+}
+
+func (b *Backend) runtimeInfo(ctx context.Context, metadata state.InstanceMetadata, runtimeState types.RuntimeState) (types.RuntimeInfo, error) {
 	info := runtimeInfoFromMetadata(metadata)
 	info.State = runtimeState
+	metadata.State = runtimeState
+	forkDiskGiB, err := b.forkDiskGiB(ctx, metadata)
+	if err != nil {
+		return types.RuntimeInfo{}, fmt.Errorf("measure the fork cost of the instance: %w", err)
+	}
+	info.ForkDiskGiB = forkDiskGiB
 	return info, nil
 }
 

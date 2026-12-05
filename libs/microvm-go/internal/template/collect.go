@@ -21,6 +21,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"time"
 
@@ -71,7 +72,10 @@ func (c *Cache) Collect(ctx context.Context) error {
 	return c.finish(ctx, planned, supersessionErr)
 }
 
-func (c *Cache) EvictLeastRecentlyUsed(ctx context.Context) (bool, error) {
+func (c *Cache) EvictLeastRecentlyUsed(ctx context.Context, protectedKeyIDs ...string) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
 	view := c.retentionView()
 	c.mu.Lock()
 	planned := eviction{}
@@ -80,8 +84,11 @@ func (c *Cache) EvictLeastRecentlyUsed(ctx context.Context) (bool, error) {
 		c.mu.Unlock()
 		return false, err
 	}
-	sortCollectionOrder(templates, view)
+	c.sortCollectionOrder(templates, view, time.Now().UTC())
 	for _, candidate := range templates {
+		if slices.Contains(protectedKeyIDs, candidate.keyID) {
+			continue
+		}
 		if c.evictLocked(&planned, candidate, reasonDiskPressure) {
 			break
 		}
@@ -162,7 +169,7 @@ func (c *Cache) planCollectionLocked(view retentionView, superseded map[string]s
 		planned.fail(err)
 		return planned
 	}
-	c.planOverLimitLocked(&planned, kept, view)
+	c.planOverLimitLocked(&planned, kept, view, now)
 	return planned
 }
 
@@ -223,7 +230,7 @@ func (c *Cache) planOrphanSeedsLocked(planned *eviction, templates []storedTempl
 		referenced[stored.manifest.SeedID] = struct{}{}
 	}
 	for _, instance := range instances {
-		if !instance.TemplateSeed {
+		if !instance.TemplateSeed || instance.TemplatePool != "" {
 			continue
 		}
 		_, building := c.building[instance.ID]
@@ -239,25 +246,31 @@ func (c *Cache) planOrphanSeedsLocked(planned *eviction, templates []storedTempl
 	return nil
 }
 
-func (c *Cache) planOverLimitLocked(planned *eviction, templates []storedTemplate, view retentionView) {
+func (c *Cache) planOverLimitLocked(planned *eviction, templates []storedTemplate, view retentionView, now time.Time) {
 	totalBytes := int64(0)
+	usage := make(map[string]templateDiskUsage, len(templates))
 	for _, stored := range templates {
-		totalBytes += stored.manifest.logicalBytes()
+		usage[stored.keyID] = c.diskUsage(stored.manifest)
+		totalBytes += usage[stored.keyID].total()
 	}
 	excessEntries := max(0, len(templates)-c.cacheEntries)
 	if excessEntries == 0 && totalBytes <= c.cacheBytes {
 		return
 	}
-	sortCollectionOrder(templates, view)
+	c.sortCollectionOrder(templates, view, now)
 	for _, candidate := range templates {
 		if excessEntries == 0 && totalBytes <= c.cacheBytes {
 			break
 		}
+		if view.retains(candidate.keyID) {
+			continue
+		}
+		freedBytes := c.reclaimableBytes(candidate.manifest, usage[candidate.keyID])
 		if !c.evictLocked(planned, candidate, reasonOverLimit) {
 			continue
 		}
 		excessEntries = max(0, excessEntries-1)
-		totalBytes -= candidate.manifest.logicalBytes()
+		totalBytes -= freedBytes
 	}
 	if excessEntries > 0 {
 		planned.fail(fmt.Errorf("runtime template cache remains %d entries over its limit", excessEntries))
@@ -301,14 +314,22 @@ func (c *Cache) reclaim(ctx context.Context, seedIDs []string) error {
 	return errors.Join(reclaimErrors...)
 }
 
-func sortCollectionOrder(templates []storedTemplate, view retentionView) {
+func (c *Cache) sortCollectionOrder(templates []storedTemplate, view retentionView, now time.Time) {
 	sort.SliceStable(templates, func(left, right int) bool {
 		leftRetained, rightRetained := view.retains(templates[left].keyID), view.retains(templates[right].keyID)
 		if leftRetained != rightRetained {
 			return rightRetained
 		}
+		leftResident, rightResident := c.resident(templates[left], now), c.resident(templates[right], now)
+		if leftResident != rightResident {
+			return rightResident
+		}
 		return templates[left].manifest.lastUsed().Before(templates[right].manifest.lastUsed())
 	})
+}
+
+func (c *Cache) resident(stored storedTemplate, now time.Time) bool {
+	return now.Sub(stored.manifest.CreatedAt) < c.touchInterval()
 }
 
 func (c *Cache) remove(ctx context.Context, keyID string) error {

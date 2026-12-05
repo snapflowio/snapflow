@@ -7,13 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import type { LimitsNoticeKind } from '../constants/organization-quota-tier.constants';
 
 interface QuotaIncreaseDecision {
 	requestId: string;
 	requesterUserId: string | null;
-	sandboxClass: SandboxClass;
 	cpu: number;
 	memory: number;
 	disk: number;

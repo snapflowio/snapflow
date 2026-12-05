@@ -21,7 +21,6 @@ export function toSettingsSnapshot(settings: Settings): SettingsSnapshot {
 	return Object.freeze({
 		signupMode: settings.signupMode,
 		defaultSnapshot: settings.defaultSnapshot,
-		defaultSandboxClass: settings.defaultSandboxClass,
 		sandboxDefaultLimitedNetworkEgress:
 			settings.sandboxDefaultLimitedNetworkEgress,
 		maxCpuPerSandbox: settings.maxCpuPerSandbox,

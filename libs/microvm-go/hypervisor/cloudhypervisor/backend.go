@@ -16,18 +16,22 @@ package cloudhypervisor
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
 )
 
 const (
-	restoreConcurrency = 2
-	serialConsole      = "ttyS0"
+	SnapshotMemoryFile = "memory-ranges"
+	SnapshotConfigFile = "config.json"
+	SnapshotStateFile  = "state.json"
+	APISocketName      = "ch.sock"
+	SerialConsole      = "ttyS0"
 	apiSocketFlag      = "--api-socket"
 	seccompFlag        = "--seccomp"
 	seccompEnforce     = "true"
+	eventMonitorFlag   = "--event-monitor"
+	eventMonitorPath   = "path="
 	vmmName            = "cloud-hypervisor"
 )
 
@@ -37,54 +41,50 @@ func NewBackend() Backend {
 	return Backend{}
 }
 
-func (Backend) Capabilities() hypervisor.Capabilities {
-	return hypervisor.Capabilities{
-		Snapshots:          true,
-		ForkEmbedsNetwork:  true,
-		SerialConsole:      serialConsole,
-		RestoreConcurrency: restoreConcurrency,
-	}
-}
-
 func (Backend) Start(ctx context.Context, cfg hypervisor.VM) (hypervisor.Process, error) {
 	return hypervisor.LaunchVMM(ctx, cfg, hypervisor.LaunchSpec{Name: vmmName, Arguments: vmmArguments(cfg), Sysfs: true, Initialize: func() error {
-		return newClient(cfg.SocketPath).CreateAndBoot(ctx, cfg)
+		return withClient(cfg.SocketPath, func(vmm *client) error { return vmm.CreateAndBoot(ctx, cfg) })
 	}})
 }
 
-func (Backend) Restore(ctx context.Context, cfg hypervisor.VM, snapshotPath string) (hypervisor.Process, error) {
-	if err := editSnapshotConfig(snapshotPath, forgetHostMACs); err != nil {
+func (Backend) Restore(ctx context.Context, cfg hypervisor.VM, snapshotPath string, options RestoreOptions) (hypervisor.Process, error) {
+	request, err := prepareRestore(snapshotPath, options)
+	if err != nil {
 		return hypervisor.Process{}, fmt.Errorf("prepare Cloud Hypervisor restore: %w", err)
 	}
 	return hypervisor.LaunchVMM(ctx, cfg, hypervisor.LaunchSpec{Name: vmmName, Arguments: vmmArguments(cfg), ReadOnly: []string{snapshotPath}, Sysfs: true, Initialize: func() error {
-		return newClient(cfg.SocketPath).Restore(ctx, snapshotPath, cfg.MemoryBytes)
+		return withClient(cfg.SocketPath, func(vmm *client) error { return vmm.Restore(ctx, request) })
 	}})
 }
 
 func (Backend) Pause(ctx context.Context, socketPath string) error {
-	return newClient(socketPath).Pause(ctx)
+	return withClient(socketPath, func(vmm *client) error { return vmm.Pause(ctx) })
 }
 
 func (Backend) Resume(ctx context.Context, socketPath string) error {
-	return newClient(socketPath).Resume(ctx)
+	return withClient(socketPath, func(vmm *client) error { return vmm.Resume(ctx) })
 }
 
 func (Backend) Info(ctx context.Context, socketPath string) (hypervisor.VMInfo, error) {
-	return newClient(socketPath).Info(ctx)
+	vmm, err := newClient(socketPath)
+	if err != nil {
+		return hypervisor.VMInfo{}, err
+	}
+	return vmm.Info(ctx)
 }
 
 func (Backend) Snapshot(ctx context.Context, request hypervisor.SnapshotRequest) error {
-	if request.Kind != hypervisor.SnapshotFull {
-		return fmt.Errorf("%w: %s", hypervisor.ErrSnapshotKindUnsupported, request.Kind)
-	}
-	return newClient(request.SocketPath).Snapshot(ctx, request)
+	return withClient(request.SocketPath, func(vmm *client) error { return vmm.Snapshot(ctx, request) })
 }
 
 func (Backend) Shutdown(ctx context.Context, socketPath string) error {
-	api := newClient(socketPath)
-	return errors.Join(api.DeleteVM(ctx), api.ShutdownVMM(ctx))
+	return withClient(socketPath, func(vmm *client) error { return vmm.ShutdownVMM(ctx) })
 }
 
 func vmmArguments(cfg hypervisor.VM) []string {
-	return []string{apiSocketFlag, cfg.SocketPath, seccompFlag, seccompEnforce}
+	arguments := []string{apiSocketFlag, hypervisor.APISocketArgument(), seccompFlag, seccompEnforce}
+	if cfg.EventLogPath != "" {
+		arguments = append(arguments, eventMonitorFlag, eventMonitorPath+cfg.EventLogPath)
+	}
+	return arguments
 }

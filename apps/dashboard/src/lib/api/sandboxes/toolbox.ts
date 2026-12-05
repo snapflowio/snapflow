@@ -25,6 +25,7 @@ import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 const TOOLBOX_QUERY_MAXIMUM_RETRIES = 3;
 const TOOLBOX_STALL_MILLISECONDS = 60_000;
 const TOOLBOX_STALL_MESSAGE = 'The sandbox stopped sending data.';
+const REPLAYABLE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD']);
 
 export interface SandboxToolboxClient {
 	client: Client;
@@ -70,20 +71,34 @@ const fetchUntilStalled: Fetcher = async (input, init) => {
 	return abortWhenStalled(response, stall);
 };
 
+function fetchRenewingAccess(renewAccess: () => Promise<void>): Fetcher {
+	return async (input, init) => {
+		const request = new Request(input, init);
+		if (!REPLAYABLE_METHODS.has(request.method)) {
+			return fetchUntilStalled(request);
+		}
+		const response = await fetchUntilStalled(request.clone());
+		if (response.status !== HttpStatus.UNAUTHORIZED) return response;
+		await response.body?.cancel();
+		await renewAccess();
+		return fetchUntilStalled(request);
+	};
+}
+
 export function createToolboxClient(
 	origin: string,
-	onAccessRejected: () => void
+	renewAccess: () => Promise<void>
 ): Client {
 	const client = createClient(
 		createConfig({
 			baseUrl: origin,
 			credentials: 'include',
-			fetch: fetchUntilStalled,
+			fetch: fetchRenewingAccess(renewAccess),
 			throwOnError: true,
 		})
 	);
 	client.interceptors.error.use((error, response) => {
-		if (response?.status === HttpStatus.UNAUTHORIZED) onAccessRejected();
+		if (response?.status === HttpStatus.UNAUTHORIZED) void renewAccess();
 		return toSnapflowError(error, response, isRetryableStatus);
 	});
 	return client;

@@ -16,6 +16,9 @@
 				"../../libs/organization-access/src/index.ts"
 			],
 			"@snapflow/sdk": ["../../libs/sdk-typescript/src/index.ts"],
+			"@snapflow/sdk/retrying-fetch": [
+				"../../libs/sdk-typescript/src/utils/retrying-fetch.ts"
+			],
 			"@snapflow/toolbox-api-client": [
 				"../../libs/toolbox-api-client/src/index.ts"
 			]

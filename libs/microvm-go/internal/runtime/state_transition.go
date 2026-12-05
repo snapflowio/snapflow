@@ -36,6 +36,7 @@ func (b *Backend) commitStarted(metadata *state.InstanceMetadata, process hyperv
 
 	now := time.Now().UTC()
 	metadata.PID = process.PID
+	metadata.VMMVersion = b.vmmBinaries.Version()
 	metadata.StartedAt = &now
 	metadata.StoppedAt = nil
 	metadata.ExitCode = nil

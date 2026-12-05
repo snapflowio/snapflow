@@ -12,5 +12,5 @@ export const DATA_EXPORT = {
 	INDENTATION: 2,
 	ACCOUNT_FILENAME: 'snapflow-account.json',
 	ORGANIZATION_FILENAME: 'snapflow-organization.json',
-	AUDIT_LOG_PAGE_SIZE: 1_000,
+	PAGE_SIZE: 1_000,
 } as const;

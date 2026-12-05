@@ -72,7 +72,7 @@ export class CreateSandboxDto {
 
 	@ApiProperty({
 		description:
-			'Immutable workload mode. Ephemeral workloads use Firecracker; standard workloads use Cloud Hypervisor.',
+			'Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.',
 		enum: SandboxMode,
 		enumName: 'SandboxMode',
 		example: SandboxMode.EPHEMERAL,

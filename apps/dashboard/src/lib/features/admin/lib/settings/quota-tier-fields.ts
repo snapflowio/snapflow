@@ -7,11 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { QuotaTier, QuotaTierClassLimits } from '@snapflow/api-client';
+import type { QuotaTier, QuotaTierLimits } from '@snapflow/api-client';
 import type { KeysOfType } from '#lib/utils/type-utils.ts';
 import { centsToMicroUsd, formatUsd } from '#lib/utils/usd.ts';
 
-export type QuotaTierLimitKey = KeysOfType<QuotaTierClassLimits, number>;
+export type QuotaTierLimitKey = KeysOfType<QuotaTierLimits, number>;
 export type QuotaTierDepositKey = Exclude<
 	KeysOfType<QuotaTier, number>,
 	'tier'
@@ -69,11 +69,7 @@ export function appendedQuotaTier(tiers: readonly QuotaTier[]): QuotaTier[] {
 	if (!last) return [...tiers];
 	return [
 		...tiers,
-		{
-			...last,
-			tier: last.tier + 1,
-			classLimits: last.classLimits.map((limits) => ({ ...limits })),
-		},
+		{ ...last, tier: last.tier + 1, limits: { ...last.limits } },
 	];
 }
 

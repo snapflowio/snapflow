@@ -15,6 +15,12 @@
     - role: container_apparmor
       when: "'k3s_cluster' in group_names"
 
+- name: Prepare the Snapflow machine hosts
+  hosts: snapflow_machine
+  become: true
+  roles:
+    - microvm_host
+
 - name: Prepare the edge hosts
   hosts: edge:standalone_edge
   become: true

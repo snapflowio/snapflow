@@ -37,12 +37,15 @@ func (b *Backend) materializeForkSourceWithOptions(ctx context.Context, source f
 	targetDir := b.paths.InstanceDir(forkID)
 	copyOptions := forkvm.CopyOptions{
 		SkipRelativePaths: map[string]struct{}{
-			filepath.Base(b.paths.InstanceMetadata(source.metadata.ID)):   {},
-			filepath.Base(b.paths.InstanceMemoryBase(source.metadata.ID)): {},
+			filepath.Base(b.paths.InstanceMetadata(source.metadata.ID)): {},
 		},
 	}
 	if options.shareSnapshotMemory {
-		copyOptions.HardlinkRelativePaths = map[string]struct{}{templateSnapshotMemoryRelativePath(): {}}
+		memoryPath, err := b.snapshotMemoryRelativePath(source.metadata.ID)
+		if err != nil {
+			return err
+		}
+		copyOptions.HardlinkRelativePaths = map[string]struct{}{memoryPath: {}}
 	}
 	if source.metadata.State == types.RuntimeStateStarted {
 		copyOptions.SkipRelativePaths[filepath.Base(b.paths.InstanceSnapshotsDir(source.metadata.ID))] = struct{}{}
@@ -115,8 +118,7 @@ func (b *Backend) snapshotRunningForkSource(ctx context.Context, source state.In
 		resumeErr := b.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), source)
 		return false, nil, errors.Join(err, resourcecleanup.Wrap("resume guest identity after pause failure", resumeErr))
 	}
-	base, err := b.persistMemorySnapshotPause(&source)
-	if err != nil {
+	if err := b.persistSnapshotPause(&source); err != nil {
 		resumeVMErr := b.resumeVM(context.WithoutCancel(ctx), source)
 		resumeGuestErr := b.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), source)
 		return false, nil, errors.Join(
@@ -125,7 +127,7 @@ func (b *Backend) snapshotRunningForkSource(ctx context.Context, source state.In
 			resourcecleanup.Wrap("resume guest after fork pause persistence failure", resumeGuestErr),
 		)
 	}
-	stagedDir, err := b.stageSnapshot(ctx, &source, base, true)
+	stagedDir, err := b.stageSnapshot(ctx, &source)
 	if err != nil {
 		return false, nil, fmt.Errorf("snapshot running fork source: %w", err)
 	}
@@ -156,5 +158,5 @@ func (b *Backend) standbyForkSnapshotReady(source state.InstanceMetadata) (bool,
 func (b *Backend) finalizeForkPaths(forked *state.InstanceMetadata) {
 	forked.OverlayDisk = b.paths.InstanceOverlay(forked.ID)
 	forked.ConfigDisk = b.paths.InstanceConfigDisk(forked.ID)
-	forked.SocketPath, forked.VsockSocket = b.runtimeSocketPaths(forked.ID, forked.Hypervisor)
+	forked.SocketPath, forked.VsockSocket = b.runtimeSocketPaths(forked.ID)
 }

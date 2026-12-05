@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { randomUUID } from 'node:crypto';
 import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -40,7 +39,10 @@ import {
 import { AbuseCase } from '../entities/abuse-case.entity';
 import { AbuseCaseActionRecord } from '../entities/abuse-case-action.entity';
 import { AbuseReport } from '../entities/abuse-report.entity';
-import type { HostnameOwner } from '../queries/abuse-hostname.query';
+import {
+	type AbuseCaseOwner,
+	lockOrOpenAbuseCase,
+} from '../queries/open-abuse-case.query';
 import { enqueueAbuseCaseNotices } from '../utils/abuse-notices.util';
 import { AbuseEvidenceService } from './abuse-evidence.service';
 import { AbuseLadderService } from './abuse-ladder.service';
@@ -62,11 +64,6 @@ const DESTRUCTIVE_ACTIONS: ReadonlySet<AbuseCaseAction> = new Set([
 
 type ActedCase = { abuseCase: AbuseCase; sandboxName: string };
 
-type ReportOwner = Pick<
-	HostnameOwner,
-	'sandboxId' | 'organizationId' | 'machineId'
->;
-
 @Injectable()
 export class AbuseCaseActionService {
 	constructor(
@@ -81,30 +78,19 @@ export class AbuseCaseActionService {
 
 	async openForReport(
 		manager: EntityManager,
-		owner: ReportOwner,
+		owner: AbuseCaseOwner,
 		category: AbuseReportCategory,
 		now: Date
 	): Promise<AbuseCase> {
-		const open = await manager.findOne(
-			AbuseCase,
-			{ sandboxId: owner.sandboxId, status: { $ne: AbuseCaseStatus.RESOLVED } },
-			{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		const { abuseCase, opened } = await lockOrOpenAbuseCase(
+			manager,
+			owner,
+			now
 		);
-		if (open) {
-			open.manual = true;
-			return open;
+		abuseCase.manual = true;
+		if (!opened) {
+			return abuseCase;
 		}
-		const opened = manager.create(AbuseCase, {
-			id: randomUUID(),
-			sandboxId: owner.sandboxId,
-			organizationId: owner.organizationId,
-			machineId: owner.machineId,
-			status: AbuseCaseStatus.OBSERVED,
-			findings: {},
-			firstSeenAt: now,
-			lastSeenAt: now,
-			manual: true,
-		});
 		await manager.flush();
 		const sandbox = await manager.findOne(
 			Sandbox,
@@ -113,13 +99,13 @@ export class AbuseCaseActionService {
 		);
 		await enqueueAbuseCaseNotices(
 			manager,
-			opened,
+			abuseCase,
 			sandbox?.name ?? owner.sandboxId,
 			AbuseNoticeKind.CASE_OPENED,
 			category,
 			now
 		);
-		return opened;
+		return abuseCase;
 	}
 
 	async apply(

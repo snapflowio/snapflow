@@ -14,8 +14,6 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { apiError } from '../../common/utils/error/api-error.util';
-import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
-import { SettingsService } from '../../settings/services/settings.service';
 import type { CreateOrganizationQuotaDto } from '../dto/create-organization-quota.dto';
 import { OrganizationQuotaDto } from '../dto/organization-quota.dto';
 import type { UpdateOrganizationQuotaDto } from '../dto/update-organization-quota.dto';
@@ -26,8 +24,7 @@ import { organizationNotFound } from '../utils/organization-error.util';
 import {
 	effectiveQuota,
 	emptyTierLimits,
-	tierClassLimits,
-	tieredSandboxClasses,
+	tierLimits,
 } from '../utils/quota-tier.util';
 import { OrganizationQuotaTierService } from './organization-quota-tier.service';
 
@@ -52,87 +49,39 @@ const NULLABLE_QUOTA_FIELDS = [
 export class OrganizationQuotaService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly settings: SettingsService,
 		private readonly quotaTiers: OrganizationQuotaTierService
 	) {}
 
-	async list(organizationId: string): Promise<OrganizationQuotaDto[]> {
-		const custom = await this.customQuotas(organizationId);
+	async find(organizationId: string): Promise<OrganizationQuotaDto> {
+		const custom = await this.customQuota(organizationId);
 		const tiers = await this.quotaTiers.tiers();
-		const tier = await this.quotaTiers.heldTier(organizationId);
-		const classes = [
-			...new Set([
-				...tieredSandboxClasses(tiers),
-				...custom.map((quota) => quota.sandboxClass),
-			]),
-		].sort();
-		return classes.map(
-			(sandboxClass) =>
-				new OrganizationQuotaDto(
-					effectiveQuota(
-						organizationId,
-						tierClassLimits(tiers, tier, sandboxClass) ??
-							emptyTierLimits(sandboxClass),
-						custom.find((quota) => quota.sandboxClass === sandboxClass) ?? null
-					)
-				)
-		);
-	}
-
-	async find(
-		organizationId: string,
-		sandboxClass: SandboxClass
-	): Promise<OrganizationQuotaDto | null> {
-		const custom = await this.entityManager.findOne(OrganizationQuota, {
-			organizationId,
-			sandboxClass,
-		});
-		const tiers = await this.quotaTiers.tiers();
-		if (!custom && !tieredSandboxClasses(tiers).includes(sandboxClass)) {
-			return null;
-		}
 		const tier = await this.quotaTiers.heldTier(organizationId);
 		return new OrganizationQuotaDto(
 			effectiveQuota(
 				organizationId,
-				tierClassLimits(tiers, tier, sandboxClass) ??
-					emptyTierLimits(sandboxClass),
+				tierLimits(tiers, tier) ?? emptyTierLimits(),
 				custom
 			)
 		);
 	}
 
 	async listCustom(organizationId: string): Promise<OrganizationQuotaDto[]> {
-		const quotas = await this.customQuotas(organizationId);
-		return quotas.map((quota) => new OrganizationQuotaDto(quota));
-	}
-
-	async findCustom(
-		organizationId: string,
-		sandboxClass: SandboxClass
-	): Promise<OrganizationQuotaDto | null> {
-		const quota = await this.entityManager.findOne(OrganizationQuota, {
-			organizationId,
-			sandboxClass,
-		});
-		return quota ? new OrganizationQuotaDto(quota) : null;
+		const quota = await this.customQuota(organizationId);
+		return quota ? [new OrganizationQuotaDto(quota)] : [];
 	}
 
 	async raise(
 		manager: EntityManager,
 		organizationId: string,
-		sandboxClass: SandboxClass,
 		totals: QuotaTotals
 	): Promise<void> {
 		const quota = await manager.findOne(OrganizationQuota, {
 			organizationId,
-			sandboxClass,
 		});
 		if (!quota) {
 			manager.persist(
 				new OrganizationQuota({
 					organizationId,
-					sandboxClass,
 					totalCpuQuota: totals.cpu,
 					totalMemoryQuota: totals.memory,
 					totalDiskQuota: totals.disk,
@@ -152,18 +101,17 @@ export class OrganizationQuotaService {
 		createDto: CreateOrganizationQuotaDto
 	): Promise<OrganizationQuotaDto> {
 		await this.findOrganizationOrFail(organizationId);
-		if (await this.findCustom(organizationId, createDto.sandboxClass)) {
+		if (await this.customQuota(organizationId)) {
 			throw new ConflictException(
 				apiError(
 					OrganizationErrorCode.QUOTA_ALREADY_EXISTS,
-					`Organization ${organizationId} already has a quota for sandbox class ${createDto.sandboxClass}. Update the existing quota instead.`
+					`Organization ${organizationId} already has a custom quota. Update the existing quota instead.`
 				)
 			);
 		}
 
 		const quota = new OrganizationQuota({
 			organizationId,
-			sandboxClass: createDto.sandboxClass,
 			totalCpuQuota: createDto.totalCpuQuota,
 			totalMemoryQuota: createDto.totalMemoryQuota,
 			totalDiskQuota: createDto.totalDiskQuota,
@@ -184,13 +132,9 @@ export class OrganizationQuotaService {
 
 	async update(
 		organizationId: string,
-		updateDto: UpdateOrganizationQuotaDto
+		changes: UpdateOrganizationQuotaDto
 	): Promise<void> {
-		const { sandboxClass, ...changes } = updateDto;
-		const quota = await this.findQuotaOrFail(
-			organizationId,
-			sandboxClass ?? (await this.settings.get()).defaultSandboxClass
-		);
+		const quota = await this.findQuotaOrFail(organizationId);
 		if (changes.totalCpuQuota !== undefined) {
 			quota.totalCpuQuota = changes.totalCpuQuota;
 		}
@@ -207,11 +151,8 @@ export class OrganizationQuotaService {
 		await this.entityManager.flush();
 	}
 
-	async delete(
-		organizationId: string,
-		sandboxClass: SandboxClass
-	): Promise<void> {
-		const quota = await this.findQuotaOrFail(organizationId, sandboxClass);
+	async delete(organizationId: string): Promise<void> {
+		const quota = await this.findQuotaOrFail(organizationId);
 		await this.entityManager.remove(quota).flush();
 	}
 
@@ -227,29 +168,23 @@ export class OrganizationQuotaService {
 	}
 
 	private async findQuotaOrFail(
-		organizationId: string,
-		sandboxClass: SandboxClass
+		organizationId: string
 	): Promise<OrganizationQuota> {
-		const quota = await this.entityManager.findOne(OrganizationQuota, {
-			organizationId,
-			sandboxClass,
-		});
+		const quota = await this.customQuota(organizationId);
 		if (!quota) {
 			throw new NotFoundException(
 				apiError(
 					OrganizationErrorCode.QUOTA_NOT_FOUND,
-					`Organization ${organizationId} has no quota for sandbox class ${sandboxClass}. Create the quota first or choose another class.`
+					`Organization ${organizationId} has no custom quota. Create the quota first.`
 				)
 			);
 		}
 		return quota;
 	}
 
-	private customQuotas(organizationId: string): Promise<OrganizationQuota[]> {
-		return this.entityManager.find(
-			OrganizationQuota,
-			{ organizationId },
-			{ orderBy: { sandboxClass: 'ASC' } }
-		);
+	private customQuota(
+		organizationId: string
+	): Promise<OrganizationQuota | null> {
+		return this.entityManager.findOne(OrganizationQuota, { organizationId });
 	}
 }

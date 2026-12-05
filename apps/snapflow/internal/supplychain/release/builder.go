@@ -8,11 +8,8 @@
 package release
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -31,7 +28,6 @@ const (
 func releasePaths() map[FileRole]string {
 	return map[FileRole]string{
 		RoleSnapflow:        CommandPath,
-		RoleFirecracker:     "bin/firecracker",
 		RoleCloudHypervisor: "bin/cloud-hypervisor",
 		RoleKernel:          "boot/kernel",
 		RoleInitrd:          "boot/initrd",
@@ -41,7 +37,6 @@ func releasePaths() map[FileRole]string {
 
 type BundleInputs struct {
 	Snapflow        string
-	Firecracker     string
 	CloudHypervisor string
 	Kernel          string
 	Initrd          string
@@ -79,7 +74,6 @@ type buildInput struct {
 func (inputs BundleInputs) buildInputs(releaseVersion string) []buildInput {
 	pinned := []buildInput{
 		{role: RoleSnapflow, source: inputs.Snapflow, version: releaseVersion},
-		{role: RoleFirecracker, source: inputs.Firecracker, version: FirecrackerVersion},
 		{role: RoleCloudHypervisor, source: inputs.CloudHypervisor, version: CloudHypervisorVersion},
 		{role: RoleKernel, source: inputs.Kernel, version: KernelVersion},
 		{role: RoleInitrd, source: inputs.Initrd, version: strconv.Itoa(guest.ControlProtocolVersion)},
@@ -138,30 +132,17 @@ func (input buildInput) file() (File, error) {
 	}, nil
 }
 
-func sourceIdentity(sourcePath string) (size int64, identity string, resultErr error) {
-	file, err := os.Open(sourcePath)
-	if err != nil {
-		return 0, "", err
-	}
-	defer func() {
-		if err := file.Close(); err != nil {
-			resultErr = errors.Join(resultErr, err)
-		}
-	}()
-	info, err := file.Stat()
+func sourceIdentity(sourcePath string) (int64, string, error) {
+	info, err := os.Stat(sourcePath)
 	if err != nil {
 		return 0, "", err
 	}
 	if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > maximumArchiveFileBytes {
 		return 0, "", errors.New("source must be a non-empty regular file within the release size limit")
 	}
-	hash := sha256.New()
-	written, err := io.Copy(hash, io.LimitReader(file, maximumArchiveFileBytes+1))
+	identity, err := fileDigest(sourcePath, info.Size())
 	if err != nil {
 		return 0, "", err
 	}
-	if written != info.Size() {
-		return 0, "", errors.New("source changed while hashing")
-	}
-	return written, digestPrefix + hex.EncodeToString(hash.Sum(nil)), nil
+	return info.Size(), identity, nil
 }

@@ -145,7 +145,6 @@ export class SandboxRecoveryService {
 			async (manager) => {
 				await this.quota.validateOrganizationQuotas(manager, {
 					organizationLimits,
-					sandboxClass: sandbox.sandboxClass,
 					usage: sandboxQuotaUsage(sandbox),
 					ephemeral: isEphemeral(sandbox),
 					ownMachinesOnly,
@@ -203,7 +202,6 @@ export class SandboxRecoveryService {
 		return this.entityManager.transactional(async (manager) => {
 			await this.quota.validateOrganizationQuotas(manager, {
 				organizationLimits,
-				sandboxClass: sandbox.sandboxClass,
 				usage: {
 					cpu: willStart ? sandbox.cpu : 0,
 					memory: willStart ? sandbox.mem : 0,

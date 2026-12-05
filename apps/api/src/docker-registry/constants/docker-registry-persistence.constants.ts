@@ -7,9 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DOCKER_HUB_REFERENCE } from '../../common/constants/image-reference.constants';
+
 export const MAXIMUM_ORGANIZATION_REGISTRIES = 100;
 
-export const DOCKER_HUB_URL = 'docker.io';
+export const DOCKER_HUB_URL = DOCKER_HUB_REFERENCE.domain;
+
+export const DOCKER_HUB_HOSTS: ReadonlySet<string> = new Set([
+	DOCKER_HUB_URL,
+	DOCKER_HUB_REFERENCE.indexDomain,
+	'registry-1.docker.io',
+	'registry.hub.docker.com',
+]);
 
 export const PLATFORM_REGISTRY_ENCRYPTION_SCOPE =
 	'00000000-0000-0000-0000-000000000000';

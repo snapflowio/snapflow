@@ -10,7 +10,6 @@
 import {
 	BackupState,
 	type Sandbox,
-	SandboxClass,
 	SandboxDesiredState,
 	SandboxMode,
 	SandboxState,
@@ -176,10 +175,6 @@ const SANDBOX_DESIRED_STATE_LABELS: Record<SandboxDesiredState, string> = {
 	[SandboxDesiredState.Paused]: 'Paused',
 };
 
-const SANDBOX_CLASS_LABELS: Record<SandboxClass, string> = {
-	[SandboxClass.LinuxVm]: 'Linux microVM',
-};
-
 const TRANSITIONAL_STATES = new Set<SandboxState>([
 	SandboxState.Creating,
 	SandboxState.Restoring,
@@ -200,14 +195,6 @@ export function sandboxDesiredStateLabel(
 	return state === undefined
 		? SANDBOX_STATE_LABELS[SandboxState.Unknown]
 		: SANDBOX_DESIRED_STATE_LABELS[state];
-}
-
-export function sandboxClassLabel(
-	sandboxClass: SandboxClass | undefined
-): string {
-	return sandboxClass === undefined
-		? SANDBOX_STATE_LABELS[SandboxState.Unknown]
-		: SANDBOX_CLASS_LABELS[sandboxClass];
 }
 
 export function isSandboxBecomingReady(

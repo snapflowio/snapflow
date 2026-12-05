@@ -16,7 +16,6 @@ import {
 	adminSearchField,
 	adminSortFields,
 } from '#lib/features/admin/lib/admin-list.ts';
-import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 
 const ALL_REQUESTS = 'all';
 
@@ -58,10 +57,6 @@ export function requestedLimitsSummary(
 	request: AdminQuotaIncreaseRequest
 ): string {
 	return `${request.requestedCpu} vCPUs · ${request.requestedMemory} GiB memory · ${request.requestedDisk} GiB disk · ${request.requestedGpu} GPUs`;
-}
-
-export function requestClassLabel(request: AdminQuotaIncreaseRequest): string {
-	return sandboxClassLabel(request.sandboxClass);
 }
 
 export function requestStatusFilterValues(

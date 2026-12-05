@@ -108,11 +108,11 @@ func requireNoVouchers(ctx context.Context, stateDirectory string) error {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("inspect unclaimed earnings before purging: %w", err)
+		return fmt.Errorf("inspect unclaimed earnings: %w", err)
 	}
 	vouchers, err := settlement.UnclaimedChannels(channels)
 	if err != nil {
-		return fmt.Errorf("inspect unclaimed earnings before purging: %w", err)
+		return fmt.Errorf("inspect unclaimed earnings: %w", err)
 	}
 	if vouchers > 0 {
 		return fmt.Errorf("%w: %d payment channels", ErrUnclaimedVouchers, vouchers)

@@ -16,7 +16,6 @@ import type { MachineCategory } from '../../marketplace/enums/machine-category.e
 import type { MachineTier } from '../../marketplace/enums/machine-tier.enum';
 import type { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
 import type { SandboxCapability } from '../../sandbox/enums/sandbox-capability.enum';
-import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import type { SandboxMode } from '../../sandbox/enums/sandbox-mode.enum';
 import type { GpuType } from '../enums/gpu-type.enum';
 
@@ -61,7 +60,6 @@ export interface WorkloadRequirements {
 }
 
 interface HostGateParams {
-	sandboxClass: SandboxClass;
 	excludedMachineIds?: string[];
 	workloadFingerprint?: string;
 }
@@ -75,6 +73,7 @@ export interface GetMachineParams extends WorkloadRequirements, HostGateParams {
 	cpu?: number;
 	memoryGiB?: number;
 	diskGiB?: number;
+	transientDiskGiB?: number;
 	gpuType: GpuType | GpuType[] | null;
 	resident?: boolean;
 }

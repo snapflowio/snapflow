@@ -50,6 +50,10 @@ export const SandboxNoticeEvents = {
 	PRICE_INCREASE: 'sandbox.notice.price-increase',
 } as const;
 
+export const VolumeNoticeEvents = {
+	MACHINE_RETIRED: 'volume.notice.machine-retired',
+} as const;
+
 export const WebhookNoticeEvents = {
 	ENDPOINT_DISABLED: 'webhook.notice.endpoint-disabled',
 } as const;
@@ -148,6 +152,7 @@ export const DASHBOARD_NOTICE_PATH = {
 	EARNINGS_PAYOUTS: '/earnings',
 	MACHINES: '/machines',
 	SANDBOXES: '/sandboxes',
+	VOLUMES: '/volumes',
 	ABUSE_APPEALS: '/abuse-appeals',
 	MACHINE_HEALTH: '/health',
 	HOST_LISTINGS: '/listings/mine',

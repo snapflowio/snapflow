@@ -114,7 +114,7 @@ header:
       - "**/*.pb.go"
       - "libs/machine-proto/gen/**"
       - "libs/api-client/src/**"
-      - "libs/api-client-go/client.gen.go"
+      - "**/*.gen.go"
       - "libs/contracts/src/generated/**"
       - "libs/contracts-go/escrow/*.gen.go"
       - "libs/toolbox-api-client/src/**"

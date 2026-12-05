@@ -11,9 +11,10 @@ import { Module } from '@nestjs/common';
 import { VolumeModule } from '../volume.module';
 import { VolumeJob } from './jobs/volume.job';
 import { VolumeBackupRetentionJob } from './jobs/volume-backup-retention.job';
+import { VolumeRetirementBackupJob } from './jobs/volume-retirement-backup.job';
 
 @Module({
 	imports: [VolumeModule],
-	providers: [VolumeBackupRetentionJob, VolumeJob],
+	providers: [VolumeBackupRetentionJob, VolumeJob, VolumeRetirementBackupJob],
 })
 export class VolumeSchedulerModule {}

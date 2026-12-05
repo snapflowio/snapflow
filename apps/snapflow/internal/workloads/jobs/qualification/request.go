@@ -8,12 +8,10 @@
 package qualification
 
 import (
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
-	"strings"
 	"time"
+
+	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
 
 const (
@@ -73,15 +71,9 @@ type Request struct {
 }
 
 func decodeRequest(payload string) (Request, error) {
-	decoder := json.NewDecoder(strings.NewReader(payload))
-	decoder.DisallowUnknownFields()
 	var request Request
-	if err := decoder.Decode(&request); err != nil {
+	if err := canonicaljson.DecodeStrict([]byte(payload), &request); err != nil {
 		return Request{}, fmt.Errorf("decode machine qualification request: %w", err)
-	}
-	var trailing json.RawMessage
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		return Request{}, errors.New("machine qualification request contains trailing JSON")
 	}
 	return request, nil
 }

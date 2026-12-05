@@ -14,7 +14,7 @@ import {
 } from '@snapflow/api-client/svelte-query';
 import { mutationOptions } from '@tanstack/svelte-query';
 import { hasErrorCode } from '#lib/api/errors/api-error-details.ts';
-import { invalidateAll } from '$app/navigation';
+import { refreshAll } from '$app/navigation';
 
 export function authenticatedUserQueryOptions() {
 	return getAuthenticatedUserOptions();
@@ -26,7 +26,7 @@ export function acceptTermsMutationOptions() {
 			(await acceptTerms({ body: { version } })).data,
 		onSuccess: async (user, _version, _result, context) => {
 			context.client.setQueryData(getAuthenticatedUserQueryKey(), user);
-			await Promise.all([context.client.invalidateQueries(), invalidateAll()]);
+			await Promise.all([context.client.invalidateQueries(), refreshAll()]);
 		},
 		meta: { failure: 'Failed to record your acceptance' },
 	});

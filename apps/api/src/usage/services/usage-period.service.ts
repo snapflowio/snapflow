@@ -151,7 +151,6 @@ export class UsagePeriodService {
 		usagePeriod.assignmentGeneration = placement.assignmentGeneration;
 		usagePeriod.placementPriceId = placementPrice.id;
 		usagePeriod.mode = mode;
-		usagePeriod.sandboxClass = sandbox.sandboxClass;
 		usagePeriod.minimumMillis = session.minimumMillis;
 		usagePeriod.runningSince = fullUsage ? session.runningSince : null;
 		manager.persist(usagePeriod);

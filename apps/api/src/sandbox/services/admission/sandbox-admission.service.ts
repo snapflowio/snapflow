@@ -47,10 +47,7 @@ import {
 import { requireCustomerLabels } from '../../utils/sandbox-labels.util';
 import { SandboxService } from '../sandbox/sandbox.service';
 
-type AdmittedSandboxShape = Pick<
-	Sandbox,
-	'sandboxClass' | 'cpu' | 'mem' | 'disk' | 'gpu'
->;
+type AdmittedSandboxShape = Pick<Sandbox, 'cpu' | 'mem' | 'disk' | 'gpu'>;
 
 @Injectable()
 export class SandboxAdmissionService {
@@ -184,7 +181,6 @@ export class SandboxAdmissionService {
 			resolveSandboxRuntimeConfiguration(createSandboxDto);
 		const sandbox = new Sandbox({ name: createSandboxDto.name });
 		sandbox.organizationId = organizationLimits.organizationId;
-		sandbox.sandboxClass = shape.sandboxClass;
 		sandbox.mode = createSandboxDto.mode;
 		sandbox.capabilities = normalizeSandboxCapabilities(
 			createSandboxDto.capabilities

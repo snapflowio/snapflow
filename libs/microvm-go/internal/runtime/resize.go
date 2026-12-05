@@ -94,7 +94,6 @@ func (target resizeTarget) apply(metadata *state.InstanceMetadata) {
 	metadata.GPUQuota = target.gpu
 	metadata.MemoryQuota = target.memory
 	metadata.StorageQuota = target.storage
-	metadata.MemoryDiffBase = nil
 	metadata.RawRequest.CPUQuota = target.cpu
 	metadata.RawRequest.GPUQuota = target.gpu
 	metadata.RawRequest.MemoryQuota = target.memory

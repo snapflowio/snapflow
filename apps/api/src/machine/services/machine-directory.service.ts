@@ -14,6 +14,7 @@ import type { CursorPage } from '../../common/dto/cursor-page.dto';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { locationWhere } from '../../location/utils/location-constraint.util';
 import { MachineMarketplaceService } from '../../marketplace/services/machine-marketplace.service';
+import { retiringVolumeCounts } from '../../volume/queries/volume-retirement.query';
 import type { MachineListQueryDto } from '../dto/machine.dto';
 import { MachineFullDto } from '../dto/machine-full.dto';
 import { Machine } from '../entities/machine.entity';
@@ -73,10 +74,17 @@ export class MachineDirectoryService {
 		machines: readonly Machine[]
 	): Promise<MachineFullDto[]> {
 		const statuses = await this.marketplace.statuses(machines);
+		const retiringVolumes = await retiringVolumeCounts(
+			this.entityManager,
+			machines
+				.filter((machine) => machine.withdrawnAt !== null)
+				.map((machine) => machine.id)
+		);
 		return machines.map((machine) =>
 			MachineFullDto.fromMachineStatus(
 				machine,
-				statuses.get(machine.id) ?? null
+				statuses.get(machine.id) ?? null,
+				retiringVolumes.get(machine.id) ?? 0
 			)
 		);
 	}

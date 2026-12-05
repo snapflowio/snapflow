@@ -11,7 +11,6 @@
 import type { OrganizationQuota } from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
 import {
-	QUOTA_SANDBOX_CLASS,
 	removeOrganizationQuotaMutationOptions,
 	saveOrganizationQuotaMutationOptions,
 } from '#lib/api/admin/organizations.ts';
@@ -91,7 +90,7 @@ function confirmRemove() {
 	<PageColumn width="settings">
 		<SettingsSection
 			title="Marketplace quota"
-			description={`Totals and per-sandbox limits for ${QUOTA_SANDBOX_CLASS} sandboxes on marketplace machines. Leave total CPU empty to follow lifetime deposits and a limit empty for no limit.`}
+			description="Totals and per-sandbox limits for sandboxes on marketplace machines. Leave total CPU empty to follow lifetime deposits and a limit empty for no limit."
 		>
 			<QuantityFields id={formId} {quantityForm} />
 		</SettingsSection>
@@ -105,9 +104,7 @@ function confirmRemove() {
 	bind:open={removing}
 	title="Remove quota"
 	text={[
-		'Are you sure you want to remove the quota for ',
-		{ text: QUOTA_SANDBOX_CLASS, bold: true },
-		' sandboxes? ',
+		'Are you sure you want to remove the quota? ',
 		{
 			text: 'The organization cannot create sandboxes on marketplace machines until a new quota is set.',
 			error: true,

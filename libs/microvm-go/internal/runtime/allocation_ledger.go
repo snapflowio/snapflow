@@ -138,11 +138,14 @@ func measuredAsSupportDisk(metadata state.InstanceMetadata) bool {
 	return metadata.TemplateSeed || isInternalBuilder(metadata)
 }
 
-func (b *Backend) reclaimTemplateDisk(ctx context.Context, diskGiB int64) {
+func (b *Backend) reclaimTemplateDisk(ctx context.Context, diskGiB int64, protectedKeyIDs ...string) {
 	for b.admission.Available().DiskGiB < diskGiB {
-		evicted, err := b.templates.EvictLeastRecentlyUsed(ctx)
+		evicted, err := b.templates.EvictLeastRecentlyUsed(ctx, protectedKeyIDs...)
 		if err != nil {
-			slog.WarnContext(ctx, "could not evict a runtime template for disk capacity", "error", err)
+			if ctx.Err() == nil {
+				slog.WarnContext(ctx, "could not evict a runtime template for disk capacity", "error", err)
+			}
+			return
 		}
 		if !evicted {
 			return

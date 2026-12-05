@@ -33,13 +33,25 @@ export const NO_TIMEOUT_SECONDS = 0;
 
 const MINIMUM_REMAINING_TIMEOUT_SECONDS = 0.001;
 
+const MAX_TIMER_MILLISECONDS = 2_147_483_647;
+
 export function toMilliseconds(seconds: number): number {
 	return Math.round(seconds * MILLISECONDS_PER_SECOND);
 }
 
+const MAX_TIMEOUT_SECONDS = Math.floor(
+	MAX_TIMER_MILLISECONDS / MILLISECONDS_PER_SECOND
+);
+
 export function assertNonNegativeTimeout(timeout: number): void {
-	if (timeout < 0) {
-		throw new SnapflowValidationError('Timeout must be a non-negative number');
+	if (
+		!Number.isFinite(timeout) ||
+		timeout < 0 ||
+		timeout > MAX_TIMEOUT_SECONDS
+	) {
+		throw new SnapflowValidationError(
+			`Timeout must be between 0 and ${MAX_TIMEOUT_SECONDS} seconds; use ${NO_TIMEOUT_SECONDS} for no limit`
+		);
 	}
 }
 

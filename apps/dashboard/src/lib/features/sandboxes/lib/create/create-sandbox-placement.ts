@@ -7,17 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	type OrganizationUsageOverview,
-	SandboxClass,
-	SandboxMode,
-	type SnapshotDto,
+import type {
+	OrganizationUsageOverview,
+	SnapshotDto,
 } from '@snapflow/api-client';
 import { getGpuOptions } from '#lib/features/machines/lib/gpu-options.ts';
 import { type CreateSandboxValues, SOURCE } from './create-sandbox-schema.ts';
 
 export type CreateSandboxFieldCorrections = Partial<
-	Pick<CreateSandboxValues, 'gpu' | 'gpuType' | 'mode'>
+	Pick<CreateSandboxValues, 'gpu' | 'gpuType'>
 >;
 
 export function snapshotNamed(
@@ -27,21 +25,15 @@ export function snapshotNamed(
 	return snapshots.find((snapshot) => snapshot.name === name);
 }
 
-function linuxVmUsage(usage: OrganizationUsageOverview | undefined) {
-	return usage?.quotaUsage.find(
-		(quotaUsage) => quotaUsage.sandboxClass === SandboxClass.LinuxVm
-	);
-}
-
 export function gpuOptionsFor(usage: OrganizationUsageOverview | undefined) {
-	return getGpuOptions(linuxVmUsage(usage)?.allowedGpuTypes);
+	return getGpuOptions(usage?.quotaUsage.allowedGpuTypes);
 }
 
 export function gpuAvailableFor(
 	usage: OrganizationUsageOverview | undefined
 ): boolean {
 	return (
-		(linuxVmUsage(usage)?.totalGpuQuota ?? 0) > 0 &&
+		(usage?.quotaUsage.totalGpuQuota ?? 0) > 0 &&
 		gpuOptionsFor(usage).length > 0
 	);
 }
@@ -57,9 +49,6 @@ export function fieldCorrectionsFor(
 		return corrections;
 	}
 	if (!values.gpu) return corrections;
-	if (values.mode !== SandboxMode.Standard) {
-		corrections.mode = SandboxMode.Standard;
-	}
 	const gpuOptions = gpuOptionsFor(usage);
 	const [firstGpuOption] = gpuOptions;
 	if (

@@ -8,15 +8,13 @@
 -->
 
 <script lang="ts">
-import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
 import type { CreateSnapshotForm } from '#lib/features/snapshots/state/create-snapshot-wizard.svelte.ts';
 
 interface CreateSnapshotSourceStepProps {
 	form: CreateSnapshotForm;
-	sandboxClassOptions: readonly ChipOption[];
 }
 
-let { form, sandboxClassOptions }: CreateSnapshotSourceStepProps = $props();
+let { form }: CreateSnapshotSourceStepProps = $props();
 </script>
 
 <form.AppField name="name">
@@ -35,13 +33,3 @@ let { form, sandboxClassOptions }: CreateSnapshotSourceStepProps = $props();
 		/>
 	{/snippet}
 </form.AppField>
-{#if sandboxClassOptions.length > 1}
-	<form.AppField name="sandboxClass">
-		{#snippet children(field)}
-			<field.SelectField
-				label="Environment type"
-				options={sandboxClassOptions}
-			/>
-		{/snippet}
-	</form.AppField>
-{/if}

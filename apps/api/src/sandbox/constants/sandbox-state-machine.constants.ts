@@ -11,6 +11,7 @@ import {
 	MachineErrorCode,
 	SandboxLifecycle,
 	SandboxRuntimeState,
+	type SandboxSpec,
 } from '@snapflow/machine-proto';
 import { BackupState } from '../../volume/enums/backup-state.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
@@ -139,6 +140,11 @@ export const START_RETRY_ERROR_CODES: ReadonlySet<MachineErrorCode> = new Set([
 ]);
 
 export const TIMED_OUT_START_ATTEMPTS = 3;
+
+export type RuntimeSourceKind = SandboxSpec['source']['case'];
+
+export const RELOCATABLE_CREATE_SOURCES: ReadonlySet<RuntimeSourceKind> =
+	new Set(['image']);
 
 export const RESTING_STATE_BY_DESIRED_STATE: Readonly<
 	Partial<Record<SandboxDesiredState, SandboxState>>

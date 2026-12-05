@@ -67,6 +67,7 @@
 		"import-in-the-middle": "catalog:",
 		"ioredis": "catalog:",
 		"jose": "catalog:",
+		"json-stream-stringify": "catalog:",
 		"kysely": "catalog:",
 		"maxmind": "catalog:",
 		"nanoid": "catalog:",

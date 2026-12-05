@@ -100,7 +100,7 @@ mobile-starlight-toc .dropdown {
 .sidebar-content a[aria-current="page"],
 .sidebar-content a[aria-current="page"]:hover {
 	background-color: var(--surface-active);
-	color: var(--brand-secondary);
+	color: var(--accent-soft);
 	font-weight: 500;
 }
 
@@ -143,7 +143,7 @@ mobile-starlight-toc .dropdown {
 }
 
 .right-sidebar a[aria-current="true"] {
-	color: var(--brand-secondary);
+	color: var(--accent-soft);
 }
 
 site-search button[data-open-modal] {
@@ -173,7 +173,7 @@ site-search dialog {
 	border: var(--border-width) solid var(--border);
 	border-radius: var(--frame-radius);
 	background: var(--bg);
-	box-shadow: var(--shadow-medium-value);
+	box-shadow: var(--shadow-raised);
 }
 
 a[rel="me"] {

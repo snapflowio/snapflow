@@ -30,7 +30,7 @@ import (
 )
 
 func runConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []string, children *childReaper, bootStarted, phaseStarted time.Time) (int, bool, error) {
-	workload, output, err := startConfiguredWorkload(ctx, cfg, workloadEnv)
+	workload, output, err := startConfiguredWorkload(ctx, cfg, workloadEnv, children)
 	if err != nil {
 		logBootMilestone(bootStarted, phaseStarted, bootPhaseWorkload, err)
 		return 0, false, err
@@ -43,7 +43,7 @@ func runConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []strin
 	return finishConfiguredWorkload(ctx, children, workload, output)
 }
 
-func startConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []string) (*exec.Cmd, *workloadLog, error) {
+func startConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []string, children *childReaper) (*exec.Cmd, *workloadLog, error) {
 	args := commandArgs(cfg)
 	if len(args) == 0 {
 		return nil, nil, nil
@@ -60,7 +60,7 @@ func startConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []str
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	output := attachWorkloadLog(cmd)
-	if err := cmd.Start(); err != nil {
+	if err := children.start(cmd); err != nil {
 		output.close()
 		return nil, nil, fmt.Errorf("start workload: %w", err)
 	}

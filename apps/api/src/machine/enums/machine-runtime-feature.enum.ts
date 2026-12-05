@@ -13,6 +13,7 @@ export enum MachineRuntimeFeature {
 	GUEST_SERVICE = 'guest_service',
 	NETWORK_POLICY = 'network_policy',
 	PAUSE = 'pause',
+	PREPARED_TEMPLATE = 'prepared_template',
 	RUNTIME_PORT = 'runtime_port',
 	VOLUME = 'volume',
 }

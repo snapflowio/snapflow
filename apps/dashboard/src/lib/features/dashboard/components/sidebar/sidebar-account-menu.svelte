@@ -46,10 +46,9 @@ import Flag from '@lucide/svelte/icons/flag';
 import LifeBuoy from '@lucide/svelte/icons/life-buoy';
 import LogOut from '@lucide/svelte/icons/log-out';
 import { openConsentSettings } from '@snapflow/consent';
-import { useQueryClient } from '@tanstack/svelte-query';
+import { createMutation } from '@tanstack/svelte-query';
 import { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
-import { SIGN_OUT_FAILED_MESSAGE, signOut } from '#lib/api/auth/session.ts';
-import { showApiError } from '#lib/api/errors/show-api-error.ts';
+import { signOutMutationOptions } from '#lib/api/auth/session.ts';
 import { getPublicConfig, getWebsiteLinks } from '#lib/api/public-config.ts';
 import DropdownMenu from '#lib/components/ui/dropdown-menu/dropdown-menu.svelte';
 import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-content.svelte';
@@ -93,7 +92,7 @@ const auth = getAuth();
 const mode = getDashboardMode();
 const navigation = getDashboardNavigation();
 const sidebar = getSidebar();
-const queryClient = useQueryClient();
+const signingOut = createMutation(() => signOutMutationOptions());
 const { abuseHref, docsHref } = getWebsiteLinks();
 const { analytics } = getPublicConfig();
 const modeLabelId = $props.id();
@@ -116,12 +115,8 @@ function selectMode(value: string): void {
 	if (isDashboardMode(value)) navigation.switchMode(value);
 }
 
-async function signOutOfAccount(): Promise<void> {
-	try {
-		await signOut(queryClient);
-	} catch (error) {
-		showApiError(error, SIGN_OUT_FAILED_MESSAGE);
-	}
+function signOutOfAccount(): void {
+	if (!signingOut.isPending) signingOut.mutate();
 }
 </script>
 
@@ -237,7 +232,7 @@ async function signOutOfAccount(): Promise<void> {
 		<DropdownMenuItem
 			size={MENU_ITEM_SIZE}
 			class={SIDEBAR_MENU_ITEM_CLASS}
-			onSelect={() => void signOutOfAccount()}
+			onSelect={signOutOfAccount}
 		>
 			<LogOut aria-hidden="true" />
 			<span class={MENU_LABEL_CLASS}>Sign out</span>

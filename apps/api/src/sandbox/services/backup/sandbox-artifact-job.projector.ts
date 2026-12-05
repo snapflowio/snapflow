@@ -27,6 +27,7 @@ import type {
 	JobProjection,
 	JobTypeProjector,
 } from '../../../machine-job/types/job-projection.types';
+import { validJobResult } from '../../../machine-job/utils/job-result-metadata.util';
 import { BYTES_PER_GIBIBYTE } from '../../../marketplace/constants/pricing.constants';
 import { SNAPSHOT_CAPTURE } from '../../../snapshot/constants/snapshot-capture.constants';
 import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
@@ -47,12 +48,9 @@ function capturedSnapshotOutcome(
 	job: Job,
 	snapshot: Pick<Snapshot, 'ref' | 'disk'>
 ): Partial<Snapshot> {
-	if (job.status === JobStatus.COMPLETED && job.resultMetadata) {
-		const result = fromJsonString(
-			SnapshotSandboxResultSchema,
-			job.resultMetadata
-		);
-		if (result.ref === snapshot.ref) {
+	if (job.status === JobStatus.COMPLETED) {
+		const result = validJobResult(job, SnapshotSandboxResultSchema);
+		if (result && result.ref === snapshot.ref) {
 			return capturedSnapshotCompletion(result, snapshot);
 		}
 	}

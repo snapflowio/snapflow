@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { usePrefersReducedMotion } from './use-prefers-reduced-motion';
 
 const START_DELAY_MILLISECONDS = 500;
 const TYPE_DELAY_MILLISECONDS = 70;
@@ -61,6 +62,7 @@ function nextTypingState(
 
 export function useTypingAnimation(phrases: readonly string[], active = true) {
 	const [text, setText] = useState('');
+	const reducedMotion = usePrefersReducedMotion();
 
 	useEffect(() => {
 		if (!active) {
@@ -68,7 +70,7 @@ export function useTypingAnimation(phrases: readonly string[], active = true) {
 			return;
 		}
 
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		if (reducedMotion) {
 			setText(phrases[0] ?? '');
 			return;
 		}
@@ -84,7 +86,7 @@ export function useTypingAnimation(phrases: readonly string[], active = true) {
 		};
 		timer = window.setTimeout(tick, START_DELAY_MILLISECONDS);
 		return () => clearTimeout(timer);
-	}, [active, phrases]);
+	}, [active, phrases, reducedMotion]);
 
 	return text;
 }

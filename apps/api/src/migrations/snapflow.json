@@ -3280,6 +3280,19 @@
         },
         {
           "columnNames": [
+            "userId",
+            "createdAt",
+            "id"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_audit_log_user_created",
+          "primary": false,
+          "unique": false,
+          "where": "\"userId\" is not null"
+        },
+        {
+          "columnNames": [
             "createdAt",
             "id"
           ],
@@ -12272,23 +12285,6 @@
           "enumItems": [],
           "mappedType": "json"
         },
-        "sandboxClass": {
-          "name": "sandboxClass",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": "'linux_vm'",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "serviceHealth": {
           "name": "serviceHealth",
           "type": "jsonb",
@@ -21247,23 +21243,6 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
-        "sandboxClass": {
-          "name": "sandboxClass",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": true,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "total_cpu_quota": {
           "name": "total_cpu_quota",
           "type": "int",
@@ -21353,12 +21332,11 @@
       "indexes": [
         {
           "columnNames": [
-            "organizationId",
-            "sandboxClass"
+            "organizationId"
           ],
-          "composite": true,
+          "composite": false,
           "constraint": true,
-          "keyName": "organization_quota_organizationId_sandboxClass_pk",
+          "keyName": "organization_quota_organizationId_pk",
           "primary": true,
           "unique": true
         }
@@ -21572,23 +21550,6 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
-        "sandboxClass": {
-          "name": "sandboxClass",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "status": {
           "name": "status",
           "type": "varchar",
@@ -21666,10 +21627,9 @@
         },
         {
           "columnNames": [
-            "organizationId",
-            "sandboxClass"
+            "organizationId"
           ],
-          "composite": true,
+          "composite": false,
           "constraint": false,
           "keyName": "UQ_quota_increase_request_pending",
           "primary": false,
@@ -21697,11 +21657,6 @@
           "name": "CHK_quota_increase_request_review",
           "expression": "(\"status\" = 'pending') = (\"reviewedAt\" is null)",
           "definition": "check ((\"status\" = 'pending') = (\"reviewedAt\" is null))"
-        },
-        {
-          "name": "CHK_quota_increase_request_sandbox_class",
-          "expression": "\"sandboxClass\" in ('linux_vm')",
-          "definition": "check (\"sandboxClass\" in ('linux_vm'))"
         },
         {
           "name": "CHK_quota_increase_request_status",
@@ -25114,7 +25069,9 @@
             "cancelled",
             "deadline_exceeded",
             "unknown",
-            "machine_busy"
+            "machine_busy",
+            "snapshot_incompatible",
+            "restore_failed"
           ],
           "mappedType": "enum"
         },
@@ -26054,23 +26011,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "sandboxClass": {
-          "name": "sandboxClass",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": "'linux_vm'",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "snapshot": {
           "name": "snapshot",
           "type": "varchar",
@@ -26579,8 +26519,8 @@
         },
         {
           "name": "sandbox_backupErrorCode_check",
-          "expression": "\"backupErrorCode\" in ('unspecified', 'none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy')",
-          "definition": "check (\"backupErrorCode\" in ('unspecified', 'none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy'))",
+          "expression": "\"backupErrorCode\" in ('unspecified', 'none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed')",
+          "definition": "check (\"backupErrorCode\" in ('unspecified', 'none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed'))",
           "columnName": "backupErrorCode"
         }
       ],
@@ -30057,6 +29997,23 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "forkDiskGib": {
+          "name": "forkDiskGib",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
         "machineId": {
           "name": "machineId",
           "type": "uuid",
@@ -31203,23 +31160,6 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
-        "sandboxClass": {
-          "name": "sandboxClass",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": "'linux_vm'",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "sandboxId": {
           "name": "sandboxId",
           "type": "varchar",
@@ -31662,23 +31602,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "datetime"
-        },
-        "sandboxClass": {
-          "name": "sandboxClass",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": "'linux_vm'",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
         },
         "sandboxId": {
           "name": "sandboxId",
@@ -32983,23 +32906,6 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "defaultSandboxClass": {
-          "name": "defaultSandboxClass",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "defaultSnapshot": {
           "name": "defaultSnapshot",
           "type": "varchar",
@@ -34012,11 +33918,6 @@
           "name": "CHK_settings_positive",
           "expression": "\"priceLockDays\" >= 1 and \"startWaitMinutes\" >= 1 and \"delegatedSignerMinimumHourlyCapCents\" >= 1 and \"exposureCeilingProbationaryCents\" >= 1 and \"exposureCeilingEstablishedCents\" >= 1 and \"exposureCeilingHostCents\" >= 1 and \"voucherIntervalSeconds\" >= 1 and \"voucherGraceIntervals\" >= 1 and \"storageCapGibDefault\" >= 1 and \"walletFeeCapBasisPoints\" >= 1 and \"archiveAfterMachineOfflineMinutes\" >= 1 and \"fundsStopMarginMinutes\" >= 1",
           "definition": "check (\"priceLockDays\" >= 1 and \"startWaitMinutes\" >= 1 and \"delegatedSignerMinimumHourlyCapCents\" >= 1 and \"exposureCeilingProbationaryCents\" >= 1 and \"exposureCeilingEstablishedCents\" >= 1 and \"exposureCeilingHostCents\" >= 1 and \"voucherIntervalSeconds\" >= 1 and \"voucherGraceIntervals\" >= 1 and \"storageCapGibDefault\" >= 1 and \"walletFeeCapBasisPoints\" >= 1 and \"archiveAfterMachineOfflineMinutes\" >= 1 and \"fundsStopMarginMinutes\" >= 1)"
-        },
-        {
-          "name": "CHK_settings_sandbox_class",
-          "expression": "\"defaultSandboxClass\" in ('linux_vm')",
-          "definition": "check (\"defaultSandboxClass\" in ('linux_vm'))"
         },
         {
           "name": "CHK_settings_sandbox_traffic",
@@ -35059,23 +34960,6 @@
           "precision": null,
           "scale": null,
           "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "sandboxClass": {
-          "name": "sandboxClass",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": "'linux_vm'",
           "comment": null,
           "collation": null,
           "enumItems": [],

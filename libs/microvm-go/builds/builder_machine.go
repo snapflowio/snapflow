@@ -55,6 +55,7 @@ type BuilderMachine interface {
 	StopBuilder(ctx context.Context, id string) error
 	ReserveBuildDisk(ctx context.Context, id string) error
 	ReleaseBuildDisk(id string)
+	CapacityReleased() <-chan struct{}
 	EnsureFilesystemJournal(ctx context.Context, path string) error
 	BuilderLogs(id string) BuilderLogs
 	MarkBuilderIdle(id string, reclaim func())

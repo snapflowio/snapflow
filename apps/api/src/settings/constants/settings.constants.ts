@@ -9,7 +9,6 @@
 
 import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 import { DEFAULT_QUOTA_TIERS } from '../../organization/constants/organization-quota-tier.constants';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 
 export const SETTINGS_ID = 1;
 export const SETTINGS_RESOURCE_VERSION_INITIAL = 1;
@@ -167,7 +166,6 @@ const DEFAULT_ORGANIZATION_QUOTA = {
 export const SETTINGS_DEFAULTS = {
 	signupMode: SignupMode.WAITLIST,
 	defaultSnapshot: null,
-	defaultSandboxClass: SandboxClass.LINUX_VM,
 	sandboxDefaultLimitedNetworkEgress: false,
 	...DEFAULT_ORGANIZATION_QUOTA,
 	machineGuestRegistryUrl: null,

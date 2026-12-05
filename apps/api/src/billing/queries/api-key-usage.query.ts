@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { IsolationLevel } from '@mikro-orm/core';
+import { IsolationLevel, TransactionPropagation } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { addDays } from '../../common/utils/time.util';
 import { MicroUsd } from '../../common/values/micro-usd.value';
@@ -118,6 +118,10 @@ export function apiKeyUsage(
 				runningSandboxes: Number(running?.count ?? 0),
 			};
 		},
-		{ isolationLevel: IsolationLevel.REPEATABLE_READ, readOnly: true }
+		{
+			isolationLevel: IsolationLevel.REPEATABLE_READ,
+			readOnly: true,
+			propagation: TransactionPropagation.REQUIRES_NEW,
+		}
 	);
 }

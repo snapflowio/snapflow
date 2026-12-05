@@ -19,7 +19,6 @@ import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { MachineSnapshotTargetService } from '../../../machine/services/desired-state/machine-snapshot-target.service';
 import { MachineService } from '../../../machine/services/machine.service';
 import type { CustomerMachineParams } from '../../../machine/types/machine-scheduling.types';
-import { sandboxTemplatePreparation } from '../../../machine/utils/proto/snapshot-template.util';
 import { JobConflictException } from '../../../machine-job/exceptions/job-conflict.exception';
 import { MachineJobDispatchService } from '../../../machine-job/services/machine-job-dispatch.service';
 import { NoAvailableMachineError } from '../../../placement/exceptions/no-available-machine.exception';
@@ -139,7 +138,7 @@ export class SandboxBuildAction extends SandboxAction {
 			});
 			return DONT_SYNC_AGAIN;
 		}
-		const builder = await this.machineBuilding(ref, sandbox, parameters);
+		const builder = await this.machineBuilding(ref, parameters);
 		if (builder) {
 			return this.placeOnMachine(
 				sandbox,
@@ -166,7 +165,7 @@ export class SandboxBuildAction extends SandboxAction {
 				machine.id,
 				buildInfo.snapshotRef,
 				MachineSnapshotTargetReason.BUILD_CACHE,
-				sandboxTemplatePreparation(sandbox)
+				null
 			)
 		);
 		await this.dispatchBuild(sandbox, buildInfo, machine);
@@ -211,7 +210,6 @@ export class SandboxBuildAction extends SandboxAction {
 
 	private async machineBuilding(
 		ref: string,
-		sandbox: Sandbox,
 		parameters: CustomerMachineParams
 	): Promise<string | null> {
 		const machineIds = await this.builds.machinesBuilding(ref);
@@ -219,7 +217,6 @@ export class SandboxBuildAction extends SandboxAction {
 		const excluded = new Set(parameters.excludedMachineIds);
 		const builder = machines.find(
 			(machine) =>
-				machine.sandboxClass === sandbox.sandboxClass &&
 				machineSatisfiesGpuRequest(machine, parameters) &&
 				!machine.unschedulable &&
 				!machine.draining &&

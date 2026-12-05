@@ -41,6 +41,7 @@ const (
 	processNetworkNamespace = "ns/net"
 	noNamespaceOwner        = 0
 	loopbackInterface       = "lo"
+	tunDevice               = "/dev/net/tun"
 	enabled                 = "1"
 	disabled                = "0"
 )
@@ -255,6 +256,43 @@ func createTAP(owner tapOwner) error {
 	}
 	if err := netlink.LinkAdd(tap); err != nil {
 		return fmt.Errorf("create guest TAP: %w", err)
+	}
+	return nil
+}
+
+func setTAPOwner(namespace string, owner tapOwner) error {
+	ns, err := netns.GetFromName(namespace)
+	if err != nil {
+		return fmt.Errorf("open network namespace %s: %w", namespace, err)
+	}
+	defer ns.Close()
+	return inNamespace(ns, func() error {
+		fd, err := unix.Open(tunDevice, unix.O_RDWR|unix.O_CLOEXEC, 0)
+		if err != nil {
+			return fmt.Errorf("open %s: %w", tunDevice, err)
+		}
+		ownErr := ownTAP(fd, owner)
+		if err := unix.Close(fd); err != nil {
+			return errors.Join(ownErr, fmt.Errorf("close %s: %w", tunDevice, err))
+		}
+		return ownErr
+	})
+}
+
+func ownTAP(fd int, owner tapOwner) error {
+	request, err := unix.NewIfreq(TAPName)
+	if err != nil {
+		return fmt.Errorf("name the guest TAP: %w", err)
+	}
+	request.SetUint16(unix.IFF_TAP | unix.IFF_NO_PI)
+	if err := unix.IoctlIfreq(fd, unix.TUNSETIFF, request); err != nil {
+		return fmt.Errorf("attach to the guest TAP: %w", err)
+	}
+	if err := unix.IoctlSetInt(fd, unix.TUNSETOWNER, int(owner.uid)); err != nil {
+		return fmt.Errorf("hand the guest TAP to uid %d: %w", owner.uid, err)
+	}
+	if err := unix.IoctlSetInt(fd, unix.TUNSETGROUP, int(owner.gid)); err != nil {
+		return fmt.Errorf("hand the guest TAP to gid %d: %w", owner.gid, err)
 	}
 	return nil
 }

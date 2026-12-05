@@ -11,24 +11,16 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-	ArrayMaxSize,
-	ArrayMinSize,
-	IsArray,
 	IsBoolean,
-	IsEnum,
+	IsDefined,
 	IsInt,
 	Min,
 	ValidateNested,
 } from 'class-validator';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { FIRST_QUOTA_TIER } from '../constants/organization-quota-tier.constants';
-import type {
-	QuotaTier,
-	QuotaTierClassLimits,
-} from '../types/quota-tier.types';
+import type { QuotaTier, QuotaTierLimits } from '../types/quota-tier.types';
 
 const MINIMUM_QUANTITY = 0;
-const SANDBOX_CLASS_COUNT = Object.values(SandboxClass).length;
 
 function Quantity(description: string) {
 	return applyDecorators(
@@ -38,22 +30,18 @@ function Quantity(description: string) {
 	);
 }
 
-@ApiSchema({ name: 'QuotaTierClassLimits' })
-export class QuotaTierClassLimitsDto implements QuotaTierClassLimits {
-	@ApiProperty({ enum: SandboxClass, enumName: 'SandboxClass' })
-	@IsEnum(SandboxClass)
-	sandboxClass: SandboxClass;
-
-	@Quantity('vCPUs the sandboxes of this class may use in total')
+@ApiSchema({ name: 'QuotaTierLimits' })
+export class QuotaTierLimitsDto implements QuotaTierLimits {
+	@Quantity('vCPUs the sandboxes of the organization may use in total')
 	totalCpu: number;
 
-	@Quantity('GiB of memory the sandboxes of this class may use in total')
+	@Quantity('GiB of memory the sandboxes of the organization may use in total')
 	totalMemory: number;
 
-	@Quantity('GiB of disk the sandboxes of this class may use in total')
+	@Quantity('GiB of disk the sandboxes of the organization may use in total')
 	totalDisk: number;
 
-	@Quantity('GPUs the sandboxes of this class may use in total')
+	@Quantity('GPUs the sandboxes of the organization may use in total')
 	totalGpu: number;
 
 	@Quantity('vCPUs one sandbox may use')
@@ -88,11 +76,9 @@ export class QuotaTierDto implements QuotaTier {
 	)
 	trailingDepositCents: number;
 
-	@ApiProperty({ type: [QuotaTierClassLimitsDto] })
-	@IsArray()
-	@ArrayMinSize(1)
-	@ArrayMaxSize(SANDBOX_CLASS_COUNT)
-	@ValidateNested({ each: true })
-	@Type(() => QuotaTierClassLimitsDto)
-	classLimits: QuotaTierClassLimitsDto[];
+	@ApiProperty({ type: QuotaTierLimitsDto })
+	@IsDefined()
+	@ValidateNested()
+	@Type(() => QuotaTierLimitsDto)
+	limits: QuotaTierLimitsDto;
 }

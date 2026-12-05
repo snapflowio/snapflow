@@ -15,6 +15,7 @@ const (
 	maximumHTTPStreams     = 4_000
 	maximumTCPConnections  = 100_000
 	maximumUDPFlows        = 100_000
+	maximumTLSClassifying  = 8_192
 )
 
 const (
@@ -29,6 +30,7 @@ const (
 	httpRequestsPerBinding         = 4_000
 	httpRequestsInteractiveReserve = 400
 	httpConnectionsPerSource       = 2_000
+	tlsClassifyingPerSource        = 64
 	httpStreamsPerSource           = 50
 	httpStreamsPerOwner            = 1_000
 	httpStreamsPerRoute            = 500

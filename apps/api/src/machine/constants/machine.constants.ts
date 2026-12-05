@@ -14,6 +14,9 @@ export const MACHINE_SSH_HOST_PUBLIC_KEY_MAX_LENGTH = 1_024;
 export const MACHINE_READINESS_REASON_MAX_LENGTH = 1_024;
 export const MACHINE_IDENTITY_REVOKED_REASON = 'Machine identity revoked';
 
+export const MACHINE_DECOMMISSIONED_JOB_FAILURE =
+	'The machine was decommissioned';
+
 export const MACHINE_HEALTH_CHECK = {
 	JOB_NAME: 'check-machines',
 	LOCK_TTL_SECONDS: 60,

@@ -47,6 +47,9 @@ type ImageStore struct {
 	flights   singleflight.Group
 	releases  sync.RWMutex
 
+	preparingMu sync.Mutex
+	preparing   map[string]int
+
 	entitlementsMu    sync.Mutex
 	entitlementKeyMu  sync.Mutex
 	entitlementSecret []byte
@@ -73,6 +76,7 @@ func NewImageStore(cfg ImageStoreConfig) (*ImageStore, error) {
 		uploader:  objectupload.New(cfg.Transfers),
 		layout:    layoutCache,
 		slots:     make(chan struct{}, imagePreparationConcurrency),
+		preparing: make(map[string]int),
 	}
 	if err := store.reclaimStaleCache(); err != nil {
 		return nil, fmt.Errorf("reclaim stale image cache: %w", err)

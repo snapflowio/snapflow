@@ -9,7 +9,7 @@
 
 import { Migrator } from '@mikro-orm/migrations';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { PostgreSqlDriver } from '@mikro-orm/postgresql';
+import { MikroORM, PostgreSqlDriver } from '@mikro-orm/postgresql';
 import {
 	Global,
 	type MiddlewareConsumer,
@@ -21,11 +21,13 @@ import { TypedConfigService } from '../../config/services/typed-config.service';
 import { TypedConfigModule } from '../../config/typed-config.module';
 import { MIGRATIONS } from '../../migrations/migration-list';
 import { ENTITY_MAPPING_OPTIONS } from './config/entity-mapping.config';
+import { DATABASE_SCHEMA_READY } from './constants/database-schema.constants';
 import { REQUEST_CONTEXT_ROUTES } from './constants/query-cancellation.constants';
 import { RequestEntityManagerMiddleware } from './middleware/request-entity-manager.middleware';
 import { CommittedEventPublisher } from './services/committed-event-publisher.service';
 import { StatementBudgetSubscriber } from './subscribers/statement-budget.subscriber';
 import { TransactionCommitHooks } from './subscribers/transaction-commit-hooks.subscriber';
+import { assertDatabaseSchemaReady } from './utils/database-schema-readiness.util';
 
 @Global()
 @Module({
@@ -58,6 +60,11 @@ import { TransactionCommitHooks } from './subscribers/transaction-commit-hooks.s
 		}),
 	],
 	providers: [
+		{
+			provide: DATABASE_SCHEMA_READY,
+			inject: [MikroORM],
+			useFactory: assertDatabaseSchemaReady,
+		},
 		TransactionCommitHooks,
 		StatementBudgetSubscriber,
 		CommittedEventPublisher,

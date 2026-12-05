@@ -26,6 +26,7 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 )
 
 const (
@@ -144,6 +145,32 @@ func (registry *Registry) Release(instanceID string) error {
 		return nil
 	}
 	return registry.releaseLocked(uid)
+}
+
+func (registry *Registry) Reassign(from, to string) error {
+	if err := uuid.Validate(to); err != nil {
+		return fmt.Errorf("parse jail identity: %w", err)
+	}
+	registry.mu.Lock()
+	defer registry.mu.Unlock()
+	uid, assigned := registry.byInstance[from]
+	if !assigned {
+		return fmt.Errorf("instance %s holds no VMM identity", from)
+	}
+	if _, taken := registry.byInstance[to]; taken {
+		return fmt.Errorf("instance %s already holds a VMM identity", to)
+	}
+	path := registry.claimPath(uid)
+	if err := atomicfile.Replace(path, []byte(to), claimFileMode); err != nil {
+		return fmt.Errorf("reassign VMM identity %d: %w", uid, err)
+	}
+	if err := atomicfile.CommitReplaced(path); err != nil {
+		return fmt.Errorf("commit reassigned VMM identity %d: %w", uid, err)
+	}
+	registry.owners[uid] = to
+	delete(registry.byInstance, from)
+	registry.byInstance[to] = uid
+	return nil
 }
 
 func (registry *Registry) Retain(alive func(instanceID string) bool) error {

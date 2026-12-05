@@ -21,7 +21,7 @@ export enum MachinePool {
 
 export type SelectableSnapshot = Pick<
 	Snapshot,
-	'gpu' | 'gpuType' | 'sandboxClass' | 'organizationId'
+	'gpu' | 'gpuType' | 'organizationId'
 >;
 
 type MachinePredicate = Readonly<{ sql: string; bindings: unknown[] }>;
@@ -40,13 +40,11 @@ function machinePredicate(
 	return {
 		sql: `machine.state = ?
 		  AND machine.unschedulable <> true
-		  AND machine."sandboxClass" = ?
 		  AND ${gpuSql}
 		  AND machine."gpuType" IS NOT DISTINCT FROM ?
 		  AND ${poolSql}`,
 		bindings: [
 			MachineState.READY,
-			snapshot.sandboxClass,
 			...(snapshot.gpu > 0 ? [snapshot.gpu] : []),
 			snapshot.gpuType,
 			snapshot.organizationId ?? null,

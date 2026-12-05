@@ -166,7 +166,7 @@ func NormalizeSandboxCapabilities(capabilities []SandboxCapability) ([]SandboxCa
 	for capability := range requested {
 		result = append(result, capability)
 	}
-	sort.Slice(result, func(left, right int) bool { return result[left] < result[right] })
+	slices.Sort(result)
 	return result, nil
 }
 
@@ -318,7 +318,7 @@ func capabilitySetKey(capabilities []SandboxCapability) string {
 
 func cloneBundle(source Bundle) Bundle {
 	result := source
-	result.Capabilities = append([]SandboxCapability(nil), source.Capabilities...)
+	result.Capabilities = slices.Clone(source.Capabilities)
 	result.Components = make([]Manifest, len(source.Components))
 	for index, component := range source.Components {
 		result.Components[index] = cloneManifest(component)

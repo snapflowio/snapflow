@@ -86,6 +86,11 @@ func canonicalDomain(name string) string {
 	return strings.ToLower(strings.TrimSuffix(name, "."))
 }
 
+func matchesDomain(name string, domains []string) bool {
+	name = canonicalDomain(name)
+	return slices.ContainsFunc(domains, func(domain string) bool { return dns.IsSubDomain(domain, name) })
+}
+
 func allowedQuestion(domains []string, request *dns.Msg) bool {
 	return len(request.Question) == 1 && slices.Contains(domains, canonicalDomain(request.Question[0].Name))
 }

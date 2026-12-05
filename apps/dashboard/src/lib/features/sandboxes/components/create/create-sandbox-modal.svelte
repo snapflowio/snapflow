@@ -124,11 +124,7 @@ function changeOpen(next: boolean): void {
 				selectedSource={wizard.values.source}
 			/>
 		{:else if wizard.currentStep.key === 'runtime'}
-			<CreateSandboxLifecycleStep
-				{form}
-				gpu={wizard.values.gpu}
-				mode={wizard.values.mode}
-			/>
+			<CreateSandboxLifecycleStep {form} mode={wizard.values.mode} />
 		{:else if wizard.currentStep.key === 'configuration'}
 			<CreateSandboxEnvironmentStep
 				availableVolumes={wizard.availableVolumes}

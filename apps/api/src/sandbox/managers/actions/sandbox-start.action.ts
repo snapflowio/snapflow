@@ -72,6 +72,13 @@ const BUILD_STATES = new Set<SandboxState>([
 	SandboxState.BUILDING_SNAPSHOT,
 ]);
 
+function pendingPlacementParameters(sandbox: Sandbox): CustomerMachineParams {
+	return {
+		...sandboxSchedulingParameters(sandbox),
+		excludedMachineIds: sandbox.prevMachineId ? [sandbox.prevMachineId] : [],
+	};
+}
+
 function residentParameters(sandbox: Sandbox): CustomerMachineParams {
 	return {
 		...sandboxSchedulingParameters(sandbox),
@@ -169,7 +176,7 @@ export class SandboxStartAction extends SandboxAction {
 					reserveMachine: (manager, coLockedMachineIds) =>
 						this.machineReservations.reserve(
 							manager,
-							sandboxSchedulingParameters(sandbox),
+							pendingPlacementParameters(sandbox),
 							coLockedMachineIds
 						),
 					runtimeIntent: (machineId) =>

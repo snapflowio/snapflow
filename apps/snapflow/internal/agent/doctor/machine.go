@@ -137,7 +137,7 @@ func reflink(dataDirectory string) error {
 		}
 		return fmt.Errorf("inspect runtime data directory: %w", err)
 	}
-	return microvmhost.FirecrackerTemplateCloneCompatibility(dataDirectory)
+	return microvmhost.TemplateCloneCompatibility(dataDirectory)
 }
 
 func storage(path string) (string, error) {

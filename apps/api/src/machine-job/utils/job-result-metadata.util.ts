@@ -7,65 +7,24 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { Job } from '../entities/job.entity';
+import {
+	type DescMessage,
+	fromJsonString,
+	type MessageShape,
+} from '@bufbuild/protobuf';
+import { assertValidMachineMessage } from '../../machine/utils/proto/machine-message.util';
+import type { Job } from '../entities/job.entity';
 
-interface SnapshotJobResultMetadata {
-	sizeGB: number;
-	entrypoint: string[];
-	cmd: string[];
-	hash: string;
-}
-
-export interface SnapshotDigestJobResultMetadata {
-	hash: string;
-	sizeGB: number;
-}
-
-function isStringArray(value: unknown): value is string[] {
-	return (
-		Array.isArray(value) && value.every((item) => typeof item === 'string')
-	);
-}
-
-function parseOptionalStringArray(value: unknown): string[] | null {
-	if (value === undefined) return [];
-	return isStringArray(value) ? value : null;
-}
-
-export function getSnapshotJobResultMetadata(
-	job: Job
-): SnapshotJobResultMetadata | null {
-	const metadata = job.getResultMetadata();
-	const entrypoint = parseOptionalStringArray(metadata?.entrypoint);
-	const cmd = parseOptionalStringArray(metadata?.cmd);
-	if (
-		typeof metadata?.sizeGB !== 'number' ||
-		!Number.isFinite(metadata.sizeGB) ||
-		entrypoint === null ||
-		cmd === null ||
-		typeof metadata.hash !== 'string'
-	) {
+export function validJobResult<Desc extends DescMessage>(
+	job: Pick<Job, 'resultMetadata'>,
+	schema: Desc
+): MessageShape<Desc> | null {
+	if (!job.resultMetadata) return null;
+	try {
+		const result = fromJsonString(schema, job.resultMetadata);
+		assertValidMachineMessage(schema, result);
+		return result;
+	} catch {
 		return null;
 	}
-	return {
-		sizeGB: metadata.sizeGB,
-		entrypoint,
-		cmd,
-		hash: metadata.hash,
-	};
-}
-
-export function getSnapshotDigestJobResultMetadata(
-	job: Job
-): SnapshotDigestJobResultMetadata | null {
-	const metadata = job.getResultMetadata();
-	if (
-		typeof metadata?.hash !== 'string' ||
-		typeof metadata.sizeGB !== 'number' ||
-		!Number.isFinite(metadata.sizeGB)
-	) {
-		return null;
-	}
-
-	return { hash: metadata.hash, sizeGB: metadata.sizeGB };
 }

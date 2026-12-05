@@ -198,6 +198,7 @@ export const BILLING_USAGE_QUERY = {
 } as const;
 
 export const BILLING_LINE_SCHEMA_VERSION = 4;
+export const SANDBOX_RESOURCE_SKU = 'sandbox';
 export const BILLING_EXPORT_SCHEMA_VERSION = 4;
 export const BILLING_EXPORT_FOCUS_VERSION = '1.2';
 export const BILLING_POLICY_VERSION = 1;

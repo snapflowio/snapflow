@@ -22,7 +22,7 @@ fileGroups:
 
 tasks:
   validate:
-    description: "Lints the Helm chart and validates every Flux kustomization against the Kubernetes and CRD schemas"
+    description: "Lints the Helm chart, validates every Flux kustomization against the Kubernetes and CRD schemas and checks that .github/filters/images.yml covers every file each image copies"
     command: "bash"
     args: ["deploy/scripts/validate.sh"]
     deps:
@@ -31,6 +31,9 @@ tasks:
     inputs:
       - "@group(manifests)"
       - "/apps/contracts/deployments/*.json"
+      - "/apps/*/Dockerfile"
+      - "/docker-bake.hcl"
+      - "/.github/filters/images.yml"
     options:
       runFromWorkspaceRoot: true
 

@@ -17,7 +17,6 @@ import {
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { Organization } from '../../organization/entities/organization.entity';
 import type { QuotaTier } from '../../organization/types/quota-tier.types';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import {
 	AbuseEnforcementMode,
 	ARCHIVE_AFTER_STOPPED_DAYS,
@@ -144,10 +143,6 @@ const booleanColumn = (fieldName: string) =>
 	expression: `"signupMode" in (${sqlList(Object.values(SignupMode))})`,
 })
 @Check({
-	name: 'CHK_settings_sandbox_class',
-	expression: `"defaultSandboxClass" in (${sqlList(Object.values(SandboxClass))})`,
-})
-@Check({
 	name: 'CHK_settings_version',
 	expression: '"resourceVersion" > 0',
 })
@@ -169,13 +164,6 @@ export class Settings {
 		nullable: true,
 	})
 	defaultSnapshot: string | null;
-
-	@Property({
-		type: 'string',
-		columnType: 'varchar',
-		fieldName: 'defaultSandboxClass',
-	})
-	defaultSandboxClass: SandboxClass;
 
 	@Property(booleanColumn('sandboxDefaultLimitedNetworkEgress'))
 	sandboxDefaultLimitedNetworkEgress: boolean;

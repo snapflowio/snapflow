@@ -26,7 +26,6 @@ import {
 	tierLimitCells,
 	tierRequirements,
 } from '#lib/features/organizations/lib/quota-tiers.ts';
-import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import { cn } from '#lib/utils/utils.ts';
 
 interface OrganizationTierLadderProps {
@@ -75,28 +74,21 @@ let { open = $bindable(false), standing }: OrganizationTierLadderProps =
 							</p>
 						{/if}
 					</div>
-					{#each tier.classLimits as limits (limits.sandboxClass)}
-						<div class="flex flex-col gap-2">
-							<span class="text-(--text-muted) text-xs">
-								{sandboxClassLabel(limits.sandboxClass)}
-							</span>
-							<dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-								{#each tierLimitCells(limits) as cell (cell.label)}
-									<div class="flex min-w-0 flex-col gap-0.5">
-										<dt class="text-(--text-muted) text-xs">{cell.label}</dt>
-										<dd class="text-(--text-primary) text-sm tabular-nums">
-											{cell.total}
-										</dd>
-										{#if cell.perSandbox}
-											<dd class="text-(--text-subtle) text-xs tabular-nums">
-												{cell.perSandbox}
-											</dd>
-										{/if}
-									</div>
-								{/each}
-							</dl>
-						</div>
-					{/each}
+					<dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+						{#each tierLimitCells(tier.limits) as cell (cell.label)}
+							<div class="flex min-w-0 flex-col gap-0.5">
+								<dt class="text-(--text-muted) text-xs">{cell.label}</dt>
+								<dd class="text-(--text-primary) text-sm tabular-nums">
+									{cell.total}
+								</dd>
+								{#if cell.perSandbox}
+									<dd class="text-(--text-subtle) text-xs tabular-nums">
+										{cell.perSandbox}
+									</dd>
+								{/if}
+							</div>
+						{/each}
+					</dl>
 				</li>
 			{/each}
 			<li class="flex flex-col gap-1 py-5 first:pt-0 last:pb-0">

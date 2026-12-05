@@ -104,6 +104,14 @@ const (
 	RuntimePortUDP RuntimePortProtocol = "udp"
 )
 
+type UnplannedStopReason string
+
+const (
+	UnplannedStopSnapshotIncompatible UnplannedStopReason = "snapshot_incompatible"
+)
+
+func (r UnplannedStopReason) String() string { return string(r) }
+
 type RuntimePortTarget struct {
 	Protocol RuntimePortProtocol
 	Port     uint16

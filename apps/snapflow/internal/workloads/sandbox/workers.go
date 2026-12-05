@@ -9,6 +9,7 @@ package sandbox
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -37,9 +38,29 @@ const (
 
 type syncFunc func(context.Context, work) outcome
 
+var errAuthorizationExpired = errors.New("the desired state authorizing the sandbox operation expired")
+
 type worker struct {
 	pending *work
 	wake    chan struct{}
+	active  *operation
+}
+
+type operation struct {
+	item   work
+	cancel context.CancelCauseFunc
+	lease  *time.Timer
+}
+
+func (item work) supersedes(running work) bool {
+	if running.desired == nil {
+		return false
+	}
+	if item.desired == nil {
+		return true
+	}
+	return item.desired.GetAssignmentGeneration() != running.desired.GetAssignmentGeneration() ||
+		item.desired.GetLifecycle() != running.desired.GetLifecycle()
 }
 
 type workerPool struct {
@@ -69,6 +90,9 @@ func (pool *workerPool) update(item work) {
 		pool.group.Go(func() { pool.run(item.sandboxID, current) })
 	}
 	current.pending = &item
+	if current.active != nil {
+		current.active.renew(item)
+	}
 	select {
 	case current.wake <- struct{}{}:
 	default:
@@ -101,7 +125,7 @@ func (pool *workerPool) run(sandboxID string, current *worker) {
 		stopTimer(retry)
 		retry, retryFired = nil, nil
 		last = pool.take(current, last)
-		switch pool.synchronize(pool.ctx, last) {
+		switch pool.operate(pool.ctx, current, last) {
 		case outcomeRetry:
 			retry = time.NewTimer(backoff.Next())
 			retryFired = retry.C
@@ -112,6 +136,34 @@ func (pool *workerPool) run(sandboxID string, current *worker) {
 		default:
 			backoff.Reset()
 		}
+	}
+}
+
+func (pool *workerPool) operate(parent context.Context, current *worker, item work) outcome {
+	ctx, cancel := context.WithCancelCause(parent)
+	active := &operation{item: item, cancel: cancel}
+	active.lease = time.AfterFunc(time.Until(item.expiresAt), func() { cancel(errAuthorizationExpired) })
+	pool.mu.Lock()
+	current.active = active
+	pool.mu.Unlock()
+	defer func() {
+		pool.mu.Lock()
+		current.active = nil
+		pool.mu.Unlock()
+		active.lease.Stop()
+		cancel(nil)
+	}()
+	return pool.synchronize(ctx, item)
+}
+
+func (active *operation) renew(item work) {
+	if item.supersedes(active.item) {
+		active.cancel(errSuperseded)
+		return
+	}
+	if item.expiresAt.After(active.item.expiresAt) {
+		active.item.expiresAt = item.expiresAt
+		active.lease.Reset(time.Until(item.expiresAt))
 	}
 }
 

@@ -288,7 +288,6 @@ func buildRuntimeBundle(
 		Architecture: runtime.GOARCH, GuestRelease: guestRelease,
 		Inputs: release.BundleInputs{
 			Snapflow:        lifecycleCLI,
-			Firecracker:     downloadedAssets.Firecracker,
 			CloudHypervisor: downloadedAssets.CloudHypervisor, Kernel: downloadedAssets.Kernel, Initrd: initrd,
 			Notices: filepath.Join(workspace, "apps", "snapflow", "packaging", "THIRD_PARTY_NOTICES.md"),
 		},

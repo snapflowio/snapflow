@@ -50,6 +50,7 @@ import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxStartedEvent } from '../../events/sandbox-started.event';
 import { SandboxStoppedEvent } from '../../events/sandbox-stopped.event';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
+import { createRelocatable } from '../../utils/runtime/create-relocation.util';
 import { runtimeConvergenceErrorReason } from '../../utils/runtime/runtime-convergence.util';
 import { SandboxStateMachine } from '../../values/sandbox-state-machine.value';
 import { SandboxStartWaitService } from '../lifecycle/sandbox-start-wait.service';
@@ -159,6 +160,7 @@ export class SandboxObservedStatusProjector {
 			recoveryRequested:
 				decodeSandboxDirectives(sandbox.runtimeDirectives).recovery !==
 				undefined,
+			createRelocatable: createRelocatable(sandbox),
 		}).transitionFor(status);
 		if (transition === OBSERVED_TRANSITION.NONE) return transition;
 		this.logger.debug(
@@ -274,6 +276,7 @@ export class SandboxObservedStatusProjector {
 				: {
 						state: SandboxState.PENDING_PLACEMENT,
 						machineId: null,
+						prevMachineId: sandbox.machineId,
 						startWaitUntil,
 					}
 		);

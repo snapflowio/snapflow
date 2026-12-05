@@ -18,7 +18,6 @@ import {
 	adminUpdateOrganizationQuota,
 	type CreateOrganizationQuota,
 	type OrganizationSuspension,
-	SandboxClass,
 	type UpdateOrganizationLimits,
 } from '@snapflow/api-client';
 import {
@@ -32,11 +31,9 @@ import {
 } from '@snapflow/api-client/svelte-query';
 import { mutationOptions } from '@tanstack/svelte-query';
 
-export const QUOTA_SANDBOX_CLASS = SandboxClass.LinuxVm;
-
 export type OrganizationQuotaValues = Omit<
 	CreateOrganizationQuota,
-	'allowedGpuTypes' | 'sandboxClass'
+	'allowedGpuTypes'
 >;
 
 export interface AdminOrganizationSuspension {
@@ -126,11 +123,10 @@ export function updateOrganizationLimitsMutationOptions(
 export function saveOrganizationQuotaMutationOptions(organizationId: string) {
 	return mutationOptions({
 		mutationFn: async ({ exists, values }: OrganizationQuotaSave) => {
-			const quota = { sandboxClass: QUOTA_SANDBOX_CLASS, ...values };
 			const path = { organizationId };
 			await (exists
-				? adminUpdateOrganizationQuota({ path, body: quota })
-				: adminCreateOrganizationQuota({ path, body: quota }));
+				? adminUpdateOrganizationQuota({ path, body: values })
+				: adminCreateOrganizationQuota({ path, body: values }));
 		},
 		meta: {
 			success: 'Quota saved',
@@ -143,9 +139,7 @@ export function saveOrganizationQuotaMutationOptions(organizationId: string) {
 export function removeOrganizationQuotaMutationOptions(organizationId: string) {
 	return mutationOptions({
 		mutationFn: () =>
-			adminDeleteOrganizationQuota({
-				path: { organizationId, sandboxClass: QUOTA_SANDBOX_CLASS },
-			}),
+			adminDeleteOrganizationQuota({ path: { organizationId } }),
 		meta: {
 			success: 'Quota removed',
 			failure: 'Failed to remove quota',

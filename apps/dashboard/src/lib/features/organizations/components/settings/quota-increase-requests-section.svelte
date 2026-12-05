@@ -10,13 +10,9 @@
 <script lang="ts" module>
 import type { QuotaIncreaseRequest } from '@snapflow/api-client';
 import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
-import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 
 const META_SEPARATOR = ' · ';
-
-function requestTitle(request: QuotaIncreaseRequest): string {
-	return `${sandboxClassLabel(request.sandboxClass)} limits`;
-}
+const REQUEST_TITLE = 'Higher limits';
 
 function requestedResources(request: QuotaIncreaseRequest): string {
 	const parts = [
@@ -59,7 +55,7 @@ let { requests }: QuotaIncreaseRequestsSectionProps = $props();
 			<ResourceStateBadge state={request.status} />
 		{/snippet}
 		<SettingsResourceRow
-			title={requestTitle(request)}
+			title={REQUEST_TITLE}
 			meta={requestMeta(request)}
 			{badge}
 		/>

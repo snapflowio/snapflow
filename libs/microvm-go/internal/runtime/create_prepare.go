@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
@@ -49,7 +48,6 @@ type createSpec struct {
 	request           types.CreateRequest
 	record            imagecache.ImageRecord
 	platform          imagecache.Platform
-	hypervisor        hypervisor.Hypervisor
 	requiresSecretEnv bool
 	options           createOptions
 }
@@ -63,7 +61,7 @@ func (b *Backend) prepareCreate(ctx context.Context, spec createSpec, timer *pha
 	}
 	assetsReady := make(chan bootAssetsResult, 1)
 	go func() {
-		assets, resolveErr := b.resolveBootAssets(assetsContext, spec.hypervisor)
+		assets, resolveErr := b.resolveBootAssets(assetsContext)
 		assetsReady <- bootAssetsResult{assets: assets, err: resolveErr}
 	}()
 
@@ -128,14 +126,14 @@ type preparationStep struct {
 
 func (b *Backend) newInstanceMetadata(spec createSpec) state.InstanceMetadata {
 	request := spec.request
-	metadata := state.NewInstanceMetadata(request, spec.hypervisor, spec.platform)
+	metadata := state.NewInstanceMetadata(request, spec.platform)
 	metadata.TemplateSeed = spec.options.templateSeed
 	metadata.RequiresSecretEnv = spec.requiresSecretEnv
 	metadata.ResolvedImage = spec.record.Repository + "@" + spec.record.Digest
 	metadata.RootfsDisk = b.paths.ImageDisk(spec.record.Repository, spec.record.DigestHex())
 	metadata.OverlayDisk = b.paths.InstanceOverlay(request.ID)
 	metadata.ConfigDisk = b.paths.InstanceConfigDisk(request.ID)
-	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(request.ID, spec.hypervisor)
+	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(request.ID)
 	metadata.VsockCID = vsock.GuestCID
 	metadata.State = types.RuntimeStateCreating
 	return metadata

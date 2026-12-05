@@ -53,16 +53,12 @@ export class SnapshotStateService {
 		const updatedSnapshot = await this.entityManager.transactional(
 			async (manager) => {
 				const snapshot = await this.findActivatable(manager, snapshotId);
-				await this.snapshotQuota.assertAllowed(
-					organizationId,
-					snapshot.sandboxClass,
-					{
-						cpu: snapshot.cpu,
-						memory: snapshot.mem,
-						disk: snapshot.disk,
-						gpu: snapshot.gpu,
-					}
-				);
+				await this.snapshotQuota.assertAllowed(organizationId, {
+					cpu: snapshot.cpu,
+					memory: snapshot.mem,
+					disk: snapshot.disk,
+					gpu: snapshot.gpu,
+				});
 				return this.snapshotRepository.update(snapshotId, {
 					updateData: { state: SnapshotState.PENDING },
 				});

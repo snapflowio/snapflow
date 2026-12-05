@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { observeVisibility } from '@/components/landing/visuals/webgl/observe-visibility';
 
 export function useInView<T extends Element>() {
 	const ref = useRef<T>(null);
@@ -16,17 +17,7 @@ export function useInView<T extends Element>() {
 	useEffect(() => {
 		const node = ref.current;
 		if (!node) return;
-		if (!('IntersectionObserver' in window)) {
-			setVisible(true);
-			return;
-		}
-
-		const observer = new IntersectionObserver(
-			([entry]) => setVisible(Boolean(entry?.isIntersecting)),
-			{ threshold: 0, rootMargin: '200px 0px' }
-		);
-		observer.observe(node);
-		return () => observer.disconnect();
+		return observeVisibility(node, setVisible).dispose;
 	}, []);
 
 	return { ref, visible };

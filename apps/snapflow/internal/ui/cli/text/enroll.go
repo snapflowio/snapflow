@@ -47,6 +47,8 @@ const (
 	EnrollmentConflictHint = "a machine with this name is already enrolled in the organization: remove it in the dashboard, or enroll with another --name"
 	ProofRejectedHint      = "check that the system clock is correct, then rerun enroll"
 	ReenrollHint           = "remove the old machine in the dashboard, then " + AddMachineHint
+
+	EnrollUnclaimedVouchersHint = "nothing was changed; run `sudo snapflow payout export` and keep its output, then repeat with --discard-unclaimed"
 )
 
 func SetUpPayouts(url string) string {

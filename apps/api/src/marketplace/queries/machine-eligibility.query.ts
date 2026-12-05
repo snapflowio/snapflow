@@ -88,11 +88,10 @@ export const MACHINE_LOAD_BINDINGS = MACHINE_LOAD.bindings;
 export const CAPACITY_CPU_SQL =
 	'LEAST(machine.cpu, COALESCE(machine."measuredVcpu", machine.cpu))';
 const CAPACITY_MEMORY_SQL = `LEAST(machine."allocatableMemoryMiB", COALESCE(${memoryFootprintSql('machine."measuredMemoryGib"')}, machine."allocatableMemoryMiB"))`;
-const CAPACITY_DISK_SQL =
-	'LEAST(machine."diskGiB", COALESCE(machine."measuredDiskGib", machine."diskGiB"))';
 const SUPPORT_CPU_SQL = 'machine."currentSupportCpu"';
 const SUPPORT_MEMORY_SQL = 'machine."currentSupportMemoryMiB"';
 const SUPPORT_DISK_SQL = 'machine."currentSupportDiskGiB"';
+const CAPACITY_DISK_SQL = `LEAST(machine."diskGiB", COALESCE(machine."measuredDiskGib" + ${SUPPORT_DISK_SQL}, machine."diskGiB"))`;
 const PERCENT = 100;
 const NOTHING_RELEASED = '0';
 

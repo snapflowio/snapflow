@@ -9,7 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { databaseNow } from '../../infra/database/utils/database-time.util';
+import { pruneInBatches } from '../../infra/database/utils/batched-prune.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import {
 	ABUSE_EVIDENCE_CLEANUP_JOB,
@@ -17,9 +17,13 @@ import {
 } from '../constants/abuse-report.constants';
 import { CONNECTION_RECORDS } from '../constants/isp-complaint.constants';
 import { AbuseEvidence } from '../entities/abuse-evidence.entity';
+import { SandboxConnectionRecord } from '../entities/sandbox-connection-record.entity';
 import { releaseAbuseHostnames } from '../queries/abuse-hostname.query';
 import { expireConnectionCoverage } from '../queries/connection-coverage.query';
-import { expireConnectionRecords } from '../queries/connection-record.query';
+
+const EXPIRED_EVIDENCE_SQL = 'target."retainUntil" < now()';
+const EXPIRED_CONNECTION_RECORD_SQL =
+	'target."bucketStart" < now() - make_interval(secs => ?)';
 
 @Injectable()
 export class AbuseRetentionService {
@@ -48,31 +52,24 @@ export class AbuseRetentionService {
 	}
 
 	private async expireEvidence(): Promise<void> {
-		const manager = this.entityManager.fork();
-		const now = await databaseNow(manager);
-		let deleted: number;
-		do {
-			const expired = await manager.find(
-				AbuseEvidence,
-				{ retainUntil: { $lt: now } },
-				{ fields: ['id'], limit: ABUSE_EVIDENCE_CLEANUP_JOB.batchSize }
-			);
-			deleted = await manager.nativeDelete(AbuseEvidence, {
-				id: { $in: expired.map(({ id }) => id) },
-			});
-		} while (deleted === ABUSE_EVIDENCE_CLEANUP_JOB.batchSize);
+		await pruneInBatches(this.entityManager.fork(), {
+			entity: AbuseEvidence,
+			where: EXPIRED_EVIDENCE_SQL,
+			bindings: [],
+			batchSize: ABUSE_EVIDENCE_CLEANUP_JOB.batchSize,
+			maximumBatches: ABUSE_EVIDENCE_CLEANUP_JOB.maximumBatches,
+		});
 	}
 
 	private async expireConnections(): Promise<void> {
 		const manager = this.entityManager.fork();
-		let deleted: number;
-		do {
-			deleted = await expireConnectionRecords(
-				manager,
-				CONNECTION_RECORDS.retentionSeconds,
-				CONNECTION_RECORDS.cleanupBatchSize
-			);
-		} while (deleted === CONNECTION_RECORDS.cleanupBatchSize);
+		await pruneInBatches(manager, {
+			entity: SandboxConnectionRecord,
+			where: EXPIRED_CONNECTION_RECORD_SQL,
+			bindings: [CONNECTION_RECORDS.retentionSeconds],
+			batchSize: CONNECTION_RECORDS.cleanupBatchSize,
+			maximumBatches: CONNECTION_RECORDS.cleanupMaximumBatches,
+		});
 		await expireConnectionCoverage(
 			manager,
 			CONNECTION_RECORDS.retentionSeconds

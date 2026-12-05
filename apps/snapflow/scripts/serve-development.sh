@@ -37,6 +37,15 @@ fi
 if [[ -n "${SNAPFLOW_TEMPLATE_MAX_UNUSED_AGE:-}" ]]; then
 	optional_environment+=("--setenv=SNAPFLOW_TEMPLATE_MAX_UNUSED_AGE=${SNAPFLOW_TEMPLATE_MAX_UNUSED_AGE}")
 fi
+if [[ -n "${SNAPFLOW_TEMPLATE_POOL_SIZE:-}" ]]; then
+	optional_environment+=("--setenv=SNAPFLOW_TEMPLATE_POOL_SIZE=${SNAPFLOW_TEMPLATE_POOL_SIZE}")
+fi
+if [[ -n "${SNAPFLOW_BUILDER_WORKSPACE_GIB:-}" ]]; then
+	optional_environment+=("--setenv=SNAPFLOW_BUILDER_WORKSPACE_GIB=${SNAPFLOW_BUILDER_WORKSPACE_GIB}")
+fi
+if [[ -n "${SNAPFLOW_NETWORK_POOL_SIZE:-}" ]]; then
+	optional_environment+=("--setenv=SNAPFLOW_NETWORK_POOL_SIZE=${SNAPFLOW_NETWORK_POOL_SIZE}")
+fi
 
 sudo install -d -m 0700 -o root -g root "${secret_directory}"
 printf 'SNAPFLOW_DEVELOPMENT_MACHINE_ENROLLMENT_SECRET=%s\n' "${SNAPFLOW_DEVELOPMENT_MACHINE_ENROLLMENT_SECRET}" |

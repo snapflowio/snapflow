@@ -194,6 +194,39 @@ func (b *Backend) detachLinkedPeer(ctx context.Context, target *state.InstanceMe
 	return nil
 }
 
+func (b *Backend) refreshLinkedPeerTransit(ctx context.Context, metadata state.InstanceMetadata) error {
+	if metadata.LinkedPeer == nil || metadata.Network == nil {
+		return nil
+	}
+	peer, err := state.ReadInstanceMetadata(b.paths, metadata.LinkedPeer.InstanceID)
+	if err != nil {
+		return fmt.Errorf("read linked peer %s: %w", metadata.LinkedPeer.InstanceID, err)
+	}
+	if peer.LinkedPeer == nil || peer.LinkedPeer.InstanceID != metadata.ID {
+		return errors.New("linked peer metadata is not reciprocal")
+	}
+	if peer.LinkedPeer.TransitAddress == metadata.Network.TransitSandbox {
+		return nil
+	}
+	peer.LinkedPeer.TransitAddress = metadata.Network.TransitSandbox
+	if instanceHasNetwork(peer) {
+		policy, err := instanceEgressPolicy(peer)
+		if err != nil {
+			return err
+		}
+		if err := b.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(peer, policy)); err != nil {
+			return fmt.Errorf("allow the re-addressed linked peer: %w", err)
+		}
+	}
+	if err := b.writeInstance(peer); err != nil {
+		return fmt.Errorf("persist the re-addressed linked peer: %w", err)
+	}
+	if peer.State == types.RuntimeStateStarted && b.processRunning(ctx, peer) {
+		return b.applyGuestHosts(ctx, peer)
+	}
+	return nil
+}
+
 func ensureInstanceNotLinked(metadata state.InstanceMetadata, operation string) error {
 	if metadata.LinkedPeer == nil {
 		return nil

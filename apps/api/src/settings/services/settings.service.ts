@@ -127,34 +127,40 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
 
 	async applyFirstRun(changes: SettingsChanges): Promise<boolean> {
 		let applied = false;
-		const settings = await this.change(null, (manager, current) => {
-			if (current.resourceVersion !== SETTINGS_RESOURCE_VERSION_INITIAL) {
-				return;
+		await this.change(
+			null,
+			(manager, current) => {
+				if (current.resourceVersion !== SETTINGS_RESOURCE_VERSION_INITIAL) {
+					return;
+				}
+				this.apply(manager, current, changes);
+				applied = true;
+			},
+			async (manager, current) => {
+				if (!applied) return;
+				await manager.flush();
+				this.audit.stageCompletedLog(manager, {
+					actorType: AUDIT_ACTOR_TYPE.SYSTEM,
+					actorId: SETTINGS_FIRST_RUN_ACTOR_ID,
+					credentialType: AUDIT_CREDENTIAL_TYPE.SYSTEM,
+					action: AuditAction.UPDATE,
+					targetType: AuditTarget.SETTINGS,
+					targetId: String(SETTINGS_ID),
+					statusCode: HttpStatus.OK,
+					metadata: {
+						changes,
+						resourceVersion: current.resourceVersion,
+					},
+				});
 			}
-			this.apply(manager, current, changes);
-			applied = true;
-		});
-		if (applied) {
-			await this.audit.createCompletedLog({
-				actorType: AUDIT_ACTOR_TYPE.SYSTEM,
-				actorId: SETTINGS_FIRST_RUN_ACTOR_ID,
-				credentialType: AUDIT_CREDENTIAL_TYPE.SYSTEM,
-				action: AuditAction.UPDATE,
-				targetType: AuditTarget.SETTINGS,
-				targetId: String(SETTINGS_ID),
-				statusCode: HttpStatus.OK,
-				metadata: {
-					changes,
-					resourceVersion: settings.resourceVersion,
-				},
-			});
-		}
+		);
 		return applied;
 	}
 
 	private async change(
 		actorUserId: string | null,
-		mutate: (manager: EntityManager, settings: Settings) => void
+		mutate: (manager: EntityManager, settings: Settings) => void,
+		record?: (manager: EntityManager, settings: Settings) => Promise<void>
 	): Promise<SettingsSnapshot> {
 		const settings = await this.entityManager.transactional(async (manager) => {
 			const current = await manager.findOneOrFail(
@@ -170,6 +176,7 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
 					SETTINGS_WAKE.id,
 				]);
 			}
+			await record?.(manager, current);
 			return current;
 		});
 		return toSettingsSnapshot(settings);

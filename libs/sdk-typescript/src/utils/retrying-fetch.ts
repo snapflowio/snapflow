@@ -24,6 +24,7 @@ const MAX_ATTEMPTS = 3;
 const INITIAL_BACKOFF_MILLISECONDS = 250;
 const BACKOFF_FACTOR = 2;
 const MAX_RETRY_DELAY_MILLISECONDS = 5_000;
+const ATTEMPT_TIMEOUT_ERROR_NAME = 'TimeoutError';
 const IDEMPOTENT_METHODS: ReadonlySet<string> = new Set([
 	'GET',
 	'HEAD',
@@ -64,42 +65,65 @@ function backoffMilliseconds(attempt: number): number {
 	return INITIAL_BACKOFF_MILLISECONDS * BACKOFF_FACTOR ** (attempt - 1);
 }
 
-export const retryingFetch: typeof fetch = async (input, init) => {
-	const request = new Request(input, init);
-	if (!isReplayable(request)) {
-		return globalThis.fetch(request);
+function isTransientFailure(error: unknown): boolean {
+	return (
+		error instanceof TypeError ||
+		(error instanceof DOMException && error.name === ATTEMPT_TIMEOUT_ERROR_NAME)
+	);
+}
+
+const globalFetch: typeof fetch = (input, init) =>
+	globalThis.fetch(input, init);
+
+async function fetchAttempt(
+	baseFetch: typeof fetch,
+	request: Request,
+	attempt: number
+): Promise<Response | undefined> {
+	const isLastAttempt = attempt === MAX_ATTEMPTS;
+	let response: Response;
+	try {
+		response = await baseFetch(isLastAttempt ? request : request.clone());
+	} catch (error) {
+		if (isLastAttempt || request.signal.aborted || !isTransientFailure(error)) {
+			throw error;
+		}
+		await abortableDelay(backoffMilliseconds(attempt), request.signal);
+		return undefined;
 	}
-	for (let attempt = 1; ; attempt++) {
-		const isLastAttempt = attempt === MAX_ATTEMPTS;
-		const attemptRequest = isLastAttempt ? request : request.clone();
-		let response: Response;
-		try {
-			response = await globalThis.fetch(attemptRequest);
-		} catch (error) {
-			if (
-				isLastAttempt ||
-				request.signal.aborted ||
-				!(error instanceof TypeError)
-			) {
-				throw error;
+	const isRetryable =
+		RETRYABLE_STATUSES.has(response.status) ||
+		(await isInProgressReplay(request, response));
+	if (isLastAttempt || !isRetryable) {
+		return response;
+	}
+	await response.body?.cancel();
+	await abortableDelay(
+		retryDelayMilliseconds(
+			response.headers,
+			backoffMilliseconds(attempt),
+			MAX_RETRY_DELAY_MILLISECONDS
+		),
+		request.signal
+	);
+	return undefined;
+}
+
+export function createRetryingFetch(
+	baseFetch: typeof fetch = globalFetch
+): typeof fetch {
+	return async (input, init) => {
+		const request = new Request(input, init);
+		if (!isReplayable(request)) {
+			return baseFetch(request);
+		}
+		for (let attempt = 1; ; attempt++) {
+			const response = await fetchAttempt(baseFetch, request, attempt);
+			if (response) {
+				return response;
 			}
-			await abortableDelay(backoffMilliseconds(attempt), request.signal);
-			continue;
 		}
-		const isRetryable =
-			RETRYABLE_STATUSES.has(response.status) ||
-			(await isInProgressReplay(request, response));
-		if (isLastAttempt || !isRetryable) {
-			return response;
-		}
-		await response.body?.cancel();
-		await abortableDelay(
-			retryDelayMilliseconds(
-				response.headers,
-				backoffMilliseconds(attempt),
-				MAX_RETRY_DELAY_MILLISECONDS
-			),
-			request.signal
-		);
-	}
-};
+	};
+}
+
+export const retryingFetch = createRetryingFetch();

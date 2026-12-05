@@ -73,7 +73,7 @@ export abstract class PtySessions {
 	): Promise<PtyHandle> {
 		return await withToolboxWebSocket(
 			this.toolbox,
-			`/process/pty/${sessionId}/connect`,
+			`/process/pty/${encodeURIComponent(sessionId)}/connect`,
 			async (ws) => {
 				const handle = new PtyHandle(
 					ws,

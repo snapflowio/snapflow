@@ -25,7 +25,7 @@ import {
 	machineFitsGate,
 	PREEMPTION_VICTIMS_SQL,
 } from '../queries/interruptible-preemption.query';
-import { requestedShape } from '../queries/machine-candidates.query';
+import { admittedShape } from '../queries/machine-candidates.query';
 import { isInterruptiblePlacement } from '../utils/sandbox-placement.util';
 
 interface VictimRow {
@@ -65,7 +65,7 @@ export class InterruptiblePreemptionService {
 		params: GetMachineParams,
 		victimIds: readonly string[]
 	): Promise<boolean> {
-		const shape = requestedShape(params);
+		const shape = admittedShape(params);
 		const compute = computeExcluding(victimIds);
 		const gate = params.placement.wholeMachine
 			? wholeMachineGateSql(shape.diskGiB, compute)

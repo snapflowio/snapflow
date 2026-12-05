@@ -56,6 +56,11 @@ const auditCredentialTypes = Object.values(AUDIT_CREDENTIAL_TYPE)
 	properties: ['organizationId', 'createdAt', 'id'],
 })
 @Index({
+	name: 'IDX_audit_log_user_created',
+	properties: ['userId', 'createdAt', 'id'],
+	where: '"userId" is not null',
+})
+@Index({
 	name: 'IDX_audit_log_dangling',
 	properties: ['createdAt', 'id'],
 	where: '"statusCode" is null',

@@ -47,7 +47,7 @@ func (b *Backend) prepareRestoreSockets(ctx context.Context, spec hypervisor.VM)
 		{name: "vsock", path: spec.VsockSocket},
 	} {
 		if err := removeVerifiedStaleSocket(ctx, socket.path, spec.ID); err != nil {
-			return fmt.Errorf("prepare %s %s socket: %w", spec.Hypervisor, socket.name, err)
+			return fmt.Errorf("prepare %s socket: %w", socket.name, err)
 		}
 	}
 	pidPath := b.paths.InstancePID(spec.ID)
@@ -91,7 +91,7 @@ func (b *Backend) cleanupFailedRestore(ctx context.Context, metadata *state.Inst
 		return newRestoreFailure(restoreFailureProcessCleanupIncomplete, errors.New("runtime metadata is required"))
 	}
 	var cleanupErrors []error
-	if err := b.terminateVMM(*metadata, process); err != nil {
+	if err := terminateVMM(process); err != nil {
 		cleanupErrors = append(cleanupErrors, fmt.Errorf("terminate failed restore VMM: %w", err))
 	}
 	for _, artifact := range []struct {

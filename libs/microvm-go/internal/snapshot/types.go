@@ -17,8 +17,6 @@ package snapshot
 import (
 	"encoding/json"
 	"time"
-
-	"github.com/snapflowio/microvm-go/hypervisor"
 )
 
 type Kind string
@@ -26,14 +24,13 @@ type Kind string
 const KindStopped Kind = "stopped"
 
 type Snapshot struct {
-	ID               string                `json:"id"`
-	Name             string                `json:"name,omitempty"`
-	Kind             Kind                  `json:"kind"`
-	SourceInstanceID string                `json:"sourceInstanceId"`
-	SourceImage      string                `json:"sourceImage,omitempty"`
-	SourceHypervisor hypervisor.Hypervisor `json:"sourceHypervisor"`
-	CreatedAt        time.Time             `json:"createdAt"`
-	SizeBytes        int64                 `json:"sizeBytes"`
+	ID               string    `json:"id"`
+	Name             string    `json:"name,omitempty"`
+	Kind             Kind      `json:"kind"`
+	SourceInstanceID string    `json:"sourceInstanceId"`
+	SourceImage      string    `json:"sourceImage,omitempty"`
+	CreatedAt        time.Time `json:"createdAt"`
+	SizeBytes        int64     `json:"sizeBytes"`
 }
 
 type Record struct {

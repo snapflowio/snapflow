@@ -30,6 +30,7 @@ import {
 	NOTICE_KEY_SEPARATOR,
 	SANDBOX_NOTICE_BATCH_SECONDS,
 	SandboxNoticeEvents,
+	VolumeNoticeEvents,
 	WebhookNoticeEvents,
 } from '../constants/notice.constants';
 import { RealtimeOutboxDeduplication } from '../entities/realtime-outbox-deduplication.entity';
@@ -237,6 +238,29 @@ export async function enqueueSandboxMachineUnavailableNotice(
 			unavailableSince
 		),
 		SANDBOX_NOTICE_BATCH_SECONDS
+	);
+}
+
+export function volumeMachineRetiredNoticeKey(
+	organizationId: string,
+	machineId: string
+): string {
+	return noticeKey(
+		VolumeNoticeEvents.MACHINE_RETIRED,
+		organizationId,
+		machineId
+	);
+}
+
+export function enqueueVolumeMachineRetiredNotice(
+	manager: EntityManager,
+	organizationId: string,
+	machineId: string
+): Promise<void> {
+	return enqueue(
+		manager,
+		{ topic: VolumeNoticeEvents.MACHINE_RETIRED, organizationId, machineId },
+		volumeMachineRetiredNoticeKey(organizationId, machineId)
 	);
 }
 

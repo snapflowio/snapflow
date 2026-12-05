@@ -21,11 +21,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"os/exec"
 	"runtime"
+	"strings"
 	"syscall"
+	"time"
 
 	"github.com/snapflowio/microvm-go/internal/jailidentity"
 	"github.com/vishvananda/netns"
@@ -57,23 +61,67 @@ func Command(ctx context.Context, spec Spec, output *os.File) (*exec.Cmd, error)
 	return command, nil
 }
 
-func Start(command *exec.Cmd, spec Spec) error {
-	payload, err := json.Marshal(spec)
-	if err != nil {
-		return fmt.Errorf("encode jail spec: %w", err)
+type Launch struct {
+	spec       Spec
+	specWriter *os.File
+	execSync   *os.File
+}
+
+func Start(command *exec.Cmd, spec Spec, apiSocket *os.File) (*Launch, error) {
+	if apiSocket == nil {
+		return nil, fmt.Errorf("%w: a bound API socket is required", ErrInvalidSpec)
 	}
-	reader, writer, err := os.Pipe()
+	specReader, specWriter, err := os.Pipe()
 	if err != nil {
-		return fmt.Errorf("create jail spec pipe: %w", err)
+		return nil, fmt.Errorf("create jail spec pipe: %w", err)
 	}
-	command.ExtraFiles = []*os.File{reader}
+	syncReader, syncWriter, err := os.Pipe()
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("create jail exec pipe: %w", err), specReader.Close(), specWriter.Close())
+	}
+	command.ExtraFiles = []*os.File{specReader, apiSocket, syncWriter}
 	startErr := startInNamespace(command, spec.NetworkNamespace)
-	closeErr := reader.Close()
+	closeErr := errors.Join(specReader.Close(), syncWriter.Close())
 	if startErr != nil {
-		return errors.Join(startErr, closeErr, writer.Close())
+		return nil, errors.Join(startErr, closeErr, specWriter.Close(), syncReader.Close())
 	}
-	_, writeErr := writer.Write(payload)
-	return errors.Join(closeErr, writeErr, writer.Close())
+	launch := &Launch{spec: spec, specWriter: specWriter, execSync: syncReader}
+	if closeErr != nil {
+		return nil, errors.Join(closeErr, launch.Abandon())
+	}
+	return launch, nil
+}
+
+func (launch *Launch) Exec(ctx context.Context) (returnErr error) {
+	defer func() {
+		returnErr = errors.Join(returnErr, launch.execSync.Close())
+	}()
+	payload, err := json.Marshal(launch.spec)
+	if err != nil {
+		return errors.Join(fmt.Errorf("encode jail spec: %w", err), launch.specWriter.Close())
+	}
+	_, writeErr := launch.specWriter.Write(payload)
+	if err := errors.Join(writeErr, launch.specWriter.Close()); err != nil {
+		return fmt.Errorf("send jail spec: %w", err)
+	}
+	stop := context.AfterFunc(ctx, func() {
+		if err := launch.execSync.SetReadDeadline(time.Now()); err != nil {
+			slog.Warn("could not interrupt the wait for the jailed VMM", "jail_id", launch.spec.ID, "error", err)
+		}
+	})
+	defer stop()
+	failure, err := io.ReadAll(launch.execSync)
+	if err != nil {
+		return fmt.Errorf("wait for the jailed VMM to start: %w", errors.Join(err, context.Cause(ctx)))
+	}
+	if len(failure) > 0 {
+		return fmt.Errorf("start jailed VMM: %s", strings.TrimSpace(string(failure)))
+	}
+	return nil
+}
+
+func (launch *Launch) Abandon() error {
+	return errors.Join(launch.specWriter.Close(), launch.execSync.Close())
 }
 
 func startInNamespace(command *exec.Cmd, namespacePath string) error {

@@ -13,8 +13,13 @@ readonly registry="ghcr.io"
 readonly namespace="snapflowio/snapflow"
 readonly chart="deploy/charts/snapflow"
 readonly chart_repository="oci://${registry}/${namespace}/charts"
-readonly release_repository="oci://${registry}/${namespace}/deploy"
+readonly release_name="deploy"
+readonly release_repository="oci://${registry}/${namespace}/${release_name}"
 readonly release_channel="latest"
+readonly release_manifest_type="application/vnd.oci.image.manifest.v1+json"
+readonly revision_annotation="org.opencontainers.image.revision"
+readonly http_ok=200
+readonly http_not_found=404
 readonly image_apps=".github/filters/images.yml"
 readonly chart_stage="deploy/clusters/production/apps/chart.yaml"
 readonly deployed_apps="deploy/clusters/production/apps/kustomization.yaml"
@@ -116,16 +121,44 @@ publish_chart() {
 	printf '%s\n' "${digest}"
 }
 
+released_revision() {
+	local token manifest="${work}/released.json" status
+	token="$(registry_token "${release_name}")"
+	status="$(curl --silent --show-error --output "${manifest}" --write-out '%{http_code}' --header "Authorization: Bearer ${token}" \
+		--header "Accept: ${release_manifest_type}" "https://${registry}/v2/${namespace}/${release_name}/manifests/${release_channel}")"
+	case "${status}" in
+	"${http_ok}")
+		ANNOTATION="${revision_annotation}" jq --exit-status --raw-output '.annotations[env.ANNOTATION] | sub("^.*@sha1:"; "")' "${manifest}"
+		;;
+	"${http_not_found}") ;;
+	*)
+		echo "error: cannot read ${release_repository}:${release_channel}, the registry answered HTTP ${status}" >&2
+		return 1
+		;;
+	esac
+}
+
 publish_release() {
-	local chart_digest="$1" staging="${work}/release" digest
+	local chart_digest="$1" staging="${work}/release" digest released
 	mkdir -p "${staging}"
 	git archive HEAD "${release_paths[@]}" | tar --extract --directory "${staging}"
 	DIGEST="${chart_digest}" yq --inplace '.spec.postBuild.substitute.SNAPFLOW_CHART_DIGEST = strenv(DIGEST)' "${staging}/${chart_stage}"
 	digest="$(flux push artifact "${release_repository}:${revision}" --path "${staging}" --source "$(git config --get remote.origin.url)" \
 		--revision "main@sha1:${revision}" --reproducible --output json | jq --exit-status --raw-output .digest)"
 	cosign sign --yes "${release_repository#oci://}@${digest}" >/dev/null
+	released="$(released_revision)"
+	if [[ -n "${released}" ]]; then
+		if ! git cat-file -e "${released}^{commit}"; then
+			echo "error: ${release_channel} points at ${released}, which is not a commit on main; run Roll back with a main commit first" >&2
+			return 1
+		fi
+		if ! git merge-base --is-ancestor "${released}" "${revision}"; then
+			echo "Published ${release_repository}:${revision}@${digest} but left ${release_channel} on ${released}, which is newer; run Roll back with ${revision} to deploy it"
+			return 0
+		fi
+	fi
 	flux tag artifact "${release_repository}:${revision}" --tag "${release_channel}"
-	printf '%s\n' "${digest}"
+	echo "Published ${release_repository}:${revision}@${digest} as ${release_channel}"
 }
 
 work="$(mktemp -d)"
@@ -133,6 +166,5 @@ headers="${work}/headers"
 trap 'rm -rf "${work}"' EXIT
 
 chart_digest="$(publish_chart)"
-release_digest="$(publish_release "${chart_digest}")"
 echo "Published chart ${chart_repository}/snapflow@${chart_digest}"
-echo "Published ${release_repository}:${revision}@${release_digest} as ${release_channel}"
+publish_release "${chart_digest}"

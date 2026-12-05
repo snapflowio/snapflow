@@ -62,7 +62,6 @@ import {
 	QUOTA_REQUEST_SORT_OPTIONS,
 	QUOTA_REQUEST_STATUS_OPTIONS,
 	quotaRequestsSearchSchema,
-	requestClassLabel,
 	requestedLimitsSummary,
 	requestStatusFilterValues,
 	requestStatusFromFilter,
@@ -149,10 +148,7 @@ const columns = [
 		header: 'Requested',
 		meta: GROW_COLUMN,
 		cell: ({ row }) =>
-			renderResourceLabel({
-				label: requestedLimitsSummary(row.original),
-				sublabel: requestClassLabel(row.original),
-			}),
+			renderResourceLabel({ label: requestedLimitsSummary(row.original) }),
 	}),
 	column.accessor('status', {
 		id: 'status',
@@ -266,10 +262,6 @@ function requestRowActions(requestId: string): ResourceRowAction[] {
 					<KeyValueRow
 						label="Requested"
 						value={requestedLimitsSummary(request)}
-					/>
-					<KeyValueRow
-						label="Sandbox class"
-						value={requestClassLabel(request)}
 					/>
 					<KeyValueRow
 						label="Tier"

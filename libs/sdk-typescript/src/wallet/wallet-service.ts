@@ -36,9 +36,10 @@ import type { Client } from '@snapflow/api-client/client';
 import type { SafeCall } from '@snapflow/contracts';
 import { getAddress, type Hash, isAddressEqual, isHash } from 'viem';
 import {
-	SnapflowTimeoutError,
-	SnapflowValidationError,
-} from '../errors/snapflow-error.js';
+	EscrowTransactionOutcome,
+	SnapflowEscrowError,
+} from '../errors/settlement-error.js';
+import { SnapflowValidationError } from '../errors/snapflow-error.js';
 import {
 	SnapflowWalletCancelledError,
 	SnapflowWalletError,
@@ -48,7 +49,6 @@ import type {
 	EscrowPublicClient,
 } from '../settlement/escrow-transaction.js';
 import { abortableDelay } from '../utils/async.js';
-import { Deadline } from '../utils/timeout.js';
 import { type PasskeySigner, signWithPasskey } from './passkey-signer.js';
 import { type SiweSigner, siweProof } from './payment-wallet-service.js';
 import { recoveryOwnerCall } from './recovery-owner.js';
@@ -63,11 +63,9 @@ import {
 	type WalletFeeLimits,
 } from './wallet-call.js';
 
-export const DEFAULT_WALLET_TRANSACTION_TIMEOUT_SECONDS = 300;
 export const DEFAULT_WALLET_POLL_INTERVAL_MILLISECONDS = 2_000;
 
 export interface WalletTransactionWaitOptions {
-	timeout?: number;
 	pollIntervalMilliseconds?: number;
 	signal?: AbortSignal;
 }
@@ -203,17 +201,12 @@ export class WalletService {
 		transactionId: string,
 		options: WalletTransactionWaitOptions = {}
 	): Promise<WalletTransaction> {
-		const timeout =
-			options.timeout ?? DEFAULT_WALLET_TRANSACTION_TIMEOUT_SECONDS;
 		const interval =
 			options.pollIntervalMilliseconds ??
 			DEFAULT_WALLET_POLL_INTERVAL_MILLISECONDS;
-		if (timeout < 0 || interval <= 0) {
-			throw new SnapflowValidationError(
-				'The timeout must not be negative and the poll interval must be positive'
-			);
+		if (!(interval > 0)) {
+			throw new SnapflowValidationError('The poll interval must be positive');
 		}
-		const deadline = Deadline.after(timeout);
 		for (;;) {
 			options.signal?.throwIfAborted();
 			const transaction = await this.transaction(transactionId);
@@ -226,15 +219,7 @@ export class WalletService {
 				}
 				return transaction;
 			}
-			if (deadline.isExpired()) {
-				throw new SnapflowTimeoutError(
-					`Wallet transaction ${transactionId} was not mined within ${timeout} seconds`
-				);
-			}
-			await abortableDelay(
-				Math.min(interval, deadline.remainingMilliseconds() ?? interval),
-				options.signal
-			);
+			await abortableDelay(interval, options.signal);
 		}
 	}
 
@@ -350,10 +335,28 @@ export class WalletService {
 					? confirmFee(prepared)
 					: Promise.resolve(true);
 				if (!(await approval)) throw new SnapflowWalletCancelledError();
-				return settledHash(
-					await this.executePrepared(prepared, signer, options)
-				);
+				const queued = await this.submitPrepared(prepared, signer);
+				return settledHash(await this.waitForRelay(queued.id, options));
 			},
 		});
+	}
+
+	private async waitForRelay(
+		transactionId: string,
+		options: WalletTransactionWaitOptions
+	): Promise<WalletTransaction> {
+		try {
+			return await this.waitForTransaction(transactionId, options);
+		} catch (error) {
+			if (error instanceof SnapflowWalletError) throw error;
+			throw new SnapflowEscrowError(
+				`Wallet transaction ${transactionId} was submitted, but its result could not be confirmed`,
+				{
+					transactionOutcome: EscrowTransactionOutcome.Unconfirmed,
+					walletTransactionId: transactionId,
+				},
+				error
+			);
+		}
 	}
 }

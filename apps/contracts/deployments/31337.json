@@ -3,7 +3,7 @@
   "createX": "0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed",
   "escrow": {
     "address": "0xA8c59c501147a3BEfaC846EdF498b444eF3C45d5",
-    "blockNumber": 241706,
+    "blockNumber": 11,
     "constructorArgs": {
       "claimLimits": {
         "customerHourly": 10000000000,

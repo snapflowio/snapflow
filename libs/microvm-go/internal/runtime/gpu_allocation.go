@@ -21,7 +21,6 @@ import (
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go/devices"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
@@ -30,13 +29,6 @@ import (
 func (b *Backend) assignGPUDevices(ctx context.Context, metadata state.InstanceMetadata) ([]devices.GPUDevice, error) {
 	if metadata.GPUQuota <= 0 {
 		return nil, nil
-	}
-	if metadata.Hypervisor != hypervisor.HypervisorCloudHypervisor {
-		return nil, mvmerrors.New(
-			http.StatusConflict,
-			fmt.Sprintf("GPU instances require %s, got %s", hypervisor.HypervisorCloudHypervisor, metadata.Hypervisor),
-			"MICROVM_GPU_REQUIRES_CLOUD_HYPERVISOR",
-		)
 	}
 	b.gpuAllocationMu.Lock()
 	defer b.gpuAllocationMu.Unlock()

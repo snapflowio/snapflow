@@ -29,11 +29,10 @@ import type { CreateSandboxForm } from '#lib/features/sandboxes/state/create-san
 
 interface CreateSandboxLifecycleStepProps {
 	form: CreateSandboxForm;
-	gpu: boolean;
 	mode: SandboxMode;
 }
 
-let { form, gpu, mode }: CreateSandboxLifecycleStepProps = $props();
+let { form, mode }: CreateSandboxLifecycleStepProps = $props();
 </script>
 
 <div class="grid grid-cols-1 gap-x-3 gap-y-6 sm:grid-cols-2">
@@ -62,7 +61,6 @@ let { form, gpu, mode }: CreateSandboxLifecycleStepProps = $props();
 		<field.SelectField
 			label="Type"
 			options={MODE_OPTIONS}
-			disabled={gpu}
 			hint={mode === SandboxMode.Standard
 				? undefined
 				: 'Temporary sandboxes are permanently deleted when they stop.'}

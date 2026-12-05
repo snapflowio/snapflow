@@ -36,6 +36,7 @@ const (
 	firstProbeInstance        = probeInstancePrefix + "00000000000a"
 	secondProbeInstance       = probeInstancePrefix + "00000000000b"
 	probeGuestNamespacePrefix = "sfprobe-"
+	probeNamespacePrefix      = "sfprobe-sandbox-"
 	probeInternetTarget       = "1.1.1.1:80"
 	probeDialTimeout          = 3 * time.Second
 )
@@ -47,8 +48,8 @@ func ProbeIsolation(ctx context.Context, config Config, public []netip.Addr) (ou
 	if err := removeProbeLeftovers(); err != nil {
 		return nil, err
 	}
-	manager := NewManager(config)
-	cleanup := cleanupStack{netrules.RemoveHost}
+	manager := newManager(config, probeNamespacePrefix)
+	cleanup := cleanupStack{netrules.RemoveHost, releasedProbeNetworks(manager)}
 	defer func() { err = errors.Join(err, cleanup.run()) }()
 
 	setup, err := buildProbe(ctx, manager, &cleanup)
@@ -147,7 +148,7 @@ func refuseWhileSandboxesExist() error {
 	var running []string
 	for _, entry := range entries {
 		name := entry.Name()
-		if strings.HasPrefix(name, namespacePrefix) && !strings.HasPrefix(name, NamespaceName(probeInstancePrefix)) {
+		if strings.HasPrefix(name, namespacePrefix) {
 			running = append(running, name)
 		}
 	}
@@ -158,11 +159,27 @@ func refuseWhileSandboxesExist() error {
 }
 
 func removeProbeLeftovers() error {
+	entries, err := os.ReadDir(namespaceDirectory)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("list network namespaces: %w", err)
+	}
 	var failures []error
-	for _, instanceID := range []string{firstProbeInstance, secondProbeInstance} {
-		failures = append(failures, deleteNamespace(NamespaceName(instanceID)), deleteNamespace(probeGuestNamespace(instanceID)))
+	for _, entry := range entries {
+		if name := entry.Name(); strings.HasPrefix(name, probeGuestNamespacePrefix) {
+			failures = append(failures, deleteNamespace(name))
+		}
 	}
 	return errors.Join(failures...)
+}
+
+func releasedProbeNetworks(manager *Manager) func() error {
+	return func() error {
+		manager.WaitReleased()
+		return nil
+	}
 }
 
 func probeGuestNamespace(instanceID string) string {

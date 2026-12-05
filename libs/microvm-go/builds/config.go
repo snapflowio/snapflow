@@ -24,7 +24,6 @@ const (
 	defaultMaxConcurrentBuilds  = 2
 	defaultBuilderCPUVCPUs      = 2
 	defaultBuilderMemoryGiB     = 4
-	defaultBuilderWorkspaceGiB  = 20
 	defaultMaxContextArchiveMiB = 1024
 	defaultMaxContextEntries    = 100_000
 	defaultBuildTimeout         = 15 * time.Minute
@@ -55,9 +54,6 @@ func (c Config) Normalize() Config {
 	}
 	if c.MemoryGiB <= 0 {
 		c.MemoryGiB = defaultBuilderMemoryGiB
-	}
-	if c.WorkspaceGiB <= 0 {
-		c.WorkspaceGiB = defaultBuilderWorkspaceGiB
 	}
 	if c.MaxContextArchiveMiB <= 0 {
 		c.MaxContextArchiveMiB = defaultMaxContextArchiveMiB

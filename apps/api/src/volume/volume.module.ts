@@ -22,6 +22,7 @@ import { VolumeBackup } from './entities/volume-backup.entity';
 import { VolumeManager } from './managers/volume.manager';
 import { VolumeBackupRetentionManager } from './managers/volume-backup-retention.manager';
 import { VolumeLastUsedListener } from './managers/volume-last-used.listener';
+import { VolumeRetirementBackupManager } from './managers/volume-retirement-backup.manager';
 import { VolumeService } from './services/volume.service';
 import { VolumeAttachmentService } from './services/volume-attachment.service';
 import { VolumeBackupService } from './services/volume-backup.service';
@@ -52,6 +53,7 @@ import { VolumeBackupCredentialModule } from './volume-backup-credential.module'
 		VolumeManager,
 		VolumeOperationService,
 		VolumeProvisioningService,
+		VolumeRetirementBackupManager,
 		VolumeService,
 	],
 	exports: [
@@ -60,6 +62,7 @@ import { VolumeBackupCredentialModule } from './volume-backup-credential.module'
 		VolumeBackupService,
 		VolumeManager,
 		VolumeProvisioningService,
+		VolumeRetirementBackupManager,
 		VolumeService,
 	],
 })

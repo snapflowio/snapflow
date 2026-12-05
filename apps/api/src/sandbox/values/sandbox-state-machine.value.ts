@@ -46,6 +46,7 @@ type ObservedSandbox = Pick<
 	| 'pausedForPayment'
 > & {
 	recoveryRequested: boolean;
+	createRelocatable: boolean;
 };
 
 type Observation = Pick<
@@ -107,7 +108,9 @@ export class SandboxStateMachine {
 			result?.retryable === true &&
 			START_RETRY_ERROR_CODES.has(result.errorCode) &&
 			this.sandbox.desiredState === SandboxDesiredState.STARTED &&
-			START_RETRY_STATES.has(this.sandbox.state)
+			START_RETRY_STATES.has(this.sandbox.state) &&
+			(this.sandbox.state !== SandboxState.CREATING ||
+				this.sandbox.createRelocatable)
 		);
 	}
 

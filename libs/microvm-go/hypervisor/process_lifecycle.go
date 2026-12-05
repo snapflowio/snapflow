@@ -27,16 +27,41 @@ import (
 )
 
 const (
-	processExitPollInterval = 2 * time.Millisecond
-	processKillWait         = 2 * time.Second
-	pidRecordMode           = 0o600
-	minimumProcessPID       = 2
+	processKillWait   = 2 * time.Second
+	pidRecordMode     = 0o600
+	minimumProcessPID = 2
 )
 
 type Process struct {
 	PID        int    `json:"pid"`
 	StartToken string `json:"startToken"`
 	exited     <-chan struct{}
+	exit       *processExit
+}
+
+type processExit struct {
+	err error
+}
+
+const (
+	exitUnobserved = "exit status not observed"
+	exitStillAlive = "still running"
+	exitClean      = "exited with status 0"
+)
+
+func (process Process) ExitDescription() string {
+	if process.exited == nil || process.exit == nil {
+		return exitUnobserved
+	}
+	select {
+	case <-process.exited:
+	default:
+		return exitStillAlive
+	}
+	if process.exit.err == nil {
+		return exitClean
+	}
+	return process.exit.err.Error()
 }
 
 func IdentifyProcess(pid int) (Process, error) {
@@ -152,26 +177,17 @@ func (process Process) signal(signal syscall.Signal) error {
 }
 
 func (process Process) waitForExit(timeout time.Duration) bool {
+	if process.exited == nil {
+		return awaitProcessExit(process, timeout)
+	}
 	deadline := time.NewTimer(timeout)
 	defer deadline.Stop()
-	if process.exited != nil {
-		select {
-		case <-process.exited:
-			return true
-		case <-deadline.C:
-			return !process.Running()
-		}
+	select {
+	case <-process.exited:
+		return true
+	case <-deadline.C:
+		return !process.Running()
 	}
-	ticker := time.NewTicker(processExitPollInterval)
-	defer ticker.Stop()
-	for process.Running() {
-		select {
-		case <-deadline.C:
-			return !process.Running()
-		case <-ticker.C:
-		}
-	}
-	return true
 }
 
 func signalProcessGroup(pid int, signal syscall.Signal) error {

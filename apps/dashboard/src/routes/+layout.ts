@@ -12,4 +12,6 @@ import type { LayoutLoad } from './$types';
 
 export const ssr = false;
 
-export const load: LayoutLoad = () => ({ queryClient: createQueryClient() });
+const queryClient = createQueryClient();
+
+export const load: LayoutLoad = () => ({ queryClient });

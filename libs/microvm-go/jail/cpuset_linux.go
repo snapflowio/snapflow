@@ -47,22 +47,20 @@ func wholeCores(ctx context.Context, connection *systemd.Conn, vcpus int) ([]int
 	if err != nil {
 		return nil, err
 	}
-	threads := cputopology.ThreadsPerCore(cores)
-	wanted := (vcpus + threads - 1) / threads
-	needed := wanted
+	granularity := cputopology.ThreadsPerCore(cores)
+	limit := (vcpus + granularity - 1) / granularity * granularity
 	var chosen []int
 	for _, core := range cores {
-		if needed == 0 {
+		if len(chosen) >= vcpus {
 			break
 		}
-		if slices.ContainsFunc(core, func(cpu int) bool { return held[cpu] }) {
+		if len(chosen)+len(core) > limit || slices.ContainsFunc(core, func(cpu int) bool { return held[cpu] }) {
 			continue
 		}
 		chosen = append(chosen, core...)
-		needed--
 	}
-	if needed > 0 {
-		return nil, fmt.Errorf("no %d free physical cores for %d vCPUs", wanted, vcpus)
+	if len(chosen) < vcpus {
+		return nil, fmt.Errorf("no free physical cores for %d vCPUs", vcpus)
 	}
 	return chosen, nil
 }

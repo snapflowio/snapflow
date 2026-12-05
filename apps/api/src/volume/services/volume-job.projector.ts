@@ -11,6 +11,7 @@ import { fromJsonString } from '@bufbuild/protobuf';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import {
+	BackupDetachedVolumePayloadSchema,
 	BackupVolumesPayloadSchema,
 	BackupVolumesResultSchema,
 	ResizeVolumePayloadSchema,
@@ -35,6 +36,7 @@ import { VolumeState } from '../enums/volume-state.enum';
 import { staleVolumeCopyMachineIds } from '../queries/volume-relocation.query';
 import { completedVolumeBackupResults } from '../utils/volume-backup-job.util';
 import { markVolumeDeleted } from '../utils/volume-deletion.util';
+import { VolumeAttachmentService } from './volume-attachment.service';
 import { VolumeBackupService } from './volume-backup.service';
 
 const DELETE_FAILURE_REASON = 'Failed to delete machine-local volume';
@@ -53,6 +55,7 @@ export class VolumeJobProjector implements JobTypeProjector {
 		JobProjection
 	>([
 		[JobType.BACKUP_VOLUMES, (job) => this.projectBackup(job)],
+		[JobType.BACKUP_DETACHED_VOLUME, (job) => this.projectDetachedBackup(job)],
 		[JobType.DELETE_VOLUME, (job) => this.projectDelete(job)],
 		[JobType.RESIZE_VOLUME, (job) => this.projectResize(job)],
 		[JobType.RESTORE_VOLUME, (job) => this.projectRestore(job)],
@@ -63,6 +66,7 @@ export class VolumeJobProjector implements JobTypeProjector {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly volumeBackupService: VolumeBackupService,
+		private readonly volumeAttachments: VolumeAttachmentService,
 		private readonly jobService: JobService
 	) {}
 
@@ -87,6 +91,31 @@ export class VolumeJobProjector implements JobTypeProjector {
 			fromJsonString(BackupVolumesPayloadSchema, job.payload).volumeBackups,
 			completedVolumeBackupResults(job, BackupVolumesResultSchema)
 		);
+	}
+
+	async projectDetachedBackup(job: Job): Promise<void> {
+		if (!job.payload) {
+			throw new Error(`${job.type} job ${job.id} has no payload`);
+		}
+		const { volumeBackup } = fromJsonString(
+			BackupDetachedVolumePayloadSchema,
+			job.payload
+		);
+		if (!volumeBackup) {
+			throw new Error(`${job.type} job ${job.id} has no backup request`);
+		}
+		await this.entityManager.transactional(async (manager) => {
+			await this.volumeBackupService.applyJobCompletion(
+				job,
+				[volumeBackup],
+				completedVolumeBackupResults(job, BackupVolumesResultSchema)
+			);
+			await this.volumeAttachments.releaseCustody(
+				manager,
+				job.resourceId,
+				volumeBackup.fencingToken
+			);
+		});
 	}
 
 	async projectDelete(job: Job): Promise<void> {

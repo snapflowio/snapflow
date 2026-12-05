@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts" module>
-import { SandboxClass, type Settings } from '@snapflow/api-client';
+import type { Settings } from '@snapflow/api-client';
 import type { SettingsRowLayout } from '#lib/components/settings/settings-row.svelte';
 import type {
 	SettingField,
@@ -33,27 +33,14 @@ import {
 	adminSettingsSearchSchema,
 	adminSettingsTabs,
 } from '#lib/features/admin/lib/settings/settings-tabs.ts';
-import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
 
-const SANDBOX_CLASS_OPTIONS = Object.values(SandboxClass).map(
-	(sandboxClass) => ({
-		label: sandboxClassLabel(sandboxClass),
-		value: sandboxClass,
-	})
-);
 const LIST_ROWS = 4;
 
 const DEFAULTS_SECTION: SettingsSection = {
 	title: 'Defaults',
 	note: 'Applies to accounts and sandboxes created after saving.',
 	fields: [
-		{
-			kind: 'choice',
-			name: 'defaultSandboxClass',
-			label: 'Default sandbox class',
-			options: SANDBOX_CLASS_OPTIONS,
-		},
 		{
 			kind: 'text',
 			name: 'defaultSnapshot',

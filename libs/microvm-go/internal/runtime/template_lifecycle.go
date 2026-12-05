@@ -20,9 +20,9 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"net/http"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
@@ -39,7 +39,6 @@ const (
 	templateSeedSpecification  = 0
 	templateIntentDigestPrefix = "sha256:"
 	imageDigestSeparator       = "@"
-	templateSeedRetryInterval  = 5 * time.Second
 	templateSeedDiscardTimeout = 30 * time.Second
 )
 
@@ -77,15 +76,19 @@ func (e *templateNotPreparedError) Unwrap() error { return template.ErrNotPrepar
 func (b *Backend) prepareTemplateAfter(ctx context.Context, templateErr error) {
 	var notPrepared *templateNotPreparedError
 	if errors.As(templateErr, &notPrepared) {
-		b.templates.Prepare(ctx, notPrepared.keyID, notPrepared.key, notPrepared.seedRequest)
+		b.templates.PrepareDemanded(ctx, notPrepared.keyID, notPrepared.key, notPrepared.seedRequest)
 	}
 }
 
-func (b *Backend) seedReady(request types.CreateRequest) error {
+func (b *Backend) seedReady(ctx context.Context, candidate template.SeedCandidate) error {
 	if !b.admission.Idle() {
 		return errMachineBusy
 	}
-	if !b.admission.Fits(seedResources(b.createResources(request), request)) {
+	resources := seedResources(b.createResources(candidate.Request), candidate.Request)
+	if candidate.Demanded {
+		b.reclaimTemplateDisk(ctx, resources.DiskGiB, candidate.KeyID)
+	}
+	if !b.admission.Fits(resources) {
 		return errNoSeedCapacity
 	}
 	return nil
@@ -97,8 +100,6 @@ func seedResources(create admission.Resources, request types.CreateRequest) admi
 }
 
 func (b *Backend) scheduleTemplateSeeds(ctx context.Context) {
-	retry := time.NewTicker(templateSeedRetryInterval)
-	defer retry.Stop()
 	for {
 		released := b.admission.Released()
 		b.templates.BuildQueued(ctx, b.seedReady)
@@ -107,7 +108,6 @@ func (b *Backend) scheduleTemplateSeeds(ctx context.Context) {
 			return
 		case <-released:
 		case <-b.templates.Queued():
-		case <-retry.C:
 		}
 	}
 }
@@ -166,6 +166,9 @@ func (seeds templateSeeds) discard(ctx context.Context, seedID string) error {
 }
 
 func (seeds templateSeeds) DestroySeed(ctx context.Context, seedID string) error {
+	if keyID, pooled := seeds.backend.templatePool.keyForSeed(seedID); pooled {
+		seeds.backend.discardTemplatePool(ctx, keyID)
+	}
 	return seeds.backend.Destroy(ctx, seedID)
 }
 
@@ -174,11 +177,7 @@ func (seeds templateSeeds) CurrentKey(ctx context.Context, stored template.Key, 
 }
 
 func (b *Backend) PrepareTemplate(ctx context.Context, request types.CreateRequest) (string, error) {
-	selectedHypervisor, err := hypervisor.ParseHypervisor(request.Hypervisor)
-	if err != nil {
-		return "", fmt.Errorf("select template hypervisor: %w", err)
-	}
-	if !b.templateEligible(request, selectedHypervisor) {
+	if !b.templateEligible(request) {
 		return "", errors.New("runtime request is not eligible for template preparation")
 	}
 	key, imageRecord, err := b.resolveTemplateKey(ctx, request)
@@ -227,7 +226,6 @@ func templateSeedRequest(keyID string, imageRecord imagecache.ImageRecord, reque
 	seedRequest.Identity = templateSeedIdentity(seedID, keyID)
 	seedRequest.Image = imageRecord.Repository + imageDigestSeparator + imageRecord.Digest
 	seedRequest.ImagePullPolicy = types.ImagePullNever
-	seedRequest.Hypervisor = string(hypervisor.HypervisorFirecracker)
 	seedRequest.Env = nil
 	seedRequest.SecretEnv = nil
 	seedRequest.Entrypoint = nil
@@ -237,8 +235,7 @@ func templateSeedRequest(keyID string, imageRecord imagecache.ImageRecord, reque
 	seedRequest.NetworkAllowList = nil
 	seedRequest.UserID = ""
 	seedRequest.OSUser = ""
-	profile := hypervisor.InstanceProfileForLabels(request.Labels)
-	seedRequest.Labels = map[string]string{hypervisor.InstanceProfileLabel: string(profile)}
+	seedRequest.Labels = nil
 	return seedRequest
 }
 
@@ -260,7 +257,7 @@ type templateTimings struct {
 	targetConfiguredAt time.Time
 }
 
-func (b *Backend) createFromTemplate(ctx context.Context, request types.CreateRequest) (string, error) {
+func (b *Backend) createFromTemplate(ctx context.Context, request types.CreateRequest, diskGiB int64) (string, error) {
 	timings := templateTimings{startedAt: time.Now()}
 	key, imageRecord, err := b.resolveTemplateKey(ctx, request)
 	if err != nil {
@@ -271,8 +268,10 @@ func (b *Backend) createFromTemplate(ctx context.Context, request types.CreateRe
 	if err != nil {
 		return "", err
 	}
+	b.templatePool.demand(keyID, key)
 	seedID, err := b.templates.PreparedSeed(ctx, keyID, key)
 	if errors.Is(err, template.ErrNotPrepared) {
+		b.reclaimTemplateDisk(ctx, diskGiB, keyID)
 		return "", templateUnavailable(&templateNotPreparedError{
 			keyID: keyID, key: key, seedRequest: templateSeedRequest(keyID, imageRecord, request),
 		})
@@ -281,11 +280,8 @@ func (b *Backend) createFromTemplate(ctx context.Context, request types.CreateRe
 		return "", templateUnavailable(err)
 	}
 	timings.seedReadyAt = time.Now()
-	if err := b.forkTemplate(ctx, keyID, key, seedID, request); err != nil {
-		return "", err
-	}
-	timings.forkReadyAt = time.Now()
-	if err := b.startTemplateTarget(ctx, keyID, request, &timings); err != nil {
+	source, err := b.restoreTemplateTarget(ctx, keyID, key, seedID, request, diskGiB, &timings)
+	if err != nil {
 		return "", err
 	}
 	slog.InfoContext(
@@ -293,6 +289,7 @@ func (b *Backend) createFromTemplate(ctx context.Context, request types.CreateRe
 		"microVM instance restored from template",
 		"instance_id", request.ID,
 		"template_key", keyID,
+		"template_source", source,
 		"total_ms", time.Since(timings.startedAt).Milliseconds(),
 		"key_ms", timings.keyResolvedAt.Sub(timings.startedAt).Milliseconds(),
 		"seed_ms", timings.seedReadyAt.Sub(timings.keyResolvedAt).Milliseconds(),
@@ -303,15 +300,47 @@ func (b *Backend) createFromTemplate(ctx context.Context, request types.CreateRe
 	return request.ID, nil
 }
 
-func (b *Backend) forkTemplate(ctx context.Context, keyID string, key template.Key, seedID string, request types.CreateRequest) error {
+func (b *Backend) restoreTemplateTarget(
+	ctx context.Context,
+	keyID string,
+	key template.Key,
+	seedID string,
+	request types.CreateRequest,
+	diskGiB int64,
+	timings *templateTimings,
+) (templateSource, error) {
+	claimed, err := b.claimPooledTemplate(ctx, keyID, request, timings)
+	if err != nil || claimed {
+		return templateSourcePool, err
+	}
+	b.reclaimTemplateDisk(ctx, diskGiB, keyID)
+	target := types.ForkRequest{ID: request.ID, AssignmentGeneration: request.Identity.AssignmentGeneration}
+	if err := b.forkTemplate(ctx, keyID, key, seedID, target, forkOptions{}); err != nil {
+		return templateSourceFork, err
+	}
+	timings.forkReadyAt = time.Now()
+	if err := b.startTemplateTarget(ctx, keyID, request, timings); err != nil {
+		return templateSourceFork, err
+	}
+	b.templatePool.signal()
+	return templateSourceFork, nil
+}
+
+func (b *Backend) forkTemplate(
+	ctx context.Context,
+	keyID string,
+	key template.Key,
+	seedID string,
+	target types.ForkRequest,
+	options forkOptions,
+) error {
 	release, err := b.templates.Pin(keyID, key)
 	if err != nil {
 		return templateUnavailable(fmt.Errorf("validate pinned runtime template: %w", err))
 	}
 	defer release()
-	_, err = b.forkWithOptions(ctx, seedID, types.ForkRequest{ID: request.ID, AssignmentGeneration: request.Identity.AssignmentGeneration}, forkOptions{
-		shareSnapshotMemory: true,
-	})
+	options.shareSnapshotMemory = true
+	_, err = b.forkWithOptions(ctx, seedID, target, options)
 	if err == nil {
 		return nil
 	}
@@ -332,15 +361,7 @@ func (b *Backend) startTemplateTarget(ctx context.Context, keyID string, request
 		return templateUnavailable(failure)
 	}
 	timings.targetConfiguredAt = time.Now()
-	initialization := &types.WorkloadInitialization{
-		InstanceID:   metadata.ID,
-		GenerationID: metadata.GenerationID,
-		OSUser:       request.OSUser,
-		Env:          maps.Clone(request.Env),
-		SecretEnv:    maps.Clone(request.SecretEnv),
-		Entrypoint:   append([]string(nil), request.Entrypoint...),
-	}
-	startErr := b.Start(ctx, request.ID, types.StartOptions{Initialization: initialization})
+	startErr := b.Start(ctx, request.ID, types.StartOptions{Initialization: templateWorkloadInitialization(metadata, request)})
 	if startErr == nil {
 		return nil
 	}
@@ -349,6 +370,7 @@ func (b *Backend) startTemplateTarget(ctx context.Context, keyID string, request
 	var unavailable *templateUnavailableError
 	if errors.As(startErr, &unavailable) {
 		b.templates.Invalidate(keyID)
+		b.discardTemplatePool(ctx, keyID)
 	}
 	if cleanupErr != nil {
 		slog.ErrorContext(ctx, "could not fully clean up failed template target", "instance_id", request.ID, "error", failure)
@@ -370,8 +392,23 @@ func (b *Backend) configureTemplateTarget(ctx context.Context, keyID string, req
 	if err != nil {
 		return state.InstanceMetadata{}, err
 	}
+	if err := applyTemplateTargetRequest(&metadata, keyID, request); err != nil {
+		return state.InstanceMetadata{}, err
+	}
+	if err := b.writeInstance(metadata); err != nil {
+		return state.InstanceMetadata{}, fmt.Errorf("persist template target configuration: %w", err)
+	}
+	if instanceHasNetwork(metadata) {
+		if err := b.applyInstanceEgressPolicy(ctx, metadata); err != nil {
+			return state.InstanceMetadata{}, err
+		}
+	}
+	return metadata, nil
+}
+
+func applyTemplateTargetRequest(metadata *state.InstanceMetadata, keyID string, request types.CreateRequest) error {
 	if err := restartpolicy.Validate(request.RestartPolicy); err != nil {
-		return state.InstanceMetadata{}, fmt.Errorf("validate template target restart policy: %w", err)
+		return mvmerrors.New(http.StatusBadRequest, err.Error(), invalidRestartPolicyCode)
 	}
 	metadata.UserID = request.UserID
 	metadata.Identity = request.Identity
@@ -384,13 +421,22 @@ func (b *Backend) configureTemplateTarget(ctx context.Context, keyID string, req
 	metadata.RestartPolicy = request.RestartPolicy
 	metadata.RawRequest = types.PersistentCreateRequest(request)
 	metadata.TemplateSeed = false
+	metadata.TemplatePool = ""
 	metadata.TemplateKey = keyID
 	metadata.WorkloadInitialized = false
-	if _, err := instanceEgressPolicy(metadata); err != nil {
-		return state.InstanceMetadata{}, mvmerrors.NewInvalidRequest(err)
+	if _, err := instanceEgressPolicy(*metadata); err != nil {
+		return mvmerrors.NewInvalidRequest(err)
 	}
-	if err := b.writeInstance(metadata); err != nil {
-		return state.InstanceMetadata{}, fmt.Errorf("persist template target configuration: %w", err)
+	return nil
+}
+
+func templateWorkloadInitialization(metadata state.InstanceMetadata, request types.CreateRequest) *types.WorkloadInitialization {
+	return &types.WorkloadInitialization{
+		InstanceID:   metadata.ID,
+		GenerationID: metadata.GenerationID,
+		OSUser:       request.OSUser,
+		Env:          maps.Clone(request.Env),
+		SecretEnv:    maps.Clone(request.SecretEnv),
+		Entrypoint:   append([]string(nil), request.Entrypoint...),
 	}
-	return metadata, nil
 }

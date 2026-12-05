@@ -46,7 +46,7 @@ function sessionCommandLogsFollowPath(
 	sessionId: string,
 	commandId: string
 ): string {
-	return `/process/session/${sessionId}/command/${commandId}/logs?follow=true`;
+	return `/process/session/${encodeURIComponent(sessionId)}/command/${encodeURIComponent(commandId)}/logs?follow=true`;
 }
 
 export abstract class ProcessSessions extends PtySessions {

@@ -50,6 +50,9 @@ type EngineConfig struct {
 	TemplateCacheBytes     int64
 	TemplateMaxUnusedAge   time.Duration
 	TemplateBuildLimit     int
+	TemplatePoolSize       int
+	BuilderWorkspaceGiB    int64
+	NetworkPoolSize        int
 	Offer                  Offer
 	TrustedTransferOrigins []string
 	TrustedRegistryHosts   []string
@@ -65,6 +68,10 @@ type Engine struct {
 
 func (engine *Engine) Run(ctx context.Context) error {
 	return engine.engine.Run(ctx)
+}
+
+func (engine *Engine) Shutdown(ctx context.Context) error {
+	return engine.engine.Shutdown(ctx)
 }
 
 func Open(ctx context.Context, cfg EngineConfig) (*Engine, error) {
@@ -96,13 +103,11 @@ func Open(ctx context.Context, cfg EngineConfig) (*Engine, error) {
 		GuestReleaseDigest: guestRelease.Digest, PlatformArtifacts: selectArtifacts(guestRelease, prepared.bundles),
 		SupportedCapabilities: supported,
 		KernelIdentity:        prepared.kernelIdentity, InitrdIdentity: prepared.initrdIdentity,
-		FirecrackerVersion:      manifest.FileVersion(release.RoleFirecracker),
 		CloudHypervisorVersion:  manifest.FileVersion(release.RoleCloudHypervisor),
 		MachineReleaseVersion:   manifest.Version,
 		MachineReleaseDigest:    cfg.Release.BundleDigest,
 		ControlProtocolVersion:  manifest.Guest.ControlProtocolVersion,
 		MachineIdentity:         manifest.FileIdentity(release.RoleSnapflow),
-		FirecrackerIdentity:     manifest.FileIdentity(release.RoleFirecracker),
 		CloudHypervisorIdentity: manifest.FileIdentity(release.RoleCloudHypervisor),
 		GuestPlatforms:          []string{platform},
 		BuilderImage:            builds.DefaultBuilderImage,
@@ -119,10 +124,10 @@ func engineConfig(cfg EngineConfig, guestRelease *guestrelease.Release) microvmg
 	return microvmgo.Config{
 		DataDir: cfg.DataDir,
 		HostAssets: microvmgo.HostAssets{
-			FirecrackerPath:     cfg.Release.Assets.Firecracker,
-			CloudHypervisorPath: cfg.Release.Assets.CloudHypervisor,
-			KernelPath:          cfg.Release.Assets.Kernel,
-			InitrdPath:          cfg.Release.Assets.Initrd,
+			CloudHypervisorPath:    cfg.Release.Assets.CloudHypervisor,
+			CloudHypervisorVersion: cfg.Release.Manifest.FileVersion(release.RoleCloudHypervisor),
+			KernelPath:             cfg.Release.Assets.Kernel,
+			InitrdPath:             cfg.Release.Assets.Initrd,
 		},
 		SerialConsole:          cfg.SerialConsoleEnabled,
 		HostServicePorts:       cfg.HostServicePorts,
@@ -130,12 +135,15 @@ func engineConfig(cfg EngineConfig, guestRelease *guestrelease.Release) microvmg
 		TemplateCacheBytes:     cfg.TemplateCacheBytes,
 		TemplateMaxUnusedAge:   cfg.TemplateMaxUnusedAge,
 		TemplateBuildLimit:     cfg.TemplateBuildLimit,
+		TemplatePoolSize:       cfg.TemplatePoolSize,
 		TrustedTransferOrigins: cfg.TrustedTransferOrigins,
 		TrustedRegistryHosts:   cfg.TrustedRegistryHosts,
 		GuestBundles:           guestRelease.Bundles,
 		GuestBundleRegistryURL: cfg.GuestRegistryURL,
 		PinnedImages:           []string{guestRelease.BenchmarkImage},
 		BuilderImage:           builds.DefaultBuilderImage,
+		BuilderWorkspaceGiB:    cfg.BuilderWorkspaceGiB,
+		NetworkPoolSize:        cfg.NetworkPoolSize,
 		HostGPU:                cfg.HostGPU,
 		Offered:                cfg.Offer,
 	}
@@ -166,7 +174,7 @@ func prepareEngine(
 	var prepared preparedEngine
 	group, groupContext := errgroup.WithContext(ctx)
 	group.Go(func() error {
-		return engine.PrepareHypervisors(groupContext)
+		return engine.PrepareHypervisor(groupContext)
 	})
 	group.Go(func() error {
 		var err error

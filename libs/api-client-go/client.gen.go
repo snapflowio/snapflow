@@ -723,9 +723,11 @@ const (
 	JobErrorCodePlatformBundleMountFailed      JobErrorCode = "platform_bundle_mount_failed"
 	JobErrorCodePlatformComponentNotExecutable JobErrorCode = "platform_component_not_executable"
 	JobErrorCodePlatformComponentNotFound      JobErrorCode = "platform_component_not_found"
+	JobErrorCodeRestoreFailed                  JobErrorCode = "restore_failed"
 	JobErrorCodeRuntimeMissing                 JobErrorCode = "runtime_missing"
 	JobErrorCodeRuntimeUnavailable             JobErrorCode = "runtime_unavailable"
 	JobErrorCodeSnapshotCorrupt                JobErrorCode = "snapshot_corrupt"
+	JobErrorCodeSnapshotIncompatible           JobErrorCode = "snapshot_incompatible"
 	JobErrorCodeStaleAssignment                JobErrorCode = "stale_assignment"
 	JobErrorCodeUnknown                        JobErrorCode = "unknown"
 	JobErrorCodeUnspecified                    JobErrorCode = "unspecified"
@@ -766,11 +768,15 @@ func (e JobErrorCode) Valid() bool {
 		return true
 	case JobErrorCodePlatformComponentNotFound:
 		return true
+	case JobErrorCodeRestoreFailed:
+		return true
 	case JobErrorCodeRuntimeMissing:
 		return true
 	case JobErrorCodeRuntimeUnavailable:
 		return true
 	case JobErrorCodeSnapshotCorrupt:
+		return true
+	case JobErrorCodeSnapshotIncompatible:
 		return true
 	case JobErrorCodeStaleAssignment:
 		return true
@@ -869,6 +875,7 @@ func (e JobStatus) Valid() bool {
 
 // Defines values for JobType.
 const (
+	JobTypeBackupDetachedVolume      JobType = "backup_detached_volume"
 	JobTypeBackupVolumes             JobType = "backup_volumes"
 	JobTypeBenchmarkMachine          JobType = "benchmark_machine"
 	JobTypeBuildSnapshot             JobType = "build_snapshot"
@@ -885,6 +892,8 @@ const (
 // Valid indicates whether the value is a known member of the JobType enum.
 func (e JobType) Valid() bool {
 	switch e {
+	case JobTypeBackupDetachedVolume:
+		return true
 	case JobTypeBackupVolumes:
 		return true
 	case JobTypeBenchmarkMachine:
@@ -1065,24 +1074,6 @@ func (e MachineEnrollmentPhase) Valid() bool {
 	}
 }
 
-// Defines values for MachineHypervisor.
-const (
-	MachineHypervisorCloudHypervisor MachineHypervisor = "cloud_hypervisor"
-	MachineHypervisorFirecracker     MachineHypervisor = "firecracker"
-)
-
-// Valid indicates whether the value is a known member of the MachineHypervisor enum.
-func (e MachineHypervisor) Valid() bool {
-	switch e {
-	case MachineHypervisorCloudHypervisor:
-		return true
-	case MachineHypervisorFirecracker:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for MachinePaymentHoldReason.
 const (
 	MachinePaymentHoldReasonFloatExceeded       MachinePaymentHoldReason = "float_exceeded"
@@ -1178,13 +1169,14 @@ func (e MachineRestrictionReason) Valid() bool {
 
 // Defines values for MachineRuntimeFeature.
 const (
-	MachineRuntimeFeatureCheckpoint    MachineRuntimeFeature = "checkpoint"
-	MachineRuntimeFeatureFork          MachineRuntimeFeature = "fork"
-	MachineRuntimeFeatureGuestService  MachineRuntimeFeature = "guest_service"
-	MachineRuntimeFeatureNetworkPolicy MachineRuntimeFeature = "network_policy"
-	MachineRuntimeFeaturePause         MachineRuntimeFeature = "pause"
-	MachineRuntimeFeatureRuntimePort   MachineRuntimeFeature = "runtime_port"
-	MachineRuntimeFeatureVolume        MachineRuntimeFeature = "volume"
+	MachineRuntimeFeatureCheckpoint       MachineRuntimeFeature = "checkpoint"
+	MachineRuntimeFeatureFork             MachineRuntimeFeature = "fork"
+	MachineRuntimeFeatureGuestService     MachineRuntimeFeature = "guest_service"
+	MachineRuntimeFeatureNetworkPolicy    MachineRuntimeFeature = "network_policy"
+	MachineRuntimeFeaturePause            MachineRuntimeFeature = "pause"
+	MachineRuntimeFeaturePreparedTemplate MachineRuntimeFeature = "prepared_template"
+	MachineRuntimeFeatureRuntimePort      MachineRuntimeFeature = "runtime_port"
+	MachineRuntimeFeatureVolume           MachineRuntimeFeature = "volume"
 )
 
 // Valid indicates whether the value is a known member of the MachineRuntimeFeature enum.
@@ -1199,6 +1191,8 @@ func (e MachineRuntimeFeature) Valid() bool {
 	case MachineRuntimeFeatureNetworkPolicy:
 		return true
 	case MachineRuntimeFeaturePause:
+		return true
+	case MachineRuntimeFeaturePreparedTemplate:
 		return true
 	case MachineRuntimeFeatureRuntimePort:
 		return true
@@ -1527,21 +1521,6 @@ func (e SandboxCapability) Valid() bool {
 	case SandboxCapabilityDesktop:
 		return true
 	case SandboxCapabilityDeveloperTools:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SandboxClass.
-const (
-	SandboxClassLinuxVm SandboxClass = "linux_vm"
-)
-
-// Valid indicates whether the value is a known member of the SandboxClass enum.
-func (e SandboxClass) Valid() bool {
-	switch e {
-	case SandboxClassLinuxVm:
 		return true
 	default:
 		return false
@@ -2642,11 +2621,6 @@ type Machine struct {
 	// RuntimeCapabilities MicroVM machine, artifact, and runtime feature capabilities
 	RuntimeCapabilities *MachineRuntimeCapabilities `json:"runtimeCapabilities,omitempty"`
 
-	// SandboxClass The sandbox class supported by this machine
-	//
-	// Example: linux_vm
-	SandboxClass *SandboxClass `json:"sandboxClass,omitempty"`
-
 	// ServiceHealth Health reported by services required by the machine
 	ServiceHealth *[]MachineServiceHealth `json:"serviceHealth,omitempty"`
 
@@ -3033,13 +3007,11 @@ type MachineFull struct {
 	// ReadinessReason Host-safe explanation for a failed readiness transition
 	ReadinessReason *string `json:"readinessReason,omitempty"`
 
+	// RetiringVolumes Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online
+	RetiringVolumes int `json:"retiringVolumes"`
+
 	// RuntimeCapabilities MicroVM machine, artifact, and runtime feature capabilities
 	RuntimeCapabilities *MachineRuntimeCapabilities `json:"runtimeCapabilities,omitempty"`
-
-	// SandboxClass The sandbox class supported by this machine
-	//
-	// Example: linux_vm
-	SandboxClass *SandboxClass `json:"sandboxClass,omitempty"`
 
 	// ServiceHealth Health reported by services required by the machine
 	ServiceHealth *[]MachineServiceHealth `json:"serviceHealth,omitempty"`
@@ -3236,9 +3208,6 @@ type MachineHostSettingsDocument struct {
 	Traffic         MachineTrafficPolicy `json:"traffic"`
 }
 
-// MachineHypervisor defines model for MachineHypervisor.
-type MachineHypervisor string
-
 // MachineIdentityStatus defines model for MachineIdentityStatus.
 type MachineIdentityStatus struct {
 	// AllocatableMemoryMiB Memory in MiB the machine admits sandboxes against: its RAM, less the host reserve, capped by the offer
@@ -3372,13 +3341,11 @@ type MachineIdentityStatus struct {
 	// ReadinessReason Host-safe explanation for a failed readiness transition
 	ReadinessReason *string `json:"readinessReason,omitempty"`
 
+	// RetiringVolumes Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online
+	RetiringVolumes int `json:"retiringVolumes"`
+
 	// RuntimeCapabilities MicroVM machine, artifact, and runtime feature capabilities
 	RuntimeCapabilities *MachineRuntimeCapabilities `json:"runtimeCapabilities,omitempty"`
-
-	// SandboxClass The sandbox class supported by this machine
-	//
-	// Example: linux_vm
-	SandboxClass *SandboxClass `json:"sandboxClass,omitempty"`
 
 	// ServiceHealth Health reported by services required by the machine
 	ServiceHealth *[]MachineServiceHealth `json:"serviceHealth,omitempty"`
@@ -3648,22 +3615,13 @@ type MachineRuntimeCapabilities struct {
 	CloudHypervisorVersion  *string                 `json:"cloudHypervisorVersion,omitempty"`
 	ControlProtocolVersion  int32                   `json:"controlProtocolVersion"`
 	Features                []MachineRuntimeFeature `json:"features"`
-
-	// FirecrackerIdentity Verified SHA-256 identity of Firecracker
-	FirecrackerIdentity          string `json:"firecrackerIdentity"`
-	FirecrackerSnapshotAvailable bool   `json:"firecrackerSnapshotAvailable"`
-
-	// FirecrackerTemplateAvailable The machine filesystem supports bounded-latency copy-on-write Firecracker template cloning
-	FirecrackerTemplateAvailable bool     `json:"firecrackerTemplateAvailable"`
-	FirecrackerVersion           *string  `json:"firecrackerVersion,omitempty"`
-	GuestPlatforms               []string `json:"guestPlatforms"`
+	GuestPlatforms          []string                `json:"guestPlatforms"`
 
 	// GuestReleaseDigest Pinned digest of the atomic guest-platform release index
-	GuestReleaseDigest *string             `json:"guestReleaseDigest,omitempty"`
-	Hypervisors        []MachineHypervisor `json:"hypervisors"`
-	InitrdIdentity     *string             `json:"initrdIdentity,omitempty"`
-	KernelIdentity     *string             `json:"kernelIdentity,omitempty"`
-	KvmAvailable       bool                `json:"kvmAvailable"`
+	GuestReleaseDigest *string `json:"guestReleaseDigest,omitempty"`
+	InitrdIdentity     *string `json:"initrdIdentity,omitempty"`
+	KernelIdentity     *string `json:"kernelIdentity,omitempty"`
+	KvmAvailable       bool    `json:"kvmAvailable"`
 
 	// MachineIdentity Verified SHA-256 identity of the snapflow binary
 	MachineIdentity string `json:"machineIdentity"`
@@ -4422,9 +4380,6 @@ type ResolveSshRelayDto struct {
 
 // SandboxCapability Guest capabilities supplied by the bundle
 type SandboxCapability string
-
-// SandboxClass defines model for SandboxClass.
-type SandboxClass string
 
 // SettleMachineChannels defines model for SettleMachineChannels.
 type SettleMachineChannels struct {
@@ -5217,7 +5172,7 @@ type ClientInterface interface {
 
 	// UpdateMachineDrainingWithBody Withdraw the machine or return it to service
 	//
-	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -5226,7 +5181,7 @@ type ClientInterface interface {
 
 	// UpdateMachineDraining Withdraw the machine or return it to service
 	//
-	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -6542,7 +6497,7 @@ func (c *Client) GetMachineById(ctx context.Context, id string, reqEditors ...Re
 
 // UpdateMachineDrainingWithBody Withdraw the machine or return it to service
 //
-// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 //
 // Takes any type of body and a specified content type.
 //
@@ -6561,7 +6516,7 @@ func (c *Client) UpdateMachineDrainingWithBody(ctx context.Context, id string, c
 
 // UpdateMachineDraining Withdraw the machine or return it to service
 //
-// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -10291,7 +10246,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateMachineDrainingWithBodyWithResponse Withdraw the machine or return it to service
 	//
-	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -10300,7 +10255,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateMachineDrainingWithResponse Withdraw the machine or return it to service
 	//
-	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -14044,7 +13999,7 @@ func (c *ClientWithResponses) GetMachineByIdWithResponse(ctx context.Context, id
 
 // UpdateMachineDrainingWithBodyWithResponse Withdraw the machine or return it to service
 //
-// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -14059,7 +14014,7 @@ func (c *ClientWithResponses) UpdateMachineDrainingWithBodyWithResponse(ctx cont
 
 // UpdateMachineDrainingWithResponse Withdraw the machine or return it to service
 //
-// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //

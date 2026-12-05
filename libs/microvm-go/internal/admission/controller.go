@@ -252,6 +252,16 @@ func (c *Controller) EndPreemptible(id string) {
 	}
 }
 
+func (c *Controller) WithdrawPreemptible(id string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, preempted := c.preempted[id]; preempted {
+		return false
+	}
+	delete(c.preemptible, id)
+	return true
+}
+
 func (c *Controller) Idle() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -471,20 +481,32 @@ func (c *Controller) reserve(ctx context.Context, id string, target Resources, a
 func (c *Controller) stopWaiting(id string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.leaveWaitingLocked(id)
+}
+
+func (c *Controller) leaveWaitingLocked(id string) {
+	if _, waiting := c.waiting[id]; !waiting {
+		return
+	}
 	delete(c.waiting, id)
+	if len(c.pending) == 0 && len(c.waiting) == 0 {
+		c.notifyReleasedLocked()
+	}
 }
 
 func (c *Controller) tryReserve(id string, target Resources, awaitRelease bool) (*Reservation, <-chan struct{}, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	delete(c.waiting, id)
 	target = c.wholeCores(target)
 	used := c.claimedTotal.subtract(c.claimLocked(id))
 	err := validateAgainstCapacity(c.capacity, used, target)
 	if err == nil {
-		return c.grantLocked(id, target), nil, nil
+		reservation := c.grantLocked(id, target)
+		c.leaveWaitingLocked(id)
+		return reservation, nil, nil
 	}
 	if !awaitRelease {
+		c.leaveWaitingLocked(id)
 		return nil, nil, err
 	}
 	if validateAgainstCapacity(c.capacity, used.subtract(c.yieldingLocked(id, maps.Keys(c.releasing))), target) == nil {
@@ -493,6 +515,7 @@ func (c *Controller) tryReserve(id string, target Resources, awaitRelease bool) 
 	}
 	yielding := c.yieldingLocked(id, maps.Keys(c.releasing), maps.Keys(c.preempted), maps.Keys(c.preemptible))
 	if validateAgainstCapacity(c.capacity, used.subtract(yielding), target) != nil {
+		c.leaveWaitingLocked(id)
 		return nil, nil, err
 	}
 	c.preemptLocked(id, used.subtract(c.yieldingLocked(id, maps.Keys(c.releasing), maps.Keys(c.preempted))), target)

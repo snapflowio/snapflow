@@ -41,6 +41,7 @@ func newForkMetadata(source state.InstanceMetadata, request types.ForkRequest) (
 	forked.Identity.IntentDigest = intentDigest
 	forked.RawRequest.Identity.IntentDigest = intentDigest
 	forked.ForkSourceInstanceID = source.ID
+	forked.TemplateKey = ""
 	forked.RootfsDisk = source.RootfsDisk
 	forked.OverlayDisk = ""
 	forked.ConfigDisk = ""
@@ -63,7 +64,8 @@ func newForkMetadata(source state.InstanceMetadata, request types.ForkRequest) (
 	forked.RestoreIdentityPending = false
 	forked.SnapshotControlAuthToken = ""
 	forked.RestoreControlAuthToken = ""
-	forked.MemoryDiffBase = nil
+	forked.VMMVersion = ""
+	forked.SnapshotVMMVersion = forkSnapshotWriter(source)
 	forked.OwnSnapshot = nil
 	forked.SnapshotGeneration = 0
 	if request.Start || forked.RestartPolicy == nil {
@@ -74,6 +76,13 @@ func newForkMetadata(source state.InstanceMetadata, request types.ForkRequest) (
 	forked.ExitCode = nil
 	forked.ExitMessage = ""
 	return forked, nil
+}
+
+func forkSnapshotWriter(source state.InstanceMetadata) string {
+	if source.State == types.RuntimeStateStarted {
+		return source.VMMVersion
+	}
+	return source.SnapshotVMMVersion
 }
 
 func (b *Backend) instanceImageRecord(source state.InstanceMetadata) (imagecache.ImageRecord, error) {

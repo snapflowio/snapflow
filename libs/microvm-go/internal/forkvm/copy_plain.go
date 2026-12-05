@@ -34,7 +34,7 @@ func copyRegularFilePlain(ctx context.Context, srcPath, dstPath string, perms fs
 		retErr = errors.Join(retErr, resourcecleanup.Close(src, "fork source file"))
 	}()
 
-	dst, err := os.OpenFile(dstPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, perms)
+	dst, err := os.OpenFile(dstPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perms)
 	if err != nil {
 		return err
 	}

@@ -9,6 +9,7 @@
 
 import {
 	type Machine,
+	type MachineFull,
 	MachineState,
 	type MachineTrustDto,
 	MachineUpdatePhase,
@@ -29,6 +30,8 @@ export const MachineAttentionKind = {
 
 export type MachineAttentionKind =
 	(typeof MachineAttentionKind)[keyof typeof MachineAttentionKind];
+
+type AttentionMachine = Machine & Partial<Pick<MachineFull, 'retiringVolumes'>>;
 
 export interface MachineAttention {
 	kind: MachineAttentionKind;
@@ -93,8 +96,17 @@ function paymentHold(machine: Machine): MachineAttention | null {
 	};
 }
 
-function decommissioning(machine: Machine): MachineAttention | null {
+function decommissioning(machine: AttentionMachine): MachineAttention | null {
 	if (!machine.draining) return null;
+	const retiringVolumes = machine.retiringVolumes ?? 0;
+	if (retiringVolumes > 0) {
+		return {
+			kind: MachineAttentionKind.Decommissioning,
+			tone: 'info',
+			title: `Backing up ${pluralize(retiringVolumes, 'customer volume')}`,
+			info: 'Decommissioning finishes once each volume stored here has a final backup. Keep the machine online until then; if it goes offline first, volumes without one are lost.',
+		};
+	}
 	return {
 		kind: MachineAttentionKind.Decommissioning,
 		tone: 'info',
@@ -117,7 +129,7 @@ function update(machine: Machine): MachineAttention | null {
 }
 
 export function machineAttention(
-	machine: Machine,
+	machine: AttentionMachine,
 	trust?: MachineTrustDto
 ): MachineAttention | null {
 	return (
