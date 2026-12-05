@@ -10,6 +10,7 @@
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import { MINUTES_PER_DAY } from '../../common/constants/time.constants';
 import { mapSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
@@ -22,7 +23,6 @@ import { SettingsService } from '../../settings/services/settings.service';
 import { BackupState } from '../../volume/enums/backup-state.enum';
 import {
 	MACHINE_UNAVAILABLE_GRACE_MINUTES,
-	ORGANIZATION_ARCHIVE_INTERVAL_MINUTES,
 	SANDBOX_WORKER_LIMITS,
 } from '../constants/sandbox.constants';
 import { SandboxEvents } from '../constants/sandbox-events.constants';

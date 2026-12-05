@@ -8,11 +8,9 @@
  */
 
 import { BadRequestException } from '@nestjs/common';
+import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import { apiError } from '../../../common/utils/error/api-error.util';
-import {
-	MAXIMUM_ARCHIVE_INTERVAL_MINUTES,
-	ORGANIZATION_ARCHIVE_INTERVAL_MINUTES,
-} from '../../constants/sandbox.constants';
+import { MAXIMUM_ARCHIVE_INTERVAL_MINUTES } from '../../constants/sandbox.constants';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxMode } from '../../enums/sandbox-mode.enum';
 import {

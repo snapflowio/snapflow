@@ -18,8 +18,8 @@ import {
 	queryInteger,
 } from '@snapflow/schemas/common/fields/query.field';
 import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { MINIMUM_SANDBOX_RESOURCE_FILTER } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import * as z from 'zod';
-import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
 import { locationCode } from '../../location/dto/fields/location-code.field';
 import {
 	SandboxListSortField,
@@ -33,7 +33,7 @@ const RANGE_END_EXAMPLE = '2024-12-31T23:59:59Z';
 
 function resourceFilter(description: string) {
 	return queryInteger()
-		.min(MINIMUM_POSITIVE_INTEGER)
+		.min(MINIMUM_SANDBOX_RESOURCE_FILTER)
 		.optional()
 		.meta({ description });
 }

@@ -23,6 +23,7 @@ import {
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import { SandboxLifecycle } from '@snapflow/machine-proto';
+import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import { ApiKey } from '../../auth/entities/api-key.entity';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { GEO_COORDINATE_COLUMN } from '../../location/entities/location.columns';
@@ -47,7 +48,6 @@ import {
 	DEFAULT_SANDBOX_GPU,
 	DEFAULT_SANDBOX_MEMORY_GIB,
 	DEFAULT_SANDBOX_STOP_INTERVAL_MINUTES,
-	ORGANIZATION_ARCHIVE_INTERVAL_MINUTES,
 	SOFT_DELETED_SANDBOX_NAME_PREFIX,
 } from '../constants/sandbox.constants';
 import {

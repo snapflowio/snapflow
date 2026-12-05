@@ -22,7 +22,6 @@ export const DEFAULT_SANDBOX_GPU = 0;
 export const DEFAULT_SANDBOX_MEMORY_GIB = 4;
 export const DEFAULT_SANDBOX_DISK_GIB = 10;
 export const DEFAULT_SANDBOX_STOP_INTERVAL_MINUTES = 15;
-export const ORGANIZATION_ARCHIVE_INTERVAL_MINUTES = 0;
 
 export const MACHINE_UNAVAILABLE_GRACE_MINUTES = 10;
 export const MACHINE_UNAVAILABLE_GRACE_MILLISECONDS =
@@ -76,5 +75,3 @@ export const SANDBOX_LABEL_LIMITS = {
 	keyPattern: /^[^\p{Cc}]+$/u,
 	maxValueLength: 1_024,
 } as const;
-
-export const MAXIMUM_SANDBOX_GPUS = 1;

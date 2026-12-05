@@ -9,6 +9,7 @@
 
 import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import * as z from 'zod';
 import { nonnegativeInteger } from '../../common/dto/fields/number.field';
 import { boundedRecord } from '../../common/dto/fields/record.field';
@@ -28,7 +29,6 @@ import {
 	EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES,
 	EXAMPLE_SANDBOX_AUTO_INTERVAL_MINUTES,
 	MAXIMUM_ARCHIVE_INTERVAL_MINUTES,
-	ORGANIZATION_ARCHIVE_INTERVAL_MINUTES,
 	SANDBOX_ENV_LIMITS,
 	SANDBOX_OS_USER_DESCRIPTION,
 } from '../constants/sandbox.constants';

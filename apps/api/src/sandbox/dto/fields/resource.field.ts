@@ -7,10 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { MAXIMUM_SANDBOX_GPUS } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import * as z from 'zod';
 import { nonnegativeInteger } from '../../../common/dto/fields/number.field';
 import { gpuTypeSchema } from '../../../machine/enums/gpu-type.enum';
-import { MAXIMUM_SANDBOX_GPUS } from '../../constants/sandbox.constants';
 
 export const sandboxGpu = nonnegativeInteger.max(MAXIMUM_SANDBOX_GPUS);
 

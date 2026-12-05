@@ -25,6 +25,8 @@ import {
 	whenMachineUnavailableSchema,
 } from '../enums/when-machine-unavailable.enum';
 
+const maxHourlyPriceMicroUsd = decimalString.optional();
+
 const PLACEMENT_REQUEST_MESSAGES = {
 	MACHINE_REQUIRED: 'Required for pinned placement',
 	PINNED_ONLY: 'Only accepted for pinned placement',
@@ -45,7 +47,7 @@ const sandboxPlacementRequestFields = z.strictObject({
 	category: machineCategorySchema.optional(),
 	locations: z
 		.array(locationCode)
-		.min(1)
+		.nonempty()
 		.max(PLACEMENT_LOCATION_LIMIT)
 		.optional()
 		.meta({
@@ -69,7 +71,7 @@ const sandboxPlacementRequestFields = z.strictObject({
 		description:
 			"Run on hosts' idle capacity at the interruptible price; the sandbox is stopped and archived when an on-demand sandbox needs the capacity, and starts again on any machine",
 	}),
-	maxHourlyPriceMicroUsd: decimalString.optional().meta({
+	maxHourlyPriceMicroUsd: maxHourlyPriceMicroUsd.meta({
 		description:
 			'Highest all-in hourly price accepted, in micro-USD; flexible placement or a whole-machine rental',
 	}),
@@ -173,8 +175,6 @@ export function toSandboxPlacementDto(sandbox: Sandbox): SandboxPlacementDto {
 		startWaitUntil: toIsoStringOrUndefined(sandbox.startWaitUntil),
 	};
 }
-
-const maxHourlyPriceMicroUsd = decimalString.optional();
 
 export const startSandboxSchema = contract(
 	'StartSandbox',
