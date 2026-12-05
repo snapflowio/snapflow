@@ -23994,12 +23994,16 @@
             "example": 40
           },
           "currentSnapshotCount": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "Number of snapshots currently stored",
             "example": 5
           },
           "currentStartedSandboxes": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "Number of started sandboxes",
             "example": 10
           },

@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { ipAddress } from '../../common/dto/fields/ip-address.field';
@@ -30,8 +31,8 @@ const machineConnectionFlowSchema = contract(
 			.max(NETWORKING_LIMITS.maximumPort)
 			.meta({ description: 'Destination port; 0 for ICMP' }),
 		protocol: ispComplaintProtocolSchema,
-		firstSeenAt: z.iso.datetime({ offset: true }),
-		lastSeenAt: z.iso.datetime({ offset: true }),
+		firstSeenAt: offsetDateTime,
+		lastSeenAt: offsetDateTime,
 	})
 );
 
@@ -90,7 +91,7 @@ export const machineConnectionReportSchema = contract(
 		windowEnd: z.iso
 			.datetime({ offset: true })
 			.meta({ description: 'End of the period this report covers' }),
-		sentAt: z.iso.datetime({ offset: true }).meta({
+		sentAt: offsetDateTime.meta({
 			description:
 				'When the machine sent this report by its own clock, so the control plane can reject periods measured by a skewed clock',
 		}),

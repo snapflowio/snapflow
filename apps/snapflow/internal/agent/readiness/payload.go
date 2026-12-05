@@ -44,14 +44,14 @@ type HostMetrics struct {
 	SupportCPU            float64
 	SupportMemoryMiB      int64
 	SupportDiskGiB        float64
-	SnapshotCount         float64
+	SnapshotCount         int
 	CPUCapacity           float64
 	AllocatableMemoryMiB  int64
 	VMMemoryOverheadMiB   int64
 	VCPUGranularity       int64
 	DiskCapacityGiB       float64
 	GPUCapacity           int
-	StartedSandboxCount   float64
+	StartedSandboxCount   int
 }
 
 type Collector interface {

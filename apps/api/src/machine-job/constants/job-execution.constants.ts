@@ -37,6 +37,8 @@ export const JOB_STATUS_ROUTE = ':jobId/status';
 export const JOB_STATUS_REQUEST_BODY_LIMIT = '4mb';
 export const JOB_RESULT_METADATA_MAX_LENGTH = 1_048_576;
 export const JOB_ERROR_MESSAGE_MAX_LENGTH = 2_048;
+export const JOB_ERROR_MESSAGE_EXAMPLE = 'Failed to create sandbox';
+export const JOB_RESULT_METADATA_JSON_ERROR = 'Must be a JSON object or array';
 
 export const UNFINISHED_JOB_STATUSES: readonly JobStatus[] = [
 	JobStatus.PENDING,

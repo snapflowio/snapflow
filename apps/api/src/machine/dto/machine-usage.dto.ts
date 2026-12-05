@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
@@ -63,7 +64,7 @@ export const machineUsageReceiptSchema = contract(
 			description:
 				'Payload digest of the previous reading in the placement runtime generation, or 64 zeros for its first reading',
 		}),
-		sampledAt: z.iso.datetime({ offset: true }),
+		sampledAt: offsetDateTime,
 		state: machineUsageRuntimeStateSchema,
 		runningMillis: counter(
 			'Cumulative milliseconds the runtime spent started in its generation'

@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
@@ -57,8 +58,8 @@ export const edgeUsageCheckpointSchema = contract(
 		previousDigest: sha256Hex.optional(),
 		digest: sha256Hex,
 		edgeSessionGeneration: int32.min(MINIMUM_POSITIVE_INTEGER),
-		intervalStartedAt: z.iso.datetime({ offset: true }),
-		intervalEndedAt: z.iso.datetime({ offset: true }),
+		intervalStartedAt: offsetDateTime,
+		intervalEndedAt: offsetDateTime,
 		samples: z
 			.array(edgeUsageSampleSchema)
 			.nonempty()

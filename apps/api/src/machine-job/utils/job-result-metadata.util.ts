@@ -28,3 +28,12 @@ export function validJobResult<Desc extends DescMessage>(
 		return null;
 	}
 }
+
+export function isJsonText(value: string): boolean {
+	try {
+		const parsed: unknown = JSON.parse(value);
+		return typeof parsed === 'object' && parsed !== null;
+	} catch {
+		return false;
+	}
+}

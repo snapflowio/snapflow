@@ -18,26 +18,18 @@ import {
 	MINUTES_PER_HOUR,
 } from '@snapflow/schemas/common/constants/time.constants';
 import {
-	MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC,
+	MACHINE_DEFAULT_MAINTENANCE_WINDOW,
 	MACHINE_MAINTENANCE_WINDOW,
 	MACHINE_OFFER_LIMITS,
 	MACHINE_UNCLAIMED_FLOAT_LIMITS,
 } from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
+import {
+	formatMaintenanceWindow,
+	minutesToClock,
+} from '@snapflow/schemas/machine/utils/maintenance-window.util';
 import { formatTimeLabel } from '#lib/components/ui/chip/chip-time-picker.svelte';
 import { formatCount } from '#lib/utils/format.ts';
-import {
-	formatMicroUsdAmount,
-	MICRO_USD_PER_USD,
-	usdInputToMicroUsd,
-} from '#lib/utils/usd.ts';
-
-const DEFAULT_MAINTENANCE_WINDOW: MachineMaintenanceWindow = {
-	startMinuteUtc: MACHINE_MAINTENANCE_WINDOW.DEFAULT_START_MINUTE_UTC,
-	durationMinutes: MACHINE_MAINTENANCE_WINDOW.DEFAULT_DURATION_MINUTES,
-};
-
-const DEFAULT_UNCLAIMED_FLOAT_BASE_UNITS =
-	BigInt(MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC) * MICRO_USD_PER_USD;
+import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 export interface HostSettingsDraft {
 	customWindow: boolean;
@@ -89,16 +81,7 @@ export const OFFER_FIELDS = [
 	maximum: number;
 }[];
 
-const CLOCK_DIGITS = 2;
 const CLOCK_PATTERN = /^(\d{2}):(\d{2})$/;
-
-function pad(value: number): string {
-	return value.toString().padStart(CLOCK_DIGITS, '0');
-}
-
-function minutesToClock(minutes: number): string {
-	return `${pad(Math.floor(minutes / MINUTES_PER_HOUR))}:${pad(minutes % MINUTES_PER_HOUR)}`;
-}
 
 function clockToMinutes(clock: string): number | null {
 	const match = CLOCK_PATTERN.exec(clock);
@@ -116,31 +99,29 @@ function inRange(value: number | null, minimum: number, maximum: number) {
 	return value !== null && value >= minimum && value <= maximum;
 }
 
-function formatMaintenanceWindow(
-	maintenance: MachineMaintenanceWindow
-): string {
-	const end =
-		(maintenance.startMinuteUtc + maintenance.durationMinutes) %
-		MINUTES_PER_DAY;
-	return `${minutesToClock(maintenance.startMinuteUtc)} to ${minutesToClock(end)} UTC`;
+function windowLabel({
+	startMinuteUtc,
+	durationMinutes,
+}: MachineMaintenanceWindow): string {
+	return formatMaintenanceWindow(startMinuteUtc, durationMinutes);
 }
 
-export const DEFAULT_MAINTENANCE_WINDOW_LABEL = formatMaintenanceWindow(
-	DEFAULT_MAINTENANCE_WINDOW
+export const DEFAULT_MAINTENANCE_WINDOW_LABEL = windowLabel(
+	MACHINE_DEFAULT_MAINTENANCE_WINDOW
 );
 
 export function maintenanceWindowLabel(settings: MachineHostSettings): string {
-	return formatMaintenanceWindow(
-		settings.maintenanceWindow ?? DEFAULT_MAINTENANCE_WINDOW
+	return windowLabel(
+		settings.maintenanceWindow ?? MACHINE_DEFAULT_MAINTENANCE_WINDOW
 	);
 }
 
 export const DEFAULT_WINDOW_START_LABEL = formatTimeLabel(
-	minutesToClock(DEFAULT_MAINTENANCE_WINDOW.startMinuteUtc)
+	minutesToClock(MACHINE_DEFAULT_MAINTENANCE_WINDOW.startMinuteUtc)
 );
 
 export const DEFAULT_UNCLAIMED_FLOAT_AMOUNT = formatMicroUsdAmount(
-	DEFAULT_UNCLAIMED_FLOAT_BASE_UNITS.toString()
+	MACHINE_UNCLAIMED_FLOAT_LIMITS.DEFAULT.toString()
 );
 
 export const DEFAULT_UNCLAIMED_FLOAT_LABEL = `${DEFAULT_UNCLAIMED_FLOAT_AMOUNT} USDC`;
@@ -148,7 +129,8 @@ export const DEFAULT_UNCLAIMED_FLOAT_LABEL = `${DEFAULT_UNCLAIMED_FLOAT_AMOUNT} 
 export function hostSettingsDraft(
 	settings: MachineHostSettings
 ): HostSettingsDraft {
-	const maintenance = settings.maintenanceWindow ?? DEFAULT_MAINTENANCE_WINDOW;
+	const maintenance =
+		settings.maintenanceWindow ?? MACHINE_DEFAULT_MAINTENANCE_WINDOW;
 	return {
 		customWindow: settings.maintenanceWindow !== null,
 		windowStart: minutesToClock(maintenance.startMinuteUtc),

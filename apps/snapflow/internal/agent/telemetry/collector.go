@@ -67,7 +67,7 @@ type Collector struct {
 	resourcesMutex      sync.RWMutex
 	allocated           microvm.Allocation
 	support             microvm.Allocation
-	startedSandboxCount float64
+	startedSandboxCount int
 }
 
 type CPUSnapshot struct {
@@ -158,7 +158,7 @@ func (c *Collector) collect(ctx context.Context) (*readiness.HostMetrics, error)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get snapshot count: %w", err)
 	}
-	metrics.SnapshotCount = float64(imageCount)
+	metrics.SnapshotCount = imageCount
 
 	c.resourcesMutex.RLock()
 	metrics.AllocatedCPU = float64(c.allocated.CPUVCPUs)
@@ -263,7 +263,7 @@ func (c *Collector) recordAllocatedResources(ctx context.Context) {
 		c.log.ErrorContext(ctx, "Failed to inspect microVM inventory", "error", err)
 		return
 	}
-	var startedSandboxCount float64
+	var startedSandboxCount int
 	for _, observation := range inventory {
 		if observation.Info.State == microvm.StateStarted {
 			startedSandboxCount++

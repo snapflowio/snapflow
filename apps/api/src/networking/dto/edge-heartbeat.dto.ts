@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import { uniqueItems } from '@snapflow/schemas/common/refinements/unique-items.refinement';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
@@ -93,7 +94,7 @@ const edgeVersion = z.string().max(NETWORKING_LIMITS.maximumVersionLength);
 export const edgeHeartbeatSchema = contract(
 	'EdgeHeartbeatDto',
 	z.strictObject({
-		startedAt: z.iso.datetime({ offset: true }),
+		startedAt: offsetDateTime,
 		version: edgeVersion,
 		routeTableVersion: edgeVersion,
 		capacity: edgeCapacitySnapshotSchema,

@@ -16,13 +16,8 @@ import {
 	JOB_LIFECYCLE_PHASE,
 	MACHINE_RELIABILITY_LIMITS,
 } from '../../machine/constants/machine-reliability.constants';
+import { reliabilityEvidenceValue } from '../../machine/schemas/machine-reliability-evidence.schema';
 import { jobErrorCodeSchema } from '../enums/job-error-code.enum';
-
-const evidenceValue = z.union([
-	z.string().max(MACHINE_RELIABILITY_LIMITS.EVIDENCE_VALUE),
-	z.number(),
-	z.boolean(),
-]);
 
 export const jobExecutionResultSchema = contract(
 	'JobExecutionResultDto',
@@ -44,10 +39,15 @@ export const jobExecutionResultSchema = contract(
 			maxEntries: MACHINE_RELIABILITY_LIMITS.TIMING_FIELDS,
 			maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
 		}).optional(),
-		evidence: boundedRecord(evidenceValue, {
-			maxEntries: MACHINE_RELIABILITY_LIMITS.EVIDENCE_FIELDS,
-			maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
-		}).optional(),
+		evidence: boundedRecord(
+			reliabilityEvidenceValue(
+				z.string().max(MACHINE_RELIABILITY_LIMITS.EVIDENCE_VALUE)
+			),
+			{
+				maxEntries: MACHINE_RELIABILITY_LIMITS.EVIDENCE_FIELDS,
+				maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
+			}
+		).optional(),
 	})
 );
 

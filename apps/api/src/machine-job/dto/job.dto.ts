@@ -19,28 +19,19 @@ import { TIMESTAMP_EXAMPLE } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import { CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS } from '../../infra/control-wake/constants/control-wake.constants';
 import {
+	JOB_ERROR_MESSAGE_EXAMPLE,
 	JOB_ERROR_MESSAGE_MAX_LENGTH,
 	JOB_POLL_DEFAULT_LIMIT,
 	JOB_POLL_MAX_LIMIT,
+	JOB_RESULT_METADATA_JSON_ERROR,
 	JOB_RESULT_METADATA_MAX_LENGTH,
 } from '../constants/job-execution.constants';
 import type { Job } from '../entities/job.entity';
 import { JobStatus, jobStatusSchema } from '../enums/job-status.enum';
 import { JobType, jobTypeSchema } from '../enums/job-type.enum';
 import { ResourceType } from '../enums/resource-type.enum';
+import { isJsonText } from '../utils/job-result-metadata.util';
 import { jobExecutionResultSchema } from './job-execution-result.dto';
-
-const JOB_ERROR_MESSAGE_EXAMPLE = 'Failed to create sandbox';
-const JSON_TEXT_ERROR = 'Must be a JSON object or array';
-
-function isJsonText(value: string): boolean {
-	try {
-		const parsed: unknown = JSON.parse(value);
-		return typeof parsed === 'object' && parsed !== null;
-	} catch {
-		return false;
-	}
-}
 
 export const jobSchema = contract(
 	'Job',
@@ -183,7 +174,7 @@ export const updateJobStatusSchema = contract(
 		resultMetadata: z
 			.string()
 			.max(JOB_RESULT_METADATA_MAX_LENGTH)
-			.refine(isJsonText, { error: JSON_TEXT_ERROR })
+			.refine(isJsonText, { error: JOB_RESULT_METADATA_JSON_ERROR })
 			.optional()
 			.meta({ description: 'Result metadata for the job' }),
 		executionResult: jobExecutionResultSchema,

@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { ABUSE_REPORT_LIMITS } from '../constants/abuse.constants';
@@ -47,7 +48,7 @@ const machineSandboxAbuseSchema = contract(
 export const machineAbuseReportSchema = contract(
 	'MachineAbuseReport',
 	z.strictObject({
-		observedAt: z.iso.datetime({ offset: true }).meta({
+		observedAt: offsetDateTime.meta({
 			description: 'When the machine evaluated the signals',
 		}),
 		sandboxes: z

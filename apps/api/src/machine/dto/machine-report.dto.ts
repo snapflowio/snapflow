@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { int64, positiveInteger } from '../../common/dto/fields/number.field';
@@ -19,7 +20,6 @@ import {
 import { machineDiagnosticStatusSchema } from '../enums/machine-diagnostic-status.enum';
 import { machinePaymentHoldReasonSchema } from '../enums/machine-payment-hold-reason.enum';
 
-const reportedAt = z.iso.datetime({ offset: true });
 const reportText = z.string().max(MACHINE_REPORT_LIMITS.maximumTextLength);
 const benchmarkField = z
 	.string()
@@ -56,7 +56,7 @@ export const machineDiagnosticsSchema = contract(
 		checks: z
 			.array(machineDiagnosticCheckSchema)
 			.max(MACHINE_REPORT_LIMITS.maximumChecks),
-		checkedAt: reportedAt.meta({
+		checkedAt: offsetDateTime.meta({
 			description: 'When the machine ran the checks',
 		}),
 	})
@@ -72,7 +72,7 @@ const machinePaymentHoldSchema = contract(
 		detail: reportText.meta({
 			description: 'The amounts or window behind the reason',
 		}),
-		heldAt: reportedAt.meta({ description: 'When the machine held it' }),
+		heldAt: offsetDateTime.meta({ description: 'When the machine held it' }),
 	})
 );
 
@@ -85,7 +85,7 @@ export const machinePaymentHoldsSchema = contract(
 			.meta({
 				description: 'Sandboxes the machine paused until their customers pay',
 			}),
-		observedAt: reportedAt.meta({
+		observedAt: offsetDateTime.meta({
 			description: 'When the machine read its holds',
 		}),
 	})
@@ -106,7 +106,7 @@ export const machineLocalBenchmarkSchema = contract(
 	'MachineLocalBenchmark',
 	z.strictObject({
 		schema: benchmarkField,
-		recordedAt: reportedAt,
+		recordedAt: offsetDateTime,
 		architecture: benchmarkField,
 		kernel: benchmarkField,
 		logicalCpus: positiveInteger,
@@ -139,7 +139,7 @@ export const machineTrafficReportSchema = contract(
 			description:
 				'Bytes every sandbox on the machine sent and received this month, as a decimal string',
 		}),
-		observedAt: reportedAt.meta({
+		observedAt: offsetDateTime.meta({
 			description: 'When the machine read its counters',
 		}),
 	})

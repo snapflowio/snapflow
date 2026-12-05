@@ -16,11 +16,9 @@
 
 import * as z from 'zod';
 
-export const dateTimeCodec = z.codec(
-	z.iso.datetime({ offset: true }),
-	z.date(),
-	{
-		decode: (value) => new Date(value),
-		encode: (date) => date.toISOString(),
-	}
-);
+export const offsetDateTime = z.iso.datetime({ offset: true });
+
+export const dateTimeCodec = z.codec(offsetDateTime, z.date(), {
+	decode: (value) => new Date(value),
+	encode: (date) => date.toISOString(),
+});

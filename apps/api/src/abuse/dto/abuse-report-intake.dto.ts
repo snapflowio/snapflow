@@ -8,6 +8,7 @@
  */
 
 import { ABUSE_INTAKE_LIMITS } from '@snapflow/schemas/abuse/constants/abuse-intake.constants';
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { ipAddress } from '../../common/dto/fields/ip-address.field';
@@ -120,8 +121,8 @@ const ispComplaintDetailsFields = z.strictObject({
 		.optional()
 		.meta({ description: 'Destination port, when the complaint names one' }),
 	protocol: ispComplaintProtocolSchema,
-	observedFrom: z.iso.datetime({ offset: true }),
-	observedUntil: z.iso.datetime({ offset: true }),
+	observedFrom: offsetDateTime,
+	observedUntil: offsetDateTime,
 });
 
 export const ispComplaintDetailsSchema = contract(

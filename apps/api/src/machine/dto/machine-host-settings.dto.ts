@@ -9,10 +9,15 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import {
-	MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC,
+	MACHINE_DEFAULT_MAINTENANCE_WINDOW,
 	MACHINE_MAINTENANCE_WINDOW,
 	MACHINE_OFFER_LIMITS,
+	MACHINE_UNCLAIMED_FLOAT_LIMITS,
 } from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
+import {
+	formatMaintenanceWindow,
+	minutesToClock,
+} from '@snapflow/schemas/machine/utils/maintenance-window.util';
 import * as z from 'zod';
 import { MICRO_USD_PER_USD } from '../../common/constants/money.constants';
 import { positiveInteger } from '../../common/dto/fields/number.field';
@@ -26,9 +31,10 @@ import {
 import { abuseEnforcementModeSchema } from '../../settings/enums/abuse-enforcement-mode.enum';
 import { MACHINE_UNCLAIMED_FLOAT_PATTERN } from '../constants/machine-host-settings.constants';
 
-const DEFAULT_UNCLAIMED_FLOAT_EXAMPLE = (
-	BigInt(MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC) * MICRO_USD_PER_USD
-).toString();
+const {
+	startMinuteUtc: DEFAULT_START_MINUTE_UTC,
+	durationMinutes: DEFAULT_DURATION_MINUTES,
+} = MACHINE_DEFAULT_MAINTENANCE_WINDOW;
 
 export const machineMaintenanceWindowSchema = contract(
 	'MachineMaintenanceWindow',
@@ -38,9 +44,8 @@ export const machineMaintenanceWindowSchema = contract(
 			.nonnegative()
 			.max(MACHINE_MAINTENANCE_WINDOW.MAXIMUM_START_MINUTE_UTC)
 			.meta({
-				description:
-					'Minute of the UTC day the window opens at; 240 is 04:00 UTC',
-				example: MACHINE_MAINTENANCE_WINDOW.DEFAULT_START_MINUTE_UTC,
+				description: `Minute of the UTC day the window opens at; ${DEFAULT_START_MINUTE_UTC} is ${minutesToClock(DEFAULT_START_MINUTE_UTC)} UTC`,
+				example: DEFAULT_START_MINUTE_UTC,
 			}),
 		durationMinutes: z
 			.int()
@@ -48,7 +53,7 @@ export const machineMaintenanceWindowSchema = contract(
 			.max(MACHINE_MAINTENANCE_WINDOW.MAXIMUM_DURATION_MINUTES)
 			.meta({
 				description: 'How long the window stays open; it may run past midnight',
-				example: MACHINE_MAINTENANCE_WINDOW.DEFAULT_DURATION_MINUTES,
+				example: DEFAULT_DURATION_MINUTES,
 			}),
 	})
 );
@@ -85,8 +90,7 @@ const machineOfferSchema = contract(
 
 const machineHostSettingsFields = z.strictObject({
 	maintenanceWindow: machineMaintenanceWindowSchema.nullable().meta({
-		description:
-			'The daily UTC window the platform lets the machine start release updates in; null keeps the default, 04:00 to 06:00 UTC',
+		description: `The daily UTC window the platform lets the machine start release updates in; null keeps the default, ${formatMaintenanceWindow(DEFAULT_START_MINUTE_UTC, DEFAULT_DURATION_MINUTES)}`,
 	}),
 	offer: machineOfferSchema.meta({
 		description: 'The capacity the machine offers to sandboxes',
@@ -96,8 +100,8 @@ const machineHostSettingsFields = z.strictObject({
 		.regex(MACHINE_UNCLAIMED_FLOAT_PATTERN)
 		.nullable()
 		.meta({
-			description: `Most signed but unclaimed value, in USDC base units, a payment channel may carry before the machine holds its sandbox; null keeps the default of ${MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC} USDC`,
-			example: DEFAULT_UNCLAIMED_FLOAT_EXAMPLE,
+			description: `Most signed but unclaimed value, in USDC base units, a payment channel may carry before the machine holds its sandbox; null keeps the default of ${MACHINE_UNCLAIMED_FLOAT_LIMITS.DEFAULT / MICRO_USD_PER_USD} USDC`,
+			example: MACHINE_UNCLAIMED_FLOAT_LIMITS.DEFAULT.toString(),
 		}),
 });
 

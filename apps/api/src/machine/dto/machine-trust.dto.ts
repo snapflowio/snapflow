@@ -29,6 +29,7 @@ import type { MachineAssessment } from '../entities/machine-assessment.entity';
 import type { MachineReliabilityEvent } from '../entities/machine-reliability-event.entity';
 import { machineReliabilitySourceSchema } from '../enums/machine-reliability-source.enum';
 import type { LatestMachineQualificationRow } from '../queries/machine-latest-qualification.query';
+import { reliabilityEvidenceValue } from '../schemas/machine-reliability-evidence.schema';
 
 const optionalTimestamp = nullableTimestamp.optional();
 
@@ -136,8 +137,6 @@ export function toMachineTrustDto(
 	};
 }
 
-const evidenceValue = z.union([z.string(), z.number(), z.boolean()]);
-
 const machineReliabilityEventSchema = contract(
 	'MachineReliabilityEventDto',
 	z.object({
@@ -153,7 +152,7 @@ const machineReliabilityEventSchema = contract(
 		severity: z.enum(MACHINE_RELIABILITY_SEVERITY),
 		reasonCode: z.string(),
 		evidenceDigest: z.string(),
-		evidence: z.record(z.string(), evidenceValue),
+		evidence: z.record(z.string(), reliabilityEvidenceValue()),
 		source: machineReliabilitySourceSchema.meta({
 			description:
 				'Who observed the event: the platform outranks what the machine reports',

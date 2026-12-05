@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { MACHINE_UPDATE_TEXT_MAX_LENGTH } from '../constants/machine-update.constants';
 import { machineUpdatePhaseSchema } from '../enums/machine-update-phase.enum';
 
 const updateText = z.string().max(MACHINE_UPDATE_TEXT_MAX_LENGTH);
-const reportedAt = z.iso.datetime({ offset: true });
 
 const machineReleaseSummarySchema = contract(
 	'MachineReleaseSummaryDto',
@@ -21,7 +21,7 @@ const machineReleaseSummarySchema = contract(
 		digest: updateText,
 		channel: updateText,
 		version: updateText,
-		installedAt: reportedAt,
+		installedAt: offsetDateTime,
 	})
 );
 
@@ -34,7 +34,7 @@ export const machineUpdateStatusSchema = contract(
 		active: machineReleaseSummarySchema.optional(),
 		previous: machineReleaseSummarySchema.optional(),
 		lastFailure: updateText.optional(),
-		updatedAt: reportedAt,
+		updatedAt: offsetDateTime,
 	})
 );
 

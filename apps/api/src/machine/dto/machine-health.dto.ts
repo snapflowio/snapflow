@@ -85,13 +85,14 @@ const machineHealthMetricsSchema = contract(
 				'Disk in GiB the machine holds outside sandboxes: image builders and their build disks, image caches and volumes',
 			example: 40,
 		}),
-		currentSnapshotCount: z.number().meta({
+		currentSnapshotCount: nonnegativeInteger.meta({
 			description: 'Number of snapshots currently stored',
 			example: 5,
 		}),
-		currentStartedSandboxes: z
-			.number()
-			.meta({ description: 'Number of started sandboxes', example: 10 }),
+		currentStartedSandboxes: nonnegativeInteger.meta({
+			description: 'Number of started sandboxes',
+			example: 10,
+		}),
 		cpu: z
 			.number()
 			.meta({ description: 'Total CPU cores on the machine', example: 8 }),

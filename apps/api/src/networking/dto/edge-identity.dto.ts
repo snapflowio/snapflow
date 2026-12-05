@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
@@ -20,7 +21,7 @@ import {
 import { NETWORKING_LIMITS } from '../constants/networking.constants';
 
 const edgeIdentityProofShape = {
-	issuedAt: z.iso.datetime({ offset: true }),
+	issuedAt: offsetDateTime,
 	nonce: z
 		.string()
 		.regex(BASE64_URL_PATTERN)

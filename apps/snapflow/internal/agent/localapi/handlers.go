@@ -64,7 +64,7 @@ func (handlers *handlers) machineInfo(writer http.ResponseWriter, request *http.
 			CurrentAllocatedCPU:          float64(metrics.AllocatedCPU),
 			CurrentAllocatedMemoryMiB:    metrics.AllocatedMemoryMiB,
 			CurrentAllocatedDiskGiB:      float64(metrics.AllocatedDiskGiB),
-			CurrentSnapshotCount:         int(metrics.SnapshotCount),
+			CurrentSnapshotCount:         metrics.SnapshotCount,
 			CurrentStartedSandboxes:      int64(metrics.StartedSandboxCount),
 		},
 		AppVersion: handlers.version,

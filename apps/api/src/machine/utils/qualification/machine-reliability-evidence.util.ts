@@ -22,10 +22,9 @@ import {
 	type MachineReliabilityOutcome,
 	type MachineReliabilitySeverity,
 } from '../../constants/machine-reliability.constants';
+import type { ReliabilityEvidence } from '../../schemas/machine-reliability-evidence.schema';
 import { claimedFaultDomain } from '../machine-error-code.util';
 import { machineWorkloadFingerprint } from '../machine-workload-fingerprint.util';
-
-type EvidenceFields = Record<string, string | number | boolean>;
 
 export function reportedFaultDomain(
 	result: JobExecutionResultDto
@@ -80,8 +79,8 @@ export function sandboxWorkloadFingerprint(
 }
 
 export function sanitizeEvidence(
-	input: EvidenceFields | undefined
-): EvidenceFields {
+	input: ReliabilityEvidence | undefined
+): ReliabilityEvidence {
 	if (!input) return {};
 	return Object.fromEntries(
 		Object.entries(input)
@@ -113,7 +112,7 @@ function sanitizeTimings(
 export function reliabilityEvidenceDigest(
 	identity: Record<string, string | number | null>,
 	result: JobExecutionResultDto | null,
-	evidence: EvidenceFields
+	evidence: ReliabilityEvidence
 ): string {
 	return createHash('sha256')
 		.update(

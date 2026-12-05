@@ -3080,12 +3080,12 @@ type MachineHealthMetrics struct {
 	// CurrentSnapshotCount Number of snapshots currently stored
 	//
 	// Example: 5
-	CurrentSnapshotCount float64 `json:"currentSnapshotCount"`
+	CurrentSnapshotCount int `json:"currentSnapshotCount"`
 
 	// CurrentStartedSandboxes Number of started sandboxes
 	//
 	// Example: 10
-	CurrentStartedSandboxes float64 `json:"currentStartedSandboxes"`
+	CurrentStartedSandboxes int `json:"currentStartedSandboxes"`
 
 	// CurrentSupportCpu CPU cores the machine holds outside sandboxes, such as for image builders
 	//

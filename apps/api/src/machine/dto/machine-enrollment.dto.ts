@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import {
 	hexString,
 	safeDisplayString,
@@ -38,7 +39,7 @@ const machineEnrollmentProofFields = z.strictObject({
 		description:
 			"Address of the machine's secp256k1 host key, the on-chain host of its payment channels",
 	}),
-	issuedAt: z.iso.datetime({ offset: true }).meta({
+	issuedAt: offsetDateTime.meta({
 		description: 'Time the proof was signed, within five minutes of now',
 	}),
 	nonce: z

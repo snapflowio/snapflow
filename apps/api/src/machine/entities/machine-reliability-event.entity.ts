@@ -33,6 +33,7 @@ import {
 	MACHINE_RELIABILITY_SOURCE,
 	type MachineReliabilitySource,
 } from '../enums/machine-reliability-source.enum';
+import type { ReliabilityEvidence } from '../schemas/machine-reliability-evidence.schema';
 import { Machine } from './machine.entity';
 import { MachineSession } from './machine-session.entity';
 
@@ -280,7 +281,7 @@ export class MachineReliabilityEvent {
 		columnType: 'jsonb',
 		defaultRaw: "'{}'::jsonb",
 	})
-	evidence: Record<string, string | number | boolean> = {};
+	evidence: ReliabilityEvidence = {};
 
 	@Property({
 		type: 'datetime',
