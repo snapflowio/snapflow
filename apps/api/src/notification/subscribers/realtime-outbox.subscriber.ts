@@ -18,7 +18,7 @@ import { REALTIME_TOPIC } from '@snapflow/contracts';
 import { MachineDto } from '../../machine/dto/machine.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import { VolumeDto } from '../../volume/dto/volume.dto';
+import { toVolumeDto } from '../../volume/dto/volume.dto';
 import { Volume } from '../../volume/entities/volume.entity';
 import { VolumeState } from '../../volume/enums/volume-state.enum';
 import { RealtimeOutboxEvent } from '../entities/realtime-outbox-event.entity';
@@ -95,21 +95,21 @@ const OUTBOX_SOURCES: readonly OutboxSource[] = [
 	outboxSource(Volume, {
 		created: (volume) => ({
 			topic: REALTIME_TOPIC.VOLUME_CREATED,
-			volume: VolumeDto.from(volume),
+			volume: toVolumeDto(volume),
 		}),
 		updated: {
 			state: (volume, previous) =>
 				isVolumeState(previous)
 					? {
 							topic: REALTIME_TOPIC.VOLUME_STATE_UPDATED,
-							volume: VolumeDto.from(volume),
+							volume: toVolumeDto(volume),
 							oldState: previous,
 							newState: volume.state,
 						}
 					: null,
 			lastUsedAt: (volume) => ({
 				topic: REALTIME_TOPIC.VOLUME_LAST_USED_AT_UPDATED,
-				volume: VolumeDto.from(volume),
+				volume: toVolumeDto(volume),
 			}),
 		},
 	}),

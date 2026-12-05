@@ -7,19 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, Max, Min } from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
 const MAXIMUM_VOLUME_SIZE_GIB = 16_384;
 
-export class ResizeVolumeDto {
-	@ApiProperty({
-		description: 'New volume size in GiB. Persistent volumes cannot shrink.',
-		minimum: 1,
-		maximum: MAXIMUM_VOLUME_SIZE_GIB,
+export const resizeVolumeSchema = contract(
+	'ResizeVolumeDto',
+	z.strictObject({
+		targetSizeGiB: z.int().min(1).max(MAXIMUM_VOLUME_SIZE_GIB).meta({
+			description: 'New volume size in GiB. Persistent volumes cannot shrink.',
+		}),
 	})
-	@IsInt()
-	@Min(1)
-	@Max(MAXIMUM_VOLUME_SIZE_GIB)
-	targetSizeGiB: number;
-}
+);
+
+export type ResizeVolumeDto = z.output<typeof resizeVolumeSchema>;

@@ -7,27 +7,21 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { IsInt, IsString, Max, Min } from 'class-validator';
-import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
+import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
 const MAXIMUM_CREATED_VOLUME_SIZE_GIB = 2_048;
 
-@ApiSchema({ name: 'CreateVolume' })
-export class CreateVolumeDto {
-	@ApiProperty()
-	@IsString()
-	@IsSafeDisplayString()
-	name: string;
-
-	@ApiProperty({
-		description: 'Persistent block volume size in GiB',
-		example: 10,
-		minimum: 1,
-		maximum: MAXIMUM_CREATED_VOLUME_SIZE_GIB,
+export const createVolumeSchema = contract(
+	'CreateVolume',
+	z.strictObject({
+		name: safeDisplayString,
+		sizeGiB: z.int().min(1).max(MAXIMUM_CREATED_VOLUME_SIZE_GIB).meta({
+			description: 'Persistent block volume size in GiB',
+			example: 10,
+		}),
 	})
-	@IsInt()
-	@Min(1)
-	@Max(MAXIMUM_CREATED_VOLUME_SIZE_GIB)
-	sizeGiB: number;
-}
+);
+
+export type CreateVolumeDto = z.output<typeof createVolumeSchema>;
