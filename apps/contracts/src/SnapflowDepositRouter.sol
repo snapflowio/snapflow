@@ -87,7 +87,6 @@ contract SnapflowDepositRouter is ISnapflowDepositRouter, ReentrancyGuardTransie
     }
 
     function disableAutoTopUp() external {
-        if (_autoTopUps[msg.sender].amount == 0) revert AutoTopUpNotEnabled(msg.sender);
         delete _autoTopUps[msg.sender];
         emit AutoTopUpDisabled(msg.sender);
     }
