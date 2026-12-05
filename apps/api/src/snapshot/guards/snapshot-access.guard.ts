@@ -9,12 +9,12 @@
 
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { isUUID } from 'class-validator';
 import {
 	ResourceAccessGuard,
 	type ResourceRequest,
 } from '../../common/guards/resource-access.guard';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
+import { isValidUuid } from '../../common/utils/uuid.util';
 import { ALLOW_GENERAL_SNAPSHOTS_KEY } from '../decorators/allow-general-snapshots.decorator';
 import type { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotNotFoundException } from '../exceptions/snapshot-not-found.exception';
@@ -51,7 +51,7 @@ export class SnapshotAccessGuard extends ResourceAccessGuard {
 		idOrName: string,
 		organizationId: string
 	): Promise<Snapshot> {
-		return isUUID(idOrName)
+		return isValidUuid(idOrName)
 			? this.snapshotService.getSnapshot(idOrName)
 			: this.snapshotService.getSnapshotByName(idOrName, organizationId);
 	}

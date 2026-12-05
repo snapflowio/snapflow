@@ -8,6 +8,7 @@
  */
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import {
 	ArrayMaxSize,
 	ArrayMinSize,
@@ -19,7 +20,6 @@ import {
 	Matches,
 	ValidateIf,
 } from 'class-validator';
-import { MICRO_USD_PATTERN } from '../../common/constants/money.constants';
 import { PLACEMENT_LOCATION_LIMIT } from '../../location/constants/location.constants';
 import { IsLocationCode } from '../../location/validators/is-location-code.validator';
 import { MachineCategory } from '../../marketplace/enums/machine-category.enum';
@@ -138,7 +138,7 @@ export class SandboxPlacementRequestDto {
 			takesMaximumPrice(placement) &&
 			placement.maxHourlyPriceMicroUsd !== undefined
 	)
-	@Matches(MICRO_USD_PATTERN)
+	@Matches(DECIMAL_STRING_PATTERN)
 	maxHourlyPriceMicroUsd?: string;
 }
 
@@ -194,7 +194,7 @@ export class StartSandboxDto {
 			'Highest all-in hourly price accepted when the sandbox moves, in micro-USD',
 	})
 	@IsOptional()
-	@Matches(MICRO_USD_PATTERN)
+	@Matches(DECIMAL_STRING_PATTERN)
 	maxHourlyPriceMicroUsd?: string;
 }
 
@@ -214,6 +214,6 @@ export class MoveSandboxDto {
 		description: 'Highest all-in hourly price accepted, in micro-USD',
 	})
 	@IsOptional()
-	@Matches(MICRO_USD_PATTERN)
+	@Matches(DECIMAL_STRING_PATTERN)
 	maxHourlyPriceMicroUsd?: string;
 }

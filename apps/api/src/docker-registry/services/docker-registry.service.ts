@@ -10,11 +10,11 @@
 import { randomUUID } from 'node:crypto';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { isUUID } from 'class-validator';
 import { DOCKER_REGISTRY_CREATION_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
 import type { CursorPage } from '../../common/dto/cursor-page.dto';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
+import { isValidUuid } from '../../common/utils/uuid.util';
 import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
 import { MAXIMUM_ORGANIZATION_REGISTRIES } from '../constants/docker-registry-persistence.constants';
 import type { CreateDockerRegistryInternalDto } from '../dto/create-docker-registry-internal.dto';
@@ -94,7 +94,7 @@ export class DockerRegistryService {
 	}
 
 	async assertPlatformRegistry(registryId: string): Promise<void> {
-		const registry = isUUID(registryId)
+		const registry = isValidUuid(registryId)
 			? await this.entityManager.findOne(
 					DockerRegistry,
 					{ id: registryId, organizationId: null },
@@ -155,7 +155,7 @@ export class DockerRegistryService {
 	}
 
 	private async findStored(registryId: string): Promise<DockerRegistry | null> {
-		return isUUID(registryId)
+		return isValidUuid(registryId)
 			? this.entityManager.findOne(DockerRegistry, { id: registryId })
 			: null;
 	}

@@ -8,9 +8,9 @@
  */
 
 import { BadRequestException } from '@nestjs/common';
-import { isUUID } from 'class-validator';
 import { CommonErrorCode } from '../../enums/common-error-code.enum';
 import { commonApiError } from '../error/api-error.util';
+import { isValidUuid } from '../uuid.util';
 
 const CURSOR_SEPARATOR = ':';
 
@@ -35,7 +35,7 @@ export function decodeTimestampIdCursor(value: string): TimestampIdCursor {
 		separator <= 0 ||
 		!Number.isSafeInteger(timestamp) ||
 		timestamp < 0 ||
-		!isUUID(id)
+		!isValidUuid(id)
 	) {
 		throw new BadRequestException(
 			commonApiError(CommonErrorCode.CURSOR_INVALID)

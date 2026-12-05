@@ -32,8 +32,8 @@ tasks:
     description: "Prints the OpenAPI changelog against origin/main and fails on breaking changes"
     script: |
       base="$(git merge-base origin/main HEAD):apps/api/openapi.json"
-      go -C libs/api-client-go tool oasdiff changelog "$base" ../../apps/api/openapi.json
-      go -C libs/api-client-go tool oasdiff breaking --fail-on ERR "$base" ../../apps/api/openapi.json
+      go -C libs/api-client-go tool oasdiff changelog --flatten-allof "$base" ../../apps/api/openapi.json
+      go -C libs/api-client-go tool oasdiff breaking --flatten-allof --fail-on ERR "$base" ../../apps/api/openapi.json
     deps:
       - "api:openapi"
     options:

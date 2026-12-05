@@ -68,6 +68,7 @@ api:
   - "libs/contracts/**"
   - "libs/microvm-go/**"
   - "libs/organization-access/**"
+  - "libs/schemas/**"
   - "libs/machine-proto/**"
   - "libs/toolbox-api-client/**"
   - "libs/tunnel-go/**"

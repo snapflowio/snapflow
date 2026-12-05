@@ -9,8 +9,8 @@
 
 import { applyDecorators } from '@nestjs/common';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { MAXIMUM_SEARCH_QUERY_LENGTH } from '@snapflow/schemas/common/constants/query-limits.constants';
 import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
-import { MAXIMUM_SEARCH_QUERY_LENGTH } from '../constants/query.constants';
 
 export function SearchQuery(description: string) {
 	return applyDecorators(

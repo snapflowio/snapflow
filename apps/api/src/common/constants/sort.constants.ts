@@ -8,7 +8,7 @@
  */
 
 import { QueryOrder } from '@mikro-orm/core';
-import { SortDirection } from '../enums/sort-direction.enum';
+import { SortDirection } from '@snapflow/schemas/common/enums/sort-direction.enum';
 
 export const QUERY_ORDERS = {
 	[SortDirection.ASC]: QueryOrder.ASC,

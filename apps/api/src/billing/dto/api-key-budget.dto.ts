@@ -8,8 +8,8 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { IsInt, IsOptional, Matches, Min } from 'class-validator';
-import { MICRO_USD_PATTERN } from '../../common/constants/money.constants';
 import { FUNDING_POLICY } from '../constants/funding.constants';
 
 const MINIMUM_CONCURRENT_SANDBOXES = 1;
@@ -74,7 +74,7 @@ export class UpdateApiKeyBudgetDto {
 		description: COMPUTE_SPEND_LIMIT_DESCRIPTION,
 	})
 	@IsOptional()
-	@Matches(MICRO_USD_PATTERN)
+	@Matches(DECIMAL_STRING_PATTERN)
 	computeSpendLimitMicroUsd: string | null;
 
 	@ApiProperty({

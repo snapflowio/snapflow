@@ -7,8 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import * as z from 'zod';
+
+const uuidSchema = z.uuid();
+
 export function isValidUuid(value: string): boolean {
-	return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-		value
-	);
+	return uuidSchema.safeParse(value).success;
 }

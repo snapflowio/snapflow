@@ -8,10 +8,10 @@
  */
 
 import { BadRequestException } from '@nestjs/common';
-import { isUUID } from 'class-validator';
 import type { CursorPage } from '../../../common/dto/cursor-page.dto';
 import { CommonErrorCode } from '../../../common/enums/common-error-code.enum';
 import { commonApiError } from '../../../common/utils/error/api-error.util';
+import { isValidUuid } from '../../../common/utils/uuid.util';
 import { parseDatabaseTimestamp } from '../../../infra/database/utils/database-time.util';
 import type { BillingSandboxUsageDto } from '../../dto/billing.dto';
 import {
@@ -54,7 +54,7 @@ export function decodeSandboxUsageCursor(
 	if (
 		cursorSort !== sort ||
 		typeof sandboxId !== 'string' ||
-		!isUUID(sandboxId) ||
+		!isValidUuid(sandboxId) ||
 		!isValidSortValue(value, sort)
 	) {
 		throw new BadRequestException(

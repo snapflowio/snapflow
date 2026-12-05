@@ -8,9 +8,9 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { Matches } from 'class-validator';
 import type { Address, Hash } from 'viem';
-import { MICRO_USD_PATTERN } from '../../common/constants/money.constants';
 import {
 	EVM_ADDRESS_API_PROPERTY,
 	EVM_HASH_PATTERN,
@@ -87,7 +87,7 @@ export class RecordPaymentChannelRefundDto {
 		description:
 			'The amount due the admin saw and sent, micro-USD; rejected if the channel now owes a different amount',
 	})
-	@Matches(MICRO_USD_PATTERN)
+	@Matches(DECIMAL_STRING_PATTERN)
 	dueMicroUsd: string;
 }
 

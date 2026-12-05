@@ -15,13 +15,13 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { isUUID } from 'class-validator';
 import { ID_OR_NAME_MATCH_LIMIT } from '../../common/constants/query.constants';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import type { CursorPage } from '../../common/dto/cursor-page.dto';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { containsPattern } from '../../common/utils/pagination/like-pattern.util';
+import { isValidUuid } from '../../common/utils/uuid.util';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service';
 import { SandboxEvents } from '../../sandbox/constants/sandbox-events.constants';
 import { SandboxCreatedEvent } from '../../sandbox/events/sandbox-create.event';
@@ -131,7 +131,7 @@ export class SnapshotService {
 			{ name: snapshotIdOrName, organizationId },
 			{ name: snapshotIdOrName, general: true },
 		];
-		if (isUUID(snapshotIdOrName)) {
+		if (isValidUuid(snapshotIdOrName)) {
 			where.push({ id: snapshotIdOrName });
 		}
 

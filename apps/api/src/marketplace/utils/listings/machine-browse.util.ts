@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { isUUID } from 'class-validator';
+import { isValidUuid } from '../../../common/utils/uuid.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import {
 	ResourceShape,
@@ -298,7 +298,11 @@ export function decodeBrowseCursor(value: string): BrowseCursor | null {
 	const machineId = decoded.slice(
 		separator + MACHINE_BROWSE_CURSOR_SEPARATOR.length
 	);
-	if (separator <= 0 || !CURSOR_KEY_PATTERN.test(key) || !isUUID(machineId)) {
+	if (
+		separator <= 0 ||
+		!CURSOR_KEY_PATTERN.test(key) ||
+		!isValidUuid(machineId)
+	) {
 		return null;
 	}
 	return { key: BigInt(key), machineId };

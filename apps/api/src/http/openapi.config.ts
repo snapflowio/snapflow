@@ -20,6 +20,7 @@ import {
 	OPENAPI_TAG_DEFINITIONS,
 	type OpenApiTag,
 } from '../common/constants/openapi.constants';
+import { createContractSchemaConverter } from './openapi-schema.converter';
 
 const OPENAPI_DOCUMENT = {
 	title: 'Snapflow API',
@@ -140,7 +141,11 @@ export function createOpenApiDocument(
 	app: INestApplication,
 	options: OpenApiDocumentOptions
 ): OpenAPIObject {
-	const document = SwaggerModule.createDocument(app, getOpenApiConfig(options));
+	const document = SwaggerModule.createDocument(
+		app,
+		getOpenApiConfig(options),
+		{ standardSchemaConverter: createContractSchemaConverter() }
+	);
 	assertRegisteredTags(document.paths);
 	const { components } = document;
 	return {

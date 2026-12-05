@@ -8,8 +8,8 @@
  */
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
+import { DEFAULT_PAGE_LIMIT } from '@snapflow/schemas/common/constants/query-limits.constants';
 import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import { DEFAULT_PAGE_LIMIT } from '../constants/query.constants';
 import { PageLimit } from '../decorators/page-limit.decorator';
 
 export interface CursorPage<T> {

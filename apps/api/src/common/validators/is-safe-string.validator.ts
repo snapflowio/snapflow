@@ -7,20 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { isSafeDisplayString } from '@snapflow/schemas/common/utils/safe-display-string.util';
 import {
 	registerDecorator,
 	ValidationOptions,
 	ValidatorConstraint,
 	ValidatorConstraintInterface,
 } from 'class-validator';
-
-const HTML_TAG_PATTERN = /<[a-zA-Z/][^>]*>?/;
-
-const URL_PATTERN =
-	/https?:\/\/|ftps?:\/\/|sftp:\/\/|ssh:\/\/|wss?:\/\/|file:\/\/|ldaps?:\/\/|javascript:|data:|mailto:|tel:|www\./i;
-
-// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are precisely what this validator rejects.
-const CONTROL_CHAR_PATTERN = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
 
 @ValidatorConstraint({ async: false })
 class IsSafeDisplayStringConstraint implements ValidatorConstraintInterface {
@@ -29,23 +22,7 @@ class IsSafeDisplayStringConstraint implements ValidatorConstraintInterface {
 			return true;
 		}
 
-		if (typeof value !== 'string') {
-			return false;
-		}
-
-		if (HTML_TAG_PATTERN.test(value)) {
-			return false;
-		}
-
-		if (URL_PATTERN.test(value)) {
-			return false;
-		}
-
-		if (CONTROL_CHAR_PATTERN.test(value)) {
-			return false;
-		}
-
-		return true;
+		return typeof value === 'string' && isSafeDisplayString(value);
 	}
 
 	defaultMessage(args?: import('class-validator').ValidationArguments): string {

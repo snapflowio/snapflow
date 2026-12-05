@@ -13,8 +13,9 @@ import {
 	Module,
 	type NestModule,
 	type OnModuleInit,
+	StandardSchemaSerializerInterceptor,
 } from '@nestjs/common';
-import { APP_GUARD, HttpAdapterHost } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR, HttpAdapterHost } from '@nestjs/core';
 import type { NextFunction, Request, Response } from 'express';
 import { AuthModule } from '../auth/auth.module';
 import { SnapflowAuthGuard } from '../auth/guards/auth.guard';
@@ -50,6 +51,7 @@ import { SettingsModule } from '../settings/settings.module';
 		{ provide: APP_GUARD, useClass: MaintenanceGuard },
 		{ provide: APP_GUARD, useClass: SystemActionGuard },
 		{ provide: APP_GUARD, useClass: TermsAcceptanceGuard },
+		{ provide: APP_INTERCEPTOR, useClass: StandardSchemaSerializerInterceptor },
 	],
 })
 export class AppHttpModule implements NestModule, OnModuleInit {

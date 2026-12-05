@@ -8,6 +8,7 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { DEFAULT_PAGE_LIMIT } from '@snapflow/schemas/common/constants/query-limits.constants';
 import { Transform, Type } from 'class-transformer';
 import {
 	IsArray,
@@ -19,7 +20,6 @@ import {
 	IsString,
 	Min,
 } from 'class-validator';
-import { DEFAULT_PAGE_LIMIT } from '../../common/constants/query.constants';
 import { PageLimit } from '../../common/decorators/page-limit.decorator';
 import { ToArray } from '../../common/decorators/to-array.decorator';
 import { IsLocationCode } from '../../location/validators/is-location-code.validator';
