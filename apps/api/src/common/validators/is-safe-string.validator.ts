@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { isSafeDisplayString } from '@snapflow/schemas/common/refinements/safe-display-string.refinement';
+import { isSafeDisplayString } from '@snapflow/schemas/common/utils/safe-display-string.util';
 import {
 	registerDecorator,
 	ValidationOptions,
