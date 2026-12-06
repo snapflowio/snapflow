@@ -27,8 +27,7 @@ import (
 )
 
 const (
-	Version = 1
-	ALPN    = "snapflow-tunnel/1"
+	ALPN = "snapflow-tunnel/1"
 
 	MaxBindingRevision = math.MaxInt32
 
@@ -78,14 +77,10 @@ func (binding Binding) Validate() error {
 }
 
 type ServerHello struct {
-	Version int    `json:"version"`
-	EdgeID  string `json:"edgeId"`
+	EdgeID string `json:"edgeId"`
 }
 
 func (h ServerHello) Validate() error {
-	if h.Version != Version {
-		return fmt.Errorf("unsupported protocol version %d", h.Version)
-	}
 	if _, err := uuid.Parse(h.EdgeID); err != nil {
 		return fmt.Errorf("invalid edge ID: %w", err)
 	}
@@ -93,7 +88,6 @@ func (h ServerHello) Validate() error {
 }
 
 type StreamOpen struct {
-	Version              int            `json:"version"`
 	Binding              Binding        `json:"binding"`
 	BackendID            uuid.UUID      `json:"backendId"`
 	AssignmentGeneration uint32         `json:"assignmentGeneration"`
@@ -114,15 +108,11 @@ const (
 )
 
 type StreamOpenResult struct {
-	Version      int              `json:"version"`
 	Status       StreamOpenStatus `json:"status"`
 	RetryAfterMS uint32           `json:"retryAfterMs,omitempty"`
 }
 
 func (result StreamOpenResult) Validate() error {
-	if result.Version != Version {
-		return fmt.Errorf("unsupported protocol version %d", result.Version)
-	}
 	switch result.Status {
 	case StreamOpenStatusAccepted,
 		StreamOpenStatusBindingMismatch,
@@ -137,9 +127,6 @@ func (result StreamOpenResult) Validate() error {
 }
 
 func (o StreamOpen) Validate() error {
-	if o.Version != Version {
-		return fmt.Errorf("unsupported protocol version %d", o.Version)
-	}
 	if o.BackendID == uuid.Nil || o.ConnectionID == uuid.Nil {
 		return errors.New("backend and connection IDs are required")
 	}
@@ -156,14 +143,10 @@ func (o StreamOpen) Validate() error {
 }
 
 type HeartbeatRequest struct {
-	Version  int    `json:"version"`
 	Sequence uint64 `json:"sequence"`
 }
 
 func (h HeartbeatRequest) Validate() error {
-	if h.Version != Version {
-		return fmt.Errorf("unsupported protocol version %d", h.Version)
-	}
 	if h.Sequence == 0 {
 		return errors.New("heartbeat sequence is required")
 	}
@@ -171,16 +154,12 @@ func (h HeartbeatRequest) Validate() error {
 }
 
 type HeartbeatResponse struct {
-	Version  int     `json:"version"`
 	Sequence uint64  `json:"sequence"`
 	Binding  Binding `json:"binding"`
 	Draining bool    `json:"draining,omitempty"`
 }
 
 func (h HeartbeatResponse) Validate() error {
-	if h.Version != Version {
-		return fmt.Errorf("unsupported protocol version %d", h.Version)
-	}
 	if h.Sequence == 0 {
 		return errors.New("heartbeat sequence is required")
 	}

@@ -32,7 +32,7 @@ const (
 	maxConnectionReceiveWindow     = 64 << 20
 	serverIncomingStreams          = 1
 	clientIncomingStreams          = 4_096
-	quicServerKeyScope             = "snapflow-tunnel-quic-server-v1\x00"
+	quicServerKeyScope             = "snapflow-tunnel-quic-server\x00"
 	statelessResetKeyPurpose       = "stateless-reset"
 	tokenGeneratorKeyPurpose       = "token-generator"
 )
