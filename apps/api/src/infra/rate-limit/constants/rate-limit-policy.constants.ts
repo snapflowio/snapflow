@@ -9,7 +9,10 @@
 
 import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { API_KEY_HEADER } from '../../../auth/constants/api-key.constants';
-import { AUTH_COOKIE_PREFIX } from '../../../auth/constants/auth-security.constants';
+import {
+	AUTH_COOKIE_PREFIX,
+	AUTH_SESSION_COOKIE_NAME,
+} from '../../../auth/constants/auth-security.constants';
 import { EDGE_SESSION_HEADER } from '../../../networking/constants/edge.constants';
 
 export const RateLimitThrottler = {
@@ -66,5 +69,5 @@ export const PROVEN_CREDENTIAL = {
 	digestEncoding: 'base64url',
 	headers: [API_KEY_HEADER, EDGE_SESSION_HEADER.id, EDGE_SESSION_HEADER.token],
 	cookiePrefixes: Object.values(AUTH_COOKIE_PREFIX),
-	sessionCookieName: 'session_token',
+	sessionCookieName: AUTH_SESSION_COOKIE_NAME,
 } as const;

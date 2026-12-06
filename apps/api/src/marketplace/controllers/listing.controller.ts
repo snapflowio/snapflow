@@ -16,12 +16,7 @@ import {
 	Query,
 	Req,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
@@ -48,7 +43,6 @@ import { MachineBrowseService } from '../services/machine-browse.service';
 
 @Controller('listings')
 @ApiTags(OpenApiTag.LISTINGS)
-@ApiBearerAuth()
 export class ListingController {
 	constructor(
 		private readonly browse: MachineBrowseService,

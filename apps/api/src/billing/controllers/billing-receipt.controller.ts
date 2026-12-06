@@ -19,7 +19,6 @@ import {
 	StreamableFile,
 } from '@nestjs/common';
 import {
-	ApiBearerAuth,
 	ApiOperation,
 	ApiParam,
 	ApiProduces,
@@ -48,7 +47,6 @@ import { BillingReceiptService } from '../services/billing-receipt.service';
 
 @Controller('billing/receipts')
 @ApiTags(OpenApiTag.BILLING)
-@ApiBearerAuth()
 export class BillingReceiptController {
 	constructor(private readonly receipts: BillingReceiptService) {}
 

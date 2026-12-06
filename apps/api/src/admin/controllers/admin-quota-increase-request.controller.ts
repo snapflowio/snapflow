@@ -18,12 +18,7 @@ import {
 	Post,
 	Query,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiParam,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import {
 	Audit,
@@ -67,7 +62,6 @@ const REQUEST_TARGET = {
 
 @Controller('admin/quota-increase-requests')
 @ApiTags(OpenApiTag.ADMIN)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 @RequiredSystemRole(SystemRole.ADMIN)
 export class AdminQuotaIncreaseRequestController {

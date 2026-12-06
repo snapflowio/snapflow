@@ -44,6 +44,11 @@ func (manager *Manager) accept(ctx context.Context, section *json.RawMessage) {
 	manager.current.Store(parsed)
 	manager.snapshots.Apply(parsed.Revision, parsed.Snapshots)
 	manager.log.DebugContext(ctx, "Accepted machine desired state", "revision", parsed.Revision, "sandboxes", len(parsed.Sandboxes))
+	for index := range parsed.WithheldSandboxes {
+		withheld := &parsed.WithheldSandboxes[index]
+		manager.log.WarnContext(ctx, "Control plane withheld a sandbox intent; keeping the sandbox as it is",
+			"sandbox", withheld.SandboxId.String(), "reason", withheld.Reason, "revision", parsed.Revision)
+	}
 }
 
 func (manager *Manager) parse(raw json.RawMessage, now time.Time) (*apiclient.MachineSandboxDesiredState, error) {
@@ -66,7 +71,12 @@ func (manager *Manager) dispatch(ctx context.Context) {
 		return
 	}
 	revision, expiresAt := current.Revision, current.ExpiresAt
-	listed := make(map[string]bool, len(current.Sandboxes))
+	listed := make(map[string]bool, len(current.Sandboxes)+len(current.WithheldSandboxes))
+	for index := range current.WithheldSandboxes {
+		sandboxID := current.WithheldSandboxes[index].SandboxId.String()
+		listed[sandboxID] = true
+		manager.workers.update(work{sandboxID: sandboxID, withheld: true, revision: revision, expiresAt: expiresAt})
+	}
 	for index := range current.Sandboxes {
 		desired := &current.Sandboxes[index]
 		sandboxID := desired.SandboxId.String()

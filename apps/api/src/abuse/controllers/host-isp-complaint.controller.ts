@@ -20,7 +20,6 @@ import {
 	StreamableFile,
 } from '@nestjs/common';
 import {
-	ApiBearerAuth,
 	ApiOperation,
 	ApiParam,
 	ApiProduces,
@@ -55,7 +54,6 @@ const MACHINE_ID_PARAM = {
 
 @Controller('machines/:machineId/isp-complaints')
 @ApiTags(OpenApiTag.MACHINES)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 export class HostIspComplaintController {
 	constructor(private readonly complaints: IspComplaintService) {}

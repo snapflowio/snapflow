@@ -16,7 +16,7 @@ import {
 	ParseUUIDPipe,
 	Put,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
@@ -39,7 +39,6 @@ import { ApiKeyBudgetService } from '../services/api-key-budget.service';
 
 @Controller('api-keys/:apiKeyId/budget')
 @ApiTags(OpenApiTag.API_KEYS)
-@ApiBearerAuth()
 export class ApiKeyBudgetController {
 	constructor(private readonly budgets: ApiKeyBudgetService) {}
 

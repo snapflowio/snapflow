@@ -16,7 +16,7 @@ import {
 	ParseUUIDPipe,
 	Post,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	AllowAuthMethods,
 	AuthMethod,
@@ -34,7 +34,6 @@ import { ExposureCutoverService } from '../services/exposure/exposure-cutover.se
 
 @Controller('admin/exposure-cutovers')
 @ApiTags(OpenApiTag.ADMIN)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 @RequiredSystemRole(SystemRole.ADMIN)
 export class AdminExposureCutoverController {

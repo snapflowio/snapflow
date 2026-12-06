@@ -23,7 +23,6 @@ import {
 	UseGuards,
 } from '@nestjs/common';
 import {
-	ApiBearerAuth,
 	ApiHeader,
 	ApiOperation,
 	ApiParam,
@@ -73,7 +72,6 @@ import { DockerRegistryService } from '../services/docker-registry.service';
 
 @Controller('docker-registry')
 @ApiTags(OpenApiTag.REGISTRIES)
-@ApiBearerAuth()
 export class DockerRegistryController {
 	constructor(
 		private readonly dockerRegistryService: DockerRegistryService,

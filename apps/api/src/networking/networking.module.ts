@@ -27,9 +27,11 @@ import { EdgeRouteController } from './controllers/edge-route.controller';
 import { EdgeTlsController } from './controllers/edge-tls.controller';
 import { EdgeUsageController } from './controllers/edge-usage.controller';
 import { ExposureController } from './controllers/exposure.controller';
+import { ExposureAccessGrantController } from './controllers/exposure-access-grant.controller';
 import { MachineTunnelController } from './controllers/machine-tunnel.controller';
 import { SshAccessController } from './controllers/ssh-access.controller';
 import { SshRelayController } from './controllers/ssh-relay.controller';
+import { SystemExposureController } from './controllers/system-exposure.controller';
 import { CustomDomain } from './entities/custom-domain.entity';
 import { Edge } from './entities/edge.entity';
 import { EdgeSession } from './entities/edge-session.entity';
@@ -111,6 +113,8 @@ const NETWORKING_ENTITIES = [
 		EdgeUsageController,
 		EdgeProtectedAccessController,
 		ExposureController,
+		SystemExposureController,
+		ExposureAccessGrantController,
 		MachineTunnelController,
 		SshAccessController,
 		SshRelayController,

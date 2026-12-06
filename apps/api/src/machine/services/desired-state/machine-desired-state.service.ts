@@ -8,24 +8,36 @@
  */
 
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { runSerializableTransaction } from '../../../infra/database/utils/serializable-transaction.util';
 import { observeOperation } from '../../../infra/logging/utils/operation-observability.util';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
 import { MachineSandboxSecretDeliveryService } from '../../../secrets/services/machine-sandbox-secret-delivery.service';
-import type { MachineSandboxDesiredState } from '../../dto/contract/sandbox-desired-state.dto';
+import type {
+	DesiredSandbox,
+	MachineSandboxDesiredState,
+} from '../../dto/contract/sandbox-desired-state.dto';
 import type { MachineSession } from '../../entities/machine-session.entity';
 import {
-	type DesiredSandboxRecord,
+	desiredSandboxOutcome,
 	machineDesiredStateDocument,
+	type WithheldDesiredSandbox,
 } from '../../utils/desired-state/machine-desired-state.util';
+import { countWithheldSandbox } from '../../utils/desired-state/withheld-sandbox-metrics.util';
 import { MachineSessionService } from '../connection/machine-session.service';
 import { DesiredSnapshotSetService } from './desired-snapshot-set.service';
 
+interface BuiltDesiredState {
+	document: MachineSandboxDesiredState;
+	withheld: readonly WithheldDesiredSandbox[];
+}
+
 @Injectable()
 export class MachineDesiredStateService {
+	private readonly logger = new Logger(MachineDesiredStateService.name);
+
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly machineSessions: MachineSessionService,
@@ -40,7 +52,14 @@ export class MachineDesiredStateService {
 		return observeOperation(
 			'machine.desired_state.build',
 			{},
-			() => this.buildDocument(machineId, session),
+			async () => {
+				const { document, withheld } = await this.buildDocument(
+					machineId,
+					session
+				);
+				this.reportWithheld(machineId, withheld);
+				return document;
+			},
 			{ 'machine.id': machineId }
 		);
 	}
@@ -48,7 +67,7 @@ export class MachineDesiredStateService {
 	private buildDocument(
 		machineId: string,
 		session: MachineSession
-	): Promise<MachineSandboxDesiredState> {
+	): Promise<BuiltDesiredState> {
 		return runSerializableTransaction(this.entityManager, async (manager) => {
 			const observedAt = await databaseNow(manager);
 			const machine = await this.machineSessions.assertCurrent(
@@ -89,61 +108,43 @@ export class MachineDesiredStateService {
 			const placementBySandboxId = new Map(
 				placements.map((placement) => [placement.sandboxId, placement])
 			);
-			return machineDesiredStateDocument({
+			const desired: DesiredSandbox[] = [];
+			const withheld: WithheldDesiredSandbox[] = [];
+			for (const sandbox of sandboxes) {
+				const outcome = desiredSandboxOutcome(
+					sandbox,
+					placementBySandboxId.get(sandbox.id),
+					sandboxIdsWithSecrets.has(sandbox.id)
+				);
+				if ('desired' in outcome) desired.push(outcome.desired);
+				else withheld.push(outcome.withheld);
+			}
+			const deliveredIds = new Set(desired.map(({ sandboxId }) => sandboxId));
+			const document = machineDesiredStateDocument({
 				revision: machine.desiredStateRevision,
 				generatedAt: machine.desiredStateGeneratedAt,
 				expiresAt: session.expiresAt,
-				sandboxes: sandboxes.map((sandbox) =>
-					desiredSandboxRecord(
-						sandbox,
-						placementBySandboxId.get(sandbox.id),
-						sandboxIdsWithSecrets.has(sandbox.id)
-					)
-				),
+				sandboxes: desired,
+				withheldSandboxes: withheld,
 				snapshots: await this.desiredSnapshots.forMachine(
 					manager,
 					machine,
-					sandboxes
+					sandboxes.filter(({ id }) => deliveredIds.has(id))
 				),
 			});
+			return { document, withheld };
 		});
 	}
-}
 
-function desiredSandboxRecord(
-	sandbox: Pick<
-		Sandbox,
-		| 'id'
-		| 'specGeneration'
-		| 'runtimeLifecycle'
-		| 'runtimeSpec'
-		| 'runtimeSpecDigest'
-		| 'runtimeDirectives'
-	>,
-	placement:
-		| Pick<SandboxPlacement, 'assignmentGeneration' | 'restoreFromBackup'>
-		| undefined,
-	hasSecrets: boolean
-): DesiredSandboxRecord {
-	if (
-		placement === undefined ||
-		sandbox.runtimeLifecycle === null ||
-		!sandbox.runtimeSpec ||
-		!sandbox.runtimeSpecDigest
-	) {
-		throw new InternalServerErrorException(
-			`Sandbox ${sandbox.id} has a runtime intent without an active placement and spec`
-		);
+	private reportWithheld(
+		machineId: string,
+		withheld: readonly WithheldDesiredSandbox[]
+	): void {
+		for (const { sandboxId, reason, detail } of withheld) {
+			countWithheldSandbox(reason);
+			this.logger.warn(
+				`Withheld sandbox ${sandboxId} from the desired state of machine ${machineId} (${reason}): ${detail}`
+			);
+		}
 	}
-	return {
-		sandboxId: sandbox.id,
-		assignmentGeneration: placement.assignmentGeneration,
-		restoreFromBackup: placement.restoreFromBackup,
-		specGeneration: sandbox.specGeneration,
-		lifecycle: sandbox.runtimeLifecycle,
-		runtimeSpec: sandbox.runtimeSpec,
-		runtimeSpecDigest: sandbox.runtimeSpecDigest,
-		runtimeDirectives: sandbox.runtimeDirectives,
-		hasSecrets,
-	};
 }

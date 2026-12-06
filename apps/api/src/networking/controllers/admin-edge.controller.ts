@@ -20,12 +20,7 @@ import {
 	Post,
 	Query,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
 	type CursorPageQuery,
 	cursorPageQuerySchema,
@@ -56,7 +51,6 @@ import { EdgeService } from '../services/edge/edge.service';
 
 @Controller('admin/edges')
 @ApiTags(OpenApiTag.ADMIN)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 @RequiredSystemRole(SystemRole.ADMIN)
 export class AdminEdgeController {

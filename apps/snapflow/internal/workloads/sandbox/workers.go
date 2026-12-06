@@ -20,6 +20,7 @@ import (
 type work struct {
 	sandboxID string
 	desired   *apiclient.DesiredSandbox
+	withheld  bool
 	revision  int64
 	expiresAt time.Time
 }
@@ -53,6 +54,9 @@ type operation struct {
 }
 
 func (item work) supersedes(running work) bool {
+	if item.withheld {
+		return running.desired == nil
+	}
 	if running.desired == nil {
 		return false
 	}

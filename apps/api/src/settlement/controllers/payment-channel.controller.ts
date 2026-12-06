@@ -18,13 +18,7 @@ import {
 	Post,
 	Query,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiParam,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
@@ -56,7 +50,6 @@ import { VoucherSubmissionService } from '../services/vouchers/voucher-submissio
 
 @Controller('settlement')
 @ApiTags(OpenApiTag.SETTLEMENT)
-@ApiBearerAuth()
 export class PaymentChannelController {
 	constructor(
 		private readonly channels: PaymentChannelReadService,

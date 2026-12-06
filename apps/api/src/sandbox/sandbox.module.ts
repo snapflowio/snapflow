@@ -31,7 +31,9 @@ import { MachineSandboxControlController } from './controllers/machine-sandbox-c
 import { MachineSelfController } from './controllers/machine-self.controller';
 import { MachineSnapshotControlController } from './controllers/machine-snapshot-control.controller';
 import { SandboxController } from './controllers/sandbox.controller';
+import { SandboxAutoLifecycleController } from './controllers/sandbox-auto-lifecycle.controller';
 import { SandboxCaptureController } from './controllers/sandbox-capture.controller';
+import { SandboxCreationController } from './controllers/sandbox-creation.controller';
 import { SandboxForkController } from './controllers/sandbox-fork.controller';
 import { SandboxLifecycleController } from './controllers/sandbox-lifecycle.controller';
 import { SandboxPlacementController } from './controllers/sandbox-placement.controller';
@@ -125,10 +127,12 @@ import { SandboxStateWaitService } from './services/state/sandbox-state-wait.ser
 	],
 	controllers: [
 		SandboxController,
+		SandboxCreationController,
 		SandboxPlacementController,
 		SandboxLifecycleController,
 		SandboxRuntimeController,
 		SandboxSettingsController,
+		SandboxAutoLifecycleController,
 		SandboxCaptureController,
 		SandboxForkController,
 		MachineSelfController,

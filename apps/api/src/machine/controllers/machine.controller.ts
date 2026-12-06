@@ -22,13 +22,7 @@ import {
 	Query,
 	UseGuards,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiParam,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Audit, TypedRequest } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
@@ -73,7 +67,6 @@ import { MachineTrustService } from '../services/machine-trust.service';
 
 @Controller('machines')
 @ApiTags(OpenApiTag.MACHINES)
-@ApiBearerAuth()
 export class MachineController {
 	constructor(
 		private readonly machineDirectory: MachineDirectoryService,

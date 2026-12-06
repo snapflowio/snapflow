@@ -12,6 +12,7 @@ import { BillingModule } from '../billing/billing.module';
 import { IdempotencyModule } from '../idempotency/idempotency.module';
 import { OrganizationModule } from '../organization/organization.module';
 import { AdminOrganizationController } from './controllers/admin-organization.controller';
+import { AdminOrganizationQuotaController } from './controllers/admin-organization-quota.controller';
 import { AdminQuotaIncreaseRequestController } from './controllers/admin-quota-increase-request.controller';
 import { AdminOrganizationService } from './services/admin-organization.service';
 
@@ -19,6 +20,7 @@ import { AdminOrganizationService } from './services/admin-organization.service'
 	imports: [BillingModule, IdempotencyModule, OrganizationModule],
 	controllers: [
 		AdminOrganizationController,
+		AdminOrganizationQuotaController,
 		AdminQuotaIncreaseRequestController,
 	],
 	providers: [AdminOrganizationService],

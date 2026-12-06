@@ -17,13 +17,7 @@ import {
 	Post,
 	UseGuards,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiParam,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Audit, TypedRequest } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
@@ -56,7 +50,6 @@ import { SandboxRuntimeOperationService } from '../services/sandbox/sandbox-runt
 
 @Controller('sandbox')
 @ApiTags(OpenApiTag.SANDBOXES)
-@ApiBearerAuth()
 @ApiErrorResponse()
 export class SandboxRuntimeController {
 	constructor(

@@ -17,7 +17,7 @@ import {
 	Post,
 	Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
@@ -46,7 +46,6 @@ const DELIVERY_ID_PARAM = 'deliveryId';
 @Controller(`webhooks/endpoints/:${ENDPOINT_ID_PARAM}/deliveries`)
 @ThrottlerScope(RateLimitThrottler.WEBHOOKS)
 @ApiTags(OpenApiTag.WEBHOOKS)
-@ApiBearerAuth()
 export class WebhookDeliveryController {
 	constructor(private readonly deliveries: WebhookDeliveryService) {}
 

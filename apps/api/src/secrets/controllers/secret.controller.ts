@@ -16,19 +16,13 @@ import {
 	HttpCode,
 	HttpStatus,
 	Param,
-	ParseIntPipe,
 	ParseUUIDPipe,
 	Patch,
 	Post,
 	Query,
 	Res,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiHeader,
-	ApiOperation,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	type CursorPageQuery,
 	cursorPageQuerySchema,
@@ -48,42 +42,29 @@ import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
+import { markIdempotentReplay } from '../../idempotency/utils/idempotency-replay.util';
 import { parseRequiredResourceVersion } from '../../infra/database/utils/resource-version.util';
 import { RateLimitThrottler } from '../../infra/rate-limit/constants/rate-limit-policy.constants';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import {
 	type CreateSecretDto,
-	type CreateSecretVersionDto,
 	createSecretSchema,
-	createSecretVersionSchema,
-	type ReplaceSandboxSecretBindingsDto,
-	replaceSandboxSecretBindingsSchema,
-	type SandboxSecretBindingSetDto,
 	type SecretDto,
 	type SecretPageDto,
-	type SecretVersionDto,
-	type SecretVersionPageDto,
-	sandboxSecretBindingSetSchema,
 	secretPageSchema,
 	secretSchema,
-	secretVersionPageSchema,
-	secretVersionSchema,
 	toSecretDto,
-	toSecretVersionDto,
 	type UpdateSecretDto,
 	updateSecretSchema,
 } from '../dto/secret.dto';
-import { SecretService } from '../services/secret.service';
 import { SecretResourceService } from '../services/secret-resource.service';
 
 @Controller('secrets')
 @ThrottlerScope(RateLimitThrottler.CREDENTIALS)
 @ApiTags(OpenApiTag.SECRETS)
-@ApiBearerAuth()
 export class SecretController {
 	constructor(
 		private readonly secrets: SecretResourceService,
-		private readonly sandboxBindings: SecretService,
 		private readonly idempotency: ApiIdempotentRequestService
 	) {}
 
@@ -169,7 +150,7 @@ export class SecretController {
 				};
 			}
 		);
-		this.markReplay(response, result.replayed);
+		markIdempotentReplay(response, result.replayed);
 		return result.body;
 	}
 
@@ -199,170 +180,6 @@ export class SecretController {
 		return toSecretDto(secret);
 	}
 
-	@Get(':secretId/versions')
-	@ApiOperation({
-		operationId: 'listSecretVersions',
-		summary: 'List immutable secret versions',
-	})
-	@ApiContractResponse({
-		status: HttpStatus.OK,
-		schema: secretVersionPageSchema,
-	})
-	@RequiredOrganizationPermissions({ secrets: ['read'] })
-	listVersions(
-		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Param('secretId', ParseUUIDPipe) secretId: string,
-		@Query({ schema: cursorPageQuerySchema }) query: CursorPageQuery
-	): Promise<SecretVersionPageDto> {
-		return this.secrets.listVersions(
-			context.organizationId,
-			secretId,
-			query.limit,
-			query.cursor
-		);
-	}
-
-	@Post(':secretId/versions')
-	@HttpCode(HttpStatus.CREATED)
-	@ApiHeader(CustomHeaders.IDEMPOTENCY_KEY)
-	@ApiOperation({
-		operationId: 'createSecretVersion',
-		summary: 'Create a new immutable secret version',
-	})
-	@ApiContractResponse({
-		status: HttpStatus.CREATED,
-		schema: secretVersionSchema,
-	})
-	@RequiredOrganizationPermissions({ secrets: ['write'] })
-	async createVersion(
-		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Param('secretId', ParseUUIDPipe) secretId: string,
-		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body({ schema: createSecretVersionSchema })
-		input: CreateSecretVersionDto,
-		@Res({ passthrough: true }) response: Response
-	): Promise<SecretVersionDto> {
-		const result = await this.idempotency.execute(
-			{
-				key,
-				organizationId: context.organizationId,
-				principal: context.principal,
-				method: 'POST',
-				routeTemplate: '/secrets/:secretId/versions',
-				fingerprintInput: { secretId, ...input },
-			},
-			async (manager) => ({
-				body: toSecretVersionDto(
-					await this.secrets.createVersion(
-						context.organizationId,
-						secretId,
-						context.principal,
-						input,
-						manager
-					)
-				),
-				status: HttpStatus.CREATED,
-			})
-		);
-		this.markReplay(response, result.replayed);
-		return result.body;
-	}
-
-	@Post(':secretId/versions/:version/revoke')
-	@HttpCode(HttpStatus.OK)
-	@ApiOperation({
-		operationId: 'revokeSecretVersion',
-		summary: 'Revoke a non-current secret version',
-	})
-	@ApiHeader(CustomHeaders.IF_MATCH)
-	@ApiContractResponse({
-		status: HttpStatus.OK,
-		schema: secretVersionSchema,
-	})
-	@RequiredOrganizationPermissions({ secrets: ['write'] })
-	async revokeVersion(
-		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Param('secretId', ParseUUIDPipe) secretId: string,
-		@Param('version', ParseIntPipe) version: number,
-		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined
-	): Promise<SecretVersionDto> {
-		const revoked = await this.secrets.revokeVersion(
-			context.organizationId,
-			secretId,
-			version,
-			parseRequiredResourceVersion(ifMatch)
-		);
-		return toSecretVersionDto(revoked);
-	}
-
-	@Get('sandbox/:sandboxId/bindings')
-	@ApiOperation({
-		operationId: 'getSandboxSecretBindings',
-		summary: 'Get pinned sandbox secret binding metadata',
-	})
-	@ApiContractResponse({
-		status: HttpStatus.OK,
-		schema: sandboxSecretBindingSetSchema,
-	})
-	@RequiredOrganizationPermissions({ secrets: ['read'] })
-	getSandboxBindings(
-		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Param('sandboxId', ParseUUIDPipe) sandboxId: string
-	): Promise<SandboxSecretBindingSetDto> {
-		return this.sandboxBindings.getSandboxBindings(
-			context.organizationId,
-			sandboxId
-		);
-	}
-
-	@Post('sandbox/:sandboxId/bindings')
-	@HttpCode(HttpStatus.OK)
-	@ApiHeader(CustomHeaders.IDEMPOTENCY_KEY)
-	@ApiHeader(CustomHeaders.IF_MATCH)
-	@ApiOperation({
-		operationId: 'replaceSandboxSecretBindings',
-		summary: 'Replace pinned bindings for a stopped sandbox',
-	})
-	@ApiContractResponse({
-		status: HttpStatus.OK,
-		schema: sandboxSecretBindingSetSchema,
-	})
-	@RequiredOrganizationPermissions({ secrets: ['write'] })
-	async replaceSandboxBindings(
-		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Param('sandboxId', ParseUUIDPipe) sandboxId: string,
-		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
-		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body({ schema: replaceSandboxSecretBindingsSchema })
-		input: ReplaceSandboxSecretBindingsDto,
-		@Res({ passthrough: true }) response: Response
-	): Promise<SandboxSecretBindingSetDto> {
-		const expectedVersion = parseRequiredResourceVersion(ifMatch);
-		const result = await this.idempotency.execute(
-			{
-				key,
-				organizationId: context.organizationId,
-				principal: context.principal,
-				method: 'POST',
-				routeTemplate: '/secrets/sandbox/:sandboxId/bindings',
-				fingerprintInput: { sandboxId, expectedVersion, ...input },
-			},
-			async (manager) => ({
-				body: await this.sandboxBindings.replaceSandboxBindings(
-					manager,
-					context.organizationId,
-					sandboxId,
-					expectedVersion,
-					input,
-					context.principal
-				),
-				status: HttpStatus.OK,
-			})
-		);
-		this.markReplay(response, result.replayed);
-		return result.body;
-	}
-
 	@Delete(':secretId')
 	@HttpCode(HttpStatus.NO_CONTENT)
 	@ApiOperation({
@@ -381,10 +198,5 @@ export class SecretController {
 			secretId,
 			parseRequiredResourceVersion(ifMatch)
 		);
-	}
-
-	private markReplay(response: Response, replayed: boolean): void {
-		if (replayed)
-			response.setHeader(CustomHeaders.IDEMPOTENCY_REPLAYED.name, 'true');
 	}
 }

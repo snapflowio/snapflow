@@ -17,7 +17,6 @@ import {
 	Res,
 } from '@nestjs/common';
 import {
-	ApiBearerAuth,
 	ApiOperation,
 	ApiProduces,
 	ApiResponse,
@@ -69,7 +68,6 @@ import { billingExportRow } from '../utils/reporting/billing-export.util';
 
 @Controller('billing')
 @ApiTags(OpenApiTag.BILLING)
-@ApiBearerAuth()
 export class BillingController {
 	constructor(
 		private readonly overviews: BillingOverviewService,

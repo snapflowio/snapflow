@@ -97,6 +97,15 @@ groups:
         annotations:
           summary: "Scheduled job {{ $labels.job_name }} has been running far longer than its schedule"
           description: "A {{ $labels.job_name }} run has been in flight for {{ $value | humanizeDuration }}, longer than its stall threshold. Cron skips every later tick and the run keeps renewing its lock, so no other pod takes over. Check the worker logs and the job's outbound calls, then restart the stuck pod."
+      - alert: SnapflowDesiredSandboxWithheld
+        expr: |
+          sum by (withheld_reason) (increase(snapflow_machine_desired_state_withheld_sandboxes_total{namespace="snapflow"}[15m])) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Sandbox intents are withheld from machines ({{ $labels.withheld_reason }})"
+          description: "The API keeps leaving sandboxes out of their machine's desired state with reason {{ $labels.withheld_reason }}. Those machines keep each such sandbox as it is, so it no longer starts, stops or changes. Search the api logs in Loki for \"Withheld sandbox\" to find the sandbox and machine, then repair the sandbox record."
       - alert: SnapflowEmailDeliveryFailing
         expr: |
           sum by (email_category) (increase(snapflow_email_sends_total{namespace="snapflow", outcome="failure"}[30m])) > 0

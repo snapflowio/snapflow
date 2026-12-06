@@ -2508,6 +2508,21 @@ export type DesiredSandbox = {
 };
 
 /**
+ * Why the control plane could not deliver a sandbox intent; the machine keeps the sandbox as it is
+ */
+export const DesiredSandboxWithheldReason = {
+    PlacementMissing: 'placement_missing',
+    SpecMissing: 'spec_missing',
+    SpecDigestMismatch: 'spec_digest_mismatch',
+    ContractViolation: 'contract_violation'
+} as const;
+
+/**
+ * Why the control plane could not deliver a sandbox intent; the machine keeps the sandbox as it is
+ */
+export type DesiredSandboxWithheldReason = typeof DesiredSandboxWithheldReason[keyof typeof DesiredSandboxWithheldReason];
+
+/**
  * A snapshot the machine holds; exactly one of registry or local is set
  */
 export type DesiredSnapshot = {
@@ -5630,6 +5645,7 @@ export type MachineSandboxDesiredState = {
      */
     digest: string;
     sandboxes: Array<DesiredSandbox>;
+    withheldSandboxes: Array<WithheldSandbox>;
     snapshots: Array<DesiredSnapshot>;
 };
 
@@ -9776,6 +9792,11 @@ export const WhenMachineUnavailable = {
 } as const;
 
 export type WhenMachineUnavailable = typeof WhenMachineUnavailable[keyof typeof WhenMachineUnavailable];
+
+export type WithheldSandbox = {
+    sandboxId: string;
+    reason: DesiredSandboxWithheldReason;
+};
 
 export type GetAbuseAppealData = {
     body?: never;

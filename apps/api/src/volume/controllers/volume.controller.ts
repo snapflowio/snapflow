@@ -12,40 +12,22 @@ import {
 	Controller,
 	Delete,
 	Get,
-	Headers,
-	HttpCode,
 	HttpStatus,
 	Param,
 	Patch,
-	Post,
 	Query,
-	Res,
 	UseGuards,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiHeader,
-	ApiOperation,
-	ApiParam,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
-import type { Response } from 'express';
-import { Audit, TypedRequest } from '../../audit/decorators/audit.decorator';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
-import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ApiErrorResponse } from '../../common/decorators/api-error-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
-import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
-import {
-	type CreateVolumeDto,
-	createVolumeSchema,
-} from '../dto/create-volume.dto';
 import {
 	type ResizeVolumeDto,
 	resizeVolumeSchema,
@@ -66,14 +48,12 @@ import { VolumeProvisioningService } from '../services/volume-provisioning.servi
 
 @Controller('volumes')
 @ApiTags(OpenApiTag.VOLUMES)
-@ApiBearerAuth()
 @ApiErrorResponse()
 export class VolumeController {
 	constructor(
 		private readonly volumeService: VolumeService,
 		private readonly volumeProvisioning: VolumeProvisioningService,
-		private readonly volumeOperations: VolumeOperationService,
-		private readonly idempotency: ApiIdempotentRequestService
+		private readonly volumeOperations: VolumeOperationService
 	) {}
 
 	@Get()
@@ -99,65 +79,6 @@ export class VolumeController {
 			query.cursor
 		);
 		return { ...page, items: page.items.map(toVolumeDto) };
-	}
-
-	@Post()
-	@HttpCode(HttpStatus.OK)
-	@ApiHeader(CustomHeaders.IDEMPOTENCY_KEY)
-	@ApiOperation({
-		summary: 'Create a new volume',
-		description:
-			'Creates a persistent volume and returns it immediately. Mount it in a sandbox once its state is ready.',
-		operationId: 'createVolume',
-	})
-	@ApiContractResponse({
-		status: HttpStatus.OK,
-		description: 'The volume has been successfully created.',
-		schema: volumeSchema,
-	})
-	@RequiredOrganizationPermissions({ volumes: ['write'] })
-	@Audit({
-		action: AuditAction.CREATE,
-		targetType: AuditTarget.VOLUME,
-		targetIdFromResult: (result: VolumeDto) => result?.id,
-		requestMetadata: {
-			body: (req: TypedRequest<CreateVolumeDto>) => ({
-				name: req.body?.name,
-			}),
-		},
-	})
-	async createVolume(
-		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body({ schema: createVolumeSchema }) createVolumeDto: CreateVolumeDto,
-		@Res({ passthrough: true }) response: Response
-	): Promise<VolumeDto> {
-		const result = await this.idempotency.execute(
-			{
-				key,
-				organizationId: authContext.organizationId,
-				principal: authContext.principal,
-				method: 'POST',
-				routeTemplate: '/volumes',
-				fingerprintInput: createVolumeDto,
-			},
-			async (manager) => {
-				const volume = await this.volumeProvisioning.create(
-					authContext.organizationId,
-					createVolumeDto,
-					manager
-				);
-				return {
-					body: toVolumeDto(volume),
-					status: HttpStatus.OK,
-					resource: { type: 'volume', id: volume.id },
-				};
-			}
-		);
-		if (result.replayed) {
-			response.setHeader(CustomHeaders.IDEMPOTENCY_REPLAYED.name, 'true');
-		}
-		return result.body;
 	}
 
 	@Get(':volumeId')
@@ -206,54 +127,6 @@ export class VolumeController {
 		return toVolumeDto(
 			await this.volumeOperations.resize(volumeId, request.targetSizeGiB)
 		);
-	}
-
-	@Post(':volumeId/restore')
-	@HttpCode(HttpStatus.OK)
-	@ApiHeader(CustomHeaders.IDEMPOTENCY_KEY)
-	@ApiOperation({
-		summary: 'Restore a detached volume from its latest portable backup',
-		operationId: 'restoreVolume',
-	})
-	@ApiContractResponse({ status: HttpStatus.OK, schema: volumeSchema })
-	@ApiResponse({
-		status: HttpStatus.CONFLICT,
-		description: 'The volume is attached or has no completed portable backup',
-	})
-	@UseGuards(VolumeAccessGuard)
-	@RequiredOrganizationPermissions({ volumes: ['write'] })
-	@Audit({
-		action: AuditAction.RECOVER,
-		targetType: AuditTarget.VOLUME,
-		targetIdFromRequest: (req) => req.params.volumeId,
-	})
-	async restoreVolume(
-		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Param('volumeId') volumeId: string,
-		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Res({ passthrough: true }) response: Response
-	): Promise<VolumeDto> {
-		const result = await this.idempotency.execute(
-			{
-				key,
-				organizationId: authContext.organizationId,
-				principal: authContext.principal,
-				method: 'POST',
-				routeTemplate: '/volumes/:volumeId/restore',
-				fingerprintInput: { volumeId },
-			},
-			async (manager) => ({
-				body: toVolumeDto(
-					await this.volumeOperations.restore(volumeId, manager)
-				),
-				status: HttpStatus.OK,
-				resource: { type: AuditTarget.VOLUME, id: volumeId },
-			})
-		);
-		if (result.replayed) {
-			response.setHeader(CustomHeaders.IDEMPOTENCY_REPLAYED.name, 'true');
-		}
-		return result.body;
 	}
 
 	@Delete(':volumeId')

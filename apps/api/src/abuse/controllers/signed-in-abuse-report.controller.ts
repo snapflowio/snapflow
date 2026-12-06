@@ -8,7 +8,7 @@
  */
 
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	AllowAuthMethods,
 	AuthMethod,
@@ -29,7 +29,6 @@ import { AbuseIntakeService } from '../services/abuse-intake.service';
 
 @Controller('abuse-reports/signed-in')
 @ApiTags(OpenApiTag.ABUSE)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 export class SignedInAbuseReportController {
 	constructor(private readonly intake: AbuseIntakeService) {}

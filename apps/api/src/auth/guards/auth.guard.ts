@@ -49,7 +49,10 @@ import {
 	permissionPairs,
 } from '../../organization/utils/organization-permissions.util';
 import { AUTH_ERROR } from '../constants/auth-errors.constants';
-import { AuthMethod } from '../constants/auth-method.constants';
+import {
+	ALL_AUTH_METHODS,
+	AuthMethod,
+} from '../constants/auth-method.constants';
 import {
 	IMPERSONATION_FORBIDDEN_PERMISSIONS,
 	SESSION_FRESH_AGE_SECONDS,
@@ -72,7 +75,6 @@ const ORIGINLESS_FETCH_SITES: ReadonlySet<string> = new Set([
 	'same-origin',
 	'none',
 ]);
-const ALL_AUTH_METHODS: readonly AuthMethod[] = Object.values(AuthMethod);
 
 type ReflectionTargets = Parameters<Reflector['getAllAndOverride']>[1];
 const SESSION_FRESH_AGE_MILLISECONDS =

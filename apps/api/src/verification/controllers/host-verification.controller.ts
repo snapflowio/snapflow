@@ -17,7 +17,7 @@ import {
 	ParseUUIDPipe,
 	Post,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
@@ -38,7 +38,6 @@ import { MachineTierService } from '../services/machine-tier.service';
 
 @Controller(MARKETPLACE_ROUTE.HOST_MACHINES)
 @ApiTags(OpenApiTag.MACHINES)
-@ApiBearerAuth()
 export class HostVerificationController {
 	constructor(
 		private readonly entityManager: EntityManager,

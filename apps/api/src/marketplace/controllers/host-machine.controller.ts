@@ -21,13 +21,7 @@ import {
 	Query,
 	Res,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiHeader,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
 	type CursorPageQuery,
 	cursorPageQuerySchema,
@@ -81,7 +75,6 @@ const MACHINE_TARGET = (request: Request) => request.params.machineId;
 
 @Controller(MARKETPLACE_ROUTE.HOST_MACHINES)
 @ApiTags(OpenApiTag.MACHINES)
-@ApiBearerAuth()
 export class HostMachineController {
 	constructor(
 		private readonly hostMachines: HostMachineService,
