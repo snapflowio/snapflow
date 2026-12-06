@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"time"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -54,9 +54,9 @@ type profileTiming struct {
 	gemm        WindowedPhase
 }
 
-func profileTimings() map[machinev1alpha1.BenchmarkProfile]profileTiming {
-	return map[machinev1alpha1.BenchmarkProfile]profileTiming{
-		machinev1alpha1.BenchmarkProfile_BENCHMARK_PROFILE_REGISTRATION: {
+func profileTimings() map[apiclient.BenchmarkProfile]profileTiming {
+	return map[apiclient.BenchmarkProfile]profileTiming{
+		apiclient.BenchmarkProfileRegistration: {
 			cpu: CPUTiming{
 				Proof: cpuProofDuration, SingleThread: registrationSingleThread,
 				MultiThread: WindowedPhase{Duration: registrationMultiThread, Warmup: registrationCPUWarmup, Window: scoreWindow},
@@ -68,7 +68,7 @@ func profileTimings() map[machinev1alpha1.BenchmarkProfile]profileTiming {
 			},
 			gemm: WindowedPhase{Duration: registrationGEMMDuration, Warmup: registrationGEMMWarmup, Window: scoreWindow},
 		},
-		machinev1alpha1.BenchmarkProfile_BENCHMARK_PROFILE_SPOT_CHECK: {
+		apiclient.BenchmarkProfileSpotCheck: {
 			cpu: CPUTiming{
 				Proof: cpuProofDuration, SingleThread: spotCheckSingleThread,
 				MultiThread: WindowedPhase{Duration: spotCheckMultiThread, Warmup: spotCheckCPUWarmup, Window: scoreWindow},
@@ -83,12 +83,12 @@ func profileTimings() map[machinev1alpha1.BenchmarkProfile]profileTiming {
 	}
 }
 
-func checkProfile(profile machinev1alpha1.BenchmarkProfile) error {
+func checkProfile(profile apiclient.BenchmarkProfile) error {
 	_, err := timingFor(profile)
 	return err
 }
 
-func timingFor(profile machinev1alpha1.BenchmarkProfile) (profileTiming, error) {
+func timingFor(profile apiclient.BenchmarkProfile) (profileTiming, error) {
 	timing, supported := profileTimings()[profile]
 	if !supported {
 		return profileTiming{}, fmt.Errorf("benchmark profile %s is not supported", profile)

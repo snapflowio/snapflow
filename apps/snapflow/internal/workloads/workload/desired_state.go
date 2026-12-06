@@ -8,33 +8,53 @@
 package workload
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/proto"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
-func validateDigests(message proto.Message) error {
-	document, ok := message.(*machinev1alpha1.MachineDesiredState)
-	if !ok {
-		return nil
-	}
-	errs := []error{validateDocumentDigest(document)}
-	for index, sandbox := range document.GetSandboxes() {
-		if sandbox.GetSpec() != nil {
-			field := fmt.Sprintf("sandboxes[%d].specDigest", index)
-			errs = append(errs, matchingDigest(field, sandbox.GetSpecDigest(), sandbox.GetSpec()))
-		}
-	}
-	return errors.Join(errs...)
+const documentDigestField = "digest"
+
+type rawDesiredSandbox struct {
+	SpecDigest string          `json:"specDigest"`
+	Spec       json.RawMessage `json:"spec"`
 }
 
-func validateDocumentDigest(document *machinev1alpha1.MachineDesiredState) error {
-	unsigned, ok := proto.Clone(document).(*machinev1alpha1.MachineDesiredState)
-	if !ok {
-		return errors.New("clone desired-state document")
+type rawDesiredState struct {
+	Digest    string              `json:"digest"`
+	Sandboxes []rawDesiredSandbox `json:"sandboxes"`
+}
+
+func DecodeDesiredState(raw json.RawMessage) (*apiclient.MachineSandboxDesiredState, error) {
+	if err := verifyDesiredStateDigests(raw); err != nil {
+		return nil, err
 	}
-	unsigned.Digest = ""
-	return matchingDigest("digest", document.GetDigest(), unsigned)
+	var document apiclient.MachineSandboxDesiredState
+	if err := json.Unmarshal(raw, &document); err != nil {
+		return nil, fmt.Errorf("decode the machine desired state: %w", err)
+	}
+	return &document, nil
+}
+
+func verifyDesiredStateDigests(raw json.RawMessage) error {
+	var document rawDesiredState
+	if err := json.Unmarshal(raw, &document); err != nil {
+		return fmt.Errorf("decode the machine desired state digests: %w", err)
+	}
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &members); err != nil {
+		return fmt.Errorf("decode the machine desired state members: %w", err)
+	}
+	delete(members, documentDigestField)
+	unsigned, err := json.Marshal(members)
+	if err != nil {
+		return fmt.Errorf("encode the unsigned machine desired state: %w", err)
+	}
+	errs := []error{matchingDigest(documentDigestField, document.Digest, unsigned)}
+	for index, sandbox := range document.Sandboxes {
+		errs = append(errs, matchingDigest(fmt.Sprintf("sandboxes[%d].specDigest", index), sandbox.SpecDigest, sandbox.Spec))
+	}
+	return errors.Join(errs...)
 }

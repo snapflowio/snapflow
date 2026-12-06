@@ -17,7 +17,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
@@ -35,9 +35,9 @@ const (
 
 type Runtime interface {
 	Inventory(context.Context) ([]microvm.Observation, error)
-	PrepareTemplate(context.Context, string, *machinev1alpha1.TemplatePreparation) (string, error)
+	PrepareTemplate(context.Context, string, *apiclient.TemplatePreparation) (string, error)
 	RetainTemplates([]string)
-	PullImage(context.Context, string, *machinev1alpha1.Registry) error
+	PullImage(context.Context, string, *apiclient.Registry) error
 	ImageInfo(context.Context, string) (sandboxruntime.ImageInfo, error)
 	RemoveImage(context.Context, string) error
 }
@@ -64,8 +64,8 @@ type Store struct {
 
 	mu       sync.Mutex
 	runCtx   context.Context
-	desired  map[string]*machinev1alpha1.DesiredSnapshot
-	revision uint64
+	desired  map[string]*apiclient.DesiredSnapshot
+	revision int64
 	applied  bool
 	pressure bool
 	entries  map[string]*entry
@@ -86,7 +86,7 @@ func NewStore(runtime Runtime, records RecordStore, client *control.Client, disk
 		records: records, client: client, diskUsage: diskUsage,
 		started: make(chan struct{}), wake: make(chan struct{}, 1),
 		report: make(chan struct{}, 1), background: make(chan struct{}, 1),
-		desired: make(map[string]*machinev1alpha1.DesiredSnapshot), entries: make(map[string]*entry),
+		desired: make(map[string]*apiclient.DesiredSnapshot), entries: make(map[string]*entry),
 		demands: make(map[string]int), busy: make(map[string]*task),
 	}
 }

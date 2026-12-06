@@ -13,14 +13,14 @@ import (
 	"sync"
 	"time"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 type work struct {
 	sandboxID string
-	desired   *machinev1alpha1.SandboxDesiredState
-	revision  uint64
+	desired   *apiclient.DesiredSandbox
+	revision  int64
 	expiresAt time.Time
 }
 
@@ -59,8 +59,8 @@ func (item work) supersedes(running work) bool {
 	if item.desired == nil {
 		return true
 	}
-	return item.desired.GetAssignmentGeneration() != running.desired.GetAssignmentGeneration() ||
-		item.desired.GetLifecycle() != running.desired.GetLifecycle()
+	return item.desired.AssignmentGeneration != running.desired.AssignmentGeneration ||
+		item.desired.Lifecycle != running.desired.Lifecycle
 }
 
 type workerPool struct {

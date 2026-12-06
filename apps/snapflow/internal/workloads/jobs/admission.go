@@ -9,6 +9,7 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -95,9 +96,14 @@ func hasValidLease(job *apiclient.Job) bool {
 	return job.LeaseToken != nil && *job.LeaseToken != uuid.Nil && job.Attempt >= 1
 }
 
-func jobPayload(job *apiclient.Job) string {
+type assignedJob struct {
+	*apiclient.Job
+	rawPayload json.RawMessage
+}
+
+func (job assignedJob) payload() apiclient.JobPayload {
 	if job.Payload == nil {
-		return ""
+		return apiclient.JobPayload{}
 	}
 	return *job.Payload
 }

@@ -9,6 +9,7 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"strings"
@@ -21,7 +22,6 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -51,7 +51,7 @@ type ExecutorDependencies struct {
 	Snapshots        Snapshots
 	Session          control.SessionCredentials
 	Identity         *state.Identity
-	MachineInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
+	MachineInventory func(context.Context) (*apiclient.HostInventory, error)
 }
 
 type Executor struct {
@@ -67,7 +67,7 @@ type Executor struct {
 	releaseIdentity        string
 	identity               *state.Identity
 	qualificationDirectory string
-	machineInventory       func(context.Context) (*machinev1alpha1.HostInventory, error)
+	machineInventory       func(context.Context) (*apiclient.HostInventory, error)
 	inFlightMu             sync.Mutex
 	inFlight               map[string]*execution
 }
@@ -97,7 +97,7 @@ func NewExecutor(cfg ExecutorConfig, deps ExecutorDependencies) (*Executor, erro
 	}, nil
 }
 
-func (e *Executor) Execute(ctx context.Context, job *apiclient.Job) {
+func (e *Executor) Execute(ctx context.Context, job *apiclient.Job, rawPayload json.RawMessage) {
 	executionContext, claimed, admitted := e.admit(ctx, job)
 	if !admitted {
 		return
@@ -115,14 +115,14 @@ func (e *Executor) Execute(ctx context.Context, job *apiclient.Job) {
 	jobLog.InfoContext(executionContext, "Executing job")
 
 	startedAt := time.Now()
-	resultMetadata, err := e.executeWithLeaseRenewal(executionContext, claimed, job)
+	result, err := e.executeWithLeaseRenewal(executionContext, claimed, assignedJob{Job: job, rawPayload: rawPayload})
 	if abandoned := abandonedAttempt(ctx, err); abandoned != "" {
 		jobLog.WarnContext(executionContext, "Job attempt abandoned; leaving it to the control plane", "reason", abandoned, "error", err)
 		span.RecordError(err)
 		span.SetStatus(codes.Error, abandoned)
 		return
 	}
-	e.submit(context.WithoutCancel(executionContext), job, jobLog, span, resultMetadata, err, time.Since(startedAt))
+	e.submit(context.WithoutCancel(executionContext), job, jobLog, span, result, err, time.Since(startedAt))
 }
 
 func abandonedAttempt(ctx context.Context, err error) string {
@@ -143,7 +143,7 @@ func (e *Executor) submit(
 	job *apiclient.Job,
 	jobLog *slog.Logger,
 	span trace.Span,
-	metadata any,
+	result *apiclient.JobResult,
 	err error,
 	duration time.Duration,
 ) {
@@ -159,12 +159,7 @@ func (e *Executor) submit(
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "job execution failed")
 	}
-	result, encodeErr := e.jobResult(job, metadata, err, duration)
-	if encodeErr != nil {
-		jobLog.ErrorContext(ctx, "Failed to encode job result", "error", encodeErr)
-		return
-	}
-	if submitErr := e.outbox.Submit(ctx, result); submitErr != nil {
+	if submitErr := e.outbox.Submit(ctx, e.jobResult(job, result, err, duration)); submitErr != nil {
 		jobLog.ErrorContext(ctx, "Failed to record job result", "error", submitErr)
 	}
 }

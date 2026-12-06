@@ -11,42 +11,43 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/types/known/timestamppb"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const runtimeErrorReason = "the sandbox runtime failed"
 
 type sandboxView struct {
 	sandboxID  string
-	desired    *machinev1alpha1.SandboxDesiredState
+	desired    *apiclient.DesiredSandbox
 	record     *state.SandboxConvergence
 	runtime    *microvm.Observation
 	converging bool
 	inFlight   inFlight
 }
 
-func runtimeStates() map[microvm.State]machinev1alpha1.SandboxRuntimeState {
-	return map[microvm.State]machinev1alpha1.SandboxRuntimeState{
-		microvm.StateCreating:     machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_CREATING,
-		microvm.StateRestoring:    machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_CREATING,
-		microvm.StatePullingImage: machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_CREATING,
-		microvm.StateStarted:      machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_STARTED,
-		microvm.StateStopped:      machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_STOPPED,
-		microvm.StatePaused:       machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_PAUSED,
-		microvm.StateStandby:      machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_PAUSED,
-		microvm.StateError:        machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_ERROR,
+func runtimeStates() map[microvm.State]apiclient.SandboxRuntimeState {
+	return map[microvm.State]apiclient.SandboxRuntimeState{
+		microvm.StateCreating:     apiclient.SandboxRuntimeStateCreating,
+		microvm.StateRestoring:    apiclient.SandboxRuntimeStateCreating,
+		microvm.StatePullingImage: apiclient.SandboxRuntimeStateCreating,
+		microvm.StateStarted:      apiclient.SandboxRuntimeStateStarted,
+		microvm.StateStopped:      apiclient.SandboxRuntimeStateStopped,
+		microvm.StatePaused:       apiclient.SandboxRuntimeStatePaused,
+		microvm.StateStandby:      apiclient.SandboxRuntimeStatePaused,
+		microvm.StateError:        apiclient.SandboxRuntimeStateError,
 	}
 }
 
-func observedStatus(view sandboxView, observedAt time.Time) (*machinev1alpha1.SandboxObservedStatus, bool) {
-	status := &machinev1alpha1.SandboxObservedStatus{
-		SandboxId:  view.sandboxID,
-		ObservedAt: timestamppb.New(observedAt),
+func observedStatus(view sandboxView, observedAt time.Time) (*apiclient.SandboxObservedStatus, bool) {
+	sandboxID, err := uuid.Parse(view.sandboxID)
+	if err != nil {
+		return nil, false
 	}
+	status := &apiclient.SandboxObservedStatus{SandboxId: sandboxID, ObservedAt: observedAt}
 	if view.record != nil {
 		status.AssignmentGeneration = view.record.AssignmentGeneration
 		status.ObservedSpecGeneration = view.record.ObservedSpecGeneration
@@ -56,7 +57,7 @@ func observedStatus(view sandboxView, observedAt time.Time) (*machinev1alpha1.Sa
 			status.DaemonVersion = &view.record.DaemonVersion
 		}
 	} else if view.runtime != nil {
-		status.AssignmentGeneration = uint32(view.runtime.Identity.AssignmentGeneration)
+		status.AssignmentGeneration = view.runtime.Identity.AssignmentGeneration
 	}
 	if view.converging && view.inFlight.paymentHeld {
 		status.PaymentHeld = true
@@ -71,15 +72,15 @@ func observedStatus(view sandboxView, observedAt time.Time) (*machinev1alpha1.Sa
 		status.Recoverable = workload.IsRecoverable(reason)
 	}
 	if view.runtime != nil {
-		status.ForkDiskGib = uint32(max(view.runtime.Info.ForkDiskGiB, 0))
+		status.ForkDiskGib = int(max(view.runtime.Info.ForkDiskGiB, 0))
 	}
-	if state == machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_STOPPED && view.runtime != nil {
+	if state == apiclient.SandboxRuntimeStateStopped && view.runtime != nil {
 		reportStop(status, view.runtime.Info)
 	}
 	return status, true
 }
 
-func reportStop(status *machinev1alpha1.SandboxObservedStatus, info microvm.Info) {
+func reportStop(status *apiclient.SandboxObservedStatus, info microvm.Info) {
 	stopReason := strings.TrimSpace(info.ExitMessage)
 	if stopReason == "" {
 		return
@@ -89,32 +90,32 @@ func reportStop(status *machinev1alpha1.SandboxObservedStatus, info microvm.Info
 	status.Restarting = info.RestartPolicy.Pending(info.RestartStatus, info.ExitCode)
 }
 
-func observedState(view sandboxView) (machinev1alpha1.SandboxRuntimeState, string, bool) {
+func observedState(view sandboxView) (apiclient.SandboxRuntimeState, string, bool) {
 	switch {
 	case view.runtime == nil && view.converging &&
-		view.desired.GetLifecycle() != machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_DESTROYED:
-		return machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_CREATING, "", true
+		view.desired.Lifecycle != apiclient.SandboxLifecycleDestroyed:
+		return apiclient.SandboxRuntimeStateCreating, "", true
 	case view.record != nil && view.record.FailureReason != "":
-		return machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_ERROR, view.record.FailureReason, true
+		return apiclient.SandboxRuntimeStateError, view.record.FailureReason, true
 	case view.runtime != nil:
 		return hostedState(view.runtime)
 	case view.record == nil:
-		return machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_UNSPECIFIED, "", false
+		return "", "", false
 	case destroyedAt(view.desired, view.record):
-		return machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_DESTROYED, "", true
+		return apiclient.SandboxRuntimeStateDestroyed, "", true
 	case view.record.Materialized:
-		return machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_MISSING, "", true
+		return apiclient.SandboxRuntimeStateMissing, "", true
 	default:
-		return machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_UNSPECIFIED, "", false
+		return "", "", false
 	}
 }
 
-func hostedState(runtime *microvm.Observation) (machinev1alpha1.SandboxRuntimeState, string, bool) {
+func hostedState(runtime *microvm.Observation) (apiclient.SandboxRuntimeState, string, bool) {
 	state, known := runtimeStates()[runtime.Info.State]
 	if !known || !runtime.InspectionComplete {
-		return machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_UNSPECIFIED, "", false
+		return "", "", false
 	}
-	if state != machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_ERROR {
+	if state != apiclient.SandboxRuntimeStateError {
 		return state, "", true
 	}
 	reason := strings.TrimSpace(runtime.Info.ExitMessage)
@@ -124,7 +125,7 @@ func hostedState(runtime *microvm.Observation) (machinev1alpha1.SandboxRuntimeSt
 	return state, workload.BoundedReason(reason, workload.MaximumReasonLength), true
 }
 
-func destroyedAt(desired *machinev1alpha1.SandboxDesiredState, record *state.SandboxConvergence) bool {
-	return desired.GetLifecycle() == machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_DESTROYED &&
-		record.ObservedSpecGeneration >= desired.GetSpecGeneration()
+func destroyedAt(desired *apiclient.DesiredSandbox, record *state.SandboxConvergence) bool {
+	return desired.Lifecycle == apiclient.SandboxLifecycleDestroyed &&
+		record.ObservedSpecGeneration >= desired.SpecGeneration
 }

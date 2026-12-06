@@ -16,11 +16,12 @@ import (
 
 	"github.com/distribution/reference"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const minimumNonceLength = 32
 
-func validate(cfg Config, request Request, now time.Time) error {
+func validate(cfg Config, request *apiclient.MachineQualificationRequest, now time.Time) error {
 	checks := []func() error{
 		cfg.validate,
 		func() error { return validateTimeBounds(request, now) },
@@ -46,25 +47,24 @@ func (cfg Config) validate() error {
 	return nil
 }
 
-func validateTimeBounds(request Request, now time.Time) error {
-	issuedAt, issuedErr := time.Parse(time.RFC3339Nano, request.IssuedAt)
-	expiresAt, expiresErr := time.Parse(time.RFC3339Nano, request.ExpiresAt)
-	if issuedErr != nil || expiresErr != nil || expiresAt.Before(now) || issuedAt.After(now.Add(maximumClockSkew)) {
+func validateTimeBounds(request *apiclient.MachineQualificationRequest, now time.Time) error {
+	if request.ExpiresAt.Before(now) || request.IssuedAt.After(now.Add(maximumClockSkew)) {
 		return errors.New("machine qualification request is expired or has invalid time bounds")
 	}
 	return nil
 }
 
-func validatePolicy(request Request) error {
-	if request.SchemaVersion != schemaVersion || request.PolicyVersion != policyVersion || request.Audience != expectedAudience {
+func validatePolicy(request *apiclient.MachineQualificationRequest) error {
+	if request.SchemaVersion != apiclient.MachineQualificationRequestSchemaVersionN1 ||
+		request.PolicyVersion != policyVersion || request.Audience != expectedAudience {
 		return errors.New("machine qualification request uses an unsupported schema, policy, or audience")
 	}
 	return nil
 }
 
-func validateBinding(cfg Config, request Request) error {
-	identityBound := request.MachineID == cfg.Identity.MachineID && request.MachineKeyID == cfg.Identity.KeyID
-	sessionBound := request.SessionID == cfg.SessionID && request.SessionGeneration == cfg.SessionGeneration
+func validateBinding(cfg Config, request *apiclient.MachineQualificationRequest) error {
+	identityBound := request.MachineId.String() == cfg.Identity.MachineID && request.MachineKeyId == cfg.Identity.KeyID
+	sessionBound := request.SessionId.String() == cfg.SessionID && request.SessionGeneration == cfg.SessionGeneration
 	if !identityBound || !sessionBound {
 		return errors.New("machine qualification request identity or session binding is invalid")
 	}
@@ -74,8 +74,8 @@ func validateBinding(cfg Config, request Request) error {
 	return nil
 }
 
-func validateCheckSet(request Request) error {
-	checks := slices.Clone(request.RequestedCheckIDs)
+func validateCheckSet(request *apiclient.MachineQualificationRequest) error {
+	checks := slices.Clone(request.RequestedCheckIds)
 	slices.Sort(checks)
 	expected := slices.Clone(requiredChecks())
 	slices.Sort(expected)
@@ -85,10 +85,10 @@ func validateCheckSet(request Request) error {
 	return nil
 }
 
-func validateWorkLimits(limits WorkLimits) error {
+func validateWorkLimits(limits apiclient.MachineQualificationWorkLimits) error {
 	if !withinLimit(int64(limits.MaximumDurationSeconds), maximumDurationSeconds) ||
 		!withinLimit(limits.DiskSampleBytes, maximumDiskSampleBytes) ||
-		!withinLimit(int64(limits.CPUIterations), maximumCPUIterations) {
+		!withinLimit(int64(limits.CpuIterations), maximumCPUIterations) {
 		return errors.New("machine qualification work limits exceed policy")
 	}
 	return nil
@@ -98,7 +98,7 @@ func withinLimit(value, maximum int64) bool {
 	return value > 0 && value <= maximum
 }
 
-func validateCanary(canary Canary) error {
+func validateCanary(canary apiclient.MachineQualificationCanary) error {
 	parsedCanary, err := reference.ParseAnyReference(canary.Snapshot)
 	if err != nil {
 		return fmt.Errorf("machine qualification canary snapshot is invalid: %w", err)
@@ -106,7 +106,7 @@ func validateCanary(canary Canary) error {
 	if _, immutable := parsedCanary.(reference.Digested); !immutable {
 		return errors.New("machine qualification canary snapshot must use an immutable digest")
 	}
-	if canary.CPU <= 0 || canary.MemoryGiB <= 0 || canary.StorageGiB <= 0 {
+	if canary.Cpu <= 0 || canary.MemoryGiB <= 0 || canary.StorageGiB <= 0 {
 		return errors.New("machine qualification canary resources must be positive")
 	}
 	return nil

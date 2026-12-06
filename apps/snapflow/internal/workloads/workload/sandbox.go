@@ -9,18 +9,4 @@ package workload
 
 import "github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 
-type (
-	SandboxMode       string
-	SandboxCapability string
-)
-
-const (
-	SandboxModeEphemeral SandboxMode = "ephemeral"
-	SandboxModeStandard  SandboxMode = "standard"
-)
-
-const (
-	SandboxCapabilityDeveloperTools = SandboxCapability(apiclient.SandboxCapabilityDeveloperTools)
-	SandboxCapabilityDesktop        = SandboxCapability(apiclient.SandboxCapabilityDesktop)
-	SandboxCapabilityDirectIO       = SandboxCapability("direct_io")
-)
+const SandboxCapabilityDirectIO apiclient.SandboxCapability = "direct_io"

@@ -18,7 +18,6 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
 const bytesPerGiB = 1 << 30
@@ -29,9 +28,9 @@ type Snapshots interface {
 	Adopt(context.Context, string) error
 }
 
-func (e *Executor) buildSnapshot(ctx context.Context, job *apiclient.Job) (any, error) {
-	payload := &machinev1alpha1.BuildSnapshotPayload{}
-	if err := workload.Decode(jobPayload(job), payload); err != nil {
+func (e *Executor) buildSnapshot(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
+	payload, err := workload.RequirePayload(job.payload().BuildSnapshot, "build snapshot")
+	if err != nil {
 		return nil, err
 	}
 	release, err := e.snapshots.Ensure(ctx, e.runtime.BuilderImage())
@@ -43,15 +42,19 @@ func (e *Executor) buildSnapshot(ctx context.Context, job *apiclient.Job) (any, 
 	if err != nil {
 		return nil, err
 	}
-	return e.heldSnapshotInfo(ctx, image)
-}
-
-func (e *Executor) publishSnapshot(ctx context.Context, job *apiclient.Job) (any, error) {
-	payload := &machinev1alpha1.PublishSnapshotPayload{}
-	if err := workload.Decode(jobPayload(job), payload); err != nil {
+	info, err := e.heldSnapshotInfo(ctx, image)
+	if err != nil {
 		return nil, err
 	}
-	destination := payload.GetDestinationRef()
+	return &apiclient.JobResult{BuildSnapshot: info}, nil
+}
+
+func (e *Executor) publishSnapshot(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
+	payload, err := workload.RequirePayload(job.payload().PublishSnapshot, "publish snapshot")
+	if err != nil {
+		return nil, err
+	}
+	destination := payload.DestinationRef
 	release, err := e.snapshots.Hold(ctx, destination)
 	if err != nil {
 		return nil, fmt.Errorf("hold snapshot %s: %w", destination, err)
@@ -60,10 +63,14 @@ func (e *Executor) publishSnapshot(ctx context.Context, job *apiclient.Job) (any
 	if err := e.runtime.PublishImage(ctx, payload); err != nil {
 		return nil, err
 	}
-	return e.heldSnapshotInfo(ctx, destination)
+	info, err := e.heldSnapshotInfo(ctx, destination)
+	if err != nil {
+		return nil, err
+	}
+	return &apiclient.JobResult{PublishSnapshot: info}, nil
 }
 
-func (e *Executor) heldSnapshotInfo(ctx context.Context, snapshot string) (*machinev1alpha1.SnapshotInfoResult, error) {
+func (e *Executor) heldSnapshotInfo(ctx context.Context, snapshot string) (*apiclient.SnapshotInfoResult, error) {
 	if err := e.snapshots.Adopt(ctx, snapshot); err != nil {
 		return nil, fmt.Errorf("record snapshot %s: %w", snapshot, err)
 	}
@@ -71,42 +78,42 @@ func (e *Executor) heldSnapshotInfo(ctx context.Context, snapshot string) (*mach
 	if err != nil {
 		return nil, err
 	}
-	return &machinev1alpha1.SnapshotInfoResult{
+	return &apiclient.SnapshotInfoResult{
 		Name:       snapshot,
-		SizeGb:     bytesToGiB(info.SizeBytes),
+		SizeGB:     bytesToGiB(info.SizeBytes),
 		Entrypoint: info.Entrypoint,
 		Cmd:        info.Command,
 		Hash:       hashWithoutPrefix(info.Digest),
 	}, nil
 }
 
-func (e *Executor) inspectSnapshotInRegistry(ctx context.Context, job *apiclient.Job) (any, error) {
-	payload := &machinev1alpha1.InspectSnapshotPayload{}
-	if err := workload.Decode(jobPayload(job), payload); err != nil {
-		return nil, err
-	}
-	digest, err := e.runtime.InspectImageInRegistry(ctx, payload.GetSnapshot(), payload.GetRegistry())
+func (e *Executor) inspectSnapshotInRegistry(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
+	payload, err := workload.RequirePayload(job.payload().InspectSnapshot, "inspect snapshot")
 	if err != nil {
 		return nil, err
 	}
-	return &machinev1alpha1.SnapshotDigestResult{
-		Hash:   hashWithoutPrefix(digest.Digest),
-		SizeGb: bytesToGiB(digest.SizeBytes),
-	}, nil
-}
-
-func (e *Executor) snapshotSandbox(ctx context.Context, job *apiclient.Job) (any, error) {
-	payload := &machinev1alpha1.SnapshotSandboxPayload{}
-	if err := workload.Decode(jobPayload(job), payload); err != nil {
+	digest, err := e.runtime.InspectImageInRegistry(ctx, payload.Snapshot, payload.Registry)
+	if err != nil {
 		return nil, err
 	}
-	assignment := sandboxruntime.Assignment{SandboxID: job.ResourceId, Generation: payload.GetAssignmentGeneration()}
-	info, err := e.runtime.CreateSnapshot(ctx, assignment, payload.GetReference(), payload.GetRegistry())
+	return &apiclient.JobResult{InspectSnapshot: &apiclient.SnapshotDigestResult{
+		Hash:   hashWithoutPrefix(digest.Digest),
+		SizeGB: bytesToGiB(digest.SizeBytes),
+	}}, nil
+}
+
+func (e *Executor) snapshotSandbox(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
+	payload, err := workload.RequirePayload(job.payload().SnapshotSandbox, "snapshot sandbox")
+	if err != nil {
+		return nil, err
+	}
+	assignment := sandboxruntime.Assignment{SandboxID: job.ResourceId, Generation: payload.AssignmentGeneration}
+	info, err := e.runtime.CreateSnapshot(ctx, assignment, payload.Reference, &payload.Registry)
 	if err != nil {
 		return nil, workload.FormatRecoverableError(err)
 	}
 	e.adoptExported(ctx, info.Reference)
-	return snapshotSandboxResult(info), nil
+	return &apiclient.JobResult{SnapshotSandbox: snapshotSandboxResult(info)}, nil
 }
 
 func (e *Executor) adoptExported(ctx context.Context, reference string) {
@@ -115,14 +122,17 @@ func (e *Executor) adoptExported(ctx context.Context, reference string) {
 	}
 }
 
-func snapshotSandboxResult(info sandboxruntime.ImageInfo) *machinev1alpha1.SnapshotSandboxResult {
-	return &machinev1alpha1.SnapshotSandboxResult{
+func snapshotSandboxResult(info sandboxruntime.ImageInfo) *apiclient.SnapshotSandboxResult {
+	result := &apiclient.SnapshotSandboxResult{
 		Ref:        info.Reference,
-		Hash:       hashWithoutPrefix(info.Digest),
-		SizeGb:     bytesToGiB(info.SizeBytes),
+		SizeGB:     bytesToGiB(info.SizeBytes),
 		Entrypoint: info.Entrypoint,
 		Cmd:        info.Command,
 	}
+	if hash := hashWithoutPrefix(info.Digest); hash != "" {
+		result.Hash = &hash
+	}
+	return result
 }
 
 func hashWithoutPrefix(hash string) string {

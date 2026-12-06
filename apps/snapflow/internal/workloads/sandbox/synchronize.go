@@ -14,7 +14,7 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 func (manager *Manager) synchronize(ctx context.Context, item work) outcome {
@@ -51,14 +51,14 @@ func (manager *Manager) synchronize(ctx context.Context, item work) outcome {
 	}
 }
 
-func pending(record state.SandboxConvergence, desired *machinev1alpha1.SandboxDesiredState) bool {
+func pending(record state.SandboxConvergence, desired *apiclient.DesiredSandbox) bool {
 	switch {
-	case record.AssignmentGeneration > desired.GetAssignmentGeneration():
+	case record.AssignmentGeneration > desired.AssignmentGeneration:
 		return false
-	case record.AssignmentGeneration < desired.GetAssignmentGeneration():
+	case record.AssignmentGeneration < desired.AssignmentGeneration:
 		return true
 	default:
-		return record.ObservedSpecGeneration < desired.GetSpecGeneration()
+		return record.ObservedSpecGeneration < desired.SpecGeneration
 	}
 }
 

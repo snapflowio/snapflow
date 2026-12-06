@@ -12,7 +12,7 @@ import (
 	"errors"
 	"fmt"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -88,15 +88,15 @@ func (tree *merkleTree) path(index uint64) [][]byte {
 	return path
 }
 
-func (tree *merkleTree) samples(nonce []byte, label string, count int, leaf leafSource) ([]*machinev1alpha1.MerkleSample, error) {
+func (tree *merkleTree) samples(nonce []byte, label string, count int, leaf leafSource) ([]apiclient.MerkleSample, error) {
 	indices := SampleIndices(nonce, label, tree.root(), tree.leafCount(), count)
-	samples := make([]*machinev1alpha1.MerkleSample, 0, len(indices))
+	samples := make([]apiclient.MerkleSample, 0, len(indices))
 	for _, index := range indices {
 		data, err := leaf(index)
 		if err != nil {
 			return nil, fmt.Errorf("read %s benchmark leaf %d: %w", label, index, err)
 		}
-		samples = append(samples, &machinev1alpha1.MerkleSample{Index: index, Leaf: data, Path: tree.path(index)})
+		samples = append(samples, apiclient.MerkleSample{Index: int64(index), Leaf: data, Path: tree.path(index)})
 	}
 	return samples, nil
 }

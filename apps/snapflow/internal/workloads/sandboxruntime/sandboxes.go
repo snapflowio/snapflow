@@ -10,22 +10,21 @@ package sandboxruntime
 import (
 	"context"
 	"fmt"
-	"maps"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type Assignment struct {
 	SandboxID  string
-	Generation uint32
+	Generation int
 }
 
 type MaterializeRequest struct {
 	Assignment    Assignment
-	Spec          *machinev1alpha1.SandboxSpec
-	Secrets       *machinev1alpha1.SandboxSecrets
+	Spec          *apiclient.SandboxSpec
+	Secrets       *apiclient.SandboxSecrets
 	Start         bool
 	MachineCanary bool
 }
@@ -35,8 +34,8 @@ type StartResult struct {
 }
 
 func (runtime *Runtime) Materialize(ctx context.Context, request MaterializeRequest) (StartResult, error) {
-	if fork := request.Spec.GetFork(); fork != nil {
-		return runtime.fork(ctx, request, fork)
+	if request.Spec.Fork != nil {
+		return runtime.fork(ctx, request, request.Spec.Fork)
 	}
 	return runtime.create(ctx, request)
 }
@@ -63,17 +62,17 @@ func (runtime *Runtime) create(ctx context.Context, request MaterializeRequest) 
 func (runtime *Runtime) fork(
 	ctx context.Context,
 	request MaterializeRequest,
-	source *machinev1alpha1.SandboxForkSource,
+	source *apiclient.SandboxForkSource,
 ) (StartResult, error) {
 	targetID := request.Assignment.SandboxID
-	secretEnv := maps.Clone(request.Secrets.GetEnv())
+	secretEnv := secretEnvironment(request.Secrets)
 	defer workload.ClearSecrets(secretEnv)
-	instanceID, err := runtime.engine.Instances().Fork(ctx, source.GetSourceSandboxId(), microvm.ForkRequest{
+	instanceID, err := runtime.engine.Instances().Fork(ctx, source.SourceSandboxId.String(), microvm.ForkRequest{
 		ID:                   targetID,
 		Start:                request.Start,
 		SecretEnv:            secretEnv,
 		AssignmentGeneration: int(request.Assignment.Generation),
-		SnapshotDiskGiB:      int64(source.GetSnapshotDiskGib()),
+		SnapshotDiskGiB:      int64(source.SnapshotDiskGib),
 	})
 	if err != nil {
 		return StartResult{}, err
@@ -139,16 +138,16 @@ func (runtime *Runtime) Standby(ctx context.Context, assignment Assignment) erro
 func (runtime *Runtime) Resize(
 	ctx context.Context,
 	assignment Assignment,
-	resources *machinev1alpha1.SandboxResources,
+	resources *apiclient.SandboxResources,
 ) error {
 	info, err := runtime.engine.Instances().Info(ctx, assignment.SandboxID)
 	if err != nil {
 		return fmt.Errorf("inspect sandbox before resize: %w", err)
 	}
-	cpu := int64(resources.GetCpuQuota())
-	memory := int64(resources.GetMemoryQuota())
+	cpu := int64(resources.CpuQuota)
+	memory := int64(resources.MemoryQuota)
 	request := microvm.ResizeRequest{CPU: &cpu, Memory: &memory, AssignmentGeneration: int(assignment.Generation)}
-	if storage := int64(resources.GetStorageQuota()); storage > info.StorageGiB {
+	if storage := int64(resources.StorageQuota); storage > info.StorageGiB {
 		request.Storage = &storage
 	}
 	return runtime.engine.Instances().Resize(ctx, assignment.SandboxID, request)
@@ -157,12 +156,12 @@ func (runtime *Runtime) Resize(
 func (runtime *Runtime) UpdateNetwork(
 	ctx context.Context,
 	assignment Assignment,
-	policy *machinev1alpha1.NetworkPolicy,
+	policy *apiclient.NetworkPolicy,
 ) error {
 	if err := runtime.Adopt(ctx, assignment); err != nil {
 		return err
 	}
-	return runtime.engine.Instances().UpdateNetwork(ctx, assignment.SandboxID, toMicroVMNetworkSettings(policy))
+	return runtime.engine.Instances().UpdateNetwork(ctx, assignment.SandboxID, toMicroVMNetworkSettings(*policy))
 }
 
 func (runtime *Runtime) DaemonVersion(ctx context.Context, id string) (string, error) {

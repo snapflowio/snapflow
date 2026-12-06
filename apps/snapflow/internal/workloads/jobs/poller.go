@@ -9,7 +9,9 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -47,10 +49,10 @@ func (s *Poller) Run(ctx context.Context) error {
 	var workers sync.WaitGroup
 	defer workers.Wait()
 	slots := semaphore.NewWeighted(pollLimit)
-	dispatch := func(job apiclient.Job) {
+	dispatch := func(job polledJob) {
 		workers.Go(func() {
 			defer slots.Release(1)
-			s.executor.Execute(ctx, &job)
+			s.executor.Execute(ctx, &job.Job, job.payload)
 		})
 	}
 
@@ -76,7 +78,7 @@ func (s *Poller) Run(ctx context.Context) error {
 	}
 }
 
-func (s *Poller) pollOnce(ctx context.Context, limit int) ([]apiclient.Job, bool, error) {
+func (s *Poller) pollOnce(ctx context.Context, limit int) ([]polledJob, bool, error) {
 	pollStartedAt := time.Now()
 	jobs, err := s.pollJobs(ctx, limit)
 	switch {
@@ -108,7 +110,7 @@ func waitForMinimumPollCycle(
 	return reconnect.Wait(ctx, remaining)
 }
 
-func (s *Poller) pollJobs(ctx context.Context, limit int) ([]apiclient.Job, error) {
+func (s *Poller) pollJobs(ctx context.Context, limit int) ([]polledJob, error) {
 	timeout := int(control.LongPollWait.Seconds())
 	response, err := s.client.PollJobsWithResponse(ctx, &apiclient.PollJobsParams{Timeout: &timeout, Limit: &limit})
 	if err := apierror.CheckResponse(pollOperation, response, err); err != nil {
@@ -120,5 +122,25 @@ func (s *Poller) pollJobs(ctx context.Context, limit int) ([]apiclient.Job, erro
 	if response.JSON200 == nil {
 		return nil, nil
 	}
-	return response.JSON200.Jobs, nil
+	var raw struct {
+		Jobs []struct {
+			Payload json.RawMessage `json:"payload"`
+		} `json:"jobs"`
+	}
+	if err := json.Unmarshal(response.Body, &raw); err != nil {
+		return nil, fmt.Errorf("%s: decode the job payloads: %w", pollOperation, err)
+	}
+	if len(raw.Jobs) != len(response.JSON200.Jobs) {
+		return nil, fmt.Errorf("%s: the job payloads do not match the jobs", pollOperation)
+	}
+	jobs := make([]polledJob, len(response.JSON200.Jobs))
+	for index, job := range response.JSON200.Jobs {
+		jobs[index] = polledJob{Job: job, payload: raw.Jobs[index].Payload}
+	}
+	return jobs, nil
+}
+
+type polledJob struct {
+	apiclient.Job
+	payload json.RawMessage
 }

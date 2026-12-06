@@ -17,7 +17,7 @@ import (
 	"strconv"
 	"time"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -31,7 +31,7 @@ const (
 
 type GEMMProof struct {
 	Root    []byte
-	Samples []*machinev1alpha1.MerkleSample
+	Samples []apiclient.MerkleSample
 	TFLOPS  uint32
 }
 

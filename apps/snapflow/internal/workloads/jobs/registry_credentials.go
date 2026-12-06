@@ -12,48 +12,14 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/proto"
 )
 
-func registryPayloads() map[apiclient.JobType]func() proto.Message {
-	return map[apiclient.JobType]func() proto.Message{
-		apiclient.JobTypeCreateBackup:    func() proto.Message { return &machinev1alpha1.CreateBackupPayload{} },
-		apiclient.JobTypeBuildSnapshot:   func() proto.Message { return &machinev1alpha1.BuildSnapshotPayload{} },
-		apiclient.JobTypePublishSnapshot: func() proto.Message { return &machinev1alpha1.PublishSnapshotPayload{} },
-		apiclient.JobTypeSnapshotSandbox: func() proto.Message { return &machinev1alpha1.SnapshotSandboxPayload{} },
-	}
-}
-
-func decodeRegistryPayload(job *apiclient.Job) (proto.Message, error) {
-	newPayload, refreshable := registryPayloads()[job.Type]
-	if !refreshable {
-		return nil, nil
-	}
-	payload := newPayload()
-	if err := workload.Decode(jobPayload(job), payload); err != nil {
-		return nil, err
-	}
-	return payload, nil
-}
-
 func (e *Executor) trackRegistryCredentials(ctx context.Context, job *apiclient.Job) (context.Context, *workload.RegistryCredentials) {
-	payload, err := decodeRegistryPayload(job)
-	if err != nil || payload == nil {
-		return ctx, nil
-	}
-	return workload.TrackRegistryCredentials(ctx, payload)
+	return workload.TrackRegistryCredentials(ctx, job.Payload)
 }
 
-func (e *Executor) rotateRegistryCredentials(ctx context.Context, credentials *workload.RegistryCredentials, renewed *apiclient.Job) {
-	if credentials == nil || renewed == nil {
-		return
-	}
-	newPayload, refreshable := registryPayloads()[renewed.Type]
-	if !refreshable {
-		return
-	}
-	if err := credentials.Rotate(jobPayload(renewed), newPayload()); err != nil {
-		e.log.WarnContext(ctx, "Kept the current registry credentials because the renewed job payload is invalid", "job_id", renewed.Id, "error", err)
+func rotateRegistryCredentials(credentials *workload.RegistryCredentials, renewed *apiclient.Job) {
+	if renewed != nil {
+		credentials.Rotate(renewed.Payload)
 	}
 }

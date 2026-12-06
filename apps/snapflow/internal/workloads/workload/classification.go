@@ -15,20 +15,10 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
-const (
-	PhaseAdmission      = "admission"
-	PhaseImage          = "image"
-	PhaseStorage        = "storage"
-	PhaseGuestReadiness = "guest_readiness"
-	PhaseGuestService   = "guest_service"
-	PhaseHypervisor     = "hypervisor"
-	PhaseWorkload       = "workload"
-	PhaseUnknown        = "unknown"
-	TimingTotal         = "total"
-)
+const TimingTotal = "total"
 
 const (
 	ErrorCodeRuntimeMissing         = "RUNTIME_MISSING"
@@ -38,33 +28,33 @@ const (
 )
 
 type Classification struct {
-	Code      machinev1alpha1.MachineErrorCode
-	Phase     string
+	Code      apiclient.JobErrorCode
+	Phase     apiclient.JobLifecyclePhase
 	Retryable bool
 }
 
 func Succeeded() Classification {
-	return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_NONE, Phase: PhaseWorkload}
+	return Classification{Code: apiclient.JobErrorCodeNone, Phase: apiclient.JobLifecyclePhaseWorkload}
 }
 
 func insufficientCapacity() Classification {
 	return Classification{
-		Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INSUFFICIENT_CAPACITY, Phase: PhaseAdmission, Retryable: true,
+		Code: apiclient.JobErrorCodeInsufficientCapacity, Phase: apiclient.JobLifecyclePhaseAdmission, Retryable: true,
 	}
 }
 
 func machineIOFailed() Classification {
 	return Classification{
-		Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_HOST_IO_FAILED, Phase: PhaseStorage, Retryable: true,
+		Code: apiclient.JobErrorCodeHostIoFailed, Phase: apiclient.JobLifecyclePhaseStorage, Retryable: true,
 	}
 }
 
 func guestStorageExhausted() Classification {
-	return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_GUEST_NOT_READY, Phase: PhaseWorkload}
+	return Classification{Code: apiclient.JobErrorCodeGuestNotReady, Phase: apiclient.JobLifecyclePhaseWorkload}
 }
 
 func tenantImageInvalid() Classification {
-	return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_IMAGE_INVALID, Phase: PhaseImage}
+	return Classification{Code: apiclient.JobErrorCodeImageInvalid, Phase: apiclient.JobLifecyclePhaseImage}
 }
 
 func IsTenantInput(err error) bool {
@@ -72,18 +62,18 @@ func IsTenantInput(err error) bool {
 }
 
 func unclassified() Classification {
-	return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_UNKNOWN, Phase: PhaseUnknown}
+	return Classification{Code: apiclient.JobErrorCodeUnknown, Phase: apiclient.JobLifecyclePhaseUnknown}
 }
 
 func deadlineExceeded() Classification {
 	return Classification{
-		Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_DEADLINE_EXCEEDED, Phase: PhaseUnknown, Retryable: true,
+		Code: apiclient.JobErrorCodeDeadlineExceeded, Phase: apiclient.JobLifecyclePhaseUnknown, Retryable: true,
 	}
 }
 
 func cancelled() Classification {
 	return Classification{
-		Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_CANCELLED, Phase: PhaseUnknown, Retryable: true,
+		Code: apiclient.JobErrorCodeCancelled, Phase: apiclient.JobLifecyclePhaseUnknown, Retryable: true,
 	}
 }
 
@@ -95,20 +85,20 @@ type errorCoder interface {
 func classifyDaemonCode(code string) Classification {
 	switch code {
 	case InvalidRequestErrorCode:
-		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INVALID_REQUEST, Phase: PhaseAdmission}
+		return Classification{Code: apiclient.JobErrorCodeInvalidRequest, Phase: apiclient.JobLifecyclePhaseAdmission}
 	case ErrorCodeRuntimeMissing:
-		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_MISSING, Phase: PhaseWorkload}
+		return Classification{Code: apiclient.JobErrorCodeRuntimeMissing, Phase: apiclient.JobLifecyclePhaseWorkload}
 	case ErrorCodeMachineBusy:
 		return Classification{
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_MACHINE_BUSY, Phase: PhaseAdmission, Retryable: true,
+			Code: apiclient.JobErrorCodeMachineBusy, Phase: apiclient.JobLifecyclePhaseAdmission, Retryable: true,
 		}
 	case ErrorCodeSnapshotUnavailable:
 		return Classification{
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_IMAGE_UNAVAILABLE, Phase: PhaseImage, Retryable: true,
+			Code: apiclient.JobErrorCodeImageUnavailable, Phase: apiclient.JobLifecyclePhaseImage, Retryable: true,
 		}
 	case ErrorCodeSnapshotDigestMismatch:
 		return Classification{
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_SNAPSHOT_CORRUPT, Phase: PhaseStorage, Retryable: true,
+			Code: apiclient.JobErrorCodeSnapshotCorrupt, Phase: apiclient.JobLifecyclePhaseStorage, Retryable: true,
 		}
 	default:
 		return unclassified()
@@ -118,23 +108,23 @@ func classifyDaemonCode(code string) Classification {
 func classifyEngineCode(code microvm.Code) Classification {
 	switch code {
 	case microvm.CodeInvalidRequest:
-		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INVALID_REQUEST, Phase: PhaseAdmission}
+		return Classification{Code: apiclient.JobErrorCodeInvalidRequest, Phase: apiclient.JobLifecyclePhaseAdmission}
 	case microvm.CodeStaleAssignment:
-		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_STALE_ASSIGNMENT, Phase: PhaseAdmission}
+		return Classification{Code: apiclient.JobErrorCodeStaleAssignment, Phase: apiclient.JobLifecyclePhaseAdmission}
 	case microvm.CodeNotFound:
-		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_NOT_FOUND, Phase: PhaseWorkload}
+		return Classification{Code: apiclient.JobErrorCodeNotFound, Phase: apiclient.JobLifecyclePhaseWorkload}
 	case microvm.CodePlatformBundleFetchFailed:
 		return Classification{
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_PLATFORM_BUNDLE_FETCH_FAILED, Phase: PhaseImage, Retryable: true,
+			Code: apiclient.JobErrorCodePlatformBundleFetchFailed, Phase: apiclient.JobLifecyclePhaseImage, Retryable: true,
 		}
 	case microvm.CodePlatformBundleMountFailed:
 		return Classification{
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_PLATFORM_BUNDLE_MOUNT_FAILED, Phase: PhaseGuestService, Retryable: true,
+			Code: apiclient.JobErrorCodePlatformBundleMountFailed, Phase: apiclient.JobLifecyclePhaseGuestService, Retryable: true,
 		}
 	case microvm.CodeGuestCredentialUnavailable:
-		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_GUEST_AUTHENTICATION_FAILED, Phase: PhaseGuestService}
+		return Classification{Code: apiclient.JobErrorCodeGuestAuthenticationFailed, Phase: apiclient.JobLifecyclePhaseGuestService}
 	case microvm.CodeShapeExceedsCapacity:
-		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INSUFFICIENT_CAPACITY, Phase: PhaseAdmission}
+		return Classification{Code: apiclient.JobErrorCodeInsufficientCapacity, Phase: apiclient.JobLifecyclePhaseAdmission}
 	case microvm.CodeInsufficientCPU, microvm.CodeInsufficientMemory, microvm.CodeInsufficientDisk,
 		microvm.CodeInsufficientGPU, microvm.CodeInsufficientNetwork, microvm.CodeInsufficientSnapshotDisk:
 		return insufficientCapacity()
@@ -160,23 +150,23 @@ func classifyRestoreCode(code microvm.Code) Classification {
 	switch code {
 	case microvm.CodeRestoreResourceBusy, microvm.CodeVMMExitedDuringSnapshot:
 		return Classification{
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_UNAVAILABLE, Phase: PhaseStorage, Retryable: true,
+			Code: apiclient.JobErrorCodeRuntimeUnavailable, Phase: apiclient.JobLifecyclePhaseStorage, Retryable: true,
 		}
 	case microvm.CodeRestoreSnapshotIncompatible:
-		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_SNAPSHOT_INCOMPATIBLE, Phase: PhaseHypervisor}
+		return Classification{Code: apiclient.JobErrorCodeSnapshotIncompatible, Phase: apiclient.JobLifecyclePhaseHypervisor}
 	case microvm.CodeRestoreCleanupIncomplete:
 		return machineIOFailed()
 	case microvm.CodeRestoreGuestNotReady:
 		return Classification{
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_GUEST_NOT_READY, Phase: PhaseGuestReadiness, Retryable: true,
+			Code: apiclient.JobErrorCodeGuestNotReady, Phase: apiclient.JobLifecyclePhaseGuestReadiness, Retryable: true,
 		}
 	default:
-		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RESTORE_FAILED, Phase: PhaseHypervisor}
+		return Classification{Code: apiclient.JobErrorCodeRestoreFailed, Phase: apiclient.JobLifecyclePhaseHypervisor}
 	}
 }
 
 type ConvergenceFailure struct {
-	Result *machinev1alpha1.ConvergenceResult
+	Result *apiclient.ConvergenceResult
 	Reason string
 }
 
@@ -184,9 +174,9 @@ func (failure ConvergenceFailure) Error() string { return failure.Reason }
 
 func (failure ConvergenceFailure) classification() Classification {
 	return Classification{
-		Code:      failure.Result.GetErrorCode(),
-		Phase:     failure.Result.GetPhase(),
-		Retryable: failure.Result.GetRetryable(),
+		Code:      failure.Result.ErrorCode,
+		Phase:     failure.Result.Phase,
+		Retryable: failure.Result.Retryable,
 	}
 }
 

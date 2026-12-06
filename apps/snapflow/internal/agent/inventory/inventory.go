@@ -15,11 +15,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/shirou/gopsutil/v4/cpu"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -32,13 +33,13 @@ type Sources struct {
 	GPUUUIDs []string
 }
 
-func NewCollector(sources Sources) func(context.Context) (*machinev1alpha1.HostInventory, error) {
-	return func(ctx context.Context) (*machinev1alpha1.HostInventory, error) {
+func NewCollector(sources Sources) func(context.Context) (*apiclient.HostInventory, error) {
+	return func(ctx context.Context) (*apiclient.HostInventory, error) {
 		return Collect(ctx, sources)
 	}
 }
 
-func Collect(ctx context.Context, sources Sources) (*machinev1alpha1.HostInventory, error) {
+func Collect(ctx context.Context, sources Sources) (*apiclient.HostInventory, error) {
 	if sources.System == nil {
 		return nil, errors.New("host inventory requires the system filesystem")
 	}
@@ -50,25 +51,25 @@ func Collect(ctx context.Context, sources Sources) (*machinev1alpha1.HostInvento
 	if err != nil {
 		return nil, err
 	}
-	return &machinev1alpha1.HostInventory{
+	return &apiclient.HostInventory{
 		Components:      components,
 		InventoryDigest: Digest(components),
 		CpuModel:        model,
 	}, nil
 }
 
-func Digest(components []*machinev1alpha1.FingerprintComponent) string {
+func Digest(components []apiclient.FingerprintComponent) string {
 	lines := make([]string, 0, len(components))
 	for _, component := range components {
-		lines = append(lines, kindNames()[component.GetKind()]+digestFieldSeparator+component.GetValueDigest())
+		lines = append(lines, string(component.Kind)+digestFieldSeparator+component.ValueDigest)
 	}
 	slices.Sort(lines)
 	digest := sha256.Sum256([]byte(strings.Join(lines, digestLineSeparator)))
 	return hex.EncodeToString(digest[:])
 }
 
-func readComponents(sources Sources) ([]*machinev1alpha1.FingerprintComponent, error) {
-	values := map[machinev1alpha1.FingerprintKind][]string{}
+func readComponents(sources Sources) ([]apiclient.FingerprintComponent, error) {
+	values := map[apiclient.FingerprintKind][]string{}
 	for kind, path := range dmiIdentifiers() {
 		value, err := readIdentifier(sources.System, path)
 		if err != nil {
@@ -80,29 +81,25 @@ func readComponents(sources Sources) ([]*machinev1alpha1.FingerprintComponent, e
 	if err != nil {
 		return nil, err
 	}
-	values[machinev1alpha1.FingerprintKind_FINGERPRINT_KIND_DISK_SERIAL] = diskSerials
-	values[machinev1alpha1.FingerprintKind_FINGERPRINT_KIND_GPU_UUID] = sources.GPUUUIDs
+	values[apiclient.FingerprintKindDiskSerial] = diskSerials
+	values[apiclient.FingerprintKindGpuUuid] = sources.GPUUUIDs
 	return components(values), nil
 }
 
-func components(values map[machinev1alpha1.FingerprintKind][]string) []*machinev1alpha1.FingerprintComponent {
-	unique := map[string]*machinev1alpha1.FingerprintComponent{}
+func components(values map[apiclient.FingerprintKind][]string) []apiclient.FingerprintComponent {
+	unique := map[apiclient.FingerprintComponent]bool{}
 	for kind, kindValues := range values {
 		for _, value := range kindValues {
 			normalized := strings.TrimSpace(value)
 			if !meaningful(normalized) {
 				continue
 			}
-			digest := ValueDigest(normalized)
-			unique[kind.String()+digestFieldSeparator+digest] = &machinev1alpha1.FingerprintComponent{Kind: kind, ValueDigest: digest}
+			unique[apiclient.FingerprintComponent{Kind: kind, ValueDigest: ValueDigest(normalized)}] = true
 		}
 	}
-	result := make([]*machinev1alpha1.FingerprintComponent, 0, len(unique))
-	for _, component := range unique {
-		result = append(result, component)
-	}
-	slices.SortFunc(result, func(left, right *machinev1alpha1.FingerprintComponent) int {
-		return cmp.Or(cmp.Compare(left.GetKind(), right.GetKind()), strings.Compare(left.GetValueDigest(), right.GetValueDigest()))
+	result := slices.AppendSeq(make([]apiclient.FingerprintComponent, 0, len(unique)), maps.Keys(unique))
+	slices.SortFunc(result, func(left, right apiclient.FingerprintComponent) int {
+		return cmp.Or(cmp.Compare(left.Kind, right.Kind), strings.Compare(left.ValueDigest, right.ValueDigest))
 	})
 	return result
 }

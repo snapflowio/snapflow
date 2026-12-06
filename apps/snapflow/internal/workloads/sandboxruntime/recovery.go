@@ -14,16 +14,16 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 func (runtime *Runtime) Recover(
 	ctx context.Context,
 	assignment Assignment,
-	recovery *machinev1alpha1.SandboxRecovery,
-	spec *machinev1alpha1.SandboxSpec,
+	recovery *apiclient.SandboxRecovery,
+	spec *apiclient.SandboxSpec,
 ) error {
-	errorReason, backupErrorReason := recovery.GetErrorReason(), recovery.GetBackupErrorReason()
+	errorReason, backupErrorReason := workload.Optional(recovery.ErrorReason), workload.Optional(recovery.BackupErrorReason)
 	if !workload.IsRecoverable(errorReason) && !workload.IsRecoverable(backupErrorReason) {
 		return fmt.Errorf(
 			"unable to deduce recovery type from error reason %q or backup error reason %q",
@@ -35,7 +35,7 @@ func (runtime *Runtime) Recover(
 	if err != nil {
 		return fmt.Errorf("inspect sandbox before recovery: %w", err)
 	}
-	targetStorage, err := recoveredStorage(info.StorageGiB, int64(spec.GetResources().GetStorageQuota()))
+	targetStorage, err := recoveredStorage(info.StorageGiB, int64(spec.Resources.StorageQuota))
 	if err != nil {
 		return err
 	}
@@ -50,7 +50,7 @@ func (runtime *Runtime) Recover(
 	}); err != nil {
 		return fmt.Errorf("expand sandbox storage for recovery: %w", err)
 	}
-	if err := runtime.engine.Instances().UpdateNetwork(ctx, assignment.SandboxID, toMicroVMNetworkSettings(spec.GetNetwork())); err != nil {
+	if err := runtime.engine.Instances().UpdateNetwork(ctx, assignment.SandboxID, toMicroVMNetworkSettings(spec.Network)); err != nil {
 		return fmt.Errorf("reapply sandbox network policy for recovery: %w", err)
 	}
 	return nil

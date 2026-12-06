@@ -11,13 +11,14 @@ import (
 	"context"
 	"time"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
-func (store *Store) Apply(revision uint64, snapshots []*machinev1alpha1.DesiredSnapshot) {
-	desired := make(map[string]*machinev1alpha1.DesiredSnapshot, len(snapshots))
-	for _, snapshot := range snapshots {
-		desired[snapshot.GetRef()] = snapshot
+func (store *Store) Apply(revision int64, snapshots []apiclient.DesiredSnapshot) {
+	desired := make(map[string]*apiclient.DesiredSnapshot, len(snapshots))
+	for index := range snapshots {
+		desired[snapshots[index].Ref] = &snapshots[index]
 	}
 	store.mu.Lock()
 	store.desired, store.revision, store.applied = desired, revision, true
@@ -41,12 +42,12 @@ func (store *Store) converge(ctx context.Context) time.Duration {
 		switch {
 		case current.present():
 			store.prepareTemplateLocked(ctx, ref, current, desired)
-		case desired.GetLocal() != nil:
+		case isLocal(desired):
 		case store.pressure && prewarmed(desired):
 		case current != nil && now.Before(current.retryAt):
 			nextRetry = min(nextRetry, current.retryAt.Sub(now))
 		default:
-			store.startPullLocked(ctx, ref, pullSource{registryID: desired.GetRegistry().GetRegistryId()})
+			store.startPullLocked(ctx, ref, pullSource{registryID: registryID(desired)})
 		}
 	}
 	store.forgetUndesiredFailuresLocked()
@@ -54,8 +55,8 @@ func (store *Store) converge(ctx context.Context) time.Duration {
 	return nextRetry
 }
 
-func (store *Store) prepareTemplateLocked(ctx context.Context, ref string, current *entry, desired *machinev1alpha1.DesiredSnapshot) {
-	preparation := desired.GetTemplate()
+func (store *Store) prepareTemplateLocked(ctx context.Context, ref string, current *entry, desired *apiclient.DesiredSnapshot) {
+	preparation := desired.Template
 	now := time.Now()
 	if preparation == nil || now.Before(current.retryAt) {
 		return
@@ -75,10 +76,10 @@ func (store *Store) retainTemplatesLocked() {
 	keys := make([]string, 0, len(store.desired))
 	for ref, desired := range store.desired {
 		current := store.entries[ref]
-		if !current.present() || desired.GetTemplate() == nil || !templateMatches(current.record.Template, desired.GetTemplate()) {
+		if !current.present() || desired.Template == nil || !templateMatches(current.record.Template, desired.Template) {
 			continue
 		}
-		if key := current.record.Template.GetKey(); key != "" {
+		if key := templateKey(current.record.Template); key != "" {
 			keys = append(keys, key)
 		}
 	}
@@ -94,14 +95,35 @@ func (store *Store) forgetUndesiredFailuresLocked() {
 	}
 }
 
-func prewarmed(desired *machinev1alpha1.DesiredSnapshot) bool {
-	return desired.GetRetention() == machinev1alpha1.SnapshotRetention_SNAPSHOT_RETENTION_PREWARM
+func prewarmed(desired *apiclient.DesiredSnapshot) bool {
+	return desired.Retention == apiclient.SnapshotRetentionPrewarm
 }
 
 func (store *Store) desiredDigest(ref string) string {
 	store.mu.Lock()
 	defer store.mu.Unlock()
-	return store.desired[ref].GetDigest()
+	if desired := store.desired[ref]; desired != nil {
+		return workload.Optional(desired.Digest)
+	}
+	return ""
+}
+
+func isLocal(desired *apiclient.DesiredSnapshot) bool {
+	return desired != nil && desired.Local != nil
+}
+
+func registryID(desired *apiclient.DesiredSnapshot) string {
+	if desired == nil || desired.Registry == nil || desired.Registry.RegistryId == nil {
+		return ""
+	}
+	return desired.Registry.RegistryId.String()
+}
+
+func templateKey(template *apiclient.PreparedTemplate) string {
+	if template == nil {
+		return ""
+	}
+	return template.Key
 }
 
 func (store *Store) startTask(work func()) {

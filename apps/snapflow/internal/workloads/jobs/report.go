@@ -8,22 +8,14 @@
 package jobs
 
 import (
-	"encoding/json"
-	"fmt"
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 )
 
-func resultEncoder() protojson.MarshalOptions {
-	return protojson.MarshalOptions{EmitDefaultValues: true}
-}
-
-func (e *Executor) jobResult(job *apiclient.Job, metadata any, failure error, duration time.Duration) (state.JobResult, error) {
+func (e *Executor) jobResult(job *apiclient.Job, result *apiclient.JobResult, failure error, duration time.Duration) state.JobResult {
 	status := apiclient.JobStatusCompleted
 	if failure != nil {
 		status = apiclient.JobStatusFailed
@@ -33,26 +25,11 @@ func (e *Executor) jobResult(job *apiclient.Job, metadata any, failure error, du
 		LeaseToken:      *job.LeaseToken,
 		Attempt:         job.Attempt,
 		ExecutionResult: executionResult(failure, duration, e.runtimeIdentity, e.releaseIdentity),
+		ResultMetadata:  result,
 	}
 	if failure != nil {
 		errorMessage := workload.BoundedReason(failure.Error(), workload.MaximumReasonLength)
 		update.ErrorMessage = &errorMessage
 	}
-	if metadata != nil {
-		encoded, err := encodeResultMetadata(metadata)
-		if err != nil {
-			return state.JobResult{}, fmt.Errorf("marshal job %s result metadata: %w", job.Id, err)
-		}
-		update.ResultMetadata = &encoded
-	}
-	return state.JobResult{JobID: job.Id, Update: update}, nil
-}
-
-func encodeResultMetadata(result any) (string, error) {
-	if message, ok := result.(proto.Message); ok {
-		encoded, err := resultEncoder().Marshal(message)
-		return string(encoded), err
-	}
-	encoded, err := json.Marshal(result)
-	return string(encoded), err
+	return state.JobResult{JobID: job.Id, Update: update}
 }

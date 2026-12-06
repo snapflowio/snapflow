@@ -10,18 +10,18 @@ package sandboxruntime
 import (
 	"context"
 	"fmt"
-	"math"
 
+	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 func (runtime *Runtime) CreateBackup(
 	ctx context.Context,
 	assignment Assignment,
-	request *machinev1alpha1.CreateBackupPayload,
-) (*machinev1alpha1.CreateBackupResult, error) {
-	reference, err := registryImageReference(request.GetSnapshot(), request.GetRegistry())
+	request *apiclient.CreateBackupPayload,
+) (*apiclient.CreateBackupResult, error) {
+	reference, err := registryImageReference(request.Snapshot, &request.Registry)
 	if err != nil {
 		return nil, err
 	}
@@ -31,54 +31,54 @@ func (runtime *Runtime) CreateBackup(
 	exported, err := runtime.engine.Instances().ExportImage(ctx, assignment.SandboxID, microvm.ExportImageRequest{
 		Source:    microvm.ExportQuiesced,
 		Reference: reference,
-		Registry:  toMicroVMRegistry(ctx, request.GetRegistry()),
+		Registry:  toMicroVMRegistry(ctx, &request.Registry),
 	})
 	if err != nil {
 		return nil, err
 	}
-	backups, err := runtime.backupInstanceVolumes(ctx, assignment.SandboxID, request.GetVolumeBackups())
+	backups, err := runtime.backupInstanceVolumes(ctx, assignment.SandboxID, request.VolumeBackups)
 	if err != nil {
 		return nil, err
 	}
-	return &machinev1alpha1.CreateBackupResult{VolumeBackups: backups, BackupSizeBytes: exported.SizeBytes}, nil
+	return &apiclient.CreateBackupResult{VolumeBackups: backups, BackupSizeBytes: exported.SizeBytes}, nil
 }
 
 func (runtime *Runtime) BackupVolumes(
 	ctx context.Context,
 	assignment Assignment,
-	request *machinev1alpha1.BackupVolumesPayload,
-) (*machinev1alpha1.BackupVolumesResult, error) {
+	request *apiclient.BackupVolumesPayload,
+) (*apiclient.BackupVolumesResult, error) {
 	if err := runtime.Adopt(ctx, assignment); err != nil {
 		return nil, err
 	}
-	backups, err := runtime.backupInstanceVolumes(ctx, assignment.SandboxID, request.GetVolumeBackups())
+	backups, err := runtime.backupInstanceVolumes(ctx, assignment.SandboxID, request.VolumeBackups)
 	if err != nil {
 		return nil, err
 	}
-	return &machinev1alpha1.BackupVolumesResult{VolumeBackups: backups}, nil
+	return &apiclient.BackupVolumesResult{VolumeBackups: backups}, nil
 }
 
 func (runtime *Runtime) BackupDetachedVolume(
 	ctx context.Context,
 	volumeID string,
-	request *machinev1alpha1.BackupDetachedVolumePayload,
-) (*machinev1alpha1.BackupVolumesResult, error) {
-	volume := request.GetVolumeBackup()
-	if volume.GetVolumeId() != volumeID {
-		return nil, fmt.Errorf("the backup request names volume %s, not %s", volume.GetVolumeId(), volumeID)
+	request *apiclient.BackupDetachedVolumePayload,
+) (*apiclient.BackupVolumesResult, error) {
+	volume := request.VolumeBackup
+	if volume.VolumeId.String() != volumeID {
+		return nil, fmt.Errorf("the backup request names volume %s, not %s", volume.VolumeId, volumeID)
 	}
-	backups, err := runtime.backupVolumes(ctx, []*machinev1alpha1.VolumeBackupRequest{volume}, runtime.engine.Volumes().Backup)
+	backups, err := runtime.backupVolumes(ctx, []apiclient.VolumeBackupRequest{volume}, runtime.engine.Volumes().Backup)
 	if err != nil {
 		return nil, err
 	}
-	return &machinev1alpha1.BackupVolumesResult{VolumeBackups: backups}, nil
+	return &apiclient.BackupVolumesResult{VolumeBackups: backups}, nil
 }
 
 func (runtime *Runtime) backupInstanceVolumes(
 	ctx context.Context,
 	instanceID string,
-	requests []*machinev1alpha1.VolumeBackupRequest,
-) ([]*machinev1alpha1.VolumeBackupResult, error) {
+	requests []apiclient.VolumeBackupRequest,
+) ([]apiclient.VolumeBackupResult, error) {
 	return runtime.backupVolumes(ctx, requests, func(ctx context.Context, request microvm.VolumeBackupRequest) ([]microvm.VolumeBackupResult, error) {
 		return runtime.engine.Instances().BackupVolumes(ctx, instanceID, request)
 	})
@@ -86,72 +86,85 @@ func (runtime *Runtime) backupInstanceVolumes(
 
 func (runtime *Runtime) backupVolumes(
 	ctx context.Context,
-	requests []*machinev1alpha1.VolumeBackupRequest,
+	requests []apiclient.VolumeBackupRequest,
 	create func(context.Context, microvm.VolumeBackupRequest) ([]microvm.VolumeBackupResult, error),
-) ([]*machinev1alpha1.VolumeBackupResult, error) {
+) ([]apiclient.VolumeBackupResult, error) {
+	results := make([]apiclient.VolumeBackupResult, 0, len(requests))
 	if len(requests) == 0 {
-		return nil, nil
+		return results, nil
 	}
 	items := make([]microvm.VolumeBackupItem, len(requests))
 	for index, volume := range requests {
 		items[index] = microvm.VolumeBackupItem{
-			VolumeID: volume.GetVolumeId(), ArtifactID: volume.GetArtifactId(),
-			PackUpload: toMicroVMObjectUpload(volume.GetPackUpload()), ManifestUploadURL: volume.GetManifestUploadUrl(),
-			DataKey:              volume.GetDataKey(),
-			AttachmentGeneration: uint64(volume.GetAttachmentGeneration()),
-			FencingToken:         volume.GetFencingToken(),
-			BackupGeneration:     uint64(volume.GetBackupGeneration()),
-			Base:                 toMicroVMBackupObject(volume.GetBase()),
+			VolumeID: volume.VolumeId.String(), ArtifactID: volume.ArtifactId.String(),
+			PackUpload: toMicroVMObjectUpload(volume.PackUpload), ManifestUploadURL: volume.ManifestUploadUrl,
+			DataKey:              volume.DataKey,
+			AttachmentGeneration: uint64(volume.AttachmentGeneration),
+			FencingToken:         volume.FencingToken.String(),
+			BackupGeneration:     uint64(volume.BackupGeneration),
+			Base:                 toMicroVMBackupObject(volume.Base),
 		}
 	}
 	backups, err := create(ctx, microvm.VolumeBackupRequest{Items: items})
 	if err != nil {
 		return nil, err
 	}
-	results := make([]*machinev1alpha1.VolumeBackupResult, len(backups))
-	for index, backup := range backups {
-		backupGeneration, err := narrowGeneration(backup.BackupGeneration)
+	for _, backup := range backups {
+		result, err := volumeBackupResult(backup)
 		if err != nil {
-			return nil, fmt.Errorf("volume %s backup generation: %w", backup.VolumeID, err)
+			return nil, err
 		}
-		results[index] = &machinev1alpha1.VolumeBackupResult{
-			VolumeId: backup.VolumeID, ArtifactId: backup.ArtifactID,
-			BackupGeneration:      backupGeneration,
-			PackSizeBytes:         backup.PackSizeBytes,
-			ManifestSizeBytes:     backup.ManifestSizeBytes,
-			ChangedBytes:          backup.ChangedBytes,
-			ReferencedArtifactIds: backup.ReferencedArtifactIDs,
-		}
+		results = append(results, result)
 	}
 	return results, nil
 }
 
-func toMicroVMObjectUpload(upload *machinev1alpha1.ObjectStorageUpload) microvm.ObjectUpload {
+func volumeBackupResult(backup microvm.VolumeBackupResult) (apiclient.VolumeBackupResult, error) {
+	volumeID, err := uuid.Parse(backup.VolumeID)
+	if err != nil {
+		return apiclient.VolumeBackupResult{}, fmt.Errorf("volume backup names volume %q: %w", backup.VolumeID, err)
+	}
+	artifactID, err := uuid.Parse(backup.ArtifactID)
+	if err != nil {
+		return apiclient.VolumeBackupResult{}, fmt.Errorf("volume %s backup names artifact %q: %w", backup.VolumeID, backup.ArtifactID, err)
+	}
+	referenced := make([]uuid.UUID, 0, len(backup.ReferencedArtifactIDs))
+	for _, value := range backup.ReferencedArtifactIDs {
+		artifact, err := uuid.Parse(value)
+		if err != nil {
+			return apiclient.VolumeBackupResult{}, fmt.Errorf("volume %s backup references artifact %q: %w", backup.VolumeID, value, err)
+		}
+		referenced = append(referenced, artifact)
+	}
+	return apiclient.VolumeBackupResult{
+		VolumeId: volumeID, ArtifactId: artifactID,
+		BackupGeneration:      int(backup.BackupGeneration),
+		PackSizeBytes:         backup.PackSizeBytes,
+		ManifestSizeBytes:     backup.ManifestSizeBytes,
+		ChangedBytes:          backup.ChangedBytes,
+		ReferencedArtifactIds: referenced,
+	}, nil
+}
+
+func toMicroVMObjectUpload(upload apiclient.ObjectStorageUpload) microvm.ObjectUpload {
 	return microvm.ObjectUpload{
-		Endpoint: upload.GetEndpoint(), Region: upload.GetRegion(), Bucket: upload.GetBucket(), Key: upload.GetKey(),
-		ContentType: upload.GetContentType(), AccessKeyID: upload.GetAccessKeyId(),
-		SecretAccessKey: upload.GetSecretAccessKey(), SessionToken: upload.GetSessionToken(),
-		ExpiresAt: upload.GetExpiresAt().AsTime(),
+		Endpoint: upload.Endpoint, Region: upload.Region, Bucket: upload.Bucket, Key: upload.Key,
+		ContentType: upload.ContentType, AccessKeyID: upload.AccessKeyId,
+		SecretAccessKey: upload.SecretAccessKey, SessionToken: upload.SessionToken,
+		ExpiresAt: upload.ExpiresAt,
 	}
 }
 
-func toMicroVMBackupObject(object *machinev1alpha1.VolumeBackupObject) *microvm.VolumeBackupObject {
+func toMicroVMBackupObject(object *apiclient.VolumeBackupObject) *microvm.VolumeBackupObject {
 	if object == nil {
 		return nil
 	}
-	value := backupObjectValue(object)
+	value := backupObjectValue(*object)
 	return &value
 }
 
-func backupObjectValue(object *machinev1alpha1.VolumeBackupObject) microvm.VolumeBackupObject {
+func backupObjectValue(object apiclient.VolumeBackupObject) microvm.VolumeBackupObject {
 	return microvm.VolumeBackupObject{
-		ArtifactID: object.GetArtifactId(), DownloadURL: object.GetDownloadUrl(), DataKey: object.GetDataKey(),
+		ArtifactID: object.ArtifactId.String(), DownloadURL: object.DownloadUrl, DataKey: object.DataKey,
 	}
-}
-
-func narrowGeneration(generation uint64) (uint32, error) {
-	if generation > math.MaxUint32 {
-		return 0, fmt.Errorf("generation %d exceeds the job contract range", generation)
-	}
-	return uint32(generation), nil
 }

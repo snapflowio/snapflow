@@ -13,7 +13,7 @@ import (
 	"io/fs"
 	"math"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const mebibytesPerGibibyte = 1024
@@ -26,16 +26,19 @@ type GPUConfig struct {
 	GEMM             WindowedPhase
 }
 
-func MeasureGPUs(ctx context.Context, nonce []byte, cfg GPUConfig) ([]*machinev1alpha1.GpuMeasurement, error) {
+func MeasureGPUs(ctx context.Context, nonce []byte, cfg GPUConfig) ([]apiclient.GpuMeasurement, error) {
 	devices, err := enumerateGPUs(cfg.System)
-	if err != nil || len(devices) == 0 {
+	if err != nil {
 		return nil, err
+	}
+	if len(devices) == 0 {
+		return []apiclient.GpuMeasurement{}, nil
 	}
 	reported, err := queryNVIDIA(ctx)
 	if err != nil {
 		return nil, err
 	}
-	measurements := make([]*machinev1alpha1.GpuMeasurement, 0, len(devices))
+	measurements := make([]apiclient.GpuMeasurement, 0, len(devices))
 	for index, device := range devices {
 		details, found := reported[device.address]
 		if !found {
@@ -45,12 +48,12 @@ func MeasureGPUs(ctx context.Context, nonce []byte, cfg GPUConfig) ([]*machinev1
 		if err != nil {
 			return nil, err
 		}
-		measurements = append(measurements, measurement)
+		measurements = append(measurements, *measurement)
 	}
 	return measurements, nil
 }
 
-func measureGPU(ctx context.Context, nonce []byte, cfg GPUConfig, index int, device pciGPU, details nvidiaGPU) (*machinev1alpha1.GpuMeasurement, error) {
+func measureGPU(ctx context.Context, nonce []byte, cfg GPUConfig, index int, device pciGPU, details nvidiaGPU) (*apiclient.GpuMeasurement, error) {
 	vram, err := measureVRAM(ctx, cfg.Helper, index, cfg.VRAMReserveBytes)
 	if err != nil {
 		return nil, err
@@ -59,19 +62,19 @@ func measureGPU(ctx context.Context, nonce []byte, cfg GPUConfig, index int, dev
 	if err != nil {
 		return nil, err
 	}
-	return &machinev1alpha1.GpuMeasurement{
+	return &apiclient.GpuMeasurement{
 		PciDeviceId:          device.deviceID,
 		Uuid:                 details.uuid,
-		MemoryGib:            uint32(math.Round(float64(details.totalMiB) / mebibytesPerGibibyte)),
-		VramBytes:            vram,
+		MemoryGib:            int(math.Round(float64(details.totalMiB) / mebibytesPerGibibyte)),
+		VramBytes:            int64(vram),
 		GemmRoot:             gemm.Root,
 		GemmSamples:          gemm.Samples,
-		Tflops:               gemm.TFLOPS,
-		PcieCurrentSpeedMts:  device.link.currentSpeedMTs,
-		PcieMaxSpeedMts:      device.link.maxSpeedMTs,
-		PcieCurrentWidth:     device.link.currentWidth,
-		PcieMaxWidth:         device.link.maxWidth,
-		UncorrectedEccErrors: details.uncorrectedECCErrors,
+		Tflops:               int(gemm.TFLOPS),
+		PcieCurrentSpeedMts:  int(device.link.currentSpeedMTs),
+		PcieMaxSpeedMts:      int(device.link.maxSpeedMTs),
+		PcieCurrentWidth:     int(device.link.currentWidth),
+		PcieMaxWidth:         int(device.link.maxWidth),
+		UncorrectedEccErrors: int64(details.uncorrectedECCErrors),
 		RetiredPagesPending:  details.retiredPagesPending,
 	}, nil
 }

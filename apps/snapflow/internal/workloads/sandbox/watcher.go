@@ -9,13 +9,13 @@ package sandbox
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
 const desiredStateResyncInterval = control.LongPollWait
@@ -35,30 +35,27 @@ func (manager *Manager) watch(ctx context.Context) {
 	}
 }
 
-func (manager *Manager) accept(ctx context.Context, section *apiclient.MachineSandboxDesiredStateDto) {
-	parsed, err := manager.parse(section.Digest, section.Document, time.Now())
+func (manager *Manager) accept(ctx context.Context, section *json.RawMessage) {
+	parsed, err := manager.parse(*section, time.Now())
 	if err != nil {
 		manager.log.WarnContext(ctx, "Rejected machine desired state; keeping the last valid document", "error", err)
 		return
 	}
 	manager.current.Store(parsed)
-	manager.snapshots.Apply(parsed.GetRevision(), parsed.GetSnapshots())
-	manager.log.DebugContext(ctx, "Accepted machine desired state", "revision", parsed.GetRevision(), "sandboxes", len(parsed.GetSandboxes()))
+	manager.snapshots.Apply(parsed.Revision, parsed.Snapshots)
+	manager.log.DebugContext(ctx, "Accepted machine desired state", "revision", parsed.Revision, "sandboxes", len(parsed.Sandboxes))
 }
 
-func (manager *Manager) parse(digest, encoded string, now time.Time) (*machinev1alpha1.MachineDesiredState, error) {
-	parsed := &machinev1alpha1.MachineDesiredState{}
-	if err := workload.Decode(encoded, parsed); err != nil {
+func (manager *Manager) parse(raw json.RawMessage, now time.Time) (*apiclient.MachineSandboxDesiredState, error) {
+	parsed, err := workload.DecodeDesiredState(raw)
+	if err != nil {
 		return nil, err
 	}
-	if parsed.GetDigest() != digest {
-		return nil, fmt.Errorf("document digest %s was served as %s", parsed.GetDigest(), digest)
+	if current := manager.current.Load(); current != nil && parsed.Revision < current.Revision {
+		return nil, fmt.Errorf("revision %d would roll back revision %d", parsed.Revision, current.Revision)
 	}
-	if current := manager.current.Load(); current != nil && parsed.GetRevision() < current.GetRevision() {
-		return nil, fmt.Errorf("revision %d would roll back revision %d", parsed.GetRevision(), current.GetRevision())
-	}
-	if !now.Before(parsed.GetExpiresAt().AsTime()) {
-		return nil, fmt.Errorf("document expired at %s", parsed.GetExpiresAt().AsTime())
+	if !now.Before(parsed.ExpiresAt) {
+		return nil, fmt.Errorf("document expired at %s", parsed.ExpiresAt)
 	}
 	return parsed, nil
 }
@@ -68,11 +65,13 @@ func (manager *Manager) dispatch(ctx context.Context) {
 	if current == nil {
 		return
 	}
-	revision, expiresAt := current.GetRevision(), current.GetExpiresAt().AsTime()
-	listed := make(map[string]bool, len(current.GetSandboxes()))
-	for _, desired := range current.GetSandboxes() {
-		listed[desired.GetSandboxId()] = true
-		manager.workers.update(work{sandboxID: desired.GetSandboxId(), desired: desired, revision: revision, expiresAt: expiresAt})
+	revision, expiresAt := current.Revision, current.ExpiresAt
+	listed := make(map[string]bool, len(current.Sandboxes))
+	for index := range current.Sandboxes {
+		desired := &current.Sandboxes[index]
+		sandboxID := desired.SandboxId.String()
+		listed[sandboxID] = true
+		manager.workers.update(work{sandboxID: sandboxID, desired: desired, revision: revision, expiresAt: expiresAt})
 	}
 	unlisted, err := manager.unlisted(ctx, listed)
 	if err != nil {

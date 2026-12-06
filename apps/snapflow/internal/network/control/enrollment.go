@@ -86,7 +86,7 @@ func prepareEnrollment(
 	if err != nil {
 		return enrollmentClient{}, err
 	}
-	api, err := newAPIClient(serverURL, version, newHTTPClient(newTransport()))
+	api, err := newAPIClient(serverURL, version, newTransport())
 	if err != nil {
 		return enrollmentClient{}, err
 	}

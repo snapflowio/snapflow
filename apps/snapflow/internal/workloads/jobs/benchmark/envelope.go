@@ -15,29 +15,23 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/canonicaljson"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 const signatureField = "signature"
 
-func resultEncoder() protojson.MarshalOptions {
-	return protojson.MarshalOptions{EmitDefaultValues: true}
-}
-
 func sign(
 	identity *state.Identity,
-	challenge *machinev1alpha1.BenchmarkMachinePayload,
+	challenge *apiclient.BenchmarkMachinePayload,
 	benchmarkImage string,
-	measurements *machinev1alpha1.BenchmarkMeasurements,
-	inventory *machinev1alpha1.HostInventory,
+	measurements *apiclient.BenchmarkMeasurements,
+	inventory *apiclient.HostInventory,
 	signedAt time.Time,
-) (json.RawMessage, error) {
-	result := &machinev1alpha1.BenchmarkMachineResult{
-		BenchmarkId: challenge.GetBenchmarkId(), Measurements: measurements, HostInventory: inventory,
-		MachineKeyId: identity.KeyID, SignedAt: timestamppb.New(signedAt), BenchmarkImage: benchmarkImage,
+) (*apiclient.BenchmarkMachineResult, error) {
+	result := &apiclient.BenchmarkMachineResult{
+		BenchmarkId: challenge.BenchmarkId, Measurements: *measurements, HostInventory: *inventory,
+		MachineKeyId: identity.KeyID, SignedAt: signedAt, BenchmarkImage: benchmarkImage,
 	}
 	payload, err := SignedPayload(result)
 	if err != nil {
@@ -50,15 +44,11 @@ func sign(
 	if result.Signature, err = base64.RawURLEncoding.DecodeString(encodedSignature); err != nil {
 		return nil, fmt.Errorf("decode the machine benchmark signature: %w", err)
 	}
-	encoded, err := resultEncoder().Marshal(result)
-	if err != nil {
-		return nil, fmt.Errorf("encode the machine benchmark result: %w", err)
-	}
-	return encoded, nil
+	return result, nil
 }
 
-func SignedPayload(result *machinev1alpha1.BenchmarkMachineResult) ([]byte, error) {
-	encoded, err := resultEncoder().Marshal(result)
+func SignedPayload(result *apiclient.BenchmarkMachineResult) ([]byte, error) {
+	encoded, err := json.Marshal(result)
 	if err != nil {
 		return nil, fmt.Errorf("encode the machine benchmark result: %w", err)
 	}

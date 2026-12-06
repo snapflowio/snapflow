@@ -9,6 +9,7 @@ package sandbox
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -17,8 +18,8 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/encoding/protojson"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -35,7 +36,7 @@ type statusReporter struct {
 	records  *records
 	activity *activity
 	local    *LocalRuntimes
-	document func() *machinev1alpha1.MachineDesiredState
+	document func() *apiclient.MachineSandboxDesiredState
 	trigger  chan struct{}
 }
 
@@ -75,7 +76,7 @@ func (reporter *statusReporter) report(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	reports, err := chunkStatuses(document.GetRevision(), statuses)
+	reports, err := chunkStatuses(document.Revision, statuses)
 	if err != nil {
 		return err
 	}
@@ -84,15 +85,15 @@ func (reporter *statusReporter) report(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		reporter.apply(ctx, document.GetRevision(), result)
+		reporter.apply(ctx, document.Revision, result)
 	}
 	return nil
 }
 
 func (reporter *statusReporter) collect(
 	ctx context.Context,
-	document *machinev1alpha1.MachineDesiredState,
-) ([]*machinev1alpha1.SandboxObservedStatus, error) {
+	document *apiclient.MachineSandboxDesiredState,
+) ([]apiclient.SandboxObservedStatus, error) {
 	records := reporter.records.snapshot()
 	converging := reporter.activity.convergingSnapshot()
 	inventory, err := reporter.runtime.Inventory(ctx)
@@ -100,9 +101,10 @@ func (reporter *statusReporter) collect(
 		return nil, fmt.Errorf("inspect runtime inventory: %w", err)
 	}
 	hosted := reporter.hosted(inventory)
-	views := make([]sandboxView, 0, len(document.GetSandboxes())+len(hosted))
-	for _, desired := range document.GetSandboxes() {
-		sandboxID := desired.GetSandboxId()
+	views := make([]sandboxView, 0, len(document.Sandboxes)+len(hosted))
+	for index := range document.Sandboxes {
+		desired := &document.Sandboxes[index]
+		sandboxID := desired.SandboxId.String()
 		current, found := converging[sandboxID]
 		views = append(views, sandboxView{
 			sandboxID: sandboxID, desired: desired, runtime: hosted[sandboxID], converging: found, inFlight: current,
@@ -113,13 +115,13 @@ func (reporter *statusReporter) collect(
 		views = append(views, sandboxView{sandboxID: sandboxID, runtime: hosted[sandboxID]})
 	}
 	observedAt := time.Now()
-	statuses := make([]*machinev1alpha1.SandboxObservedStatus, 0, len(views))
+	statuses := make([]apiclient.SandboxObservedStatus, 0, len(views))
 	for _, view := range views {
 		if record, found := records[view.sandboxID]; found {
 			view.record = &record
 		}
 		if status, reportable := observedStatus(view, observedAt); reportable {
-			statuses = append(statuses, status)
+			statuses = append(statuses, *status)
 		}
 	}
 	return statuses, nil
@@ -136,47 +138,47 @@ func (reporter *statusReporter) hosted(inventory []microvm.Observation) map[stri
 	return hosted
 }
 
-func (reporter *statusReporter) apply(ctx context.Context, revision uint64, result *machinev1alpha1.SandboxObservedStatusReportResult) {
-	for _, acknowledgement := range result.GetAcknowledgements() {
-		sandboxID := acknowledgement.GetSandboxId()
-		switch acknowledgement.GetVerdict() {
-		case machinev1alpha1.SandboxObservedStatusVerdict_SANDBOX_OBSERVED_STATUS_VERDICT_STALE,
-			machinev1alpha1.SandboxObservedStatusVerdict_SANDBOX_OBSERVED_STATUS_VERDICT_UNKNOWN:
+func (reporter *statusReporter) apply(ctx context.Context, revision int64, result *apiclient.SandboxObservedStatusReportResult) {
+	for _, acknowledgement := range result.Acknowledgements {
+		sandboxID := acknowledgement.SandboxId.String()
+		reason := workload.Optional(acknowledgement.Reason)
+		switch acknowledgement.Verdict {
+		case apiclient.SandboxObservedStatusVerdictStale,
+			apiclient.SandboxObservedStatusVerdictUnknown:
 			reporter.activity.suppress(sandboxID, revision)
 			reporter.log.InfoContext(
 				ctx, "Control plane rejected a sandbox status; waiting for the next desired state",
-				"sandbox_id", sandboxID, "verdict", acknowledgement.GetVerdict().String(), "reason", acknowledgement.GetReason(),
+				"sandbox_id", sandboxID, "verdict", acknowledgement.Verdict, "reason", reason,
 			)
-		case machinev1alpha1.SandboxObservedStatusVerdict_SANDBOX_OBSERVED_STATUS_VERDICT_INVALID:
+		case apiclient.SandboxObservedStatusVerdictInvalid:
 			reporter.log.WarnContext(
 				ctx, "Control plane found a sandbox status invalid",
-				"sandbox_id", sandboxID, "reason", acknowledgement.GetReason(),
+				"sandbox_id", sandboxID, "reason", reason,
 			)
-		case machinev1alpha1.SandboxObservedStatusVerdict_SANDBOX_OBSERVED_STATUS_VERDICT_ACCEPTED,
-			machinev1alpha1.SandboxObservedStatusVerdict_SANDBOX_OBSERVED_STATUS_VERDICT_UNSPECIFIED:
+		case apiclient.SandboxObservedStatusVerdictAccepted:
 		}
 	}
 }
 
-func chunkStatuses(revision uint64, statuses []*machinev1alpha1.SandboxObservedStatus) ([]*machinev1alpha1.SandboxObservedStatusReport, error) {
-	var reports []*machinev1alpha1.SandboxObservedStatusReport
-	var current []*machinev1alpha1.SandboxObservedStatus
+func chunkStatuses(revision int64, statuses []apiclient.SandboxObservedStatus) ([]apiclient.SandboxObservedStatusReport, error) {
+	var reports []apiclient.SandboxObservedStatusReport
+	var current []apiclient.SandboxObservedStatus
 	size := reportEnvelopeAllowance
 	for _, status := range statuses {
-		encoded, err := protojson.Marshal(status)
+		encoded, err := json.Marshal(status)
 		if err != nil {
-			return nil, fmt.Errorf("encode sandbox %s observed status: %w", status.GetSandboxId(), err)
+			return nil, fmt.Errorf("encode sandbox %s observed status: %w", status.SandboxId, err)
 		}
 		statusSize := len(encoded) + statusSeparatorAllowance
 		if len(current) == maximumStatusesPerReport || (len(current) > 0 && size+statusSize > maximumReportBytes) {
-			reports = append(reports, &machinev1alpha1.SandboxObservedStatusReport{DesiredStateRevision: revision, Statuses: current})
+			reports = append(reports, apiclient.SandboxObservedStatusReport{DesiredStateRevision: revision, Statuses: current})
 			current, size = nil, reportEnvelopeAllowance
 		}
 		current = append(current, status)
 		size += statusSize
 	}
 	if len(current) > 0 {
-		reports = append(reports, &machinev1alpha1.SandboxObservedStatusReport{DesiredStateRevision: revision, Statuses: current})
+		reports = append(reports, apiclient.SandboxObservedStatusReport{DesiredStateRevision: revision, Statuses: current})
 	}
 	return reports, nil
 }

@@ -18,7 +18,7 @@ import (
 	"runtime/debug"
 	"time"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type Plan struct {
@@ -35,7 +35,7 @@ type Plan struct {
 	GPU               GPUConfig
 }
 
-func Run(ctx context.Context, challenge *machinev1alpha1.BenchmarkMachinePayload, plan Plan) (*machinev1alpha1.BenchmarkMeasurements, error) {
+func Run(ctx context.Context, challenge *apiclient.BenchmarkMachinePayload, plan Plan) (*apiclient.BenchmarkMeasurements, error) {
 	nonce, err := ChallengeNonce(challenge)
 	if err != nil {
 		return nil, err
@@ -44,10 +44,11 @@ func Run(ctx context.Context, challenge *machinev1alpha1.BenchmarkMachinePayload
 	if err != nil {
 		return nil, fmt.Errorf("measure CPU: %w", err)
 	}
-	cpu.SingleThreadScore, cpu.MultiThreadScore, err = MeasureCPUScores(ctx, plan.CPUThreads, plan.CPU)
+	single, multi, err := MeasureCPUScores(ctx, plan.CPUThreads, plan.CPU)
 	if err != nil {
 		return nil, fmt.Errorf("measure CPU: %w", err)
 	}
+	cpu.SingleThreadScore, cpu.MultiThreadScore = int(single), int(multi)
 	memoryBytes, err := memoryBudget(plan.MemoryBytes)
 	if err != nil {
 		return nil, fmt.Errorf("measure memory: %w", err)
@@ -69,32 +70,32 @@ func Run(ctx context.Context, challenge *machinev1alpha1.BenchmarkMachinePayload
 	if err != nil {
 		return nil, fmt.Errorf("measure GPUs: %w", err)
 	}
-	return &machinev1alpha1.BenchmarkMeasurements{
+	return &apiclient.BenchmarkMeasurements{
 		Cpu: cpu, Memory: memory, Disk: disk, Speedtests: speedtests, Gpus: gpus,
 	}, nil
 }
 
-func measureRequestedNetwork(ctx context.Context, challenge *machinev1alpha1.BenchmarkMachinePayload, plan Plan) ([]*machinev1alpha1.SpeedtestReceipt, error) {
-	if challenge.GetSpeedtestUrl() == "" {
-		return nil, nil
+func measureRequestedNetwork(ctx context.Context, challenge *apiclient.BenchmarkMachinePayload, plan Plan) ([]apiclient.SpeedtestReceipt, error) {
+	if challenge.SpeedtestUrl == nil || challenge.SpeedtestToken == nil {
+		return []apiclient.SpeedtestReceipt{}, nil
 	}
 	return MeasureNetwork(ctx, SpeedtestConfig{
-		URL: challenge.GetSpeedtestUrl(), Token: challenge.GetSpeedtestToken(),
+		URL: *challenge.SpeedtestUrl, Token: *challenge.SpeedtestToken,
 		Streams: plan.SpeedtestStreams, Duration: plan.SpeedtestDuration, Client: plan.HTTPClient,
 	})
 }
 
-func ChallengeNonce(challenge *machinev1alpha1.BenchmarkMachinePayload) ([]byte, error) {
-	if challenge.GetSuiteVersion() != SuiteVersion {
-		return nil, fmt.Errorf("benchmark suite version %d is not supported", challenge.GetSuiteVersion())
+func ChallengeNonce(challenge *apiclient.BenchmarkMachinePayload) ([]byte, error) {
+	if challenge.SuiteVersion != SuiteVersion {
+		return nil, fmt.Errorf("benchmark suite version %d is not supported", challenge.SuiteVersion)
 	}
-	if err := checkProfile(challenge.GetProfile()); err != nil {
+	if err := checkProfile(challenge.Profile); err != nil {
 		return nil, err
 	}
-	if expiresAt := challenge.GetExpiresAt(); expiresAt == nil || !time.Now().Before(expiresAt.AsTime()) {
+	if !time.Now().Before(challenge.ExpiresAt) {
 		return nil, errors.New("the benchmark challenge has expired")
 	}
-	nonce, err := hex.DecodeString(challenge.GetNonce())
+	nonce, err := hex.DecodeString(challenge.Nonce)
 	if err != nil || len(nonce) != NonceBytes {
 		return nil, errors.New("the benchmark challenge nonce must be 32 hex-encoded bytes")
 	}

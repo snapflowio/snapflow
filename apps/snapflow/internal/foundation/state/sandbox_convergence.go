@@ -10,24 +10,24 @@ package state
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/encoding/protojson"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type SandboxConvergence struct {
 	SandboxID              string
-	AssignmentGeneration   uint32
+	AssignmentGeneration   int
 	Materialized           bool
-	ObservedSpecGeneration uint32
+	ObservedSpecGeneration int
 	SpecDigest             string
 	FailureReason          string
 	DaemonVersion          string
-	Result                 *machinev1alpha1.ConvergenceResult
+	Result                 *apiclient.ConvergenceResult
 	PaymentHeld            bool
 }
 
@@ -47,7 +47,7 @@ func (database *Database) SaveSandboxConvergence(ctx context.Context, record San
 	}
 	var result sql.NullString
 	if record.Result != nil {
-		encoded, err := protojson.Marshal(record.Result)
+		encoded, err := json.Marshal(record.Result)
 		if err != nil {
 			return fmt.Errorf("encode sandbox %s convergence result: %w", record.SandboxID, err)
 		}
@@ -107,11 +107,11 @@ func scanSandboxConvergence(rows *sql.Rows) (SandboxConvergence, error) {
 	); err != nil {
 		return SandboxConvergence{}, fmt.Errorf("read sandbox convergence record: %w", err)
 	}
-	record.AssignmentGeneration = uint32(assignmentGeneration)
-	record.ObservedSpecGeneration = uint32(observedSpecGeneration)
+	record.AssignmentGeneration = int(assignmentGeneration)
+	record.ObservedSpecGeneration = int(observedSpecGeneration)
 	if result.Valid {
-		record.Result = &machinev1alpha1.ConvergenceResult{}
-		if err := protojson.Unmarshal([]byte(result.String), record.Result); err != nil {
+		record.Result = &apiclient.ConvergenceResult{}
+		if err := json.Unmarshal([]byte(result.String), record.Result); err != nil {
 			return SandboxConvergence{}, fmt.Errorf("decode sandbox %s convergence result: %w", record.SandboxID, err)
 		}
 	}

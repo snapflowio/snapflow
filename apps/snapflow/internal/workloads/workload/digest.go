@@ -12,20 +12,18 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/tunnel-go/canonicaljson"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 )
 
-func ProtoJSONDigest(message proto.Message) (string, error) {
-	encoded, err := protojson.Marshal(message)
+func CanonicalDigest(value any) (string, error) {
+	digest, err := canonicaljson.SHA256(value)
 	if err != nil {
-		return "", fmt.Errorf("encode %s as proto3 JSON: %w", message.ProtoReflect().Descriptor().Name(), err)
+		return "", fmt.Errorf("digest canonical JSON: %w", err)
 	}
-	return canonicaljson.SHA256(json.RawMessage(encoded))
+	return digest, nil
 }
 
-func matchingDigest(field, digest string, message proto.Message) error {
-	calculated, err := ProtoJSONDigest(message)
+func matchingDigest(field, digest string, raw json.RawMessage) error {
+	calculated, err := CanonicalDigest(raw)
 	if err != nil {
 		return err
 	}

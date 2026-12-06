@@ -13,10 +13,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/encoding/protojson"
 )
 
 const (
@@ -24,33 +21,22 @@ const (
 	reportInventoryOperation  = "report snapshot inventory"
 )
 
-func registryCredentials(ctx context.Context, client *control.Client, registryID string) (*machinev1alpha1.Registry, error) {
+func registryCredentials(ctx context.Context, client *control.Client, registryID string) (*apiclient.Registry, error) {
 	response, err := client.GetMachineSnapshotRegistryCredentialsWithResponse(ctx, registryID)
-	delivered, err := apierror.Decode(
+	credentials, err := apierror.Decode(
 		fetchCredentialsOperation, response, err,
 		(*apiclient.GetMachineSnapshotRegistryCredentialsResult).GetJSON200,
 	)
 	if err != nil {
 		return nil, err
 	}
-	credentials := &machinev1alpha1.SnapshotRegistryCredentials{}
-	if err := workload.Decode(delivered.Credentials, credentials); err != nil {
-		return nil, err
-	}
-	if credentials.GetRegistryId() != registryID {
+	if credentials.RegistryId.String() != registryID {
 		return nil, fmt.Errorf("%s: API delivered the credentials of another registry", fetchCredentialsOperation)
 	}
-	return credentials.GetRegistry(), nil
+	return &credentials.Registry, nil
 }
 
-func reportInventory(ctx context.Context, client *control.Client, inventory *machinev1alpha1.MachineSnapshotInventory) error {
-	encoded, err := protojson.Marshal(inventory)
-	if err != nil {
-		return fmt.Errorf("encode snapshot inventory: %w", err)
-	}
-	response, err := client.ReportMachineSnapshotInventoryWithResponse(
-		ctx,
-		apiclient.MachineSnapshotInventoryReportDto{Inventory: string(encoded)},
-	)
+func reportInventory(ctx context.Context, client *control.Client, inventory *apiclient.MachineSnapshotInventory) error {
+	response, err := client.ReportMachineSnapshotInventoryWithResponse(ctx, *inventory)
 	return apierror.CheckResponse(reportInventoryOperation, response, err)
 }

@@ -8,17 +8,17 @@
 package snapshot
 
 import (
-	"strings"
+	"slices"
 	"sync"
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 type entry struct {
-	state              machinev1alpha1.SnapshotInventoryState
+	state              apiclient.SnapshotMachineState
 	record             state.SnapshotRecord
 	errorReason        string
 	backoff            reconnect.Backoff
@@ -28,14 +28,14 @@ type entry struct {
 
 func presentEntry(record state.SnapshotRecord) *entry {
 	return &entry{
-		state:   machinev1alpha1.SnapshotInventoryState_SNAPSHOT_INVENTORY_STATE_PRESENT,
+		state:   apiclient.SnapshotMachineStatePresent,
 		record:  record,
 		backoff: defaultPullBackoff(),
 	}
 }
 
 func (current *entry) present() bool {
-	return current != nil && current.state == machinev1alpha1.SnapshotInventoryState_SNAPSHOT_INVENTORY_STATE_PRESENT
+	return current != nil && current.state == apiclient.SnapshotMachineStatePresent
 }
 
 type taskKind int
@@ -62,10 +62,10 @@ func (t *task) promoteNow() {
 	t.promoteOnce.Do(func() { close(t.promote) })
 }
 
-func templateMatches(prepared *machinev1alpha1.PreparedTemplate, preparation *machinev1alpha1.TemplatePreparation) bool {
+func templateMatches(prepared *apiclient.PreparedTemplate, preparation *apiclient.TemplatePreparation) bool {
 	return prepared != nil &&
-		prepared.GetCpuQuota() == preparation.GetCpuQuota() &&
-		prepared.GetMemoryQuota() == preparation.GetMemoryQuota() &&
-		prepared.GetStorageQuota() == preparation.GetStorageQuota() &&
-		strings.Join(prepared.GetCapabilities(), ",") == strings.Join(preparation.GetCapabilities(), ",")
+		prepared.CpuQuota == preparation.CpuQuota &&
+		prepared.MemoryQuota == preparation.MemoryQuota &&
+		prepared.StorageQuota == preparation.StorageQuota &&
+		slices.Equal(prepared.Capabilities, preparation.Capabilities)
 }

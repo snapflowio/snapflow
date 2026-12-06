@@ -13,44 +13,43 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
-func (e *Executor) createBackup(ctx context.Context, job *apiclient.Job) (any, error) {
-	payload := &machinev1alpha1.CreateBackupPayload{}
-	if err := workload.Decode(jobPayload(job), payload); err != nil {
+func (e *Executor) createBackup(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
+	payload, err := workload.RequirePayload(job.payload().CreateBackup, "create backup")
+	if err != nil {
 		return nil, err
 	}
-	assignment := sandboxruntime.Assignment{SandboxID: job.ResourceId, Generation: payload.GetAssignmentGeneration()}
+	assignment := sandboxruntime.Assignment{SandboxID: job.ResourceId, Generation: payload.AssignmentGeneration}
 	result, err := e.runtime.CreateBackup(ctx, assignment, payload)
 	if err != nil {
 		return nil, workload.FormatRecoverableError(err)
 	}
-	e.adoptExported(ctx, payload.GetSnapshot())
-	return result, nil
+	e.adoptExported(ctx, payload.Snapshot)
+	return &apiclient.JobResult{CreateBackup: result}, nil
 }
 
-func (e *Executor) backupVolumes(ctx context.Context, job *apiclient.Job) (any, error) {
-	payload := &machinev1alpha1.BackupVolumesPayload{}
-	if err := workload.Decode(jobPayload(job), payload); err != nil {
+func (e *Executor) backupVolumes(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
+	payload, err := workload.RequirePayload(job.payload().BackupVolumes, "backup volumes")
+	if err != nil {
 		return nil, err
 	}
-	assignment := sandboxruntime.Assignment{SandboxID: job.ResourceId, Generation: payload.GetAssignmentGeneration()}
+	assignment := sandboxruntime.Assignment{SandboxID: job.ResourceId, Generation: payload.AssignmentGeneration}
 	result, err := e.runtime.BackupVolumes(ctx, assignment, payload)
 	if err != nil {
 		return nil, workload.FormatRecoverableError(err)
 	}
-	return result, nil
+	return &apiclient.JobResult{BackupVolumes: result}, nil
 }
 
-func (e *Executor) backupDetachedVolume(ctx context.Context, job *apiclient.Job) (any, error) {
-	payload := &machinev1alpha1.BackupDetachedVolumePayload{}
-	if err := workload.Decode(jobPayload(job), payload); err != nil {
+func (e *Executor) backupDetachedVolume(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
+	payload, err := workload.RequirePayload(job.payload().BackupDetachedVolume, "backup detached volume")
+	if err != nil {
 		return nil, err
 	}
 	result, err := e.runtime.BackupDetachedVolume(ctx, job.ResourceId, payload)
 	if err != nil {
 		return nil, workload.FormatRecoverableError(err)
 	}
-	return result, nil
+	return &apiclient.JobResult{BackupDetachedVolume: result}, nil
 }

@@ -9,7 +9,9 @@ package control
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -32,7 +34,7 @@ type DesiredState struct {
 	revision     string
 	removed      chan struct{}
 	removal      sync.Once
-	Sandboxes    *Section[apiclient.MachineSandboxDesiredStateDto]
+	Sandboxes    *Section[json.RawMessage]
 	Settlement   *Section[apiclient.MachineSettlementDocument]
 	TunnelPlan   *Section[apiclient.MachineTunnelPlanDto]
 	HostSettings *Section[apiclient.MachineHostSettingsDocument]
@@ -43,7 +45,7 @@ func NewDesiredState(client *Client) *DesiredState {
 		client:       client,
 		log:          slog.Default().With(slog.String("component", desiredStateComponent)),
 		removed:      make(chan struct{}),
-		Sandboxes:    newSection[apiclient.MachineSandboxDesiredStateDto](),
+		Sandboxes:    newSection[json.RawMessage](),
 		Settlement:   newSection[apiclient.MachineSettlementDocument](),
 		TunnelPlan:   newSection[apiclient.MachineTunnelPlanDto](),
 		HostSettings: newSection[apiclient.MachineHostSettingsDocument](),
@@ -76,7 +78,7 @@ func (desired *DesiredState) Run(ctx context.Context) error {
 }
 
 func (desired *DesiredState) Read(ctx context.Context) (*apiclient.MachineDesiredState, error) {
-	document, changed, err := desired.fetch(ctx, &apiclient.GetMachineDesiredStateParams{})
+	document, _, changed, err := desired.fetch(ctx, &apiclient.GetMachineDesiredStateParams{})
 	if err == nil && !changed {
 		return nil, errors.New(fetchDesiredStateOperation + ": the API answered an unconditional read with not modified")
 	}
@@ -90,12 +92,14 @@ func (desired *DesiredState) Refresh(ctx context.Context) error {
 		entityTag := entityTagQuote + desired.revision + entityTagQuote
 		params.WaitSeconds, params.IfNoneMatch = &waitSeconds, &entityTag
 	}
-	document, changed, err := desired.fetch(ctx, params)
+	document, sandboxes, changed, err := desired.fetch(ctx, params)
 	if err != nil || !changed {
 		return err
 	}
 	desired.revision = document.Revision
-	desired.Sandboxes.publish(document.Sandboxes)
+	if len(sandboxes) > 0 {
+		desired.Sandboxes.publish(&sandboxes)
+	}
 	desired.Settlement.publish(document.Settlement)
 	desired.TunnelPlan.publish(document.TunnelPlan)
 	desired.HostSettings.publish(document.HostSettings)
@@ -105,18 +109,24 @@ func (desired *DesiredState) Refresh(ctx context.Context) error {
 func (desired *DesiredState) fetch(
 	ctx context.Context,
 	params *apiclient.GetMachineDesiredStateParams,
-) (*apiclient.MachineDesiredState, bool, error) {
+) (*apiclient.MachineDesiredState, json.RawMessage, bool, error) {
 	response, err := desired.client.GetMachineDesiredStateWithResponse(ctx, params)
 	if err == nil && response.StatusCode() == http.StatusNotModified {
-		return nil, false, nil
+		return nil, nil, false, nil
 	}
 	document, err := apierror.Decode(
 		fetchDesiredStateOperation, response, err, (*apiclient.GetMachineDesiredStateResult).GetJSON200,
 	)
 	if err != nil {
-		return nil, false, desired.checkRemoved(err)
+		return nil, nil, false, desired.checkRemoved(err)
 	}
-	return document, true, nil
+	var sections struct {
+		Sandboxes json.RawMessage `json:"sandboxes"`
+	}
+	if err := json.Unmarshal(response.Body, &sections); err != nil {
+		return nil, nil, false, fmt.Errorf("%s: decode the sandbox section: %w", fetchDesiredStateOperation, err)
+	}
+	return document, sections.Sandboxes, true, nil
 }
 
 func (desired *DesiredState) checkRemoved(err error) error {

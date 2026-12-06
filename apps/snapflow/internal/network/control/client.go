@@ -20,6 +20,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/useragent"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apivalidation"
 )
 
 const (
@@ -77,7 +78,7 @@ func New(cfg Config, instrument Instrument) (*Client, error) {
 		transport = instrument(transport)
 	}
 	proof := newProofTransport(transport, cfg.Identity.SigningKey)
-	api, err := newAPIClient(normalizedServerURL, cfg.Version, newHTTPClient(proof), setSourceHeader)
+	api, err := newAPIClient(normalizedServerURL, cfg.Version, proof, setSourceHeader)
 	if err != nil {
 		return nil, err
 	}
@@ -87,11 +88,15 @@ func New(cfg Config, instrument Instrument) (*Client, error) {
 func newAPIClient(
 	serverURL string,
 	version string,
-	httpClient *http.Client,
+	transport http.RoundTripper,
 	editors ...apiclient.RequestEditorFn,
 ) (*apiclient.ClientWithResponses, error) {
+	validated, err := apivalidation.NewTransport(transport, serverURL)
+	if err != nil {
+		return nil, fmt.Errorf("create control-plane API client: %w", err)
+	}
 	options := []apiclient.ClientOption{
-		apiclient.WithHTTPClient(httpClient),
+		apiclient.WithHTTPClient(newHTTPClient(validated)),
 		apiclient.WithRequestEditorFn(useragent.RequestEditor(userAgentProduct, version)),
 	}
 	for _, editor := range editors {

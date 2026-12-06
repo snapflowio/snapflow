@@ -20,7 +20,7 @@ import (
 
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/mem"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -34,7 +34,7 @@ const (
 	systemRoot              = "/"
 )
 
-func DefaultPlan(profile machinev1alpha1.BenchmarkProfile, diskDirectory string) (Plan, error) {
+func DefaultPlan(profile apiclient.BenchmarkProfile, diskDirectory string) (Plan, error) {
 	timing, err := timingFor(profile)
 	if err != nil {
 		return Plan{}, err

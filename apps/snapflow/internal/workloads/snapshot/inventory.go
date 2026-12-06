@@ -9,13 +9,12 @@ package snapshot
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -39,13 +38,13 @@ func (store *Store) reportInventory(ctx context.Context) error {
 	return reportInventory(ctx, store.client, inventory)
 }
 
-func (store *Store) Inventory() (*machinev1alpha1.MachineSnapshotInventory, bool, error) {
+func (store *Store) Inventory() (*apiclient.MachineSnapshotInventory, bool, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 	if !store.applied {
 		return nil, false, nil
 	}
-	snapshots := make([]*machinev1alpha1.ObservedSnapshot, 0, len(store.entries))
+	snapshots := make([]apiclient.ObservedSnapshot, 0, len(store.entries))
 	for ref, current := range store.entries {
 		snapshots = append(snapshots, observedSnapshot(ref, current))
 	}
@@ -54,27 +53,27 @@ func (store *Store) Inventory() (*machinev1alpha1.MachineSnapshotInventory, bool
 	if err != nil {
 		return nil, false, err
 	}
-	return &machinev1alpha1.MachineSnapshotInventory{DesiredStateRevision: store.revision, Snapshots: bounded}, true, nil
+	return &apiclient.MachineSnapshotInventory{DesiredStateRevision: store.revision, Snapshots: bounded}, true, nil
 }
 
-func (store *Store) reportOrderLocked(left, right *machinev1alpha1.ObservedSnapshot) int {
-	leftDesired, rightDesired := store.desired[left.GetRef()] != nil, store.desired[right.GetRef()] != nil
+func (store *Store) reportOrderLocked(left, right apiclient.ObservedSnapshot) int {
+	leftDesired, rightDesired := store.desired[left.Ref] != nil, store.desired[right.Ref] != nil
 	switch {
 	case leftDesired && !rightDesired:
 		return -1
 	case rightDesired && !leftDesired:
 		return 1
 	default:
-		return strings.Compare(left.GetRef(), right.GetRef())
+		return strings.Compare(left.Ref, right.Ref)
 	}
 }
 
-func withinReportLimits(snapshots []*machinev1alpha1.ObservedSnapshot) ([]*machinev1alpha1.ObservedSnapshot, error) {
+func withinReportLimits(snapshots []apiclient.ObservedSnapshot) ([]apiclient.ObservedSnapshot, error) {
 	size := reportEnvelopeAllowance
 	for index, snapshot := range snapshots {
-		encoded, err := protojson.Marshal(snapshot)
+		encoded, err := json.Marshal(snapshot)
 		if err != nil {
-			return nil, fmt.Errorf("encode snapshot %s inventory: %w", snapshot.GetRef(), err)
+			return nil, fmt.Errorf("encode snapshot %s inventory: %w", snapshot.Ref, err)
 		}
 		size += len(encoded) + snapshotSeparatorAllowance
 		if index == maximumReportedSnapshots || size > maximumReportBytes {
@@ -84,18 +83,20 @@ func withinReportLimits(snapshots []*machinev1alpha1.ObservedSnapshot) ([]*machi
 	return snapshots, nil
 }
 
-func observedSnapshot(ref string, current *entry) *machinev1alpha1.ObservedSnapshot {
-	observed := &machinev1alpha1.ObservedSnapshot{Ref: ref, State: current.state}
+func observedSnapshot(ref string, current *entry) apiclient.ObservedSnapshot {
+	observed := apiclient.ObservedSnapshot{Ref: ref, State: current.state}
 	if current.errorReason != "" {
-		observed.ErrorReason = proto.String(current.errorReason)
+		observed.ErrorReason = new(current.errorReason)
 	}
 	if !current.present() {
 		return observed
 	}
-	observed.Digest = proto.String(current.record.Digest)
+	observed.Digest = new(current.record.Digest)
 	observed.SizeBytes = current.record.SizeBytes
-	if template := current.record.Template; template.GetKey() != "" {
-		observed.Template = proto.CloneOf(template)
+	if template := current.record.Template; templateKey(template) != "" {
+		prepared := *template
+		prepared.Capabilities = slices.Clone(template.Capabilities)
+		observed.Template = &prepared
 	}
 	return observed
 }

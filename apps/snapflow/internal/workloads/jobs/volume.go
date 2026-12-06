@@ -13,16 +13,15 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
-func (e *Executor) deleteVolume(ctx context.Context, job *apiclient.Job) (any, error) {
+func (e *Executor) deleteVolume(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
 	return nil, e.runtime.DeleteVolume(ctx, job.ResourceId)
 }
 
-func (e *Executor) resizeVolume(ctx context.Context, job *apiclient.Job) (any, error) {
-	payload := &machinev1alpha1.ResizeVolumePayload{}
-	if err := workload.Decode(jobPayload(job), payload); err != nil {
+func (e *Executor) resizeVolume(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
+	payload, err := workload.RequirePayload(job.payload().ResizeVolume, "resize volume")
+	if err != nil {
 		return nil, err
 	}
 	if err := e.runtime.ResizeVolume(ctx, job.ResourceId, payload); err != nil {
@@ -31,9 +30,9 @@ func (e *Executor) resizeVolume(ctx context.Context, job *apiclient.Job) (any, e
 	return nil, nil
 }
 
-func (e *Executor) restoreVolume(ctx context.Context, job *apiclient.Job) (any, error) {
-	payload := &machinev1alpha1.RestoreVolumePayload{}
-	if err := workload.Decode(jobPayload(job), payload); err != nil {
+func (e *Executor) restoreVolume(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
+	payload, err := workload.RequirePayload(job.payload().RestoreVolume, "restore volume")
+	if err != nil {
 		return nil, err
 	}
 	if err := e.runtime.RestoreVolume(ctx, job.ResourceId, payload); err != nil {

@@ -15,6 +15,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -26,17 +28,23 @@ const (
 	diskSampleBytesMetric   = "diskSampleBytes"
 )
 
-func executeCheck(ctx context.Context, cfg Config, request Request, checkID string, metrics map[string]int) error {
+func executeCheck(
+	ctx context.Context,
+	cfg Config,
+	request *apiclient.MachineQualificationRequest,
+	checkID apiclient.MachineQualificationCheck,
+	metrics map[string]int,
+) error {
 	switch checkID {
-	case checkRuntimeHealth:
+	case apiclient.MachineQualificationCheckRuntimeHealth:
 		return checkRuntime(ctx, cfg)
-	case checkStorageIO:
+	case apiclient.MachineQualificationCheckStorageIo:
 		return sampleStorage(ctx, cfg.WorkDirectory, request.WorkLimits.DiskSampleBytes, metrics)
-	case checkCPUBoundedWork:
+	case apiclient.MachineQualificationCheckCpuBoundedWork:
 		return boundedCPUWork(ctx, request, metrics)
-	case checkMachineIdentity:
+	case apiclient.MachineQualificationCheckMachineIdentity:
 		return cfg.Identity.Validate()
-	case checkCanaryMicroVM:
+	case apiclient.MachineQualificationCheckCanaryMicrovm:
 		return RunCanaryMicroVM(ctx, cfg, request)
 	default:
 		return fmt.Errorf("unsupported machine qualification check %q", checkID)
@@ -71,25 +79,25 @@ type checkGuidance struct {
 	fix         string
 }
 
-func guidance(checkID string) checkGuidance {
-	known := map[string]checkGuidance{
-		checkRuntimeHealth: {
+func guidance(checkID apiclient.MachineQualificationCheck) checkGuidance {
+	known := map[apiclient.MachineQualificationCheck]checkGuidance{
+		apiclient.MachineQualificationCheckRuntimeHealth: {
 			requirement: "every microVM runtime service is healthy and KVM is available",
 			fix:         "run `sudo snapflow doctor` and fix each failed check",
 		},
-		checkStorageIO: {
+		apiclient.MachineQualificationCheckStorageIo: {
 			requirement: "the runtime data directory accepts a write and read-back sample",
 			fix:         "check free space and disk health of the runtime data directory with `sudo snapflow doctor`",
 		},
-		checkCPUBoundedWork: {
+		apiclient.MachineQualificationCheckCpuBoundedWork: {
 			requirement: "a fixed CPU workload finishes inside the qualification time limit",
 			fix:         "stop other heavy workloads on this machine, then retry the benchmark in the dashboard",
 		},
-		checkMachineIdentity: {
+		apiclient.MachineQualificationCheckMachineIdentity: {
 			requirement: "this machine's stored identity key is valid",
 			fix:         "remove the machine in the dashboard, then enroll it again with a new key",
 		},
-		checkCanaryMicroVM: {
+		apiclient.MachineQualificationCheckCanaryMicrovm: {
 			requirement: "a canary microVM boots and returns its secret",
 			fix:         "run `sudo snapflow doctor` and read `journalctl -u snapflow` around this message for the microVM error",
 		},
@@ -97,16 +105,16 @@ func guidance(checkID string) checkGuidance {
 	return known[checkID]
 }
 
-func boundedCPUWork(ctx context.Context, request Request, metrics map[string]int) error {
+func boundedCPUWork(ctx context.Context, request *apiclient.MachineQualificationRequest, metrics map[string]int) error {
 	value := []byte(request.Nonce)
-	for iteration := 0; iteration < request.WorkLimits.CPUIterations; iteration++ {
+	for iteration := 0; iteration < request.WorkLimits.CpuIterations; iteration++ {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		digest := sha256.Sum256(value)
 		value = digest[:]
 	}
-	metrics[cpuIterationsMetric] = request.WorkLimits.CPUIterations
+	metrics[cpuIterationsMetric] = request.WorkLimits.CpuIterations
 	return nil
 }
 

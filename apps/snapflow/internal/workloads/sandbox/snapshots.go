@@ -10,7 +10,7 @@ package sandbox
 import (
 	"context"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type SnapshotSource interface {
@@ -19,15 +19,15 @@ type SnapshotSource interface {
 
 type Snapshots interface {
 	SnapshotSource
-	Apply(revision uint64, snapshots []*machinev1alpha1.DesiredSnapshot)
+	Apply(revision int64, snapshots []apiclient.DesiredSnapshot)
 }
 
-func snapshotRef(spec *machinev1alpha1.SandboxSpec) string {
-	switch source := spec.GetSource().(type) {
-	case *machinev1alpha1.SandboxSpec_Image:
-		return source.Image.GetRef()
-	case *machinev1alpha1.SandboxSpec_Backup:
-		return source.Backup.GetRef()
+func snapshotRef(spec *apiclient.SandboxSpec) string {
+	switch {
+	case spec.Image != nil:
+		return spec.Image.Ref
+	case spec.Backup != nil:
+		return spec.Backup.Ref
 	default:
 		return ""
 	}

@@ -18,7 +18,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const initialGeneration = 1
@@ -44,50 +44,50 @@ type Body func(context.Context, *Session) error
 type instance struct {
 	converger Converger
 	local     *sandbox.LocalWorkload
-	desired   *machinev1alpha1.SandboxDesiredState
+	desired   *apiclient.DesiredSandbox
 	record    *state.SandboxConvergence
 }
 
-func Run(ctx context.Context, cfg Config, spec *machinev1alpha1.SandboxSpec, body Body) (resultErr error) {
+func Run(ctx context.Context, cfg Config, spec *apiclient.SandboxSpec, body Body) (resultErr error) {
 	defer workload.ClearSecrets(cfg.Environment)
 	canary, err := newInstance(cfg, spec)
 	if err != nil {
 		return err
 	}
-	release := cfg.LocalRuntimes.Hold(canary.desired.GetSandboxId())
+	release := cfg.LocalRuntimes.Hold(canary.desired.SandboxId.String())
 	defer release()
 	defer func() {
 		if cleanupErr := canary.cleanup(ctx, cfg.Runtime); cleanupErr != nil {
 			resultErr = errors.Join(resultErr, cleanupErr)
 		}
 	}()
-	if err := canary.converge(ctx, machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_STARTED); err != nil {
+	if err := canary.converge(ctx, apiclient.SandboxLifecycleStarted); err != nil {
 		return err
 	}
 	if strings.TrimSpace(canary.record.DaemonVersion) == "" {
 		return errors.New("canary microVM toolbox did not become ready")
 	}
-	if err := body(ctx, &Session{runtime: cfg.Runtime, sandboxID: canary.desired.GetSandboxId()}); err != nil {
+	if err := body(ctx, &Session{runtime: cfg.Runtime, sandboxID: canary.desired.SandboxId.String()}); err != nil {
 		return err
 	}
-	if err := canary.converge(ctx, machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_STOPPED); err != nil {
+	if err := canary.converge(ctx, apiclient.SandboxLifecycleStopped); err != nil {
 		return err
 	}
-	return canary.converge(ctx, machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_DESTROYED)
+	return canary.converge(ctx, apiclient.SandboxLifecycleDestroyed)
 }
 
-func newInstance(cfg Config, spec *machinev1alpha1.SandboxSpec) (*instance, error) {
-	specDigest, err := workload.ProtoJSONDigest(spec)
+func newInstance(cfg Config, spec *apiclient.SandboxSpec) (*instance, error) {
+	specDigest, err := workload.CanonicalDigest(spec)
 	if err != nil {
 		return nil, fmt.Errorf("digest canary microVM spec: %w", err)
 	}
-	return &instance{converger: cfg.Converger, local: &sandbox.LocalWorkload{Env: cfg.Environment}, desired: &machinev1alpha1.SandboxDesiredState{
-		SandboxId: uuid.NewString(), AssignmentGeneration: initialGeneration, Spec: spec, SpecDigest: specDigest,
+	return &instance{converger: cfg.Converger, local: &sandbox.LocalWorkload{Env: cfg.Environment}, desired: &apiclient.DesiredSandbox{
+		SandboxId: uuid.New(), AssignmentGeneration: initialGeneration, Spec: *spec, SpecDigest: specDigest,
 		HasSecrets: len(cfg.Environment) > 0,
 	}}, nil
 }
 
-func (canary *instance) converge(ctx context.Context, lifecycle machinev1alpha1.SandboxLifecycle) error {
+func (canary *instance) converge(ctx context.Context, lifecycle apiclient.SandboxLifecycle) error {
 	canary.desired.SpecGeneration++
 	canary.desired.Lifecycle = lifecycle
 	record, err := canary.converger.Converge(ctx, sandbox.Target{Desired: canary.desired, Record: canary.record, Local: canary.local})
@@ -103,13 +103,13 @@ func (canary *instance) converge(ctx context.Context, lifecycle machinev1alpha1.
 }
 
 func (canary *instance) cleanup(ctx context.Context, sandboxRuntime Runtime) error {
-	destroyed := canary.desired.GetLifecycle() == machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_DESTROYED &&
-		canary.record != nil && canary.record.ObservedSpecGeneration == canary.desired.GetSpecGeneration() &&
+	destroyed := canary.desired.Lifecycle == apiclient.SandboxLifecycleDestroyed &&
+		canary.record != nil && canary.record.ObservedSpecGeneration == canary.desired.SpecGeneration &&
 		canary.record.FailureReason == ""
 	if destroyed {
 		return nil
 	}
-	if err := sandboxRuntime.Destroy(context.WithoutCancel(ctx), canary.desired.GetSandboxId()); err != nil {
+	if err := sandboxRuntime.Destroy(context.WithoutCancel(ctx), canary.desired.SandboxId.String()); err != nil {
 		return fmt.Errorf("destroy canary microVM: %w", err)
 	}
 	return nil
