@@ -25,7 +25,7 @@ import { MachineProofService } from '../services/connection/machine-proof.servic
 import { MachineService } from '../services/machine.service';
 import { MachineUpdateDecisionService } from '../services/updates/machine-update-decision.service';
 
-@Controller('machines/updates/v1')
+@Controller('machines/updates')
 @ApiTags(OpenApiTag.MACHINES)
 @PublicEndpoint()
 export class MachineUpdateController {

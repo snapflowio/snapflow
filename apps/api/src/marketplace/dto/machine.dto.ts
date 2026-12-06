@@ -135,7 +135,6 @@ const machinePassedBenchmarkSchema = contract(
 	'MachinePassedBenchmark',
 	z.object({
 		completedAt: z.iso.datetime(),
-		suiteVersion: z.int(),
 		shape: resourceShapeSchema.meta({
 			description: 'Inventory the benchmark measured and verified',
 		}),
@@ -152,7 +151,6 @@ function toMachinePassedBenchmarks(
 			? [
 					{
 						completedAt: benchmark.completedAt.toISOString(),
-						suiteVersion: benchmark.suiteVersion,
 						shape: { ...ResourceShape.fromColumns(benchmark) },
 					},
 				]

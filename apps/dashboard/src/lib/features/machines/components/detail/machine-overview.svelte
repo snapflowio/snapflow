@@ -214,11 +214,7 @@ detail.usePageActions(() =>
 				<CopyableText value={machine.id} label="Copy machine ID" />
 			</DetailCell>
 			<DetailCell label="Location" value={locationLabel(machine.location)} />
-			<DetailCell
-				label="Version"
-				mono
-				value={machine.appVersion ?? machine.apiVersion}
-			/>
+			<DetailCell label="Version" mono value={machine.appVersion} />
 			<DetailCell label="Last checked">
 				{#if machine.lastChecked}
 					<Timestamp value={machine.lastChecked} />

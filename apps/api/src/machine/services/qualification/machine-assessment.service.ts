@@ -17,10 +17,7 @@ import { addMilliseconds } from '../../../common/utils/time.util';
 import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { machineBenchmarkCorroborated } from '../../../verification/queries/verification.query';
-import {
-	MACHINE_QUALIFICATION_POLICY,
-	MACHINE_QUALIFICATION_STATE,
-} from '../../constants/machine-qualification.constants';
+import { MACHINE_QUALIFICATION_STATE } from '../../constants/machine-qualification.constants';
 import { Machine } from '../../entities/machine.entity';
 import { MachineAssessment } from '../../entities/machine-assessment.entity';
 import { MachineObservation } from '../../entities/machine-observation.entity';
@@ -186,10 +183,8 @@ function assessmentFields(
 		releasedAt: decision.releasedAt,
 		relapseCount: decision.relapseCount,
 		qualificationExpiresAt: inputs.qualificationExpiresAt,
-		qualificationPolicyVersion: inputs.qualification?.policyVersion ?? null,
 		observationWindowStartedAt: outcome.windowStartedAt,
 		observationWindowEndedAt: inputs.assessedAt,
-		policyVersion: MACHINE_TRUST_POLICY.version,
 		qualificationReasons: reasons,
 		assessedAt: inputs.assessedAt,
 	};
@@ -227,7 +222,6 @@ function hostReasons(inputs: AssessmentInputs): string[] {
 	if (
 		!machine ||
 		!qualification ||
-		qualification.policyVersion !== MACHINE_QUALIFICATION_POLICY.VERSION ||
 		!inputs.qualificationExpiresAt ||
 		inputs.qualificationExpiresAt <= inputs.assessedAt ||
 		qualification.inputFingerprint !==

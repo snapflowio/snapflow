@@ -148,10 +148,7 @@ function bindingReason(
 	) {
 		return MACHINE_QUALIFICATION_REASON.WRONG_KEY;
 	}
-	if (
-		payload.policyVersion !== challenge.policyVersion ||
-		payload.audience !== MACHINE_QUALIFICATION_POLICY.AUDIENCE
-	) {
+	if (payload.audience !== MACHINE_QUALIFICATION_POLICY.AUDIENCE) {
 		return MACHINE_QUALIFICATION_REASON.WRONG_POLICY;
 	}
 	if (

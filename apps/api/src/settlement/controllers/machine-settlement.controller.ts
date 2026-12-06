@@ -32,7 +32,7 @@ import {
 import { HostPayoutRegistrationService } from '../services/payouts/host-payout-registration.service';
 import { HostSettlementService } from '../services/settlements/host-settlement.service';
 
-@Controller('machines/settlement/v1')
+@Controller('machines/settlement')
 @ApiTags(OpenApiTag.MACHINE_SETTLEMENT)
 @PublicEndpoint()
 @SessionGuarded(MachineSessionGuard)

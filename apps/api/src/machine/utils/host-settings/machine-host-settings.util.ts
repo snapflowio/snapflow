@@ -9,7 +9,6 @@
 
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
-import { MACHINE_HOST_SETTINGS_SCHEMA_VERSION } from '../../constants/machine-host-settings.constants';
 import type {
 	MachineHostSettingsDocumentDto,
 	MachineHostSettingsDto,
@@ -65,7 +64,6 @@ export function machineHostSettingsDocument(
 ): MachineHostSettingsDocumentDto {
 	const { offer, maxUnclaimedFloat } = machineHostSettings(columns);
 	const document = {
-		schemaVersion: MACHINE_HOST_SETTINGS_SCHEMA_VERSION,
 		offer,
 		maxUnclaimedFloat,
 		traffic,

@@ -39,7 +39,6 @@ import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
 import { Organization } from '../../organization/entities/organization.entity';
 import { MachineBenchmark } from '../../verification/entities/machine-benchmark.entity';
 import {
-	JOB_MACHINE_API_VERSION,
 	MACHINE_DEVELOPMENT_APP_VERSION,
 	MACHINE_READINESS_REASON_MAX_LENGTH,
 } from '../constants/machine.constants';
@@ -322,14 +321,6 @@ export class Machine {
 		nullable: true,
 	})
 	appVersion: string | null;
-
-	@Property({
-		type: 'string',
-		columnType: 'varchar',
-		fieldName: 'apiVersion',
-		default: JOB_MACHINE_API_VERSION,
-	})
-	apiVersion: string;
 
 	@Property({ ...MACHINE_OPTIONAL_TIMESTAMP_COLUMN, fieldName: 'lastChecked' })
 	lastChecked: Date | null;
@@ -659,7 +650,6 @@ export class Machine {
 
 	constructor(params?: {
 		name: string;
-		apiVersion: string;
 		organizationId: string;
 		cpu?: number;
 		diskGiB?: number;
@@ -671,7 +661,6 @@ export class Machine {
 		this.name = params.name;
 		this.cpu = params.cpu ?? 0;
 		this.diskGiB = params.diskGiB ?? 0;
-		this.apiVersion = params.apiVersion;
 		this.appVersion = params.appVersion ?? null;
 	}
 }

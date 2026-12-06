@@ -14,7 +14,6 @@ import { positiveInteger } from '../../common/dto/fields/number.field';
 export const machineControlPolicySchema = contract(
 	'MachineControlPolicyDto',
 	z.object({
-		schemaVersion: positiveInteger,
 		revision: positiveInteger,
 		issuedAt: z.iso.datetime(),
 		expiresAt: z.iso.datetime(),

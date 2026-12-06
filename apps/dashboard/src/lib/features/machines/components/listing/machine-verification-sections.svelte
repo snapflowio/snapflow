@@ -135,10 +135,7 @@ const benchmarkRequest = $derived(verification.benchmarkRequest);
 					<KeyValueRow label="State">
 						<ResourceStateBadge state={latestBenchmark.state} />
 					</KeyValueRow>
-					<KeyValueRow
-						label="Issued"
-						info={`Suite v${latestBenchmark.suiteVersion}`}
-					>
+					<KeyValueRow label="Issued">
 						<Timestamp value={latestBenchmark.issuedAt} />
 					</KeyValueRow>
 					{#if latestBenchmark.completedAt}

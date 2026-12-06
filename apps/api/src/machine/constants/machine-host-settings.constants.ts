@@ -9,8 +9,6 @@
 
 export const MACHINE_UNCLAIMED_FLOAT_PATTERN = /^[1-9][0-9]{0,12}$/;
 
-export const MACHINE_HOST_SETTINGS_SCHEMA_VERSION = 2;
-
 export const MACHINE_HOST_SETTINGS_WAKE_TOPIC = 'machine-host-settings';
 
 export const MachineHostSettingsErrorCode = {

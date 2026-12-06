@@ -81,7 +81,6 @@ export const machineBenchmarkSchema = contract(
 		id: z.uuid(),
 		trigger: benchmarkTriggerSchema,
 		state: benchmarkStateSchema,
-		suiteVersion: z.int(),
 		attempt: integer('Consecutive automatic attempts, counting this one'),
 		issuedAt: z.iso.datetime(),
 		challengeExpiresAt: z.iso.datetime().meta({
@@ -109,7 +108,6 @@ export function toMachineBenchmarkDto(
 		id: benchmark.id,
 		trigger: benchmark.trigger,
 		state: benchmark.state,
-		suiteVersion: benchmark.suiteVersion,
 		attempt: benchmark.attempt,
 		issuedAt: benchmark.issuedAt.toISOString(),
 		challengeExpiresAt: benchmark.challengeExpiresAt.toISOString(),

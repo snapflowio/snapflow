@@ -62,9 +62,7 @@ const controls = $derived(list.controls);
 
 const column = resourceColumnHelper<Machine>();
 const columns: ResourceColumnDefs<Machine> = [
-	machineNameColumn(
-		(machine) => machine.appVersion ?? `API ${machine.apiVersion}`
-	),
+	machineNameColumn((machine) => machine.appVersion),
 	machineStateColumn(),
 	column.accessor((machine) => formatLocation(machine.location) ?? '', {
 		id: 'location',

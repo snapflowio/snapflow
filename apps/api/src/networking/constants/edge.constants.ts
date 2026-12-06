@@ -12,8 +12,8 @@ import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
 
 export const EDGE_IDENTITY = {
 	keyIdPrefix: 'ed25519:',
-	enrollmentProofDomain: 'snapflow.edge-enrollment.v1',
-	sessionProofDomain: 'snapflow.edge-session.v1',
+	enrollmentProofDomain: 'snapflow.edge-enrollment',
+	sessionProofDomain: 'snapflow.edge-session',
 	enrollmentSecretBytes: 32,
 	enrollmentDurationMilliseconds: 24 * 60 * 60 * 1_000,
 	sessionDurationMilliseconds: 5 * 60 * 1_000,
@@ -24,7 +24,7 @@ export const EDGE_IDENTITY = {
 	sessionTokenBytes: 32,
 	base64UrlEd25519SignatureLength: 86,
 	hashAlgorithm: 'sha256',
-	usageProofDomain: 'snapflow.edge-usage.v1',
+	usageProofDomain: 'snapflow.edge-usage',
 } as const;
 
 const BASE64_URL_ALPHABET = '[A-Za-z0-9_-]';
@@ -44,7 +44,6 @@ export const MAXIMUM_EDGE_IDENTITY_PUBLIC_KEY_LENGTH = 1_024;
 export const EDGE_DEFAULTS = {
 	tunnelPort: 8_443,
 	capacityProfile: {
-		version: 1,
 		tunnels: 1_000,
 		httpRequests: 10_000,
 		httpConnections: 1_000,

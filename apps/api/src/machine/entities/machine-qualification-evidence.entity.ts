@@ -45,10 +45,6 @@ const machineQualificationVerdicts = Object.values(
 	name: 'CHK_machine_qualification_evidence_verdict',
 	expression: `"verdict" in (${machineQualificationVerdicts})`,
 })
-@Check({
-	name: 'CHK_machine_qualification_evidence_policy',
-	expression: '"evaluatorPolicyVersion" > 0',
-})
 export class MachineQualificationEvidence {
 	@PrimaryKey({
 		type: 'uuid',
@@ -134,13 +130,6 @@ export class MachineQualificationEvidence {
 		fieldName: 'reasonCodes',
 	})
 	reasonCodes: string[];
-
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'evaluatorPolicyVersion',
-	})
-	evaluatorPolicyVersion: number;
 
 	@Property({
 		type: 'datetime',

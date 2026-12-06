@@ -28,7 +28,7 @@ import { MachineSessionGuard } from '../guards/machine-session.guard';
 import { MachineReportService } from '../services/reports/machine-report.service';
 import { MachineTrafficService } from '../services/reports/machine-traffic.service';
 
-@Controller('machines/reports/v1')
+@Controller('machines/reports')
 @ApiTags(OpenApiTag.MACHINES)
 @PublicEndpoint()
 @SessionGuarded(MachineSessionGuard)

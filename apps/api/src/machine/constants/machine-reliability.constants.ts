@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const JOB_EXECUTION_RESULT_SCHEMA_VERSION = 1 as const;
-
 export const MACHINE_RELIABILITY_EVENT_KIND = {
 	JOB_COMPLETION: 'job_completion',
 	SANDBOX_CONVERGENCE: 'sandbox_convergence',

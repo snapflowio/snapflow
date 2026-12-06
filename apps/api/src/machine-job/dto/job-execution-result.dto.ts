@@ -12,7 +12,6 @@ import * as z from 'zod';
 import { boundedRecord } from '../../common/dto/fields/record.field';
 import {
 	JOB_EXECUTION_OUTCOME,
-	JOB_EXECUTION_RESULT_SCHEMA_VERSION,
 	MACHINE_RELIABILITY_LIMITS,
 } from '../../machine/constants/machine-reliability.constants';
 import { jobLifecyclePhaseSchema } from '../../machine/enums/job-lifecycle-phase.enum';
@@ -44,9 +43,6 @@ export const jobExecutionReportFields = {
 export const jobExecutionResultSchema = contract(
 	'JobExecutionResultDto',
 	z.strictObject({
-		schemaVersion: z
-			.literal(JOB_EXECUTION_RESULT_SCHEMA_VERSION)
-			.meta({ example: JOB_EXECUTION_RESULT_SCHEMA_VERSION }),
 		outcome: z.enum(JOB_EXECUTION_OUTCOME),
 		...jobExecutionReportFields,
 	})

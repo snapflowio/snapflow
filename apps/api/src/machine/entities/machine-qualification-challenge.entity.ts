@@ -49,9 +49,8 @@ const machineQualificationStates = Object.values(MACHINE_QUALIFICATION_STATE)
 		'create unique index "UQ_machine_qualification_challenge_job" on "machine_qualification_challenge" ("jobId") where "jobId" is not null',
 })
 @Check({
-	name: 'CHK_machine_qualification_challenge_versions',
-	expression:
-		'"schemaVersion" > 0 and "policyVersion" > 0 and "machineSessionGeneration" > 0',
+	name: 'CHK_machine_qualification_challenge_session_generation',
+	expression: '"machineSessionGeneration" > 0',
 })
 @Check({
 	name: 'CHK_machine_qualification_challenge_state',
@@ -120,20 +119,6 @@ export class MachineQualificationChallenge {
 		foreignKeyName: 'FK_machine_qualification_challenge_job',
 	})
 	jobId: string | null;
-
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'schemaVersion',
-	})
-	schemaVersion: number;
-
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'policyVersion',
-	})
-	policyVersion: number;
 
 	@Property({
 		type: 'string',

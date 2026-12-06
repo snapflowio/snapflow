@@ -8,7 +8,6 @@
  */
 
 import type { FilterQuery } from '@mikro-orm/core';
-import { JOB_MACHINE_API_VERSION } from '../constants/machine.constants';
 import type { Machine } from '../entities/machine.entity';
 import { MachineState } from '../enums/machine-state.enum';
 
@@ -19,7 +18,6 @@ const HEARTBEATING_MACHINE_STATES: readonly MachineState[] = [
 
 export function staleMachineFilter(staleBefore: Date) {
 	return {
-		apiVersion: JOB_MACHINE_API_VERSION,
 		state: { $in: [...HEARTBEATING_MACHINE_STATES] },
 		lastChecked: { $lt: staleBefore },
 	} satisfies FilterQuery<Machine>;

@@ -5773,6 +5773,45 @@
         ]
       }
     },
+    "/machines/enrollment": {
+      "post": {
+        "operationId": "enrollMachine",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrollMachine"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineEnrollment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The enrollment key is invalid, expired or revoked"
+          },
+          "409": {
+            "description": "The single-use key was already spent, or the keys are registered elsewhere"
+          }
+        },
+        "security": [],
+        "summary": "",
+        "tags": [
+          "Machines"
+        ]
+      }
+    },
     "/machines/enrollment-keys": {
       "post": {
         "operationId": "createMachineEnrollmentKey",
@@ -5869,45 +5908,6 @@
           }
         ],
         "summary": "Revoke an enrollment key; machines it enrolled stay enrolled",
-        "tags": [
-          "Machines"
-        ]
-      }
-    },
-    "/machines/enrollment/v1": {
-      "post": {
-        "operationId": "enrollMachine",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EnrollMachine"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MachineEnrollment"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "The enrollment key is invalid, expired or revoked"
-          },
-          "409": {
-            "description": "The single-use key was already spent, or the keys are registered elsewhere"
-          }
-        },
-        "security": [],
-        "summary": "",
         "tags": [
           "Machines"
         ]
@@ -6051,7 +6051,7 @@
         ]
       }
     },
-    "/machines/reports/v1/abuse-signals": {
+    "/machines/reports/abuse-signals": {
       "put": {
         "operationId": "reportMachineAbuseSignals",
         "parameters": [],
@@ -6077,7 +6077,7 @@
         ]
       }
     },
-    "/machines/reports/v1/benchmark": {
+    "/machines/reports/benchmark": {
       "put": {
         "operationId": "reportMachineLocalBenchmark",
         "parameters": [],
@@ -6103,7 +6103,7 @@
         ]
       }
     },
-    "/machines/reports/v1/connections": {
+    "/machines/reports/connections": {
       "put": {
         "operationId": "reportMachineConnections",
         "parameters": [],
@@ -6129,7 +6129,7 @@
         ]
       }
     },
-    "/machines/reports/v1/diagnostics": {
+    "/machines/reports/diagnostics": {
       "put": {
         "operationId": "reportMachineDiagnostics",
         "parameters": [],
@@ -6158,7 +6158,7 @@
         ]
       }
     },
-    "/machines/reports/v1/payment-holds": {
+    "/machines/reports/payment-holds": {
       "put": {
         "operationId": "reportMachinePaymentHolds",
         "parameters": [],
@@ -6184,7 +6184,7 @@
         ]
       }
     },
-    "/machines/reports/v1/traffic": {
+    "/machines/reports/traffic": {
       "put": {
         "operationId": "reportMachineTraffic",
         "parameters": [],
@@ -6376,7 +6376,7 @@
         ]
       }
     },
-    "/machines/settlement/v1/payout-address": {
+    "/machines/settlement/payout-address": {
       "post": {
         "operationId": "registerMachinePayoutAddress",
         "parameters": [],
@@ -6421,7 +6421,7 @@
         ]
       }
     },
-    "/machines/settlement/v1/settlements": {
+    "/machines/settlement/settlements": {
       "post": {
         "operationId": "settleMachineChannels",
         "parameters": [],
@@ -6630,7 +6630,7 @@
         ]
       }
     },
-    "/machines/updates/v1/decision": {
+    "/machines/updates/decision": {
       "get": {
         "operationId": "getMachineUpdateDecision",
         "parameters": [
@@ -15640,11 +15640,6 @@
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
           },
-          "suiteVersion": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
           "profile": {
             "$ref": "#/components/schemas/BenchmarkProfile"
           },
@@ -15675,7 +15670,6 @@
         "required": [
           "benchmarkId",
           "nonce",
-          "suiteVersion",
           "profile",
           "shape",
           "issuedAt",
@@ -16150,11 +16144,6 @@
           },
           "sourceId": {
             "type": "string"
-          },
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -16174,8 +16163,7 @@
           "evidenceStatus",
           "contentDigest",
           "sourceType",
-          "sourceId",
-          "schemaVersion"
+          "sourceId"
         ],
         "additionalProperties": false
       },
@@ -19224,12 +19212,6 @@
       "EdgeCapacityProfileDto": {
         "type": "object",
         "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "format": "int32"
-          },
           "tunnels": {
             "type": "integer",
             "minimum": 0,
@@ -19286,7 +19268,6 @@
           }
         },
         "required": [
-          "version",
           "tunnels",
           "httpRequests",
           "httpConnections",
@@ -19302,12 +19283,6 @@
       "EdgeCapacitySnapshotDto": {
         "type": "object",
         "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "format": "int32"
-          },
           "tunnels": {
             "type": "integer",
             "minimum": 0,
@@ -19451,7 +19426,6 @@
           }
         },
         "required": [
-          "version",
           "tunnels",
           "httpRequests",
           "httpConnections",
@@ -22933,13 +22907,6 @@
       "JobExecutionResultDto": {
         "type": "object",
         "properties": {
-          "schemaVersion": {
-            "type": "number",
-            "enum": [
-              1
-            ],
-            "example": 1
-          },
           "outcome": {
             "type": "string",
             "enum": [
@@ -22994,7 +22961,6 @@
           }
         },
         "required": [
-          "schemaVersion",
           "outcome",
           "phase",
           "errorCode",
@@ -23548,11 +23514,6 @@
             "description": "The last update timestamp of the machine",
             "example": "2024-10-01T12:00:00Z"
           },
-          "apiVersion": {
-            "type": "string",
-            "description": "The machine control-plane protocol version",
-            "example": "0"
-          },
           "appVersion": {
             "description": "The machine release version",
             "example": "v0.0.0-dev",
@@ -23577,8 +23538,7 @@
           "hostSettings",
           "enrollmentKeyId",
           "createdAt",
-          "updatedAt",
-          "apiVersion"
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -23653,11 +23613,6 @@
           "state": {
             "$ref": "#/components/schemas/BenchmarkState"
           },
-          "suiteVersion": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
           "attempt": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -23714,7 +23669,6 @@
           "id",
           "trigger",
           "state",
-          "suiteVersion",
           "attempt",
           "issuedAt",
           "challengeExpiresAt",
@@ -23921,11 +23875,6 @@
       "MachineControlPolicyDto": {
         "type": "object",
         "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
           "revision": {
             "type": "integer",
             "minimum": 1,
@@ -23957,7 +23906,6 @@
           }
         },
         "required": [
-          "schemaVersion",
           "revision",
           "issuedAt",
           "expiresAt",
@@ -24777,11 +24725,6 @@
             "description": "The last update timestamp of the machine",
             "example": "2024-10-01T12:00:00Z"
           },
-          "apiVersion": {
-            "type": "string",
-            "description": "The machine control-plane protocol version",
-            "example": "0"
-          },
           "appVersion": {
             "description": "The machine release version",
             "example": "v0.0.0-dev",
@@ -24830,7 +24773,6 @@
           "enrollmentKeyId",
           "createdAt",
           "updatedAt",
-          "apiVersion",
           "marketplace",
           "enrollmentPhase",
           "retiringVolumes"
@@ -25117,11 +25059,6 @@
             "type": "string",
             "pattern": "^[1-9][0-9]{0,12}$"
           },
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
           "traffic": {
             "$ref": "#/components/schemas/MachineTrafficPolicy"
           },
@@ -25140,7 +25077,6 @@
         "required": [
           "offer",
           "maxUnclaimedFloat",
-          "schemaVersion",
           "traffic",
           "publicAddresses",
           "digest"
@@ -25365,11 +25301,6 @@
             "description": "The last update timestamp of the machine",
             "example": "2024-10-01T12:00:00Z"
           },
-          "apiVersion": {
-            "type": "string",
-            "description": "The machine control-plane protocol version",
-            "example": "0"
-          },
           "appVersion": {
             "description": "The machine release version",
             "example": "v0.0.0-dev",
@@ -25435,7 +25366,6 @@
           "enrollmentKeyId",
           "createdAt",
           "updatedAt",
-          "apiVersion",
           "marketplace",
           "enrollmentPhase",
           "retiringVolumes",
@@ -25956,11 +25886,6 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
-          "suiteVersion": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
           "shape": {
             "description": "Inventory the benchmark measured and verified",
             "allOf": [
@@ -25972,7 +25897,6 @@
         },
         "required": [
           "completedAt",
-          "suiteVersion",
           "shape"
         ],
         "additionalProperties": false
@@ -26234,17 +26158,6 @@
       "MachineQualificationEvidencePayload": {
         "type": "object",
         "properties": {
-          "schemaVersion": {
-            "type": "number",
-            "enum": [
-              1
-            ]
-          },
-          "policyVersion": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
           "audience": {
             "type": "string",
             "minLength": 1,
@@ -26324,8 +26237,6 @@
           }
         },
         "required": [
-          "schemaVersion",
-          "policyVersion",
           "audience",
           "challengeId",
           "requestDigest",
@@ -26347,17 +26258,6 @@
       "MachineQualificationRequest": {
         "type": "object",
         "properties": {
-          "schemaVersion": {
-            "type": "number",
-            "enum": [
-              1
-            ]
-          },
-          "policyVersion": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
           "audience": {
             "type": "string",
             "minLength": 1,
@@ -26421,8 +26321,6 @@
           }
         },
         "required": [
-          "schemaVersion",
-          "policyVersion",
           "audience",
           "challengeId",
           "machineId",
@@ -27159,12 +27057,6 @@
       "MachineSettlementDocument": {
         "type": "object",
         "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Version of this document shape"
-          },
           "digest": {
             "type": "string"
           },
@@ -27269,7 +27161,6 @@
           }
         },
         "required": [
-          "schemaVersion",
           "digest",
           "domain",
           "windows",

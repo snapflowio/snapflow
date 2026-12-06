@@ -13,7 +13,6 @@ import {
 	type BenchmarkMachinePayload,
 	benchmarkMachinePayloadSchema,
 } from '../../../machine/dto/contract/benchmark-payload.dto';
-import { BENCHMARK_SUITE_VERSION } from '../../constants/benchmark-policy.constants';
 import {
 	SPOT_CHECK,
 	SPOT_CHECK_BENCHMARK_TOOL,
@@ -36,7 +35,6 @@ export function spotCheckChallengeJson(challenge: SpotCheckChallenge): string {
 	const payload: BenchmarkMachinePayload = {
 		benchmarkId: challenge.id,
 		nonce: challenge.nonce,
-		suiteVersion: BENCHMARK_SUITE_VERSION,
 		profile: BenchmarkProfile.SPOT_CHECK,
 		shape: challenge.shape,
 		issuedAt: challenge.issuedAt.toISOString(),

@@ -10,7 +10,7 @@
 export const MACHINE_IDENTITY_KEY_PREFIX = 'ed25519:';
 export const MACHINE_IDENTITY_KEY_TYPE = 'ed25519';
 export const MACHINE_IDENTITY_PUBLIC_KEY_MAX_LENGTH = 1_024;
-export const MACHINE_ENROLLMENT_PROOF_DOMAIN = 'snapflow.machine-enrollment.v1';
+export const MACHINE_ENROLLMENT_PROOF_DOMAIN = 'snapflow.machine-enrollment';
 export const MACHINE_HOST_SIGNATURE_PATTERN = /^0x[0-9a-fA-F]{130}$/;
 export const MACHINE_REGISTRATION_PROOF_CLOCK_SKEW_MILLISECONDS =
 	5 * 60 * 1_000;
