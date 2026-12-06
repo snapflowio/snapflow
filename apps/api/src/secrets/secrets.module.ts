@@ -12,6 +12,8 @@ import { Module } from '@nestjs/common';
 import { IdempotencyModule } from '../idempotency/idempotency.module';
 import { EncryptionModule } from '../infra/encryption/encryption.module';
 import { SecretController } from './controllers/secret.controller';
+import { SecretBindingController } from './controllers/secret-binding.controller';
+import { SecretVersionController } from './controllers/secret-version.controller';
 import { SandboxSecretBinding } from './entities/sandbox-secret-binding.entity';
 import { SandboxSecretBindingSet } from './entities/sandbox-secret-binding-set.entity';
 import { Secret } from './entities/secret.entity';
@@ -34,7 +36,11 @@ import { SecretVersionCipherService } from './services/secret-version-cipher.ser
 		EncryptionModule,
 		IdempotencyModule,
 	],
-	controllers: [SecretController],
+	controllers: [
+		SecretController,
+		SecretVersionController,
+		SecretBindingController,
+	],
 	providers: [
 		SecretService,
 		SecretResourceService,

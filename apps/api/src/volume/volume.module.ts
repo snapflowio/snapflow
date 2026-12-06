@@ -17,6 +17,7 @@ import { ObjectStorageModule } from '../object-storage/object-storage.module';
 import { OrganizationModule } from '../organization/organization.module';
 import { PlacementModule } from '../placement/placement.module';
 import { VolumeController } from './controllers/volume.controller';
+import { VolumeProvisioningController } from './controllers/volume-provisioning.controller';
 import { Volume } from './entities/volume.entity';
 import { VolumeBackup } from './entities/volume-backup.entity';
 import { VolumeManager } from './managers/volume.manager';
@@ -43,7 +44,7 @@ import { VolumeBackupCredentialModule } from './volume-backup-credential.module'
 		RedisConnectionModule,
 		VolumeBackupCredentialModule,
 	],
-	controllers: [VolumeController],
+	controllers: [VolumeController, VolumeProvisioningController],
 	providers: [
 		VolumeAttachmentService,
 		VolumeBackupRetentionManager,

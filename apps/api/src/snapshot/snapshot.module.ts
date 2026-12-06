@@ -21,6 +21,8 @@ import { PlacementModule } from '../placement/placement.module';
 import { SettingsModule } from '../settings/settings.module';
 import { AdminSnapshotController } from './controllers/admin-snapshot.controller';
 import { SnapshotController } from './controllers/snapshot.controller';
+import { SnapshotCreationController } from './controllers/snapshot-creation.controller';
+import { SnapshotStateController } from './controllers/snapshot-state.controller';
 import { BuildInfo } from './entities/build-info.entity';
 import { Snapshot } from './entities/snapshot.entity';
 import { SnapshotMachine } from './entities/snapshot-machine.entity';
@@ -59,7 +61,12 @@ import { SnapshotStateService } from './services/snapshot-state.service';
 		MachineModule,
 		SettingsModule,
 	],
-	controllers: [SnapshotController, AdminSnapshotController],
+	controllers: [
+		SnapshotCreationController,
+		SnapshotController,
+		SnapshotStateController,
+		AdminSnapshotController,
+	],
 	providers: [
 		MachineSnapshotInventoryService,
 		SandboxSnapshotLookupService,
