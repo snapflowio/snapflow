@@ -17,8 +17,6 @@ import {
 } from '../../usage/schemas/machine-usage-envelope.schema';
 import { billingLineQuantitiesSchema } from './billing-line-quantities.schema';
 
-export const BILLING_EVIDENCE_SCHEMA_VERSION = 1;
-
 const nonnegativeDecimal = z.string().regex(/^\d+(?:\.\d+)?$/);
 
 const signedMachineUsageReading = z.strictObject({
@@ -37,14 +35,12 @@ const machineUsageReceipt = signedMachineUsageReading.extend({
 });
 
 const attestationHeader = z.strictObject({
-	policyVersion: z.number().int().positive(),
 	chargedMicroUsd: unsignedInteger,
 	creditedMicroUsd: unsignedInteger,
 	reconciledAt: timestamp,
 });
 
 const evidenceHeader = {
-	schemaVersion: z.literal(BILLING_EVIDENCE_SCHEMA_VERSION),
 	lineItemId: z.uuid(),
 	lineContentDigest: sha256,
 	createdAt: timestamp,

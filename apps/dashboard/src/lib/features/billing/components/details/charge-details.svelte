@@ -97,7 +97,7 @@ const evidence = $derived(billingEvidencePresentation(line.evidenceStatus));
 		{@render row(
 			'Content digest',
 			line.contentDigest,
-			`${line.sourceType} · ${line.sourceId} · schema v${line.schemaVersion}`,
+			`${line.sourceType} · ${line.sourceId}`,
 			'break-all font-mono text-xs'
 		)}
 	</KeyValueList>

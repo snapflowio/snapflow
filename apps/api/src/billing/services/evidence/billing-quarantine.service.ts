@@ -10,12 +10,12 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import type { MicroUsd } from '../../../common/values/micro-usd.value';
+import { BUILD_PROVENANCE } from '../../../config/constants/build-provenance.constants';
 import {
 	BILLING_LEDGER_PLATFORM_OWNER,
 	BillingAdjustmentReasonCode,
 	BillingReconciliationReason,
 } from '../../constants/billing.constants';
-import { BILLING_AUDIT_POLICY_VERSION } from '../../constants/billing-audit.constants';
 import type { BillingEvidenceBundle } from '../../entities/billing-evidence-bundle.entity';
 import type { BillingLineItem } from '../../entities/billing-line-item.entity';
 import { BillingLineQuarantine } from '../../entities/billing-line-quarantine.entity';
@@ -58,7 +58,7 @@ export class BillingQuarantineService {
 				failureCode: verdict.failure,
 				faultDomain: verdict.faultDomain,
 				evidenceRoot: bundle?.root ?? null,
-				auditPolicyVersion: BILLING_AUDIT_POLICY_VERSION,
+				computedRevision: BUILD_PROVENANCE.sourceRevision,
 				quarantinedAt,
 			})
 		);

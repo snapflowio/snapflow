@@ -14,6 +14,7 @@ import {
 	ManyToOne,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { computedRevisionColumn } from '../../infra/database/utils/entity-columns.util';
 import { BILLING_COLUMN_LENGTH } from '../constants/billing.constants';
 import {
 	BILLING_AUDIT_LIMITS,
@@ -82,12 +83,8 @@ export class BillingLineQuarantine {
 	})
 	evidenceRoot: string | null;
 
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'auditPolicyVersion',
-	})
-	auditPolicyVersion: number;
+	@Property(computedRevisionColumn)
+	computedRevision: string;
 
 	@Property({
 		type: 'datetime',

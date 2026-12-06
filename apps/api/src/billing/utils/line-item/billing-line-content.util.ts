@@ -20,14 +20,14 @@ export type BillingLineContentSource = Omit<
 	| 'reconciledAt'
 	| 'earningsReleasedAt'
 	| 'createdAt'
+	| 'computedRevision'
 >;
 
 function billingLineContent(source: BillingLineContentSource) {
 	return {
-		schemaVersion: source.schemaVersion,
 		sourceType: source.sourceType,
 		sourceId: source.sourceId,
-		sourceVersion: source.sourceVersion,
+
 		customerOrganizationId: source.customerOrganizationId,
 		beneficiaryKind: source.beneficiaryKind,
 		beneficiaryReference: source.beneficiaryReference,

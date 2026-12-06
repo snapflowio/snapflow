@@ -16,7 +16,6 @@ import type {
 import { quantityColumns } from '../../../usage/utils/usage-quantities.util';
 import type { BillingLineItem } from '../../entities/billing-line-item.entity';
 import {
-	BILLING_EVIDENCE_SCHEMA_VERSION,
 	type ComputeEvidenceBundle,
 	type ComputeEvidenceReceipt,
 } from '../../schemas/billing-evidence-bundle.schema';
@@ -36,7 +35,6 @@ export function computeEvidenceBundle(
 	placementPrice: Pick<PlacementPrice, 'priceCardId' | 'markupBasisPoints'>
 ): ComputeEvidenceBundle {
 	return {
-		schemaVersion: BILLING_EVIDENCE_SCHEMA_VERSION,
 		kind: 'compute',
 		lineItemId: line.id,
 		lineContentDigest: line.contentDigest,
@@ -69,22 +67,16 @@ export function computeEvidenceBundle(
 			markupMicroUsd: billable.markupChargeMicroUsd,
 			grossMicroUsd: billable.totalChargeMicroUsd,
 		},
-		attestation: attestationEvidence(
-			billable.policyVersion,
-			attestation,
-			reconciledAt
-		),
+		attestation: attestationEvidence(attestation, reconciledAt),
 		receipts: receipts.map(receiptEvidence),
 	};
 }
 
 export function attestationEvidence(
-	policyVersion: number,
 	attestation: UsageAttestation,
 	reconciledAt: Date
 ): ComputeEvidenceBundle['attestation'] {
 	return {
-		policyVersion,
 		computeMillis: attestation.computeMillis.toString(),
 		storageMillis: attestation.storageMillis.toString(),
 		receiptCount: attestation.receiptCount,

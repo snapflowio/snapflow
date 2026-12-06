@@ -20,6 +20,7 @@ import {
 	BillingEvidenceStatus,
 	type BillingEvidenceStatus as BillingEvidenceStatusValue,
 } from '../../billing/constants/billing.constants';
+import { computedRevisionColumn } from '../../infra/database/utils/entity-columns.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { PlacementPrice } from '../../marketplace/entities/placement-price.entity';
 import { Organization } from '../../organization/entities/organization.entity';
@@ -28,7 +29,6 @@ import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entit
 import {
 	INITIAL_RECONCILE_ATTEMPTS,
 	INITIAL_USAGE_RECEIPT_COUNT,
-	USAGE_ACCOUNTING_POLICY_VERSION,
 	USAGE_COUNTER_SCALE,
 	USAGE_MONEY_SCALE,
 	USAGE_NUMERIC_PRECISION,
@@ -80,7 +80,7 @@ const usageEvidenceStatuses = Object.values(BillingEvidenceStatus)
 })
 @Check({
 	name: 'CHK_sandbox_billable_usage_generation',
-	expression: '"assignmentGeneration" > 0 and "policyVersion" > 0',
+	expression: '"assignmentGeneration" > 0',
 })
 @Check({
 	name: 'CHK_sandbox_billable_usage_amounts',
@@ -273,13 +273,8 @@ export class SandboxBillableUsage {
 	})
 	totalChargeMicroUsd: string;
 
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'policyVersion',
-		default: USAGE_ACCOUNTING_POLICY_VERSION,
-	})
-	policyVersion = USAGE_ACCOUNTING_POLICY_VERSION;
+	@Property(computedRevisionColumn)
+	computedRevision: string;
 
 	@Property({
 		type: 'string',

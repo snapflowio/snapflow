@@ -8,13 +8,13 @@
  */
 
 import {
-	Check,
 	Entity,
 	Index,
 	PrimaryKey,
 	Property,
 	Trigger,
 } from '@mikro-orm/decorators/legacy';
+import { computedRevisionColumn } from '../../infra/database/utils/entity-columns.util';
 import {
 	BILLING_LEDGER_IMMUTABLE_TRIGGER,
 	billingLedgerBalancedTrigger,
@@ -26,11 +26,7 @@ import {
 @Index({
 	name: 'IDX_billing_ledger_transaction_source',
 	expression:
-		'create unique index "IDX_billing_ledger_transaction_source" on "billing_ledger_transaction" ("sourceType", "sourceReference", "sourceVersion")',
-})
-@Check({
-	name: 'CHK_billing_ledger_transaction_version',
-	expression: '"sourceVersion" > 0',
+		'create unique index "IDX_billing_ledger_transaction_source" on "billing_ledger_transaction" ("sourceType", "sourceReference")',
 })
 export class BillingLedgerTransaction {
 	@PrimaryKey({
@@ -54,12 +50,8 @@ export class BillingLedgerTransaction {
 	})
 	sourceReference: string;
 
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'sourceVersion',
-	})
-	sourceVersion: number;
+	@Property(computedRevisionColumn)
+	computedRevision: string;
 
 	@Property({
 		type: 'string',

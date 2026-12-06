@@ -20,7 +20,6 @@ import type { BillingLineItem } from '../../entities/billing-line-item.entity';
 import { BillingEvidenceAuditError } from '../../exceptions/billing-evidence-audit.exception';
 import type { PricedPlacement } from '../../queries/placement-price.query';
 import {
-	BILLING_EVIDENCE_SCHEMA_VERSION,
 	type BillingEvidenceBundlePayload,
 	BillingEvidenceBundlePayloadSchema,
 } from '../../schemas/billing-evidence-bundle.schema';
@@ -105,7 +104,7 @@ function parsedPayload(
 ): BillingEvidenceBundlePayload {
 	const parsed = BillingEvidenceBundlePayloadSchema.safeParse(bundle.payload);
 	assertEvidence(
-		parsed.success && bundle.schemaVersion === BILLING_EVIDENCE_SCHEMA_VERSION,
+		parsed.success,
 		BillingAuditFailure.EVIDENCE_SCHEMA_UNSUPPORTED,
 		'unsupported evidence schema'
 	);

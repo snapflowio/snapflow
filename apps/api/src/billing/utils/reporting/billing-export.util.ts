@@ -14,7 +14,6 @@ import { decimalScale } from '../../../common/utils/fixed-point.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import {
 	BILLING_EXPORT_FOCUS_VERSION,
-	BILLING_EXPORT_SCHEMA_VERSION,
 	BillingEvidenceStatus,
 	BillingLineCategory,
 } from '../../constants/billing.constants';
@@ -97,7 +96,6 @@ export function billingExportRow(line: BillingLineItemDto): CsvRow {
 			? JSON.stringify(line.quantities)
 			: '',
 		x_SnapflowRawConsumedQuantities: JSON.stringify(line.consumedQuantities),
-		x_SnapflowSchemaVersion: BILLING_EXPORT_SCHEMA_VERSION.toString(),
 		x_SnapflowSourceId: line.sourceId,
 		x_SnapflowSourceType: line.sourceType,
 	};

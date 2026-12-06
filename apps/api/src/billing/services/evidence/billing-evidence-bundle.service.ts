@@ -11,6 +11,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { BUILD_PROVENANCE } from '../../../config/constants/build-provenance.constants';
 import { BillingEvidenceBundle } from '../../entities/billing-evidence-bundle.entity';
 import {
 	type BillingEvidenceBundlePayload,
@@ -42,7 +43,7 @@ export class BillingEvidenceBundleService {
 		const bundle = manager.create(BillingEvidenceBundle, {
 			id: randomUUID(),
 			lineItemId: payload.lineItemId,
-			schemaVersion: payload.schemaVersion,
+			computedRevision: BUILD_PROVENANCE.sourceRevision,
 			kind: payload.kind,
 			root,
 			payload,

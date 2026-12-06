@@ -33,10 +33,7 @@ import {
 	RequiredAnyOrganizationPermissions,
 	RequiredOrganizationPermissions,
 } from '../../organization/decorators/required-organization-permissions.decorator';
-import {
-	BILLING_EXPORT_SCHEMA_VERSION,
-	BillingExportFormat,
-} from '../constants/billing.constants';
+import { BillingExportFormat } from '../constants/billing.constants';
 import {
 	type BillingConfigDto,
 	billingConfigSchema,
@@ -204,12 +201,7 @@ export class BillingController {
 		const json = query.format === BillingExportFormat.JSON;
 		response.type(json ? 'application/json' : 'text/csv');
 		response.attachment(`snapflow-billing-usage.${query.format}`);
-		return json
-			? JSON.stringify({
-					schemaVersion: BILLING_EXPORT_SCHEMA_VERSION,
-					items: rows,
-				})
-			: csvDocument(rows);
+		return json ? JSON.stringify({ items: rows }) : csvDocument(rows);
 	}
 
 	@Get('usage/:lineItemId')

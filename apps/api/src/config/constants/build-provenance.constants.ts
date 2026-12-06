@@ -8,13 +8,14 @@
  */
 
 import type { BuildProvenance as ResolvedBuildProvenance } from '../../../build-provenance.mts';
+import { SOURCE_REVISION_LENGTH } from '../../common/constants/digest.constants';
 import type { BuildProvenance } from '../types/build-provenance.types';
 
 declare const SNAPFLOW_BUILD: ResolvedBuildProvenance;
 
 const DEVELOPMENT_RELEASE_VERSION = 'development';
 
-const UNKNOWN_SOURCE_REVISION = '0'.repeat(40);
+const UNKNOWN_SOURCE_REVISION = '0'.repeat(SOURCE_REVISION_LENGTH);
 
 function buildProvenance(resolved: ResolvedBuildProvenance): BuildProvenance {
 	return {

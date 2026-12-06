@@ -16,6 +16,7 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { computedRevisionColumn } from '../../infra/database/utils/entity-columns.util';
 import {
 	BILLING_COLUMN_LENGTH,
 	BILLING_NUMERIC_PRECISION,
@@ -107,12 +108,8 @@ export class BillingLineAdjustment {
 	})
 	evidenceDigest: string;
 
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'policyVersion',
-	})
-	policyVersion: number;
+	@Property(computedRevisionColumn)
+	computedRevision: string;
 
 	@Property({
 		type: 'datetime',

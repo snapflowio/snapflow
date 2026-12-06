@@ -86,7 +86,6 @@ export function auditComputeEvidence(
 	assertEvidence(
 		canonicalJson(
 			attestationEvidence(
-				line.sourceVersion,
 				attestation,
 				new Date(payload.attestation.reconciledAt)
 			)
