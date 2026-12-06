@@ -8,7 +8,6 @@
  */
 
 import { canonicalJson } from '../../common/utils/canonical-json.util';
-import { IDEMPOTENCY_FINGERPRINT_SCHEMA_VERSION } from '../constants/idempotency.constants';
 
 function canonicalValue(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(canonicalValue);
@@ -24,8 +23,5 @@ function canonicalValue(value: unknown): unknown {
 }
 
 export function idempotencyFingerprintSubject(input: unknown): string {
-	return canonicalJson({
-		schemaVersion: IDEMPOTENCY_FINGERPRINT_SCHEMA_VERSION,
-		input: canonicalValue(input),
-	});
+	return canonicalJson(canonicalValue(input));
 }

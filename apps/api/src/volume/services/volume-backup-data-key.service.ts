@@ -8,10 +8,7 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import {
-	ENCRYPTED_RECORD_KIND,
-	ENCRYPTION_CONTEXT_SCHEMA_VERSION,
-} from '../../infra/encryption/constants/encryption.constants';
+import { ENCRYPTED_RECORD_KIND } from '../../infra/encryption/constants/encryption.constants';
 import type { EncryptionContext } from '../../infra/encryption/schemas/encryption.schema';
 import { EnvelopeEncryptionService } from '../../infra/encryption/services/envelope-encryption.service';
 import type { VolumeBackup } from '../entities/volume-backup.entity';
@@ -58,7 +55,6 @@ export class VolumeBackupDataKeyService {
 			organizationId,
 			recordId: artifactId,
 			recordVersion: backupGeneration,
-			schemaVersion: ENCRYPTION_CONTEXT_SCHEMA_VERSION,
 		};
 	}
 }

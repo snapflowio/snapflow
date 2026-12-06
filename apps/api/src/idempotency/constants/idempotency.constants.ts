@@ -23,13 +23,11 @@ export const IDEMPOTENCY_LIMITS = {
 	SAFE_DETAIL_MAX_LENGTH: 512,
 } as const;
 
-export const IDEMPOTENCY_FINGERPRINT_SCHEMA_VERSION = 1;
-export const IDEMPOTENCY_RECORD_SCHEMA_VERSION = 1;
 export const IDEMPOTENCY_ADVISORY_LOCK_SEED = 7_341_928;
 
 export const IDEMPOTENCY_HMAC_DOMAIN = {
-	KEY: 'snapflow.api.idempotency.key.v1',
-	REQUEST: 'snapflow.api.idempotency.request.v1',
+	KEY: 'snapflow.api.idempotency.key',
+	REQUEST: 'snapflow.api.idempotency.request',
 } as const;
 
 export const IDEMPOTENCY_PROBLEM_CODE = {

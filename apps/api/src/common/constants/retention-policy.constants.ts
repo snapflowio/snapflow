@@ -8,7 +8,6 @@
  */
 
 export const RETENTION_POLICY = {
-	version: 1,
 	idempotencyRecordHours: 24,
 	idempotencyPruneBatchSize: 500,
 	billingEvidenceDays: 90,

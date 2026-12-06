@@ -10,10 +10,7 @@
 import type { EntityName, EventArgs, EventSubscriber } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import {
-	ENCRYPTED_RECORD_KIND,
-	ENCRYPTION_CONTEXT_SCHEMA_VERSION,
-} from '../../../infra/encryption/constants/encryption.constants';
+import { ENCRYPTED_RECORD_KIND } from '../../../infra/encryption/constants/encryption.constants';
 import type { EncryptionContext } from '../../../infra/encryption/schemas/encryption.schema';
 import { EnvelopeEncryptionService } from '../../../infra/encryption/services/envelope-encryption.service';
 import { PLATFORM_REGISTRY_ENCRYPTION_SCOPE } from '../../constants/docker-registry-persistence.constants';
@@ -75,7 +72,6 @@ export class RegistryPasswordCipher implements EventSubscriber<DockerRegistry> {
 				registry.organizationId ?? PLATFORM_REGISTRY_ENCRYPTION_SCOPE,
 			recordId: registry.id,
 			recordVersion: registry.passwordVersion,
-			schemaVersion: ENCRYPTION_CONTEXT_SCHEMA_VERSION,
 		};
 	}
 }

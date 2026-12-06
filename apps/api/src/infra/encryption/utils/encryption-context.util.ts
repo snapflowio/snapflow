@@ -17,7 +17,6 @@ export function encryptionContextBytes(context: EncryptionContext): Buffer {
 	const value = encryptionContextSchema.parse(context);
 	return Buffer.from(
 		JSON.stringify([
-			value.schemaVersion,
 			value.recordKind,
 			value.organizationId,
 			value.recordId,

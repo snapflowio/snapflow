@@ -10,7 +10,6 @@
 import { z } from 'zod';
 import {
 	ENCRYPTION_AUTH_TAG_BYTES,
-	ENCRYPTION_CONTEXT_SCHEMA_VERSION,
 	ENCRYPTION_ENCODING,
 	ENCRYPTION_ENVELOPE_VERSION,
 	ENCRYPTION_KEY_BYTES,
@@ -42,8 +41,7 @@ export const encryptionContextSchema = z
 		recordKind: z.string().regex(ENCRYPTION_RECORD_KIND_PATTERN),
 		organizationId: z.uuid(),
 		recordId: z.uuid(),
-		recordVersion: z.int().positive(),
-		schemaVersion: z.literal(ENCRYPTION_CONTEXT_SCHEMA_VERSION),
+		recordVersion: z.int().positive().optional(),
 	})
 	.strict();
 export type EncryptionContext = z.infer<typeof encryptionContextSchema>;
