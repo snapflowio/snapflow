@@ -73,7 +73,9 @@ func (manager *Manager) dispatch(ctx context.Context) {
 	revision, expiresAt := current.Revision, current.ExpiresAt
 	listed := make(map[string]bool, len(current.Sandboxes)+len(current.WithheldSandboxes))
 	for index := range current.WithheldSandboxes {
-		listed[current.WithheldSandboxes[index].SandboxId.String()] = true
+		sandboxID := current.WithheldSandboxes[index].SandboxId.String()
+		listed[sandboxID] = true
+		manager.workers.update(work{sandboxID: sandboxID, withheld: true, revision: revision, expiresAt: expiresAt})
 	}
 	for index := range current.Sandboxes {
 		desired := &current.Sandboxes[index]

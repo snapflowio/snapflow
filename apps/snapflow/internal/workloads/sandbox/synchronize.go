@@ -18,7 +18,7 @@ import (
 )
 
 func (manager *Manager) synchronize(ctx context.Context, item work) outcome {
-	if manager.local.isHeld(item.sandboxID) || !item.authorized(time.Now()) {
+	if item.withheld || manager.local.isHeld(item.sandboxID) || !item.authorized(time.Now()) {
 		return outcomeSettled
 	}
 	if item.desired == nil {

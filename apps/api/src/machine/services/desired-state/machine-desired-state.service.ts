@@ -119,6 +119,7 @@ export class MachineDesiredStateService {
 				if ('desired' in outcome) desired.push(outcome.desired);
 				else withheld.push(outcome.withheld);
 			}
+			const deliveredIds = new Set(desired.map(({ sandboxId }) => sandboxId));
 			const document = machineDesiredStateDocument({
 				revision: machine.desiredStateRevision,
 				generatedAt: machine.desiredStateGeneratedAt,
@@ -128,7 +129,7 @@ export class MachineDesiredStateService {
 				snapshots: await this.desiredSnapshots.forMachine(
 					manager,
 					machine,
-					sandboxes
+					sandboxes.filter(({ id }) => deliveredIds.has(id))
 				),
 			});
 			return { document, withheld };

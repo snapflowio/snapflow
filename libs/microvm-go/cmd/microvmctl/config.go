@@ -34,6 +34,7 @@ const (
 	buildLogDirectory   = "build-logs"
 	buildLogSuffix      = ".log"
 	jsonArrayStart      = "["
+	jsonNull            = "null"
 )
 
 func engineConfig(dataDir string, flags sessionFlags) (engine.Config, error) {
@@ -73,6 +74,9 @@ func guestBundles() ([]guest.Bundle, error) {
 
 func decodeGuestBundles(encoded []byte, source string) ([]guest.Bundle, error) {
 	trimmed := bytes.TrimSpace(encoded)
+	if bytes.Equal(trimmed, []byte(jsonNull)) {
+		return nil, nil
+	}
 	if bytes.HasPrefix(trimmed, []byte(jsonArrayStart)) {
 		var bundles []guest.Bundle
 		if err := json.Unmarshal(trimmed, &bundles); err != nil {
