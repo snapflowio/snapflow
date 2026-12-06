@@ -75,7 +75,6 @@ import {
 } from './voucher.js';
 
 const VECTORS_PATH = '../../../apps/contracts/test/vectors/vouchers.json';
-const SUPPORTED_VERSION = '1';
 
 type Decimal<Value> = {
 	[Field in keyof Value]: Value[Field] extends bigint | number
@@ -92,7 +91,6 @@ type FeeVector = {
 };
 
 type VectorFile = {
-	version: string;
 	chainId: number;
 	verifyingContract: Address;
 	depositRouter: Address;
@@ -182,10 +180,6 @@ async function recoversVoucherSigner(
 }
 
 describe('header', () => {
-	it('uses the supported format version', () => {
-		expect(vectors.version).toBe(SUPPORTED_VERSION);
-	});
-
 	it('matches the contract domain', () => {
 		expect(ESCROW_DOMAIN_NAME).toBe(vectors.domainName);
 		expect(ESCROW_DOMAIN_VERSION).toBe(vectors.domainVersion);

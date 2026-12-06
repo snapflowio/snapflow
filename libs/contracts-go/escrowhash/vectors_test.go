@@ -31,10 +31,9 @@ import (
 )
 
 const (
-	vectorsPath      = "../../../apps/contracts/test/vectors/vouchers.json"
-	supportedVersion = "1"
-	decimalBase      = 10
-	uint64Bits       = 64
+	vectorsPath = "../../../apps/contracts/test/vectors/vouchers.json"
+	decimalBase = 10
+	uint64Bits  = 64
 )
 
 type named struct {
@@ -111,7 +110,6 @@ type invalidSignatureVector struct {
 }
 
 type vectorFile struct {
-	Version                  string                   `json:"version"`
 	ChainID                  int64                    `json:"chainId"`
 	VerifyingContract        common.Address           `json:"verifyingContract"`
 	DepositRouter            common.Address           `json:"depositRouter"`
@@ -186,9 +184,6 @@ func (v voucherVector) voucher(t *testing.T) escrow.Voucher {
 
 func TestHeaderMatchesContractVectors(t *testing.T) {
 	vectors, _ := loadVectors(t)
-	if vectors.Version != supportedVersion {
-		t.Fatalf("vectors version = %s, want %s", vectors.Version, supportedVersion)
-	}
 	if escrowhash.DomainName != vectors.DomainName || escrowhash.DomainVersion != vectors.DomainVersion {
 		t.Fatalf("domain = %s %s, want %s %s",
 			escrowhash.DomainName, escrowhash.DomainVersion, vectors.DomainName, vectors.DomainVersion)

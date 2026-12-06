@@ -52,8 +52,7 @@ contract GenerateVoucherVectors is Script, VoucherVectorsConfig {
 
     function _header() private view returns (string memory fields) {
         (, string memory name, string memory version,,,,) = escrow.eip712Domain();
-        fields = _field("version", _number(VECTORS_VERSION));
-        fields = _join(fields, _field("chainId", vm.toString(VECTOR_CHAIN_ID)));
+        fields = _field("chainId", vm.toString(VECTOR_CHAIN_ID));
         fields = _join(fields, _field("verifyingContract", _address(address(escrow))));
         fields = _join(fields, _field("depositRouter", _address(VECTOR_ROUTER)));
         fields = _join(fields, _field("domainName", _quoted(name)));
