@@ -20,7 +20,7 @@ const (
 	positiveBits = 63
 )
 
-func validateSample(sample apiclient.EdgeUsageSampleDto) error {
+func validateSample(sample apiclient.EdgeUsageSample) error {
 	if sample.BackendId == uuid.Nil {
 		return errors.New("backend ID is invalid")
 	}

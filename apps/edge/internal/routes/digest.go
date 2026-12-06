@@ -110,7 +110,7 @@ type udpPolicyDigest struct {
 	MaximumDatagramPayloadBytes int `json:"maximumDatagramPayloadBytes"`
 }
 
-func validateRouteSnapshotDigest(input *apiclient.EdgeRouteSnapshotDto) error {
+func validateRouteSnapshotDigest(input *apiclient.EdgeRouteSnapshot) error {
 	digest, err := snapshotDigest(input)
 	if err != nil {
 		return fmt.Errorf("calculate Edge route snapshot digest: %w", err)
@@ -122,7 +122,7 @@ func validateRouteSnapshotDigest(input *apiclient.EdgeRouteSnapshotDto) error {
 }
 
 func snapshotDigest(
-	input *apiclient.EdgeRouteSnapshotDto,
+	input *apiclient.EdgeRouteSnapshot,
 ) (string, error) {
 	document, err := routeSnapshotDigestDocumentFor(input)
 	if err != nil {
@@ -132,7 +132,7 @@ func snapshotDigest(
 }
 
 func routeSnapshotDigestDocumentFor(
-	input *apiclient.EdgeRouteSnapshotDto,
+	input *apiclient.EdgeRouteSnapshot,
 ) (routeSnapshotDigestDocument, error) {
 	if input == nil {
 		return routeSnapshotDigestDocument{}, errors.New("edge route snapshot is required")

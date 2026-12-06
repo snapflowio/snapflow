@@ -65,13 +65,13 @@ func (meter *Meter) rotate(endedAt time.Time) error {
 	return nil
 }
 
-func (meter *Meter) samples() []apiclient.EdgeUsageSampleDto {
-	samples := make([]apiclient.EdgeUsageSampleDto, 0, len(meter.counters))
+func (meter *Meter) samples() []apiclient.EdgeUsageSample {
+	samples := make([]apiclient.EdgeUsageSample, 0, len(meter.counters))
 	for backendID, counters := range meter.counters {
 		if counters.empty() {
 			continue
 		}
-		samples = append(samples, apiclient.EdgeUsageSampleDto{
+		samples = append(samples, apiclient.EdgeUsageSample{
 			BackendId:            backendID,
 			AssignmentGeneration: counters.assignmentGeneration,
 			Protocol:             counters.protocol,
@@ -83,7 +83,7 @@ func (meter *Meter) samples() []apiclient.EdgeUsageSampleDto {
 			UdpFlows:             clampInt32(counters.udpFlows),
 		})
 	}
-	slices.SortFunc(samples, func(left, right apiclient.EdgeUsageSampleDto) int {
+	slices.SortFunc(samples, func(left, right apiclient.EdgeUsageSample) int {
 		return strings.Compare(left.BackendId.String(), right.BackendId.String())
 	})
 	return samples

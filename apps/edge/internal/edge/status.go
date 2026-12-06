@@ -27,11 +27,11 @@ func (assembled *assembly) SessionCount() int32 {
 	return assembled.tunnels.SessionCount()
 }
 
-func (assembled *assembly) BindingAcknowledgements() []apiclient.EdgeBindingAcknowledgementDto {
+func (assembled *assembly) BindingAcknowledgements() []apiclient.EdgeBindingAcknowledgement {
 	acknowledgements := assembled.tunnels.BindingAcknowledgements()
-	result := make([]apiclient.EdgeBindingAcknowledgementDto, 0, len(acknowledgements))
+	result := make([]apiclient.EdgeBindingAcknowledgement, 0, len(acknowledgements))
 	for _, acknowledgement := range acknowledgements {
-		result = append(result, apiclient.EdgeBindingAcknowledgementDto{
+		result = append(result, apiclient.EdgeBindingAcknowledgement{
 			MachineId:       acknowledgement.MachineID,
 			BindingId:       acknowledgement.Binding.ID,
 			ConnectionId:    acknowledgement.ConnectionID,
@@ -70,11 +70,11 @@ func (assembled *assembly) ListenerStatusChanges() <-chan struct{} {
 	return assembled.ports.ListenerStatusChanges()
 }
 
-func (assembled *assembly) ListenerStatuses() []apiclient.EdgeRouteListenerStatusDto {
+func (assembled *assembly) ListenerStatuses() []apiclient.EdgeRouteListenerStatus {
 	statuses := assembled.ports.ListenerStatuses()
-	result := make([]apiclient.EdgeRouteListenerStatusDto, 0, len(statuses))
+	result := make([]apiclient.EdgeRouteListenerStatus, 0, len(statuses))
 	for _, listenerStatus := range statuses {
-		converted := apiclient.EdgeRouteListenerStatusDto{
+		converted := apiclient.EdgeRouteListenerStatus{
 			BackendId:  listenerStatus.BackendID,
 			Protocol:   apiclient.NetworkProtocol(listenerStatus.Protocol),
 			PublicPort: int(listenerStatus.PublicPort),

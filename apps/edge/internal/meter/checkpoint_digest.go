@@ -45,7 +45,7 @@ type digestDocument struct {
 
 func calculateDigest(
 	edgeID string,
-	checkpoint apiclient.EdgeUsageCheckpointDto,
+	checkpoint apiclient.EdgeUsageCheckpoint,
 ) (string, error) {
 	samples := make([]digestSample, 0, len(checkpoint.Samples))
 	for _, sample := range checkpoint.Samples {

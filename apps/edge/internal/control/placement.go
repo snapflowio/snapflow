@@ -42,8 +42,8 @@ type permitUsage struct {
 }
 
 func (detector *placementConstraintDetector) observe(
-	current apiclient.EdgeCapacitySnapshotDto,
-	profile apiclient.EdgeCapacityProfileDto,
+	current apiclient.EdgeCapacitySnapshot,
+	profile apiclient.EdgeCapacityProfile,
 ) (bool, []string) {
 	ratio := placementConstraintSaturationRatio
 	if detector.pressured {
@@ -75,8 +75,8 @@ func (detector *placementConstraintDetector) observe(
 }
 
 func edgePlacementConstraints(
-	current apiclient.EdgeCapacitySnapshotDto,
-	profile apiclient.EdgeCapacityProfileDto,
+	current apiclient.EdgeCapacitySnapshot,
+	profile apiclient.EdgeCapacityProfile,
 	ratio float64,
 ) []string {
 	permits := [...]permitUsage{
@@ -100,7 +100,7 @@ func exceedsProcessLimit(current, limit int32, ratio float64) bool {
 	return limit <= 0 || float64(current) > float64(limit)*ratio
 }
 
-func validateCapacityProfile(profile apiclient.EdgeCapacityProfileDto) error {
+func validateCapacityProfile(profile apiclient.EdgeCapacityProfile) error {
 	if profile.BytesPerSecondIn <= 0 || profile.BytesPerSecondOut <= 0 ||
 		profile.PacketsPerSecond <= 0 || profile.Tunnels <= 0 ||
 		profile.HttpRequests <= 0 || profile.HttpConnections <= 0 ||

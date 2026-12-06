@@ -40,7 +40,7 @@ func enroll(
 	if err != nil {
 		return fmt.Errorf("parse Edge ID: %w", err)
 	}
-	result, err := api.CompleteEdgeEnrollmentWithResponse(ctx, apiclient.CompleteEdgeEnrollmentDto{
+	result, err := api.CompleteEdgeEnrollmentWithResponse(ctx, apiclient.CompleteEdgeEnrollment{
 		IssuedAt:          proof.IssuedAt,
 		Nonce:             proof.Nonce,
 		Signature:         proof.Signature,

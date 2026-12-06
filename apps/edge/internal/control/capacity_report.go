@@ -15,7 +15,7 @@ import (
 
 const counterBase = 10
 
-func (coordinator *Coordinator) capacitySnapshot() apiclient.EdgeCapacitySnapshotDto {
+func (coordinator *Coordinator) capacitySnapshot() apiclient.EdgeCapacitySnapshot {
 	hostSample, hostErr := coordinator.host.Sample()
 	if hostErr != nil {
 		coordinator.hostAvailability.Failure(hostSamplingOperation, hostErr)
@@ -23,7 +23,7 @@ func (coordinator *Coordinator) capacitySnapshot() apiclient.EdgeCapacitySnapsho
 		coordinator.hostAvailability.Success(hostSamplingOperation)
 	}
 	operational := coordinator.status.OperationalMetrics()
-	return apiclient.EdgeCapacitySnapshotDto{
+	return apiclient.EdgeCapacitySnapshot{
 		PlacementEligible: coordinator.accepting.Load() &&
 			coordinator.status.Ready() &&
 			!coordinator.placementConstrained.Load(),

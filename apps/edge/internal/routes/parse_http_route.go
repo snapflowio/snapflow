@@ -27,7 +27,7 @@ const (
 	protocolRelativePathPrefix     = "//"
 )
 
-func parseHTTPRoute(input *apiclient.EdgeHttpRouteDto) (HTTP, error) {
+func parseHTTPRoute(input *apiclient.EdgeHttpRoute) (HTTP, error) {
 	base, err := parseBase(httpRouteInput(input))
 	if err != nil {
 		return HTTP{}, err
@@ -54,7 +54,7 @@ func parseHTTPRoute(input *apiclient.EdgeHttpRouteDto) (HTTP, error) {
 	}, nil
 }
 
-func parseHTTPPolicy(policy apiclient.EdgeHttpRoutePolicyDto, targetPort uint16) (HTTPPolicy, error) {
+func parseHTTPPolicy(policy apiclient.EdgeHttpRoutePolicy, targetPort uint16) (HTTPPolicy, error) {
 	visibility := HTTPVisibility(policy.Visibility)
 	if visibility != HTTPVisibilityPublic && visibility != HTTPVisibilityProtected {
 		return HTTPPolicy{}, fmt.Errorf("invalid HTTP visibility %q", visibility)
@@ -94,7 +94,7 @@ func parseHTTPPolicy(policy apiclient.EdgeHttpRoutePolicyDto, targetPort uint16)
 	}, nil
 }
 
-func validateHTTPPolicyLimits(policy apiclient.EdgeHttpRoutePolicyDto) error {
+func validateHTTPPolicyLimits(policy apiclient.EdgeHttpRoutePolicy) error {
 	if policy.MaxBodyBytes < 0 || policy.MaxBodyBytes > maximumHTTPBodyBytes {
 		return errors.New("machine HTTP maximum body size is invalid")
 	}

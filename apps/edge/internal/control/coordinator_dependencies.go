@@ -19,12 +19,12 @@ import (
 
 type API interface {
 	Routes(context.Context, string) (RouteRead, error)
-	Heartbeat(context.Context, apiclient.EdgeHeartbeatDto) (*apiclient.EdgeHeartbeatResponseDto, error)
+	Heartbeat(context.Context, apiclient.EdgeHeartbeat) (*apiclient.EdgeHeartbeatResponse, error)
 }
 
 type RouteStore interface {
 	Load() *routes.Snapshot
-	Apply(*apiclient.EdgeRouteSnapshotDto) error
+	Apply(*apiclient.EdgeRouteSnapshot) error
 	RecordRefreshFailure()
 }
 
@@ -41,7 +41,7 @@ type Capacity interface {
 }
 
 type Bindings interface {
-	BindingAcknowledgements() []apiclient.EdgeBindingAcknowledgementDto
+	BindingAcknowledgements() []apiclient.EdgeBindingAcknowledgement
 	BindingAcknowledgementChanges() <-chan struct{}
 }
 
@@ -52,7 +52,7 @@ type AccessSessions interface {
 }
 
 type listeners interface {
-	ListenerStatuses() []apiclient.EdgeRouteListenerStatusDto
+	ListenerStatuses() []apiclient.EdgeRouteListenerStatus
 	ListenerStatusChanges() <-chan struct{}
 }
 

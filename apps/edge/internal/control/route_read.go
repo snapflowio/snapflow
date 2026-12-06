@@ -19,7 +19,7 @@ import (
 )
 
 type RouteRead struct {
-	Snapshot    *apiclient.EdgeRouteSnapshotDto
+	Snapshot    *apiclient.EdgeRouteSnapshot
 	NotModified bool
 }
 

@@ -59,7 +59,7 @@ func (coordinator *Coordinator) heartbeat(ctx context.Context) error {
 	defer cancel()
 	response, err := coordinator.control.Heartbeat(
 		requestContext,
-		apiclient.EdgeHeartbeatDto{
+		apiclient.EdgeHeartbeat{
 			StartedAt:               coordinator.startedAt,
 			Version:                 coordinator.version,
 			RouteTableVersion:       coordinator.routes.Load().Version(),
@@ -84,8 +84,8 @@ func (coordinator *Coordinator) heartbeat(ctx context.Context) error {
 }
 
 func (coordinator *Coordinator) applyPlacementConstraint(
-	capacity apiclient.EdgeCapacitySnapshotDto,
-	profile apiclient.EdgeCapacityProfileDto,
+	capacity apiclient.EdgeCapacitySnapshot,
+	profile apiclient.EdgeCapacityProfile,
 ) {
 	wasConstrained := coordinator.placementConstrained.Load()
 	constrained, constraintReasons := coordinator.placementConstraint.observe(capacity, profile)
@@ -102,7 +102,7 @@ func (coordinator *Coordinator) applyPlacementConstraint(
 }
 
 func (coordinator *Coordinator) applyAccessSessionDecisions(
-	response *apiclient.EdgeHeartbeatResponseDto,
+	response *apiclient.EdgeHeartbeatResponse,
 ) {
 	for _, session := range response.AccessSessions {
 		coordinator.status.ConfirmAccessSession(session.SessionId, session.ExpiresAt)

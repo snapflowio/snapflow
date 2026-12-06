@@ -147,7 +147,7 @@ func (meter *Meter) openEpoch(ctx context.Context) error {
 	return nil
 }
 
-func (meter *Meter) discardHead(signed apiclient.EdgeUsageCheckpointDto, rejection error) error {
+func (meter *Meter) discardHead(signed apiclient.EdgeUsageCheckpoint, rejection error) error {
 	if err := meter.intervals.discardHead(); err != nil {
 		return fmt.Errorf("discard rejected Edge usage interval: %w", err)
 	}
@@ -164,8 +164,8 @@ func (meter *Meter) discardHead(signed apiclient.EdgeUsageCheckpointDto, rejecti
 }
 
 func (meter *Meter) acknowledge(
-	signed apiclient.EdgeUsageCheckpointDto,
-	acknowledgement *apiclient.EdgeUsageCheckpointAcknowledgementDto,
+	signed apiclient.EdgeUsageCheckpoint,
+	acknowledgement *apiclient.EdgeUsageCheckpointAcknowledgement,
 ) error {
 	if acknowledgement == nil || acknowledgement.UsageEpoch != signed.UsageEpoch ||
 		acknowledgement.Sequence != signed.Sequence || acknowledgement.Digest != signed.Digest {

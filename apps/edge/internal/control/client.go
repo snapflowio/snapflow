@@ -59,8 +59,8 @@ func NewClient(
 
 func (client *Client) Heartbeat(
 	ctx context.Context,
-	input apiclient.EdgeHeartbeatDto,
-) (*apiclient.EdgeHeartbeatResponseDto, error) {
+	input apiclient.EdgeHeartbeat,
+) (*apiclient.EdgeHeartbeatResponse, error) {
 	return invoke(client, heartbeatOperation, func(credentials Credentials) (*apiclient.ReportEdgeHeartbeatResult, error) {
 		return client.api.ReportEdgeHeartbeatWithResponse(ctx, &apiclient.ReportEdgeHeartbeatParams{
 			XSnapflowEdgeSessionId:    credentials.ID,
@@ -71,8 +71,8 @@ func (client *Client) Heartbeat(
 
 func (client *Client) RedeemProtectedAccessGrant(
 	ctx context.Context,
-	input apiclient.RedeemProtectedAccessGrantDto,
-) (*apiclient.ProtectedAccessGrantRedemptionDto, error) {
+	input apiclient.RedeemProtectedAccessGrant,
+) (*apiclient.ProtectedAccessGrantRedemption, error) {
 	return invoke(client, protectedAccessOperation, func(credentials Credentials) (*apiclient.RedeemProtectedAccessGrantResult, error) {
 		return client.api.RedeemProtectedAccessGrantWithResponse(ctx, &apiclient.RedeemProtectedAccessGrantParams{
 			XSnapflowEdgeSessionId:    credentials.ID,
@@ -83,8 +83,8 @@ func (client *Client) RedeemProtectedAccessGrant(
 
 func (client *Client) IngestUsageCheckpoint(
 	ctx context.Context,
-	checkpoint apiclient.EdgeUsageCheckpointDto,
-) (*apiclient.EdgeUsageCheckpointAcknowledgementDto, error) {
+	checkpoint apiclient.EdgeUsageCheckpoint,
+) (*apiclient.EdgeUsageCheckpointAcknowledgement, error) {
 	return invoke(client, usageCheckpointOperation, func(credentials Credentials) (*apiclient.IngestEdgeUsageCheckpointResult, error) {
 		return client.api.IngestEdgeUsageCheckpointWithResponse(ctx, &apiclient.IngestEdgeUsageCheckpointParams{
 			XSnapflowEdgeSessionId:    credentials.ID,
@@ -93,7 +93,7 @@ func (client *Client) IngestUsageCheckpoint(
 	}, (*apiclient.IngestEdgeUsageCheckpointResult).GetJSON200)
 }
 
-func (client *Client) OpenUsageEpoch(ctx context.Context) (*apiclient.EdgeUsageEpochDto, error) {
+func (client *Client) OpenUsageEpoch(ctx context.Context) (*apiclient.EdgeUsageEpoch, error) {
 	return invoke(client, usageEpochOperation, func(credentials Credentials) (*apiclient.OpenEdgeUsageEpochResult, error) {
 		return client.api.OpenEdgeUsageEpochWithResponse(ctx, &apiclient.OpenEdgeUsageEpochParams{
 			XSnapflowEdgeSessionId:    credentials.ID,
