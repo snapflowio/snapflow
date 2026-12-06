@@ -96,8 +96,7 @@ func (registry *Registry) authenticate(
 
 func (registry *Registry) serverHello() protocol.ServerHello {
 	return protocol.ServerHello{
-		Version: protocol.Version,
-		EdgeID:  registry.edgeID.String(),
+		EdgeID: registry.edgeID.String(),
 	}
 }
 

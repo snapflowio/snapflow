@@ -24,7 +24,6 @@ func (coordinator *Coordinator) capacitySnapshot() apiclient.EdgeCapacitySnapsho
 	}
 	operational := coordinator.status.OperationalMetrics()
 	return apiclient.EdgeCapacitySnapshotDto{
-		Version: edgeCapacityProfileVersion,
 		PlacementEligible: coordinator.accepting.Load() &&
 			coordinator.status.Ready() &&
 			!coordinator.placementConstrained.Load(),

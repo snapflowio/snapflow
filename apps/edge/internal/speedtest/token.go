@@ -23,14 +23,13 @@ import (
 )
 
 const (
-	tokenVersion          = 0x01
-	tokenSignatureDomain  = "snapflow.speedtest-token.v1"
-	tokenDomainSeparator  = 0x00
-	tokenKeySeparator     = "."
-	tokenVersionBytes     = 1
+	tokenSignatureDomain = "snapflow.speedtest-token"
+	tokenDomainSeparator = 0x00
+	tokenKeySeparator    = "."
+
 	tokenBenchmarkIDBytes = 16
 	tokenUint64Bytes      = 8
-	tokenPayloadBytes     = tokenVersionBytes + tokenBenchmarkIDBytes + 2*tokenUint64Bytes
+	tokenPayloadBytes     = tokenBenchmarkIDBytes + 2*tokenUint64Bytes
 	tokenBytes            = tokenPayloadBytes + ed25519.SignatureSize
 )
 
@@ -58,7 +57,7 @@ func parseToken(token string) (signedToken, error) {
 		return signedToken{}, errMalformedToken
 	}
 	decoded, err := base64.RawURLEncoding.DecodeString(token[separator+len(tokenKeySeparator):])
-	if err != nil || len(decoded) != tokenBytes || decoded[0] != tokenVersion {
+	if err != nil || len(decoded) != tokenBytes {
 		return signedToken{}, errMalformedToken
 	}
 	return signedToken{
@@ -73,12 +72,11 @@ func tokenSignedBytes(payload []byte) []byte {
 }
 
 func (token signedToken) claims() (tokenClaims, error) {
-	offset := tokenVersionBytes
-	benchmarkID, err := uuid.FromBytes(token.payload[offset : offset+tokenBenchmarkIDBytes])
+	benchmarkID, err := uuid.FromBytes(token.payload[:tokenBenchmarkIDBytes])
 	if err != nil {
 		return tokenClaims{}, errMalformedToken
 	}
-	offset += tokenBenchmarkIDBytes
+	offset := tokenBenchmarkIDBytes
 	expiresAt := binary.BigEndian.Uint64(token.payload[offset : offset+tokenUint64Bytes])
 	offset += tokenUint64Bytes
 	if expiresAt > math.MaxInt64 {

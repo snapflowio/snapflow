@@ -127,7 +127,6 @@ func (connector *Connector) runSession(
 		resultErr = errors.Join(resultErr, session.Close(sessionCloseCode, sessionCloseReason))
 	}()
 	control, hello, err := session.ClientHandshake(ctx, protocol.ClientHello{
-		Version:    protocol.Version,
 		Principal:  protocol.PrincipalOrigin,
 		OriginSite: connector.site,
 		SessionID:  uuid.New(),

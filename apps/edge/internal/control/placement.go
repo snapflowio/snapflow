@@ -18,7 +18,6 @@ const (
 	placementConstraintRecoveryRatio     = 0.75
 	placementConstraintActivationSamples = 3
 	placementConstraintRecoverySamples   = 2
-	edgeCapacityProfileVersion           = 1
 )
 
 const (
@@ -102,9 +101,6 @@ func exceedsProcessLimit(current, limit int32, ratio float64) bool {
 }
 
 func validateCapacityProfile(profile apiclient.EdgeCapacityProfileDto) error {
-	if profile.Version != edgeCapacityProfileVersion {
-		return errors.New("edge control returned an unsupported capacity profile version")
-	}
 	if profile.BytesPerSecondIn <= 0 || profile.BytesPerSecondOut <= 0 ||
 		profile.PacketsPerSecond <= 0 || profile.Tunnels <= 0 ||
 		profile.HttpRequests <= 0 || profile.HttpConnections <= 0 ||

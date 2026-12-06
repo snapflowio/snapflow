@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	enrollmentProofDomain = "snapflow.edge-enrollment.v1"
-	sessionProofDomain    = "snapflow.edge-session.v1"
+	enrollmentProofDomain = "snapflow.edge-enrollment"
+	sessionProofDomain    = "snapflow.edge-session"
 	proofNonceBytes       = 24
 	proofFieldSeparator   = "\n"
 )

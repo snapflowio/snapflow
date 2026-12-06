@@ -77,7 +77,7 @@ func (connector *Connector) writeResult(stream transport.Stream, status protocol
 	if err := stream.SetWriteDeadline(time.Now().Add(streamDecisionTimeout)); err != nil {
 		return fmt.Errorf("set stream decision deadline: %w", err)
 	}
-	if err := protocol.WriteFrame(stream, protocol.StreamOpenResult{Version: protocol.Version, Status: status}); err != nil {
+	if err := protocol.WriteFrame(stream, protocol.StreamOpenResult{Status: status}); err != nil {
 		return fmt.Errorf("write stream decision: %w", err)
 	}
 	if err := stream.SetWriteDeadline(time.Time{}); err != nil {
