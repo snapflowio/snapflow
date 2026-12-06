@@ -24,7 +24,7 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 export const getAbuseAppeal = <ThrowOnError extends boolean = true>(options: Options<GetAbuseAppealData, ThrowOnError>): RequestResult<GetAbuseAppealResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetAbuseAppealResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/abuse-cases/{caseId}/appeal',
@@ -37,7 +37,7 @@ export const getAbuseAppeal = <ThrowOnError extends boolean = true>(options: Opt
 export const appealAbuseDecision = <ThrowOnError extends boolean = true>(options: Options<AppealAbuseDecisionData, ThrowOnError>): RequestResult<AppealAbuseDecisionResponses, unknown, ThrowOnError> => (options.client ?? client).post<AppealAbuseDecisionResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/abuse-cases/{caseId}/appeal',
@@ -63,7 +63,7 @@ export const submitAbuseReport = <ThrowOnError extends boolean = true>(options: 
 export const submitSignedInAbuseReport = <ThrowOnError extends boolean = true>(options: Options<SubmitSignedInAbuseReportData, ThrowOnError>): RequestResult<SubmitSignedInAbuseReportResponses, unknown, ThrowOnError> => (options.client ?? client).post<SubmitSignedInAbuseReportResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/abuse-reports/signed-in',
@@ -80,7 +80,7 @@ export const submitSignedInAbuseReport = <ThrowOnError extends boolean = true>(o
 export const adminListAbuseCases = <ThrowOnError extends boolean = true>(options?: Options<AdminListAbuseCasesData, ThrowOnError>): RequestResult<AdminListAbuseCasesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminListAbuseCasesResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/abuse-cases',
@@ -93,7 +93,7 @@ export const adminListAbuseCases = <ThrowOnError extends boolean = true>(options
 export const adminResolveAbuseCase = <ThrowOnError extends boolean = true>(options: Options<AdminResolveAbuseCaseData, ThrowOnError>): RequestResult<AdminResolveAbuseCaseResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminResolveAbuseCaseResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/abuse-cases/{caseId}/resolution',
@@ -106,7 +106,7 @@ export const adminResolveAbuseCase = <ThrowOnError extends boolean = true>(optio
 export const adminListAbuseReports = <ThrowOnError extends boolean = true>(options?: Options<AdminListAbuseReportsData, ThrowOnError>): RequestResult<AdminListAbuseReportsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminListAbuseReportsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/abuse-reports',
@@ -119,7 +119,7 @@ export const adminListAbuseReports = <ThrowOnError extends boolean = true>(optio
 export const adminApplyAbuseCaseAction = <ThrowOnError extends boolean = true>(options: Options<AdminApplyAbuseCaseActionData, ThrowOnError>): RequestResult<AdminApplyAbuseCaseActionResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminApplyAbuseCaseActionResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/abuse-reports/cases/{caseId}/actions',
@@ -136,7 +136,7 @@ export const adminApplyAbuseCaseAction = <ThrowOnError extends boolean = true>(o
 export const adminGetAbuseReport = <ThrowOnError extends boolean = true>(options: Options<AdminGetAbuseReportData, ThrowOnError>): RequestResult<AdminGetAbuseReportResponses, unknown, ThrowOnError> => (options.client ?? client).get<AdminGetAbuseReportResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/abuse-reports/{reportId}',
@@ -149,7 +149,7 @@ export const adminGetAbuseReport = <ThrowOnError extends boolean = true>(options
 export const adminRecordAbuseCounterNoticeForwarded = <ThrowOnError extends boolean = true>(options: Options<AdminRecordAbuseCounterNoticeForwardedData, ThrowOnError>): RequestResult<AdminRecordAbuseCounterNoticeForwardedResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminRecordAbuseCounterNoticeForwardedResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/abuse-reports/{reportId}/counter-notice-forwarded',
@@ -162,7 +162,7 @@ export const adminRecordAbuseCounterNoticeForwarded = <ThrowOnError extends bool
 export const adminRecordAbuseCourtAction = <ThrowOnError extends boolean = true>(options: Options<AdminRecordAbuseCourtActionData, ThrowOnError>): RequestResult<AdminRecordAbuseCourtActionResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminRecordAbuseCourtActionResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/abuse-reports/{reportId}/court-action',
@@ -175,7 +175,7 @@ export const adminRecordAbuseCourtAction = <ThrowOnError extends boolean = true>
 export const adminDecideAbuseReport = <ThrowOnError extends boolean = true>(options: Options<AdminDecideAbuseReportData, ThrowOnError>): RequestResult<AdminDecideAbuseReportResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminDecideAbuseReportResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/abuse-reports/{reportId}/decision',
@@ -192,7 +192,7 @@ export const adminDecideAbuseReport = <ThrowOnError extends boolean = true>(opti
 export const adminListPlatformRegistries = <ThrowOnError extends boolean = true>(options?: Options<AdminListPlatformRegistriesData, ThrowOnError>): RequestResult<AdminListPlatformRegistriesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminListPlatformRegistriesResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/docker-registry',
@@ -205,7 +205,7 @@ export const adminListPlatformRegistries = <ThrowOnError extends boolean = true>
 export const adminCreatePlatformRegistry = <ThrowOnError extends boolean = true>(options: Options<AdminCreatePlatformRegistryData, ThrowOnError>): RequestResult<AdminCreatePlatformRegistryResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminCreatePlatformRegistryResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/docker-registry',
@@ -222,7 +222,7 @@ export const adminCreatePlatformRegistry = <ThrowOnError extends boolean = true>
 export const adminDeletePlatformRegistry = <ThrowOnError extends boolean = true>(options: Options<AdminDeletePlatformRegistryData, ThrowOnError>): RequestResult<AdminDeletePlatformRegistryResponses, unknown, ThrowOnError> => (options.client ?? client).delete<AdminDeletePlatformRegistryResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/docker-registry/{id}',
@@ -235,7 +235,7 @@ export const adminDeletePlatformRegistry = <ThrowOnError extends boolean = true>
 export const adminUpdatePlatformRegistry = <ThrowOnError extends boolean = true>(options: Options<AdminUpdatePlatformRegistryData, ThrowOnError>): RequestResult<AdminUpdatePlatformRegistryResponses, unknown, ThrowOnError> => (options.client ?? client).patch<AdminUpdatePlatformRegistryResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/docker-registry/{id}',
@@ -252,7 +252,7 @@ export const adminUpdatePlatformRegistry = <ThrowOnError extends boolean = true>
 export const adminListEdges = <ThrowOnError extends boolean = true>(options?: Options<AdminListEdgesData, ThrowOnError>): RequestResult<AdminListEdgesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminListEdgesResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/edges',
@@ -265,7 +265,7 @@ export const adminListEdges = <ThrowOnError extends boolean = true>(options?: Op
 export const adminCreateEdge = <ThrowOnError extends boolean = true>(options: Options<AdminCreateEdgeData, ThrowOnError>): RequestResult<AdminCreateEdgeResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminCreateEdgeResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/edges',
@@ -282,7 +282,7 @@ export const adminCreateEdge = <ThrowOnError extends boolean = true>(options: Op
 export const adminDeleteEdge = <ThrowOnError extends boolean = true>(options: Options<AdminDeleteEdgeData, ThrowOnError>): RequestResult<AdminDeleteEdgeResponses, unknown, ThrowOnError> => (options.client ?? client).delete<AdminDeleteEdgeResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/edges/{id}',
@@ -295,7 +295,7 @@ export const adminDeleteEdge = <ThrowOnError extends boolean = true>(options: Op
 export const adminReissueEdgeEnrollmentSecret = <ThrowOnError extends boolean = true>(options: Options<AdminReissueEdgeEnrollmentSecretData, ThrowOnError>): RequestResult<AdminReissueEdgeEnrollmentSecretResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminReissueEdgeEnrollmentSecretResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/edges/{id}/enrollment-secret',
@@ -308,7 +308,7 @@ export const adminReissueEdgeEnrollmentSecret = <ThrowOnError extends boolean = 
 export const adminUpdateEdgeStatus = <ThrowOnError extends boolean = true>(options: Options<AdminUpdateEdgeStatusData, ThrowOnError>): RequestResult<AdminUpdateEdgeStatusResponses, unknown, ThrowOnError> => (options.client ?? client).patch<AdminUpdateEdgeStatusResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/edges/{id}/status',
@@ -325,7 +325,7 @@ export const adminUpdateEdgeStatus = <ThrowOnError extends boolean = true>(optio
 export const adminListExposureCutovers = <ThrowOnError extends boolean = true>(options?: Options<AdminListExposureCutoversData, ThrowOnError>): RequestResult<AdminListExposureCutoversResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminListExposureCutoversResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/exposure-cutovers',
@@ -338,7 +338,7 @@ export const adminListExposureCutovers = <ThrowOnError extends boolean = true>(o
 export const adminBeginExposureCutover = <ThrowOnError extends boolean = true>(options: Options<AdminBeginExposureCutoverData, ThrowOnError>): RequestResult<AdminBeginExposureCutoverResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminBeginExposureCutoverResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/exposure-cutovers/{backendId}/begin',
@@ -351,7 +351,7 @@ export const adminBeginExposureCutover = <ThrowOnError extends boolean = true>(o
 export const adminRollbackExposureCutover = <ThrowOnError extends boolean = true>(options: Options<AdminRollbackExposureCutoverData, ThrowOnError>): RequestResult<AdminRollbackExposureCutoverResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminRollbackExposureCutoverResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/exposure-cutovers/{backendId}/rollback',
@@ -364,7 +364,7 @@ export const adminRollbackExposureCutover = <ThrowOnError extends boolean = true
 export const adminVerifyExposureCutover = <ThrowOnError extends boolean = true>(options: Options<AdminVerifyExposureCutoverData, ThrowOnError>): RequestResult<AdminVerifyExposureCutoverResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminVerifyExposureCutoverResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/exposure-cutovers/{backendId}/verify',
@@ -377,7 +377,7 @@ export const adminVerifyExposureCutover = <ThrowOnError extends boolean = true>(
 export const listAdminListings = <ThrowOnError extends boolean = true>(options?: Options<ListAdminListingsData, ThrowOnError>): RequestResult<ListAdminListingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListAdminListingsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/listings',
@@ -390,7 +390,7 @@ export const listAdminListings = <ThrowOnError extends boolean = true>(options?:
 export const adminListMachines = <ThrowOnError extends boolean = true>(options?: Options<AdminListMachinesData, ThrowOnError>): RequestResult<AdminListMachinesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminListMachinesResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/machines',
@@ -403,7 +403,7 @@ export const adminListMachines = <ThrowOnError extends boolean = true>(options?:
 export const adminDeleteMachine = <ThrowOnError extends boolean = true>(options: Options<AdminDeleteMachineData, ThrowOnError>): RequestResult<AdminDeleteMachineResponses, unknown, ThrowOnError> => (options.client ?? client).delete<AdminDeleteMachineResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/machines/{id}',
@@ -416,7 +416,7 @@ export const adminDeleteMachine = <ThrowOnError extends boolean = true>(options:
 export const adminUpdateMachineDraining = <ThrowOnError extends boolean = true>(options: Options<AdminUpdateMachineDrainingData, ThrowOnError>): RequestResult<AdminUpdateMachineDrainingResponses, unknown, ThrowOnError> => (options.client ?? client).patch<AdminUpdateMachineDrainingResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/machines/{id}/draining',
@@ -433,7 +433,7 @@ export const adminUpdateMachineDraining = <ThrowOnError extends boolean = true>(
 export const adminListMachineReliabilityEvents = <ThrowOnError extends boolean = true>(options: Options<AdminListMachineReliabilityEventsData, ThrowOnError>): RequestResult<AdminListMachineReliabilityEventsResponses, unknown, ThrowOnError> => (options.client ?? client).get<AdminListMachineReliabilityEventsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/machines/{id}/reliability-events',
@@ -446,7 +446,7 @@ export const adminListMachineReliabilityEvents = <ThrowOnError extends boolean =
 export const adminUpdateMachineScheduling = <ThrowOnError extends boolean = true>(options: Options<AdminUpdateMachineSchedulingData, ThrowOnError>): RequestResult<AdminUpdateMachineSchedulingResponses, unknown, ThrowOnError> => (options.client ?? client).patch<AdminUpdateMachineSchedulingResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/machines/{id}/scheduling',
@@ -463,7 +463,7 @@ export const adminUpdateMachineScheduling = <ThrowOnError extends boolean = true
 export const updateAdminMachineTier = <ThrowOnError extends boolean = true>(options: Options<UpdateAdminMachineTierData, ThrowOnError>): RequestResult<UpdateAdminMachineTierResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateAdminMachineTierResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/machines/{machineId}/tier',
@@ -480,7 +480,7 @@ export const updateAdminMachineTier = <ThrowOnError extends boolean = true>(opti
 export const adminListOrganizations = <ThrowOnError extends boolean = true>(options?: Options<AdminListOrganizationsData, ThrowOnError>): RequestResult<AdminListOrganizationsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminListOrganizationsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/organizations',
@@ -493,7 +493,7 @@ export const adminListOrganizations = <ThrowOnError extends boolean = true>(opti
 export const adminGetOrganization = <ThrowOnError extends boolean = true>(options: Options<AdminGetOrganizationData, ThrowOnError>): RequestResult<AdminGetOrganizationResponses, unknown, ThrowOnError> => (options.client ?? client).get<AdminGetOrganizationResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/organizations/{organizationId}',
@@ -506,7 +506,7 @@ export const adminGetOrganization = <ThrowOnError extends boolean = true>(option
 export const adminGetOrganizationLimits = <ThrowOnError extends boolean = true>(options: Options<AdminGetOrganizationLimitsData, ThrowOnError>): RequestResult<AdminGetOrganizationLimitsResponses, unknown, ThrowOnError> => (options.client ?? client).get<AdminGetOrganizationLimitsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/organizations/{organizationId}/limits',
@@ -519,7 +519,7 @@ export const adminGetOrganizationLimits = <ThrowOnError extends boolean = true>(
 export const adminUpdateOrganizationLimits = <ThrowOnError extends boolean = true>(options: Options<AdminUpdateOrganizationLimitsData, ThrowOnError>): RequestResult<AdminUpdateOrganizationLimitsResponses, unknown, ThrowOnError> => (options.client ?? client).patch<AdminUpdateOrganizationLimitsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/organizations/{organizationId}/limits',
@@ -536,7 +536,7 @@ export const adminUpdateOrganizationLimits = <ThrowOnError extends boolean = tru
 export const adminDeleteOrganizationQuota = <ThrowOnError extends boolean = true>(options: Options<AdminDeleteOrganizationQuotaData, ThrowOnError>): RequestResult<AdminDeleteOrganizationQuotaResponses, unknown, ThrowOnError> => (options.client ?? client).delete<AdminDeleteOrganizationQuotaResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/organizations/{organizationId}/quota',
@@ -549,7 +549,7 @@ export const adminDeleteOrganizationQuota = <ThrowOnError extends boolean = true
 export const adminListOrganizationQuotas = <ThrowOnError extends boolean = true>(options: Options<AdminListOrganizationQuotasData, ThrowOnError>): RequestResult<AdminListOrganizationQuotasResponses, unknown, ThrowOnError> => (options.client ?? client).get<AdminListOrganizationQuotasResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/organizations/{organizationId}/quota',
@@ -562,7 +562,7 @@ export const adminListOrganizationQuotas = <ThrowOnError extends boolean = true>
 export const adminUpdateOrganizationQuota = <ThrowOnError extends boolean = true>(options: Options<AdminUpdateOrganizationQuotaData, ThrowOnError>): RequestResult<AdminUpdateOrganizationQuotaResponses, unknown, ThrowOnError> => (options.client ?? client).patch<AdminUpdateOrganizationQuotaResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/organizations/{organizationId}/quota',
@@ -579,7 +579,7 @@ export const adminUpdateOrganizationQuota = <ThrowOnError extends boolean = true
 export const adminCreateOrganizationQuota = <ThrowOnError extends boolean = true>(options: Options<AdminCreateOrganizationQuotaData, ThrowOnError>): RequestResult<AdminCreateOrganizationQuotaResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminCreateOrganizationQuotaResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/organizations/{organizationId}/quota',
@@ -596,7 +596,7 @@ export const adminCreateOrganizationQuota = <ThrowOnError extends boolean = true
 export const adminSuspendOrganization = <ThrowOnError extends boolean = true>(options: Options<AdminSuspendOrganizationData, ThrowOnError>): RequestResult<AdminSuspendOrganizationResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminSuspendOrganizationResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/organizations/{organizationId}/suspend',
@@ -613,7 +613,7 @@ export const adminSuspendOrganization = <ThrowOnError extends boolean = true>(op
 export const adminUnsuspendOrganization = <ThrowOnError extends boolean = true>(options: Options<AdminUnsuspendOrganizationData, ThrowOnError>): RequestResult<AdminUnsuspendOrganizationResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminUnsuspendOrganizationResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/organizations/{organizationId}/unsuspend',
@@ -626,7 +626,7 @@ export const adminUnsuspendOrganization = <ThrowOnError extends boolean = true>(
 export const adminListQuotaIncreaseRequests = <ThrowOnError extends boolean = true>(options?: Options<AdminListQuotaIncreaseRequestsData, ThrowOnError>): RequestResult<AdminListQuotaIncreaseRequestsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminListQuotaIncreaseRequestsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/quota-increase-requests',
@@ -639,7 +639,7 @@ export const adminListQuotaIncreaseRequests = <ThrowOnError extends boolean = tr
 export const adminApproveQuotaIncreaseRequest = <ThrowOnError extends boolean = true>(options: Options<AdminApproveQuotaIncreaseRequestData, ThrowOnError>): RequestResult<AdminApproveQuotaIncreaseRequestResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminApproveQuotaIncreaseRequestResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/quota-increase-requests/{requestId}/approval',
@@ -656,7 +656,7 @@ export const adminApproveQuotaIncreaseRequest = <ThrowOnError extends boolean = 
 export const adminDenyQuotaIncreaseRequest = <ThrowOnError extends boolean = true>(options: Options<AdminDenyQuotaIncreaseRequestData, ThrowOnError>): RequestResult<AdminDenyQuotaIncreaseRequestResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminDenyQuotaIncreaseRequestResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/quota-increase-requests/{requestId}/denial',
@@ -673,7 +673,7 @@ export const adminDenyQuotaIncreaseRequest = <ThrowOnError extends boolean = tru
 export const adminListRefundsDue = <ThrowOnError extends boolean = true>(options?: Options<AdminListRefundsDueData, ThrowOnError>): RequestResult<AdminListRefundsDueResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminListRefundsDueResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/refunds',
@@ -686,7 +686,7 @@ export const adminListRefundsDue = <ThrowOnError extends boolean = true>(options
 export const adminRecordPaymentChannelRefund = <ThrowOnError extends boolean = true>(options: Options<AdminRecordPaymentChannelRefundData, ThrowOnError>): RequestResult<AdminRecordPaymentChannelRefundResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminRecordPaymentChannelRefundResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/refunds/{paymentChannelId}',
@@ -703,7 +703,7 @@ export const adminRecordPaymentChannelRefund = <ThrowOnError extends boolean = t
 export const adminRecoverSandbox = <ThrowOnError extends boolean = true>(options: Options<AdminRecoverSandboxData, ThrowOnError>): RequestResult<AdminRecoverSandboxResponses, unknown, ThrowOnError> => (options.client ?? client).post<AdminRecoverSandboxResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/sandbox/{sandboxId}/recover',
@@ -716,7 +716,7 @@ export const adminRecoverSandbox = <ThrowOnError extends boolean = true>(options
 export const adminGetSettings = <ThrowOnError extends boolean = true>(options?: Options<AdminGetSettingsData, ThrowOnError>): RequestResult<AdminGetSettingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminGetSettingsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/settings',
@@ -729,7 +729,7 @@ export const adminGetSettings = <ThrowOnError extends boolean = true>(options?: 
 export const adminUpdateSettings = <ThrowOnError extends boolean = true>(options: Options<AdminUpdateSettingsData, ThrowOnError>): RequestResult<AdminUpdateSettingsResponses, unknown, ThrowOnError> => (options.client ?? client).patch<AdminUpdateSettingsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/settings',
@@ -746,7 +746,7 @@ export const adminUpdateSettings = <ThrowOnError extends boolean = true>(options
 export const adminSetDrainingPolicy = <ThrowOnError extends boolean = true>(options: Options<AdminSetDrainingPolicyData, ThrowOnError>): RequestResult<AdminSetDrainingPolicyResponses, unknown, ThrowOnError> => (options.client ?? client).put<AdminSetDrainingPolicyResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/settings/draining',
@@ -763,7 +763,7 @@ export const adminSetDrainingPolicy = <ThrowOnError extends boolean = true>(opti
 export const adminSetMaintenanceMode = <ThrowOnError extends boolean = true>(options: Options<AdminSetMaintenanceModeData, ThrowOnError>): RequestResult<AdminSetMaintenanceModeResponses, unknown, ThrowOnError> => (options.client ?? client).put<AdminSetMaintenanceModeResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/settings/maintenance',
@@ -780,7 +780,7 @@ export const adminSetMaintenanceMode = <ThrowOnError extends boolean = true>(opt
 export const adminSetSnapshotGeneralStatus = <ThrowOnError extends boolean = true>(options: Options<AdminSetSnapshotGeneralStatusData, ThrowOnError>): RequestResult<AdminSetSnapshotGeneralStatusResponses, unknown, ThrowOnError> => (options.client ?? client).patch<AdminSetSnapshotGeneralStatusResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/snapshots/{id}/general',
@@ -797,7 +797,7 @@ export const adminSetSnapshotGeneralStatus = <ThrowOnError extends boolean = tru
 export const adminListUsers = <ThrowOnError extends boolean = true>(options?: Options<AdminListUsersData, ThrowOnError>): RequestResult<AdminListUsersResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminListUsersResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/users',
@@ -810,7 +810,7 @@ export const adminListUsers = <ThrowOnError extends boolean = true>(options?: Op
 export const adminSetUserAccess = <ThrowOnError extends boolean = true>(options: Options<AdminSetUserAccessData, ThrowOnError>): RequestResult<AdminSetUserAccessResponses, unknown, ThrowOnError> => (options.client ?? client).put<AdminSetUserAccessResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/users/access',
@@ -827,7 +827,7 @@ export const adminSetUserAccess = <ThrowOnError extends boolean = true>(options:
 export const adminGetWaitlist = <ThrowOnError extends boolean = true>(options?: Options<AdminGetWaitlistData, ThrowOnError>): RequestResult<AdminGetWaitlistResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AdminGetWaitlistResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/users/waitlist',
@@ -840,7 +840,7 @@ export const adminGetWaitlist = <ThrowOnError extends boolean = true>(options?: 
 export const adminGetUser = <ThrowOnError extends boolean = true>(options: Options<AdminGetUserData, ThrowOnError>): RequestResult<AdminGetUserResponses, unknown, ThrowOnError> => (options.client ?? client).get<AdminGetUserResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/users/{userId}',
@@ -853,7 +853,7 @@ export const adminGetUser = <ThrowOnError extends boolean = true>(options: Optio
 export const adminSetRestrictedEvidenceAccess = <ThrowOnError extends boolean = true>(options: Options<AdminSetRestrictedEvidenceAccessData, ThrowOnError>): RequestResult<AdminSetRestrictedEvidenceAccessResponses, unknown, ThrowOnError> => (options.client ?? client).put<AdminSetRestrictedEvidenceAccessResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/users/{userId}/restricted-evidence-access',
@@ -870,7 +870,7 @@ export const adminSetRestrictedEvidenceAccess = <ThrowOnError extends boolean = 
 export const listVerificationReviews = <ThrowOnError extends boolean = true>(options?: Options<ListVerificationReviewsData, ThrowOnError>): RequestResult<ListVerificationReviewsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListVerificationReviewsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/verification/reviews',
@@ -883,7 +883,7 @@ export const listVerificationReviews = <ThrowOnError extends boolean = true>(opt
 export const resolveVerificationReview = <ThrowOnError extends boolean = true>(options: Options<ResolveVerificationReviewData, ThrowOnError>): RequestResult<ResolveVerificationReviewResponses, unknown, ThrowOnError> => (options.client ?? client).post<ResolveVerificationReviewResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/admin/verification/reviews/{reviewId}/resolution',
@@ -900,7 +900,7 @@ export const resolveVerificationReview = <ThrowOnError extends boolean = true>(o
 export const createApiKey = <ThrowOnError extends boolean = true>(options: Options<CreateApiKeyData, ThrowOnError>): RequestResult<CreateApiKeyResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateApiKeyResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/api-keys',
@@ -917,7 +917,7 @@ export const createApiKey = <ThrowOnError extends boolean = true>(options: Optio
 export const getApiKeyBudget = <ThrowOnError extends boolean = true>(options: Options<GetApiKeyBudgetData, ThrowOnError>): RequestResult<GetApiKeyBudgetResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetApiKeyBudgetResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/api-keys/{apiKeyId}/budget',
@@ -930,7 +930,7 @@ export const getApiKeyBudget = <ThrowOnError extends boolean = true>(options: Op
 export const updateApiKeyBudget = <ThrowOnError extends boolean = true>(options: Options<UpdateApiKeyBudgetData, ThrowOnError>): RequestResult<UpdateApiKeyBudgetResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateApiKeyBudgetResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/api-keys/{apiKeyId}/budget',
@@ -947,7 +947,7 @@ export const updateApiKeyBudget = <ThrowOnError extends boolean = true>(options:
 export const getAuditLogs = <ThrowOnError extends boolean = true>(options?: Options<GetAuditLogsData, ThrowOnError>): RequestResult<GetAuditLogsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetAuditLogsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/audit',
@@ -960,7 +960,7 @@ export const getAuditLogs = <ThrowOnError extends boolean = true>(options?: Opti
 export const getBillingBudget = <ThrowOnError extends boolean = true>(options?: Options<GetBillingBudgetData, ThrowOnError>): RequestResult<GetBillingBudgetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetBillingBudgetResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/budget',
@@ -973,7 +973,7 @@ export const getBillingBudget = <ThrowOnError extends boolean = true>(options?: 
 export const updateBillingBudget = <ThrowOnError extends boolean = true>(options: Options<UpdateBillingBudgetData, ThrowOnError>): RequestResult<UpdateBillingBudgetResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateBillingBudgetResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/budget',
@@ -990,7 +990,7 @@ export const updateBillingBudget = <ThrowOnError extends boolean = true>(options
 export const getBillingConfig = <ThrowOnError extends boolean = true>(options?: Options<GetBillingConfigData, ThrowOnError>): RequestResult<GetBillingConfigResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetBillingConfigResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/config',
@@ -1003,7 +1003,7 @@ export const getBillingConfig = <ThrowOnError extends boolean = true>(options?: 
 export const getBillingOverview = <ThrowOnError extends boolean = true>(options?: Options<GetBillingOverviewData, ThrowOnError>): RequestResult<GetBillingOverviewResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetBillingOverviewResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/overview',
@@ -1016,7 +1016,7 @@ export const getBillingOverview = <ThrowOnError extends boolean = true>(options?
 export const getBillingProfile = <ThrowOnError extends boolean = true>(options?: Options<GetBillingProfileData, ThrowOnError>): RequestResult<GetBillingProfileResponses, GetBillingProfileErrors, ThrowOnError> => (options?.client ?? client).get<GetBillingProfileResponses, GetBillingProfileErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/profile',
@@ -1029,7 +1029,7 @@ export const getBillingProfile = <ThrowOnError extends boolean = true>(options?:
 export const updateBillingProfile = <ThrowOnError extends boolean = true>(options: Options<UpdateBillingProfileData, ThrowOnError>): RequestResult<UpdateBillingProfileResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateBillingProfileResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/profile',
@@ -1046,7 +1046,7 @@ export const updateBillingProfile = <ThrowOnError extends boolean = true>(option
 export const listBillingReceipts = <ThrowOnError extends boolean = true>(options?: Options<ListBillingReceiptsData, ThrowOnError>): RequestResult<ListBillingReceiptsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListBillingReceiptsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/receipts',
@@ -1059,7 +1059,7 @@ export const listBillingReceipts = <ThrowOnError extends boolean = true>(options
 export const issueBillingReceipt = <ThrowOnError extends boolean = true>(options: Options<IssueBillingReceiptData, ThrowOnError>): RequestResult<IssueBillingReceiptResponses, IssueBillingReceiptErrors, ThrowOnError> => (options.client ?? client).post<IssueBillingReceiptResponses, IssueBillingReceiptErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/receipts',
@@ -1076,7 +1076,7 @@ export const issueBillingReceipt = <ThrowOnError extends boolean = true>(options
 export const getBillingReceipt = <ThrowOnError extends boolean = true>(options: Options<GetBillingReceiptData, ThrowOnError>): RequestResult<GetBillingReceiptResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetBillingReceiptResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/receipts/{receiptId}',
@@ -1089,7 +1089,7 @@ export const getBillingReceipt = <ThrowOnError extends boolean = true>(options: 
 export const downloadBillingReceipt = <ThrowOnError extends boolean = true>(options: Options<DownloadBillingReceiptData, ThrowOnError>): RequestResult<DownloadBillingReceiptResponses, unknown, ThrowOnError> => (options.client ?? client).get<DownloadBillingReceiptResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/receipts/{receiptId}/{format}',
@@ -1102,7 +1102,7 @@ export const downloadBillingReceipt = <ThrowOnError extends boolean = true>(opti
 export const getSandboxBillingSummary = <ThrowOnError extends boolean = true>(options: Options<GetSandboxBillingSummaryData, ThrowOnError>): RequestResult<GetSandboxBillingSummaryResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetSandboxBillingSummaryResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/sandboxes/{sandboxId}',
@@ -1115,7 +1115,7 @@ export const getSandboxBillingSummary = <ThrowOnError extends boolean = true>(op
 export const listBillingStatements = <ThrowOnError extends boolean = true>(options?: Options<ListBillingStatementsData, ThrowOnError>): RequestResult<ListBillingStatementsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListBillingStatementsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/statements',
@@ -1128,7 +1128,7 @@ export const listBillingStatements = <ThrowOnError extends boolean = true>(optio
 export const getBillingStatement = <ThrowOnError extends boolean = true>(options: Options<GetBillingStatementData, ThrowOnError>): RequestResult<GetBillingStatementResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetBillingStatementResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/statements/{month}',
@@ -1141,7 +1141,7 @@ export const getBillingStatement = <ThrowOnError extends boolean = true>(options
 export const listBillingUsage = <ThrowOnError extends boolean = true>(options?: Options<ListBillingUsageData, ThrowOnError>): RequestResult<ListBillingUsageResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListBillingUsageResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/usage',
@@ -1154,7 +1154,7 @@ export const listBillingUsage = <ThrowOnError extends boolean = true>(options?: 
 export const exportBillingUsage = <ThrowOnError extends boolean = true>(options?: Options<ExportBillingUsageData, ThrowOnError>): RequestResult<ExportBillingUsageResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ExportBillingUsageResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/usage/export',
@@ -1167,7 +1167,7 @@ export const exportBillingUsage = <ThrowOnError extends boolean = true>(options?
 export const listBillingSandboxUsage = <ThrowOnError extends boolean = true>(options?: Options<ListBillingSandboxUsageData, ThrowOnError>): RequestResult<ListBillingSandboxUsageResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListBillingSandboxUsageResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/usage/sandboxes',
@@ -1180,7 +1180,7 @@ export const listBillingSandboxUsage = <ThrowOnError extends boolean = true>(opt
 export const getBillingSandboxUsage = <ThrowOnError extends boolean = true>(options: Options<GetBillingSandboxUsageData, ThrowOnError>): RequestResult<GetBillingSandboxUsageResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetBillingSandboxUsageResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/usage/sandboxes/{sandboxId}',
@@ -1193,7 +1193,7 @@ export const getBillingSandboxUsage = <ThrowOnError extends boolean = true>(opti
 export const getBillingLineItem = <ThrowOnError extends boolean = true>(options: Options<GetBillingLineItemData, ThrowOnError>): RequestResult<GetBillingLineItemResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetBillingLineItemResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/billing/usage/{lineItemId}',
@@ -1215,7 +1215,7 @@ export const enrollDevelopmentMachine = <ThrowOnError extends boolean = true>(op
 export const listRegistries = <ThrowOnError extends boolean = true>(options?: Options<ListRegistriesData, ThrowOnError>): RequestResult<ListRegistriesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListRegistriesResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/docker-registry',
@@ -1228,7 +1228,7 @@ export const listRegistries = <ThrowOnError extends boolean = true>(options?: Op
 export const createRegistry = <ThrowOnError extends boolean = true>(options: Options<CreateRegistryData, ThrowOnError>): RequestResult<CreateRegistryResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateRegistryResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/docker-registry',
@@ -1245,7 +1245,7 @@ export const createRegistry = <ThrowOnError extends boolean = true>(options: Opt
 export const deleteRegistry = <ThrowOnError extends boolean = true>(options: Options<DeleteRegistryData, ThrowOnError>): RequestResult<DeleteRegistryResponses, unknown, ThrowOnError> => (options.client ?? client).delete<DeleteRegistryResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/docker-registry/{id}',
@@ -1258,7 +1258,7 @@ export const deleteRegistry = <ThrowOnError extends boolean = true>(options: Opt
 export const getRegistry = <ThrowOnError extends boolean = true>(options: Options<GetRegistryData, ThrowOnError>): RequestResult<GetRegistryResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetRegistryResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/docker-registry/{id}',
@@ -1271,7 +1271,7 @@ export const getRegistry = <ThrowOnError extends boolean = true>(options: Option
 export const updateRegistry = <ThrowOnError extends boolean = true>(options: Options<UpdateRegistryData, ThrowOnError>): RequestResult<UpdateRegistryResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateRegistryResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/docker-registry/{id}',
@@ -1345,7 +1345,7 @@ export const healthControllerLive = <ThrowOnError extends boolean = true>(option
 export const listUnmetDemand = <ThrowOnError extends boolean = true>(options?: Options<ListUnmetDemandData, ThrowOnError>): RequestResult<ListUnmetDemandResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListUnmetDemandResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/demand',
@@ -1358,7 +1358,7 @@ export const listUnmetDemand = <ThrowOnError extends boolean = true>(options?: O
 export const listHostMachines = <ThrowOnError extends boolean = true>(options?: Options<ListHostMachinesData, ThrowOnError>): RequestResult<ListHostMachinesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListHostMachinesResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/machines',
@@ -1371,7 +1371,7 @@ export const listHostMachines = <ThrowOnError extends boolean = true>(options?: 
 export const getHostMachine = <ThrowOnError extends boolean = true>(options: Options<GetHostMachineData, ThrowOnError>): RequestResult<GetHostMachineResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetHostMachineResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/machines/{machineId}',
@@ -1384,7 +1384,7 @@ export const getHostMachine = <ThrowOnError extends boolean = true>(options: Opt
 export const requestMachineBenchmark = <ThrowOnError extends boolean = true>(options: Options<RequestMachineBenchmarkData, ThrowOnError>): RequestResult<RequestMachineBenchmarkResponses, unknown, ThrowOnError> => (options.client ?? client).post<RequestMachineBenchmarkResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/machines/{machineId}/benchmarks',
@@ -1397,7 +1397,7 @@ export const requestMachineBenchmark = <ThrowOnError extends boolean = true>(opt
 export const updateMachineListing = <ThrowOnError extends boolean = true>(options: Options<UpdateMachineListingData, ThrowOnError>): RequestResult<UpdateMachineListingResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateMachineListingResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/machines/{machineId}/listing',
@@ -1414,7 +1414,7 @@ export const updateMachineListing = <ThrowOnError extends boolean = true>(option
 export const getMachineMarket = <ThrowOnError extends boolean = true>(options: Options<GetMachineMarketData, ThrowOnError>): RequestResult<GetMachineMarketResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetMachineMarketResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/machines/{machineId}/market',
@@ -1427,7 +1427,7 @@ export const getMachineMarket = <ThrowOnError extends boolean = true>(options: O
 export const listMachinePriceCards = <ThrowOnError extends boolean = true>(options: Options<ListMachinePriceCardsData, ThrowOnError>): RequestResult<ListMachinePriceCardsResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListMachinePriceCardsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/machines/{machineId}/price-cards',
@@ -1440,7 +1440,7 @@ export const listMachinePriceCards = <ThrowOnError extends boolean = true>(optio
 export const createMachinePriceCard = <ThrowOnError extends boolean = true>(options: Options<CreateMachinePriceCardData, ThrowOnError>): RequestResult<CreateMachinePriceCardResponses, CreateMachinePriceCardErrors, ThrowOnError> => (options.client ?? client).post<CreateMachinePriceCardResponses, CreateMachinePriceCardErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/machines/{machineId}/price-cards',
@@ -1457,7 +1457,7 @@ export const createMachinePriceCard = <ThrowOnError extends boolean = true>(opti
 export const getMachineVerification = <ThrowOnError extends boolean = true>(options: Options<GetMachineVerificationData, ThrowOnError>): RequestResult<GetMachineVerificationResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetMachineVerificationResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/machines/{machineId}/verification',
@@ -1470,7 +1470,7 @@ export const getMachineVerification = <ThrowOnError extends boolean = true>(opti
 export const getHostProfile = <ThrowOnError extends boolean = true>(options?: Options<GetHostProfileData, ThrowOnError>): RequestResult<GetHostProfileResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetHostProfileResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/profile',
@@ -1483,7 +1483,7 @@ export const getHostProfile = <ThrowOnError extends boolean = true>(options?: Op
 export const updateHostProfile = <ThrowOnError extends boolean = true>(options: Options<UpdateHostProfileData, ThrowOnError>): RequestResult<UpdateHostProfileResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateHostProfileResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/profile',
@@ -1500,7 +1500,7 @@ export const updateHostProfile = <ThrowOnError extends boolean = true>(options: 
 export const acceptHostTerms = <ThrowOnError extends boolean = true>(options: Options<AcceptHostTermsData, ThrowOnError>): RequestResult<AcceptHostTermsResponses, unknown, ThrowOnError> => (options.client ?? client).post<AcceptHostTermsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/host/profile/terms-acceptance',
@@ -1540,7 +1540,7 @@ export const updateJobStatus = <ThrowOnError extends boolean = true>(options: Op
 export const listListings = <ThrowOnError extends boolean = true>(options?: Options<ListListingsData, ThrowOnError>): RequestResult<ListListingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListListingsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/listings',
@@ -1553,7 +1553,7 @@ export const listListings = <ThrowOnError extends boolean = true>(options?: Opti
 export const getListing = <ThrowOnError extends boolean = true>(options: Options<GetListingData, ThrowOnError>): RequestResult<GetListingResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetListingResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/listings/{machineId}',
@@ -1566,7 +1566,7 @@ export const getListing = <ThrowOnError extends boolean = true>(options: Options
 export const getListingHost = <ThrowOnError extends boolean = true>(options: Options<GetListingHostData, ThrowOnError>): RequestResult<GetListingHostResponses, GetListingHostErrors, ThrowOnError> => (options.client ?? client).get<GetListingHostResponses, GetListingHostErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/listings/{machineId}/host',
@@ -1579,7 +1579,7 @@ export const getListingHost = <ThrowOnError extends boolean = true>(options: Opt
 export const listMachineLocations = <ThrowOnError extends boolean = true>(options?: Options<ListMachineLocationsData, ThrowOnError>): RequestResult<ListMachineLocationsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListMachineLocationsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/locations',
@@ -1592,7 +1592,7 @@ export const listMachineLocations = <ThrowOnError extends boolean = true>(option
 export const listMachines = <ThrowOnError extends boolean = true>(options?: Options<ListMachinesData, ThrowOnError>): RequestResult<ListMachinesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListMachinesResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines',
@@ -1618,7 +1618,7 @@ export const enrollMachine = <ThrowOnError extends boolean = true>(options: Opti
 export const listMachineEnrollmentKeys = <ThrowOnError extends boolean = true>(options?: Options<ListMachineEnrollmentKeysData, ThrowOnError>): RequestResult<ListMachineEnrollmentKeysResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListMachineEnrollmentKeysResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/enrollment-keys',
@@ -1631,7 +1631,7 @@ export const listMachineEnrollmentKeys = <ThrowOnError extends boolean = true>(o
 export const createMachineEnrollmentKey = <ThrowOnError extends boolean = true>(options: Options<CreateMachineEnrollmentKeyData, ThrowOnError>): RequestResult<CreateMachineEnrollmentKeyResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateMachineEnrollmentKeyResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/enrollment-keys',
@@ -1648,7 +1648,7 @@ export const createMachineEnrollmentKey = <ThrowOnError extends boolean = true>(
 export const revokeMachineEnrollmentKey = <ThrowOnError extends boolean = true>(options: Options<RevokeMachineEnrollmentKeyData, ThrowOnError>): RequestResult<RevokeMachineEnrollmentKeyResponses, unknown, ThrowOnError> => (options.client ?? client).delete<RevokeMachineEnrollmentKeyResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/enrollment-keys/{keyId}',
@@ -1839,7 +1839,7 @@ export const submitMachineUsageReceipt = <ThrowOnError extends boolean = true>(o
 export const deleteMachine = <ThrowOnError extends boolean = true>(options: Options<DeleteMachineData, ThrowOnError>): RequestResult<DeleteMachineResponses, DeleteMachineErrors, ThrowOnError> => (options.client ?? client).delete<DeleteMachineResponses, DeleteMachineErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/{id}',
@@ -1852,7 +1852,7 @@ export const deleteMachine = <ThrowOnError extends boolean = true>(options: Opti
 export const getMachineById = <ThrowOnError extends boolean = true>(options: Options<GetMachineByIdData, ThrowOnError>): RequestResult<GetMachineByIdResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetMachineByIdResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/{id}',
@@ -1867,7 +1867,7 @@ export const getMachineById = <ThrowOnError extends boolean = true>(options: Opt
 export const updateMachineDraining = <ThrowOnError extends boolean = true>(options: Options<UpdateMachineDrainingData, ThrowOnError>): RequestResult<UpdateMachineDrainingResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateMachineDrainingResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/{id}/draining',
@@ -1884,7 +1884,7 @@ export const updateMachineDraining = <ThrowOnError extends boolean = true>(optio
 export const setMachineHostSettings = <ThrowOnError extends boolean = true>(options: Options<SetMachineHostSettingsData, ThrowOnError>): RequestResult<SetMachineHostSettingsResponses, unknown, ThrowOnError> => (options.client ?? client).put<SetMachineHostSettingsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/{id}/host-settings',
@@ -1901,7 +1901,7 @@ export const setMachineHostSettings = <ThrowOnError extends boolean = true>(opti
 export const revokeMachineIdentity = <ThrowOnError extends boolean = true>(options: Options<RevokeMachineIdentityData, ThrowOnError>): RequestResult<RevokeMachineIdentityResponses, unknown, ThrowOnError> => (options.client ?? client).post<RevokeMachineIdentityResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/{id}/identity/revoke',
@@ -1914,7 +1914,7 @@ export const revokeMachineIdentity = <ThrowOnError extends boolean = true>(optio
 export const updateMachineScheduling = <ThrowOnError extends boolean = true>(options: Options<UpdateMachineSchedulingData, ThrowOnError>): RequestResult<UpdateMachineSchedulingResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateMachineSchedulingResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/{id}/scheduling',
@@ -1931,7 +1931,7 @@ export const updateMachineScheduling = <ThrowOnError extends boolean = true>(opt
 export const listIspComplaints = <ThrowOnError extends boolean = true>(options: Options<ListIspComplaintsData, ThrowOnError>): RequestResult<ListIspComplaintsResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListIspComplaintsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/{machineId}/isp-complaints',
@@ -1944,7 +1944,7 @@ export const listIspComplaints = <ThrowOnError extends boolean = true>(options: 
 export const createIspComplaint = <ThrowOnError extends boolean = true>(options: Options<CreateIspComplaintData, ThrowOnError>): RequestResult<CreateIspComplaintResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateIspComplaintResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/{machineId}/isp-complaints',
@@ -1961,7 +1961,7 @@ export const createIspComplaint = <ThrowOnError extends boolean = true>(options:
 export const downloadIspComplaintStatement = <ThrowOnError extends boolean = true>(options: Options<DownloadIspComplaintStatementData, ThrowOnError>): RequestResult<DownloadIspComplaintStatementResponses, unknown, ThrowOnError> => (options.client ?? client).get<DownloadIspComplaintStatementResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/{machineId}/isp-complaints/{reportId}/statement',
@@ -1974,7 +1974,7 @@ export const downloadIspComplaintStatement = <ThrowOnError extends boolean = tru
 export const getMachineTrust = <ThrowOnError extends boolean = true>(options: Options<GetMachineTrustData, ThrowOnError>): RequestResult<GetMachineTrustResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetMachineTrustResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/machines/{machineId}/trust',
@@ -1989,7 +1989,7 @@ export const getMachineTrust = <ThrowOnError extends boolean = true>(options: Op
 export const createBuildContextUploads = <ThrowOnError extends boolean = true>(options: Options<CreateBuildContextUploadsData, ThrowOnError>): RequestResult<CreateBuildContextUploadsResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateBuildContextUploadsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/object-storage/build-context-uploads',
@@ -2006,7 +2006,7 @@ export const createBuildContextUploads = <ThrowOnError extends boolean = true>(o
 export const deleteActiveOrganization = <ThrowOnError extends boolean = true>(options?: Options<DeleteActiveOrganizationData, ThrowOnError>): RequestResult<DeleteActiveOrganizationResponses, unknown, ThrowOnError> => (options?.client ?? client).delete<DeleteActiveOrganizationResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/organizations/active',
@@ -2019,7 +2019,7 @@ export const deleteActiveOrganization = <ThrowOnError extends boolean = true>(op
 export const getActiveOrganizationDeletionBlockers = <ThrowOnError extends boolean = true>(options?: Options<GetActiveOrganizationDeletionBlockersData, ThrowOnError>): RequestResult<GetActiveOrganizationDeletionBlockersResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetActiveOrganizationDeletionBlockersResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/organizations/active/deletion-blockers',
@@ -2032,7 +2032,7 @@ export const getActiveOrganizationDeletionBlockers = <ThrowOnError extends boole
 export const exportOrganizationData = <ThrowOnError extends boolean = true>(options?: Options<ExportOrganizationDataData, ThrowOnError>): RequestResult<ExportOrganizationDataResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ExportOrganizationDataResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/organizations/active/export',
@@ -2045,7 +2045,7 @@ export const exportOrganizationData = <ThrowOnError extends boolean = true>(opti
 export const getOrganizationLimits = <ThrowOnError extends boolean = true>(options?: Options<GetOrganizationLimitsData, ThrowOnError>): RequestResult<GetOrganizationLimitsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetOrganizationLimitsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/organizations/active/limits',
@@ -2058,7 +2058,7 @@ export const getOrganizationLimits = <ThrowOnError extends boolean = true>(optio
 export const listOrganizationQuotaIncreaseRequests = <ThrowOnError extends boolean = true>(options?: Options<ListOrganizationQuotaIncreaseRequestsData, ThrowOnError>): RequestResult<ListOrganizationQuotaIncreaseRequestsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListOrganizationQuotaIncreaseRequestsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/organizations/active/quota-increase-requests',
@@ -2071,7 +2071,7 @@ export const listOrganizationQuotaIncreaseRequests = <ThrowOnError extends boole
 export const createOrganizationQuotaIncreaseRequest = <ThrowOnError extends boolean = true>(options: Options<CreateOrganizationQuotaIncreaseRequestData, ThrowOnError>): RequestResult<CreateOrganizationQuotaIncreaseRequestResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateOrganizationQuotaIncreaseRequestResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/organizations/active/quota-increase-requests',
@@ -2088,7 +2088,7 @@ export const createOrganizationQuotaIncreaseRequest = <ThrowOnError extends bool
 export const getOrganizationQuotaTier = <ThrowOnError extends boolean = true>(options?: Options<GetOrganizationQuotaTierData, ThrowOnError>): RequestResult<GetOrganizationQuotaTierResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetOrganizationQuotaTierResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/organizations/active/quota-tier',
@@ -2101,7 +2101,7 @@ export const getOrganizationQuotaTier = <ThrowOnError extends boolean = true>(op
 export const getOrganizationSettings = <ThrowOnError extends boolean = true>(options?: Options<GetOrganizationSettingsData, ThrowOnError>): RequestResult<GetOrganizationSettingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetOrganizationSettingsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/organizations/active/settings',
@@ -2114,7 +2114,7 @@ export const getOrganizationSettings = <ThrowOnError extends boolean = true>(opt
 export const updateOrganizationSettings = <ThrowOnError extends boolean = true>(options: Options<UpdateOrganizationSettingsData, ThrowOnError>): RequestResult<UpdateOrganizationSettingsResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateOrganizationSettingsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/organizations/active/settings',
@@ -2131,7 +2131,7 @@ export const updateOrganizationSettings = <ThrowOnError extends boolean = true>(
 export const getOrganizationUsageOverview = <ThrowOnError extends boolean = true>(options?: Options<GetOrganizationUsageOverviewData, ThrowOnError>): RequestResult<GetOrganizationUsageOverviewResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetOrganizationUsageOverviewResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/organizations/active/usage',
@@ -2150,7 +2150,7 @@ export const getRegistryTokenKeys = <ThrowOnError extends boolean = true>(option
 export const listSandboxes = <ThrowOnError extends boolean = true>(options?: Options<ListSandboxesData, ThrowOnError>): RequestResult<ListSandboxesResponses, ListSandboxesErrors, ThrowOnError> => (options?.client ?? client).get<ListSandboxesResponses, ListSandboxesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox',
@@ -2165,7 +2165,7 @@ export const listSandboxes = <ThrowOnError extends boolean = true>(options?: Opt
 export const createSandbox = <ThrowOnError extends boolean = true>(options: Options<CreateSandboxData, ThrowOnError>): RequestResult<CreateSandboxResponses, CreateSandboxErrors, ThrowOnError> => (options.client ?? client).post<CreateSandboxResponses, CreateSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox',
@@ -2184,7 +2184,7 @@ export const createSandbox = <ThrowOnError extends boolean = true>(options: Opti
 export const quoteSandbox = <ThrowOnError extends boolean = true>(options: Options<QuoteSandboxData, ThrowOnError>): RequestResult<QuoteSandboxResponses, QuoteSandboxErrors, ThrowOnError> => (options.client ?? client).post<QuoteSandboxResponses, QuoteSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/quotes',
@@ -2212,7 +2212,7 @@ export const resolveSshAccessRelay = <ThrowOnError extends boolean = true>(optio
 export const deleteSandbox = <ThrowOnError extends boolean = true>(options: Options<DeleteSandboxData, ThrowOnError>): RequestResult<DeleteSandboxResponses, DeleteSandboxErrors, ThrowOnError> => (options.client ?? client).delete<DeleteSandboxResponses, DeleteSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}',
@@ -2227,7 +2227,7 @@ export const deleteSandbox = <ThrowOnError extends boolean = true>(options: Opti
 export const getSandbox = <ThrowOnError extends boolean = true>(options: Options<GetSandboxData, ThrowOnError>): RequestResult<GetSandboxResponses, GetSandboxErrors, ThrowOnError> => (options.client ?? client).get<GetSandboxResponses, GetSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}',
@@ -2240,7 +2240,7 @@ export const getSandbox = <ThrowOnError extends boolean = true>(options: Options
 export const getSandboxAncestors = <ThrowOnError extends boolean = true>(options: Options<GetSandboxAncestorsData, ThrowOnError>): RequestResult<GetSandboxAncestorsResponses, GetSandboxAncestorsErrors, ThrowOnError> => (options.client ?? client).get<GetSandboxAncestorsResponses, GetSandboxAncestorsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/ancestors',
@@ -2255,7 +2255,7 @@ export const getSandboxAncestors = <ThrowOnError extends boolean = true>(options
 export const archiveSandbox = <ThrowOnError extends boolean = true>(options: Options<ArchiveSandboxData, ThrowOnError>): RequestResult<ArchiveSandboxResponses, ArchiveSandboxErrors, ThrowOnError> => (options.client ?? client).post<ArchiveSandboxResponses, ArchiveSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/archive',
@@ -2268,7 +2268,7 @@ export const archiveSandbox = <ThrowOnError extends boolean = true>(options: Opt
 export const setAutoArchiveInterval = <ThrowOnError extends boolean = true>(options: Options<SetAutoArchiveIntervalData, ThrowOnError>): RequestResult<SetAutoArchiveIntervalResponses, SetAutoArchiveIntervalErrors, ThrowOnError> => (options.client ?? client).post<SetAutoArchiveIntervalResponses, SetAutoArchiveIntervalErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/autoarchive/{interval}',
@@ -2281,7 +2281,7 @@ export const setAutoArchiveInterval = <ThrowOnError extends boolean = true>(opti
 export const setAutoDeleteInterval = <ThrowOnError extends boolean = true>(options: Options<SetAutoDeleteIntervalData, ThrowOnError>): RequestResult<SetAutoDeleteIntervalResponses, SetAutoDeleteIntervalErrors, ThrowOnError> => (options.client ?? client).post<SetAutoDeleteIntervalResponses, SetAutoDeleteIntervalErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/autodelete/{interval}',
@@ -2294,7 +2294,7 @@ export const setAutoDeleteInterval = <ThrowOnError extends boolean = true>(optio
 export const setAutostopInterval = <ThrowOnError extends boolean = true>(options: Options<SetAutostopIntervalData, ThrowOnError>): RequestResult<SetAutostopIntervalResponses, SetAutostopIntervalErrors, ThrowOnError> => (options.client ?? client).post<SetAutostopIntervalResponses, SetAutostopIntervalErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/autostop/{interval}',
@@ -2307,7 +2307,7 @@ export const setAutostopInterval = <ThrowOnError extends boolean = true>(options
 export const createBackup = <ThrowOnError extends boolean = true>(options: Options<CreateBackupData, ThrowOnError>): RequestResult<CreateBackupResponses, CreateBackupErrors, ThrowOnError> => (options.client ?? client).post<CreateBackupResponses, CreateBackupErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/backup',
@@ -2320,7 +2320,7 @@ export const createBackup = <ThrowOnError extends boolean = true>(options: Optio
 export const forkSandbox = <ThrowOnError extends boolean = true>(options: Options<ForkSandboxData, ThrowOnError>): RequestResult<ForkSandboxResponses, ForkSandboxErrors, ThrowOnError> => (options.client ?? client).post<ForkSandboxResponses, ForkSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/fork',
@@ -2337,7 +2337,7 @@ export const forkSandbox = <ThrowOnError extends boolean = true>(options: Option
 export const getSandboxForks = <ThrowOnError extends boolean = true>(options: Options<GetSandboxForksData, ThrowOnError>): RequestResult<GetSandboxForksResponses, GetSandboxForksErrors, ThrowOnError> => (options.client ?? client).get<GetSandboxForksResponses, GetSandboxForksErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/forks',
@@ -2350,7 +2350,7 @@ export const getSandboxForks = <ThrowOnError extends boolean = true>(options: Op
 export const replaceLabels = <ThrowOnError extends boolean = true>(options: Options<ReplaceLabelsData, ThrowOnError>): RequestResult<ReplaceLabelsResponses, ReplaceLabelsErrors, ThrowOnError> => (options.client ?? client).put<ReplaceLabelsResponses, ReplaceLabelsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/labels',
@@ -2369,7 +2369,7 @@ export const replaceLabels = <ThrowOnError extends boolean = true>(options: Opti
 export const moveSandbox = <ThrowOnError extends boolean = true>(options: Options<MoveSandboxData, ThrowOnError>): RequestResult<MoveSandboxResponses, MoveSandboxErrors, ThrowOnError> => (options.client ?? client).post<MoveSandboxResponses, MoveSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/move',
@@ -2388,7 +2388,7 @@ export const moveSandbox = <ThrowOnError extends boolean = true>(options: Option
 export const updateNetworkSettings = <ThrowOnError extends boolean = true>(options: Options<UpdateNetworkSettingsData, ThrowOnError>): RequestResult<UpdateNetworkSettingsResponses, UpdateNetworkSettingsErrors, ThrowOnError> => (options.client ?? client).post<UpdateNetworkSettingsResponses, UpdateNetworkSettingsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/network-settings',
@@ -2405,7 +2405,7 @@ export const updateNetworkSettings = <ThrowOnError extends boolean = true>(optio
 export const pauseSandbox = <ThrowOnError extends boolean = true>(options: Options<PauseSandboxData, ThrowOnError>): RequestResult<PauseSandboxResponses, PauseSandboxErrors, ThrowOnError> => (options.client ?? client).post<PauseSandboxResponses, PauseSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/pause',
@@ -2418,7 +2418,7 @@ export const pauseSandbox = <ThrowOnError extends boolean = true>(options: Optio
 export const getSandboxPrice = <ThrowOnError extends boolean = true>(options: Options<GetSandboxPriceData, ThrowOnError>): RequestResult<GetSandboxPriceResponses, GetSandboxPriceErrors, ThrowOnError> => (options.client ?? client).get<GetSandboxPriceResponses, GetSandboxPriceErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/price',
@@ -2433,7 +2433,7 @@ export const getSandboxPrice = <ThrowOnError extends boolean = true>(options: Op
 export const recoverSandbox = <ThrowOnError extends boolean = true>(options: Options<RecoverSandboxData, ThrowOnError>): RequestResult<RecoverSandboxResponses, RecoverSandboxErrors, ThrowOnError> => (options.client ?? client).post<RecoverSandboxResponses, RecoverSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/recover',
@@ -2446,7 +2446,7 @@ export const recoverSandbox = <ThrowOnError extends boolean = true>(options: Opt
 export const resizeSandbox = <ThrowOnError extends boolean = true>(options: Options<ResizeSandboxData, ThrowOnError>): RequestResult<ResizeSandboxResponses, ResizeSandboxErrors, ThrowOnError> => (options.client ?? client).post<ResizeSandboxResponses, ResizeSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/resize',
@@ -2463,7 +2463,7 @@ export const resizeSandbox = <ThrowOnError extends boolean = true>(options: Opti
 export const createSandboxSnapshot = <ThrowOnError extends boolean = true>(options: Options<CreateSandboxSnapshotData, ThrowOnError>): RequestResult<CreateSandboxSnapshotResponses, CreateSandboxSnapshotErrors, ThrowOnError> => (options.client ?? client).post<CreateSandboxSnapshotResponses, CreateSandboxSnapshotErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/snapshot',
@@ -2480,7 +2480,7 @@ export const createSandboxSnapshot = <ThrowOnError extends boolean = true>(optio
 export const revokeSshAccess = <ThrowOnError extends boolean = true>(options: Options<RevokeSshAccessData, ThrowOnError>): RequestResult<RevokeSshAccessResponses, RevokeSshAccessErrors, ThrowOnError> => (options.client ?? client).delete<RevokeSshAccessResponses, RevokeSshAccessErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/ssh-access',
@@ -2493,7 +2493,7 @@ export const revokeSshAccess = <ThrowOnError extends boolean = true>(options: Op
 export const listSshAccess = <ThrowOnError extends boolean = true>(options: Options<ListSshAccessData, ThrowOnError>): RequestResult<ListSshAccessResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListSshAccessResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/ssh-access',
@@ -2506,7 +2506,7 @@ export const listSshAccess = <ThrowOnError extends boolean = true>(options: Opti
 export const createSshAccess = <ThrowOnError extends boolean = true>(options: Options<CreateSshAccessData, ThrowOnError>): RequestResult<CreateSshAccessResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateSshAccessResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/ssh-access',
@@ -2519,7 +2519,7 @@ export const createSshAccess = <ThrowOnError extends boolean = true>(options: Op
 export const revokeSshAccessGrant = <ThrowOnError extends boolean = true>(options: Options<RevokeSshAccessGrantData, ThrowOnError>): RequestResult<RevokeSshAccessGrantResponses, unknown, ThrowOnError> => (options.client ?? client).delete<RevokeSshAccessGrantResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/ssh-access/{accessId}',
@@ -2534,7 +2534,7 @@ export const revokeSshAccessGrant = <ThrowOnError extends boolean = true>(option
 export const startSandbox = <ThrowOnError extends boolean = true>(options: Options<StartSandboxData, ThrowOnError>): RequestResult<StartSandboxResponses, StartSandboxErrors, ThrowOnError> => (options.client ?? client).post<StartSandboxResponses, StartSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/start',
@@ -2553,7 +2553,7 @@ export const startSandbox = <ThrowOnError extends boolean = true>(options: Optio
 export const awaitSandboxStateChange = <ThrowOnError extends boolean = true>(options: Options<AwaitSandboxStateChangeData, ThrowOnError>): RequestResult<AwaitSandboxStateChangeResponses, AwaitSandboxStateChangeErrors, ThrowOnError> => (options.client ?? client).get<AwaitSandboxStateChangeResponses, AwaitSandboxStateChangeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/state-change',
@@ -2568,7 +2568,7 @@ export const awaitSandboxStateChange = <ThrowOnError extends boolean = true>(opt
 export const stopSandbox = <ThrowOnError extends boolean = true>(options: Options<StopSandboxData, ThrowOnError>): RequestResult<StopSandboxResponses, StopSandboxErrors, ThrowOnError> => (options.client ?? client).post<StopSandboxResponses, StopSandboxErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxIdOrName}/stop',
@@ -2581,7 +2581,7 @@ export const stopSandbox = <ThrowOnError extends boolean = true>(options: Option
 export const listSandboxExposures = <ThrowOnError extends boolean = true>(options: Options<ListSandboxExposuresData, ThrowOnError>): RequestResult<ListSandboxExposuresResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListSandboxExposuresResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures',
@@ -2594,7 +2594,7 @@ export const listSandboxExposures = <ThrowOnError extends boolean = true>(option
 export const createSandboxExposure = <ThrowOnError extends boolean = true>(options: Options<CreateSandboxExposureData, ThrowOnError>): RequestResult<CreateSandboxExposureResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateSandboxExposureResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures',
@@ -2611,7 +2611,7 @@ export const createSandboxExposure = <ThrowOnError extends boolean = true>(optio
 export const ensurePreviewExposure = <ThrowOnError extends boolean = true>(options: Options<EnsurePreviewExposureData, ThrowOnError>): RequestResult<EnsurePreviewExposureResponses, unknown, ThrowOnError> => (options.client ?? client).post<EnsurePreviewExposureResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures/preview/{port}',
@@ -2624,7 +2624,7 @@ export const ensurePreviewExposure = <ThrowOnError extends boolean = true>(optio
 export const requestSystemExposure = <ThrowOnError extends boolean = true>(options: Options<RequestSystemExposureData, ThrowOnError>): RequestResult<RequestSystemExposureResponses, unknown, ThrowOnError> => (options.client ?? client).post<RequestSystemExposureResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures/system/{service}/activate',
@@ -2641,7 +2641,7 @@ export const requestSystemExposure = <ThrowOnError extends boolean = true>(optio
 export const deleteSandboxExposure = <ThrowOnError extends boolean = true>(options: Options<DeleteSandboxExposureData, ThrowOnError>): RequestResult<DeleteSandboxExposureResponses, unknown, ThrowOnError> => (options.client ?? client).delete<DeleteSandboxExposureResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures/{exposureId}',
@@ -2654,7 +2654,7 @@ export const deleteSandboxExposure = <ThrowOnError extends boolean = true>(optio
 export const getSandboxExposure = <ThrowOnError extends boolean = true>(options: Options<GetSandboxExposureData, ThrowOnError>): RequestResult<GetSandboxExposureResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetSandboxExposureResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures/{exposureId}',
@@ -2667,7 +2667,7 @@ export const getSandboxExposure = <ThrowOnError extends boolean = true>(options:
 export const updateSandboxExposure = <ThrowOnError extends boolean = true>(options: Options<UpdateSandboxExposureData, ThrowOnError>): RequestResult<UpdateSandboxExposureResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateSandboxExposureResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures/{exposureId}',
@@ -2684,7 +2684,7 @@ export const updateSandboxExposure = <ThrowOnError extends boolean = true>(optio
 export const createProtectedAccessGrant = <ThrowOnError extends boolean = true>(options: Options<CreateProtectedAccessGrantData, ThrowOnError>): RequestResult<CreateProtectedAccessGrantResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateProtectedAccessGrantResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures/{exposureId}/access-grants',
@@ -2701,7 +2701,7 @@ export const createProtectedAccessGrant = <ThrowOnError extends boolean = true>(
 export const revokeProtectedAccessGrant = <ThrowOnError extends boolean = true>(options: Options<RevokeProtectedAccessGrantData, ThrowOnError>): RequestResult<RevokeProtectedAccessGrantResponses, unknown, ThrowOnError> => (options.client ?? client).delete<RevokeProtectedAccessGrantResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures/{exposureId}/access-grants/{token}',
@@ -2714,7 +2714,7 @@ export const revokeProtectedAccessGrant = <ThrowOnError extends boolean = true>(
 export const listCustomDomains = <ThrowOnError extends boolean = true>(options: Options<ListCustomDomainsData, ThrowOnError>): RequestResult<ListCustomDomainsResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListCustomDomainsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures/{exposureId}/custom-domains',
@@ -2727,7 +2727,7 @@ export const listCustomDomains = <ThrowOnError extends boolean = true>(options: 
 export const createCustomDomain = <ThrowOnError extends boolean = true>(options: Options<CreateCustomDomainData, ThrowOnError>): RequestResult<CreateCustomDomainResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateCustomDomainResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures/{exposureId}/custom-domains',
@@ -2744,7 +2744,7 @@ export const createCustomDomain = <ThrowOnError extends boolean = true>(options:
 export const deleteCustomDomain = <ThrowOnError extends boolean = true>(options: Options<DeleteCustomDomainData, ThrowOnError>): RequestResult<DeleteCustomDomainResponses, unknown, ThrowOnError> => (options.client ?? client).delete<DeleteCustomDomainResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/exposures/{exposureId}/custom-domains/{domainId}',
@@ -2757,7 +2757,7 @@ export const deleteCustomDomain = <ThrowOnError extends boolean = true>(options:
 export const updateLastActivity = <ThrowOnError extends boolean = true>(options: Options<UpdateLastActivityData, ThrowOnError>): RequestResult<UpdateLastActivityResponses, UpdateLastActivityErrors, ThrowOnError> => (options.client ?? client).post<UpdateLastActivityResponses, UpdateLastActivityErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/sandbox/{sandboxId}/last-activity',
@@ -2770,7 +2770,7 @@ export const updateLastActivity = <ThrowOnError extends boolean = true>(options:
 export const listSecrets = <ThrowOnError extends boolean = true>(options?: Options<ListSecretsData, ThrowOnError>): RequestResult<ListSecretsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListSecretsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/secrets',
@@ -2783,7 +2783,7 @@ export const listSecrets = <ThrowOnError extends boolean = true>(options?: Optio
 export const createSecret = <ThrowOnError extends boolean = true>(options: Options<CreateSecretData, ThrowOnError>): RequestResult<CreateSecretResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateSecretResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/secrets',
@@ -2800,7 +2800,7 @@ export const createSecret = <ThrowOnError extends boolean = true>(options: Optio
 export const getSandboxSecretBindings = <ThrowOnError extends boolean = true>(options: Options<GetSandboxSecretBindingsData, ThrowOnError>): RequestResult<GetSandboxSecretBindingsResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetSandboxSecretBindingsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/secrets/sandbox/{sandboxId}/bindings',
@@ -2813,7 +2813,7 @@ export const getSandboxSecretBindings = <ThrowOnError extends boolean = true>(op
 export const replaceSandboxSecretBindings = <ThrowOnError extends boolean = true>(options: Options<ReplaceSandboxSecretBindingsData, ThrowOnError>): RequestResult<ReplaceSandboxSecretBindingsResponses, unknown, ThrowOnError> => (options.client ?? client).post<ReplaceSandboxSecretBindingsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/secrets/sandbox/{sandboxId}/bindings',
@@ -2830,7 +2830,7 @@ export const replaceSandboxSecretBindings = <ThrowOnError extends boolean = true
 export const deleteSecret = <ThrowOnError extends boolean = true>(options: Options<DeleteSecretData, ThrowOnError>): RequestResult<DeleteSecretResponses, unknown, ThrowOnError> => (options.client ?? client).delete<DeleteSecretResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/secrets/{secretId}',
@@ -2843,7 +2843,7 @@ export const deleteSecret = <ThrowOnError extends boolean = true>(options: Optio
 export const getSecret = <ThrowOnError extends boolean = true>(options: Options<GetSecretData, ThrowOnError>): RequestResult<GetSecretResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetSecretResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/secrets/{secretId}',
@@ -2856,7 +2856,7 @@ export const getSecret = <ThrowOnError extends boolean = true>(options: Options<
 export const updateSecret = <ThrowOnError extends boolean = true>(options: Options<UpdateSecretData, ThrowOnError>): RequestResult<UpdateSecretResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateSecretResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/secrets/{secretId}',
@@ -2873,7 +2873,7 @@ export const updateSecret = <ThrowOnError extends boolean = true>(options: Optio
 export const listSecretVersions = <ThrowOnError extends boolean = true>(options: Options<ListSecretVersionsData, ThrowOnError>): RequestResult<ListSecretVersionsResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListSecretVersionsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/secrets/{secretId}/versions',
@@ -2886,7 +2886,7 @@ export const listSecretVersions = <ThrowOnError extends boolean = true>(options:
 export const createSecretVersion = <ThrowOnError extends boolean = true>(options: Options<CreateSecretVersionData, ThrowOnError>): RequestResult<CreateSecretVersionResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateSecretVersionResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/secrets/{secretId}/versions',
@@ -2903,7 +2903,7 @@ export const createSecretVersion = <ThrowOnError extends boolean = true>(options
 export const revokeSecretVersion = <ThrowOnError extends boolean = true>(options: Options<RevokeSecretVersionData, ThrowOnError>): RequestResult<RevokeSecretVersionResponses, unknown, ThrowOnError> => (options.client ?? client).post<RevokeSecretVersionResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/secrets/{secretId}/versions/{version}/revoke',
@@ -2916,7 +2916,7 @@ export const revokeSecretVersion = <ThrowOnError extends boolean = true>(options
 export const listPaymentChannels = <ThrowOnError extends boolean = true>(options?: Options<ListPaymentChannelsData, ThrowOnError>): RequestResult<ListPaymentChannelsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListPaymentChannelsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/channels',
@@ -2929,7 +2929,7 @@ export const listPaymentChannels = <ThrowOnError extends boolean = true>(options
 export const getPaymentChannel = <ThrowOnError extends boolean = true>(options: Options<GetPaymentChannelData, ThrowOnError>): RequestResult<GetPaymentChannelResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetPaymentChannelResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/channels/{paymentChannelId}',
@@ -2942,7 +2942,7 @@ export const getPaymentChannel = <ThrowOnError extends boolean = true>(options: 
 export const getVoucherDelegation = <ThrowOnError extends boolean = true>(options?: Options<GetVoucherDelegationData, ThrowOnError>): RequestResult<GetVoucherDelegationResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetVoucherDelegationResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/delegation',
@@ -2955,7 +2955,7 @@ export const getVoucherDelegation = <ThrowOnError extends boolean = true>(option
 export const createDelegatedSigner = <ThrowOnError extends boolean = true>(options?: Options<CreateDelegatedSignerData, ThrowOnError>): RequestResult<CreateDelegatedSignerResponses, CreateDelegatedSignerErrors, ThrowOnError> => (options?.client ?? client).post<CreateDelegatedSignerResponses, CreateDelegatedSignerErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/delegation/signer',
@@ -2968,7 +2968,7 @@ export const createDelegatedSigner = <ThrowOnError extends boolean = true>(optio
 export const getEscrowAccount = <ThrowOnError extends boolean = true>(options?: Options<GetEscrowAccountData, ThrowOnError>): RequestResult<GetEscrowAccountResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetEscrowAccountResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/escrow',
@@ -2981,7 +2981,7 @@ export const getEscrowAccount = <ThrowOnError extends boolean = true>(options?: 
 export const getAutoTopUp = <ThrowOnError extends boolean = true>(options?: Options<GetAutoTopUpData, ThrowOnError>): RequestResult<GetAutoTopUpResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetAutoTopUpResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/escrow/auto-top-up',
@@ -2994,7 +2994,7 @@ export const getAutoTopUp = <ThrowOnError extends boolean = true>(options?: Opti
 export const updateAutoTopUp = <ThrowOnError extends boolean = true>(options: Options<UpdateAutoTopUpData, ThrowOnError>): RequestResult<UpdateAutoTopUpResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateAutoTopUpResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/escrow/auto-top-up',
@@ -3011,7 +3011,7 @@ export const updateAutoTopUp = <ThrowOnError extends boolean = true>(options: Op
 export const getEscrowPendingChanges = <ThrowOnError extends boolean = true>(options?: Options<GetEscrowPendingChangesData, ThrowOnError>): RequestResult<GetEscrowPendingChangesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetEscrowPendingChangesResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/escrow/pending',
@@ -3024,7 +3024,7 @@ export const getEscrowPendingChanges = <ThrowOnError extends boolean = true>(opt
 export const listEscrowEvents = <ThrowOnError extends boolean = true>(options?: Options<ListEscrowEventsData, ThrowOnError>): RequestResult<ListEscrowEventsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListEscrowEventsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/events',
@@ -3037,7 +3037,7 @@ export const listEscrowEvents = <ThrowOnError extends boolean = true>(options?: 
 export const getHostEscrowBalance = <ThrowOnError extends boolean = true>(options?: Options<GetHostEscrowBalanceData, ThrowOnError>): RequestResult<GetHostEscrowBalanceResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetHostEscrowBalanceResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/host',
@@ -3050,7 +3050,7 @@ export const getHostEscrowBalance = <ThrowOnError extends boolean = true>(option
 export const listHostPayouts = <ThrowOnError extends boolean = true>(options?: Options<ListHostPayoutsData, ThrowOnError>): RequestResult<ListHostPayoutsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListHostPayoutsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/host/payouts',
@@ -3063,7 +3063,7 @@ export const listHostPayouts = <ThrowOnError extends boolean = true>(options?: O
 export const submitVoucherSignature = <ThrowOnError extends boolean = true>(options: Options<SubmitVoucherSignatureData, ThrowOnError>): RequestResult<SubmitVoucherSignatureResponses, SubmitVoucherSignatureErrors, ThrowOnError> => (options.client ?? client).post<SubmitVoucherSignatureResponses, SubmitVoucherSignatureErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/vouchers',
@@ -3080,7 +3080,7 @@ export const submitVoucherSignature = <ThrowOnError extends boolean = true>(opti
 export const listPendingVouchers = <ThrowOnError extends boolean = true>(options?: Options<ListPendingVouchersData, ThrowOnError>): RequestResult<ListPendingVouchersResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListPendingVouchersResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/settlement/vouchers/pending',
@@ -3095,7 +3095,7 @@ export const listPendingVouchers = <ThrowOnError extends boolean = true>(options
 export const getAllSnapshots = <ThrowOnError extends boolean = true>(options?: Options<GetAllSnapshotsData, ThrowOnError>): RequestResult<GetAllSnapshotsResponses, GetAllSnapshotsErrors, ThrowOnError> => (options?.client ?? client).get<GetAllSnapshotsResponses, GetAllSnapshotsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/snapshots',
@@ -3110,7 +3110,7 @@ export const getAllSnapshots = <ThrowOnError extends boolean = true>(options?: O
 export const createSnapshot = <ThrowOnError extends boolean = true>(options: Options<CreateSnapshotData, ThrowOnError>): RequestResult<CreateSnapshotResponses, CreateSnapshotErrors, ThrowOnError> => (options.client ?? client).post<CreateSnapshotResponses, CreateSnapshotErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/snapshots',
@@ -3129,7 +3129,7 @@ export const createSnapshot = <ThrowOnError extends boolean = true>(options: Opt
 export const removeSnapshot = <ThrowOnError extends boolean = true>(options: Options<RemoveSnapshotData, ThrowOnError>): RequestResult<RemoveSnapshotResponses, RemoveSnapshotErrors, ThrowOnError> => (options.client ?? client).delete<RemoveSnapshotResponses, RemoveSnapshotErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/snapshots/{id}',
@@ -3144,7 +3144,7 @@ export const removeSnapshot = <ThrowOnError extends boolean = true>(options: Opt
 export const getSnapshot = <ThrowOnError extends boolean = true>(options: Options<GetSnapshotData, ThrowOnError>): RequestResult<GetSnapshotResponses, GetSnapshotErrors, ThrowOnError> => (options.client ?? client).get<GetSnapshotResponses, GetSnapshotErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/snapshots/{id}',
@@ -3159,7 +3159,7 @@ export const getSnapshot = <ThrowOnError extends boolean = true>(options: Option
 export const activateSnapshot = <ThrowOnError extends boolean = true>(options: Options<ActivateSnapshotData, ThrowOnError>): RequestResult<ActivateSnapshotResponses, ActivateSnapshotErrors, ThrowOnError> => (options.client ?? client).post<ActivateSnapshotResponses, ActivateSnapshotErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/snapshots/{id}/activate',
@@ -3174,7 +3174,7 @@ export const activateSnapshot = <ThrowOnError extends boolean = true>(options: O
 export const getSnapshotBuildLogsUrl = <ThrowOnError extends boolean = true>(options: Options<GetSnapshotBuildLogsUrlData, ThrowOnError>): RequestResult<GetSnapshotBuildLogsUrlResponses, GetSnapshotBuildLogsUrlErrors, ThrowOnError> => (options.client ?? client).get<GetSnapshotBuildLogsUrlResponses, GetSnapshotBuildLogsUrlErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/snapshots/{id}/build-logs-url',
@@ -3189,7 +3189,7 @@ export const getSnapshotBuildLogsUrl = <ThrowOnError extends boolean = true>(opt
 export const deactivateSnapshot = <ThrowOnError extends boolean = true>(options: Options<DeactivateSnapshotData, ThrowOnError>): RequestResult<DeactivateSnapshotResponses, DeactivateSnapshotErrors, ThrowOnError> => (options.client ?? client).post<DeactivateSnapshotResponses, DeactivateSnapshotErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/snapshots/{id}/deactivate',
@@ -3202,7 +3202,7 @@ export const deactivateSnapshot = <ThrowOnError extends boolean = true>(options:
 export const getUserWallet = <ThrowOnError extends boolean = true>(options?: Options<GetUserWalletData, ThrowOnError>): RequestResult<GetUserWalletResponses, GetUserWalletErrors, ThrowOnError> => (options?.client ?? client).get<GetUserWalletResponses, GetUserWalletErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/user-wallet',
@@ -3215,7 +3215,7 @@ export const getUserWallet = <ThrowOnError extends boolean = true>(options?: Opt
 export const createUserWallet = <ThrowOnError extends boolean = true>(options: Options<CreateUserWalletData, ThrowOnError>): RequestResult<CreateUserWalletResponses, CreateUserWalletErrors, ThrowOnError> => (options.client ?? client).post<CreateUserWalletResponses, CreateUserWalletErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/user-wallet',
@@ -3232,7 +3232,7 @@ export const createUserWallet = <ThrowOnError extends boolean = true>(options: O
 export const addRecoveryOwner = <ThrowOnError extends boolean = true>(options: Options<AddRecoveryOwnerData, ThrowOnError>): RequestResult<AddRecoveryOwnerResponses, unknown, ThrowOnError> => (options.client ?? client).post<AddRecoveryOwnerResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/user-wallet/recovery-owner',
@@ -3249,7 +3249,7 @@ export const addRecoveryOwner = <ThrowOnError extends boolean = true>(options: O
 export const prepareRecoveryOwner = <ThrowOnError extends boolean = true>(options: Options<PrepareRecoveryOwnerData, ThrowOnError>): RequestResult<PrepareRecoveryOwnerResponses, unknown, ThrowOnError> => (options.client ?? client).post<PrepareRecoveryOwnerResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/user-wallet/recovery-owner/prepare',
@@ -3266,7 +3266,7 @@ export const prepareRecoveryOwner = <ThrowOnError extends boolean = true>(option
 export const createRecoveryOwnerSiweNonce = <ThrowOnError extends boolean = true>(options?: Options<CreateRecoveryOwnerSiweNonceData, ThrowOnError>): RequestResult<CreateRecoveryOwnerSiweNonceResponses, unknown, ThrowOnError> => (options?.client ?? client).post<CreateRecoveryOwnerSiweNonceResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/user-wallet/recovery-owner/siwe-nonce',
@@ -3279,7 +3279,7 @@ export const createRecoveryOwnerSiweNonce = <ThrowOnError extends boolean = true
 export const listWalletTransactions = <ThrowOnError extends boolean = true>(options?: Options<ListWalletTransactionsData, ThrowOnError>): RequestResult<ListWalletTransactionsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListWalletTransactionsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/user-wallet/transactions',
@@ -3292,7 +3292,7 @@ export const listWalletTransactions = <ThrowOnError extends boolean = true>(opti
 export const submitWalletTransaction = <ThrowOnError extends boolean = true>(options: Options<SubmitWalletTransactionData, ThrowOnError>): RequestResult<SubmitWalletTransactionResponses, SubmitWalletTransactionErrors, ThrowOnError> => (options.client ?? client).post<SubmitWalletTransactionResponses, SubmitWalletTransactionErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/user-wallet/transactions',
@@ -3309,7 +3309,7 @@ export const submitWalletTransaction = <ThrowOnError extends boolean = true>(opt
 export const prepareWalletTransaction = <ThrowOnError extends boolean = true>(options: Options<PrepareWalletTransactionData, ThrowOnError>): RequestResult<PrepareWalletTransactionResponses, PrepareWalletTransactionErrors, ThrowOnError> => (options.client ?? client).post<PrepareWalletTransactionResponses, PrepareWalletTransactionErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/user-wallet/transactions/prepare',
@@ -3326,7 +3326,7 @@ export const prepareWalletTransaction = <ThrowOnError extends boolean = true>(op
 export const getWalletTransaction = <ThrowOnError extends boolean = true>(options: Options<GetWalletTransactionData, ThrowOnError>): RequestResult<GetWalletTransactionResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetWalletTransactionResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/user-wallet/transactions/{transactionId}',
@@ -3339,7 +3339,7 @@ export const getWalletTransaction = <ThrowOnError extends boolean = true>(option
 export const getAuthenticatedUser = <ThrowOnError extends boolean = true>(options?: Options<GetAuthenticatedUserData, ThrowOnError>): RequestResult<GetAuthenticatedUserResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetAuthenticatedUserResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/users/me',
@@ -3352,7 +3352,7 @@ export const getAuthenticatedUser = <ThrowOnError extends boolean = true>(option
 export const getAccountDeletionBlockers = <ThrowOnError extends boolean = true>(options?: Options<GetAccountDeletionBlockersData, ThrowOnError>): RequestResult<GetAccountDeletionBlockersResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetAccountDeletionBlockersResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/users/me/deletion-blockers',
@@ -3365,7 +3365,7 @@ export const getAccountDeletionBlockers = <ThrowOnError extends boolean = true>(
 export const exportAccountData = <ThrowOnError extends boolean = true>(options?: Options<ExportAccountDataData, ThrowOnError>): RequestResult<ExportAccountDataResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ExportAccountDataResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/users/me/export',
@@ -3378,7 +3378,7 @@ export const exportAccountData = <ThrowOnError extends boolean = true>(options?:
 export const acceptTerms = <ThrowOnError extends boolean = true>(options: Options<AcceptTermsData, ThrowOnError>): RequestResult<AcceptTermsResponses, unknown, ThrowOnError> => (options.client ?? client).post<AcceptTermsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/users/me/terms-acceptance',
@@ -3397,7 +3397,7 @@ export const acceptTerms = <ThrowOnError extends boolean = true>(options: Option
 export const listVolumes = <ThrowOnError extends boolean = true>(options?: Options<ListVolumesData, ThrowOnError>): RequestResult<ListVolumesResponses, ListVolumesErrors, ThrowOnError> => (options?.client ?? client).get<ListVolumesResponses, ListVolumesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/volumes',
@@ -3412,7 +3412,7 @@ export const listVolumes = <ThrowOnError extends boolean = true>(options?: Optio
 export const createVolume = <ThrowOnError extends boolean = true>(options: Options<CreateVolumeData, ThrowOnError>): RequestResult<CreateVolumeResponses, CreateVolumeErrors, ThrowOnError> => (options.client ?? client).post<CreateVolumeResponses, CreateVolumeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/volumes',
@@ -3431,7 +3431,7 @@ export const createVolume = <ThrowOnError extends boolean = true>(options: Optio
 export const getVolumeByName = <ThrowOnError extends boolean = true>(options: Options<GetVolumeByNameData, ThrowOnError>): RequestResult<GetVolumeByNameResponses, GetVolumeByNameErrors, ThrowOnError> => (options.client ?? client).get<GetVolumeByNameResponses, GetVolumeByNameErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/volumes/by-name/{name}',
@@ -3446,7 +3446,7 @@ export const getVolumeByName = <ThrowOnError extends boolean = true>(options: Op
 export const deleteVolume = <ThrowOnError extends boolean = true>(options: Options<DeleteVolumeData, ThrowOnError>): RequestResult<DeleteVolumeResponses, DeleteVolumeErrors, ThrowOnError> => (options.client ?? client).delete<DeleteVolumeResponses, DeleteVolumeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/volumes/{volumeId}',
@@ -3461,7 +3461,7 @@ export const deleteVolume = <ThrowOnError extends boolean = true>(options: Optio
 export const getVolume = <ThrowOnError extends boolean = true>(options: Options<GetVolumeData, ThrowOnError>): RequestResult<GetVolumeResponses, GetVolumeErrors, ThrowOnError> => (options.client ?? client).get<GetVolumeResponses, GetVolumeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/volumes/{volumeId}',
@@ -3476,7 +3476,7 @@ export const getVolume = <ThrowOnError extends boolean = true>(options: Options<
 export const resizeVolume = <ThrowOnError extends boolean = true>(options: Options<ResizeVolumeData, ThrowOnError>): RequestResult<ResizeVolumeResponses, ResizeVolumeErrors, ThrowOnError> => (options.client ?? client).patch<ResizeVolumeResponses, ResizeVolumeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/volumes/{volumeId}',
@@ -3493,7 +3493,7 @@ export const resizeVolume = <ThrowOnError extends boolean = true>(options: Optio
 export const restoreVolume = <ThrowOnError extends boolean = true>(options: Options<RestoreVolumeData, ThrowOnError>): RequestResult<RestoreVolumeResponses, RestoreVolumeErrors, ThrowOnError> => (options.client ?? client).post<RestoreVolumeResponses, RestoreVolumeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/volumes/{volumeId}/restore',
@@ -3506,7 +3506,7 @@ export const restoreVolume = <ThrowOnError extends boolean = true>(options: Opti
 export const listPaymentWallets = <ThrowOnError extends boolean = true>(options?: Options<ListPaymentWalletsData, ThrowOnError>): RequestResult<ListPaymentWalletsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListPaymentWalletsResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/wallets',
@@ -3519,7 +3519,7 @@ export const listPaymentWallets = <ThrowOnError extends boolean = true>(options?
 export const linkPaymentWallet = <ThrowOnError extends boolean = true>(options: Options<LinkPaymentWalletData, ThrowOnError>): RequestResult<LinkPaymentWalletResponses, LinkPaymentWalletErrors, ThrowOnError> => (options.client ?? client).post<LinkPaymentWalletResponses, LinkPaymentWalletErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/wallets',
@@ -3536,7 +3536,7 @@ export const linkPaymentWallet = <ThrowOnError extends boolean = true>(options: 
 export const linkOwnPaymentWallet = <ThrowOnError extends boolean = true>(options: Options<LinkOwnPaymentWalletData, ThrowOnError>): RequestResult<LinkOwnPaymentWalletResponses, LinkOwnPaymentWalletErrors, ThrowOnError> => (options.client ?? client).post<LinkOwnPaymentWalletResponses, LinkOwnPaymentWalletErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/wallets/own',
@@ -3553,7 +3553,7 @@ export const linkOwnPaymentWallet = <ThrowOnError extends boolean = true>(option
 export const createWalletSiweNonce = <ThrowOnError extends boolean = true>(options: Options<CreateWalletSiweNonceData, ThrowOnError>): RequestResult<CreateWalletSiweNonceResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateWalletSiweNonceResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/wallets/siwe-nonce',
@@ -3570,7 +3570,7 @@ export const createWalletSiweNonce = <ThrowOnError extends boolean = true>(optio
 export const unlinkPaymentWallet = <ThrowOnError extends boolean = true>(options: Options<UnlinkPaymentWalletData, ThrowOnError>): RequestResult<UnlinkPaymentWalletResponses, unknown, ThrowOnError> => (options.client ?? client).delete<UnlinkPaymentWalletResponses, unknown, ThrowOnError>({
     security: [{
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/wallets/{purpose}',
@@ -3583,7 +3583,7 @@ export const unlinkPaymentWallet = <ThrowOnError extends boolean = true>(options
 export const listWebhookEndpoints = <ThrowOnError extends boolean = true>(options?: Options<ListWebhookEndpointsData, ThrowOnError>): RequestResult<ListWebhookEndpointsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListWebhookEndpointsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/webhooks/endpoints',
@@ -3596,7 +3596,7 @@ export const listWebhookEndpoints = <ThrowOnError extends boolean = true>(option
 export const createWebhookEndpoint = <ThrowOnError extends boolean = true>(options: Options<CreateWebhookEndpointData, ThrowOnError>): RequestResult<CreateWebhookEndpointResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateWebhookEndpointResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/webhooks/endpoints',
@@ -3613,7 +3613,7 @@ export const createWebhookEndpoint = <ThrowOnError extends boolean = true>(optio
 export const deleteWebhookEndpoint = <ThrowOnError extends boolean = true>(options: Options<DeleteWebhookEndpointData, ThrowOnError>): RequestResult<DeleteWebhookEndpointResponses, unknown, ThrowOnError> => (options.client ?? client).delete<DeleteWebhookEndpointResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/webhooks/endpoints/{endpointId}',
@@ -3626,7 +3626,7 @@ export const deleteWebhookEndpoint = <ThrowOnError extends boolean = true>(optio
 export const getWebhookEndpoint = <ThrowOnError extends boolean = true>(options: Options<GetWebhookEndpointData, ThrowOnError>): RequestResult<GetWebhookEndpointResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetWebhookEndpointResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/webhooks/endpoints/{endpointId}',
@@ -3639,7 +3639,7 @@ export const getWebhookEndpoint = <ThrowOnError extends boolean = true>(options:
 export const updateWebhookEndpoint = <ThrowOnError extends boolean = true>(options: Options<UpdateWebhookEndpointData, ThrowOnError>): RequestResult<UpdateWebhookEndpointResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateWebhookEndpointResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/webhooks/endpoints/{endpointId}',
@@ -3656,7 +3656,7 @@ export const updateWebhookEndpoint = <ThrowOnError extends boolean = true>(optio
 export const listWebhookDeliveries = <ThrowOnError extends boolean = true>(options: Options<ListWebhookDeliveriesData, ThrowOnError>): RequestResult<ListWebhookDeliveriesResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListWebhookDeliveriesResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/webhooks/endpoints/{endpointId}/deliveries',
@@ -3669,7 +3669,7 @@ export const listWebhookDeliveries = <ThrowOnError extends boolean = true>(optio
 export const listWebhookDeliveryAttempts = <ThrowOnError extends boolean = true>(options: Options<ListWebhookDeliveryAttemptsData, ThrowOnError>): RequestResult<ListWebhookDeliveryAttemptsResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListWebhookDeliveryAttemptsResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/webhooks/endpoints/{endpointId}/deliveries/{deliveryId}/attempts',
@@ -3682,7 +3682,7 @@ export const listWebhookDeliveryAttempts = <ThrowOnError extends boolean = true>
 export const resendWebhookDelivery = <ThrowOnError extends boolean = true>(options: Options<ResendWebhookDeliveryData, ThrowOnError>): RequestResult<ResendWebhookDeliveryResponses, unknown, ThrowOnError> => (options.client ?? client).post<ResendWebhookDeliveryResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/webhooks/endpoints/{endpointId}/deliveries/{deliveryId}/resend',
@@ -3695,7 +3695,7 @@ export const resendWebhookDelivery = <ThrowOnError extends boolean = true>(optio
 export const rotateWebhookEndpointSecret = <ThrowOnError extends boolean = true>(options: Options<RotateWebhookEndpointSecretData, ThrowOnError>): RequestResult<RotateWebhookEndpointSecretResponses, unknown, ThrowOnError> => (options.client ?? client).post<RotateWebhookEndpointSecretResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/webhooks/endpoints/{endpointId}/secret/rotate',
@@ -3708,7 +3708,7 @@ export const rotateWebhookEndpointSecret = <ThrowOnError extends boolean = true>
 export const sendWebhookTestEvent = <ThrowOnError extends boolean = true>(options: Options<SendWebhookTestEventData, ThrowOnError>): RequestResult<SendWebhookTestEventResponses, unknown, ThrowOnError> => (options.client ?? client).post<SendWebhookTestEventResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
             in: 'cookie',
-            name: '__Secure-__Host-snapflow.session_token',
+            name: '__Host-snapflow.session_token',
             type: 'apiKey'
         }],
     url: '/webhooks/endpoints/{endpointId}/test',

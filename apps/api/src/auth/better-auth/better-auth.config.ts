@@ -99,7 +99,8 @@ export const createAuthConfig = (options: AuthConfigOptions) => {
 			cookiePrefix: secureCookies
 				? AUTH_COOKIE_PREFIX.SECURE
 				: AUTH_COOKIE_PREFIX.PLAIN,
-			useSecureCookies: secureCookies,
+			useSecureCookies: false,
+			defaultCookieAttributes: { secure: secureCookies },
 			ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
 			database: { generateId: () => randomUUID() },
 		},

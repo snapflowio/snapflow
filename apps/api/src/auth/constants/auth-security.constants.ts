@@ -60,4 +60,9 @@ export const AUTH_COOKIE_PREFIX = {
 	PLAIN: 'snapflow',
 } as const;
 
-export const AUTH_SESSION_COOKIE_NAME = 'session_token';
+const AUTH_SESSION_COOKIE_NAME = 'session_token';
+
+export const AUTH_SESSION_COOKIE = {
+	SECURE: `${AUTH_COOKIE_PREFIX.SECURE}.${AUTH_SESSION_COOKIE_NAME}`,
+	PLAIN: `${AUTH_COOKIE_PREFIX.PLAIN}.${AUTH_SESSION_COOKIE_NAME}`,
+} as const;
