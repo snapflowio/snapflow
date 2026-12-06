@@ -96,7 +96,6 @@ func (tunnel *edgeTunnel) establish(ctx context.Context) (*tunnelSession, error)
 	}
 	connectionID := uuid.New()
 	controlStream, serverHello, err := carrier.ClientHandshake(ctx, protocol.ClientHello{
-		Version:                  protocol.Version,
 		MachineID:                tunnel.manager.machineID,
 		MachineSessionGeneration: tunnel.manager.credentials.Generation,
 		SessionID:                connectionID,

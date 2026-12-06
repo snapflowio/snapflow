@@ -174,7 +174,6 @@ func (session *tunnelSession) answerHeartbeat(stream transport.Stream, request p
 	if err := protocol.WriteFrameLimit(
 		stream,
 		protocol.HeartbeatResponse{
-			Version:  protocol.Version,
 			Sequence: request.Sequence,
 			Binding:  session.tunnel.binding.Identity,
 			Draining: session.draining.Load(),

@@ -17,7 +17,6 @@ import (
 )
 
 const (
-	escrowDomainSchema       = "snapflow.escrow-domain.v1"
 	escrowDomainFilename     = "escrow-domain.json"
 	escrowDomainLockFilename = "escrow-domain.lock"
 	escrowDomainSubject      = "escrow domain"
@@ -33,11 +32,6 @@ type EscrowDomain struct {
 type EscrowDomainPin struct {
 	Pinned  EscrowDomain  `json:"pinned"`
 	Offered *EscrowDomain `json:"offered,omitempty"`
-}
-
-type escrowDomainFile struct {
-	Schema  string          `json:"schema"`
-	Domains EscrowDomainPin `json:"domains"`
 }
 
 func ParseEscrowDomain(chainID, contract string) (EscrowDomain, error) {
@@ -63,7 +57,7 @@ func (domain EscrowDomain) Validate() error {
 }
 
 func LoadEscrowDomain(stateDirectory string) (*EscrowDomainPin, error) {
-	var stored escrowDomainFile
+	var stored EscrowDomainPin
 	found, err := ReadJSONFile(filepath.Join(stateDirectory, escrowDomainFilename), maximumEscrowDomainBytes, &stored)
 	if err != nil {
 		return nil, fmt.Errorf("load the pinned escrow: %w", err)
@@ -71,13 +65,10 @@ func LoadEscrowDomain(stateDirectory string) (*EscrowDomainPin, error) {
 	if !found {
 		return nil, nil
 	}
-	if stored.Schema != escrowDomainSchema {
-		return nil, fmt.Errorf("load the pinned escrow: unknown schema %q", stored.Schema)
-	}
-	if err := stored.Domains.Pinned.Validate(); err != nil {
+	if err := stored.Pinned.Validate(); err != nil {
 		return nil, fmt.Errorf("load the pinned escrow: %w", err)
 	}
-	return &stored.Domains, nil
+	return &stored, nil
 }
 
 func UpdateEscrowDomain(stateDirectory string, update func(current *EscrowDomainPin) (*EscrowDomainPin, error)) error {
@@ -98,11 +89,7 @@ func UpdateEscrowDomain(stateDirectory string, update func(current *EscrowDomain
 }
 
 func saveEscrowDomain(stateDirectory string, domains EscrowDomainPin) error {
-	err := WriteJSONFile(
-		filepath.Join(stateDirectory, escrowDomainFilename),
-		escrowDomainFile{Schema: escrowDomainSchema, Domains: domains},
-		directoryMode, pinFileMode,
-	)
+	err := WriteJSONFile(filepath.Join(stateDirectory, escrowDomainFilename), domains, directoryMode, pinFileMode)
 	if err != nil {
 		return fmt.Errorf("save the pinned escrow: %w", err)
 	}

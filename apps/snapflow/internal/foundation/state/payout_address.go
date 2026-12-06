@@ -16,7 +16,6 @@ import (
 )
 
 const (
-	payoutAddressSchema   = "snapflow.payout-address.v1"
 	payoutAddressFilename = "payout-address.json"
 	payoutLockFilename    = "payout-address.lock"
 	payoutSubject         = "payout address"
@@ -27,11 +26,6 @@ type PayoutAddress struct {
 	Pinned   common.Address  `json:"pinned"`
 	Offered  *common.Address `json:"offered,omitempty"`
 	Proposed *common.Address `json:"proposed,omitempty"`
-}
-
-type payoutAddressFile struct {
-	Schema  string        `json:"schema"`
-	Payouts PayoutAddress `json:"payouts"`
 }
 
 func ParsePayoutAddress(value string) (common.Address, error) {
@@ -46,7 +40,7 @@ func ParsePayoutAddress(value string) (common.Address, error) {
 }
 
 func LoadPayoutAddress(stateDirectory string) (*PayoutAddress, error) {
-	var stored payoutAddressFile
+	var stored PayoutAddress
 	found, err := ReadJSONFile(filepath.Join(stateDirectory, payoutAddressFilename), maximumPayoutBytes, &stored)
 	if err != nil {
 		return nil, fmt.Errorf("load the pinned payout address: %w", err)
@@ -54,13 +48,10 @@ func LoadPayoutAddress(stateDirectory string) (*PayoutAddress, error) {
 	if !found {
 		return nil, nil
 	}
-	if stored.Schema != payoutAddressSchema {
-		return nil, fmt.Errorf("load the pinned payout address: unknown schema %q", stored.Schema)
-	}
-	if stored.Payouts.Pinned == (common.Address{}) {
+	if stored.Pinned == (common.Address{}) {
 		return nil, errors.New("load the pinned payout address: the pinned address is the zero address")
 	}
-	return &stored.Payouts, nil
+	return &stored, nil
 }
 
 func UpdatePayoutAddress(stateDirectory string, update func(current *PayoutAddress) (*PayoutAddress, error)) error {
@@ -81,11 +72,7 @@ func savePayoutAddress(stateDirectory string, payouts PayoutAddress) error {
 	if payouts.Pinned == (common.Address{}) {
 		return errors.New("save the pinned payout address: the pinned address is the zero address")
 	}
-	err := WriteJSONFile(
-		filepath.Join(stateDirectory, payoutAddressFilename),
-		payoutAddressFile{Schema: payoutAddressSchema, Payouts: payouts},
-		directoryMode, pinFileMode,
-	)
+	err := WriteJSONFile(filepath.Join(stateDirectory, payoutAddressFilename), payouts, directoryMode, pinFileMode)
 	if err != nil {
 		return fmt.Errorf("save the pinned payout address: %w", err)
 	}

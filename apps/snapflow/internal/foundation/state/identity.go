@@ -22,19 +22,18 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
 
 const (
-	identitySingletonID   = 1
-	identitySchemaVersion = 1
-	identityKind          = "snapflow.machine.identity.v1"
-	keyIDPrefix           = "ed25519:"
+	identitySingletonID = 1
+	keyIDPrefix         = "ed25519:"
 )
 
 var (
-	ErrNotRegistered            = errors.New("machine is not enrolled")
-	ErrUnsupportedIdentityState = errors.New("machine identity has an unsupported schema")
-	ErrIdentityKeyUnavailable   = errors.New("the machine keys can no longer be read on this system")
+	ErrNotRegistered          = errors.New("machine is not enrolled")
+	ErrIdentityKeyUnavailable = errors.New("the machine keys can no longer be read on this system")
 )
 
 type Identity struct {
@@ -47,10 +46,8 @@ type Identity struct {
 }
 
 type identityEnvelope struct {
-	SchemaVersion int    `json:"schemaVersion"`
-	Kind          string `json:"kind"`
-	SigningKey    string `json:"signingKey"`
-	HostKey       string `json:"hostKey"`
+	SigningKey string `json:"signingKey"`
+	HostKey    string `json:"hostKey"`
 }
 
 type Store struct {
@@ -131,11 +128,8 @@ func (store *Store) keys(ctx context.Context, stored storedIdentity) (Enrollment
 
 func decodeKeys(payload []byte) (EnrollmentKeys, error) {
 	var envelope identityEnvelope
-	if err := json.Unmarshal(payload, &envelope); err != nil {
+	if err := canonicaljson.DecodeStrict(payload, &envelope); err != nil {
 		return EnrollmentKeys{}, fmt.Errorf("decode machine identity: %w", err)
-	}
-	if envelope.SchemaVersion != identitySchemaVersion || envelope.Kind != identityKind {
-		return EnrollmentKeys{}, ErrUnsupportedIdentityState
 	}
 	signingKey, err := base64.RawStdEncoding.DecodeString(envelope.SigningKey)
 	if err != nil || len(signingKey) != ed25519.PrivateKeySize {
@@ -180,10 +174,8 @@ func (store *Store) Save(ctx context.Context, value *Identity) (resultErr error)
 
 func encodeKeys(keys EnrollmentKeys) ([]byte, error) {
 	payload, err := json.Marshal(identityEnvelope{
-		SchemaVersion: identitySchemaVersion,
-		Kind:          identityKind,
-		SigningKey:    base64.RawStdEncoding.EncodeToString(keys.SigningKey),
-		HostKey:       keys.HostKey.encode(),
+		SigningKey: base64.RawStdEncoding.EncodeToString(keys.SigningKey),
+		HostKey:    keys.HostKey.encode(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("encode machine identity: %w", err)

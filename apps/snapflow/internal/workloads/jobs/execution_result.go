@@ -30,7 +30,6 @@ func executionResult(
 		workload.TimingTotal: workload.DurationMilliseconds(duration),
 	}
 	return apiclient.JobExecutionResultDto{
-		SchemaVersion:   apiclient.JobExecutionResultDtoSchemaVersionN1,
 		Outcome:         outcome,
 		Phase:           classification.Phase,
 		ErrorCode:       classification.Code,

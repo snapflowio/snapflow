@@ -76,7 +76,7 @@ func (inputs BundleInputs) buildInputs(releaseVersion string) []buildInput {
 		{role: RoleSnapflow, source: inputs.Snapflow, version: releaseVersion},
 		{role: RoleCloudHypervisor, source: inputs.CloudHypervisor, version: CloudHypervisorVersion},
 		{role: RoleKernel, source: inputs.Kernel, version: KernelVersion},
-		{role: RoleInitrd, source: inputs.Initrd, version: strconv.Itoa(guest.ControlProtocolVersion)},
+		{role: RoleInitrd, source: inputs.Initrd, version: strconv.Itoa(guest.ProtocolVersion)},
 	}
 	if strings.TrimSpace(inputs.Notices) != "" {
 		pinned = append(pinned, buildInput{role: RoleNotices, source: inputs.Notices, version: releaseVersion})
@@ -98,7 +98,7 @@ func buildManifest(cfg BundleConfig) (Manifest, BundleSources, error) {
 		BuiltAt:      cfg.BuiltAt.UTC(),
 		OS:           manifestOS,
 		Architecture: architecture,
-		Guest:        GuestRelease{Reference: cfg.GuestRelease, ControlProtocolVersion: guest.ControlProtocolVersion},
+		Guest:        GuestRelease{Reference: cfg.GuestRelease, ControlProtocolVersion: guest.ProtocolVersion},
 		Files:        make([]File, 0, len(inputs)),
 	}
 	sources := make(BundleSources, len(inputs))

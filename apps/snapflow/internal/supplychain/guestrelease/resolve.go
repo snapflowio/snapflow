@@ -197,7 +197,7 @@ func parseComponentDescriptor(descriptor v1.Descriptor) (string, error) {
 }
 
 func requireControlProtocol(annotations map[string]string, subject string) error {
-	wantProtocol := fmt.Sprint(guest.ControlProtocolVersion)
+	wantProtocol := fmt.Sprint(guest.ProtocolVersion)
 	if annotations[protocolAnnotation] != wantProtocol {
 		return fmt.Errorf("%s control protocol is %q, expected %q", subject, annotations[protocolAnnotation], wantProtocol)
 	}

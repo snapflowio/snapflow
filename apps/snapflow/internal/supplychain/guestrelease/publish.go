@@ -214,7 +214,7 @@ func releaseAnnotations(cfg PublishConfig, extra map[string]string) map[string]s
 	annotations := map[string]string{
 		ociVersionAnnotation:  cfg.Version,
 		ociRevisionAnnotation: cfg.Revision,
-		protocolAnnotation:    fmt.Sprint(guest.ControlProtocolVersion),
+		protocolAnnotation:    fmt.Sprint(guest.ProtocolVersion),
 	}
 	for key, value := range extra {
 		annotations[key] = value

@@ -14,8 +14,7 @@ import (
 )
 
 const (
-	SuiteVersion         = 1
-	Domain               = "snapflow-machine-benchmark-v1"
+	Domain               = "snapflow-machine-benchmark"
 	NonceBytes           = 32
 	DigestBytes          = sha256.Size
 	StreamBlockBytes     = mebibyte
