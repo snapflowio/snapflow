@@ -7,57 +7,117 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import * as z from 'zod';
 import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
-import type { SandboxLifecycle } from '../../../sandbox/enums/sandbox-lifecycle.enum';
+import type { Sandbox } from '../../../sandbox/entities/sandbox.entity';
+import type { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
 import type { DesiredSnapshot } from '../../dto/contract/desired-snapshot.dto';
 import {
 	type DesiredSandbox,
+	desiredSandboxSchema,
 	type MachineSandboxDesiredState,
 	machineSandboxDesiredStateSchema,
-	type SandboxDirectives,
+	type WithheldSandbox,
 } from '../../dto/contract/sandbox-desired-state.dto';
-import type { SandboxSpec } from '../../dto/contract/sandbox-spec.dto';
+import { DesiredSandboxWithheldReason } from '../../enums/desired-sandbox-withheld-reason.enum';
 
-export interface DesiredSandboxRecord {
-	sandboxId: string;
-	assignmentGeneration: number;
-	restoreFromBackup: string | null;
-	specGeneration: number;
-	lifecycle: SandboxLifecycle;
-	runtimeSpec: SandboxSpec;
-	runtimeSpecDigest: string;
-	runtimeDirectives: SandboxDirectives | null;
-	hasSecrets: boolean;
+export type DesiredSandboxFields = Pick<
+	Sandbox,
+	| 'id'
+	| 'specGeneration'
+	| 'runtimeLifecycle'
+	| 'runtimeSpec'
+	| 'runtimeSpecDigest'
+	| 'runtimeDirectives'
+>;
+
+type DesiredPlacementFields = Pick<
+	SandboxPlacement,
+	'assignmentGeneration' | 'restoreFromBackup'
+>;
+
+export interface WithheldDesiredSandbox extends WithheldSandbox {
+	detail: string;
 }
+
+export type DesiredSandboxOutcome =
+	| { desired: DesiredSandbox }
+	| { withheld: WithheldDesiredSandbox };
 
 interface MachineDesiredStateInput {
 	revision: string;
 	generatedAt: Date;
 	expiresAt: Date;
-	sandboxes: readonly DesiredSandboxRecord[];
+	sandboxes: readonly DesiredSandbox[];
+	withheldSandboxes: readonly WithheldSandbox[];
 	snapshots: readonly DesiredSnapshot[];
 }
 
+function withheld(
+	sandboxId: string,
+	reason: DesiredSandboxWithheldReason,
+	detail: string
+): DesiredSandboxOutcome {
+	return { withheld: { sandboxId, reason, detail } };
+}
+
+export function desiredSandboxOutcome(
+	sandbox: DesiredSandboxFields,
+	placement: DesiredPlacementFields | undefined,
+	hasSecrets: boolean
+): DesiredSandboxOutcome {
+	if (placement === undefined) {
+		return withheld(
+			sandbox.id,
+			DesiredSandboxWithheldReason.PLACEMENT_MISSING,
+			'The sandbox has a runtime intent without an active placement'
+		);
+	}
+	if (
+		sandbox.runtimeLifecycle === null ||
+		!sandbox.runtimeSpec ||
+		!sandbox.runtimeSpecDigest
+	) {
+		return withheld(
+			sandbox.id,
+			DesiredSandboxWithheldReason.SPEC_MISSING,
+			'The sandbox has a runtime intent without a spec and its digest'
+		);
+	}
+	if (canonicalJsonDigest(sandbox.runtimeSpec) !== sandbox.runtimeSpecDigest) {
+		return withheld(
+			sandbox.id,
+			DesiredSandboxWithheldReason.SPEC_DIGEST_MISMATCH,
+			'The stored spec digest does not match the stored spec'
+		);
+	}
+	const desired: DesiredSandbox = {
+		sandboxId: sandbox.id,
+		assignmentGeneration: placement.assignmentGeneration,
+		specGeneration: sandbox.specGeneration,
+		lifecycle: sandbox.runtimeLifecycle,
+		spec: sandbox.runtimeSpec,
+		specDigest: sandbox.runtimeSpecDigest,
+		directives: sandbox.runtimeDirectives ?? undefined,
+		hasSecrets,
+		restoreFromBackup: placement.restoreFromBackup ?? undefined,
+	};
+	const parsed = desiredSandboxSchema.safeParse(desired);
+	return parsed.success
+		? { desired }
+		: withheld(
+				sandbox.id,
+				DesiredSandboxWithheldReason.CONTRACT_VIOLATION,
+				z.prettifyError(parsed.error)
+			);
+}
+
 function bySandboxId(
-	left: DesiredSandboxRecord,
-	right: DesiredSandboxRecord
+	left: Pick<WithheldSandbox, 'sandboxId'>,
+	right: Pick<WithheldSandbox, 'sandboxId'>
 ): number {
 	if (left.sandboxId === right.sandboxId) return 0;
 	return left.sandboxId < right.sandboxId ? -1 : 1;
-}
-
-function desiredSandbox(record: DesiredSandboxRecord): DesiredSandbox {
-	return {
-		sandboxId: record.sandboxId,
-		assignmentGeneration: record.assignmentGeneration,
-		specGeneration: record.specGeneration,
-		lifecycle: record.lifecycle,
-		spec: record.runtimeSpec,
-		specDigest: record.runtimeSpecDigest,
-		directives: record.runtimeDirectives ?? undefined,
-		hasSecrets: record.hasSecrets,
-		restoreFromBackup: record.restoreFromBackup ?? undefined,
-	};
 }
 
 export function machineDesiredStateDocument(
@@ -67,7 +127,10 @@ export function machineDesiredStateDocument(
 		revision: Number(input.revision),
 		generatedAt: input.generatedAt.toISOString(),
 		expiresAt: input.expiresAt.toISOString(),
-		sandboxes: [...input.sandboxes].sort(bySandboxId).map(desiredSandbox),
+		sandboxes: [...input.sandboxes].sort(bySandboxId),
+		withheldSandboxes: input.withheldSandboxes
+			.map(({ sandboxId, reason }) => ({ sandboxId, reason }))
+			.sort(bySandboxId),
 		snapshots: [...input.snapshots],
 	};
 	return machineSandboxDesiredStateSchema.parse({

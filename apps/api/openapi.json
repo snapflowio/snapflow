@@ -19065,6 +19065,16 @@
         ],
         "additionalProperties": false
       },
+      "DesiredSandboxWithheldReason": {
+        "type": "string",
+        "enum": [
+          "placement_missing",
+          "spec_missing",
+          "spec_digest_mismatch",
+          "contract_violation"
+        ],
+        "description": "Why the control plane could not deliver a sandbox intent; the machine keeps the sandbox as it is"
+      },
       "DesiredSnapshot": {
         "type": "object",
         "properties": {
@@ -27038,6 +27048,12 @@
               "$ref": "#/components/schemas/DesiredSandbox"
             }
           },
+          "withheldSandboxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithheldSandbox"
+            }
+          },
           "snapshots": {
             "type": "array",
             "items": {
@@ -27051,6 +27067,7 @@
           "expiresAt",
           "digest",
           "sandboxes",
+          "withheldSandboxes",
           "snapshots"
         ],
         "additionalProperties": false
@@ -36751,6 +36768,24 @@
           "wait",
           "move"
         ]
+      },
+      "WithheldSandbox": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/DesiredSandboxWithheldReason"
+          }
+        },
+        "required": [
+          "sandboxId",
+          "reason"
+        ],
+        "additionalProperties": false
       }
     }
   }

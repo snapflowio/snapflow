@@ -43,8 +43,8 @@ func DecodeDesiredState(raw json.RawMessage) (*apiclient.MachineSandboxDesiredSt
 
 func validateDesiredState(document *apiclient.MachineSandboxDesiredState) error {
 	errs := []error{
-		requireUnique("sandboxes", document.Sandboxes, func(sandbox *apiclient.DesiredSandbox) string {
-			return sandbox.SandboxId.String()
+		requireUnique("sandboxes", sandboxIDs(document), func(sandboxID *string) string {
+			return *sandboxID
 		}),
 		requireUnique("snapshots", document.Snapshots, func(snapshot *apiclient.DesiredSnapshot) string {
 			return snapshot.Ref
@@ -64,6 +64,17 @@ func validateDesiredState(document *apiclient.MachineSandboxDesiredState) error 
 		}))
 	}
 	return errors.Join(errs...)
+}
+
+func sandboxIDs(document *apiclient.MachineSandboxDesiredState) []string {
+	ids := make([]string, 0, len(document.Sandboxes)+len(document.WithheldSandboxes))
+	for index := range document.Sandboxes {
+		ids = append(ids, document.Sandboxes[index].SandboxId.String())
+	}
+	for index := range document.WithheldSandboxes {
+		ids = append(ids, document.WithheldSandboxes[index].SandboxId.String())
+	}
+	return ids
 }
 
 func validateDesiredSandbox(field string, sandbox *apiclient.DesiredSandbox) error {

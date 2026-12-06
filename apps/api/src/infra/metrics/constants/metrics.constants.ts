@@ -32,6 +32,8 @@ export const METRIC_NAME = {
 		'snapflow.settlement.chain_identity_unverified_age',
 	SETTLEMENT_CLAIM_LIMIT_GLOBAL_USED_RATIO:
 		'snapflow.settlement.claim_limit_global_used_ratio',
+	MACHINE_DESIRED_STATE_WITHHELD_SANDBOXES:
+		'snapflow.machine.desired_state.withheld_sandboxes',
 } as const;
 
 export const METRIC_ATTRIBUTE = {
@@ -40,6 +42,7 @@ export const METRIC_ATTRIBUTE = {
 	EMAIL_CATEGORY: 'email.category',
 	OUTBOX_STATUS: 'outbox.status',
 	ABUSE_CATEGORY: 'abuse.category',
+	WITHHELD_REASON: 'withheld.reason',
 } as const;
 
 export const MetricOutcome = {
@@ -55,6 +58,7 @@ export const METRIC_UNIT = {
 	RUNS: '{run}',
 	EMAILS: '{email}',
 	REPORTS: '{report}',
+	SANDBOXES: '{sandbox}',
 	RATIO: '1',
 } as const;
 

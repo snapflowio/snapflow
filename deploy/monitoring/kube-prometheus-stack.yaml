@@ -1374,8 +1374,71 @@ spec:
                     },
                     "gridPos": {
                       "h": 8,
-                      "w": 12,
+                      "w": 6,
                       "x": 0,
+                      "y": 41
+                    }
+                  },
+                  {
+                    "id": 42,
+                    "type": "timeseries",
+                    "title": "Withheld sandbox intents",
+                    "description": "Sandboxes the API left out of a machine desired state, by reason. The machine keeps each one as it is until its record is fixed; the api logs name the sandbox and machine.",
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "targets": [
+                      {
+                        "datasource": {
+                          "type": "prometheus",
+                          "uid": "prometheus"
+                        },
+                        "refId": "A",
+                        "expr": "sum by (withheld_reason) (increase(snapflow_machine_desired_state_withheld_sandboxes_total{namespace=\"snapflow\"}[$__rate_interval]))",
+                        "legendFormat": "{{withheld_reason}}",
+                        "range": true
+                      }
+                    ],
+                    "fieldConfig": {
+                      "defaults": {
+                        "unit": "short",
+                        "custom": {
+                          "drawStyle": "line",
+                          "lineWidth": 1,
+                          "fillOpacity": 10,
+                          "showPoints": "never",
+                          "spanNulls": false,
+                          "thresholdsStyle": {
+                            "mode": "off"
+                          }
+                        },
+                        "color": {
+                          "mode": "palette-classic"
+                        },
+                        "min": 0
+                      },
+                      "overrides": []
+                    },
+                    "options": {
+                      "legend": {
+                        "displayMode": "table",
+                        "placement": "right",
+                        "showLegend": true,
+                        "calcs": [
+                          "lastNotNull",
+                          "max"
+                        ]
+                      },
+                      "tooltip": {
+                        "mode": "multi",
+                        "sort": "desc"
+                      }
+                    },
+                    "gridPos": {
+                      "h": 8,
+                      "w": 6,
+                      "x": 6,
                       "y": 41
                     }
                   },

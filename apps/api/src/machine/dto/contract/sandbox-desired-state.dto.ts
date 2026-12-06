@@ -13,6 +13,7 @@ import * as z from 'zod';
 import { positiveInteger } from '../../../common/dto/fields/number.field';
 import { sandboxLifecycleSchema } from '../../../sandbox/enums/sandbox-lifecycle.enum';
 import { sha256Hex } from '../../../usage/schemas/machine-usage-envelope.schema';
+import { desiredSandboxWithheldReasonSchema } from '../../enums/desired-sandbox-withheld-reason.enum';
 import {
 	nonBlankString,
 	requireUnique,
@@ -71,6 +72,16 @@ export const desiredSandboxSchema = contract(
 
 export type DesiredSandbox = z.input<typeof desiredSandboxSchema>;
 
+export const withheldSandboxSchema = contract(
+	'WithheldSandbox',
+	z.object({
+		sandboxId: z.uuid(),
+		reason: desiredSandboxWithheldReasonSchema,
+	})
+);
+
+export type WithheldSandbox = z.input<typeof withheldSandboxSchema>;
+
 export const machineSandboxDesiredStateSchema = contract(
 	'MachineSandboxDesiredState',
 	z
@@ -83,6 +94,7 @@ export const machineSandboxDesiredStateSchema = contract(
 					'Lowercase hexadecimal SHA-256 of the canonical document without its digest',
 			}),
 			sandboxes: z.array(desiredSandboxSchema),
+			withheldSandboxes: z.array(withheldSandboxSchema),
 			snapshots: z.array(desiredSnapshotSchema),
 		})
 		.superRefine((document, context) => {
@@ -95,7 +107,7 @@ export const machineSandboxDesiredStateSchema = contract(
 			}
 			requireUnique(
 				context,
-				document.sandboxes,
+				[...document.sandboxes, ...document.withheldSandboxes],
 				(sandbox) => sandbox.sandboxId,
 				'sandboxes'
 			);
