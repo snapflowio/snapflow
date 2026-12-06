@@ -28,7 +28,7 @@ type accessGrant struct {
 }
 
 func resolveSSHAccess(ctx context.Context, client *control.Client, token string) (accessGrant, error) {
-	response, err := client.ResolveSshAccessRelayWithResponse(ctx, apiclient.ResolveSshRelayDto{Token: token})
+	response, err := client.ResolveSshAccessRelayWithResponse(ctx, apiclient.ResolveSshRelay{Token: token})
 	resolved, err := apierror.Decode(
 		resolveAccessOperation, response, err, (*apiclient.ResolveSshAccessRelayResult).GetJSON200,
 	)

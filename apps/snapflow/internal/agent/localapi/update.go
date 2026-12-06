@@ -29,7 +29,7 @@ const (
 type machineUpdates interface {
 	RequestUpdateDrain(context.Context) (*apiclient.Machine, error)
 	AuthenticatedMachine(context.Context) (*apiclient.MachineFull, error)
-	PublishUpdateStatus(context.Context, apiclient.MachineUpdateStatusDto) error
+	PublishUpdateStatus(context.Context, apiclient.MachineUpdateStatus) error
 }
 
 func listenUpdateSocket(ctx context.Context, path string) (net.Listener, error) {
@@ -74,7 +74,7 @@ func (handlers *handlers) updateMachine(writer http.ResponseWriter, request *htt
 }
 
 func (handlers *handlers) publishUpdateStatus(writer http.ResponseWriter, request *http.Request) {
-	var status apiclient.MachineUpdateStatusDto
+	var status apiclient.MachineUpdateStatus
 	if err := json.NewDecoder(http.MaxBytesReader(writer, request.Body, maximumStatusBytes)).Decode(&status); err != nil {
 		handlers.writeFailureStatus(writer, request, http.StatusBadRequest, fmt.Errorf("decode update status: %w", err))
 		return

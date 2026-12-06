@@ -34,14 +34,14 @@ func genesisDigest() string {
 }
 
 type signedReceipt struct {
-	receipt apiclient.MachineUsageReceiptDto
+	receipt apiclient.MachineUsageReceipt
 	chain   state.UsageChainKey
 	digest  string
 }
 
 func signReceipt(
 	identity *state.Identity,
-	placement apiclient.MachineReportablePlacementDto,
+	placement apiclient.MachineReportablePlacement,
 	sample microvm.UsageSample,
 	previousDigest string,
 ) (signedReceipt, error) {
@@ -63,10 +63,10 @@ func signReceipt(
 }
 
 func newReceipt(
-	placement apiclient.MachineReportablePlacementDto,
+	placement apiclient.MachineReportablePlacement,
 	sample microvm.UsageSample,
 	previousDigest string,
-) (*apiclient.MachineUsageReceiptDto, error) {
+) (*apiclient.MachineUsageReceipt, error) {
 	runtimeState := apiclient.MachineUsageRuntimeState(sample.State)
 	if !runtimeState.Valid() {
 		return nil, fmt.Errorf("map runtime state %q: unsupported value", sample.State)
@@ -91,7 +91,7 @@ func newReceipt(
 	if err != nil {
 		return nil, err
 	}
-	return &apiclient.MachineUsageReceiptDto{
+	return &apiclient.MachineUsageReceipt{
 		PlacementId:          placement.PlacementId,
 		SandboxId:            placement.SandboxId,
 		AssignmentGeneration: placement.AssignmentGeneration,
@@ -123,7 +123,7 @@ func exactInt32(value int64, name string) (int, error) {
 	return int(value), nil
 }
 
-func signaturePayload(machineID string, receipt *apiclient.MachineUsageReceiptDto) string {
+func signaturePayload(machineID string, receipt *apiclient.MachineUsageReceipt) string {
 	return frameSignatureFields([]string{
 		signatureDomain,
 		machineID,

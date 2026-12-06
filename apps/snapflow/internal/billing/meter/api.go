@@ -19,8 +19,8 @@ import (
 func listPlacements(
 	ctx context.Context,
 	client *control.Client,
-) ([]apiclient.MachineReportablePlacementDto, error) {
-	var placements []apiclient.MachineReportablePlacementDto
+) ([]apiclient.MachineReportablePlacement, error) {
+	var placements []apiclient.MachineReportablePlacement
 	cursor := ""
 	seenCursors := make(map[string]bool)
 
@@ -53,7 +53,7 @@ func listPlacements(
 func submitReceipt(
 	ctx context.Context,
 	client *control.Client,
-	receipt apiclient.MachineUsageReceiptDto,
+	receipt apiclient.MachineUsageReceipt,
 ) error {
 	response, err := client.SubmitMachineUsageReceiptWithResponse(ctx, receipt)
 	accepted, err := apierror.Decode(

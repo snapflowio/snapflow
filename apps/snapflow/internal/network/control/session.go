@@ -97,12 +97,12 @@ func createOnce(
 	if err != nil {
 		return nil, fmt.Errorf("parse machine ID: %w", err)
 	}
-	result, err := client.CreateMachineSessionWithResponse(ctx, apiclient.CreateMachineSessionDto{MachineId: machineUUID})
+	result, err := client.CreateMachineSessionWithResponse(ctx, apiclient.CreateMachineSession{MachineId: machineUUID})
 	created, err := apierror.Decode(createSessionOperation, result, err, (*apiclient.CreateMachineSessionResult).GetJSON201)
 	if err != nil {
 		return nil, CheckRemoved(err)
 	}
-	if created.TokenType != apiclient.MachineSessionDtoTokenTypeDPoP {
+	if created.TokenType != apiclient.MachineSessionTokenTypeDPoP {
 		return nil, errors.New("machine session response has an unsupported token type")
 	}
 	generation := created.Generation

@@ -36,7 +36,7 @@ type DesiredState struct {
 	removal      sync.Once
 	Sandboxes    *Section[json.RawMessage]
 	Settlement   *Section[apiclient.MachineSettlementDocument]
-	TunnelPlan   *Section[apiclient.MachineTunnelPlanDto]
+	TunnelPlan   *Section[apiclient.MachineTunnelPlan]
 	HostSettings *Section[apiclient.MachineHostSettingsDocument]
 }
 
@@ -47,7 +47,7 @@ func NewDesiredState(client *Client) *DesiredState {
 		removed:      make(chan struct{}),
 		Sandboxes:    newSection[json.RawMessage](),
 		Settlement:   newSection[apiclient.MachineSettlementDocument](),
-		TunnelPlan:   newSection[apiclient.MachineTunnelPlanDto](),
+		TunnelPlan:   newSection[apiclient.MachineTunnelPlan](),
 		HostSettings: newSection[apiclient.MachineHostSettingsDocument](),
 	}
 }

@@ -89,7 +89,7 @@ func fetchIdentityStatus(
 	}
 	response, err := client.GetMachineIdentityStatusWithResponse(
 		ctx,
-		apiclient.CreateMachineSessionDto{MachineId: machineID},
+		apiclient.CreateMachineSession{MachineId: machineID},
 	)
 	return apierror.Decode(controlPlaneStatusRequest, response, err, (*apiclient.GetMachineIdentityStatusResult).GetJSON200)
 }

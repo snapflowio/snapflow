@@ -41,7 +41,7 @@ var (
 type machineChannel interface {
 	requestDrain(ctx context.Context) (*apiclient.Machine, error)
 	machine(ctx context.Context) (*apiclient.MachineFull, error)
-	publish(ctx context.Context, status apiclient.MachineUpdateStatusDto) error
+	publish(ctx context.Context, status apiclient.MachineUpdateStatus) error
 }
 
 type clientChannel struct {
@@ -56,7 +56,7 @@ func (channel clientChannel) machine(ctx context.Context) (*apiclient.MachineFul
 	return channel.client.AuthenticatedMachine(ctx)
 }
 
-func (channel clientChannel) publish(ctx context.Context, status apiclient.MachineUpdateStatusDto) error {
+func (channel clientChannel) publish(ctx context.Context, status apiclient.MachineUpdateStatus) error {
 	return channel.client.PublishUpdateStatus(ctx, status)
 }
 
@@ -244,7 +244,7 @@ func identityStatus(ctx context.Context, client *control.Client, machineID strin
 	if err != nil {
 		return nil, fmt.Errorf("parse machine ID: %w", err)
 	}
-	response, err := client.GetMachineIdentityStatusWithResponse(ctx, apiclient.CreateMachineSessionDto{MachineId: machineUUID})
+	response, err := client.GetMachineIdentityStatusWithResponse(ctx, apiclient.CreateMachineSession{MachineId: machineUUID})
 	if err := apierror.CheckResponse(inspectIdentityStatusOperation, response, err); err != nil {
 		return nil, err
 	}

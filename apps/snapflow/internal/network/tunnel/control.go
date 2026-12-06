@@ -33,8 +33,8 @@ func issueCertificate(
 	client *control.Client,
 	binding plan.Binding,
 	csr string,
-) (*apiclient.MachineTunnelCertificateDto, error) {
-	response, err := client.IssueMachineTunnelCertificateWithResponse(ctx, apiclient.IssueMachineTunnelCertificateDto{
+) (*apiclient.MachineTunnelCertificate, error) {
+	response, err := client.IssueMachineTunnelCertificateWithResponse(ctx, apiclient.IssueMachineTunnelCertificate{
 		EdgeId:          binding.EdgeID,
 		BindingId:       binding.Identity.ID,
 		BindingRevision: int32(binding.Identity.Revision),
@@ -62,7 +62,7 @@ func acknowledgeBinding(
 	if err != nil {
 		return err
 	}
-	response, err := client.AcknowledgeMachineTunnelBindingWithResponse(ctx, apiclient.MachineTunnelBindingAcknowledgementDto{
+	response, err := client.AcknowledgeMachineTunnelBindingWithResponse(ctx, apiclient.MachineTunnelBindingAcknowledgement{
 		BindingId:               binding.Identity.ID,
 		BindingRevision:         int32(binding.Identity.Revision),
 		BindingDigest:           binding.Identity.Digest,
@@ -90,7 +90,7 @@ func acknowledgeTargetPlan(
 ) error {
 	response, err := client.AcknowledgeMachineTunnelTargetPlanWithResponse(
 		ctx,
-		apiclient.MachineTunnelTargetPlanAcknowledgementDto{
+		apiclient.MachineTunnelTargetPlanAcknowledgement{
 			BindingId:       binding.Identity.ID,
 			BindingRevision: int32(binding.Identity.Revision),
 			BindingDigest:   binding.Identity.Digest,

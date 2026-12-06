@@ -80,7 +80,7 @@ func (channel *daemonChannel) machine(ctx context.Context) (*apiclient.MachineFu
 	return &machine, nil
 }
 
-func (channel *daemonChannel) publish(ctx context.Context, status apiclient.MachineUpdateStatusDto) error {
+func (channel *daemonChannel) publish(ctx context.Context, status apiclient.MachineUpdateStatus) error {
 	return channel.call(ctx, http.MethodPost, contract.UpdateStatusRoute, publishStatusOperation, status, nil)
 }
 

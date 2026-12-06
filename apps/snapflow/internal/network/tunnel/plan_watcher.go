@@ -53,7 +53,7 @@ func (manager *Manager) follow(ctx context.Context) {
 func (manager *Manager) apply(
 	requestContext context.Context,
 	tunnelContext context.Context,
-	document *apiclient.MachineTunnelPlanDto,
+	document *apiclient.MachineTunnelPlan,
 ) error {
 	tunnelPlan, err := plan.Parse(document, manager.machineID, manager.credentials.Generation, time.Now())
 	if err != nil {

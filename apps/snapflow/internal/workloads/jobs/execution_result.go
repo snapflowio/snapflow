@@ -19,17 +19,17 @@ func executionResult(
 	duration time.Duration,
 	runtimeIdentity string,
 	releaseIdentity string,
-) apiclient.JobExecutionResultDto {
+) apiclient.JobExecutionResult {
 	classification := workload.Classify(err)
 	diagnostic := string(classification.Code)
-	outcome := apiclient.JobExecutionResultDtoOutcomeFailed
+	outcome := apiclient.JobExecutionResultOutcomeFailed
 	if err == nil {
-		outcome = apiclient.JobExecutionResultDtoOutcomeSucceeded
+		outcome = apiclient.JobExecutionResultOutcomeSucceeded
 	}
 	timings := map[string]float64{
 		workload.TimingTotal: workload.DurationMilliseconds(duration),
 	}
-	return apiclient.JobExecutionResultDto{
+	return apiclient.JobExecutionResult{
 		Outcome:         outcome,
 		Phase:           classification.Phase,
 		ErrorCode:       classification.Code,

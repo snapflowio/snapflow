@@ -56,7 +56,7 @@ type planDigestTarget struct {
 	LeaseExpiresAt            string                         `json:"leaseExpiresAt"`
 }
 
-func DocumentDigest(input *apiclient.MachineTunnelPlanDto) (string, error) {
+func DocumentDigest(input *apiclient.MachineTunnelPlan) (string, error) {
 	document := planDigestDocument{
 		MachineID: input.MachineId.String(), MachineSessionGeneration: input.MachineSessionGeneration,
 		Version: input.Version, GeneratedAt: canonicaljson.ISOTime(input.GeneratedAt),
