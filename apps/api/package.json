@@ -56,8 +56,6 @@
 		"@socket.io/redis-emitter": "catalog:",
 		"better-auth": "catalog:",
 		"better-call": "catalog:",
-		"class-transformer": "catalog:",
-		"class-validator": "catalog:",
 		"cloudflare": "catalog:",
 		"cron": "catalog:",
 		"disposable-email-domains-js": "catalog:",

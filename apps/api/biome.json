@@ -39,6 +39,28 @@
 							"@nestjs/config": {
 								"importNames": ["ConditionalModule"],
 								"message": "Process roots in app/ decide which modules load; do not gate modules at runtime."
+							},
+							"class-validator": {
+								"message": "Validation is Zod: declare the schema and use @Body/@Query({ schema })."
+							},
+							"class-transformer": {
+								"message": "Serialization is Zod: declare the response schema and use @ApiContractResponse."
+							},
+							"@nestjs/swagger": {
+								"importNames": [
+									"ApiProperty",
+									"ApiPropertyOptional",
+									"ApiHideProperty",
+									"ApiResponseProperty",
+									"ApiSchema",
+									"ApiExtraModels",
+									"getSchemaPath",
+									"PickType",
+									"OmitType",
+									"IntersectionType",
+									"PartialType"
+								],
+								"message": "Document fields with .meta() on the Zod schema."
 							}
 						},
 						"patterns": [
@@ -73,6 +95,28 @@
 									"@nestjs/config": {
 										"importNames": ["ConditionalModule"],
 										"message": "Process roots in app/ decide which modules load; do not gate modules at runtime."
+									},
+									"class-validator": {
+										"message": "Validation is Zod: declare the schema and use @Body/@Query({ schema })."
+									},
+									"class-transformer": {
+										"message": "Serialization is Zod: declare the response schema and use @ApiContractResponse."
+									},
+									"@nestjs/swagger": {
+										"importNames": [
+											"ApiProperty",
+											"ApiPropertyOptional",
+											"ApiHideProperty",
+											"ApiResponseProperty",
+											"ApiSchema",
+											"ApiExtraModels",
+											"getSchemaPath",
+											"PickType",
+											"OmitType",
+											"IntersectionType",
+											"PartialType"
+										],
+										"message": "Document fields with .meta() on the Zod schema."
 									}
 								}
 							}
@@ -101,6 +145,28 @@
 									"@nestjs/config": {
 										"importNames": ["ConditionalModule"],
 										"message": "Process roots in app/ decide which modules load; do not gate modules at runtime."
+									},
+									"class-validator": {
+										"message": "Validation is Zod: declare the schema and use @Body/@Query({ schema })."
+									},
+									"class-transformer": {
+										"message": "Serialization is Zod: declare the response schema and use @ApiContractResponse."
+									},
+									"@nestjs/swagger": {
+										"importNames": [
+											"ApiProperty",
+											"ApiPropertyOptional",
+											"ApiHideProperty",
+											"ApiResponseProperty",
+											"ApiSchema",
+											"ApiExtraModels",
+											"getSchemaPath",
+											"PickType",
+											"OmitType",
+											"IntersectionType",
+											"PartialType"
+										],
+										"message": "Document fields with .meta() on the Zod schema."
 									}
 								},
 								"patterns": [

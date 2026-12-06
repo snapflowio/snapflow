@@ -11,7 +11,6 @@ import {
 	Logger,
 	StandardSchemaValidationPipe,
 	type Type,
-	ValidationPipe,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -82,15 +81,7 @@ export async function bootstrap() {
 	app.useGlobalFilters(new AllExceptionsFilter());
 	app.useGlobalInterceptors(new LoggerErrorInterceptor());
 	app.useGlobalInterceptors(app.get(AuditInterceptor));
-	app.useGlobalPipes(
-		new ValidationPipe({
-			forbidNonWhitelisted: true,
-			forbidUnknownValues: true,
-			transform: true,
-			whitelist: true,
-		}),
-		new StandardSchemaValidationPipe()
-	);
+	app.useGlobalPipes(new StandardSchemaValidationPipe());
 
 	app.setGlobalPrefix(API_GLOBAL_PREFIX);
 
