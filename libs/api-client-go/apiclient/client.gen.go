@@ -5,15 +5,19 @@ package apiclient
 
 import (
 	"bytes"
+	"compress/flate"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"path"
 	"strings"
 	"time"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
@@ -306,6 +310,24 @@ func (e BenchmarkFailureCode) Valid() bool {
 	}
 }
 
+// Defines values for BenchmarkProfile.
+const (
+	BenchmarkProfileRegistration BenchmarkProfile = "registration"
+	BenchmarkProfileSpotCheck    BenchmarkProfile = "spot_check"
+)
+
+// Valid indicates whether the value is a known member of the BenchmarkProfile enum.
+func (e BenchmarkProfile) Valid() bool {
+	switch e {
+	case BenchmarkProfileRegistration:
+		return true
+	case BenchmarkProfileSpotCheck:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BenchmarkState.
 const (
 	BenchmarkStateDeferred BenchmarkState = "deferred"
@@ -522,6 +544,30 @@ func (e ExposureVisibility) Valid() bool {
 	case ExposureVisibilityProtected:
 		return true
 	case ExposureVisibilityPublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FingerprintKind.
+const (
+	FingerprintKindBoardSerial FingerprintKind = "board_serial"
+	FingerprintKindDiskSerial  FingerprintKind = "disk_serial"
+	FingerprintKindGpuUuid     FingerprintKind = "gpu_uuid"
+	FingerprintKindSmbiosUuid  FingerprintKind = "smbios_uuid"
+)
+
+// Valid indicates whether the value is a known member of the FingerprintKind enum.
+func (e FingerprintKind) Valid() bool {
+	switch e {
+	case FingerprintKindBoardSerial:
+		return true
+	case FingerprintKindDiskSerial:
+		return true
+	case FingerprintKindGpuUuid:
+		return true
+	case FingerprintKindSmbiosUuid:
 		return true
 	default:
 		return false
@@ -765,48 +811,6 @@ func (e JobExecutionResultDtoOutcome) Valid() bool {
 	}
 }
 
-// Defines values for JobExecutionResultDtoPhase.
-const (
-	JobExecutionResultDtoPhaseAdmission      JobExecutionResultDtoPhase = "admission"
-	JobExecutionResultDtoPhaseCleanup        JobExecutionResultDtoPhase = "cleanup"
-	JobExecutionResultDtoPhaseGuestReadiness JobExecutionResultDtoPhase = "guest_readiness"
-	JobExecutionResultDtoPhaseGuestService   JobExecutionResultDtoPhase = "guest_service"
-	JobExecutionResultDtoPhaseHypervisor     JobExecutionResultDtoPhase = "hypervisor"
-	JobExecutionResultDtoPhaseImage          JobExecutionResultDtoPhase = "image"
-	JobExecutionResultDtoPhaseNetwork        JobExecutionResultDtoPhase = "network"
-	JobExecutionResultDtoPhaseStorage        JobExecutionResultDtoPhase = "storage"
-	JobExecutionResultDtoPhaseUnknown        JobExecutionResultDtoPhase = "unknown"
-	JobExecutionResultDtoPhaseWorkload       JobExecutionResultDtoPhase = "workload"
-)
-
-// Valid indicates whether the value is a known member of the JobExecutionResultDtoPhase enum.
-func (e JobExecutionResultDtoPhase) Valid() bool {
-	switch e {
-	case JobExecutionResultDtoPhaseAdmission:
-		return true
-	case JobExecutionResultDtoPhaseCleanup:
-		return true
-	case JobExecutionResultDtoPhaseGuestReadiness:
-		return true
-	case JobExecutionResultDtoPhaseGuestService:
-		return true
-	case JobExecutionResultDtoPhaseHypervisor:
-		return true
-	case JobExecutionResultDtoPhaseImage:
-		return true
-	case JobExecutionResultDtoPhaseNetwork:
-		return true
-	case JobExecutionResultDtoPhaseStorage:
-		return true
-	case JobExecutionResultDtoPhaseUnknown:
-		return true
-	case JobExecutionResultDtoPhaseWorkload:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for JobExecutionResultDtoSchemaVersion.
 const (
 	JobExecutionResultDtoSchemaVersionN1 JobExecutionResultDtoSchemaVersion = 1
@@ -816,6 +820,48 @@ const (
 func (e JobExecutionResultDtoSchemaVersion) Valid() bool {
 	switch e {
 	case JobExecutionResultDtoSchemaVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JobLifecyclePhase.
+const (
+	JobLifecyclePhaseAdmission      JobLifecyclePhase = "admission"
+	JobLifecyclePhaseCleanup        JobLifecyclePhase = "cleanup"
+	JobLifecyclePhaseGuestReadiness JobLifecyclePhase = "guest_readiness"
+	JobLifecyclePhaseGuestService   JobLifecyclePhase = "guest_service"
+	JobLifecyclePhaseHypervisor     JobLifecyclePhase = "hypervisor"
+	JobLifecyclePhaseImage          JobLifecyclePhase = "image"
+	JobLifecyclePhaseNetwork        JobLifecyclePhase = "network"
+	JobLifecyclePhaseStorage        JobLifecyclePhase = "storage"
+	JobLifecyclePhaseUnknown        JobLifecyclePhase = "unknown"
+	JobLifecyclePhaseWorkload       JobLifecyclePhase = "workload"
+)
+
+// Valid indicates whether the value is a known member of the JobLifecyclePhase enum.
+func (e JobLifecyclePhase) Valid() bool {
+	switch e {
+	case JobLifecyclePhaseAdmission:
+		return true
+	case JobLifecyclePhaseCleanup:
+		return true
+	case JobLifecyclePhaseGuestReadiness:
+		return true
+	case JobLifecyclePhaseGuestService:
+		return true
+	case JobLifecyclePhaseHypervisor:
+		return true
+	case JobLifecyclePhaseImage:
+		return true
+	case JobLifecyclePhaseNetwork:
+		return true
+	case JobLifecyclePhaseStorage:
+		return true
+	case JobLifecyclePhaseUnknown:
+		return true
+	case JobLifecyclePhaseWorkload:
 		return true
 	default:
 		return false
@@ -1089,6 +1135,63 @@ func (e MachinePayoutState) Valid() bool {
 	case MachinePayoutStateUnapprovedChange:
 		return true
 	case MachinePayoutStateUnregistered:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineQualificationCheck.
+const (
+	MachineQualificationCheckCanaryMicrovm   MachineQualificationCheck = "canary_microvm"
+	MachineQualificationCheckCpuBoundedWork  MachineQualificationCheck = "cpu_bounded_work"
+	MachineQualificationCheckMachineIdentity MachineQualificationCheck = "machine_identity"
+	MachineQualificationCheckRuntimeHealth   MachineQualificationCheck = "runtime_health"
+	MachineQualificationCheckStorageIo       MachineQualificationCheck = "storage_io"
+)
+
+// Valid indicates whether the value is a known member of the MachineQualificationCheck enum.
+func (e MachineQualificationCheck) Valid() bool {
+	switch e {
+	case MachineQualificationCheckCanaryMicrovm:
+		return true
+	case MachineQualificationCheckCpuBoundedWork:
+		return true
+	case MachineQualificationCheckMachineIdentity:
+		return true
+	case MachineQualificationCheckRuntimeHealth:
+		return true
+	case MachineQualificationCheckStorageIo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineQualificationEvidencePayloadSchemaVersion.
+const (
+	MachineQualificationEvidencePayloadSchemaVersionN1 MachineQualificationEvidencePayloadSchemaVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the MachineQualificationEvidencePayloadSchemaVersion enum.
+func (e MachineQualificationEvidencePayloadSchemaVersion) Valid() bool {
+	switch e {
+	case MachineQualificationEvidencePayloadSchemaVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachineQualificationRequestSchemaVersion.
+const (
+	MachineQualificationRequestSchemaVersionN1 MachineQualificationRequestSchemaVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the MachineQualificationRequestSchemaVersion enum.
+func (e MachineQualificationRequestSchemaVersion) Valid() bool {
+	switch e {
+	case MachineQualificationRequestSchemaVersionN1:
 		return true
 	default:
 		return false
@@ -1482,6 +1585,21 @@ func (e PublicSettlementConfigChainId) Valid() bool {
 	}
 }
 
+// Defines values for RestoreVolumePayloadFilesystem.
+const (
+	RestoreVolumePayloadFilesystemExt4 RestoreVolumePayloadFilesystem = "ext4"
+)
+
+// Valid indicates whether the value is a known member of the RestoreVolumePayloadFilesystem enum.
+func (e RestoreVolumePayloadFilesystem) Valid() bool {
+	switch e {
+	case RestoreVolumePayloadFilesystemExt4:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SandboxCapability.
 const (
 	SandboxCapabilityDesktop        SandboxCapability = "desktop"
@@ -1494,6 +1612,105 @@ func (e SandboxCapability) Valid() bool {
 	case SandboxCapabilityDesktop:
 		return true
 	case SandboxCapabilityDeveloperTools:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxLifecycle.
+const (
+	SandboxLifecycleDestroyed SandboxLifecycle = "destroyed"
+	SandboxLifecyclePaused    SandboxLifecycle = "paused"
+	SandboxLifecycleStarted   SandboxLifecycle = "started"
+	SandboxLifecycleStopped   SandboxLifecycle = "stopped"
+)
+
+// Valid indicates whether the value is a known member of the SandboxLifecycle enum.
+func (e SandboxLifecycle) Valid() bool {
+	switch e {
+	case SandboxLifecycleDestroyed:
+		return true
+	case SandboxLifecyclePaused:
+		return true
+	case SandboxLifecycleStarted:
+		return true
+	case SandboxLifecycleStopped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxMode.
+const (
+	SandboxModeEphemeral SandboxMode = "ephemeral"
+	SandboxModeStandard  SandboxMode = "standard"
+)
+
+// Valid indicates whether the value is a known member of the SandboxMode enum.
+func (e SandboxMode) Valid() bool {
+	switch e {
+	case SandboxModeEphemeral:
+		return true
+	case SandboxModeStandard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxObservedStatusVerdict.
+const (
+	SandboxObservedStatusVerdictAccepted SandboxObservedStatusVerdict = "accepted"
+	SandboxObservedStatusVerdictInvalid  SandboxObservedStatusVerdict = "invalid"
+	SandboxObservedStatusVerdictStale    SandboxObservedStatusVerdict = "stale"
+	SandboxObservedStatusVerdictUnknown  SandboxObservedStatusVerdict = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SandboxObservedStatusVerdict enum.
+func (e SandboxObservedStatusVerdict) Valid() bool {
+	switch e {
+	case SandboxObservedStatusVerdictAccepted:
+		return true
+	case SandboxObservedStatusVerdictInvalid:
+		return true
+	case SandboxObservedStatusVerdictStale:
+		return true
+	case SandboxObservedStatusVerdictUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SandboxRuntimeState.
+const (
+	SandboxRuntimeStateCreating  SandboxRuntimeState = "creating"
+	SandboxRuntimeStateDestroyed SandboxRuntimeState = "destroyed"
+	SandboxRuntimeStateError     SandboxRuntimeState = "error"
+	SandboxRuntimeStateMissing   SandboxRuntimeState = "missing"
+	SandboxRuntimeStatePaused    SandboxRuntimeState = "paused"
+	SandboxRuntimeStateStarted   SandboxRuntimeState = "started"
+	SandboxRuntimeStateStopped   SandboxRuntimeState = "stopped"
+)
+
+// Valid indicates whether the value is a known member of the SandboxRuntimeState enum.
+func (e SandboxRuntimeState) Valid() bool {
+	switch e {
+	case SandboxRuntimeStateCreating:
+		return true
+	case SandboxRuntimeStateDestroyed:
+		return true
+	case SandboxRuntimeStateError:
+		return true
+	case SandboxRuntimeStateMissing:
+		return true
+	case SandboxRuntimeStatePaused:
+		return true
+	case SandboxRuntimeStateStarted:
+		return true
+	case SandboxRuntimeStateStopped:
 		return true
 	default:
 		return false
@@ -1521,6 +1738,45 @@ func (e SignupMode) Valid() bool {
 	}
 }
 
+// Defines values for SnapshotMachineState.
+const (
+	SnapshotMachineStateFailed  SnapshotMachineState = "failed"
+	SnapshotMachineStatePresent SnapshotMachineState = "present"
+	SnapshotMachineStatePulling SnapshotMachineState = "pulling"
+)
+
+// Valid indicates whether the value is a known member of the SnapshotMachineState enum.
+func (e SnapshotMachineState) Valid() bool {
+	switch e {
+	case SnapshotMachineStateFailed:
+		return true
+	case SnapshotMachineStatePresent:
+		return true
+	case SnapshotMachineStatePulling:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SnapshotRetention.
+const (
+	SnapshotRetentionPrewarm  SnapshotRetention = "prewarm"
+	SnapshotRetentionRequired SnapshotRetention = "required"
+)
+
+// Valid indicates whether the value is a known member of the SnapshotRetention enum.
+func (e SnapshotRetention) Valid() bool {
+	switch e {
+	case SnapshotRetentionPrewarm:
+		return true
+	case SnapshotRetentionRequired:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SocialProvider.
 const (
 	SocialProviderGithub SocialProvider = "github"
@@ -1539,6 +1795,24 @@ func (e SocialProvider) Valid() bool {
 	}
 }
 
+// Defines values for SpeedtestDirection.
+const (
+	SpeedtestDirectionDownload SpeedtestDirection = "download"
+	SpeedtestDirectionUpload   SpeedtestDirection = "upload"
+)
+
+// Valid indicates whether the value is a known member of the SpeedtestDirection enum.
+func (e SpeedtestDirection) Valid() bool {
+	switch e {
+	case SpeedtestDirectionDownload:
+		return true
+	case SpeedtestDirectionUpload:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TunnelCarrier.
 const (
 	TunnelCarrierHttp2 TunnelCarrier = "http2"
@@ -1551,6 +1825,21 @@ func (e TunnelCarrier) Valid() bool {
 	case TunnelCarrierHttp2:
 		return true
 	case TunnelCarrierQuic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VolumeAttachmentFilesystem.
+const (
+	VolumeAttachmentFilesystemExt4 VolumeAttachmentFilesystem = "ext4"
+)
+
+// Valid indicates whether the value is a known member of the VolumeAttachmentFilesystem enum.
+func (e VolumeAttachmentFilesystem) Valid() bool {
+	switch e {
+	case VolumeAttachmentFilesystemExt4:
 		return true
 	default:
 		return false
@@ -1643,6 +1932,22 @@ type AcceptedMachineUsageReceiptDto struct {
 	PayloadDigest                     string             `json:"payloadDigest"`
 }
 
+// BackupDetachedVolumePayload defines model for BackupDetachedVolumePayload.
+type BackupDetachedVolumePayload struct {
+	VolumeBackup VolumeBackupRequest `json:"volumeBackup"`
+}
+
+// BackupVolumesPayload defines model for BackupVolumesPayload.
+type BackupVolumesPayload struct {
+	AssignmentGeneration int                   `json:"assignmentGeneration"`
+	VolumeBackups        []VolumeBackupRequest `json:"volumeBackups"`
+}
+
+// BackupVolumesResult defines model for BackupVolumesResult.
+type BackupVolumesResult struct {
+	VolumeBackups []VolumeBackupResult `json:"volumeBackups"`
+}
+
 // BenchmarkBlocker defines model for BenchmarkBlocker.
 type BenchmarkBlocker string
 
@@ -1673,6 +1978,48 @@ type BenchmarkFailureDetail struct {
 	Summary string `json:"summary"`
 }
 
+// BenchmarkMachinePayload defines model for BenchmarkMachinePayload.
+type BenchmarkMachinePayload struct {
+	BenchmarkId openapi_types.UUID `json:"benchmarkId"`
+	ExpiresAt   time.Time          `json:"expiresAt"`
+	IssuedAt    time.Time          `json:"issuedAt"`
+	Nonce       string             `json:"nonce"`
+
+	// Profile Why the benchmark runs: machine registration or a spot check
+	Profile BenchmarkProfile `json:"profile"`
+	Shape   BenchmarkShape   `json:"shape"`
+
+	// SpeedtestToken Speedtest bearer token; registration benchmarks only
+	SpeedtestToken *string `json:"speedtestToken,omitempty"`
+
+	// SpeedtestUrl Edge speedtest endpoint; registration benchmarks only
+	SpeedtestUrl *string `json:"speedtestUrl,omitempty"`
+	SuiteVersion int     `json:"suiteVersion"`
+}
+
+// BenchmarkMachineResult defines model for BenchmarkMachineResult.
+type BenchmarkMachineResult struct {
+	BenchmarkId    openapi_types.UUID    `json:"benchmarkId"`
+	BenchmarkImage string                `json:"benchmarkImage"`
+	HostInventory  HostInventory         `json:"hostInventory"`
+	MachineKeyId   string                `json:"machineKeyId"`
+	Measurements   BenchmarkMeasurements `json:"measurements"`
+	Signature      []byte                `json:"signature"`
+	SignedAt       time.Time             `json:"signedAt"`
+}
+
+// BenchmarkMeasurements defines model for BenchmarkMeasurements.
+type BenchmarkMeasurements struct {
+	Cpu        *CpuMeasurement    `json:"cpu,omitempty"`
+	Disk       *DiskMeasurement   `json:"disk,omitempty"`
+	Gpus       []GpuMeasurement   `json:"gpus"`
+	Memory     *MemoryMeasurement `json:"memory,omitempty"`
+	Speedtests []SpeedtestReceipt `json:"speedtests"`
+}
+
+// BenchmarkProfile Why the benchmark runs: machine registration or a spot check
+type BenchmarkProfile string
+
 // BenchmarkRequestAvailability defines model for BenchmarkRequestAvailability.
 type BenchmarkRequestAvailability struct {
 	// Available A benchmark can be requested now
@@ -1681,11 +2028,38 @@ type BenchmarkRequestAvailability struct {
 	Message   *string           `json:"message"`
 }
 
+// BenchmarkShape defines model for BenchmarkShape.
+type BenchmarkShape struct {
+	Cpu       int `json:"cpu"`
+	DiskGib   int `json:"diskGib"`
+	Gpu       int `json:"gpu"`
+	MemoryGib int `json:"memoryGib"`
+}
+
 // BenchmarkState pending while it runs; passed; deferred after a transient problem and retried automatically; failed after a problem the host must fix
 type BenchmarkState string
 
 // BenchmarkTrigger defines model for BenchmarkTrigger.
 type BenchmarkTrigger string
+
+// BuildContext defines model for BuildContext.
+type BuildContext struct {
+	DownloadUrl string `json:"downloadUrl"`
+	Hash        string `json:"hash"`
+}
+
+// BuildSnapshotPayload defines model for BuildSnapshotPayload.
+type BuildSnapshotPayload struct {
+	BuildLogUploadUrl      string         `json:"buildLogUploadUrl"`
+	CacheRegistry          Registry       `json:"cacheRegistry"`
+	Contexts               []BuildContext `json:"contexts"`
+	Dockerfile             string         `json:"dockerfile"`
+	OwnerId                string         `json:"ownerId"`
+	PushToInternalRegistry bool           `json:"pushToInternalRegistry"`
+	Registry               *Registry      `json:"registry,omitempty"`
+	Snapshot               string         `json:"snapshot"`
+	SourceRegistries       []Registry     `json:"sourceRegistries"`
+}
 
 // CompleteEdgeEnrollmentDto defines model for CompleteEdgeEnrollmentDto.
 type CompleteEdgeEnrollmentDto struct {
@@ -1713,6 +2087,59 @@ type ConnectionProtocol string
 
 // Continent defines model for Continent.
 type Continent string
+
+// ConvergenceResult defines model for ConvergenceResult.
+type ConvergenceResult struct {
+	Diagnostic *string                                                     `json:"diagnostic,omitempty"`
+	ErrorCode  JobErrorCode                                                `json:"errorCode"`
+	Evidence   *map[string]ConvergenceResult_Evidence_AdditionalProperties `json:"evidence,omitempty"`
+
+	// Phase The stage of the workload lifecycle a result reports on
+	Phase           JobLifecyclePhase   `json:"phase"`
+	ReleaseIdentity string              `json:"releaseIdentity"`
+	Retryable       bool                `json:"retryable"`
+	RuntimeIdentity string              `json:"runtimeIdentity"`
+	TimingsMs       *map[string]float64 `json:"timingsMs,omitempty"`
+}
+
+// ConvergenceResultEvidence0 defines model for ConvergenceResult.Evidence.0.
+type ConvergenceResultEvidence0 = string
+
+// ConvergenceResultEvidence1 defines model for ConvergenceResult.Evidence.1.
+type ConvergenceResultEvidence1 = float64
+
+// ConvergenceResultEvidence2 defines model for ConvergenceResult.Evidence.2.
+type ConvergenceResultEvidence2 = bool
+
+// ConvergenceResult_Evidence_AdditionalProperties defines model for ConvergenceResult.evidence.AdditionalProperties.
+type ConvergenceResult_Evidence_AdditionalProperties struct {
+	union json.RawMessage
+}
+
+// CpuMeasurement defines model for CpuMeasurement.
+type CpuMeasurement struct {
+	IterationsPerThread int64          `json:"iterationsPerThread"`
+	MultiThreadScore    int            `json:"multiThreadScore"`
+	Root                []byte         `json:"root"`
+	Samples             []MerkleSample `json:"samples"`
+	SingleThreadScore   int            `json:"singleThreadScore"`
+	Threads             int            `json:"threads"`
+	WorkMillis          int64          `json:"workMillis"`
+}
+
+// CreateBackupPayload defines model for CreateBackupPayload.
+type CreateBackupPayload struct {
+	AssignmentGeneration int                   `json:"assignmentGeneration"`
+	Registry             Registry              `json:"registry"`
+	Snapshot             string                `json:"snapshot"`
+	VolumeBackups        []VolumeBackupRequest `json:"volumeBackups"`
+}
+
+// CreateBackupResult defines model for CreateBackupResult.
+type CreateBackupResult struct {
+	BackupSizeBytes int64                `json:"backupSizeBytes"`
+	VolumeBackups   []VolumeBackupResult `json:"volumeBackups"`
+}
 
 // CreateEdgeSessionDto defines model for CreateEdgeSessionDto.
 type CreateEdgeSessionDto struct {
@@ -1807,6 +2234,46 @@ type CreatedMachineEnrollmentKey struct {
 
 	// Start First characters of the key, for display
 	Start *string `json:"start"`
+}
+
+// DesiredSandbox defines model for DesiredSandbox.
+type DesiredSandbox struct {
+	AssignmentGeneration int                `json:"assignmentGeneration"`
+	Directives           *SandboxDirectives `json:"directives,omitempty"`
+	HasSecrets           bool               `json:"hasSecrets"`
+
+	// Lifecycle The runtime lifecycle the machine converges a sandbox to
+	Lifecycle         SandboxLifecycle   `json:"lifecycle"`
+	RestoreFromBackup *string            `json:"restoreFromBackup,omitempty"`
+	SandboxId         openapi_types.UUID `json:"sandboxId"`
+
+	// Spec What the sandbox runs; exactly one of image, backup or fork is set
+	Spec SandboxSpec `json:"spec"`
+
+	// SpecDigest Lowercase hexadecimal SHA-256 of the canonical spec
+	SpecDigest     string `json:"specDigest"`
+	SpecGeneration int    `json:"specGeneration"`
+}
+
+// DesiredSnapshot A snapshot the machine holds; exactly one of registry or local is set
+type DesiredSnapshot struct {
+	Digest   *string                 `json:"digest,omitempty"`
+	Local    *SnapshotLocalSource    `json:"local,omitempty"`
+	Ref      string                  `json:"ref"`
+	Registry *SnapshotRegistrySource `json:"registry,omitempty"`
+
+	// Retention Whether a running sandbox needs the snapshot or the machine only prewarms it
+	Retention SnapshotRetention    `json:"retention"`
+	Template  *TemplatePreparation `json:"template,omitempty"`
+}
+
+// DiskMeasurement defines model for DiskMeasurement.
+type DiskMeasurement struct {
+	FsyncLatencyP99Micros int `json:"fsyncLatencyP99Micros"`
+	RandomReadIops        int `json:"randomReadIops"`
+	ReadLatencyP99Micros  int `json:"readLatencyP99Micros"`
+	SequentialReadMibps   int `json:"sequentialReadMibps"`
+	SequentialWriteMibps  int `json:"sequentialWriteMibps"`
 }
 
 // EdgeAccessSessionDto defines model for EdgeAccessSessionDto.
@@ -2190,8 +2657,41 @@ type ExposureBackendState string
 // ExposureVisibility defines model for ExposureVisibility.
 type ExposureVisibility string
 
+// FingerprintComponent defines model for FingerprintComponent.
+type FingerprintComponent struct {
+	Kind        FingerprintKind `json:"kind"`
+	ValueDigest string          `json:"valueDigest"`
+}
+
+// FingerprintKind defines model for FingerprintKind.
+type FingerprintKind string
+
+// GpuMeasurement defines model for GpuMeasurement.
+type GpuMeasurement struct {
+	GemmRoot             []byte         `json:"gemmRoot"`
+	GemmSamples          []MerkleSample `json:"gemmSamples"`
+	MemoryGib            int            `json:"memoryGib"`
+	PciDeviceId          string         `json:"pciDeviceId"`
+	PcieCurrentSpeedMts  int            `json:"pcieCurrentSpeedMts"`
+	PcieCurrentWidth     int            `json:"pcieCurrentWidth"`
+	PcieMaxSpeedMts      int            `json:"pcieMaxSpeedMts"`
+	PcieMaxWidth         int            `json:"pcieMaxWidth"`
+	RetiredPagesPending  bool           `json:"retiredPagesPending"`
+	Tflops               int            `json:"tflops"`
+	UncorrectedEccErrors int64          `json:"uncorrectedEccErrors"`
+	Uuid                 string         `json:"uuid"`
+	VramBytes            int64          `json:"vramBytes"`
+}
+
 // GpuType defines model for GpuType.
 type GpuType string
+
+// HostInventory defines model for HostInventory.
+type HostInventory struct {
+	Components      []FingerprintComponent `json:"components"`
+	CpuModel        string                 `json:"cpuModel"`
+	InventoryDigest string                 `json:"inventoryDigest"`
+}
 
 // HostMachine defines model for HostMachine.
 type HostMachine struct {
@@ -2308,6 +2808,12 @@ type HostSettlementStatus string
 // HttpUpstreamProtocol defines model for HttpUpstreamProtocol.
 type HttpUpstreamProtocol string
 
+// InspectSnapshotPayload defines model for InspectSnapshotPayload.
+type InspectSnapshotPayload struct {
+	Registry *Registry `json:"registry,omitempty"`
+	Snapshot string    `json:"snapshot"`
+}
+
 // IspComplaint defines model for IspComplaint.
 type IspComplaint struct {
 	CreatedAt    time.Time            `json:"createdAt"`
@@ -2374,10 +2880,8 @@ type Job struct {
 	LeaseToken *openapi_types.UUID `json:"leaseToken,omitempty"`
 
 	// MaxAttempts Maximum permitted execution attempts
-	MaxAttempts int32 `json:"maxAttempts"`
-
-	// Payload Job-specific JSON-encoded payload data (operational metadata)
-	Payload *string `json:"payload,omitempty"`
+	MaxAttempts int32       `json:"maxAttempts"`
+	Payload     *JobPayload `json:"payload,omitempty"`
 
 	// ResourceId The ID of the resource this job operates on (sandboxId, snapshotRef, etc.)
 	//
@@ -2420,14 +2924,16 @@ type JobErrorCode string
 
 // JobExecutionResultDto defines model for JobExecutionResultDto.
 type JobExecutionResultDto struct {
-	Diagnostic      *string                                                         `json:"diagnostic,omitempty"`
-	ErrorCode       JobErrorCode                                                    `json:"errorCode"`
-	Evidence        *map[string]JobExecutionResultDto_Evidence_AdditionalProperties `json:"evidence,omitempty"`
-	Outcome         JobExecutionResultDtoOutcome                                    `json:"outcome"`
-	Phase           JobExecutionResultDtoPhase                                      `json:"phase"`
-	ReleaseIdentity string                                                          `json:"releaseIdentity"`
-	Retryable       bool                                                            `json:"retryable"`
-	RuntimeIdentity string                                                          `json:"runtimeIdentity"`
+	Diagnostic *string                                                         `json:"diagnostic,omitempty"`
+	ErrorCode  JobErrorCode                                                    `json:"errorCode"`
+	Evidence   *map[string]JobExecutionResultDto_Evidence_AdditionalProperties `json:"evidence,omitempty"`
+	Outcome    JobExecutionResultDtoOutcome                                    `json:"outcome"`
+
+	// Phase The stage of the workload lifecycle a result reports on
+	Phase           JobLifecyclePhase `json:"phase"`
+	ReleaseIdentity string            `json:"releaseIdentity"`
+	Retryable       bool              `json:"retryable"`
+	RuntimeIdentity string            `json:"runtimeIdentity"`
 
 	// SchemaVersion Example: 1
 	SchemaVersion JobExecutionResultDtoSchemaVersion `json:"schemaVersion"`
@@ -2451,11 +2957,39 @@ type JobExecutionResultDto_Evidence_AdditionalProperties struct {
 // JobExecutionResultDtoOutcome defines model for JobExecutionResultDto.Outcome.
 type JobExecutionResultDtoOutcome string
 
-// JobExecutionResultDtoPhase defines model for JobExecutionResultDto.Phase.
-type JobExecutionResultDtoPhase string
-
 // JobExecutionResultDtoSchemaVersion Example: 1
 type JobExecutionResultDtoSchemaVersion float64
+
+// JobLifecyclePhase The stage of the workload lifecycle a result reports on
+type JobLifecyclePhase string
+
+// JobPayload The input of the job; exactly one member, named after the job type, is set
+type JobPayload struct {
+	BackupDetachedVolume *BackupDetachedVolumePayload `json:"backupDetachedVolume,omitempty"`
+	BackupVolumes        *BackupVolumesPayload        `json:"backupVolumes,omitempty"`
+	BenchmarkMachine     *BenchmarkMachinePayload     `json:"benchmarkMachine,omitempty"`
+	BuildSnapshot        *BuildSnapshotPayload        `json:"buildSnapshot,omitempty"`
+	CreateBackup         *CreateBackupPayload         `json:"createBackup,omitempty"`
+	InspectSnapshot      *InspectSnapshotPayload      `json:"inspectSnapshot,omitempty"`
+	PublishSnapshot      *PublishSnapshotPayload      `json:"publishSnapshot,omitempty"`
+	QualifyMachine       *MachineQualificationRequest `json:"qualifyMachine,omitempty"`
+	ResizeVolume         *ResizeVolumePayload         `json:"resizeVolume,omitempty"`
+	RestoreVolume        *RestoreVolumePayload        `json:"restoreVolume,omitempty"`
+	SnapshotSandbox      *SnapshotSandboxPayload      `json:"snapshotSandbox,omitempty"`
+}
+
+// JobResult What the job produced; exactly one member, named after the job type, is set
+type JobResult struct {
+	BackupDetachedVolume *BackupVolumesResult                  `json:"backupDetachedVolume,omitempty"`
+	BackupVolumes        *BackupVolumesResult                  `json:"backupVolumes,omitempty"`
+	BenchmarkMachine     *BenchmarkMachineResult               `json:"benchmarkMachine,omitempty"`
+	BuildSnapshot        *SnapshotInfoResult                   `json:"buildSnapshot,omitempty"`
+	CreateBackup         *CreateBackupResult                   `json:"createBackup,omitempty"`
+	InspectSnapshot      *SnapshotDigestResult                 `json:"inspectSnapshot,omitempty"`
+	PublishSnapshot      *SnapshotInfoResult                   `json:"publishSnapshot,omitempty"`
+	QualifyMachine       *MachineQualificationEvidenceEnvelope `json:"qualifyMachine,omitempty"`
+	SnapshotSandbox      *SnapshotSandboxResult                `json:"snapshotSandbox,omitempty"`
+}
 
 // JobStatus defines model for JobStatus.
 type JobStatus string
@@ -2760,7 +3294,7 @@ type MachineDesiredState struct {
 	Revision string `json:"revision"`
 
 	// Sandboxes The sandboxes and snapshots the machine runs; omitted when unchanged since the revision sent in If-None-Match
-	Sandboxes *MachineSandboxDesiredStateDto `json:"sandboxes,omitempty"`
+	Sandboxes *MachineSandboxDesiredState `json:"sandboxes,omitempty"`
 
 	// Settlement The payment channels paying the machine's host key, their latest vouchers and the relayer's fee quote; omitted when unchanged since the revision sent in If-None-Match
 	Settlement *MachineSettlementDocument `json:"settlement,omitempty"`
@@ -3445,18 +3979,6 @@ type MachineMeasurementDistribution struct {
 	P99 int64 `json:"p99"`
 }
 
-// MachineObservedStatusReportDto defines model for MachineObservedStatusReportDto.
-type MachineObservedStatusReportDto struct {
-	// Report Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReport
-	Report string `json:"report"`
-}
-
-// MachineObservedStatusResultDto defines model for MachineObservedStatusResultDto.
-type MachineObservedStatusResultDto struct {
-	// Result Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReportResult
-	Result string `json:"result"`
-}
-
 // MachineOffer defines model for MachineOffer.
 type MachineOffer struct {
 	// DiskGiB Most disk offered, in GiB; null offers all the machine admits
@@ -3525,12 +4047,90 @@ type MachinePlatformArtifact struct {
 	ProtocolVersion int `json:"protocolVersion"`
 }
 
+// MachineQualificationCanary defines model for MachineQualificationCanary.
+type MachineQualificationCanary struct {
+	Cpu        int    `json:"cpu"`
+	MemoryGiB  int    `json:"memoryGiB"`
+	Snapshot   string `json:"snapshot"`
+	StorageGiB int    `json:"storageGiB"`
+}
+
+// MachineQualificationCheck defines model for MachineQualificationCheck.
+type MachineQualificationCheck string
+
 // MachineQualificationCheckDto defines model for MachineQualificationCheckDto.
 type MachineQualificationCheckDto struct {
 	CheckId    string  `json:"checkId"`
 	DurationMs float64 `json:"durationMs"`
 	Passed     bool    `json:"passed"`
 	ReasonCode string  `json:"reasonCode"`
+}
+
+// MachineQualificationCheckResult defines model for MachineQualificationCheckResult.
+type MachineQualificationCheckResult struct {
+	CheckId    string `json:"checkId"`
+	DurationMs int    `json:"durationMs"`
+	Passed     bool   `json:"passed"`
+	ReasonCode string `json:"reasonCode"`
+}
+
+// MachineQualificationEvidenceEnvelope defines model for MachineQualificationEvidenceEnvelope.
+type MachineQualificationEvidenceEnvelope struct {
+	Payload   MachineQualificationEvidencePayload `json:"payload"`
+	Signature string                              `json:"signature"`
+}
+
+// MachineQualificationEvidencePayload defines model for MachineQualificationEvidencePayload.
+type MachineQualificationEvidencePayload struct {
+	Audience               string                                           `json:"audience"`
+	ChallengeId            openapi_types.UUID                               `json:"challengeId"`
+	CheckResults           []MachineQualificationCheckResult                `json:"checkResults"`
+	CompletedAt            time.Time                                        `json:"completedAt"`
+	EnvironmentFingerprint string                                           `json:"environmentFingerprint"`
+	InputFingerprint       string                                           `json:"inputFingerprint"`
+	IssuedAt               time.Time                                        `json:"issuedAt"`
+	MachineId              openapi_types.UUID                               `json:"machineId"`
+	MachineKeyId           string                                           `json:"machineKeyId"`
+	Metrics                map[string]int                                   `json:"metrics"`
+	Nonce                  string                                           `json:"nonce"`
+	PolicyVersion          int                                              `json:"policyVersion"`
+	ReleaseDigest          string                                           `json:"releaseDigest"`
+	RequestDigest          string                                           `json:"requestDigest"`
+	SchemaVersion          MachineQualificationEvidencePayloadSchemaVersion `json:"schemaVersion"`
+	SessionGeneration      int                                              `json:"sessionGeneration"`
+	SessionId              openapi_types.UUID                               `json:"sessionId"`
+}
+
+// MachineQualificationEvidencePayloadSchemaVersion defines model for MachineQualificationEvidencePayload.SchemaVersion.
+type MachineQualificationEvidencePayloadSchemaVersion float64
+
+// MachineQualificationRequest defines model for MachineQualificationRequest.
+type MachineQualificationRequest struct {
+	Audience          string                                   `json:"audience"`
+	Canary            MachineQualificationCanary               `json:"canary"`
+	ChallengeId       openapi_types.UUID                       `json:"challengeId"`
+	ExpiresAt         time.Time                                `json:"expiresAt"`
+	InputFingerprint  string                                   `json:"inputFingerprint"`
+	IssuedAt          time.Time                                `json:"issuedAt"`
+	MachineId         openapi_types.UUID                       `json:"machineId"`
+	MachineKeyId      string                                   `json:"machineKeyId"`
+	Nonce             string                                   `json:"nonce"`
+	PolicyVersion     int                                      `json:"policyVersion"`
+	RequestedCheckIds []MachineQualificationCheck              `json:"requestedCheckIds"`
+	SchemaVersion     MachineQualificationRequestSchemaVersion `json:"schemaVersion"`
+	SessionGeneration int                                      `json:"sessionGeneration"`
+	SessionId         openapi_types.UUID                       `json:"sessionId"`
+	WorkLimits        MachineQualificationWorkLimits           `json:"workLimits"`
+}
+
+// MachineQualificationRequestSchemaVersion defines model for MachineQualificationRequest.SchemaVersion.
+type MachineQualificationRequestSchemaVersion float64
+
+// MachineQualificationWorkLimits defines model for MachineQualificationWorkLimits.
+type MachineQualificationWorkLimits struct {
+	CpuIterations          int   `json:"cpuIterations"`
+	DiskSampleBytes        int64 `json:"diskSampleBytes"`
+	MaximumDurationSeconds int   `json:"maximumDurationSeconds"`
 }
 
 // MachineReadiness defines model for MachineReadiness.
@@ -3636,19 +4236,15 @@ type MachineSandboxConnections struct {
 	SandboxId  openapi_types.UUID `json:"sandboxId"`
 }
 
-// MachineSandboxDesiredStateDto defines model for MachineSandboxDesiredStateDto.
-type MachineSandboxDesiredStateDto struct {
-	// Digest Lowercase hexadecimal SHA-256 of the document
-	Digest string `json:"digest"`
-
-	// Document Proto3 JSON of machine.v1alpha1.MachineDesiredState
-	Document string `json:"document"`
-}
-
-// MachineSandboxSecretsDto defines model for MachineSandboxSecretsDto.
-type MachineSandboxSecretsDto struct {
-	// Secrets Proto3 JSON of machine.v1alpha1.SandboxSecrets
-	Secrets string `json:"secrets"`
+// MachineSandboxDesiredState defines model for MachineSandboxDesiredState.
+type MachineSandboxDesiredState struct {
+	// Digest Lowercase hexadecimal SHA-256 of the canonical document without its digest
+	Digest      string            `json:"digest"`
+	ExpiresAt   time.Time         `json:"expiresAt"`
+	GeneratedAt time.Time         `json:"generatedAt"`
+	Revision    int64             `json:"revision"`
+	Sandboxes   []DesiredSandbox  `json:"sandboxes"`
+	Snapshots   []DesiredSnapshot `json:"snapshots"`
 }
 
 // MachineServiceHealth defines model for MachineServiceHealth.
@@ -3812,16 +4408,10 @@ type MachineSignedVoucher struct {
 	Timestamp string `json:"timestamp"`
 }
 
-// MachineSnapshotInventoryReportDto defines model for MachineSnapshotInventoryReportDto.
-type MachineSnapshotInventoryReportDto struct {
-	// Inventory Proto3 JSON of machine.v1alpha1.MachineSnapshotInventory
-	Inventory string `json:"inventory"`
-}
-
-// MachineSnapshotRegistryCredentialsDto defines model for MachineSnapshotRegistryCredentialsDto.
-type MachineSnapshotRegistryCredentialsDto struct {
-	// Credentials Proto3 JSON of machine.v1alpha1.SnapshotRegistryCredentials
-	Credentials string `json:"credentials"`
+// MachineSnapshotInventory defines model for MachineSnapshotInventory.
+type MachineSnapshotInventory struct {
+	DesiredStateRevision int64              `json:"desiredStateRevision"`
+	Snapshots            []ObservedSnapshot `json:"snapshots"`
 }
 
 // MachineSshAccessDto defines model for MachineSshAccessDto.
@@ -4142,8 +4732,56 @@ type MachineVoucherSigner struct {
 	ThawEndsAt *time.Time `json:"thawEndsAt"`
 }
 
+// MemoryMeasurement defines model for MemoryMeasurement.
+type MemoryMeasurement struct {
+	BandwidthMibps      int   `json:"bandwidthMibps"`
+	Bytes               int64 `json:"bytes"`
+	LatencyNs           int   `json:"latencyNs"`
+	PageTouchP999Micros int   `json:"pageTouchP999Micros"`
+}
+
+// MerkleSample defines model for MerkleSample.
+type MerkleSample struct {
+	Index int64    `json:"index"`
+	Leaf  []byte   `json:"leaf"`
+	Path  [][]byte `json:"path"`
+}
+
+// NetworkPolicy defines model for NetworkPolicy.
+type NetworkPolicy struct {
+	AllowList               *string `json:"allowList,omitempty"`
+	BlockAll                bool    `json:"blockAll"`
+	DomainAllowList         *string `json:"domainAllowList,omitempty"`
+	EgressBandwidthBps      *int64  `json:"egressBandwidthBps,omitempty"`
+	IngressBandwidthBps     *int64  `json:"ingressBandwidthBps,omitempty"`
+	NewConnectionsPerSecond *int    `json:"newConnectionsPerSecond,omitempty"`
+}
+
 // NetworkProtocol defines model for NetworkProtocol.
 type NetworkProtocol string
+
+// ObjectStorageUpload defines model for ObjectStorageUpload.
+type ObjectStorageUpload struct {
+	AccessKeyId     string    `json:"accessKeyId"`
+	Bucket          string    `json:"bucket"`
+	ContentType     string    `json:"contentType"`
+	Endpoint        string    `json:"endpoint"`
+	ExpiresAt       time.Time `json:"expiresAt"`
+	Key             string    `json:"key"`
+	Region          string    `json:"region"`
+	SecretAccessKey string    `json:"secretAccessKey"`
+	SessionToken    string    `json:"sessionToken"`
+}
+
+// ObservedSnapshot defines model for ObservedSnapshot.
+type ObservedSnapshot struct {
+	Digest      *string              `json:"digest,omitempty"`
+	ErrorReason *string              `json:"errorReason,omitempty"`
+	Ref         string               `json:"ref"`
+	SizeBytes   int64                `json:"sizeBytes"`
+	State       SnapshotMachineState `json:"state"`
+	Template    *PreparedTemplate    `json:"template,omitempty"`
+}
 
 // PayoutReadiness defines model for PayoutReadiness.
 type PayoutReadiness string
@@ -4152,6 +4790,15 @@ type PayoutReadiness string
 type PollJobsResponse struct {
 	// Jobs List of jobs
 	Jobs []Job `json:"jobs"`
+}
+
+// PreparedTemplate defines model for PreparedTemplate.
+type PreparedTemplate struct {
+	Capabilities []SandboxCapability `json:"capabilities"`
+	CpuQuota     int                 `json:"cpuQuota"`
+	Key          string              `json:"key"`
+	MemoryQuota  int                 `json:"memoryQuota"`
+	StorageQuota int                 `json:"storageQuota"`
 }
 
 // PriceCard defines model for PriceCard.
@@ -4305,6 +4952,14 @@ type PublicSettlementConfig struct {
 // PublicSettlementConfigChainId EIP-155 chain id of the settlement chain
 type PublicSettlementConfigChainId float64
 
+// PublishSnapshotPayload defines model for PublishSnapshotPayload.
+type PublishSnapshotPayload struct {
+	DestinationRef      string    `json:"destinationRef"`
+	DestinationRegistry Registry  `json:"destinationRegistry"`
+	SourceRef           string    `json:"sourceRef"`
+	SourceRegistry      *Registry `json:"sourceRegistry,omitempty"`
+}
+
 // RatePercentiles defines model for RatePercentiles.
 type RatePercentiles struct {
 	// High 90th percentile ask, micro-USD
@@ -4338,6 +4993,16 @@ type RegisterPayoutAddress struct {
 	Signature string `json:"signature"`
 }
 
+// Registry defines model for Registry.
+type Registry struct {
+	Password *string `json:"password,omitempty"`
+	Project  *string `json:"project,omitempty"`
+
+	// Url Registry endpoint
+	Url      string  `json:"url"`
+	Username *string `json:"username,omitempty"`
+}
+
 // RenewEdgeSessionDto defines model for RenewEdgeSessionDto.
 type RenewEdgeSessionDto struct {
 	ExpiresAt time.Time `json:"expiresAt"`
@@ -4357,13 +5022,153 @@ type RenewMachineSessionDto struct {
 	ExpiresAt time.Time `json:"expiresAt"`
 }
 
+// ResizeVolumePayload defines model for ResizeVolumePayload.
+type ResizeVolumePayload struct {
+	TargetSizeGiB int `json:"targetSizeGiB"`
+}
+
 // ResolveSshRelayDto defines model for ResolveSshRelayDto.
 type ResolveSshRelayDto struct {
 	Token string `json:"token"`
 }
 
+// RestoreVolumeBackup defines model for RestoreVolumeBackup.
+type RestoreVolumeBackup struct {
+	ExpectedVolumeSizeBytes int64                `json:"expectedVolumeSizeBytes"`
+	Manifest                VolumeBackupObject   `json:"manifest"`
+	Packs                   []VolumeBackupObject `json:"packs"`
+}
+
+// RestoreVolumePayload defines model for RestoreVolumePayload.
+type RestoreVolumePayload struct {
+	Backup           RestoreVolumeBackup            `json:"backup"`
+	BackupGeneration int                            `json:"backupGeneration"`
+	Filesystem       RestoreVolumePayloadFilesystem `json:"filesystem"`
+	Name             string                         `json:"name"`
+	SizeGiB          int                            `json:"sizeGiB"`
+}
+
+// RestoreVolumePayloadFilesystem defines model for RestoreVolumePayload.Filesystem.
+type RestoreVolumePayloadFilesystem string
+
+// SandboxBackupSource defines model for SandboxBackupSource.
+type SandboxBackupSource struct {
+	Ref string `json:"ref"`
+}
+
 // SandboxCapability defines model for SandboxCapability.
 type SandboxCapability string
+
+// SandboxDirectives defines model for SandboxDirectives.
+type SandboxDirectives struct {
+	ForceStop bool             `json:"forceStop"`
+	Recovery  *SandboxRecovery `json:"recovery,omitempty"`
+}
+
+// SandboxForkSource defines model for SandboxForkSource.
+type SandboxForkSource struct {
+	SnapshotDiskGib int                `json:"snapshotDiskGib"`
+	SourceSandboxId openapi_types.UUID `json:"sourceSandboxId"`
+}
+
+// SandboxImage defines model for SandboxImage.
+type SandboxImage struct {
+	Entrypoint []string `json:"entrypoint"`
+	Ref        string   `json:"ref"`
+}
+
+// SandboxLifecycle The runtime lifecycle the machine converges a sandbox to
+type SandboxLifecycle string
+
+// SandboxMode Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
+type SandboxMode string
+
+// SandboxObservedStatus defines model for SandboxObservedStatus.
+type SandboxObservedStatus struct {
+	AssignmentGeneration   int                `json:"assignmentGeneration"`
+	DaemonVersion          *string            `json:"daemonVersion,omitempty"`
+	ErrorReason            *string            `json:"errorReason,omitempty"`
+	ForkDiskGib            int                `json:"forkDiskGib"`
+	ObservedAt             time.Time          `json:"observedAt"`
+	ObservedSpecGeneration int                `json:"observedSpecGeneration"`
+	PaymentHeld            bool               `json:"paymentHeld"`
+	Recoverable            bool               `json:"recoverable"`
+	Restarting             bool               `json:"restarting"`
+	Result                 *ConvergenceResult `json:"result,omitempty"`
+	SandboxId              openapi_types.UUID `json:"sandboxId"`
+
+	// State The runtime state a machine observed for a sandbox
+	State      SandboxRuntimeState `json:"state"`
+	StopReason *string             `json:"stopReason,omitempty"`
+}
+
+// SandboxObservedStatusAcknowledgement defines model for SandboxObservedStatusAcknowledgement.
+type SandboxObservedStatusAcknowledgement struct {
+	Reason    *string            `json:"reason,omitempty"`
+	SandboxId openapi_types.UUID `json:"sandboxId"`
+
+	// Verdict How the control plane handled one observed sandbox status
+	Verdict SandboxObservedStatusVerdict `json:"verdict"`
+}
+
+// SandboxObservedStatusReport defines model for SandboxObservedStatusReport.
+type SandboxObservedStatusReport struct {
+	DesiredStateRevision int64                   `json:"desiredStateRevision"`
+	Statuses             []SandboxObservedStatus `json:"statuses"`
+}
+
+// SandboxObservedStatusReportResult defines model for SandboxObservedStatusReportResult.
+type SandboxObservedStatusReportResult struct {
+	Acknowledgements []SandboxObservedStatusAcknowledgement `json:"acknowledgements"`
+}
+
+// SandboxObservedStatusVerdict How the control plane handled one observed sandbox status
+type SandboxObservedStatusVerdict string
+
+// SandboxRecovery defines model for SandboxRecovery.
+type SandboxRecovery struct {
+	BackupErrorReason *string `json:"backupErrorReason,omitempty"`
+	ErrorReason       *string `json:"errorReason,omitempty"`
+}
+
+// SandboxResources defines model for SandboxResources.
+type SandboxResources struct {
+	CpuQuota     int `json:"cpuQuota"`
+	GpuQuota     int `json:"gpuQuota"`
+	MemoryQuota  int `json:"memoryQuota"`
+	StorageQuota int `json:"storageQuota"`
+}
+
+// SandboxRuntimeState The runtime state a machine observed for a sandbox
+type SandboxRuntimeState string
+
+// SandboxSecrets defines model for SandboxSecrets.
+type SandboxSecrets struct {
+	AssignmentGeneration int                `json:"assignmentGeneration"`
+	Env                  map[string]string  `json:"env"`
+	SandboxId            openapi_types.UUID `json:"sandboxId"`
+	SpecGeneration       int                `json:"specGeneration"`
+}
+
+// SandboxSpec What the sandbox runs; exactly one of image, backup or fork is set
+type SandboxSpec struct {
+	Backup          *SandboxBackupSource `json:"backup,omitempty"`
+	Capabilities    []SandboxCapability  `json:"capabilities"`
+	Env             map[string]string    `json:"env"`
+	Fork            *SandboxForkSource   `json:"fork,omitempty"`
+	Image           *SandboxImage        `json:"image,omitempty"`
+	Labels          map[string]string    `json:"labels"`
+	LinkedSandboxId *openapi_types.UUID  `json:"linkedSandboxId,omitempty"`
+
+	// Mode Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
+	Mode      SandboxMode        `json:"mode"`
+	Name      *string            `json:"name,omitempty"`
+	Network   NetworkPolicy      `json:"network"`
+	OsUser    string             `json:"osUser"`
+	Resources SandboxResources   `json:"resources"`
+	UserId    string             `json:"userId"`
+	Volumes   []VolumeAttachment `json:"volumes"`
+}
 
 // SettleMachineChannels defines model for SettleMachineChannels.
 type SettleMachineChannels struct {
@@ -4386,8 +5191,79 @@ type SettleMachineChannels struct {
 // SignupMode Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
 type SignupMode string
 
+// SnapshotDigestResult defines model for SnapshotDigestResult.
+type SnapshotDigestResult struct {
+	Hash   string  `json:"hash"`
+	SizeGB float64 `json:"sizeGB"`
+}
+
+// SnapshotInfoResult defines model for SnapshotInfoResult.
+type SnapshotInfoResult struct {
+	Cmd        []string `json:"cmd"`
+	Entrypoint []string `json:"entrypoint"`
+	Hash       string   `json:"hash"`
+	Name       string   `json:"name"`
+	SizeGB     float64  `json:"sizeGB"`
+}
+
+// SnapshotLocalSource defines model for SnapshotLocalSource.
+type SnapshotLocalSource = map[string]interface{}
+
+// SnapshotMachineState defines model for SnapshotMachineState.
+type SnapshotMachineState string
+
+// SnapshotRegistryCredentials defines model for SnapshotRegistryCredentials.
+type SnapshotRegistryCredentials struct {
+	Registry   Registry           `json:"registry"`
+	RegistryId openapi_types.UUID `json:"registryId"`
+}
+
+// SnapshotRegistrySource defines model for SnapshotRegistrySource.
+type SnapshotRegistrySource struct {
+	RegistryId *openapi_types.UUID `json:"registryId,omitempty"`
+}
+
+// SnapshotRetention Whether a running sandbox needs the snapshot or the machine only prewarms it
+type SnapshotRetention string
+
+// SnapshotSandboxPayload defines model for SnapshotSandboxPayload.
+type SnapshotSandboxPayload struct {
+	AssignmentGeneration int      `json:"assignmentGeneration"`
+	Reference            string   `json:"reference"`
+	Registry             Registry `json:"registry"`
+}
+
+// SnapshotSandboxResult defines model for SnapshotSandboxResult.
+type SnapshotSandboxResult struct {
+	Cmd        []string `json:"cmd"`
+	Entrypoint []string `json:"entrypoint"`
+	Hash       *string  `json:"hash,omitempty"`
+	Ref        string   `json:"ref"`
+	SizeGB     float64  `json:"sizeGB"`
+}
+
 // SocialProvider defines model for SocialProvider.
 type SocialProvider string
+
+// SpeedtestDirection defines model for SpeedtestDirection.
+type SpeedtestDirection string
+
+// SpeedtestReceipt defines model for SpeedtestReceipt.
+type SpeedtestReceipt struct {
+	Bytes                 int64              `json:"bytes"`
+	Direction             SpeedtestDirection `json:"direction"`
+	EdgeKeyId             string             `json:"edgeKeyId"`
+	FinishedAt            time.Time          `json:"finishedAt"`
+	MeasuredBytes         int64              `json:"measuredBytes"`
+	MeasuredStartedAt     time.Time          `json:"measuredStartedAt"`
+	MinRttMicros          int                `json:"minRttMicros"`
+	RetransmittedSegments int64              `json:"retransmittedSegments"`
+	RttVarianceMicros     int                `json:"rttVarianceMicros"`
+	SentSegments          int64              `json:"sentSegments"`
+	Signature             []byte             `json:"signature"`
+	SmoothedRttMicros     int                `json:"smoothedRttMicros"`
+	StartedAt             time.Time          `json:"startedAt"`
+}
 
 // SpeedtestTokenKey defines model for SpeedtestTokenKey.
 type SpeedtestTokenKey struct {
@@ -4396,6 +5272,14 @@ type SpeedtestTokenKey struct {
 
 	// PublicKey Ed25519 public key as SPKI PEM
 	PublicKey string `json:"publicKey"`
+}
+
+// TemplatePreparation defines model for TemplatePreparation.
+type TemplatePreparation struct {
+	Capabilities []SandboxCapability `json:"capabilities"`
+	CpuQuota     int                 `json:"cpuQuota"`
+	MemoryQuota  int                 `json:"memoryQuota"`
+	StorageQuota int                 `json:"storageQuota"`
 }
 
 // TunnelCarrier defines model for TunnelCarrier.
@@ -4413,10 +5297,8 @@ type UpdateJobStatus struct {
 	ExecutionResult JobExecutionResultDto `json:"executionResult"`
 
 	// LeaseToken Opaque lease token returned with the claimed job
-	LeaseToken openapi_types.UUID `json:"leaseToken"`
-
-	// ResultMetadata Result metadata for the job
-	ResultMetadata *string `json:"resultMetadata,omitempty"`
+	LeaseToken     openapi_types.UUID `json:"leaseToken"`
+	ResultMetadata *JobResult         `json:"resultMetadata,omitempty"`
 
 	// Status The new status of the job
 	//
@@ -4448,6 +5330,52 @@ type UpdateMachineListing struct {
 type UpdateMachineSchedulingDto struct {
 	// Unschedulable Whether the machine must be excluded from new placements
 	Unschedulable bool `json:"unschedulable"`
+}
+
+// VolumeAttachment defines model for VolumeAttachment.
+type VolumeAttachment struct {
+	FencingToken openapi_types.UUID         `json:"fencingToken"`
+	Filesystem   VolumeAttachmentFilesystem `json:"filesystem"`
+	Generation   int                        `json:"generation"`
+	MountPath    string                     `json:"mountPath"`
+	Name         string                     `json:"name"`
+	SizeGiB      int                        `json:"sizeGiB"`
+	Subpath      *string                    `json:"subpath,omitempty"`
+	VolumeId     openapi_types.UUID         `json:"volumeId"`
+}
+
+// VolumeAttachmentFilesystem defines model for VolumeAttachment.Filesystem.
+type VolumeAttachmentFilesystem string
+
+// VolumeBackupObject defines model for VolumeBackupObject.
+type VolumeBackupObject struct {
+	ArtifactId  openapi_types.UUID `json:"artifactId"`
+	DataKey     string             `json:"dataKey"`
+	DownloadUrl string             `json:"downloadUrl"`
+}
+
+// VolumeBackupRequest defines model for VolumeBackupRequest.
+type VolumeBackupRequest struct {
+	ArtifactId           openapi_types.UUID  `json:"artifactId"`
+	AttachmentGeneration int                 `json:"attachmentGeneration"`
+	BackupGeneration     int                 `json:"backupGeneration"`
+	Base                 *VolumeBackupObject `json:"base,omitempty"`
+	DataKey              string              `json:"dataKey"`
+	FencingToken         openapi_types.UUID  `json:"fencingToken"`
+	ManifestUploadUrl    string              `json:"manifestUploadUrl"`
+	PackUpload           ObjectStorageUpload `json:"packUpload"`
+	VolumeId             openapi_types.UUID  `json:"volumeId"`
+}
+
+// VolumeBackupResult defines model for VolumeBackupResult.
+type VolumeBackupResult struct {
+	ArtifactId            openapi_types.UUID   `json:"artifactId"`
+	BackupGeneration      int                  `json:"backupGeneration"`
+	ChangedBytes          int64                `json:"changedBytes"`
+	ManifestSizeBytes     int64                `json:"manifestSizeBytes"`
+	PackSizeBytes         int64                `json:"packSizeBytes"`
+	ReferencedArtifactIds []openapi_types.UUID `json:"referencedArtifactIds"`
+	VolumeId              openapi_types.UUID   `json:"volumeId"`
 }
 
 // VoucherLimit defines model for VoucherLimit.
@@ -4676,7 +5604,7 @@ type ReportMachinePaymentHoldsJSONRequestBody = MachinePaymentHolds
 type ReportMachineTrafficJSONRequestBody = MachineTrafficReport
 
 // ReportMachineObservedStatusJSONRequestBody defines body for ReportMachineObservedStatus for application/json ContentType.
-type ReportMachineObservedStatusJSONRequestBody = MachineObservedStatusReportDto
+type ReportMachineObservedStatusJSONRequestBody = SandboxObservedStatusReport
 
 // CreateMachineSessionJSONRequestBody defines body for CreateMachineSession for application/json ContentType.
 type CreateMachineSessionJSONRequestBody = CreateMachineSessionDto
@@ -4688,7 +5616,7 @@ type RegisterMachinePayoutAddressJSONRequestBody = RegisterPayoutAddress
 type SettleMachineChannelsJSONRequestBody = SettleMachineChannels
 
 // ReportMachineSnapshotInventoryJSONRequestBody defines body for ReportMachineSnapshotInventory for application/json ContentType.
-type ReportMachineSnapshotInventoryJSONRequestBody = MachineSnapshotInventoryReportDto
+type ReportMachineSnapshotInventoryJSONRequestBody = MachineSnapshotInventory
 
 // AcknowledgeMachineTunnelBindingJSONRequestBody defines body for AcknowledgeMachineTunnelBinding for application/json ContentType.
 type AcknowledgeMachineTunnelBindingJSONRequestBody = MachineTunnelBindingAcknowledgementDto
@@ -4716,6 +5644,94 @@ type CreateIspComplaintJSONRequestBody = CreateIspComplaint
 
 // ResolveSshAccessRelayJSONRequestBody defines body for ResolveSshAccessRelay for application/json ContentType.
 type ResolveSshAccessRelayJSONRequestBody = ResolveSshRelayDto
+
+// AsConvergenceResultEvidence0 returns the union data inside the ConvergenceResult_Evidence_AdditionalProperties as a ConvergenceResultEvidence0
+func (t ConvergenceResult_Evidence_AdditionalProperties) AsConvergenceResultEvidence0() (ConvergenceResultEvidence0, error) {
+	var body ConvergenceResultEvidence0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConvergenceResultEvidence0 overwrites any union data inside the ConvergenceResult_Evidence_AdditionalProperties as the provided ConvergenceResultEvidence0
+func (t *ConvergenceResult_Evidence_AdditionalProperties) FromConvergenceResultEvidence0(v ConvergenceResultEvidence0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConvergenceResultEvidence0 performs a merge with any union data inside the ConvergenceResult_Evidence_AdditionalProperties, using the provided ConvergenceResultEvidence0
+func (t *ConvergenceResult_Evidence_AdditionalProperties) MergeConvergenceResultEvidence0(v ConvergenceResultEvidence0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConvergenceResultEvidence1 returns the union data inside the ConvergenceResult_Evidence_AdditionalProperties as a ConvergenceResultEvidence1
+func (t ConvergenceResult_Evidence_AdditionalProperties) AsConvergenceResultEvidence1() (ConvergenceResultEvidence1, error) {
+	var body ConvergenceResultEvidence1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConvergenceResultEvidence1 overwrites any union data inside the ConvergenceResult_Evidence_AdditionalProperties as the provided ConvergenceResultEvidence1
+func (t *ConvergenceResult_Evidence_AdditionalProperties) FromConvergenceResultEvidence1(v ConvergenceResultEvidence1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConvergenceResultEvidence1 performs a merge with any union data inside the ConvergenceResult_Evidence_AdditionalProperties, using the provided ConvergenceResultEvidence1
+func (t *ConvergenceResult_Evidence_AdditionalProperties) MergeConvergenceResultEvidence1(v ConvergenceResultEvidence1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConvergenceResultEvidence2 returns the union data inside the ConvergenceResult_Evidence_AdditionalProperties as a ConvergenceResultEvidence2
+func (t ConvergenceResult_Evidence_AdditionalProperties) AsConvergenceResultEvidence2() (ConvergenceResultEvidence2, error) {
+	var body ConvergenceResultEvidence2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConvergenceResultEvidence2 overwrites any union data inside the ConvergenceResult_Evidence_AdditionalProperties as the provided ConvergenceResultEvidence2
+func (t *ConvergenceResult_Evidence_AdditionalProperties) FromConvergenceResultEvidence2(v ConvergenceResultEvidence2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConvergenceResultEvidence2 performs a merge with any union data inside the ConvergenceResult_Evidence_AdditionalProperties, using the provided ConvergenceResultEvidence2
+func (t *ConvergenceResult_Evidence_AdditionalProperties) MergeConvergenceResultEvidence2(v ConvergenceResultEvidence2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConvergenceResult_Evidence_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConvergenceResult_Evidence_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
 
 // AsJobExecutionResultDtoEvidence0 returns the union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as a JobExecutionResultDtoEvidence0
 func (t JobExecutionResultDto_Evidence_AdditionalProperties) AsJobExecutionResultDtoEvidence0() (JobExecutionResultDtoEvidence0, error) {
@@ -12008,11 +13024,11 @@ type ReportMachineObservedStatusResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *MachineObservedStatusResultDto
+	JSON200 *SandboxObservedStatusReportResult
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ReportMachineObservedStatusResult) GetJSON200() *MachineObservedStatusResultDto {
+func (r ReportMachineObservedStatusResult) GetJSON200() *SandboxObservedStatusReportResult {
 	return r.JSON200
 }
 
@@ -12049,11 +13065,11 @@ type GetMachineSandboxSecretsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *MachineSandboxSecretsDto
+	JSON200 *SandboxSecrets
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetMachineSandboxSecretsResult) GetJSON200() *MachineSandboxSecretsDto {
+func (r GetMachineSandboxSecretsResult) GetJSON200() *SandboxSecrets {
 	return r.JSON200
 }
 
@@ -12322,11 +13338,11 @@ type GetMachineSnapshotRegistryCredentialsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *MachineSnapshotRegistryCredentialsDto
+	JSON200 *SnapshotRegistryCredentials
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetMachineSnapshotRegistryCredentialsResult) GetJSON200() *MachineSnapshotRegistryCredentialsDto {
+func (r GetMachineSnapshotRegistryCredentialsResult) GetJSON200() *SnapshotRegistryCredentials {
 	return r.JSON200
 }
 
@@ -15261,7 +16277,7 @@ func ParseReportMachineObservedStatusResult(rsp *http.Response) (*ReportMachineO
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest MachineObservedStatusResultDto
+		var dest SandboxObservedStatusReportResult
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -15287,7 +16303,7 @@ func ParseGetMachineSandboxSecretsResult(rsp *http.Response) (*GetMachineSandbox
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest MachineSandboxSecretsDto
+		var dest SandboxSecrets
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -15479,7 +16495,7 @@ func ParseGetMachineSnapshotRegistryCredentialsResult(rsp *http.Response) (*GetM
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest MachineSnapshotRegistryCredentialsDto
+		var dest SnapshotRegistryCredentials
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -15929,4 +16945,702 @@ func ParseResolveSshAccessRelayResult(rsp *http.Response) (*ResolveSshAccessRela
 	}
 
 	return response, nil
+}
+
+// Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
+// Stored as a slice of fixed-width chunks rather than one concatenated
+// const string: with thousands of chunks the chained `+` fold is several
+// times slower for the Go compiler than parsing a slice literal.
+var swaggerSpec = []string{
+	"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",
+}
+
+// decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
+// after base64-decoding and flate-decompressing the embedded blob.
+func decodeSpec() ([]byte, error) {
+	encoded := strings.Join(swaggerSpec, "")
+	compressed, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, fmt.Errorf("error base64 decoding spec: %w", err)
+	}
+	zr := flate.NewReader(bytes.NewReader(compressed))
+	var buf bytes.Buffer
+	if _, err := buf.ReadFrom(zr); err != nil {
+		return nil, fmt.Errorf("read flate: %w", err)
+	}
+	if err := zr.Close(); err != nil {
+		return nil, fmt.Errorf("close flate reader: %w", err)
+	}
+
+	return buf.Bytes(), nil
+}
+
+var rawSpec = decodeSpecCached()
+
+// a naive cache of the decoded OpenAPI spec
+func decodeSpecCached() func() ([]byte, error) {
+	data, err := decodeSpec()
+	return func() ([]byte, error) {
+		return data, err
+	}
+}
+
+// Constructs a synthetic filesystem for resolving external references when loading openapi specifications.
+func PathToRawSpec(pathToFile string) map[string]func() ([]byte, error) {
+	res := make(map[string]func() ([]byte, error))
+	if len(pathToFile) > 0 {
+		res[pathToFile] = rawSpec
+	}
+
+	return res
+}
+
+// GetSpec returns the OpenAPI specification corresponding to the generated
+// code in this file. External references in the spec are resolved through
+// PathToRawSpec; externally-referenced files must be embedded in their
+// corresponding Go packages (via the import-mapping feature). URL-based
+// external refs are not supported.
+func GetSpec() (swagger *openapi3.T, err error) {
+	resolvePath := PathToRawSpec("")
+
+	loader := openapi3.NewLoader()
+	loader.IsExternalRefsAllowed = true
+	loader.ReadFromURIFunc = func(loader *openapi3.Loader, url *url.URL) ([]byte, error) {
+		pathToFile := url.String()
+		pathToFile = path.Clean(pathToFile)
+		getSpec, ok := resolvePath[pathToFile]
+		if !ok {
+			err1 := fmt.Errorf("path not found: %s", pathToFile)
+			return nil, err1
+		}
+		return getSpec()
+	}
+	var specData []byte
+	specData, err = rawSpec()
+	if err != nil {
+		return
+	}
+	swagger, err = loader.LoadFromData(specData)
+	if err != nil {
+		return
+	}
+	return
+}
+
+// GetSpecJSON returns the raw JSON bytes of the embedded OpenAPI
+// specification: decompressed but not unmarshaled. External references
+// are not resolved here; the bytes are the spec exactly as embedded by
+// codegen. The result is cached at package init time, so repeated calls
+// are cheap.
+func GetSpecJSON() ([]byte, error) {
+	return rawSpec()
+}
+
+// GetSwagger returns the OpenAPI specification corresponding to the
+// generated code in this file.
+//
+// Deprecated: GetSwagger predates kin-openapi renaming openapi3.Swagger
+// to openapi3.T. Use [GetSpec] instead. This wrapper is retained for
+// backwards compatibility.
+func GetSwagger() (*openapi3.T, error) {
+	return GetSpec()
 }
