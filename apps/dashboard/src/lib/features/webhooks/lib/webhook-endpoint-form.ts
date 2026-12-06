@@ -25,7 +25,7 @@ export const webhookEndpointFormSchema = z.object({
 			WEBHOOK_ENDPOINT_LIMITS.URL_MAX_LENGTH,
 			`URL must be ${WEBHOOK_ENDPOINT_LIMITS.URL_MAX_LENGTH} characters or fewer`
 		)
-		.pipe(z.url({ message: 'Enter a valid URL' })),
+		.pipe(z.url({ error: 'Enter a valid URL' })),
 	description: z
 		.string()
 		.trim()

@@ -10,11 +10,6 @@
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 
-export interface CursorPage<T> {
-	items: T[];
-	nextCursor: string | null;
-}
-
 export function cursorPageFields<Item extends z.ZodType>(item: Item) {
 	return z.object({ items: z.array(item), nextCursor: z.string().nullable() });
 }
@@ -22,3 +17,7 @@ export function cursorPageFields<Item extends z.ZodType>(item: Item) {
 export function cursorPage<Item extends z.ZodType>(id: string, item: Item) {
 	return contract(id, cursorPageFields(item));
 }
+
+export type CursorPage<T> = z.output<
+	ReturnType<typeof cursorPageFields<z.ZodType<T>>>
+>;

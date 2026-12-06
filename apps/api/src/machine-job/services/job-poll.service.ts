@@ -8,7 +8,7 @@
  */
 
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { ControlWakeService } from '../../infra/control-wake/services/control-wake.service';
 import { MACHINE_JOB_WAKE_TOPIC } from '../../machine/constants/machine-job-wake.constants';

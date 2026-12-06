@@ -8,7 +8,7 @@
  */
 
 import { CronExpression } from '@nestjs/schedule';
-import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { AbuseSignalKind } from '../enums/abuse-signal-kind.enum';
 
 export const HARD_CAPABLE_ABUSE_SIGNALS: ReadonlySet<AbuseSignalKind> = new Set(

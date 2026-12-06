@@ -17,7 +17,7 @@ import {
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import type { EscrowEventKind } from '../types/escrow.types';
 
 export const SETTLEMENT_CONTRACTS_ABI = [

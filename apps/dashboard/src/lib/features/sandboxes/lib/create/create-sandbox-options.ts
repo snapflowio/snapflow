@@ -11,12 +11,9 @@ import { SandboxCapability, SandboxMode } from '@snapflow/api-client';
 import {
 	MINUTES_PER_DAY,
 	MINUTES_PER_HOUR,
-} from '@snapflow/schemas/common/constants/time.constants';
-import {
-	DurationStyle,
-	formatDuration,
 	SECONDS_PER_MINUTE,
-} from '#lib/utils/format.ts';
+} from '@snapflow/schemas/common/constants/time.constants';
+import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 
 const DISABLED_AUTO_STOP_INTERVAL = 0;
 const HALF_HOUR_MINUTES = 30;

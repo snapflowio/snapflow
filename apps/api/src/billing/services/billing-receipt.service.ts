@@ -17,8 +17,8 @@ import {
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { csvDocument } from '@snapflow/contracts';
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import type { PublicClient } from 'viem';
-import { MILLISECONDS_PER_HOUR } from '../../common/constants/time.constants';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import {

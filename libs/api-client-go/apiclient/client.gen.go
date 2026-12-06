@@ -4559,10 +4559,10 @@ type CreateMachinePriceCardParams struct {
 
 // PollJobsParams defines parameters for PollJobs.
 type PollJobsParams struct {
-	// Timeout Timeout in seconds for long polling (default and maximum: 25)
+	// Timeout Timeout in seconds for long polling
 	Timeout *int `form:"timeout,omitempty" json:"timeout,omitempty"`
 
-	// Limit Maximum number of jobs to return (default: 10, max: 100)
+	// Limit Maximum number of jobs to return
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 

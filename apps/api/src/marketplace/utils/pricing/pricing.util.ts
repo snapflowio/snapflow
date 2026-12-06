@@ -8,8 +8,8 @@
  */
 
 import { platformFeeOn } from '@snapflow/contracts';
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { BASIS_POINTS_DENOMINATOR } from '../../../common/constants/money.constants';
-import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants';
 import {
 	ceilDivide,
 	decimalScale,

@@ -8,11 +8,11 @@
 -->
 
 <script lang="ts" module>
-import { MINUTES_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	MILLISECONDS_PER_SECOND,
+	MINUTES_PER_HOUR,
 	SECONDS_PER_MINUTE,
-} from '#lib/utils/format.ts';
+} from '@snapflow/schemas/common/constants/time.constants';
 
 const TICK_MS = MILLISECONDS_PER_SECOND;
 const PAD_LENGTH = 2;

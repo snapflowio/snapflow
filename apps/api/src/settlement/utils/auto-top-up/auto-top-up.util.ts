@@ -8,7 +8,7 @@
  */
 
 import { MIN_AUTO_TOP_UPS_PER_DAY } from '@snapflow/contracts';
-import { SECONDS_PER_DAY } from '../../../common/constants/time.constants';
+import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { addSeconds } from '../../../common/utils/time.util';
 import type { AutoTopUp } from '../../entities/auto-top-up.entity';
 import type { EscrowAccount } from '../../entities/escrow-account.entity';

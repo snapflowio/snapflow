@@ -8,11 +8,11 @@
  */
 
 import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
+import { SECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	DurationStyle,
 	formatBasisPointsPercent,
 	formatDuration,
-	SECONDS_PER_MINUTE,
 } from '#lib/utils/format.ts';
 import { centsToMicroUsd, formatMicroUsd, formatUsd } from '#lib/utils/usd.ts';
 

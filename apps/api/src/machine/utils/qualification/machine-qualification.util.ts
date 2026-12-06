@@ -8,7 +8,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants';
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { MACHINE_QUALIFICATION_POLICY } from '../../constants/machine-qualification.constants';

@@ -10,7 +10,7 @@
 import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 
 export const ConnectionWorkloadKind = {
 	SANDBOX: 'sandbox',

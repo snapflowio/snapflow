@@ -13,7 +13,7 @@ import {
 	type KeyObject,
 	sign,
 } from 'node:crypto';
-import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { isValidUuid } from '../../../common/utils/uuid.util';
 import { SPEEDTEST_TOKEN } from '../../constants/benchmark-policy.constants';
 import { uint64BigEndian } from '../nonce-stream.util';

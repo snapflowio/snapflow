@@ -7,10 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 import type { OrganizationPermissions } from '@snapflow/organization-access';
-
-const SECONDS_PER_MINUTE = 60;
-const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
-const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
+import {
+	SECONDS_PER_DAY,
+	SECONDS_PER_MINUTE,
+} from '@snapflow/schemas/common/constants/time.constants';
 
 export const AUTH_RATE_LIMIT_RULES = {
 	'/email-otp/send-verification-otp': {

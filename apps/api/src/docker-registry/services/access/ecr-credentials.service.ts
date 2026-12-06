@@ -17,9 +17,9 @@ import {
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { Redis } from 'ioredis';
 import { z } from 'zod';
-import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { millisecondsBetween } from '../../../common/utils/time.util';

@@ -11,7 +11,7 @@ import {
 	MILLISECONDS_PER_DAY,
 	MILLISECONDS_PER_MINUTE,
 	MILLISECONDS_PER_SECOND,
-} from '../constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 
 export function addMilliseconds(date: Date, milliseconds: number): Date {
 	return new Date(date.getTime() + milliseconds);

@@ -8,10 +8,10 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { FundingEvents } from '../../billing/constants/funding.constants';
 import type { ApiKeyBudgetExhaustedEvent } from '../../billing/events/api-key-budget-exhausted.event';
 import type { FundingNoticeEvent } from '../../billing/events/funding-notice.event';
-import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
 import { addSeconds } from '../../common/utils/time.util';
 import { MachineEvents } from '../../machine/constants/machine-events.constants';
 import { Machine } from '../../machine/entities/machine.entity';

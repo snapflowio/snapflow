@@ -12,6 +12,10 @@ import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import {
+	MILLISECONDS_PER_HOUR,
+	MILLISECONDS_PER_SECOND,
+} from '@snapflow/schemas/common/constants/time.constants';
+import {
 	BillingLedgerAccountCode,
 	BillingLedgerDescriptionCode,
 	BillingLedgerSourceType,
@@ -22,10 +26,6 @@ import {
 	platformAccount,
 } from '../../../billing/utils/ledger/billing-ledger-accounts.util';
 import { LedgerPostingBuilder } from '../../../billing/utils/ledger/ledger-posting-builder.util';
-import {
-	MILLISECONDS_PER_HOUR,
-	MILLISECONDS_PER_SECOND,
-} from '../../../common/constants/time.constants';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';

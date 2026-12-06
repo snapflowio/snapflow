@@ -9,6 +9,7 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	type ExecuteResponse,
 	executeCommand,
@@ -20,7 +21,6 @@ import {
 	apiKeyCreator,
 	storedApiKeyPermissions,
 } from '../../../auth/utils/api-key-metadata.util';
-import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
 import { AUTH_CREDENTIAL_TYPES } from '../../../common/types/organization-auth-context.types';
 import {
 	type HumanPrincipal,

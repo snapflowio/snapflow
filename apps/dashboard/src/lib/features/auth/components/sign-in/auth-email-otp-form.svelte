@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts" module>
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import type { Snippet } from 'svelte';
 import * as z from 'zod';
 import type { HumanVerification } from '#lib/features/auth/state/human-verification.svelte.ts';
-import { MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 
 const NAME_MAX_LENGTH = 100;
 const RESEND_COOLDOWN_SECONDS = 30;

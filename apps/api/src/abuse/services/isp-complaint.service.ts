@@ -14,11 +14,11 @@ import {
 	NotFoundException,
 	ServiceUnavailableException,
 } from '@nestjs/common';
-import { BillingReceiptErrorCode } from '../../billing/constants/billing-receipt.constants';
 import {
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_HOUR,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
+import { BillingReceiptErrorCode } from '../../billing/constants/billing-receipt.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { addSeconds } from '../../common/utils/time.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';

@@ -8,13 +8,13 @@
  */
 
 import {
+	MILLISECONDS_PER_SECOND,
+	SECONDS_PER_HOUR,
+} from '@snapflow/schemas/common/constants/time.constants';
+import {
 	HALF_LIFE_DECAY_BASE,
 	MACHINE_TRUST_POLICY,
 } from '../../billing/constants/machine-trust.constants';
-import {
-	MILLISECONDS_PER_SECOND,
-	SECONDS_PER_HOUR,
-} from '../../common/constants/time.constants';
 import { millisecondsBetween } from '../../common/utils/time.util';
 import { MACHINE_HEALTH_STALE_THRESHOLD_MS } from '../constants/machine.constants';
 import { toBasisPoints } from './qualification/machine-trust-evaluation.util';

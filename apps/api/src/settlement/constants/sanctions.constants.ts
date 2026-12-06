@@ -11,7 +11,7 @@ import {
 	MILLISECONDS_PER_MINUTE,
 	SECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import { SettlementAlertKind } from './settlement-alert.constants';
 
 export const SANCTIONS_LIST_SYNC = {

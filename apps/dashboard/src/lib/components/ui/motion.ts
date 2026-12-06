@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 
 export const MotionToken = {
 	QUICK: '--motion-quick',

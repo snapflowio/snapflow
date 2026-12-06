@@ -18,8 +18,8 @@ import {
 	InternalServerErrorException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { RETENTION_POLICY } from '../../common/constants/retention-policy.constants';
-import { MILLISECONDS_PER_HOUR } from '../../common/constants/time.constants';
 import { addMilliseconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { ENCRYPTED_RECORD_KIND } from '../../infra/encryption/constants/encryption.constants';

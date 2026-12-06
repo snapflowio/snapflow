@@ -13,7 +13,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
 	MILLISECONDS_PER_HOUR,
 	MILLISECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';

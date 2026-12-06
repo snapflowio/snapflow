@@ -9,7 +9,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { REGISTRY_TOKEN } from '../../constants/registry-token.constants';
 import type { DockerRegistry } from '../../entities/docker-registry.entity';
 import {

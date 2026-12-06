@@ -9,10 +9,10 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { SECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { ApiKey } from '../../auth/entities/api-key.entity';
 import { AuthErrorCode } from '../../auth/enums/auth-error-code.enum';
 import { API_KEY_BUDGET_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
-import { SECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 import {
 	AUTH_CREDENTIAL_TYPES,
 	type AuthCredential,

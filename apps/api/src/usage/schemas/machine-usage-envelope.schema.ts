@@ -15,6 +15,8 @@ const ISO_TIMESTAMP_MIN_LENGTH = 20;
 export const unsignedIntegerString = z.string().regex(/^(0|[1-9]\d*)$/);
 export const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
 export const sha256Hex = z.string().regex(SHA256_HEX_PATTERN);
+export const SHA256_DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
+export const sha256Digest = z.string().regex(SHA256_DIGEST_PATTERN);
 export const isoTimestamp = z.string().min(ISO_TIMESTAMP_MIN_LENGTH);
 
 export const machineUsageEnvelopeSchema = z.strictObject({

@@ -9,7 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { scopedAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import { SANDBOX_STATE_WAKE_TOPIC } from '../../constants/sandbox-state-wait.constants';

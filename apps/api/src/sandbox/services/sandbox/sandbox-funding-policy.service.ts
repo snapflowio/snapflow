@@ -10,6 +10,10 @@
 import { RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import {
+	SECONDS_PER_DAY,
+	SECONDS_PER_MINUTE,
+} from '@snapflow/schemas/common/constants/time.constants';
 import { MINIMUM_BILLABLE_HOURLY_MICRO_USD } from '../../../billing/constants/billing-admission.constants';
 import { BILLING_POLICY } from '../../../billing/constants/billing-policy.constants';
 import {
@@ -34,10 +38,6 @@ import {
 	unfundedArchivesDeleteAt,
 	warningIsNew,
 } from '../../../billing/utils/funding/runway.util';
-import {
-	SECONDS_PER_DAY,
-	SECONDS_PER_MINUTE,
-} from '../../../common/constants/time.constants';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { addSeconds } from '../../../common/utils/time.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';

@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { API_KEY_HEADER } from '../../../auth/constants/api-key.constants';
 import { AUTH_COOKIE_PREFIX } from '../../../auth/constants/auth-security.constants';
-import { SECONDS_PER_HOUR } from '../../../common/constants/time.constants';
 import { EDGE_SESSION_HEADER } from '../../../networking/constants/edge.constants';
 
 export const RateLimitThrottler = {

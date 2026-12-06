@@ -8,7 +8,7 @@
  */
 
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { MILLISECONDS_PER_DAY } from '../../../common/constants/time.constants';
+import { MILLISECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { policyRevision } from '../../../common/utils/policy-fingerprint.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { SETTINGS_PROBLEM_CODE } from '../../../settings/constants/settings.constants';

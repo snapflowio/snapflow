@@ -15,7 +15,7 @@ import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import {
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_DAY,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import { errorMessage, errorStack } from '../../common/utils/error/error.util';
 import { addSeconds } from '../../common/utils/time.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';

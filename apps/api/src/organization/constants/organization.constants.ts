@@ -7,7 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-const SECONDS_PER_DAY = 86_400;
+import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
+
 const INVITATION_LIFETIME_DAYS = 7;
 
 export const ORGANIZATION_CREATION_LIMIT_PER_USER = 10;

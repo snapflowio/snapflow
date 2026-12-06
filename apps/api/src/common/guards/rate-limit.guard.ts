@@ -17,10 +17,10 @@ import {
 	type ThrottlerStorage,
 } from '@nestjs/throttler';
 import { InjectRedis } from '@nestjs-modules/ioredis';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import type { Request } from 'express';
 import { Redis } from 'ioredis';
 import { RateLimitThrottler } from '../../infra/rate-limit/constants/rate-limit-policy.constants';
-import { MILLISECONDS_PER_SECOND } from '../constants/time.constants';
 import {
 	SESSION_RATE_LIMITED_KEY,
 	THROTTLER_SCOPE_KEY,

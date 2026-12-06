@@ -8,6 +8,10 @@
  */
 
 import { ConflictException, Injectable } from '@nestjs/common';
+import {
+	MILLISECONDS_PER_HOUR,
+	MILLISECONDS_PER_MINUTE,
+} from '@snapflow/schemas/common/constants/time.constants';
 import { NotFoundError } from 'cloudflare';
 import type {
 	CustomHostnameCreateResponse,
@@ -17,10 +21,6 @@ import type {
 } from 'cloudflare/resources/custom-hostnames/custom-hostnames';
 import type { RecordResponse } from 'cloudflare/resources/dns/records';
 import type { ZoneCertificateListResponse } from 'cloudflare/resources/origin-tls-client-auth/zone-certificates';
-import {
-	MILLISECONDS_PER_HOUR,
-	MILLISECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import type {
 	DomainVerificationRecord,

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 
 export const TURNSTILE_SITEVERIFY = {
 	url: 'https://challenges.cloudflare.com/turnstile/v0/siteverify',

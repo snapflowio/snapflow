@@ -10,6 +10,7 @@
 <script lang="ts" module>
 import type { AdminOrganization } from '@snapflow/api-client';
 import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { ORGANIZATION_SUSPENSION_REASON_MAX_LENGTH } from '@snapflow/schemas/organization/constants/organization-suspension.constants';
 import * as z from 'zod';
 import type { AdminOrganizationSuspension } from '#lib/api/admin/organizations.ts';
@@ -17,7 +18,6 @@ import {
 	durationMinuteOptions,
 	MINIMUM_DURATION_MINUTES,
 } from '#lib/features/admin/lib/admin-duration-options.ts';
-import { MILLISECONDS_PER_MINUTE } from '#lib/utils/format.ts';
 
 const SUSPENSION_DURATION_OPTIONS = durationMinuteOptions('Until unsuspended');
 

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MILLISECONDS_PER_HOUR } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { MachineUpdatePhase } from '../enums/machine-update-phase.enum';
 
 export const MACHINE_UPDATE_ROLLOUT = {

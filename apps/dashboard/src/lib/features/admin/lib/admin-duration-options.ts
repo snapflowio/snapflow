@@ -8,10 +8,10 @@
  */
 
 import {
+	DAYS_PER_WEEK,
 	MINUTES_PER_DAY,
 	MINUTES_PER_HOUR,
 } from '@snapflow/schemas/common/constants/time.constants';
-import { DAYS_PER_WEEK } from '#lib/utils/format.ts';
 
 const MONTH_DAYS = 30;
 

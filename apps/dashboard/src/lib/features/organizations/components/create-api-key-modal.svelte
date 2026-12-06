@@ -11,6 +11,7 @@
 import type { CreateApiKeyDto } from '@snapflow/api-client';
 import { CREDENTIAL_ASSIGNABLE_STATEMENT } from '@snapflow/organization-access';
 import { API_KEY_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/api-key.constants';
+import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import * as z from 'zod';
 import type { ChipRadioCard } from '#lib/components/ui/chip/chip-radio-cards.svelte';
 import type { ApiKeyScopeOption } from '#lib/features/organizations/lib/api-key-permissions.ts';
@@ -19,7 +20,6 @@ import {
 	permissionKeysToRecord,
 	scopeResources,
 } from '#lib/features/organizations/lib/organization-resources.ts';
-import { SECONDS_PER_DAY } from '#lib/utils/format.ts';
 
 const API_KEY_VARIABLE = 'SNAPFLOW_API_KEY';
 const NEVER_EXPIRES = 'never';

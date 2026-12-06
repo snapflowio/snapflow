@@ -8,7 +8,7 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { addMilliseconds } from '../../common/utils/time.util';
 import {
 	BUILD_CONTEXT_REUPLOAD_AGE_DAYS,

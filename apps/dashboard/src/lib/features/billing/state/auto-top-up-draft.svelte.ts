@@ -12,8 +12,8 @@ import {
 	MAX_AUTO_TOP_UPS_PER_DAY,
 	MIN_AUTO_TOP_UPS_PER_DAY,
 } from '@snapflow/contracts';
+import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import type { AutoTopUpSetup } from '@snapflow/sdk';
-import { SECONDS_PER_DAY } from '#lib/utils/format.ts';
 import {
 	formatMicroUsdAmount,
 	formatUsd,

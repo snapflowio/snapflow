@@ -15,8 +15,6 @@ export const Weekday = {
 	SUNDAY: 7,
 } as const;
 
-export const DAYS_PER_WEEK = 7;
-
 export const Month = {
 	JANUARY: 1,
 	FEBRUARY: 2,

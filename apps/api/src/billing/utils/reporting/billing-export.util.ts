@@ -9,7 +9,7 @@
 
 import type { CsvRow } from '@snapflow/contracts';
 import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
-import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants';
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { decimalScale } from '../../../common/utils/fixed-point.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import {

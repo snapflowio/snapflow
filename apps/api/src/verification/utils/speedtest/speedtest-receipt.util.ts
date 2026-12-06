@@ -12,7 +12,7 @@ import {
 	SpeedtestDirection,
 	type SpeedtestReceipt,
 } from '@snapflow/machine-proto';
-import { MICROSECONDS_PER_MILLISECOND } from '../../../common/constants/time.constants';
+import { MICROSECONDS_PER_MILLISECOND } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	BENCHMARK_POLICY,
 	BENCHMARK_PROTOCOL,

@@ -12,7 +12,7 @@ import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import { SettlementErrorCode } from './payment-channel.constants';
 
 export const SETTLEMENT_OPERATOR = {

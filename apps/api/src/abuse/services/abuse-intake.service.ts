@@ -14,9 +14,9 @@ import {
 	Injectable,
 	Logger,
 } from '@nestjs/common';
+import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { ABUSE_REPORT_VERIFICATION_ACTION } from '../../auth/constants/human-verification.constants';
 import { HumanVerificationService } from '../../auth/services/human-verification.service';
-import { SECONDS_PER_HOUR } from '../../common/constants/time.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { addSeconds } from '../../common/utils/time.util';

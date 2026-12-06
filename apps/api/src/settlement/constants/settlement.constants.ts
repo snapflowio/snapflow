@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { Chain, PrepareTransactionRequestParameterType } from 'viem';
-import { base, baseSepolia, foundry } from 'viem/chains';
 import {
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
+import type { Chain, PrepareTransactionRequestParameterType } from 'viem';
+import { base, baseSepolia, foundry } from 'viem/chains';
 import {
 	SETTLEMENT_CHAIN_ID,
 	type SettlementChainId,

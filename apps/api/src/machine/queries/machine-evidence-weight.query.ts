@@ -7,11 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	HALF_LIFE_DECAY_BASE,
 	MACHINE_TRUST_POLICY,
 } from '../../billing/constants/machine-trust.constants';
-import { SECONDS_PER_HOUR } from '../../common/constants/time.constants';
 
 const HALF_LIFE_SECONDS =
 	MACHINE_TRUST_POLICY.evidenceHalfLifeHours * SECONDS_PER_HOUR;

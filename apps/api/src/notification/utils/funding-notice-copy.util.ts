@@ -8,14 +8,14 @@
  */
 
 import {
+	SECONDS_PER_HOUR,
+	SECONDS_PER_MINUTE,
+} from '@snapflow/schemas/common/constants/time.constants';
+import {
 	FundingNoticeKind,
 	RunwayWarning,
 } from '../../billing/constants/funding.constants';
 import type { FundingNotice } from '../../billing/events/funding-notice.event';
-import {
-	SECONDS_PER_HOUR,
-	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
 import { MicroUsd } from '../../common/values/micro-usd.value';
 import { VoucherLimit } from '../../settlement/enums/voucher-limit.enum';
 import {

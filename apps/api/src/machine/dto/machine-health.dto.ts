@@ -34,6 +34,15 @@ export const MACHINE_DESCRIPTIONS = {
 		'MicroVM machine, artifact, and runtime feature capabilities',
 } as const;
 
+export const MACHINE_EXAMPLES = {
+	cpu: 8,
+	allocatableMemoryMiB: 15360,
+	vmMemoryOverheadMiB: 256,
+	vcpuGranularity: 2,
+	diskGiB: 100,
+	allocatedMemoryMiB: 5376,
+} as const;
+
 export const MACHINE_APP_VERSION_EXAMPLE = 'v0.0.0-dev';
 
 const machineReadinessSchema = contract(
@@ -65,7 +74,7 @@ const machineHealthMetricsSchema = contract(
 			.meta({ description: 'Currently allocated CPU cores', example: 8 }),
 		currentAllocatedMemoryMiB: nonnegativeInteger.meta({
 			description: MACHINE_DESCRIPTIONS.allocatedMemoryMiB,
-			example: 5376,
+			example: MACHINE_EXAMPLES.allocatedMemoryMiB,
 		}),
 		currentAllocatedDiskGiB: z
 			.number()
@@ -93,25 +102,26 @@ const machineHealthMetricsSchema = contract(
 			description: 'Number of started sandboxes',
 			example: 10,
 		}),
-		cpu: z
-			.number()
-			.meta({ description: 'Total CPU cores on the machine', example: 8 }),
+		cpu: z.number().meta({
+			description: 'Total CPU cores on the machine',
+			example: MACHINE_EXAMPLES.cpu,
+		}),
 		allocatableMemoryMiB: nonnegativeInteger.meta({
 			description: MACHINE_DESCRIPTIONS.allocatableMemoryMiB,
-			example: 15360,
+			example: MACHINE_EXAMPLES.allocatableMemoryMiB,
 		}),
 		vmMemoryOverheadMiB: nonnegativeInteger.meta({
 			description: MACHINE_DESCRIPTIONS.vmMemoryOverheadMiB,
-			example: 256,
+			example: MACHINE_EXAMPLES.vmMemoryOverheadMiB,
 		}),
 		vcpuGranularity: positiveInteger.meta({
 			description: MACHINE_DESCRIPTIONS.vcpuGranularity,
-			example: 2,
+			example: MACHINE_EXAMPLES.vcpuGranularity,
 		}),
 		diskGiB: z.number().meta({
 			description:
 				'Disk capacity in GiB the machine offers and admits workloads against',
-			example: 100,
+			example: MACHINE_EXAMPLES.diskGiB,
 		}),
 		passthroughGpuCount: nonnegativeInteger.meta({
 			description:

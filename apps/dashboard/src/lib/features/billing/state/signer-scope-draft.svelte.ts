@@ -9,8 +9,8 @@
 
 import type { SignerScope as SuggestedScope } from '@snapflow/api-client';
 import { MAX_SIGNER_LIFETIME, type SignerScope } from '@snapflow/contracts';
+import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { type Address, getAddress } from 'viem';
-import { SECONDS_PER_DAY } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 const MINIMUM_DAYS = 1;

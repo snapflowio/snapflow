@@ -20,6 +20,7 @@ import { machineHostSettings } from '../utils/host-settings/machine-host-setting
 import {
 	MACHINE_APP_VERSION_EXAMPLE,
 	MACHINE_DESCRIPTIONS,
+	MACHINE_EXAMPLES,
 	machineServiceHealthSchema,
 } from './machine-health.dto';
 import { machineHostSettingsSchema } from './machine-host-settings.dto';
@@ -43,24 +44,25 @@ export const machineFields = z.object({
 		.string()
 		.optional()
 		.meta({ description: 'Registered Ed25519 machine identity key ID' }),
-	cpu: z
-		.number()
-		.meta({ description: 'The CPU capacity of the machine', example: 8 }),
+	cpu: z.number().meta({
+		description: 'The CPU capacity of the machine',
+		example: MACHINE_EXAMPLES.cpu,
+	}),
 	allocatableMemoryMiB: z.int().meta({
 		description: MACHINE_DESCRIPTIONS.allocatableMemoryMiB,
-		example: 15360,
+		example: MACHINE_EXAMPLES.allocatableMemoryMiB,
 	}),
 	vmMemoryOverheadMiB: z.int().meta({
 		description: MACHINE_DESCRIPTIONS.vmMemoryOverheadMiB,
-		example: 256,
+		example: MACHINE_EXAMPLES.vmMemoryOverheadMiB,
 	}),
 	vcpuGranularity: z.int().meta({
 		description: MACHINE_DESCRIPTIONS.vcpuGranularity,
-		example: 2,
+		example: MACHINE_EXAMPLES.vcpuGranularity,
 	}),
 	disk: z.number().meta({
 		description: 'The disk capacity of the machine in GiB',
-		example: 100,
+		example: MACHINE_EXAMPLES.diskGiB,
 	}),
 	currentCpuUsagePercentage: z
 		.number()
@@ -80,7 +82,7 @@ export const machineFields = z.object({
 		.meta({ description: 'Current allocated CPU', example: 4000 }),
 	currentAllocatedMemoryMiB: z.int().optional().meta({
 		description: MACHINE_DESCRIPTIONS.allocatedMemoryMiB,
-		example: 5376,
+		example: MACHINE_EXAMPLES.allocatedMemoryMiB,
 	}),
 	currentAllocatedDiskGiB: z
 		.number()

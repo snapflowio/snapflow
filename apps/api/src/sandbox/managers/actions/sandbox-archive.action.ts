@@ -10,8 +10,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { SandboxLifecycle } from '@snapflow/machine-proto';
+import { SECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import Redis from 'ioredis';
-import { SECONDS_PER_MINUTE } from '../../../common/constants/time.constants';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { incrementInFixedWindow } from '../../../infra/redis/utils/redis-window-counter.util';
 import { MACHINE_HEALTH_STALE_THRESHOLD_MS } from '../../../machine/constants/machine.constants';

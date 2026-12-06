@@ -8,12 +8,16 @@
  */
 
 import { z } from 'zod';
+import { positiveInteger } from '../../common/dto/fields/number.field';
+import {
+	sha256Digest,
+	sha256Hex,
+} from '../../usage/schemas/machine-usage-envelope.schema';
 import {
 	MACHINE_QUALIFICATION_LIMITS,
 	MACHINE_QUALIFICATION_SCHEMA_VERSION,
 } from '../constants/machine-qualification.constants';
 
-const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const result = z.object({
 	checkId: z.string().min(1).max(MACHINE_QUALIFICATION_LIMITS.CHECK_ID_LENGTH),
 	passed: z.boolean(),
@@ -27,16 +31,16 @@ const result = z.object({
 const machineQualificationEvidencePayloadSchema = z
 	.object({
 		schemaVersion: z.literal(MACHINE_QUALIFICATION_SCHEMA_VERSION),
-		policyVersion: z.number().int().positive(),
+		policyVersion: positiveInteger,
 		audience: z
 			.string()
 			.min(1)
 			.max(MACHINE_QUALIFICATION_LIMITS.AUDIENCE_LENGTH),
 		challengeId: z.uuid(),
-		requestDigest: z.string().regex(/^[a-f0-9]{64}$/),
+		requestDigest: sha256Hex,
 		machineId: z.uuid(),
 		sessionId: z.uuid(),
-		sessionGeneration: z.number().int().positive(),
+		sessionGeneration: positiveInteger,
 		machineKeyId: z
 			.string()
 			.min(1)
@@ -45,11 +49,11 @@ const machineQualificationEvidencePayloadSchema = z
 			.string()
 			.min(MACHINE_QUALIFICATION_LIMITS.NONCE_MIN_LENGTH)
 			.max(MACHINE_QUALIFICATION_LIMITS.NONCE_MAX_LENGTH),
-		inputFingerprint: digest,
+		inputFingerprint: sha256Digest,
 		issuedAt: z.iso.datetime(),
 		completedAt: z.iso.datetime(),
-		releaseDigest: digest,
-		environmentFingerprint: digest,
+		releaseDigest: sha256Digest,
+		environmentFingerprint: sha256Digest,
 		checkResults: z
 			.array(result)
 			.min(1)

@@ -11,7 +11,7 @@ import { CronExpression } from '@nestjs/schedule';
 import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import { AbuseReportCategory } from '../enums/abuse-report-category.enum';
 import { AbuseReportStatus } from '../enums/abuse-report-status.enum';
 

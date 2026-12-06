@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { MAXIMUM_DATE_MILLISECONDS } from '../../constants/escrow.constants';
 import type { EscrowEvent } from '../../entities/escrow-event.entity';
 import type { EscrowLog, StoredEscrowArgs } from '../../types/escrow.types';

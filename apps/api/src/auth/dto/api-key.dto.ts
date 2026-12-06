@@ -9,10 +9,10 @@
 
 import type { CredentialPermissions } from '@snapflow/organization-access';
 import { API_KEY_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/api-key.constants';
+import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
-import { SECONDS_PER_DAY } from '../../common/constants/time.constants';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { isCredentialPermissions } from '../../organization/utils/organization-permissions.util';
 import {

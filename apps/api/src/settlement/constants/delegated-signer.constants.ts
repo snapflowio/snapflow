@@ -7,8 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { HOURS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
-import { SECONDS_PER_HOUR } from '../../common/constants/time.constants';
+import {
+	HOURS_PER_DAY,
+	SECONDS_PER_HOUR,
+} from '@snapflow/schemas/common/constants/time.constants';
 
 export const DELEGATED_SIGNER_TRANSIT = {
 	MOUNT: 'transit',

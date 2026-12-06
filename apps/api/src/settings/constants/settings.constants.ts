@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { DEFAULT_QUOTA_TIERS } from '../../organization/constants/organization-quota-tier.constants';
 import { AbuseEnforcementMode } from '../enums/abuse-enforcement-mode.enum';
 import { DrainingMode } from '../enums/draining-mode.enum';

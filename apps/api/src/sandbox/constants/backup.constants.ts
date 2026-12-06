@@ -11,7 +11,7 @@ import {
 	MILLISECONDS_PER_HOUR,
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
 
 export const BACKUP_REPOSITORY = {

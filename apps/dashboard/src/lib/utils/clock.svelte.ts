@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { useInterval } from 'runed';
 import { createSubscriber } from 'svelte/reactivity';
-import { MILLISECONDS_PER_MINUTE } from '#lib/utils/format.ts';
 
 export class Clock {
 	#now = $state(Date.now());

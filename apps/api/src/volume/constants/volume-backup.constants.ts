@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { SECONDS_PER_MINUTE } from '../../common/constants/time.constants';
+import { SECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 
 export const VOLUME_BACKUP = {
 	DATA_KEY_BYTES: 32,

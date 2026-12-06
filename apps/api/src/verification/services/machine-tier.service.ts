@@ -10,7 +10,7 @@
 import { LockMode, RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import {
 	addDays,

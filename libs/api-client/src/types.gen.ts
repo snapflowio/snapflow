@@ -11255,11 +11255,11 @@ export type PollJobsData = {
     path?: never;
     query?: {
         /**
-         * Timeout in seconds for long polling (default and maximum: 25)
+         * Timeout in seconds for long polling
          */
         timeout?: number;
         /**
-         * Maximum number of jobs to return (default: 10, max: 100)
+         * Maximum number of jobs to return
          */
         limit?: number;
     };

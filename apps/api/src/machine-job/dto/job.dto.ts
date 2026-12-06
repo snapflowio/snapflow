@@ -127,14 +127,14 @@ export const pollJobsQuerySchema = z.strictObject({
 		.max(CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS)
 		.default(CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS)
 		.meta({
-			description: `Timeout in seconds for long polling (default and maximum: ${CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS})`,
+			description: 'Timeout in seconds for long polling',
 			example: CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS,
 		}),
 	limit: pageLimit({
 		defaultLimit: JOB_POLL_DEFAULT_LIMIT,
 		maximumLimit: JOB_POLL_MAX_LIMIT,
 	}).meta({
-		description: `Maximum number of jobs to return (default: ${JOB_POLL_DEFAULT_LIMIT}, max: ${JOB_POLL_MAX_LIMIT})`,
+		description: 'Maximum number of jobs to return',
 		example: JOB_POLL_DEFAULT_LIMIT,
 	}),
 });

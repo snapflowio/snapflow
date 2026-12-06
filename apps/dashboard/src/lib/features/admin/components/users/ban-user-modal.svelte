@@ -9,13 +9,13 @@
 
 <script lang="ts" module>
 import type { AdminUser } from '@snapflow/api-client';
+import { SECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import * as z from 'zod';
 import type { AdminUserBan } from '#lib/api/admin/users.ts';
 import {
 	durationMinuteOptions,
 	MINIMUM_DURATION_MINUTES,
 } from '#lib/features/admin/lib/admin-duration-options.ts';
-import { SECONDS_PER_MINUTE } from '#lib/utils/format.ts';
 
 const BAN_DURATION_OPTIONS = durationMinuteOptions('Until unbanned');
 

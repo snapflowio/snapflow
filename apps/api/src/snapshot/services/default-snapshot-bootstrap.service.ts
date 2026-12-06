@@ -17,7 +17,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { PersonalOrganizationService } from '../../organization/services/personal-organization.service';
 import { MachineSchedulingService } from '../../placement/services/machine-scheduling.service';
 import { trustedPlatformPlacement } from '../../placement/utils/sandbox-placement.util';
