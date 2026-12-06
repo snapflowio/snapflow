@@ -8,7 +8,7 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { SECONDS_PER_HOUR } from '../../common/constants/time.constants';
+import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { MicroUsd } from '../../common/values/micro-usd.value';
 import { CAPACITY_HOLD } from '../../sandbox/values/sandbox-hold-policy.value';
 import { BillingEvidenceStatus } from '../constants/billing.constants';

@@ -16,12 +16,7 @@ import {
 	Post,
 	Put,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import {
 	Audit,
@@ -30,16 +25,25 @@ import {
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import {
 	isOrganizationAuthContext,
 	type OrganizationAuthContext,
 } from '../../common/types/organization-auth-context.types';
-import { AcceptLegalDocumentDto } from '../../legal/dto/accept-legal-document.dto';
+import {
+	type AcceptLegalDocumentDto,
+	acceptLegalDocumentSchema,
+} from '../../legal/dto/accept-legal-document.dto';
 import { assertAcceptedBySelf } from '../../legal/utils/legal-version.util';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import { MARKETPLACE_ROUTE } from '../constants/marketplace.constants';
-import { HostProfileDto, UpdateHostProfileDto } from '../dto/host-profile.dto';
+import {
+	type HostProfileDto,
+	hostProfileSchema,
+	type UpdateHostProfileDto,
+	updateHostProfileSchema,
+} from '../dto/host-profile.dto';
 import { HostProfileService } from '../services/host-profile.service';
 
 const activeOrganizationId = (request: Request): string | null =>
@@ -57,7 +61,7 @@ export class HostProfileController {
 			"Get the organization's host profile and the stats its listings show",
 		operationId: 'getHostProfile',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: HostProfileDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: hostProfileSchema })
 	@RequiredOrganizationPermissions({ listings: ['read'] })
 	get(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext
@@ -70,7 +74,7 @@ export class HostProfileController {
 		summary: 'Set the name and description listings show for the host',
 		operationId: 'updateHostProfile',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: HostProfileDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: hostProfileSchema })
 	@RequiredOrganizationPermissions({ listings: ['write'] })
 	@Audit({
 		action: AuditAction.UPDATE,
@@ -85,7 +89,7 @@ export class HostProfileController {
 	})
 	update(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Body() input: UpdateHostProfileDto
+		@Body({ schema: updateHostProfileSchema }) input: UpdateHostProfileDto
 	): Promise<HostProfileDto> {
 		return this.profiles.update(context.organizationId, input);
 	}
@@ -96,7 +100,7 @@ export class HostProfileController {
 		summary: 'Accept the current host terms for the organization',
 		operationId: 'acceptHostTerms',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: HostProfileDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: hostProfileSchema })
 	@RequiredOrganizationPermissions({ listings: ['write'] })
 	@Audit({
 		action: AuditAction.UPDATE,
@@ -110,7 +114,7 @@ export class HostProfileController {
 	})
 	acceptHostTerms(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Body() input: AcceptLegalDocumentDto
+		@Body({ schema: acceptLegalDocumentSchema }) input: AcceptLegalDocumentDto
 	): Promise<HostProfileDto> {
 		assertAcceptedBySelf(context.credential);
 		return this.profiles.acceptHostTerms(

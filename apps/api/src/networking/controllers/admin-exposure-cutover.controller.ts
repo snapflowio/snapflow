@@ -16,20 +16,20 @@ import {
 	ParseUUIDPipe,
 	Post,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	AllowAuthMethods,
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
-import { ExposureCutoverDto } from '../dto/exposure-cutover.dto';
+import {
+	type ExposureCutoverDto,
+	exposureCutoverSchema,
+	toExposureCutoverDto,
+} from '../dto/exposure-cutover.dto';
 import { ExposureCutoverService } from '../services/exposure/exposure-cutover.service';
 
 @Controller('admin/exposure-cutovers')
@@ -45,10 +45,14 @@ export class AdminExposureCutoverController {
 		summary: 'List acknowledged Edge cutover candidates',
 		operationId: 'adminListExposureCutovers',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: [ExposureCutoverDto] })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: exposureCutoverSchema,
+		isArray: true,
+	})
 	async list(): Promise<ExposureCutoverDto[]> {
 		const cutovers = await this.cutovers.list();
-		return cutovers.map((cutover) => ExposureCutoverDto.from(cutover));
+		return cutovers.map(toExposureCutoverDto);
 	}
 
 	@Post(':backendId/begin')
@@ -57,11 +61,11 @@ export class AdminExposureCutoverController {
 		summary: 'Begin a version-fenced Edge DNS cutover',
 		operationId: 'adminBeginExposureCutover',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: ExposureCutoverDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: exposureCutoverSchema })
 	async begin(
 		@Param('backendId', ParseUUIDPipe) backendId: string
 	): Promise<ExposureCutoverDto> {
-		return ExposureCutoverDto.from(await this.cutovers.begin(backendId));
+		return toExposureCutoverDto(await this.cutovers.begin(backendId));
 	}
 
 	@Post(':backendId/verify')
@@ -70,11 +74,11 @@ export class AdminExposureCutoverController {
 		summary: 'Verify canary SLOs and activate an Edge cutover',
 		operationId: 'adminVerifyExposureCutover',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: ExposureCutoverDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: exposureCutoverSchema })
 	async verify(
 		@Param('backendId', ParseUUIDPipe) backendId: string
 	): Promise<ExposureCutoverDto> {
-		return ExposureCutoverDto.from(await this.cutovers.verify(backendId));
+		return toExposureCutoverDto(await this.cutovers.verify(backendId));
 	}
 
 	@Post(':backendId/rollback')
@@ -83,10 +87,10 @@ export class AdminExposureCutoverController {
 		summary: 'Restore the acknowledged predecessor for an Edge cutover',
 		operationId: 'adminRollbackExposureCutover',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: ExposureCutoverDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: exposureCutoverSchema })
 	async rollback(
 		@Param('backendId', ParseUUIDPipe) backendId: string
 	): Promise<ExposureCutoverDto> {
-		return ExposureCutoverDto.from(await this.cutovers.rollback(backendId));
+		return toExposureCutoverDto(await this.cutovers.rollback(backendId));
 	}
 }

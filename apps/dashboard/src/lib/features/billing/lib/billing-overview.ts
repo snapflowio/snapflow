@@ -17,6 +17,11 @@ import {
 	type VoucherDelegation,
 	VoucherLimit,
 } from '@snapflow/api-client';
+import {
+	MILLISECONDS_PER_SECOND,
+	SECONDS_PER_DAY,
+	SECONDS_PER_HOUR,
+} from '@snapflow/schemas/common/constants/time.constants';
 import { SUPPORT_HREF } from '#lib/config/support.ts';
 import { FundingDialog } from '#lib/routing/funding-dialog.ts';
 import {
@@ -24,9 +29,6 @@ import {
 	formatDate,
 	formatDateTime,
 	formatDuration,
-	MILLISECONDS_PER_SECOND,
-	SECONDS_PER_DAY,
-	SECONDS_PER_HOUR,
 } from '#lib/utils/format.ts';
 import { formatHourlyPrice, formatUsd } from '#lib/utils/usd.ts';
 import {
@@ -163,10 +165,7 @@ function outOfFundsNotice(
 			NoticeReach.App
 		);
 	}
-	if (
-		overview.admissionBlockers.includes('funding_exhausted') ||
-		overview.automaticPayments?.reason === VoucherLimit.CustomerBalance
-	) {
+	if (overview.admissionBlockers.includes('funding_exhausted')) {
 		return notice(
 			'error',
 			'Funds are exhausted',
@@ -301,7 +300,7 @@ function automaticPaymentsNotice(
 	overview: BillingOverviewDto | undefined
 ): BillingNotice | null {
 	const gap = overview?.automaticPayments;
-	if (!gap || gap.reason === VoucherLimit.CustomerBalance) return null;
+	if (!gap) return null;
 	const copy = PAYMENT_HOLD_COPY[gap.reason];
 	return notice(
 		'error',

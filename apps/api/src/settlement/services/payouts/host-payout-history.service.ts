@@ -43,7 +43,7 @@ function claimDto(claim: EscrowEvent): HostPayoutClaimDto {
 		amountMicroUsd: (
 			microUsd(claim.args.paid) - microUsd(claim.args.fee)
 		).toString(),
-		claimedAt: claim.blockTimestamp,
+		claimedAt: claim.blockTimestamp.toISOString(),
 		transactionHash: claim.transactionHash,
 	};
 }
@@ -117,7 +117,7 @@ export class HostPayoutHistoryService {
 					netMicroUsd: net.toString(),
 					transactionHash: payout.transactionHash,
 					blockNumber: payout.blockNumber,
-					paidAt: payout.blockTimestamp,
+					paidAt: payout.blockTimestamp.toISOString(),
 					claims: (claims.get(payout.id) ?? []).map(claimDto),
 				};
 			}),

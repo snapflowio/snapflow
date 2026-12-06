@@ -7,12 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import {
+	MAXIMUM_DOMAIN_ALLOW_LIST_ENTRIES,
+	MAXIMUM_NETWORK_ALLOW_LIST_ENTRIES,
+} from '@snapflow/schemas/sandbox/constants/network.constants';
 import * as z from 'zod';
-
-export const MINIMUM_EGRESS_BANDWIDTH_BPS = 524_288;
-export const MAXIMUM_EGRESS_BANDWIDTH_BPS = 32_000_000_000;
-const MAX_NETWORK_ALLOW_LIST_ENTRIES = 10;
-const MAX_DOMAIN_ALLOW_LIST_ENTRIES = 64;
 
 const ALLOW_LIST_SEPARATOR = ',';
 const IPV4_CIDR_SCHEMA = z.cidrv4();
@@ -70,12 +69,12 @@ export const networkAllowListSchema = allowListSchema({
 	entryLabel: 'IPv4 CIDR, such as 8.8.8.0/24',
 	isValidEntry: isIpv4Cidr,
 	label: 'CIDR allow list',
-	maxEntries: MAX_NETWORK_ALLOW_LIST_ENTRIES,
+	maxEntries: MAXIMUM_NETWORK_ALLOW_LIST_ENTRIES,
 });
 
 export const domainAllowListSchema = allowListSchema({
 	entryLabel: 'domain name, such as github.com',
 	isValidEntry: (entry) => DOMAIN_PATTERN.test(entry),
 	label: 'Domain allow list',
-	maxEntries: MAX_DOMAIN_ALLOW_LIST_ENTRIES,
+	maxEntries: MAXIMUM_DOMAIN_ALLOW_LIST_ENTRIES,
 });

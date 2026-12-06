@@ -7,23 +7,22 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { EDGE_STATUS } from './edge.constants';
+import { CUSTOM_DOMAIN_STATE } from '../enums/custom-domain-state.enum';
+import { EDGE_STATUS } from '../enums/edge-status.enum';
+import { EXPOSURE_BACKEND_STATE } from '../enums/exposure-backend-state.enum';
+import { EXPOSURE_DESIRED_STATE } from '../enums/exposure-desired-state.enum';
+import { EXPOSURE_KIND } from '../enums/exposure-kind.enum';
+import { EXPOSURE_OBSERVED_STATE } from '../enums/exposure-observed-state.enum';
+import { EXPOSURE_VISIBILITY } from '../enums/exposure-visibility.enum';
+import { MACHINE_EDGE_BINDING_DESIRED_STATE } from '../enums/machine-edge-binding-desired-state.enum';
 import {
-	CUSTOM_DOMAIN_STATE,
-	EXPOSURE_BACKEND_STATE,
-	EXPOSURE_DESIRED_STATE,
-	EXPOSURE_KIND,
-	EXPOSURE_OBSERVED_STATE,
-	EXPOSURE_TARGET_HOST,
-	EXPOSURE_VISIBILITY,
-	SYSTEM_EXPOSURE_SERVICE,
-} from './exposure.constants';
-import {
-	MACHINE_EDGE_BINDING_DESIRED_STATE,
-	MACHINE_EDGE_BINDING_STATE,
-	TUNNEL_CARRIER,
-} from './machine-tunnel.constants';
-import { NETWORK_PROTOCOL, NETWORK_PROTOCOLS } from './networking.constants';
+	NETWORK_PROTOCOL,
+	NETWORK_PROTOCOLS,
+} from '../enums/network-protocol.enum';
+import { SYSTEM_EXPOSURE_SERVICE } from '../enums/system-exposure-service.enum';
+import { TUNNEL_CARRIER } from '../enums/tunnel-carrier.enum';
+import { EXPOSURE_TARGET_HOST } from './exposure.constants';
+import { MACHINE_EDGE_BINDING_STATE } from './machine-tunnel.constants';
 
 const sqlStringList = (values: readonly string[]) =>
 	values.map((value) => `'${value}'`).join(', ');

@@ -80,7 +80,7 @@ function submit() {
 			category,
 			url: url.trim(),
 			description: description.trim(),
-			goodFaith,
+			goodFaith: true,
 		},
 		{ onSuccess: close }
 	);

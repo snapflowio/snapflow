@@ -7,42 +7,27 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsNumber, IsOptional, Min } from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { positiveInteger } from '../../common/dto/fields/number.field';
 
-@ApiSchema({ name: 'ResizeSandbox' })
-export class ResizeSandboxDto {
-	@ApiPropertyOptional({
-		description: 'CPU cores to allocate to the sandbox (minimum: 1)',
-		example: 2,
-		type: 'integer',
-		minimum: 1,
+export const resizeSandboxSchema = contract(
+	'ResizeSandbox',
+	z.strictObject({
+		cpu: positiveInteger.optional().meta({
+			description: 'CPU cores to allocate to the sandbox (minimum: 1)',
+			example: 2,
+		}),
+		memory: positiveInteger.optional().meta({
+			description: 'Memory in GB to allocate to the sandbox (minimum: 1)',
+			example: 4,
+		}),
+		disk: positiveInteger.optional().meta({
+			description:
+				'Disk space in GB to allocate to the sandbox (can only be increased)',
+			example: 20,
+		}),
 	})
-	@IsOptional()
-	@IsNumber()
-	@Min(1)
-	cpu?: number;
+);
 
-	@ApiPropertyOptional({
-		description: 'Memory in GB to allocate to the sandbox (minimum: 1)',
-		example: 4,
-		type: 'integer',
-		minimum: 1,
-	})
-	@IsOptional()
-	@IsNumber()
-	@Min(1)
-	memory?: number;
-
-	@ApiPropertyOptional({
-		description:
-			'Disk space in GB to allocate to the sandbox (can only be increased)',
-		example: 20,
-		type: 'integer',
-		minimum: 1,
-	})
-	@IsOptional()
-	@IsNumber()
-	@Min(1)
-	disk?: number;
-}
+export type ResizeSandboxDto = z.output<typeof resizeSandboxSchema>;

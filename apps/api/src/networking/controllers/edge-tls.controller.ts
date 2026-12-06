@@ -11,9 +11,13 @@ import { Controller, Get, Header, HttpStatus } from '@nestjs/common';
 import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import { EDGE_SESSION_HEADER } from '../constants/edge.constants';
-import { EdgeTlsBundleDto } from '../dto/edge-tls-bundle.dto';
+import {
+	type EdgeTlsBundleDto,
+	edgeTlsBundleSchema,
+} from '../dto/edge-tls-bundle.dto';
 import { EdgeSessionGuard } from '../guards/edge-session.guard';
 import { EdgeTlsBundleService } from '../services/edge/edge-tls-bundle.service';
 
@@ -43,7 +47,7 @@ export class EdgeTlsController {
 		summary: 'Read the TLS identity and trust anchors this edge serves with',
 		operationId: 'getEdgeTlsBundle',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: EdgeTlsBundleDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: edgeTlsBundleSchema })
 	@ApiResponse({
 		status: HttpStatus.SERVICE_UNAVAILABLE,
 		description: 'The TLS material is not readable yet',

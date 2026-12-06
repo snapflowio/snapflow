@@ -38,9 +38,10 @@ import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ApiErrorResponse } from '../../common/decorators/api-error-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
-import { UrlDto } from '../../common/dto/url.dto';
+import { type UrlDto, urlSchema } from '../../common/dto/url.dto';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
@@ -49,10 +50,21 @@ import {
 	RequiredOrganizationPermissions,
 } from '../../organization/decorators/required-organization-permissions.decorator';
 import { AllowGeneralSnapshots } from '../decorators/allow-general-snapshots.decorator';
-import { CreateSnapshotDto } from '../dto/create-snapshot.dto';
-import { ListSnapshotsQueryDto } from '../dto/list-snapshots-query.dto';
-import { SnapshotPageDto } from '../dto/paginated-snapshots.dto';
-import { SnapshotDto } from '../dto/snapshot.dto';
+import {
+	type CreateSnapshotDto,
+	createSnapshotSchema,
+} from '../dto/create-snapshot.dto';
+import {
+	type ListSnapshotsQueryDto,
+	listSnapshotsQuerySchema,
+} from '../dto/list-snapshots-query.dto';
+import {
+	type SnapshotDto,
+	type SnapshotPageDto,
+	snapshotPageSchema,
+	snapshotSchema,
+	toSnapshotDto,
+} from '../dto/snapshot.dto';
 import { SnapshotErrorCode } from '../enums/snapshot-error-code.enum';
 import { SnapshotAccessGuard } from '../guards/snapshot-access.guard';
 import { SnapshotCreationService } from '../services/creation/snapshot-creation.service';
@@ -80,10 +92,10 @@ export class SnapshotController {
 			'Registers a snapshot from an image name or a build context and returns it immediately. Poll getSnapshot until its state is active, then create sandboxes from it; build_failed carries the reason in errorReason.',
 		operationId: 'createSnapshot',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'The snapshot has been successfully created.',
-		type: SnapshotDto,
+		schema: snapshotSchema,
 	})
 	@ApiResponse({
 		status: HttpStatus.BAD_REQUEST,
@@ -111,7 +123,8 @@ export class SnapshotController {
 	async createSnapshot(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() createSnapshotDto: CreateSnapshotDto,
+		@Body({ schema: createSnapshotSchema })
+		createSnapshotDto: CreateSnapshotDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<SnapshotDto> {
 		if (createSnapshotDto.buildInfo) {
@@ -160,7 +173,7 @@ export class SnapshotController {
 							createSnapshotDto
 						);
 				return {
-					body: SnapshotDto.from(snapshot),
+					body: toSnapshotDto(snapshot),
 					status: HttpStatus.OK,
 					resource: { type: AuditTarget.SNAPSHOT, id: snapshot.id },
 				};
@@ -182,10 +195,10 @@ export class SnapshotController {
 		name: 'id',
 		description: 'Snapshot ID or name',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'The snapshot',
-		type: SnapshotDto,
+		schema: snapshotSchema,
 	})
 	@ApiResponse({
 		status: HttpStatus.NOT_FOUND,
@@ -204,7 +217,7 @@ export class SnapshotController {
 			snapshotIdOrName,
 			authContext.organizationId
 		);
-		return SnapshotDto.from(snapshot);
+		return toSnapshotDto(snapshot);
 	}
 
 	@Delete(':id')
@@ -242,17 +255,18 @@ export class SnapshotController {
 			'Lists the snapshots available to the organization, one page at a time.',
 		operationId: 'getAllSnapshots',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Paginated list of all snapshots',
-		type: SnapshotPageDto,
+		schema: snapshotPageSchema,
 	})
 	@RequiredAnyOrganizationPermissions({
 		snapshots: ['read', 'write', 'delete'],
 	})
 	async getAllSnapshots(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() queryParams: ListSnapshotsQueryDto
+		@Query({ schema: listSnapshotsQuerySchema })
+		queryParams: ListSnapshotsQueryDto
 	): Promise<SnapshotPageDto> {
 		const { cursor, limit, name, sort, order } = queryParams;
 
@@ -266,7 +280,7 @@ export class SnapshotController {
 
 		return {
 			...result,
-			items: result.items.map(SnapshotDto.from),
+			items: result.items.map(toSnapshotDto),
 		};
 	}
 
@@ -280,10 +294,10 @@ export class SnapshotController {
 		name: 'id',
 		description: 'Snapshot ID',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'The snapshot build logs URL',
-		type: UrlDto,
+		schema: urlSchema,
 	})
 	@UseGuards(SnapshotAccessGuard)
 	@RequiredAnyOrganizationPermissions({
@@ -304,7 +318,7 @@ export class SnapshotController {
 		}
 
 		const url = await this.snapshotService.getBuildLogsUrl(snapshot);
-		return new UrlDto(url);
+		return { url };
 	}
 
 	@Post(':id/activate')
@@ -319,10 +333,10 @@ export class SnapshotController {
 		name: 'id',
 		description: 'Snapshot ID',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'The snapshot has been successfully activated.',
-		type: SnapshotDto,
+		schema: snapshotSchema,
 	})
 	@ApiResponse({
 		status: HttpStatus.BAD_REQUEST,
@@ -348,7 +362,7 @@ export class SnapshotController {
 			snapshotId,
 			authContext.organizationId
 		);
-		return SnapshotDto.from(snapshot);
+		return toSnapshotDto(snapshot);
 	}
 
 	@Post(':id/deactivate')

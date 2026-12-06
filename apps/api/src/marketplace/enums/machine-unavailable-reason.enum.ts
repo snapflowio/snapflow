@@ -7,9 +7,17 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum MachineUnavailableReason {
 	FULL = 'full',
 	OFFLINE = 'offline',
 	PAUSED = 'paused',
 	EXPOSURE_LIMITED = 'exposure_limited',
 }
+
+export const machineUnavailableReasonSchema = contract(
+	'MachineUnavailableReason',
+	z.enum(MachineUnavailableReason)
+);

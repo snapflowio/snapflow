@@ -10,7 +10,7 @@
 import {
 	SECONDS_PER_HOUR,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import { UPLOAD_CREDENTIAL_LIFETIME_SECONDS } from './object-storage-credential.constants';
 
 export const OBJECT_CONTENT_TYPE = {

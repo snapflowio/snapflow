@@ -14,9 +14,12 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { apiError } from '../../common/utils/error/api-error.util';
-import type { CreateOrganizationQuotaDto } from '../dto/create-organization-quota.dto';
-import { OrganizationQuotaDto } from '../dto/organization-quota.dto';
-import type { UpdateOrganizationQuotaDto } from '../dto/update-organization-quota.dto';
+import {
+	type CreateOrganizationQuotaDto,
+	type OrganizationQuotaDto,
+	toOrganizationQuotaDto,
+	type UpdateOrganizationQuotaDto,
+} from '../dto/organization-quota.dto';
 import { Organization } from '../entities/organization.entity';
 import { OrganizationQuota } from '../entities/organization-quota.entity';
 import { OrganizationErrorCode } from '../enums/organization-error-code.enum';
@@ -56,7 +59,7 @@ export class OrganizationQuotaService {
 		const custom = await this.customQuota(organizationId);
 		const tiers = await this.quotaTiers.tiers();
 		const tier = await this.quotaTiers.heldTier(organizationId);
-		return new OrganizationQuotaDto(
+		return toOrganizationQuotaDto(
 			effectiveQuota(
 				organizationId,
 				tierLimits(tiers, tier) ?? emptyTierLimits(),
@@ -67,7 +70,7 @@ export class OrganizationQuotaService {
 
 	async listCustom(organizationId: string): Promise<OrganizationQuotaDto[]> {
 		const quota = await this.customQuota(organizationId);
-		return quota ? [new OrganizationQuotaDto(quota)] : [];
+		return quota ? [toOrganizationQuotaDto(quota)] : [];
 	}
 
 	async raise(
@@ -127,7 +130,7 @@ export class OrganizationQuotaService {
 			maxDiskPerGpuSandbox: createDto.maxDiskPerGpuSandbox ?? null,
 		});
 		await this.entityManager.persist(quota).flush();
-		return new OrganizationQuotaDto(quota);
+		return toOrganizationQuotaDto(quota);
 	}
 
 	async update(

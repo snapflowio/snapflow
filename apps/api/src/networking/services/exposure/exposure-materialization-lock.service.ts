@@ -11,14 +11,12 @@ import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import type { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
-import {
-	ACTIVE_BACKEND_STATES,
-	EXPOSURE_BACKEND_STATE,
-} from '../../constants/exposure.constants';
+import { ACTIVE_BACKEND_STATES } from '../../constants/exposure.constants';
 import { LIVE_BINDING_STATES } from '../../constants/machine-tunnel.constants';
 import type { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
 import { MachineEdgeBinding } from '../../entities/machine-edge-binding.entity';
+import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
 import { findServingPlacement } from '../../utils/exposure/exposure-serving-placement.util';
 import {
 	findLiveBackends,

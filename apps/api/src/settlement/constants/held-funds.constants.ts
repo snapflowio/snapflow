@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const HELD_FUND = {
 	ESCROW_BALANCE: 'escrow_balance',
 	FROZEN_ESCROW: 'frozen_escrow',
@@ -17,6 +20,8 @@ export const HELD_FUND = {
 } as const;
 
 export type HeldFund = (typeof HELD_FUND)[keyof typeof HELD_FUND];
+
+export const heldFundSchema = contract('HeldFund', z.enum(HELD_FUND));
 
 export const HELD_FUND_LABEL = {
 	[HELD_FUND.ESCROW_BALANCE]: 'an escrow balance',

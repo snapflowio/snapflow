@@ -8,7 +8,7 @@
  */
 
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	Audit,
 	type TypedRequest,
@@ -16,6 +16,7 @@ import {
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
 import { AccessDeniedException } from '../../common/exceptions/access-denied.exception';
@@ -33,7 +34,12 @@ import {
 	AuthMethod,
 } from '../decorators/allow-auth-methods.decorator';
 import { RequireFreshSession } from '../decorators/require-fresh-session.decorator';
-import { CreateApiKeyDto, CreatedApiKeyDto } from '../dto/api-key.dto';
+import {
+	type CreateApiKeyDto,
+	type CreatedApiKeyDto,
+	createApiKeySchema,
+	createdApiKeySchema,
+} from '../dto/api-key.dto';
 import { OrganizationAccessService } from '../services/organization-access.service';
 import { API_KEY_CREATOR_FIELD } from '../utils/api-key-metadata.util';
 
@@ -54,7 +60,10 @@ export class ApiKeyController {
 			'Create an API key for the active organization with explicit permissions',
 		operationId: 'createApiKey',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: CreatedApiKeyDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: createdApiKeySchema,
+	})
 	@RequireFreshSession()
 	@RequiredOrganizationPermissions({ apiKey: ['create'] })
 	@Audit({
@@ -71,7 +80,7 @@ export class ApiKeyController {
 	})
 	async create(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: CreateApiKeyDto
+		@Body({ schema: createApiKeySchema }) input: CreateApiKeyDto
 	): Promise<CreatedApiKeyDto> {
 		const requested = permissionPairs(input.permissions);
 		const granted = await this.organizationAccess.grantedToContext(

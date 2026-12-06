@@ -13,12 +13,13 @@ import {
 	MachinePayoutState,
 	SanctionsStatus,
 } from '@snapflow/api-client';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import type { BadgeVariant } from '#lib/components/ui/badge.svelte';
 import type {
 	StatusRingShape,
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
-import { MILLISECONDS_PER_SECOND, PERCENT_SCALE } from '#lib/utils/format.ts';
+import { PERCENT_SCALE } from '#lib/utils/format.ts';
 import { PAYOUT_STATE_STATUS } from './payout-state.ts';
 
 export interface EarningsStatus {

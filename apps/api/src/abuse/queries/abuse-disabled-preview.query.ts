@@ -8,8 +8,8 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { AbuseCaseStatus } from '../constants/abuse.constants';
 import { AbuseCase } from '../entities/abuse-case.entity';
+import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
 
 export async function abuseDisabledSandboxes(
 	manager: EntityManager,

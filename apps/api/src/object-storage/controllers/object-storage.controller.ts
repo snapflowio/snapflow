@@ -8,21 +8,19 @@
  */
 
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RateLimitThrottler } from '../../infra/rate-limit/constants/rate-limit-policy.constants';
 import { RequiredAnyOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import {
-	BuildContextUploadsDto,
-	CreateBuildContextUploadsDto,
+	type BuildContextUploadsDto,
+	buildContextUploadsSchema,
+	type CreateBuildContextUploadsDto,
+	createBuildContextUploadsSchema,
 } from '../dto/build-context-upload.dto';
 import { BuildContextUploadService } from '../services/build-context-upload.service';
 
@@ -43,10 +41,10 @@ export class ObjectStorageController {
 			'Reports which archives are already stored and returns a short-lived credential that can upload only the missing ones.',
 		operationId: 'createBuildContextUploads',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Upload targets and a credential for the missing archives',
-		type: BuildContextUploadsDto,
+		schema: buildContextUploadsSchema,
 	})
 	@RequiredAnyOrganizationPermissions({
 		snapshots: ['write'],
@@ -54,7 +52,8 @@ export class ObjectStorageController {
 	})
 	async createBuildContextUploads(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() request: CreateBuildContextUploadsDto
+		@Body({ schema: createBuildContextUploadsSchema })
+		request: CreateBuildContextUploadsDto
 	): Promise<BuildContextUploadsDto> {
 		return this.buildContextUploads.createUploads(
 			authContext.organizationId,

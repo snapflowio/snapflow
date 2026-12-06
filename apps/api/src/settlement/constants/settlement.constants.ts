@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { Chain, PrepareTransactionRequestParameterType } from 'viem';
-import { base, baseSepolia, foundry } from 'viem/chains';
 import {
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
+import type { Chain, PrepareTransactionRequestParameterType } from 'viem';
+import { base, baseSepolia, foundry } from 'viem/chains';
 import {
 	SETTLEMENT_CHAIN_ID,
 	type SettlementChainId,
@@ -61,15 +61,7 @@ export const EVM_ADDRESS_LENGTH = 42;
 export const EVM_HASH_LENGTH = 66;
 export const EVM_HASH_PATTERN = /^0x[0-9a-fA-F]{64}$/;
 
-export const EVM_ADDRESS_API_PROPERTY = {
-	type: String,
-	description: 'EIP-55 checksummed address',
-} as const;
-
-export const UINT_STRING_API_PROPERTY = {
-	type: String,
-	pattern: '^\\d+$',
-} as const;
+export const EVM_ADDRESS_DESCRIPTION = 'EIP-55 checksummed address';
 
 export const SETTLEMENT_PARTY_READ_PERMISSION: Readonly<
 	Record<SettlementParty, PermissionPair>

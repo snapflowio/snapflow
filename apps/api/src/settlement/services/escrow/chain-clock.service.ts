@@ -8,8 +8,8 @@
  */
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import type { PublicClient } from 'viem';
-import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import {

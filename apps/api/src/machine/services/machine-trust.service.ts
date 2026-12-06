@@ -13,9 +13,11 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { CursorPage } from '../../common/dto/cursor-page.dto';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
-import type {
-	MachineReliabilityEventDto,
-	MachineTrustDto,
+import {
+	type MachineReliabilityEventDto,
+	type MachineTrustDto,
+	toMachineReliabilityEventDto,
+	toMachineTrustDto,
 } from '../dto/machine-trust.dto';
 import { MachineAssessment } from '../entities/machine-assessment.entity';
 import { MachineReliabilityEvent } from '../entities/machine-reliability-event.entity';
@@ -42,37 +44,7 @@ export class MachineTrustService {
 				)
 			);
 		}
-		return {
-			machineId,
-			qualified: assessment.qualified,
-			trustStage: assessment.trustStage,
-			reliabilityBasisPoints: assessment.reliabilityBasisPoints,
-			healthBasisPoints: assessment.healthBasisPoints,
-			attestationBasisPoints: assessment.attestationBasisPoints,
-			uptimeBasisPoints: assessment.uptimeBasisPoints,
-			platformObservedEventCount: assessment.platformObservedEventCount,
-			successfulSamples: assessment.successfulSamples,
-			machineAttributableFailures: assessment.machineAttributableFailures,
-			unattributedFailureCount: assessment.unattributedFailureCount,
-			neutralEventCount: assessment.neutralEventCount,
-			quarantinedLineCount: assessment.quarantinedLineCount,
-			reconciledWindowCount: assessment.reconciledWindowCount,
-			excludedWorkloadCount,
-			restrictionReason: assessment.restrictionReason,
-			restrictedUntil: assessment.restrictedUntil?.toISOString() ?? null,
-			probationEndsAt: assessment.probationEndsAt?.toISOString() ?? null,
-			relapseCount: assessment.relapseCount,
-			qualificationReasons: assessment.qualificationReasons,
-			qualificationExpiresAt:
-				assessment.qualificationExpiresAt?.toISOString() ?? null,
-			observationWindowStartedAt:
-				assessment.observationWindowStartedAt?.toISOString() ?? null,
-			observationWindowEndedAt:
-				assessment.observationWindowEndedAt?.toISOString() ?? null,
-			qualificationState: qualification?.state ?? null,
-			qualificationReason: qualification?.reasonCode ?? null,
-			qualificationChecks: qualification?.checkResults ?? [],
-		};
+		return toMachineTrustDto(assessment, qualification, excludedWorkloadCount);
 	}
 
 	async listReliabilityEvents(
@@ -93,30 +65,6 @@ export class MachineTrustService {
 				cursor,
 			}
 		);
-		return { ...page, items: page.items.map(reliabilityEventDto) };
+		return { ...page, items: page.items.map(toMachineReliabilityEventDto) };
 	}
-}
-
-function reliabilityEventDto(
-	event: MachineReliabilityEvent
-): MachineReliabilityEventDto {
-	return {
-		id: event.id,
-		machineId: event.machineId,
-		jobId: event.jobId,
-		jobAttempt: event.jobAttempt,
-		sandboxId: event.sandboxId,
-		specGeneration: event.specGeneration,
-		faultDomain: event.faultDomain,
-		phase: event.phase,
-		outcome: event.outcome,
-		severity: event.severity,
-		reasonCode: event.reasonCode,
-		evidenceDigest: event.evidenceDigest,
-		evidence: event.evidence,
-		source: event.source,
-		selfDealt: event.selfDealt,
-		eventKind: event.eventKind,
-		observedAt: event.observedAt.toISOString(),
-	};
 }

@@ -10,10 +10,10 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
-import { EDGE_STATUS } from '../../../networking/constants/edge.constants';
 import { LIVE_BINDING_STATES } from '../../../networking/constants/machine-tunnel.constants';
 import { Edge } from '../../../networking/entities/edge.entity';
 import { MachineEdgeBinding } from '../../../networking/entities/machine-edge-binding.entity';
+import { EDGE_STATUS } from '../../../networking/enums/edge-status.enum';
 import { SPEEDTEST_ENDPOINT } from '../../constants/benchmark-policy.constants';
 import type { EdgeIdentityKey } from '../../types/benchmark.types';
 

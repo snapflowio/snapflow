@@ -10,7 +10,7 @@
 import {
 	MILLISECONDS_PER_DAY,
 	MILLISECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 
 export const MACHINE_ALTERNATIVE_LIMIT = 5;
 

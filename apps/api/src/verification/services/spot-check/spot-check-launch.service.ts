@@ -16,6 +16,7 @@ import { Machine } from '../../../machine/entities/machine.entity';
 import { PlacementPrice } from '../../../marketplace/entities/placement-price.entity';
 import type { MachineCategory } from '../../../marketplace/enums/machine-category.enum';
 import { PlacementKind } from '../../../marketplace/enums/placement-kind.enum';
+import { createSandboxSchema } from '../../../sandbox/dto/create-sandbox.dto';
 import { SandboxMode } from '../../../sandbox/enums/sandbox-mode.enum';
 import { SandboxSnapshotCreateService } from '../../../sandbox/services/lifecycle/sandbox-snapshot-create.service';
 import type { SettingsSnapshot } from '../../../settings/types/settings.types';
@@ -103,13 +104,15 @@ export class SpotCheckLaunchService {
 			if (claimedRows === 0) return false;
 			const sandbox = await this.sandboxCreates.create(
 				{
-					mode: SandboxMode.STANDARD,
+					...createSandboxSchema.parse({
+						mode: SandboxMode.STANDARD,
+						placement: { kind: PlacementKind.PINNED, machineId: machine.id },
+					}),
 					snapshot,
 					cpu: shape.cpu,
 					memory: shape.memoryGib,
 					disk: shape.diskGib,
 					gpu: shape.gpu,
-					placement: { kind: PlacementKind.PINNED, machineId: machine.id },
 				},
 				organizationId,
 				credential.principal,

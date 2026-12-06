@@ -7,35 +7,21 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { applyDecorators } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import {
-	ArrayMaxSize,
-	ArrayMinSize,
-	IsArray,
-	IsBoolean,
-	IsEnum,
-	IsInt,
-	IsNotEmpty,
-	IsOptional,
-	IsSemVer,
-	IsString,
-	IsUrl,
-	IsUUID,
-	Max,
-	Min,
-	ValidateIf,
-	ValidateNested,
-} from 'class-validator';
+	httpProtocolUrl,
+	semver,
+} from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM } from '@snapflow/schemas/settings/constants/settings.constants';
+import * as z from 'zod';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
+import { flag } from '../../common/dto/fields/boolean.field';
+import { basisPoints, quantity } from '../../common/dto/fields/number.field';
 import { QUOTA_TIERS_MAXIMUM } from '../../organization/constants/organization-quota-tier.constants';
-import { QuotaTierDto } from '../../organization/dto/quota-tier.dto';
+import { archiveAfterStoppedDays } from '../../organization/dto/fields/archive-after-stopped-days.field';
+import { quotaTierSchema } from '../../organization/dto/quota-tier.dto';
+import { SETTING_DESCRIPTIONS } from '../constants/setting-descriptions.constants';
 import {
-	AbuseEnforcementMode,
-	ARCHIVE_AFTER_STOPPED_DAYS,
-	DrainingMode,
-	EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM,
 	SANDBOX_BANDWIDTH_LIMIT_MBPS,
 	SANDBOX_BURST_MIB,
 	SANDBOX_HOST_LINK_SHARE_BASIS_POINTS,
@@ -43,353 +29,218 @@ import {
 	SANDBOX_NEW_CONNECTIONS_PER_SECOND,
 	SANDBOX_PACKETS_PER_SECOND,
 	SETTINGS_POSITIVE_MINIMUM,
-	SignupMode,
 } from '../constants/settings.constants';
-import { SIGNUP_MODE_DESCRIPTION } from './settings.dto';
+import { abuseEnforcementModeSchema } from '../enums/abuse-enforcement-mode.enum';
+import { drainingModeSchema } from '../enums/draining-mode.enum';
+import { signupModeSchema } from '../enums/signup-mode.enum';
 
-const MINIMUM_QUANTITY = 0;
-
-function OptionalQuantity(description: string) {
-	return applyDecorators(
-		ApiPropertyOptional({ description, minimum: MINIMUM_QUANTITY }),
-		IsOptional(),
-		IsInt(),
-		Min(MINIMUM_QUANTITY)
-	);
+interface SettingBounds {
+	readonly MINIMUM: number;
+	readonly MAXIMUM: number;
 }
 
-function OptionalPositiveQuantity(description: string) {
-	return applyDecorators(
-		ApiPropertyOptional({ description, minimum: SETTINGS_POSITIVE_MINIMUM }),
-		IsOptional(),
-		IsInt(),
-		Min(SETTINGS_POSITIVE_MINIMUM)
-	);
+function positiveQuantity(description: string) {
+	return z.int().min(SETTINGS_POSITIVE_MINIMUM).meta({ description });
 }
 
-function OptionalBoundedInteger(
-	description: string,
-	minimum: number,
-	maximum: number
+function boundedInteger(description: string, bounds: SettingBounds) {
+	return z.int().min(bounds.MINIMUM).max(bounds.MAXIMUM).meta({ description });
+}
+
+function clearable<Schema extends z.ZodType>(
+	schema: Schema,
+	description: string
 ) {
-	return applyDecorators(
-		ApiPropertyOptional({ description, minimum, maximum }),
-		IsOptional(),
-		IsInt(),
-		Min(minimum),
-		Max(maximum)
-	);
+	return schema.nullable().meta({ description });
 }
 
-function OptionalBasisPoints(description: string) {
-	return OptionalBoundedInteger(
-		description,
-		MINIMUM_QUANTITY,
-		BASIS_POINTS_SCALE
-	);
-}
+export const updateSettingsSchema = contract(
+	'UpdateSettings',
+	z
+		.strictObject({
+			signupMode: signupModeSchema,
+			defaultSnapshot: clearable(
+				z.string().nonempty(),
+				'Image imported as the default snapshot'
+			),
+			sandboxDefaultLimitedNetworkEgress: flag(
+				SETTING_DESCRIPTIONS.sandboxDefaultLimitedNetworkEgress
+			),
+			maxCpuPerSandbox: quantity(SETTING_DESCRIPTIONS.maxCpuPerSandbox),
+			maxMemoryPerSandbox: quantity(SETTING_DESCRIPTIONS.maxMemoryPerSandbox),
+			maxDiskPerSandbox: quantity(SETTING_DESCRIPTIONS.maxDiskPerSandbox),
+			machineGuestRegistryUrl: clearable(
+				httpProtocolUrl,
+				SETTING_DESCRIPTIONS.machineGuestRegistryUrl
+			),
+			machineDesktopEnabled: flag(SETTING_DESCRIPTIONS.machineDesktopEnabled),
+			machineSerialConsoleEnabled: flag(
+				SETTING_DESCRIPTIONS.machineSerialConsoleEnabled
+			),
+			minimumMachineReleaseVersion: clearable(
+				semver,
+				SETTING_DESCRIPTIONS.minimumMachineReleaseVersion
+			),
+			publicIngressEnabled: flag(SETTING_DESCRIPTIONS.publicIngressEnabled),
+			priceLockDays: positiveQuantity(SETTING_DESCRIPTIONS.priceLockDays),
+			startWaitMinutes: positiveQuantity(SETTING_DESCRIPTIONS.startWaitMinutes),
+			exposureCeilingProbationaryCents: positiveQuantity(
+				SETTING_DESCRIPTIONS.exposureCeilingProbationaryCents
+			),
+			exposureCeilingEstablishedCents: positiveQuantity(
+				SETTING_DESCRIPTIONS.exposureCeilingEstablishedCents
+			),
+			exposureCeilingHostCents: positiveQuantity(
+				SETTING_DESCRIPTIONS.exposureCeilingHostCents
+			),
+			listingMinimumDownlinkMbps: quantity(
+				SETTING_DESCRIPTIONS.listingMinimumDownlinkMbps
+			),
+			listingMinimumUplinkMbps: quantity(
+				SETTING_DESCRIPTIONS.listingMinimumUplinkMbps
+			),
+			listingMinimumDiskRandomReadIops: quantity(
+				SETTING_DESCRIPTIONS.listingMinimumDiskRandomReadIops
+			),
+			listingMinimumDiskSequentialMibps: quantity(
+				SETTING_DESCRIPTIONS.listingMinimumDiskSequentialMibps
+			),
+			verifiedMinimumListedDays: quantity(
+				SETTING_DESCRIPTIONS.verifiedMinimumListedDays
+			),
+			verifiedMinimumUptimeBasisPoints: basisPoints(
+				SETTING_DESCRIPTIONS.verifiedMinimumUptimeBasisPoints
+			),
+			verifiedMinimumSpotChecks: quantity(
+				SETTING_DESCRIPTIONS.verifiedMinimumSpotChecks
+			),
+			spotCheckIntervalHoursCommunity: quantity(
+				SETTING_DESCRIPTIONS.spotCheckIntervalHoursCommunity
+			),
+			spotCheckIntervalHoursVerified: quantity(
+				SETTING_DESCRIPTIONS.spotCheckIntervalHoursVerified
+			),
+			spotCheckMonthlyBudgetCents: quantity(
+				SETTING_DESCRIPTIONS.spotCheckMonthlyBudgetCents
+			),
+			spotCheckToleranceBasisPoints: basisPoints(
+				SETTING_DESCRIPTIONS.spotCheckToleranceBasisPoints
+			),
+			spotCheckOrganizationId: clearable(
+				z.uuid(),
+				SETTING_DESCRIPTIONS.spotCheckOrganizationId
+			),
+			settlementConfirmations: positiveQuantity(
+				"Blocks the settlement chain must build on an escrow event before Snapflow indexes it; events also wait for the chain's safe block"
+			),
+			largeDepositConfirmations: positiveQuantity(
+				"Blocks the settlement chain must build on a large deposit before it counts as credit; large deposits also wait for the chain's finalized block"
+			),
+			largeDepositThresholdCents: quantity(
+				SETTING_DESCRIPTIONS.largeDepositThresholdCents
+			),
+			voucherIntervalSeconds: positiveQuantity(
+				SETTING_DESCRIPTIONS.voucherIntervalSeconds
+			),
+			voucherGraceIntervals: positiveQuantity(
+				SETTING_DESCRIPTIONS.voucherGraceIntervals
+			),
+			hostPayoutMinimumCents: quantity(
+				SETTING_DESCRIPTIONS.hostPayoutMinimumCents
+			),
+			minimumDepositCents: quantity(SETTING_DESCRIPTIONS.minimumDepositCents),
+			delegatedSignerMinimumHourlyCapCents: positiveQuantity(
+				SETTING_DESCRIPTIONS.delegatedSignerMinimumHourlyCapCents
+			),
+			fundsStopMarginMinutes: positiveQuantity(
+				SETTING_DESCRIPTIONS.fundsStopMarginMinutes
+			),
+			quotaTiers: z
+				.array(quotaTierSchema)
+				.nonempty()
+				.max(QUOTA_TIERS_MAXIMUM)
+				.meta({
+					description:
+						'Quota tiers numbered from 1 without gaps; existing organizations are re-evaluated on the next sweep',
+				}),
+			relayFeeMarginBasisPoints: quantity(
+				SETTING_DESCRIPTIONS.relayFeeMarginBasisPoints
+			),
+			walletFeeCapBasisPoints: positiveQuantity(
+				`The highest fee the relayer accepts for a passkey wallet transaction, in basis points of what its gas costs at live prices; at least ${BASIS_POINTS_SCALE} plus the margin`
+			),
+			storageMicroUsdPerGibMonth: quantity(
+				SETTING_DESCRIPTIONS.storageMicroUsdPerGibMonth
+			),
+			storageCapGibDefault: positiveQuantity(
+				SETTING_DESCRIPTIONS.storageCapGibDefault
+			),
+			sandboxUploadBandwidthLimitMbps: boundedInteger(
+				SETTING_DESCRIPTIONS.sandboxUploadBandwidthLimitMbps,
+				SANDBOX_BANDWIDTH_LIMIT_MBPS
+			),
+			sandboxDownloadBandwidthLimitMbps: boundedInteger(
+				SETTING_DESCRIPTIONS.sandboxDownloadBandwidthLimitMbps,
+				SANDBOX_BANDWIDTH_LIMIT_MBPS
+			),
+			sandboxBurstMib: boundedInteger(
+				SETTING_DESCRIPTIONS.sandboxBurstMib,
+				SANDBOX_BURST_MIB
+			),
+			sandboxPacketsPerSecondLimit: boundedInteger(
+				SETTING_DESCRIPTIONS.sandboxPacketsPerSecondLimit,
+				SANDBOX_PACKETS_PER_SECOND
+			),
+			sandboxNewConnectionsPerSecond: boundedInteger(
+				SETTING_DESCRIPTIONS.sandboxNewConnectionsPerSecond,
+				SANDBOX_NEW_CONNECTIONS_PER_SECOND
+			),
+			sandboxMaxConnections: boundedInteger(
+				SETTING_DESCRIPTIONS.sandboxMaxConnections,
+				SANDBOX_MAX_CONNECTIONS
+			),
+			sandboxHostLinkShareBasisPoints: boundedInteger(
+				SETTING_DESCRIPTIONS.sandboxHostLinkShareBasisPoints,
+				SANDBOX_HOST_LINK_SHARE_BASIS_POINTS
+			),
+			abuseEnforcementMode: abuseEnforcementModeSchema,
+			archiveAfterStoppedDaysDefault: archiveAfterStoppedDays.meta({
+				description: SETTING_DESCRIPTIONS.archiveAfterStoppedDaysDefault,
+			}),
+			archiveAfterMachineOfflineMinutes: positiveQuantity(
+				SETTING_DESCRIPTIONS.archiveAfterMachineOfflineMinutes
+			),
+			edgeTrustedHttpProxyCidrs: z
+				.array(z.string())
+				.max(EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM)
+				.meta({
+					description: `${SETTING_DESCRIPTIONS.edgeTrustedHttpProxyCidrs}; an empty list trusts none`,
+				}),
+		})
+		.partial()
+);
 
-function OptionalSwitch(description: string) {
-	return applyDecorators(
-		ApiPropertyOptional({ description }),
-		IsOptional(),
-		IsBoolean()
-	);
-}
+export type UpdateSettingsDto = z.output<typeof updateSettingsSchema>;
 
-function OptionalNullable(description: string) {
-	return applyDecorators(
-		ApiPropertyOptional({ description, type: String, nullable: true }),
-		IsOptional()
-	);
-}
-
-@ApiSchema({ name: 'UpdateSettings' })
-export class UpdateSettingsDto {
-	@ApiPropertyOptional({
-		enum: SignupMode,
-		enumName: 'SignupMode',
-		description: SIGNUP_MODE_DESCRIPTION,
+export const setMaintenanceModeSchema = contract(
+	'SetMaintenanceMode',
+	z.strictObject({
+		enabled: z
+			.boolean()
+			.meta({ description: 'Answer non-admin requests with 503' }),
 	})
-	@ValidateIf((_, value) => value !== undefined)
-	@IsEnum(SignupMode)
-	signupMode?: SignupMode;
+);
 
-	@OptionalNullable('Image imported as the default snapshot')
-	@IsString()
-	@IsNotEmpty()
-	defaultSnapshot?: string | null;
+export type SetMaintenanceModeDto = z.output<typeof setMaintenanceModeSchema>;
 
-	@OptionalSwitch('Limit network egress of new organizations')
-	sandboxDefaultLimitedNetworkEgress?: boolean;
-
-	@OptionalQuantity('vCPUs per sandbox')
-	maxCpuPerSandbox?: number;
-
-	@OptionalQuantity('GiB of memory per sandbox')
-	maxMemoryPerSandbox?: number;
-
-	@OptionalQuantity('GiB of disk per sandbox')
-	maxDiskPerSandbox?: number;
-
-	@OptionalNullable('Registry machines pull guest images from')
-	@IsUrl({
-		protocols: ['http', 'https'],
-		require_protocol: true,
-		require_tld: false,
+export const setDrainingPolicySchema = contract(
+	'SetDrainingPolicy',
+	z.strictObject({
+		mode: drainingModeSchema,
+		force: z
+			.boolean()
+			.meta({ description: 'Stop running sandboxes so drains converge' }),
 	})
-	machineGuestRegistryUrl?: string | null;
+);
 
-	@OptionalSwitch('Let sandboxes run the computer-use desktop')
-	machineDesktopEnabled?: boolean;
-
-	@OptionalSwitch('Let hosts attach to serial consoles')
-	machineSerialConsoleEnabled?: boolean;
-
-	@OptionalNullable('Oldest Snapflow release machines may run')
-	@IsSemVer()
-	minimumMachineReleaseVersion?: string | null;
-
-	@OptionalSwitch('Allow public (unauthenticated) exposures')
-	publicIngressEnabled?: boolean;
-
-	@OptionalPositiveQuantity(
-		'Days before a price increase reaches a running sandbox that does not start again'
-	)
-	priceLockDays?: number;
-
-	@OptionalPositiveQuantity(
-		'Minutes a sandbox start waits for its machine before it is withdrawn'
-	)
-	startWaitMinutes?: number;
-
-	@OptionalPositiveQuantity('Exposure ceiling of a probationary machine, cents')
-	exposureCeilingProbationaryCents?: number;
-
-	@OptionalPositiveQuantity('Exposure ceiling of an established machine, cents')
-	exposureCeilingEstablishedCents?: number;
-
-	@OptionalPositiveQuantity('Exposure ceiling of a host, cents')
-	exposureCeilingHostCents?: number;
-
-	@OptionalQuantity('Minimum downlink to list a machine, Mbps')
-	listingMinimumDownlinkMbps?: number;
-
-	@OptionalQuantity('Minimum uplink to list a machine, Mbps')
-	listingMinimumUplinkMbps?: number;
-
-	@OptionalQuantity('Minimum 4 KiB random read IOPS to list a machine')
-	listingMinimumDiskRandomReadIops?: number;
-
-	@OptionalQuantity(
-		'Minimum sequential disk throughput to list a machine, MiB/s'
-	)
-	listingMinimumDiskSequentialMibps?: number;
-
-	@OptionalQuantity('Days listed before a machine can be Verified')
-	verifiedMinimumListedDays?: number;
-
-	@OptionalBasisPoints(
-		'30-day uptime a Verified machine needs, in basis points'
-	)
-	verifiedMinimumUptimeBasisPoints?: number;
-
-	@OptionalQuantity('Passed spot checks in 30 days a Verified machine needs')
-	verifiedMinimumSpotChecks?: number;
-
-	@OptionalQuantity('Mean hours between Community spot checks')
-	spotCheckIntervalHoursCommunity?: number;
-
-	@OptionalQuantity('Mean hours between Verified spot checks')
-	spotCheckIntervalHoursVerified?: number;
-
-	@OptionalQuantity('Monthly spot-check spend limit, cents')
-	spotCheckMonthlyBudgetCents?: number;
-
-	@OptionalBasisPoints(
-		'Allowed spot-check deviation from the benchmark, in basis points'
-	)
-	spotCheckToleranceBasisPoints?: number;
-
-	@OptionalNullable('Organization that runs and pays for spot checks')
-	@IsUUID()
-	spotCheckOrganizationId?: string | null;
-
-	@OptionalPositiveQuantity(
-		"Blocks the settlement chain must build on an escrow event before Snapflow indexes it; events also wait for the chain's safe block"
-	)
-	settlementConfirmations?: number;
-
-	@OptionalPositiveQuantity(
-		"Blocks the settlement chain must build on a large deposit before it counts as credit; large deposits also wait for the chain's finalized block"
-	)
-	largeDepositConfirmations?: number;
-
-	@OptionalQuantity(
-		'Deposits of at least this many cents wait for largeDepositConfirmations before they count as credit'
-	)
-	largeDepositThresholdCents?: number;
-
-	@OptionalPositiveQuantity(
-		'Seconds between the escrow vouchers issued for each payment channel'
-	)
-	voucherIntervalSeconds?: number;
-
-	@OptionalPositiveQuantity(
-		'Voucher intervals a payment channel may go without a signed voucher covering its charges before its sandboxes count as unfunded'
-	)
-	voucherGraceIntervals?: number;
-
-	@OptionalQuantity(
-		'Net earnings, in cents, after the relay fee, from which a machine is paid out; smaller amounts carry over and Snapflow claims them before any deadline'
-	)
-	hostPayoutMinimumCents?: number;
-
-	@OptionalQuantity('Smallest escrow deposit a customer makes, cents')
-	minimumDepositCents?: number;
-
-	@OptionalPositiveQuantity(
-		"Lowest hourly spending limit suggested for a delegated voucher signer, cents; the suggestion is the larger of this and the running sandboxes' hourly price with headroom"
-	)
-	delegatedSignerMinimumHourlyCapCents?: number;
-
-	@OptionalPositiveQuantity(
-		"Minutes of usage kept in reserve: an organization's compute stops when its balance would not cover one accounting window plus this margin, and an API key's sandboxes stop when its remaining budget would not cover one funding check plus this margin"
-	)
-	fundsStopMarginMinutes?: number;
-
-	@ApiPropertyOptional({
-		type: [QuotaTierDto],
-		maxItems: QUOTA_TIERS_MAXIMUM,
-		description:
-			'Quota tiers numbered from 1 without gaps; existing organizations are re-evaluated on the next sweep',
-	})
-	@IsOptional()
-	@IsArray()
-	@ArrayMinSize(1)
-	@ArrayMaxSize(QUOTA_TIERS_MAXIMUM)
-	@ValidateNested({ each: true })
-	@Type(() => QuotaTierDto)
-	quotaTiers?: QuotaTierDto[];
-
-	@OptionalQuantity(
-		'What every USDC relay fee (passkey wallet transactions, host payouts, auto top-ups) adds to the gas it is estimated to cost at live prices, in basis points of that cost'
-	)
-	relayFeeMarginBasisPoints?: number;
-
-	@OptionalPositiveQuantity(
-		`The highest fee the relayer accepts for a passkey wallet transaction, in basis points of what its gas costs at live prices; at least ${BASIS_POINTS_SCALE} plus the margin`
-	)
-	walletFeeCapBasisPoints?: number;
-
-	@OptionalQuantity(
-		'Snapflow storage rate per GiB-month of compressed stored bytes, micro-USD'
-	)
-	storageMicroUsdPerGibMonth?: number;
-
-	@OptionalPositiveQuantity(
-		'Stored GiB an organization may keep in Snapflow storage unless an administrator set its own cap'
-	)
-	storageCapGibDefault?: number;
-
-	@OptionalBoundedInteger(
-		'Upload limit of every sandbox, Mbps, pushed to machines',
-		SANDBOX_BANDWIDTH_LIMIT_MBPS.MINIMUM,
-		SANDBOX_BANDWIDTH_LIMIT_MBPS.MAXIMUM
-	)
-	sandboxUploadBandwidthLimitMbps?: number;
-
-	@OptionalBoundedInteger(
-		'Download limit of every sandbox, Mbps, pushed to machines',
-		SANDBOX_BANDWIDTH_LIMIT_MBPS.MINIMUM,
-		SANDBOX_BANDWIDTH_LIMIT_MBPS.MAXIMUM
-	)
-	sandboxDownloadBandwidthLimitMbps?: number;
-
-	@OptionalBoundedInteger(
-		'Traffic a sandbox may send or receive at full speed before its limits apply, MiB',
-		SANDBOX_BURST_MIB.MINIMUM,
-		SANDBOX_BURST_MIB.MAXIMUM
-	)
-	sandboxBurstMib?: number;
-
-	@OptionalBoundedInteger(
-		'Packets per second a sandbox may send',
-		SANDBOX_PACKETS_PER_SECOND.MINIMUM,
-		SANDBOX_PACKETS_PER_SECOND.MAXIMUM
-	)
-	sandboxPacketsPerSecondLimit?: number;
-
-	@OptionalBoundedInteger(
-		'New outbound connections per second a sandbox may open',
-		SANDBOX_NEW_CONNECTIONS_PER_SECOND.MINIMUM,
-		SANDBOX_NEW_CONNECTIONS_PER_SECOND.MAXIMUM
-	)
-	sandboxNewConnectionsPerSecond?: number;
-
-	@OptionalBoundedInteger(
-		'Open connections a sandbox may hold',
-		SANDBOX_MAX_CONNECTIONS.MINIMUM,
-		SANDBOX_MAX_CONNECTIONS.MAXIMUM
-	)
-	sandboxMaxConnections?: number;
-
-	@OptionalBoundedInteger(
-		"Share of a machine's measured links all of its sandboxes may use together, in basis points",
-		SANDBOX_HOST_LINK_SHARE_BASIS_POINTS.MINIMUM,
-		SANDBOX_HOST_LINK_SHARE_BASIS_POINTS.MAXIMUM
-	)
-	sandboxHostLinkShareBasisPoints?: number;
-
-	@ApiPropertyOptional({
-		enum: AbuseEnforcementMode,
-		enumName: 'AbuseEnforcementMode',
-		description:
-			'Observe only counts abuse signals; enforce drops over-limit traffic and throttles or suspends abusive sandboxes',
-	})
-	@IsOptional()
-	@IsEnum(AbuseEnforcementMode)
-	abuseEnforcementMode?: AbuseEnforcementMode;
-
-	@OptionalBoundedInteger(
-		'Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own',
-		ARCHIVE_AFTER_STOPPED_DAYS.MINIMUM,
-		ARCHIVE_AFTER_STOPPED_DAYS.MAXIMUM
-	)
-	archiveAfterStoppedDaysDefault?: number;
-
-	@OptionalPositiveQuantity(
-		'Minutes a machine may stay offline before its stopped sandboxes are archived'
-	)
-	archiveAfterMachineOfflineMinutes?: number;
-
-	@ApiPropertyOptional({
-		type: [String],
-		maxItems: EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM,
-		description:
-			"Proxy networks (address/prefix) in front of the edges whose forwarded client addresses the edges trust while Cloudflare's published networks are unavailable; an empty list trusts none",
-	})
-	@IsOptional()
-	@IsArray()
-	@ArrayMaxSize(EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM)
-	@IsString({ each: true })
-	edgeTrustedHttpProxyCidrs?: string[];
-}
-
-@ApiSchema({ name: 'SetMaintenanceMode' })
-export class SetMaintenanceModeDto {
-	@ApiProperty({ description: 'Answer non-admin requests with 503' })
-	@IsBoolean()
-	enabled: boolean;
-}
-
-@ApiSchema({ name: 'SetDrainingPolicy' })
-export class SetDrainingPolicyDto {
-	@ApiProperty({ enum: DrainingMode, enumName: 'DrainingMode' })
-	@IsEnum(DrainingMode)
-	mode: DrainingMode;
-
-	@ApiProperty({ description: 'Stop running sandboxes so drains converge' })
-	@IsBoolean()
-	force: boolean;
-}
+export type SetDrainingPolicyDto = z.output<typeof setDrainingPolicySchema>;

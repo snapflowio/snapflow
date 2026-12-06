@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MILLISECONDS_PER_HOUR } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { MicroUsd } from '../../common/values/micro-usd.value';
 import {
 	BYTES_PER_GIBIBYTE,

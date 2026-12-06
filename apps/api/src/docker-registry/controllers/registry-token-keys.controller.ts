@@ -8,10 +8,14 @@
  */
 
 import { Controller, Get, HttpStatus } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
-import { RegistryJsonWebKeySetDto } from '../dto/registry-jwks.dto';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
+import {
+	type RegistryJsonWebKeySetDto,
+	registryJsonWebKeySetSchema,
+} from '../dto/registry-jwks.dto';
 import { RegistryTokenSigner } from '../services/access/registry-token-signer.service';
 
 @Controller('registry-tokens')
@@ -25,7 +29,10 @@ export class RegistryTokenKeysController {
 		summary: 'Public keys that verify registry tokens',
 		operationId: 'getRegistryTokenKeys',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: RegistryJsonWebKeySetDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: registryJsonWebKeySetSchema,
+	})
 	keys(): Promise<RegistryJsonWebKeySetDto> {
 		return this.signer.keySet();
 	}

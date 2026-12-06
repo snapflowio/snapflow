@@ -16,18 +16,16 @@ import { ControlWakeService } from '../../../infra/control-wake/services/control
 import { TransactionCommitHooks } from '../../../infra/database/subscribers/transaction-commit-hooks.subscriber';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import {
-	EXPOSURE_BACKEND_STATE,
-	EXPOSURE_DESIRED_STATE,
-	EXPOSURE_OBSERVED_STATE,
-} from '../../constants/exposure.constants';
-import {
-	NETWORK_PROTOCOL,
 	NETWORK_WAKE_TOPIC,
 	NETWORKING_RECONCILIATION,
 } from '../../constants/networking.constants';
 import { NetworkingEvents } from '../../constants/networking-events.constants';
 import type { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
+import { EXPOSURE_DESIRED_STATE } from '../../enums/exposure-desired-state.enum';
+import { EXPOSURE_OBSERVED_STATE } from '../../enums/exposure-observed-state.enum';
+import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
 import { exposureCutoverAllowsActivation } from '../../utils/exposure/exposure-cutover.util';
 import { lockExposureNetwork } from '../../utils/network-lock.util';
 import { NetworkControlVersionService } from '../network-control-version.service';

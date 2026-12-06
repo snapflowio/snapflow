@@ -7,16 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { AbuseEnforcementMode } from '../../settings/constants/settings.constants';
+import { AbuseEnforcementMode } from '../../settings/enums/abuse-enforcement-mode.enum';
 import {
 	ABUSE_LADDER,
-	AbuseCaseStatus,
-	AbuseSignalKind,
-	AbuseSignalSeverity,
 	HARD_CAPABLE_ABUSE_SIGNALS,
 } from '../constants/abuse.constants';
 import type { MachineAbuseFindingDto } from '../dto/machine-abuse-report.dto';
 import type { AbuseCase } from '../entities/abuse-case.entity';
+import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
+import { AbuseSignalKind } from '../enums/abuse-signal-kind.enum';
+import { AbuseSignalSeverity } from '../enums/abuse-signal-severity.enum';
 import type { AbuseFindings } from '../types/abuse-finding.types';
 
 export function mergeFindings(

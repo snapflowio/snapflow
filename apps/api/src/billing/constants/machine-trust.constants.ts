@@ -7,27 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { EVIDENCE_QUARANTINED } from './billing.constants';
-
-export const MachineTrustStage = {
-	PROBATIONARY: 'probationary',
-	ESTABLISHED: 'established',
-	RESTRICTED: 'restricted',
-	RECOVERING: 'recovering',
-} as const;
-
-export type MachineTrustStage =
-	(typeof MachineTrustStage)[keyof typeof MachineTrustStage];
-
-export const MachineRestrictionReason = {
-	RELIABILITY_DEGRADED: 'reliability_degraded',
-	USAGE_ATTESTATION_INSUFFICIENT: 'usage_attestation_insufficient',
-	EVIDENCE_QUARANTINED,
-} as const;
-
-export type MachineRestrictionReason =
-	(typeof MachineRestrictionReason)[keyof typeof MachineRestrictionReason];
-
 export const MACHINE_TRUST_LIMITS = {
 	RESTRICTION_REASON: 64,
 } as const;

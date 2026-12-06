@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DAYS_PER_WEEK } from '@snapflow/schemas/common/constants/time.constants';
 import {
-	DAYS_PER_WEEK,
 	LAST_OCCURRENCE,
 	US_FEDERAL_HOLIDAYS,
 	Weekday,

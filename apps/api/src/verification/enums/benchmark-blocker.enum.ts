@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum BenchmarkBlocker {
 	MACHINE_NOT_READY = 'machine_not_ready',
 	MACHINE_KEY_MISSING = 'machine_key_missing',
@@ -15,3 +18,8 @@ export enum BenchmarkBlocker {
 	DISK_UNAVAILABLE = 'disk_unavailable',
 	SPEEDTEST_UNAVAILABLE = 'speedtest_unavailable',
 }
+
+export const benchmarkBlockerSchema = contract(
+	'BenchmarkBlocker',
+	z.enum(BenchmarkBlocker)
+);

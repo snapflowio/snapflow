@@ -112,8 +112,8 @@ export function statementSummary(
 ): BillingStatementSummaryDto {
 	return {
 		month: period.month,
-		periodStart: period.periodStart,
-		periodEnd: period.periodEnd,
+		periodStart: period.periodStart.toISOString(),
+		periodEnd: period.periodEnd.toISOString(),
 		open: now < period.periodEnd,
 	};
 }

@@ -20,6 +20,7 @@ interface WebhookEndpointFormModalProps {
 </script>
 
 <script lang="ts">
+import { WEBHOOK_ENDPOINT_LIMITS } from '@snapflow/schemas/webhook/constants/webhook.constants';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { watch } from 'runed';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
@@ -33,8 +34,6 @@ import ChipModalField from '#lib/components/ui/chip-modal/chip-modal-field.svelt
 import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
 import {
-	WEBHOOK_DESCRIPTION_MAX_LENGTH,
-	WEBHOOK_URL_MAX_LENGTH,
 	webhookEndpointFormSchema,
 	webhookEndpointFormValues,
 } from '#lib/features/webhooks/lib/webhook-endpoint-form.ts';
@@ -107,7 +106,7 @@ function toggled(
 						<field.TextField
 							label="Endpoint URL"
 							placeholder="https://example.com/webhooks/snapflow"
-							maxlength={WEBHOOK_URL_MAX_LENGTH}
+							maxlength={WEBHOOK_ENDPOINT_LIMITS.URL_MAX_LENGTH}
 							autocomplete="off"
 							required
 						/>
@@ -118,7 +117,7 @@ function toggled(
 						<field.TextField
 							label="Description"
 							placeholder="e.g., Production event consumer"
-							maxlength={WEBHOOK_DESCRIPTION_MAX_LENGTH}
+							maxlength={WEBHOOK_ENDPOINT_LIMITS.DESCRIPTION_MAX_LENGTH}
 							autocomplete="off"
 						/>
 					{/snippet}

@@ -12,8 +12,9 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import { EDGE_REACHABILITY, EDGE_STATUS } from '../../constants/edge.constants';
+import { EDGE_REACHABILITY } from '../../constants/edge.constants';
 import { Edge } from '../../entities/edge.entity';
+import { EDGE_STATUS } from '../../enums/edge-status.enum';
 import { acceptsTcp } from '../../utils/edge/edge-reachability.util';
 
 @Injectable()

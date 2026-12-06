@@ -20,11 +20,7 @@ import { isUniqueViolation } from '../../../common/utils/error/database-error.ut
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import {
-	EDGE_IDENTITY,
-	EDGE_STATUS,
-	type EdgeStatus,
-} from '../../constants/edge.constants';
+import { EDGE_IDENTITY } from '../../constants/edge.constants';
 import type {
 	CreateEdgeSessionDto,
 	EdgeSessionDto,
@@ -32,6 +28,7 @@ import type {
 } from '../../dto/edge-identity.dto';
 import { Edge } from '../../entities/edge.entity';
 import { EdgeSession } from '../../entities/edge-session.entity';
+import { EDGE_STATUS, type EdgeStatus } from '../../enums/edge-status.enum';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
 import {
 	edgeSecretsMatch,

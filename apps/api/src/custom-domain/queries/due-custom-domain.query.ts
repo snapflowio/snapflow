@@ -8,8 +8,8 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { CUSTOM_DOMAIN_STATE } from '../../networking/constants/exposure.constants';
 import type { CustomDomain } from '../../networking/entities/custom-domain.entity';
+import { CUSTOM_DOMAIN_STATE } from '../../networking/enums/custom-domain-state.enum';
 
 const DUE_CUSTOM_DOMAINS_SQL = `SELECT id, "desiredGeneration"
 	FROM sandbox_custom_domain

@@ -8,7 +8,7 @@
  */
 
 import { Injectable, Logger } from '@nestjs/common';
-import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { truncateErrorMessage } from '../../../common/utils/error/truncate-error-message.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';

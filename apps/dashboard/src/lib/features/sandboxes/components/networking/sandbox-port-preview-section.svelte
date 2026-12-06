@@ -16,6 +16,7 @@ interface PortPreview {
 
 <script lang="ts">
 import SquareArrowUpRight from '@lucide/svelte/icons/square-arrow-up-right';
+import { NETWORKING_INPUT_LIMITS } from '@snapflow/schemas/networking/constants/networking.constants';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { showApiError } from '#lib/api/errors/show-api-error.ts';
 import { requestSandboxPortAccess } from '#lib/api/sandboxes/exposure.ts';
@@ -27,8 +28,6 @@ import Chip from '#lib/components/ui/chip/chip.svelte';
 import CopyableText from '#lib/components/ui/clipboard/copyable-text.svelte';
 import {
 	DEFAULT_PREVIEW_PORT,
-	MAX_TCP_PORT,
-	MIN_TCP_PORT,
 	previewSchema,
 } from '#lib/features/sandboxes/lib/sandbox-port-preview.ts';
 import { isSandboxInteractive } from '#lib/features/sandboxes/lib/sandbox-state.ts';
@@ -79,8 +78,8 @@ const previewForm = createAppForm(() => ({
 					class="flex-1"
 					label="Port"
 					type="number"
-					min={MIN_TCP_PORT}
-					max={MAX_TCP_PORT}
+					min={NETWORKING_INPUT_LIMITS.minimumPort}
+					max={NETWORKING_INPUT_LIMITS.maximumPort}
 				/>
 			{/snippet}
 		</previewForm.AppField>

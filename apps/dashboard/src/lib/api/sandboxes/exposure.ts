@@ -16,14 +16,14 @@ import {
 	type SystemExposureService,
 } from '@snapflow/api-client';
 import {
+	MILLISECONDS_PER_MINUTE,
+	SECONDS_PER_MINUTE,
+} from '@snapflow/schemas/common/constants/time.constants';
+import {
 	fetchWithTimeout,
 	idempotencyHeaders,
 } from '#lib/api/client/api-client.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
-import {
-	MILLISECONDS_PER_MINUTE,
-	SECONDS_PER_MINUTE,
-} from '#lib/utils/format.ts';
 
 const SANDBOX_ACCESS_SESSION_DURATION_MINUTES = 60;
 const REDEEMED_GRANT_RESPONSE_TYPE: ResponseType = 'opaqueredirect';

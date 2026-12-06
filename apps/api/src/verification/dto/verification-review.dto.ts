@@ -7,122 +7,91 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import {
-	IsEnum,
-	IsIn,
-	IsNotEmpty,
-	IsOptional,
-	IsString,
-	MaxLength,
-} from 'class-validator';
-import { EnumArrayQuery } from '../../common/decorators/enum-array-query.decorator';
-import { SearchQuery } from '../../common/decorators/search-query.decorator';
-import {
-	CursorPageDto,
-	CursorPageQueryDto,
-} from '../../common/dto/cursor-page.dto';
+	queryArray,
+	searchQuery,
+} from '@snapflow/schemas/common/fields/query.field';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { requiredText } from '../../common/dto/fields/text.field';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
+import { RESOLUTION_REASON_MAXIMUM_LENGTH } from '../constants/verification-review.constants';
 import type { VerificationReview } from '../entities/verification-review.entity';
-import { VerificationReviewKind } from '../enums/verification-review-kind.enum';
-import { VerificationReviewState } from '../enums/verification-review-state.enum';
+import { verificationReviewKindSchema } from '../enums/verification-review-kind.enum';
+import { verificationReviewOutcomeSchema } from '../enums/verification-review-outcome.enum';
+import { verificationReviewStateSchema } from '../enums/verification-review-state.enum';
 
-const RESOLUTION_REASON_MAXIMUM_LENGTH = 1_000;
-
-const VERIFICATION_REVIEW_OUTCOMES = [
-	VerificationReviewState.CLEARED,
-	VerificationReviewState.FORFEITED,
-	VerificationReviewState.DELISTED,
-] as const;
-
-export type VerificationReviewOutcome =
-	(typeof VERIFICATION_REVIEW_OUTCOMES)[number];
-
-@ApiSchema({ name: 'VerificationReview' })
-export class VerificationReviewDto {
-	@ApiProperty({ format: 'uuid' }) id: string;
-	@ApiProperty({ format: 'uuid' }) machineId: string;
-	@ApiProperty({
-		enum: VerificationReviewKind,
-		enumName: 'VerificationReviewKind',
+export const verificationReviewSchema = contract(
+	'VerificationReview',
+	z.object({
+		id: z.uuid(),
+		machineId: z.uuid(),
+		kind: verificationReviewKindSchema,
+		referenceId: z.uuid(),
+		state: verificationReviewStateSchema,
+		openedAt: z.iso.datetime(),
+		resolvedAt: nullableTimestamp,
+		resolvedBy: z.uuid().nullable(),
+		resolutionReason: z.string().nullable(),
+		forfeitedMicroUsd: z.string().nullable().meta({
+			description:
+				'What customers were charged on the machine since its last verified pass, recorded when the review forfeits; refunds are made by hand from the fee wallet',
+		}),
 	})
-	kind: VerificationReviewKind;
-	@ApiProperty({ format: 'uuid' }) referenceId: string;
-	@ApiProperty({
-		enum: VerificationReviewState,
-		enumName: 'VerificationReviewState',
-	})
-	state: VerificationReviewState;
-	@ApiProperty({ type: String, format: 'date-time' }) openedAt: Date;
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	resolvedAt: Date | null;
-	@ApiProperty({ type: String, format: 'uuid', nullable: true })
-	resolvedBy: string | null;
-	@ApiProperty({ type: String, nullable: true })
-	resolutionReason: string | null;
+);
 
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		description:
-			'What customers were charged on the machine since its last verified pass, recorded when the review forfeits; refunds are made by hand from the fee wallet',
-	})
-	forfeitedMicroUsd: string | null;
+export type VerificationReviewDto = z.input<typeof verificationReviewSchema>;
 
-	static from(review: VerificationReview): VerificationReviewDto {
-		return {
-			id: review.id,
-			machineId: review.machineId,
-			kind: review.kind,
-			referenceId: review.referenceId,
-			state: review.state,
-			openedAt: review.openedAt,
-			resolvedAt: review.resolvedAt,
-			resolvedBy: review.resolvedBy,
-			resolutionReason: review.resolutionReason,
-			forfeitedMicroUsd: review.forfeitedMicroUsd,
-		};
-	}
+export function toVerificationReviewDto(
+	review: VerificationReview
+): VerificationReviewDto {
+	return {
+		id: review.id,
+		machineId: review.machineId,
+		kind: review.kind,
+		referenceId: review.referenceId,
+		state: review.state,
+		openedAt: review.openedAt.toISOString(),
+		resolvedAt: toIsoStringOrNull(review.resolvedAt),
+		resolvedBy: review.resolvedBy,
+		resolutionReason: review.resolutionReason,
+		forfeitedMicroUsd: review.forfeitedMicroUsd,
+	};
 }
 
-@ApiSchema({ name: 'VerificationReviewPage' })
-export class VerificationReviewPageDto extends CursorPageDto<VerificationReviewDto> {
-	@ApiProperty({ type: VerificationReviewDto, isArray: true })
-	declare items: VerificationReviewDto[];
-}
+export const verificationReviewPageSchema = cursorPage(
+	'VerificationReviewPage',
+	verificationReviewSchema
+);
 
-@ApiSchema({ name: 'ListVerificationReviewsQuery' })
-export class ListVerificationReviewsQueryDto extends CursorPageQueryDto {
-	@ApiPropertyOptional({
-		enum: VerificationReviewState,
-		enumName: 'VerificationReviewState',
-	})
-	@IsOptional()
-	@IsEnum(VerificationReviewState)
-	state?: VerificationReviewState;
+export type VerificationReviewPageDto = z.input<
+	typeof verificationReviewPageSchema
+>;
 
-	@SearchQuery('Review, machine or reference ID fragment')
-	query?: string;
-
-	@EnumArrayQuery({
-		enum: VerificationReviewKind,
-		enumName: 'VerificationReviewKind',
+export const listVerificationReviewsQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	state: verificationReviewStateSchema.optional(),
+	query: searchQuery('Review, machine or reference ID fragment'),
+	kinds: queryArray(verificationReviewKindSchema).meta({
 		description: 'Findings to include',
-	})
-	kinds?: VerificationReviewKind[];
-}
+	}),
+});
 
-@ApiSchema({ name: 'ResolveVerificationReview' })
-export class ResolveVerificationReviewDto {
-	@ApiProperty({
-		enum: VERIFICATION_REVIEW_OUTCOMES,
-		enumName: 'VerificationReviewOutcome',
-	})
-	@IsIn(VERIFICATION_REVIEW_OUTCOMES)
-	outcome: VerificationReviewOutcome;
+export type ListVerificationReviewsQueryDto = z.output<
+	typeof listVerificationReviewsQuerySchema
+>;
 
-	@ApiProperty({ maxLength: RESOLUTION_REASON_MAXIMUM_LENGTH })
-	@IsString()
-	@IsNotEmpty()
-	@MaxLength(RESOLUTION_REASON_MAXIMUM_LENGTH)
-	reason: string;
-}
+export const resolveVerificationReviewSchema = contract(
+	'ResolveVerificationReview',
+	z.strictObject({
+		outcome: verificationReviewOutcomeSchema,
+		reason: requiredText(RESOLUTION_REASON_MAXIMUM_LENGTH),
+	})
+);
+
+export type ResolveVerificationReviewDto = z.output<
+	typeof resolveVerificationReviewSchema
+>;

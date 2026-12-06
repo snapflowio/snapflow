@@ -8,33 +8,8 @@
  */
 
 import { CronExpression } from '@nestjs/schedule';
-import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
-
-export const AbuseSignalKind = {
-	MINING_POOL_DNS: 'mining_pool_dns',
-	MINING_POOL_CONNECTION: 'mining_pool_connection',
-	STRATUM_HANDSHAKE: 'stratum_handshake',
-	MINING_PROFILE: 'mining_profile',
-	HORIZONTAL_SCAN: 'horizontal_scan',
-	VERTICAL_SCAN: 'vertical_scan',
-	FAILED_CONNECTIONS: 'failed_connections',
-	BRUTE_FORCE: 'brute_force',
-	SMTP_ATTEMPTS: 'smtp_attempts',
-	CONNECTION_FLOOD: 'connection_flood',
-	PACKET_FLOOD: 'packet_flood',
-	DNS_FLOOD: 'dns_flood',
-	REFLECTION_ATTEMPTS: 'reflection_attempts',
-	PROXY_RELAY: 'proxy_relay',
-} as const;
-export type AbuseSignalKind =
-	(typeof AbuseSignalKind)[keyof typeof AbuseSignalKind];
-
-export const AbuseSignalSeverity = {
-	SOFT: 'soft',
-	HARD: 'hard',
-} as const;
-export type AbuseSignalSeverity =
-	(typeof AbuseSignalSeverity)[keyof typeof AbuseSignalSeverity];
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
+import { AbuseSignalKind } from '../enums/abuse-signal-kind.enum';
 
 export const HARD_CAPABLE_ABUSE_SIGNALS: ReadonlySet<AbuseSignalKind> = new Set(
 	[
@@ -44,15 +19,6 @@ export const HARD_CAPABLE_ABUSE_SIGNALS: ReadonlySet<AbuseSignalKind> = new Set(
 		AbuseSignalKind.HORIZONTAL_SCAN,
 	]
 );
-
-export const AbuseCaseStatus = {
-	OBSERVED: 'observed',
-	THROTTLED: 'throttled',
-	SUSPENDED: 'suspended',
-	RESOLVED: 'resolved',
-} as const;
-export type AbuseCaseStatus =
-	(typeof AbuseCaseStatus)[keyof typeof AbuseCaseStatus];
 
 export const ABUSE_THROTTLE = {
 	bandwidthBps: 1_000_000,

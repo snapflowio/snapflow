@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	type AnimationOptions,
 	animate,
@@ -14,8 +15,6 @@ import {
 } from 'motion';
 import type { TransitionConfig } from 'svelte/transition';
 import { MotionToken, motionSeconds } from '#lib/components/ui/motion.ts';
-
-const MS_PER_SECOND = 1000;
 
 export const INSTANT = { duration: 0 } as const;
 
@@ -29,5 +28,5 @@ export function motionOut(
 	transition: AnimationOptions & { duration: number }
 ): TransitionConfig {
 	animate(node, keyframes, transition);
-	return { duration: transition.duration * MS_PER_SECOND };
+	return { duration: transition.duration * MILLISECONDS_PER_SECOND };
 }

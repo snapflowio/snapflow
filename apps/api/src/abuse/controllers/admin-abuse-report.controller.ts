@@ -22,7 +22,6 @@ import {
 	ApiBearerAuth,
 	ApiOperation,
 	ApiParam,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import { Audit } from '../../audit/decorators/audit.decorator';
@@ -33,18 +32,29 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
-import { AbuseCaseDto } from '../dto/abuse-case.dto';
 import {
-	AbuseReportDetailDto,
-	AbuseReportDto,
-	AbuseReportListQueryDto,
-	AbuseReportPageDto,
-	ApplyAbuseCaseActionDto,
-	DecideAbuseReportDto,
+	type AbuseCaseDto,
+	abuseCaseSchema,
+	toAbuseCaseDto,
+} from '../dto/abuse-case.dto';
+import {
+	type AbuseReportDetailDto,
+	type AbuseReportDto,
+	type AbuseReportListQueryDto,
+	type AbuseReportPageDto,
+	type ApplyAbuseCaseActionDto,
+	abuseReportDetailSchema,
+	abuseReportListQuerySchema,
+	abuseReportPageSchema,
+	abuseReportSchema,
+	applyAbuseCaseActionSchema,
+	type DecideAbuseReportDto,
+	decideAbuseReportSchema,
 } from '../dto/abuse-report.dto';
 import { AbuseCaseActionService } from '../services/abuse-case-action.service';
 import { AbuseCounterNoticeService } from '../services/abuse-counter-notice.service';
@@ -79,10 +89,11 @@ export class AdminAbuseReportController {
 		summary: 'List abuse reports, soonest response deadline first',
 		operationId: 'adminListAbuseReports',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: AbuseReportPageDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: abuseReportPageSchema })
 	list(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Query() query: AbuseReportListQueryDto
+		@Query({ schema: abuseReportListQuerySchema })
+		query: AbuseReportListQueryDto
 	): Promise<AbuseReportPageDto> {
 		return this.reviews.list(query, context.userId);
 	}
@@ -94,7 +105,10 @@ export class AdminAbuseReportController {
 		operationId: 'adminGetAbuseReport',
 	})
 	@ApiParam(REPORT_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: AbuseReportDetailDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: abuseReportDetailSchema,
+	})
 	detail(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('reportId', ParseUUIDPipe) reportId: string
@@ -110,7 +124,7 @@ export class AdminAbuseReportController {
 		operationId: 'adminRecordAbuseCourtAction',
 	})
 	@ApiParam(REPORT_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: AbuseReportDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: abuseReportSchema })
 	@Audit({
 		action: AuditAction.RECORD_ABUSE_COURT_ACTION,
 		targetType: AuditTarget.ABUSE_REPORT,
@@ -130,7 +144,7 @@ export class AdminAbuseReportController {
 		operationId: 'adminRecordAbuseCounterNoticeForwarded',
 	})
 	@ApiParam(REPORT_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: AbuseReportDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: abuseReportSchema })
 	@Audit({
 		action: AuditAction.RECORD_ABUSE_COUNTER_NOTICE_FORWARDED,
 		targetType: AuditTarget.ABUSE_REPORT,
@@ -149,7 +163,7 @@ export class AdminAbuseReportController {
 		operationId: 'adminDecideAbuseReport',
 	})
 	@ApiParam(REPORT_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: AbuseReportDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: abuseReportSchema })
 	@Audit({
 		action: AuditAction.DECIDE_ABUSE_REPORT,
 		targetType: AuditTarget.ABUSE_REPORT,
@@ -158,7 +172,7 @@ export class AdminAbuseReportController {
 	decide(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('reportId', ParseUUIDPipe) reportId: string,
-		@Body() decision: DecideAbuseReportDto
+		@Body({ schema: decideAbuseReportSchema }) decision: DecideAbuseReportDto
 	): Promise<AbuseReportDto> {
 		return this.reviews.decide(
 			reportId,
@@ -176,7 +190,7 @@ export class AdminAbuseReportController {
 		operationId: 'adminApplyAbuseCaseAction',
 	})
 	@ApiParam(CASE_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: AbuseCaseDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: abuseCaseSchema })
 	@Audit({
 		action: AuditAction.APPLY_ABUSE_ACTION,
 		targetType: AuditTarget.ABUSE_CASE,
@@ -185,9 +199,9 @@ export class AdminAbuseReportController {
 	async applyAction(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('caseId', ParseUUIDPipe) caseId: string,
-		@Body() step: ApplyAbuseCaseActionDto
+		@Body({ schema: applyAbuseCaseActionSchema }) step: ApplyAbuseCaseActionDto
 	): Promise<AbuseCaseDto> {
-		return AbuseCaseDto.from(
+		return toAbuseCaseDto(
 			await this.actions.apply(
 				caseId,
 				step.action,

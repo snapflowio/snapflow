@@ -21,8 +21,8 @@ import {
 	HostExposureScope,
 } from '../../constants/billing-admission.constants';
 import { FUNDING_POLICY } from '../../constants/funding.constants';
-import { MachineTrustStage } from '../../constants/machine-trust.constants';
 import { BillingBudget } from '../../entities/billing-budget.entity';
+import { MachineTrustStage } from '../../enums/machine-trust-stage.enum';
 import { BillingRestrictedException } from '../../exceptions/billing-restricted.exception';
 import {
 	monthSpend,

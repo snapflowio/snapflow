@@ -15,3 +15,5 @@ export type BillingStatementErrorCode =
 	(typeof BillingStatementErrorCode)[keyof typeof BillingStatementErrorCode];
 
 export const STATEMENT_MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+export const STATEMENT_MONTH_EXAMPLE = '2026-10';

@@ -9,7 +9,7 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { MILLISECONDS_PER_HOUR } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { SettingsService } from '../../settings/services/settings.service';
 import {

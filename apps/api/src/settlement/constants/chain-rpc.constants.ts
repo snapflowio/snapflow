@@ -25,7 +25,7 @@ export const CHAIN_RPC_READ_METHODS = [
 	'eth_maxPriorityFeePerGas',
 ] as const;
 
-export type ChainRpcReadMethod = (typeof CHAIN_RPC_READ_METHODS)[number];
+type ChainRpcReadMethod = (typeof CHAIN_RPC_READ_METHODS)[number];
 
 export const CHAIN_RPC_HEAVY_METHODS: ReadonlySet<string> = new Set([
 	'eth_call',

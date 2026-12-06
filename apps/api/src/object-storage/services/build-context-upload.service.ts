@@ -8,7 +8,7 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { addMilliseconds } from '../../common/utils/time.util';
 import {
 	BUILD_CONTEXT_REUPLOAD_AGE_DAYS,
@@ -56,7 +56,10 @@ export class BuildContextUploadService {
 				: undefined;
 		return {
 			...this.objectStorage.location(),
-			credential,
+			credential: credential && {
+				...credential,
+				expiresAt: credential.expiresAt.toISOString(),
+			},
 			uploads: targets.map((target) => ({
 				...target,
 				exists: existing.has(target.key),

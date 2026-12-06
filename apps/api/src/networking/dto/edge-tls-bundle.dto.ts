@@ -7,31 +7,29 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
-@ApiSchema({ name: 'EdgeTlsBundle' })
-export class EdgeTlsBundleDto {
-	@ApiProperty({
-		description: 'PEM certificate chain the edge serves, leaf first',
+export const edgeTlsBundleSchema = contract(
+	'EdgeTlsBundle',
+	z.object({
+		certificateChain: z.string().meta({
+			description: 'PEM certificate chain the edge serves, leaf first',
+		}),
+		privateKey: z
+			.string()
+			.meta({ description: 'PEM private key of the certificate' }),
+		tunnelClientCa: z.string().meta({
+			description: 'PEM root that signs Machine and origin tunnel certificates',
+		}),
+		originClientCa: z.string().meta({
+			description: 'PEM root of the CDN origin-pull client certificate',
+		}),
+		digest: z.string().meta({
+			description:
+				'SHA-256 of the bundle, lowercase hex; unchanged content keeps it',
+		}),
 	})
-	certificateChain: string;
+);
 
-	@ApiProperty({ description: 'PEM private key of the certificate' })
-	privateKey: string;
-
-	@ApiProperty({
-		description: 'PEM root that signs Machine and origin tunnel certificates',
-	})
-	tunnelClientCa: string;
-
-	@ApiProperty({
-		description: 'PEM root of the CDN origin-pull client certificate',
-	})
-	originClientCa: string;
-
-	@ApiProperty({
-		description:
-			'SHA-256 of the bundle, lowercase hex; unchanged content keeps it',
-	})
-	digest: string;
-}
+export type EdgeTlsBundleDto = z.input<typeof edgeTlsBundleSchema>;

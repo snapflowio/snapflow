@@ -24,7 +24,6 @@ import {
 	ApiOperation,
 	ApiParam,
 	ApiQuery,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -32,6 +31,7 @@ import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ApiErrorResponse } from '../../common/decorators/api-error-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
@@ -40,12 +40,19 @@ import { TermsAcceptanceExempt } from '../../legal/decorators/terms-acceptance-e
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import { ApiPaymentRequiredResponse } from '../decorators/api-payment-required-response.decorator';
 import { ApiPlacementConflictResponse } from '../decorators/api-placement-conflict-response.decorator';
-import { SandboxDto } from '../dto/sandbox.dto';
-import { StartSandboxDto } from '../dto/sandbox-placement.dto';
 import {
-	MachineUnavailableErrorDto,
-	PriceAboveMaximumErrorDto,
-	PriceChangedErrorDto,
+	type SandboxDto,
+	sandboxSchema,
+	toSandboxDto,
+} from '../dto/sandbox.dto';
+import {
+	type StartSandboxDto,
+	startSandboxSchema,
+} from '../dto/sandbox-placement.dto';
+import {
+	machineUnavailableErrorSchema,
+	priceAboveMaximumErrorSchema,
+	priceChangedErrorSchema,
 } from '../dto/sandbox-placement-error.dto';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
 import { SandboxApiKeyBudgetService } from '../services/admission/sandbox-api-key-budget.service';
@@ -77,10 +84,10 @@ export class SandboxLifecycleController {
 		description: 'ID or name of the sandbox',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Sandbox has been deleted',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['delete'] })
@@ -98,7 +105,7 @@ export class SandboxLifecycleController {
 			sandboxIdOrName,
 			authContext.organizationId
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 
 	@Post(':sandboxIdOrName/recover')
@@ -123,10 +130,10 @@ export class SandboxLifecycleController {
 		description:
 			'If true, the sandbox is left in STOPPED after recovery instead of being started.',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.ACCEPTED,
 		description: 'Recovery was durably accepted.',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -152,7 +159,7 @@ export class SandboxLifecycleController {
 			authContext.organizationId,
 			skipStart
 		);
-		return SandboxDto.from(recoveredSandbox);
+		return toSandboxDto(recoveredSandbox);
 	}
 
 	@Post(':sandboxIdOrName/start')
@@ -170,15 +177,15 @@ export class SandboxLifecycleController {
 		description: 'ID or name of the sandbox',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.ACCEPTED,
 		description: 'Sandbox lifecycle transition was durably accepted.',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@ApiPlacementConflictResponse(
-		MachineUnavailableErrorDto,
-		PriceChangedErrorDto,
-		PriceAboveMaximumErrorDto
+		machineUnavailableErrorSchema,
+		priceChangedErrorSchema,
+		priceAboveMaximumErrorSchema
 	)
 	@ApiPaymentRequiredResponse()
 	@UseGuards(SandboxAccessGuard)
@@ -192,7 +199,7 @@ export class SandboxLifecycleController {
 	async startSandbox(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Body() input: StartSandboxDto
+		@Body({ schema: startSandboxSchema }) input: StartSandboxDto
 	): Promise<SandboxDto> {
 		const sbx = await this.lifecycle.start(
 			sandboxIdOrName,
@@ -201,7 +208,7 @@ export class SandboxLifecycleController {
 			(manager) =>
 				this.apiKeyBudgets.assertRuns(manager, authContext, sandboxIdOrName)
 		);
-		return SandboxDto.from(sbx);
+		return toSandboxDto(sbx);
 	}
 
 	@Post(':sandboxIdOrName/stop')
@@ -226,10 +233,10 @@ export class SandboxLifecycleController {
 		type: 'boolean',
 		description: 'Force stop the sandbox using SIGKILL instead of SIGTERM',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Sandbox has been stopped',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -254,7 +261,7 @@ export class SandboxLifecycleController {
 			authContext.organizationId,
 			force
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 
 	@Post(':sandboxIdOrName/archive')
@@ -267,10 +274,10 @@ export class SandboxLifecycleController {
 			'Archives a stopped sandbox to free disk quota. Starting it again restores it from the archive.',
 		operationId: 'archiveSandbox',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Sandbox has been archived',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -288,6 +295,6 @@ export class SandboxLifecycleController {
 			sandboxIdOrName,
 			authContext.organizationId
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 }

@@ -7,113 +7,116 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { applyDecorators } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import {
-	IsISO31661Alpha2,
-	IsOptional,
-	IsString,
-	MaxLength,
-	MinLength,
-	ValidateIf,
-} from 'class-validator';
-import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
-import { BILLING_PROFILE_LIMITS } from '../constants/billing-receipt.constants';
+	BILLING_PROFILE_LIMITS,
+	COUNTRY_CODE_LENGTH,
+} from '@snapflow/schemas/billing/constants/billing-profile.constants';
+import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { requiredText } from '../../common/dto/fields/text.field';
+import { isCountryCode } from '../../location/utils/location-constraint.util';
 import type { BillingProfile } from '../entities/billing-profile.entity';
 
-const MINIMUM_TEXT_LENGTH = 1;
+const COUNTRY_DESCRIPTION = 'ISO 3166-1 alpha-2 country code';
 
-function RequiredText(maxLength: number, description: string) {
-	return applyDecorators(
-		ApiProperty({ maxLength, description }),
-		IsString(),
-		IsSafeDisplayString(),
-		MinLength(MINIMUM_TEXT_LENGTH),
-		MaxLength(maxLength)
-	);
+function displayText(maxLength: number, description: string) {
+	return requiredText(maxLength, description, safeDisplayString);
 }
 
-function OptionalText(maxLength: number, description: string) {
-	return applyDecorators(
-		ApiPropertyOptional({
-			type: String,
-			nullable: true,
-			maxLength,
-			description: `${description}; null or omitted clears it`,
-		}),
-		IsOptional(),
-		ValidateIf((_input, value) => value !== null),
-		IsString(),
-		IsSafeDisplayString(),
-		MinLength(MINIMUM_TEXT_LENGTH),
-		MaxLength(maxLength)
-	);
+function optionalText(maxLength: number, description: string) {
+	return displayText(maxLength, `${description}; null or omitted clears it`)
+		.nullable()
+		.optional();
 }
 
-@ApiSchema({ name: 'UpdateBillingProfile' })
-export class UpdateBillingProfileDto {
-	@RequiredText(
-		BILLING_PROFILE_LIMITS.LEGAL_NAME,
-		'Legal or company name printed on receipts'
-	)
-	legalName: string;
-
-	@RequiredText(BILLING_PROFILE_LIMITS.ADDRESS_LINE, 'Street address')
-	addressLine1: string;
-
-	@OptionalText(
-		BILLING_PROFILE_LIMITS.ADDRESS_LINE,
-		'Apartment, suite or building'
-	)
-	addressLine2?: string | null;
-
-	@RequiredText(BILLING_PROFILE_LIMITS.CITY, 'City or town')
-	city: string;
-
-	@OptionalText(BILLING_PROFILE_LIMITS.REGION, 'State, province or region')
-	region?: string | null;
-
-	@OptionalText(BILLING_PROFILE_LIMITS.POSTAL_CODE, 'Postal or ZIP code')
-	postalCode?: string | null;
-
-	@ApiProperty({
-		description: 'ISO 3166-1 alpha-2 country code',
-		example: 'US',
+export const updateBillingProfileSchema = contract(
+	'UpdateBillingProfile',
+	z.strictObject({
+		legalName: displayText(
+			BILLING_PROFILE_LIMITS.LEGAL_NAME,
+			'Legal or company name printed on receipts'
+		),
+		addressLine1: displayText(
+			BILLING_PROFILE_LIMITS.ADDRESS_LINE,
+			'Street address'
+		),
+		addressLine2: optionalText(
+			BILLING_PROFILE_LIMITS.ADDRESS_LINE,
+			'Apartment, suite or building'
+		),
+		city: displayText(BILLING_PROFILE_LIMITS.CITY, 'City or town'),
+		region: optionalText(
+			BILLING_PROFILE_LIMITS.REGION,
+			'State, province or region'
+		),
+		postalCode: optionalText(
+			BILLING_PROFILE_LIMITS.POSTAL_CODE,
+			'Postal or ZIP code'
+		),
+		country: z
+			.string()
+			.length(COUNTRY_CODE_LENGTH)
+			.refine(isCountryCode, { error: 'Must be an ISO 3166-1 alpha-2 code' })
+			.meta({ description: COUNTRY_DESCRIPTION, example: 'US' }),
+		taxId: optionalText(
+			BILLING_PROFILE_LIMITS.TAX_ID,
+			'Tax or VAT registration number printed on receipts'
+		),
 	})
-	@IsISO31661Alpha2()
-	country: string;
+);
 
-	@OptionalText(
-		BILLING_PROFILE_LIMITS.TAX_ID,
-		'Tax or VAT registration number printed on receipts'
-	)
-	taxId?: string | null;
+export type UpdateBillingProfileDto = z.output<
+	typeof updateBillingProfileSchema
+>;
+
+const billingDetailsFields = z.object({
+	legalName: z.string(),
+	addressLine1: z.string(),
+	addressLine2: z.string().nullable(),
+	city: z.string(),
+	region: z.string().nullable(),
+	postalCode: z.string().nullable(),
+	country: z.string().meta({ description: COUNTRY_DESCRIPTION }),
+	taxId: z.string().nullable(),
+});
+
+export const billingReceiptBillToSchema = contract(
+	'BillingReceiptBillTo',
+	billingDetailsFields
+);
+
+export type BillingReceiptBillToDto = z.input<
+	typeof billingReceiptBillToSchema
+>;
+
+export const billingProfileSchema = contract(
+	'BillingProfile',
+	billingDetailsFields.extend({ updatedAt: z.iso.datetime() })
+);
+
+export type BillingProfileDto = z.input<typeof billingProfileSchema>;
+
+export function toBillingReceiptBillToDto(
+	profile: BillingProfile
+): BillingReceiptBillToDto {
+	return {
+		legalName: profile.legalName,
+		addressLine1: profile.addressLine1,
+		addressLine2: profile.addressLine2,
+		city: profile.city,
+		region: profile.region,
+		postalCode: profile.postalCode,
+		country: profile.country,
+		taxId: profile.taxId,
+	};
 }
 
-@ApiSchema({ name: 'BillingProfile' })
-export class BillingProfileDto {
-	@ApiProperty() legalName: string;
-	@ApiProperty() addressLine1: string;
-	@ApiProperty({ type: String, nullable: true }) addressLine2: string | null;
-	@ApiProperty() city: string;
-	@ApiProperty({ type: String, nullable: true }) region: string | null;
-	@ApiProperty({ type: String, nullable: true }) postalCode: string | null;
-	@ApiProperty({ description: 'ISO 3166-1 alpha-2 country code' })
-	country: string;
-	@ApiProperty({ type: String, nullable: true }) taxId: string | null;
-	@ApiProperty({ type: String, format: 'date-time' }) updatedAt: Date;
-
-	static from(profile: BillingProfile): BillingProfileDto {
-		return {
-			legalName: profile.legalName,
-			addressLine1: profile.addressLine1,
-			addressLine2: profile.addressLine2,
-			city: profile.city,
-			region: profile.region,
-			postalCode: profile.postalCode,
-			country: profile.country,
-			taxId: profile.taxId,
-			updatedAt: profile.updatedAt,
-		};
-	}
+export function toBillingProfileDto(
+	profile: BillingProfile
+): BillingProfileDto {
+	return {
+		...toBillingReceiptBillToDto(profile),
+		updatedAt: profile.updatedAt.toISOString(),
+	};
 }

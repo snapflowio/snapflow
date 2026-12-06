@@ -8,15 +8,18 @@
  */
 
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import { EDGE_SESSION_HEADER } from '../constants/edge.constants';
 import { ActiveEdgeSession } from '../decorators/edge-session.decorator';
 import {
-	EdgeHeartbeatDto,
-	EdgeHeartbeatResponseDto,
+	type EdgeHeartbeatDto,
+	type EdgeHeartbeatResponseDto,
+	edgeHeartbeatResponseSchema,
+	edgeHeartbeatSchema,
 } from '../dto/edge-heartbeat.dto';
 import type { EdgeSession } from '../entities/edge-session.entity';
 import { EdgeSessionGuard } from '../guards/edge-session.guard';
@@ -45,10 +48,13 @@ export class EdgeHeartbeatController {
 		summary: 'Record Edge listener, capacity, and binding observations',
 		operationId: 'reportEdgeHeartbeat',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: EdgeHeartbeatResponseDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: edgeHeartbeatResponseSchema,
+	})
 	record(
 		@ActiveEdgeSession() session: EdgeSession,
-		@Body() input: EdgeHeartbeatDto
+		@Body({ schema: edgeHeartbeatSchema }) input: EdgeHeartbeatDto
 	): Promise<EdgeHeartbeatResponseDto> {
 		return this.heartbeatService.record(session, input);
 	}

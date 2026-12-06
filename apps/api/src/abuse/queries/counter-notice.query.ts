@@ -8,10 +8,8 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import {
-	AbuseReportCategory,
-	SETTLED_REPORT_STATUSES,
-} from '../constants/abuse-report.constants';
+import { SETTLED_REPORT_STATUSES } from '../constants/abuse-report.constants';
+import { AbuseReportCategory } from '../enums/abuse-report-category.enum';
 import { counterNoticeForwardDueAt } from '../utils/dmca-restoration.util';
 
 function restorableReport(alias: string): string {

@@ -16,12 +16,10 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
-import { EDGE_STATUS, type EdgeStatus } from '../constants/edge.constants';
-import {
-	NETWORKING_LIMITS,
-	type NetworkProtocol,
-} from '../constants/networking.constants';
+import { NETWORKING_LIMITS } from '../constants/networking.constants';
 import { NETWORKING_DATABASE_CHECK } from '../constants/networking-database-check.constants';
+import { EDGE_STATUS, type EdgeStatus } from '../enums/edge-status.enum';
+import { type NetworkProtocol } from '../enums/network-protocol.enum';
 import type {
 	EdgeCapacityProfile,
 	EdgeCapacitySnapshot,

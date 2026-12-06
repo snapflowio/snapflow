@@ -7,56 +7,54 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { CursorPageDto } from '../../common/dto/cursor-page.dto';
-import { MachineMarketplaceStatusDto } from '../../marketplace/dto/machine.dto';
-import { Machine } from '../entities/machine.entity';
-import { MachineEnrollmentPhase } from '../enums/machine-enrollment-phase.enum';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nonnegativeInteger } from '../../common/dto/fields/number.field';
+import {
+	type MachineMarketplaceStatusDto,
+	machineMarketplaceStatusSchema,
+} from '../../marketplace/dto/machine-marketplace-status.dto';
+import type { Machine } from '../entities/machine.entity';
+import { machineEnrollmentPhaseSchema } from '../enums/machine-enrollment-phase.enum';
 import { machineEnrollmentPhase } from '../utils/enrollment/machine-enrollment-phase.util';
-import { MachineDto } from './machine.dto';
+import { machineFields, toMachineDto } from './machine.dto';
 
-@ApiSchema({ name: 'MachineFull' })
-export class MachineFullDto extends MachineDto {
-	@ApiProperty({
+export const machineFullFields = machineFields.extend({
+	marketplace: machineMarketplaceStatusSchema.nullable().meta({
 		description:
 			'Marketplace tier and listing state of the machine; null before the machine exists',
-		type: MachineMarketplaceStatusDto,
-		nullable: true,
-	})
-	marketplace: MachineMarketplaceStatusDto | null;
-
-	@ApiProperty({
+	}),
+	enrollmentPhase: machineEnrollmentPhaseSchema.meta({
 		description:
 			'Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired',
-		enum: MachineEnrollmentPhase,
-		enumName: 'MachineEnrollmentPhase',
-	})
-	enrollmentPhase: MachineEnrollmentPhase;
-
-	@ApiProperty({
+	}),
+	retiringVolumes: nonnegativeInteger.meta({
 		description:
 			'Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online',
-		type: 'integer',
-		minimum: 0,
-	})
-	retiringVolumes: number;
+	}),
+});
 
-	static fromMachineStatus(
-		machine: Machine,
-		marketplace: MachineMarketplaceStatusDto | null,
-		retiringVolumes: number
-	): MachineFullDto {
-		return {
-			...MachineDto.from(machine),
-			marketplace,
-			enrollmentPhase: machineEnrollmentPhase(machine, marketplace),
-			retiringVolumes,
-		};
-	}
+export const machineFullSchema = contract('MachineFull', machineFullFields);
+
+export type MachineFullDto = z.input<typeof machineFullSchema>;
+
+export function toMachineFullDto(
+	machine: Machine,
+	marketplace: MachineMarketplaceStatusDto | null,
+	retiringVolumes: number
+): MachineFullDto {
+	return {
+		...toMachineDto(machine),
+		marketplace,
+		enrollmentPhase: machineEnrollmentPhase(machine, marketplace),
+		retiringVolumes,
+	};
 }
 
-@ApiSchema({ name: 'MachineFullPage' })
-export class MachineFullPageDto extends CursorPageDto<MachineFullDto> {
-	@ApiProperty({ type: MachineFullDto, isArray: true })
-	declare items: MachineFullDto[];
-}
+export const machineFullPageSchema = cursorPage(
+	'MachineFullPage',
+	machineFullSchema
+);
+
+export type MachineFullPageDto = z.input<typeof machineFullPageSchema>;

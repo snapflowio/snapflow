@@ -13,8 +13,9 @@ import {
 	HttpStatus,
 	ServiceUnavailableException,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { apiError } from '../../common/utils/error/api-error.util';
@@ -30,7 +31,10 @@ import {
 	AllowAuthMethods,
 	AuthMethod,
 } from '../decorators/allow-auth-methods.decorator';
-import { AccountDeletionBlockersDto } from '../dto/deletion-blockers.dto';
+import {
+	type AccountDeletionBlockersDto,
+	accountDeletionBlockersSchema,
+} from '../dto/deletion-blockers.dto';
 
 @Controller('users/me')
 @ApiTags(OpenApiTag.USERS)
@@ -46,11 +50,11 @@ export class AccountDeletionController {
 		summary: 'List what blocks deleting the signed-in account',
 		operationId: 'getAccountDeletionBlockers',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description:
 			'Organizations, resources and funds to resolve before the account can be deleted',
-		type: AccountDeletionBlockersDto,
+		schema: accountDeletionBlockersSchema,
 	})
 	async getDeletionBlockers(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext

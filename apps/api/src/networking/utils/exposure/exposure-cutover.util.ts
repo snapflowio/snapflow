@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { EXPOSURE_BACKEND_STATE } from '../../constants/exposure.constants';
-import { NETWORK_PROTOCOL } from '../../constants/networking.constants';
 import type { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
+import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
 
 type CutoverBackend = Pick<
 	ExposureBackend,

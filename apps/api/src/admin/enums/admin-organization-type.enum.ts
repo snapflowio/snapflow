@@ -7,7 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum AdminOrganizationType {
 	PERSONAL = 'personal',
 	TEAM = 'team',
 }
+
+export const adminOrganizationTypeSchema = contract(
+	'AdminOrganizationType',
+	z.enum(AdminOrganizationType)
+);

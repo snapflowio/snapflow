@@ -17,16 +17,14 @@ import {
 	Property,
 } from '@mikro-orm/decorators/legacy';
 import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
+import { ACTIVE_BACKEND_STATES } from '../constants/exposure.constants';
+import { NETWORKING_LIMITS } from '../constants/networking.constants';
+import { NETWORKING_DATABASE_CHECK } from '../constants/networking-database-check.constants';
 import {
-	ACTIVE_BACKEND_STATES,
 	EXPOSURE_BACKEND_STATE,
 	type ExposureBackendState,
-} from '../constants/exposure.constants';
-import {
-	NETWORKING_LIMITS,
-	type NetworkProtocol,
-} from '../constants/networking.constants';
-import { NETWORKING_DATABASE_CHECK } from '../constants/networking-database-check.constants';
+} from '../enums/exposure-backend-state.enum';
+import { type NetworkProtocol } from '../enums/network-protocol.enum';
 import { Edge } from './edge.entity';
 import { Exposure } from './exposure.entity';
 import { MachineEdgeBinding } from './machine-edge-binding.entity';

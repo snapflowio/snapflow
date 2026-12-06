@@ -8,10 +8,8 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import {
-	type AbuseReportCategory,
-	OPEN_REPORT_STATUSES,
-} from '../constants/abuse-report.constants';
+import { OPEN_REPORT_STATUSES } from '../constants/abuse-report.constants';
+import type { AbuseReportCategory } from '../enums/abuse-report-category.enum';
 
 const BACKLOG_SQL = `
 	SELECT category,

@@ -7,7 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum AdminUserStatus {
 	ACTIVE = 'active',
 	BANNED = 'banned',
 }
+
+export const adminUserStatusSchema = contract(
+	'AdminUserStatus',
+	z.enum(AdminUserStatus)
+);

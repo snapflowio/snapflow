@@ -13,23 +13,22 @@ import {
 	Injectable,
 	UnauthorizedException,
 } from '@nestjs/common';
-import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { millisecondsBetween } from '../../common/utils/time.util';
 import { ControlWakeService } from '../../infra/control-wake/services/control-wake.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { SandboxService } from '../../sandbox/services/sandbox/sandbox.service';
-import {
-	EXPOSURE_BACKEND_STATE,
-	SYSTEM_EXPOSURE_LEASE,
-	SYSTEM_EXPOSURE_SERVICE,
-} from '../constants/exposure.constants';
+import { SYSTEM_EXPOSURE_LEASE } from '../constants/exposure.constants';
 import type { ExposureDto } from '../dto/exposure.dto';
-import type { MachineSshAccessDto, SshRelayDto } from '../dto/ssh-relay.dto';
+import type { MachineSshAccessDto } from '../dto/ssh-relay.dto';
 import { Edge } from '../entities/edge.entity';
 import { ExposureBackend } from '../entities/exposure-backend.entity';
+import { EXPOSURE_BACKEND_STATE } from '../enums/exposure-backend-state.enum';
 import { NetworkingErrorCode } from '../enums/networking-error-code.enum';
+import { SYSTEM_EXPOSURE_SERVICE } from '../enums/system-exposure-service.enum';
+import type { SshRelay } from '../types/ssh-relay.types';
 import { waitForExposureActivation } from '../utils/exposure/exposure-activation-wait.util';
 import { SystemExposureLeaseService } from './system-exposure/system-exposure-lease.service';
 
@@ -46,7 +45,7 @@ export class SshRelayService {
 		private readonly wakes: ControlWakeService
 	) {}
 
-	async waitForActive(token: string): Promise<SshRelayDto> {
+	async waitForActive(token: string): Promise<SshRelay> {
 		const access = await this.validate(token);
 		const exposure = await this.requestExposure(access);
 		return waitForExposureActivation(
@@ -96,7 +95,7 @@ export class SshRelayService {
 	private async findRelay(
 		access: ValidSshAccess,
 		exposure: ExposureDto
-	): Promise<SshRelayDto | null> {
+	): Promise<SshRelay | null> {
 		const manager = this.entityManager.fork();
 		const observedAt = await databaseNow(manager);
 		const backend = await manager.findOne(

@@ -14,11 +14,11 @@ import {
 	NotFoundException,
 	ServiceUnavailableException,
 } from '@nestjs/common';
-import { BillingReceiptErrorCode } from '../../billing/constants/billing-receipt.constants';
 import {
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_HOUR,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
+import { BillingReceiptErrorCode } from '../../billing/constants/billing-receipt.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { addSeconds } from '../../common/utils/time.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
@@ -27,10 +27,7 @@ import { Machine } from '../../machine/entities/machine.entity';
 import { MachineNotFoundException } from '../../machine/exceptions/machine-not-found.exception';
 import {
 	ABUSE_RESPONSE_TARGET_HOURS,
-	AbuseReportCategory,
 	AbuseReportErrorCode,
-	AbuseReporterType,
-	AbuseReportStatus,
 	ISP_COMPLAINT_TARGET,
 } from '../constants/abuse-report.constants';
 import {
@@ -38,13 +35,19 @@ import {
 	ConnectionWorkloadKind,
 	ISP_COMPLAINT_LIST_LIMIT,
 	ISP_COMPLAINT_MATCHING,
-	IspComplaintOutcome,
-	IspComplaintProtocol,
 } from '../constants/isp-complaint.constants';
-import { IspComplaintDto } from '../dto/abuse-report.dto';
+import {
+	type IspComplaintDto,
+	toIspComplaintDto,
+} from '../dto/abuse-report.dto';
 import type { CreateIspComplaintDto } from '../dto/abuse-report-intake.dto';
 import type { MachineConnectionReportDto } from '../dto/machine-connection-report.dto';
 import { AbuseReport } from '../entities/abuse-report.entity';
+import { AbuseReportCategory } from '../enums/abuse-report-category.enum';
+import { AbuseReportStatus } from '../enums/abuse-report-status.enum';
+import { AbuseReporterType } from '../enums/abuse-reporter-type.enum';
+import { IspComplaintOutcome } from '../enums/isp-complaint-outcome.enum';
+import { IspComplaintProtocol } from '../enums/isp-complaint-protocol.enum';
 import {
 	connectionCoverage,
 	recordConnectionCoverage,
@@ -156,11 +159,11 @@ export class IspComplaintService {
 		await this.ownedMachine(machineId, hostOrganizationId);
 		const window = {
 			from: addSeconds(
-				complaint.observedFrom,
+				new Date(complaint.observedFrom),
 				-ISP_COMPLAINT_MATCHING.clockSkewSeconds
 			),
 			until: addSeconds(
-				complaint.observedUntil,
+				new Date(complaint.observedUntil),
 				ISP_COMPLAINT_MATCHING.clockSkewSeconds
 			),
 		};
@@ -237,7 +240,7 @@ export class IspComplaintService {
 				restricted: false,
 			});
 		}
-		return IspComplaintDto.from(report);
+		return toIspComplaintDto(report);
 	}
 
 	async list(
@@ -254,7 +257,7 @@ export class IspComplaintService {
 			},
 			{ orderBy: { createdAt: 'DESC' }, limit: ISP_COMPLAINT_LIST_LIMIT }
 		);
-		return reports.map(IspComplaintDto.from);
+		return reports.map(toIspComplaintDto);
 	}
 
 	async statement(
@@ -365,7 +368,7 @@ function clockInSync(sentAt: string, now: Date): boolean {
 
 function assertWindow(complaint: CreateIspComplaintDto): void {
 	const seconds =
-		(complaint.observedUntil.getTime() - complaint.observedFrom.getTime()) /
+		(Date.parse(complaint.observedUntil) - Date.parse(complaint.observedFrom)) /
 		MILLISECONDS_PER_SECOND;
 	if (seconds < 0 || seconds > ISP_COMPLAINT_MATCHING.maximumWindowSeconds) {
 		throw new BadRequestException(

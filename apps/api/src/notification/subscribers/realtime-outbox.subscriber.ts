@@ -15,10 +15,10 @@ import {
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { REALTIME_TOPIC } from '@snapflow/contracts';
-import { MachineDto } from '../../machine/dto/machine.dto';
+import { toMachineDto } from '../../machine/dto/machine.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import { VolumeDto } from '../../volume/dto/volume.dto';
+import { toVolumeDto } from '../../volume/dto/volume.dto';
 import { Volume } from '../../volume/entities/volume.entity';
 import { VolumeState } from '../../volume/enums/volume-state.enum';
 import { RealtimeOutboxEvent } from '../entities/realtime-outbox-event.entity';
@@ -69,14 +69,14 @@ const OUTBOX_SOURCES: readonly OutboxSource[] = [
 	outboxSource(Machine, {
 		created: (machine) => ({
 			topic: REALTIME_TOPIC.MACHINE_CREATED,
-			machine: MachineDto.from(machine),
+			machine: toMachineDto(machine),
 		}),
 		updated: {
 			state: (machine, previous) =>
 				isMachineState(previous)
 					? {
 							topic: REALTIME_TOPIC.MACHINE_STATE_UPDATED,
-							machine: MachineDto.from(machine),
+							machine: toMachineDto(machine),
 							oldState: previous,
 							newState: machine.state,
 						}
@@ -85,7 +85,7 @@ const OUTBOX_SOURCES: readonly OutboxSource[] = [
 				typeof previous === 'boolean'
 					? {
 							topic: REALTIME_TOPIC.MACHINE_UNSCHEDULABLE_UPDATED,
-							machine: MachineDto.from(machine),
+							machine: toMachineDto(machine),
 							oldUnschedulable: previous,
 							newUnschedulable: machine.unschedulable,
 						}
@@ -95,21 +95,21 @@ const OUTBOX_SOURCES: readonly OutboxSource[] = [
 	outboxSource(Volume, {
 		created: (volume) => ({
 			topic: REALTIME_TOPIC.VOLUME_CREATED,
-			volume: VolumeDto.from(volume),
+			volume: toVolumeDto(volume),
 		}),
 		updated: {
 			state: (volume, previous) =>
 				isVolumeState(previous)
 					? {
 							topic: REALTIME_TOPIC.VOLUME_STATE_UPDATED,
-							volume: VolumeDto.from(volume),
+							volume: toVolumeDto(volume),
 							oldState: previous,
 							newState: volume.state,
 						}
 					: null,
 			lastUsedAt: (volume) => ({
 				topic: REALTIME_TOPIC.VOLUME_LAST_USED_AT_UPDATED,
-				volume: VolumeDto.from(volume),
+				volume: toVolumeDto(volume),
 			}),
 		},
 	}),

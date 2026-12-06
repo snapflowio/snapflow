@@ -11,19 +11,12 @@ import type {
 	BillingProfile,
 	UpdateBillingProfile,
 } from '@snapflow/api-client';
+import {
+	BILLING_PROFILE_LIMITS,
+	COUNTRY_CODE_LENGTH,
+} from '@snapflow/schemas/billing/constants/billing-profile.constants';
 import * as z from 'zod';
 import { countryName } from '#lib/utils/countries.ts';
-
-export const BILLING_PROFILE_LIMITS = {
-	LEGAL_NAME: 200,
-	ADDRESS_LINE: 200,
-	CITY: 100,
-	REGION: 100,
-	POSTAL_CODE: 32,
-	TAX_ID: 64,
-} as const;
-
-const COUNTRY_CODE_LENGTH = 2;
 
 function requiredText(label: string, maxLength: number) {
 	return z

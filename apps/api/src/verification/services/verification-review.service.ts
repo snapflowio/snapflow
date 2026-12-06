@@ -23,7 +23,7 @@ import { MachineMarketplaceService } from '../../marketplace/services/machine-ma
 import {
 	type ListVerificationReviewsQueryDto,
 	type ResolveVerificationReviewDto,
-	VerificationReviewDto,
+	toVerificationReviewDto,
 	type VerificationReviewPageDto,
 } from '../dto/verification-review.dto';
 import { VerificationReview } from '../entities/verification-review.entity';
@@ -67,7 +67,7 @@ export class VerificationReviewService {
 			limit: query.limit,
 			cursor: query.cursor,
 		});
-		return { ...page, items: page.items.map(VerificationReviewDto.from) };
+		return { ...page, items: page.items.map(toVerificationReviewDto) };
 	}
 
 	resolve(

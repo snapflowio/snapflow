@@ -9,15 +9,15 @@
 
 <script lang="ts" module>
 import type { OrganizationSettings } from '@snapflow/api-client';
+import { ARCHIVE_AFTER_STOPPED_DAYS } from '@snapflow/schemas/settings/constants/settings.constants';
 import type { OrganizationDefaultsValues } from '#lib/api/organizations/settings.ts';
 import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
 import { pluralize } from '#lib/utils/text.ts';
 
-const ARCHIVE_AFTER_STOPPED_DAYS_MAXIMUM = 30;
 const READ_ONLY_REASON = 'Needs the Admin or Owner role';
 
 const ARCHIVE_AFTER_OPTIONS: ChipOption<string>[] = Array.from(
-	{ length: ARCHIVE_AFTER_STOPPED_DAYS_MAXIMUM + 1 },
+	{ length: ARCHIVE_AFTER_STOPPED_DAYS.MAXIMUM + 1 },
 	(_, days) => ({
 		label: days === 0 ? 'Immediately' : pluralize(days, 'day'),
 		value: String(days),

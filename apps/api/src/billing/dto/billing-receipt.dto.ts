@@ -7,122 +7,109 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	ApiProperty,
-	ApiPropertyOptional,
-	ApiSchema,
-	OmitType,
-} from '@nestjs/swagger';
-import { IsIn, IsUUID, Matches } from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import {
 	ReceiptDocumentFormat,
 	ReceiptPaymentKind,
 } from '../constants/billing-receipt.constants';
-import { STATEMENT_MONTH_PATTERN } from '../constants/billing-statement.constants';
-import { BillingProfileDto } from './billing-profile.dto';
+import {
+	STATEMENT_MONTH_EXAMPLE,
+	STATEMENT_MONTH_PATTERN,
+} from '../constants/billing-statement.constants';
+import { billingReceiptBillToSchema } from './billing-profile.dto';
+import {
+	sandboxUsageAmountFields,
+	statementPeriodShape,
+} from './billing-statement.dto';
 
-@ApiSchema({ name: 'IssueBillingReceipt' })
-export class IssueBillingReceiptDto {
-	@ApiProperty({
-		description: 'Closed statement month to issue the receipt for, as YYYY-MM',
-		example: '2026-10',
+export const issueBillingReceiptSchema = contract(
+	'IssueBillingReceipt',
+	z.strictObject({
+		month: z.string().regex(STATEMENT_MONTH_PATTERN).meta({
+			description:
+				'Closed statement month to issue the receipt for, as YYYY-MM',
+			example: STATEMENT_MONTH_EXAMPLE,
+		}),
 	})
-	@Matches(STATEMENT_MONTH_PATTERN)
-	month: string;
-}
+);
 
-@ApiSchema({ name: 'BillingReceiptDocumentParams' })
-export class BillingReceiptDocumentParamsDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	receiptId: string;
+export type IssueBillingReceiptDto = z.output<typeof issueBillingReceiptSchema>;
 
-	@ApiProperty({ enum: Object.values(ReceiptDocumentFormat) })
-	@IsIn(Object.values(ReceiptDocumentFormat))
-	format: ReceiptDocumentFormat;
-}
+export const billingReceiptDocumentParamsSchema = z.strictObject({
+	receiptId: z.uuid(),
+	format: z.enum(ReceiptDocumentFormat),
+});
 
-@ApiSchema({ name: 'BillingReceiptBillTo' })
-export class BillingReceiptBillToDto extends OmitType(BillingProfileDto, [
-	'updatedAt',
-] as const) {}
+export type BillingReceiptDocumentParamsDto = z.output<
+	typeof billingReceiptDocumentParamsSchema
+>;
 
-@ApiSchema({ name: 'BillingReceiptSandboxUsage' })
-class BillingReceiptSandboxUsageDto {
-	@ApiProperty() sandboxId: string;
-	@ApiPropertyOptional({ description: 'Omitted once the sandbox is deleted' })
-	sandboxName?: string;
-	@ApiProperty() amountMicroUsd: string;
-}
+const billingReceiptPaymentSchema = contract(
+	'BillingReceiptPayment',
+	z.object({
+		kind: z.enum(ReceiptPaymentKind),
+		occurredAt: z.iso.datetime(),
+		amountMicroUsd: z
+			.string()
+			.meta({ description: 'USDC moved, always positive' }),
+		transactionHash: z.string().nullable().meta({
+			description: 'Settlement chain transaction that moved the USDC',
+		}),
+	})
+);
 
-@ApiSchema({ name: 'BillingReceiptPayment' })
-class BillingReceiptPaymentDto {
-	@ApiProperty({ enum: Object.values(ReceiptPaymentKind) })
-	kind: ReceiptPaymentKind;
-	@ApiProperty({ format: 'date-time' })
-	occurredAt: string;
-	@ApiProperty({ description: 'USDC moved, always positive' })
-	amountMicroUsd: string;
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		description: 'Settlement chain transaction that moved the USDC',
+export const billingReceiptSummarySchema = contract(
+	'BillingReceiptSummary',
+	z.object({
+		id: z.uuid(),
+		number: z.string().meta({
+			description: 'Receipt number, unique and sequential across Snapflow',
+			example: 'SF-2026-000123',
+		}),
+		...statementPeriodShape,
+		issuedAt: z.iso.datetime(),
+		totalMicroUsd: z
+			.string()
+			.meta({ description: 'Everything charged in the month' }),
 	})
-	transactionHash: string | null;
-}
+);
 
-@ApiSchema({ name: 'BillingReceiptSummary' })
-export class BillingReceiptSummaryDto {
-	@ApiProperty({ format: 'uuid' }) id: string;
-	@ApiProperty({
-		description: 'Receipt number, unique and sequential across Snapflow',
-		example: 'SF-2026-000123',
-	})
-	number: string;
-	@ApiProperty({
-		description: 'Statement month as YYYY-MM',
-		example: '2026-10',
-	})
-	month: string;
-	@ApiProperty({ type: String, format: 'date-time' }) periodStart: Date;
-	@ApiProperty({ type: String, format: 'date-time' }) periodEnd: Date;
-	@ApiProperty({ type: String, format: 'date-time' }) issuedAt: Date;
-	@ApiProperty({ description: 'Everything charged in the month' })
-	totalMicroUsd: string;
-}
+export type BillingReceiptSummaryDto = z.input<
+	typeof billingReceiptSummarySchema
+>;
 
-@ApiSchema({ name: 'BillingReceipt' })
-export class BillingReceiptDto extends BillingReceiptSummaryDto {
-	@ApiProperty({
-		type: BillingReceiptBillToDto,
-		description: 'Billing details as they were when the receipt was issued',
+export const billingReceiptSchema = contract(
+	'BillingReceipt',
+	billingReceiptSummarySchema.extend({
+		billTo: billingReceiptBillToSchema.meta({
+			description: 'Billing details as they were when the receipt was issued',
+		}),
+		hostComputeMicroUsd: z
+			.string()
+			.meta({ description: 'What the hosts charged for their machines' }),
+		snapflowFeeMicroUsd: z
+			.string()
+			.meta({ description: "Snapflow's fee on the host compute" }),
+		storageMicroUsd: z.string().meta({
+			description: 'Snapflow storage: archives, snapshots and backups',
+		}),
+		openingCreditMicroUsd: z.string(),
+		depositsMicroUsd: z.string(),
+		withdrawalsMicroUsd: z.string(),
+		closingCreditMicroUsd: z.string(),
+		usageBySandbox: z.array(
+			contract('BillingReceiptSandboxUsage', sandboxUsageAmountFields)
+		),
+		payments: z.array(billingReceiptPaymentSchema),
+		networkName: z.string().meta({
+			description: 'Network the USDC escrow settles on',
+			example: 'Base',
+		}),
+		explorerUrl: z.string().nullable().meta({
+			description: "Block explorer of that network, for the payments' hashes",
+		}),
 	})
-	billTo: BillingReceiptBillToDto;
-	@ApiProperty({ description: 'What the hosts charged for their machines' })
-	hostComputeMicroUsd: string;
-	@ApiProperty({ description: "Snapflow's fee on the host compute" })
-	snapflowFeeMicroUsd: string;
-	@ApiProperty({
-		description: 'Snapflow storage: archives, snapshots and backups',
-	})
-	storageMicroUsd: string;
-	@ApiProperty() openingCreditMicroUsd: string;
-	@ApiProperty() depositsMicroUsd: string;
-	@ApiProperty() withdrawalsMicroUsd: string;
-	@ApiProperty() closingCreditMicroUsd: string;
-	@ApiProperty({ type: BillingReceiptSandboxUsageDto, isArray: true })
-	usageBySandbox: BillingReceiptSandboxUsageDto[];
-	@ApiProperty({ type: BillingReceiptPaymentDto, isArray: true })
-	payments: BillingReceiptPaymentDto[];
-	@ApiProperty({
-		description: 'Network the USDC escrow settles on',
-		example: 'Base',
-	})
-	networkName: string;
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		description: "Block explorer of that network, for the payments' hashes",
-	})
-	explorerUrl: string | null;
-}
+);
+
+export type BillingReceiptDto = z.input<typeof billingReceiptSchema>;

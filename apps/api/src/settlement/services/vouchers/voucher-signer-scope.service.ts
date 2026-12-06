@@ -14,15 +14,15 @@ import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { EscrowSigner } from '../../entities/escrow-signer.entity';
 import type { PaymentChannel } from '../../entities/payment-channel.entity';
-import { VoucherLimit } from '../../enums/voucher-limit.enum';
+import {
+	type AdmissionVoucherLimit,
+	VoucherLimit,
+} from '../../enums/voucher-limit.enum';
 import { VoucherSigningMode } from '../../enums/voucher-signing-mode.enum';
 import { activeDelegatedSigner } from '../../queries/delegated-signer.query';
 import { escrowUnfrozenSeconds } from '../../queries/escrow-unfrozen-time.query';
 import { signerOutstanding } from '../../queries/signer-outstanding.query';
-import type {
-	AdmissionSignerLimit,
-	AdmissionVoucherLimit,
-} from '../../types/automatic-payments.types';
+import type { AdmissionSignerLimit } from '../../types/automatic-payments.types';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import {
 	signerBudgetRemaining,

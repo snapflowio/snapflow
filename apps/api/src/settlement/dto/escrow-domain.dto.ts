@@ -6,26 +6,24 @@
  *
  * SPDX-License-Identifier: AGPL-3.0
  */
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+
 import type { EscrowDomain } from '@snapflow/contracts';
-import type { Address } from 'viem';
-import { EVM_ADDRESS_API_PROPERTY } from '../constants/settlement.constants';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { evmAddress } from './fields/evm.field';
 
-@ApiSchema({ name: 'EscrowDomain' })
-export class EscrowDomainDto {
-	@ApiProperty()
-	name: string;
+export const escrowDomainSchema = contract(
+	'EscrowDomain',
+	z.object({
+		name: z.string(),
+		version: z.string(),
+		chainId: z.int().meta({ description: 'EIP-155 chain id' }),
+		verifyingContract: evmAddress,
+	})
+);
 
-	@ApiProperty()
-	version: string;
+export type EscrowDomainDto = z.input<typeof escrowDomainSchema>;
 
-	@ApiProperty({ type: 'integer', description: 'EIP-155 chain id' })
-	chainId: number;
-
-	@ApiProperty(EVM_ADDRESS_API_PROPERTY)
-	verifyingContract: Address;
-
-	static from(domain: EscrowDomain): EscrowDomainDto {
-		return { ...domain };
-	}
+export function toEscrowDomainDto(domain: EscrowDomain): EscrowDomainDto {
+	return { ...domain };
 }

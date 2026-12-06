@@ -11,7 +11,7 @@ import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import { API_KEY_PREFIX } from './api-key.constants';
 
 export const MACHINE_ENROLLMENT_KEY_PREFIX = `${API_KEY_PREFIX}enroll_`;

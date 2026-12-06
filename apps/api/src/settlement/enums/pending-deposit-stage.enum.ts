@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const PendingDepositStage = {
 	CONFIRMING: 'confirming',
 	FINALIZING: 'finalizing',
@@ -14,3 +17,8 @@ export const PendingDepositStage = {
 
 export type PendingDepositStage =
 	(typeof PendingDepositStage)[keyof typeof PendingDepositStage];
+
+export const pendingDepositStageSchema = contract(
+	'PendingDepositStage',
+	z.enum(PendingDepositStage)
+);

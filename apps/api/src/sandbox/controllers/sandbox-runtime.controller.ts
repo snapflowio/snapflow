@@ -29,6 +29,7 @@ import { Audit, TypedRequest } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ApiErrorResponse } from '../../common/decorators/api-error-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
@@ -36,9 +37,19 @@ import type { OrganizationAuthContext } from '../../common/types/organization-au
 import { apiError } from '../../common/utils/error/api-error.util';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import { PAUSE_WITH_MANAGED_SECRETS_UNSUPPORTED } from '../constants/sandbox.constants';
-import { ResizeSandboxDto } from '../dto/resize-sandbox.dto';
-import { SandboxDto } from '../dto/sandbox.dto';
-import { UpdateSandboxNetworkSettingsDto } from '../dto/update-sandbox-network-settings.dto';
+import {
+	type ResizeSandboxDto,
+	resizeSandboxSchema,
+} from '../dto/resize-sandbox.dto';
+import {
+	type SandboxDto,
+	sandboxSchema,
+	toSandboxDto,
+} from '../dto/sandbox.dto';
+import {
+	type UpdateSandboxNetworkSettingsDto,
+	updateSandboxNetworkSettingsSchema,
+} from '../dto/update-sandbox-network-settings.dto';
 import { SandboxErrorCode } from '../enums/sandbox-error-code.enum';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
 import { SandboxRuntimeOperationService } from '../services/sandbox/sandbox-runtime-operation.service';
@@ -65,10 +76,10 @@ export class SandboxRuntimeController {
 		description: 'ID or name of the sandbox',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Sandbox pause has been initiated',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@ApiResponse({
 		status: HttpStatus.BAD_REQUEST,
@@ -90,7 +101,7 @@ export class SandboxRuntimeController {
 			sandboxIdOrName,
 			authContext.organizationId
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 
 	@Post(':sandboxIdOrName/resize')
@@ -106,10 +117,10 @@ export class SandboxRuntimeController {
 		description: 'ID or name of the sandbox',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Sandbox has been resized',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -129,14 +140,14 @@ export class SandboxRuntimeController {
 	async resizeSandbox(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Body() resizeSandboxDto: ResizeSandboxDto
+		@Body({ schema: resizeSandboxSchema }) resizeSandboxDto: ResizeSandboxDto
 	): Promise<SandboxDto> {
 		const sandbox = await this.runtimeOperations.resize(
 			sandboxIdOrName,
 			resizeSandboxDto,
 			authContext.organizationId
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 
 	@Post(':sandboxIdOrName/network-settings')
@@ -152,10 +163,10 @@ export class SandboxRuntimeController {
 		description: 'ID or name of the sandbox',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Network settings have been updated',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -175,7 +186,8 @@ export class SandboxRuntimeController {
 	async updateNetworkSettings(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Body() networkSettings: UpdateSandboxNetworkSettingsDto
+		@Body({ schema: updateSandboxNetworkSettingsSchema })
+		networkSettings: UpdateSandboxNetworkSettingsDto
 	): Promise<SandboxDto> {
 		if (
 			networkSettings.networkBlockAll === undefined &&
@@ -198,6 +210,6 @@ export class SandboxRuntimeController {
 			networkSettings.domainAllowList,
 			networkSettings.egressBandwidthBps
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 }

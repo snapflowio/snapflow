@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
 import { ResourceShape } from '../../../common/values/resource-shape.value';
-import type { JobExecutionResult } from '../../../machine-job/types/job-execution-result.types';
+import type { JobExecutionResultDto } from '../../../machine-job/dto/job-execution-result.dto';
 import type { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import {
 	JOB_EXECUTION_OUTCOME,
@@ -22,13 +22,12 @@ import {
 	type MachineReliabilityOutcome,
 	type MachineReliabilitySeverity,
 } from '../../constants/machine-reliability.constants';
+import type { ReliabilityEvidence } from '../../schemas/machine-reliability-evidence.schema';
 import { claimedFaultDomain } from '../machine-error-code.util';
 import { machineWorkloadFingerprint } from '../machine-workload-fingerprint.util';
 
-type EvidenceFields = Record<string, string | number | boolean>;
-
 export function reportedFaultDomain(
-	result: JobExecutionResult
+	result: JobExecutionResultDto
 ): MachineFaultDomain {
 	if (result.outcome === JOB_EXECUTION_OUTCOME.SUCCEEDED) {
 		return MACHINE_FAULT_DOMAIN.UNKNOWN;
@@ -37,7 +36,7 @@ export function reportedFaultDomain(
 }
 
 export function reportedOutcome(
-	result: JobExecutionResult,
+	result: JobExecutionResultDto,
 	faultDomain: MachineFaultDomain
 ): MachineReliabilityOutcome {
 	if (result.outcome === JOB_EXECUTION_OUTCOME.SUCCEEDED) {
@@ -80,8 +79,8 @@ export function sandboxWorkloadFingerprint(
 }
 
 export function sanitizeEvidence(
-	input: EvidenceFields | undefined
-): EvidenceFields {
+	input: ReliabilityEvidence | undefined
+): ReliabilityEvidence {
 	if (!input) return {};
 	return Object.fromEntries(
 		Object.entries(input)
@@ -112,8 +111,8 @@ function sanitizeTimings(
 
 export function reliabilityEvidenceDigest(
 	identity: Record<string, string | number | null>,
-	result: JobExecutionResult | null,
-	evidence: EvidenceFields
+	result: JobExecutionResultDto | null,
+	evidence: ReliabilityEvidence
 ): string {
 	return createHash('sha256')
 		.update(

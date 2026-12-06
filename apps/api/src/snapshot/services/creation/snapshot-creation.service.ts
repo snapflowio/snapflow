@@ -29,7 +29,7 @@ import {
 	DEFAULT_SNAPSHOT_IMAGE_NAME,
 } from '../../../sandbox/constants/sandbox.constants';
 import { SandboxErrorCode } from '../../../sandbox/enums/sandbox-error-code.enum';
-import { CreateSnapshotDto } from '../../dto/create-snapshot.dto';
+import type { CreateSnapshotDto } from '../../dto/create-snapshot.dto';
 import { Snapshot } from '../../entities/snapshot.entity';
 import { SnapshotErrorCode } from '../../enums/snapshot-error-code.enum';
 import { SnapshotState } from '../../enums/snapshot-state.enum';

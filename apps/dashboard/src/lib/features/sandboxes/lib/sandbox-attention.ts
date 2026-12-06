@@ -12,7 +12,6 @@ import {
 	type BillingRestriction,
 	type Sandbox,
 	type SandboxPlacementAlternative,
-	SandboxPlacementErrorCode,
 	type SandboxPrice,
 	SandboxState,
 } from '@snapflow/api-client';
@@ -129,13 +128,13 @@ export function placementErrorAttention(
 	error: PlacementError
 ): SandboxAttention {
 	switch (error.kind) {
-		case SandboxPlacementErrorCode.PriceChanged:
+		case ApiErrorCode.PriceChanged:
 			return {
 				tone: 'warning',
 				title: `The machine’s price changed to ${formatHourlyPrice(error.quote.hourlyPriceMicroUsd)}`,
 				info: 'The new quote is shown below. Confirm again to accept the new price.',
 			};
-		case SandboxPlacementErrorCode.PriceAboveMaximum:
+		case ApiErrorCode.PriceAboveMaximum:
 			return {
 				tone: 'warning',
 				title: `The price of ${formatHourlyPrice(error.hourlyPriceMicroUsd)} is above your ${formatHourlyPrice(error.maxHourlyPriceMicroUsd)} maximum`,
@@ -160,7 +159,7 @@ export function placementErrorAttention(
 				},
 			};
 		}
-		case SandboxPlacementErrorCode.MachineUnavailable:
+		case ApiErrorCode.MachineUnavailable:
 			return {
 				tone: 'warning',
 				title: `The machine is unavailable: ${MACHINE_UNAVAILABLE_REASON_LABELS[error.reason]}`,

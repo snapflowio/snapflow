@@ -78,7 +78,7 @@ func (sampler *HostSampler) Sample() (HostSample, error) {
 	if current.cpuTotal > previous.cpuTotal && current.cpuIdle >= previous.cpuIdle {
 		totalDelta := current.cpuTotal - previous.cpuTotal
 		idleDelta := current.cpuIdle - previous.cpuIdle
-		result.CPUUtilization = float32(1 - idleDelta/totalDelta)
+		result.CPUUtilization = 1 - idleDelta/totalDelta
 	}
 	result.PacketDrops = rate(current.network.drops, previous.network.drops, elapsed)
 	result.BytesPerSecondIn = retainLoad(
@@ -107,7 +107,7 @@ func (sampler *HostSampler) Sample() (HostSample, error) {
 
 func (sampler *HostSampler) readHostCounters(
 	networkInterfaces map[string]struct{},
-) (hostCounters, float32, error) {
+) (hostCounters, float64, error) {
 	stat, err := sampler.proc.Stat()
 	if err != nil {
 		return hostCounters{}, 0, fmt.Errorf("read host CPU counters: %w", err)
@@ -129,7 +129,7 @@ func (sampler *HostSampler) readHostCounters(
 	}, memoryUtilization, nil
 }
 
-func readMemoryUtilization(proc procfs.FS) (float32, error) {
+func readMemoryUtilization(proc procfs.FS) (float64, error) {
 	memory, err := proc.Meminfo()
 	if err != nil {
 		return 0, fmt.Errorf("read host memory counters: %w", err)
@@ -141,7 +141,7 @@ func readMemoryUtilization(proc procfs.FS) (float32, error) {
 	if total == 0 || available > total {
 		return 0, errors.New("invalid host memory counters")
 	}
-	return float32(float64(total-available) / float64(total)), nil
+	return float64(total-available) / float64(total), nil
 }
 
 func rate(current, previous uint64, elapsed float64) int64 {
@@ -161,7 +161,7 @@ func retainLoad(previous, current int64) int64 {
 	)
 }
 
-func retainUtilization(previous, current float32) float32 {
+func retainUtilization(previous, current float64) float64 {
 	if current >= previous {
 		return current
 	}

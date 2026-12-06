@@ -27,11 +27,15 @@ import {
 	WEBHOOK_SECRET_ROTATION_GRACE_SECONDS,
 	WEBHOOK_SECRET_VERSION_INITIAL,
 } from '../constants/webhook.constants';
-import { WebhookDeliveryDto } from '../dto/webhook-delivery.dto';
+import {
+	toWebhookDeliveryDto,
+	type WebhookDeliveryDto,
+} from '../dto/webhook-delivery.dto';
 import {
 	type CreateWebhookEndpointDto,
+	toWebhookEndpointDto,
 	type UpdateWebhookEndpointDto,
-	WebhookEndpointDto,
+	type WebhookEndpointDto,
 	type WebhookEndpointSecretDto,
 } from '../dto/webhook-endpoint.dto';
 import { WebhookDelivery } from '../entities/webhook-delivery.entity';
@@ -65,14 +69,14 @@ export class WebhookEndpointService {
 			limit,
 			cursor,
 		});
-		return { ...page, items: page.items.map(WebhookEndpointDto.from) };
+		return { ...page, items: page.items.map(toWebhookEndpointDto) };
 	}
 
 	async get(
 		organizationId: string,
 		endpointId: string
 	): Promise<WebhookEndpointDto> {
-		return WebhookEndpointDto.from(
+		return toWebhookEndpointDto(
 			await this.requireEndpoint(this.entityManager, organizationId, endpointId)
 		);
 	}
@@ -123,7 +127,7 @@ export class WebhookEndpointService {
 				updatedAt: now,
 			});
 			await manager.flush();
-			return { endpoint: WebhookEndpointDto.from(endpoint), secret };
+			return { endpoint: toWebhookEndpointDto(endpoint), secret };
 		});
 	}
 
@@ -163,7 +167,7 @@ export class WebhookEndpointService {
 				});
 			}
 			endpoint.updatedAt = now;
-			return WebhookEndpointDto.from(endpoint);
+			return toWebhookEndpointDto(endpoint);
 		});
 	}
 
@@ -198,7 +202,7 @@ export class WebhookEndpointService {
 				encryptedSecret: this.secrets.encrypt(endpoint, version, secret),
 				updatedAt: now,
 			});
-			return { endpoint: WebhookEndpointDto.from(endpoint), secret };
+			return { endpoint: toWebhookEndpointDto(endpoint), secret };
 		});
 	}
 
@@ -248,7 +252,7 @@ export class WebhookEndpointService {
 				updatedAt: now,
 			});
 			await manager.flush();
-			return WebhookDeliveryDto.from(delivery, message);
+			return toWebhookDeliveryDto(delivery, message);
 		});
 	}
 

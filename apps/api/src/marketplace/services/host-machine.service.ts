@@ -13,11 +13,12 @@ import { Injectable } from '@nestjs/common';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import {
-	HostMachineDto,
+	type HostMachineDto,
 	type HostMachinePageDto,
+	toHostMachineDto,
 } from '../dto/host-machine.dto';
 import type { MachineMarketDto } from '../dto/machine-market.dto';
-import { PriceCardDto } from '../dto/price-card.dto';
+import { toPriceCardDto } from '../dto/price-card.dto';
 import { MachineListing } from '../entities/machine-listing.entity';
 import { MachinePriceCard } from '../entities/machine-price-card.entity';
 import { latestBenchmarkStates } from '../queries/latest-benchmark-state.query';
@@ -105,10 +106,10 @@ export class HostMachineService {
 			const card = listing.currentPriceCardId
 				? cardsById.get(listing.currentPriceCardId)
 				: undefined;
-			return HostMachineDto.from({
+			return toHostMachineDto({
 				machine,
 				listing,
-				currentPriceCard: card ? PriceCardDto.from(card) : null,
+				currentPriceCard: card ? toPriceCardDto(card) : null,
 				latestBenchmarkState: benchmarksById.get(machine.id) ?? null,
 				utilization: utilizationOf(utilizationById, machine.id),
 			});

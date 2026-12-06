@@ -15,13 +15,11 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import {
-	EXPOSURE_BACKEND_STATE,
-	EXPOSURE_CUTOVER,
-} from '../../constants/exposure.constants';
-import { NETWORK_PROTOCOL } from '../../constants/networking.constants';
+import { EXPOSURE_CUTOVER } from '../../constants/exposure.constants';
 import type { Edge } from '../../entities/edge.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
+import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
 import type { ExposureCutoverPair } from '../../types/exposure-cutover.types';
 import { exposureCutoverPredecessor } from '../../utils/exposure/exposure-cutover.util';
 import { lockExposureNetwork } from '../../utils/network-lock.util';

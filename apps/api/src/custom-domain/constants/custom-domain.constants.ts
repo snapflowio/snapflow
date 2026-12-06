@@ -11,7 +11,7 @@ import { CronExpression } from '@nestjs/schedule';
 import {
 	MILLISECONDS_PER_MINUTE,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 
 export const CLOUDFLARE_WEBHOOK_AUTH_HEADER = 'cf-webhook-auth';
 

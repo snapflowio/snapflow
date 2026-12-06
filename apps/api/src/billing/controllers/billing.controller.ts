@@ -8,21 +8,16 @@
  */
 
 import {
-	Body,
-	ConflictException,
 	Controller,
 	Get,
-	Headers,
 	HttpStatus,
 	Param,
 	ParseUUIDPipe,
-	Put,
 	Query,
 	Res,
 } from '@nestjs/common';
 import {
 	ApiBearerAuth,
-	ApiHeader,
 	ApiOperation,
 	ApiProduces,
 	ApiResponse,
@@ -30,15 +25,8 @@ import {
 } from '@nestjs/swagger';
 import { csvDocument } from '@snapflow/contracts';
 import type { Response } from 'express';
-import { Audit } from '../../audit/decorators/audit.decorator';
-import { AuditAction } from '../../audit/enums/audit-action.enum';
-import { AuditTarget } from '../../audit/enums/audit-target.enum';
-import {
-	AllowAuthMethods,
-	AuthMethod,
-} from '../../auth/decorators/allow-auth-methods.decorator';
-import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import {
@@ -49,22 +37,34 @@ import {
 	BILLING_EXPORT_SCHEMA_VERSION,
 	BillingExportFormat,
 } from '../constants/billing.constants';
-import { BillingBudgetErrorCode } from '../constants/billing-admission.constants';
 import {
-	BillingBudgetDto,
-	BillingLineItemDto,
-	BillingLineItemPageDto,
-	BillingOverviewDto,
-	BillingSandboxUsageDto,
-	BillingSandboxUsagePageDto,
-	ExportBillingQueryDto,
-	ListBillingSandboxUsageQueryDto,
-	ListBillingUsageQueryDto,
-	SandboxBillingSummaryDto,
-	UpdateBillingBudgetDto,
-} from '../dto/billing.dto';
-import { BillingConfigDto } from '../dto/billing-config.dto';
-import { BillingBudgetService } from '../services/billing-budget.service';
+	type BillingConfigDto,
+	billingConfigSchema,
+} from '../dto/billing-config.dto';
+import {
+	type BillingLineItemDto,
+	type BillingLineItemPageDto,
+	billingLineItemPageSchema,
+	billingLineItemSchema,
+	type ExportBillingQueryDto,
+	exportBillingQuerySchema,
+	type ListBillingUsageQueryDto,
+	listBillingUsageQuerySchema,
+} from '../dto/billing-line-item.dto';
+import {
+	type BillingOverviewDto,
+	billingOverviewSchema,
+} from '../dto/billing-overview.dto';
+import {
+	type BillingSandboxUsageDto,
+	type BillingSandboxUsagePageDto,
+	billingSandboxUsagePageSchema,
+	billingSandboxUsageSchema,
+	type ListBillingSandboxUsageQueryDto,
+	listBillingSandboxUsageQuerySchema,
+	type SandboxBillingSummaryDto,
+	sandboxBillingSummarySchema,
+} from '../dto/billing-sandbox-usage.dto';
 import { BillingConfigService } from '../services/billing-config.service';
 import { BillingOverviewService } from '../services/billing-overview.service';
 import { BillingLineQueryService } from '../services/line-item/billing-line-query.service';
@@ -77,7 +77,6 @@ export class BillingController {
 	constructor(
 		private readonly overviews: BillingOverviewService,
 		private readonly lineQueries: BillingLineQueryService,
-		private readonly budgets: BillingBudgetService,
 		private readonly config: BillingConfigService
 	) {}
 
@@ -86,7 +85,7 @@ export class BillingController {
 		summary: 'Get the customer-facing billing configuration',
 		operationId: 'getBillingConfig',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingConfigDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: billingConfigSchema })
 	@RequiredAnyOrganizationPermissions({
 		billing: ['read'],
 		payouts: ['read'],
@@ -100,7 +99,7 @@ export class BillingController {
 		summary: 'Get the consistent billing overview of the active organization',
 		operationId: 'getBillingOverview',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingOverviewDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: billingOverviewSchema })
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	overview(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
@@ -113,11 +112,15 @@ export class BillingController {
 		summary: 'List canonical billing line items',
 		operationId: 'listBillingUsage',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingLineItemPageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: billingLineItemPageSchema,
+	})
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	usage(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() query: ListBillingUsageQueryDto
+		@Query({ schema: listBillingUsageQuerySchema })
+		query: ListBillingUsageQueryDto
 	): Promise<BillingLineItemPageDto> {
 		return this.lineQueries.usage(authContext.organizationId, query);
 	}
@@ -127,11 +130,15 @@ export class BillingController {
 		summary: 'List billing usage aggregated per sandbox',
 		operationId: 'listBillingSandboxUsage',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingSandboxUsagePageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: billingSandboxUsagePageSchema,
+	})
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	sandboxUsage(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() query: ListBillingSandboxUsageQueryDto
+		@Query({ schema: listBillingSandboxUsageQuerySchema })
+		query: ListBillingSandboxUsageQueryDto
 	): Promise<BillingSandboxUsagePageDto> {
 		return this.lineQueries.sandboxUsage(authContext.organizationId, query);
 	}
@@ -141,7 +148,10 @@ export class BillingController {
 		summary: 'Get the billing usage of one sandbox',
 		operationId: 'getBillingSandboxUsage',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingSandboxUsageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: billingSandboxUsageSchema,
+	})
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	sandboxUsageSummary(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
@@ -158,7 +168,10 @@ export class BillingController {
 		summary: 'Get immutable placement pricing and live sandbox accrual',
 		operationId: 'getSandboxBillingSummary',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SandboxBillingSummaryDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: sandboxBillingSummarySchema,
+	})
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	sandboxSummary(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
@@ -180,7 +193,7 @@ export class BillingController {
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	async exportUsage(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() query: ExportBillingQueryDto,
+		@Query({ schema: exportBillingQuerySchema }) query: ExportBillingQueryDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<string> {
 		const lines = await this.lineQueries.exportUsage(
@@ -204,7 +217,7 @@ export class BillingController {
 		summary: 'Get a canonical billing line item',
 		operationId: 'getBillingLineItem',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingLineItemDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: billingLineItemSchema })
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	line(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
@@ -212,55 +225,4 @@ export class BillingController {
 	): Promise<BillingLineItemDto> {
 		return this.lineQueries.line(authContext.organizationId, lineItemId);
 	}
-
-	@Get('budget')
-	@ApiOperation({
-		summary: 'Get the billing budget of the active organization',
-		operationId: 'getBillingBudget',
-	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingBudgetDto })
-	@RequiredOrganizationPermissions({ billing: ['read'] })
-	budget(
-		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
-	): Promise<BillingBudgetDto> {
-		return this.budgets.find(authContext.organizationId);
-	}
-
-	@Put('budget')
-	@ApiOperation({
-		summary: 'Create or replace the billing budget of the active organization',
-		operationId: 'updateBillingBudget',
-	})
-	@ApiHeader({
-		...CustomHeaders.IF_MATCH,
-		description:
-			'The budget resourceVersion the change is based on; send "0" to create the first budget',
-		required: true,
-	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingBudgetDto })
-	@RequiredOrganizationPermissions({ billing: ['manage'] })
-	@Audit({ action: AuditAction.UPDATE, targetType: AuditTarget.BILLING })
-	@AllowAuthMethods([AuthMethod.SESSION])
-	updateBudget(
-		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
-		@Body() input: UpdateBillingBudgetDto
-	): Promise<BillingBudgetDto> {
-		return this.budgets.update(
-			authContext,
-			parseResourceVersion(ifMatch),
-			input
-		);
-	}
-}
-
-function parseResourceVersion(value: string | undefined): number {
-	const match = /^"?(\d+)"?$/.exec(value ?? '');
-	if (!match)
-		throw new ConflictException({
-			code: BillingBudgetErrorCode.IF_MATCH_REQUIRED,
-			message:
-				'Send the budget resourceVersion as the If-Match header; fetch the budget first, or send "0" to create it',
-		});
-	return Number.parseInt(match[1], 10);
 }

@@ -10,12 +10,8 @@
 import {
 	MILLISECONDS_PER_MINUTE,
 	MINUTES_PER_DAY,
-} from '../../common/constants/time.constants';
-import {
-	type BoundedRecordLimits,
-	isStringOfMaxLength,
-} from '../../common/validators/is-bounded-record.validator';
-import { ARCHIVE_AFTER_STOPPED_DAYS } from '../../settings/constants/settings.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
+import { ARCHIVE_AFTER_STOPPED_DAYS } from '@snapflow/schemas/settings/constants/settings.constants';
 
 export const DEFAULT_SANDBOX_OS_USER = 'root';
 export const SANDBOX_OS_USER_DESCRIPTION =
@@ -26,7 +22,6 @@ export const DEFAULT_SANDBOX_GPU = 0;
 export const DEFAULT_SANDBOX_MEMORY_GIB = 4;
 export const DEFAULT_SANDBOX_DISK_GIB = 10;
 export const DEFAULT_SANDBOX_STOP_INTERVAL_MINUTES = 15;
-export const ORGANIZATION_ARCHIVE_INTERVAL_MINUTES = 0;
 
 export const MACHINE_UNAVAILABLE_GRACE_MINUTES = 10;
 export const MACHINE_UNAVAILABLE_GRACE_MILLISECONDS =
@@ -35,6 +30,7 @@ export const MAXIMUM_ARCHIVE_INTERVAL_MINUTES =
 	ARCHIVE_AFTER_STOPPED_DAYS.MAXIMUM * MINUTES_PER_DAY;
 export const DEFAULT_SANDBOX_DELETE_INTERVAL_MINUTES = -1;
 export const EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES = 7 * 24 * 60;
+export const EXAMPLE_SANDBOX_AUTO_INTERVAL_MINUTES = 30;
 export const SOFT_DELETED_SANDBOX_NAME_PREFIX = 'DESTROYED_';
 
 export const DEFAULT_SNAPSHOT_IMAGE_NAME = '';
@@ -66,19 +62,16 @@ export const SANDBOX_WORKER_LIMITS = {
 export const PAUSE_WITH_MANAGED_SECRETS_UNSUPPORTED =
 	'Sandboxes with managed secrets cannot be paused; stop the sandbox instead';
 
-const SANDBOX_ENV_VALUE_MAX_LENGTH = 32_768;
-const SANDBOX_LABEL_VALUE_MAX_LENGTH = 1_024;
-
-export const SANDBOX_ENV_LIMITS: BoundedRecordLimits = {
+export const SANDBOX_ENV_LIMITS = {
 	maxEntries: 256,
 	maxKeyLength: 256,
 	keyPattern: /^[^=\0]+$/,
-	isValue: isStringOfMaxLength(SANDBOX_ENV_VALUE_MAX_LENGTH),
-};
+	maxValueLength: 32_768,
+} as const;
 
-export const SANDBOX_LABEL_LIMITS: BoundedRecordLimits = {
+export const SANDBOX_LABEL_LIMITS = {
 	maxEntries: 64,
 	maxKeyLength: 256,
 	keyPattern: /^[^\p{Cc}]+$/u,
-	isValue: isStringOfMaxLength(SANDBOX_LABEL_VALUE_MAX_LENGTH),
-};
+	maxValueLength: 1_024,
+} as const;

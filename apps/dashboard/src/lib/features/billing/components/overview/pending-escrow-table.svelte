@@ -78,6 +78,7 @@ interface PendingEscrowTableProps {
 <script lang="ts">
 import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 import X from '@lucide/svelte/icons/x';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { useInterval } from 'runed';
 import { getPublicConfig } from '#lib/api/public-config.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
@@ -92,7 +93,6 @@ import {
 	DurationStyle,
 	formatDateTime,
 	formatDuration,
-	MILLISECONDS_PER_SECOND,
 } from '#lib/utils/format.ts';
 
 let {

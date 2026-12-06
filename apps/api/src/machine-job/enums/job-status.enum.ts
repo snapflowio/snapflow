@@ -7,9 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum JobStatus {
 	PENDING = 'pending',
 	IN_PROGRESS = 'in_progress',
 	COMPLETED = 'completed',
 	FAILED = 'failed',
 }
+
+export const jobStatusSchema = contract('JobStatus', z.enum(JobStatus));

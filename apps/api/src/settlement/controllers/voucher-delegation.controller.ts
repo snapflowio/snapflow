@@ -15,12 +15,15 @@ import {
 	ApiTags,
 } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import {
-	DelegatedSignerAuthorizationDto,
-	VoucherDelegationDto,
+	type DelegatedSignerAuthorizationDto,
+	delegatedSignerAuthorizationSchema,
+	type VoucherDelegationDto,
+	voucherDelegationSchema,
 } from '../dto/voucher-delegation.dto';
 import { VoucherDelegationService } from '../services/vouchers/voucher-delegation.service';
 
@@ -36,7 +39,10 @@ export class VoucherDelegationController {
 			"Get the organization's delegated voucher signer, its escrow grant with the hourly spending limit and bucket level in force, and a suggested limit that covers the running sandboxes",
 		operationId: 'getVoucherDelegation',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: VoucherDelegationDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: voucherDelegationSchema,
+	})
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	delegation(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
@@ -51,7 +57,10 @@ export class VoucherDelegationController {
 			"Create the funding wallet's delegated signer, or reuse one the escrow has not bound yet, and sign a fresh consent proof for authorizeSigner",
 		operationId: 'createDelegatedSigner',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: DelegatedSignerAuthorizationDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: delegatedSignerAuthorizationSchema,
+	})
 	@ApiResponse({
 		status: HttpStatus.CONFLICT,
 		description:

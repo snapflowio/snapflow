@@ -29,15 +29,15 @@ import {
 	SandboxNetworkControlService,
 	throttleControls,
 } from '../../sandbox/services/sandbox/sandbox-network-control.service';
-import type { AbuseEnforcementMode } from '../../settings/constants/settings.constants';
+import type { AbuseEnforcementMode } from '../../settings/enums/abuse-enforcement-mode.enum';
 import {
 	ABUSE_LADDER,
 	ABUSE_THROTTLE,
-	AbuseCaseStatus,
 	AbuseErrorCode,
 } from '../constants/abuse.constants';
 import type { MachineAbuseFindingDto } from '../dto/machine-abuse-report.dto';
 import { AbuseCase } from '../entities/abuse-case.entity';
+import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
 import { lockOrOpenAbuseCase } from '../queries/open-abuse-case.query';
 import { mergeFindings, nextAbuseStatus } from '../utils/abuse-ladder.util';
 import { enqueueAbuseCaseNotices } from '../utils/abuse-notices.util';

@@ -12,11 +12,11 @@ import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
+import { WEBHOOK_ENDPOINT_LIMITS } from '@snapflow/schemas/webhook/constants/webhook.constants';
 
 export const WEBHOOK_LIMITS = {
-	URL_MAX_LENGTH: 2_048,
-	DESCRIPTION_MAX_LENGTH: 512,
+	...WEBHOOK_ENDPOINT_LIMITS,
 	ENDPOINTS_PER_ORGANIZATION: 50,
 	RESPONSE_BODY_MAX_BYTES: 4 * 1_024,
 	ERROR_MAX_LENGTH: 2_000,

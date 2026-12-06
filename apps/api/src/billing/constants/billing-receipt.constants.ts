@@ -20,15 +20,6 @@ export const BillingReceiptErrorCode = {
 export type BillingReceiptErrorCode =
 	(typeof BillingReceiptErrorCode)[keyof typeof BillingReceiptErrorCode];
 
-export const BILLING_PROFILE_LIMITS = {
-	LEGAL_NAME: 200,
-	ADDRESS_LINE: 200,
-	CITY: 100,
-	REGION: 100,
-	POSTAL_CODE: 32,
-	TAX_ID: 64,
-} as const;
-
 export const RECEIPT_NUMBER = {
 	PREFIX: 'SF',
 	SEQUENCE_DIGITS: 6,

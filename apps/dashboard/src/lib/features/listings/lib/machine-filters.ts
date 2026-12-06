@@ -15,6 +15,11 @@ import {
 	type MachineCategory,
 	type MachineTier,
 } from '@snapflow/api-client';
+import {
+	MACHINE_BROWSE_SEARCH_MAX_LENGTH,
+	MINIMUM_SHAPE_GPU,
+	MINIMUM_SHAPE_RESOURCE,
+} from '@snapflow/schemas/marketplace/constants/machine-browse.constants';
 import type { ResourceSortOption } from '#lib/components/resource/resource-options.ts';
 import type { ResourceSortDirection } from '#lib/components/resource/table/resource-table-sort.ts';
 import { BASIS_POINTS_PER_PERCENT, PERCENT_SCALE } from '#lib/utils/format.ts';
@@ -24,9 +29,6 @@ const DEFAULT_SHAPE_VCPU = 2;
 const DEFAULT_SHAPE_MEMORY_GIB = 4;
 const DEFAULT_SHAPE_DISK_GIB = 20;
 const DEFAULT_SHAPE_GPU = 0;
-const MINIMUM_RESOURCE = 1;
-const MINIMUM_GPU = 0;
-const MACHINE_SEARCH_MAX_LENGTH = 128;
 
 export type MachineListQuery = NonNullable<ListListingsData['query']>;
 export type MachineShapeQuery = NonNullable<GetListingData['query']>;
@@ -55,15 +57,18 @@ function wholeNumber(value: string, minimum: number): number | undefined {
 
 export function machineShapeQuery(shape: MachineShapeInput): MachineShapeQuery {
 	return {
-		cpu: wholeNumber(shape.cpu, MINIMUM_RESOURCE),
-		memoryGiB: wholeNumber(shape.memoryGiB, MINIMUM_RESOURCE),
-		diskGiB: wholeNumber(shape.diskGiB, MINIMUM_RESOURCE),
-		gpu: wholeNumber(shape.gpu, MINIMUM_GPU),
+		cpu: wholeNumber(shape.cpu, MINIMUM_SHAPE_RESOURCE),
+		memoryGiB: wholeNumber(shape.memoryGiB, MINIMUM_SHAPE_RESOURCE),
+		diskGiB: wholeNumber(shape.diskGiB, MINIMUM_SHAPE_RESOURCE),
+		gpu: wholeNumber(shape.gpu, MINIMUM_SHAPE_GPU),
 	};
 }
 
 export function wantsGpu(shape: MachineShapeInput): boolean {
-	return (wholeNumber(shape.gpu, MINIMUM_GPU) ?? MINIMUM_GPU) > MINIMUM_GPU;
+	return (
+		(wholeNumber(shape.gpu, MINIMUM_SHAPE_GPU) ?? MINIMUM_SHAPE_GPU) >
+		MINIMUM_SHAPE_GPU
+	);
 }
 
 function machineShapeListQuery(
@@ -141,12 +146,12 @@ export function machineListQuery({
 	shape,
 	sort,
 }: MachineListQueryInput): MachineListQuery {
-	const text = search.trim().slice(0, MACHINE_SEARCH_MAX_LENGTH);
+	const text = search.trim().slice(0, MACHINE_BROWSE_SEARCH_MAX_LENGTH);
 	return {
 		...machineShapeListQuery(shape),
 		search: text || undefined,
 		minimumGpuMemoryGiB: wantsGpu(shape)
-			? wholeNumber(filters.minimumGpuMemoryGiB, MINIMUM_RESOURCE)
+			? wholeNumber(filters.minimumGpuMemoryGiB, MINIMUM_SHAPE_RESOURCE)
 			: undefined,
 		category: filters.category ?? undefined,
 		locations: filters.locations.length > 0 ? filters.locations : undefined,
@@ -156,8 +161,8 @@ export function machineListQuery({
 		minimumReliabilityBasisPoints: reliabilityPercentToBasisPoints(
 			filters.minimumReliabilityPercent
 		),
-		persistentVolumes: filters.persistentVolumes || undefined,
-		includeUnavailable: filters.includeUnavailable || undefined,
+		persistentVolumes: String(filters.persistentVolumes),
+		includeUnavailable: String(filters.includeUnavailable),
 		sort,
 		limit,
 	};

@@ -8,16 +8,16 @@
  */
 
 import {
-	MACHINE_TRUST_POLICY,
-	type MachineRestrictionReason,
-	MachineTrustHoldReason,
-	MachineTrustStage,
-	MINIMUM_CONFIDENT_SAMPLES,
-} from '../../../billing/constants/machine-trust.constants';
-import {
 	MILLISECONDS_PER_DAY,
 	MILLISECONDS_PER_MINUTE,
-} from '../../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
+import {
+	MACHINE_TRUST_POLICY,
+	MachineTrustHoldReason,
+	MINIMUM_CONFIDENT_SAMPLES,
+} from '../../../billing/constants/machine-trust.constants';
+import { type MachineRestrictionReason } from '../../../billing/enums/machine-restriction-reason.enum';
+import { MachineTrustStage } from '../../../billing/enums/machine-trust-stage.enum';
 import {
 	addMilliseconds,
 	millisecondsBetween,

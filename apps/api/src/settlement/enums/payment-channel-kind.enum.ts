@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const PaymentChannelKind = {
 	SANDBOX: 'sandbox',
 	PLATFORM: 'platform',
@@ -14,3 +17,8 @@ export const PaymentChannelKind = {
 
 export type PaymentChannelKind =
 	(typeof PaymentChannelKind)[keyof typeof PaymentChannelKind];
+
+export const paymentChannelKindSchema = contract(
+	'PaymentChannelKind',
+	z.enum(PaymentChannelKind)
+);

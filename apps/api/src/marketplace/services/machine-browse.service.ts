@@ -24,9 +24,9 @@ import { BenchmarkState } from '../../verification/enums/benchmark-state.enum';
 import { MACHINE_BENCHMARK_HISTORY_LIMIT } from '../constants/marketplace.constants';
 import {
 	type ListingPageDto,
-	MachineDetailDto,
-	MachineListingDto,
-	MachinePassedBenchmarkDto,
+	type MachineDetailDto,
+	toListingPageDto,
+	toMachineDetailDto,
 } from '../dto/machine.dto';
 import type {
 	ListListingsQueryDto,
@@ -78,11 +78,7 @@ export class MachineBrowseService {
 			machines,
 			browseSelection(query, cursor, caller)
 		);
-		return {
-			items: page.items.map(MachineListingDto.from),
-			nextCursor: page.nextCursor,
-			total: page.total,
-		};
+		return toListingPageDto(page);
 	}
 
 	async get(
@@ -115,21 +111,7 @@ export class MachineBrowseService {
 				limit: MACHINE_BENCHMARK_HISTORY_LIMIT,
 			}
 		);
-		return MachineDetailDto.fromDetail(
-			machine,
-			benchmark
-				? {
-						state: benchmark.state,
-						issuedAt: benchmark.issuedAt,
-						completedAt: benchmark.completedAt,
-					}
-				: null,
-			passed.flatMap((entry) =>
-				entry.completedAt
-					? [MachinePassedBenchmarkDto.from(entry, entry.completedAt)]
-					: []
-			)
-		);
+		return toMachineDetailDto(machine, benchmark, passed);
 	}
 
 	private async machines(

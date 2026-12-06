@@ -7,93 +7,48 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-	Equals,
-	IsBoolean,
-	IsEnum,
-	IsIn,
-	IsInt,
-	IsOptional,
-	IsString,
-	MaxLength,
-} from 'class-validator';
-import { IsBoundedRecord } from '../../common/validators/is-bounded-record.validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { boundedRecord } from '../../common/dto/fields/record.field';
 import {
 	JOB_EXECUTION_OUTCOME,
 	JOB_EXECUTION_RESULT_SCHEMA_VERSION,
 	JOB_LIFECYCLE_PHASE,
-	type JobExecutionOutcome,
-	type JobLifecyclePhase,
 	MACHINE_RELIABILITY_LIMITS,
 } from '../../machine/constants/machine-reliability.constants';
-import { JobErrorCode } from '../enums/job-error-code.enum';
-import type { JobExecutionResult } from '../types/job-execution-result.types';
+import { reliabilityEvidenceValue } from '../../machine/schemas/machine-reliability-evidence.schema';
+import { jobErrorCodeSchema } from '../enums/job-error-code.enum';
 
-function isTimingValue(value: unknown): boolean {
-	return typeof value === 'number' && Number.isFinite(value) && value >= 0;
-}
-
-function isEvidenceValue(value: unknown): boolean {
-	return typeof value === 'string'
-		? value.length <= MACHINE_RELIABILITY_LIMITS.EVIDENCE_VALUE
-		: typeof value === 'boolean' ||
-				(typeof value === 'number' && Number.isFinite(value));
-}
-
-export class JobExecutionResultDto implements JobExecutionResult {
-	@ApiProperty({ type: Number, example: JOB_EXECUTION_RESULT_SCHEMA_VERSION })
-	@IsInt()
-	@Equals(JOB_EXECUTION_RESULT_SCHEMA_VERSION)
-	schemaVersion: number;
-
-	@ApiProperty({ enum: Object.values(JOB_EXECUTION_OUTCOME) })
-	@IsIn(Object.values(JOB_EXECUTION_OUTCOME))
-	outcome: JobExecutionOutcome;
-
-	@ApiProperty({ enum: Object.values(JOB_LIFECYCLE_PHASE) })
-	@IsIn(Object.values(JOB_LIFECYCLE_PHASE))
-	phase: JobLifecyclePhase;
-
-	@ApiProperty({ enum: JobErrorCode, enumName: 'JobErrorCode' })
-	@IsEnum(JobErrorCode)
-	errorCode: JobErrorCode;
-
-	@ApiProperty()
-	@IsBoolean()
-	retryable: boolean;
-
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	@MaxLength(MACHINE_RELIABILITY_LIMITS.DIAGNOSTIC)
-	diagnostic?: string;
-
-	@ApiProperty()
-	@IsString()
-	@MaxLength(MACHINE_RELIABILITY_LIMITS.IDENTITY)
-	runtimeIdentity: string;
-
-	@ApiProperty()
-	@IsString()
-	@MaxLength(MACHINE_RELIABILITY_LIMITS.IDENTITY)
-	releaseIdentity: string;
-
-	@ApiPropertyOptional({ type: 'object', additionalProperties: true })
-	@IsOptional()
-	@IsBoundedRecord({
-		maxEntries: MACHINE_RELIABILITY_LIMITS.TIMING_FIELDS,
-		maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
-		isValue: isTimingValue,
+export const jobExecutionResultSchema = contract(
+	'JobExecutionResultDto',
+	z.strictObject({
+		schemaVersion: z
+			.literal(JOB_EXECUTION_RESULT_SCHEMA_VERSION)
+			.meta({ example: JOB_EXECUTION_RESULT_SCHEMA_VERSION }),
+		outcome: z.enum(JOB_EXECUTION_OUTCOME),
+		phase: z.enum(JOB_LIFECYCLE_PHASE),
+		errorCode: jobErrorCodeSchema,
+		retryable: z.boolean(),
+		diagnostic: z
+			.string()
+			.max(MACHINE_RELIABILITY_LIMITS.DIAGNOSTIC)
+			.optional(),
+		runtimeIdentity: z.string().max(MACHINE_RELIABILITY_LIMITS.IDENTITY),
+		releaseIdentity: z.string().max(MACHINE_RELIABILITY_LIMITS.IDENTITY),
+		timingsMs: boundedRecord(z.number().nonnegative(), {
+			maxEntries: MACHINE_RELIABILITY_LIMITS.TIMING_FIELDS,
+			maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
+		}).optional(),
+		evidence: boundedRecord(
+			reliabilityEvidenceValue(
+				z.string().max(MACHINE_RELIABILITY_LIMITS.EVIDENCE_VALUE)
+			),
+			{
+				maxEntries: MACHINE_RELIABILITY_LIMITS.EVIDENCE_FIELDS,
+				maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
+			}
+		).optional(),
 	})
-	timingsMs?: Record<string, number>;
+);
 
-	@ApiPropertyOptional({ type: 'object', additionalProperties: true })
-	@IsOptional()
-	@IsBoundedRecord({
-		maxEntries: MACHINE_RELIABILITY_LIMITS.EVIDENCE_FIELDS,
-		maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
-		isValue: isEvidenceValue,
-	})
-	evidence?: Record<string, string | number | boolean>;
-}
+export type JobExecutionResultDto = z.output<typeof jobExecutionResultSchema>;

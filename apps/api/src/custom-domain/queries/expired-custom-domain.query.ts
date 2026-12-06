@@ -8,7 +8,7 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { CUSTOM_DOMAIN_STATE } from '../../networking/constants/exposure.constants';
+import { CUSTOM_DOMAIN_STATE } from '../../networking/enums/custom-domain-state.enum';
 import { CUSTOM_DOMAIN_VERIFICATION_EXPIRED } from '../constants/custom-domain.constants';
 
 const RELEASE_UNVERIFIED_SQL = `UPDATE sandbox_custom_domain

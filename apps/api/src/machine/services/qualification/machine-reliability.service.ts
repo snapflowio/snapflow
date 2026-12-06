@@ -10,10 +10,10 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { apiError } from '../../../common/utils/error/api-error.util';
+import type { JobExecutionResultDto } from '../../../machine-job/dto/job-execution-result.dto';
 import { Job } from '../../../machine-job/entities/job.entity';
 import { JobStatus } from '../../../machine-job/enums/job-status.enum';
 import { ResourceType } from '../../../machine-job/enums/resource-type.enum';
-import type { JobExecutionResult } from '../../../machine-job/types/job-execution-result.types';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
 import {
@@ -24,18 +24,20 @@ import {
 	MACHINE_FAULT_DOMAIN,
 	MACHINE_RELIABILITY_EVENT_KIND,
 	MACHINE_RELIABILITY_OUTCOME,
-	MACHINE_RELIABILITY_SOURCE,
 	MACHINE_WORKLOAD_OUTCOME_CLASS,
 	type MachineAttributionSubject,
 	type MachineFaultDomain,
 	type MachineReliabilityEventKind,
 	type MachineReliabilityOutcome,
-	type MachineReliabilitySource,
 	PLATFORM_RELIABILITY_REASON,
 } from '../../constants/machine-reliability.constants';
 import { Machine } from '../../entities/machine.entity';
 import { MachineReliabilityEvent } from '../../entities/machine-reliability-event.entity';
 import { MachineApiErrorCode } from '../../enums/machine-api-error-code.enum';
+import {
+	MACHINE_RELIABILITY_SOURCE,
+	type MachineReliabilitySource,
+} from '../../enums/machine-reliability-source.enum';
 import { upsertWorkloadOutcome } from '../../queries/machine-workload-outcome.query';
 import {
 	reliabilityEvidenceDigest,
@@ -51,7 +53,7 @@ interface SandboxConvergenceRecord {
 	sandbox: Sandbox;
 	machineSessionId: string;
 	specGeneration: number;
-	result: JobExecutionResult;
+	result: JobExecutionResultDto;
 	observedAt: Date;
 }
 
@@ -97,7 +99,7 @@ interface ReliabilityEvidence {
 	reasonCode: string;
 	deduplicationKey: string;
 	attemptIdentity: Record<string, string | number | null>;
-	result: JobExecutionResult | null;
+	result: JobExecutionResultDto | null;
 	observedAt: Date;
 }
 
@@ -106,7 +108,7 @@ export class MachineReliabilityService {
 	async recordJobCompletion(
 		manager: EntityManager,
 		job: Job,
-		result: JobExecutionResult,
+		result: JobExecutionResultDto,
 		observedAt: Date
 	): Promise<boolean> {
 		const expectedOutcome =

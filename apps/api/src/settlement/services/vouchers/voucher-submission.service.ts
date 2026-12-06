@@ -33,8 +33,9 @@ import {
 	type VoucherRejectionCode,
 } from '../../constants/payment-channel.constants';
 import {
-	PaymentVoucherDto,
+	type PaymentVoucherDto,
 	type SubmitVoucherSignatureDto,
+	toPaymentVoucherDto,
 } from '../../dto/payment-voucher.dto';
 import { PaymentChannel } from '../../entities/payment-channel.entity';
 import { PaymentVoucher } from '../../entities/payment-voucher.entity';
@@ -77,7 +78,7 @@ export class VoucherSubmissionService {
 					isAddressEqual(voucher.signerAddress, signerAddress) &&
 					voucher.signature.toLowerCase() === input.signature.toLowerCase()
 				) {
-					return PaymentVoucherDto.from(channel, voucher);
+					return toPaymentVoucherDto(channel, voucher);
 				}
 				throw new ConflictException({
 					code: SettlementErrorCode.VOUCHER_ALREADY_SIGNED,
@@ -108,7 +109,7 @@ export class VoucherSubmissionService {
 					channel.machineId,
 				]);
 			}
-			return PaymentVoucherDto.from(channel, voucher);
+			return toPaymentVoucherDto(channel, voucher);
 		});
 	}
 

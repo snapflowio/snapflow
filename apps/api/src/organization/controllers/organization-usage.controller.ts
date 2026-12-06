@@ -8,17 +8,25 @@
  */
 
 import { Controller, Get, HttpStatus } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	AllowAuthMethods,
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ACTIVE_ORGANIZATION_ROUTE } from '../constants/organization-routes.constants';
-import { OrganizationLimitsDto } from '../dto/organization-limits.dto';
-import { OrganizationUsageOverviewDto } from '../dto/organization-usage-overview.dto';
+import {
+	type OrganizationLimitsDto,
+	organizationLimitsSchema,
+	toOrganizationLimitsDto,
+} from '../dto/organization-limits.dto';
+import {
+	type OrganizationUsageOverviewDto,
+	organizationUsageOverviewSchema,
+} from '../dto/organization-usage-overview.dto';
 import { OrganizationLimitsService } from '../services/organization-limits.service';
 import { OrganizationUsageOverviewService } from '../services/usage/organization-usage-overview.service';
 
@@ -36,11 +44,14 @@ export class OrganizationUsageController {
 		summary: 'Get the limits of the active organization',
 		operationId: 'getOrganizationLimits',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: OrganizationLimitsDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: organizationLimitsSchema,
+	})
 	async getLimits(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
 	): Promise<OrganizationLimitsDto> {
-		return OrganizationLimitsDto.from(
+		return toOrganizationLimitsDto(
 			await this.limits.get(authContext.organizationId)
 		);
 	}
@@ -50,7 +61,10 @@ export class OrganizationUsageController {
 		summary: 'Get the current usage overview of the active organization',
 		operationId: 'getOrganizationUsageOverview',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: OrganizationUsageOverviewDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: organizationUsageOverviewSchema,
+	})
 	getUsageOverview(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
 	): Promise<OrganizationUsageOverviewDto> {

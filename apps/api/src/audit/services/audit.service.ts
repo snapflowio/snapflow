@@ -22,12 +22,14 @@ import {
 	AUDIT_JOB_LOCK,
 	AUDIT_PERSISTENCE,
 } from '../constants/audit-persistence.constants';
-import { CreateAuditLogInternalDto } from '../dto/create-audit-log-internal.dto';
-import { UpdateAuditLogInternalDto } from '../dto/update-audit-log-internal.dto';
 import { AuditLog } from '../entities/audit-log.entity';
 import type { AuditLogFilter } from '../types/audit-filter.types';
+import type {
+	CreateAuditLogInput,
+	UpdateAuditLogInput,
+} from '../types/audit-log.types';
 
-type CompletedAuditLogDto = CreateAuditLogInternalDto & { statusCode: number };
+type CompletedAuditLogInput = CreateAuditLogInput & { statusCode: number };
 
 const MERGE_AUDIT_METADATA_SQL = `coalesce("metadata", '{}'::jsonb) || ?::jsonb`;
 
@@ -43,48 +45,43 @@ export class AuditService {
 		private readonly commitHooks: TransactionCommitHooks
 	) {}
 
-	async createLog(createDto: CreateAuditLogInternalDto): Promise<AuditLog> {
-		const auditLog = new AuditLog(createDto);
+	async createLog(input: CreateAuditLogInput): Promise<AuditLog> {
+		const auditLog = new AuditLog(input);
 		await this.entityManager.fork().persist(auditLog).flush();
 		return auditLog;
 	}
 
-	async createCompletedLog(createDto: CompletedAuditLogDto): Promise<void> {
-		const auditLog = new AuditLog(createDto);
+	async createCompletedLog(input: CompletedAuditLogInput): Promise<void> {
+		const auditLog = new AuditLog(input);
 		await this.entityManager.fork().persist(auditLog).flush();
 		this.echo(auditLog);
 	}
 
 	stageCompletedLog(
 		manager: EntityManager,
-		createDto: CompletedAuditLogDto
+		input: CompletedAuditLogInput
 	): void {
-		const auditLog = new AuditLog(createDto);
+		const auditLog = new AuditLog(input);
 		manager.persist(auditLog);
 		this.commitHooks.runAfterCommit(manager, () => this.echo(auditLog));
 	}
 
-	async updateLog(
-		id: string,
-		updateDto: UpdateAuditLogInternalDto
-	): Promise<void> {
+	async updateLog(id: string, changes: UpdateAuditLogInput): Promise<void> {
 		const manager = this.entityManager.fork();
 		const updated = await manager.nativeUpdate(
 			AuditLog,
 			{ id, statusCode: null },
 			{
-				...(updateDto.statusCode ? { statusCode: updateDto.statusCode } : {}),
-				...(updateDto.errorMessage
-					? { errorMessage: updateDto.errorMessage }
+				...(changes.statusCode ? { statusCode: changes.statusCode } : {}),
+				...(changes.errorMessage ? { errorMessage: changes.errorMessage } : {}),
+				...(changes.targetId ? { targetId: changes.targetId } : {}),
+				...(changes.organizationId
+					? { organizationId: changes.organizationId }
 					: {}),
-				...(updateDto.targetId ? { targetId: updateDto.targetId } : {}),
-				...(updateDto.organizationId
-					? { organizationId: updateDto.organizationId }
-					: {}),
-				...(updateDto.metadata
+				...(changes.metadata
 					? {
 							metadata: raw(MERGE_AUDIT_METADATA_SQL, [
-								JSON.stringify(updateDto.metadata),
+								JSON.stringify(changes.metadata),
 							]),
 						}
 					: {}),

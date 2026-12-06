@@ -18,22 +18,45 @@ import {
 	Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+	type CursorPageQuery,
+	cursorPageQuerySchema,
+} from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsMachineAuthContext } from '../../common/decorators/auth-context.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import { ActiveMachineSession } from '../../machine/decorators/machine-session.decorator';
-import { MachineDto } from '../../machine/dto/machine.dto';
-import { MachineControlPolicyDto } from '../../machine/dto/machine-control-policy.dto';
-import { MachineFullDto } from '../../machine/dto/machine-full.dto';
-import { MachineHealthcheckDto } from '../../machine/dto/machine-health.dto';
-import { MachineUpdateStatusDto } from '../../machine/dto/machine-update-status.dto';
 import {
-	AcceptedMachineUsageReceiptDto,
-	MachineReportablePlacementPageDto,
-	MachineUsageReceiptDto,
+	type MachineDto,
+	machineSchema,
+	toMachineDto,
+} from '../../machine/dto/machine.dto';
+import {
+	type MachineControlPolicyDto,
+	machineControlPolicySchema,
+} from '../../machine/dto/machine-control-policy.dto';
+import {
+	type MachineFullDto,
+	machineFullSchema,
+} from '../../machine/dto/machine-full.dto';
+import {
+	type MachineHealthcheckDto,
+	machineHealthcheckSchema,
+} from '../../machine/dto/machine-health.dto';
+import {
+	type MachineUpdateStatusDto,
+	machineUpdateStatusSchema,
+} from '../../machine/dto/machine-update-status.dto';
+import {
+	type AcceptedMachineUsageReceiptDto,
+	acceptedMachineUsageReceiptSchema,
+	type MachineReportablePlacementPageDto,
+	type MachineUsageReceiptDto,
+	machineReportablePlacementPageSchema,
+	machineUsageReceiptSchema,
 } from '../../machine/dto/machine-usage.dto';
 import type { MachineSession } from '../../machine/entities/machine-session.entity';
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
@@ -69,7 +92,10 @@ export class MachineSelfController {
 		summary: 'Get the authenticated machine control policy',
 		operationId: 'getMachineControlPolicy',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineControlPolicyDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineControlPolicySchema,
+	})
 	getControlPolicy(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession
@@ -85,13 +111,13 @@ export class MachineSelfController {
 		summary: 'List active and recently released placements for usage evidence',
 		operationId: 'listMachineUsagePlacements',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: MachineReportablePlacementPageDto,
+		schema: machineReportablePlacementPageSchema,
 	})
 	listUsagePlacements(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Query() query: CursorPageQueryDto
+		@Query({ schema: cursorPageQuerySchema }) query: CursorPageQuery
 	): Promise<MachineReportablePlacementPageDto> {
 		return this.machineUsageService.listReportablePlacements(
 			machineContext.machineId,
@@ -106,14 +132,14 @@ export class MachineSelfController {
 		summary: 'Submit signed cumulative usage evidence for a placement',
 		operationId: 'submitMachineUsageReceipt',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.ACCEPTED,
-		type: AcceptedMachineUsageReceiptDto,
+		schema: acceptedMachineUsageReceiptSchema,
 	})
 	submitUsageReceipt(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession,
-		@Body() input: MachineUsageReceiptDto
+		@Body({ schema: machineUsageReceiptSchema }) input: MachineUsageReceiptDto
 	): Promise<AcceptedMachineUsageReceiptDto> {
 		return this.machineUsageService.record(
 			machineContext.machineId,
@@ -127,7 +153,7 @@ export class MachineSelfController {
 		summary: 'Get info for authenticated machine',
 		operationId: 'getInfoForAuthenticatedMachine',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineFullDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: machineFullSchema })
 	getInfo(
 		@IsMachineAuthContext() machineContext: MachineAuthContext
 	): Promise<MachineFullDto> {
@@ -141,11 +167,11 @@ export class MachineSelfController {
 			'Stop new placements and drain the authenticated machine for update',
 		operationId: 'requestAuthenticatedMachineUpdateDrain',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: machineSchema })
 	async requestUpdateDrain(
 		@IsMachineAuthContext() machineContext: MachineAuthContext
 	): Promise<MachineDto> {
-		return MachineDto.from(
+		return toMachineDto(
 			await this.machineAdministration.requestUpdateDrain(
 				machineContext.machineId
 			)
@@ -158,12 +184,12 @@ export class MachineSelfController {
 		summary: 'Publish the authenticated machine update transaction status',
 		operationId: 'reportAuthenticatedMachineUpdateStatus',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: machineSchema })
 	async reportUpdateStatus(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Body() status: MachineUpdateStatusDto
+		@Body({ schema: machineUpdateStatusSchema }) status: MachineUpdateStatusDto
 	): Promise<MachineDto> {
-		return MachineDto.from(
+		return toMachineDto(
 			await this.machineAdministration.reportUpdateStatus(
 				machineContext.machineId,
 				status
@@ -180,7 +206,8 @@ export class MachineSelfController {
 	async healthcheck(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession,
-		@Body() healthcheck: MachineHealthcheckDto
+		@Body({ schema: machineHealthcheckSchema })
+		healthcheck: MachineHealthcheckDto
 	): Promise<void> {
 		await this.machineHealthService.updateMachineHealth(
 			machineContext.machineId,

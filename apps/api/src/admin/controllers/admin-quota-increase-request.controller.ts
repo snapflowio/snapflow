@@ -22,7 +22,6 @@ import {
 	ApiBearerAuth,
 	ApiOperation,
 	ApiParam,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -37,14 +36,20 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import {
-	AdminQuotaIncreaseRequestPageDto,
-	ApproveQuotaIncreaseRequestDto,
-	DenyQuotaIncreaseRequestDto,
-	ListQuotaIncreaseRequestsQueryDto,
-	QuotaIncreaseRequestDto,
+	type AdminQuotaIncreaseRequestPageDto,
+	type ApproveQuotaIncreaseRequestDto,
+	adminQuotaIncreaseRequestPageSchema,
+	approveQuotaIncreaseRequestSchema,
+	type DenyQuotaIncreaseRequestDto,
+	denyQuotaIncreaseRequestSchema,
+	type ListQuotaIncreaseRequestsQueryDto,
+	listQuotaIncreaseRequestsQuerySchema,
+	type QuotaIncreaseRequestDto,
+	quotaIncreaseRequestSchema,
 } from '../../organization/dto/quota-increase-request.dto';
 import { OrganizationQuotaIncreaseRequestService } from '../../organization/services/organization-quota-increase-request.service';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
@@ -75,12 +80,13 @@ export class AdminQuotaIncreaseRequestController {
 		summary: 'List requests for higher organization limits',
 		operationId: 'adminListQuotaIncreaseRequests',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: AdminQuotaIncreaseRequestPageDto,
+		schema: adminQuotaIncreaseRequestPageSchema,
 	})
 	list(
-		@Query() query: ListQuotaIncreaseRequestsQueryDto
+		@Query({ schema: listQuotaIncreaseRequestsQuerySchema })
+		query: ListQuotaIncreaseRequestsQueryDto
 	): Promise<AdminQuotaIncreaseRequestPageDto> {
 		return this.requests.list(query);
 	}
@@ -93,7 +99,10 @@ export class AdminQuotaIncreaseRequestController {
 		operationId: 'adminApproveQuotaIncreaseRequest',
 	})
 	@ApiParam(REQUEST_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: QuotaIncreaseRequestDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: quotaIncreaseRequestSchema,
+	})
 	@Audit({
 		action: AuditAction.APPROVE_QUOTA_INCREASE,
 		...REQUEST_TARGET,
@@ -106,7 +115,8 @@ export class AdminQuotaIncreaseRequestController {
 	approve(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('requestId', ParseUUIDPipe) requestId: string,
-		@Body() input: ApproveQuotaIncreaseRequestDto
+		@Body({ schema: approveQuotaIncreaseRequestSchema })
+		input: ApproveQuotaIncreaseRequestDto
 	): Promise<QuotaIncreaseRequestDto> {
 		return this.requests.approve(requestId, context.userId, input);
 	}
@@ -118,7 +128,10 @@ export class AdminQuotaIncreaseRequestController {
 		operationId: 'adminDenyQuotaIncreaseRequest',
 	})
 	@ApiParam(REQUEST_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: QuotaIncreaseRequestDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: quotaIncreaseRequestSchema,
+	})
 	@Audit({
 		action: AuditAction.DENY_QUOTA_INCREASE,
 		...REQUEST_TARGET,
@@ -131,7 +144,8 @@ export class AdminQuotaIncreaseRequestController {
 	deny(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('requestId', ParseUUIDPipe) requestId: string,
-		@Body() input: DenyQuotaIncreaseRequestDto
+		@Body({ schema: denyQuotaIncreaseRequestSchema })
+		input: DenyQuotaIncreaseRequestDto
 	): Promise<QuotaIncreaseRequestDto> {
 		return this.requests.deny(requestId, context.userId, input);
 	}

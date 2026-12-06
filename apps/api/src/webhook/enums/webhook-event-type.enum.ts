@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum WebhookEventType {
 	SANDBOX_CREATED = 'sandbox.created',
 	SANDBOX_STARTED = 'sandbox.started',
@@ -47,3 +50,13 @@ export const SUBSCRIBABLE_WEBHOOK_EVENT_TYPES: readonly SubscribableWebhookEvent
 		(type): type is SubscribableWebhookEventType =>
 			type !== WebhookEventType.WEBHOOK_TEST
 	);
+
+export const webhookEventTypeSchema = contract(
+	'WebhookEventType',
+	z.enum(WebhookEventType)
+);
+
+export const webhookSubscribableEventTypeSchema = contract(
+	'WebhookSubscribableEventType',
+	z.enum(SUBSCRIBABLE_WEBHOOK_EVENT_TYPES)
+);

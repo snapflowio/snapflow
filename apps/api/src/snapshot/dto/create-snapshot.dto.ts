@@ -7,125 +7,60 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
-import {
-	ArrayMaxSize,
-	ArrayMinSize,
-	IsArray,
-	IsEnum,
-	IsNumber,
-	IsOptional,
-	IsString,
-	Max,
-	Min,
-	ValidateNested,
-} from 'class-validator';
-import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
-import { GpuType } from '../../machine/enums/gpu-type.enum';
-import { CreateBuildInfoDto } from './create-build-info.dto';
+import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { nonnegativeInteger } from '../../common/dto/fields/number.field';
+import { GpuType, gpuTypeSchema } from '../../machine/enums/gpu-type.enum';
+import { SNAPSHOT_GPU_LIMITS } from '../constants/snapshot.constants';
+import { createBuildInfoSchema } from './create-build-info.dto';
 
-function gpuTypeList(value: unknown): unknown {
-	if (Array.isArray(value)) {
-		return value.length === 0 ? undefined : value;
-	}
-	if (value === undefined || value === null) {
-		return value;
-	}
-	return [value];
-}
+export const createSnapshotSchema = contract(
+	'CreateSnapshot',
+	z.strictObject({
+		name: safeDisplayString.meta({
+			description: 'The name of the snapshot',
+			example: 'ubuntu-4vcpu-8ram-100gb',
+		}),
+		imageName: z.string().optional().meta({
+			description: 'The image name of the snapshot',
+			example: 'ubuntu:24.04',
+		}),
+		entrypoint: z.array(z.string()).optional().meta({
+			description: 'The entrypoint command for the snapshot',
+			example: 'sleep infinity',
+		}),
+		cpu: nonnegativeInteger.optional().meta({
+			description: 'CPU cores allocated to the resulting sandbox',
+			example: 1,
+		}),
+		gpu: nonnegativeInteger
+			.max(SNAPSHOT_GPU_LIMITS.MAXIMUM_GPUS)
+			.optional()
+			.meta({
+				description: 'GPU units allocated to the resulting sandbox',
+				example: 0,
+			}),
+		gpuType: z
+			.array(gpuTypeSchema)
+			.length(SNAPSHOT_GPU_LIMITS.GPU_TYPE_PREFERENCES)
+			.optional()
+			.meta({
+				description: 'Preferred GPU type for the resulting sandbox.',
+				example: [GpuType.H100],
+			}),
+		memory: nonnegativeInteger.optional().meta({
+			description: 'Memory allocated to the resulting sandbox in GB',
+			example: 1,
+		}),
+		disk: nonnegativeInteger.optional().meta({
+			description: 'Disk space allocated to the sandbox in GB',
+			example: 3,
+		}),
+		buildInfo: createBuildInfoSchema
+			.optional()
+			.meta({ description: 'Build information for the snapshot' }),
+	})
+);
 
-@ApiSchema({ name: 'CreateSnapshot' })
-export class CreateSnapshotDto {
-	@ApiProperty({
-		description: 'The name of the snapshot',
-		example: 'ubuntu-4vcpu-8ram-100gb',
-	})
-	@IsString()
-	@IsSafeDisplayString()
-	name: string;
-
-	@ApiPropertyOptional({
-		description: 'The image name of the snapshot',
-		example: 'ubuntu:24.04',
-	})
-	@IsOptional()
-	@IsString()
-	imageName?: string;
-
-	@ApiPropertyOptional({
-		description: 'The entrypoint command for the snapshot',
-		example: 'sleep infinity',
-	})
-	@IsString({
-		each: true,
-	})
-	@IsArray()
-	@IsOptional()
-	entrypoint?: string[];
-
-	@ApiPropertyOptional({
-		description: 'CPU cores allocated to the resulting sandbox',
-		example: 1,
-		type: 'integer',
-	})
-	@IsOptional()
-	@IsNumber()
-	@Min(0)
-	cpu?: number;
-
-	@ApiPropertyOptional({
-		description: 'GPU units allocated to the resulting sandbox',
-		example: 0,
-		type: 'integer',
-	})
-	@IsOptional()
-	@IsNumber()
-	@Min(0)
-	@Max(1)
-	gpu?: number;
-
-	@ApiPropertyOptional({
-		description: 'Preferred GPU type for the resulting sandbox.',
-		enum: GpuType,
-		enumName: 'GpuType',
-		isArray: true,
-		example: [GpuType.H100],
-	})
-	@IsOptional()
-	@Transform(({ value }) => gpuTypeList(value))
-	@IsArray()
-	@ArrayMinSize(1)
-	@ArrayMaxSize(1)
-	@IsEnum(GpuType, { each: true })
-	gpuType?: GpuType[];
-
-	@ApiPropertyOptional({
-		description: 'Memory allocated to the resulting sandbox in GB',
-		example: 1,
-		type: 'integer',
-	})
-	@IsOptional()
-	@IsNumber()
-	@Min(0)
-	memory?: number;
-
-	@ApiPropertyOptional({
-		description: 'Disk space allocated to the sandbox in GB',
-		example: 3,
-		type: 'integer',
-	})
-	@IsOptional()
-	@IsNumber()
-	@Min(0)
-	disk?: number;
-
-	@ApiPropertyOptional({
-		description: 'Build information for the snapshot',
-		type: CreateBuildInfoDto,
-	})
-	@IsOptional()
-	@ValidateNested()
-	@Type(() => CreateBuildInfoDto)
-	buildInfo?: CreateBuildInfoDto;
-}
+export type CreateSnapshotDto = z.output<typeof createSnapshotSchema>;

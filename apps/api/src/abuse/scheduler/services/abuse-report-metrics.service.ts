@@ -20,7 +20,7 @@ import {
 	METRIC_UNIT,
 } from '../../../infra/metrics/constants/metrics.constants';
 import { lazyInstrument } from '../../../infra/metrics/utils/snapflow-meter.util';
-import { AbuseReportCategory } from '../../constants/abuse-report.constants';
+import { AbuseReportCategory } from '../../enums/abuse-report-category.enum';
 import { abuseReportBacklog } from '../../queries/abuse-report-backlog.query';
 import {
 	counterNoticesForwardOverdue,

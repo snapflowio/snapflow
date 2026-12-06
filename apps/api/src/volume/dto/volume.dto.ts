@@ -7,138 +7,106 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsBoolean, IsEnum, IsOptional } from 'class-validator';
+import { queryBoolean } from '@snapflow/schemas/common/fields/query.field';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
 import {
-	CursorPageDto,
-	CursorPageQueryDto,
-} from '../../common/dto/cursor-page.dto';
-import { Volume } from '../entities/volume.entity';
-import { VolumeBackupState } from '../enums/volume-backup-state.enum';
-import { VolumeState } from '../enums/volume-state.enum';
+	nullableTimestamp,
+	TIMESTAMP_EXAMPLE,
+} from '../../common/dto/fields/timestamp.field';
+import { toIsoStringOrUndefined } from '../../common/utils/time.util';
+import type { Volume } from '../entities/volume.entity';
+import { volumeBackupStateSchema } from '../enums/volume-backup-state.enum';
+import { VolumeState, volumeStateSchema } from '../enums/volume-state.enum';
 
-export class VolumeDto {
-	@ApiProperty({
-		description: 'Volume ID',
-		example: 'vol-12345678',
+export const volumeSchema = contract(
+	'VolumeDto',
+	z.object({
+		id: z.string().meta({ description: 'Volume ID', example: 'vol-12345678' }),
+		name: z.string().meta({ description: 'Volume name', example: 'my-volume' }),
+		sizeGiB: z
+			.int()
+			.meta({ description: 'Persistent block volume size in GiB' }),
+		filesystem: z.string().meta({
+			description: 'Filesystem stored on the volume',
+			example: 'ext4',
+		}),
+		generation: z
+			.int()
+			.meta({ description: 'Current durable data generation' }),
+		backupArtifactId: z
+			.string()
+			.optional()
+			.meta({ description: 'Latest completed portable backup artifact ID' }),
+		backupGeneration: z
+			.int()
+			.optional()
+			.meta({ description: 'Latest completed portable backup generation' }),
+		backupState: volumeBackupStateSchema.meta({
+			description: 'Portable volume backup state',
+		}),
+		lastBackupAt: z.iso
+			.datetime()
+			.optional()
+			.meta({ description: 'Latest successful portable backup timestamp' }),
+		organizationId: z.string().nullable().meta({
+			description: 'Owner organization ID',
+			example: '123e4567-e89b-12d3-a456-426614174000',
+		}),
+		state: volumeStateSchema.meta({
+			description: 'Volume state',
+			example: VolumeState.READY,
+		}),
+		createdAt: z.iso
+			.datetime()
+			.meta({ description: 'Creation timestamp', example: TIMESTAMP_EXAMPLE }),
+		updatedAt: z.iso.datetime().meta({
+			description: 'Last update timestamp',
+			example: TIMESTAMP_EXAMPLE,
+		}),
+		lastUsedAt: nullableTimestamp
+			.optional()
+			.meta({ description: 'Last used timestamp', example: TIMESTAMP_EXAMPLE }),
+		errorReason: z.string().nullable().optional().meta({
+			description: 'The error reason of the volume',
+			example: 'Error processing volume',
+		}),
 	})
-	id: string;
+);
 
-	@ApiProperty({
-		description: 'Volume name',
-		example: 'my-volume',
-	})
-	name: string;
+export type VolumeDto = z.input<typeof volumeSchema>;
 
-	@ApiProperty({ description: 'Persistent block volume size in GiB' })
-	sizeGiB: number;
-
-	@ApiProperty({
-		description: 'Filesystem stored on the volume',
-		example: 'ext4',
-	})
-	filesystem: string;
-
-	@ApiProperty({ description: 'Current durable data generation' })
-	generation: number;
-
-	@ApiPropertyOptional({
-		description: 'Latest completed portable backup artifact ID',
-	})
-	backupArtifactId?: string;
-
-	@ApiPropertyOptional({
-		description: 'Latest completed portable backup generation',
-	})
-	backupGeneration?: number;
-
-	@ApiProperty({
-		description: 'Portable volume backup state',
-		enum: VolumeBackupState,
-		enumName: 'VolumeBackupState',
-	})
-	backupState: VolumeBackupState;
-
-	@ApiPropertyOptional({
-		description: 'Latest successful portable backup timestamp',
-	})
-	lastBackupAt?: string;
-
-	@ApiProperty({
-		description: 'Owner organization ID',
-		example: '123e4567-e89b-12d3-a456-426614174000',
-	})
-	organizationId: string | null;
-
-	@ApiProperty({
-		description: 'Volume state',
-		enum: VolumeState,
-		enumName: 'VolumeState',
-		example: VolumeState.READY,
-	})
-	@IsEnum(VolumeState)
-	state: VolumeState;
-
-	@ApiProperty({
-		description: 'Creation timestamp',
-		example: '2023-01-01T00:00:00.000Z',
-	})
-	createdAt: string;
-
-	@ApiProperty({
-		description: 'Last update timestamp',
-		example: '2023-01-01T00:00:00.000Z',
-	})
-	updatedAt: string;
-
-	@ApiPropertyOptional({
-		description: 'Last used timestamp',
-		example: '2023-01-01T00:00:00.000Z',
-		nullable: true,
-	})
-	lastUsedAt?: string;
-
-	@ApiProperty({
-		description: 'The error reason of the volume',
-		example: 'Error processing volume',
-		nullable: true,
-	})
-	errorReason?: string;
-
-	static from(volume: Volume): VolumeDto {
-		return {
-			id: volume.id,
-			name: volume.name,
-			sizeGiB: volume.sizeGiB,
-			filesystem: volume.filesystem,
-			generation: volume.generation,
-			backupArtifactId: volume.backupArtifactId ?? undefined,
-			backupGeneration: volume.backupGeneration ?? undefined,
-			backupState: volume.backupState,
-			lastBackupAt: volume.lastBackupAt?.toISOString(),
-			organizationId: volume.organizationId,
-			state: volume.state,
-			createdAt: volume.createdAt?.toISOString(),
-			updatedAt: volume.updatedAt?.toISOString(),
-			lastUsedAt: volume.lastUsedAt?.toISOString(),
-			errorReason: volume.errorReason ?? undefined,
-		};
-	}
+export function toVolumeDto(volume: Volume): VolumeDto {
+	return {
+		id: volume.id,
+		name: volume.name,
+		sizeGiB: volume.sizeGiB,
+		filesystem: volume.filesystem,
+		generation: volume.generation,
+		backupArtifactId: volume.backupArtifactId ?? undefined,
+		backupGeneration: volume.backupGeneration ?? undefined,
+		backupState: volume.backupState,
+		lastBackupAt: toIsoStringOrUndefined(volume.lastBackupAt),
+		organizationId: volume.organizationId,
+		state: volume.state,
+		createdAt: volume.createdAt.toISOString(),
+		updatedAt: volume.updatedAt.toISOString(),
+		lastUsedAt: toIsoStringOrUndefined(volume.lastUsedAt),
+		errorReason: volume.errorReason ?? undefined,
+	};
 }
 
-export class ListVolumesQueryDto extends CursorPageQueryDto {
-	@ApiPropertyOptional({
+export const listVolumesQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	includeDeleted: queryBoolean().meta({
 		description: 'Include deleted volumes in the response',
-		default: false,
-	})
-	@IsOptional()
-	@Transform(({ value }) => value === true || value === 'true')
-	@IsBoolean()
-	includeDeleted = false;
-}
+	}),
+});
 
-export class VolumePageDto extends CursorPageDto<VolumeDto> {
-	@ApiProperty({ type: VolumeDto, isArray: true })
-	declare items: VolumeDto[];
-}
+export type ListVolumesQueryDto = z.output<typeof listVolumesQuerySchema>;
+
+export const volumePageSchema = cursorPage('VolumePageDto', volumeSchema);
+
+export type VolumePageDto = z.input<typeof volumePageSchema>;

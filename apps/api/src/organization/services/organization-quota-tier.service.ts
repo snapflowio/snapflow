@@ -42,7 +42,7 @@ import {
 	QUOTA_TIER_TRAILING_WINDOW_DAYS,
 	QuotaTierEvents,
 } from '../constants/organization-quota-tier.constants';
-import { OrganizationQuotaTierDto } from '../dto/organization-quota-tier.dto';
+import type { OrganizationQuotaTierDto } from '../dto/organization-quota-tier.dto';
 import { Organization } from '../entities/organization.entity';
 import { LimitsNoticeEvent } from '../events/limits-notice.event';
 import type { QuotaTierEvaluationEvent } from '../events/quota-tier-evaluation.event';

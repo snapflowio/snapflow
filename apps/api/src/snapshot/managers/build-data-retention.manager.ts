@@ -12,7 +12,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
 	MILLISECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import { addMilliseconds } from '../../common/utils/time.util';
 import { pruneInBatches } from '../../infra/database/utils/batched-prune.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';

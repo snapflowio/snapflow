@@ -35,6 +35,7 @@ import type { Response } from 'express';
 import { ForbidImpersonation } from '../../auth/decorators/forbid-impersonation.decorator';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
@@ -42,21 +43,27 @@ import {
 	RequiredAnyOrganizationPermissions,
 	RequiredOrganizationPermissions,
 } from '../../organization/decorators/required-organization-permissions.decorator';
+import { NETWORKING_LIMITS } from '../constants/networking.constants';
+import {
+	type CreateExposureDto,
+	createExposureSchema,
+	type ExposureDto,
+	exposureSchema,
+	type RequestSystemExposureDto,
+	requestSystemExposureSchema,
+	type UpdateExposureDto,
+	updateExposureSchema,
+} from '../dto/exposure.dto';
+import {
+	type CreateProtectedAccessGrantDto,
+	createProtectedAccessGrantSchema,
+	type ProtectedAccessGrantDto,
+	protectedAccessGrantSchema,
+} from '../dto/protected-access.dto';
 import {
 	SYSTEM_EXPOSURE_SERVICE,
 	type SystemExposureService,
-} from '../constants/exposure.constants';
-import { NETWORKING_LIMITS } from '../constants/networking.constants';
-import {
-	CreateExposureDto,
-	ExposureDto,
-	RequestSystemExposureDto,
-	UpdateExposureDto,
-} from '../dto/exposure.dto';
-import {
-	CreateProtectedAccessGrantDto,
-	ProtectedAccessGrantDto,
-} from '../dto/protected-access.dto';
+} from '../enums/system-exposure-service.enum';
 import { ExposureService } from '../services/exposure/exposure.service';
 import { ExposureProvisioningService } from '../services/exposure/exposure-provisioning.service';
 import { ProtectedAccessGrantService } from '../services/protected-access/protected-access-grant.service';
@@ -88,7 +95,7 @@ export class ExposureController {
 			maximum: NETWORKING_LIMITS.maximumPort,
 		},
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: ExposureDto })
+	@ApiContractResponse({ status: HttpStatus.CREATED, schema: exposureSchema })
 	ensurePreviewExposure(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxId') sandboxId: string,
@@ -113,7 +120,7 @@ export class ExposureController {
 		enum: SYSTEM_EXPOSURE_SERVICE,
 		enumName: 'SystemExposureService',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: ExposureDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: exposureSchema })
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
 	async requestSystemExposure(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
@@ -121,7 +128,8 @@ export class ExposureController {
 		@Param('service', new ParseEnumPipe(SYSTEM_EXPOSURE_SERVICE))
 		service: SystemExposureService,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() input: RequestSystemExposureDto,
+		@Body({ schema: requestSystemExposureSchema })
+		input: RequestSystemExposureDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<ExposureDto> {
 		const result = await this.idempotency.execute(
@@ -161,14 +169,18 @@ export class ExposureController {
 		summary: 'Issue a short-lived single-use protected exposure grant',
 		operationId: 'createProtectedAccessGrant',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: ProtectedAccessGrantDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: protectedAccessGrantSchema,
+	})
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
 	async createAccessGrant(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxId') sandboxId: string,
 		@Param('exposureId', ParseUUIDPipe) exposureId: string,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() input: CreateProtectedAccessGrantDto,
+		@Body({ schema: createProtectedAccessGrantSchema })
+		input: CreateProtectedAccessGrantDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<ProtectedAccessGrantDto> {
 		const result = await this.idempotency.execute(
@@ -228,12 +240,12 @@ export class ExposureController {
 		summary: 'Create a canonical sandbox exposure',
 		operationId: 'createSandboxExposure',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: ExposureDto })
+	@ApiContractResponse({ status: HttpStatus.CREATED, schema: exposureSchema })
 	async create(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxId') sandboxId: string,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() input: CreateExposureDto,
+		@Body({ schema: createExposureSchema }) input: CreateExposureDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<ExposureDto> {
 		const result = await this.idempotency.execute(
@@ -270,7 +282,11 @@ export class ExposureController {
 		summary: 'List canonical sandbox exposures',
 		operationId: 'listSandboxExposures',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: [ExposureDto] })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: exposureSchema,
+		isArray: true,
+	})
 	@RequiredAnyOrganizationPermissions({
 		sandboxes: ['read', 'write', 'delete'],
 	})
@@ -286,7 +302,7 @@ export class ExposureController {
 		summary: 'Get a canonical sandbox exposure',
 		operationId: 'getSandboxExposure',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: ExposureDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: exposureSchema })
 	@RequiredAnyOrganizationPermissions({
 		sandboxes: ['read', 'write', 'delete'],
 	})
@@ -308,12 +324,12 @@ export class ExposureController {
 		summary: 'Replace mutable canonical sandbox exposure settings',
 		operationId: 'updateSandboxExposure',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: ExposureDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: exposureSchema })
 	update(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxId') sandboxId: string,
 		@Param('exposureId', ParseUUIDPipe) exposureId: string,
-		@Body() input: UpdateExposureDto
+		@Body({ schema: updateExposureSchema }) input: UpdateExposureDto
 	): Promise<ExposureDto> {
 		return this.exposureService.update(
 			authContext.organizationId,

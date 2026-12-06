@@ -25,25 +25,27 @@ import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { SandboxDesiredState } from '../../../sandbox/enums/sandbox-desired-state.enum';
 import { SandboxPersistedEvent } from '../../../sandbox/events/sandbox-persisted.event';
 import {
-	EXPOSURE_DESIRED_STATE,
-	EXPOSURE_KIND,
-	EXPOSURE_OBSERVED_STATE,
 	EXPOSURE_TARGET_HOST,
-	EXPOSURE_VISIBILITY,
 	type ExposureTargetHost,
 	SYSTEM_EXPOSURE_HOSTNAME_LABEL,
-	SYSTEM_EXPOSURE_SERVICE,
 	SYSTEM_EXPOSURE_TARGET_PORT,
-	type SystemExposureService,
 } from '../../constants/exposure.constants';
 import {
-	HTTP_UPSTREAM_PROTOCOL,
-	NETWORK_PROTOCOL,
 	NETWORKING_LIMITS,
 	ORIGIN_HOSTNAME_PREFIX,
-	PROXY_PROTOCOL,
 } from '../../constants/networking.constants';
 import { Exposure } from '../../entities/exposure.entity';
+import { EXPOSURE_DESIRED_STATE } from '../../enums/exposure-desired-state.enum';
+import { EXPOSURE_KIND } from '../../enums/exposure-kind.enum';
+import { EXPOSURE_OBSERVED_STATE } from '../../enums/exposure-observed-state.enum';
+import { EXPOSURE_VISIBILITY } from '../../enums/exposure-visibility.enum';
+import { HTTP_UPSTREAM_PROTOCOL } from '../../enums/http-upstream-protocol.enum';
+import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
+import { PROXY_PROTOCOL } from '../../enums/proxy-protocol.enum';
+import {
+	SYSTEM_EXPOSURE_SERVICE,
+	type SystemExposureService,
+} from '../../enums/system-exposure-service.enum';
 import { sandboxIdsMissingSystemExposures } from '../../queries/system-exposure.query';
 import type { ExposurePolicy } from '../../types/networking.types';
 import { isSecurePublicOrigin } from '../../utils/exposure/platform-exposure-url.util';

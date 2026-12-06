@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { HOURS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import type { BillingRestriction } from '../../billing/enums/billing-restriction.enum';
-import { HOURS_PER_DAY } from '../../common/constants/time.constants';
 import type { MicroUsd } from '../../common/values/micro-usd.value';
 import type { ResourceShapeFields } from '../../common/values/resource-shape.value';
 import { HOURS_PER_BILLING_MONTH } from '../../marketplace/constants/pricing.constants';

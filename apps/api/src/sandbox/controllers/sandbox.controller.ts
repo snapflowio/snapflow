@@ -28,7 +28,6 @@ import {
 	ApiOperation,
 	ApiParam,
 	ApiQuery,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -43,6 +42,7 @@ import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { OrganizationAccessService } from '../../auth/services/organization-access.service';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ApiErrorResponse } from '../../common/decorators/api-error-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
@@ -55,19 +55,37 @@ import {
 } from '../../organization/decorators/required-organization-permissions.decorator';
 import { ApiPaymentRequiredResponse } from '../decorators/api-payment-required-response.decorator';
 import { ApiPlacementConflictResponse } from '../decorators/api-placement-conflict-response.decorator';
-import { CreateSandboxDto } from '../dto/create-sandbox.dto';
-import { ListSandboxesQueryDto } from '../dto/list-sandboxes-query.dto';
-import { ListSandboxesResponseDto } from '../dto/list-sandboxes-response.dto';
-import { SandboxDto } from '../dto/sandbox.dto';
 import {
-	MachineUnavailableErrorDto,
-	PriceChangedErrorDto,
+	type CreateSandboxDto,
+	createSandboxSchema,
+} from '../dto/create-sandbox.dto';
+import {
+	type ListSandboxesQueryDto,
+	listSandboxesQuerySchema,
+} from '../dto/list-sandboxes-query.dto';
+import {
+	type SandboxDto,
+	sandboxSchema,
+	toSandboxDto,
+} from '../dto/sandbox.dto';
+import {
+	type ListSandboxesResponseDto,
+	listSandboxesResponseSchema,
+} from '../dto/sandbox-list-item.dto';
+import {
+	machineUnavailableErrorSchema,
+	priceChangedErrorSchema,
 } from '../dto/sandbox-placement-error.dto';
 import {
-	SandboxQuoteDto,
-	SandboxQuoteRequestDto,
+	type SandboxQuoteDto,
+	type SandboxQuoteRequestDto,
+	sandboxQuoteRequestSchema,
+	sandboxQuoteSchema,
 } from '../dto/sandbox-quote.dto';
-import { AwaitSandboxStateChangeQueryDto } from '../dto/sandbox-state-change.dto';
+import {
+	type AwaitSandboxStateChangeQueryDto,
+	awaitSandboxStateChangeQuerySchema,
+} from '../dto/sandbox-state-change.dto';
 import { SandboxErrorCode } from '../enums/sandbox-error-code.enum';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
 import { SandboxApiKeyBudgetService } from '../services/admission/sandbox-api-key-budget.service';
@@ -105,13 +123,14 @@ export class SandboxController {
 			'The quote is an expiring estimate and does not reserve a machine. The placement authorization records the accepted immutable rate.',
 		operationId: 'quoteSandbox',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SandboxQuoteDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: sandboxQuoteSchema })
 	@RequiredAnyOrganizationPermissions({
 		sandboxes: ['read', 'write', 'delete'],
 	})
 	quoteSandbox(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() request: SandboxQuoteRequestDto,
+		@Body({ schema: sandboxQuoteRequestSchema })
+		request: SandboxQuoteRequestDto,
 		@Req() httpRequest: Request
 	): Promise<SandboxQuoteDto> {
 		return this.quotes.quote(
@@ -128,16 +147,16 @@ export class SandboxController {
 			'Lists the sandboxes of the organization with filtering and ordering. Results are eventually consistent, so a sandbox created a moment ago may appear shortly after.',
 		operationId: 'listSandboxes',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: ListSandboxesResponseDto,
+		schema: listSandboxesResponseSchema,
 	})
 	@RequiredAnyOrganizationPermissions({
 		sandboxes: ['read', 'write', 'delete'],
 	})
 	async listSandboxes(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() query: ListSandboxesQueryDto
+		@Query({ schema: listSandboxesQuerySchema }) query: ListSandboxesQueryDto
 	): Promise<ListSandboxesResponseDto> {
 		return this.search.search(authContext.organizationId, query);
 	}
@@ -153,14 +172,14 @@ export class SandboxController {
 			'Accepts the sandbox and returns it immediately, usually before it has started. Call awaitSandboxStateChange or getSandbox until its state is started. Errors carry a stable code: sandbox_quota_exceeded or sandbox_resource_limit_exceeded when a limit is hit, snapshot_disk_too_small when the requested disk cannot hold the snapshot, gpu_type_not_allowed when the organization may not use the GPU type, no_available_machine or machine_unavailable when no listing can take it, and insufficient_credit when the escrow balance is too low.',
 		operationId: 'createSandbox',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.ACCEPTED,
 		description: 'Sandbox creation was durably accepted.',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@ApiPlacementConflictResponse(
-		MachineUnavailableErrorDto,
-		PriceChangedErrorDto
+		machineUnavailableErrorSchema,
+		priceChangedErrorSchema
 	)
 	@ApiPaymentRequiredResponse()
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -207,7 +226,7 @@ export class SandboxController {
 	async createSandbox(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() createSandboxDto: CreateSandboxDto,
+		@Body({ schema: createSandboxSchema }) createSandboxDto: CreateSandboxDto,
 		@Req() request: Request,
 		@Res({ passthrough: true }) response: Response
 	): Promise<SandboxDto> {
@@ -251,7 +270,7 @@ export class SandboxController {
 						);
 				await attributeToApiKey(manager, sandbox, authContext.credential);
 				return {
-					body: SandboxDto.from(sandbox),
+					body: toSandboxDto(sandbox),
 					status: HttpStatus.ACCEPTED,
 					resource: { type: AuditTarget.SANDBOX, id: sandbox.id },
 				};
@@ -283,7 +302,7 @@ export class SandboxController {
 			}
 			return;
 		}
-		if (createSandboxDto.gpuType && createSandboxDto.gpuType.length > 0) {
+		if (createSandboxDto.gpuType) {
 			throw new BadRequestException(
 				apiError(
 					SandboxErrorCode.SOURCE_INVALID,
@@ -311,10 +330,10 @@ export class SandboxController {
 		type: Boolean,
 		description: 'Include verbose output',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Sandbox details',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredAnyOrganizationPermissions({
@@ -329,7 +348,7 @@ export class SandboxController {
 			authContext.organizationId
 		);
 
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 
 	@Get(':sandboxIdOrName/state-change')
@@ -344,10 +363,10 @@ export class SandboxController {
 		description: 'ID or name of the sandbox',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Sandbox details',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredAnyOrganizationPermissions({
@@ -356,7 +375,8 @@ export class SandboxController {
 	async awaitSandboxStateChange(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Query() query: AwaitSandboxStateChangeQueryDto
+		@Query({ schema: awaitSandboxStateChangeQuerySchema })
+		query: AwaitSandboxStateChangeQueryDto
 	): Promise<SandboxDto> {
 		const sandbox = await this.stateWaits.awaitChange(
 			sandboxIdOrName,
@@ -364,6 +384,6 @@ export class SandboxController {
 			query.observedState,
 			query.waitSeconds
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 }

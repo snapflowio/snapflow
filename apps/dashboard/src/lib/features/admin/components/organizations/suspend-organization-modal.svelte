@@ -9,19 +9,24 @@
 
 <script lang="ts" module>
 import type { AdminOrganization } from '@snapflow/api-client';
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
+import { ORGANIZATION_SUSPENSION_REASON_MAX_LENGTH } from '@snapflow/schemas/organization/constants/organization-suspension.constants';
 import * as z from 'zod';
 import type { AdminOrganizationSuspension } from '#lib/api/admin/organizations.ts';
 import {
 	durationMinuteOptions,
 	MINIMUM_DURATION_MINUTES,
 } from '#lib/features/admin/lib/admin-duration-options.ts';
-import { MILLISECONDS_PER_MINUTE } from '#lib/utils/format.ts';
 
 const SUSPENSION_DURATION_OPTIONS = durationMinuteOptions('Until unsuspended');
-const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
 const suspensionSchema = z.object({
-	reason: z.string().trim().min(1, 'A reason is required'),
+	reason: z
+		.string()
+		.trim()
+		.min(1, 'A reason is required')
+		.max(ORGANIZATION_SUSPENSION_REASON_MAX_LENGTH),
 	durationMinutes: z
 		.string()
 		.refine(
@@ -32,7 +37,7 @@ const suspensionSchema = z.object({
 		.string()
 		.trim()
 		.refine(
-			(value) => value === '' || WHOLE_NUMBER_PATTERN.test(value),
+			(value) => value === '' || DECIMAL_STRING_PATTERN.test(value),
 			'Enter a whole number of hours'
 		),
 });

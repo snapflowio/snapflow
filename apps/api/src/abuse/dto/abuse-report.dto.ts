@@ -7,368 +7,278 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { ABUSE_INTAKE_LIMITS } from '@snapflow/schemas/abuse/constants/abuse-intake.constants';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import {
-	ApiProperty,
-	ApiPropertyOptional,
-	ApiSchema,
-	PickType,
-} from '@nestjs/swagger';
-import { IsEnum, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
-import {
-	CursorPageDto,
-	CursorPageQueryDto,
-} from '../../common/dto/cursor-page.dto';
-import {
-	ABUSE_INTAKE_LIMITS,
 	ABUSE_REPORT_DECISIONS,
-	AbuseCaseAction,
-	AbuseEvidenceKind,
-	AbuseReportCategory,
-	type AbuseReportDecision,
-	AbuseReporterType,
-	AbuseReportStatus,
 	DMCA_RESTORATION,
 } from '../constants/abuse-report.constants';
-import { IspComplaintOutcome } from '../constants/isp-complaint.constants';
 import type { AbuseCaseActionRecord } from '../entities/abuse-case-action.entity';
 import type { AbuseEvidence } from '../entities/abuse-evidence.entity';
 import type { AbuseReport } from '../entities/abuse-report.entity';
+import { abuseCaseActionSchema } from '../enums/abuse-case-action.enum';
+import { abuseEvidenceKindSchema } from '../enums/abuse-evidence-kind.enum';
+import { abuseReportCategorySchema } from '../enums/abuse-report-category.enum';
+import { abuseReportStatusSchema } from '../enums/abuse-report-status.enum';
+import { abuseReporterTypeSchema } from '../enums/abuse-reporter-type.enum';
+import { ispComplaintOutcomeSchema } from '../enums/isp-complaint-outcome.enum';
 import {
 	counterNoticeForwardDueAt,
 	counterNoticeForwardedLate,
 } from '../utils/dmca-restoration.util';
-import { AbuseCaseDto } from './abuse-case.dto';
+import { abuseCaseSchema } from './abuse-case.dto';
 import {
-	DmcaCounterNoticeDto,
-	DmcaNoticeDto,
-	IspComplaintDetailsDto,
+	dmcaCounterNoticeSchema,
+	dmcaNoticeSchema,
+	ispComplaintDetailsSchema,
 } from './abuse-report-intake.dto';
 
-const NULLABLE_TIMESTAMP = {
-	type: String,
-	format: 'date-time',
-	nullable: true,
-} as const;
-
-const NULLABLE_STRING = { type: String, nullable: true } as const;
-
-@ApiSchema({ name: 'AbuseReport' })
-export class AbuseReportDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
-
-	@ApiProperty({ enum: AbuseReporterType, enumName: 'AbuseReporterType' })
-	reporterType: AbuseReporterType;
-
-	@ApiProperty({ enum: AbuseReportCategory, enumName: 'AbuseReportCategory' })
-	category: AbuseReportCategory;
-
-	@ApiProperty({ enum: AbuseReportStatus, enumName: 'AbuseReportStatus' })
-	status: AbuseReportStatus;
-
-	@ApiProperty(NULLABLE_STRING)
-	url: string | null;
-
-	@ApiProperty(NULLABLE_STRING)
-	hostname: string | null;
-
-	@ApiProperty(NULLABLE_STRING)
-	description: string | null;
-
-	@ApiProperty(NULLABLE_STRING)
-	reporterName: string | null;
-
-	@ApiProperty(NULLABLE_STRING)
-	reporterEmail: string | null;
-
-	@ApiProperty({ type: DmcaNoticeDto, nullable: true })
-	dmca: DmcaNoticeDto | null;
-
-	@ApiProperty({ type: IspComplaintDetailsDto, nullable: true })
-	ispComplaint: IspComplaintDetailsDto | null;
-
-	@ApiProperty({
-		enum: IspComplaintOutcome,
-		enumName: 'IspComplaintOutcome',
-		nullable: true,
-	})
-	ispOutcome: IspComplaintOutcome | null;
-
-	@ApiProperty({ description: 'CSAM-related; evidence is access-restricted' })
-	restricted: boolean;
-
-	@ApiProperty({
+const abuseReportFields = z.object({
+	id: z.uuid(),
+	reporterType: abuseReporterTypeSchema,
+	category: abuseReportCategorySchema,
+	status: abuseReportStatusSchema,
+	url: z.string().nullable(),
+	hostname: z.string().nullable(),
+	description: z.string().nullable(),
+	reporterName: z.string().nullable(),
+	reporterEmail: z.string().nullable(),
+	dmca: dmcaNoticeSchema.nullable(),
+	ispComplaint: ispComplaintDetailsSchema.nullable(),
+	ispOutcome: ispComplaintOutcomeSchema.nullable(),
+	restricted: z
+		.boolean()
+		.meta({ description: 'CSAM-related; evidence is access-restricted' }),
+	withheld: z.boolean().meta({
 		description:
 			'The report is restricted and its URL, hostname, description and appeal are withheld from this viewer',
-	})
-	withheld: boolean;
-
-	@ApiProperty({ type: String, format: 'uuid', nullable: true })
-	abuseCaseId: string | null;
-
-	@ApiProperty(NULLABLE_STRING)
-	sandboxId: string | null;
-
-	@ApiProperty({ type: String, format: 'uuid', nullable: true })
-	organizationId: string | null;
-
-	@ApiProperty({ type: String, format: 'uuid', nullable: true })
-	machineId: string | null;
-
-	@ApiProperty({ type: String, format: 'date-time' })
-	dueAt: string;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	acknowledgedAt: string | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	decidedAt: string | null;
-
-	@ApiProperty(NULLABLE_STRING)
-	decisionNote: string | null;
-
-	@ApiProperty(NULLABLE_STRING)
-	appealText: string | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	appealedAt: string | null;
-
-	@ApiProperty({ type: DmcaCounterNoticeDto, nullable: true })
-	counterNotice: DmcaCounterNoticeDto | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	counterNoticeReceivedAt: string | null;
-
-	@ApiProperty({
-		...NULLABLE_TIMESTAMP,
+	}),
+	abuseCaseId: z.uuid().nullable(),
+	sandboxId: z.string().nullable(),
+	organizationId: z.uuid().nullable(),
+	machineId: z.uuid().nullable(),
+	dueAt: z.iso.datetime(),
+	acknowledgedAt: nullableTimestamp,
+	decidedAt: nullableTimestamp,
+	decisionNote: z.string().nullable(),
+	appealText: z.string().nullable(),
+	appealedAt: nullableTimestamp,
+	counterNotice: dmcaCounterNoticeSchema.nullable(),
+	counterNoticeReceivedAt: nullableTimestamp,
+	counterNoticeForwardedAt: nullableTimestamp.meta({
 		description:
 			'When the complainant was sent a copy of the counter-notice (17 USC 512(g)(2)(B)); restoration is scheduled from it',
-	})
-	counterNoticeForwardedAt: string | null;
-
-	@ApiProperty({
-		...NULLABLE_TIMESTAMP,
+	}),
+	counterNoticeForwardDueAt: nullableTimestamp.meta({
 		description: `When the complainant copy is due, ${DMCA_RESTORATION.forwardWithinBusinessDays} business day after the counter-notice`,
-	})
-	counterNoticeForwardDueAt: string | null;
-
-	@ApiProperty({
+	}),
+	counterNoticeForwardedLate: z.boolean().meta({
 		description: `Whether the complainant copy went out so late that restoration falls after ${DMCA_RESTORATION.maximumBusinessDays} business days from the counter-notice`,
-	})
-	counterNoticeForwardedLate: boolean;
-
-	@ApiProperty({
-		...NULLABLE_TIMESTAMP,
+	}),
+	restoreAfter: nullableTimestamp.meta({
 		description: `Earliest restoration time, ${DMCA_RESTORATION.minimumBusinessDays} business days after both the counter-notice and the complainant copy (17 USC 512(g)(2)(C)); null until the copy is sent`,
-	})
-	restoreAfter: string | null;
-
-	@ApiProperty({
-		...NULLABLE_TIMESTAMP,
+	}),
+	restoreBy: nullableTimestamp.meta({
 		description: `Latest restoration time, ${DMCA_RESTORATION.maximumBusinessDays} business days after the counter-notice, or the same window width after restoreAfter when the copy went out late; null until the copy is sent`,
+	}),
+	courtActionFiledAt: nullableTimestamp,
+	restoredAt: nullableTimestamp,
+	createdAt: z.iso.datetime(),
+});
+
+export const abuseReportSchema = contract('AbuseReport', abuseReportFields);
+
+export type AbuseReportDto = z.input<typeof abuseReportSchema>;
+
+export function toAbuseReportDto(
+	report: AbuseReport,
+	restrictedAccess = false
+): AbuseReportDto {
+	const withheld = report.restricted && !restrictedAccess;
+	return {
+		id: report.id,
+		reporterType: report.reporterType,
+		category: report.category,
+		status: report.status,
+		url: withheld ? null : report.url,
+		hostname: withheld ? null : report.hostname,
+		description: withheld ? null : report.description,
+		reporterName: report.reporterName,
+		reporterEmail: report.reporterEmail,
+		dmca: report.dmca,
+		ispComplaint: report.ispComplaint,
+		ispOutcome: report.ispOutcome,
+		restricted: report.restricted,
+		withheld,
+		abuseCaseId: report.abuseCaseId,
+		sandboxId: report.sandboxId,
+		organizationId: report.organizationId,
+		machineId: report.machineId,
+		dueAt: report.dueAt.toISOString(),
+		acknowledgedAt: toIsoStringOrNull(report.acknowledgedAt),
+		decidedAt: toIsoStringOrNull(report.decidedAt),
+		decisionNote: report.decisionNote,
+		appealText: withheld ? null : report.appealText,
+		appealedAt: toIsoStringOrNull(report.appealedAt),
+		counterNotice: report.counterNotice,
+		counterNoticeReceivedAt: toIsoStringOrNull(report.counterNoticeReceivedAt),
+		counterNoticeForwardedAt: toIsoStringOrNull(
+			report.counterNoticeForwardedAt
+		),
+		counterNoticeForwardDueAt: report.counterNoticeReceivedAt
+			? counterNoticeForwardDueAt(report.counterNoticeReceivedAt).toISOString()
+			: null,
+		counterNoticeForwardedLate: counterNoticeForwardedLate(report),
+		restoreAfter: toIsoStringOrNull(report.restoreAfter),
+		restoreBy: toIsoStringOrNull(report.restoreBy),
+		courtActionFiledAt: toIsoStringOrNull(report.courtActionFiledAt),
+		restoredAt: toIsoStringOrNull(report.restoredAt),
+		createdAt: report.createdAt.toISOString(),
+	};
+}
+
+export const ispComplaintSchema = contract(
+	'IspComplaint',
+	abuseReportFields.pick({
+		id: true,
+		status: true,
+		description: true,
+		ispComplaint: true,
+		ispOutcome: true,
+		createdAt: true,
 	})
-	restoreBy: string | null;
+);
 
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	courtActionFiledAt: string | null;
+export type IspComplaintDto = z.input<typeof ispComplaintSchema>;
 
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	restoredAt: string | null;
-
-	@ApiProperty({ type: String, format: 'date-time' })
-	createdAt: string;
-
-	static from(report: AbuseReport, restrictedAccess = false): AbuseReportDto {
-		const withheld = report.restricted && !restrictedAccess;
-		return {
-			id: report.id,
-			reporterType: report.reporterType,
-			category: report.category,
-			status: report.status,
-			url: withheld ? null : report.url,
-			hostname: withheld ? null : report.hostname,
-			description: withheld ? null : report.description,
-			reporterName: report.reporterName,
-			reporterEmail: report.reporterEmail,
-			dmca: report.dmca,
-			ispComplaint: report.ispComplaint,
-			ispOutcome: report.ispOutcome,
-			restricted: report.restricted,
-			withheld,
-			abuseCaseId: report.abuseCaseId,
-			sandboxId: report.sandboxId,
-			organizationId: report.organizationId,
-			machineId: report.machineId,
-			dueAt: report.dueAt.toISOString(),
-			acknowledgedAt: report.acknowledgedAt?.toISOString() ?? null,
-			decidedAt: report.decidedAt?.toISOString() ?? null,
-			decisionNote: report.decisionNote,
-			appealText: withheld ? null : report.appealText,
-			appealedAt: report.appealedAt?.toISOString() ?? null,
-			counterNotice: report.counterNotice,
-			counterNoticeReceivedAt:
-				report.counterNoticeReceivedAt?.toISOString() ?? null,
-			counterNoticeForwardedAt:
-				report.counterNoticeForwardedAt?.toISOString() ?? null,
-			counterNoticeForwardDueAt: report.counterNoticeReceivedAt
-				? counterNoticeForwardDueAt(
-						report.counterNoticeReceivedAt
-					).toISOString()
-				: null,
-			counterNoticeForwardedLate: counterNoticeForwardedLate(report),
-			restoreAfter: report.restoreAfter?.toISOString() ?? null,
-			restoreBy: report.restoreBy?.toISOString() ?? null,
-			courtActionFiledAt: report.courtActionFiledAt?.toISOString() ?? null,
-			restoredAt: report.restoredAt?.toISOString() ?? null,
-			createdAt: report.createdAt.toISOString(),
-		};
-	}
+export function toIspComplaintDto(report: AbuseReport): IspComplaintDto {
+	const { id, status, description, ispComplaint, ispOutcome, createdAt } =
+		toAbuseReportDto(report);
+	return { id, status, description, ispComplaint, ispOutcome, createdAt };
 }
 
-@ApiSchema({ name: 'IspComplaint' })
-export class IspComplaintDto extends PickType(AbuseReportDto, [
-	'id',
-	'status',
-	'description',
-	'ispComplaint',
-	'ispOutcome',
-	'createdAt',
-] as const) {
-	static from(report: AbuseReport): IspComplaintDto {
-		const { id, status, description, ispComplaint, ispOutcome, createdAt } =
-			AbuseReportDto.from(report);
-		return { id, status, description, ispComplaint, ispOutcome, createdAt };
-	}
-}
-
-@ApiSchema({ name: 'AbuseEvidence' })
-export class AbuseEvidenceDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
-
-	@ApiProperty({ enum: AbuseEvidenceKind, enumName: 'AbuseEvidenceKind' })
-	kind: AbuseEvidenceKind;
-
-	@ApiProperty()
-	restricted: boolean;
-
-	@ApiProperty({
-		type: 'object',
-		additionalProperties: true,
-		nullable: true,
-		description:
-			'The preserved record; null when it is restricted and the viewer lacks restricted-evidence access',
+const abuseEvidenceSchema = contract(
+	'AbuseEvidence',
+	z.object({
+		id: z.uuid(),
+		kind: abuseEvidenceKindSchema,
+		restricted: z.boolean(),
+		payload: z.record(z.string(), z.unknown()).nullable().meta({
+			description:
+				'The preserved record; null when it is restricted and the viewer lacks restricted-evidence access',
+		}),
+		withheld: z.boolean().meta({
+			description:
+				'The record is restricted and withheld from this viewer, who can see only that it exists',
+		}),
+		retainUntil: z.iso.datetime(),
+		createdAt: z.iso.datetime(),
 	})
-	payload: AbuseEvidence['payload'] | null;
+);
 
-	@ApiProperty({
-		description:
-			'The record is restricted and withheld from this viewer, who can see only that it exists',
+type AbuseEvidenceDto = z.input<typeof abuseEvidenceSchema>;
+
+export function toAbuseEvidenceDto(
+	evidence: AbuseEvidence,
+	restrictedAccess: boolean
+): AbuseEvidenceDto {
+	const withheld = evidence.restricted && !restrictedAccess;
+	return {
+		id: evidence.id,
+		kind: evidence.kind,
+		restricted: evidence.restricted,
+		payload: withheld ? null : evidence.payload,
+		withheld,
+		retainUntil: evidence.retainUntil.toISOString(),
+		createdAt: evidence.createdAt.toISOString(),
+	};
+}
+
+export const abuseCaseActionRecordFields = z.object({
+	action: abuseCaseActionSchema,
+	actorId: z.uuid().nullable(),
+	note: z.string().nullable(),
+	createdAt: z.iso.datetime(),
+});
+
+const abuseCaseActionRecordSchema = contract(
+	'AbuseCaseActionRecord',
+	abuseCaseActionRecordFields
+);
+
+type AbuseCaseActionRecordDto = z.input<typeof abuseCaseActionRecordSchema>;
+
+export function toAbuseCaseActionRecordDto(
+	record: AbuseCaseActionRecord
+): AbuseCaseActionRecordDto {
+	return {
+		action: record.action,
+		actorId: record.actorId,
+		note: record.note,
+		createdAt: record.createdAt.toISOString(),
+	};
+}
+
+export const abuseReportDetailSchema = contract(
+	'AbuseReportDetail',
+	z.object({
+		report: abuseReportSchema,
+		abuseCase: abuseCaseSchema.nullable(),
+		evidence: z.array(abuseEvidenceSchema),
+		actions: z.array(abuseCaseActionRecordSchema),
 	})
-	withheld: boolean;
+);
 
-	@ApiProperty({ type: String, format: 'date-time' })
-	retainUntil: string;
+export type AbuseReportDetailDto = z.input<typeof abuseReportDetailSchema>;
 
-	@ApiProperty({ type: String, format: 'date-time' })
-	createdAt: string;
+export const abuseReportPageSchema = cursorPage(
+	'AbuseReportPage',
+	abuseReportSchema
+);
 
-	static from(
-		evidence: AbuseEvidence,
-		restrictedAccess: boolean
-	): AbuseEvidenceDto {
-		const withheld = evidence.restricted && !restrictedAccess;
-		return {
-			id: evidence.id,
-			kind: evidence.kind,
-			restricted: evidence.restricted,
-			payload: withheld ? null : evidence.payload,
-			withheld,
-			retainUntil: evidence.retainUntil.toISOString(),
-			createdAt: evidence.createdAt.toISOString(),
-		};
-	}
-}
+export type AbuseReportPageDto = z.input<typeof abuseReportPageSchema>;
 
-@ApiSchema({ name: 'AbuseCaseActionRecord' })
-export class AbuseCaseActionRecordDto {
-	@ApiProperty({ enum: AbuseCaseAction, enumName: 'AbuseCaseAction' })
-	action: AbuseCaseAction;
+export const abuseReportListQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	status: abuseReportStatusSchema
+		.optional()
+		.meta({ description: 'Only reports in this status' }),
+});
 
-	@ApiProperty({ type: String, format: 'uuid', nullable: true })
-	actorId: string | null;
+export type AbuseReportListQueryDto = z.output<
+	typeof abuseReportListQuerySchema
+>;
 
-	@ApiProperty(NULLABLE_STRING)
-	note: string | null;
+const optionalNote = (description: string) =>
+	z
+		.string()
+		.max(ABUSE_INTAKE_LIMITS.maximumTextLength)
+		.optional()
+		.meta({ description });
 
-	@ApiProperty({ type: String, format: 'date-time' })
-	createdAt: string;
-
-	static from(record: AbuseCaseActionRecord): AbuseCaseActionRecordDto {
-		return {
-			action: record.action,
-			actorId: record.actorId,
-			note: record.note,
-			createdAt: record.createdAt.toISOString(),
-		};
-	}
-}
-
-@ApiSchema({ name: 'AbuseReportDetail' })
-export class AbuseReportDetailDto {
-	@ApiProperty({ type: AbuseReportDto })
-	report: AbuseReportDto;
-
-	@ApiProperty({ type: AbuseCaseDto, nullable: true })
-	abuseCase: AbuseCaseDto | null;
-
-	@ApiProperty({ type: [AbuseEvidenceDto] })
-	evidence: AbuseEvidenceDto[];
-
-	@ApiProperty({ type: [AbuseCaseActionRecordDto] })
-	actions: AbuseCaseActionRecordDto[];
-}
-
-@ApiSchema({ name: 'AbuseReportPage' })
-export class AbuseReportPageDto extends CursorPageDto<AbuseReportDto> {
-	@ApiProperty({ type: [AbuseReportDto] })
-	declare items: AbuseReportDto[];
-}
-
-@ApiSchema({ name: 'AbuseReportListQuery' })
-export class AbuseReportListQueryDto extends CursorPageQueryDto {
-	@ApiPropertyOptional({
-		enum: AbuseReportStatus,
-		enumName: 'AbuseReportStatus',
-		description: 'Only reports in this status',
+export const decideAbuseReportSchema = contract(
+	'DecideAbuseReport',
+	z.strictObject({
+		decision: z.enum(ABUSE_REPORT_DECISIONS),
+		note: optionalNote('Internal note on the decision'),
 	})
-	@IsOptional()
-	@IsEnum(AbuseReportStatus)
-	status?: AbuseReportStatus;
-}
+);
 
-@ApiSchema({ name: 'DecideAbuseReport' })
-export class DecideAbuseReportDto {
-	@ApiProperty({ enum: ABUSE_REPORT_DECISIONS })
-	@IsIn(ABUSE_REPORT_DECISIONS)
-	decision: AbuseReportDecision;
+export type DecideAbuseReportDto = z.output<typeof decideAbuseReportSchema>;
 
-	@ApiPropertyOptional({ description: 'Internal note on the decision' })
-	@IsOptional()
-	@IsString()
-	@MaxLength(ABUSE_INTAKE_LIMITS.maximumTextLength)
-	note?: string;
-}
+export const applyAbuseCaseActionSchema = contract(
+	'ApplyAbuseCaseAction',
+	z.strictObject({
+		action: abuseCaseActionSchema,
+		note: optionalNote('Why the step is taken'),
+	})
+);
 
-@ApiSchema({ name: 'ApplyAbuseCaseAction' })
-export class ApplyAbuseCaseActionDto {
-	@ApiProperty({ enum: AbuseCaseAction, enumName: 'AbuseCaseAction' })
-	@IsEnum(AbuseCaseAction)
-	action: AbuseCaseAction;
-
-	@ApiPropertyOptional({ description: 'Why the step is taken' })
-	@IsOptional()
-	@IsString()
-	@MaxLength(ABUSE_INTAKE_LIMITS.maximumTextLength)
-	note?: string;
-}
+export type ApplyAbuseCaseActionDto = z.output<
+	typeof applyAbuseCaseActionSchema
+>;

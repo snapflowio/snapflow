@@ -33,16 +33,16 @@ function encodedBytes(bytes: number) {
 				return false;
 			}
 		},
-		{ message: `must encode exactly ${bytes} bytes` }
+		{ error: `must encode exactly ${bytes} bytes` }
 	);
 }
 
 export const encryptionContextSchema = z
 	.object({
 		recordKind: z.string().regex(ENCRYPTION_RECORD_KIND_PATTERN),
-		organizationId: z.string().uuid(),
-		recordId: z.string().uuid(),
-		recordVersion: z.number().int().positive(),
+		organizationId: z.uuid(),
+		recordId: z.uuid(),
+		recordVersion: z.int().positive(),
 		schemaVersion: z.literal(ENCRYPTION_CONTEXT_SCHEMA_VERSION),
 	})
 	.strict();

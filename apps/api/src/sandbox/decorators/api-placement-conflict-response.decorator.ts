@@ -7,23 +7,20 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { applyDecorators, HttpStatus, type Type } from '@nestjs/common';
-import { ApiExtraModels, ApiResponse, getSchemaPath } from '@nestjs/swagger';
+import { HttpStatus } from '@nestjs/common';
+import { ApiResponse } from '@nestjs/swagger';
+import * as z from 'zod';
+import type { PlacementErrorSchema } from '../dto/sandbox-placement-error.dto';
 
 const PLACEMENT_CONFLICT_DESCRIPTION =
 	'The placement cannot proceed; the code names the reason';
 
 export function ApiPlacementConflictResponse(
-	...errors: [Type, ...Type[]]
+	...errors: [PlacementErrorSchema, ...PlacementErrorSchema[]]
 ): MethodDecorator & ClassDecorator {
-	return applyDecorators(
-		ApiExtraModels(...errors),
-		ApiResponse({
-			status: HttpStatus.CONFLICT,
-			description: PLACEMENT_CONFLICT_DESCRIPTION,
-			schema: {
-				oneOf: errors.map((error) => ({ $ref: getSchemaPath(error) })),
-			},
-		})
-	);
+	return ApiResponse({
+		status: HttpStatus.CONFLICT,
+		description: PLACEMENT_CONFLICT_DESCRIPTION,
+		standardSchema: z.discriminatedUnion('code', errors),
+	});
 }

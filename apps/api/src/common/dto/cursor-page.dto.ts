@@ -7,35 +7,17 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { DEFAULT_PAGE_LIMIT } from '@snapflow/schemas/common/constants/query-limits.constants';
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import { PageLimit } from '../decorators/page-limit.decorator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
-export interface CursorPage<T> {
-	items: T[];
-	nextCursor: string | null;
+export function cursorPageFields<Item extends z.ZodType>(item: Item) {
+	return z.object({ items: z.array(item), nextCursor: z.string().nullable() });
 }
 
-@ApiSchema({ name: 'CursorPageQuery' })
-export class CursorPageQueryDto {
-	@ApiPropertyOptional({
-		type: String,
-		description: 'Opaque cursor returned by the previous page',
-	})
-	@IsOptional()
-	@IsString()
-	@IsNotEmpty()
-	cursor?: string;
-
-	@PageLimit()
-	limit = DEFAULT_PAGE_LIMIT;
+export function cursorPage<Item extends z.ZodType>(id: string, item: Item) {
+	return contract(id, cursorPageFields(item));
 }
 
-export abstract class CursorPageDto<T> implements CursorPage<T> {
-	@ApiProperty({ isArray: true })
-	items: T[];
-
-	@ApiProperty({ type: String, nullable: true })
-	nextCursor: string | null;
-}
+export type CursorPage<T> = z.output<
+	ReturnType<typeof cursorPageFields<z.ZodType<T>>>
+>;

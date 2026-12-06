@@ -17,8 +17,8 @@ import {
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { csvDocument } from '@snapflow/contracts';
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import type { PublicClient } from 'viem';
-import { MILLISECONDS_PER_HOUR } from '../../common/constants/time.constants';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import {
@@ -35,6 +35,7 @@ import {
 	RECEIPT_FILENAME_PREFIX,
 	ReceiptDocumentFormat,
 } from '../constants/billing-receipt.constants';
+import { toBillingReceiptBillToDto } from '../dto/billing-profile.dto';
 import type {
 	BillingReceiptDto,
 	BillingReceiptSummaryDto,
@@ -55,7 +56,6 @@ import { storedBytes } from '../queries/stored-bytes.query';
 import { renderReceiptPdf } from '../templates/billing-receipt-document';
 import type { BillingReceiptIssuer } from '../types/billing-receipt.types';
 import {
-	receiptBillTo,
 	receiptContent,
 	receiptCsvRows,
 	receiptDto,
@@ -124,7 +124,7 @@ export class BillingReceiptService {
 				month,
 				sequence: await nextReceiptSequence(transaction),
 				issuedAt: await databaseNow(transaction),
-				billTo: receiptBillTo(profile),
+				billTo: toBillingReceiptBillToDto(profile),
 				content: receiptContent(statement, payments, this.network()),
 			});
 			await transaction.flush();

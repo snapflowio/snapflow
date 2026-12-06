@@ -7,213 +7,166 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { SortDirection } from '@snapflow/schemas/common/enums/sort-direction.enum';
 import {
-	ArrayMaxSize,
-	ArrayMinSize,
-	ArrayUnique,
-	IsArray,
-	IsBoolean,
-	IsEnum,
-	IsUUID,
-} from 'class-validator';
-import { EnumArrayQuery } from '../../common/decorators/enum-array-query.decorator';
-import { SearchQuery } from '../../common/decorators/search-query.decorator';
+	SortDirection,
+	sortDirectionSchema,
+} from '@snapflow/schemas/common/enums/sort-direction.enum';
 import {
-	SortDirectionQuery,
-	SortFieldQuery,
-} from '../../common/decorators/sort-query.decorator';
-import {
-	CursorPageDto,
-	CursorPageQueryDto,
-} from '../../common/dto/cursor-page.dto';
-import { SignupMode } from '../../settings/constants/settings.constants';
-import { USER_ACCESS_DECISION_MAXIMUM } from '../constants/user-access.constants';
+	queryArray,
+	searchQuery,
+} from '@snapflow/schemas/common/fields/query.field';
+import { uniqueItems } from '@snapflow/schemas/common/refinements/unique-items.refinement';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { USER_ACCESS_DECISION_MAXIMUM } from '@snapflow/schemas/user/constants/user-access.constants';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
+import { signupModeSchema } from '../../settings/enums/signup-mode.enum';
 import type { User } from '../entities/user.entity';
-import { AdminUserSortField } from '../enums/admin-user-sort-field.enum';
-import { AdminUserStatus } from '../enums/admin-user-status.enum';
-import { SystemRole } from '../enums/system-role.enum';
 import {
-	UserAccessDecision,
-	UserAccessStatus,
+	AdminUserSortField,
+	adminUserSortFieldSchema,
+} from '../enums/admin-user-sort-field.enum';
+import { adminUserStatusSchema } from '../enums/admin-user-status.enum';
+import { systemRoleSchema } from '../enums/system-role.enum';
+import {
+	userAccessDecisionSchema,
+	userAccessStatusSchema,
 } from '../enums/user-access-status.enum';
 
-const DEFAULT_SORT_FIELD = AdminUserSortField.CREATED_AT;
-const DEFAULT_SORT_DIRECTION = SortDirection.DESC;
-
-@ApiSchema({ name: 'AdminUserListQuery' })
-export class AdminUserListQueryDto extends CursorPageQueryDto {
-	@SearchQuery('Name or email fragment')
-	query?: string;
-
-	@EnumArrayQuery({
-		enum: SystemRole,
-		enumName: 'SystemRole',
-		description: 'Roles to include',
-	})
-	roles?: SystemRole[];
-
-	@EnumArrayQuery({
-		enum: AdminUserStatus,
-		enumName: 'AdminUserStatus',
+export const adminUserListQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	query: searchQuery('Name or email fragment'),
+	roles: queryArray(systemRoleSchema).meta({ description: 'Roles to include' }),
+	statuses: queryArray(adminUserStatusSchema).meta({
 		description: 'Account statuses to include',
-	})
-	statuses?: AdminUserStatus[];
-
-	@EnumArrayQuery({
-		enum: UserAccessStatus,
-		enumName: 'UserAccessStatus',
+	}),
+	accessStatuses: queryArray(userAccessStatusSchema).meta({
 		description: 'Waitlist access statuses to include',
-	})
-	accessStatuses?: UserAccessStatus[];
+	}),
+	sort: adminUserSortFieldSchema
+		.default(AdminUserSortField.CREATED_AT)
+		.meta({ description: 'Field to sort by' }),
+	order: sortDirectionSchema
+		.default(SortDirection.DESC)
+		.meta({ description: 'Direction to sort by' }),
+});
 
-	@SortFieldQuery({
-		enum: AdminUserSortField,
-		enumName: 'AdminUserSortField',
-		default: DEFAULT_SORT_FIELD,
-	})
-	sort = DEFAULT_SORT_FIELD;
+export type AdminUserListQueryDto = z.output<typeof adminUserListQuerySchema>;
 
-	@SortDirectionQuery(DEFAULT_SORT_DIRECTION)
-	order = DEFAULT_SORT_DIRECTION;
+export const adminUserSchema = contract(
+	'AdminUser',
+	z.object({
+		id: z.uuid(),
+		name: z.string(),
+		email: z.string(),
+		role: systemRoleSchema,
+		emailVerified: z.boolean(),
+		twoFactorEnabled: z
+			.boolean()
+			.meta({ description: 'Verified TOTP two-factor authentication' }),
+		passkeyRegistered: z
+			.boolean()
+			.meta({ description: 'At least one registered passkey' }),
+		restrictedEvidenceAccess: z.boolean().meta({
+			description:
+				'Can read restricted abuse evidence, such as material from CSAM reports',
+		}),
+		accessStatus: userAccessStatusSchema.meta({
+			description:
+				'Pending accounts are on the waitlist and cannot sign in until approved',
+		}),
+		accessDecidedAt: nullableTimestamp.meta({
+			description:
+				'When an administrator last approved or rejected the account',
+		}),
+		banned: z.boolean(),
+		banReason: z.string().nullable(),
+		banExpires: nullableTimestamp,
+		createdAt: z.iso.datetime(),
+	})
+);
+
+export type AdminUserDto = z.input<typeof adminUserSchema>;
+
+export function toAdminUserDto(
+	user: User,
+	passkeyRegistered: boolean
+): AdminUserDto {
+	return {
+		id: user.id,
+		name: user.name,
+		email: user.email,
+		role: user.role,
+		emailVerified: user.emailVerified,
+		twoFactorEnabled: user.twoFactorEnabled,
+		passkeyRegistered,
+		restrictedEvidenceAccess: user.restrictedEvidenceAccess,
+		accessStatus: user.accessStatus,
+		accessDecidedAt: toIsoStringOrNull(user.accessDecidedAt),
+		banned: user.banned,
+		banReason: user.banReason,
+		banExpires: toIsoStringOrNull(user.banExpires),
+		createdAt: user.createdAt.toISOString(),
+	};
 }
 
-@ApiSchema({ name: 'AdminUser' })
-export class AdminUserDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
+export const adminUserPageSchema = cursorPage('AdminUserPage', adminUserSchema);
 
-	@ApiProperty()
-	name: string;
+export type AdminUserPageDto = z.input<typeof adminUserPageSchema>;
 
-	@ApiProperty()
-	email: string;
-
-	@ApiProperty({ enum: SystemRole, enumName: 'SystemRole' })
-	role: SystemRole;
-
-	@ApiProperty()
-	emailVerified: boolean;
-
-	@ApiProperty({ description: 'Verified TOTP two-factor authentication' })
-	twoFactorEnabled: boolean;
-
-	@ApiProperty({ description: 'At least one registered passkey' })
-	passkeyRegistered: boolean;
-
-	@ApiProperty({
-		description:
-			'Can read restricted abuse evidence, such as material from CSAM reports',
+export const setUserAccessSchema = contract(
+	'SetUserAccess',
+	z.strictObject({
+		userIds: z
+			.array(z.uuid())
+			.nonempty()
+			.max(USER_ACCESS_DECISION_MAXIMUM)
+			.check(uniqueItems)
+			.meta({ description: 'Users to approve or reject' }),
+		status: userAccessDecisionSchema.meta({
+			description:
+				'Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.',
+		}),
 	})
-	restrictedEvidenceAccess: boolean;
+);
 
-	@ApiProperty({
-		enum: UserAccessStatus,
-		enumName: 'UserAccessStatus',
-		description:
-			'Pending accounts are on the waitlist and cannot sign in until approved',
+export type SetUserAccessDto = z.output<typeof setUserAccessSchema>;
+
+export const userAccessResultSchema = contract(
+	'UserAccessResult',
+	z.object({
+		users: z.array(adminUserSchema),
+		changed: z.int().meta({
+			description: 'Users whose access changed; the others already had it',
+		}),
 	})
-	accessStatus: UserAccessStatus;
+);
 
-	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		nullable: true,
-		description: 'When an administrator last approved or rejected the account',
+export type UserAccessResultDto = z.input<typeof userAccessResultSchema>;
+
+export const waitlistSchema = contract(
+	'Waitlist',
+	z.object({
+		signupMode: signupModeSchema,
+		pending: z.int().meta({ description: 'Accounts waiting for approval' }),
 	})
-	accessDecidedAt: string | null;
+);
 
-	@ApiProperty()
-	banned: boolean;
+export type WaitlistDto = z.input<typeof waitlistSchema>;
 
-	@ApiProperty({ type: String, nullable: true })
-	banReason: string | null;
-
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	banExpires: string | null;
-
-	@ApiProperty({ format: 'date-time' })
-	createdAt: string;
-
-	static from(user: User, passkeyRegistered: boolean): AdminUserDto {
-		return {
-			id: user.id,
-			name: user.name,
-			email: user.email,
-			role: user.role,
-			emailVerified: user.emailVerified,
-			twoFactorEnabled: user.twoFactorEnabled,
-			passkeyRegistered,
-			restrictedEvidenceAccess: user.restrictedEvidenceAccess,
-			accessStatus: user.accessStatus,
-			accessDecidedAt: user.accessDecidedAt?.toISOString() ?? null,
-			banned: user.banned,
-			banReason: user.banReason,
-			banExpires: user.banExpires?.toISOString() ?? null,
-			createdAt: user.createdAt.toISOString(),
-		};
-	}
-}
-
-@ApiSchema({ name: 'AdminUserPage' })
-export class AdminUserPageDto extends CursorPageDto<AdminUserDto> {
-	@ApiProperty({ type: AdminUserDto, isArray: true })
-	declare items: AdminUserDto[];
-}
-
-@ApiSchema({ name: 'SetUserAccess' })
-export class SetUserAccessDto {
-	@ApiProperty({
-		type: [String],
-		format: 'uuid',
-		minItems: 1,
-		maxItems: USER_ACCESS_DECISION_MAXIMUM,
-		description: 'Users to approve or reject',
+export const setRestrictedEvidenceAccessSchema = contract(
+	'SetRestrictedEvidenceAccess',
+	z.strictObject({
+		granted: z.boolean().meta({
+			description:
+				'Whether the admin can read restricted abuse evidence; only admins who already hold it can change it',
+		}),
 	})
-	@IsArray()
-	@ArrayMinSize(1)
-	@ArrayMaxSize(USER_ACCESS_DECISION_MAXIMUM)
-	@ArrayUnique()
-	@IsUUID('all', { each: true })
-	userIds: string[];
+);
 
-	@ApiProperty({
-		enum: UserAccessDecision,
-		enumName: 'UserAccessDecision',
-		description:
-			'Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.',
-	})
-	@IsEnum(UserAccessDecision)
-	status: UserAccessDecision;
-}
-
-@ApiSchema({ name: 'UserAccessResult' })
-export class UserAccessResultDto {
-	@ApiProperty({ type: AdminUserDto, isArray: true })
-	users: AdminUserDto[];
-
-	@ApiProperty({
-		description: 'Users whose access changed; the others already had it',
-	})
-	changed: number;
-}
-
-@ApiSchema({ name: 'Waitlist' })
-export class WaitlistDto {
-	@ApiProperty({ enum: SignupMode, enumName: 'SignupMode' })
-	signupMode: SignupMode;
-
-	@ApiProperty({ description: 'Accounts waiting for approval' })
-	pending: number;
-}
-
-@ApiSchema({ name: 'SetRestrictedEvidenceAccess' })
-export class SetRestrictedEvidenceAccessDto {
-	@ApiProperty({
-		description:
-			'Whether the admin can read restricted abuse evidence; only admins who already hold it can change it',
-	})
-	@IsBoolean()
-	granted: boolean;
-}
+export type SetRestrictedEvidenceAccessDto = z.output<
+	typeof setRestrictedEvidenceAccessSchema
+>;

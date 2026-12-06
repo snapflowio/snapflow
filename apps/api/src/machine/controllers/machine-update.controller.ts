@@ -8,12 +8,19 @@
  */
 
 import { Controller, Get, HttpStatus, Query, Req } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
-import { CreateMachineSessionDto } from '../dto/machine-session.dto';
-import { MachineUpdateDecisionDto } from '../dto/machine-update-decision.dto';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
+import {
+	type MachineIdentityQueryDto,
+	machineIdentityQuerySchema,
+} from '../dto/machine-session.dto';
+import {
+	type MachineUpdateDecisionDto,
+	machineUpdateDecisionSchema,
+} from '../dto/machine-update-decision.dto';
 import { MachineProofService } from '../services/connection/machine-proof.service';
 import { MachineService } from '../services/machine.service';
 import { MachineUpdateDecisionService } from '../services/updates/machine-update-decision.service';
@@ -34,9 +41,13 @@ export class MachineUpdateController {
 			'Ask whether the machine may start a release update now, using its enrolled machine identity',
 		operationId: 'getMachineUpdateDecision',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineUpdateDecisionDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineUpdateDecisionSchema,
+	})
 	async decision(
-		@Query() input: CreateMachineSessionDto,
+		@Query({ schema: machineIdentityQuerySchema })
+		input: MachineIdentityQueryDto,
 		@Req() request: Request
 	): Promise<MachineUpdateDecisionDto> {
 		const machine = await this.machineService.findOneOrFail(input.machineId);

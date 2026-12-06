@@ -30,6 +30,10 @@ import {
 	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
+import {
+	type CursorPageQuery,
+	cursorPageQuerySchema,
+} from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import type { Response } from 'express';
 import {
 	Audit,
@@ -40,20 +44,29 @@ import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
 import {
 	RequiredAnyOrganizationPermissions,
 	RequiredOrganizationPermissions,
 } from '../../organization/decorators/required-organization-permissions.decorator';
-import { CreateDockerRegistryDto } from '../dto/create-docker-registry.dto';
 import {
-	DockerRegistryDto,
-	DockerRegistryPageDto,
+	type CreateDockerRegistryDto,
+	createDockerRegistrySchema,
+} from '../dto/create-docker-registry.dto';
+import {
+	type DockerRegistryDto,
+	type DockerRegistryPageDto,
+	dockerRegistryPageSchema,
+	dockerRegistrySchema,
+	toDockerRegistryDto,
 } from '../dto/docker-registry.dto';
-import { UpdateDockerRegistryDto } from '../dto/update-docker-registry.dto';
+import {
+	type UpdateDockerRegistryDto,
+	updateDockerRegistrySchema,
+} from '../dto/update-docker-registry.dto';
 import { RegistryType } from '../enums/registry-type.enum';
 import { DockerRegistryAccessGuard } from '../guards/docker-registry-access.guard';
 import { DockerRegistryService } from '../services/docker-registry.service';
@@ -73,10 +86,10 @@ export class DockerRegistryController {
 		summary: 'Create registry',
 		operationId: 'createRegistry',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.CREATED,
 		description: 'The docker registry has been successfully created.',
-		type: DockerRegistryDto,
+		schema: dockerRegistrySchema,
 	})
 	@RequiredOrganizationPermissions({ registries: ['write'] })
 	@Audit({
@@ -96,7 +109,8 @@ export class DockerRegistryController {
 	async create(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() createDockerRegistryDto: CreateDockerRegistryDto,
+		@Body({ schema: createDockerRegistrySchema })
+		createDockerRegistryDto: CreateDockerRegistryDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<DockerRegistryDto> {
 		const result = await this.idempotency.execute(
@@ -118,7 +132,7 @@ export class DockerRegistryController {
 					manager
 				);
 				return {
-					body: DockerRegistryDto.from(registry),
+					body: toDockerRegistryDto(registry),
 					status: HttpStatus.CREATED,
 					resource: { type: 'docker_registry', id: registry.id },
 				};
@@ -135,17 +149,17 @@ export class DockerRegistryController {
 		summary: 'List registries',
 		operationId: 'listRegistries',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'List of all docker registries',
-		type: DockerRegistryPageDto,
+		schema: dockerRegistryPageSchema,
 	})
 	@RequiredAnyOrganizationPermissions({
 		registries: ['read', 'write', 'delete'],
 	})
 	async findAll(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() query: CursorPageQueryDto
+		@Query({ schema: cursorPageQuerySchema }) query: CursorPageQuery
 	): Promise<DockerRegistryPageDto> {
 		const page = await this.dockerRegistryService.findPage(
 			authContext.organizationId,
@@ -155,7 +169,7 @@ export class DockerRegistryController {
 		);
 		return {
 			...page,
-			items: page.items.map(DockerRegistryDto.from),
+			items: page.items.map(toDockerRegistryDto),
 		};
 	}
 
@@ -169,17 +183,17 @@ export class DockerRegistryController {
 		description: 'ID of the docker registry',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'The docker registry',
-		type: DockerRegistryDto,
+		schema: dockerRegistrySchema,
 	})
 	@UseGuards(DockerRegistryAccessGuard)
 	@RequiredAnyOrganizationPermissions({
 		registries: ['read', 'write', 'delete'],
 	})
 	async findOne(@Param('id') registryId: string): Promise<DockerRegistryDto> {
-		return DockerRegistryDto.from(
+		return toDockerRegistryDto(
 			await this.dockerRegistryService.findOneOrFail(registryId)
 		);
 	}
@@ -194,10 +208,10 @@ export class DockerRegistryController {
 		description: 'ID of the docker registry',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'The docker registry has been successfully updated.',
-		type: DockerRegistryDto,
+		schema: dockerRegistrySchema,
 	})
 	@UseGuards(DockerRegistryAccessGuard)
 	@RequiredOrganizationPermissions({ registries: ['write'] })
@@ -217,13 +231,14 @@ export class DockerRegistryController {
 	})
 	async update(
 		@Param('id') registryId: string,
-		@Body() updateDockerRegistryDto: UpdateDockerRegistryDto
+		@Body({ schema: updateDockerRegistrySchema })
+		updateDockerRegistryDto: UpdateDockerRegistryDto
 	): Promise<DockerRegistryDto> {
 		const dockerRegistry = await this.dockerRegistryService.update(
 			registryId,
 			updateDockerRegistryDto
 		);
-		return DockerRegistryDto.from(dockerRegistry);
+		return toDockerRegistryDto(dockerRegistry);
 	}
 
 	@Delete(':id')

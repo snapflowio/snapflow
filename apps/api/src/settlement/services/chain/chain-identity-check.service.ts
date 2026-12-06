@@ -18,6 +18,7 @@ import {
 } from '@nestjs/common';
 import type { ObservableCallback } from '@opentelemetry/api';
 import { snapflowEscrowAbi } from '@snapflow/contracts';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import type { GetCodeReturnType, PublicClient } from 'viem';
 import { fullJitterBackoffMilliseconds } from '../../../common/utils/concurrency/full-jitter-backoff.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
@@ -27,7 +28,6 @@ import { TypedConfigService } from '../../../config/services/typed-config.servic
 import {
 	METRIC_NAME,
 	METRIC_UNIT,
-	MILLISECONDS_PER_SECOND,
 } from '../../../infra/metrics/constants/metrics.constants';
 import { lazyInstrument } from '../../../infra/metrics/utils/snapflow-meter.util';
 import { SettingsService } from '../../../settings/services/settings.service';

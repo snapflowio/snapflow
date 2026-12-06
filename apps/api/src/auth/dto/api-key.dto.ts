@@ -7,92 +7,73 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { CredentialPermissions } from '@snapflow/organization-access';
-import {
-	IsInt,
-	IsOptional,
-	IsString,
-	Max,
-	MaxLength,
-	Min,
-	MinLength,
-} from 'class-validator';
-import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
+import { API_KEY_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/api-key.constants';
+import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
+import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
+import { isCredentialPermissions } from '../../organization/utils/organization-permissions.util';
 import {
 	API_KEY_MAX_EXPIRATION_DAYS,
 	API_KEY_MIN_EXPIRATION_DAYS,
-	API_KEY_NAME_MAX_LENGTH,
 } from '../constants/api-key.constants';
-import { IsCredentialPermissions } from '../validators/is-credential-permissions.validator';
 
-const SECONDS_PER_DAY = 24 * 60 * 60;
-const API_KEY_NAME_MIN_LENGTH = 1;
+const API_KEY_PERMISSIONS_EXAMPLE = {
+	sandboxes: ['write'],
+	snapshots: ['write', 'delete'],
+};
 
-const API_KEY_PERMISSIONS_SCHEMA = {
-	type: 'object',
-	additionalProperties: { type: 'array', items: { type: 'string' } },
-	example: { sandboxes: ['write'], snapshots: ['write', 'delete'] },
-} as const;
+const permissionsRecord = z.record(z.string(), z.array(z.string())).meta({
+	description: 'Actions granted per resource',
+	example: API_KEY_PERMISSIONS_EXAMPLE,
+});
 
-export class CreateApiKeyDto {
-	@ApiProperty({ example: 'ci-deploy' })
-	@IsString()
-	@IsSafeDisplayString()
-	@MinLength(API_KEY_NAME_MIN_LENGTH)
-	@MaxLength(API_KEY_NAME_MAX_LENGTH)
-	name: string;
-
-	@ApiPropertyOptional({
-		description: 'Lifetime in seconds; omit for a key that does not expire',
-		minimum: API_KEY_MIN_EXPIRATION_DAYS * SECONDS_PER_DAY,
-		maximum: API_KEY_MAX_EXPIRATION_DAYS * SECONDS_PER_DAY,
+export const createApiKeySchema = contract(
+	'CreateApiKeyDto',
+	z.strictObject({
+		name: safeDisplayString
+			.nonempty()
+			.max(API_KEY_NAME_MAX_LENGTH)
+			.meta({ example: 'ci-deploy' }),
+		expiresIn: z
+			.int()
+			.min(API_KEY_MIN_EXPIRATION_DAYS * SECONDS_PER_DAY)
+			.max(API_KEY_MAX_EXPIRATION_DAYS * SECONDS_PER_DAY)
+			.optional()
+			.meta({
+				description: 'Lifetime in seconds; omit for a key that does not expire',
+			}),
+		permissions: permissionsRecord.pipe(
+			z.custom<CredentialPermissions>(isCredentialPermissions, {
+				error:
+					'Must grant at least one assignable action per listed resource, without duplicates',
+			})
+		),
 	})
-	@IsOptional()
-	@IsInt()
-	@Min(API_KEY_MIN_EXPIRATION_DAYS * SECONDS_PER_DAY)
-	@Max(API_KEY_MAX_EXPIRATION_DAYS * SECONDS_PER_DAY)
-	expiresIn?: number;
+);
 
-	@ApiProperty({
-		...API_KEY_PERMISSIONS_SCHEMA,
-		description: 'Actions granted per resource',
+export type CreateApiKeyDto = z.output<typeof createApiKeySchema>;
+
+export const createdApiKeySchema = contract(
+	'CreatedApiKeyDto',
+	z.object({
+		id: z.uuid(),
+		organizationId: z
+			.uuid()
+			.meta({ description: 'Organization the key acts for' }),
+		name: z.string().nullable(),
+		key: z.string().meta({
+			description: 'The secret key; it is shown only in this response',
+		}),
+		start: z.string().nullable().meta({
+			description: 'First characters of the key, for display',
+		}),
+		permissions: permissionsRecord,
+		expiresAt: nullableTimestamp,
+		createdAt: z.iso.datetime(),
 	})
-	@IsCredentialPermissions()
-	permissions: CredentialPermissions;
-}
+);
 
-export class CreatedApiKeyDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
-
-	@ApiProperty({ format: 'uuid', description: 'Organization the key acts for' })
-	organizationId: string;
-
-	@ApiProperty({ nullable: true, type: String })
-	name: string | null;
-
-	@ApiProperty({
-		description: 'The secret key; it is shown only in this response',
-	})
-	key: string;
-
-	@ApiProperty({
-		description: 'First characters of the key, for display',
-		nullable: true,
-		type: String,
-	})
-	start: string | null;
-
-	@ApiProperty({
-		...API_KEY_PERMISSIONS_SCHEMA,
-		description: 'Actions granted per resource',
-	})
-	permissions: CredentialPermissions;
-
-	@ApiProperty({ format: 'date-time', nullable: true, type: String })
-	expiresAt: string | null;
-
-	@ApiProperty({ format: 'date-time' })
-	createdAt: string;
-}
+export type CreatedApiKeyDto = z.input<typeof createdApiKeySchema>;

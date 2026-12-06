@@ -7,17 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { NETWORKING_INPUT_LIMITS } from '@snapflow/schemas/networking/constants/networking.constants';
 import * as z from 'zod';
 
-export const MIN_TCP_PORT = 1;
-export const MAX_TCP_PORT = 65_535;
 export const DEFAULT_PREVIEW_PORT = '3000';
 
 export const previewSchema = z.object({
 	port: z.string().refine((value) => {
 		const port = Number(value);
 		return (
-			Number.isInteger(port) && port >= MIN_TCP_PORT && port <= MAX_TCP_PORT
+			Number.isInteger(port) &&
+			port >= NETWORKING_INPUT_LIMITS.minimumPort &&
+			port <= NETWORKING_INPUT_LIMITS.maximumPort
 		);
-	}, `Port must be between ${MIN_TCP_PORT} and ${MAX_TCP_PORT}`),
+	}, `Port must be between ${NETWORKING_INPUT_LIMITS.minimumPort} and ${NETWORKING_INPUT_LIMITS.maximumPort}`),
 });

@@ -20,15 +20,22 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import { MachinePayoutStateService } from '../../settlement/services/payouts/machine-payout-state.service';
 import { PayoutReadinessService } from '../../settlement/services/payouts/payout-readiness.service';
 import { ActiveMachineSession } from '../decorators/machine-session.decorator';
-import { MachineIdentityStatusDto } from '../dto/machine-identity-status.dto';
 import {
-	CreateMachineSessionDto,
-	MachineSessionDto,
-	RenewMachineSessionDto,
+	type MachineIdentityStatusDto,
+	machineIdentityStatusSchema,
+} from '../dto/machine-identity-status.dto';
+import {
+	type CreateMachineSessionDto,
+	createMachineSessionSchema,
+	type MachineSessionDto,
+	machineSessionSchema,
+	type RenewMachineSessionDto,
+	renewMachineSessionSchema,
 } from '../dto/machine-session.dto';
 import type { MachineSession } from '../entities/machine-session.entity';
 import {
@@ -59,9 +66,13 @@ export class MachineSessionController {
 		summary: 'Create a short-lived machine session',
 		operationId: 'createMachineSession',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: MachineSessionDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: machineSessionSchema,
+	})
 	async create(
-		@Body() input: CreateMachineSessionDto,
+		@Body({ schema: createMachineSessionSchema })
+		input: CreateMachineSessionDto,
 		@Req() request: Request
 	): Promise<MachineSessionDto> {
 		return this.machineSessionService.create(input.machineId, request);
@@ -73,9 +84,13 @@ export class MachineSessionController {
 		summary: 'Read machine status using its enrolled machine identity',
 		operationId: 'getMachineIdentityStatus',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineIdentityStatusDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineIdentityStatusSchema,
+	})
 	async status(
-		@Body() input: CreateMachineSessionDto,
+		@Body({ schema: createMachineSessionSchema })
+		input: CreateMachineSessionDto,
 		@Req() request: Request
 	): Promise<MachineIdentityStatusDto> {
 		const machine = await this.machineService.findOneOrFail(input.machineId);
@@ -94,7 +109,10 @@ export class MachineSessionController {
 		summary: 'Renew the active machine session',
 		operationId: 'renewMachineSession',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: RenewMachineSessionDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: renewMachineSessionSchema,
+	})
 	@SessionGuarded(MachineSessionRenewalGuard)
 	async renew(
 		@ActiveMachineSession() session: MachineSession

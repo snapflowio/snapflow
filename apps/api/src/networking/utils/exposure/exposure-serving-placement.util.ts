@@ -10,11 +10,11 @@
 import { LockMode, QueryOrder } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
+import type { Exposure } from '../../entities/exposure.entity';
 import {
 	SYSTEM_EXPOSURE_SERVICE,
 	type SystemExposureService,
-} from '../../constants/exposure.constants';
-import type { Exposure } from '../../entities/exposure.entity';
+} from '../../enums/system-exposure-service.enum';
 
 function systemExposureNeedsRuntime(
 	service: SystemExposureService | null

@@ -19,7 +19,7 @@ import {
 } from '@mikro-orm/decorators/legacy';
 import type { Address, Hash, Hex } from 'viem';
 import { Organization } from '../../organization/entities/organization.entity';
-import { ESCROW_EVENT_KINDS } from '../constants/escrow.constants';
+import { ESCROW_EVENT_KINDS } from '../enums/escrow-event-kind.enum';
 import type {
 	EscrowEventKind,
 	EscrowMovement,

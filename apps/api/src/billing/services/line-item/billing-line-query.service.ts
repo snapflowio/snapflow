@@ -10,8 +10,10 @@
 import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { SortDirection } from '@snapflow/schemas/common/enums/sort-direction.enum';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';
+import { toIsoStringOrUndefined } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
@@ -21,13 +23,15 @@ import { SandboxBillingState } from '../../constants/billing.constants';
 import type {
 	BillingLineItemDto,
 	BillingLineItemPageDto,
+	ExportBillingQueryDto,
+	ListBillingUsageQueryDto,
+} from '../../dto/billing-line-item.dto';
+import type {
 	BillingSandboxUsageDto,
 	BillingSandboxUsagePageDto,
-	ExportBillingQueryDto,
 	ListBillingSandboxUsageQueryDto,
-	ListBillingUsageQueryDto,
 	SandboxBillingSummaryDto,
-} from '../../dto/billing.dto';
+} from '../../dto/billing-sandbox-usage.dto';
 import { BillingLineAdjustment } from '../../entities/billing-line-adjustment.entity';
 import { BillingLineItem } from '../../entities/billing-line-item.entity';
 import { PlacementBillingAuthorization } from '../../entities/placement-billing-authorization.entity';
@@ -35,7 +39,6 @@ import { BillingErrorCode } from '../../enums/billing-error-code.enum';
 import { liveAccrualByPlacement } from '../../queries/live-accrual.query';
 import {
 	SandboxUsageSort,
-	SandboxUsageSortDirection,
 	sandboxUsageRows,
 	sandboxUsageTotal,
 } from '../../queries/sandbox-usage.query';
@@ -112,7 +115,7 @@ export class BillingLineQueryService {
 			sandboxId,
 			limit: SINGLE_SANDBOX_LIMIT,
 			sort: SandboxUsageSort.LAST_ACTIVITY,
-			direction: SandboxUsageSortDirection.DESC,
+			direction: SortDirection.DESC,
 		});
 		if (!row) {
 			throw new NotFoundException(
@@ -243,8 +246,8 @@ function toLineDto(
 		hostOrganizationId: line.hostOrganizationId ?? undefined,
 		resourceSku: line.resourceSku,
 		category: billingLineCategory(line),
-		periodStart: line.periodStart,
-		periodEnd: line.periodEnd,
+		periodStart: line.periodStart.toISOString(),
+		periodEnd: line.periodEnd.toISOString(),
 		grossMicroUsd: line.grossMicroUsd,
 		adjustmentMicroUsd: amounts.adjustmentMicroUsd,
 		effectiveMicroUsd: amounts.effectiveMicroUsd,
@@ -254,7 +257,7 @@ function toLineDto(
 		evidenceStatus: line.evidenceStatus,
 		contentDigest: line.contentDigest,
 		reconciliationReason: line.reconciliationReason ?? undefined,
-		reconciledAt: line.reconciledAt ?? undefined,
+		reconciledAt: toIsoStringOrUndefined(line.reconciledAt),
 		sourceType: line.sourceType,
 		sourceId: line.sourceId,
 		schemaVersion: line.schemaVersion,

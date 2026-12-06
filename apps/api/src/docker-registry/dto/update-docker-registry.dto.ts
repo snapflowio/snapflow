@@ -7,34 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsOptional, IsString, IsUrl } from 'class-validator';
-import { IsPublicUrl } from '../../common/validators/is-public-url.validator';
-import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import type * as z from 'zod';
+import { createDockerRegistryFields } from './create-docker-registry.dto';
+import { registryPassword } from './fields/registry.field';
 
-@ApiSchema({ name: 'UpdateDockerRegistry' })
-export class UpdateDockerRegistryDto {
-	@ApiProperty({ description: 'Registry name' })
-	@IsString()
-	@IsSafeDisplayString()
-	name: string;
+export const updateDockerRegistrySchema = contract(
+	'UpdateDockerRegistry',
+	createDockerRegistryFields.extend({ password: registryPassword.optional() })
+);
 
-	@ApiProperty({ description: 'Registry URL' })
-	@IsUrl()
-	@IsPublicUrl()
-	url: string;
-
-	@ApiProperty({ description: 'Registry username' })
-	@IsString()
-	username: string;
-
-	@ApiPropertyOptional({ description: 'Registry password' })
-	@IsString()
-	@IsOptional()
-	password?: string;
-
-	@ApiPropertyOptional({ description: 'Registry project' })
-	@IsString()
-	@IsOptional()
-	project?: string;
-}
+export type UpdateDockerRegistryDto = z.output<
+	typeof updateDockerRegistrySchema
+>;

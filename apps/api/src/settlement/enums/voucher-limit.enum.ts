@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const VoucherLimit = {
 	CUSTOMER_BALANCE: 'customer_balance',
 	SIGNER_CAP: 'signer_cap',
@@ -21,3 +24,18 @@ export const VoucherLimit = {
 } as const;
 
 export type VoucherLimit = (typeof VoucherLimit)[keyof typeof VoucherLimit];
+
+export const voucherLimitSchema = contract(
+	'VoucherLimit',
+	z.enum(VoucherLimit)
+);
+
+export const admissionVoucherLimitSchema = voucherLimitSchema.exclude([
+	'CUSTOMER_BALANCE',
+	'MONTHLY_BUDGET',
+	'HOST_KEY_RETIRED',
+]);
+
+export type AdmissionVoucherLimit = z.output<
+	typeof admissionVoucherLimitSchema
+>;

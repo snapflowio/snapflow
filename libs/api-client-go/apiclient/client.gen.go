@@ -414,27 +414,6 @@ func (e Continent) Valid() bool {
 	}
 }
 
-// Defines values for CreateIspComplaintProtocol.
-const (
-	CreateIspComplaintProtocolIcmp CreateIspComplaintProtocol = "icmp"
-	CreateIspComplaintProtocolTcp  CreateIspComplaintProtocol = "tcp"
-	CreateIspComplaintProtocolUdp  CreateIspComplaintProtocol = "udp"
-)
-
-// Valid indicates whether the value is a known member of the CreateIspComplaintProtocol enum.
-func (e CreateIspComplaintProtocol) Valid() bool {
-	switch e {
-	case CreateIspComplaintProtocolIcmp:
-		return true
-	case CreateIspComplaintProtocolTcp:
-		return true
-	case CreateIspComplaintProtocolUdp:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for EdgeHttpRouteDtoProtocol.
 const (
 	EdgeHttpRouteDtoProtocolHttp EdgeHttpRouteDtoProtocol = "http"
@@ -636,27 +615,6 @@ func (e HttpUpstreamProtocol) Valid() bool {
 	}
 }
 
-// Defines values for IspComplaintDetailsProtocol.
-const (
-	IspComplaintDetailsProtocolIcmp IspComplaintDetailsProtocol = "icmp"
-	IspComplaintDetailsProtocolTcp  IspComplaintDetailsProtocol = "tcp"
-	IspComplaintDetailsProtocolUdp  IspComplaintDetailsProtocol = "udp"
-)
-
-// Valid indicates whether the value is a known member of the IspComplaintDetailsProtocol enum.
-func (e IspComplaintDetailsProtocol) Valid() bool {
-	switch e {
-	case IspComplaintDetailsProtocolIcmp:
-		return true
-	case IspComplaintDetailsProtocolTcp:
-		return true
-	case IspComplaintDetailsProtocolUdp:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for IspComplaintOutcome.
 const (
 	IspComplaintOutcomeAttributed        IspComplaintOutcome = "attributed"
@@ -843,6 +801,21 @@ func (e JobExecutionResultDtoPhase) Valid() bool {
 	case JobExecutionResultDtoPhaseUnknown:
 		return true
 	case JobExecutionResultDtoPhaseWorkload:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JobExecutionResultDtoSchemaVersion.
+const (
+	JobExecutionResultDtoSchemaVersionN1 JobExecutionResultDtoSchemaVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the JobExecutionResultDtoSchemaVersion enum.
+func (e JobExecutionResultDtoSchemaVersion) Valid() bool {
+	switch e {
+	case JobExecutionResultDtoSchemaVersionN1:
 		return true
 	default:
 		return false
@@ -1653,7 +1626,7 @@ type AbuseReportStatus string
 // AbuseSignalKind defines model for AbuseSignalKind.
 type AbuseSignalKind string
 
-// AbuseSignalSeverity Hard signals suspend the sandbox at once; soft signals throttle it first
+// AbuseSignalSeverity defines model for AbuseSignalSeverity.
 type AbuseSignalSeverity string
 
 // AcceptedMachineUsageReceiptDto defines model for AcceptedMachineUsageReceiptDto.
@@ -1762,22 +1735,19 @@ type CreateIspComplaint struct {
 	DestinationAddress string `json:"destinationAddress"`
 
 	// DestinationPort Destination port, when the complaint names one
-	DestinationPort *int                       `json:"destinationPort,omitempty"`
-	ObservedFrom    time.Time                  `json:"observedFrom"`
-	ObservedUntil   time.Time                  `json:"observedUntil"`
-	Protocol        CreateIspComplaintProtocol `json:"protocol"`
+	DestinationPort *int               `json:"destinationPort,omitempty"`
+	ObservedFrom    time.Time          `json:"observedFrom"`
+	ObservedUntil   time.Time          `json:"observedUntil"`
+	Protocol        ConnectionProtocol `json:"protocol"`
 
 	// SourceAddress The machine's public address named in the complaint
 	SourceAddress string `json:"sourceAddress"`
 }
 
-// CreateIspComplaintProtocol defines model for CreateIspComplaint.Protocol.
-type CreateIspComplaintProtocol string
-
 // CreateMachineEnrollmentKey defines model for CreateMachineEnrollmentKey.
 type CreateMachineEnrollmentKey struct {
 	// ExpiresIn Lifetime in seconds; defaults to 3600 for a single-use key and 604800 for a fleet key, at most 86400 and 7776000
-	ExpiresIn *float32 `json:"expiresIn,omitempty"`
+	ExpiresIn *int `json:"expiresIn,omitempty"`
 
 	// Name Example: rack-a
 	Name string `json:"name"`
@@ -1800,7 +1770,7 @@ type CreatePriceCard struct {
 	GpuHourMicroUsd *string `json:"gpuHourMicroUsd,omitempty"`
 
 	// InterruptibleBasisPoints Share of the rates charged for interruptible sandboxes, basis points; omitted keeps the current share
-	InterruptibleBasisPoints *float32 `json:"interruptibleBasisPoints,omitempty"`
+	InterruptibleBasisPoints *int `json:"interruptibleBasisPoints,omitempty"`
 
 	// MemoryGibHourMicroUsd Host rate per GiB of memory per hour, micro-USD
 	MemoryGibHourMicroUsd string `json:"memoryGibHourMicroUsd"`
@@ -1875,7 +1845,7 @@ type EdgeCapacitySnapshotDto struct {
 	AdmissionRateRejections     string  `json:"admissionRateRejections"`
 	BytesPerSecondIn            int64   `json:"bytesPerSecondIn"`
 	BytesPerSecondOut           int64   `json:"bytesPerSecondOut"`
-	CpuUtilization              float32 `json:"cpuUtilization"`
+	CpuUtilization              float64 `json:"cpuUtilization"`
 	DatagramsDelivered          string  `json:"datagramsDelivered"`
 	DatagramsDropped            string  `json:"datagramsDropped"`
 	DatagramsFailed             string  `json:"datagramsFailed"`
@@ -1885,7 +1855,7 @@ type EdgeCapacitySnapshotDto struct {
 	HttpRequests                int32   `json:"httpRequests"`
 	HttpStreamHeadroom          int     `json:"httpStreamHeadroom"`
 	HttpStreams                 int32   `json:"httpStreams"`
-	MemoryUtilization           float32 `json:"memoryUtilization"`
+	MemoryUtilization           float64 `json:"memoryUtilization"`
 	PacketDrops                 int64   `json:"packetDrops"`
 	PacketsPerSecond            int64   `json:"packetsPerSecond"`
 	PlacementEligible           bool    `json:"placementEligible"`
@@ -1910,7 +1880,7 @@ type EdgeEnrollmentDto struct {
 
 // EdgeHeartbeatDto defines model for EdgeHeartbeatDto.
 type EdgeHeartbeatDto struct {
-	ActiveAccessSessionIds  *[]string                        `json:"activeAccessSessionIds,omitempty"`
+	ActiveAccessSessionIds  *[]openapi_types.UUID            `json:"activeAccessSessionIds,omitempty"`
 	BindingAcknowledgements *[]EdgeBindingAcknowledgementDto `json:"bindingAcknowledgements,omitempty"`
 	Capacity                EdgeCapacitySnapshotDto          `json:"capacity"`
 	RouteListeners          []EdgeRouteListenerStatusDto     `json:"routeListeners"`
@@ -2228,10 +2198,10 @@ type HostMachine struct {
 	Category             *MachineCategory   `json:"category"`
 	CpuModel             *string            `json:"cpuModel"`
 	CurrentPriceCard     *PriceCard         `json:"currentPriceCard"`
-	DiskGiB              *float32           `json:"diskGiB"`
+	DiskGiB              *int               `json:"diskGiB"`
 	FingerprintConflict  bool               `json:"fingerprintConflict"`
-	GpuCount             float32            `json:"gpuCount"`
-	GpuMemoryGiB         float32            `json:"gpuMemoryGiB"`
+	GpuCount             int                `json:"gpuCount"`
+	GpuMemoryGiB         int                `json:"gpuMemoryGiB"`
 	GpuType              *GpuType           `json:"gpuType"`
 	LatestBenchmarkState *BenchmarkState    `json:"latestBenchmarkState"`
 	ListedSince          *time.Time         `json:"listedSince"`
@@ -2239,14 +2209,14 @@ type HostMachine struct {
 	Location             *Location          `json:"location"`
 	MachineId            openapi_types.UUID `json:"machineId"`
 	MeasuredAt           *time.Time         `json:"measuredAt"`
-	MemoryGiB            *float32           `json:"memoryGiB"`
+	MemoryGiB            *int               `json:"memoryGiB"`
 	Name                 string             `json:"name"`
 	RestrictedAt         *time.Time         `json:"restrictedAt"`
 	RestrictionReason    *string            `json:"restrictionReason"`
 	Tier                 MachineTier        `json:"tier"`
 	TierReasons          []string           `json:"tierReasons"`
 	Utilization          MachineUtilization `json:"utilization"`
-	Vcpu                 *float32           `json:"vcpu"`
+	Vcpu                 *int               `json:"vcpu"`
 }
 
 // HostMachineListing defines model for HostMachineListing.
@@ -2260,7 +2230,7 @@ type HostMachineListing struct {
 	InterruptibleEnabled bool `json:"interruptibleEnabled"`
 
 	// MonthlyTrafficCapGb Monthly traffic cap, GB, after which the machine takes no new sandboxes
-	MonthlyTrafficCapGb *float32     `json:"monthlyTrafficCapGb"`
+	MonthlyTrafficCapGb *int         `json:"monthlyTrafficCapGb"`
 	State               ListingState `json:"state"`
 
 	// TrafficBytes Bytes the machine reported for trafficMonth; the cap compares it with monthlyTrafficCapGb in decimal GB
@@ -2272,7 +2242,7 @@ type HostMachineListing struct {
 	UpdatedAt    time.Time `json:"updatedAt"`
 
 	// Version Send as If-Match to change the listing
-	Version    float32           `json:"version"`
+	Version    int               `json:"version"`
 	Visibility ListingVisibility `json:"visibility"`
 }
 
@@ -2354,17 +2324,14 @@ type IspComplaintDetails struct {
 	DestinationAddress string `json:"destinationAddress"`
 
 	// DestinationPort Destination port, when the complaint names one
-	DestinationPort *int                        `json:"destinationPort,omitempty"`
-	ObservedFrom    time.Time                   `json:"observedFrom"`
-	ObservedUntil   time.Time                   `json:"observedUntil"`
-	Protocol        IspComplaintDetailsProtocol `json:"protocol"`
+	DestinationPort *int               `json:"destinationPort,omitempty"`
+	ObservedFrom    time.Time          `json:"observedFrom"`
+	ObservedUntil   time.Time          `json:"observedUntil"`
+	Protocol        ConnectionProtocol `json:"protocol"`
 
 	// SourceAddress The machine's public address named in the complaint
 	SourceAddress string `json:"sourceAddress"`
 }
-
-// IspComplaintDetailsProtocol defines model for IspComplaintDetails.Protocol.
-type IspComplaintDetailsProtocol string
 
 // IspComplaintOutcome defines model for IspComplaintOutcome.
 type IspComplaintOutcome string
@@ -2388,7 +2355,7 @@ type Job struct {
 	// CreatedAt The creation timestamp of the job
 	//
 	// Example: 2024-10-01T12:00:00Z
-	CreatedAt string `json:"createdAt"`
+	CreatedAt time.Time `json:"createdAt"`
 
 	// ErrorMessage Error message if the job failed
 	//
@@ -2440,7 +2407,7 @@ type Job struct {
 	// UpdatedAt The last update timestamp of the job
 	//
 	// Example: 2024-10-01T12:00:00Z
-	UpdatedAt *string `json:"updatedAt,omitempty"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
 }
 
 // JobResourceType The type of resource this job operates on
@@ -2453,18 +2420,32 @@ type JobErrorCode string
 
 // JobExecutionResultDto defines model for JobExecutionResultDto.
 type JobExecutionResultDto struct {
-	Diagnostic      *string                      `json:"diagnostic,omitempty"`
-	ErrorCode       JobErrorCode                 `json:"errorCode"`
-	Evidence        *map[string]interface{}      `json:"evidence,omitempty"`
-	Outcome         JobExecutionResultDtoOutcome `json:"outcome"`
-	Phase           JobExecutionResultDtoPhase   `json:"phase"`
-	ReleaseIdentity string                       `json:"releaseIdentity"`
-	Retryable       bool                         `json:"retryable"`
-	RuntimeIdentity string                       `json:"runtimeIdentity"`
+	Diagnostic      *string                                                         `json:"diagnostic,omitempty"`
+	ErrorCode       JobErrorCode                                                    `json:"errorCode"`
+	Evidence        *map[string]JobExecutionResultDto_Evidence_AdditionalProperties `json:"evidence,omitempty"`
+	Outcome         JobExecutionResultDtoOutcome                                    `json:"outcome"`
+	Phase           JobExecutionResultDtoPhase                                      `json:"phase"`
+	ReleaseIdentity string                                                          `json:"releaseIdentity"`
+	Retryable       bool                                                            `json:"retryable"`
+	RuntimeIdentity string                                                          `json:"runtimeIdentity"`
 
 	// SchemaVersion Example: 1
-	SchemaVersion float32                 `json:"schemaVersion"`
-	TimingsMs     *map[string]interface{} `json:"timingsMs,omitempty"`
+	SchemaVersion JobExecutionResultDtoSchemaVersion `json:"schemaVersion"`
+	TimingsMs     *map[string]float64                `json:"timingsMs,omitempty"`
+}
+
+// JobExecutionResultDtoEvidence0 defines model for JobExecutionResultDto.Evidence.0.
+type JobExecutionResultDtoEvidence0 = string
+
+// JobExecutionResultDtoEvidence1 defines model for JobExecutionResultDto.Evidence.1.
+type JobExecutionResultDtoEvidence1 = float64
+
+// JobExecutionResultDtoEvidence2 defines model for JobExecutionResultDto.Evidence.2.
+type JobExecutionResultDtoEvidence2 = bool
+
+// JobExecutionResultDto_Evidence_AdditionalProperties defines model for JobExecutionResultDto.evidence.AdditionalProperties.
+type JobExecutionResultDto_Evidence_AdditionalProperties struct {
+	union json.RawMessage
 }
 
 // JobExecutionResultDtoOutcome defines model for JobExecutionResultDto.Outcome.
@@ -2473,10 +2454,13 @@ type JobExecutionResultDtoOutcome string
 // JobExecutionResultDtoPhase defines model for JobExecutionResultDto.Phase.
 type JobExecutionResultDtoPhase string
 
-// JobStatus The status of the job
+// JobExecutionResultDtoSchemaVersion Example: 1
+type JobExecutionResultDtoSchemaVersion float64
+
+// JobStatus defines model for JobStatus.
 type JobStatus string
 
-// JobType The type of the job
+// JobType defines model for JobType.
 type JobType string
 
 // ListingState defines model for ListingState.
@@ -2519,22 +2503,22 @@ type Machine struct {
 	// Cpu The CPU capacity of the machine
 	//
 	// Example: 8
-	Cpu float32 `json:"cpu"`
+	Cpu float64 `json:"cpu"`
 
 	// CreatedAt The creation timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
-	CreatedAt string `json:"createdAt"`
+	// Example: 2024-10-01T12:00:00Z
+	CreatedAt time.Time `json:"createdAt"`
 
 	// CurrentAllocatedCpu Current allocated CPU
 	//
 	// Example: 4000
-	CurrentAllocatedCpu *float32 `json:"currentAllocatedCpu,omitempty"`
+	CurrentAllocatedCpu *float64 `json:"currentAllocatedCpu,omitempty"`
 
 	// CurrentAllocatedDiskGiB Current allocated disk in GiB
 	//
 	// Example: 50000
-	CurrentAllocatedDiskGiB *float32 `json:"currentAllocatedDiskGiB,omitempty"`
+	CurrentAllocatedDiskGiB *float64 `json:"currentAllocatedDiskGiB,omitempty"`
 
 	// CurrentAllocatedMemoryMiB Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead
 	//
@@ -2544,27 +2528,27 @@ type Machine struct {
 	// CurrentCpuUsagePercentage Current CPU usage percentage
 	//
 	// Example: 45.6
-	CurrentCpuUsagePercentage *float32 `json:"currentCpuUsagePercentage,omitempty"`
+	CurrentCpuUsagePercentage *float64 `json:"currentCpuUsagePercentage,omitempty"`
 
 	// CurrentDiskUsagePercentage Current disk usage percentage
 	//
 	// Example: 33.8
-	CurrentDiskUsagePercentage *float32 `json:"currentDiskUsagePercentage,omitempty"`
+	CurrentDiskUsagePercentage *float64 `json:"currentDiskUsagePercentage,omitempty"`
 
 	// CurrentMemoryUsagePercentage Current RAM usage percentage
 	//
 	// Example: 68.2
-	CurrentMemoryUsagePercentage *float32 `json:"currentMemoryUsagePercentage,omitempty"`
+	CurrentMemoryUsagePercentage *float64 `json:"currentMemoryUsagePercentage,omitempty"`
 
 	// CurrentSnapshotCount Current snapshot count
 	//
 	// Example: 12
-	CurrentSnapshotCount *float32 `json:"currentSnapshotCount,omitempty"`
+	CurrentSnapshotCount *int `json:"currentSnapshotCount,omitempty"`
 
 	// CurrentStartedSandboxes Current number of started sandboxes
 	//
 	// Example: 5
-	CurrentStartedSandboxes *float32 `json:"currentStartedSandboxes,omitempty"`
+	CurrentStartedSandboxes *int `json:"currentStartedSandboxes,omitempty"`
 
 	// Diagnostics The latest `snapflow doctor` checks the machine ran; null until it reports them
 	Diagnostics *MachineDiagnostics `json:"diagnostics"`
@@ -2572,7 +2556,7 @@ type Machine struct {
 	// Disk The disk capacity of the machine in GiB
 	//
 	// Example: 100
-	Disk float32 `json:"disk"`
+	Disk float64 `json:"disk"`
 
 	// Draining Whether the machine is draining existing workloads
 	//
@@ -2596,7 +2580,7 @@ type Machine struct {
 	// LastChecked The last time the machine was checked
 	//
 	// Example: 2024-10-01T12:00:00Z
-	LastChecked *string `json:"lastChecked,omitempty"`
+	LastChecked *time.Time `json:"lastChecked,omitempty"`
 
 	// LocalBenchmark The latest `snapflow doctor --benchmark` report; null until one is run
 	LocalBenchmark *MachineLocalBenchmark `json:"localBenchmark"`
@@ -2639,8 +2623,8 @@ type Machine struct {
 
 	// UpdatedAt The last update timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
-	UpdatedAt string `json:"updatedAt"`
+	// Example: 2024-10-01T12:00:00Z
+	UpdatedAt time.Time `json:"updatedAt"`
 
 	// VcpuGranularity vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this
 	//
@@ -2676,7 +2660,7 @@ type MachineAbuseReport struct {
 // MachineBenchmark defines model for MachineBenchmark.
 type MachineBenchmark struct {
 	// Attempt Consecutive automatic attempts, counting this one
-	Attempt float32 `json:"attempt"`
+	Attempt int `json:"attempt"`
 
 	// ChallengeExpiresAt When the machine must have finished the benchmark
 	ChallengeExpiresAt time.Time          `json:"challengeExpiresAt"`
@@ -2694,7 +2678,7 @@ type MachineBenchmark struct {
 
 	// State pending while it runs; passed; deferred after a transient problem and retried automatically; failed after a problem the host must fix
 	State        BenchmarkState   `json:"state"`
-	SuiteVersion float32          `json:"suiteVersion"`
+	SuiteVersion int              `json:"suiteVersion"`
 	Trigger      BenchmarkTrigger `json:"trigger"`
 }
 
@@ -2853,7 +2837,7 @@ type MachineEnrollmentKeyList struct {
 	Items []MachineEnrollmentKey `json:"items"`
 }
 
-// MachineEnrollmentPhase Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired
+// MachineEnrollmentPhase defines model for MachineEnrollmentPhase.
 type MachineEnrollmentPhase string
 
 // MachineEnrollmentProof defines model for MachineEnrollmentProof.
@@ -2902,22 +2886,22 @@ type MachineFull struct {
 	// Cpu The CPU capacity of the machine
 	//
 	// Example: 8
-	Cpu float32 `json:"cpu"`
+	Cpu float64 `json:"cpu"`
 
 	// CreatedAt The creation timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
-	CreatedAt string `json:"createdAt"`
+	// Example: 2024-10-01T12:00:00Z
+	CreatedAt time.Time `json:"createdAt"`
 
 	// CurrentAllocatedCpu Current allocated CPU
 	//
 	// Example: 4000
-	CurrentAllocatedCpu *float32 `json:"currentAllocatedCpu,omitempty"`
+	CurrentAllocatedCpu *float64 `json:"currentAllocatedCpu,omitempty"`
 
 	// CurrentAllocatedDiskGiB Current allocated disk in GiB
 	//
 	// Example: 50000
-	CurrentAllocatedDiskGiB *float32 `json:"currentAllocatedDiskGiB,omitempty"`
+	CurrentAllocatedDiskGiB *float64 `json:"currentAllocatedDiskGiB,omitempty"`
 
 	// CurrentAllocatedMemoryMiB Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead
 	//
@@ -2927,27 +2911,27 @@ type MachineFull struct {
 	// CurrentCpuUsagePercentage Current CPU usage percentage
 	//
 	// Example: 45.6
-	CurrentCpuUsagePercentage *float32 `json:"currentCpuUsagePercentage,omitempty"`
+	CurrentCpuUsagePercentage *float64 `json:"currentCpuUsagePercentage,omitempty"`
 
 	// CurrentDiskUsagePercentage Current disk usage percentage
 	//
 	// Example: 33.8
-	CurrentDiskUsagePercentage *float32 `json:"currentDiskUsagePercentage,omitempty"`
+	CurrentDiskUsagePercentage *float64 `json:"currentDiskUsagePercentage,omitempty"`
 
 	// CurrentMemoryUsagePercentage Current RAM usage percentage
 	//
 	// Example: 68.2
-	CurrentMemoryUsagePercentage *float32 `json:"currentMemoryUsagePercentage,omitempty"`
+	CurrentMemoryUsagePercentage *float64 `json:"currentMemoryUsagePercentage,omitempty"`
 
 	// CurrentSnapshotCount Current snapshot count
 	//
 	// Example: 12
-	CurrentSnapshotCount *float32 `json:"currentSnapshotCount,omitempty"`
+	CurrentSnapshotCount *int `json:"currentSnapshotCount,omitempty"`
 
 	// CurrentStartedSandboxes Current number of started sandboxes
 	//
 	// Example: 5
-	CurrentStartedSandboxes *float32 `json:"currentStartedSandboxes,omitempty"`
+	CurrentStartedSandboxes *int `json:"currentStartedSandboxes,omitempty"`
 
 	// Diagnostics The latest `snapflow doctor` checks the machine ran; null until it reports them
 	Diagnostics *MachineDiagnostics `json:"diagnostics"`
@@ -2955,7 +2939,7 @@ type MachineFull struct {
 	// Disk The disk capacity of the machine in GiB
 	//
 	// Example: 100
-	Disk float32 `json:"disk"`
+	Disk float64 `json:"disk"`
 
 	// Draining Whether the machine is draining existing workloads
 	//
@@ -2982,7 +2966,7 @@ type MachineFull struct {
 	// LastChecked The last time the machine was checked
 	//
 	// Example: 2024-10-01T12:00:00Z
-	LastChecked *string `json:"lastChecked,omitempty"`
+	LastChecked *time.Time `json:"lastChecked,omitempty"`
 
 	// LocalBenchmark The latest `snapflow doctor --benchmark` report; null until one is run
 	LocalBenchmark *MachineLocalBenchmark `json:"localBenchmark"`
@@ -3031,8 +3015,8 @@ type MachineFull struct {
 
 	// UpdatedAt The last update timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
-	UpdatedAt string `json:"updatedAt"`
+	// Example: 2024-10-01T12:00:00Z
+	UpdatedAt time.Time `json:"updatedAt"`
 
 	// VcpuGranularity vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this
 	//
@@ -3061,17 +3045,17 @@ type MachineHealthMetrics struct {
 	// Cpu Total CPU cores on the machine
 	//
 	// Example: 8
-	Cpu float32 `json:"cpu"`
+	Cpu float64 `json:"cpu"`
 
 	// CurrentAllocatedCpu Currently allocated CPU cores
 	//
 	// Example: 8
-	CurrentAllocatedCpu float32 `json:"currentAllocatedCpu"`
+	CurrentAllocatedCpu float64 `json:"currentAllocatedCpu"`
 
 	// CurrentAllocatedDiskGiB Currently allocated disk in GiB
 	//
 	// Example: 100
-	CurrentAllocatedDiskGiB float32 `json:"currentAllocatedDiskGiB"`
+	CurrentAllocatedDiskGiB float64 `json:"currentAllocatedDiskGiB"`
 
 	// CurrentAllocatedMemoryMiB Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead
 	//
@@ -3081,37 +3065,37 @@ type MachineHealthMetrics struct {
 	// CurrentCpuUsagePercentage Current CPU usage percentage
 	//
 	// Example: 45.5
-	CurrentCpuUsagePercentage float32 `json:"currentCpuUsagePercentage"`
+	CurrentCpuUsagePercentage float64 `json:"currentCpuUsagePercentage"`
 
 	// CurrentDiskUsagePercentage Current disk usage percentage
 	//
 	// Example: 35.8
-	CurrentDiskUsagePercentage float32 `json:"currentDiskUsagePercentage"`
+	CurrentDiskUsagePercentage float64 `json:"currentDiskUsagePercentage"`
 
 	// CurrentMemoryUsagePercentage Current memory usage percentage
 	//
 	// Example: 60.2
-	CurrentMemoryUsagePercentage float32 `json:"currentMemoryUsagePercentage"`
+	CurrentMemoryUsagePercentage float64 `json:"currentMemoryUsagePercentage"`
 
 	// CurrentSnapshotCount Number of snapshots currently stored
 	//
 	// Example: 5
-	CurrentSnapshotCount float32 `json:"currentSnapshotCount"`
+	CurrentSnapshotCount int `json:"currentSnapshotCount"`
 
 	// CurrentStartedSandboxes Number of started sandboxes
 	//
 	// Example: 10
-	CurrentStartedSandboxes float32 `json:"currentStartedSandboxes"`
+	CurrentStartedSandboxes int `json:"currentStartedSandboxes"`
 
 	// CurrentSupportCpu CPU cores the machine holds outside sandboxes, such as for image builders
 	//
 	// Example: 2
-	CurrentSupportCpu float32 `json:"currentSupportCpu"`
+	CurrentSupportCpu float64 `json:"currentSupportCpu"`
 
 	// CurrentSupportDiskGiB Disk in GiB the machine holds outside sandboxes: image builders and their build disks, image caches and volumes
 	//
 	// Example: 40
-	CurrentSupportDiskGiB float32 `json:"currentSupportDiskGiB"`
+	CurrentSupportDiskGiB float64 `json:"currentSupportDiskGiB"`
 
 	// CurrentSupportMemoryMiB Memory in MiB the machine holds outside sandboxes, such as for image builders
 	//
@@ -3121,7 +3105,7 @@ type MachineHealthMetrics struct {
 	// DiskGiB Disk capacity in GiB the machine offers and admits workloads against
 	//
 	// Example: 100
-	DiskGiB float32 `json:"diskGiB"`
+	DiskGiB float64 `json:"diskGiB"`
 
 	// PassthroughGpuCount GPUs the machine can pass through to sandboxes and admits workloads against
 	//
@@ -3228,22 +3212,22 @@ type MachineIdentityStatus struct {
 	// Cpu The CPU capacity of the machine
 	//
 	// Example: 8
-	Cpu float32 `json:"cpu"`
+	Cpu float64 `json:"cpu"`
 
 	// CreatedAt The creation timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
-	CreatedAt string `json:"createdAt"`
+	// Example: 2024-10-01T12:00:00Z
+	CreatedAt time.Time `json:"createdAt"`
 
 	// CurrentAllocatedCpu Current allocated CPU
 	//
 	// Example: 4000
-	CurrentAllocatedCpu *float32 `json:"currentAllocatedCpu,omitempty"`
+	CurrentAllocatedCpu *float64 `json:"currentAllocatedCpu,omitempty"`
 
 	// CurrentAllocatedDiskGiB Current allocated disk in GiB
 	//
 	// Example: 50000
-	CurrentAllocatedDiskGiB *float32 `json:"currentAllocatedDiskGiB,omitempty"`
+	CurrentAllocatedDiskGiB *float64 `json:"currentAllocatedDiskGiB,omitempty"`
 
 	// CurrentAllocatedMemoryMiB Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead
 	//
@@ -3253,27 +3237,27 @@ type MachineIdentityStatus struct {
 	// CurrentCpuUsagePercentage Current CPU usage percentage
 	//
 	// Example: 45.6
-	CurrentCpuUsagePercentage *float32 `json:"currentCpuUsagePercentage,omitempty"`
+	CurrentCpuUsagePercentage *float64 `json:"currentCpuUsagePercentage,omitempty"`
 
 	// CurrentDiskUsagePercentage Current disk usage percentage
 	//
 	// Example: 33.8
-	CurrentDiskUsagePercentage *float32 `json:"currentDiskUsagePercentage,omitempty"`
+	CurrentDiskUsagePercentage *float64 `json:"currentDiskUsagePercentage,omitempty"`
 
 	// CurrentMemoryUsagePercentage Current RAM usage percentage
 	//
 	// Example: 68.2
-	CurrentMemoryUsagePercentage *float32 `json:"currentMemoryUsagePercentage,omitempty"`
+	CurrentMemoryUsagePercentage *float64 `json:"currentMemoryUsagePercentage,omitempty"`
 
 	// CurrentSnapshotCount Current snapshot count
 	//
 	// Example: 12
-	CurrentSnapshotCount *float32 `json:"currentSnapshotCount,omitempty"`
+	CurrentSnapshotCount *int `json:"currentSnapshotCount,omitempty"`
 
 	// CurrentStartedSandboxes Current number of started sandboxes
 	//
 	// Example: 5
-	CurrentStartedSandboxes *float32 `json:"currentStartedSandboxes,omitempty"`
+	CurrentStartedSandboxes *int `json:"currentStartedSandboxes,omitempty"`
 
 	// Diagnostics The latest `snapflow doctor` checks the machine ran; null until it reports them
 	Diagnostics *MachineDiagnostics `json:"diagnostics"`
@@ -3281,7 +3265,7 @@ type MachineIdentityStatus struct {
 	// Disk The disk capacity of the machine in GiB
 	//
 	// Example: 100
-	Disk float32 `json:"disk"`
+	Disk float64 `json:"disk"`
 
 	// Draining Whether the machine is draining existing workloads
 	//
@@ -3308,7 +3292,7 @@ type MachineIdentityStatus struct {
 	// LastChecked The last time the machine was checked
 	//
 	// Example: 2024-10-01T12:00:00Z
-	LastChecked *string `json:"lastChecked,omitempty"`
+	LastChecked *time.Time `json:"lastChecked,omitempty"`
 
 	// LocalBenchmark The latest `snapflow doctor --benchmark` report; null until one is run
 	LocalBenchmark *MachineLocalBenchmark `json:"localBenchmark"`
@@ -3365,8 +3349,8 @@ type MachineIdentityStatus struct {
 
 	// UpdatedAt The last update timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
-	UpdatedAt string `json:"updatedAt"`
+	// Example: 2024-10-01T12:00:00Z
+	UpdatedAt time.Time `json:"updatedAt"`
 
 	// VcpuGranularity vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this
 	//
@@ -3420,13 +3404,13 @@ type MachineMaintenanceWindow struct {
 // MachineMarket defines model for MachineMarket.
 type MachineMarket struct {
 	// ComparableListings Public listings in the class with a price, not counting this machine
-	ComparableListings float32 `json:"comparableListings"`
+	ComparableListings int `json:"comparableListings"`
 
 	// FillBasisPoints Share of the class's capacity rented right now, basis points
-	FillBasisPoints float32 `json:"fillBasisPoints"`
+	FillBasisPoints int `json:"fillBasisPoints"`
 
 	// MarkupBasisPoints Snapflow's markup on the host's rates that customers pay, basis points
-	MarkupBasisPoints float32 `json:"markupBasisPoints"`
+	MarkupBasisPoints int `json:"markupBasisPoints"`
 
 	// PriceClass Price class the machine is compared within
 	PriceClass string `json:"priceClass"`
@@ -3520,7 +3504,7 @@ type MachinePayoutPin struct {
 	Pending *string `json:"pending"`
 }
 
-// MachinePayoutState Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it
+// MachinePayoutState defines model for MachinePayoutState.
 type MachinePayoutState string
 
 // MachinePlatformArtifact defines model for MachinePlatformArtifact.
@@ -3538,13 +3522,13 @@ type MachinePlatformArtifact struct {
 	Platform string `json:"platform"`
 
 	// ProtocolVersion Guest control protocol implemented by this child
-	ProtocolVersion float32 `json:"protocolVersion"`
+	ProtocolVersion int `json:"protocolVersion"`
 }
 
 // MachineQualificationCheckDto defines model for MachineQualificationCheckDto.
 type MachineQualificationCheckDto struct {
 	CheckId    string  `json:"checkId"`
-	DurationMs float32 `json:"durationMs"`
+	DurationMs float64 `json:"durationMs"`
 	Passed     bool    `json:"passed"`
 	ReasonCode string  `json:"reasonCode"`
 }
@@ -3846,7 +3830,7 @@ type MachineSshAccessDto struct {
 	SandboxId string    `json:"sandboxId"`
 }
 
-// MachineState The state of the machine
+// MachineState defines model for MachineState.
 type MachineState string
 
 // MachineTier defines model for MachineTier.
@@ -3870,7 +3854,7 @@ type MachineTrafficPolicy struct {
 	MaxConnections int `json:"maxConnections"`
 
 	// MonthlyTrafficCapGb The host's monthly traffic cap, GB; the machine reports reaching it
-	MonthlyTrafficCapGb *float32 `json:"monthlyTrafficCapGb"`
+	MonthlyTrafficCapGb *float64 `json:"monthlyTrafficCapGb"`
 
 	// NewConnectionsPerSecond New outbound connections per second a sandbox may open
 	NewConnectionsPerSecond int `json:"newConnectionsPerSecond"`
@@ -3899,44 +3883,44 @@ type MachineTrafficReport struct {
 // MachineTrustDto defines model for MachineTrustDto.
 type MachineTrustDto struct {
 	// AttestationBasisPoints Share of the machine's billed compute its signed receipts attested, in basis points
-	AttestationBasisPoints float32 `json:"attestationBasisPoints"`
+	AttestationBasisPoints int `json:"attestationBasisPoints"`
 
 	// ExcludedWorkloadCount Workloads the machine is kept off after failing them
-	ExcludedWorkloadCount float32 `json:"excludedWorkloadCount"`
+	ExcludedWorkloadCount int `json:"excludedWorkloadCount"`
 
 	// HealthBasisPoints Recent health the trust circuit breaker restricts below, in basis points
-	HealthBasisPoints           float32 `json:"healthBasisPoints"`
-	MachineAttributableFailures float32 `json:"machineAttributableFailures"`
-	MachineId                   string  `json:"machineId"`
-	NeutralEventCount           float32 `json:"neutralEventCount"`
-	ObservationWindowEndedAt    *string `json:"observationWindowEndedAt,omitempty"`
-	ObservationWindowStartedAt  *string `json:"observationWindowStartedAt,omitempty"`
+	HealthBasisPoints           int        `json:"healthBasisPoints"`
+	MachineAttributableFailures int        `json:"machineAttributableFailures"`
+	MachineId                   string     `json:"machineId"`
+	NeutralEventCount           int        `json:"neutralEventCount"`
+	ObservationWindowEndedAt    *time.Time `json:"observationWindowEndedAt,omitempty"`
+	ObservationWindowStartedAt  *time.Time `json:"observationWindowStartedAt,omitempty"`
 
 	// PlatformObservedEventCount Window events the platform observed itself rather than the machine reported
-	PlatformObservedEventCount float32                            `json:"platformObservedEventCount"`
-	ProbationEndsAt            *string                            `json:"probationEndsAt,omitempty"`
+	PlatformObservedEventCount int                                `json:"platformObservedEventCount"`
+	ProbationEndsAt            *time.Time                         `json:"probationEndsAt,omitempty"`
 	QualificationChecks        []MachineQualificationCheckDto     `json:"qualificationChecks"`
-	QualificationExpiresAt     *string                            `json:"qualificationExpiresAt,omitempty"`
+	QualificationExpiresAt     *time.Time                         `json:"qualificationExpiresAt,omitempty"`
 	QualificationReason        *string                            `json:"qualificationReason,omitempty"`
 	QualificationReasons       []string                           `json:"qualificationReasons"`
 	QualificationState         *MachineTrustDtoQualificationState `json:"qualificationState,omitempty"`
 	Qualified                  bool                               `json:"qualified"`
 
 	// QuarantinedLineCount Billing lines quarantined from billing because evidence the machine signed failed audit
-	QuarantinedLineCount  float32 `json:"quarantinedLineCount"`
-	ReconciledWindowCount float32 `json:"reconciledWindowCount"`
-	RelapseCount          float32 `json:"relapseCount"`
+	QuarantinedLineCount  int `json:"quarantinedLineCount"`
+	ReconciledWindowCount int `json:"reconciledWindowCount"`
+	RelapseCount          int `json:"relapseCount"`
 
 	// ReliabilityBasisPoints Lower confidence bound of the decayed success share, in basis points
-	ReliabilityBasisPoints   float32                   `json:"reliabilityBasisPoints"`
-	RestrictedUntil          *string                   `json:"restrictedUntil,omitempty"`
+	ReliabilityBasisPoints   int                       `json:"reliabilityBasisPoints"`
+	RestrictedUntil          *time.Time                `json:"restrictedUntil,omitempty"`
 	RestrictionReason        *MachineRestrictionReason `json:"restrictionReason,omitempty"`
-	SuccessfulSamples        float32                   `json:"successfulSamples"`
+	SuccessfulSamples        int                       `json:"successfulSamples"`
 	TrustStage               MachineTrustStage         `json:"trustStage"`
-	UnattributedFailureCount float32                   `json:"unattributedFailureCount"`
+	UnattributedFailureCount int                       `json:"unattributedFailureCount"`
 
 	// UptimeBasisPoints Decayed share of time the platform saw the machine online, in basis points
-	UptimeBasisPoints float32 `json:"uptimeBasisPoints"`
+	UptimeBasisPoints int `json:"uptimeBasisPoints"`
 }
 
 // MachineTrustDtoQualificationState defines model for MachineTrustDto.QualificationState.
@@ -3952,8 +3936,8 @@ type MachineTunnelBindingAcknowledgementDto struct {
 	BindingRevision         int32              `json:"bindingRevision"`
 	Carrier                 TunnelCarrier      `json:"carrier"`
 	ConnectionId            openapi_types.UUID `json:"connectionId"`
-	LossRatio               float32            `json:"lossRatio"`
-	SmoothedRttMilliseconds float32            `json:"smoothedRttMilliseconds"`
+	LossRatio               float64            `json:"lossRatio"`
+	SmoothedRttMilliseconds float64            `json:"smoothedRttMilliseconds"`
 }
 
 // MachineTunnelBindingAcknowledgementResponseDto defines model for MachineTunnelBindingAcknowledgementResponseDto.
@@ -4045,7 +4029,7 @@ type MachineUpdateDecision struct {
 	UpdateNow bool `json:"updateNow"`
 }
 
-// MachineUpdateDecisionReason required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly
+// MachineUpdateDecisionReason defines model for MachineUpdateDecisionReason.
 type MachineUpdateDecisionReason string
 
 // MachineUpdatePhase defines model for MachineUpdatePhase.
@@ -4113,10 +4097,10 @@ type MachineUsageRuntimeState string
 // MachineUtilization defines model for MachineUtilization.
 type MachineUtilization struct {
 	// LastMonthBasisPoints Share of listed capacity rented in the last 30 days, basis points; null when not listed
-	LastMonthBasisPoints *float32 `json:"lastMonthBasisPoints"`
+	LastMonthBasisPoints *int `json:"lastMonthBasisPoints"`
 
 	// LastWeekBasisPoints Share of listed capacity rented in the last 7 days (GPUs for GPU machines, vCPUs otherwise), basis points; null when not listed
-	LastWeekBasisPoints *float32 `json:"lastWeekBasisPoints"`
+	LastWeekBasisPoints *int `json:"lastWeekBasisPoints"`
 }
 
 // MachineVerification defines model for MachineVerification.
@@ -4133,16 +4117,16 @@ type MachineVerification struct {
 // MachineVerificationChecklist defines model for MachineVerificationChecklist.
 type MachineVerificationChecklist struct {
 	// Benchmark An unexpired benchmark passed for the current hardware inventory
-	Benchmark         bool    `json:"benchmark"`
-	DiskMinimum       bool    `json:"diskMinimum"`
-	FingerprintUnique bool    `json:"fingerprintUnique"`
-	ListedDays        float32 `json:"listedDays"`
-	NetworkMinimum    bool    `json:"networkMinimum"`
+	Benchmark         bool `json:"benchmark"`
+	DiskMinimum       bool `json:"diskMinimum"`
+	FingerprintUnique bool `json:"fingerprintUnique"`
+	ListedDays        int  `json:"listedDays"`
+	NetworkMinimum    bool `json:"networkMinimum"`
 
 	// PayoutWallet A verified payout wallet that is not sanctioned is linked
-	PayoutWallet        bool    `json:"payoutWallet"`
-	SpotChecksPassed30d float32 `json:"spotChecksPassed30d"`
-	UptimeBasisPoints   float32 `json:"uptimeBasisPoints"`
+	PayoutWallet        bool `json:"payoutWallet"`
+	SpotChecksPassed30d int  `json:"spotChecksPassed30d"`
+	UptimeBasisPoints   int  `json:"uptimeBasisPoints"`
 }
 
 // MachineVoucherSigner defines model for MachineVoucherSigner.
@@ -4161,7 +4145,7 @@ type MachineVoucherSigner struct {
 // NetworkProtocol defines model for NetworkProtocol.
 type NetworkProtocol string
 
-// PayoutReadiness Whether the organization that owns the machine has a payout wallet that can receive its earnings
+// PayoutReadiness defines model for PayoutReadiness.
 type PayoutReadiness string
 
 // PollJobsResponse defines model for PollJobsResponse.
@@ -4179,31 +4163,31 @@ type PriceCard struct {
 	DiskGibMonthMicroUsd string `json:"diskGibMonthMicroUsd"`
 
 	// GpuCount Benchmarked GPUs the card prices
-	GpuCount float32 `json:"gpuCount"`
+	GpuCount int `json:"gpuCount"`
 
 	// GpuHourMicroUsd Host rate per GPU-hour, micro-USD; zero on machines without GPUs
 	GpuHourMicroUsd string             `json:"gpuHourMicroUsd"`
 	Id              openapi_types.UUID `json:"id"`
 
 	// InterruptibleBasisPoints Share of the rates charged for interruptible sandboxes, basis points
-	InterruptibleBasisPoints float32 `json:"interruptibleBasisPoints"`
+	InterruptibleBasisPoints int `json:"interruptibleBasisPoints"`
 
 	// MachineHourMicroUsd Host price of the whole machine for an hour at these rates, micro-USD; the host keeps all of it
 	MachineHourMicroUsd string             `json:"machineHourMicroUsd"`
 	MachineId           openapi_types.UUID `json:"machineId"`
 
 	// MemoryGib Benchmarked GiB of memory the card prices
-	MemoryGib float32 `json:"memoryGib"`
+	MemoryGib int `json:"memoryGib"`
 
 	// MemoryGibHourMicroUsd Host rate per GiB of memory per hour, micro-USD
 	MemoryGibHourMicroUsd string `json:"memoryGibHourMicroUsd"`
 
 	// Vcpu Benchmarked vCPUs the card prices
-	Vcpu float32 `json:"vcpu"`
+	Vcpu int `json:"vcpu"`
 
 	// VcpuHourMicroUsd Host rate per vCPU-hour, micro-USD
-	VcpuHourMicroUsd string  `json:"vcpuHourMicroUsd"`
-	Version          float32 `json:"version"`
+	VcpuHourMicroUsd string `json:"vcpuHourMicroUsd"`
+	Version          int    `json:"version"`
 }
 
 // PriceCardPage defines model for PriceCardPage.
@@ -4319,7 +4303,7 @@ type PublicSettlementConfig struct {
 }
 
 // PublicSettlementConfigChainId EIP-155 chain id of the settlement chain
-type PublicSettlementConfigChainId float32
+type PublicSettlementConfigChainId float64
 
 // RatePercentiles defines model for RatePercentiles.
 type RatePercentiles struct {
@@ -4378,7 +4362,7 @@ type ResolveSshRelayDto struct {
 	Token string `json:"token"`
 }
 
-// SandboxCapability Guest capabilities supplied by the bundle
+// SandboxCapability defines model for SandboxCapability.
 type SandboxCapability string
 
 // SettleMachineChannels defines model for SettleMachineChannels.
@@ -4402,7 +4386,7 @@ type SettleMachineChannels struct {
 // SignupMode Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
 type SignupMode string
 
-// SocialProvider Social sign-in providers enabled on this deployment
+// SocialProvider defines model for SocialProvider.
 type SocialProvider string
 
 // SpeedtestTokenKey defines model for SpeedtestTokenKey.
@@ -4455,7 +4439,7 @@ type UpdateMachineListing struct {
 	InterruptibleEnabled *bool `json:"interruptibleEnabled,omitempty"`
 
 	// MonthlyTrafficCapGb Monthly traffic cap, GB, after which the machine takes no new sandboxes; null removes it
-	MonthlyTrafficCapGb *float32          `json:"monthlyTrafficCapGb,omitempty"`
+	MonthlyTrafficCapGb *int              `json:"monthlyTrafficCapGb,omitempty"`
 	State               ListingState      `json:"state"`
 	Visibility          ListingVisibility `json:"visibility"`
 }
@@ -4466,7 +4450,7 @@ type UpdateMachineSchedulingDto struct {
 	Unschedulable bool `json:"unschedulable"`
 }
 
-// VoucherLimit Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
+// VoucherLimit defines model for VoucherLimit.
 type VoucherLimit string
 
 // VoucherSigningMode defines model for VoucherSigningMode.
@@ -4549,7 +4533,7 @@ type ListHostMachinesParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit Number of results per page
-	Limit *float32 `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // UpdateMachineListingParams defines parameters for UpdateMachineListing.
@@ -4564,7 +4548,7 @@ type ListMachinePriceCardsParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit Number of results per page
-	Limit *float32 `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CreateMachinePriceCardParams defines parameters for CreateMachinePriceCard.
@@ -4575,11 +4559,11 @@ type CreateMachinePriceCardParams struct {
 
 // PollJobsParams defines parameters for PollJobs.
 type PollJobsParams struct {
-	// Timeout Timeout in seconds for long polling (default and maximum: 25)
-	Timeout *float32 `form:"timeout,omitempty" json:"timeout,omitempty"`
+	// Timeout Timeout in seconds for long polling
+	Timeout *int `form:"timeout,omitempty" json:"timeout,omitempty"`
 
-	// Limit Maximum number of jobs to return (default: 10, max: 100)
-	Limit *float32 `form:"limit,omitempty" json:"limit,omitempty"`
+	// Limit Maximum number of jobs to return
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ListMachinesParams defines parameters for ListMachines.
@@ -4588,7 +4572,7 @@ type ListMachinesParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit Number of results per page
-	Limit *float32 `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Location Only machines in this continent (e.g. europe) or ISO 3166-1 alpha-2 country (e.g. DE)
 	Location *string `form:"location,omitempty" json:"location,omitempty"`
@@ -4625,7 +4609,7 @@ type ListMachineUsagePlacementsParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit Number of results per page
-	Limit *float32 `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // EnrollDevelopmentMachineJSONRequestBody defines body for EnrollDevelopmentMachine for application/json ContentType.
@@ -4732,6 +4716,94 @@ type CreateIspComplaintJSONRequestBody = CreateIspComplaint
 
 // ResolveSshAccessRelayJSONRequestBody defines body for ResolveSshAccessRelay for application/json ContentType.
 type ResolveSshAccessRelayJSONRequestBody = ResolveSshRelayDto
+
+// AsJobExecutionResultDtoEvidence0 returns the union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as a JobExecutionResultDtoEvidence0
+func (t JobExecutionResultDto_Evidence_AdditionalProperties) AsJobExecutionResultDtoEvidence0() (JobExecutionResultDtoEvidence0, error) {
+	var body JobExecutionResultDtoEvidence0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromJobExecutionResultDtoEvidence0 overwrites any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as the provided JobExecutionResultDtoEvidence0
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) FromJobExecutionResultDtoEvidence0(v JobExecutionResultDtoEvidence0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeJobExecutionResultDtoEvidence0 performs a merge with any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties, using the provided JobExecutionResultDtoEvidence0
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) MergeJobExecutionResultDtoEvidence0(v JobExecutionResultDtoEvidence0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsJobExecutionResultDtoEvidence1 returns the union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as a JobExecutionResultDtoEvidence1
+func (t JobExecutionResultDto_Evidence_AdditionalProperties) AsJobExecutionResultDtoEvidence1() (JobExecutionResultDtoEvidence1, error) {
+	var body JobExecutionResultDtoEvidence1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromJobExecutionResultDtoEvidence1 overwrites any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as the provided JobExecutionResultDtoEvidence1
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) FromJobExecutionResultDtoEvidence1(v JobExecutionResultDtoEvidence1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeJobExecutionResultDtoEvidence1 performs a merge with any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties, using the provided JobExecutionResultDtoEvidence1
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) MergeJobExecutionResultDtoEvidence1(v JobExecutionResultDtoEvidence1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsJobExecutionResultDtoEvidence2 returns the union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as a JobExecutionResultDtoEvidence2
+func (t JobExecutionResultDto_Evidence_AdditionalProperties) AsJobExecutionResultDtoEvidence2() (JobExecutionResultDtoEvidence2, error) {
+	var body JobExecutionResultDtoEvidence2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromJobExecutionResultDtoEvidence2 overwrites any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties as the provided JobExecutionResultDtoEvidence2
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) FromJobExecutionResultDtoEvidence2(v JobExecutionResultDtoEvidence2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeJobExecutionResultDtoEvidence2 performs a merge with any union data inside the JobExecutionResultDto_Evidence_AdditionalProperties, using the provided JobExecutionResultDtoEvidence2
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) MergeJobExecutionResultDtoEvidence2(v JobExecutionResultDtoEvidence2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t JobExecutionResultDto_Evidence_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *JobExecutionResultDto_Evidence_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -7380,7 +7452,7 @@ func NewListHostMachinesRequest(server string, params *ListHostMachinesParams) (
 
 		if params.Limit != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -7615,7 +7687,7 @@ func NewListMachinePriceCardsRequest(server string, machineId string, params *Li
 
 		if params.Limit != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -7763,7 +7835,7 @@ func NewPollJobsRequest(server string, params *PollJobsParams) (*http.Request, e
 
 		if params.Timeout != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timeout", *params.Timeout, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timeout", *params.Timeout, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -7775,7 +7847,7 @@ func NewPollJobsRequest(server string, params *PollJobsParams) (*http.Request, e
 
 		if params.Limit != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -7935,7 +8007,7 @@ func NewListMachinesRequest(server string, params *ListMachinesParams) (*http.Re
 
 		if params.Limit != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9199,7 +9271,7 @@ func NewListMachineUsagePlacementsRequest(server string, params *ListMachineUsag
 
 		if params.Limit != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

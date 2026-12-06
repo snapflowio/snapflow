@@ -7,156 +7,101 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-	ArrayMaxSize,
-	IsBoolean,
-	IsDateString,
-	IsEnum,
-	IsInt,
-	IsIP,
-	IsUUID,
-	Max,
-	Min,
-	ValidateNested,
-} from 'class-validator';
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { ipAddress } from '../../common/dto/fields/ip-address.field';
+import { NETWORKING_LIMITS } from '../../networking/constants/networking.constants';
 import { ABUSE_REPORT_LIMITS } from '../constants/abuse.constants';
 import {
 	CONNECTION_RECORDS,
-	IspComplaintProtocol,
+	ICMP_DESTINATION_PORT,
 } from '../constants/isp-complaint.constants';
+import { ispComplaintProtocolSchema } from '../enums/isp-complaint-protocol.enum';
 
-const MAXIMUM_PORT = 65_535;
-
-@ApiSchema({ name: 'MachineConnectionFlow' })
-export class MachineConnectionFlowDto {
-	@ApiProperty({ description: 'Destination outside the machine' })
-	@IsIP()
-	destinationAddress: string;
-
-	@ApiProperty({
-		type: 'integer',
-		minimum: 0,
-		maximum: MAXIMUM_PORT,
-		description: 'Destination port; 0 for ICMP',
+const machineConnectionFlowSchema = contract(
+	'MachineConnectionFlow',
+	z.strictObject({
+		destinationAddress: ipAddress.meta({
+			description: 'Destination outside the machine',
+		}),
+		destinationPort: z
+			.int()
+			.min(ICMP_DESTINATION_PORT)
+			.max(NETWORKING_LIMITS.maximumPort)
+			.meta({ description: 'Destination port; 0 for ICMP' }),
+		protocol: ispComplaintProtocolSchema,
+		firstSeenAt: offsetDateTime,
+		lastSeenAt: offsetDateTime,
 	})
-	@IsInt()
-	@Min(0)
-	@Max(MAXIMUM_PORT)
-	destinationPort: number;
+);
 
-	@ApiProperty({
-		enum: IspComplaintProtocol,
-		enumName: 'ConnectionProtocol',
-	})
-	@IsEnum(IspComplaintProtocol)
-	protocol: IspComplaintProtocol;
+export type MachineConnectionFlowDto = z.output<
+	typeof machineConnectionFlowSchema
+>;
 
-	@ApiProperty({ type: String, format: 'date-time' })
-	@IsDateString({ strict: true })
-	firstSeenAt: string;
-
-	@ApiProperty({ type: String, format: 'date-time' })
-	@IsDateString({ strict: true })
-	lastSeenAt: string;
-}
-
-abstract class WorkloadConnectionsDto {
-	@ApiProperty({
-		type: [MachineConnectionFlowDto],
-		maxItems: CONNECTION_RECORDS.maximumPerReport,
-	})
-	@ArrayMaxSize(CONNECTION_RECORDS.maximumPerReport)
-	@ValidateNested({ each: true })
-	@Type(() => MachineConnectionFlowDto)
-	flows: MachineConnectionFlowDto[];
-
-	@ApiProperty({
+const workloadConnectionsShape = {
+	flows: z
+		.array(machineConnectionFlowSchema)
+		.max(CONNECTION_RECORDS.maximumPerReport),
+	overflowed: z.boolean().meta({
 		description:
 			'The workload reached more destinations than the machine records in one report, so some of its flows are missing',
-	})
-	@IsBoolean()
-	overflowed: boolean;
-}
+	}),
+};
 
-@ApiSchema({ name: 'MachineSandboxConnections' })
-export class MachineSandboxConnectionsDto extends WorkloadConnectionsDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	sandboxId: string;
-}
+const machineSandboxConnectionsSchema = contract(
+	'MachineSandboxConnections',
+	z.strictObject({ ...workloadConnectionsShape, sandboxId: z.uuid() })
+);
 
-@ApiSchema({ name: 'MachineBuilderConnections' })
-export class MachineBuilderConnectionsDto extends WorkloadConnectionsDto {
-	@ApiProperty({
-		format: 'uuid',
-		description: 'The image builder VM that opened the flows',
+const machineBuilderConnectionsSchema = contract(
+	'MachineBuilderConnections',
+	z.strictObject({
+		...workloadConnectionsShape,
+		builderId: z
+			.uuid()
+			.meta({ description: 'The image builder VM that opened the flows' }),
+		organizationId: z.uuid().meta({
+			description: 'The organization whose image builds the builder runs',
+		}),
 	})
-	@IsUUID()
-	builderId: string;
+);
 
-	@ApiProperty({
-		format: 'uuid',
-		description: 'The organization whose image builds the builder runs',
+export const machineConnectionReportSchema = contract(
+	'MachineConnectionReport',
+	z.strictObject({
+		sandboxes: z
+			.array(machineSandboxConnectionsSchema)
+			.max(ABUSE_REPORT_LIMITS.maximumSandboxes)
+			.meta({
+				description:
+					'Destinations each sandbox reached since the last report; metadata only, no payload',
+			}),
+		builders: z
+			.array(machineBuilderConnectionsSchema)
+			.max(ABUSE_REPORT_LIMITS.maximumSandboxes)
+			.meta({
+				description:
+					'Destinations each image builder reached since the last report; metadata only, no payload',
+			}),
+		windowStart: z.iso
+			.datetime({ offset: true })
+			.meta({ description: 'Start of the period this report covers' }),
+		windowEnd: z.iso
+			.datetime({ offset: true })
+			.meta({ description: 'End of the period this report covers' }),
+		sentAt: offsetDateTime.meta({
+			description:
+				'When the machine sent this report by its own clock, so the control plane can reject periods measured by a skewed clock',
+		}),
+		complete: z.boolean().meta({
+			description:
+				'The machine sampled every sandbox throughout the period and this is the last report for it, so the reports for the period hold every flow',
+		}),
 	})
-	@IsUUID()
-	organizationId: string;
-}
+);
 
-@ApiSchema({ name: 'MachineConnectionReport' })
-export class MachineConnectionReportDto {
-	@ApiProperty({
-		type: [MachineSandboxConnectionsDto],
-		maxItems: ABUSE_REPORT_LIMITS.maximumSandboxes,
-		description:
-			'Destinations each sandbox reached since the last report; metadata only, no payload',
-	})
-	@ArrayMaxSize(ABUSE_REPORT_LIMITS.maximumSandboxes)
-	@ValidateNested({ each: true })
-	@Type(() => MachineSandboxConnectionsDto)
-	sandboxes: MachineSandboxConnectionsDto[];
-
-	@ApiProperty({
-		type: [MachineBuilderConnectionsDto],
-		maxItems: ABUSE_REPORT_LIMITS.maximumSandboxes,
-		description:
-			'Destinations each image builder reached since the last report; metadata only, no payload',
-	})
-	@ArrayMaxSize(ABUSE_REPORT_LIMITS.maximumSandboxes)
-	@ValidateNested({ each: true })
-	@Type(() => MachineBuilderConnectionsDto)
-	builders: MachineBuilderConnectionsDto[];
-
-	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		description: 'Start of the period this report covers',
-	})
-	@IsDateString({ strict: true })
-	windowStart: string;
-
-	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		description: 'End of the period this report covers',
-	})
-	@IsDateString({ strict: true })
-	windowEnd: string;
-
-	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		description:
-			'When the machine sent this report by its own clock, so the control plane can reject periods measured by a skewed clock',
-	})
-	@IsDateString({ strict: true })
-	sentAt: string;
-
-	@ApiProperty({
-		description:
-			'The machine sampled every sandbox throughout the period and this is the last report for it, so the reports for the period hold every flow',
-	})
-	@IsBoolean()
-	complete: boolean;
-}
+export type MachineConnectionReportDto = z.output<
+	typeof machineConnectionReportSchema
+>;

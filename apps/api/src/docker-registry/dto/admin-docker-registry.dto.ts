@@ -7,67 +7,43 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString, IsUrl } from 'class-validator';
-import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import {
+	registryName,
+	registryPassword,
+	registryProject,
+	registryUrl,
+	registryUsername,
+} from './fields/registry.field';
 
-const REGISTRY_URL_OPTIONS = {
-	protocols: ['http', 'https'],
-	require_protocol: true,
-	require_tld: false,
-};
+const adminDockerRegistryFields = z.strictObject({
+	name: registryName,
+	url: registryUrl,
+	username: registryUsername.nonempty(),
+	password: registryPassword.nonempty(),
+	project: registryProject,
+});
 
-@ApiSchema({ name: 'AdminCreateDockerRegistry' })
-export class AdminCreateDockerRegistryDto {
-	@ApiProperty({ description: 'Registry name' })
-	@IsString()
-	@IsSafeDisplayString()
-	name: string;
+export const adminCreateDockerRegistrySchema = contract(
+	'AdminCreateDockerRegistry',
+	adminDockerRegistryFields
+);
 
-	@ApiProperty({ description: 'Registry URL' })
-	@IsUrl(REGISTRY_URL_OPTIONS)
-	url: string;
+export type AdminCreateDockerRegistryDto = z.output<
+	typeof adminCreateDockerRegistrySchema
+>;
 
-	@ApiProperty({ description: 'Registry username' })
-	@IsString()
-	@IsNotEmpty()
-	username: string;
+export const adminUpdateDockerRegistrySchema = contract(
+	'AdminUpdateDockerRegistry',
+	adminDockerRegistryFields.extend({
+		password: registryPassword
+			.nonempty()
+			.optional()
+			.meta({ description: 'New password; omit to keep it' }),
+	})
+);
 
-	@ApiProperty({ description: 'Registry password' })
-	@IsString()
-	@IsNotEmpty()
-	password: string;
-
-	@ApiPropertyOptional({ description: 'Registry project' })
-	@IsOptional()
-	@IsString()
-	project?: string;
-}
-
-@ApiSchema({ name: 'AdminUpdateDockerRegistry' })
-export class AdminUpdateDockerRegistryDto {
-	@ApiProperty({ description: 'Registry name' })
-	@IsString()
-	@IsSafeDisplayString()
-	name: string;
-
-	@ApiProperty({ description: 'Registry URL' })
-	@IsUrl(REGISTRY_URL_OPTIONS)
-	url: string;
-
-	@ApiProperty({ description: 'Registry username' })
-	@IsString()
-	@IsNotEmpty()
-	username: string;
-
-	@ApiPropertyOptional({ description: 'New password; omit to keep it' })
-	@IsOptional()
-	@IsString()
-	@IsNotEmpty()
-	password?: string;
-
-	@ApiPropertyOptional({ description: 'Registry project' })
-	@IsOptional()
-	@IsString()
-	project?: string;
-}
+export type AdminUpdateDockerRegistryDto = z.output<
+	typeof adminUpdateDockerRegistrySchema
+>;

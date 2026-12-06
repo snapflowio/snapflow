@@ -14,10 +14,18 @@ import {
 	type AppealAbuseDecision,
 	type DmcaCounterNotice,
 } from '@snapflow/api-client';
+import { ABUSE_INTAKE_LIMITS } from '@snapflow/schemas/abuse/constants/abuse-intake.constants';
 import * as z from 'zod';
 
+type CounterNoticeStatement = {
+	[Key in keyof DmcaCounterNotice]: DmcaCounterNotice[Key] extends true
+		? Key
+		: never;
+}[keyof DmcaCounterNotice];
+
 export type AbuseAppealValues = Pick<AppealAbuseDecision, 'appeal'> &
-	DmcaCounterNotice;
+	Omit<DmcaCounterNotice, CounterNoticeStatement> &
+	Record<CounterNoticeStatement, boolean>;
 
 export type AbuseAppealTextField = {
 	[Key in keyof AbuseAppealValues]: AbuseAppealValues[Key] extends string
@@ -30,10 +38,13 @@ export type AbuseAppealStatement = Exclude<
 	AbuseAppealTextField
 >;
 
-export const ABUSE_APPEAL_LIMITS = {
-	TEXT_MAX_LENGTH: 10_000,
-	SHORT_TEXT_MAX_LENGTH: 200,
-} as const satisfies Record<string, number>;
+export const ABUSE_APPEAL_TEXT_LIMITS = {
+	appeal: ABUSE_INTAKE_LIMITS.maximumTextLength,
+	removedMaterial: ABUSE_INTAKE_LIMITS.maximumTextLength,
+	address: ABUSE_INTAKE_LIMITS.maximumTextLength,
+	phone: ABUSE_INTAKE_LIMITS.maximumNameLength,
+	signature: ABUSE_INTAKE_LIMITS.maximumSignatureLength,
+} as const satisfies Record<AbuseAppealTextField, number>;
 
 export const EMPTY_ABUSE_APPEAL: AbuseAppealValues = {
 	appeal: '',
@@ -74,7 +85,7 @@ function requiredText(message: string) {
 }
 
 function confirmedStatement(message: string) {
-	return z.boolean().refine((checked) => checked, message);
+	return z.boolean().refine((checked): checked is true => checked, message);
 }
 
 const APPEAL_SCHEMA = z.object({
@@ -118,17 +129,7 @@ export function toAppealAbuseDecision(
 	values: AbuseAppealValues,
 	counterNoticeRequired: boolean
 ): AppealAbuseDecision {
-	const { appeal, ...counterNotice } = values;
-	return {
-		appeal: appeal.trim(),
-		counterNotice: counterNoticeRequired
-			? {
-					...counterNotice,
-					removedMaterial: counterNotice.removedMaterial.trim(),
-					address: counterNotice.address.trim(),
-					phone: counterNotice.phone.trim(),
-					signature: counterNotice.signature.trim(),
-				}
-			: undefined,
-	};
+	if (!counterNoticeRequired) return { appeal: values.appeal.trim() };
+	const { appeal, ...counterNotice } = COUNTER_NOTICE_SCHEMA.parse(values);
+	return { appeal, counterNotice };
 }

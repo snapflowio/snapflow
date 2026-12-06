@@ -14,9 +14,10 @@ import {
 	verify,
 } from 'node:crypto';
 import { millisecondsBetween } from '../../../common/utils/time.util';
-import { EDGE_IDENTITY } from '../../constants/edge.constants';
-
-const BASE64_URL_PATTERN = /^[A-Za-z0-9_-]+$/;
+import {
+	BASE64_URL_PATTERN,
+	EDGE_IDENTITY,
+} from '../../constants/edge.constants';
 
 export function hashEdgeSecret(value: string): string {
 	return createHash(EDGE_IDENTITY.hashAlgorithm).update(value).digest('hex');

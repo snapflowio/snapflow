@@ -7,9 +7,17 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum VolumeBackupState {
 	NONE = 'none',
 	PENDING = 'pending',
 	COMPLETED = 'completed',
 	ERROR = 'error',
 }
+
+export const volumeBackupStateSchema = contract(
+	'VolumeBackupState',
+	z.enum(VolumeBackupState)
+);

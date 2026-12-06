@@ -20,11 +20,14 @@ import { SkipThrottle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
 import { RateLimitThrottler } from '../../infra/rate-limit/constants/rate-limit-policy.constants';
 import {
-	AbuseReportReceiptDto,
-	CreateAbuseReportDto,
+	type AbuseReportReceiptDto,
+	abuseReportReceiptSchema,
+	type CreateAbuseReportDto,
+	createAbuseReportSchema,
 } from '../dto/abuse-report-intake.dto';
 import { AbuseIntakeService } from '../services/abuse-intake.service';
 
@@ -43,13 +46,16 @@ export class AbuseReportController {
 			'Report abuse on a Snapflow-hosted URL; files are never accepted, only the exact URL',
 		operationId: 'submitAbuseReport',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: AbuseReportReceiptDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: abuseReportReceiptSchema,
+	})
 	@ApiResponse({
 		status: HttpStatus.FORBIDDEN,
 		description: 'The human verification check failed',
 	})
 	submit(
-		@Body() report: CreateAbuseReportDto,
+		@Body({ schema: createAbuseReportSchema }) report: CreateAbuseReportDto,
 		@Req() request: Request
 	): Promise<AbuseReportReceiptDto> {
 		return this.intake.submit(report, request.ip);

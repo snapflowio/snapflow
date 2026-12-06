@@ -35,7 +35,7 @@ const (
 	sampleInterval           = 5 * time.Second
 )
 
-func offerUsagePercentage(offered int64, unitBytes, availableBytes uint64) float32 {
+func offerUsagePercentage(offered int64, unitBytes, availableBytes uint64) float64 {
 	if offered <= 0 {
 		return 0
 	}
@@ -43,7 +43,7 @@ func offerUsagePercentage(offered int64, unitBytes, availableBytes uint64) float
 	if availableBytes >= offeredBytes {
 		return 0
 	}
-	return float32(offeredBytes-availableBytes) / float32(offeredBytes) * fullPercentage
+	return float64(offeredBytes-availableBytes) / float64(offeredBytes) * fullPercentage
 }
 
 type RuntimeSource interface {
@@ -67,7 +67,7 @@ type Collector struct {
 	resourcesMutex      sync.RWMutex
 	allocated           microvm.Allocation
 	support             microvm.Allocation
-	startedSandboxCount float32
+	startedSandboxCount int
 }
 
 type CPUSnapshot struct {
@@ -122,13 +122,13 @@ func (c *Collector) collect(ctx context.Context) (*readiness.HostMetrics, error)
 	if cpuCount <= 0 {
 		return nil, errors.New("host CPU count must be greater than zero")
 	}
-	metrics.CPULoadAverage = float32(loadAvg.Load15) / float32(cpuCount)
+	metrics.CPULoadAverage = loadAvg.Load15 / float64(cpuCount)
 
 	cpuUsage, err := c.collectCPUUsageAverage()
 	if err != nil {
 		return nil, fmt.Errorf("failed to collect CPU usage: %w", err)
 	}
-	metrics.CPUUsagePercentage = float32(cpuUsage)
+	metrics.CPUUsagePercentage = cpuUsage
 
 	capacity, err := c.runtime.Capacity(ctx)
 	if err != nil {
@@ -147,26 +147,26 @@ func (c *Collector) collect(ctx context.Context) (*readiness.HostMetrics, error)
 	}
 	metrics.DiskUsagePercentage = offerUsagePercentage(capacity.DiskGiB, bytesPerGiB, diskStats.Free)
 
-	metrics.CPUCapacity = float32(capacity.CPUVCPUs)
+	metrics.CPUCapacity = float64(capacity.CPUVCPUs)
 	metrics.AllocatableMemoryMiB = capacity.MemoryMiB
 	metrics.VMMemoryOverheadMiB = capacity.VMMemoryOverheadMiB
 	metrics.VCPUGranularity = capacity.CPUGranularity
-	metrics.DiskCapacityGiB = float32(capacity.DiskGiB)
+	metrics.DiskCapacityGiB = float64(capacity.DiskGiB)
 	metrics.GPUCapacity = int(capacity.GPUCount)
 
 	imageCount, err := c.runtime.ImageCount(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get snapshot count: %w", err)
 	}
-	metrics.SnapshotCount = float32(imageCount)
+	metrics.SnapshotCount = imageCount
 
 	c.resourcesMutex.RLock()
-	metrics.AllocatedCPU = float32(c.allocated.CPUVCPUs)
+	metrics.AllocatedCPU = float64(c.allocated.CPUVCPUs)
 	metrics.AllocatedMemoryMiB = c.allocated.MemoryMiB
-	metrics.AllocatedDiskGiB = float32(c.allocated.DiskGiB)
-	metrics.SupportCPU = float32(c.support.CPUVCPUs)
+	metrics.AllocatedDiskGiB = float64(c.allocated.DiskGiB)
+	metrics.SupportCPU = float64(c.support.CPUVCPUs)
 	metrics.SupportMemoryMiB = c.support.MemoryMiB
-	metrics.SupportDiskGiB = float32(c.support.DiskGiB)
+	metrics.SupportDiskGiB = float64(c.support.DiskGiB)
 	metrics.StartedSandboxCount = c.startedSandboxCount
 	c.resourcesMutex.RUnlock()
 
@@ -263,7 +263,7 @@ func (c *Collector) recordAllocatedResources(ctx context.Context) {
 		c.log.ErrorContext(ctx, "Failed to inspect microVM inventory", "error", err)
 		return
 	}
-	var startedSandboxCount float32
+	var startedSandboxCount int
 	for _, observation := range inventory {
 		if observation.Info.State == microvm.StateStarted {
 			startedSandboxCount++

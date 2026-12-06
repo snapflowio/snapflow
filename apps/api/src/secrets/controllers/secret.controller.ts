@@ -27,9 +27,12 @@ import {
 	ApiBearerAuth,
 	ApiHeader,
 	ApiOperation,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
+import {
+	type CursorPageQuery,
+	cursorPageQuerySchema,
+} from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import type { Response } from 'express';
 import {
 	Audit,
@@ -40,24 +43,35 @@ import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
 import { parseRequiredResourceVersion } from '../../infra/database/utils/resource-version.util';
 import { RateLimitThrottler } from '../../infra/rate-limit/constants/rate-limit-policy.constants';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import {
-	CreateSecretDto,
-	CreateSecretVersionDto,
-	ReplaceSandboxSecretBindingsDto,
-	SandboxSecretBindingSetDto,
-	SecretDto,
-	SecretPageDto,
-	SecretVersionDto,
-	SecretVersionPageDto,
-	UpdateSecretDto,
+	type CreateSecretDto,
+	type CreateSecretVersionDto,
+	createSecretSchema,
+	createSecretVersionSchema,
+	type ReplaceSandboxSecretBindingsDto,
+	replaceSandboxSecretBindingsSchema,
+	type SandboxSecretBindingSetDto,
+	type SecretDto,
+	type SecretPageDto,
+	type SecretVersionDto,
+	type SecretVersionPageDto,
+	sandboxSecretBindingSetSchema,
+	secretPageSchema,
+	secretSchema,
+	secretVersionPageSchema,
+	secretVersionSchema,
+	toSecretDto,
+	toSecretVersionDto,
+	type UpdateSecretDto,
+	updateSecretSchema,
 } from '../dto/secret.dto';
 import { SecretService } from '../services/secret.service';
 import { SecretResourceService } from '../services/secret-resource.service';
@@ -75,24 +89,30 @@ export class SecretController {
 
 	@Get()
 	@ApiOperation({ operationId: 'listSecrets', summary: 'List secret metadata' })
-	@ApiResponse({ status: HttpStatus.OK, type: SecretPageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: secretPageSchema,
+	})
 	@RequiredOrganizationPermissions({ secrets: ['read'] })
 	list(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Query() query: CursorPageQueryDto
+		@Query({ schema: cursorPageQuerySchema }) query: CursorPageQuery
 	): Promise<SecretPageDto> {
 		return this.secrets.list(context.organizationId, query.limit, query.cursor);
 	}
 
 	@Get(':secretId')
 	@ApiOperation({ operationId: 'getSecret', summary: 'Get secret metadata' })
-	@ApiResponse({ status: HttpStatus.OK, type: SecretDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: secretSchema,
+	})
 	@RequiredOrganizationPermissions({ secrets: ['read'] })
 	async get(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('secretId', ParseUUIDPipe) secretId: string
 	): Promise<SecretDto> {
-		return SecretDto.from(
+		return toSecretDto(
 			await this.secrets.findOne(context.organizationId, secretId)
 		);
 	}
@@ -104,7 +124,10 @@ export class SecretController {
 		operationId: 'createSecret',
 		summary: 'Create a secret and its first immutable version',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: SecretDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: secretSchema,
+	})
 	@RequiredOrganizationPermissions({ secrets: ['write'] })
 	@Audit({
 		action: AuditAction.CREATE,
@@ -120,7 +143,7 @@ export class SecretController {
 	async create(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() input: CreateSecretDto,
+		@Body({ schema: createSecretSchema }) input: CreateSecretDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<SecretDto> {
 		const result = await this.idempotency.execute(
@@ -140,7 +163,7 @@ export class SecretController {
 					manager
 				);
 				return {
-					body: SecretDto.from(secret),
+					body: toSecretDto(secret),
 					status: HttpStatus.CREATED,
 					resource: { type: AuditTarget.SECRET, id: secret.id },
 				};
@@ -156,13 +179,16 @@ export class SecretController {
 		summary: 'Update secret metadata',
 	})
 	@ApiHeader(CustomHeaders.IF_MATCH)
-	@ApiResponse({ status: HttpStatus.OK, type: SecretDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: secretSchema,
+	})
 	@RequiredOrganizationPermissions({ secrets: ['write'] })
 	async update(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('secretId', ParseUUIDPipe) secretId: string,
 		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
-		@Body() input: UpdateSecretDto
+		@Body({ schema: updateSecretSchema }) input: UpdateSecretDto
 	): Promise<SecretDto> {
 		const secret = await this.secrets.update(
 			context.organizationId,
@@ -170,7 +196,7 @@ export class SecretController {
 			parseRequiredResourceVersion(ifMatch),
 			input
 		);
-		return SecretDto.from(secret);
+		return toSecretDto(secret);
 	}
 
 	@Get(':secretId/versions')
@@ -178,12 +204,15 @@ export class SecretController {
 		operationId: 'listSecretVersions',
 		summary: 'List immutable secret versions',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SecretVersionPageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: secretVersionPageSchema,
+	})
 	@RequiredOrganizationPermissions({ secrets: ['read'] })
 	listVersions(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('secretId', ParseUUIDPipe) secretId: string,
-		@Query() query: CursorPageQueryDto
+		@Query({ schema: cursorPageQuerySchema }) query: CursorPageQuery
 	): Promise<SecretVersionPageDto> {
 		return this.secrets.listVersions(
 			context.organizationId,
@@ -200,13 +229,17 @@ export class SecretController {
 		operationId: 'createSecretVersion',
 		summary: 'Create a new immutable secret version',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: SecretVersionDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: secretVersionSchema,
+	})
 	@RequiredOrganizationPermissions({ secrets: ['write'] })
 	async createVersion(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('secretId', ParseUUIDPipe) secretId: string,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() input: CreateSecretVersionDto,
+		@Body({ schema: createSecretVersionSchema })
+		input: CreateSecretVersionDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<SecretVersionDto> {
 		const result = await this.idempotency.execute(
@@ -219,7 +252,7 @@ export class SecretController {
 				fingerprintInput: { secretId, ...input },
 			},
 			async (manager) => ({
-				body: SecretVersionDto.from(
+				body: toSecretVersionDto(
 					await this.secrets.createVersion(
 						context.organizationId,
 						secretId,
@@ -242,7 +275,10 @@ export class SecretController {
 		summary: 'Revoke a non-current secret version',
 	})
 	@ApiHeader(CustomHeaders.IF_MATCH)
-	@ApiResponse({ status: HttpStatus.OK, type: SecretVersionDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: secretVersionSchema,
+	})
 	@RequiredOrganizationPermissions({ secrets: ['write'] })
 	async revokeVersion(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
@@ -256,7 +292,7 @@ export class SecretController {
 			version,
 			parseRequiredResourceVersion(ifMatch)
 		);
-		return SecretVersionDto.from(revoked);
+		return toSecretVersionDto(revoked);
 	}
 
 	@Get('sandbox/:sandboxId/bindings')
@@ -264,7 +300,10 @@ export class SecretController {
 		operationId: 'getSandboxSecretBindings',
 		summary: 'Get pinned sandbox secret binding metadata',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SandboxSecretBindingSetDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: sandboxSecretBindingSetSchema,
+	})
 	@RequiredOrganizationPermissions({ secrets: ['read'] })
 	getSandboxBindings(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
@@ -284,14 +323,18 @@ export class SecretController {
 		operationId: 'replaceSandboxSecretBindings',
 		summary: 'Replace pinned bindings for a stopped sandbox',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SandboxSecretBindingSetDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: sandboxSecretBindingSetSchema,
+	})
 	@RequiredOrganizationPermissions({ secrets: ['write'] })
 	async replaceSandboxBindings(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('sandboxId', ParseUUIDPipe) sandboxId: string,
 		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() input: ReplaceSandboxSecretBindingsDto,
+		@Body({ schema: replaceSandboxSecretBindingsSchema })
+		input: ReplaceSandboxSecretBindingsDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<SandboxSecretBindingSetDto> {
 		const expectedVersion = parseRequiredResourceVersion(ifMatch);

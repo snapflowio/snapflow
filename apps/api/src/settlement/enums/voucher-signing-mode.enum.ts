@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const VoucherSigningMode = {
 	DELEGATED: 'delegated',
 	CLIENT: 'client',
@@ -14,3 +17,8 @@ export const VoucherSigningMode = {
 
 export type VoucherSigningMode =
 	(typeof VoucherSigningMode)[keyof typeof VoucherSigningMode];
+
+export const voucherSigningModeSchema = contract(
+	'VoucherSigningMode',
+	z.enum(VoucherSigningMode)
+);

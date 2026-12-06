@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import type { RedisOptions } from 'ioredis';
-import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
 import { REDIS_RECONNECT_BACKOFF } from '../../../config/constants/redis-connection.constants';
 
 export const THROTTLER_REDIS_CONNECTION = 'throttler';

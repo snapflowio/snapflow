@@ -1,0 +1,106 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+import { httpProtocolUrl } from '@snapflow/schemas/common/fields/string.field';
+import { uniqueItems } from '@snapflow/schemas/common/refinements/unique-items.refinement';
+import {
+	contract,
+	discriminatedContract,
+} from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import {
+	nonnegativeInteger,
+	positiveInteger,
+} from '../../common/dto/fields/number.field';
+import { HTTP_EXPOSURE_PATH_PATTERN } from '../constants/exposure.constants';
+import { NETWORKING_LIMITS } from '../constants/networking.constants';
+import { exposureVisibilitySchema } from '../enums/exposure-visibility.enum';
+import { httpUpstreamProtocolSchema } from '../enums/http-upstream-protocol.enum';
+import { NETWORK_PROTOCOL } from '../enums/network-protocol.enum';
+import { proxyProtocolSchema } from '../enums/proxy-protocol.enum';
+
+const HTTP_EXPOSURE_POLICY_DEFAULTS = {
+	path: '/',
+	stripPath: false,
+	forceHttps: true,
+} as const;
+
+const timeoutSeconds = nonnegativeInteger.max(
+	NETWORKING_LIMITS.maximumTimeoutSeconds
+);
+
+const positiveTimeoutSeconds = positiveInteger.max(
+	NETWORKING_LIMITS.maximumTimeoutSeconds
+);
+
+const connectionOrFlowLimit = positiveInteger.max(
+	NETWORKING_LIMITS.maximumConnectionOrFlowLimit
+);
+
+const httpExposurePolicySchema = contract(
+	'HttpExposurePolicyDto',
+	z.strictObject({
+		protocol: z.literal(NETWORK_PROTOCOL.HTTP),
+		visibility: exposureVisibilitySchema,
+		path: z
+			.string()
+			.max(NETWORKING_LIMITS.maximumHttpPathLength)
+			.regex(HTTP_EXPOSURE_PATH_PATTERN)
+			.meta({ default: HTTP_EXPOSURE_POLICY_DEFAULTS.path }),
+		stripPath: z
+			.boolean()
+			.meta({ default: HTTP_EXPOSURE_POLICY_DEFAULTS.stripPath }),
+		forceHttps: z
+			.boolean()
+			.meta({ default: HTTP_EXPOSURE_POLICY_DEFAULTS.forceHttps }),
+		maxBodyBytes: nonnegativeInteger.max(
+			NETWORKING_LIMITS.maximumHttpBodyBytes
+		),
+		readTimeoutSeconds: timeoutSeconds,
+		sendTimeoutSeconds: timeoutSeconds,
+		retries: nonnegativeInteger.max(NETWORKING_LIMITS.maximumRetries),
+		streaming: z.boolean(),
+		upstreamProtocol: httpUpstreamProtocolSchema,
+		allowedOrigins: z
+			.array(httpProtocolUrl)
+			.max(NETWORKING_LIMITS.maximumAllowedOrigins)
+			.check(uniqueItems),
+		allowCredentials: z.boolean(),
+		showBrowserWarning: z.boolean(),
+	})
+);
+
+const tcpExposurePolicySchema = contract(
+	'TcpExposurePolicyDto',
+	z.strictObject({
+		protocol: z.literal(NETWORK_PROTOCOL.TCP),
+		proxyProtocol: proxyProtocolSchema,
+		idleTimeoutSeconds: positiveTimeoutSeconds,
+		connectionLimit: connectionOrFlowLimit,
+	})
+);
+
+const udpExposurePolicySchema = contract(
+	'UdpExposurePolicyDto',
+	z.strictObject({
+		protocol: z.literal(NETWORK_PROTOCOL.UDP),
+		idleTimeoutSeconds: positiveTimeoutSeconds,
+		flowLimit: connectionOrFlowLimit,
+		packetsPerSecond: connectionOrFlowLimit,
+		maximumDatagramPayloadBytes: positiveInteger.max(
+			NETWORKING_LIMITS.maximumDatagramPayloadBytes
+		),
+	})
+);
+
+export const exposurePolicySchema = discriminatedContract('protocol', [
+	httpExposurePolicySchema,
+	tcpExposurePolicySchema,
+	udpExposurePolicySchema,
+]);

@@ -7,7 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum SandboxMode {
 	EPHEMERAL = 'ephemeral',
 	STANDARD = 'standard',
 }
+
+export const sandboxModeSchema = contract(
+	'SandboxMode',
+	z.enum(SandboxMode).meta({
+		description:
+			'Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.',
+	})
+);

@@ -7,12 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import * as z from 'zod';
-import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
 import {
 	MILLISECONDS_PER_DAY,
 	MILLISECONDS_PER_MINUTE,
-} from '#lib/utils/format.ts';
+} from '@snapflow/schemas/common/constants/time.constants';
+import * as z from 'zod';
+import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
 
 export const USAGE_PERIOD = {
 	TODAY: '1d',

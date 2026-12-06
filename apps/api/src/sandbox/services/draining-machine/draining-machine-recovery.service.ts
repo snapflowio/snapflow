@@ -9,7 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { SECONDS_PER_HOUR } from '../../../common/constants/time.constants';
+import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import type { Machine } from '../../../machine/entities/machine.entity';

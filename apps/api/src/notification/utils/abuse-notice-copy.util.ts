@@ -11,10 +11,8 @@ import {
 	ABUSE_CATEGORY_LABEL,
 	ABUSE_SIGNAL_LABEL,
 } from '../../abuse/constants/abuse-copy.constants';
-import {
-	AbuseReportCategory,
-	RESTRICTED_REPORT_CATEGORIES,
-} from '../../abuse/constants/abuse-report.constants';
+import { RESTRICTED_REPORT_CATEGORIES } from '../../abuse/constants/abuse-report.constants';
+import { AbuseReportCategory } from '../../abuse/enums/abuse-report-category.enum';
 import {
 	AbuseNoticeAudience,
 	AbuseNoticeKind,

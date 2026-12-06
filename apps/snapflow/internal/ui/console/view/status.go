@@ -93,11 +93,11 @@ func controlPlaneRows(machine *apiclient.MachineIdentityStatus) []string {
 	return []string{
 		Row(text.LabelState, machineState(machine)),
 		Row(text.LabelScheduling, scheduling(machine)),
-		Row(text.LabelSandboxes, text.SandboxCount(int(optionalNumber(machine.CurrentStartedSandboxes)))),
+		Row(text.LabelSandboxes, text.SandboxCount(optionalCount(machine.CurrentStartedSandboxes))),
 		Row(text.LabelCPU, text.Usage(optionalNumber(machine.CurrentCpuUsagePercentage),
 			optionalNumber(machine.CurrentAllocatedCpu), machine.Cpu, text.UnitVCPU)),
 		Row(text.LabelMemory, text.Usage(optionalNumber(machine.CurrentMemoryUsagePercentage),
-			float32(optionalCount(machine.CurrentAllocatedMemoryMiB)), float32(machine.AllocatableMemoryMiB), text.UnitMiB)),
+			float64(optionalCount(machine.CurrentAllocatedMemoryMiB)), float64(machine.AllocatableMemoryMiB), text.UnitMiB)),
 		Row(text.LabelDisk, text.Usage(optionalNumber(machine.CurrentDiskUsagePercentage),
 			optionalNumber(machine.CurrentAllocatedDiskGiB), machine.Disk, text.UnitGiB)),
 		Row(text.LabelHealth, health(machine.ServiceHealth)),
@@ -207,7 +207,7 @@ func optionalCount(value *int) int {
 	return *value
 }
 
-func optionalNumber(value *float32) float32 {
+func optionalNumber(value *float64) float64 {
 	if value == nil {
 		return 0
 	}

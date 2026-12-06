@@ -15,6 +15,7 @@ import {
 	type WebhookEndpoint,
 	WebhookEndpointDisabledReason,
 } from '@snapflow/api-client';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import * as z from 'zod';
 import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
@@ -23,7 +24,6 @@ import type {
 	StatusRingShape,
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
-import { MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 import { WEBHOOK_EVENT_TYPES, webhookEventLabel } from './webhook-events.ts';
 
 const META_SEPARATOR = ' · ';

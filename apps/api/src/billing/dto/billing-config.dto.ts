@@ -7,41 +7,40 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { MAX_MARKUP_BPS } from '@snapflow/contracts';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import { MicroUsd } from '../../common/values/micro-usd.value';
 import type { SettingsSnapshot } from '../../settings/types/settings.types';
 
-@ApiSchema({ name: 'BillingConfig' })
-export class BillingConfigDto {
-	@ApiProperty({
-		description:
-			'Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; fixed by the escrow contract',
-		maximum: MAX_MARKUP_BPS,
+export const billingConfigSchema = contract(
+	'BillingConfig',
+	z.object({
+		markupBasisPoints: z.int().max(MAX_MARKUP_BPS).meta({
+			description:
+				'Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; fixed by the escrow contract',
+		}),
+		storageMicroUsdPerGibMonth: z.string().meta({
+			description:
+				'Snapflow storage rate per GiB-month of compressed stored bytes (archives, snapshots, templates, volume backups), micro-USD',
+		}),
+		minimumDepositMicroUsd: z
+			.string()
+			.meta({ description: 'Smallest escrow deposit, micro-USD' }),
 	})
-	markupBasisPoints: number;
+);
 
-	@ApiProperty({
-		description:
-			'Snapflow storage rate per GiB-month of compressed stored bytes (archives, snapshots, templates, volume backups), micro-USD',
-	})
-	storageMicroUsdPerGibMonth: string;
+export type BillingConfigDto = z.input<typeof billingConfigSchema>;
 
-	@ApiProperty({
-		description: 'Smallest escrow deposit, micro-USD',
-	})
-	minimumDepositMicroUsd: string;
-
-	static from(
-		settings: SettingsSnapshot,
-		markupBasisPoints: number
-	): BillingConfigDto {
-		return {
-			markupBasisPoints,
-			storageMicroUsdPerGibMonth: String(settings.storageMicroUsdPerGibMonth),
-			minimumDepositMicroUsd: MicroUsd.fromCents(
-				settings.minimumDepositCents
-			).toString(),
-		};
-	}
+export function toBillingConfigDto(
+	settings: SettingsSnapshot,
+	markupBasisPoints: number
+): BillingConfigDto {
+	return {
+		markupBasisPoints,
+		storageMicroUsdPerGibMonth: String(settings.storageMicroUsdPerGibMonth),
+		minimumDepositMicroUsd: MicroUsd.fromCents(
+			settings.minimumDepositCents
+		).toString(),
+	};
 }

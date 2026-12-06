@@ -109,9 +109,4 @@ export type LimitsNoticeKind =
 
 export const LIMITS_PAGE_PATH = '/settings/limits';
 
-export const QUOTA_INCREASE_REQUEST = {
-	useCaseMinimumLength: 20,
-	useCaseMaximumLength: 2_000,
-	decisionReasonMaximumLength: 1_000,
-	historyLimit: 50,
-} as const;
+export const QUOTA_INCREASE_REQUEST_HISTORY_LIMIT = 50;

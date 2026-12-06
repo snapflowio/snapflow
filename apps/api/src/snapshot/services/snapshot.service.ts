@@ -15,6 +15,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { SortDirection } from '@snapflow/schemas/common/enums/sort-direction.enum';
 import { ID_OR_NAME_MATCH_LIMIT } from '../../common/constants/query.constants';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import type { CursorPage } from '../../common/dto/cursor-page.dto';
@@ -25,12 +26,9 @@ import { isValidUuid } from '../../common/utils/uuid.util';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service';
 import { SandboxEvents } from '../../sandbox/constants/sandbox-events.constants';
 import { SandboxCreatedEvent } from '../../sandbox/events/sandbox-create.event';
-import {
-	SnapshotSortDirection,
-	SnapshotSortField,
-} from '../dto/list-snapshots-query.dto';
 import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotErrorCode } from '../enums/snapshot-error-code.enum';
+import { SnapshotSortField } from '../enums/snapshot-sort-field.enum';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 import { SnapshotNotFoundException } from '../exceptions/snapshot-not-found.exception';
 import { touchSnapshotLastUsed } from '../queries/snapshot-last-used.query';
@@ -47,7 +45,7 @@ const SNAPSHOT_SORT_PROPERTIES = {
 type SnapshotListFilters = Readonly<{ name?: string }>;
 type SnapshotListSort = Readonly<{
 	field?: SnapshotSortField;
-	direction?: SnapshotSortDirection;
+	direction?: SortDirection;
 }>;
 
 @Injectable()
@@ -83,7 +81,7 @@ export class SnapshotService {
 	): Promise<CursorPage<Snapshot>> {
 		const name = filters?.name;
 		const sortField = sort?.field ?? SnapshotSortField.LAST_USED_AT;
-		const sortDirection = sort?.direction ?? SnapshotSortDirection.DESC;
+		const sortDirection = sort?.direction ?? SortDirection.DESC;
 		const nameFilter: FilterQuery<Snapshot> = name
 			? { name: { $ilike: containsPattern(name) } }
 			: {};
@@ -98,7 +96,7 @@ export class SnapshotService {
 			orderBy: {
 				general: QueryOrder.ASC,
 				[SNAPSHOT_SORT_PROPERTIES[sortField]]:
-					sortDirection === SnapshotSortDirection.ASC
+					sortDirection === SortDirection.ASC
 						? QueryOrder.ASC_NULLS_LAST
 						: QueryOrder.DESC_NULLS_LAST,
 				...(sortField !== SnapshotSortField.CREATED_AT && {

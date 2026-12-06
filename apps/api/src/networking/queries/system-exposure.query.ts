@@ -9,8 +9,8 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
-import { EXPOSURE_KIND } from '../constants/exposure.constants';
-import { NETWORK_PROTOCOL } from '../constants/networking.constants';
+import { EXPOSURE_KIND } from '../enums/exposure-kind.enum';
+import { NETWORK_PROTOCOL } from '../enums/network-protocol.enum';
 
 const SANDBOXES_MISSING_SYSTEM_EXPOSURES_SQL = `SELECT sandbox.id
 	FROM "sandbox" sandbox

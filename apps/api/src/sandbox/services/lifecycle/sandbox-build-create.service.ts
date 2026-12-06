@@ -31,13 +31,13 @@ import { SandboxPlacementResolverService } from '../../../placement/services/san
 import { resolveGpuTypePreferences } from '../../../placement/utils/gpu-type-preferences.util';
 import { placementRequest } from '../../../placement/utils/sandbox-placement.util';
 import { SecretService } from '../../../secrets/services/secret.service';
-import { CreateBuildInfoDto } from '../../../snapshot/dto/create-build-info.dto';
+import type { CreateBuildInfoDto } from '../../../snapshot/dto/create-build-info.dto';
 import {
 	BuildInfo,
 	generateBuildInfoHash as generateBuildSnapshotRef,
 } from '../../../snapshot/entities/build-info.entity';
 import { BUILD_SANDBOX_DEFAULT_RESOURCES } from '../../constants/sandbox-build.constants';
-import { CreateSandboxDto } from '../../dto/create-sandbox.dto';
+import type { CreateSandboxDto } from '../../dto/create-sandbox.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';

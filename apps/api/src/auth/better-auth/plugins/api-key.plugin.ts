@@ -8,12 +8,12 @@
  */
 
 import { apiKey } from '@better-auth/api-key';
-import { SECONDS_PER_DAY } from '../../../common/constants/time.constants';
+import { API_KEY_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/api-key.constants';
+import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	API_KEY_CONFIG_ID,
 	API_KEY_MAX_EXPIRATION_DAYS,
 	API_KEY_MIN_EXPIRATION_DAYS,
-	API_KEY_NAME_MAX_LENGTH,
 	API_KEY_PREFIX,
 	API_KEY_VISIBLE_CHARACTERS,
 	API_KEY_VISIBLE_SECRET_CHARACTERS,

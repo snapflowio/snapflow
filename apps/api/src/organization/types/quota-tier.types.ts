@@ -7,25 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type * as z from 'zod';
 import type { MicroUsd } from '../../common/values/micro-usd.value';
+import type {
+	quotaTierLimitsSchema,
+	quotaTierSchema,
+} from '../dto/quota-tier.dto';
 
-export interface QuotaTierLimits {
-	totalCpu: number;
-	totalMemory: number;
-	totalDisk: number;
-	totalGpu: number;
-	maxCpuPerSandbox: number;
-	maxMemoryPerSandbox: number;
-	maxDiskPerSandbox: number;
-}
+export type QuotaTierLimits = z.output<typeof quotaTierLimitsSchema>;
 
-export interface QuotaTier {
-	tier: number;
-	requiresVerifiedEmail: boolean;
-	lifetimeDepositCents: number;
-	trailingDepositCents: number;
-	limits: QuotaTierLimits;
-}
+export type QuotaTier = z.output<typeof quotaTierSchema>;
 
 export type QuotaTierLimitKey = keyof QuotaTierLimits;
 

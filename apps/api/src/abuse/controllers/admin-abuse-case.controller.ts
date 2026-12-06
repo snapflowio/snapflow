@@ -21,7 +21,6 @@ import {
 	ApiBearerAuth,
 	ApiOperation,
 	ApiParam,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import { Audit } from '../../audit/decorators/audit.decorator';
@@ -32,14 +31,18 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
 import {
-	AbuseCaseDto,
-	AbuseCaseListQueryDto,
-	AbuseCasePageDto,
+	type AbuseCaseDto,
+	type AbuseCaseListQueryDto,
+	type AbuseCasePageDto,
+	abuseCaseListQuerySchema,
+	abuseCasePageSchema,
+	abuseCaseSchema,
 } from '../dto/abuse-case.dto';
 import { AbuseCaseService } from '../services/abuse-case.service';
 
@@ -62,8 +65,10 @@ export class AdminAbuseCaseController {
 		summary: 'List sandboxes flagged for abuse, most recently seen first',
 		operationId: 'adminListAbuseCases',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: AbuseCasePageDto })
-	list(@Query() query: AbuseCaseListQueryDto): Promise<AbuseCasePageDto> {
+	@ApiContractResponse({ status: HttpStatus.OK, schema: abuseCasePageSchema })
+	list(
+		@Query({ schema: abuseCaseListQuerySchema }) query: AbuseCaseListQueryDto
+	): Promise<AbuseCasePageDto> {
 		return this.cases.list(query);
 	}
 
@@ -75,7 +80,7 @@ export class AdminAbuseCaseController {
 		operationId: 'adminResolveAbuseCase',
 	})
 	@ApiParam(CASE_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: AbuseCaseDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: abuseCaseSchema })
 	@Audit({
 		action: AuditAction.RESOLVE_ABUSE_CASE,
 		targetType: AuditTarget.ABUSE_CASE,

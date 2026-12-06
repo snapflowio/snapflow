@@ -22,9 +22,11 @@ export const MAX_MARKUP_BPS = 2000;
 
 export const SECONDS_PER_HOUR = 3600n;
 
-export const RELAYER_SETTLE_WINDOW = 86_400n;
+const SECONDS_PER_DAY = 86_400n;
 
-export const HOST_EXIT_WINDOW = 86_400n;
+export const RELAYER_SETTLE_WINDOW = SECONDS_PER_DAY;
+
+export const HOST_EXIT_WINDOW = SECONDS_PER_DAY;
 
 export const MIN_WITHDRAWAL_DELAY = RELAYER_SETTLE_WINDOW + HOST_EXIT_WINDOW;
 
@@ -51,6 +53,12 @@ export const SIGNER_BURST_HOURS = 24n;
 export const MAX_RELAY_FEE = USDC_UNIT;
 
 export const MIN_AUTO_TOP_UP_INTERVAL = 3600;
+
+export const MIN_AUTO_TOP_UPS_PER_DAY = 1;
+
+export const MAX_AUTO_TOP_UPS_PER_DAY = Math.floor(
+	Number(SECONDS_PER_DAY) / MIN_AUTO_TOP_UP_INTERVAL
+);
 
 export const MAX_BLOCK_DURATION = 7_776_000;
 

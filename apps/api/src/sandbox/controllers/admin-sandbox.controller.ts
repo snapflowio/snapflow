@@ -20,7 +20,6 @@ import {
 	ApiBearerAuth,
 	ApiOperation,
 	ApiParam,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import { Audit } from '../../audit/decorators/audit.decorator';
@@ -31,9 +30,14 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
-import { SandboxDto } from '../dto/sandbox.dto';
+import {
+	type SandboxDto,
+	sandboxSchema,
+	toSandboxDto,
+} from '../dto/sandbox.dto';
 import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxNotFoundException } from '../exceptions/sandbox-not-found.exception';
 import { SandboxRecoveryService } from '../services/lifecycle/sandbox-recovery.service';
@@ -60,10 +64,10 @@ export class AdminSandboxController {
 		description: 'ID of the sandbox',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Recovery initiated',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@Audit({
 		action: AuditAction.RECOVER,
@@ -86,6 +90,6 @@ export class AdminSandboxController {
 			sandboxId,
 			sandbox.organizationId
 		);
-		return SandboxDto.from(recoveredSandbox);
+		return toSandboxDto(recoveredSandbox);
 	}
 }

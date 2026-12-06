@@ -9,12 +9,12 @@
 
 import { OptionalProps } from '@mikro-orm/core';
 import { Entity, ManyToOne, Property } from '@mikro-orm/decorators/legacy';
+import { HOST_PROFILE_LIMITS } from '@snapflow/schemas/marketplace/constants/host-profile.constants';
 import { Organization } from '../../organization/entities/organization.entity';
 import {
 	createdAtColumn,
 	updatedAtColumn,
 } from '../../settlement/utils/settlement-columns.util';
-import { HOST_PROFILE_LIMITS } from '../constants/host-profile.constants';
 
 @Entity({ tableName: 'host_profile' })
 export class HostProfile {

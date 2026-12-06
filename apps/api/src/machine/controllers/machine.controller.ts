@@ -33,18 +33,38 @@ import { Audit, TypedRequest } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { TermsAcceptanceExempt } from '../../legal/decorators/terms-acceptance-exempt.decorator';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
-import { MachineDto, MachineListQueryDto } from '../dto/machine.dto';
-import { MachineFullDto, MachineFullPageDto } from '../dto/machine-full.dto';
-import { MachineHostSettingsDto } from '../dto/machine-host-settings.dto';
 import {
-	UpdateMachineDrainingDto,
-	UpdateMachineSchedulingDto,
+	type MachineDto,
+	type MachineListQueryDto,
+	machineListQuerySchema,
+	machineSchema,
+	toMachineDto,
+} from '../dto/machine.dto';
+import {
+	type MachineFullDto,
+	type MachineFullPageDto,
+	machineFullPageSchema,
+	machineFullSchema,
+} from '../dto/machine-full.dto';
+import {
+	type MachineHostSettingsDto,
+	machineHostSettingsSchema,
+} from '../dto/machine-host-settings.dto';
+import {
+	type UpdateMachineDrainingDto,
+	type UpdateMachineSchedulingDto,
+	updateMachineDrainingSchema,
+	updateMachineSchedulingSchema,
 } from '../dto/machine-lifecycle.dto';
-import { MachineTrustDto } from '../dto/machine-trust.dto';
+import {
+	type MachineTrustDto,
+	machineTrustSchema,
+} from '../dto/machine-trust.dto';
 import { MachineAccessGuard } from '../guards/machine-access.guard';
 import { MachineHostSettingsService } from '../services/host-settings/machine-host-settings.service';
 import { MachineAdministrationService } from '../services/machine-administration.service';
@@ -67,7 +87,7 @@ export class MachineController {
 		summary: 'Get the machine-safe machine qualification and reliability view',
 		operationId: 'getMachineTrust',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineTrustDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: machineTrustSchema })
 	@UseGuards(MachineAccessGuard)
 	@RequiredOrganizationPermissions({ machines: ['read'] })
 	getMachineTrust(
@@ -80,7 +100,7 @@ export class MachineController {
 	@HttpCode(HttpStatus.OK)
 	@ApiOperation({ summary: 'Get machine by ID', operationId: 'getMachineById' })
 	@ApiParam({ name: 'id', description: 'Machine ID', type: String })
-	@ApiResponse({ status: HttpStatus.OK, type: MachineFullDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: machineFullSchema })
 	@UseGuards(MachineAccessGuard)
 	@RequiredOrganizationPermissions({ machines: ['read'] })
 	getMachineById(
@@ -92,11 +112,11 @@ export class MachineController {
 	@Get()
 	@HttpCode(HttpStatus.OK)
 	@ApiOperation({ summary: 'List all machines', operationId: 'listMachines' })
-	@ApiResponse({ status: HttpStatus.OK, type: MachineFullPageDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: machineFullPageSchema })
 	@RequiredOrganizationPermissions({ machines: ['read'] })
 	findAll(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() query: MachineListQueryDto
+		@Query({ schema: machineListQuerySchema }) query: MachineListQueryDto
 	): Promise<MachineFullPageDto> {
 		return this.machineDirectory.findAllByOrganization(
 			authContext.organizationId,
@@ -111,7 +131,7 @@ export class MachineController {
 		operationId: 'updateMachineScheduling',
 	})
 	@ApiParam({ name: 'id', description: 'Machine ID', type: String })
-	@ApiResponse({ status: HttpStatus.OK, type: MachineDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: machineSchema })
 	@UseGuards(MachineAccessGuard)
 	@RequiredOrganizationPermissions({ machines: ['write'] })
 	@Audit({
@@ -126,9 +146,10 @@ export class MachineController {
 	})
 	async updateSchedulingStatus(
 		@Param('id', ParseUUIDPipe) id: string,
-		@Body() body: UpdateMachineSchedulingDto
+		@Body({ schema: updateMachineSchedulingSchema })
+		body: UpdateMachineSchedulingDto
 	): Promise<MachineDto> {
-		return MachineDto.from(
+		return toMachineDto(
 			await this.machineAdministration.updateSchedulingStatus(
 				id,
 				body.unschedulable
@@ -149,7 +170,7 @@ export class MachineController {
 		operationId: 'updateMachineDraining',
 	})
 	@ApiParam({ name: 'id', description: 'Machine ID', type: String })
-	@ApiResponse({ status: HttpStatus.OK, type: MachineDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: machineSchema })
 	@UseGuards(MachineAccessGuard)
 	@RequiredOrganizationPermissions({ machines: ['write'] })
 	@Audit({
@@ -164,9 +185,10 @@ export class MachineController {
 	})
 	async updateDrainingStatus(
 		@Param('id', ParseUUIDPipe) id: string,
-		@Body() body: UpdateMachineDrainingDto
+		@Body({ schema: updateMachineDrainingSchema })
+		body: UpdateMachineDrainingDto
 	): Promise<MachineDto> {
-		return MachineDto.from(
+		return toMachineDto(
 			body.draining
 				? await this.machineAdministration.withdraw(id)
 				: await this.machineAdministration.updateDrainingStatus(id, false)
@@ -181,7 +203,7 @@ export class MachineController {
 		operationId: 'setMachineHostSettings',
 	})
 	@ApiParam({ name: 'id', description: 'Machine ID', type: String })
-	@ApiResponse({ status: HttpStatus.OK, type: MachineDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: machineSchema })
 	@UseGuards(MachineAccessGuard)
 	@RequiredOrganizationPermissions({ machines: ['write'] })
 	@Audit({
@@ -196,9 +218,10 @@ export class MachineController {
 	})
 	async setHostSettings(
 		@Param('id', ParseUUIDPipe) id: string,
-		@Body() settings: MachineHostSettingsDto
+		@Body({ schema: machineHostSettingsSchema })
+		settings: MachineHostSettingsDto
 	): Promise<MachineDto> {
-		return MachineDto.from(await this.hostSettings.set(id, settings));
+		return toMachineDto(await this.hostSettings.set(id, settings));
 	}
 
 	@Post(':id/identity/revoke')

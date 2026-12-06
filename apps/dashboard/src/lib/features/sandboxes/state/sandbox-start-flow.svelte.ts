@@ -7,11 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	ApiErrorCode,
-	SandboxPlacementErrorCode,
-	WhenMachineUnavailable,
-} from '@snapflow/api-client';
+import { ApiErrorCode, WhenMachineUnavailable } from '@snapflow/api-client';
 import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 import { billingRestrictionNotice } from '#lib/api/errors/error-catalog.ts';
 import {
@@ -37,7 +33,7 @@ const START_FAILURE = 'Failed to start the sandbox';
 
 function handledPlacementError(error: unknown): PlacementError | null {
 	const placement = placementError(error);
-	return placement?.kind === SandboxPlacementErrorCode.MachineUnavailable ||
+	return placement?.kind === ApiErrorCode.MachineUnavailable ||
 		placement?.kind === BILLING_RESTRICTED_KIND ||
 		placement?.kind === ApiErrorCode.AutomaticPaymentsRequired
 		? placement
@@ -86,7 +82,7 @@ export class SandboxStartFlow {
 			},
 			onError: (error: Error) => {
 				const failure = handledPlacementError(error);
-				if (failure?.kind === SandboxPlacementErrorCode.MachineUnavailable) {
+				if (failure?.kind === ApiErrorCode.MachineUnavailable) {
 					this.failure = failure;
 				} else if (failure) {
 					showBillingRestriction(failure);

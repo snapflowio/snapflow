@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { IspComplaintOutcome } from '../constants/isp-complaint.constants';
 import type { IspComplaintDetailsDto } from '../dto/abuse-report-intake.dto';
+import { IspComplaintOutcome } from '../enums/isp-complaint-outcome.enum';
 
 const CONCLUSION = {
 	[IspComplaintOutcome.NOT_SNAPFLOW]: (destination: string) => [

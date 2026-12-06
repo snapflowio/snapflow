@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
-import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 
 export const MACHINE_USAGE_SIGNATURE_DOMAIN = 'snapflow.machine-usage.v1';
 export const MACHINE_USAGE_GENESIS_DIGEST = '0'.repeat(SHA256_HEX_LENGTH);
@@ -44,19 +44,3 @@ export const MACHINE_USAGE_COLUMN_LENGTH = {
 	PAYLOAD_DIGEST: 64,
 	SIGNATURE: 128,
 } as const;
-
-export enum MachineUsageRuntimeState {
-	CREATING = 'creating',
-	RESTORING = 'restoring',
-	DESTROYED = 'destroyed',
-	DESTROYING = 'destroying',
-	STARTED = 'started',
-	PAUSED = 'paused',
-	STOPPED = 'stopped',
-	STARTING = 'starting',
-	STOPPING = 'stopping',
-	RESIZING = 'resizing',
-	ERROR = 'error',
-	UNKNOWN = 'unknown',
-	PULLING_IMAGE = 'pulling_image',
-}

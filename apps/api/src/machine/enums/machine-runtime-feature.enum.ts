@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum MachineRuntimeFeature {
 	CHECKPOINT = 'checkpoint',
 	FORK = 'fork',
@@ -17,3 +20,8 @@ export enum MachineRuntimeFeature {
 	RUNTIME_PORT = 'runtime_port',
 	VOLUME = 'volume',
 }
+
+export const machineRuntimeFeatureSchema = contract(
+	'MachineRuntimeFeature',
+	z.enum(MachineRuntimeFeature)
+);

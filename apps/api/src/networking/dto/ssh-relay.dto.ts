@@ -7,45 +7,22 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, MaxLength, MinLength } from 'class-validator';
-import { MACHINE_SSH_HOST_PUBLIC_KEY_MAX_LENGTH } from '../../machine/constants/machine.constants';
-import { NETWORKING_LIMITS } from '../constants/networking.constants';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { SSH_ACCESS_TOKEN_MAX_LENGTH } from '../constants/networking.constants';
 
-const SSH_ACCESS_TOKEN_MAX_LENGTH = 128;
+export const resolveSshRelaySchema = contract(
+	'ResolveSshRelayDto',
+	z.strictObject({
+		token: z.string().nonempty().max(SSH_ACCESS_TOKEN_MAX_LENGTH),
+	})
+);
 
-export class ResolveSshRelayDto {
-	@ApiProperty()
-	@IsString()
-	@MinLength(1)
-	@MaxLength(SSH_ACCESS_TOKEN_MAX_LENGTH)
-	token: string;
-}
+export type ResolveSshRelayDto = z.output<typeof resolveSshRelaySchema>;
 
-export class SshRelayDto {
-	@ApiProperty()
-	sandboxId: string;
+export const machineSshAccessSchema = contract(
+	'MachineSshAccessDto',
+	z.object({ sandboxId: z.string(), expiresAt: z.iso.datetime() })
+);
 
-	@ApiProperty({ format: 'uuid' })
-	machineId: string;
-
-	@ApiProperty({ maxLength: NETWORKING_LIMITS.maximumHostnameLength })
-	host: string;
-
-	@ApiProperty({ type: 'integer', minimum: 1, maximum: 65_535 })
-	port: number;
-
-	@ApiProperty({ maxLength: MACHINE_SSH_HOST_PUBLIC_KEY_MAX_LENGTH })
-	machineHostPublicKey: string;
-
-	@ApiProperty({ format: 'date-time' })
-	expiresAt: string;
-}
-
-export class MachineSshAccessDto {
-	@ApiProperty()
-	sandboxId: string;
-
-	@ApiProperty({ format: 'date-time' })
-	expiresAt: string;
-}
+export type MachineSshAccessDto = z.input<typeof machineSshAccessSchema>;

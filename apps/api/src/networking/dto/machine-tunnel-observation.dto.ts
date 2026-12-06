@@ -7,99 +7,69 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
-import {
-	IsEnum,
-	IsInt,
-	IsNumber,
-	IsUUID,
-	Matches,
-	Max,
-	Min,
-} from 'class-validator';
-import {
-	TUNNEL_CARRIER,
-	type TunnelCarrier,
-} from '../constants/machine-tunnel.constants';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
+import { int32, ratio } from '../../common/dto/fields/number.field';
+import { sha256Hex } from '../../usage/schemas/machine-usage-envelope.schema';
+import { tunnelCarrierSchema } from '../enums/tunnel-carrier.enum';
 
-const SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/;
+const revision = int32.min(MINIMUM_POSITIVE_INTEGER);
 
-export class MachineTunnelBindingAcknowledgementDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	bindingId: string;
+export const machineTunnelBindingAcknowledgementSchema = contract(
+	'MachineTunnelBindingAcknowledgementDto',
+	z.strictObject({
+		bindingId: z.uuid(),
+		bindingRevision: revision,
+		bindingDigest: sha256Hex,
+		connectionId: z.uuid(),
+		carrier: tunnelCarrierSchema,
+		smoothedRttMilliseconds: z.number().nonnegative(),
+		lossRatio: ratio,
+	})
+);
 
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	@IsInt()
-	@Min(1)
-	bindingRevision: number;
+export type MachineTunnelBindingAcknowledgementDto = z.output<
+	typeof machineTunnelBindingAcknowledgementSchema
+>;
 
-	@ApiProperty({ minLength: 64, maxLength: 64 })
-	@Matches(SHA256_HEX_PATTERN)
-	bindingDigest: string;
+export const machineTunnelBindingAcknowledgementResponseSchema = contract(
+	'MachineTunnelBindingAcknowledgementResponseDto',
+	z.object({
+		bindingId: z.uuid(),
+		connectionId: z.uuid(),
+		acceptedAt: z.iso.datetime(),
+	})
+);
 
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	connectionId: string;
+export type MachineTunnelBindingAcknowledgementResponseDto = z.input<
+	typeof machineTunnelBindingAcknowledgementResponseSchema
+>;
 
-	@ApiProperty({ enum: TUNNEL_CARRIER, enumName: 'TunnelCarrier' })
-	@IsEnum(TUNNEL_CARRIER)
-	carrier: TunnelCarrier;
+export const machineTunnelTargetPlanAcknowledgementSchema = contract(
+	'MachineTunnelTargetPlanAcknowledgementDto',
+	z.strictObject({
+		bindingId: z.uuid(),
+		bindingRevision: revision,
+		bindingDigest: sha256Hex,
+		targetRevision: revision,
+		targetDigest: sha256Hex,
+	})
+);
 
-	@ApiProperty({ minimum: 0 })
-	@IsNumber()
-	@Min(0)
-	smoothedRttMilliseconds: number;
+export type MachineTunnelTargetPlanAcknowledgementDto = z.output<
+	typeof machineTunnelTargetPlanAcknowledgementSchema
+>;
 
-	@ApiProperty({ minimum: 0, maximum: 1 })
-	@IsNumber()
-	@Min(0)
-	@Max(1)
-	lossRatio: number;
-}
+export const machineTunnelTargetPlanAcknowledgementResponseSchema = contract(
+	'MachineTunnelTargetPlanAcknowledgementResponseDto',
+	z.object({
+		bindingId: z.uuid(),
+		targetRevision: revision,
+		acceptedAt: z.iso.datetime(),
+	})
+);
 
-export class MachineTunnelBindingAcknowledgementResponseDto {
-	@ApiProperty({ format: 'uuid' })
-	bindingId: string;
-
-	@ApiProperty({ format: 'uuid' })
-	connectionId: string;
-
-	@ApiProperty({ format: 'date-time' })
-	acceptedAt: string;
-}
-
-export class MachineTunnelTargetPlanAcknowledgementDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	bindingId: string;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	@IsInt()
-	@Min(1)
-	bindingRevision: number;
-
-	@ApiProperty({ minLength: 64, maxLength: 64 })
-	@Matches(SHA256_HEX_PATTERN)
-	bindingDigest: string;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	@IsInt()
-	@Min(1)
-	targetRevision: number;
-
-	@ApiProperty({ minLength: 64, maxLength: 64 })
-	@Matches(SHA256_HEX_PATTERN)
-	targetDigest: string;
-}
-
-export class MachineTunnelTargetPlanAcknowledgementResponseDto {
-	@ApiProperty({ format: 'uuid' })
-	bindingId: string;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	targetRevision: number;
-
-	@ApiProperty({ format: 'date-time' })
-	acceptedAt: string;
-}
+export type MachineTunnelTargetPlanAcknowledgementResponseDto = z.input<
+	typeof machineTunnelTargetPlanAcknowledgementResponseSchema
+>;

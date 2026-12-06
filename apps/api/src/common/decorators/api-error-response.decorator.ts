@@ -7,19 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { applyDecorators } from '@nestjs/common';
-import { ApiDefaultResponse, ApiExtraModels } from '@nestjs/swagger';
-import { ApiErrorDto } from '../dto/api-error.dto';
+import { ApiDefaultResponse } from '@nestjs/swagger';
+import { apiErrorSchema } from '../dto/api-error.dto';
 
 const API_ERROR_RESPONSE_DESCRIPTION =
 	'Error with a stable code and a message that says what to do next';
 
 export function ApiErrorResponse(): MethodDecorator & ClassDecorator {
-	return applyDecorators(
-		ApiExtraModels(ApiErrorDto),
-		ApiDefaultResponse({
-			description: API_ERROR_RESPONSE_DESCRIPTION,
-			type: ApiErrorDto,
-		})
-	);
+	return ApiDefaultResponse({
+		description: API_ERROR_RESPONSE_DESCRIPTION,
+		standardSchema: apiErrorSchema,
+	});
 }

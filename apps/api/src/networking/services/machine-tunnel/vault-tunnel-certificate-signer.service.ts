@@ -9,8 +9,8 @@
 
 import { X509Certificate } from 'node:crypto';
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { z } from 'zod';
-import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
 import {
 	requiredVaultRequest,
 	VaultRequestError,

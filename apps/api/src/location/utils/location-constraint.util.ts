@@ -29,7 +29,7 @@ function isContinent(code: string): code is Continent {
 	return CONTINENTS.has(code);
 }
 
-function isCountryCode(code: string): boolean {
+export function isCountryCode(code: string): boolean {
 	return (
 		COUNTRY_CODE_PATTERN.test(code) &&
 		!NON_COUNTRY_CODE_PATTERN.test(code) &&

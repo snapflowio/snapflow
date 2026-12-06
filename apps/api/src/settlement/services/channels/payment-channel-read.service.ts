@@ -15,9 +15,11 @@ import { findCursorPage } from '../../../common/utils/pagination/cursor-page.uti
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import {
 	type ListPaymentChannelsQueryDto,
-	PaymentChannelDto,
+	type PaymentChannelDto,
 	type PaymentChannelPageDto,
-	PendingVouchersDto,
+	type PendingVouchersDto,
+	toPaymentChannelDto,
+	toPendingVouchersDto,
 } from '../../dto/payment-channel.dto';
 import { PaymentChannel } from '../../entities/payment-channel.entity';
 import { PaymentChannelCharge } from '../../entities/payment-channel-charge.entity';
@@ -100,7 +102,7 @@ export class PaymentChannelReadService {
 				? [{ channel, voucher }]
 				: [];
 		});
-		return PendingVouchersDto.from(
+		return toPendingVouchersDto(
 			escrowDomain(escrow.chainId, escrow.contractAddress),
 			pending
 		);
@@ -121,7 +123,7 @@ export class PaymentChannelReadService {
 						{ orderBy: { createdAt: QueryOrder.ASC } }
 					);
 		return channels.map((channel) =>
-			PaymentChannelDto.from(
+			toPaymentChannelDto(
 				channel,
 				charges.filter(
 					({ paymentChannelId }) => paymentChannelId === channel.id

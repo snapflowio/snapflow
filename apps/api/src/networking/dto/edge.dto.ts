@@ -7,282 +7,179 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
 import {
-	ArrayNotEmpty,
-	IsArray,
-	IsEnum,
-	IsInt,
-	IsOptional,
-	IsString,
-	IsUUID,
-	Max,
-	MaxLength,
-	Min,
-	ValidateNested,
-} from 'class-validator';
-import { CursorPageDto } from '../../common/dto/cursor-page.dto';
-import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
-import { EDGE_STATUS, type EdgeStatus } from '../constants/edge.constants';
-import {
-	NETWORK_PROTOCOL,
-	NETWORKING_LIMITS,
-	type NetworkProtocol,
-} from '../constants/networking.constants';
-import type {
-	EdgeCapacityProfile,
-	EdgePortInventory,
-	EdgePublicAddress,
-	EdgeTunnelAddress,
-} from '../types/networking.types';
+	int32,
+	int64,
+	nonnegativeInteger,
+	positiveInteger,
+} from '../../common/dto/fields/number.field';
+import { toIsoStringOrUndefined } from '../../common/utils/time.util';
+import { NETWORKING_LIMITS } from '../constants/networking.constants';
+import type { Edge } from '../entities/edge.entity';
+import { edgeStatusSchema } from '../enums/edge-status.enum';
+import { networkProtocolSchema } from '../enums/network-protocol.enum';
+import { networkPort } from './fields/network-port.field';
 
-export class NetworkPortRangeDto {
-	@ApiProperty({ minimum: NETWORKING_LIMITS.minimumPort })
-	@IsInt()
-	@Min(NETWORKING_LIMITS.minimumPort)
-	@Max(NETWORKING_LIMITS.maximumPort)
-	from: number;
+const EDGE_EXAMPLES = {
+	name: 'edge-us-east-1',
+	host: 'edge-us-east.example.com',
+	address: '203.0.113.10',
+} as const;
 
-	@ApiProperty({ maximum: NETWORKING_LIMITS.maximumPort })
-	@IsInt()
-	@Min(NETWORKING_LIMITS.minimumPort)
-	@Max(NETWORKING_LIMITS.maximumPort)
-	to: number;
-}
+const ENROLLMENT_SECRET_DESCRIPTION =
+	'One-time secret returned only when it is issued';
 
-export class EdgeTunnelAddressDto implements EdgeTunnelAddress {
-	@ApiProperty({ example: 'edge-us-east.example.com' })
-	@IsString()
-	@MaxLength(NETWORKING_LIMITS.maximumHostnameLength)
-	host: string;
+const hostname = z
+	.string()
+	.max(NETWORKING_LIMITS.maximumHostnameLength)
+	.meta({ example: EDGE_EXAMPLES.host });
 
-	@ApiProperty({ minimum: 1, maximum: NETWORKING_LIMITS.maximumPort })
-	@IsInt()
-	@Min(NETWORKING_LIMITS.minimumPort)
-	@Max(NETWORKING_LIMITS.maximumPort)
-	port: number;
-}
+const networkProtocols = z.array(networkProtocolSchema).nonempty();
 
-export class EdgePublicAddressDto implements EdgePublicAddress {
-	@ApiProperty({ example: 'edge-us-east.example.com' })
-	@IsString()
-	@MaxLength(NETWORKING_LIMITS.maximumHostnameLength)
-	host: string;
+const networkPortRangeSchema = contract(
+	'NetworkPortRangeDto',
+	z.strictObject({ from: networkPort, to: networkPort })
+);
 
-	@ApiProperty({ example: '203.0.113.10' })
-	@IsString()
-	@MaxLength(NETWORKING_LIMITS.maximumHostnameLength)
-	address: string;
+export const edgeTunnelAddressSchema = contract(
+	'EdgeTunnelAddressDto',
+	z.strictObject({ host: hostname, port: networkPort })
+);
 
-	@ApiProperty({
-		enum: NETWORK_PROTOCOL,
-		enumName: 'NetworkProtocol',
-		isArray: true,
+export const edgePublicAddressSchema = contract(
+	'EdgePublicAddressDto',
+	z.strictObject({
+		host: hostname,
+		address: z
+			.string()
+			.max(NETWORKING_LIMITS.maximumHostnameLength)
+			.meta({ example: EDGE_EXAMPLES.address }),
+		protocols: networkProtocols,
 	})
-	@IsArray()
-	@ArrayNotEmpty()
-	@IsEnum(NETWORK_PROTOCOL, { each: true })
-	protocols: NetworkProtocol[];
-}
+);
 
-export class EdgePortInventoryDto implements EdgePortInventory {
-	@ApiProperty({ type: [NetworkPortRangeDto] })
-	@IsArray()
-	@ValidateNested({ each: true })
-	@Type(() => NetworkPortRangeDto)
-	tcp: NetworkPortRangeDto[];
-
-	@ApiProperty({ type: [NetworkPortRangeDto] })
-	@IsArray()
-	@ValidateNested({ each: true })
-	@Type(() => NetworkPortRangeDto)
-	udp: NetworkPortRangeDto[];
-}
-
-export class EdgeCapacityProfileDto implements EdgeCapacityProfile {
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	@IsInt()
-	@Min(1)
-	version: number;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	tunnels: number;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	httpRequests: number;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	httpConnections: number;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	httpStreams: number;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	tcpConnections: number;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	udpFlows: number;
-
-	@ApiProperty({ type: 'integer', format: 'int64', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	bytesPerSecondIn: number;
-
-	@ApiProperty({ type: 'integer', format: 'int64', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	bytesPerSecondOut: number;
-
-	@ApiProperty({ type: 'integer', format: 'int64', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	packetsPerSecond: number;
-}
-
-export class CreateEdgeDto {
-	@ApiProperty({ example: 'edge-us-east-1' })
-	@IsString()
-	@IsSafeDisplayString()
-	@MaxLength(NETWORKING_LIMITS.maximumNameLength)
-	name: string;
-
-	@ApiProperty({ example: 'edge-us-east.example.com' })
-	@IsString()
-	@MaxLength(NETWORKING_LIMITS.maximumHostnameLength)
-	publicHost: string;
-
-	@ApiProperty({ type: EdgeTunnelAddressDto })
-	@ValidateNested()
-	@Type(() => EdgeTunnelAddressDto)
-	tunnelAddress: EdgeTunnelAddressDto;
-
-	@ApiProperty({ type: [EdgePublicAddressDto] })
-	@IsArray()
-	@ArrayNotEmpty()
-	@ValidateNested({ each: true })
-	@Type(() => EdgePublicAddressDto)
-	publicAddresses: EdgePublicAddressDto[];
-
-	@ApiProperty({ type: EdgePortInventoryDto })
-	@ValidateNested()
-	@Type(() => EdgePortInventoryDto)
-	portInventory: EdgePortInventoryDto;
-
-	@ApiPropertyOptional({
-		type: EdgeCapacityProfileDto,
-		description: 'Defaults to the standard Edge capacity profile',
+export const edgePortInventorySchema = contract(
+	'EdgePortInventoryDto',
+	z.strictObject({
+		tcp: z.array(networkPortRangeSchema),
+		udp: z.array(networkPortRangeSchema),
 	})
-	@IsOptional()
-	@ValidateNested()
-	@Type(() => EdgeCapacityProfileDto)
-	capacityProfile?: EdgeCapacityProfileDto;
+);
 
-	@ApiProperty({
-		enum: NETWORK_PROTOCOL,
-		enumName: 'NetworkProtocol',
-		isArray: true,
+export const edgeCapacityProfileFields = z.strictObject({
+	version: int32.min(MINIMUM_POSITIVE_INTEGER),
+	tunnels: int32.nonnegative(),
+	httpRequests: int32.nonnegative(),
+	httpConnections: int32.nonnegative(),
+	httpStreams: int32.nonnegative(),
+	tcpConnections: int32.nonnegative(),
+	udpFlows: int32.nonnegative(),
+	bytesPerSecondIn: int64.nonnegative(),
+	bytesPerSecondOut: int64.nonnegative(),
+	packetsPerSecond: int64.nonnegative(),
+});
+
+export const edgeCapacityProfileSchema = contract(
+	'EdgeCapacityProfileDto',
+	edgeCapacityProfileFields
+);
+
+export const createEdgeSchema = contract(
+	'CreateEdgeDto',
+	z.strictObject({
+		name: safeDisplayString
+			.max(NETWORKING_LIMITS.maximumNameLength)
+			.meta({ example: EDGE_EXAMPLES.name }),
+		publicHost: hostname,
+		tunnelAddress: edgeTunnelAddressSchema,
+		publicAddresses: z.array(edgePublicAddressSchema).nonempty(),
+		portInventory: edgePortInventorySchema,
+		capacityProfile: edgeCapacityProfileSchema
+			.optional()
+			.meta({ description: 'Defaults to the standard Edge capacity profile' }),
+		supportedProtocols: networkProtocols,
 	})
-	@IsArray()
-	@ArrayNotEmpty()
-	@IsEnum(NETWORK_PROTOCOL, { each: true })
-	supportedProtocols: NetworkProtocol[];
+);
+
+export type CreateEdgeDto = z.output<typeof createEdgeSchema>;
+
+const edgeFields = z.object({
+	id: z.uuid(),
+	name: z.string(),
+	status: edgeStatusSchema,
+	publicHost: z.string(),
+	tunnelAddress: edgeTunnelAddressSchema,
+	publicAddresses: z.array(edgePublicAddressSchema),
+	portInventory: edgePortInventorySchema,
+	capacityProfile: edgeCapacityProfileSchema,
+	supportedProtocols: z.array(networkProtocolSchema),
+	credentialGeneration: positiveInteger,
+	sessionGeneration: nonnegativeInteger,
+	sessionExpiresAt: z.iso.datetime().optional(),
+	lastHeartbeatAt: z.iso.datetime().optional(),
+	createdAt: z.iso.datetime(),
+	updatedAt: z.iso.datetime(),
+});
+
+const enrollmentSecretShape = {
+	enrollmentSecret: z
+		.string()
+		.meta({ description: ENROLLMENT_SECRET_DESCRIPTION }),
+	enrollmentSecretExpiresAt: z.iso.datetime(),
+};
+
+export const edgeSchema = contract('EdgeDto', edgeFields);
+
+export type EdgeDto = z.input<typeof edgeSchema>;
+
+export function toEdgeDto(edge: Edge): EdgeDto {
+	return {
+		id: edge.id,
+		name: edge.name,
+		status: edge.status,
+		publicHost: edge.publicHost,
+		tunnelAddress: edge.tunnelAddress,
+		publicAddresses: edge.publicAddresses,
+		portInventory: edge.portInventory,
+		capacityProfile: edge.capacityProfile,
+		supportedProtocols: edge.supportedProtocols,
+		credentialGeneration: edge.credentialGeneration,
+		sessionGeneration: edge.sessionGeneration,
+		sessionExpiresAt: toIsoStringOrUndefined(edge.sessionExpiresAt),
+		lastHeartbeatAt: toIsoStringOrUndefined(edge.lastHeartbeatAt),
+		createdAt: edge.createdAt.toISOString(),
+		updatedAt: edge.updatedAt.toISOString(),
+	};
 }
 
-export class EdgeDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
+export const edgePageSchema = cursorPage('EdgePageDto', edgeSchema);
 
-	@ApiProperty()
-	name: string;
+export type EdgePageDto = z.input<typeof edgePageSchema>;
 
-	@ApiProperty({ enum: EDGE_STATUS, enumName: 'EdgeStatus' })
-	status: EdgeStatus;
+export const createEdgeResponseSchema = contract(
+	'CreateEdgeResponseDto',
+	edgeFields.extend(enrollmentSecretShape)
+);
 
-	@ApiProperty()
-	publicHost: string;
+export type CreateEdgeResponseDto = z.input<typeof createEdgeResponseSchema>;
 
-	@ApiProperty({ type: EdgeTunnelAddressDto })
-	tunnelAddress: EdgeTunnelAddress;
+export const edgeEnrollmentSecretSchema = contract(
+	'EdgeEnrollmentSecretDto',
+	z.object({ edgeId: z.uuid(), ...enrollmentSecretShape })
+);
 
-	@ApiProperty({ type: [EdgePublicAddressDto] })
-	publicAddresses: EdgePublicAddress[];
+export type EdgeEnrollmentSecretDto = z.input<
+	typeof edgeEnrollmentSecretSchema
+>;
 
-	@ApiProperty({ type: EdgePortInventoryDto })
-	portInventory: EdgePortInventory;
+export const updateEdgeStatusSchema = contract(
+	'UpdateEdgeStatusDto',
+	z.strictObject({ status: edgeStatusSchema })
+);
 
-	@ApiProperty({ type: EdgeCapacityProfileDto })
-	capacityProfile: EdgeCapacityProfile;
-
-	@ApiProperty({
-		enum: NETWORK_PROTOCOL,
-		enumName: 'NetworkProtocol',
-		isArray: true,
-	})
-	supportedProtocols: NetworkProtocol[];
-
-	@ApiProperty({ type: 'integer', minimum: 1 })
-	credentialGeneration: number;
-
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	sessionGeneration: number;
-
-	@ApiPropertyOptional({ format: 'date-time' })
-	sessionExpiresAt?: string;
-
-	@ApiPropertyOptional({ format: 'date-time' })
-	lastHeartbeatAt?: string;
-
-	@ApiProperty({ format: 'date-time' })
-	createdAt: string;
-
-	@ApiProperty({ format: 'date-time' })
-	updatedAt: string;
-}
-
-export class EdgePageDto extends CursorPageDto<EdgeDto> {
-	@ApiProperty({ type: EdgeDto, isArray: true })
-	declare items: EdgeDto[];
-}
-
-export class CreateEdgeResponseDto extends EdgeDto {
-	@ApiProperty({
-		description: 'One-time secret returned only when it is issued',
-	})
-	enrollmentSecret: string;
-
-	@ApiProperty({ format: 'date-time' })
-	enrollmentSecretExpiresAt: string;
-}
-
-export class EdgeEnrollmentSecretDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	edgeId: string;
-
-	@ApiProperty({
-		description: 'One-time secret returned only when it is issued',
-	})
-	enrollmentSecret: string;
-
-	@ApiProperty({ format: 'date-time' })
-	enrollmentSecretExpiresAt: string;
-}
-
-export class UpdateEdgeStatusDto {
-	@ApiProperty({ enum: EDGE_STATUS, enumName: 'EdgeStatus' })
-	@IsEnum(EDGE_STATUS)
-	status: EdgeStatus;
-}
+export type UpdateEdgeStatusDto = z.output<typeof updateEdgeStatusSchema>;

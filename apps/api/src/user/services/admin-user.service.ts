@@ -22,9 +22,10 @@ import { allConditions } from '../../common/utils/pagination/filter-conditions.u
 import { containsPattern } from '../../common/utils/pagination/like-pattern.util';
 import { SettingsService } from '../../settings/services/settings.service';
 import {
-	AdminUserDto,
+	type AdminUserDto,
 	type AdminUserListQueryDto,
 	type AdminUserPageDto,
+	toAdminUserDto,
 	type UserAccessResultDto,
 	type WaitlistDto,
 } from '../dto/admin-user.dto';
@@ -219,9 +220,7 @@ export class AdminUserService {
 		const withPasskeys = await this.usersWithPasskeys(
 			users.map((user) => user.id)
 		);
-		return users.map((user) =>
-			AdminUserDto.from(user, withPasskeys.has(user.id))
-		);
+		return users.map((user) => toAdminUserDto(user, withPasskeys.has(user.id)));
 	}
 
 	private async usersWithPasskeys(

@@ -15,11 +15,12 @@ import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { SettingsService } from '../../../settings/services/settings.service';
 import {
 	AUTO_TOP_UP_DEFAULT_MAX_RELAY_FEE_MICRO_USD,
-	AUTO_TOP_UP_TIMES_PER_DAY,
+	AUTO_TOP_UP_DEFAULT_TIMES_PER_DAY,
 } from '../../constants/auto-top-up.constants';
 import {
-	AutoTopUpDto,
+	type AutoTopUpDto,
 	type AutoTopUpTermsDto,
+	toAutoTopUpDto,
 	type UpdateAutoTopUpDto,
 } from '../../dto/auto-top-up.dto';
 import { AutoTopUp } from '../../entities/auto-top-up.entity';
@@ -41,7 +42,7 @@ export class AutoTopUpService {
 			configuredDepositRouter(this.config),
 			organizationId
 		);
-		return AutoTopUpDto.from(state, await this.defaultTerms());
+		return toAutoTopUpDto(state, await this.defaultTerms());
 	}
 
 	async update(
@@ -69,7 +70,7 @@ export class AutoTopUpService {
 	private async defaultTerms(): Promise<AutoTopUpTermsDto> {
 		const { minimumDepositCents } = await this.settings.get();
 		const minimum = MicroUsd.fromCents(minimumDepositCents).toString();
-		const timesPerDay = AUTO_TOP_UP_TIMES_PER_DAY.default;
+		const timesPerDay = AUTO_TOP_UP_DEFAULT_TIMES_PER_DAY;
 		return {
 			amount: minimum,
 			threshold: minimum,

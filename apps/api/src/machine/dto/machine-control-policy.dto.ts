@@ -7,33 +7,27 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { positiveInteger } from '../../common/dto/fields/number.field';
 
-export class MachineControlPolicyDto {
-	@ApiProperty({ type: 'integer', minimum: 1 })
-	schemaVersion: number;
-
-	@ApiProperty({ type: 'integer', minimum: 1 })
-	revision: number;
-
-	@ApiProperty({ format: 'date-time' })
-	issuedAt: string;
-
-	@ApiProperty({ format: 'date-time' })
-	expiresAt: string;
-
-	@ApiProperty({ format: 'uri' })
-	guestRegistryUrl: string;
-
-	@ApiProperty()
-	desktopEnabled: boolean;
-
-	@ApiProperty()
-	serialConsoleEnabled: boolean;
-
-	@ApiProperty({
-		description:
-			'Machine-scoped connection capability; it does not authorize the control-plane API',
+export const machineControlPolicySchema = contract(
+	'MachineControlPolicyDto',
+	z.object({
+		schemaVersion: positiveInteger,
+		revision: positiveInteger,
+		issuedAt: z.iso.datetime(),
+		expiresAt: z.iso.datetime(),
+		guestRegistryUrl: z.url(),
+		desktopEnabled: z.boolean(),
+		serialConsoleEnabled: z.boolean(),
+		connectionToken: z.string().meta({
+			description:
+				'Machine-scoped connection capability; it does not authorize the control-plane API',
+		}),
 	})
-	connectionToken: string;
-}
+);
+
+export type MachineControlPolicyDto = z.input<
+	typeof machineControlPolicySchema
+>;

@@ -8,8 +8,8 @@
  */
 
 import { createHash } from 'node:crypto';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { SignJWT } from 'jose';
-import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
 import {
 	R2_TEMPORARY_CREDENTIAL,
 	R2_UPLOAD_ACTIONS,

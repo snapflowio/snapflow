@@ -7,55 +7,44 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
-import {
-	IsInt,
-	IsString,
-	IsUUID,
-	Matches,
-	MaxLength,
-	Min,
-} from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
+import { int32 } from '../../common/dto/fields/number.field';
+import { sha256Hex } from '../../usage/schemas/machine-usage-envelope.schema';
+import { MACHINE_TUNNEL_CERTIFICATE_REQUEST } from '../constants/machine-tunnel.constants';
 
-const SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/;
-const CERTIFICATE_REQUEST_PATTERN =
-	/^-----BEGIN CERTIFICATE REQUEST-----\r?\n(?:[A-Za-z0-9+/]{1,64}={0,2}\r?\n)+-----END CERTIFICATE REQUEST-----\r?\n?$/;
-const MAXIMUM_CERTIFICATE_REQUEST_LENGTH = 16_384;
-
-export class IssueMachineTunnelCertificateDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	edgeId: string;
-
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	bindingId: string;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	@IsInt()
-	@Min(1)
-	bindingRevision: number;
-
-	@ApiProperty({ minLength: 64, maxLength: 64 })
-	@Matches(SHA256_HEX_PATTERN)
-	bindingDigest: string;
-
-	@ApiProperty({
-		description: 'PEM-encoded PKCS#10 request using an ephemeral Ed25519 key',
+export const issueMachineTunnelCertificateSchema = contract(
+	'IssueMachineTunnelCertificateDto',
+	z.strictObject({
+		edgeId: z.uuid(),
+		bindingId: z.uuid(),
+		bindingRevision: int32.min(MINIMUM_POSITIVE_INTEGER),
+		bindingDigest: sha256Hex,
+		csr: z
+			.string()
+			.max(MACHINE_TUNNEL_CERTIFICATE_REQUEST.MAXIMUM_LENGTH)
+			.regex(MACHINE_TUNNEL_CERTIFICATE_REQUEST.PATTERN)
+			.meta({
+				description:
+					'PEM-encoded PKCS#10 request using an ephemeral Ed25519 key',
+			}),
 	})
-	@IsString()
-	@MaxLength(MAXIMUM_CERTIFICATE_REQUEST_LENGTH)
-	@Matches(CERTIFICATE_REQUEST_PATTERN)
-	csr: string;
-}
+);
 
-export class MachineTunnelCertificateDto {
-	@ApiProperty()
-	certificateChain: string;
+export type IssueMachineTunnelCertificateDto = z.output<
+	typeof issueMachineTunnelCertificateSchema
+>;
 
-	@ApiProperty({ format: 'date-time' })
-	expiresAt: string;
+export const machineTunnelCertificateSchema = contract(
+	'MachineTunnelCertificateDto',
+	z.object({
+		certificateChain: z.string(),
+		expiresAt: z.iso.datetime(),
+		spiffeId: z.string(),
+	})
+);
 
-	@ApiProperty()
-	spiffeId: string;
-}
+export type MachineTunnelCertificateDto = z.input<
+	typeof machineTunnelCertificateSchema
+>;

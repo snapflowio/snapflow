@@ -11,7 +11,7 @@ import { CronExpression } from '@nestjs/schedule';
 import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 
 export const RunwayWarning = {
 	DAY: 'day',

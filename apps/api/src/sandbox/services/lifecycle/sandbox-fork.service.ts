@@ -34,7 +34,7 @@ import {
 } from '../../../placement/services/machine-reservation.service';
 import { placementRequest } from '../../../placement/utils/sandbox-placement.util';
 import { SecretService } from '../../../secrets/services/secret.service';
-import { ForkSandboxDto } from '../../dto/fork-sandbox.dto';
+import type { ForkSandboxDto } from '../../dto/fork-sandbox.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxFork } from '../../entities/sandbox-fork.entity';
 import { SandboxObservedStatus } from '../../entities/sandbox-observed-status.entity';

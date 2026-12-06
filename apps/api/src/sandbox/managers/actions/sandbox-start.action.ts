@@ -9,8 +9,8 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { BillingRestrictedException } from '../../../billing/exceptions/billing-restricted.exception';
-import { MILLISECONDS_PER_MINUTE } from '../../../common/constants/time.constants';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { millisecondsBetween } from '../../../common/utils/time.util';
 import { CONVERGENCE_TIMEOUT_MINUTES } from '../../../machine/constants/machine-desired-state.constants';

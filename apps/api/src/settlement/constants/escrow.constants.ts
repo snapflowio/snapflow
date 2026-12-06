@@ -17,21 +17,13 @@ import {
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import type { EscrowEventKind } from '../types/escrow.types';
 
 export const SETTLEMENT_CONTRACTS_ABI = [
 	...snapflowEscrowAbi,
 	...snapflowDepositRouterAbi,
 ] as const;
-
-export const ESCROW_EVENT_KINDS: readonly EscrowEventKind[] = [
-	...new Set(
-		SETTLEMENT_CONTRACTS_ABI.flatMap((item) =>
-			item.type === 'event' ? [item.name] : []
-		)
-	),
-].sort();
 
 export const UNDECODED_CLAIM_FAILURE = 'Undecoded';
 
@@ -81,23 +73,6 @@ export const ESCROW_LOG_RANGE = {
 	growthFactor: 2n,
 	providerLimitMilliseconds: MILLISECONDS_PER_HOUR,
 } as const;
-
-export const PENDING_WITHDRAWAL_CHANGE_KINDS = [
-	'WithdrawalRequested',
-	'WithdrawalCancelled',
-	'Withdrawn',
-] as const satisfies readonly EscrowEventKind[];
-
-export type PendingWithdrawalChangeKind =
-	(typeof PENDING_WITHDRAWAL_CHANGE_KINDS)[number];
-
-export const PENDING_AUTO_TOP_UP_CHANGE_KINDS = [
-	'AutoTopUpSet',
-	'AutoTopUpDisabled',
-] as const satisfies readonly EscrowEventKind[];
-
-export type PendingAutoTopUpChangeKind =
-	(typeof PENDING_AUTO_TOP_UP_CHANGE_KINDS)[number];
 
 export const HOST_PAYOUT_QUERY = {
 	defaultLimit: 25,

@@ -13,7 +13,7 @@ import http, { type IncomingMessage } from 'node:http';
 import https from 'node:https';
 import type { LookupFunction } from 'node:net';
 import { Injectable } from '@nestjs/common';
-import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import {
 	WEBHOOK_HTTP_METHOD,

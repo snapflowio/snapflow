@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { SECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { APIError } from 'better-auth/api';
 import type { EmailOTPOptions } from 'better-auth/plugins';
 import {
@@ -16,8 +17,6 @@ import {
 import type { EmailService } from '../../../infra/email/services/email.service';
 import { EMAIL_OTP_EXPIRES_IN_SECONDS } from '../../constants/auth-security.constants';
 import { sendOrThrowApiError } from './email-delivery-api-error';
-
-const SECONDS_PER_MINUTE = 60;
 
 type SendVerificationOtp = EmailOTPOptions['sendVerificationOTP'];
 type OneTimeCodeRequest = Parameters<SendVerificationOtp>[0];

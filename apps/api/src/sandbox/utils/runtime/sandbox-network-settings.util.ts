@@ -8,9 +8,9 @@
  */
 
 import { BadRequestException } from '@nestjs/common';
+import { MINIMUM_EGRESS_BANDWIDTH_BPS } from '@snapflow/schemas/sandbox/constants/network.constants';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import type { SandboxNetworkFields } from '../../../machine/utils/proto/sandbox-runtime-spec.util';
-import { MINIMUM_EGRESS_BANDWIDTH_BPS } from '../../constants/network.constants';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import {
 	requireValidDomainAllowList,

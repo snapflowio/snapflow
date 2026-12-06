@@ -15,12 +15,15 @@ import {
 	ApiTags,
 } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import {
-	BillingProfileDto,
-	UpdateBillingProfileDto,
+	type BillingProfileDto,
+	billingProfileSchema,
+	type UpdateBillingProfileDto,
+	updateBillingProfileSchema,
 } from '../dto/billing-profile.dto';
 import { BillingProfileService } from '../services/billing-profile.service';
 
@@ -35,7 +38,7 @@ export class BillingProfileController {
 		summary: 'Get the billing details printed on the receipts',
 		operationId: 'getBillingProfile',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingProfileDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: billingProfileSchema })
 	@ApiResponse({
 		status: HttpStatus.NOT_FOUND,
 		description:
@@ -54,11 +57,11 @@ export class BillingProfileController {
 			'Set the billing details printed on receipts issued from now on; issued receipts keep the details they were issued with',
 		operationId: 'updateBillingProfile',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingProfileDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: billingProfileSchema })
 	@RequiredOrganizationPermissions({ billing: ['manage'] })
 	updateBillingProfile(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: UpdateBillingProfileDto
+		@Body({ schema: updateBillingProfileSchema }) input: UpdateBillingProfileDto
 	): Promise<BillingProfileDto> {
 		return this.profiles.update(authContext.organizationId, input);
 	}

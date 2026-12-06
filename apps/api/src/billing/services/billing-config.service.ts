@@ -10,7 +10,10 @@
 import { Injectable } from '@nestjs/common';
 import { SettingsService } from '../../settings/services/settings.service';
 import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
-import { BillingConfigDto } from '../dto/billing-config.dto';
+import {
+	type BillingConfigDto,
+	toBillingConfigDto,
+} from '../dto/billing-config.dto';
 
 @Injectable()
 export class BillingConfigService {
@@ -20,7 +23,7 @@ export class BillingConfigService {
 	) {}
 
 	async get(): Promise<BillingConfigDto> {
-		return BillingConfigDto.from(
+		return toBillingConfigDto(
 			await this.settings.get(),
 			this.escrowTerms.platformMarkupBps
 		);

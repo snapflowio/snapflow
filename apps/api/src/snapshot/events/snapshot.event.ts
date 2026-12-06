@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { SnapshotDto } from '../dto/snapshot.dto';
+import { type SnapshotDto, toSnapshotDto } from '../dto/snapshot.dto';
 import type { Snapshot } from '../entities/snapshot.entity';
 
 export abstract class SnapshotEvent {
 	readonly snapshot: SnapshotDto;
 
 	constructor(snapshot: Snapshot) {
-		this.snapshot = SnapshotDto.from(snapshot);
+		this.snapshot = toSnapshotDto(snapshot);
 	}
 }

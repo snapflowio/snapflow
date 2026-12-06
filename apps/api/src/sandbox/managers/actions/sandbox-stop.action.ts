@@ -9,7 +9,7 @@
 
 import { Injectable } from '@nestjs/common';
 import { SandboxLifecycle } from '@snapflow/machine-proto';
-import { MILLISECONDS_PER_MINUTE } from '../../../common/constants/time.constants';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { millisecondsBetween } from '../../../common/utils/time.util';
 import { CONVERGENCE_TIMEOUT_MINUTES } from '../../../machine/constants/machine-desired-state.constants';
 import type { Machine } from '../../../machine/entities/machine.entity';

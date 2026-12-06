@@ -7,176 +7,141 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { applyDecorators } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import {
-	IsEnum,
-	IsInt,
-	IsNotEmpty,
-	IsOptional,
-	IsString,
-	MaxLength,
-	Min,
-	MinLength,
-} from 'class-validator';
-import {
-	CursorPageDto,
-	CursorPageQueryDto,
-} from '../../common/dto/cursor-page.dto';
-import { QUOTA_INCREASE_REQUEST } from '../constants/organization-quota-tier.constants';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { QUOTA_INCREASE_REQUEST_LIMITS } from '@snapflow/schemas/organization/constants/quota-increase-request.constants';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { quantity } from '../../common/dto/fields/number.field';
+import { requiredText } from '../../common/dto/fields/text.field';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { OrganizationQuotaIncreaseRequest } from '../entities/organization-quota-increase-request.entity';
-import { QuotaIncreaseRequestStatus } from '../enums/quota-increase-request-status.enum';
+import { quotaIncreaseRequestStatusSchema } from '../enums/quota-increase-request-status.enum';
 
-const MINIMUM_QUANTITY = 0;
-
-function RequestedQuantity(description: string) {
-	return applyDecorators(
-		ApiProperty({ description, minimum: MINIMUM_QUANTITY }),
-		IsInt(),
-		Min(MINIMUM_QUANTITY)
-	);
-}
-
-@ApiSchema({ name: 'QuotaIncreaseRequest' })
-export class QuotaIncreaseRequestDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
-
-	@ApiProperty({ format: 'uuid' })
-	organizationId: string;
-
-	@ApiProperty({ description: 'vCPUs requested in total' })
-	requestedCpu: number;
-
-	@ApiProperty({ description: 'GiB of memory requested in total' })
-	requestedMemory: number;
-
-	@ApiProperty({ description: 'GiB of disk requested in total' })
-	requestedDisk: number;
-
-	@ApiProperty({ description: 'GPUs requested in total' })
-	requestedGpu: number;
-
-	@ApiProperty()
-	useCase: string;
-
-	@ApiProperty({
-		enum: QuotaIncreaseRequestStatus,
-		enumName: 'QuotaIncreaseRequestStatus',
+export const quotaIncreaseRequestSchema = contract(
+	'QuotaIncreaseRequest',
+	z.object({
+		id: z.uuid(),
+		organizationId: z.uuid(),
+		requestedCpu: z.int().meta({ description: 'vCPUs requested in total' }),
+		requestedMemory: z
+			.int()
+			.meta({ description: 'GiB of memory requested in total' }),
+		requestedDisk: z
+			.int()
+			.meta({ description: 'GiB of disk requested in total' }),
+		requestedGpu: z.int().meta({ description: 'GPUs requested in total' }),
+		useCase: z.string(),
+		status: quotaIncreaseRequestStatusSchema,
+		requestedBy: z.uuid().nullable(),
+		reviewedBy: z.uuid().nullable(),
+		reviewedAt: nullableTimestamp,
+		decisionReason: z.string().nullable().meta({
+			description: 'Why the request was denied, or the note left on approval',
+		}),
+		createdAt: z.iso.datetime(),
 	})
-	status: QuotaIncreaseRequestStatus;
+);
 
-	@ApiProperty({ type: String, format: 'uuid', nullable: true })
-	requestedBy: string | null;
+export type QuotaIncreaseRequestDto = z.input<
+	typeof quotaIncreaseRequestSchema
+>;
 
-	@ApiProperty({ type: String, format: 'uuid', nullable: true })
-	reviewedBy: string | null;
+export function toQuotaIncreaseRequestDto(
+	request: OrganizationQuotaIncreaseRequest
+): QuotaIncreaseRequestDto {
+	return {
+		id: request.id,
+		organizationId: request.organizationId,
+		requestedCpu: request.requestedCpu,
+		requestedMemory: request.requestedMemory,
+		requestedDisk: request.requestedDisk,
+		requestedGpu: request.requestedGpu,
+		useCase: request.useCase,
+		status: request.status,
+		requestedBy: request.requestedBy,
+		reviewedBy: request.reviewedBy,
+		reviewedAt: toIsoStringOrNull(request.reviewedAt),
+		decisionReason: request.decisionReason,
+		createdAt: request.createdAt.toISOString(),
+	};
+}
 
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	reviewedAt: string | null;
-
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		description: 'Why the request was denied, or the note left on approval',
+const adminQuotaIncreaseRequestSchema = contract(
+	'AdminQuotaIncreaseRequest',
+	quotaIncreaseRequestSchema.extend({
+		organizationName: z.string().nullable(),
+		organizationTier: z
+			.int()
+			.meta({ description: 'Quota tier the organization holds' }),
 	})
-	decisionReason: string | null;
+);
 
-	@ApiProperty({ format: 'date-time' })
-	createdAt: string;
+export const adminQuotaIncreaseRequestPageSchema = cursorPage(
+	'AdminQuotaIncreaseRequestPage',
+	adminQuotaIncreaseRequestSchema
+);
 
-	static from(
-		request: OrganizationQuotaIncreaseRequest
-	): QuotaIncreaseRequestDto {
-		return {
-			id: request.id,
-			organizationId: request.organizationId,
-			requestedCpu: request.requestedCpu,
-			requestedMemory: request.requestedMemory,
-			requestedDisk: request.requestedDisk,
-			requestedGpu: request.requestedGpu,
-			useCase: request.useCase,
-			status: request.status,
-			requestedBy: request.requestedBy,
-			reviewedBy: request.reviewedBy,
-			reviewedAt: request.reviewedAt?.toISOString() ?? null,
-			decisionReason: request.decisionReason,
-			createdAt: request.createdAt.toISOString(),
-		};
-	}
-}
+export type AdminQuotaIncreaseRequestPageDto = z.input<
+	typeof adminQuotaIncreaseRequestPageSchema
+>;
 
-@ApiSchema({ name: 'AdminQuotaIncreaseRequest' })
-export class AdminQuotaIncreaseRequestDto extends QuotaIncreaseRequestDto {
-	@ApiProperty({ type: String, nullable: true })
-	organizationName: string | null;
+export const listQuotaIncreaseRequestsQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	status: quotaIncreaseRequestStatusSchema.optional(),
+});
 
-	@ApiProperty({ description: 'Quota tier the organization holds' })
-	organizationTier: number;
-}
+export type ListQuotaIncreaseRequestsQueryDto = z.output<
+	typeof listQuotaIncreaseRequestsQuerySchema
+>;
 
-@ApiSchema({ name: 'AdminQuotaIncreaseRequestPage' })
-export class AdminQuotaIncreaseRequestPageDto extends CursorPageDto<AdminQuotaIncreaseRequestDto> {
-	@ApiProperty({ type: AdminQuotaIncreaseRequestDto, isArray: true })
-	declare items: AdminQuotaIncreaseRequestDto[];
-}
-
-@ApiSchema({ name: 'ListQuotaIncreaseRequestsQuery' })
-export class ListQuotaIncreaseRequestsQueryDto extends CursorPageQueryDto {
-	@ApiPropertyOptional({
-		enum: QuotaIncreaseRequestStatus,
-		enumName: 'QuotaIncreaseRequestStatus',
+export const createQuotaIncreaseRequestSchema = contract(
+	'CreateQuotaIncreaseRequest',
+	z.strictObject({
+		requestedCpu: quantity('vCPUs the organization needs in total'),
+		requestedMemory: quantity('GiB of memory the organization needs in total'),
+		requestedDisk: quantity('GiB of disk the organization needs in total'),
+		requestedGpu: quantity('GPUs the organization needs in total'),
+		useCase: z
+			.string()
+			.min(QUOTA_INCREASE_REQUEST_LIMITS.useCaseMinimumLength)
+			.max(QUOTA_INCREASE_REQUEST_LIMITS.useCaseMaximumLength)
+			.meta({
+				description: 'What the organization runs and why it needs more',
+			}),
 	})
-	@IsOptional()
-	@IsEnum(QuotaIncreaseRequestStatus)
-	status?: QuotaIncreaseRequestStatus;
-}
+);
 
-@ApiSchema({ name: 'CreateQuotaIncreaseRequest' })
-export class CreateQuotaIncreaseRequestDto {
-	@RequestedQuantity('vCPUs the organization needs in total')
-	requestedCpu: number;
+export type CreateQuotaIncreaseRequestDto = z.output<
+	typeof createQuotaIncreaseRequestSchema
+>;
 
-	@RequestedQuantity('GiB of memory the organization needs in total')
-	requestedMemory: number;
-
-	@RequestedQuantity('GiB of disk the organization needs in total')
-	requestedDisk: number;
-
-	@RequestedQuantity('GPUs the organization needs in total')
-	requestedGpu: number;
-
-	@ApiProperty({
-		minLength: QUOTA_INCREASE_REQUEST.useCaseMinimumLength,
-		maxLength: QUOTA_INCREASE_REQUEST.useCaseMaximumLength,
-		description: 'What the organization runs and why it needs more',
+export const approveQuotaIncreaseRequestSchema = contract(
+	'ApproveQuotaIncreaseRequest',
+	z.strictObject({
+		note: z
+			.string()
+			.max(QUOTA_INCREASE_REQUEST_LIMITS.decisionReasonMaximumLength)
+			.optional()
+			.meta({ description: 'Note recorded with the approval' }),
 	})
-	@IsString()
-	@MinLength(QUOTA_INCREASE_REQUEST.useCaseMinimumLength)
-	@MaxLength(QUOTA_INCREASE_REQUEST.useCaseMaximumLength)
-	useCase: string;
-}
+);
 
-@ApiSchema({ name: 'ApproveQuotaIncreaseRequest' })
-export class ApproveQuotaIncreaseRequestDto {
-	@ApiPropertyOptional({
-		maxLength: QUOTA_INCREASE_REQUEST.decisionReasonMaximumLength,
-		description: 'Note recorded with the approval',
-	})
-	@IsOptional()
-	@IsString()
-	@MaxLength(QUOTA_INCREASE_REQUEST.decisionReasonMaximumLength)
-	note?: string;
-}
+export type ApproveQuotaIncreaseRequestDto = z.output<
+	typeof approveQuotaIncreaseRequestSchema
+>;
 
-@ApiSchema({ name: 'DenyQuotaIncreaseRequest' })
-export class DenyQuotaIncreaseRequestDto {
-	@ApiProperty({
-		maxLength: QUOTA_INCREASE_REQUEST.decisionReasonMaximumLength,
-		description: 'Why the request is denied; emailed to the requester',
+export const denyQuotaIncreaseRequestSchema = contract(
+	'DenyQuotaIncreaseRequest',
+	z.strictObject({
+		reason: requiredText(
+			QUOTA_INCREASE_REQUEST_LIMITS.decisionReasonMaximumLength,
+			'Why the request is denied; emailed to the requester'
+		),
 	})
-	@IsString()
-	@IsNotEmpty()
-	@MaxLength(QUOTA_INCREASE_REQUEST.decisionReasonMaximumLength)
-	reason: string;
-}
+);
+
+export type DenyQuotaIncreaseRequestDto = z.output<
+	typeof denyQuotaIncreaseRequestSchema
+>;

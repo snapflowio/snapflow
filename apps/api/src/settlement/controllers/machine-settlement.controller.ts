@@ -11,18 +11,23 @@ import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsMachineAuthContext } from '../../common/decorators/auth-context.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import { RefuseSanctionedRegions } from '../../location/decorators/refuse-sanctioned-regions.decorator';
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
 import {
-	HostPayoutRegistrationDto,
-	RegisterPayoutAddressDto,
+	type HostPayoutRegistrationDto,
+	hostPayoutRegistrationSchema,
+	type RegisterPayoutAddressDto,
+	registerPayoutAddressSchema,
 } from '../dto/host-payout-registration.dto';
 import {
-	HostSettlementDto,
-	SettleMachineChannelsDto,
+	type HostSettlementDto,
+	hostSettlementSchema,
+	type SettleMachineChannelsDto,
+	settleMachineChannelsSchema,
 } from '../dto/host-settlement.dto';
 import { HostPayoutRegistrationService } from '../services/payouts/host-payout-registration.service';
 import { HostSettlementService } from '../services/settlements/host-settlement.service';
@@ -45,7 +50,10 @@ export class MachineSettlementController {
 			"Submit the host key's EIP-712 PayoutAddress pinning the organization's payout wallet; Snapflow's relayer sends setPayoutAddressWithSig, which applies at once on the first registration and after the escrow's payout change delay otherwise",
 		operationId: 'registerMachinePayoutAddress',
 	})
-	@ApiResponse({ status: HttpStatus.ACCEPTED, type: HostPayoutRegistrationDto })
+	@ApiContractResponse({
+		status: HttpStatus.ACCEPTED,
+		schema: hostPayoutRegistrationSchema,
+	})
 	@ApiResponse({
 		status: HttpStatus.CONFLICT,
 		description:
@@ -62,7 +70,8 @@ export class MachineSettlementController {
 	})
 	registerPayoutAddress(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Body() input: RegisterPayoutAddressDto
+		@Body({ schema: registerPayoutAddressSchema })
+		input: RegisterPayoutAddressDto
 	): Promise<HostPayoutRegistrationDto> {
 		return this.payoutRegistrations.register(machineContext.machine, input);
 	}
@@ -75,7 +84,10 @@ export class MachineSettlementController {
 			"Submit the host key's EIP-712 HostWithdrawal with the channels to claim; Snapflow's relayer sends claimBatchAndWithdraw and is repaid the relay fee from the earnings past the withdrawal delay, or only claimBatch at its own gas when the relay fee is 0",
 		operationId: 'settleMachineChannels',
 	})
-	@ApiResponse({ status: HttpStatus.ACCEPTED, type: HostSettlementDto })
+	@ApiContractResponse({
+		status: HttpStatus.ACCEPTED,
+		schema: hostSettlementSchema,
+	})
 	@ApiResponse({
 		status: HttpStatus.CONFLICT,
 		description:
@@ -97,7 +109,8 @@ export class MachineSettlementController {
 	})
 	settle(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Body() input: SettleMachineChannelsDto
+		@Body({ schema: settleMachineChannelsSchema })
+		input: SettleMachineChannelsDto
 	): Promise<HostSettlementDto> {
 		return this.settlements.settle(machineContext.machine, input);
 	}

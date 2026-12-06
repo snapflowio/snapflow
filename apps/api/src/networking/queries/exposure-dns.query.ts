@@ -8,14 +8,10 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import {
-	ACTIVE_BACKEND_STATES,
-	EXPOSURE_DESIRED_STATE,
-} from '../constants/exposure.constants';
-import {
-	NETWORK_PROTOCOL,
-	NETWORKING_RECONCILIATION,
-} from '../constants/networking.constants';
+import { ACTIVE_BACKEND_STATES } from '../constants/exposure.constants';
+import { NETWORKING_RECONCILIATION } from '../constants/networking.constants';
+import { EXPOSURE_DESIRED_STATE } from '../enums/exposure-desired-state.enum';
+import { NETWORK_PROTOCOL } from '../enums/network-protocol.enum';
 
 const DELETING_EXPOSURES_WITH_DNS_SQL = `SELECT exposure.id
 	FROM "sandbox_exposure" exposure

@@ -15,7 +15,7 @@ import { registryRepositoryPrefix } from '../../../docker-registry/utils/docker-
 import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { buildContextObjectKey } from '../../../object-storage/constants/build-context.constants';
 import { ObjectStorageService } from '../../../object-storage/services/object-storage.service';
-import { CreateBuildInfoDto } from '../../dto/create-build-info.dto';
+import type { CreateBuildInfoDto } from '../../dto/create-build-info.dto';
 import {
 	BuildInfo,
 	generateBuildInfoHash as generateBuildSnapshotRef,

@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum MachineEnrollmentPhase {
 	CONNECTING = 'connecting',
 	CONNECTED = 'connected',
@@ -22,3 +25,8 @@ export enum MachineEnrollmentPhase {
 	FAILED = 'failed',
 	DECOMMISSIONED = 'decommissioned',
 }
+
+export const machineEnrollmentPhaseSchema = contract(
+	'MachineEnrollmentPhase',
+	z.enum(MachineEnrollmentPhase)
+);

@@ -10,6 +10,10 @@
 import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
 import { BenchmarkBlocker } from '../enums/benchmark-blocker.enum';
 import { BenchmarkDeferralReason } from '../enums/benchmark-deferral-reason.enum';
+import {
+	BENCHMARK_FAILURE,
+	type BenchmarkFailure,
+} from '../enums/benchmark-failure-code.enum';
 import { BenchmarkTrigger } from '../enums/benchmark-trigger.enum';
 import type { BenchmarkParameters } from '../types/benchmark.types';
 
@@ -158,40 +162,6 @@ export const BENCHMARK_JOB = {
 	APPRAISE: 'appraise-machine-benchmarks',
 	ISSUE: 'issue-machine-benchmarks',
 } as const;
-
-export const BENCHMARK_FAILURE = {
-	JOB_FAILED: 'job_failed',
-	MALFORMED_RESULT: 'malformed_result',
-	WRONG_BENCHMARK: 'wrong_benchmark',
-	BENCHMARK_IMAGE_UNTRUSTED: 'benchmark_image_untrusted',
-	WRONG_SESSION: 'wrong_session',
-	WRONG_KEY: 'wrong_machine_key',
-	SIGNATURE_INVALID: 'signature_invalid',
-	SIGNED_OUTSIDE_WINDOW: 'signed_outside_window',
-	INVENTORY_INVALID: 'inventory_invalid',
-	INVENTORY_CHANGED: 'inventory_changed',
-	WORK_TOO_SHORT: 'work_too_short',
-	CPU_PROOF_INVALID: 'cpu_proof_invalid',
-	CPU_THREADS_MISMATCH: 'cpu_threads_mismatch',
-	CPU_SCORE_LOW: 'cpu_score_low',
-	MEMORY_CAPACITY_LOW: 'memory_capacity_low',
-	MEMORY_OVERCOMMITTED: 'memory_overcommitted',
-	DISK_MISSING: 'disk_missing',
-	SPEEDTEST_INVALID: 'speedtest_invalid',
-	SPEEDTEST_MISSING: 'speedtest_missing',
-	GPU_COUNT_MISMATCH: 'gpu_count_mismatch',
-	GPU_UNRECOGNIZED: 'gpu_unrecognized',
-	GPU_MIXED_MODELS: 'gpu_mixed_models',
-	GPU_NOT_IN_INVENTORY: 'gpu_not_in_inventory',
-	VRAM_CAPACITY_LOW: 'vram_capacity_low',
-	GEMM_PROOF_INVALID: 'gemm_proof_invalid',
-	GPU_TFLOPS_OUT_OF_BAND: 'gpu_tflops_out_of_band',
-	GPU_PCIE_DEGRADED: 'gpu_pcie_degraded',
-	GPU_MEMORY_ERRORS: 'gpu_memory_errors',
-} as const;
-
-export type BenchmarkFailure =
-	(typeof BENCHMARK_FAILURE)[keyof typeof BENCHMARK_FAILURE];
 
 export const BENCHMARK_INTEGRITY_FAILURES: ReadonlySet<string> =
 	new Set<BenchmarkFailure>([

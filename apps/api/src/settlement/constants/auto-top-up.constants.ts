@@ -7,15 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MAX_RELAY_FEE, MIN_AUTO_TOP_UP_INTERVAL } from '@snapflow/contracts';
-import { SECONDS_PER_DAY } from '../../common/constants/time.constants';
+import { MAX_RELAY_FEE } from '@snapflow/contracts';
 import { AutoTopUpFailure } from '../enums/auto-top-up-failure.enum';
 
-export const AUTO_TOP_UP_TIMES_PER_DAY = {
-	minimum: 1,
-	maximum: Math.floor(SECONDS_PER_DAY / MIN_AUTO_TOP_UP_INTERVAL),
-	default: 4,
-} as const;
+export const AUTO_TOP_UP_DEFAULT_TIMES_PER_DAY = 4;
 
 export const AUTO_TOP_UP_DEFAULT_MAX_RELAY_FEE_MICRO_USD = MAX_RELAY_FEE;
 

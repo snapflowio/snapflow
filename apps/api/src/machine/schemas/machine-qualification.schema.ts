@@ -8,16 +8,20 @@
  */
 
 import { z } from 'zod';
+import { positiveInteger } from '../../common/dto/fields/number.field';
+import {
+	sha256Digest,
+	sha256Hex,
+} from '../../usage/schemas/machine-usage-envelope.schema';
 import {
 	MACHINE_QUALIFICATION_LIMITS,
 	MACHINE_QUALIFICATION_SCHEMA_VERSION,
 } from '../constants/machine-qualification.constants';
 
-const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const result = z.object({
 	checkId: z.string().min(1).max(MACHINE_QUALIFICATION_LIMITS.CHECK_ID_LENGTH),
 	passed: z.boolean(),
-	durationMs: z.number().nonnegative().finite(),
+	durationMs: z.number().nonnegative(),
 	reasonCode: z
 		.string()
 		.min(1)
@@ -27,16 +31,16 @@ const result = z.object({
 const machineQualificationEvidencePayloadSchema = z
 	.object({
 		schemaVersion: z.literal(MACHINE_QUALIFICATION_SCHEMA_VERSION),
-		policyVersion: z.number().int().positive(),
+		policyVersion: positiveInteger,
 		audience: z
 			.string()
 			.min(1)
 			.max(MACHINE_QUALIFICATION_LIMITS.AUDIENCE_LENGTH),
-		challengeId: z.string().uuid(),
-		requestDigest: z.string().regex(/^[a-f0-9]{64}$/),
-		machineId: z.string().uuid(),
-		sessionId: z.string().uuid(),
-		sessionGeneration: z.number().int().positive(),
+		challengeId: z.uuid(),
+		requestDigest: sha256Hex,
+		machineId: z.uuid(),
+		sessionId: z.uuid(),
+		sessionGeneration: positiveInteger,
 		machineKeyId: z
 			.string()
 			.min(1)
@@ -45,11 +49,11 @@ const machineQualificationEvidencePayloadSchema = z
 			.string()
 			.min(MACHINE_QUALIFICATION_LIMITS.NONCE_MIN_LENGTH)
 			.max(MACHINE_QUALIFICATION_LIMITS.NONCE_MAX_LENGTH),
-		inputFingerprint: digest,
-		issuedAt: z.string().datetime(),
-		completedAt: z.string().datetime(),
-		releaseDigest: digest,
-		environmentFingerprint: digest,
+		inputFingerprint: sha256Digest,
+		issuedAt: z.iso.datetime(),
+		completedAt: z.iso.datetime(),
+		releaseDigest: sha256Digest,
+		environmentFingerprint: sha256Digest,
 		checkResults: z
 			.array(result)
 			.min(1)
@@ -57,7 +61,7 @@ const machineQualificationEvidencePayloadSchema = z
 		metrics: z
 			.record(
 				z.string().max(MACHINE_QUALIFICATION_LIMITS.METRIC_NAME_LENGTH),
-				z.number().finite()
+				z.number()
 			)
 			.default({}),
 	})

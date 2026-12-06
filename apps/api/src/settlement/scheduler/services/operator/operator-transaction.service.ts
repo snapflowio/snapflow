@@ -11,6 +11,7 @@ import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { snapflowEscrowAbi } from '@snapflow/contracts';
+import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	type Hash,
 	type Hex,
@@ -23,7 +24,6 @@ import {
 	TransactionReceiptNotFoundError,
 } from 'viem';
 import { RELAYER_NONCE_LOCK_NAMESPACE } from '../../../../common/constants/advisory-lock.constants';
-import { SECONDS_PER_HOUR } from '../../../../common/constants/time.constants';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { minBigInt } from '../../../../common/utils/fixed-point.util';
 import { addSeconds } from '../../../../common/utils/time.util';

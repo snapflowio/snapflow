@@ -32,13 +32,21 @@ import { Audit, TypedRequest } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ApiErrorResponse } from '../../common/decorators/api-error-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import { SSH_ACCESS_TOKEN_HEADER } from '../constants/ssh-access.constants';
-import { SandboxDto } from '../dto/sandbox.dto';
-import { SandboxLabelsDto } from '../dto/sandbox-labels.dto';
+import {
+	type SandboxDto,
+	sandboxSchema,
+	toSandboxDto,
+} from '../dto/sandbox.dto';
+import {
+	type SandboxLabelsDto,
+	sandboxLabelsSchema,
+} from '../dto/sandbox-labels.dto';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
 import { SandboxService } from '../services/sandbox/sandbox.service';
 import { SandboxActivityService } from '../services/sandbox/sandbox-activity.service';
@@ -65,10 +73,10 @@ export class SandboxSettingsController {
 		description: 'ID or name of the sandbox',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Labels have been successfully replaced',
-		type: SandboxLabelsDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -86,14 +94,14 @@ export class SandboxSettingsController {
 	async replaceLabels(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Body() labelsDto: SandboxLabelsDto
+		@Body({ schema: sandboxLabelsSchema }) labelsDto: SandboxLabelsDto
 	): Promise<SandboxDto> {
 		const sandbox = await this.settings.replaceLabels(
 			sandboxIdOrName,
 			labelsDto.labels,
 			authContext.organizationId
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 
 	@Post(':sandboxId/last-activity')
@@ -138,10 +146,10 @@ export class SandboxSettingsController {
 		description: 'Auto-stop interval in minutes (0 to disable)',
 		type: 'number',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Auto-stop interval has been set',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -166,7 +174,7 @@ export class SandboxSettingsController {
 			interval,
 			authContext.organizationId
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 
 	@Post(':sandboxIdOrName/autoarchive/:interval')
@@ -185,10 +193,10 @@ export class SandboxSettingsController {
 			"Minutes the sandbox stays stopped on its machine before it is archived; 0 uses the organization's archiveAfterStoppedDays",
 		type: 'integer',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Auto-archive interval has been set',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -213,7 +221,7 @@ export class SandboxSettingsController {
 			interval,
 			authContext.organizationId
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 
 	@Post(':sandboxIdOrName/autodelete/:interval')
@@ -232,10 +240,10 @@ export class SandboxSettingsController {
 			'Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)',
 		type: 'number',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Auto-delete interval has been set',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -260,7 +268,7 @@ export class SandboxSettingsController {
 			interval,
 			authContext.organizationId
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 
 	@Delete(':sandboxIdOrName/ssh-access')
@@ -275,10 +283,10 @@ export class SandboxSettingsController {
 		type: 'string',
 	})
 	@ApiHeader(SSH_ACCESS_TOKEN_HEADER)
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'SSH access has been revoked',
-		type: SandboxDto,
+		schema: sandboxSchema,
 	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
@@ -303,6 +311,6 @@ export class SandboxSettingsController {
 			token,
 			authContext.organizationId
 		);
-		return SandboxDto.from(sandbox);
+		return toSandboxDto(sandbox);
 	}
 }

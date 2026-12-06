@@ -58,8 +58,6 @@ export const METRIC_UNIT = {
 	RATIO: '1',
 } as const;
 
-export const MILLISECONDS_PER_SECOND = 1_000;
-
 export const SCHEDULED_JOB_DURATION_BUCKETS_SECONDS: readonly number[] = [
 	0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300,
 	600,

@@ -17,11 +17,12 @@ import {
 	Trigger,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import { INTERRUPTIBLE_PRICE } from '@snapflow/schemas/marketplace/constants/pricing.constants';
+import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { Machine } from '../../machine/entities/machine.entity';
 import { Organization } from '../../organization/entities/organization.entity';
 import { User } from '../../user/entities/user.entity';
 import { MARKETPLACE_MONEY_COLUMN_TYPE } from '../constants/marketplace.constants';
-import { INTERRUPTIBLE_PRICE } from '../constants/pricing.constants';
 import { MACHINE_PRICE_CARD_IMMUTABLE_TRIGGER } from './machine-price-card.triggers';
 
 const integerProperty = (fieldName: string) =>
@@ -53,7 +54,7 @@ const moneyColumn = (fieldName: string) =>
 })
 @Check({
 	name: 'CHK_machine_price_card_interruptible',
-	expression: `"interruptibleBasisPoints" between ${INTERRUPTIBLE_PRICE.MINIMUM_BASIS_POINTS} and ${INTERRUPTIBLE_PRICE.MAXIMUM_BASIS_POINTS}`,
+	expression: `"interruptibleBasisPoints" between ${INTERRUPTIBLE_PRICE.MINIMUM_BASIS_POINTS} and ${BASIS_POINTS_SCALE}`,
 })
 @Check({
 	name: 'CHK_machine_price_card_version',

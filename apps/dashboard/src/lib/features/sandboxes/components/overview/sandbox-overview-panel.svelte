@@ -8,11 +8,8 @@
 -->
 
 <script lang="ts" module>
-import {
-	DurationStyle,
-	formatDuration,
-	SECONDS_PER_MINUTE,
-} from '#lib/utils/format.ts';
+import { SECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
+import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 
 const IMMEDIATE_INTERVAL_MINUTES = 0;
 const ASSIGNING_LABEL = 'Assigning';

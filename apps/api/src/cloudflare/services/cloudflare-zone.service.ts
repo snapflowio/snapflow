@@ -8,12 +8,12 @@
  */
 
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import Cloudflare, { NotFoundError } from 'cloudflare';
-import type { FallbackOriginGetResponse } from 'cloudflare/resources/custom-hostnames/fallback-origin';
 import {
 	MILLISECONDS_PER_HOUR,
 	MILLISECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
+import Cloudflare, { NotFoundError } from 'cloudflare';
+import type { FallbackOriginGetResponse } from 'cloudflare/resources/custom-hostnames/fallback-origin';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import {
 	CLOUDFLARE_TOKEN_VARIABLE,

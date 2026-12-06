@@ -16,7 +16,7 @@ import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { LIMITS_PAGE_PATH } from '../../organization/constants/organization-quota-tier.constants';
 

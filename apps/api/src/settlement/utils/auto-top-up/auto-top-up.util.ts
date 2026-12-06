@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { SECONDS_PER_DAY } from '../../../common/constants/time.constants';
+import { MIN_AUTO_TOP_UPS_PER_DAY } from '@snapflow/contracts';
+import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { addSeconds } from '../../../common/utils/time.util';
-import { AUTO_TOP_UP_TIMES_PER_DAY } from '../../constants/auto-top-up.constants';
 import type { AutoTopUp } from '../../entities/auto-top-up.entity';
 import type { EscrowAccount } from '../../entities/escrow-account.entity';
 import type { EscrowAutoTopUp } from '../../entities/escrow-auto-top-up.entity';
@@ -81,7 +81,7 @@ export function autoTopUpMinInterval(timesPerDay: number): number {
 
 export function autoTopUpTimesPerDay(minIntervalSeconds: number): number {
 	return Math.max(
-		AUTO_TOP_UP_TIMES_PER_DAY.minimum,
+		MIN_AUTO_TOP_UPS_PER_DAY,
 		Math.floor(SECONDS_PER_DAY / minIntervalSeconds)
 	);
 }

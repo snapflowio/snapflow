@@ -7,34 +7,27 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import type { SandboxVolumeMount } from '../types/sandbox-storage.types';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
-@ApiSchema({ name: 'SandboxVolume' })
-export class SandboxVolume implements SandboxVolumeMount {
-	@ApiProperty({
-		description:
-			'The ID or name of the volume. Resolved to the volume ID on sandbox create.',
-		example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+export const sandboxVolumeSchema = contract(
+	'SandboxVolume',
+	z.strictObject({
+		volumeId: z.string().nonempty().meta({
+			description:
+				'The ID or name of the volume. Resolved to the volume ID on sandbox create.',
+			example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+		}),
+		mountPath: z.string().meta({
+			description: 'The mount path for the volume',
+			example: '/data',
+		}),
+		subpath: z.string().optional().meta({
+			description:
+				'Optional relative directory within the block volume to mount. When omitted, the entire volume is mounted.',
+			example: 'users/alice',
+		}),
 	})
-	@IsString()
-	@IsNotEmpty()
-	volumeId: string;
+);
 
-	@ApiProperty({
-		description: 'The mount path for the volume',
-		example: '/data',
-	})
-	@IsString()
-	mountPath: string;
-
-	@ApiPropertyOptional({
-		description:
-			'Optional relative directory within the block volume to mount. When omitted, the entire volume is mounted.',
-		example: 'users/alice',
-	})
-	@IsOptional()
-	@IsString()
-	subpath?: string;
-}
+export type SandboxVolumeDto = z.output<typeof sandboxVolumeSchema>;

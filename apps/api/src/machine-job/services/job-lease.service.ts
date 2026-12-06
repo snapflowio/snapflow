@@ -26,7 +26,7 @@ import {
 	JOB_LEASE_EXPIRY_BATCH_SIZE,
 	VERIFICATION_JOB_TYPES,
 } from '../constants/job-execution.constants';
-import { JobDto } from '../dto/job.dto';
+import { type JobDto, toJobDto } from '../dto/job.dto';
 import { Job } from '../entities/job.entity';
 import { JobStatus } from '../enums/job-status.enum';
 import { abandonJobLease } from '../utils/abandoned-job-lease.util';
@@ -207,7 +207,7 @@ export class JobLeaseService {
 		hydrated.forEach((result, index) => {
 			const job = jobs[index];
 			if (result.status === 'fulfilled') {
-				delivered.push(new JobDto(job, result.value));
+				delivered.push(toJobDto(job, result.value));
 				return;
 			}
 			const reason = errorMessage(result.reason);
@@ -449,7 +449,7 @@ export class JobLeaseService {
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
-		return new JobDto(job, await this.refreshedPayload(job));
+		return toJobDto(job, await this.refreshedPayload(job));
 	}
 
 	private async refreshedPayload(job: Job): Promise<string | null> {

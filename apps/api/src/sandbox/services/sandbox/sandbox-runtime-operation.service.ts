@@ -27,7 +27,7 @@ import { getEffectivePerSandboxLimits } from '../../../organization/utils/sandbo
 import { SandboxPlacementResolverService } from '../../../placement/services/sandbox-placement-resolver.service';
 import { SecretService } from '../../../secrets/services/secret.service';
 import { PAUSE_WITH_MANAGED_SECRETS_UNSUPPORTED } from '../../constants/sandbox.constants';
-import { ResizeSandboxDto } from '../../dto/resize-sandbox.dto';
+import type { ResizeSandboxDto } from '../../dto/resize-sandbox.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';

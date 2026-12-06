@@ -24,7 +24,7 @@ import {
 } from '../../infra/database/utils/entity-columns.util';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { User } from '../../user/entities/user.entity';
-import { AbuseCaseAction } from '../constants/abuse-report.constants';
+import { AbuseCaseAction } from '../enums/abuse-case-action.enum';
 import { AbuseCase } from './abuse-case.entity';
 
 @Entity({ tableName: 'abuse_case_action' })

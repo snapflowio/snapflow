@@ -13,11 +13,11 @@ type WebhookDataValue = string | number | boolean | null;
 
 type WebhookEventData = Readonly<Record<string, WebhookDataValue>>;
 
-export interface WebhookPayload {
+export type WebhookPayload = {
 	type: WebhookEventType;
 	timestamp: string;
 	data: WebhookEventData;
-}
+};
 
 export interface WebhookPublication {
 	organizationId: string;

@@ -7,159 +7,105 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import type { Address, Hash } from 'viem';
-import {
-	PENDING_AUTO_TOP_UP_CHANGE_KINDS,
-	PENDING_WITHDRAWAL_CHANGE_KINDS,
-	type PendingAutoTopUpChangeKind,
-	type PendingWithdrawalChangeKind,
-} from '../constants/escrow.constants';
-import {
-	EVM_ADDRESS_API_PROPERTY,
-	UINT_STRING_API_PROPERTY,
-} from '../constants/settlement.constants';
-import { PendingDepositKind } from '../enums/pending-deposit-kind.enum';
-import { PendingDepositStage } from '../enums/pending-deposit-stage.enum';
+import { decimalString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { nullableInteger } from '../../common/dto/fields/number.field';
+import { pendingAutoTopUpChangeKindSchema } from '../enums/pending-auto-top-up-change-kind.enum';
+import { pendingDepositKindSchema } from '../enums/pending-deposit-kind.enum';
+import { pendingDepositStageSchema } from '../enums/pending-deposit-stage.enum';
+import { pendingWithdrawalChangeKindSchema } from '../enums/pending-withdrawal-change-kind.enum';
+import { evmAddress } from './fields/evm.field';
 
-const DATE_PROPERTY = { type: String, format: 'date-time' } as const;
-
-@ApiSchema({ name: 'PendingEscrowDeposit' })
-export class PendingEscrowDepositDto {
-	@ApiProperty({
-		enum: PendingDepositKind,
-		enumName: 'PendingDepositKind',
-		description:
-			'escrow: a deposit into the escrow for the funding wallet; wallet: USDC arriving at the funding wallet itself, such as from an exchange',
+const pendingEscrowDepositSchema = contract(
+	'PendingEscrowDeposit',
+	z.object({
+		kind: pendingDepositKindSchema.meta({
+			description:
+				'escrow: a deposit into the escrow for the funding wallet; wallet: USDC arriving at the funding wallet itself, such as from an exchange',
+		}),
+		stage: pendingDepositStageSchema.meta({
+			description:
+				'confirming: on chain and not indexed yet; finalizing: indexed and held until the chain finalizes it',
+		}),
+		transactionHash: z.string(),
+		logIndex: z.int(),
+		payerAddress: evmAddress.meta({
+			description: 'The address the USDC came from',
+		}),
+		amountMicroUsd: decimalString.meta({
+			description: 'Amount credited, in micro-USD',
+		}),
+		blockNumber: z.int(),
+		blockTimestamp: z.iso.datetime(),
+		confirmations: z.int().meta({
+			description: 'Blocks on top of the deposit, its own included',
+		}),
+		requiredConfirmations: z.int().meta({
+			description: 'Confirmations the stage waits for',
+		}),
 	})
-	kind: PendingDepositKind;
+);
 
-	@ApiProperty({
-		enum: PendingDepositStage,
-		enumName: 'PendingDepositStage',
-		description:
-			'confirming: on chain and not indexed yet; finalizing: indexed and held until the chain finalizes it',
+export type PendingEscrowDepositDto = z.input<
+	typeof pendingEscrowDepositSchema
+>;
+
+const pendingWithdrawalChangeSchema = contract(
+	'PendingWithdrawalChange',
+	z.object({
+		kind: pendingWithdrawalChangeKindSchema,
+		transactionHash: z.string(),
+		amountMicroUsd: decimalString.meta({
+			description: 'Amount the change moves, in micro-USD',
+		}),
+		blockNumber: z.int(),
+		blockTimestamp: z.iso.datetime(),
 	})
-	stage: PendingDepositStage;
+);
 
-	@ApiProperty({ type: String })
-	transactionHash: Hash;
+export type PendingWithdrawalChangeDto = z.input<
+	typeof pendingWithdrawalChangeSchema
+>;
 
-	@ApiProperty({ type: 'integer' })
-	logIndex: number;
-
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description: 'The address the USDC came from',
+const pendingAutoTopUpChangeSchema = contract(
+	'PendingAutoTopUpChange',
+	z.object({
+		kind: pendingAutoTopUpChangeKindSchema,
+		transactionHash: z.string(),
+		blockNumber: z.int(),
+		blockTimestamp: z.iso.datetime(),
 	})
-	payerAddress: Address;
+);
 
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
-		description: 'Amount credited, in micro-USD',
+export type PendingAutoTopUpChangeDto = z.input<
+	typeof pendingAutoTopUpChangeSchema
+>;
+
+export const escrowPendingChangesSchema = contract(
+	'EscrowPendingChanges',
+	z.object({
+		latestBlock: z.int(),
+		safeBlock: z.int(),
+		indexedThroughBlock: nullableInteger.meta({
+			description: 'Last chain block whose escrow events are indexed',
+		}),
+		observedAt: z.iso.datetime(),
+		deposits: z.array(pendingEscrowDepositSchema).meta({
+			description:
+				'Deposits for the funding wallet not in its balance yet, newest first',
+		}),
+		withdrawalChanges: z.array(pendingWithdrawalChangeSchema).meta({
+			description:
+				'Withdrawal requests, cancellations and completions of the funding wallet on chain and not indexed yet, newest first',
+		}),
+		autoTopUpChanges: z.array(pendingAutoTopUpChangeSchema).meta({
+			description:
+				'Auto top-up limits the funding wallet set or removed on the active deposit router, on chain and not indexed yet, newest first',
+		}),
 	})
-	amountMicroUsd: string;
+);
 
-	@ApiProperty({ type: 'integer' })
-	blockNumber: number;
-
-	@ApiProperty(DATE_PROPERTY)
-	blockTimestamp: Date;
-
-	@ApiProperty({
-		type: 'integer',
-		description: 'Blocks on top of the deposit, its own included',
-	})
-	confirmations: number;
-
-	@ApiProperty({
-		type: 'integer',
-		description: 'Confirmations the stage waits for',
-	})
-	requiredConfirmations: number;
-}
-
-@ApiSchema({ name: 'PendingWithdrawalChange' })
-export class PendingWithdrawalChangeDto {
-	@ApiProperty({
-		enum: PENDING_WITHDRAWAL_CHANGE_KINDS,
-		enumName: 'PendingWithdrawalChangeKind',
-	})
-	kind: PendingWithdrawalChangeKind;
-
-	@ApiProperty({ type: String })
-	transactionHash: Hash;
-
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
-		description: 'Amount the change moves, in micro-USD',
-	})
-	amountMicroUsd: string;
-
-	@ApiProperty({ type: 'integer' })
-	blockNumber: number;
-
-	@ApiProperty(DATE_PROPERTY)
-	blockTimestamp: Date;
-}
-
-@ApiSchema({ name: 'PendingAutoTopUpChange' })
-export class PendingAutoTopUpChangeDto {
-	@ApiProperty({
-		enum: PENDING_AUTO_TOP_UP_CHANGE_KINDS,
-		enumName: 'PendingAutoTopUpChangeKind',
-	})
-	kind: PendingAutoTopUpChangeKind;
-
-	@ApiProperty({ type: String })
-	transactionHash: Hash;
-
-	@ApiProperty({ type: 'integer' })
-	blockNumber: number;
-
-	@ApiProperty(DATE_PROPERTY)
-	blockTimestamp: Date;
-}
-
-@ApiSchema({ name: 'EscrowPendingChanges' })
-export class EscrowPendingChangesDto {
-	@ApiProperty({ type: 'integer' })
-	latestBlock: number;
-
-	@ApiProperty({ type: 'integer' })
-	safeBlock: number;
-
-	@ApiProperty({
-		type: 'integer',
-		nullable: true,
-		description: 'Last chain block whose escrow events are indexed',
-	})
-	indexedThroughBlock: number | null;
-
-	@ApiProperty(DATE_PROPERTY)
-	observedAt: Date;
-
-	@ApiProperty({
-		type: PendingEscrowDepositDto,
-		isArray: true,
-		description:
-			'Deposits for the funding wallet not in its balance yet, newest first',
-	})
-	deposits: PendingEscrowDepositDto[];
-
-	@ApiProperty({
-		type: PendingWithdrawalChangeDto,
-		isArray: true,
-		description:
-			'Withdrawal requests, cancellations and completions of the funding wallet on chain and not indexed yet, newest first',
-	})
-	withdrawalChanges: PendingWithdrawalChangeDto[];
-
-	@ApiProperty({
-		type: PendingAutoTopUpChangeDto,
-		isArray: true,
-		description:
-			'Auto top-up limits the funding wallet set or removed on the active deposit router, on chain and not indexed yet, newest first',
-	})
-	autoTopUpChanges: PendingAutoTopUpChangeDto[];
-}
+export type EscrowPendingChangesDto = z.input<
+	typeof escrowPendingChangesSchema
+>;

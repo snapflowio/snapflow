@@ -7,71 +7,94 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { GpuType } from '../../machine/enums/gpu-type.enum';
-import { OrganizationQuota } from '../entities/organization-quota.entity';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import {
+	nonnegativeInteger,
+	nullableInteger,
+} from '../../common/dto/fields/number.field';
+import { gpuTypeSchema } from '../../machine/enums/gpu-type.enum';
+import type { OrganizationQuota } from '../entities/organization-quota.entity';
 
-@ApiSchema({ name: 'OrganizationQuota' })
-export class OrganizationQuotaDto {
-	@ApiProperty()
-	organizationId: string;
+const TOTAL_CPU_QUOTA_DESCRIPTION =
+	'vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit';
 
-	@ApiProperty({
-		type: Number,
-		nullable: true,
-		description:
-			'vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit',
+const optionalQuota = nonnegativeInteger.nullable().optional();
+
+const organizationQuotaFields = z.strictObject({
+	totalCpuQuota: optionalQuota.meta({
+		description: TOTAL_CPU_QUOTA_DESCRIPTION,
+	}),
+	totalMemoryQuota: nonnegativeInteger,
+	totalDiskQuota: nonnegativeInteger,
+	totalGpuQuota: nonnegativeInteger,
+	allowedGpuTypes: z.array(gpuTypeSchema).nullable().optional(),
+	maxCpuPerSandbox: optionalQuota,
+	maxMemoryPerSandbox: optionalQuota,
+	maxDiskPerSandbox: optionalQuota,
+	maxDiskPerNonEphemeralSandbox: optionalQuota,
+	maxCpuPerGpuSandbox: optionalQuota,
+	maxMemoryPerGpuSandbox: optionalQuota,
+	maxDiskPerGpuSandbox: optionalQuota,
+});
+
+export const createOrganizationQuotaSchema = contract(
+	'CreateOrganizationQuota',
+	organizationQuotaFields
+);
+
+export type CreateOrganizationQuotaDto = z.output<
+	typeof createOrganizationQuotaSchema
+>;
+
+export const updateOrganizationQuotaSchema = contract(
+	'UpdateOrganizationQuota',
+	organizationQuotaFields.partial()
+);
+
+export type UpdateOrganizationQuotaDto = z.output<
+	typeof updateOrganizationQuotaSchema
+>;
+
+export const organizationQuotaSchema = contract(
+	'OrganizationQuota',
+	z.object({
+		organizationId: z.string(),
+		totalCpuQuota: nullableInteger.meta({
+			description: TOTAL_CPU_QUOTA_DESCRIPTION,
+		}),
+		totalMemoryQuota: z.int(),
+		totalDiskQuota: z.int(),
+		totalGpuQuota: z.int(),
+		allowedGpuTypes: z.array(gpuTypeSchema).optional(),
+		maxCpuPerSandbox: nullableInteger,
+		maxMemoryPerSandbox: nullableInteger,
+		maxDiskPerSandbox: nullableInteger,
+		maxDiskPerNonEphemeralSandbox: nullableInteger,
+		maxCpuPerGpuSandbox: nullableInteger,
+		maxMemoryPerGpuSandbox: nullableInteger,
+		maxDiskPerGpuSandbox: nullableInteger,
 	})
-	totalCpuQuota: number | null;
+);
 
-	@ApiProperty()
-	totalMemoryQuota: number;
+export type OrganizationQuotaDto = z.input<typeof organizationQuotaSchema>;
 
-	@ApiProperty()
-	totalDiskQuota: number;
-
-	@ApiProperty()
-	totalGpuQuota: number;
-
-	@ApiPropertyOptional({ enum: GpuType, enumName: 'GpuType', isArray: true })
-	allowedGpuTypes?: GpuType[];
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxCpuPerSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxMemoryPerSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxDiskPerSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxDiskPerNonEphemeralSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxCpuPerGpuSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxMemoryPerGpuSandbox: number | null;
-
-	@ApiProperty({ type: Number, nullable: true })
-	maxDiskPerGpuSandbox: number | null;
-
-	constructor(quota: OrganizationQuota) {
-		this.organizationId = quota.organizationId;
-		this.totalCpuQuota = quota.totalCpuQuota;
-		this.totalMemoryQuota = quota.totalMemoryQuota;
-		this.totalDiskQuota = quota.totalDiskQuota;
-		this.totalGpuQuota = quota.totalGpuQuota;
-		if (quota.allowedGpuTypes) {
-			this.allowedGpuTypes = quota.allowedGpuTypes;
-		}
-		this.maxCpuPerSandbox = quota.maxCpuPerSandbox;
-		this.maxMemoryPerSandbox = quota.maxMemoryPerSandbox;
-		this.maxDiskPerSandbox = quota.maxDiskPerSandbox;
-		this.maxDiskPerNonEphemeralSandbox = quota.maxDiskPerNonEphemeralSandbox;
-		this.maxCpuPerGpuSandbox = quota.maxCpuPerGpuSandbox;
-		this.maxMemoryPerGpuSandbox = quota.maxMemoryPerGpuSandbox;
-		this.maxDiskPerGpuSandbox = quota.maxDiskPerGpuSandbox;
-	}
+export function toOrganizationQuotaDto(
+	quota: OrganizationQuota
+): OrganizationQuotaDto {
+	return {
+		organizationId: quota.organizationId,
+		totalCpuQuota: quota.totalCpuQuota,
+		totalMemoryQuota: quota.totalMemoryQuota,
+		totalDiskQuota: quota.totalDiskQuota,
+		totalGpuQuota: quota.totalGpuQuota,
+		allowedGpuTypes: quota.allowedGpuTypes ?? undefined,
+		maxCpuPerSandbox: quota.maxCpuPerSandbox,
+		maxMemoryPerSandbox: quota.maxMemoryPerSandbox,
+		maxDiskPerSandbox: quota.maxDiskPerSandbox,
+		maxDiskPerNonEphemeralSandbox: quota.maxDiskPerNonEphemeralSandbox,
+		maxCpuPerGpuSandbox: quota.maxCpuPerGpuSandbox,
+		maxMemoryPerGpuSandbox: quota.maxMemoryPerGpuSandbox,
+		maxDiskPerGpuSandbox: quota.maxDiskPerGpuSandbox,
+	};
 }

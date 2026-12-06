@@ -8,19 +8,19 @@
 -->
 
 <script lang="ts" module>
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
+import { USER_ACCESS_DECISION_MAXIMUM } from '@snapflow/schemas/user/constants/user-access.constants';
 import * as z from 'zod';
-import { WAITLIST_APPROVAL_MAXIMUM } from '#lib/api/admin/users.ts';
 
 const DEFAULT_APPROVAL_COUNT = 10;
-const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
 function approvalSchema(pending: number) {
-	const maximum = Math.max(1, Math.min(pending, WAITLIST_APPROVAL_MAXIMUM));
+	const maximum = Math.max(1, Math.min(pending, USER_ACCESS_DECISION_MAXIMUM));
 	return z.object({
 		count: z
 			.string()
 			.trim()
-			.regex(WHOLE_NUMBER_PATTERN, 'Enter a whole number')
+			.regex(DECIMAL_STRING_PATTERN, 'Enter a whole number')
 			.refine((value) => Number(value) >= 1, 'Approve at least one person')
 			.refine(
 				(value) => Number(value) <= maximum,
@@ -52,7 +52,9 @@ let { open, pending, busy, onApprove, onClose }: ApproveWaitlistModalProps =
 	$props();
 
 const defaultCount = $derived(
-	String(Math.min(pending, DEFAULT_APPROVAL_COUNT, WAITLIST_APPROVAL_MAXIMUM))
+	String(
+		Math.min(pending, DEFAULT_APPROVAL_COUNT, USER_ACCESS_DECISION_MAXIMUM)
+	)
 );
 
 const form = createAppForm(() => ({
@@ -105,7 +107,7 @@ function setOpen(next: boolean) {
 					<field.TextField
 						label="How many people"
 						inputmode="numeric"
-						hint={`Up to ${Math.min(pending, WAITLIST_APPROVAL_MAXIMUM)} at a time`}
+						hint={`Up to ${Math.min(pending, USER_ACCESS_DECISION_MAXIMUM)} at a time`}
 					/>
 				{/snippet}
 			</form.AppField>

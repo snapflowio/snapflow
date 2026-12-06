@@ -9,9 +9,9 @@
 
 import {
 	MACHINE_TRUST_POLICY,
-	MachineRestrictionReason,
 	MINIMUM_CONFIDENT_SAMPLES,
 } from '../../../billing/constants/machine-trust.constants';
+import { MachineRestrictionReason } from '../../../billing/enums/machine-restriction-reason.enum';
 import { BASIS_POINTS_SCALE } from '../../../common/constants/money.constants';
 import { BasisPoints } from '../../../common/values/basis-points.value';
 

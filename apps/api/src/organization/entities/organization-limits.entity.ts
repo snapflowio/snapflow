@@ -14,7 +14,7 @@ import {
 	ManyToOne,
 	Property,
 } from '@mikro-orm/decorators/legacy';
-import { ARCHIVE_AFTER_STOPPED_DAYS } from '../../settings/constants/settings.constants';
+import { ARCHIVE_AFTER_STOPPED_DAYS } from '@snapflow/schemas/settings/constants/settings.constants';
 import { Organization } from './organization.entity';
 
 @Entity({ tableName: 'organization_limits' })

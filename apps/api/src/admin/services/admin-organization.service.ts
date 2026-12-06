@@ -24,9 +24,10 @@ import {
 	inactiveSuspensionFilter,
 } from '../../organization/utils/organization-suspension.util';
 import {
-	AdminOrganizationDto,
+	type AdminOrganizationDto,
 	type AdminOrganizationListQueryDto,
 	type AdminOrganizationPageDto,
+	toAdminOrganizationDto,
 } from '../dto/admin-organization.dto';
 import { AdminOrganizationSortField } from '../enums/admin-organization-sort-field.enum';
 import { AdminOrganizationStatus } from '../enums/admin-organization-status.enum';
@@ -129,7 +130,7 @@ export class AdminOrganizationService {
 		const creditBalances =
 			await this.billingOverviews.creditBalances(organizationIds);
 		return organizations.map((organization) =>
-			AdminOrganizationDto.from(
+			toAdminOrganizationDto(
 				organization,
 				memberCounts.get(organization.id) ?? 0,
 				creditBalances.get(organization.id) ?? MicroUsd.ZERO

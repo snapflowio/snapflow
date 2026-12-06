@@ -8,6 +8,7 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { SortDirection } from '@snapflow/schemas/common/enums/sort-direction.enum';
 import { SOFT_DELETED_SANDBOX_NAME_PREFIX } from '../../sandbox/constants/sandbox.constants';
 import { BillingEvidenceStatus } from '../constants/billing.constants';
 import { EFFECTIVE_BILLING_LINE_AMOUNT_SQL } from '../utils/line-item/billing-line-query.util';
@@ -19,14 +20,6 @@ export const SandboxUsageSort = {
 
 export type SandboxUsageSort =
 	(typeof SandboxUsageSort)[keyof typeof SandboxUsageSort];
-
-export const SandboxUsageSortDirection = {
-	ASC: 'asc',
-	DESC: 'desc',
-} as const;
-
-export type SandboxUsageSortDirection =
-	(typeof SandboxUsageSortDirection)[keyof typeof SandboxUsageSortDirection];
 
 export interface SandboxUsageRow {
 	sandboxId: string;
@@ -54,7 +47,7 @@ interface SandboxUsageFilter {
 interface SandboxUsageRowsInput extends SandboxUsageFilter {
 	limit: number;
 	sort: SandboxUsageSort;
-	direction: SandboxUsageSortDirection;
+	direction: SortDirection;
 	after?: SandboxUsageKeyset;
 }
 
@@ -75,12 +68,9 @@ const SORT_SQL = {
 >;
 
 const DIRECTION_SQL = {
-	[SandboxUsageSortDirection.ASC]: { order: 'ASC', after: '>' },
-	[SandboxUsageSortDirection.DESC]: { order: 'DESC', after: '<' },
-} as const satisfies Record<
-	SandboxUsageSortDirection,
-	{ order: string; after: string }
->;
+	[SortDirection.ASC]: { order: 'ASC', after: '>' },
+	[SortDirection.DESC]: { order: 'DESC', after: '<' },
+} as const satisfies Record<SortDirection, { order: string; after: string }>;
 
 const EVIDENCE_COUNTS_SQL = `json_build_object(${EVIDENCE_STATUSES.map(
 	() => `?::text, COUNT(*) FILTER (WHERE line."evidenceStatus" = ?)`

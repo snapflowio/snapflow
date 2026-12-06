@@ -7,277 +7,182 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsArray, IsIn, IsOptional } from 'class-validator';
-import type { Address, Hash } from 'viem';
-import { PageLimit } from '../../common/decorators/page-limit.decorator';
-import { ToArray } from '../../common/decorators/to-array.decorator';
-import { CursorPageDto } from '../../common/dto/cursor-page.dto';
 import {
-	ESCROW_EVENT_KINDS,
-	ESCROW_EVENT_QUERY,
-} from '../constants/escrow.constants';
-import {
-	EVM_ADDRESS_API_PROPERTY,
-	UINT_STRING_API_PROPERTY,
-} from '../constants/settlement.constants';
+	pageLimit,
+	queryArray,
+} from '@snapflow/schemas/common/fields/query.field';
+import { decimalString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableInteger } from '../../common/dto/fields/number.field';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
+import { ESCROW_EVENT_QUERY } from '../constants/escrow.constants';
 import type { EscrowEvent } from '../entities/escrow-event.entity';
-import { SettlementParty } from '../enums/settlement-party.enum';
+import { escrowEventKindSchema } from '../enums/escrow-event-kind.enum';
+import { settlementPartySchema } from '../enums/settlement-party.enum';
 import type { EscrowWindows } from '../services/chain/escrow-terms.service';
-import type { EscrowEventKind, StoredEscrowArgs } from '../types/escrow.types';
 import { partiesOf } from '../utils/settlement-party.util';
-import { SettlementPartyPageQueryDto } from './settlement-party-query.dto';
+import { evmAddress } from './fields/evm.field';
+import { settlementPartyPageQueryShape } from './settlement-party-query.dto';
 
-const AMOUNT_PROPERTY = UINT_STRING_API_PROPERTY;
-
-@ApiSchema({ name: 'EscrowWindows' })
-export class EscrowWindowsDto {
-	@ApiProperty({
-		type: 'integer',
-		description:
-			'Seconds a requested withdrawal stays claimable by hosts before it can be completed, on the unfrozen clock',
+export const escrowWindowsSchema = contract(
+	'EscrowWindows',
+	z.object({
+		withdrawalDelaySeconds: z.int().meta({
+			description:
+				'Seconds a requested withdrawal stays claimable by hosts before it can be completed, on the unfrozen clock',
+		}),
+		claimWindowSeconds: z.int().meta({
+			description:
+				'Seconds vouchers a signer key stamped before its expiry stay claimable after it',
+		}),
+		signerThawSeconds: z.int().meta({
+			description:
+				'Seconds a thawing signer stays valid before it can be revoked',
+		}),
+		payoutChangeDelaySeconds: z.int().meta({
+			description:
+				"Seconds a host key's scheduled payout address change waits before it takes effect, while the current payout address can cancel it",
+		}),
 	})
-	withdrawalDelaySeconds: number;
+);
 
-	@ApiProperty({
-		type: 'integer',
-		description:
-			'Seconds vouchers a signer key stamped before its expiry stay claimable after it',
-	})
-	claimWindowSeconds: number;
+export type EscrowWindowsDto = z.input<typeof escrowWindowsSchema>;
 
-	@ApiProperty({
-		type: 'integer',
-		description:
-			'Seconds a thawing signer stays valid before it can be revoked',
-	})
-	signerThawSeconds: number;
-
-	@ApiProperty({
-		type: 'integer',
-		description:
-			"Seconds a host key's scheduled payout address change waits before it takes effect, while the current payout address can cancel it",
-	})
-	payoutChangeDelaySeconds: number;
-
-	static from(windows: EscrowWindows): EscrowWindowsDto {
-		return { ...windows };
-	}
+export function toEscrowWindowsDto(windows: EscrowWindows): EscrowWindowsDto {
+	return { ...windows };
 }
 
-@ApiSchema({ name: 'EscrowAccount' })
-export class EscrowAccountDto {
-	@ApiProperty({ type: 'integer', description: 'EIP-155 chain id' })
-	chainId: number;
-
-	@ApiProperty(EVM_ADDRESS_API_PROPERTY)
-	escrowAddress: Address;
-
-	@ApiProperty(EVM_ADDRESS_API_PROPERTY)
-	usdcAddress: Address;
-
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		nullable: true,
-		description: 'Linked funding wallet, if any',
+export const escrowAccountSchema = contract(
+	'EscrowAccount',
+	z.object({
+		chainId: z.int().meta({ description: 'EIP-155 chain id' }),
+		escrowAddress: evmAddress,
+		usdcAddress: evmAddress,
+		fundingWalletAddress: evmAddress
+			.nullable()
+			.meta({ description: 'Linked funding wallet, if any' }),
+		freeMicroUsd: decimalString.meta({
+			description:
+				'Free balance of the funding wallet, in micro-USD, as of the indexed block; a withdrawal of it is requested first',
+		}),
+		pendingMicroUsd: decimalString.meta({
+			description:
+				'Requested for withdrawal and not paid out yet, in micro-USD; hosts can still claim it until it unlocks',
+		}),
+		withdrawalUnlockAt: nullableTimestamp.meta({
+			description:
+				'When the pending withdrawal can be completed, on the escrow unfrozen clock',
+		}),
+		withdrawalUnlocksInSeconds: nullableInteger.meta({
+			description:
+				'Seconds until the pending withdrawal can be completed, on the escrow unfrozen clock; 0 once it can, null without a pending withdrawal',
+		}),
+		withdrawalRequestedAt: nullableTimestamp.meta({
+			description:
+				'Block time of the latest withdrawal request while one is pending; null without a pending withdrawal',
+		}),
+		withdrawalAvailableAt: nullableTimestamp.meta({
+			description:
+				'Wall-clock estimate of when the pending withdrawal can be completed; null without a pending withdrawal, and while escrow claims are frozen or the funding wallet is blocked, since the unlock clock is paused then',
+		}),
+		withdrawalCancellable: z.boolean().meta({
+			description:
+				'True when a withdrawal is pending and the funding wallet can cancel it, returning it to the free balance',
+		}),
+		outstandingMicroUsd: decimalString.meta({
+			description:
+				'What Snapflow issued from the funding wallet across all its payment channels that claims have not paid yet, in micro-USD',
+		}),
+		availableMicroUsd: decimalString.meta({
+			description:
+				'Free less what is outstanding: what new usage and vouchers may still draw on, in micro-USD; a requested withdrawal stops counting at once',
+		}),
+		burnMicroUsdPerHour: decimalString.meta({
+			description:
+				"What the organization's sandboxes and Snapflow storage cost an hour as they are now, in micro-USD",
+		}),
+		runwaySeconds: z.string().nullable().meta({
+			description:
+				'Seconds the available balance lasts at the current burn, as a decimal string; null while nothing burns. Warnings go out at 24 hours and at 1 hour',
+		}),
+		frozenMicroUsd: decimalString.meta({
+			description: 'Value frozen while the address was blocked, in micro-USD',
+		}),
+		blockedAt: nullableTimestamp.meta({
+			description:
+				'When the block in force on the funding wallet began; null when it is not blocked',
+		}),
+		blockedUntil: nullableTimestamp.meta({
+			description:
+				'When the block in force lapses by itself; null when the funding wallet is not blocked',
+		}),
+		depositRoomMicroUsd: decimalString.meta({
+			description:
+				'Micro-USD the funding wallet can still deposit under the escrow deposit caps; 0 while deposits are closed, paused or the escrow is insolvent',
+		}),
+		windows: escrowWindowsSchema,
+		indexedThroughBlock: nullableInteger.meta({
+			description: 'Last chain block whose escrow events are indexed',
+		}),
 	})
-	fundingWalletAddress: Address | null;
+);
 
-	@ApiProperty({
-		...AMOUNT_PROPERTY,
-		description:
-			'Free balance of the funding wallet, in micro-USD, as of the indexed block; a withdrawal of it is requested first',
+export type EscrowAccountDto = z.input<typeof escrowAccountSchema>;
+
+const escrowEventSchema = contract(
+	'EscrowEvent',
+	z.object({
+		id: z.uuid(),
+		kind: escrowEventKindSchema,
+		parties: z.array(settlementPartySchema).meta({
+			description: 'The roles the organization played in the event',
+		}),
+		blockNumber: z.int(),
+		blockTimestamp: z.iso.datetime(),
+		transactionHash: z.string(),
+		logIndex: z.int(),
+		args: z.record(z.string(), z.string()).meta({
+			description:
+				'Decoded event arguments; integers (USDC amounts in micro-USD, unix seconds) are decimal strings',
+		}),
 	})
-	freeMicroUsd: string;
+);
 
-	@ApiProperty({
-		...AMOUNT_PROPERTY,
-		description:
-			'Requested for withdrawal and not paid out yet, in micro-USD; hosts can still claim it until it unlocks',
-	})
-	pendingMicroUsd: string;
+export type EscrowEventDto = z.input<typeof escrowEventSchema>;
 
-	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		nullable: true,
-		description:
-			'When the pending withdrawal can be completed, on the escrow unfrozen clock',
-	})
-	withdrawalUnlockAt: Date | null;
-
-	@ApiProperty({
-		type: 'integer',
-		nullable: true,
-		description:
-			'Seconds until the pending withdrawal can be completed, on the escrow unfrozen clock; 0 once it can, null without a pending withdrawal',
-	})
-	withdrawalUnlocksInSeconds: number | null;
-
-	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		nullable: true,
-		description:
-			'Block time of the latest withdrawal request while one is pending; null without a pending withdrawal',
-	})
-	withdrawalRequestedAt: Date | null;
-
-	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		nullable: true,
-		description:
-			'Wall-clock estimate of when the pending withdrawal can be completed; null without a pending withdrawal, and while escrow claims are frozen or the funding wallet is blocked, since the unlock clock is paused then',
-	})
-	withdrawalAvailableAt: Date | null;
-
-	@ApiProperty({
-		description:
-			'True when a withdrawal is pending and the funding wallet can cancel it, returning it to the free balance',
-	})
-	withdrawalCancellable: boolean;
-
-	@ApiProperty({
-		...AMOUNT_PROPERTY,
-		description:
-			'What Snapflow issued from the funding wallet across all its payment channels that claims have not paid yet, in micro-USD',
-	})
-	outstandingMicroUsd: string;
-
-	@ApiProperty({
-		...AMOUNT_PROPERTY,
-		description:
-			'Free less what is outstanding: what new usage and vouchers may still draw on, in micro-USD; a requested withdrawal stops counting at once',
-	})
-	availableMicroUsd: string;
-
-	@ApiProperty({
-		...AMOUNT_PROPERTY,
-		description:
-			"What the organization's sandboxes and Snapflow storage cost an hour as they are now, in micro-USD",
-	})
-	burnMicroUsdPerHour: string;
-
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		description:
-			'Seconds the available balance lasts at the current burn, as a decimal string; null while nothing burns. Warnings go out at 24 hours and at 1 hour',
-	})
-	runwaySeconds: string | null;
-
-	@ApiProperty({
-		...AMOUNT_PROPERTY,
-		description: 'Value frozen while the address was blocked, in micro-USD',
-	})
-	frozenMicroUsd: string;
-
-	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		nullable: true,
-		description:
-			'When the block in force on the funding wallet began; null when it is not blocked',
-	})
-	blockedAt: Date | null;
-
-	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		nullable: true,
-		description:
-			'When the block in force lapses by itself; null when the funding wallet is not blocked',
-	})
-	blockedUntil: Date | null;
-
-	@ApiProperty({
-		...AMOUNT_PROPERTY,
-		description:
-			'Micro-USD the funding wallet can still deposit under the escrow deposit caps; 0 while deposits are closed, paused or the escrow is insolvent',
-	})
-	depositRoomMicroUsd: string;
-
-	@ApiProperty({ type: EscrowWindowsDto })
-	windows: EscrowWindowsDto;
-
-	@ApiProperty({
-		type: 'integer',
-		nullable: true,
-		description: 'Last chain block whose escrow events are indexed',
-	})
-	indexedThroughBlock: number | null;
+export function toEscrowEventDto(
+	event: EscrowEvent,
+	organizationId: string
+): EscrowEventDto {
+	return {
+		id: event.id,
+		kind: event.kind,
+		parties: partiesOf(event, organizationId),
+		blockNumber: event.blockNumber,
+		blockTimestamp: event.blockTimestamp.toISOString(),
+		transactionHash: event.transactionHash,
+		logIndex: event.logIndex,
+		args: event.args,
+	};
 }
 
-@ApiSchema({ name: 'EscrowEvent' })
-export class EscrowEventDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
+export const escrowEventPageSchema = cursorPage(
+	'EscrowEventPage',
+	escrowEventSchema
+);
 
-	@ApiProperty({ enum: ESCROW_EVENT_KINDS, enumName: 'EscrowEventKind' })
-	kind: EscrowEventKind;
+export type EscrowEventPageDto = z.input<typeof escrowEventPageSchema>;
 
-	@ApiProperty({
-		enum: SettlementParty,
-		enumName: 'SettlementParty',
-		isArray: true,
-		description: 'The roles the organization played in the event',
-	})
-	parties: SettlementParty[];
-
-	@ApiProperty({ type: 'integer' })
-	blockNumber: number;
-
-	@ApiProperty({ type: String, format: 'date-time' })
-	blockTimestamp: Date;
-
-	@ApiProperty({ type: String })
-	transactionHash: Hash;
-
-	@ApiProperty({ type: 'integer' })
-	logIndex: number;
-
-	@ApiProperty({
-		type: 'object',
-		additionalProperties: { type: 'string' },
-		description:
-			'Decoded event arguments; integers (USDC amounts in micro-USD, unix seconds) are decimal strings',
-	})
-	args: StoredEscrowArgs;
-
-	static from(event: EscrowEvent, organizationId: string): EscrowEventDto {
-		return {
-			id: event.id,
-			kind: event.kind,
-			parties: partiesOf(event, organizationId),
-			blockNumber: event.blockNumber,
-			blockTimestamp: event.blockTimestamp,
-			transactionHash: event.transactionHash,
-			logIndex: event.logIndex,
-			args: event.args,
-		};
-	}
-}
-
-@ApiSchema({ name: 'EscrowEventPage' })
-export class EscrowEventPageDto extends CursorPageDto<EscrowEventDto> {
-	@ApiProperty({ type: EscrowEventDto, isArray: true })
-	declare items: EscrowEventDto[];
-}
-
-export class ListEscrowEventsQueryDto extends SettlementPartyPageQueryDto {
-	@PageLimit(ESCROW_EVENT_QUERY.defaultLimit, ESCROW_EVENT_QUERY.maximumLimit)
-	override limit = ESCROW_EVENT_QUERY.defaultLimit;
-
-	@ApiPropertyOptional({
-		enum: ESCROW_EVENT_KINDS,
-		enumName: 'EscrowEventKind',
-		isArray: true,
+export const listEscrowEventsQuerySchema = z.strictObject({
+	...settlementPartyPageQueryShape,
+	limit: pageLimit(ESCROW_EVENT_QUERY),
+	kind: queryArray(escrowEventKindSchema).meta({
 		description: 'Only events of these kinds',
-	})
-	@IsOptional()
-	@ToArray()
-	@IsArray()
-	@IsIn(ESCROW_EVENT_KINDS, { each: true })
-	kind?: EscrowEventKind[];
-}
+	}),
+});
+
+export type ListEscrowEventsQueryDto = z.output<
+	typeof listEscrowEventsQuerySchema
+>;

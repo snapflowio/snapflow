@@ -8,18 +8,22 @@
  */
 
 import { Controller, Get, HttpStatus } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { DMCA_RESTORATION } from '../../abuse/constants/abuse-report.constants';
 import { enabledSocialProviders } from '../../auth/better-auth/plugins/social-providers';
 import { HUMAN_VERIFICATION_ACTION } from '../../auth/constants/auth-paths.constants';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { LEGAL_DOCUMENT_VERSION } from '../../legal/constants/legal-documents.constants';
 import { AvailableInMaintenance } from '../../settings/guards/maintenance.guard';
 import { SettingsService } from '../../settings/services/settings.service';
 import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
-import { PublicConfigDto } from '../dto/public-config.dto';
+import {
+	type PublicConfigDto,
+	publicConfigSchema,
+} from '../dto/public-config.dto';
 
 @Controller('public-config')
 @ApiTags(OpenApiTag.PUBLIC_CONFIGURATION)
@@ -37,7 +41,7 @@ export class PublicConfigController {
 		summary: 'Get the public configuration of the dashboard',
 		operationId: 'getPublicConfig',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: PublicConfigDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: publicConfigSchema })
 	async get(): Promise<PublicConfigDto> {
 		const [{ signupMode }, { feeReceiver }] = await Promise.all([
 			this.settings.get(),

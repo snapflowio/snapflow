@@ -14,7 +14,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { type CreateSandbox, GpuType } from '@snapflow/api-client';
+import {
+	type CreateSandbox,
+	type CreateSnapshot,
+	GpuType,
+} from '@snapflow/api-client';
 import { SdkErrorCode } from '../errors/error-catalog.js';
 import { SnapflowValidationError } from '../errors/snapflow-error.js';
 import type { Resources } from '../snapflow.types.js';
@@ -92,4 +96,18 @@ export function toResourceRequest(
 	assertResourceSize('disk', sizes.disk);
 	assertGpuCount(sizes.gpu);
 	return { ...sizes, gpuType: gpuTypePreferences(gpuType) };
+}
+
+export function toSnapshotResourceRequest(
+	resources: Resources | undefined
+): Pick<CreateSnapshot, keyof ResourceRequest> {
+	const { gpuType, ...sizes } = toResourceRequest(resources);
+	if (gpuType === undefined) return sizes;
+	const [preference, ...others] = gpuType;
+	if (preference === undefined || others.length > 0) {
+		throw invalidResources(
+			'resources.gpuType must name exactly one GPU type for a snapshot. Omit it to accept any GPU type.'
+		);
+	}
+	return { ...sizes, gpuType: [preference] };
 }

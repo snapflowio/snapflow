@@ -16,7 +16,7 @@ import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { SettingsService } from '../../settings/services/settings.service';
 import type { SettingsSnapshot } from '../../settings/types/settings.types';
 import { organizationRateLimitsCacheKey } from '../constants/organization-limits.constants';
-import type { UpdateOrganizationLimitsDto } from '../dto/update-organization-limits.dto';
+import type { UpdateOrganizationLimitsDto } from '../dto/organization-limits.dto';
 import { Organization } from '../entities/organization.entity';
 import { OrganizationLimits } from '../entities/organization-limits.entity';
 import type { EffectiveOrganizationLimits } from '../types/organization-limits.types';

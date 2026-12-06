@@ -10,7 +10,7 @@
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { addMilliseconds } from '../../common/utils/time.util';

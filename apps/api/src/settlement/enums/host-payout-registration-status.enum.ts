@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const HostPayoutRegistrationStatus = {
 	QUEUED: 'queued',
 	SENT: 'sent',
@@ -16,3 +19,8 @@ export const HostPayoutRegistrationStatus = {
 
 export type HostPayoutRegistrationStatus =
 	(typeof HostPayoutRegistrationStatus)[keyof typeof HostPayoutRegistrationStatus];
+
+export const hostPayoutRegistrationStatusSchema = contract(
+	'HostPayoutRegistrationStatus',
+	z.enum(HostPayoutRegistrationStatus)
+);

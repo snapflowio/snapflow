@@ -8,17 +8,16 @@
  */
 
 import { Controller, Get, HttpStatus, Req } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
-import { MachineLocationsDto } from '../dto/machine-locations.dto';
+import {
+	type MachineLocationsDto,
+	machineLocationsSchema,
+} from '../dto/machine-locations.dto';
 import { MachineLocationDirectoryService } from '../services/machine-location-directory.service';
 
 @Controller('locations')
@@ -33,7 +32,10 @@ export class LocationController {
 			'List where the machines the organization can use are, and where the caller is',
 		operationId: 'listMachineLocations',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineLocationsDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineLocationsSchema,
+	})
 	list(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Req() request: Request

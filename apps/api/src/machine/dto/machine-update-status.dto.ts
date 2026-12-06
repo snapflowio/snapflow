@@ -7,80 +7,35 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-	IsDateString,
-	IsEnum,
-	IsOptional,
-	IsString,
-	MaxLength,
-	ValidateNested,
-} from 'class-validator';
-import { MachineUpdatePhase } from '../enums/machine-update-phase.enum';
-import type {
-	MachineReleaseSummary,
-	MachineUpdateStatus,
-} from '../types/machine-runtime.types';
+import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { MACHINE_UPDATE_TEXT_MAX_LENGTH } from '../constants/machine-update.constants';
+import { machineUpdatePhaseSchema } from '../enums/machine-update-phase.enum';
 
-const MAX_UPDATE_TEXT_LENGTH = 2048;
+const updateText = z.string().max(MACHINE_UPDATE_TEXT_MAX_LENGTH);
 
-export class MachineReleaseSummaryDto implements MachineReleaseSummary {
-	@ApiProperty()
-	@IsString()
-	@MaxLength(MAX_UPDATE_TEXT_LENGTH)
-	digest: string;
+const machineReleaseSummarySchema = contract(
+	'MachineReleaseSummaryDto',
+	z.strictObject({
+		digest: updateText,
+		channel: updateText,
+		version: updateText,
+		installedAt: offsetDateTime,
+	})
+);
 
-	@ApiProperty()
-	@IsString()
-	@MaxLength(MAX_UPDATE_TEXT_LENGTH)
-	channel: string;
+export const machineUpdateStatusSchema = contract(
+	'MachineUpdateStatusDto',
+	z.strictObject({
+		channel: updateText,
+		phase: machineUpdatePhaseSchema,
+		candidate: machineReleaseSummarySchema.optional(),
+		active: machineReleaseSummarySchema.optional(),
+		previous: machineReleaseSummarySchema.optional(),
+		lastFailure: updateText.optional(),
+		updatedAt: offsetDateTime,
+	})
+);
 
-	@ApiProperty()
-	@IsString()
-	@MaxLength(MAX_UPDATE_TEXT_LENGTH)
-	version: string;
-
-	@ApiProperty({ format: 'date-time' })
-	@IsDateString({ strict: true })
-	installedAt: string;
-}
-
-export class MachineUpdateStatusDto implements MachineUpdateStatus {
-	@ApiProperty()
-	@IsString()
-	@MaxLength(MAX_UPDATE_TEXT_LENGTH)
-	channel: string;
-
-	@ApiProperty({ enum: MachineUpdatePhase, enumName: 'MachineUpdatePhase' })
-	@IsEnum(MachineUpdatePhase)
-	phase: MachineUpdatePhase;
-
-	@ApiPropertyOptional({ type: MachineReleaseSummaryDto })
-	@IsOptional()
-	@ValidateNested()
-	@Type(() => MachineReleaseSummaryDto)
-	candidate?: MachineReleaseSummaryDto;
-
-	@ApiPropertyOptional({ type: MachineReleaseSummaryDto })
-	@IsOptional()
-	@ValidateNested()
-	@Type(() => MachineReleaseSummaryDto)
-	active?: MachineReleaseSummaryDto;
-
-	@ApiPropertyOptional({ type: MachineReleaseSummaryDto })
-	@IsOptional()
-	@ValidateNested()
-	@Type(() => MachineReleaseSummaryDto)
-	previous?: MachineReleaseSummaryDto;
-
-	@ApiPropertyOptional({ maxLength: MAX_UPDATE_TEXT_LENGTH })
-	@IsOptional()
-	@IsString()
-	@MaxLength(MAX_UPDATE_TEXT_LENGTH)
-	lastFailure?: string;
-
-	@ApiProperty({ format: 'date-time' })
-	@IsDateString({ strict: true })
-	updatedAt: string;
-}
+export type MachineUpdateStatusDto = z.output<typeof machineUpdateStatusSchema>;

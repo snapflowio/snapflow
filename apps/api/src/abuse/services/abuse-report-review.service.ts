@@ -18,23 +18,24 @@ import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { EmailService } from '../../infra/email/services/email.service';
 import { User } from '../../user/entities/user.entity';
 import {
-	AbuseCaseAction,
 	type AbuseReportDecision,
 	AbuseReportErrorCode,
-	AbuseReportStatus,
 } from '../constants/abuse-report.constants';
-import { AbuseCaseDto } from '../dto/abuse-case.dto';
+import { toAbuseCaseDto } from '../dto/abuse-case.dto';
 import {
-	AbuseCaseActionRecordDto,
-	AbuseEvidenceDto,
 	type AbuseReportDetailDto,
-	AbuseReportDto,
+	type AbuseReportDto,
 	type AbuseReportListQueryDto,
+	toAbuseCaseActionRecordDto,
+	toAbuseEvidenceDto,
+	toAbuseReportDto,
 } from '../dto/abuse-report.dto';
 import { AbuseCase } from '../entities/abuse-case.entity';
 import { AbuseCaseActionRecord } from '../entities/abuse-case-action.entity';
 import { AbuseEvidence } from '../entities/abuse-evidence.entity';
 import { AbuseReport } from '../entities/abuse-report.entity';
+import { AbuseCaseAction } from '../enums/abuse-case-action.enum';
+import { AbuseReportStatus } from '../enums/abuse-report-status.enum';
 import {
 	ReporterEmailStage,
 	reporterDecisionCopy,
@@ -68,7 +69,7 @@ export class AbuseReportReviewService {
 		return {
 			...page,
 			items: page.items.map((report) =>
-				AbuseReportDto.from(report, restrictedAccess)
+				toAbuseReportDto(report, restrictedAccess)
 			),
 		};
 	}
@@ -84,7 +85,7 @@ export class AbuseReportReviewService {
 		]);
 		if (!report.abuseCaseId) {
 			return {
-				report: AbuseReportDto.from(report, restrictedAccess),
+				report: toAbuseReportDto(report, restrictedAccess),
 				abuseCase: null,
 				evidence: [],
 				actions: [],
@@ -104,12 +105,12 @@ export class AbuseReportReviewService {
 			),
 		]);
 		return {
-			report: AbuseReportDto.from(report, restrictedAccess),
-			abuseCase: abuseCase ? AbuseCaseDto.from(abuseCase) : null,
+			report: toAbuseReportDto(report, restrictedAccess),
+			abuseCase: abuseCase ? toAbuseCaseDto(abuseCase) : null,
 			evidence: evidence.map((item) =>
-				AbuseEvidenceDto.from(item, restrictedAccess)
+				toAbuseEvidenceDto(item, restrictedAccess)
 			),
-			actions: actions.map(AbuseCaseActionRecordDto.from),
+			actions: actions.map(toAbuseCaseActionRecordDto),
 		};
 	}
 
@@ -143,7 +144,7 @@ export class AbuseReportReviewService {
 			);
 		}
 		await this.informReporter(report, decision);
-		return AbuseReportDto.from(
+		return toAbuseReportDto(
 			report,
 			await this.restrictedAccess(this.entityManager, actorId)
 		);

@@ -7,11 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
 
 export const VOLUME_LIMITS = {
 	MAXIMUM_PER_ORGANIZATION: 100,
+	MINIMUM_SIZE_GIB: 1,
+	MAXIMUM_CREATED_SIZE_GIB: 2_048,
+	MAXIMUM_SIZE_GIB: 16_384,
+	EXAMPLE_SIZE_GIB: 10,
 } as const;
 
 export const VOLUME_RESTORE_CAPACITY_RETRY = {

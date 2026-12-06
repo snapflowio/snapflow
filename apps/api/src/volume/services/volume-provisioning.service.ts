@@ -22,7 +22,7 @@ import { lockOrganizationAdmission } from '../../placement/utils/organization-ad
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 import { VOLUME_LIMITS } from '../constants/volume.constants';
-import { CreateVolumeDto } from '../dto/create-volume.dto';
+import type { CreateVolumeDto } from '../dto/create-volume.dto';
 import { Volume } from '../entities/volume.entity';
 import { VolumeErrorCode } from '../enums/volume-error-code.enum';
 import { VolumeState } from '../enums/volume-state.enum';

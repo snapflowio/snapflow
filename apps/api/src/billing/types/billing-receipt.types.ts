@@ -13,8 +13,6 @@ import type {
 	BillingReceiptSummaryDto,
 } from '../dto/billing-receipt.dto';
 
-export type BillingReceiptBillTo = BillingReceiptDto['billTo'];
-
 export type BillingReceiptContent = Omit<
 	BillingReceiptDto,
 	keyof BillingReceiptSummaryDto | 'billTo'

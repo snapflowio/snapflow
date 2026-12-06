@@ -11,8 +11,8 @@ import {
 	type ConvergenceResult,
 	MachineErrorCode,
 } from '@snapflow/machine-proto';
+import type { JobExecutionResultDto } from '../../../machine-job/dto/job-execution-result.dto';
 import type { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
-import type { JobExecutionResult } from '../../../machine-job/types/job-execution-result.types';
 import {
 	JOB_EXECUTION_OUTCOME,
 	JOB_EXECUTION_RESULT_SCHEMA_VERSION,
@@ -49,7 +49,7 @@ function errorCode(
 export function convergenceExecutionResult(
 	result: ConvergenceResult,
 	succeeded: boolean
-): JobExecutionResult {
+): JobExecutionResultDto {
 	return {
 		schemaVersion: JOB_EXECUTION_RESULT_SCHEMA_VERSION,
 		outcome: succeeded

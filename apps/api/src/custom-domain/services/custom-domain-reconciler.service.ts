@@ -22,15 +22,15 @@ import { errorMessage } from '../../common/utils/error/error.util';
 import { addDays, addMilliseconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
-import {
-	CUSTOM_DOMAIN_STATE,
-	type CustomDomainState,
-	EXPOSURE_BACKEND_STATE,
-} from '../../networking/constants/exposure.constants';
 import { NETWORKING_LIMITS } from '../../networking/constants/networking.constants';
 import { CustomDomain } from '../../networking/entities/custom-domain.entity';
 import { Exposure } from '../../networking/entities/exposure.entity';
 import { ExposureBackend } from '../../networking/entities/exposure-backend.entity';
+import {
+	CUSTOM_DOMAIN_STATE,
+	type CustomDomainState,
+} from '../../networking/enums/custom-domain-state.enum';
+import { EXPOSURE_BACKEND_STATE } from '../../networking/enums/exposure-backend-state.enum';
 import { ExposureReconciliationQueueService } from '../../networking/services/exposure/exposure-reconciliation-queue.service';
 import type { ManagedCustomHostname } from '../../networking/types/networking.types';
 import {

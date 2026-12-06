@@ -8,6 +8,7 @@
 -->
 
 <script lang="ts">
+import { NETWORKING_INPUT_LIMITS } from '@snapflow/schemas/networking/constants/networking.constants';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation } from '@tanstack/svelte-query';
 import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
@@ -23,11 +24,7 @@ import ChipModalBody from '#lib/components/ui/chip-modal/chip-modal-body.svelte'
 import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
 import { addCustomDomainSchema } from '#lib/features/custom-domains/lib/custom-domain-format.ts';
-import {
-	DEFAULT_PREVIEW_PORT,
-	MAX_TCP_PORT,
-	MIN_TCP_PORT,
-} from '#lib/features/sandboxes/lib/sandbox-port-preview.ts';
+import { DEFAULT_PREVIEW_PORT } from '#lib/features/sandboxes/lib/sandbox-port-preview.ts';
 
 interface AddCustomDomainModalProps {
 	open?: boolean;
@@ -86,8 +83,8 @@ function changeOpen(next: boolean): void {
 				<field.TextField
 					label="Sandbox port"
 					type="number"
-					min={MIN_TCP_PORT}
-					max={MAX_TCP_PORT}
+					min={NETWORKING_INPUT_LIMITS.minimumPort}
+					max={NETWORKING_INPUT_LIMITS.maximumPort}
 					placeholder={DEFAULT_PREVIEW_PORT}
 				/>
 			{/snippet}

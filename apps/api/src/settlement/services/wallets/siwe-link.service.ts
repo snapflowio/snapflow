@@ -128,8 +128,11 @@ export class SiweLinkService {
 			statement: challenge.statement,
 			version: SIWE_MESSAGE_VERSION,
 			nonce,
-			issuedAt,
-			expirationTime: addMilliseconds(issuedAt, SIWE_NONCE_TTL_MILLISECONDS),
+			issuedAt: issuedAt.toISOString(),
+			expirationTime: addMilliseconds(
+				issuedAt,
+				SIWE_NONCE_TTL_MILLISECONDS
+			).toISOString(),
 		};
 	}
 

@@ -21,8 +21,8 @@ import type { MachineUsageReceiptEnvelope } from '../../usage/schemas/machine-us
 import {
 	MACHINE_USAGE_COLUMN_LENGTH,
 	MACHINE_USAGE_NUMERIC_PRECISION,
-	MachineUsageRuntimeState,
 } from '../constants/machine-usage.constants';
+import { MachineUsageRuntimeState } from '../enums/machine-usage-runtime-state.enum';
 import { Machine } from './machine.entity';
 import { MachineSession } from './machine-session.entity';
 

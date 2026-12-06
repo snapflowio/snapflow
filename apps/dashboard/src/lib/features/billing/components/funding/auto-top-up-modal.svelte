@@ -9,6 +9,10 @@
 
 <script lang="ts">
 import type { AutoTopUp } from '@snapflow/api-client';
+import {
+	MAX_AUTO_TOP_UPS_PER_DAY,
+	MIN_AUTO_TOP_UPS_PER_DAY,
+} from '@snapflow/contracts';
 import { createMutation } from '@tanstack/svelte-query';
 import { watch } from 'runed';
 import { setAutoTopUpMutationOptions } from '#lib/api/settlement/escrow-writes.ts';
@@ -24,11 +28,7 @@ import ChipModalField from '#lib/components/ui/chip-modal/chip-modal-field.svelt
 import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
 import ChipModalReviewSection from '#lib/components/ui/chip-modal/chip-modal-review-section.svelte';
-import {
-	AutoTopUpDraft,
-	MAXIMUM_TIMES_PER_DAY,
-	MINIMUM_TIMES_PER_DAY,
-} from '#lib/features/billing/state/auto-top-up-draft.svelte.ts';
+import { AutoTopUpDraft } from '#lib/features/billing/state/auto-top-up-draft.svelte.ts';
 import type { FundingSource } from '#lib/features/billing/state/funding-source.svelte.ts';
 import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
@@ -152,7 +152,7 @@ function submit(event: SubmitEvent): void {
 		<ChipModalField
 			label="At most"
 			for={ids.timesPerDay}
-			hint={`From ${MINIMUM_TIMES_PER_DAY} to ${MAXIMUM_TIMES_PER_DAY}. The deposit router enforces the gap between top-ups on chain.`}
+			hint={`From ${MIN_AUTO_TOP_UPS_PER_DAY} to ${MAX_AUTO_TOP_UPS_PER_DAY}. The deposit router enforces the gap between top-ups on chain.`}
 		>
 			<ChipInput
 				id={ids.timesPerDay}

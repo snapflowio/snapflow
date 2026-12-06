@@ -31,7 +31,7 @@ import { SessionGuarded } from '../../common/decorators/session-guarded.decorato
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import { CONTROL_DOCUMENT_WAIT_QUERY } from '../../infra/control-wake/utils/control-document-long-poll.util';
 import { ActiveMachineSession } from '../decorators/machine-session.decorator';
-import { MachineDesiredStateDto } from '../dto/machine-desired-state.dto';
+import { machineDesiredStateSchema } from '../dto/machine-desired-state.dto';
 import type { MachineSession } from '../entities/machine-session.entity';
 import { MachineSessionGuard } from '../guards/machine-session.guard';
 import { MachineDesiredStateLongPollService } from '../services/desired-state/machine-desired-state-long-poll.service';
@@ -58,7 +58,10 @@ export class MachineDesiredStateController {
 			'Read the desired state of the machine: its sandboxes, settlement document, tunnel plan and host settings, with only the sections changed since the held revision',
 		operationId: 'getMachineDesiredState',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineDesiredStateDto })
+	@ApiResponse({
+		status: HttpStatus.OK,
+		standardSchema: machineDesiredStateSchema,
+	})
 	@ApiResponse({
 		status: HttpStatus.NOT_MODIFIED,
 		description: 'The desired state is unchanged',

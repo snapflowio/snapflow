@@ -8,7 +8,7 @@
  */
 
 import { Body, Controller, Get, HttpStatus, Patch } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import {
 	Audit,
@@ -21,6 +21,7 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import {
 	isOrganizationAuthContext,
@@ -29,8 +30,10 @@ import {
 import { ACTIVE_ORGANIZATION_ROUTE } from '../constants/organization-routes.constants';
 import { RequiredOrganizationPermissions } from '../decorators/required-organization-permissions.decorator';
 import {
-	OrganizationSettingsDto,
-	UpdateOrganizationSettingsDto,
+	type OrganizationSettingsDto,
+	organizationSettingsSchema,
+	type UpdateOrganizationSettingsDto,
+	updateOrganizationSettingsSchema,
 } from '../dto/organization-settings.dto';
 import { OrganizationSettingsService } from '../services/organization-settings.service';
 
@@ -48,7 +51,10 @@ export class OrganizationSettingsController {
 		summary: 'Get the settings of the active organization',
 		operationId: 'getOrganizationSettings',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: OrganizationSettingsDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: organizationSettingsSchema,
+	})
 	getSettings(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
 	): Promise<OrganizationSettingsDto> {
@@ -60,7 +66,10 @@ export class OrganizationSettingsController {
 		summary: 'Update the settings of the active organization',
 		operationId: 'updateOrganizationSettings',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: OrganizationSettingsDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: organizationSettingsSchema,
+	})
 	@RequiredOrganizationPermissions({ organization: ['update'] })
 	@Audit({
 		action: AuditAction.UPDATE,
@@ -74,7 +83,8 @@ export class OrganizationSettingsController {
 	})
 	updateSettings(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() changes: UpdateOrganizationSettingsDto
+		@Body({ schema: updateOrganizationSettingsSchema })
+		changes: UpdateOrganizationSettingsDto
 	): Promise<OrganizationSettingsDto> {
 		return this.settings.update(authContext.organizationId, changes);
 	}

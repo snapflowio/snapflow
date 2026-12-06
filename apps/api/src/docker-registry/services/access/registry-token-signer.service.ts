@@ -22,8 +22,8 @@ import {
 	REGISTRY_UNAVAILABLE_MESSAGE,
 } from '../../constants/registry-token.constants';
 import {
-	RegistryJsonWebKeyDto,
-	RegistryJsonWebKeySetDto,
+	type RegistryJsonWebKeySetDto,
+	toRegistryJsonWebKeyDto,
 } from '../../dto/registry-jwks.dto';
 import { DockerRegistryErrorCode } from '../../enums/docker-registry-error-code.enum';
 
@@ -108,14 +108,13 @@ export class RegistryTokenSigner {
 			.map(([version, entry]) => ({ version: Number(version), entry }))
 			.filter(({ version }) => Number.isSafeInteger(version))
 			.sort((left, right) => right.version - left.version)
-			.map(
-				({ version, entry }) =>
-					new RegistryJsonWebKeyDto(
-						registryKeyId(version),
-						Buffer.from(entry.public_key, BASE64).toString(BASE64URL)
-					)
+			.map(({ version, entry }) =>
+				toRegistryJsonWebKeyDto(
+					registryKeyId(version),
+					Buffer.from(entry.public_key, BASE64).toString(BASE64URL)
+				)
 			);
-		return new RegistryJsonWebKeySetDto(keys);
+		return { keys };
 	}
 
 	private async currentKey(): Promise<TransitKey> {

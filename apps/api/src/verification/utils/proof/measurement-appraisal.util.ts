@@ -14,12 +14,12 @@ import type {
 	MemoryMeasurement,
 } from '@snapflow/machine-proto';
 import { BASIS_POINTS_SCALE } from '../../../common/constants/money.constants';
+import { BENCHMARK_POLICY } from '../../constants/benchmark-policy.constants';
+import { GPU_MODELS, type GpuModel } from '../../constants/gpu-model.constants';
 import {
 	BENCHMARK_FAILURE,
-	BENCHMARK_POLICY,
 	type BenchmarkFailure,
-} from '../../constants/benchmark-policy.constants';
-import { GPU_MODELS, type GpuModel } from '../../constants/gpu-model.constants';
+} from '../../enums/benchmark-failure-code.enum';
 import type {
 	BenchmarkParameters,
 	BenchmarkShapeValues,

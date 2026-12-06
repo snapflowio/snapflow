@@ -7,37 +7,35 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import type { Machine } from '../../machine/entities/machine.entity';
-import { Continent } from '../enums/continent.enum';
+import { continentSchema } from '../enums/continent.enum';
 
 type LocatedRecord = Pick<Machine, 'country' | 'continent' | 'city'>;
 
-@ApiSchema({ name: 'Location' })
-export class LocationDto {
-	@ApiProperty({
-		description: 'ISO 3166-1 alpha-2 country code',
-		example: 'DE',
+export const locationSchema = contract(
+	'Location',
+	z.object({
+		country: z.string().meta({
+			description: 'ISO 3166-1 alpha-2 country code',
+			example: 'DE',
+		}),
+		continent: continentSchema,
+		city: z.string().nullable().meta({
+			description: 'City the IP geolocation database places the address in',
+			example: 'Frankfurt am Main',
+		}),
 	})
-	country: string;
+);
 
-	@ApiProperty({ enum: Continent, enumName: 'Continent' })
-	continent: Continent;
+export type LocationDto = z.input<typeof locationSchema>;
 
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		description: 'City the IP geolocation database places the address in',
-		example: 'Frankfurt am Main',
-	})
-	city: string | null;
-
-	static from(record: LocatedRecord): LocationDto | null {
-		if (!record.country || !record.continent) return null;
-		return {
-			country: record.country,
-			continent: record.continent,
-			city: record.city,
-		};
-	}
+export function toLocationDto(record: LocatedRecord): LocationDto | null {
+	if (!record.country || !record.continent) return null;
+	return {
+		country: record.country,
+		continent: record.continent,
+		city: record.city,
+	};
 }

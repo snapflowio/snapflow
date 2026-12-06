@@ -10,7 +10,7 @@
 import {
 	HOURS_PER_DAY,
 	SECONDS_PER_HOUR,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 
 export const DELEGATED_SIGNER_TRANSIT = {
 	MOUNT: 'transit',

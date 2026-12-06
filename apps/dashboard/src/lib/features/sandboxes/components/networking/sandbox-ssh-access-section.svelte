@@ -8,10 +8,11 @@
 -->
 
 <script lang="ts" module>
+import { SSH_ACCESS_LIFETIME_LIMITS } from '@snapflow/schemas/sandbox/constants/ssh-access.constants';
 import * as z from 'zod';
 
-const SSH_ACCESS_MIN_EXPIRY_MINUTES = 1;
-const SSH_ACCESS_MAX_EXPIRY_MINUTES = 480;
+const { minimumLifetimeMinutes, maximumLifetimeMinutes } =
+	SSH_ACCESS_LIFETIME_LIMITS;
 const DEFAULT_SSH_ACCESS_EXPIRY_MINUTES = '60';
 const SSH_DISABLED_REASONS = {
 	permission: 'You need sandbox write access to manage SSH',
@@ -24,10 +25,10 @@ const sshAccessSchema = z.object({
 		const minutes = Number(value);
 		return (
 			Number.isInteger(minutes) &&
-			minutes >= SSH_ACCESS_MIN_EXPIRY_MINUTES &&
-			minutes <= SSH_ACCESS_MAX_EXPIRY_MINUTES
+			minutes >= minimumLifetimeMinutes &&
+			minutes <= maximumLifetimeMinutes
 		);
-	}, `Expiry must be between ${SSH_ACCESS_MIN_EXPIRY_MINUTES} and ${SSH_ACCESS_MAX_EXPIRY_MINUTES} minutes`),
+	}, `Expiry must be between ${minimumLifetimeMinutes} and ${maximumLifetimeMinutes} minutes`),
 });
 </script>
 
@@ -227,8 +228,8 @@ function changeCreateOpen(open: boolean) {
 					<field.TextField
 						label="Expires after (minutes)"
 						type="number"
-						min={SSH_ACCESS_MIN_EXPIRY_MINUTES}
-						max={SSH_ACCESS_MAX_EXPIRY_MINUTES}
+						min={minimumLifetimeMinutes}
+						max={maximumLifetimeMinutes}
 					/>
 				{/snippet}
 			</sshAccessForm.AppField>

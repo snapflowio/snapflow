@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const SettlementParty = {
 	CUSTOMER: 'customer',
 	HOST: 'host',
@@ -14,3 +17,8 @@ export const SettlementParty = {
 
 export type SettlementParty =
 	(typeof SettlementParty)[keyof typeof SettlementParty];
+
+export const settlementPartySchema = contract(
+	'SettlementParty',
+	z.enum(SettlementParty)
+);

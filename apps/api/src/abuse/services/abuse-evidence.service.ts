@@ -10,7 +10,7 @@
 import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { SECONDS_PER_DAY } from '../../common/constants/time.constants';
+import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { addSeconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';

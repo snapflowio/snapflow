@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum BenchmarkTrigger {
 	REGISTRATION = 'registration',
 	INVENTORY_CHANGE = 'inventory_change',
@@ -16,3 +19,8 @@ export enum BenchmarkTrigger {
 	HOST_REQUEST = 'host_request',
 	ADMIN_REQUEST = 'admin_request',
 }
+
+export const benchmarkTriggerSchema = contract(
+	'BenchmarkTrigger',
+	z.enum(BenchmarkTrigger)
+);

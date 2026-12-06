@@ -13,7 +13,7 @@ import { CommonErrorCode } from '../../../common/enums/common-error-code.enum';
 import { commonApiError } from '../../../common/utils/error/api-error.util';
 import { isValidUuid } from '../../../common/utils/uuid.util';
 import { parseDatabaseTimestamp } from '../../../infra/database/utils/database-time.util';
-import type { BillingSandboxUsageDto } from '../../dto/billing.dto';
+import type { BillingSandboxUsageDto } from '../../dto/billing-sandbox-usage.dto';
 import {
 	type SandboxUsageKeyset,
 	type SandboxUsageRow,
@@ -72,8 +72,12 @@ export function toSandboxUsageDto(
 		sandboxName: row.sandboxName ?? undefined,
 		totalMicroUsd: row.totalMicroUsd,
 		lineCount: row.lineCount,
-		firstServiceStart: parseDatabaseTimestamp(row.firstServiceStart),
-		lastServiceThrough: parseDatabaseTimestamp(row.lastServiceThrough),
+		firstServiceStart: parseDatabaseTimestamp(
+			row.firstServiceStart
+		).toISOString(),
+		lastServiceThrough: parseDatabaseTimestamp(
+			row.lastServiceThrough
+		).toISOString(),
 		evidence: row.evidence,
 	};
 }
@@ -105,7 +109,7 @@ function sortValue(
 ): string {
 	return sort === SandboxUsageSort.TOTAL
 		? usage.totalMicroUsd
-		: usage.lastServiceThrough.toISOString();
+		: usage.lastServiceThrough;
 }
 
 function isValidSortValue(

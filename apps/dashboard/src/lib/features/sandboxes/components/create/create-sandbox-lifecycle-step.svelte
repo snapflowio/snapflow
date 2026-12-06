@@ -10,7 +10,7 @@
 import {
 	MAXIMUM_EGRESS_BANDWIDTH_BPS,
 	MINIMUM_EGRESS_BANDWIDTH_BPS,
-} from '#lib/features/sandboxes/lib/sandbox-network-policy.ts';
+} from '@snapflow/schemas/sandbox/constants/network.constants';
 import { formatCount } from '#lib/utils/format.ts';
 
 const MINIMUM_RETENTION_MINUTES = 1;

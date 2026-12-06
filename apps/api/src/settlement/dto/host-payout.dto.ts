@@ -7,139 +7,86 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsDate, IsOptional, IsUUID } from 'class-validator';
-import type { Address, Hash, Hex } from 'viem';
-import { PageLimit } from '../../common/decorators/page-limit.decorator';
-import {
-	CursorPageDto,
-	CursorPageQueryDto,
-} from '../../common/dto/cursor-page.dto';
+import { dateTimeCodec } from '@snapflow/schemas/common/fields/date-time.field';
+import { pageLimit } from '@snapflow/schemas/common/fields/query.field';
+import { decimalString } from '@snapflow/schemas/common/fields/string.field';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { HOST_PAYOUT_QUERY } from '../constants/escrow.constants';
-import {
-	EVM_ADDRESS_API_PROPERTY,
-	UINT_STRING_API_PROPERTY,
-} from '../constants/settlement.constants';
+import { evmAddress } from './fields/evm.field';
 
-const DATE_PROPERTY = { type: String, format: 'date-time' } as const;
-
-@ApiSchema({ name: 'HostPayoutClaim' })
-export class HostPayoutClaimDto {
-	@ApiProperty({ type: String, description: 'The payment channel claimed' })
-	channelId: Hex;
-
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
-		description: "The machine's share of the claim after the fee, in micro-USD",
+const hostPayoutClaimSchema = contract(
+	'HostPayoutClaim',
+	z.object({
+		channelId: z.string().meta({ description: 'The payment channel claimed' }),
+		amountMicroUsd: decimalString.meta({
+			description:
+				"The machine's share of the claim after the fee, in micro-USD",
+		}),
+		claimedAt: z.iso.datetime(),
+		transactionHash: z.string(),
 	})
-	amountMicroUsd: string;
+);
 
-	@ApiProperty(DATE_PROPERTY)
-	claimedAt: Date;
+export type HostPayoutClaimDto = z.input<typeof hostPayoutClaimSchema>;
 
-	@ApiProperty({ type: String })
-	transactionHash: Hash;
-}
-
-@ApiSchema({ name: 'HostPayout' })
-export class HostPayoutDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
-
-	@ApiProperty({
-		format: 'uuid',
-		nullable: true,
-		type: String,
-		description:
-			'The machine whose host key was paid out; null once the key is gone',
+const hostPayoutSchema = contract(
+	'HostPayout',
+	z.object({
+		id: z.uuid(),
+		machineId: z.uuid().nullable().meta({
+			description:
+				'The machine whose host key was paid out; null once the key is gone',
+		}),
+		machineName: z.string().nullable(),
+		hostAddress: evmAddress.meta({ description: 'The host key paid out' }),
+		payoutAddress: evmAddress.meta({
+			description: 'The wallet the payout went to',
+		}),
+		grossMicroUsd: decimalString.meta({
+			description: 'Net plus the network fee, in micro-USD',
+		}),
+		feeMicroUsd: decimalString.meta({
+			description: 'Network fee the payout paid its relayer, in micro-USD',
+		}),
+		netMicroUsd: decimalString.meta({
+			description: 'What reached the payout wallet, in micro-USD',
+		}),
+		transactionHash: z.string(),
+		blockNumber: z.int(),
+		paidAt: z.iso.datetime(),
+		claims: z.array(hostPayoutClaimSchema).meta({
+			description:
+				'Claims credited to the host key since its previous payout, oldest first',
+		}),
 	})
-	machineId: string | null;
+);
 
-	@ApiProperty({ type: String, nullable: true })
-	machineName: string | null;
+export type HostPayoutDto = z.input<typeof hostPayoutSchema>;
 
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description: 'The host key paid out',
-	})
-	hostAddress: Address;
+export const hostPayoutPageSchema = cursorPage(
+	'HostPayoutPage',
+	hostPayoutSchema
+);
 
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description: 'The wallet the payout went to',
-	})
-	payoutAddress: Address;
+export type HostPayoutPageDto = z.input<typeof hostPayoutPageSchema>;
 
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
-		description: 'Net plus the network fee, in micro-USD',
-	})
-	grossMicroUsd: string;
-
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
-		description: 'Network fee the payout paid its relayer, in micro-USD',
-	})
-	feeMicroUsd: string;
-
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
-		description: 'What reached the payout wallet, in micro-USD',
-	})
-	netMicroUsd: string;
-
-	@ApiProperty({ type: String })
-	transactionHash: Hash;
-
-	@ApiProperty({ type: 'integer' })
-	blockNumber: number;
-
-	@ApiProperty(DATE_PROPERTY)
-	paidAt: Date;
-
-	@ApiProperty({
-		type: HostPayoutClaimDto,
-		isArray: true,
-		description:
-			'Claims credited to the host key since its previous payout, oldest first',
-	})
-	claims: HostPayoutClaimDto[];
-}
-
-@ApiSchema({ name: 'HostPayoutPage' })
-export class HostPayoutPageDto extends CursorPageDto<HostPayoutDto> {
-	@ApiProperty({ type: HostPayoutDto, isArray: true })
-	declare items: HostPayoutDto[];
-}
-
-export class ListHostPayoutsQueryDto extends CursorPageQueryDto {
-	@PageLimit(HOST_PAYOUT_QUERY.defaultLimit, HOST_PAYOUT_QUERY.maximumLimit)
-	override limit = HOST_PAYOUT_QUERY.defaultLimit;
-
-	@ApiPropertyOptional({
-		format: 'uuid',
+export const listHostPayoutsQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	limit: pageLimit(HOST_PAYOUT_QUERY),
+	machineId: z.uuid().optional().meta({
 		description: "Only payouts of this machine's host keys",
-	})
-	@IsOptional()
-	@IsUUID()
-	machineId?: string;
+	}),
+	from: dateTimeCodec
+		.optional()
+		.meta({ description: 'Only payouts at or after this time' }),
+	to: dateTimeCodec
+		.optional()
+		.meta({ description: 'Only payouts at or before this time' }),
+});
 
-	@ApiPropertyOptional({
-		...DATE_PROPERTY,
-		description: 'Only payouts at or after this time',
-	})
-	@IsOptional()
-	@Type(() => Date)
-	@IsDate()
-	from?: Date;
-
-	@ApiPropertyOptional({
-		...DATE_PROPERTY,
-		description: 'Only payouts at or before this time',
-	})
-	@IsOptional()
-	@Type(() => Date)
-	@IsDate()
-	to?: Date;
-}
+export type ListHostPayoutsQueryDto = z.output<
+	typeof listHostPayoutsQuerySchema
+>;

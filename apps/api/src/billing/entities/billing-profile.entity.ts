@@ -9,10 +9,11 @@
 
 import { OptionalProps } from '@mikro-orm/core';
 import { Entity, ManyToOne, Property } from '@mikro-orm/decorators/legacy';
+import {
+	BILLING_PROFILE_LIMITS,
+	COUNTRY_CODE_LENGTH,
+} from '@snapflow/schemas/billing/constants/billing-profile.constants';
 import { Organization } from '../../organization/entities/organization.entity';
-import { BILLING_PROFILE_LIMITS } from '../constants/billing-receipt.constants';
-
-const COUNTRY_CODE_LENGTH = 2;
 
 const textColumn = (fieldName: string, maxLength: number) =>
 	({

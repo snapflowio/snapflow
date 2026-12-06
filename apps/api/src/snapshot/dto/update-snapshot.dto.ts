@@ -7,15 +7,19 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { IsBoolean } from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
-@ApiSchema({ name: 'SetSnapshotGeneralStatusDto' })
-export class SetSnapshotGeneralStatusDto {
-	@ApiProperty({
-		description: 'Whether the snapshot is general',
-		example: true,
+export const setSnapshotGeneralStatusSchema = contract(
+	'SetSnapshotGeneralStatusDto',
+	z.strictObject({
+		general: z.boolean().meta({
+			description: 'Whether the snapshot is general',
+			example: true,
+		}),
 	})
-	@IsBoolean()
-	general: boolean;
-}
+);
+
+export type SetSnapshotGeneralStatusDto = z.output<
+	typeof setSnapshotGeneralStatusSchema
+>;

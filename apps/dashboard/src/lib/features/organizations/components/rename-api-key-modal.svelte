@@ -8,8 +8,8 @@
 -->
 
 <script lang="ts" module>
+import { API_KEY_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/api-key.constants';
 import type { ApiKeyListItem } from '#lib/api/organizations/api-keys.ts';
-import { API_KEY_NAME_MAX_LENGTH } from '#lib/features/organizations/lib/api-key-permissions.ts';
 
 interface RenameApiKeyModalProps {
 	apiKey: ApiKeyListItem | null;

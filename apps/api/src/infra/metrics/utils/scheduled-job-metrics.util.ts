@@ -8,11 +8,11 @@
  */
 
 import { performance } from 'node:perf_hooks';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	METRIC_ATTRIBUTE,
 	METRIC_NAME,
 	METRIC_UNIT,
-	MILLISECONDS_PER_SECOND,
 	SCHEDULED_JOB_DURATION_BUCKETS_SECONDS,
 } from '../constants/metrics.constants';
 import { lazyInstrument, recordOutcome } from './snapflow-meter.util';

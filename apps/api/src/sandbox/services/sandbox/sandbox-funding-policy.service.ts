@@ -10,6 +10,10 @@
 import { RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import {
+	SECONDS_PER_DAY,
+	SECONDS_PER_MINUTE,
+} from '@snapflow/schemas/common/constants/time.constants';
 import { MINIMUM_BILLABLE_HOURLY_MICRO_USD } from '../../../billing/constants/billing-admission.constants';
 import { BILLING_POLICY } from '../../../billing/constants/billing-policy.constants';
 import {
@@ -34,10 +38,6 @@ import {
 	unfundedArchivesDeleteAt,
 	warningIsNew,
 } from '../../../billing/utils/funding/runway.util';
-import {
-	SECONDS_PER_DAY,
-	SECONDS_PER_MINUTE,
-} from '../../../common/constants/time.constants';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { addSeconds } from '../../../common/utils/time.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
@@ -56,7 +56,7 @@ import { SnapshotService } from '../../../snapshot/services/snapshot.service';
 import { Volume } from '../../../volume/entities/volume.entity';
 import { VolumeState } from '../../../volume/enums/volume-state.enum';
 import { VolumeProvisioningService } from '../../../volume/services/volume-provisioning.service';
-import { StartSandboxDto } from '../../dto/sandbox-placement.dto';
+import { startSandboxSchema } from '../../dto/sandbox-placement.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxIdlePolicyManager } from '../../managers/sandbox-idle-policy.manager';
@@ -219,7 +219,11 @@ export class SandboxFundingPolicyService {
 		);
 		for (const { id } of sandboxes) {
 			try {
-				await this.lifecycle.start(id, organizationId, new StartSandboxDto());
+				await this.lifecycle.start(
+					id,
+					organizationId,
+					startSandboxSchema.parse({})
+				);
 			} catch (error) {
 				this.logger.warn(
 					`Could not restart sandbox ${id} after funding returned: ${errorMessage(error)}`

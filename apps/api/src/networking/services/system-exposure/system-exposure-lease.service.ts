@@ -23,20 +23,19 @@ import { Machine } from '../../../machine/entities/machine.entity';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
 import { SandboxService } from '../../../sandbox/services/sandbox/sandbox.service';
-import {
-	EXPOSURE_BACKEND_STATE,
-	EXPOSURE_DESIRED_STATE,
-	EXPOSURE_KIND,
-	EXPOSURE_OBSERVED_STATE,
-	SYSTEM_EXPOSURE_LEASE,
-	SYSTEM_EXPOSURE_SERVICE,
-	type SystemExposureService,
-} from '../../constants/exposure.constants';
-import type { ExposureDto } from '../../dto/exposure.dto';
+import { SYSTEM_EXPOSURE_LEASE } from '../../constants/exposure.constants';
+import { type ExposureDto, toExposureDto } from '../../dto/exposure.dto';
 import { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
+import { EXPOSURE_DESIRED_STATE } from '../../enums/exposure-desired-state.enum';
+import { EXPOSURE_KIND } from '../../enums/exposure-kind.enum';
+import { EXPOSURE_OBSERVED_STATE } from '../../enums/exposure-observed-state.enum';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
-import { toExposureDto } from '../../utils/exposure/exposure-dto.util';
+import {
+	SYSTEM_EXPOSURE_SERVICE,
+	type SystemExposureService,
+} from '../../enums/system-exposure-service.enum';
 import {
 	lockExposures,
 	lockExposuresWhere,
@@ -57,7 +56,7 @@ export class SystemExposureLeaseService {
 		organizationId: string,
 		sandboxId: string,
 		service: SystemExposureService,
-		durationSeconds = SYSTEM_EXPOSURE_LEASE.defaultDurationSeconds,
+		durationSeconds: number,
 		entityManager?: EntityManager
 	): Promise<ExposureDto> {
 		const sandbox = await this.sandboxes.findOneByIdOrName(

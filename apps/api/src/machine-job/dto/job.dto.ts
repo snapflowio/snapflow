@@ -7,267 +7,185 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import {
-	IsEnum,
-	IsInt,
-	IsJSON,
-	IsObject,
-	IsOptional,
-	IsString,
-	IsUUID,
-	Max,
-	MaxLength,
-	Min,
-	ValidateNested,
-} from 'class-validator';
-import type { TraceContext } from '../../common/types/trace-context.types';
+	pageLimit,
+	queryInteger,
+} from '@snapflow/schemas/common/fields/query.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
+import { int32 } from '../../common/dto/fields/number.field';
+import { TIMESTAMP_EXAMPLE } from '../../common/dto/fields/timestamp.field';
+import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import { CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS } from '../../infra/control-wake/constants/control-wake.constants';
 import {
+	JOB_ERROR_MESSAGE_EXAMPLE,
 	JOB_ERROR_MESSAGE_MAX_LENGTH,
 	JOB_POLL_DEFAULT_LIMIT,
 	JOB_POLL_MAX_LIMIT,
+	JOB_RESULT_METADATA_JSON_ERROR,
 	JOB_RESULT_METADATA_MAX_LENGTH,
 } from '../constants/job-execution.constants';
-import { Job } from '../entities/job.entity';
-import { JobStatus } from '../enums/job-status.enum';
-import { JobType } from '../enums/job-type.enum';
+import type { Job } from '../entities/job.entity';
+import { JobStatus, jobStatusSchema } from '../enums/job-status.enum';
+import { JobType, jobTypeSchema } from '../enums/job-type.enum';
 import { ResourceType } from '../enums/resource-type.enum';
-import { JobExecutionResultDto } from './job-execution-result.dto';
+import { isJsonText } from '../utils/job-result-metadata.util';
+import { jobExecutionResultSchema } from './job-execution-result.dto';
 
-export { JobStatus, JobType, ResourceType };
-
-@ApiSchema({ name: 'Job' })
-export class JobDto {
-	@ApiProperty({
-		description: 'The ID of the job',
-		example: 'job123',
+export const jobSchema = contract(
+	'Job',
+	z.object({
+		id: z
+			.string()
+			.meta({ description: 'The ID of the job', example: 'job123' }),
+		type: jobTypeSchema.meta({
+			description: 'The type of the job',
+			example: JobType.CREATE_BACKUP,
+		}),
+		status: jobStatusSchema.meta({
+			description: 'The status of the job',
+			example: JobStatus.PENDING,
+		}),
+		resourceType: z.enum(ResourceType).meta({
+			description: 'The type of resource this job operates on',
+			example: ResourceType.SANDBOX,
+		}),
+		resourceId: z.string().meta({
+			description:
+				'The ID of the resource this job operates on (sandboxId, snapshotRef, etc.)',
+			example: 'sandbox123',
+		}),
+		payload: z.string().optional().meta({
+			description:
+				'Job-specific JSON-encoded payload data (operational metadata)',
+		}),
+		traceContext: z
+			.record(z.string(), z.string())
+			.optional()
+			.meta({
+				description:
+					'OpenTelemetry trace context for distributed tracing (W3C Trace Context format)',
+				example: {
+					traceparent:
+						'00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+				},
+			}),
+		errorMessage: z.string().optional().meta({
+			description: 'Error message if the job failed',
+			example: JOB_ERROR_MESSAGE_EXAMPLE,
+		}),
+		attempt: int32.meta({ description: 'Current one-based execution attempt' }),
+		maxAttempts: int32.meta({
+			description: 'Maximum permitted execution attempts',
+		}),
+		leaseToken: z.uuid().optional().meta({
+			description: 'Opaque token proving ownership of the current job lease',
+		}),
+		leaseExpiresAt: z.iso
+			.datetime()
+			.optional()
+			.meta({ description: 'Expiration time of the current job lease' }),
+		createdAt: z.iso.datetime().meta({
+			description: 'The creation timestamp of the job',
+			example: TIMESTAMP_EXAMPLE,
+		}),
+		updatedAt: z.iso.datetime().optional().meta({
+			description: 'The last update timestamp of the job',
+			example: TIMESTAMP_EXAMPLE,
+		}),
 	})
-	id: string;
+);
 
-	@ApiProperty({
-		description: 'The type of the job',
-		enum: JobType,
-		enumName: 'JobType',
-		example: JobType.CREATE_BACKUP,
-	})
-	@IsEnum(JobType)
-	type: JobType;
+export type JobDto = z.input<typeof jobSchema>;
 
-	@ApiProperty({
-		description: 'The status of the job',
-		enum: JobStatus,
-		enumName: 'JobStatus',
-		example: JobStatus.PENDING,
-	})
-	@IsEnum(JobStatus)
-	status: JobStatus;
-
-	@ApiProperty({
-		description: 'The type of resource this job operates on',
-		enum: ResourceType,
-		example: ResourceType.SANDBOX,
-	})
-	@IsEnum(ResourceType)
-	resourceType: ResourceType;
-
-	@ApiProperty({
-		description:
-			'The ID of the resource this job operates on (sandboxId, snapshotRef, etc.)',
-		example: 'sandbox123',
-	})
-	@IsString()
-	resourceId: string;
-
-	@ApiPropertyOptional({
-		description:
-			'Job-specific JSON-encoded payload data (operational metadata)',
-	})
-	@IsOptional()
-	payload?: string;
-
-	@ApiPropertyOptional({
-		description:
-			'OpenTelemetry trace context for distributed tracing (W3C Trace Context format)',
-		type: 'object',
-		additionalProperties: { type: 'string' },
-		example: {
-			traceparent: '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
-		},
-	})
-	@IsOptional()
-	@IsObject()
-	traceContext?: TraceContext;
-
-	@ApiPropertyOptional({
-		description: 'Error message if the job failed',
-		example: 'Failed to create sandbox',
-	})
-	@IsOptional()
-	@IsString()
-	errorMessage?: string;
-
-	@ApiProperty({
-		description: 'Current one-based execution attempt',
-		type: 'integer',
-		format: 'int32',
-	})
-	attempt: number;
-
-	@ApiProperty({
-		description: 'Maximum permitted execution attempts',
-		type: 'integer',
-		format: 'int32',
-	})
-	maxAttempts: number;
-
-	@ApiPropertyOptional({
-		description: 'Opaque token proving ownership of the current job lease',
-		format: 'uuid',
-	})
-	leaseToken?: string;
-
-	@ApiPropertyOptional({
-		description: 'Expiration time of the current job lease',
-		format: 'date-time',
-	})
-	leaseExpiresAt?: string;
-
-	@ApiProperty({
-		description: 'The creation timestamp of the job',
-		example: '2024-10-01T12:00:00Z',
-	})
-	createdAt: string;
-
-	@ApiPropertyOptional({
-		description: 'The last update timestamp of the job',
-		example: '2024-10-01T12:00:00Z',
-	})
-	@IsOptional()
-	updatedAt?: string;
-
-	constructor(job: Job, payload: string | null = job.payload) {
-		this.id = job.id;
-		this.type = job.type;
-		this.status = job.status;
-		this.resourceType = job.resourceType;
-		this.resourceId = job.resourceId;
-		this.payload = payload || undefined;
-		this.traceContext = job.traceContext ?? undefined;
-		this.errorMessage = job.errorMessage || undefined;
-		this.attempt = job.attempt;
-		this.maxAttempts = job.maxAttempts;
-		this.leaseToken = job.leaseToken ?? undefined;
-		this.leaseExpiresAt = job.leaseExpiresAt?.toISOString();
-		this.createdAt = job.createdAt.toISOString();
-		this.updatedAt = job.updatedAt?.toISOString();
-	}
+export function toJobDto(
+	job: Job,
+	payload: string | null = job.payload
+): JobDto {
+	return {
+		id: job.id,
+		type: job.type,
+		status: job.status,
+		resourceType: job.resourceType,
+		resourceId: job.resourceId,
+		payload: payload || undefined,
+		traceContext: job.traceContext ? { ...job.traceContext } : undefined,
+		errorMessage: job.errorMessage || undefined,
+		attempt: job.attempt,
+		maxAttempts: job.maxAttempts,
+		leaseToken: job.leaseToken ?? undefined,
+		leaseExpiresAt: toIsoStringOrUndefined(job.leaseExpiresAt),
+		createdAt: job.createdAt.toISOString(),
+		updatedAt: toIsoStringOrUndefined(job.updatedAt),
+	};
 }
 
-@ApiSchema({ name: 'PollJobsRequest' })
-export class PollJobsRequestDto {
-	@ApiPropertyOptional({
-		description: 'Timeout in seconds for long polling',
-		example: CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS,
-		maximum: CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS,
-	})
-	@Type(() => Number)
-	@IsInt()
-	@Min(1)
-	@Max(CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS)
-	timeout = CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS;
-
-	@ApiPropertyOptional({
+export const pollJobsQuerySchema = z.strictObject({
+	timeout: queryInteger()
+		.min(MINIMUM_POSITIVE_INTEGER)
+		.max(CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS)
+		.default(CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS)
+		.meta({
+			description: 'Timeout in seconds for long polling',
+			example: CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS,
+		}),
+	limit: pageLimit({
+		defaultLimit: JOB_POLL_DEFAULT_LIMIT,
+		maximumLimit: JOB_POLL_MAX_LIMIT,
+	}).meta({
 		description: 'Maximum number of jobs to return',
-		example: 10,
-	})
-	@Type(() => Number)
-	@IsInt()
-	@Min(1)
-	@Max(JOB_POLL_MAX_LIMIT)
-	limit = JOB_POLL_DEFAULT_LIMIT;
-}
+		example: JOB_POLL_DEFAULT_LIMIT,
+	}),
+});
 
-@ApiSchema({ name: 'PollJobsResponse' })
-export class PollJobsResponseDto {
-	@ApiProperty({
-		description: 'List of jobs',
-		type: [JobDto],
-	})
-	jobs: JobDto[];
-}
+export type PollJobsQueryDto = z.output<typeof pollJobsQuerySchema>;
 
-@ApiSchema({ name: 'UpdateJobStatus' })
-export class UpdateJobStatusDto {
-	@ApiProperty({
-		description: 'The new status of the job',
-		enum: JobStatus,
-		enumName: 'JobStatus',
-		example: JobStatus.IN_PROGRESS,
+export const pollJobsResponseSchema = contract(
+	'PollJobsResponse',
+	z.object({
+		jobs: z.array(jobSchema).meta({ description: 'List of jobs' }),
 	})
-	@IsEnum(JobStatus)
-	status: JobStatus;
+);
 
-	@ApiProperty({
+export type PollJobsResponseDto = z.input<typeof pollJobsResponseSchema>;
+
+const jobLeaseFields = {
+	leaseToken: z.uuid().meta({
 		description: 'Opaque lease token returned with the claimed job',
-		format: 'uuid',
-	})
-	@IsUUID()
-	leaseToken: string;
-
-	@ApiProperty({
+	}),
+	attempt: int32.min(MINIMUM_POSITIVE_INTEGER).meta({
 		description: 'Execution attempt returned with the claimed job',
-		type: 'integer',
-		format: 'int32',
-		minimum: 1,
-	})
-	@IsInt()
-	@Min(1)
-	attempt: number;
+	}),
+};
 
-	@ApiPropertyOptional({
-		description: 'Error message if the job failed',
-		example: 'Failed to create sandbox',
-		maxLength: JOB_ERROR_MESSAGE_MAX_LENGTH,
+export const updateJobStatusSchema = contract(
+	'UpdateJobStatus',
+	z.strictObject({
+		status: jobStatusSchema.meta({
+			description: 'The new status of the job',
+			example: JobStatus.IN_PROGRESS,
+		}),
+		...jobLeaseFields,
+		errorMessage: z.string().max(JOB_ERROR_MESSAGE_MAX_LENGTH).optional().meta({
+			description: 'Error message if the job failed',
+			example: JOB_ERROR_MESSAGE_EXAMPLE,
+		}),
+		resultMetadata: z
+			.string()
+			.max(JOB_RESULT_METADATA_MAX_LENGTH)
+			.refine(isJsonText, { error: JOB_RESULT_METADATA_JSON_ERROR })
+			.optional()
+			.meta({ description: 'Result metadata for the job' }),
+		executionResult: jobExecutionResultSchema,
 	})
-	@IsOptional()
-	@IsString()
-	@MaxLength(JOB_ERROR_MESSAGE_MAX_LENGTH)
-	errorMessage?: string;
+);
 
-	@ApiPropertyOptional({
-		description: 'Result metadata for the job',
-		maxLength: JOB_RESULT_METADATA_MAX_LENGTH,
-	})
-	@IsOptional()
-	@IsString()
-	@MaxLength(JOB_RESULT_METADATA_MAX_LENGTH)
-	@IsJSON()
-	resultMetadata?: string;
+export type UpdateJobStatusDto = z.output<typeof updateJobStatusSchema>;
 
-	@ApiProperty({ type: JobExecutionResultDto })
-	@ValidateNested()
-	@Type(() => JobExecutionResultDto)
-	executionResult: JobExecutionResultDto;
-}
+export const renewJobLeaseSchema = contract(
+	'RenewJobLease',
+	z.strictObject(jobLeaseFields)
+);
 
-@ApiSchema({ name: 'RenewJobLease' })
-export class RenewJobLeaseDto {
-	@ApiProperty({
-		description: 'Opaque lease token returned with the claimed job',
-		format: 'uuid',
-	})
-	@IsUUID()
-	leaseToken: string;
-
-	@ApiProperty({
-		description: 'Execution attempt returned with the claimed job',
-		type: 'integer',
-		format: 'int32',
-		minimum: 1,
-	})
-	@IsInt()
-	@Min(1)
-	attempt: number;
-}
+export type RenewJobLeaseDto = z.output<typeof renewJobLeaseSchema>;

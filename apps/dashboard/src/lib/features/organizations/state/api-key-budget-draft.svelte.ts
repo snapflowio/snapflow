@@ -8,10 +8,10 @@
  */
 
 import type { ApiKeyBudget, UpdateApiKeyBudget } from '@snapflow/api-client';
+import { MINIMUM_CONCURRENT_SANDBOXES } from '@snapflow/schemas/billing/constants/api-key-budget.constants';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 const COUNT_PATTERN = /^\d+$/;
-const MINIMUM_CONCURRENT_SANDBOXES = 1;
 
 const INVALID_SPEND_LIMIT =
 	'Enter the compute spend limit as a dollar amount, like 50, or leave it empty.';

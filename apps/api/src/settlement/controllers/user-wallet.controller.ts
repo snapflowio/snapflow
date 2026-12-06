@@ -25,22 +25,33 @@ import {
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { ForbidImpersonation } from '../../auth/decorators/forbid-impersonation.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { TermsAcceptanceExempt } from '../../legal/decorators/terms-acceptance-exempt.decorator';
 import { RefuseSanctionedRegions } from '../../location/decorators/refuse-sanctioned-regions.decorator';
-import { SiweNonceDto } from '../dto/payment-wallet.dto';
+import { type SiweNonceDto, siweNonceSchema } from '../dto/payment-wallet.dto';
 import {
-	CreateUserWalletDto,
-	RecoveryOwnerDto,
-	SubmitRecoveryOwnerDto,
-	UserWalletDto,
+	type CreateUserWalletDto,
+	createUserWalletSchema,
+	type RecoveryOwnerDto,
+	recoveryOwnerSchema,
+	type SubmitRecoveryOwnerDto,
+	submitRecoveryOwnerSchema,
+	toUserWalletDto,
+	type UserWalletDto,
+	userWalletSchema,
 } from '../dto/user-wallet.dto';
 import {
-	PreparedWalletTransactionDto,
-	SubmitWalletTransactionDto,
-	WalletCallDto,
-	WalletTransactionDto,
+	type PreparedWalletTransactionDto,
+	preparedWalletTransactionSchema,
+	type SubmitWalletTransactionDto,
+	submitWalletTransactionSchema,
+	toWalletTransactionDto,
+	type WalletCallDto,
+	type WalletTransactionDto,
+	walletCallSchema,
+	walletTransactionSchema,
 } from '../dto/wallet-transaction.dto';
 import { SiweLinkService } from '../services/wallets/siwe-link.service';
 import { UserWalletService } from '../services/wallets/user-wallet.service';
@@ -63,7 +74,10 @@ export class UserWalletController {
 		summary: 'Get your passkey wallet',
 		operationId: 'getUserWallet',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: UserWalletDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: userWalletSchema,
+	})
 	@ApiResponse({
 		status: HttpStatus.NOT_FOUND,
 		description:
@@ -72,9 +86,7 @@ export class UserWalletController {
 	async get(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
 	): Promise<UserWalletDto> {
-		return UserWalletDto.from(
-			await this.wallets.findOrFail(authContext.userId)
-		);
+		return toUserWalletDto(await this.wallets.findOrFail(authContext.userId));
 	}
 
 	@Post()
@@ -85,12 +97,15 @@ export class UserWalletController {
 			'Create your passkey wallet: derive the Safe your P-256 passkey owns; it deploys with its first transaction',
 		operationId: 'createUserWallet',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: UserWalletDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: userWalletSchema,
+	})
 	async create(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: CreateUserWalletDto
+		@Body({ schema: createUserWalletSchema }) input: CreateUserWalletDto
 	): Promise<UserWalletDto> {
-		return UserWalletDto.from(
+		return toUserWalletDto(
 			await this.wallets.create(authContext.userId, input.passkeyId)
 		);
 	}
@@ -105,10 +120,13 @@ export class UserWalletController {
 			'Quote and prepare a Safe transaction for your passkey to sign: a MultiSendCallOnly batch of the call followed by its exact USDC fee to the relayer, the nonce and the safeTxHash challenge. Refused when the call fails or the wallet cannot cover it and the fee',
 		operationId: 'prepareWalletTransaction',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: PreparedWalletTransactionDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: preparedWalletTransactionSchema,
+	})
 	async prepare(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: WalletCallDto
+		@Body({ schema: walletCallSchema }) input: WalletCallDto
 	): Promise<PreparedWalletTransactionDto> {
 		return this.transactions.prepare(
 			await this.wallets.findOrFail(authContext.userId),
@@ -126,13 +144,17 @@ export class UserWalletController {
 			'Relay a passkey-signed Safe transaction exactly as it was prepared; Snapflow deploys the Safe on first use and the batch pays its USDC fee only when it succeeds',
 		operationId: 'submitWalletTransaction',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: WalletTransactionDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: walletTransactionSchema,
+	})
 	async submit(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: SubmitWalletTransactionDto
+		@Body({ schema: submitWalletTransactionSchema })
+		input: SubmitWalletTransactionDto
 	): Promise<WalletTransactionDto> {
 		const wallet = await this.wallets.findOrFail(authContext.userId);
-		return WalletTransactionDto.from(
+		return toWalletTransactionDto(
 			await this.transactions.submit(
 				wallet,
 				{
@@ -156,9 +178,9 @@ export class UserWalletController {
 		summary: "List your wallet's relayed transactions, newest first",
 		operationId: 'listWalletTransactions',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: WalletTransactionDto,
+		schema: walletTransactionSchema,
 		isArray: true,
 	})
 	async list(
@@ -166,7 +188,7 @@ export class UserWalletController {
 	): Promise<WalletTransactionDto[]> {
 		const wallet = await this.wallets.findOrFail(authContext.userId);
 		return (await this.transactions.list(wallet.id)).map(
-			WalletTransactionDto.from
+			toWalletTransactionDto
 		);
 	}
 
@@ -176,13 +198,16 @@ export class UserWalletController {
 		operationId: 'getWalletTransaction',
 	})
 	@ApiParam({ name: 'transactionId', format: 'uuid' })
-	@ApiResponse({ status: HttpStatus.OK, type: WalletTransactionDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: walletTransactionSchema,
+	})
 	async getTransaction(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('transactionId', ParseUUIDPipe) transactionId: string
 	): Promise<WalletTransactionDto> {
 		const wallet = await this.wallets.findOrFail(authContext.userId);
-		return WalletTransactionDto.from(
+		return toWalletTransactionDto(
 			await this.transactions.get(wallet.id, transactionId)
 		);
 	}
@@ -196,7 +221,10 @@ export class UserWalletController {
 			'Issue a nonce and the fields of the Sign-In With Ethereum message an existing wallet signs to become your recovery owner',
 		operationId: 'createRecoveryOwnerSiweNonce',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SiweNonceDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: siweNonceSchema,
+	})
 	createRecoveryOwnerSiweNonce(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
 	): Promise<SiweNonceDto> {
@@ -212,10 +240,13 @@ export class UserWalletController {
 			'Quote and prepare addOwnerWithThreshold(owner, 1) adding your recovery owner, for your passkey to sign',
 		operationId: 'prepareRecoveryOwner',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: PreparedWalletTransactionDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: preparedWalletTransactionSchema,
+	})
 	async prepareRecoveryOwner(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: RecoveryOwnerDto
+		@Body({ schema: recoveryOwnerSchema }) input: RecoveryOwnerDto
 	): Promise<PreparedWalletTransactionDto> {
 		return this.recovery.prepare(
 			await this.wallets.findOrFail(authContext.userId),
@@ -232,12 +263,16 @@ export class UserWalletController {
 			'Relay the passkey-signed transaction adding your recovery owner; outgoing USDC transfers unlock once it is mined',
 		operationId: 'addRecoveryOwner',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: WalletTransactionDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: walletTransactionSchema,
+	})
 	async addRecoveryOwner(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: SubmitRecoveryOwnerDto
+		@Body({ schema: submitRecoveryOwnerSchema })
+		input: SubmitRecoveryOwnerDto
 	): Promise<WalletTransactionDto> {
-		return WalletTransactionDto.from(
+		return toWalletTransactionDto(
 			await this.recovery.submit(
 				await this.wallets.findOrFail(authContext.userId),
 				input,

@@ -7,15 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM } from '../../settings/constants/settings.constants';
-
-export const EDGE_STATUS = {
-	ENROLLING: 'enrolling',
-	ACTIVE: 'active',
-	DRAINING: 'draining',
-	DISABLED: 'disabled',
-} as const;
-export type EdgeStatus = (typeof EDGE_STATUS)[keyof typeof EDGE_STATUS];
+import { EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM } from '@snapflow/schemas/settings/constants/settings.constants';
+import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
 
 export const EDGE_IDENTITY = {
 	keyIdPrefix: 'ed25519:',
@@ -33,6 +26,20 @@ export const EDGE_IDENTITY = {
 	hashAlgorithm: 'sha256',
 	usageProofDomain: 'snapflow.edge-usage.v1',
 } as const;
+
+const BASE64_URL_ALPHABET = '[A-Za-z0-9_-]';
+
+export const BASE64_URL_PATTERN = new RegExp(`^${BASE64_URL_ALPHABET}+$`);
+
+export const EDGE_SIGNATURE_PATTERN = new RegExp(
+	`^${BASE64_URL_ALPHABET}{${EDGE_IDENTITY.base64UrlEd25519SignatureLength}}$`
+);
+
+export const EDGE_KEY_ID_PATTERN = new RegExp(
+	`^${EDGE_IDENTITY.keyIdPrefix}[a-f0-9]{${SHA256_HEX_LENGTH}}$`
+);
+
+export const MAXIMUM_EDGE_IDENTITY_PUBLIC_KEY_LENGTH = 1_024;
 
 export const EDGE_DEFAULTS = {
 	tunnelPort: 8_443,
@@ -80,6 +87,7 @@ export const EDGE_CONTROL_LIMITS = {
 	maximumHostnamesPerHttpRoute: 24,
 	maximumTrustedProxyCidrs: EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM,
 	defaultHttpTrafficWeight: 100,
+	maximumHttpTrafficWeight: 100,
 	maximumListenerStatusesPerHeartbeat: 10_000,
 	maximumBindingAcknowledgementsPerHeartbeat: 20_000,
 	maximumAccessSessionsPerHeartbeat: 10_000,
@@ -89,5 +97,9 @@ export const EDGE_CONTROL_LIMITS = {
 	maximumUsageLatenessMilliseconds: 24 * 60 * 60 * 1_000,
 	maximumUsageClockSkewMilliseconds: 5 * 60 * 1_000,
 } as const;
+
+export const EDGE_USAGE_COUNTER_PATTERN = /^(0|[1-9][0-9]{0,18})$/;
+
+export const EDGE_USAGE_SEQUENCE_PATTERN = /^[1-9][0-9]{0,18}$/;
 
 export const EDGE_USAGE_MAXIMUM_COUNTER = 9_223_372_036_854_775_807n;

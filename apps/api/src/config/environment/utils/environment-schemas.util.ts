@@ -198,7 +198,7 @@ export const mailboxText = () =>
 			const address = match?.groups?.address ?? match?.groups?.bare;
 			return address !== undefined && z.email().safeParse(address).success;
 		},
-		{ message: 'must be an address or "Display Name <address>"' }
+		{ error: 'must be an address or "Display Name <address>"' }
 	);
 
 function listEntries(value: string): string[] {

@@ -8,62 +8,61 @@
  */
 
 import { createHash } from 'node:crypto';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { z } from 'zod';
-import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
+import { positiveInteger } from '../../common/dto/fields/number.field';
 import { AUTH_CREDENTIAL_TYPES } from '../../common/types/organization-auth-context.types';
 import { millisecondsBetween } from '../../common/utils/time.util';
-import { SYSTEM_EXPOSURE_SERVICE } from '../constants/exposure.constants';
 import { NETWORKING_LIMITS } from '../constants/networking.constants';
 import { PROTECTED_ACCESS } from '../constants/protected-access.constants';
+import { SYSTEM_EXPOSURE_SERVICE } from '../enums/system-exposure-service.enum';
 
 const STORED_RECORD_VERSION = 1;
 const EDGE_AUDIENCE = 'snapflow-edge';
 
 const accessCredentialSchema = z.object({
 	type: z.enum([AUTH_CREDENTIAL_TYPES.SESSION, AUTH_CREDENTIAL_TYPES.API_KEY]),
-	id: z.string().uuid(),
+	id: z.uuid(),
 });
 export type AccessCredential = z.infer<typeof accessCredentialSchema>;
 
 const accessTargetShape = {
 	version: z.literal(STORED_RECORD_VERSION),
 	credential: accessCredentialSchema,
-	sessionId: z.string().uuid(),
-	edgeId: z.string().uuid(),
-	backendId: z.string().uuid(),
+	sessionId: z.uuid(),
+	edgeId: z.uuid(),
+	backendId: z.uuid(),
 	sandboxId: z.string().min(1),
-	exposureId: z.string().uuid(),
-	exposureGeneration: z.number().int().positive(),
+	exposureId: z.uuid(),
+	exposureGeneration: positiveInteger,
 	systemService: z.enum(SYSTEM_EXPOSURE_SERVICE).nullable(),
 	interactive: z.boolean(),
-	organizationId: z.string().uuid(),
-	userId: z.string().uuid(),
+	organizationId: z.uuid(),
+	userId: z.uuid(),
 	idleLifetimeSeconds: z
-		.number()
 		.int()
 		.min(PROTECTED_ACCESS.minimumSessionLifetimeSeconds)
 		.max(PROTECTED_ACCESS.maximumSessionLifetimeSeconds),
-	absoluteExpiresAt: z.string().datetime(),
+	absoluteExpiresAt: z.iso.datetime(),
 };
 
 export const storedGrantSchema = z.object({
 	...accessTargetShape,
-	assignmentGeneration: z.number().int().positive(),
+	assignmentGeneration: positiveInteger,
 	exposureName: z.string().min(1),
 	targetPort: z
-		.number()
 		.int()
 		.min(NETWORKING_LIMITS.minimumPort)
 		.max(NETWORKING_LIMITS.maximumPort),
 	audience: z.literal(EDGE_AUDIENCE),
-	grantExpiresAt: z.string().datetime(),
-	sessionExpiresAt: z.string().datetime(),
+	grantExpiresAt: z.iso.datetime(),
+	sessionExpiresAt: z.iso.datetime(),
 });
 export type StoredGrant = z.infer<typeof storedGrantSchema>;
 
 export const storedAccessSessionSchema = z.object({
 	...accessTargetShape,
-	expiresAt: z.string().datetime(),
+	expiresAt: z.iso.datetime(),
 });
 export type StoredAccessSession = z.infer<typeof storedAccessSessionSchema>;
 

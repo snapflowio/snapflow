@@ -20,6 +20,11 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import {
+	MACHINE_MAINTENANCE_WINDOW,
+	MACHINE_OFFER_LIMITS,
+	MACHINE_UNCLAIMED_FLOAT_LIMITS,
+} from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
 import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import {
@@ -38,18 +43,11 @@ import {
 	MACHINE_DEVELOPMENT_APP_VERSION,
 	MACHINE_READINESS_REASON_MAX_LENGTH,
 } from '../constants/machine.constants';
-import {
-	MACHINE_MAINTENANCE_WINDOW,
-	MACHINE_OFFER_LIMITS,
-	MACHINE_UNCLAIMED_FLOAT_LIMITS,
-} from '../constants/machine-host-settings.constants';
+import type { MachineServiceHealthDto } from '../dto/machine-health.dto';
+import type { MachineRuntimeCapabilitiesDto } from '../dto/machine-runtime-capabilities.dto';
+import type { MachineUpdateStatusDto } from '../dto/machine-update-status.dto';
 import { GpuType } from '../enums/gpu-type.enum';
 import { MachineState } from '../enums/machine-state.enum';
-import type {
-	MachineRuntimeCapabilities,
-	MachineUpdateStatus,
-} from '../types/machine-runtime.types';
-import type { MachineServiceInfo } from '../types/machine-service-info.types';
 import {
 	MACHINE_COUNTER_COLUMN,
 	MACHINE_MEASUREMENT_COLUMN,
@@ -134,16 +132,16 @@ import { MachineReport } from './machine-report.embeddable';
 	name: 'CHK_machine_maintenance_window',
 	expression: [
 		'("maintenanceWindowStartMinute" is null and "maintenanceWindowDurationMinutes" is null)',
-		`or ("maintenanceWindowStartMinute" between 0 and ${MACHINE_MAINTENANCE_WINDOW.MINUTES_PER_DAY - 1}`,
+		`or ("maintenanceWindowStartMinute" between 0 and ${MACHINE_MAINTENANCE_WINDOW.MAXIMUM_START_MINUTE_UTC}`,
 		`and "maintenanceWindowDurationMinutes" between ${MACHINE_MAINTENANCE_WINDOW.MINIMUM_DURATION_MINUTES} and ${MACHINE_MAINTENANCE_WINDOW.MAXIMUM_DURATION_MINUTES})`,
 	].join(' '),
 })
 @Check({
 	name: 'CHK_machine_offer',
 	expression: [
-		`("offeredVcpus" is null or "offeredVcpus" between 1 and ${MACHINE_OFFER_LIMITS.MAXIMUM_VCPUS})`,
-		`and ("offeredMemoryGib" is null or "offeredMemoryGib" between 1 and ${MACHINE_OFFER_LIMITS.MAXIMUM_MEMORY_GIB})`,
-		`and ("offeredDiskGib" is null or "offeredDiskGib" between 1 and ${MACHINE_OFFER_LIMITS.MAXIMUM_DISK_GIB})`,
+		`("offeredVcpus" is null or "offeredVcpus" between ${MACHINE_OFFER_LIMITS.MINIMUM} and ${MACHINE_OFFER_LIMITS.MAXIMUM_VCPUS})`,
+		`and ("offeredMemoryGib" is null or "offeredMemoryGib" between ${MACHINE_OFFER_LIMITS.MINIMUM} and ${MACHINE_OFFER_LIMITS.MAXIMUM_MEMORY_GIB})`,
+		`and ("offeredDiskGib" is null or "offeredDiskGib" between ${MACHINE_OFFER_LIMITS.MINIMUM} and ${MACHINE_OFFER_LIMITS.MAXIMUM_DISK_GIB})`,
 	].join(' '),
 })
 @Check({
@@ -369,7 +367,7 @@ export class Machine {
 		fieldName: 'serviceHealth',
 		nullable: true,
 	})
-	serviceHealth: MachineServiceInfo[] | null;
+	serviceHealth: MachineServiceHealthDto[] | null;
 
 	@Property({
 		type: 'json',
@@ -377,7 +375,7 @@ export class Machine {
 		fieldName: 'runtimeCapabilities',
 		nullable: true,
 	})
-	runtimeCapabilities: MachineRuntimeCapabilities | null;
+	runtimeCapabilities: MachineRuntimeCapabilitiesDto | null;
 
 	@Property({
 		type: 'json',
@@ -385,7 +383,7 @@ export class Machine {
 		fieldName: 'updateStatus',
 		nullable: true,
 	})
-	updateStatus: MachineUpdateStatus | null;
+	updateStatus: MachineUpdateStatusDto | null;
 
 	@Embedded({ entity: () => MachineReport, prefix: false })
 	report = new MachineReport();

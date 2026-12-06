@@ -15,12 +15,12 @@
  */
 
 import {
+	ApiErrorCode,
 	type Location,
 	MachineUnavailableReason,
 	PlacementKind,
 	type PriceAboveMaximumError,
 	type SandboxPlacementAlternative,
-	SandboxPlacementErrorCode,
 	type SandboxQuote,
 } from '@snapflow/api-client';
 import { isRecord, optionalString } from '../utils/record.js';
@@ -43,12 +43,7 @@ export class SnapflowMachineUnavailableError extends SnapflowConflictError {
 		statusCode?: number,
 		headers?: ResponseHeaders
 	) {
-		super(
-			message,
-			statusCode,
-			headers,
-			SandboxPlacementErrorCode.MachineUnavailable
-		);
+		super(message, statusCode, headers, ApiErrorCode.MachineUnavailable);
 		this.machineId = details.machineId;
 		this.reason = details.reason;
 		this.alternatives = details.alternatives;
@@ -64,7 +59,7 @@ export class SnapflowPriceChangedError extends SnapflowConflictError {
 		statusCode?: number,
 		headers?: ResponseHeaders
 	) {
-		super(message, statusCode, headers, SandboxPlacementErrorCode.PriceChanged);
+		super(message, statusCode, headers, ApiErrorCode.PriceChanged);
 		this.quote = details.quote;
 	}
 }
@@ -82,12 +77,7 @@ export class SnapflowPriceAboveMaximumError extends SnapflowConflictError {
 		statusCode?: number,
 		headers?: ResponseHeaders
 	) {
-		super(
-			message,
-			statusCode,
-			headers,
-			SandboxPlacementErrorCode.PriceAboveMaximum
-		);
+		super(message, statusCode, headers, ApiErrorCode.PriceAboveMaximum);
 		this.hourlyPriceMicroUsd = details.hourlyPriceMicroUsd;
 		this.maxHourlyPriceMicroUsd = details.maxHourlyPriceMicroUsd;
 	}
@@ -152,7 +142,7 @@ export function createSandboxPlacementError(
 		maxHourlyPriceMicroUsd,
 	} = body;
 	switch (errorCode) {
-		case SandboxPlacementErrorCode.MachineUnavailable:
+		case ApiErrorCode.MachineUnavailable:
 			return new SnapflowMachineUnavailableError(
 				message,
 				{
@@ -165,7 +155,7 @@ export function createSandboxPlacementError(
 				response.status,
 				response.headers
 			);
-		case SandboxPlacementErrorCode.PriceChanged:
+		case ApiErrorCode.PriceChanged:
 			return new SnapflowPriceChangedError(
 				message,
 				{
@@ -174,7 +164,7 @@ export function createSandboxPlacementError(
 				response.status,
 				response.headers
 			);
-		case SandboxPlacementErrorCode.PriceAboveMaximum:
+		case ApiErrorCode.PriceAboveMaximum:
 			return new SnapflowPriceAboveMaximumError(
 				message,
 				{

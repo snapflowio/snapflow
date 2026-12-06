@@ -7,42 +7,36 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import type { User } from '../entities/user.entity';
 
-@ApiSchema({ name: 'User' })
-export class UserDto {
-	@ApiProperty({ description: 'User ID' })
-	id: string;
-
-	@ApiProperty({ description: 'User name' })
-	name: string;
-
-	@ApiProperty({ description: 'User email' })
-	email: string;
-
-	@ApiProperty({ description: 'Whether the email address is verified' })
-	emailVerified: boolean;
-
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		description:
-			'Version of the Terms of Service the user accepted; null before any',
+export const userSchema = contract(
+	'User',
+	z.object({
+		id: z.string().meta({ description: 'User ID' }),
+		name: z.string().meta({ description: 'User name' }),
+		email: z.string().meta({ description: 'User email' }),
+		emailVerified: z
+			.boolean()
+			.meta({ description: 'Whether the email address is verified' }),
+		acceptedTermsVersion: z.string().nullable().meta({
+			description:
+				'Version of the Terms of Service the user accepted; null before any',
+		}),
+		createdAt: z.iso.datetime().meta({ description: 'Creation timestamp' }),
 	})
-	acceptedTermsVersion: string | null;
+);
 
-	@ApiProperty({ description: 'Creation timestamp' })
-	createdAt: Date;
+export type UserDto = z.input<typeof userSchema>;
 
-	static from(user: User): UserDto {
-		return {
-			id: user.id,
-			name: user.name,
-			email: user.email,
-			emailVerified: user.emailVerified,
-			acceptedTermsVersion: user.acceptedTermsVersion,
-			createdAt: user.createdAt,
-		};
-	}
+export function toUserDto(user: User): UserDto {
+	return {
+		id: user.id,
+		name: user.name,
+		email: user.email,
+		emailVerified: user.emailVerified,
+		acceptedTermsVersion: user.acceptedTermsVersion,
+		createdAt: user.createdAt.toISOString(),
+	};
 }

@@ -21,7 +21,6 @@ import type {
 } from '../../machine/types/machine-scheduling.types';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
 import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
-import type { SandboxPlacementDto } from '../../sandbox/dto/sandbox-placement.dto';
 import type { Sandbox } from '../../sandbox/entities/sandbox.entity';
 
 export interface ResolvedPlacement {
@@ -111,23 +110,6 @@ export function placementRequest(sandbox: PlacementColumns): PlacementRequest {
 		category: sandbox.placementCategory ?? undefined,
 		minimumTier: sandbox.placementMinimumTier ?? undefined,
 		interruptible: sandbox.placementInterruptible,
-	};
-}
-
-export function sandboxPlacementDto(
-	sandbox: PlacementColumns & Pick<Sandbox, 'startWaitUntil'>
-): SandboxPlacementDto {
-	return {
-		kind: sandbox.placementKind,
-		machineId: sandbox.pinnedMachineId ?? undefined,
-		category: sandbox.placementCategory ?? undefined,
-		locations: sandbox.placementLocations,
-		ownMachinesOnly: sandbox.placementOwnMachinesOnly,
-		wholeMachine: sandbox.placementWholeMachine,
-		interruptible: sandbox.placementInterruptible,
-		minimumTier: sandbox.placementMinimumTier ?? undefined,
-		maxHourlyPriceMicroUsd: sandbox.maxHourlyPriceMicroUsd ?? undefined,
-		startWaitUntil: sandbox.startWaitUntil ?? undefined,
 	};
 }
 

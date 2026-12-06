@@ -17,13 +17,13 @@ import { errorMessage } from '../../../common/utils/error/error.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { TransactionCommitHooks } from '../../../infra/database/subscribers/transaction-commit-hooks.subscriber';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import { EXPOSURE_OBSERVED_STATE } from '../../constants/exposure.constants';
 import {
 	NETWORKING_LIMITS,
 	NETWORKING_RECONCILIATION,
 } from '../../constants/networking.constants';
 import { NetworkingEvents } from '../../constants/networking-events.constants';
 import { ExposureReconciliation } from '../../entities/exposure-reconciliation.entity';
+import { EXPOSURE_OBSERVED_STATE } from '../../enums/exposure-observed-state.enum';
 import {
 	enqueueUnmaterializedExposures,
 	upsertExposureReconciliation,

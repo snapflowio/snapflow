@@ -10,7 +10,7 @@
 import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 import { SettlementErrorCode } from './payment-channel.constants';
 
 export const PAYOUT_REGISTRATION_SIGNATURE_SECONDS = {

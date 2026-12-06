@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { AbuseSignalKind } from './abuse.constants';
-import { AbuseReportCategory } from './abuse-report.constants';
+import { AbuseReportCategory } from '../enums/abuse-report-category.enum';
+import { AbuseSignalKind } from '../enums/abuse-signal-kind.enum';
 
 export const ABUSE_SIGNAL_LABEL = {
 	[AbuseSignalKind.MINING_POOL_DNS]: 'lookups of cryptocurrency mining pools',

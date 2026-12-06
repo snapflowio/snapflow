@@ -11,7 +11,7 @@ import { CronExpression } from '@nestjs/schedule';
 import {
 	MILLISECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 
 export const ORIGIN_PULL_CERTIFICATE_AUTHORITY = {
 	MOUNT: 'pki-origin-pull',

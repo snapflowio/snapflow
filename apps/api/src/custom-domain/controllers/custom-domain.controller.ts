@@ -25,14 +25,17 @@ import {
 	ApiBearerAuth,
 	ApiHeader,
 	ApiOperation,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
+import {
+	type CursorPageQuery,
+	cursorPageQuerySchema,
+} from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import type { Response } from 'express';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
 import {
@@ -40,9 +43,12 @@ import {
 	RequiredOrganizationPermissions,
 } from '../../organization/decorators/required-organization-permissions.decorator';
 import {
-	CreateCustomDomainDto,
-	CustomDomainDto,
-	CustomDomainPageDto,
+	type CreateCustomDomainDto,
+	type CustomDomainDto,
+	type CustomDomainPageDto,
+	createCustomDomainSchema,
+	customDomainPageSchema,
+	customDomainSchema,
 } from '../dto/custom-domain.dto';
 import { CustomDomainService } from '../services/custom-domain.service';
 
@@ -62,13 +68,16 @@ export class CustomDomainController {
 		summary: 'Create a Cloudflare-backed custom domain',
 		operationId: 'createCustomDomain',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: CustomDomainDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: customDomainSchema,
+	})
 	async create(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxId') sandboxId: string,
 		@Param('exposureId', ParseUUIDPipe) exposureId: string,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() input: CreateCustomDomainDto,
+		@Body({ schema: createCustomDomainSchema }) input: CreateCustomDomainDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<CustomDomainDto> {
 		const result = await this.idempotency.execute(
@@ -107,7 +116,10 @@ export class CustomDomainController {
 		summary: 'List custom domains for an exposure',
 		operationId: 'listCustomDomains',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: CustomDomainPageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: customDomainPageSchema,
+	})
 	@RequiredAnyOrganizationPermissions({
 		sandboxes: ['read', 'write', 'delete'],
 	})
@@ -115,7 +127,7 @@ export class CustomDomainController {
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxId') sandboxId: string,
 		@Param('exposureId', ParseUUIDPipe) exposureId: string,
-		@Query() query: CursorPageQueryDto
+		@Query({ schema: cursorPageQuerySchema }) query: CursorPageQuery
 	): Promise<CustomDomainPageDto> {
 		return this.domains.list(
 			authContext.organizationId,

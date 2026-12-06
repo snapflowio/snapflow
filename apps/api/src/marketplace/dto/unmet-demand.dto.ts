@@ -7,33 +7,29 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { Continent } from '../../location/enums/continent.enum';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { integer } from '../../common/dto/fields/number.field';
+import { continentSchema } from '../../location/enums/continent.enum';
 
-@ApiSchema({ name: 'UnmetDemand' })
-export class UnmetDemandDto {
-	@ApiProperty({
-		description:
-			'Price class the requests asked for: general, high_memory or gpu_<type>',
+export const unmetDemandSchema = contract(
+	'UnmetDemand',
+	z.object({
+		priceClass: z.string().meta({
+			description:
+				'Price class the requests asked for: general, high_memory or gpu_<type>',
+		}),
+		continent: continentSchema.nullable().meta({
+			description: 'Continent the requests were limited to; null when any',
+		}),
+		requests: integer(
+			'Sandbox requests no machine could take in the last 7 days'
+		),
+		vcpus: z
+			.number()
+			.meta({ description: 'vCPUs those requests asked for in total' }),
+		gpus: integer('GPUs those requests asked for in total'),
 	})
-	priceClass: string;
+);
 
-	@ApiProperty({
-		enum: Continent,
-		enumName: 'Continent',
-		nullable: true,
-		description: 'Continent the requests were limited to; null when any',
-	})
-	continent: Continent | null;
-
-	@ApiProperty({
-		description: 'Sandbox requests no machine could take in the last 7 days',
-	})
-	requests: number;
-
-	@ApiProperty({ description: 'vCPUs those requests asked for in total' })
-	vcpus: number;
-
-	@ApiProperty({ description: 'GPUs those requests asked for in total' })
-	gpus: number;
-}
+export type UnmetDemandDto = z.input<typeof unmetDemandSchema>;

@@ -8,19 +8,19 @@
  */
 
 import { createHash } from 'node:crypto';
-import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants';
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { MACHINE_QUALIFICATION_POLICY } from '../../constants/machine-qualification.constants';
+import type { MachineRuntimeCapabilitiesDto } from '../../dto/machine-runtime-capabilities.dto';
 import type { Machine } from '../../entities/machine.entity';
-import type { MachineRuntimeCapabilities } from '../../types/machine-runtime.types';
 
 const MACHINE_ENVIRONMENT_CAPABILITY_FIELDS = [
 	'kvmAvailable',
 	'cgroupV2Available',
 	'guestPlatforms',
 	'features',
-] as const satisfies readonly (keyof MachineRuntimeCapabilities)[];
+] as const satisfies readonly (keyof MachineRuntimeCapabilitiesDto)[];
 
 export function machineQualificationInputFingerprint(machine: Machine): string {
 	const { runtimeCapabilities } = machine;

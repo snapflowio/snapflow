@@ -19,23 +19,21 @@ import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { SandboxService } from '../../../sandbox/services/sandbox/sandbox.service';
 import { SettingsService } from '../../../settings/services/settings.service';
 import {
-	CUSTOM_DOMAIN_STATE,
-	EXPOSURE_BACKEND_STATE,
-	EXPOSURE_DESIRED_STATE,
-	EXPOSURE_KIND,
-	EXPOSURE_OBSERVED_STATE,
-} from '../../constants/exposure.constants';
-import { NETWORK_PROTOCOL } from '../../constants/networking.constants';
-import type {
-	ExposureDto,
-	ExposureEndpointDto,
-	UpdateExposureDto,
+	type ExposureDto,
+	type ExposureEndpointDto,
+	toExposureDto,
+	type UpdateExposureDto,
 } from '../../dto/exposure.dto';
 import { CustomDomain } from '../../entities/custom-domain.entity';
 import { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { CUSTOM_DOMAIN_STATE } from '../../enums/custom-domain-state.enum';
+import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
+import { EXPOSURE_DESIRED_STATE } from '../../enums/exposure-desired-state.enum';
+import { EXPOSURE_KIND } from '../../enums/exposure-kind.enum';
+import { EXPOSURE_OBSERVED_STATE } from '../../enums/exposure-observed-state.enum';
+import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
-import { toExposureDto } from '../../utils/exposure/exposure-dto.util';
 import {
 	assertPublicIngressAllowed,
 	normalizeExposurePolicy,

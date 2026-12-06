@@ -68,7 +68,7 @@ function readReport(
 		description: String(form.get(FIELD.description) ?? '').trim(),
 		reporterName: optionalText(form, FIELD.reporterName),
 		reporterEmail: optionalText(form, FIELD.reporterEmail),
-		goodFaith: form.has(FIELD.goodFaith),
+		goodFaith: true,
 		dmca:
 			category === AbuseReportCategory.Copyright
 				? readDmcaNotice(form)

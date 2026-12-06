@@ -8,13 +8,14 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { EDGE_CONTROL_LIMITS, EDGE_STATUS } from '../constants/edge.constants';
+import { EDGE_CONTROL_LIMITS } from '../constants/edge.constants';
 import { ACTIVE_BACKEND_STATES } from '../constants/exposure.constants';
 import { LIVE_BINDING_STATES } from '../constants/machine-tunnel.constants';
+import { EDGE_STATUS } from '../enums/edge-status.enum';
 import {
 	NETWORK_PROTOCOL,
 	type NetworkProtocol,
-} from '../constants/networking.constants';
+} from '../enums/network-protocol.enum';
 
 const SELECT_EDGE_SQL = `SELECT edge.id
 FROM network_edge edge

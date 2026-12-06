@@ -8,6 +8,10 @@
  */
 
 import {
+	MAXIMUM_DOMAIN_ALLOW_LIST_ENTRIES,
+	MAXIMUM_NETWORK_ALLOW_LIST_ENTRIES,
+} from '@snapflow/schemas/sandbox/constants/network.constants';
+import {
 	CIDR_SEPARATOR,
 	IP_FAMILY,
 	NON_PUBLIC_NETWORKS,
@@ -18,9 +22,6 @@ import {
 	parseCidr,
 } from '../../../common/utils/ip-address.util';
 import { NETWORK_ALLOW_LIST_EXAMPLE_ENTRY } from '../../constants/network.constants';
-
-const MAX_NETWORKS = 10;
-const MAX_DOMAINS = 64;
 
 const PROTECTED_NETWORKS = NON_PUBLIC_NETWORKS.filter(
 	({ family }) => family === IP_FAMILY.V4
@@ -59,9 +60,9 @@ export function validateNetworkAllowList(networkAllowList: string): void {
 		}
 	}
 
-	if (networks.length > MAX_NETWORKS) {
+	if (networks.length > MAXIMUM_NETWORK_ALLOW_LIST_ENTRIES) {
 		throw new Error(
-			`Network allow list cannot contain more than ${MAX_NETWORKS} networks`
+			`Network allow list cannot contain more than ${MAXIMUM_NETWORK_ALLOW_LIST_ENTRIES} networks`
 		);
 	}
 }
@@ -84,9 +85,9 @@ export function validateDomainAllowList(domainAllowList: string): void {
 		}
 	}
 
-	if (domains.length > MAX_DOMAINS) {
+	if (domains.length > MAXIMUM_DOMAIN_ALLOW_LIST_ENTRIES) {
 		throw new Error(
-			`Domain allow list cannot contain more than ${MAX_DOMAINS} domains`
+			`Domain allow list cannot contain more than ${MAXIMUM_DOMAIN_ALLOW_LIST_ENTRIES} domains`
 		);
 	}
 }

@@ -11,8 +11,8 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { Redis } from 'ioredis';
-import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
 import { runWithAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import {

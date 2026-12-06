@@ -17,9 +17,9 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ORGANIZATION_CONTEXT_HEADER } from '@snapflow/organization-access';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import type { Request } from 'express';
 import { SAFE_HTTP_METHODS } from '../../common/constants/http-method.constants';
-import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
 import { CommonErrorCode } from '../../common/enums/common-error-code.enum';
 import { AccessDeniedException } from '../../common/exceptions/access-denied.exception';
 import {

@@ -8,20 +8,26 @@
  */
 
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import { EDGE_SESSION_HEADER } from '../constants/edge.constants';
 import { NETWORKING_THROTTLE } from '../constants/networking.constants';
 import { ActiveEdgeSession } from '../decorators/edge-session.decorator';
 import {
-	CompleteEdgeEnrollmentDto,
-	CreateEdgeSessionDto,
-	EdgeEnrollmentDto,
-	EdgeSessionDto,
-	RenewEdgeSessionDto,
+	type CompleteEdgeEnrollmentDto,
+	type CreateEdgeSessionDto,
+	completeEdgeEnrollmentSchema,
+	createEdgeSessionSchema,
+	type EdgeEnrollmentDto,
+	type EdgeSessionDto,
+	edgeEnrollmentSchema,
+	edgeSessionSchema,
+	type RenewEdgeSessionDto,
+	renewEdgeSessionSchema,
 } from '../dto/edge-identity.dto';
 import type { EdgeSession } from '../entities/edge-session.entity';
 import { EdgeSessionGuard } from '../guards/edge-session.guard';
@@ -44,9 +50,10 @@ export class EdgeIdentityController {
 		summary: 'Complete one-time Edge machine enrollment',
 		operationId: 'completeEdgeEnrollment',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: EdgeEnrollmentDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: edgeEnrollmentSchema })
 	completeEnrollment(
-		@Body() input: CompleteEdgeEnrollmentDto
+		@Body({ schema: completeEdgeEnrollmentSchema })
+		input: CompleteEdgeEnrollmentDto
 	): Promise<EdgeEnrollmentDto> {
 		return this.enrollmentService.complete(input);
 	}
@@ -58,8 +65,13 @@ export class EdgeIdentityController {
 		summary: 'Create a short-lived Edge control session',
 		operationId: 'createEdgeSession',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: EdgeSessionDto })
-	createSession(@Body() input: CreateEdgeSessionDto): Promise<EdgeSessionDto> {
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: edgeSessionSchema,
+	})
+	createSession(
+		@Body({ schema: createEdgeSessionSchema }) input: CreateEdgeSessionDto
+	): Promise<EdgeSessionDto> {
 		return this.sessionService.create(input);
 	}
 
@@ -81,7 +93,10 @@ export class EdgeIdentityController {
 		summary: 'Renew the active Edge control session',
 		operationId: 'renewEdgeSession',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: RenewEdgeSessionDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: renewEdgeSessionSchema,
+	})
 	renewSession(
 		@ActiveEdgeSession() session: EdgeSession
 	): Promise<RenewEdgeSessionDto> {

@@ -18,26 +18,28 @@ import {
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { apiError } from '../../common/utils/error/api-error.util';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { EmailService } from '../../infra/email/services/email.service';
 import { AbuseNoticeEvents } from '../../notification/constants/notice.constants';
 import { CounterNoticeForwardEvent } from '../../notification/events/counter-notice-forward.event';
 import { enqueueCounterNoticeForward } from '../../notification/utils/notice-outbox.util';
-import { AbuseCaseStatus, AbuseErrorCode } from '../constants/abuse.constants';
+import { AbuseErrorCode } from '../constants/abuse.constants';
 import {
-	AbuseReportCategory,
 	AbuseReportErrorCode,
-	AbuseReportStatus,
 	APPEALABLE_REPORT_STATUSES,
 } from '../constants/abuse-report.constants';
 import {
-	AbuseAppealActionDto,
 	type AbuseAppealDto,
+	toAbuseAppealActionDto,
 } from '../dto/abuse-appeal.dto';
 import type { AppealAbuseDecisionDto } from '../dto/abuse-report-intake.dto';
 import { AbuseCase } from '../entities/abuse-case.entity';
 import { AbuseCaseActionRecord } from '../entities/abuse-case-action.entity';
 import { AbuseReport } from '../entities/abuse-report.entity';
+import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
+import { AbuseReportCategory } from '../enums/abuse-report-category.enum';
+import { AbuseReportStatus } from '../enums/abuse-report-status.enum';
 import {
 	ReporterEmailStage,
 	reporterCounterNoticeCopy,
@@ -97,11 +99,11 @@ export class AbuseAppealService {
 			caseId: abuseCase.id,
 			sandboxId: abuseCase.sandboxId,
 			categories: [...new Set(reports.map((report) => report.category))],
-			actions: actions.map(AbuseAppealActionDto.from),
+			actions: actions.map(toAbuseAppealActionDto),
 			appealable: canAppeal(abuseCase, reports),
 			counterNoticeRequired: reports.some(isCopyright),
-			appealedAt: latestAppeal(reports)?.toISOString() ?? null,
-			resolvedAt: abuseCase.resolvedAt?.toISOString() ?? null,
+			appealedAt: toIsoStringOrNull(latestAppeal(reports)),
+			resolvedAt: toIsoStringOrNull(abuseCase.resolvedAt),
 		};
 	}
 

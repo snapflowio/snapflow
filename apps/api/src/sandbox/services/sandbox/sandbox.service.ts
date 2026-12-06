@@ -10,8 +10,8 @@
 import { randomUUID } from 'node:crypto';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { ID_OR_NAME_MATCH_LIMIT } from '../../../common/constants/query.constants';
-import { MILLISECONDS_PER_MINUTE } from '../../../common/constants/time.constants';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import type { IssuedSshAccess } from '../../dto/ssh-access.dto';

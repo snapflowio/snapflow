@@ -17,13 +17,11 @@ import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { SandboxEvents } from '../../sandbox/constants/sandbox-events.constants';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 import { SandboxDesiredStateUpdatedEvent } from '../../sandbox/events/sandbox-desired-state-updated.event';
-import {
-	CUSTOM_DOMAIN_STATE,
-	EXPOSURE_BACKEND_STATE,
-	EXPOSURE_DESIRED_STATE,
-	EXPOSURE_OBSERVED_STATE,
-} from '../constants/exposure.constants';
 import { CustomDomain } from '../entities/custom-domain.entity';
+import { CUSTOM_DOMAIN_STATE } from '../enums/custom-domain-state.enum';
+import { EXPOSURE_BACKEND_STATE } from '../enums/exposure-backend-state.enum';
+import { EXPOSURE_DESIRED_STATE } from '../enums/exposure-desired-state.enum';
+import { EXPOSURE_OBSERVED_STATE } from '../enums/exposure-observed-state.enum';
 import {
 	lockExposureNetwork,
 	lockExposuresWhere,

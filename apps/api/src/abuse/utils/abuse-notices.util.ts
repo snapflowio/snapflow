@@ -20,8 +20,8 @@ import {
 	noticeKey,
 } from '../../notification/utils/notice-outbox.util';
 import { ABUSE_NOTICE_KEY_PREFIX } from '../constants/abuse.constants';
-import type { AbuseReportCategory } from '../constants/abuse-report.constants';
 import type { AbuseCase } from '../entities/abuse-case.entity';
+import type { AbuseReportCategory } from '../enums/abuse-report-category.enum';
 import { findingKinds } from './abuse-ladder.util';
 
 export async function enqueueAbuseCaseNotices(

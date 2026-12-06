@@ -7,47 +7,31 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-	IsDate,
-	IsInt,
-	IsOptional,
-	IsString,
-	MaxLength,
-	Min,
-} from 'class-validator';
-import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
+import { dateTimeCodec } from '@snapflow/schemas/common/fields/date-time.field';
+import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { ORGANIZATION_SUSPENSION_REASON_MAX_LENGTH } from '@snapflow/schemas/organization/constants/organization-suspension.constants';
+import * as z from 'zod';
+import { nonnegativeInteger } from '../../common/dto/fields/number.field';
 
-const SUSPENSION_REASON_MAX_LENGTH = 500;
-const MINIMUM_CLEANUP_GRACE_PERIOD_HOURS = 0;
-
-@ApiSchema({ name: 'OrganizationSuspension' })
-export class OrganizationSuspensionDto {
-	@ApiPropertyOptional({ description: 'Suspension reason shown to members' })
-	@IsOptional()
-	@IsString()
-	@IsSafeDisplayString()
-	@MaxLength(SUSPENSION_REASON_MAX_LENGTH)
-	reason?: string;
-
-	@ApiPropertyOptional({
-		description: 'Time the suspension ends; omit for an indefinite suspension',
-		format: 'date-time',
-		type: String,
+export const organizationSuspensionSchema = contract(
+	'OrganizationSuspension',
+	z.strictObject({
+		reason: safeDisplayString
+			.max(ORGANIZATION_SUSPENSION_REASON_MAX_LENGTH)
+			.optional()
+			.meta({ description: 'Suspension reason shown to members' }),
+		until: dateTimeCodec.optional().meta({
+			description:
+				'Time the suspension ends; omit for an indefinite suspension',
+		}),
+		cleanupGracePeriodHours: nonnegativeInteger.optional().meta({
+			description:
+				'Hours before the sandboxes and snapshots of the organization are stopped',
+		}),
 	})
-	@IsOptional()
-	@Type(() => Date)
-	@IsDate()
-	until?: Date;
+);
 
-	@ApiPropertyOptional({
-		description:
-			'Hours before the sandboxes and snapshots of the organization are stopped',
-		minimum: MINIMUM_CLEANUP_GRACE_PERIOD_HOURS,
-	})
-	@IsOptional()
-	@IsInt()
-	@Min(MINIMUM_CLEANUP_GRACE_PERIOD_HOURS)
-	cleanupGracePeriodHours?: number;
-}
+export type OrganizationSuspensionDto = z.output<
+	typeof organizationSuspensionSchema
+>;

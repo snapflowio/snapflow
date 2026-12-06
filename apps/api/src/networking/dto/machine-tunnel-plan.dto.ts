@@ -7,134 +7,79 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-	EXPOSURE_BACKEND_STATE,
-	type ExposureBackendState,
-} from '../constants/exposure.constants';
-import {
-	MACHINE_EDGE_BINDING_DESIRED_STATE,
-	type MachineEdgeBindingDesiredState,
-} from '../constants/machine-tunnel.constants';
-import {
-	NETWORK_PROTOCOL,
-	type NetworkProtocol,
-} from '../constants/networking.constants';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
+import { int32 } from '../../common/dto/fields/number.field';
+import { sha256Hex } from '../../usage/schemas/machine-usage-envelope.schema';
+import { NETWORKING_LIMITS } from '../constants/networking.constants';
+import { exposureBackendStateSchema } from '../enums/exposure-backend-state.enum';
+import { machineEdgeBindingDesiredStateSchema } from '../enums/machine-edge-binding-desired-state.enum';
+import { networkProtocolSchema } from '../enums/network-protocol.enum';
 
-export class MachineTunnelTargetDto {
-	@ApiProperty({ format: 'uuid' })
-	backendId: string;
+const generation = int32.min(MINIMUM_POSITIVE_INTEGER);
+const port = int32
+	.min(NETWORKING_LIMITS.minimumPort)
+	.max(NETWORKING_LIMITS.maximumPort);
 
-	@ApiProperty({ format: 'uuid' })
-	exposureId: string;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	exposureGeneration: number;
-
-	@ApiProperty()
-	sandboxId: string;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	assignmentGeneration: number;
-
-	@ApiProperty({ minLength: 64, maxLength: 64 })
-	placementFencingTokenHash: string;
-
-	@ApiProperty({ enum: NETWORK_PROTOCOL, enumName: 'NetworkProtocol' })
-	protocol: NetworkProtocol;
-
-	@ApiProperty()
-	targetHost: string;
-
-	@ApiPropertyOptional()
-	targetReference?: string;
-
-	@ApiPropertyOptional({
-		description:
-			'Host-local authenticated guest service to proxy for this HTTP target',
+const machineTunnelTargetSchema = contract(
+	'MachineTunnelTargetDto',
+	z.object({
+		backendId: z.uuid(),
+		exposureId: z.uuid(),
+		exposureGeneration: generation,
+		sandboxId: z.string(),
+		assignmentGeneration: generation,
+		placementFencingTokenHash: sha256Hex,
+		protocol: networkProtocolSchema,
+		targetHost: z.string(),
+		targetReference: z.string().optional(),
+		guestService: z.string().optional().meta({
+			description:
+				'Host-local authenticated guest service to proxy for this HTTP target',
+		}),
+		targetPort: port,
+		state: exposureBackendStateSchema,
+		leaseExpiresAt: z.iso.datetime(),
 	})
-	guestService?: string;
+);
 
-	@ApiProperty({
-		type: 'integer',
-		format: 'int32',
-		minimum: 1,
-		maximum: 65_535,
+export type MachineTunnelTargetDto = z.input<typeof machineTunnelTargetSchema>;
+
+const machineTunnelBindingSchema = contract(
+	'MachineTunnelBindingDto',
+	z.object({
+		edgeId: z.uuid(),
+		edgeHost: z.string(),
+		edgePort: port,
+		bindingId: z.uuid(),
+		bindingRevision: generation,
+		bindingDigest: sha256Hex,
+		targetRevision: generation,
+		targetDigest: sha256Hex,
+		desiredState: machineEdgeBindingDesiredStateSchema,
+		leaseExpiresAt: z.iso.datetime(),
+		targets: z.array(machineTunnelTargetSchema),
 	})
-	targetPort: number;
+);
 
-	@ApiProperty({
-		enum: EXPOSURE_BACKEND_STATE,
-		enumName: 'ExposureBackendState',
+export type MachineTunnelBindingDto = z.input<
+	typeof machineTunnelBindingSchema
+>;
+
+export const machineTunnelPlanSchema = contract(
+	'MachineTunnelPlanDto',
+	z.object({
+		machineId: z.uuid(),
+		machineSessionGeneration: generation,
+		version: z
+			.string()
+			.meta({ description: 'Monotonic machine tunnel-plan version' }),
+		digest: sha256Hex,
+		generatedAt: z.iso.datetime(),
+		expiresAt: z.iso.datetime(),
+		bindings: z.array(machineTunnelBindingSchema),
 	})
-	state: ExposureBackendState;
+);
 
-	@ApiProperty({ format: 'date-time' })
-	leaseExpiresAt: string;
-}
-
-export class MachineTunnelBindingDto {
-	@ApiProperty({ format: 'uuid' })
-	edgeId: string;
-
-	@ApiProperty()
-	edgeHost: string;
-
-	@ApiProperty({
-		type: 'integer',
-		format: 'int32',
-		minimum: 1,
-		maximum: 65_535,
-	})
-	edgePort: number;
-
-	@ApiProperty({ format: 'uuid' })
-	bindingId: string;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	bindingRevision: number;
-
-	@ApiProperty({ minLength: 64, maxLength: 64 })
-	bindingDigest: string;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	targetRevision: number;
-
-	@ApiProperty({ minLength: 64, maxLength: 64 })
-	targetDigest: string;
-
-	@ApiProperty({
-		enum: MACHINE_EDGE_BINDING_DESIRED_STATE,
-		enumName: 'MachineEdgeBindingDesiredState',
-	})
-	desiredState: MachineEdgeBindingDesiredState;
-
-	@ApiProperty({ format: 'date-time' })
-	leaseExpiresAt: string;
-
-	@ApiProperty({ type: [MachineTunnelTargetDto] })
-	targets: MachineTunnelTargetDto[];
-}
-
-export class MachineTunnelPlanDto {
-	@ApiProperty({ format: 'uuid' })
-	machineId: string;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	machineSessionGeneration: number;
-
-	@ApiProperty({ description: 'Monotonic machine tunnel-plan version' })
-	version: string;
-
-	@ApiProperty({ minLength: 64, maxLength: 64 })
-	digest: string;
-
-	@ApiProperty({ format: 'date-time' })
-	generatedAt: string;
-
-	@ApiProperty({ format: 'date-time' })
-	expiresAt: string;
-
-	@ApiProperty({ type: [MachineTunnelBindingDto] })
-	bindings: MachineTunnelBindingDto[];
-}
+export type MachineTunnelPlanDto = z.input<typeof machineTunnelPlanSchema>;

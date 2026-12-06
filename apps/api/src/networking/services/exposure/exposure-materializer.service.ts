@@ -16,18 +16,14 @@ import { recordAbuseHostnames } from '../../../abuse/queries/abuse-hostname.quer
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { SettingsService } from '../../../settings/services/settings.service';
-import {
-	EXPOSURE_BACKEND_STATE,
-	EXPOSURE_DESIRED_STATE,
-	EXPOSURE_OBSERVED_STATE,
-} from '../../constants/exposure.constants';
 import { MACHINE_EDGE_BINDING_STATE } from '../../constants/machine-tunnel.constants';
-import {
-	NETWORK_PROTOCOL,
-	NETWORKING_RECONCILIATION,
-} from '../../constants/networking.constants';
+import { NETWORKING_RECONCILIATION } from '../../constants/networking.constants';
 import type { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
+import { EXPOSURE_DESIRED_STATE } from '../../enums/exposure-desired-state.enum';
+import { EXPOSURE_OBSERVED_STATE } from '../../enums/exposure-observed-state.enum';
+import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
 import { PublicIngressDisabledException } from '../../exceptions/public-ingress-disabled.exception';
 import { findServingPlacement } from '../../utils/exposure/exposure-serving-placement.util';
 import { isPublicExposure } from '../../utils/exposure/public-ingress-policy.util';

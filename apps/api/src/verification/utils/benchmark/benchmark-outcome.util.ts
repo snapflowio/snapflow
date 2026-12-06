@@ -15,10 +15,10 @@ import {
 	BENCHMARK_JOB_ERROR_DEFERRAL,
 	BENCHMARK_RETRY,
 	BENCHMARK_VALIDITY,
-	type BenchmarkFailure,
 } from '../../constants/benchmark-policy.constants';
 import type { MachineBenchmark } from '../../entities/machine-benchmark.entity';
 import { BenchmarkDeferralReason } from '../../enums/benchmark-deferral-reason.enum';
+import type { BenchmarkFailure } from '../../enums/benchmark-failure-code.enum';
 import { BenchmarkState } from '../../enums/benchmark-state.enum';
 
 export function jobDeferralReason(

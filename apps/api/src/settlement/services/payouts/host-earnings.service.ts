@@ -13,7 +13,7 @@ import { MAX_BATCH_SIZE } from '@snapflow/contracts';
 import type { Address } from 'viem';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { maxBigInt } from '../../../common/utils/fixed-point.util';
-import { addSeconds } from '../../../common/utils/time.util';
+import { addSeconds, toIsoStringOrNull } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { SettingsService } from '../../../settings/services/settings.service';
@@ -79,6 +79,11 @@ type ChainEarningsField = 'availableMicroUsd' | 'lockedMicroUsd';
 type LockedSplit = Pick<
 	HostMachineEarningsDto,
 	'availableMicroUsd' | 'lockedMicroUsd' | 'unlocksAt'
+>;
+
+type PayoutPin = Pick<
+	HostMachineEarningsDto,
+	'payoutAddress' | 'pendingPayoutAddress' | 'payoutEffectiveAt'
 >;
 
 type PayoutForecast = Pick<
@@ -169,9 +174,7 @@ export class HostEarningsService {
 				machineName: key.machineName,
 				hostAddress: key.address,
 				current: key.retiredAt === null,
-				payoutAddress: account?.payoutAddress ?? null,
-				pendingPayoutAddress: account?.pendingPayoutAddress ?? null,
-				payoutEffectiveAt: account?.payoutEffectiveAt ?? null,
+				...payoutPin(account),
 				payoutState: machinePayoutState({
 					account: account ?? null,
 					payoutWallet: wallet?.address ?? null,
@@ -183,13 +186,13 @@ export class HostEarningsService {
 				...lockedSplit(chainEarnings),
 				withdrawnMicroUsd: account?.hostWithdrawnMicroUsd ?? ZERO,
 				frozenMicroUsd: account?.frozenMicroUsd ?? ZERO,
-				blockedAt: activeBlockedAt(account, now),
+				blockedAt: toIsoStringOrNull(activeBlockedAt(account, now)),
 				pendingMicroUsd: (owed + credited).toString(),
 				...payout,
 				nextPayoutAt: payout.payoutDue
-					? addSeconds(now, HOST_PAYOUT_CHECK_SECONDS)
+					? addSeconds(now, HOST_PAYOUT_CHECK_SECONDS).toISOString()
 					: null,
-				claimDeadlineAt: schedule.claimDeadlineAt,
+				claimDeadlineAt: toIsoStringOrNull(schedule.claimDeadlineAt),
 			};
 		});
 		return {
@@ -282,6 +285,14 @@ function total(
 		.toString();
 }
 
+function payoutPin(account: EscrowAccount | undefined): PayoutPin {
+	return {
+		payoutAddress: account?.payoutAddress ?? null,
+		pendingPayoutAddress: account?.pendingPayoutAddress ?? null,
+		payoutEffectiveAt: toIsoStringOrNull(account?.payoutEffectiveAt),
+	};
+}
+
 function lockedSplit(state: HostEarningsState | null): LockedSplit {
 	if (state === null) {
 		return { availableMicroUsd: null, lockedMicroUsd: null, unlocksAt: null };
@@ -289,7 +300,7 @@ function lockedSplit(state: HostEarningsState | null): LockedSplit {
 	return {
 		availableMicroUsd: state.availableMicroUsd.toString(),
 		lockedMicroUsd: state.lockedMicroUsd.toString(),
-		unlocksAt: state.nextUnlockAt,
+		unlocksAt: toIsoStringOrNull(state.nextUnlockAt),
 	};
 }
 
@@ -303,10 +314,13 @@ function chainTotal(
 		.toString();
 }
 
-function soonest(dates: readonly (Date | null)[]): Date | null {
-	return dates.reduce<Date | null>(
-		(earliest, date) =>
-			date !== null && (earliest === null || date < earliest) ? date : earliest,
+function soonest(timestamps: readonly (string | null)[]): string | null {
+	return timestamps.reduce<string | null>(
+		(earliest, timestamp) =>
+			timestamp !== null &&
+			(earliest === null || Date.parse(timestamp) < Date.parse(earliest))
+				? timestamp
+				: earliest,
 		null
 	);
 }

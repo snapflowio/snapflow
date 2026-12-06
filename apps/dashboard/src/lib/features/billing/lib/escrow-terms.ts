@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { isAddress, isAddressEqual, zeroAddress } from 'viem';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
-import { MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 
 const ANY_HOST_LABEL = 'Any host';
 

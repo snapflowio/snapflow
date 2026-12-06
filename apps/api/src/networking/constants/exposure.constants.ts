@@ -7,6 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { EXPOSURE_BACKEND_STATE } from '../enums/exposure-backend-state.enum';
+import {
+	SYSTEM_EXPOSURE_SERVICE,
+	type SystemExposureService,
+} from '../enums/system-exposure-service.enum';
+
 export const EXPOSURE_TARGET_HOST = {
 	RUNTIME: 'runtime',
 	MACHINE_BUILD_LOGS: 'machine-build-logs',
@@ -15,76 +21,11 @@ export const EXPOSURE_TARGET_HOST = {
 export type ExposureTargetHost =
 	(typeof EXPOSURE_TARGET_HOST)[keyof typeof EXPOSURE_TARGET_HOST];
 
-export const EXPOSURE_KIND = {
-	HTTP: 'http',
-	TCP: 'tcp',
-	UDP: 'udp',
-	SYSTEM: 'system',
-} as const;
-export type ExposureKind = (typeof EXPOSURE_KIND)[keyof typeof EXPOSURE_KIND];
-
-export const EXPOSURE_VISIBILITY = {
-	PUBLIC: 'public',
-	PROTECTED: 'protected',
-} as const;
-export type ExposureVisibility =
-	(typeof EXPOSURE_VISIBILITY)[keyof typeof EXPOSURE_VISIBILITY];
-
-export const EXPOSURE_DESIRED_STATE = {
-	ACTIVE: 'active',
-	DISABLED: 'disabled',
-	DELETING: 'deleting',
-	DELETED: 'deleted',
-} as const;
-export type ExposureDesiredState =
-	(typeof EXPOSURE_DESIRED_STATE)[keyof typeof EXPOSURE_DESIRED_STATE];
-
-export const EXPOSURE_OBSERVED_STATE = {
-	PENDING: 'pending',
-	ACTIVE: 'active',
-	DEGRADED: 'degraded',
-	FAILED: 'failed',
-	DELETING: 'deleting',
-	DELETED: 'deleted',
-} as const;
-export type ExposureObservedState =
-	(typeof EXPOSURE_OBSERVED_STATE)[keyof typeof EXPOSURE_OBSERVED_STATE];
-
-export const EXPOSURE_BACKEND_STATE = {
-	PENDING: 'pending',
-	ACTIVE: 'active',
-	DRAINING: 'draining',
-	FAILED: 'failed',
-	RELEASED: 'released',
-} as const;
-export type ExposureBackendState =
-	(typeof EXPOSURE_BACKEND_STATE)[keyof typeof EXPOSURE_BACKEND_STATE];
-
 export const ACTIVE_BACKEND_STATES = [
 	EXPOSURE_BACKEND_STATE.PENDING,
 	EXPOSURE_BACKEND_STATE.ACTIVE,
 	EXPOSURE_BACKEND_STATE.DRAINING,
 ] as const;
-
-export const CUSTOM_DOMAIN_STATE = {
-	PENDING: 'pending',
-	VALIDATING: 'validating',
-	ACTIVE: 'active',
-	FAILED: 'failed',
-	DELETING: 'deleting',
-} as const;
-export type CustomDomainState =
-	(typeof CUSTOM_DOMAIN_STATE)[keyof typeof CUSTOM_DOMAIN_STATE];
-
-export const SYSTEM_EXPOSURE_SERVICE = {
-	TOOLBOX: 'toolbox',
-	BUILD_LOGS: 'build_logs',
-	TERMINAL: 'terminal',
-	DESKTOP: 'desktop',
-	SSH: 'ssh',
-} as const;
-export type SystemExposureService =
-	(typeof SYSTEM_EXPOSURE_SERVICE)[keyof typeof SYSTEM_EXPOSURE_SERVICE];
 
 export const SYSTEM_EXPOSURE_TARGET_PORT = {
 	[SYSTEM_EXPOSURE_SERVICE.TOOLBOX]: 2_280,
@@ -119,6 +60,8 @@ export const PREVIEW_EXPOSURE = {
 	namePrefix: 'preview',
 	path: '/',
 } as const;
+
+export const EXPOSURE_NAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
 export const HTTP_EXPOSURE_PATH_PATTERN =
 	// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are precisely what route policy validation rejects.

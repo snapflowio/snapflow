@@ -7,23 +7,36 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, MaxLength } from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import { MACHINE_SNAPSHOT_INVENTORY_LIMITS } from '../constants/machine-snapshot.constants';
 
-export class MachineSnapshotInventoryReportDto {
-	@ApiProperty({
-		description: 'Proto3 JSON of machine.v1alpha1.MachineSnapshotInventory',
-		maxLength: MACHINE_SNAPSHOT_INVENTORY_LIMITS.maximumDocumentLength,
+export const machineSnapshotInventoryReportSchema = contract(
+	'MachineSnapshotInventoryReportDto',
+	z.strictObject({
+		inventory: z
+			.string()
+			.max(MACHINE_SNAPSHOT_INVENTORY_LIMITS.maximumDocumentLength)
+			.meta({
+				description: 'Proto3 JSON of machine.v1alpha1.MachineSnapshotInventory',
+			}),
 	})
-	@IsString()
-	@MaxLength(MACHINE_SNAPSHOT_INVENTORY_LIMITS.maximumDocumentLength)
-	inventory: string;
-}
+);
 
-export class MachineSnapshotRegistryCredentialsDto {
-	@ApiProperty({
-		description: 'Proto3 JSON of machine.v1alpha1.SnapshotRegistryCredentials',
+export type MachineSnapshotInventoryReportDto = z.output<
+	typeof machineSnapshotInventoryReportSchema
+>;
+
+export const machineSnapshotRegistryCredentialsSchema = contract(
+	'MachineSnapshotRegistryCredentialsDto',
+	z.object({
+		credentials: z.string().meta({
+			description:
+				'Proto3 JSON of machine.v1alpha1.SnapshotRegistryCredentials',
+		}),
 	})
-	credentials: string;
-}
+);
+
+export type MachineSnapshotRegistryCredentialsDto = z.input<
+	typeof machineSnapshotRegistryCredentialsSchema
+>;

@@ -16,6 +16,19 @@
 
 export const DECIMAL_STRING_PATTERN = /^\d+$/;
 
+export const HEX_PREFIX = '0x';
+
+export const HTTP_PROTOCOL_PATTERN = /^https?$/;
+
+const ETHEREUM_ADDRESS_HEX_DIGITS = 40;
+
+export const ETHEREUM_ADDRESS_PATTERN = new RegExp(
+	`^${HEX_PREFIX}[0-9a-fA-F]{${ETHEREUM_ADDRESS_HEX_DIGITS}}$`
+);
+
+export const SEMVER_PATTERN =
+	/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
+
 export const HTML_TAG_PATTERN = /<[a-zA-Z/][^>]*>?/;
 
 export const EMBEDDED_URL_PATTERN =

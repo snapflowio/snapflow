@@ -26,24 +26,36 @@ import {
 	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
+import {
+	type CursorPageQuery,
+	cursorPageQuerySchema,
+} from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import type { Request } from 'express';
 import { Audit, TypedRequest } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RateLimitThrottler } from '../../infra/rate-limit/constants/rate-limit-policy.constants';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
-import { WebhookDeliveryDto } from '../dto/webhook-delivery.dto';
 import {
-	CreateWebhookEndpointDto,
-	UpdateWebhookEndpointDto,
-	WebhookEndpointDto,
-	WebhookEndpointPageDto,
-	WebhookEndpointSecretDto,
+	type WebhookDeliveryDto,
+	webhookDeliverySchema,
+} from '../dto/webhook-delivery.dto';
+import {
+	type CreateWebhookEndpointDto,
+	createWebhookEndpointSchema,
+	type UpdateWebhookEndpointDto,
+	updateWebhookEndpointSchema,
+	type WebhookEndpointDto,
+	type WebhookEndpointPageDto,
+	type WebhookEndpointSecretDto,
+	webhookEndpointPageSchema,
+	webhookEndpointSchema,
+	webhookEndpointSecretSchema,
 } from '../dto/webhook-endpoint.dto';
 import { WebhookEndpointService } from '../services/webhook-endpoint.service';
 
@@ -71,11 +83,14 @@ export class WebhookEndpointController {
 		operationId: 'listWebhookEndpoints',
 		summary: 'List webhook endpoints',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: WebhookEndpointPageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: webhookEndpointPageSchema,
+	})
 	@RequiredOrganizationPermissions({ webhooks: ['read'] })
 	list(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Query() query: CursorPageQueryDto
+		@Query({ schema: cursorPageQuerySchema }) query: CursorPageQuery
 	): Promise<WebhookEndpointPageDto> {
 		return this.endpoints.list(
 			context.organizationId,
@@ -89,7 +104,10 @@ export class WebhookEndpointController {
 		operationId: 'getWebhookEndpoint',
 		summary: 'Get a webhook endpoint',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: WebhookEndpointDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: webhookEndpointSchema,
+	})
 	@RequiredOrganizationPermissions({ webhooks: ['read'] })
 	get(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
@@ -104,7 +122,10 @@ export class WebhookEndpointController {
 		operationId: 'createWebhookEndpoint',
 		summary: 'Create a webhook endpoint and return its signing secret once',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: WebhookEndpointSecretDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: webhookEndpointSecretSchema,
+	})
 	@RequiredOrganizationPermissions({ webhooks: ['write'] })
 	@Audit({
 		action: AuditAction.CREATE,
@@ -115,7 +136,8 @@ export class WebhookEndpointController {
 	})
 	create(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Body() input: CreateWebhookEndpointDto
+		@Body({ schema: createWebhookEndpointSchema })
+		input: CreateWebhookEndpointDto
 	): Promise<WebhookEndpointSecretDto> {
 		return this.endpoints.create(context.organizationId, input);
 	}
@@ -125,7 +147,10 @@ export class WebhookEndpointController {
 		operationId: 'updateWebhookEndpoint',
 		summary: 'Update, enable or disable a webhook endpoint',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: WebhookEndpointDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: webhookEndpointSchema,
+	})
 	@RequiredOrganizationPermissions({ webhooks: ['write'] })
 	@Audit({
 		action: AuditAction.UPDATE,
@@ -136,7 +161,8 @@ export class WebhookEndpointController {
 	update(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param(ENDPOINT_ID_PARAM, ParseUUIDPipe) endpointId: string,
-		@Body() input: UpdateWebhookEndpointDto
+		@Body({ schema: updateWebhookEndpointSchema })
+		input: UpdateWebhookEndpointDto
 	): Promise<WebhookEndpointDto> {
 		return this.endpoints.update(context.organizationId, endpointId, input);
 	}
@@ -168,7 +194,10 @@ export class WebhookEndpointController {
 		summary:
 			'Rotate the signing secret; the previous secret keeps signing for 24 hours',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: WebhookEndpointSecretDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: webhookEndpointSecretSchema,
+	})
 	@RequiredOrganizationPermissions({ webhooks: ['write'] })
 	@Audit({
 		action: AuditAction.ROTATE_SECRET,
@@ -188,7 +217,10 @@ export class WebhookEndpointController {
 		operationId: 'sendWebhookTestEvent',
 		summary: 'Queue a webhook.test event to this endpoint',
 	})
-	@ApiResponse({ status: HttpStatus.ACCEPTED, type: WebhookDeliveryDto })
+	@ApiContractResponse({
+		status: HttpStatus.ACCEPTED,
+		schema: webhookDeliverySchema,
+	})
 	@RequiredOrganizationPermissions({ webhooks: ['write'] })
 	@Audit({
 		action: AuditAction.SEND_TEST,

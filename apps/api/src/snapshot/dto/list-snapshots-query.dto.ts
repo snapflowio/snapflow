@@ -7,54 +7,27 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString } from 'class-validator';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
+import {
+	SortDirection,
+	sortDirectionSchema,
+} from '@snapflow/schemas/common/enums/sort-direction.enum';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import * as z from 'zod';
+import { SnapshotSortField } from '../enums/snapshot-sort-field.enum';
 
-export enum SnapshotSortField {
-	NAME = 'name',
-	STATE = 'state',
-	LAST_USED_AT = 'last_used_at',
-	CREATED_AT = 'created_at',
-}
-
-export enum SnapshotSortDirection {
-	ASC = 'asc',
-	DESC = 'desc',
-}
-
-@ApiSchema({ name: 'ListSnapshotsQuery' })
-export class ListSnapshotsQueryDto extends CursorPageQueryDto {
-	@ApiProperty({
-		name: 'name',
+export const listSnapshotsQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	name: z.string().optional().meta({
 		description: 'Filter by partial name match',
-		required: false,
-		type: String,
 		example: 'abc123',
-	})
-	@IsOptional()
-	@IsString()
-	name?: string;
+	}),
+	sort: z
+		.enum(SnapshotSortField)
+		.default(SnapshotSortField.LAST_USED_AT)
+		.meta({ description: 'Field to sort by' }),
+	order: sortDirectionSchema
+		.default(SortDirection.DESC)
+		.meta({ description: 'Direction to sort by' }),
+});
 
-	@ApiProperty({
-		name: 'sort',
-		description: 'Field to sort by',
-		required: false,
-		enum: SnapshotSortField,
-		default: SnapshotSortField.LAST_USED_AT,
-	})
-	@IsOptional()
-	@IsEnum(SnapshotSortField)
-	sort = SnapshotSortField.LAST_USED_AT;
-
-	@ApiProperty({
-		name: 'order',
-		description: 'Direction to sort by',
-		required: false,
-		enum: SnapshotSortDirection,
-		default: SnapshotSortDirection.DESC,
-	})
-	@IsOptional()
-	@IsEnum(SnapshotSortDirection)
-	order = SnapshotSortDirection.DESC;
-}
+export type ListSnapshotsQueryDto = z.output<typeof listSnapshotsQuerySchema>;

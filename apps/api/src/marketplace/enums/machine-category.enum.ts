@@ -7,8 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum MachineCategory {
 	GENERAL = 'general',
 	HIGH_MEMORY = 'high_memory',
 	GPU = 'gpu',
 }
+
+export const machineCategorySchema = contract(
+	'MachineCategory',
+	z.enum(MachineCategory)
+);

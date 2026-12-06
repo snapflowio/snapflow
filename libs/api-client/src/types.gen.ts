@@ -198,9 +198,6 @@ export type AbuseReport = {
     createdAt: string;
 };
 
-/**
- * Categories of the reports that led to the actions
- */
 export const AbuseReportCategory = {
     Phishing: 'phishing',
     Malware: 'malware',
@@ -213,9 +210,6 @@ export const AbuseReportCategory = {
     Other: 'other'
 } as const;
 
-/**
- * Categories of the reports that led to the actions
- */
 export type AbuseReportCategory = typeof AbuseReportCategory[keyof typeof AbuseReportCategory];
 
 export type AbuseReportDetail = {
@@ -277,14 +271,8 @@ export const AbuseSignalKind = {
 
 export type AbuseSignalKind = typeof AbuseSignalKind[keyof typeof AbuseSignalKind];
 
-/**
- * Hard signals suspend the sandbox at once; soft signals throttle it first
- */
 export const AbuseSignalSeverity = { Soft: 'soft', Hard: 'hard' } as const;
 
-/**
- * Hard signals suspend the sandbox at once; soft signals throttle it first
- */
 export type AbuseSignalSeverity = typeof AbuseSignalSeverity[keyof typeof AbuseSignalSeverity];
 
 export type AcceptLegalDocument = {
@@ -552,11 +540,9 @@ export type ApiError = {
      * Time the error occurred
      */
     timestamp: string;
+    [key: string]: unknown;
 };
 
-/**
- * Stable machine-readable error code. Branch on this value, never on the message text.
- */
 export const ApiErrorCode = {
     BadRequest: 'bad_request',
     ValidationFailed: 'validation_failed',
@@ -918,9 +904,6 @@ export const ApiErrorCode = {
     SanctionedRegion2: 'sanctioned_region'
 } as const;
 
-/**
- * Stable machine-readable error code. Branch on this value, never on the message text.
- */
 export type ApiErrorCode = typeof ApiErrorCode[keyof typeof ApiErrorCode];
 
 export type ApiKeyBudget = {
@@ -981,17 +964,32 @@ export type ApproveQuotaIncreaseRequest = {
     note?: string;
 };
 
+export const AuditActorType = {
+    Human: 'human',
+    Machine: 'machine',
+    Edge: 'edge',
+    System: 'system'
+} as const;
+
+export type AuditActorType = typeof AuditActorType[keyof typeof AuditActorType];
+
+export const AuditCredentialType = {
+    Session: 'session',
+    ApiKey: 'api_key',
+    MachineDpop: 'machine_dpop',
+    EdgeSession: 'edge_session',
+    System: 'system'
+} as const;
+
+export type AuditCredentialType = typeof AuditCredentialType[keyof typeof AuditCredentialType];
+
 export type AuditLog = {
     id: string;
     actorId: string;
-    actorType: {
-        [key: string]: unknown;
-    };
+    actorType: AuditActorType;
     actorDisplayName?: string;
     actorEmail?: string;
-    credentialType: {
-        [key: string]: unknown;
-    };
+    credentialType: AuditCredentialType;
     credentialId?: string;
     organizationId?: string;
     userId?: string;
@@ -1049,9 +1047,6 @@ export type AutoTopUp = {
     failure: AutoTopUpFailure | null;
 };
 
-/**
- * Why the last attempt failed while status is failing
- */
 export const AutoTopUpFailure = {
     AllowanceTooLow: 'allowance_too_low',
     BalanceTooLow: 'balance_too_low',
@@ -1060,14 +1055,8 @@ export const AutoTopUpFailure = {
     TransactionFailed: 'transaction_failed'
 } as const;
 
-/**
- * Why the last attempt failed while status is failing
- */
 export type AutoTopUpFailure = typeof AutoTopUpFailure[keyof typeof AutoTopUpFailure];
 
-/**
- * off: the funding wallet has no limits on the active deposit router; on: Snapflow tops up within them; paused: the organization paused it after setting them; failing: the last attempt failed for the reason in failure
- */
 export const AutoTopUpStatus = {
     Off: 'off',
     On: 'on',
@@ -1075,9 +1064,6 @@ export const AutoTopUpStatus = {
     Failing: 'failing'
 } as const;
 
-/**
- * off: the funding wallet has no limits on the active deposit router; on: Snapflow tops up within them; paused: the organization paused it after setting them; failing: the last attempt failed for the reason in failure
- */
 export type AutoTopUpStatus = typeof AutoTopUpStatus[keyof typeof AutoTopUpStatus];
 
 export type AutoTopUpTerms = {
@@ -1107,7 +1093,7 @@ export type AutomaticPaymentsGap = {
     /**
      * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
      */
-    reason: VoucherLimit;
+    reason: 'signer_cap' | 'signer_budget' | 'signer_missing' | 'signer_thawing' | 'signer_revoked' | 'signer_expired' | 'signer_scope';
     /**
      * The hourly spending limit of the delegated signer, micro-USD; set when it is too low
      */
@@ -1130,7 +1116,7 @@ export type AutomaticPaymentsRequiredError = {
     /**
      * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
      */
-    reason: VoucherLimit;
+    reason: 'signer_cap' | 'signer_budget' | 'signer_missing' | 'signer_thawing' | 'signer_revoked' | 'signer_expired' | 'signer_scope';
     /**
      * The hourly spending limit of the delegated signer, micro-USD; set when it is too low
      */
@@ -1151,9 +1137,6 @@ export type AutomaticPaymentsRequiredError = {
     message: string;
 };
 
-/**
- * The state of the backup
- */
 export const BackupState = {
     None: 'none',
     Pending: 'pending',
@@ -1162,9 +1145,6 @@ export const BackupState = {
     Error: 'error'
 } as const;
 
-/**
- * The state of the backup
- */
 export type BackupState = typeof BackupState[keyof typeof BackupState];
 
 export const BenchmarkBlocker = {
@@ -1381,7 +1361,12 @@ export type BillingLineItemDto = {
      * Priced resource-milliseconds of a compute line
      */
     quantities?: {
-        [key: string]: string;
+        runningMillis: string;
+        vcpuMillis: string;
+        memoryGibMillis: string;
+        gpuMillis: string;
+        runningDiskGibMillis: string;
+        stoppedDiskGibMillis: string;
     };
     evidenceStatus: 'pending' | 'corroborated';
     contentDigest: string;
@@ -1785,7 +1770,7 @@ export type CountryMachines = {
 };
 
 export type CreateAbuseReport = {
-    category: 'phishing' | 'malware' | 'csam' | 'non_consensual_imagery' | 'copyright' | 'trademark' | 'network_abuse' | 'threat_to_life' | 'other';
+    category: AbuseReportCategory;
     /**
      * Exact URL of the content; files are never accepted, including for CSAM
      */
@@ -1805,7 +1790,7 @@ export type CreateAbuseReport = {
     /**
      * The reporter believes in good faith the report is accurate
      */
-    goodFaith: boolean;
+    goodFaith: true;
     /**
      * Required for copyright reports
      */
@@ -1949,7 +1934,7 @@ export type CreateIspComplaint = {
      * Destination port, when the complaint names one
      */
     destinationPort?: number;
-    protocol: 'tcp' | 'udp' | 'icmp';
+    protocol: ConnectionProtocol;
     observedFrom: string;
     observedUntil: string;
     /**
@@ -2050,9 +2035,6 @@ export type CreateSandbox = {
      * The name of the sandbox. If not provided, the sandbox ID will be used as the name
      */
     name?: string;
-    /**
-     * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
-     */
     mode: SandboxMode;
     /**
      * Guest platform capabilities to activate. Desktop also activates developer tools.
@@ -2115,7 +2097,7 @@ export type CreateSandbox = {
      */
     gpu?: number;
     /**
-     * Preferred GPU type for the sandbox. Accepts a single value or an ordered preference list — the scheduler tries each in order and pins the sandbox to the first that has capacity.
+     * Preferred GPU types for the sandbox as an ordered preference list — the scheduler tries each in order and pins the sandbox to the first that has capacity.
      */
     gpuType?: Array<GpuType>;
     /**
@@ -2170,7 +2152,7 @@ export type CreateSecretVersionDto = {
 };
 
 export type CreateSignedInAbuseReport = {
-    category: 'phishing' | 'malware' | 'csam' | 'non_consensual_imagery' | 'copyright' | 'trademark' | 'network_abuse' | 'threat_to_life' | 'other';
+    category: AbuseReportCategory;
     /**
      * Exact URL of the content; files are never accepted, including for CSAM
      */
@@ -2182,7 +2164,7 @@ export type CreateSignedInAbuseReport = {
     /**
      * The reporter believes in good faith the report is accurate
      */
-    goodFaith: boolean;
+    goodFaith: true;
     /**
      * Required for copyright reports
      */
@@ -2213,7 +2195,9 @@ export type CreateSnapshot = {
     /**
      * Preferred GPU type for the resulting sandbox.
      */
-    gpuType?: Array<GpuType>;
+    gpuType?: [
+        GpuType
+    ];
     /**
      * Memory allocated to the resulting sandbox in GB
      */
@@ -2398,11 +2382,11 @@ export type DmcaCounterNotice = {
     /**
      * Under penalty of perjury, the material was removed as a result of mistake or misidentification (512(g)(3)(C))
      */
-    goodFaithMistake: boolean;
+    goodFaithMistake: true;
     /**
      * Consent to the jurisdiction of the Federal District Court and to accept service of process from the complainant (512(g)(3)(D))
      */
-    consentToJurisdiction: boolean;
+    consentToJurisdiction: true;
     /**
      * Postal address of the subscriber (512(g)(3)(D))
      */
@@ -2437,11 +2421,11 @@ export type DmcaNotice = {
     /**
      * The use is not authorized by the owner, its agent or the law (512(c)(3)(A)(v))
      */
-    goodFaithBelief: boolean;
+    goodFaithBelief: true;
     /**
      * The notice is accurate and, under penalty of perjury, the sender is authorized to act for the owner (512(c)(3)(A)(vi))
      */
-    accurateAndAuthorized: boolean;
+    accurateAndAuthorized: true;
     /**
      * Full legal name typed as the electronic signature (512(c)(3)(A)(i))
      */
@@ -3128,9 +3112,6 @@ export type EscrowSignerGrant = {
     status: EscrowSignerStatus;
 };
 
-/**
- * Where the grant stands now on the escrow's clocks: active until it expires, thawing, revocable once the thaw ended, revoked or expired
- */
 export const EscrowSignerStatus = {
     Active: 'active',
     Thawing: 'thawing',
@@ -3139,9 +3120,6 @@ export const EscrowSignerStatus = {
     Expired: 'expired'
 } as const;
 
-/**
- * Where the grant stands now on the escrow's clocks: active until it expires, thawing, revocable once the thaw ended, revoked or expired
- */
 export type EscrowSignerStatus = typeof EscrowSignerStatus[keyof typeof EscrowSignerStatus];
 
 export type EscrowWindows = {
@@ -3266,9 +3244,6 @@ export const GpuType = { H100: 'h100', RtxPro6000: 'rtx_pro_6000' } as const;
 
 export type GpuType = typeof GpuType[keyof typeof GpuType];
 
-/**
- * Funds that must be withdrawn first
- */
 export const HeldFund = {
     EscrowBalance: 'escrow_balance',
     FrozenEscrow: 'frozen_escrow',
@@ -3278,9 +3253,6 @@ export const HeldFund = {
     WalletUsdc: 'wallet_usdc'
 } as const;
 
-/**
- * Funds that must be withdrawn first
- */
 export type HeldFund = typeof HeldFund[keyof typeof HeldFund];
 
 export type HostEscrowBalance = {
@@ -3686,7 +3658,7 @@ export type IspComplaintDetails = {
      * Destination port, when the complaint names one
      */
     destinationPort?: number;
-    protocol: 'tcp' | 'udp' | 'icmp';
+    protocol: ConnectionProtocol;
     observedFrom: string;
     observedUntil: string;
 };
@@ -3809,7 +3781,7 @@ export const JobErrorCode = {
 export type JobErrorCode = typeof JobErrorCode[keyof typeof JobErrorCode];
 
 export type JobExecutionResultDto = {
-    schemaVersion: number;
+    schemaVersion: 1;
     outcome: 'succeeded' | 'failed';
     phase: 'admission' | 'image' | 'storage' | 'hypervisor' | 'guest_readiness' | 'guest_service' | 'network' | 'workload' | 'cleanup' | 'unknown';
     errorCode: JobErrorCode;
@@ -3818,16 +3790,13 @@ export type JobExecutionResultDto = {
     runtimeIdentity: string;
     releaseIdentity: string;
     timingsMs?: {
-        [key: string]: unknown;
+        [key: string]: number;
     };
     evidence?: {
-        [key: string]: unknown;
+        [key: string]: string | number | boolean;
     };
 };
 
-/**
- * The status of the job
- */
 export const JobStatus = {
     Pending: 'pending',
     InProgress: 'in_progress',
@@ -3835,14 +3804,8 @@ export const JobStatus = {
     Failed: 'failed'
 } as const;
 
-/**
- * The status of the job
- */
 export type JobStatus = typeof JobStatus[keyof typeof JobStatus];
 
-/**
- * The type of the job
- */
 export const JobType = {
     CreateBackup: 'create_backup',
     BackupVolumes: 'backup_volumes',
@@ -3858,9 +3821,6 @@ export const JobType = {
     BenchmarkMachine: 'benchmark_machine'
 } as const;
 
-/**
- * The type of the job
- */
 export type JobType = typeof JobType[keyof typeof JobType];
 
 export type LinkPaymentWallet = {
@@ -3907,9 +3867,6 @@ export const ListingVisibility = { Private: 'private', Public: 'public' } as con
 
 export type ListingVisibility = typeof ListingVisibility[keyof typeof ListingVisibility];
 
-/**
- * Resource kinds that must be deleted first
- */
 export const LiveOrganizationResource = {
     Sandboxes: 'sandboxes',
     Snapshots: 'snapshots',
@@ -3920,9 +3877,6 @@ export const LiveOrganizationResource = {
     Exposures: 'exposures'
 } as const;
 
-/**
- * Resource kinds that must be deleted first
- */
 export type LiveOrganizationResource = typeof LiveOrganizationResource[keyof typeof LiveOrganizationResource];
 
 export type Location = {
@@ -4107,9 +4061,6 @@ export type MachineAbuseReport = {
 export type MachineBenchmark = {
     id: string;
     trigger: BenchmarkTrigger;
-    /**
-     * pending while it runs; passed; deferred after a transient problem and retried automatically; failed after a problem the host must fix
-     */
     state: BenchmarkState;
     suiteVersion: number;
     /**
@@ -4440,9 +4391,6 @@ export type MachineEnrollmentKeyList = {
     items: Array<MachineEnrollmentKey>;
 };
 
-/**
- * Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired
- */
 export const MachineEnrollmentPhase = {
     Connecting: 'connecting',
     Connected: 'connected',
@@ -4459,9 +4407,6 @@ export const MachineEnrollmentPhase = {
     Decommissioned: 'decommissioned'
 } as const;
 
-/**
- * Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired
- */
 export type MachineEnrollmentPhase = typeof MachineEnrollmentPhase[keyof typeof MachineEnrollmentPhase];
 
 export type MachineEnrollmentProof = {
@@ -5194,9 +5139,6 @@ export type MachinePayoutPin = {
     effectiveAt: string | null;
 };
 
-/**
- * Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it
- */
 export const MachinePayoutState = {
     Unregistered: 'unregistered',
     Registering: 'registering',
@@ -5205,9 +5147,6 @@ export const MachinePayoutState = {
     UnapprovedChange: 'unapproved_change'
 } as const;
 
-/**
- * Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it
- */
 export type MachinePayoutState = typeof MachinePayoutState[keyof typeof MachinePayoutState];
 
 export type MachinePlatformArtifact = {
@@ -5301,7 +5240,7 @@ export type MachineReliabilityEventDto = {
     reasonCode: string;
     evidenceDigest: string;
     evidence: {
-        [key: string]: unknown;
+        [key: string]: string | number | boolean;
     };
     /**
      * Who observed the event: the platform outranks what the machine reports
@@ -5320,14 +5259,8 @@ export type MachineReliabilityEventPageDto = {
     nextCursor: string | null;
 };
 
-/**
- * Who observed the event: the platform outranks what the machine reports
- */
 export const MachineReliabilitySource = { Machine: 'machine', Platform: 'platform' } as const;
 
-/**
- * Who observed the event: the platform outranks what the machine reports
- */
 export type MachineReliabilitySource = typeof MachineReliabilitySource[keyof typeof MachineReliabilitySource];
 
 export type MachineReportablePlacementDto = {
@@ -5639,9 +5572,6 @@ export type MachineSshAccessDto = {
     expiresAt: string;
 };
 
-/**
- * The state of the machine
- */
 export const MachineState = {
     Initializing: 'initializing',
     Ready: 'ready',
@@ -5652,9 +5582,6 @@ export const MachineState = {
     Unresponsive: 'unresponsive'
 } as const;
 
-/**
- * The state of the machine
- */
 export type MachineState = typeof MachineState[keyof typeof MachineState];
 
 export const MachineTier = {
@@ -5862,7 +5789,7 @@ export type MachineTunnelTargetPlanAcknowledgementResponseDto = {
 };
 
 export type MachineUnavailableError = {
-    code: SandboxPlacementErrorCode;
+    code: 'machine_unavailable';
     message: string;
     machineId: string;
     reason: MachineUnavailableReason;
@@ -5893,9 +5820,6 @@ export type MachineUpdateDecision = {
     maintenanceWindow: MachineMaintenanceWindow;
 };
 
-/**
- * required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly
- */
 export const MachineUpdateDecisionReason = {
     Required: 'required',
     WindowOpen: 'window_open',
@@ -5903,9 +5827,6 @@ export const MachineUpdateDecisionReason = {
     RolloutBusy: 'rollout_busy'
 } as const;
 
-/**
- * required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly
- */
 export type MachineUpdateDecisionReason = typeof MachineUpdateDecisionReason[keyof typeof MachineUpdateDecisionReason];
 
 export const MachineUpdatePhase = {
@@ -6353,28 +6274,16 @@ export type PaymentWallet = {
     updatedAt: string;
 };
 
-/**
- * funding: the customer wallet that deposits into the escrow and signs vouchers; payout: the host wallet that receives claims
- */
 export const PaymentWalletPurpose = { Funding: 'funding', Payout: 'payout' } as const;
 
-/**
- * funding: the customer wallet that deposits into the escrow and signs vouchers; payout: the host wallet that receives claims
- */
 export type PaymentWalletPurpose = typeof PaymentWalletPurpose[keyof typeof PaymentWalletPurpose];
 
-/**
- * Whether the organization that owns the machine has a payout wallet that can receive its earnings
- */
 export const PayoutReadiness = {
     NotSetUp: 'not_set_up',
     Blocked: 'blocked',
     Ready: 'ready'
 } as const;
 
-/**
- * Whether the organization that owns the machine has a payout wallet that can receive its earnings
- */
 export type PayoutReadiness = typeof PayoutReadiness[keyof typeof PayoutReadiness];
 
 export type PendingAutoTopUpChange = {
@@ -6388,24 +6297,12 @@ export const PendingAutoTopUpChangeKind = { AutoTopUpSet: 'AutoTopUpSet', AutoTo
 
 export type PendingAutoTopUpChangeKind = typeof PendingAutoTopUpChangeKind[keyof typeof PendingAutoTopUpChangeKind];
 
-/**
- * escrow: a deposit into the escrow for the funding wallet; wallet: USDC arriving at the funding wallet itself, such as from an exchange
- */
 export const PendingDepositKind = { Escrow: 'escrow', Wallet: 'wallet' } as const;
 
-/**
- * escrow: a deposit into the escrow for the funding wallet; wallet: USDC arriving at the funding wallet itself, such as from an exchange
- */
 export type PendingDepositKind = typeof PendingDepositKind[keyof typeof PendingDepositKind];
 
-/**
- * confirming: on chain and not indexed yet; finalizing: indexed and held until the chain finalizes it
- */
 export const PendingDepositStage = { Confirming: 'confirming', Finalizing: 'finalizing' } as const;
 
-/**
- * confirming: on chain and not indexed yet; finalizing: indexed and held until the chain finalizes it
- */
 export type PendingDepositStage = typeof PendingDepositStage[keyof typeof PendingDepositStage];
 
 export type PendingEscrowDeposit = {
@@ -6522,7 +6419,7 @@ export type PreparedWalletTransaction = {
 };
 
 export type PriceAboveMaximumError = {
-    code: SandboxPlacementErrorCode;
+    code: 'price_above_maximum';
     message: string;
     hourlyPriceMicroUsd: string;
     maxHourlyPriceMicroUsd: string;
@@ -6578,7 +6475,7 @@ export type PriceCardPage = {
 };
 
 export type PriceChangedError = {
-    code: SandboxPlacementErrorCode;
+    code: 'price_changed';
     message: string;
     quote: SandboxQuote;
 };
@@ -6871,32 +6768,20 @@ export type RecoveryOwner = {
     passkeyId?: string;
 };
 
-/**
- * phrase: the address of a BIP-39 phrase generated in the browser (the phrase never reaches Snapflow); passkey: the Safe signer of another of your passkeys; wallet: a wallet you already have
- */
 export const RecoveryOwnerKind = {
     Phrase: 'phrase',
     Passkey: 'passkey',
     Wallet: 'wallet'
 } as const;
 
-/**
- * phrase: the address of a BIP-39 phrase generated in the browser (the phrase never reaches Snapflow); passkey: the Safe signer of another of your passkeys; wallet: a wallet you already have
- */
 export type RecoveryOwnerKind = typeof RecoveryOwnerKind[keyof typeof RecoveryOwnerKind];
 
-/**
- * Outgoing USDC transfers are refused until a recovery owner is active
- */
 export const RecoveryStatus = {
     None: 'none',
     Pending: 'pending',
     Active: 'active'
 } as const;
 
-/**
- * Outgoing USDC transfers are refused until a recovery owner is active
- */
 export type RecoveryStatus = typeof RecoveryStatus[keyof typeof RecoveryStatus];
 
 export type RedeemProtectedAccessGrantDto = {
@@ -7050,9 +6935,6 @@ export type Sandbox = {
      * The name of the sandbox
      */
     name: string;
-    /**
-     * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
-     */
     mode: SandboxMode;
     /**
      * Guest platform capabilities enabled for the sandbox.
@@ -7232,19 +7114,10 @@ export type SandboxBillingSummaryDto = {
     liveAccrualMicroUsd?: string;
 };
 
-/**
- * Guest capabilities supplied by the bundle
- */
 export const SandboxCapability = { DeveloperTools: 'developer_tools', Desktop: 'desktop' } as const;
 
-/**
- * Guest capabilities supplied by the bundle
- */
 export type SandboxCapability = typeof SandboxCapability[keyof typeof SandboxCapability];
 
-/**
- * The desired state of the sandbox
- */
 export const SandboxDesiredState = {
     Destroyed: 'destroyed',
     Started: 'started',
@@ -7253,9 +7126,6 @@ export const SandboxDesiredState = {
     Paused: 'paused'
 } as const;
 
-/**
- * The desired state of the sandbox
- */
 export type SandboxDesiredState = typeof SandboxDesiredState[keyof typeof SandboxDesiredState];
 
 export type SandboxLabels = {
@@ -7280,9 +7150,6 @@ export type SandboxListItem = {
      * The name of the sandbox
      */
     name: string;
-    /**
-     * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
-     */
     mode: SandboxMode;
     /**
      * Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown
@@ -7388,10 +7255,6 @@ export type SandboxListItem = {
     daemonVersion?: string;
 };
 
-export const SandboxListSortDirection = { Asc: 'asc', Desc: 'desc' } as const;
-
-export type SandboxListSortDirection = typeof SandboxListSortDirection[keyof typeof SandboxListSortDirection];
-
 export const SandboxListSortField = {
     Name: 'name',
     Cpu: 'cpu',
@@ -7438,14 +7301,6 @@ export type SandboxPlacementAlternative = {
     hourlyPriceMicroUsd: string;
     reliabilityBasisPoints: number;
 };
-
-export const SandboxPlacementErrorCode = {
-    MachineUnavailable: 'machine_unavailable',
-    PriceChanged: 'price_changed',
-    PriceAboveMaximum: 'price_above_maximum'
-} as const;
-
-export type SandboxPlacementErrorCode = typeof SandboxPlacementErrorCode[keyof typeof SandboxPlacementErrorCode];
 
 export type SandboxPlacementRequest = {
     kind: PlacementKind;
@@ -7658,9 +7513,7 @@ export type SecretVersionDto = {
     version: number;
     resourceVersion: number;
     createdAt: string;
-    revokedAt: {
-        [key: string]: unknown;
-    } | null;
+    revokedAt: string | null;
 };
 
 export type SecretVersionPageDto = {
@@ -7709,9 +7562,6 @@ export type SetUserAccess = {
 };
 
 export type Settings = {
-    /**
-     * Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
-     */
     signupMode: SignupMode;
     /**
      * Image every installation imports as its default snapshot
@@ -7905,9 +7755,6 @@ export type Settings = {
      * Share of a machine's measured links all of its sandboxes may use together, in basis points
      */
     sandboxHostLinkShareBasisPoints: number;
-    /**
-     * Observe only counts abuse signals; enforce drops over-limit traffic and throttles or suspends abusive sandboxes
-     */
     abuseEnforcementMode: AbuseEnforcementMode;
     /**
      * Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own
@@ -8086,14 +7933,8 @@ export const SnapshotState = {
 
 export type SnapshotState = typeof SnapshotState[keyof typeof SnapshotState];
 
-/**
- * Social sign-in providers enabled on this deployment
- */
 export const SocialProvider = { Google: 'google', Github: 'github' } as const;
 
-/**
- * Social sign-in providers enabled on this deployment
- */
 export type SocialProvider = typeof SocialProvider[keyof typeof SocialProvider];
 
 export const SortDirection = { Asc: 'asc', Desc: 'desc' } as const;
@@ -8337,7 +8178,7 @@ export type UpdateAutoTopUp = {
 export type UpdateBillingBudgetDto = {
     monthlyLimitMicroUsd: string;
     mode: 'alert' | 'block_new';
-    warningThresholdBasisPoints: number;
+    warningThresholdBasisPoints?: number;
 };
 
 export type UpdateBillingProfile = {
@@ -8582,9 +8423,6 @@ export type UpdateSecretDto = {
 };
 
 export type UpdateSettings = {
-    /**
-     * Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
-     */
     signupMode?: SignupMode;
     /**
      * Image imported as the default snapshot
@@ -8778,9 +8616,6 @@ export type UpdateSettings = {
      * Share of a machine's measured links all of its sandboxes may use together, in basis points
      */
     sandboxHostLinkShareBasisPoints?: number;
-    /**
-     * Observe only counts abuse signals; enforce drops over-limit traffic and throttles or suspends abusive sandboxes
-     */
     abuseEnforcementMode?: AbuseEnforcementMode;
     /**
      * Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own
@@ -8837,14 +8672,8 @@ export type User = {
     createdAt: string;
 };
 
-/**
- * Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.
- */
 export const UserAccessDecision = { Approved: 'approved', Rejected: 'rejected' } as const;
 
-/**
- * Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.
- */
 export type UserAccessDecision = typeof UserAccessDecision[keyof typeof UserAccessDecision];
 
 export type UserAccessResult = {
@@ -8942,9 +8771,6 @@ export const VerificationReviewState = {
 
 export type VerificationReviewState = typeof VerificationReviewState[keyof typeof VerificationReviewState];
 
-/**
- * Portable volume backup state
- */
 export const VolumeBackupState = {
     None: 'none',
     Pending: 'pending',
@@ -8952,9 +8778,6 @@ export const VolumeBackupState = {
     Error: 'error'
 } as const;
 
-/**
- * Portable volume backup state
- */
 export type VolumeBackupState = typeof VolumeBackupState[keyof typeof VolumeBackupState];
 
 export type VolumeDto = {
@@ -8997,9 +8820,7 @@ export type VolumeDto = {
     /**
      * Owner organization ID
      */
-    organizationId: {
-        [key: string]: unknown;
-    };
+    organizationId: string | null;
     /**
      * Volume state
      */
@@ -9019,7 +8840,7 @@ export type VolumeDto = {
     /**
      * The error reason of the volume
      */
-    errorReason: string | null;
+    errorReason?: string | null;
 };
 
 export type VolumePageDto = {
@@ -9027,9 +8848,6 @@ export type VolumePageDto = {
     nextCursor: string | null;
 };
 
-/**
- * Volume state
- */
 export const VolumeState = {
     Ready: 'ready',
     PendingDelete: 'pending_delete',
@@ -9040,9 +8858,6 @@ export const VolumeState = {
     Error: 'error'
 } as const;
 
-/**
- * Volume state
- */
 export type VolumeState = typeof VolumeState[keyof typeof VolumeState];
 
 export type VoucherDelegation = {
@@ -9081,9 +8896,6 @@ export type VoucherDelegation = {
     chainNowSeconds: string;
 };
 
-/**
- * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
- */
 export const VoucherLimit = {
     CustomerBalance: 'customer_balance',
     SignerCap: 'signer_cap',
@@ -9097,9 +8909,6 @@ export const VoucherLimit = {
     HostKeyRetired: 'host_key_retired'
 } as const;
 
-/**
- * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
- */
 export type VoucherLimit = typeof VoucherLimit[keyof typeof VoucherLimit];
 
 export type VoucherMessage = {
@@ -9349,18 +9158,12 @@ export const WebhookSubscribableEventType = {
 
 export type WebhookSubscribableEventType = typeof WebhookSubscribableEventType[keyof typeof WebhookSubscribableEventType];
 
-/**
- * What a pinned sandbox does when its machine is full, offline, draining or unlisted
- */
 export const WhenMachineUnavailable = {
     Fail: 'fail',
     Wait: 'wait',
     Move: 'move'
 } as const;
 
-/**
- * What a pinned sandbox does when its machine is full, offline, draining or unlisted
- */
 export type WhenMachineUnavailable = typeof WhenMachineUnavailable[keyof typeof WhenMachineUnavailable];
 
 export type GetAbuseAppealData = {
@@ -10845,7 +10648,7 @@ export type ListBillingSandboxUsageData = {
          */
         search?: string;
         sort?: 'last_activity' | 'total';
-        direction?: 'asc' | 'desc';
+        direction?: SortDirection;
         /**
          * Includes lines whose service ends at or after this instant
          */
@@ -11452,11 +11255,11 @@ export type PollJobsData = {
     path?: never;
     query?: {
         /**
-         * Timeout in seconds for long polling (default and maximum: 25)
+         * Timeout in seconds for long polling
          */
         timeout?: number;
         /**
-         * Maximum number of jobs to return (default: 10, max: 100)
+         * Maximum number of jobs to return
          */
         limit?: number;
     };
@@ -11542,8 +11345,8 @@ export type ListListingsData = {
          */
         maxHourlyPriceMicroUsd?: string;
         minimumReliabilityBasisPoints?: number;
-        persistentVolumes?: boolean;
-        includeUnavailable?: boolean;
+        persistentVolumes?: string;
+        includeUnavailable?: string;
         /**
          * value ranks benchmarked performance per dollar, weighted by reliability
          */
@@ -12570,7 +12373,7 @@ export type ListSandboxesData = {
     path?: never;
     query?: {
         /**
-         * Pagination cursor from a previous response
+         * Opaque cursor returned by the previous page
          */
         cursor?: string;
         /**
@@ -12592,7 +12395,7 @@ export type ListSandboxesData = {
         /**
          * Include results with errored state and deleted desired state
          */
-        includeErroredDeleted?: boolean;
+        includeErroredDeleted?: string;
         /**
          * List of states to filter by.
          */
@@ -12632,7 +12435,7 @@ export type ListSandboxesData = {
         /**
          * Filter by recoverable status
          */
-        isRecoverable?: boolean;
+        isRecoverable?: string;
         /**
          * Include items created after this timestamp
          */
@@ -12656,7 +12459,7 @@ export type ListSandboxesData = {
         /**
          * Direction to sort by
          */
-        order?: SandboxListSortDirection;
+        order?: SortDirection;
     };
     url: '/sandbox';
 };
@@ -13055,7 +12858,7 @@ export type GetSandboxForksData = {
          * Number of results per page
          */
         limit?: number;
-        includeDestroyed?: boolean;
+        includeDestroyed?: string;
     };
     url: '/sandbox/{sandboxIdOrName}/forks';
 };
@@ -13100,7 +12903,7 @@ export type ReplaceLabelsResponses = {
     /**
      * Labels have been successfully replaced
      */
-    200: SandboxLabels;
+    200: Sandbox;
 };
 
 export type ReplaceLabelsResponse = ReplaceLabelsResponses[keyof ReplaceLabelsResponses];
@@ -14252,7 +14055,7 @@ export type GetAllSnapshotsData = {
         /**
          * Direction to sort by
          */
-        order?: 'asc' | 'desc';
+        order?: SortDirection;
     };
     url: '/snapshots';
 };
@@ -14690,7 +14493,7 @@ export type ListVolumesData = {
         /**
          * Include deleted volumes in the response
          */
-        includeDeleted?: unknown;
+        includeDeleted?: string;
     };
     url: '/volumes';
 };

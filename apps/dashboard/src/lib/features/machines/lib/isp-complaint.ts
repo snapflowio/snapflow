@@ -13,12 +13,10 @@ import {
 	type IspComplaintDetails,
 	IspComplaintOutcome,
 } from '@snapflow/api-client';
+import { ABUSE_INTAKE_LIMITS } from '@snapflow/schemas/abuse/constants/abuse-intake.constants';
+import { NETWORKING_INPUT_LIMITS } from '@snapflow/schemas/networking/constants/networking.constants';
 import * as z from 'zod';
 import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
-import {
-	MAX_TCP_PORT,
-	MIN_TCP_PORT,
-} from '#lib/features/sandboxes/lib/sandbox-port-preview.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
 
 type IspComplaintProtocol = CreateIspComplaint['protocol'];
@@ -100,7 +98,6 @@ export function ispWindowLabel(details: IspComplaintDetails | null) {
 }
 
 const DIGITS_ONLY = /^\d+$/;
-const MAXIMUM_COMPLAINT_LENGTH = 10_000;
 
 const dateTimeField = (message: string) =>
 	z
@@ -121,9 +118,9 @@ export const ispComplaintSchema = z
 				(value) =>
 					value === '' ||
 					(DIGITS_ONLY.test(value) &&
-						Number(value) >= MIN_TCP_PORT &&
-						Number(value) <= MAX_TCP_PORT),
-				`Enter a port from ${MIN_TCP_PORT} to ${MAX_TCP_PORT}, or leave it empty`
+						Number(value) >= NETWORKING_INPUT_LIMITS.minimumPort &&
+						Number(value) <= NETWORKING_INPUT_LIMITS.maximumPort),
+				`Enter a port from ${NETWORKING_INPUT_LIMITS.minimumPort} to ${NETWORKING_INPUT_LIMITS.maximumPort}, or leave it empty`
 			),
 		protocol: z.enum(PROTOCOLS),
 		observedFrom: dateTimeField('Enter when the reported traffic started'),
@@ -132,7 +129,7 @@ export const ispComplaintSchema = z
 			.string()
 			.trim()
 			.min(1, 'Paste the complaint your ISP sent')
-			.max(MAXIMUM_COMPLAINT_LENGTH),
+			.max(ABUSE_INTAKE_LIMITS.maximumTextLength),
 	})
 	.refine(
 		(value) => Date.parse(value.observedUntil) > Date.parse(value.observedFrom),

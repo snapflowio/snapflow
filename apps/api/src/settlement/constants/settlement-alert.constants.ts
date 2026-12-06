@@ -11,7 +11,7 @@ import {
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_HOUR,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
 
 export const SETTLEMENT_ALERT = {
 	CLAIM_KEY_PREFIX: 'settlement-alert:',

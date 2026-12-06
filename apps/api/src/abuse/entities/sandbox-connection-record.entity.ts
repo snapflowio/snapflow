@@ -24,10 +24,8 @@ import {
 	varcharColumn,
 } from '../../infra/database/utils/entity-columns.util';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
-import {
-	ConnectionWorkloadKind,
-	IspComplaintProtocol,
-} from '../constants/isp-complaint.constants';
+import { ConnectionWorkloadKind } from '../constants/isp-complaint.constants';
+import { IspComplaintProtocol } from '../enums/isp-complaint-protocol.enum';
 
 @Entity({ tableName: 'sandbox_connection_record' })
 @Unique({

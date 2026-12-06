@@ -7,19 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const DISPLAY_LOCALE = 'en-US';
+import {
+	SECONDS_PER_DAY,
+	SECONDS_PER_HOUR,
+	SECONDS_PER_MINUTE,
+} from '@snapflow/schemas/common/constants/time.constants';
 
-export const MILLISECONDS_PER_SECOND = 1000;
-export const SECONDS_PER_MINUTE = 60;
-export const MINUTES_PER_HOUR = 60;
-export const HOURS_PER_DAY = 24;
-export const DAYS_PER_WEEK = 7;
-export const SECONDS_PER_HOUR = SECONDS_PER_MINUTE * MINUTES_PER_HOUR;
-export const SECONDS_PER_DAY = SECONDS_PER_HOUR * HOURS_PER_DAY;
-export const MINUTES_PER_DAY = MINUTES_PER_HOUR * HOURS_PER_DAY;
-export const MILLISECONDS_PER_MINUTE =
-	MILLISECONDS_PER_SECOND * SECONDS_PER_MINUTE;
-export const MILLISECONDS_PER_DAY = MILLISECONDS_PER_SECOND * SECONDS_PER_DAY;
+export const DISPLAY_LOCALE = 'en-US';
 
 export const PERCENT_SCALE = 100;
 export const BASIS_POINTS_PER_PERCENT = 100;

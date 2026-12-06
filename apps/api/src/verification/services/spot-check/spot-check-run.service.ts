@@ -14,7 +14,7 @@ import {
 	type BenchmarkMeasurements,
 	BenchmarkMeasurementsSchema,
 } from '@snapflow/machine-proto';
-import { MILLISECONDS_PER_MINUTE } from '../../../common/constants/time.constants';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	addMinutes,
 	millisecondsBetween,

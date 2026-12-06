@@ -7,20 +7,20 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-interface ComputeConsumedQuantities {
+type ComputeConsumedQuantities = {
 	durationMillis: string;
 	cpu: string;
 	memoryGiB: string;
 	diskGiB: string;
 	gpu: string;
-}
+};
 
-interface NetworkConsumedQuantities {
+type NetworkConsumedQuantities = {
 	billedEgressBytes: string;
 	edgeEgressBytes: string;
 	internetEgressBytes: string;
 	internetIngressBytes: string;
-}
+};
 
 export type BillingLineConsumedQuantities =
 	| ComputeConsumedQuantities

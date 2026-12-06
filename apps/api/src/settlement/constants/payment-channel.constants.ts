@@ -7,11 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { BILLING_POLICY } from '../../billing/constants/billing-policy.constants';
 import {
 	MILLISECONDS_PER_MINUTE,
 	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
+import { BILLING_POLICY } from '../../billing/constants/billing-policy.constants';
 
 export const VOUCHER_ISSUER = {
 	JOB: 'issue-settlement-vouchers',
@@ -30,6 +30,8 @@ export const CHARGE_SETTLE_DELAY_MILLISECONDS =
 export const SETTLEMENT_WAKE_TOPIC = 'settlement-channels';
 
 export const MACHINE_SETTLEMENT_DOCUMENT_VERSION = 1;
+
+export const FIRST_VOUCHER_SEQUENCE = 1;
 
 export const PAYMENT_CHANNEL_QUERY = {
 	defaultLimit: 25,

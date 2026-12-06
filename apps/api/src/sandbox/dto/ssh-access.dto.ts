@@ -7,84 +7,107 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import { SSH_ACCESS } from '../constants/ssh-access.constants';
-import { SshAccess } from '../entities/ssh-access.entity';
+import type { SshAccess } from '../entities/ssh-access.entity';
 
-export type IssuedSshAccess = Pick<
-	SshAccess,
-	'id' | 'sandboxId' | 'expiresAt' | 'createdAt' | 'updatedAt'
-> &
-	Pick<SshAccessDto, 'token'>;
+const SSH_ACCESS_ID_EXAMPLE = '123e4567-e89b-12d3-a456-426614174000';
+const SSH_ACCESS_CREATED_AT_EXAMPLE = '2025-01-01T11:00:00.000Z';
 
-export class SshAccessDto {
-	@ApiProperty({
+const sshAccessFields = z.object({
+	id: z.string().meta({
 		description: 'Unique identifier for the SSH access',
-		example: '123e4567-e89b-12d3-a456-426614174000',
-	})
-	id: string;
-
-	@ApiProperty({
+		example: SSH_ACCESS_ID_EXAMPLE,
+	}),
+	sandboxId: z.string().meta({
 		description: 'ID of the sandbox this SSH access is for',
-		example: '123e4567-e89b-12d3-a456-426614174000',
-	})
-	sandboxId?: string;
-
-	@ApiProperty({
+		example: SSH_ACCESS_ID_EXAMPLE,
+	}),
+	token: z.string().meta({
 		description: 'SSH access token',
 		example: 'abc123def456ghi789jkl012mno345pqr678stu901vwx234yz',
-	})
-	token: string;
-
-	@ApiProperty({
+	}),
+	expiresAt: z.iso.datetime().meta({
 		description: 'When the SSH access expires',
 		example: '2025-01-01T12:00:00.000Z',
-	})
-	expiresAt: Date;
-
-	@ApiProperty({
+	}),
+	createdAt: z.iso.datetime().meta({
 		description: 'When the SSH access was created',
-		example: '2025-01-01T11:00:00.000Z',
-	})
-	createdAt: Date;
-
-	@ApiProperty({
+		example: SSH_ACCESS_CREATED_AT_EXAMPLE,
+	}),
+	updatedAt: z.iso.datetime().meta({
 		description: 'When the SSH access was last updated',
-		example: '2025-01-01T11:00:00.000Z',
-	})
-	updatedAt: Date;
-
-	@ApiProperty({
+		example: SSH_ACCESS_CREATED_AT_EXAMPLE,
+	}),
+	sshCommand: z.string().meta({
 		description: 'SSH command to connect to the sandbox',
 		example: 'ssh -p 2222 token@edge.example.com',
-	})
-	sshCommand: string;
-
-	@ApiProperty({
+	}),
+	hostPublicKey: z.string().meta({
 		description: 'Pinned SSH host public key presented through the Edge relay',
+	}),
+});
+
+export const sshAccessSchema = contract('SshAccessDto', sshAccessFields);
+
+export type SshAccessDto = z.input<typeof sshAccessSchema>;
+
+export const sshAccessGrantSchema = contract(
+	'SshAccessGrantDto',
+	sshAccessFields.pick({
+		id: true,
+		sandboxId: true,
+		expiresAt: true,
+		createdAt: true,
 	})
-	hostPublicKey: string;
+);
 
-	static from(
-		sshAccess: IssuedSshAccess,
-		host: string,
-		port: number,
-		hostPublicKey: string
-	): SshAccessDto {
-		const dto = new SshAccessDto();
-		dto.id = sshAccess.id;
-		dto.sandboxId = sshAccess.sandboxId;
-		dto.token = sshAccess.token;
-		dto.expiresAt = new Date(sshAccess.expiresAt);
-		dto.createdAt = new Date(sshAccess.createdAt);
-		dto.updatedAt = new Date(sshAccess.updatedAt);
-		dto.hostPublicKey = hostPublicKey;
-		if (port === SSH_ACCESS.standardPort) {
-			dto.sshCommand = `ssh ${sshAccess.token}@${host}`;
-		} else {
-			dto.sshCommand = `ssh -p ${port} ${sshAccess.token}@${host}`;
-		}
+export type SshAccessGrantDto = z.input<typeof sshAccessGrantSchema>;
 
-		return dto;
-	}
+type SshAccessGrant = Pick<
+	SshAccess,
+	'id' | 'sandboxId' | 'expiresAt' | 'createdAt'
+>;
+
+export type IssuedSshAccess = SshAccessGrant &
+	Pick<SshAccess, 'updatedAt'> &
+	Pick<SshAccessDto, 'token'>;
+
+export type IssuedSshAccessDto = Omit<
+	SshAccessDto,
+	'sshCommand' | 'hostPublicKey'
+>;
+
+export function toSshAccessGrantDto(grant: SshAccessGrant): SshAccessGrantDto {
+	return {
+		id: grant.id,
+		sandboxId: grant.sandboxId,
+		expiresAt: grant.expiresAt.toISOString(),
+		createdAt: grant.createdAt.toISOString(),
+	};
+}
+
+export function toIssuedSshAccessDto(
+	sshAccess: IssuedSshAccess
+): IssuedSshAccessDto {
+	return {
+		...toSshAccessGrantDto(sshAccess),
+		token: sshAccess.token,
+		updatedAt: sshAccess.updatedAt.toISOString(),
+	};
+}
+
+export function toSshAccessDto(
+	issued: IssuedSshAccessDto,
+	host: string,
+	port: number,
+	hostPublicKey: string
+): SshAccessDto {
+	const portOption = port === SSH_ACCESS.standardPort ? '' : `-p ${port} `;
+	return {
+		...issued,
+		sshCommand: `ssh ${portOption}${issued.token}@${host}`,
+		hostPublicKey,
+	};
 }

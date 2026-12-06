@@ -8,8 +8,9 @@
 -->
 
 <script lang="ts" module>
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import type { ClassValue } from 'svelte/elements';
-import { DISPLAY_LOCALE, MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
+import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
 
 export interface TimestampProps {
 	value: string | Date;

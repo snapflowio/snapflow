@@ -9,16 +9,16 @@
 
 import { z } from 'zod';
 import { registryHost } from '../../../docker-registry/utils/docker-registry-url.util';
+import {
+	SHA256_DIGEST_PATTERN,
+	sha256Digest,
+} from '../../../usage/schemas/machine-usage-envelope.schema';
 import { GUEST_RELEASE } from '../../constants/benchmark-policy.constants';
 import { sha256 } from '../nonce-stream.util';
 
-const SHA256_DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
-
-const digestSchema = z.string().regex(SHA256_DIGEST_PATTERN);
-
 const descriptorSchema = z.object({
 	mediaType: z.string(),
-	digest: digestSchema,
+	digest: sha256Digest,
 	artifactType: z.string().optional(),
 	annotations: z.record(z.string(), z.string()).optional(),
 	platform: z

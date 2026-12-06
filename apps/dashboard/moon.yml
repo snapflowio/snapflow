@@ -9,6 +9,7 @@ dependsOn:
   - "api-client"
   - "contracts-ts"
   - "organization-access"
+  - "schemas"
   - "sdk-typescript"
 
 fileGroups:
@@ -28,6 +29,7 @@ tasks:
       - "api-client:build"
       - "contracts-ts:build"
       - "organization-access:build"
+      - "schemas:build"
     preset: "server"
     inputs:
       - "@group(production)"
@@ -40,6 +42,7 @@ tasks:
       - "api-client:build"
       - "contracts-ts:build"
       - "organization-access:build"
+      - "schemas:build"
     env:
       NODE_ENV: "production"
     inputs:
@@ -53,5 +56,6 @@ tasks:
       - "api-client:build"
       - "contracts-ts:build"
       - "organization-access:build"
+      - "schemas:build"
     inputs:
       - "@group(production)"

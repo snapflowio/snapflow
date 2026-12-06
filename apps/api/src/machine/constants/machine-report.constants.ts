@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 
 export const MACHINE_REPORT_LIMITS = {
 	maximumClockSkewMilliseconds: 5 * MILLISECONDS_PER_MINUTE,

@@ -7,9 +7,17 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum MachineUpdateDecisionReason {
 	REQUIRED = 'required',
 	WINDOW_OPEN = 'window_open',
 	OUTSIDE_WINDOW = 'outside_window',
 	ROLLOUT_BUSY = 'rollout_busy',
 }
+
+export const machineUpdateDecisionReasonSchema = contract(
+	'MachineUpdateDecisionReason',
+	z.enum(MachineUpdateDecisionReason)
+);

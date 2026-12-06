@@ -7,12 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
-@ApiSchema({ name: 'ResourceShape' })
-export class ResourceShapeDto {
-	@ApiProperty() cpu: number;
-	@ApiProperty() memoryGiB: number;
-	@ApiProperty() diskGiB: number;
-	@ApiProperty() gpu: number;
-}
+export const resourceShapeSchema = contract(
+	'ResourceShape',
+	z.object({
+		cpu: z.int(),
+		memoryGiB: z.int(),
+		diskGiB: z.int(),
+		gpu: z.int(),
+	})
+);

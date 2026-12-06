@@ -8,14 +8,7 @@
  */
 
 import type { EscrowSigner } from '../entities/escrow-signer.entity';
-import type { VoucherLimit } from '../enums/voucher-limit.enum';
-
-export type AdmissionVoucherLimit = Exclude<
-	VoucherLimit,
-	| typeof VoucherLimit.CUSTOMER_BALANCE
-	| typeof VoucherLimit.MONTHLY_BUDGET
-	| typeof VoucherLimit.HOST_KEY_RETIRED
->;
+import type { AdmissionVoucherLimit } from '../enums/voucher-limit.enum';
 
 export interface AdmissionSignerLimit {
 	limit: AdmissionVoucherLimit;

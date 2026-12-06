@@ -36,17 +36,28 @@ import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ApiErrorResponse } from '../../common/decorators/api-error-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
-import { CreateVolumeDto } from '../dto/create-volume.dto';
-import { ResizeVolumeDto } from '../dto/resize-volume.dto';
 import {
-	ListVolumesQueryDto,
-	VolumeDto,
-	VolumePageDto,
+	type CreateVolumeDto,
+	createVolumeSchema,
+} from '../dto/create-volume.dto';
+import {
+	type ResizeVolumeDto,
+	resizeVolumeSchema,
+} from '../dto/resize-volume.dto';
+import {
+	type ListVolumesQueryDto,
+	listVolumesQuerySchema,
+	toVolumeDto,
+	type VolumeDto,
+	type VolumePageDto,
+	volumePageSchema,
+	volumeSchema,
 } from '../dto/volume.dto';
 import { VolumeAccessGuard } from '../guards/volume-access.guard';
 import { VolumeService } from '../services/volume.service';
@@ -71,15 +82,15 @@ export class VolumeController {
 		description: 'Lists the volumes of the organization, one page at a time.',
 		operationId: 'listVolumes',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Page of volumes',
-		type: VolumePageDto,
+		schema: volumePageSchema,
 	})
 	@RequiredOrganizationPermissions({ volumes: ['read'] })
 	async listVolumes(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() query: ListVolumesQueryDto
+		@Query({ schema: listVolumesQuerySchema }) query: ListVolumesQueryDto
 	): Promise<VolumePageDto> {
 		const page = await this.volumeService.findAll(
 			authContext.organizationId,
@@ -87,7 +98,7 @@ export class VolumeController {
 			query.limit,
 			query.cursor
 		);
-		return { ...page, items: page.items.map(VolumeDto.from) };
+		return { ...page, items: page.items.map(toVolumeDto) };
 	}
 
 	@Post()
@@ -99,10 +110,10 @@ export class VolumeController {
 			'Creates a persistent volume and returns it immediately. Mount it in a sandbox once its state is ready.',
 		operationId: 'createVolume',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'The volume has been successfully created.',
-		type: VolumeDto,
+		schema: volumeSchema,
 	})
 	@RequiredOrganizationPermissions({ volumes: ['write'] })
 	@Audit({
@@ -118,7 +129,7 @@ export class VolumeController {
 	async createVolume(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() createVolumeDto: CreateVolumeDto,
+		@Body({ schema: createVolumeSchema }) createVolumeDto: CreateVolumeDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<VolumeDto> {
 		const result = await this.idempotency.execute(
@@ -137,7 +148,7 @@ export class VolumeController {
 					manager
 				);
 				return {
-					body: VolumeDto.from(volume),
+					body: toVolumeDto(volume),
 					status: HttpStatus.OK,
 					resource: { type: 'volume', id: volume.id },
 				};
@@ -160,10 +171,10 @@ export class VolumeController {
 		description: 'ID of the volume',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Volume details',
-		type: VolumeDto,
+		schema: volumeSchema,
 	})
 	@UseGuards(VolumeAccessGuard)
 	@RequiredOrganizationPermissions({ volumes: ['read'] })
@@ -175,7 +186,7 @@ export class VolumeController {
 			authContext.organizationId,
 			volumeId
 		);
-		return VolumeDto.from(volume);
+		return toVolumeDto(volume);
 	}
 
 	@Patch(':volumeId')
@@ -185,14 +196,14 @@ export class VolumeController {
 			'Grows a persistent volume that no sandbox has mounted. Volumes can only grow.',
 		operationId: 'resizeVolume',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: VolumeDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: volumeSchema })
 	@UseGuards(VolumeAccessGuard)
 	@RequiredOrganizationPermissions({ volumes: ['write'] })
 	async resizeVolume(
 		@Param('volumeId') volumeId: string,
-		@Body() request: ResizeVolumeDto
+		@Body({ schema: resizeVolumeSchema }) request: ResizeVolumeDto
 	): Promise<VolumeDto> {
-		return VolumeDto.from(
+		return toVolumeDto(
 			await this.volumeOperations.resize(volumeId, request.targetSizeGiB)
 		);
 	}
@@ -204,7 +215,7 @@ export class VolumeController {
 		summary: 'Restore a detached volume from its latest portable backup',
 		operationId: 'restoreVolume',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: VolumeDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: volumeSchema })
 	@ApiResponse({
 		status: HttpStatus.CONFLICT,
 		description: 'The volume is attached or has no completed portable backup',
@@ -232,7 +243,7 @@ export class VolumeController {
 				fingerprintInput: { volumeId },
 			},
 			async (manager) => ({
-				body: VolumeDto.from(
+				body: toVolumeDto(
 					await this.volumeOperations.restore(volumeId, manager)
 				),
 				status: HttpStatus.OK,
@@ -286,10 +297,10 @@ export class VolumeController {
 		description: 'Name of the volume',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Volume details',
-		type: VolumeDto,
+		schema: volumeSchema,
 	})
 	@UseGuards(VolumeAccessGuard)
 	@RequiredOrganizationPermissions({ volumes: ['read'] })
@@ -301,6 +312,6 @@ export class VolumeController {
 			authContext.organizationId,
 			name
 		);
-		return VolumeDto.from(volume);
+		return toVolumeDto(volume);
 	}
 }
