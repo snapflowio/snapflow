@@ -10,14 +10,13 @@ package speedtest
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/types/known/timestamppb"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -26,32 +25,16 @@ const (
 	decimalBase           = 10
 )
 
-const (
-	downloadDirectionName = "download"
-	uploadDirectionName   = "upload"
-)
-
-func directionName(direction machinev1alpha1.SpeedtestDirection) string {
-	switch direction {
-	case machinev1alpha1.SpeedtestDirection_SPEEDTEST_DIRECTION_DOWNLOAD:
-		return downloadDirectionName
-	case machinev1alpha1.SpeedtestDirection_SPEEDTEST_DIRECTION_UPLOAD:
-		return uploadDirectionName
-	default:
-		return ""
-	}
-}
-
 type transfer struct {
 	token      string
-	direction  machinev1alpha1.SpeedtestDirection
+	direction  apiclient.SpeedtestDirection
 	startedAt  time.Time
 	finishedAt time.Time
 	meter      meter
 	stats      tcpStats
 }
 
-func (handler *Handler) startTransfer(token string, direction machinev1alpha1.SpeedtestDirection) *transfer {
+func (handler *Handler) startTransfer(token string, direction apiclient.SpeedtestDirection) *transfer {
 	started := handler.millisecondNow()
 	return &transfer{
 		token: token, direction: direction, startedAt: started,
@@ -70,7 +53,7 @@ func receiptMessage(completed *transfer) []byte {
 	return []byte(strings.Join([]string{
 		receiptDomain,
 		completed.token,
-		directionName(completed.direction),
+		string(completed.direction),
 		strconv.FormatUint(completed.meter.total, decimalBase),
 		strconv.FormatInt(completed.startedAt.UnixMilli(), decimalBase),
 		strconv.FormatInt(completed.finishedAt.UnixMilli(), decimalBase),
@@ -95,10 +78,10 @@ func (handler *Handler) signedReceipt(ctx context.Context, completed *transfer) 
 	if err != nil {
 		return nil, err
 	}
-	return protojson.Marshal(receipt)
+	return json.Marshal(receipt)
 }
 
-func (handler *Handler) receipt(completed *transfer) (*machinev1alpha1.SpeedtestReceipt, error) {
+func (handler *Handler) receipt(completed *transfer) (*apiclient.SpeedtestReceipt, error) {
 	encoded, err := handler.signer.Sign(receiptMessage(completed))
 	if err != nil {
 		return nil, fmt.Errorf("sign the speedtest receipt: %w", err)
@@ -107,18 +90,18 @@ func (handler *Handler) receipt(completed *transfer) (*machinev1alpha1.Speedtest
 	if err != nil {
 		return nil, fmt.Errorf("decode the speedtest receipt signature: %w", err)
 	}
-	return &machinev1alpha1.SpeedtestReceipt{
+	return &apiclient.SpeedtestReceipt{
 		Direction:             completed.direction,
-		Bytes:                 completed.meter.total,
-		StartedAt:             timestamppb.New(completed.startedAt),
-		FinishedAt:            timestamppb.New(completed.finishedAt),
-		MeasuredBytes:         completed.meter.measured,
-		MeasuredStartedAt:     timestamppb.New(completed.measuredStartedAt()),
-		MinRttMicros:          completed.stats.minRTTMicros,
-		SmoothedRttMicros:     completed.stats.smoothedRTTMicros,
-		RttVarianceMicros:     completed.stats.rttVarianceMicros,
-		RetransmittedSegments: completed.stats.retransmittedSegments,
-		SentSegments:          completed.stats.sentSegments,
+		Bytes:                 int64(completed.meter.total),
+		StartedAt:             completed.startedAt,
+		FinishedAt:            completed.finishedAt,
+		MeasuredBytes:         int64(completed.meter.measured),
+		MeasuredStartedAt:     completed.measuredStartedAt(),
+		MinRttMicros:          int(completed.stats.minRTTMicros),
+		SmoothedRttMicros:     int(completed.stats.smoothedRTTMicros),
+		RttVarianceMicros:     int(completed.stats.rttVarianceMicros),
+		RetransmittedSegments: int64(completed.stats.retransmittedSegments),
+		SentSegments:          int64(completed.stats.sentSegments),
 		EdgeKeyId:             handler.signer.KeyID(),
 		Signature:             signature,
 	}, nil
