@@ -24,6 +24,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
@@ -31,11 +32,10 @@ import (
 )
 
 const (
-	manifestSchemaVersion = 1
-	manifestFileMode      = 0o600
-	snapshotConfigFile    = cloudhypervisor.SnapshotConfigFile
-	snapshotStateFile     = cloudhypervisor.SnapshotStateFile
-	snapshotMemoryFile    = cloudhypervisor.SnapshotMemoryFile
+	manifestFileMode   = 0o600
+	snapshotConfigFile = cloudhypervisor.SnapshotConfigFile
+	snapshotStateFile  = cloudhypervisor.SnapshotStateFile
+	snapshotMemoryFile = cloudhypervisor.SnapshotMemoryFile
 )
 
 func sharedSnapshotFiles() []string {
@@ -43,12 +43,11 @@ func sharedSnapshotFiles() []string {
 }
 
 type manifest struct {
-	SchemaVersion int       `json:"schemaVersion"`
-	Key           Key       `json:"key"`
-	SeedID        string    `json:"seedId"`
-	Artifacts     artifacts `json:"artifacts"`
-	CreatedAt     time.Time `json:"createdAt"`
-	LastUsedAt    time.Time `json:"lastUsedAt"`
+	Key        Key       `json:"key"`
+	SeedID     string    `json:"seedId"`
+	Artifacts  artifacts `json:"artifacts"`
+	CreatedAt  time.Time `json:"createdAt"`
+	LastUsedAt time.Time `json:"lastUsedAt"`
 }
 
 type artifacts struct {
@@ -224,7 +223,7 @@ func (c *Cache) shareSnapshot(seedID string) error {
 }
 
 func (c *Cache) seedValidations(stored manifest, key Key) ([]artifactValidation, error) {
-	if stored.SchemaVersion != manifestSchemaVersion {
+	if stored.Key.CacheFormat != datadir.CacheFormat {
 		return nil, errors.New("template manifest is incompatible")
 	}
 	keyID, err := KeyID(key)

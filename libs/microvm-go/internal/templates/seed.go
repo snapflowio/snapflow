@@ -251,12 +251,11 @@ func (c *Cache) recordSeed(ctx context.Context, keyID string, key Key, seedID st
 	}
 	now := time.Now().UTC()
 	stored := manifest{
-		SchemaVersion: manifestSchemaVersion,
-		Key:           key,
-		SeedID:        seedID,
-		Artifacts:     built,
-		CreatedAt:     now,
-		LastUsedAt:    now,
+		Key:        key,
+		SeedID:     seedID,
+		Artifacts:  built,
+		CreatedAt:  now,
+		LastUsedAt: now,
 	}
 	if err := c.validateSeed(stored, key, verifyArtifactIdentity); err != nil {
 		c.Invalidate(keyID)

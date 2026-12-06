@@ -25,7 +25,11 @@ import (
 	"strings"
 )
 
-const ControlProtocolVersion = 1
+const ProtocolVersion = 1
+
+func ProtocolPath(route string) string {
+	return fmt.Sprintf("/v%d/%s", ProtocolVersion, route)
+}
 
 const ServiceCredentialRoot = "/run/snapflow/credentials/services"
 
@@ -57,7 +61,7 @@ const (
 )
 
 func LifecycleOperationPath(operation LifecycleOperation) string {
-	return fmt.Sprintf("/v%d/%s", ControlProtocolVersion, operation)
+	return ProtocolPath(string(operation))
 }
 
 type Capability string
@@ -105,20 +109,20 @@ func (service Service) AuthorizationValue(credential string) string {
 }
 
 type Manifest struct {
-	Name                   string                       `json:"name"`
-	Version                string                       `json:"version"`
-	GuestPath              string                       `json:"guestPath"`
-	Args                   []string                     `json:"args,omitempty"`
-	Env                    map[string]string            `json:"env,omitempty"`
-	EnvSources             map[string]EnvironmentSource `json:"envSources,omitempty"`
-	Services               []Service                    `json:"services,omitempty"`
-	Activation             ActivationPolicy             `json:"activation"`
-	SandboxCapability      SandboxCapability            `json:"sandboxCapability,omitempty"`
-	LifecycleSocket        string                       `json:"lifecycleSocket,omitempty"`
-	ControlProtocolVersion int                          `json:"controlProtocolVersion"`
-	RequiredCapabilities   []Capability                 `json:"requiredCapabilities,omitempty"`
-	Capabilities           []Capability                 `json:"capabilities,omitempty"`
-	CapabilityExtensions   []CapabilityExtension        `json:"capabilityExtensions,omitempty"`
+	Name                 string                       `json:"name"`
+	Version              string                       `json:"version"`
+	GuestPath            string                       `json:"guestPath"`
+	Args                 []string                     `json:"args,omitempty"`
+	Env                  map[string]string            `json:"env,omitempty"`
+	EnvSources           map[string]EnvironmentSource `json:"envSources,omitempty"`
+	Services             []Service                    `json:"services,omitempty"`
+	Activation           ActivationPolicy             `json:"activation"`
+	SandboxCapability    SandboxCapability            `json:"sandboxCapability,omitempty"`
+	LifecycleSocket      string                       `json:"lifecycleSocket,omitempty"`
+	ProtocolVersion      int                          `json:"protocolVersion"`
+	RequiredCapabilities []Capability                 `json:"requiredCapabilities,omitempty"`
+	Capabilities         []Capability                 `json:"capabilities,omitempty"`
+	CapabilityExtensions []CapabilityExtension        `json:"capabilityExtensions,omitempty"`
 }
 
 var (
@@ -161,8 +165,8 @@ func validateManifestIdentity(manifest Manifest) error {
 	if !cleanAbsolutePath(manifest.GuestPath) {
 		return fmt.Errorf("guest component %q path must be a clean absolute path", manifest.Name)
 	}
-	if manifest.ControlProtocolVersion != ControlProtocolVersion {
-		return fmt.Errorf("guest component %q requires unsupported control protocol %d", manifest.Name, manifest.ControlProtocolVersion)
+	if manifest.ProtocolVersion != ProtocolVersion {
+		return fmt.Errorf("guest component %q requires unsupported control protocol %d", manifest.Name, manifest.ProtocolVersion)
 	}
 	return nil
 }

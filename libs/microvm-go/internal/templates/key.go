@@ -31,8 +31,6 @@ import (
 )
 
 const (
-	keySchemaVersion          = 1
-	snapshotFormat            = "cloud-hypervisor-copy-on-write-v1"
 	cpuInfoPath               = "/proc/cpuinfo"
 	cpuInfoFieldSeparator     = ":"
 	cpuSignatureFieldJoiner   = "="
@@ -40,10 +38,8 @@ const (
 )
 
 type Key struct {
-	SchemaVersion         int      `json:"schemaVersion"`
-	SnapshotFormat        string   `json:"snapshotFormat"`
+	CacheFormat           string   `json:"cacheFormat"`
 	ImageDigest           string   `json:"imageDigest"`
-	ImageCacheFormat      string   `json:"imageCacheFormat"`
 	VMMDigest             string   `json:"vmmDigest"`
 	KernelDigest          string   `json:"kernelDigest"`
 	InitrdDigest          string   `json:"initrdDigest"`
