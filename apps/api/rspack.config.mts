@@ -31,7 +31,6 @@ const outputDirectories = {
 } as const;
 const bundledWorkspaceLibraries = [
 	'contracts',
-	'machine-proto',
 	'organization-access',
 	'schemas',
 	'toolbox-api-client',
@@ -201,10 +200,6 @@ export default function createConfiguration(
 		},
 		resolve: {
 			alias: {
-				'@snapflow/machine-proto': join(
-					workspaceDirectory,
-					'libs/machine-proto/index.ts'
-				),
 				'@snapflow/schemas': join(workspaceDirectory, 'libs/schemas/src'),
 			},
 			conditionNames: [

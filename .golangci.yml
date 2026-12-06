@@ -47,10 +47,6 @@ linters:
           alias: "sdbus"
         - pkg: "github.com/coreos/go-systemd/v22/daemon"
           alias: "sddaemon"
-        - pkg: "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-          alias: "machinev1alpha1"
-        - pkg: "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
-          alias: "validatepb"
         - pkg: "github.com/go-git/go-git/v5/plumbing/transport/http"
           alias: "githttp"
         - pkg: "github.com/swaggo/http-swagger/v2"
@@ -599,9 +595,6 @@ linters:
             - &lib-computer-use
               pkg: "github.com/snapflowio/computer-use"
               desc: "the computer-use plugin is a standalone library"
-            - &lib-machine-proto
-              pkg: "github.com/snapflowio/snapflow/libs/machine-proto"
-              desc: "the machine wire contract is consumed by applications only"
             - &lib-api-client
               pkg: "github.com/snapflowio/snapflow/libs/api-client-go"
               desc: "the API client is consumed by applications only"
@@ -618,7 +611,6 @@ linters:
               desc: "the microVM engine is a standalone library"
             - *lib-tunnel
             - *lib-computer-use
-            - *lib-machine-proto
             - *lib-api-client
         tunnel-go-standalone:
           list-mode: lax
@@ -627,7 +619,6 @@ linters:
           deny:
             - *lib-microvm
             - *lib-computer-use
-            - *lib-machine-proto
             - *lib-api-client
         computer-use-standalone:
           list-mode: lax
@@ -638,7 +629,6 @@ linters:
           deny:
             - *lib-microvm
             - *lib-tunnel
-            - *lib-machine-proto
             - *lib-api-client
         microvm-go-vocabulary:
           list-mode: lax

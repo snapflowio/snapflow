@@ -4,5 +4,4 @@ apps/api/openapi.json linguist-generated=true
 apps/guest/internal/toolbox/docs/** linguist-generated=true
 libs/api-client/** linguist-generated=true
 libs/api-client-go/apiclient/client.gen.go linguist-generated=true
-libs/machine-proto/gen/** linguist-generated=true
 libs/toolbox-api-client/** linguist-generated=true

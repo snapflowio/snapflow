@@ -45,7 +45,6 @@ header:
       - "apps/contracts/cache/**"
       - "**/.svelte-kit/**"
       - "apps/api/src/migrations/*-migration.ts"
-      - "libs/machine-proto/gen/**"
       - "libs/api-client/src/**"
       - "libs/toolbox-api-client/src/**"
     license-location-threshold: 80
@@ -112,7 +111,6 @@ header:
       - "**/pnpm-lock.yaml"
       - "**/go.sum"
       - "**/*.pb.go"
-      - "libs/machine-proto/gen/**"
       - "libs/api-client/src/**"
       - "**/*.gen.go"
       - "libs/contracts/src/generated/**"

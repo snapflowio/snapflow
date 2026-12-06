@@ -15,7 +15,6 @@ tasks:
       - "/apps/snapflow/**/*"
       - "/libs/api-client-go/**/*"
       - "/libs/common-go/**/*"
-      - "/libs/machine-proto/**/*"
       - "/libs/microvm-go/**/*"
       - "/libs/tunnel-go/**/*"
     outputs:
@@ -39,7 +38,6 @@ tasks:
       - "/apps/snapflow/**/*"
       - "/libs/api-client-go/**/*"
       - "/libs/common-go/**/*"
-      - "/libs/machine-proto/**/*"
       - "/libs/microvm-go/**/*"
       - "/libs/tunnel-go/**/*"
     options:

@@ -10,7 +10,6 @@ use (
 	./libs/common-go
 	./libs/computer-use
 	./libs/contracts-go
-	./libs/machine-proto
 	./libs/microvm-go
 	./libs/tunnel-go
 )

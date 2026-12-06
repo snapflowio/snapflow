@@ -24,7 +24,6 @@ projects:
   api-client-go: "libs/api-client-go"
   common-go: "libs/common-go"
   computer-use: "libs/computer-use"
-  machine-proto: "libs/machine-proto"
   microvm-go: "libs/microvm-go"
   sdk-typescript: "libs/sdk-typescript"
   theme: "libs/theme"

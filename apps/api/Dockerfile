@@ -21,7 +21,6 @@ RUN npm install -g corepack@0.36.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
-COPY libs/machine-proto/package.json libs/machine-proto/package.json
 COPY libs/organization-access/package.json libs/organization-access/package.json
 COPY libs/schemas/package.json libs/schemas/package.json
 COPY libs/toolbox-api-client/package.json libs/toolbox-api-client/package.json
@@ -40,7 +39,6 @@ RUN --mount=type=cache,id=snapflow-pnpm-store,target=/pnpm/store \
 COPY libs/contracts libs/contracts
 COPY libs/organization-access libs/organization-access
 COPY libs/schemas libs/schemas
-COPY libs/machine-proto libs/machine-proto
 COPY libs/toolbox-api-client libs/toolbox-api-client
 COPY apps/api apps/api
 
@@ -63,7 +61,6 @@ WORKDIR /src
 COPY apps/snapflow ./apps/snapflow
 COPY libs/api-client-go ./libs/api-client-go
 COPY libs/common-go ./libs/common-go
-COPY libs/machine-proto ./libs/machine-proto
 COPY libs/microvm-go ./libs/microvm-go
 COPY libs/tunnel-go ./libs/tunnel-go
 

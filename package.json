@@ -33,7 +33,6 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "catalog:",
-		"@bufbuild/protoc-gen-es": "catalog:",
 		"@commitlint/cli": "catalog:",
 		"@commitlint/config-conventional": "catalog:",
 		"@hey-api/openapi-ts": "catalog:",

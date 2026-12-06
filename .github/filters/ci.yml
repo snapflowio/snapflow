@@ -54,7 +54,6 @@ deploy:
 database:
   - ".github/**"
   - "apps/api/**"
-  - "libs/machine-proto/**"
   - "package.json"
   - "pnpm-lock.yaml"
   - "pnpm-workspace.yaml"
