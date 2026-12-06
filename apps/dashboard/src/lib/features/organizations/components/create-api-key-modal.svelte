@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts" module>
-import type { CreateApiKeyDto } from '@snapflow/api-client';
+import type { CreateApiKey } from '@snapflow/api-client';
 import { CREDENTIAL_ASSIGNABLE_STATEMENT } from '@snapflow/organization-access';
 import { API_KEY_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/api-key.constants';
 import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
@@ -79,7 +79,7 @@ const DEFAULT_VALUES: CreateApiKeyValues = {
 function toCreateApiKeyBody(
 	values: CreateApiKeyValues,
 	allScopes: readonly string[]
-): CreateApiKeyDto {
+): CreateApiKey {
 	return {
 		name: values.name.trim(),
 		expiresIn:
@@ -94,7 +94,7 @@ function toCreateApiKeyBody(
 
 interface CreateApiKeyModalProps {
 	scopeOptions: readonly ApiKeyScopeOption[];
-	onCreate: (body: CreateApiKeyDto) => Promise<string | null>;
+	onCreate: (body: CreateApiKey) => Promise<string | null>;
 	open?: boolean;
 }
 </script>

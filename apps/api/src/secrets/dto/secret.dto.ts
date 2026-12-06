@@ -30,7 +30,7 @@ const secretDescription = z
 const secretValue = z.string().max(SECRET_LIMITS.VALUE_MAX_BYTES);
 
 export const createSecretSchema = contract(
-	'CreateSecretDto',
+	'CreateSecret',
 	z.strictObject({
 		name: secretName,
 		description: secretDescription,
@@ -41,7 +41,7 @@ export const createSecretSchema = contract(
 export type CreateSecretDto = z.output<typeof createSecretSchema>;
 
 export const updateSecretSchema = contract(
-	'UpdateSecretDto',
+	'UpdateSecret',
 	z.strictObject({
 		name: secretName.optional(),
 		description: secretDescription,
@@ -51,14 +51,14 @@ export const updateSecretSchema = contract(
 export type UpdateSecretDto = z.output<typeof updateSecretSchema>;
 
 export const createSecretVersionSchema = contract(
-	'CreateSecretVersionDto',
+	'CreateSecretVersion',
 	z.strictObject({ value: secretValue })
 );
 
 export type CreateSecretVersionDto = z.output<typeof createSecretVersionSchema>;
 
 export const secretBindingSchema = contract(
-	'SecretBindingDto',
+	'SecretBinding',
 	z.strictObject({
 		name: z
 			.string()
@@ -73,7 +73,7 @@ export const secretBindingSchema = contract(
 export type SecretBindingDto = z.output<typeof secretBindingSchema>;
 
 export const replaceSandboxSecretBindingsSchema = contract(
-	'ReplaceSandboxSecretBindingsDto',
+	'ReplaceSandboxSecretBindings',
 	z.strictObject({
 		bindings: z
 			.array(secretBindingSchema)
@@ -86,12 +86,12 @@ export type ReplaceSandboxSecretBindingsDto = z.output<
 >;
 
 const sandboxSecretBindingMetadataSchema = contract(
-	'SandboxSecretBindingMetadataDto',
+	'SandboxSecretBindingMetadata',
 	secretBindingSchema.extend({ secretVersionId: z.string() })
 );
 
 export const sandboxSecretBindingSetSchema = contract(
-	'SandboxSecretBindingSetDto',
+	'SandboxSecretBindingSet',
 	z.object({
 		sandboxId: z.string(),
 		resourceVersion: z.int(),
@@ -104,7 +104,7 @@ export type SandboxSecretBindingSetDto = z.input<
 >;
 
 export const secretVersionSchema = contract(
-	'SecretVersionDto',
+	'SecretVersion',
 	z.object({
 		id: z.string(),
 		secretId: z.string(),
@@ -129,7 +129,7 @@ export function toSecretVersionDto(entity: SecretVersion): SecretVersionDto {
 }
 
 export const secretSchema = contract(
-	'SecretDto',
+	'Secret',
 	z.object({
 		id: z.string(),
 		organizationId: z.string(),
@@ -157,12 +157,12 @@ export function toSecretDto(entity: Secret): SecretDto {
 	};
 }
 
-export const secretPageSchema = cursorPage('SecretPageDto', secretSchema);
+export const secretPageSchema = cursorPage('SecretPage', secretSchema);
 
 export type SecretPageDto = z.input<typeof secretPageSchema>;
 
 export const secretVersionPageSchema = cursorPage(
-	'SecretVersionPageDto',
+	'SecretVersionPage',
 	secretVersionSchema
 );
 

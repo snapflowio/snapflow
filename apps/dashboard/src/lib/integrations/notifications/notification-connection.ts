@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { Machine, Sandbox, SnapshotDto } from '@snapflow/api-client';
+import type { Machine, Sandbox, Snapshot } from '@snapflow/api-client';
 import { REALTIME_TOPIC } from '@snapflow/contracts';
 import type { QueryClient, QueryKey } from '@tanstack/svelte-query';
 import { isOrganizationContextChanged } from '#lib/api/client/organization-context.ts';
@@ -115,7 +115,7 @@ function connectNotificationSocket(
 	const batch = new InvalidationBatch(queryClient);
 	const invalidateSandbox = (sandbox: Sandbox) =>
 		batch.add(notificationQueryKeys.sandbox(sandbox));
-	const invalidateSnapshot = (snapshot: SnapshotDto) =>
+	const invalidateSnapshot = (snapshot: Snapshot) =>
 		batch.add(notificationQueryKeys.snapshot(snapshot));
 	const invalidateVolume = () => batch.add(notificationQueryKeys.volume());
 	const invalidateMachine = (machine: Machine) =>

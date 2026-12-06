@@ -10,9 +10,9 @@
 import Copy from '@lucide/svelte/icons/copy';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import type {
-	CreateEdgeResponseDto,
-	EdgeDto,
-	EdgeEnrollmentSecretDto,
+	CreateEdgeResponse,
+	Edge,
+	EdgeEnrollmentSecret,
 } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -65,7 +65,7 @@ export class EdgesList {
 	readonly deleteMutation = createMutation(() => deleteEdgeMutationOptions());
 
 	creating = $state(false);
-	deleting = $state.raw<EdgeDto | null>(null);
+	deleting = $state.raw<Edge | null>(null);
 	confirming = $state.raw<EdgeConfirmation | null>(null);
 	secret = $state.raw<CredentialDisplay | null>(null);
 
@@ -73,13 +73,13 @@ export class EdgesList {
 		() => this.#setStatus.isPending || this.#reissueSecret.isPending
 	);
 
-	readonly #allEdges: readonly EdgeDto[] = $derived.by(
+	readonly #allEdges: readonly Edge[] = $derived.by(
 		() => this.edgesQuery.data ?? []
 	);
 	readonly #edgesById = $derived.by(
 		() => new Map(this.#allEdges.map((edge) => [edge.id, edge]))
 	);
-	readonly edges: readonly EdgeDto[] = $derived.by(() =>
+	readonly edges: readonly Edge[] = $derived.by(() =>
 		this.#allEdges.filter(
 			(edge) =>
 				matchesSearch(this.controls.search.value, [
@@ -90,7 +90,7 @@ export class EdgesList {
 		)
 	);
 
-	edgeActions = (edge: EdgeDto): ResourceRowAction[] => [
+	edgeActions = (edge: Edge): ResourceRowAction[] => [
 		...EDGE_STATUS_ACTIONS.map(({ label, status, confirm }) => ({
 			icon: EDGE_STATUS_ICONS[status],
 			label,
@@ -128,7 +128,7 @@ export class EdgesList {
 		this.deleting = null;
 	};
 
-	confirmDelete = (edge: EdgeDto): void => {
+	confirmDelete = (edge: Edge): void => {
 		this.deleteMutation.mutate(edge, {
 			onSuccess: () => {
 				this.deleting = null;
@@ -159,7 +159,7 @@ export class EdgesList {
 		);
 	};
 
-	showCreated = (edge: CreateEdgeResponseDto): void => {
+	showCreated = (edge: CreateEdgeResponse): void => {
 		this.#showSecret(edge.name, {
 			edgeId: edge.id,
 			enrollmentSecret: edge.enrollmentSecret,
@@ -167,7 +167,7 @@ export class EdgesList {
 		});
 	};
 
-	#reissue(edge: EdgeDto): void {
+	#reissue(edge: Edge): void {
 		this.#reissueSecret.mutate(edge, {
 			onSuccess: (issued) => {
 				this.confirming = null;
@@ -176,7 +176,7 @@ export class EdgesList {
 		});
 	}
 
-	#showSecret(name: string, issued: EdgeEnrollmentSecretDto): void {
+	#showSecret(name: string, issued: EdgeEnrollmentSecret): void {
 		this.secret = {
 			title: `Enrollment secret for ${name}`,
 			values: [

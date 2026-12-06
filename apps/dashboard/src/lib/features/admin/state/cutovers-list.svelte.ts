@@ -8,7 +8,7 @@
  */
 
 import Copy from '@lucide/svelte/icons/copy';
-import type { ExposureCutoverDto } from '@snapflow/api-client';
+import type { ExposureCutover } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	adminCutoversQueryOptions,
@@ -52,14 +52,14 @@ export class CutoversList {
 
 	pending = $state.raw<CutoverActionRequest | null>(null);
 
-	readonly #allCutovers: readonly ExposureCutoverDto[] = $derived.by(
+	readonly #allCutovers: readonly ExposureCutover[] = $derived.by(
 		() => this.cutoversQuery.data ?? []
 	);
 	readonly #cutoversById = $derived.by(
 		() =>
 			new Map(this.#allCutovers.map((cutover) => [cutover.backendId, cutover]))
 	);
-	readonly cutovers: readonly ExposureCutoverDto[] = $derived.by(() =>
+	readonly cutovers: readonly ExposureCutover[] = $derived.by(() =>
 		this.#allCutovers.filter(
 			(cutover) =>
 				matchesSearch(this.controls.search.value, [
@@ -71,7 +71,7 @@ export class CutoversList {
 		)
 	);
 
-	cutoverActions = (cutover: ExposureCutoverDto): ResourceRowAction[] => [
+	cutoverActions = (cutover: ExposureCutover): ResourceRowAction[] => [
 		...CUTOVER_ACTION_ORDER.map((action) => ({
 			icon: CUTOVER_ACTION_ICONS[action],
 			label: CUTOVER_ACTION_COPY[action].label,

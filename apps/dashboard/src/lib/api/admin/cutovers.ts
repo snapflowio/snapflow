@@ -11,7 +11,7 @@ import {
 	adminBeginExposureCutover,
 	adminRollbackExposureCutover,
 	adminVerifyExposureCutover,
-	type ExposureCutoverDto,
+	type ExposureCutover,
 } from '@snapflow/api-client';
 import {
 	adminListExposureCutoversOptions,
@@ -44,7 +44,7 @@ export type CutoverAction = keyof typeof CUTOVER_ACTIONS;
 
 export interface CutoverActionRequest {
 	action: CutoverAction;
-	cutover: ExposureCutoverDto;
+	cutover: ExposureCutover;
 }
 
 export function adminCutoversQueryOptions() {

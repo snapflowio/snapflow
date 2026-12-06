@@ -35,20 +35,20 @@ func signCheckpoint(
 	signer Signer,
 	cursor queueCursor,
 	interval usageInterval,
-) (apiclient.EdgeUsageCheckpointDto, error) {
+) (apiclient.EdgeUsageCheckpoint, error) {
 	if signer == nil || uuid.Validate(signer.EdgeID()) != nil {
-		return apiclient.EdgeUsageCheckpointDto{}, errors.New("valid Edge checkpoint signer is required")
+		return apiclient.EdgeUsageCheckpoint{}, errors.New("valid Edge checkpoint signer is required")
 	}
 	if err := interval.validate(); err != nil {
-		return apiclient.EdgeUsageCheckpointDto{}, err
+		return apiclient.EdgeUsageCheckpoint{}, err
 	}
 	if cursor.Epoch < 1 {
-		return apiclient.EdgeUsageCheckpointDto{}, errors.New("edge usage checkpoint requires an open usage epoch")
+		return apiclient.EdgeUsageCheckpoint{}, errors.New("edge usage checkpoint requires an open usage epoch")
 	}
 	if cursor.Sequence >= maximumSequence {
-		return apiclient.EdgeUsageCheckpointDto{}, errors.New("edge usage checkpoint sequence exhausted")
+		return apiclient.EdgeUsageCheckpoint{}, errors.New("edge usage checkpoint sequence exhausted")
 	}
-	checkpoint := apiclient.EdgeUsageCheckpointDto{
+	checkpoint := apiclient.EdgeUsageCheckpoint{
 		UsageEpoch:            cursor.Epoch,
 		Sequence:              strconv.FormatUint(cursor.Sequence+1, decimalBase),
 		EdgeSessionGeneration: interval.EdgeSessionGeneration,
@@ -62,7 +62,7 @@ func signCheckpoint(
 	}
 	digest, err := calculateDigest(signer.EdgeID(), checkpoint)
 	if err != nil {
-		return apiclient.EdgeUsageCheckpointDto{}, err
+		return apiclient.EdgeUsageCheckpoint{}, err
 	}
 	checkpoint.Digest = digest
 	signature, err := signer.Sign([]byte(strings.Join([]string{
@@ -73,7 +73,7 @@ func signCheckpoint(
 		checkpoint.Digest,
 	}, signatureSeparator)))
 	if err != nil {
-		return apiclient.EdgeUsageCheckpointDto{}, fmt.Errorf("sign Edge usage checkpoint: %w", err)
+		return apiclient.EdgeUsageCheckpoint{}, fmt.Errorf("sign Edge usage checkpoint: %w", err)
 	}
 	checkpoint.Signature = signature
 	return checkpoint, nil

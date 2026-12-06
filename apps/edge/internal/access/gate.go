@@ -47,8 +47,8 @@ const (
 type GrantRedeemer interface {
 	RedeemProtectedAccessGrant(
 		ctx context.Context,
-		input apiclient.RedeemProtectedAccessGrantDto,
-	) (*apiclient.ProtectedAccessGrantRedemptionDto, error)
+		input apiclient.RedeemProtectedAccessGrant,
+	) (*apiclient.ProtectedAccessGrantRedemption, error)
 }
 
 type Decision struct {
@@ -149,7 +149,7 @@ func (gate *Gate) redeemGrant(
 	defer cancel()
 	redemption, err := gate.redeemer.RedeemProtectedAccessGrant(
 		redeemContext,
-		apiclient.RedeemProtectedAccessGrantDto{
+		apiclient.RedeemProtectedAccessGrant{
 			Token:     grant,
 			BackendId: route.BackendID,
 		},

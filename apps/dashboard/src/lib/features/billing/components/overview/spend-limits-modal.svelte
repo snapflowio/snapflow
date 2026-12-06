@@ -20,7 +20,7 @@ const INVALID_AMOUNT_MESSAGE =
 </script>
 
 <script lang="ts">
-import type { BillingBudgetDto } from '@snapflow/api-client';
+import type { BillingBudget } from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
 import { watch } from 'runed';
 import { updateBillingBudgetMutationOptions } from '#lib/api/billing/billing.ts';
@@ -40,7 +40,7 @@ import { BudgetDraft } from '#lib/features/billing/state/budget-draft.svelte.ts'
 
 interface SpendLimitsModalProps {
 	open?: boolean;
-	budget: BillingBudgetDto;
+	budget: BillingBudget;
 }
 
 let { open = $bindable(false), budget }: SpendLimitsModalProps = $props();

@@ -23,7 +23,7 @@ import {
 import { machineUsageRuntimeStateSchema } from '../enums/machine-usage-runtime-state.enum';
 
 const machineReportablePlacementSchema = contract(
-	'MachineReportablePlacementDto',
+	'MachineReportablePlacement',
 	z.object({
 		placementId: z.uuid(),
 		sandboxId: z.string(),
@@ -39,7 +39,7 @@ export type MachineReportablePlacementDto = z.input<
 >;
 
 export const machineReportablePlacementPageSchema = cursorPage(
-	'MachineReportablePlacementPageDto',
+	'MachineReportablePlacementPage',
 	machineReportablePlacementSchema
 );
 
@@ -52,7 +52,7 @@ function counter(description: string) {
 }
 
 export const machineUsageReceiptSchema = contract(
-	'MachineUsageReceiptDto',
+	'MachineUsageReceipt',
 	z.strictObject({
 		placementId: z.uuid(),
 		sandboxId: z.string().nonempty(),
@@ -100,7 +100,7 @@ export const machineUsageReceiptSchema = contract(
 export type MachineUsageReceiptDto = z.output<typeof machineUsageReceiptSchema>;
 
 export const acceptedMachineUsageReceiptSchema = contract(
-	'AcceptedMachineUsageReceiptDto',
+	'AcceptedMachineUsageReceipt',
 	z.object({
 		id: z.uuid(),
 		payloadDigest: z.string(),

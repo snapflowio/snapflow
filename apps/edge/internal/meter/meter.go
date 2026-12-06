@@ -31,11 +31,11 @@ const (
 )
 
 type API interface {
-	OpenUsageEpoch(context.Context) (*apiclient.EdgeUsageEpochDto, error)
+	OpenUsageEpoch(context.Context) (*apiclient.EdgeUsageEpoch, error)
 	IngestUsageCheckpoint(
 		context.Context,
-		apiclient.EdgeUsageCheckpointDto,
-	) (*apiclient.EdgeUsageCheckpointAcknowledgementDto, error)
+		apiclient.EdgeUsageCheckpoint,
+	) (*apiclient.EdgeUsageCheckpointAcknowledgement, error)
 }
 
 type Routes interface {

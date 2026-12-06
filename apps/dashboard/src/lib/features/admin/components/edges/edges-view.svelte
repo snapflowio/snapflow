@@ -9,7 +9,7 @@
 
 <script lang="ts">
 import Plus from '@lucide/svelte/icons/plus';
-import type { EdgeDto } from '@snapflow/api-client';
+import type { Edge } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import CredentialsModal from '#lib/components/credentials-modal.svelte';
 import Resource from '#lib/components/resource/resource.svelte';
@@ -43,7 +43,7 @@ import { countLabel } from '#lib/utils/format.ts';
 
 const list = new EdgesList();
 
-const column = resourceColumnHelper<EdgeDto>();
+const column = resourceColumnHelper<Edge>();
 const columns = [
 	column.accessor('name', {
 		id: 'name',
@@ -83,11 +83,11 @@ const columns = [
 ];
 </script>
 
-{#snippet statusCell(edge: EdgeDto)}
+{#snippet statusCell(edge: Edge)}
 	<ResourceStateBadge state={edge.status} />
 {/snippet}
 
-{#snippet actionsCell(edge: EdgeDto)}
+{#snippet actionsCell(edge: Edge)}
 	<ResourceRowActions
 		label={`${edge.name} actions`}
 		actions={list.edgeActions(edge)}

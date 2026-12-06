@@ -17,7 +17,7 @@ import { tunnelCarrierSchema } from '../enums/tunnel-carrier.enum';
 const revision = int32.min(MINIMUM_POSITIVE_INTEGER);
 
 export const machineTunnelBindingAcknowledgementSchema = contract(
-	'MachineTunnelBindingAcknowledgementDto',
+	'MachineTunnelBindingAcknowledgement',
 	z.strictObject({
 		bindingId: z.uuid(),
 		bindingRevision: revision,
@@ -34,7 +34,7 @@ export type MachineTunnelBindingAcknowledgementDto = z.output<
 >;
 
 export const machineTunnelBindingAcknowledgementResponseSchema = contract(
-	'MachineTunnelBindingAcknowledgementResponseDto',
+	'MachineTunnelBindingAcknowledgementResponse',
 	z.object({
 		bindingId: z.uuid(),
 		connectionId: z.uuid(),
@@ -47,7 +47,7 @@ export type MachineTunnelBindingAcknowledgementResponseDto = z.input<
 >;
 
 export const machineTunnelTargetPlanAcknowledgementSchema = contract(
-	'MachineTunnelTargetPlanAcknowledgementDto',
+	'MachineTunnelTargetPlanAcknowledgement',
 	z.strictObject({
 		bindingId: z.uuid(),
 		bindingRevision: revision,
@@ -62,7 +62,7 @@ export type MachineTunnelTargetPlanAcknowledgementDto = z.output<
 >;
 
 export const machineTunnelTargetPlanAcknowledgementResponseSchema = contract(
-	'MachineTunnelTargetPlanAcknowledgementResponseDto',
+	'MachineTunnelTargetPlanAcknowledgementResponse',
 	z.object({
 		bindingId: z.uuid(),
 		targetRevision: revision,

@@ -34,7 +34,7 @@ const edgeIdentityProofShape = {
 };
 
 export const completeEdgeEnrollmentSchema = contract(
-	'CompleteEdgeEnrollmentDto',
+	'CompleteEdgeEnrollment',
 	z.strictObject({
 		...edgeIdentityProofShape,
 		enrollmentSecret: z
@@ -59,7 +59,7 @@ export type CompleteEdgeEnrollmentDto = z.output<
 >;
 
 export const edgeEnrollmentSchema = contract(
-	'EdgeEnrollmentDto',
+	'EdgeEnrollment',
 	z.object({
 		edgeId: z.uuid(),
 		enrolledAt: z.iso.datetime(),
@@ -70,14 +70,14 @@ export const edgeEnrollmentSchema = contract(
 export type EdgeEnrollmentDto = z.input<typeof edgeEnrollmentSchema>;
 
 export const createEdgeSessionSchema = contract(
-	'CreateEdgeSessionDto',
+	'CreateEdgeSession',
 	z.strictObject(edgeIdentityProofShape)
 );
 
 export type CreateEdgeSessionDto = z.output<typeof createEdgeSessionSchema>;
 
 export const edgeSessionSchema = contract(
-	'EdgeSessionDto',
+	'EdgeSession',
 	z.object({
 		id: z.uuid(),
 		token: z
@@ -91,7 +91,7 @@ export const edgeSessionSchema = contract(
 export type EdgeSessionDto = z.input<typeof edgeSessionSchema>;
 
 export const renewEdgeSessionSchema = contract(
-	'RenewEdgeSessionDto',
+	'RenewEdgeSession',
 	z.object({ expiresAt: z.iso.datetime() })
 );
 

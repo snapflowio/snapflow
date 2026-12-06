@@ -16,7 +16,7 @@
 
 import {
 	createProtectedAccessGrant,
-	type ProtectedAccessGrantDto,
+	type ProtectedAccessGrant,
 	requestSystemExposure,
 	SystemExposureService,
 } from '@snapflow/api-client';
@@ -33,7 +33,7 @@ export interface DesktopLinkOptions extends IdempotentOperationOptions {
 	sessionLifetimeSeconds?: number;
 }
 
-export type DesktopLink = ProtectedAccessGrantDto;
+export type DesktopLink = ProtectedAccessGrant;
 
 export type DesktopLinkProvider = (
 	options?: DesktopLinkOptions

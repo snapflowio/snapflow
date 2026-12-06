@@ -34,7 +34,7 @@ type placementKey struct {
 	generation uint32
 }
 
-func (reporter *Reporter) deliverPending(ctx context.Context, placements []apiclient.MachineReportablePlacementDto) bool {
+func (reporter *Reporter) deliverPending(ctx context.Context, placements []apiclient.MachineReportablePlacement) bool {
 	readings, quarantined, err := reporter.store.LoadUsageReadings(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
@@ -66,8 +66,8 @@ func (reporter *Reporter) pruneChains(ctx context.Context) {
 	}
 }
 
-func reportablePlacements(placements []apiclient.MachineReportablePlacementDto) map[placementKey]apiclient.MachineReportablePlacementDto {
-	reportable := make(map[placementKey]apiclient.MachineReportablePlacementDto, len(placements))
+func reportablePlacements(placements []apiclient.MachineReportablePlacement) map[placementKey]apiclient.MachineReportablePlacement {
+	reportable := make(map[placementKey]apiclient.MachineReportablePlacement, len(placements))
 	for _, placement := range placements {
 		if generation, err := assignmentGeneration(placement.AssignmentGeneration); err == nil {
 			reportable[placementKey{sandboxID: placement.SandboxId, generation: generation}] = placement
@@ -100,7 +100,7 @@ func groupByPlacement(readings []state.UsageReading) map[placementKey][]state.Us
 
 func (reporter *Reporter) deliver(
 	ctx context.Context,
-	placement apiclient.MachineReportablePlacementDto,
+	placement apiclient.MachineReportablePlacement,
 	reportable bool,
 	reading state.UsageReading,
 ) bool {
@@ -133,7 +133,7 @@ func (reporter *Reporter) deliver(
 
 func (reporter *Reporter) sign(
 	ctx context.Context,
-	placement apiclient.MachineReportablePlacementDto,
+	placement apiclient.MachineReportablePlacement,
 	reading state.UsageReading,
 ) (signedReceipt, error) {
 	chain := state.UsageChainKey{PlacementID: placement.PlacementId.String(), GenerationID: reading.Sample.GenerationID}

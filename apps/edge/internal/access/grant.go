@@ -25,7 +25,7 @@ type redeemedSession struct {
 }
 
 func validateRedemption(
-	redemption *apiclient.ProtectedAccessGrantRedemptionDto,
+	redemption *apiclient.ProtectedAccessGrantRedemption,
 	route routes.HTTP,
 	now time.Time,
 ) (redeemedSession, error) {
@@ -48,7 +48,7 @@ func validateRedemption(
 }
 
 func validateRedemptionTarget(
-	redemption *apiclient.ProtectedAccessGrantRedemptionDto,
+	redemption *apiclient.ProtectedAccessGrantRedemption,
 	route routes.HTTP,
 ) error {
 	if redemption.BackendId != route.BackendID {

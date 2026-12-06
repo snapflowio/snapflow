@@ -23,7 +23,7 @@ import (
 )
 
 func Parse(
-	input *apiclient.MachineTunnelPlanDto,
+	input *apiclient.MachineTunnelPlan,
 	expectedMachineID uuid.UUID,
 	expectedSessionGeneration uint32,
 	now time.Time,
@@ -49,7 +49,7 @@ func Parse(
 }
 
 func parsePlanHeader(
-	input *apiclient.MachineTunnelPlanDto,
+	input *apiclient.MachineTunnelPlan,
 	expectedMachineID uuid.UUID,
 	expectedSessionGeneration uint32,
 	now time.Time,
@@ -81,7 +81,7 @@ func parsePlanHeader(
 	}, nil
 }
 
-func parsePlanVersion(input *apiclient.MachineTunnelPlanDto) (uint64, error) {
+func parsePlanVersion(input *apiclient.MachineTunnelPlan) (uint64, error) {
 	version, err := strconv.ParseUint(input.Version, 10, 64)
 	if err != nil {
 		return 0, fmt.Errorf("parse machine tunnel plan version: %w", err)
@@ -101,7 +101,7 @@ func validPlanWindow(generatedAt, expiresAt, now time.Time) bool {
 		!generatedAt.After(now.Add(protocol.MaximumControlDocumentClockSkew)) && expiresAt.After(now)
 }
 
-func (plan *Plan) addBindings(inputs []apiclient.MachineTunnelBindingDto) error {
+func (plan *Plan) addBindings(inputs []apiclient.MachineTunnelBinding) error {
 	edges := make(map[uuid.UUID]struct{}, len(inputs))
 	targetCount := 0
 	for index := range inputs {
@@ -125,7 +125,7 @@ func (plan *Plan) addBindings(inputs []apiclient.MachineTunnelBindingDto) error 
 	return nil
 }
 
-func parseBinding(input apiclient.MachineTunnelBindingDto, planExpiry time.Time) (Binding, error) {
+func parseBinding(input apiclient.MachineTunnelBinding, planExpiry time.Time) (Binding, error) {
 	if err := validateBindingFences(input); err != nil {
 		return Binding{}, err
 	}
@@ -165,7 +165,7 @@ func parseBinding(input apiclient.MachineTunnelBindingDto, planExpiry time.Time)
 	return binding, nil
 }
 
-func validateBindingFences(input apiclient.MachineTunnelBindingDto) error {
+func validateBindingFences(input apiclient.MachineTunnelBinding) error {
 	if input.BindingRevision < 1 || !validSHA256(input.BindingDigest) {
 		return errors.New("binding fence is invalid")
 	}
@@ -178,7 +178,7 @@ func validateBindingFences(input apiclient.MachineTunnelBindingDto) error {
 	return nil
 }
 
-func parseTargets(inputs []apiclient.MachineTunnelTargetDto, planExpiry time.Time) (map[uuid.UUID]Target, error) {
+func parseTargets(inputs []apiclient.MachineTunnelTarget, planExpiry time.Time) (map[uuid.UUID]Target, error) {
 	targets := make(map[uuid.UUID]Target, len(inputs))
 	for index := range inputs {
 		target, err := parseTarget(inputs[index], planExpiry)
@@ -201,7 +201,7 @@ func targetProtocols() map[apiclient.NetworkProtocol]protocol.Protocol {
 	}
 }
 
-func parseTarget(input apiclient.MachineTunnelTargetDto, planExpiry time.Time) (Target, error) {
+func parseTarget(input apiclient.MachineTunnelTarget, planExpiry time.Time) (Target, error) {
 	target, err := parseTargetIdentity(input)
 	if err != nil {
 		return Target{}, err
@@ -235,7 +235,7 @@ func parseTarget(input apiclient.MachineTunnelTargetDto, planExpiry time.Time) (
 	return target, nil
 }
 
-func parseTargetIdentity(input apiclient.MachineTunnelTargetDto) (Target, error) {
+func parseTargetIdentity(input apiclient.MachineTunnelTarget) (Target, error) {
 	if input.ExposureGeneration < 1 || input.AssignmentGeneration < 1 ||
 		!validPort(int64(input.TargetPort)) ||
 		strings.TrimSpace(input.SandboxId) == "" ||

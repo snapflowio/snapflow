@@ -30,7 +30,7 @@ func (client *Client) ReportUpdateStatus(ctx context.Context, status install.Upd
 	return client.PublishUpdateStatus(ctx, payload)
 }
 
-func (client *Client) PublishUpdateStatus(ctx context.Context, payload apiclient.MachineUpdateStatusDto) error {
+func (client *Client) PublishUpdateStatus(ctx context.Context, payload apiclient.MachineUpdateStatus) error {
 	response, err := client.ReportAuthenticatedMachineUpdateStatusWithResponse(ctx, payload)
 	return apierror.CheckResponse(reportUpdateStatusOperation, response, err)
 }
@@ -68,12 +68,12 @@ func apiUpdatePhases() map[install.UpdatePhase]apiclient.MachineUpdatePhase {
 	}
 }
 
-func UpdateStatusReport(status install.UpdateStatus) (apiclient.MachineUpdateStatusDto, error) {
+func UpdateStatusReport(status install.UpdateStatus) (apiclient.MachineUpdateStatus, error) {
 	apiPhase, found := apiUpdatePhases()[status.Phase]
 	if !found {
-		return apiclient.MachineUpdateStatusDto{}, fmt.Errorf("unsupported Snapflow update phase %q", status.Phase)
+		return apiclient.MachineUpdateStatus{}, fmt.Errorf("unsupported Snapflow update phase %q", status.Phase)
 	}
-	payload := apiclient.MachineUpdateStatusDto{
+	payload := apiclient.MachineUpdateStatus{
 		Channel:   status.Channel,
 		Phase:     apiPhase,
 		UpdatedAt: status.UpdatedAt,
@@ -88,11 +88,11 @@ func UpdateStatusReport(status install.UpdateStatus) (apiclient.MachineUpdateSta
 	return payload, nil
 }
 
-func releaseSummary(record *install.ReleaseRecord) *apiclient.MachineReleaseSummaryDto {
+func releaseSummary(record *install.ReleaseRecord) *apiclient.MachineReleaseSummary {
 	if record == nil {
 		return nil
 	}
-	return &apiclient.MachineReleaseSummaryDto{
+	return &apiclient.MachineReleaseSummary{
 		Digest: record.Digest, Channel: string(record.Channel), Version: record.Version, InstalledAt: record.InstalledAt,
 	}
 }

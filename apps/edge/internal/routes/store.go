@@ -77,7 +77,7 @@ func (store *Store) RefreshFailures() uint64 {
 	return store.refreshFailures.Load()
 }
 
-func (store *Store) Apply(table *apiclient.EdgeRouteSnapshotDto) error {
+func (store *Store) Apply(table *apiclient.EdgeRouteSnapshot) error {
 	if table == nil {
 		return errors.New("edge route table is required")
 	}

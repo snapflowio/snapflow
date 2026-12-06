@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts">
-import type { CreateEdgeResponseDto } from '@snapflow/api-client';
+import type { CreateEdgeResponse } from '@snapflow/api-client';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation } from '@tanstack/svelte-query';
 import { createEdgeMutationOptions } from '#lib/api/admin/edges.ts';
@@ -27,7 +27,7 @@ import {
 
 interface CreateEdgeModalProps {
 	open?: boolean;
-	onCreated: (edge: CreateEdgeResponseDto) => void;
+	onCreated: (edge: CreateEdgeResponse) => void;
 }
 
 let { open = $bindable(false), onCreated }: CreateEdgeModalProps = $props();
@@ -38,7 +38,7 @@ const form = createAppForm(() => ({
 	validationLogic: revalidateLogic(),
 	validators: { onDynamic: createEdgeSchema },
 	onSubmit: async ({ value }) => {
-		let edge: CreateEdgeResponseDto;
+		let edge: CreateEdgeResponse;
 		try {
 			edge = await create.mutateAsync(createEdgeBody(value));
 		} catch {

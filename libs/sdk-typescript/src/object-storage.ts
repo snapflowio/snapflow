@@ -20,7 +20,7 @@ import * as os from 'node:os';
 import { S3Client } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import {
-	type BuildContextUploadsDto,
+	type BuildContextUploads,
 	createBuildContextUploads,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
@@ -82,7 +82,7 @@ export async function uploadBuildContexts(
 }
 
 async function uploadMissingArchives(
-	target: BuildContextUploadsDto,
+	target: BuildContextUploads,
 	archives: readonly BuildContextArchive[],
 	signal: AbortSignal | undefined
 ): Promise<void> {

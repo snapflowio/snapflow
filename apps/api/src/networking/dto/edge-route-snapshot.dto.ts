@@ -26,7 +26,7 @@ import { networkPort } from './fields/network-port.field';
 const generation = positiveInteger;
 
 const edgeMachineBindingSchema = contract(
-	'EdgeMachineBindingDto',
+	'EdgeMachineBinding',
 	z.object({
 		machineId: z.uuid(),
 		machineSessionGeneration: generation,
@@ -60,7 +60,7 @@ const edgeRouteBaseFields = z.object({
 export type EdgeRouteBaseDto = z.input<typeof edgeRouteBaseFields>;
 
 const edgeHttpRoutePolicySchema = contract(
-	'EdgeHttpRoutePolicyDto',
+	'EdgeHttpRoutePolicy',
 	z.object({
 		visibility: exposureVisibilitySchema,
 		path: z.string(),
@@ -84,7 +84,7 @@ const edgeHttpRoutePolicySchema = contract(
 );
 
 const edgeHttpRouteSchema = contract(
-	'EdgeHttpRouteDto',
+	'EdgeHttpRoute',
 	edgeRouteBaseFields.extend({
 		protocol: z.literal(NETWORK_PROTOCOL.HTTP),
 		trafficWeight: nonnegativeInteger.max(
@@ -98,7 +98,7 @@ const edgeHttpRouteSchema = contract(
 export type EdgeHttpRouteDto = z.input<typeof edgeHttpRouteSchema>;
 
 const edgeTcpRoutePolicySchema = contract(
-	'EdgeTcpRoutePolicyDto',
+	'EdgeTcpRoutePolicy',
 	z.object({
 		proxyProtocol: proxyProtocolSchema,
 		idleTimeoutSeconds: positiveInteger,
@@ -107,7 +107,7 @@ const edgeTcpRoutePolicySchema = contract(
 );
 
 const edgeTcpRouteSchema = contract(
-	'EdgeTcpRouteDto',
+	'EdgeTcpRoute',
 	edgeRouteBaseFields.extend({
 		protocol: z.literal(NETWORK_PROTOCOL.TCP),
 		publicPort: networkPort,
@@ -118,7 +118,7 @@ const edgeTcpRouteSchema = contract(
 export type EdgeTcpRouteDto = z.input<typeof edgeTcpRouteSchema>;
 
 const edgeUdpRoutePolicySchema = contract(
-	'EdgeUdpRoutePolicyDto',
+	'EdgeUdpRoutePolicy',
 	z.object({
 		idleTimeoutSeconds: positiveInteger,
 		flowLimit: positiveInteger,
@@ -128,7 +128,7 @@ const edgeUdpRoutePolicySchema = contract(
 );
 
 const edgeUdpRouteSchema = contract(
-	'EdgeUdpRouteDto',
+	'EdgeUdpRoute',
 	edgeRouteBaseFields.extend({
 		protocol: z.literal(NETWORK_PROTOCOL.UDP),
 		publicPort: networkPort,
@@ -139,7 +139,7 @@ const edgeUdpRouteSchema = contract(
 export type EdgeUdpRouteDto = z.input<typeof edgeUdpRouteSchema>;
 
 export const edgeRouteSnapshotSchema = contract(
-	'EdgeRouteSnapshotDto',
+	'EdgeRouteSnapshot',
 	z.object({
 		edgeId: z.uuid(),
 		edgeSessionGeneration: generation,

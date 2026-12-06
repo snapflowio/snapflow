@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { type VolumeDto, VolumeState } from '@snapflow/api-client';
+import { type Volume, VolumeState } from '@snapflow/api-client';
 import * as z from 'zod';
 import {
 	type ResourceListSortAccessors,
@@ -57,15 +57,12 @@ export function isVolumeView(value: string): value is VolumeView {
 	return VOLUME_VIEW_VALUES.has(value);
 }
 
-export function matchesVolumeView(
-	volume: VolumeDto,
-	view: VolumeView
-): boolean {
+export function matchesVolumeView(volume: Volume, view: VolumeView): boolean {
 	return view === VolumeView.All || VIEW_STATES[view].has(volume.state);
 }
 
 export function volumeViewSegments(
-	volumes: readonly VolumeDto[]
+	volumes: readonly Volume[]
 ): ResourceSegment<VolumeView>[] {
 	return Object.values(VolumeView).map((view) => ({
 		value: view,
@@ -92,7 +89,7 @@ export const VOLUME_SORT_OPTIONS: readonly ResourceListSortOption<VolumeSortColu
 	];
 
 export const VOLUME_SORT_ACCESSORS: ResourceListSortAccessors<
-	VolumeDto,
+	Volume,
 	VolumeSortColumn
 > = {
 	name: (volume) => volume.name,
@@ -122,7 +119,7 @@ export const volumesSearchSchema = z.object({
 });
 
 export function matchesVolume(
-	volume: VolumeDto,
+	volume: Volume,
 	search: string,
 	states: readonly string[]
 ): boolean {

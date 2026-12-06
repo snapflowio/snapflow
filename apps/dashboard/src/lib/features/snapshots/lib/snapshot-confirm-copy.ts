@@ -7,13 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { SnapshotDto } from '@snapflow/api-client';
+import type { Snapshot } from '@snapflow/api-client';
 import type { ChipConfirmCopy } from '#lib/components/ui/chip-modal/chip-modal-confirm-target.svelte';
 import { pluralize } from '#lib/utils/text.ts';
 
-export function deleteSnapshotCopy(
-	snapshot: SnapshotDto | null
-): ChipConfirmCopy {
+export function deleteSnapshotCopy(snapshot: Snapshot | null): ChipConfirmCopy {
 	return {
 		title: 'Delete snapshot',
 		text: [
@@ -27,7 +25,7 @@ export function deleteSnapshotCopy(
 }
 
 export function deleteSnapshotsCopy(
-	snapshots: readonly SnapshotDto[]
+	snapshots: readonly Snapshot[]
 ): ChipConfirmCopy {
 	return {
 		title: 'Delete snapshots',

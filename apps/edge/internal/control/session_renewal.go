@@ -85,7 +85,7 @@ func (session *Session) create(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("parse Edge ID: %w", err)
 	}
-	result, err := session.api.CreateEdgeSessionWithResponse(ctx, apiclient.CreateEdgeSessionDto{
+	result, err := session.api.CreateEdgeSessionWithResponse(ctx, apiclient.CreateEdgeSession{
 		IssuedAt:  proof.IssuedAt,
 		Nonce:     proof.Nonce,
 		Signature: proof.Signature,

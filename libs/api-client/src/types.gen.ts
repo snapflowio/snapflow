@@ -282,7 +282,7 @@ export type AcceptLegalDocument = {
     version: string;
 };
 
-export type AcceptedMachineUsageReceiptDto = {
+export type AcceptedMachineUsageReceipt = {
     id: string;
     payloadDigest: string;
     acceptedComputeDeltaMillis: string;
@@ -297,7 +297,7 @@ export type AcceptedMachineUsageReceiptDto = {
     acceptedInternetIngressDeltaBytes: string;
 };
 
-export type AccountDeletionBlockersDto = {
+export type AccountDeletionBlockers = {
     /**
      * Resource kinds that must be deleted first
      */
@@ -1327,7 +1327,7 @@ export const BenchmarkTrigger = {
 
 export type BenchmarkTrigger = typeof BenchmarkTrigger[keyof typeof BenchmarkTrigger];
 
-export type BillingBudgetDto = {
+export type BillingBudget = {
     resourceVersion: number;
     monthlyLimitMicroUsd?: string;
     mode: 'alert' | 'block_new';
@@ -1350,17 +1350,17 @@ export type BillingConfig = {
     minimumDepositMicroUsd: string;
 };
 
-export type BillingDailyCostDto = {
+export type BillingDailyCost = {
     date: string;
     totalMicroUsd: string;
 };
 
-export type BillingEvidenceCountsDto = {
+export type BillingEvidenceCounts = {
     pending: number;
     corroborated: number;
 };
 
-export type BillingFundingDto = {
+export type BillingFunding = {
     /**
      * Free escrow balance of the funding wallet
      */
@@ -1401,7 +1401,7 @@ export type BillingFundingDto = {
     archivesDeleteAt?: string;
 };
 
-export type BillingLineItemDto = {
+export type BillingLineItem = {
     id: string;
     customerOrganizationId: string;
     sandboxId: string;
@@ -1441,12 +1441,12 @@ export type BillingLineItemDto = {
     sourceId: string;
 };
 
-export type BillingLineItemPageDto = {
-    items: Array<BillingLineItemDto>;
+export type BillingLineItemPage = {
+    items: Array<BillingLineItem>;
     nextCursor: string | null;
 };
 
-export type BillingMoneyBreakdownDto = {
+export type BillingMoneyBreakdown = {
     actualMicroUsd: string;
     forecastMicroUsd: string;
     forecastConfidence: 'limited' | 'developing' | 'mature';
@@ -1459,15 +1459,15 @@ export type BillingMoneyBreakdownDto = {
     warningThresholdBasisPoints?: number;
 };
 
-export type BillingOverviewDto = {
-    funding: BillingFundingDto;
-    month: BillingMoneyBreakdownDto;
+export type BillingOverview = {
+    funding: BillingFunding;
+    month: BillingMoneyBreakdown;
     admissionBlockers: Array<'funding_required' | 'funding_exhausted' | 'monthly_budget_exhausted' | 'automatic_payments_required'>;
     /**
      * Why Snapflow cannot pay hosts automatically for new sandboxes; null while automatic payments cover them or no funding wallet is linked
      */
     automaticPayments: AutomaticPaymentsGap | null;
-    daily: Array<BillingDailyCostDto>;
+    daily: Array<BillingDailyCost>;
     observedAt: string;
 };
 
@@ -1613,7 +1613,7 @@ export const BillingRestriction = {
 
 export type BillingRestriction = typeof BillingRestriction[keyof typeof BillingRestriction];
 
-export type BillingSandboxUsageDto = {
+export type BillingSandboxUsage = {
     sandboxId: string;
     /**
      * Omitted once the sandbox has been deleted.
@@ -1623,11 +1623,11 @@ export type BillingSandboxUsageDto = {
     lineCount: number;
     firstServiceStart: string;
     lastServiceThrough: string;
-    evidence: BillingEvidenceCountsDto;
+    evidence: BillingEvidenceCounts;
 };
 
-export type BillingSandboxUsagePageDto = {
-    items: Array<BillingSandboxUsageDto>;
+export type BillingSandboxUsagePage = {
+    items: Array<BillingSandboxUsage>;
     nextCursor: string | null;
     /**
      * Effective usage of every sandbox matching the filter
@@ -1722,7 +1722,7 @@ export type BuildContext = {
     downloadUrl: string;
 };
 
-export type BuildContextUploadDto = {
+export type BuildContextUpload = {
     hash: string;
     /**
      * Object key to upload the archive to
@@ -1734,7 +1734,7 @@ export type BuildContextUploadDto = {
     exists: boolean;
 };
 
-export type BuildContextUploadsDto = {
+export type BuildContextUploads = {
     /**
      * S3 endpoint URL
      */
@@ -1750,8 +1750,8 @@ export type BuildContextUploadsDto = {
     /**
      * Credential that can upload only the keys of archives that do not exist yet; absent when every archive exists
      */
-    credential?: ObjectStorageCredentialDto;
-    uploads: Array<BuildContextUploadDto>;
+    credential?: ObjectStorageCredential;
+    uploads: Array<BuildContextUpload>;
 };
 
 export type BuildInfo = {
@@ -1789,7 +1789,7 @@ export type BuildSnapshotPayload = {
     cacheRegistry: Registry;
 };
 
-export type CompleteEdgeEnrollmentDto = {
+export type CompleteEdgeEnrollment = {
     issuedAt: string;
     /**
      * Unique unpadded base64url nonce
@@ -1907,7 +1907,7 @@ export type CreateAbuseReport = {
     humanVerificationToken: string;
 };
 
-export type CreateApiKeyDto = {
+export type CreateApiKey = {
     name: string;
     /**
      * Lifetime in seconds; omit for a key that does not expire
@@ -1933,7 +1933,7 @@ export type CreateBackupResult = {
     backupSizeBytes: number;
 };
 
-export type CreateBuildContextUploadsDto = {
+export type CreateBuildContextUploads = {
     /**
      * SHA-256 hex digests of the build context archives
      */
@@ -1951,7 +1951,7 @@ export type CreateBuildInfo = {
     contextHashes?: Array<string>;
 };
 
-export type CreateCustomDomainDto = {
+export type CreateCustomDomain = {
     hostname: string;
 };
 
@@ -1978,28 +1978,28 @@ export type CreateDockerRegistry = {
     project?: string;
 };
 
-export type CreateEdgeDto = {
+export type CreateEdge = {
     name: string;
     publicHost: string;
-    tunnelAddress: EdgeTunnelAddressDto;
-    publicAddresses: Array<EdgePublicAddressDto>;
-    portInventory: EdgePortInventoryDto;
+    tunnelAddress: EdgeTunnelAddress;
+    publicAddresses: Array<EdgePublicAddress>;
+    portInventory: EdgePortInventory;
     /**
      * Defaults to the standard Edge capacity profile
      */
-    capacityProfile?: EdgeCapacityProfileDto;
+    capacityProfile?: EdgeCapacityProfile;
     supportedProtocols: Array<NetworkProtocol>;
 };
 
-export type CreateEdgeResponseDto = {
+export type CreateEdgeResponse = {
     id: string;
     name: string;
     status: EdgeStatus;
     publicHost: string;
-    tunnelAddress: EdgeTunnelAddressDto;
-    publicAddresses: Array<EdgePublicAddressDto>;
-    portInventory: EdgePortInventoryDto;
-    capacityProfile: EdgeCapacityProfileDto;
+    tunnelAddress: EdgeTunnelAddress;
+    publicAddresses: Array<EdgePublicAddress>;
+    portInventory: EdgePortInventory;
+    capacityProfile: EdgeCapacityProfile;
     supportedProtocols: Array<NetworkProtocol>;
     credentialGeneration: number;
     sessionGeneration: number;
@@ -2014,7 +2014,7 @@ export type CreateEdgeResponseDto = {
     enrollmentSecretExpiresAt: string;
 };
 
-export type CreateEdgeSessionDto = {
+export type CreateEdgeSession = {
     issuedAt: string;
     /**
      * Unique unpadded base64url nonce
@@ -2027,16 +2027,16 @@ export type CreateEdgeSessionDto = {
     edgeId: string;
 };
 
-export type CreateExposureDto = {
+export type CreateExposure = {
     name: string;
     targetPort: number;
     policy: ({
         protocol: 'http';
-    } & HttpExposurePolicyDto) | ({
+    } & HttpExposurePolicy) | ({
         protocol: 'tcp';
-    } & TcpExposurePolicyDto) | ({
+    } & TcpExposurePolicy) | ({
         protocol: 'udp';
-    } & UdpExposurePolicyDto);
+    } & UdpExposurePolicy);
 };
 
 export type CreateIspComplaint = {
@@ -2073,7 +2073,7 @@ export type CreateMachineEnrollmentKey = {
     expiresIn?: number;
 };
 
-export type CreateMachineSessionDto = {
+export type CreateMachineSession = {
     machineId: string;
 };
 
@@ -2118,7 +2118,7 @@ export type CreatePriceCard = {
     interruptibleBasisPoints?: number;
 };
 
-export type CreateProtectedAccessGrantDto = {
+export type CreateProtectedAccessGrant = {
     /**
      * Idle lifetime of the access session. The session slides by this much while it carries requests, up to a fixed absolute lifetime.
      */
@@ -2175,7 +2175,7 @@ export type CreateSandbox = {
     /**
      * Platform-managed secret bindings exposed as environment variables to every sandbox process. Values are resolved only for transient machine delivery.
      */
-    secretEnv?: Array<SecretBindingDto>;
+    secretEnv?: Array<SecretBinding>;
     /**
      * Labels for the sandbox
      */
@@ -2259,13 +2259,13 @@ export type CreateSandboxSnapshot = {
     name: string;
 };
 
-export type CreateSecretDto = {
+export type CreateSecret = {
     name: string;
     description?: string;
     value: string;
 };
 
-export type CreateSecretVersionDto = {
+export type CreateSecretVersion = {
     value: string;
 };
 
@@ -2351,7 +2351,7 @@ export type CreateWebhookEndpoint = {
     eventTypes: Array<WebhookSubscribableEventType>;
 };
 
-export type CreatedApiKeyDto = {
+export type CreatedApiKey = {
     id: string;
     /**
      * Organization the key acts for
@@ -2409,7 +2409,7 @@ export type CreatedMachineEnrollmentKey = {
     installCommand: string;
 };
 
-export type CustomDomainDto = {
+export type CustomDomain = {
     id: string;
     exposureId: string;
     hostname: string;
@@ -2434,8 +2434,8 @@ export type CustomDomainDto = {
     updatedAt: string;
 };
 
-export type CustomDomainPageDto = {
-    items: Array<CustomDomainDto>;
+export type CustomDomainPage = {
+    items: Array<CustomDomain>;
     nextCursor: string | null;
 };
 
@@ -2629,12 +2629,30 @@ export const DrainingMode = { Migrate: 'migrate', Archive: 'archive' } as const;
 
 export type DrainingMode = typeof DrainingMode[keyof typeof DrainingMode];
 
-export type EdgeAccessSessionDto = {
+export type Edge = {
+    id: string;
+    name: string;
+    status: EdgeStatus;
+    publicHost: string;
+    tunnelAddress: EdgeTunnelAddress;
+    publicAddresses: Array<EdgePublicAddress>;
+    portInventory: EdgePortInventory;
+    capacityProfile: EdgeCapacityProfile;
+    supportedProtocols: Array<NetworkProtocol>;
+    credentialGeneration: number;
+    sessionGeneration: number;
+    sessionExpiresAt?: string;
+    lastHeartbeatAt?: string;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type EdgeAccessSession = {
     sessionId: string;
     expiresAt: string;
 };
 
-export type EdgeBindingAcknowledgementDto = {
+export type EdgeBindingAcknowledgement = {
     machineId: string;
     bindingId: string;
     connectionId: string;
@@ -2642,7 +2660,7 @@ export type EdgeBindingAcknowledgementDto = {
     bindingDigest: string;
 };
 
-export type EdgeCapacityProfileDto = {
+export type EdgeCapacityProfile = {
     tunnels: number;
     httpRequests: number;
     httpConnections: number;
@@ -2654,7 +2672,7 @@ export type EdgeCapacityProfileDto = {
     packetsPerSecond: number;
 };
 
-export type EdgeCapacitySnapshotDto = {
+export type EdgeCapacitySnapshot = {
     tunnels: number;
     httpRequests: number;
     httpConnections: number;
@@ -2685,31 +2703,13 @@ export type EdgeCapacitySnapshotDto = {
     datagramsFailed: string;
 };
 
-export type EdgeDto = {
-    id: string;
-    name: string;
-    status: EdgeStatus;
-    publicHost: string;
-    tunnelAddress: EdgeTunnelAddressDto;
-    publicAddresses: Array<EdgePublicAddressDto>;
-    portInventory: EdgePortInventoryDto;
-    capacityProfile: EdgeCapacityProfileDto;
-    supportedProtocols: Array<NetworkProtocol>;
-    credentialGeneration: number;
-    sessionGeneration: number;
-    sessionExpiresAt?: string;
-    lastHeartbeatAt?: string;
-    createdAt: string;
-    updatedAt: string;
-};
-
-export type EdgeEnrollmentDto = {
+export type EdgeEnrollment = {
     edgeId: string;
     enrolledAt: string;
     credentialGeneration: number;
 };
 
-export type EdgeEnrollmentSecretDto = {
+export type EdgeEnrollmentSecret = {
     edgeId: string;
     /**
      * One-time secret returned only when it is issued
@@ -2718,26 +2718,26 @@ export type EdgeEnrollmentSecretDto = {
     enrollmentSecretExpiresAt: string;
 };
 
-export type EdgeHeartbeatDto = {
+export type EdgeHeartbeat = {
     startedAt: string;
     version: string;
     routeTableVersion: string;
-    capacity: EdgeCapacitySnapshotDto;
+    capacity: EdgeCapacitySnapshot;
     activeAccessSessionIds?: Array<string>;
-    bindingAcknowledgements?: Array<EdgeBindingAcknowledgementDto>;
-    routeListeners: Array<EdgeRouteListenerStatusDto>;
+    bindingAcknowledgements?: Array<EdgeBindingAcknowledgement>;
+    routeListeners: Array<EdgeRouteListenerStatus>;
 };
 
-export type EdgeHeartbeatResponseDto = {
+export type EdgeHeartbeatResponse = {
     edgeId: string;
     status: EdgeStatus;
-    capacityProfile: EdgeCapacityProfileDto;
+    capacityProfile: EdgeCapacityProfile;
     routeTableVersion: string;
-    accessSessions: Array<EdgeAccessSessionDto>;
+    accessSessions: Array<EdgeAccessSession>;
     revokedAccessSessionIds: Array<string>;
 };
 
-export type EdgeHttpRouteDto = {
+export type EdgeHttpRoute = {
     backendId: string;
     state: ExposureBackendState;
     machineId: string;
@@ -2756,10 +2756,10 @@ export type EdgeHttpRouteDto = {
     protocol: 'http';
     trafficWeight: number;
     hostnames: Array<string>;
-    policy: EdgeHttpRoutePolicyDto;
+    policy: EdgeHttpRoutePolicy;
 };
 
-export type EdgeHttpRoutePolicyDto = {
+export type EdgeHttpRoutePolicy = {
     visibility: ExposureVisibility;
     path: string;
     stripPath: boolean;
@@ -2780,7 +2780,7 @@ export type EdgeHttpRoutePolicyDto = {
     abuseCaseId: string | null;
 };
 
-export type EdgeMachineBindingDto = {
+export type EdgeMachineBinding = {
     machineId: string;
     machineSessionGeneration: number;
     bindingId: string;
@@ -2789,23 +2789,23 @@ export type EdgeMachineBindingDto = {
     leaseExpiresAt: string;
 };
 
-export type EdgePageDto = {
-    items: Array<EdgeDto>;
+export type EdgePage = {
+    items: Array<Edge>;
     nextCursor: string | null;
 };
 
-export type EdgePortInventoryDto = {
-    tcp: Array<NetworkPortRangeDto>;
-    udp: Array<NetworkPortRangeDto>;
+export type EdgePortInventory = {
+    tcp: Array<NetworkPortRange>;
+    udp: Array<NetworkPortRange>;
 };
 
-export type EdgePublicAddressDto = {
+export type EdgePublicAddress = {
     host: string;
     address: string;
     protocols: Array<NetworkProtocol>;
 };
 
-export type EdgeRouteListenerStatusDto = {
+export type EdgeRouteListenerStatus = {
     backendId: string;
     protocol: NetworkProtocol;
     publicPort: number;
@@ -2813,7 +2813,7 @@ export type EdgeRouteListenerStatusDto = {
     failureReason?: string;
 };
 
-export type EdgeRouteSnapshotDto = {
+export type EdgeRouteSnapshot = {
     edgeId: string;
     edgeSessionGeneration: number;
     /**
@@ -2824,13 +2824,13 @@ export type EdgeRouteSnapshotDto = {
     generatedAt: string;
     expiresAt: string;
     trustedHttpProxyCidrs: Array<string>;
-    machineBindings: Array<EdgeMachineBindingDto>;
-    httpRoutes: Array<EdgeHttpRouteDto>;
-    tcpRoutes: Array<EdgeTcpRouteDto>;
-    udpRoutes: Array<EdgeUdpRouteDto>;
+    machineBindings: Array<EdgeMachineBinding>;
+    httpRoutes: Array<EdgeHttpRoute>;
+    tcpRoutes: Array<EdgeTcpRoute>;
+    udpRoutes: Array<EdgeUdpRoute>;
 };
 
-export type EdgeSessionDto = {
+export type EdgeSession = {
     id: string;
     /**
      * One-time bearer token for this Edge session
@@ -2849,7 +2849,7 @@ export const EdgeStatus = {
 
 export type EdgeStatus = typeof EdgeStatus[keyof typeof EdgeStatus];
 
-export type EdgeTcpRouteDto = {
+export type EdgeTcpRoute = {
     backendId: string;
     state: ExposureBackendState;
     machineId: string;
@@ -2867,10 +2867,10 @@ export type EdgeTcpRouteDto = {
     leaseExpiresAt: string;
     protocol: 'tcp';
     publicPort: number;
-    policy: EdgeTcpRoutePolicyDto;
+    policy: EdgeTcpRoutePolicy;
 };
 
-export type EdgeTcpRoutePolicyDto = {
+export type EdgeTcpRoutePolicy = {
     proxyProtocol: ProxyProtocol;
     idleTimeoutSeconds: number;
     connectionLimit: number;
@@ -2899,12 +2899,12 @@ export type EdgeTlsBundle = {
     digest: string;
 };
 
-export type EdgeTunnelAddressDto = {
+export type EdgeTunnelAddress = {
     host: string;
     port: number;
 };
 
-export type EdgeUdpRouteDto = {
+export type EdgeUdpRoute = {
     backendId: string;
     state: ExposureBackendState;
     machineId: string;
@@ -2922,23 +2922,17 @@ export type EdgeUdpRouteDto = {
     leaseExpiresAt: string;
     protocol: 'udp';
     publicPort: number;
-    policy: EdgeUdpRoutePolicyDto;
+    policy: EdgeUdpRoutePolicy;
 };
 
-export type EdgeUdpRoutePolicyDto = {
+export type EdgeUdpRoutePolicy = {
     idleTimeoutSeconds: number;
     flowLimit: number;
     packetsPerSecond: number;
     maximumDatagramPayloadBytes: number;
 };
 
-export type EdgeUsageCheckpointAcknowledgementDto = {
-    usageEpoch: number;
-    sequence: string;
-    digest: string;
-};
-
-export type EdgeUsageCheckpointDto = {
+export type EdgeUsageCheckpoint = {
     /**
      * Usage epoch opened by the Edge through POST /edge/usage-epochs; the sequence restarts at 1 in each epoch
      */
@@ -2952,14 +2946,20 @@ export type EdgeUsageCheckpointDto = {
     edgeSessionGeneration: number;
     intervalStartedAt: string;
     intervalEndedAt: string;
-    samples: Array<EdgeUsageSampleDto>;
+    samples: Array<EdgeUsageSample>;
     /**
      * Unpadded base64url Ed25519 signature
      */
     signature: string;
 };
 
-export type EdgeUsageEpochDto = {
+export type EdgeUsageCheckpointAcknowledgement = {
+    usageEpoch: number;
+    sequence: string;
+    digest: string;
+};
+
+export type EdgeUsageEpoch = {
     /**
      * Newly opened usage epoch; every earlier epoch of this Edge is closed
      */
@@ -2970,7 +2970,7 @@ export type EdgeUsageEpochDto = {
     previousDigest?: string;
 };
 
-export type EdgeUsageSampleDto = {
+export type EdgeUsageSample = {
     backendId: string;
     assignmentGeneration: number;
     protocol: NetworkProtocol;
@@ -3292,6 +3292,38 @@ export type EscrowWindows = {
     payoutChangeDelaySeconds: number;
 };
 
+export type Exposure = {
+    id: string;
+    organizationId: string;
+    sandboxId: string;
+    name: string;
+    kind: ExposureKind;
+    protocol: NetworkProtocol;
+    visibility?: ExposureVisibility;
+    systemService?: SystemExposureService;
+    targetPort: number;
+    policy: ({
+        protocol: 'http';
+    } & HttpExposurePolicy) | ({
+        protocol: 'tcp';
+    } & TcpExposurePolicy) | ({
+        protocol: 'udp';
+    } & UdpExposurePolicy);
+    desiredState: ExposureDesiredState;
+    observedState: ExposureObservedState;
+    generation: number;
+    platformHostname?: string;
+    originHostname?: string;
+    /**
+     * Public address that serves a TCP or UDP exposure once it is active.
+     */
+    endpoint?: ExposureEndpoint;
+    lastError?: string;
+    systemRequestedUntil?: string;
+    createdAt: string;
+    updatedAt: string;
+};
+
 export const ExposureBackendState = {
     Pending: 'pending',
     Active: 'active',
@@ -3302,7 +3334,7 @@ export const ExposureBackendState = {
 
 export type ExposureBackendState = typeof ExposureBackendState[keyof typeof ExposureBackendState];
 
-export type ExposureCutoverDto = {
+export type ExposureCutover = {
     backendId: string;
     exposureId: string;
     edgeId: string;
@@ -3323,39 +3355,7 @@ export const ExposureDesiredState = {
 
 export type ExposureDesiredState = typeof ExposureDesiredState[keyof typeof ExposureDesiredState];
 
-export type ExposureDto = {
-    id: string;
-    organizationId: string;
-    sandboxId: string;
-    name: string;
-    kind: ExposureKind;
-    protocol: NetworkProtocol;
-    visibility?: ExposureVisibility;
-    systemService?: SystemExposureService;
-    targetPort: number;
-    policy: ({
-        protocol: 'http';
-    } & HttpExposurePolicyDto) | ({
-        protocol: 'tcp';
-    } & TcpExposurePolicyDto) | ({
-        protocol: 'udp';
-    } & UdpExposurePolicyDto);
-    desiredState: ExposureDesiredState;
-    observedState: ExposureObservedState;
-    generation: number;
-    platformHostname?: string;
-    originHostname?: string;
-    /**
-     * Public address that serves a TCP or UDP exposure once it is active.
-     */
-    endpoint?: ExposureEndpointDto;
-    lastError?: string;
-    systemRequestedUntil?: string;
-    createdAt: string;
-    updatedAt: string;
-};
-
-export type ExposureEndpointDto = {
+export type ExposureEndpoint = {
     host: string;
     port: number;
 };
@@ -3802,7 +3802,7 @@ export type HostStats = {
     topTier: MachineTier | null;
 };
 
-export type HttpExposurePolicyDto = {
+export type HttpExposurePolicy = {
     protocol: 'http';
     visibility: ExposureVisibility;
     path: string;
@@ -3871,7 +3871,7 @@ export type IssueBillingReceipt = {
     month: string;
 };
 
-export type IssueMachineTunnelCertificateDto = {
+export type IssueMachineTunnelCertificate = {
     edgeId: string;
     bindingId: string;
     bindingRevision: number;
@@ -3968,7 +3968,7 @@ export const JobErrorCode = {
 
 export type JobErrorCode = typeof JobErrorCode[keyof typeof JobErrorCode];
 
-export type JobExecutionResultDto = {
+export type JobExecutionResult = {
     outcome: 'succeeded' | 'failed';
     phase: JobLifecyclePhase;
     errorCode: JobErrorCode;
@@ -4235,7 +4235,7 @@ export type Machine = {
     /**
      * Last update transaction state reported by this machine
      */
-    updateStatus?: MachineUpdateStatusDto;
+    updateStatus?: MachineUpdateStatus;
     /**
      * The latest `snapflow doctor` checks the machine ran; null until it reports them
      */
@@ -4408,7 +4408,7 @@ export type MachineConnectionReport = {
     complete: boolean;
 };
 
-export type MachineControlPolicyDto = {
+export type MachineControlPolicy = {
     revision: number;
     issuedAt: string;
     expiresAt: string;
@@ -4437,7 +4437,7 @@ export type MachineDesiredState = {
     /**
      * The immutable machine tunnel plan; omitted when unchanged since the revision sent in If-None-Match
      */
-    tunnelPlan?: MachineTunnelPlanDto;
+    tunnelPlan?: MachineTunnelPlan;
     /**
      * The settings the host set for the machine in the dashboard; omitted when unchanged since the revision sent in If-None-Match
      */
@@ -4776,7 +4776,7 @@ export type MachineFull = {
     /**
      * Last update transaction state reported by this machine
      */
-    updateStatus?: MachineUpdateStatusDto;
+    updateStatus?: MachineUpdateStatus;
     /**
      * The latest `snapflow doctor` checks the machine ran; null until it reports them
      */
@@ -5081,7 +5081,7 @@ export type MachineIdentityStatus = {
     /**
      * Last update transaction state reported by this machine
      */
-    updateStatus?: MachineUpdateStatusDto;
+    updateStatus?: MachineUpdateStatus;
     /**
      * The latest `snapflow doctor` checks the machine ran; null until it reports them
      */
@@ -5399,13 +5399,6 @@ export const MachineQualificationCheck = {
 
 export type MachineQualificationCheck = typeof MachineQualificationCheck[keyof typeof MachineQualificationCheck];
 
-export type MachineQualificationCheckDto = {
-    checkId: string;
-    passed: boolean;
-    durationMs: number;
-    reasonCode: string;
-};
-
 export type MachineQualificationCheckResult = {
     checkId: string;
     passed: boolean;
@@ -5500,14 +5493,14 @@ export type MachineRelayFeeQuote = {
     quotedAt: string;
 };
 
-export type MachineReleaseSummaryDto = {
+export type MachineReleaseSummary = {
     digest: string;
     channel: string;
     version: string;
     installedAt: string;
 };
 
-export type MachineReliabilityEventDto = {
+export type MachineReliabilityEvent = {
     id: string;
     machineId: string;
     jobId?: string | null;
@@ -5535,8 +5528,8 @@ export type MachineReliabilityEventDto = {
     observedAt: string;
 };
 
-export type MachineReliabilityEventPageDto = {
-    items: Array<MachineReliabilityEventDto>;
+export type MachineReliabilityEventPage = {
+    items: Array<MachineReliabilityEvent>;
     nextCursor: string | null;
 };
 
@@ -5544,7 +5537,7 @@ export const MachineReliabilitySource = { Machine: 'machine', Platform: 'platfor
 
 export type MachineReliabilitySource = typeof MachineReliabilitySource[keyof typeof MachineReliabilitySource];
 
-export type MachineReportablePlacementDto = {
+export type MachineReportablePlacement = {
     placementId: string;
     sandboxId: string;
     assignmentGeneration: number;
@@ -5553,8 +5546,8 @@ export type MachineReportablePlacementDto = {
     releasedAt?: string | null;
 };
 
-export type MachineReportablePlacementPageDto = {
-    items: Array<MachineReportablePlacementDto>;
+export type MachineReportablePlacementPage = {
+    items: Array<MachineReportablePlacement>;
     nextCursor: string | null;
 };
 
@@ -5655,7 +5648,7 @@ export type MachineServiceHealth = {
     errorReason?: string;
 };
 
-export type MachineSessionDto = {
+export type MachineSession = {
     sessionId: string;
     tokenType: 'DPoP';
     /**
@@ -5829,7 +5822,7 @@ export type MachineSnapshotInventory = {
     snapshots: Array<ObservedSnapshot>;
 };
 
-export type MachineSshAccessDto = {
+export type MachineSshAccess = {
     sandboxId: string;
     expiresAt: string;
 };
@@ -5909,7 +5902,7 @@ export type MachineTrafficReport = {
     observedAt: string;
 };
 
-export type MachineTrustDto = {
+export type MachineTrust = {
     machineId: string;
     qualified: boolean;
     trustStage: MachineTrustStage;
@@ -5956,7 +5949,14 @@ export type MachineTrustDto = {
     observationWindowEndedAt?: string | null;
     qualificationState?: 'pending' | 'accepted' | 'rejected' | 'expired';
     qualificationReason?: string | null;
-    qualificationChecks: Array<MachineQualificationCheckDto>;
+    qualificationChecks: Array<MachineTrustQualificationCheck>;
+};
+
+export type MachineTrustQualificationCheck = {
+    checkId: string;
+    passed: boolean;
+    durationMs: number;
+    reasonCode: string;
 };
 
 export const MachineTrustStage = {
@@ -5968,23 +5968,7 @@ export const MachineTrustStage = {
 
 export type MachineTrustStage = typeof MachineTrustStage[keyof typeof MachineTrustStage];
 
-export type MachineTunnelBindingAcknowledgementDto = {
-    bindingId: string;
-    bindingRevision: number;
-    bindingDigest: string;
-    connectionId: string;
-    carrier: TunnelCarrier;
-    smoothedRttMilliseconds: number;
-    lossRatio: number;
-};
-
-export type MachineTunnelBindingAcknowledgementResponseDto = {
-    bindingId: string;
-    connectionId: string;
-    acceptedAt: string;
-};
-
-export type MachineTunnelBindingDto = {
+export type MachineTunnelBinding = {
     edgeId: string;
     edgeHost: string;
     edgePort: number;
@@ -5995,16 +5979,32 @@ export type MachineTunnelBindingDto = {
     targetDigest: string;
     desiredState: MachineEdgeBindingDesiredState;
     leaseExpiresAt: string;
-    targets: Array<MachineTunnelTargetDto>;
+    targets: Array<MachineTunnelTarget>;
 };
 
-export type MachineTunnelCertificateDto = {
+export type MachineTunnelBindingAcknowledgement = {
+    bindingId: string;
+    bindingRevision: number;
+    bindingDigest: string;
+    connectionId: string;
+    carrier: TunnelCarrier;
+    smoothedRttMilliseconds: number;
+    lossRatio: number;
+};
+
+export type MachineTunnelBindingAcknowledgementResponse = {
+    bindingId: string;
+    connectionId: string;
+    acceptedAt: string;
+};
+
+export type MachineTunnelCertificate = {
     certificateChain: string;
     expiresAt: string;
     spiffeId: string;
 };
 
-export type MachineTunnelPlanDto = {
+export type MachineTunnelPlan = {
     machineId: string;
     machineSessionGeneration: number;
     /**
@@ -6014,10 +6014,10 @@ export type MachineTunnelPlanDto = {
     digest: string;
     generatedAt: string;
     expiresAt: string;
-    bindings: Array<MachineTunnelBindingDto>;
+    bindings: Array<MachineTunnelBinding>;
 };
 
-export type MachineTunnelTargetDto = {
+export type MachineTunnelTarget = {
     backendId: string;
     exposureId: string;
     exposureGeneration: number;
@@ -6036,7 +6036,7 @@ export type MachineTunnelTargetDto = {
     leaseExpiresAt: string;
 };
 
-export type MachineTunnelTargetPlanAcknowledgementDto = {
+export type MachineTunnelTargetPlanAcknowledgement = {
     bindingId: string;
     bindingRevision: number;
     bindingDigest: string;
@@ -6044,7 +6044,7 @@ export type MachineTunnelTargetPlanAcknowledgementDto = {
     targetDigest: string;
 };
 
-export type MachineTunnelTargetPlanAcknowledgementResponseDto = {
+export type MachineTunnelTargetPlanAcknowledgementResponse = {
     bindingId: string;
     targetRevision: number;
     acceptedAt: string;
@@ -6102,17 +6102,17 @@ export const MachineUpdatePhase = {
 
 export type MachineUpdatePhase = typeof MachineUpdatePhase[keyof typeof MachineUpdatePhase];
 
-export type MachineUpdateStatusDto = {
+export type MachineUpdateStatus = {
     channel: string;
     phase: MachineUpdatePhase;
-    candidate?: MachineReleaseSummaryDto;
-    active?: MachineReleaseSummaryDto;
-    previous?: MachineReleaseSummaryDto;
+    candidate?: MachineReleaseSummary;
+    active?: MachineReleaseSummary;
+    previous?: MachineReleaseSummary;
     lastFailure?: string;
     updatedAt: string;
 };
 
-export type MachineUsageReceiptDto = {
+export type MachineUsageReceipt = {
     placementId: string;
     sandboxId: string;
     assignmentGeneration: number;
@@ -6273,7 +6273,7 @@ export type NetworkPolicy = {
     newConnectionsPerSecond?: number;
 };
 
-export type NetworkPortRangeDto = {
+export type NetworkPortRange = {
     from: number;
     to: number;
 };
@@ -6286,7 +6286,7 @@ export const NetworkProtocol = {
 
 export type NetworkProtocol = typeof NetworkProtocol[keyof typeof NetworkProtocol];
 
-export type ObjectStorageCredentialDto = {
+export type ObjectStorageCredential = {
     /**
      * Temporary access key ID
      */
@@ -6326,7 +6326,7 @@ export type ObservedSnapshot = {
     template?: PreparedTemplate;
 };
 
-export type OrganizationDeletionBlockersDto = {
+export type OrganizationDeletionBlockers = {
     /**
      * Resource kinds that must be deleted first
      */
@@ -6793,7 +6793,7 @@ export type PriceChangedError = {
     quote: SandboxQuote;
 };
 
-export type ProtectedAccessGrantDto = {
+export type ProtectedAccessGrant = {
     token: string;
     backendId: string;
     expiresAt: string;
@@ -6801,7 +6801,7 @@ export type ProtectedAccessGrantDto = {
     url: string;
 };
 
-export type ProtectedAccessGrantRedemptionDto = {
+export type ProtectedAccessGrantRedemption = {
     backendId: string;
     sandboxId: string;
     exposureId: string;
@@ -7104,7 +7104,7 @@ export const RecoveryStatus = {
 
 export type RecoveryStatus = typeof RecoveryStatus[keyof typeof RecoveryStatus];
 
-export type RedeemProtectedAccessGrantDto = {
+export type RedeemProtectedAccessGrant = {
     token: string;
     backendId: string;
 };
@@ -7179,7 +7179,7 @@ export type RegistryJsonWebKeySet = {
     keys: Array<RegistryJsonWebKey>;
 };
 
-export type RenewEdgeSessionDto = {
+export type RenewEdgeSession = {
     expiresAt: string;
 };
 
@@ -7194,15 +7194,15 @@ export type RenewJobLease = {
     attempt: number;
 };
 
-export type RenewMachineSessionDto = {
+export type RenewMachineSession = {
     expiresAt: string;
 };
 
-export type ReplaceSandboxSecretBindingsDto = {
-    bindings: Array<SecretBindingDto>;
+export type ReplaceSandboxSecretBindings = {
+    bindings: Array<SecretBinding>;
 };
 
-export type RequestSystemExposureDto = {
+export type RequestSystemExposure = {
     durationSeconds?: number;
 };
 
@@ -7221,7 +7221,7 @@ export type ResizeSandbox = {
     disk?: number;
 };
 
-export type ResizeVolumeDto = {
+export type ResizeVolume = {
     /**
      * New volume size in GiB. Persistent volumes cannot shrink.
      */
@@ -7232,7 +7232,7 @@ export type ResizeVolumePayload = {
     targetSizeGiB: number;
 };
 
-export type ResolveSshRelayDto = {
+export type ResolveSshRelay = {
     token: string;
 };
 
@@ -7458,7 +7458,7 @@ export type SandboxBackupSource = {
     ref: string;
 };
 
-export type SandboxBillingSummaryDto = {
+export type SandboxBillingSummary = {
     state: 'pending' | 'active';
     placementId?: string;
     assignmentGeneration?: number;
@@ -7886,17 +7886,17 @@ export const SandboxRuntimeState = {
  */
 export type SandboxRuntimeState = typeof SandboxRuntimeState[keyof typeof SandboxRuntimeState];
 
-export type SandboxSecretBindingMetadataDto = {
+export type SandboxSecretBindingMetadata = {
     name: string;
     secretId: string;
     version?: number;
     secretVersionId: string;
 };
 
-export type SandboxSecretBindingSetDto = {
+export type SandboxSecretBindingSet = {
     sandboxId: string;
     resourceVersion: number;
-    bindings: Array<SandboxSecretBindingMetadataDto>;
+    bindings: Array<SandboxSecretBindingMetadata>;
 };
 
 export type SandboxSecrets = {
@@ -7975,13 +7975,7 @@ export type SandboxVolume = {
     subpath?: string;
 };
 
-export type SecretBindingDto = {
-    name: string;
-    secretId: string;
-    version?: number;
-};
-
-export type SecretDto = {
+export type Secret = {
     id: string;
     organizationId: string;
     name: string;
@@ -7992,12 +7986,18 @@ export type SecretDto = {
     updatedAt: string;
 };
 
-export type SecretPageDto = {
-    items: Array<SecretDto>;
+export type SecretBinding = {
+    name: string;
+    secretId: string;
+    version?: number;
+};
+
+export type SecretPage = {
+    items: Array<Secret>;
     nextCursor: string | null;
 };
 
-export type SecretVersionDto = {
+export type SecretVersion = {
     id: string;
     secretId: string;
     version: number;
@@ -8006,8 +8006,8 @@ export type SecretVersionDto = {
     revokedAt: string | null;
 };
 
-export type SecretVersionPageDto = {
-    items: Array<SecretVersionDto>;
+export type SecretVersionPage = {
+    items: Array<SecretVersion>;
     nextCursor: string | null;
 };
 
@@ -8033,7 +8033,7 @@ export type SetRestrictedEvidenceAccess = {
     granted: boolean;
 };
 
-export type SetSnapshotGeneralStatusDto = {
+export type SetSnapshotGeneralStatus = {
     /**
      * Whether the snapshot is general
      */
@@ -8369,12 +8369,7 @@ export type SiweProof = {
     signature: string;
 };
 
-export type SnapshotDigestResult = {
-    hash: string;
-    sizeGB: number;
-};
-
-export type SnapshotDto = {
+export type Snapshot = {
     id: string;
     organizationId?: string;
     general: boolean;
@@ -8409,6 +8404,11 @@ export type SnapshotDto = {
     ref?: string;
 };
 
+export type SnapshotDigestResult = {
+    hash: string;
+    sizeGB: number;
+};
+
 export type SnapshotInfoResult = {
     name: string;
     sizeGB: number;
@@ -8430,7 +8430,7 @@ export const SnapshotMachineState = {
 export type SnapshotMachineState = typeof SnapshotMachineState[keyof typeof SnapshotMachineState];
 
 export type SnapshotPage = {
-    items: Array<SnapshotDto>;
+    items: Array<Snapshot>;
     nextCursor: string | null;
 };
 
@@ -8520,7 +8520,7 @@ export type SpeedtestTokenKey = {
     publicKey: string;
 };
 
-export type SshAccessDto = {
+export type SshAccess = {
     /**
      * Unique identifier for the SSH access
      */
@@ -8555,7 +8555,7 @@ export type SshAccessDto = {
     hostPublicKey: string;
 };
 
-export type SshAccessGrantDto = {
+export type SshAccessGrant = {
     /**
      * Unique identifier for the SSH access
      */
@@ -8674,7 +8674,7 @@ export const SystemRole = { Admin: 'admin', User: 'user' } as const;
 
 export type SystemRole = typeof SystemRole[keyof typeof SystemRole];
 
-export type TcpExposurePolicyDto = {
+export type TcpExposurePolicy = {
     protocol: 'tcp';
     proxyProtocol: ProxyProtocol;
     idleTimeoutSeconds: number;
@@ -8692,7 +8692,7 @@ export const TunnelCarrier = { Quic: 'quic', Http2: 'http2' } as const;
 
 export type TunnelCarrier = typeof TunnelCarrier[keyof typeof TunnelCarrier];
 
-export type UdpExposurePolicyDto = {
+export type UdpExposurePolicy = {
     protocol: 'udp';
     idleTimeoutSeconds: number;
     flowLimit: number;
@@ -8750,7 +8750,7 @@ export type UpdateAutoTopUp = {
     paused: boolean;
 };
 
-export type UpdateBillingBudgetDto = {
+export type UpdateBillingBudget = {
     monthlyLimitMicroUsd: string;
     mode: 'alert' | 'block_new';
     warningThresholdBasisPoints?: number;
@@ -8814,19 +8814,19 @@ export type UpdateDockerRegistry = {
     project?: string;
 };
 
-export type UpdateEdgeStatusDto = {
+export type UpdateEdgeStatus = {
     status: EdgeStatus;
 };
 
-export type UpdateExposureDto = {
+export type UpdateExposure = {
     targetPort: number;
     policy: ({
         protocol: 'http';
-    } & HttpExposurePolicyDto) | ({
+    } & HttpExposurePolicy) | ({
         protocol: 'tcp';
-    } & TcpExposurePolicyDto) | ({
+    } & TcpExposurePolicy) | ({
         protocol: 'udp';
-    } & UdpExposurePolicyDto);
+    } & UdpExposurePolicy);
 };
 
 export type UpdateHostProfile = {
@@ -8855,10 +8855,10 @@ export type UpdateJobStatus = {
      */
     errorMessage?: string;
     resultMetadata?: JobResult;
-    executionResult: JobExecutionResultDto;
+    executionResult: JobExecutionResult;
 };
 
-export type UpdateMachineDrainingDto = {
+export type UpdateMachineDraining = {
     /**
      * Whether the machine should drain its existing workloads
      */
@@ -8882,7 +8882,7 @@ export type UpdateMachineListing = {
     monthlyTrafficCapGb?: number | null;
 };
 
-export type UpdateMachineSchedulingDto = {
+export type UpdateMachineScheduling = {
     /**
      * Whether the machine must be excluded from new placements
      */
@@ -8989,7 +8989,7 @@ export type UpdateSandboxNetworkSettings = {
     egressBandwidthBps?: number | null;
 };
 
-export type UpdateSecretDto = {
+export type UpdateSecret = {
     name?: string;
     description?: string;
 };
@@ -9343,55 +9343,7 @@ export const VerificationReviewState = {
 
 export type VerificationReviewState = typeof VerificationReviewState[keyof typeof VerificationReviewState];
 
-export type VolumeAttachment = {
-    volumeId: string;
-    name: string;
-    sizeGiB: number;
-    filesystem: 'ext4';
-    mountPath: string;
-    subpath?: string;
-    generation: number;
-    fencingToken: string;
-};
-
-export type VolumeBackupObject = {
-    artifactId: string;
-    downloadUrl: string;
-    dataKey: string;
-};
-
-export type VolumeBackupRequest = {
-    volumeId: string;
-    artifactId: string;
-    packUpload: ObjectStorageUpload;
-    manifestUploadUrl: string;
-    dataKey: string;
-    attachmentGeneration: number;
-    fencingToken: string;
-    backupGeneration: number;
-    base?: VolumeBackupObject;
-};
-
-export type VolumeBackupResult = {
-    volumeId: string;
-    artifactId: string;
-    backupGeneration: number;
-    packSizeBytes: number;
-    manifestSizeBytes: number;
-    changedBytes: number;
-    referencedArtifactIds: Array<string>;
-};
-
-export const VolumeBackupState = {
-    None: 'none',
-    Pending: 'pending',
-    Completed: 'completed',
-    Error: 'error'
-} as const;
-
-export type VolumeBackupState = typeof VolumeBackupState[keyof typeof VolumeBackupState];
-
-export type VolumeDto = {
+export type Volume = {
     /**
      * Volume ID
      */
@@ -9454,8 +9406,56 @@ export type VolumeDto = {
     errorReason?: string | null;
 };
 
-export type VolumePageDto = {
-    items: Array<VolumeDto>;
+export type VolumeAttachment = {
+    volumeId: string;
+    name: string;
+    sizeGiB: number;
+    filesystem: 'ext4';
+    mountPath: string;
+    subpath?: string;
+    generation: number;
+    fencingToken: string;
+};
+
+export type VolumeBackupObject = {
+    artifactId: string;
+    downloadUrl: string;
+    dataKey: string;
+};
+
+export type VolumeBackupRequest = {
+    volumeId: string;
+    artifactId: string;
+    packUpload: ObjectStorageUpload;
+    manifestUploadUrl: string;
+    dataKey: string;
+    attachmentGeneration: number;
+    fencingToken: string;
+    backupGeneration: number;
+    base?: VolumeBackupObject;
+};
+
+export type VolumeBackupResult = {
+    volumeId: string;
+    artifactId: string;
+    backupGeneration: number;
+    packSizeBytes: number;
+    manifestSizeBytes: number;
+    changedBytes: number;
+    referencedArtifactIds: Array<string>;
+};
+
+export const VolumeBackupState = {
+    None: 'none',
+    Pending: 'pending',
+    Completed: 'completed',
+    Error: 'error'
+} as const;
+
+export type VolumeBackupState = typeof VolumeBackupState[keyof typeof VolumeBackupState];
+
+export type VolumePage = {
+    items: Array<Volume>;
     nextCursor: string | null;
 };
 
@@ -10091,20 +10091,20 @@ export type AdminListEdgesData = {
 };
 
 export type AdminListEdgesResponses = {
-    200: EdgePageDto;
+    200: EdgePage;
 };
 
 export type AdminListEdgesResponse = AdminListEdgesResponses[keyof AdminListEdgesResponses];
 
 export type AdminCreateEdgeData = {
-    body: CreateEdgeDto;
+    body: CreateEdge;
     path?: never;
     query?: never;
     url: '/admin/edges';
 };
 
 export type AdminCreateEdgeResponses = {
-    201: CreateEdgeResponseDto;
+    201: CreateEdgeResponse;
 };
 
 export type AdminCreateEdgeResponse = AdminCreateEdgeResponses[keyof AdminCreateEdgeResponses];
@@ -10134,13 +10134,13 @@ export type AdminReissueEdgeEnrollmentSecretData = {
 };
 
 export type AdminReissueEdgeEnrollmentSecretResponses = {
-    200: EdgeEnrollmentSecretDto;
+    200: EdgeEnrollmentSecret;
 };
 
 export type AdminReissueEdgeEnrollmentSecretResponse = AdminReissueEdgeEnrollmentSecretResponses[keyof AdminReissueEdgeEnrollmentSecretResponses];
 
 export type AdminUpdateEdgeStatusData = {
-    body: UpdateEdgeStatusDto;
+    body: UpdateEdgeStatus;
     path: {
         id: string;
     };
@@ -10149,7 +10149,7 @@ export type AdminUpdateEdgeStatusData = {
 };
 
 export type AdminUpdateEdgeStatusResponses = {
-    200: EdgeDto;
+    200: Edge;
 };
 
 export type AdminUpdateEdgeStatusResponse = AdminUpdateEdgeStatusResponses[keyof AdminUpdateEdgeStatusResponses];
@@ -10162,7 +10162,7 @@ export type AdminListExposureCutoversData = {
 };
 
 export type AdminListExposureCutoversResponses = {
-    200: Array<ExposureCutoverDto>;
+    200: Array<ExposureCutover>;
 };
 
 export type AdminListExposureCutoversResponse = AdminListExposureCutoversResponses[keyof AdminListExposureCutoversResponses];
@@ -10177,7 +10177,7 @@ export type AdminBeginExposureCutoverData = {
 };
 
 export type AdminBeginExposureCutoverResponses = {
-    200: ExposureCutoverDto;
+    200: ExposureCutover;
 };
 
 export type AdminBeginExposureCutoverResponse = AdminBeginExposureCutoverResponses[keyof AdminBeginExposureCutoverResponses];
@@ -10192,7 +10192,7 @@ export type AdminRollbackExposureCutoverData = {
 };
 
 export type AdminRollbackExposureCutoverResponses = {
-    200: ExposureCutoverDto;
+    200: ExposureCutover;
 };
 
 export type AdminRollbackExposureCutoverResponse = AdminRollbackExposureCutoverResponses[keyof AdminRollbackExposureCutoverResponses];
@@ -10207,7 +10207,7 @@ export type AdminVerifyExposureCutoverData = {
 };
 
 export type AdminVerifyExposureCutoverResponses = {
-    200: ExposureCutoverDto;
+    200: ExposureCutover;
 };
 
 export type AdminVerifyExposureCutoverResponse = AdminVerifyExposureCutoverResponses[keyof AdminVerifyExposureCutoverResponses];
@@ -10295,7 +10295,7 @@ export type AdminDeleteMachineResponses = {
 export type AdminDeleteMachineResponse = AdminDeleteMachineResponses[keyof AdminDeleteMachineResponses];
 
 export type AdminUpdateMachineDrainingData = {
-    body: UpdateMachineDrainingDto;
+    body: UpdateMachineDraining;
     path: {
         id: string;
     };
@@ -10328,13 +10328,13 @@ export type AdminListMachineReliabilityEventsData = {
 };
 
 export type AdminListMachineReliabilityEventsResponses = {
-    200: MachineReliabilityEventPageDto;
+    200: MachineReliabilityEventPage;
 };
 
 export type AdminListMachineReliabilityEventsResponse = AdminListMachineReliabilityEventsResponses[keyof AdminListMachineReliabilityEventsResponses];
 
 export type AdminUpdateMachineSchedulingData = {
-    body: UpdateMachineSchedulingDto;
+    body: UpdateMachineScheduling;
     path: {
         id: string;
     };
@@ -10737,7 +10737,7 @@ export type AdminSetMaintenanceModeResponses = {
 export type AdminSetMaintenanceModeResponse = AdminSetMaintenanceModeResponses[keyof AdminSetMaintenanceModeResponses];
 
 export type AdminSetSnapshotGeneralStatusData = {
-    body: SetSnapshotGeneralStatusDto;
+    body: SetSnapshotGeneralStatus;
     path: {
         /**
          * Snapshot ID
@@ -10752,7 +10752,7 @@ export type AdminSetSnapshotGeneralStatusResponses = {
     /**
      * Snapshot general status has been set
      */
-    200: SnapshotDto;
+    200: Snapshot;
 };
 
 export type AdminSetSnapshotGeneralStatusResponse = AdminSetSnapshotGeneralStatusResponses[keyof AdminSetSnapshotGeneralStatusResponses];
@@ -10912,14 +10912,14 @@ export type ResolveVerificationReviewResponses = {
 export type ResolveVerificationReviewResponse = ResolveVerificationReviewResponses[keyof ResolveVerificationReviewResponses];
 
 export type CreateApiKeyData = {
-    body: CreateApiKeyDto;
+    body: CreateApiKey;
     path?: never;
     query?: never;
     url: '/api-keys';
 };
 
 export type CreateApiKeyResponses = {
-    201: CreatedApiKeyDto;
+    201: CreatedApiKey;
 };
 
 export type CreateApiKeyResponse = CreateApiKeyResponses[keyof CreateApiKeyResponses];
@@ -10995,13 +10995,13 @@ export type GetBillingBudgetData = {
 };
 
 export type GetBillingBudgetResponses = {
-    200: BillingBudgetDto;
+    200: BillingBudget;
 };
 
 export type GetBillingBudgetResponse = GetBillingBudgetResponses[keyof GetBillingBudgetResponses];
 
 export type UpdateBillingBudgetData = {
-    body: UpdateBillingBudgetDto;
+    body: UpdateBillingBudget;
     headers: {
         /**
          * The budget resourceVersion the change is based on; send "0" to create the first budget
@@ -11014,7 +11014,7 @@ export type UpdateBillingBudgetData = {
 };
 
 export type UpdateBillingBudgetResponses = {
-    200: BillingBudgetDto;
+    200: BillingBudget;
 };
 
 export type UpdateBillingBudgetResponse = UpdateBillingBudgetResponses[keyof UpdateBillingBudgetResponses];
@@ -11040,7 +11040,7 @@ export type GetBillingOverviewData = {
 };
 
 export type GetBillingOverviewResponses = {
-    200: BillingOverviewDto;
+    200: BillingOverview;
 };
 
 export type GetBillingOverviewResponse = GetBillingOverviewResponses[keyof GetBillingOverviewResponses];
@@ -11152,7 +11152,7 @@ export type GetSandboxBillingSummaryData = {
 };
 
 export type GetSandboxBillingSummaryResponses = {
-    200: SandboxBillingSummaryDto;
+    200: SandboxBillingSummary;
 };
 
 export type GetSandboxBillingSummaryResponse = GetSandboxBillingSummaryResponses[keyof GetSandboxBillingSummaryResponses];
@@ -11214,7 +11214,7 @@ export type ListBillingUsageData = {
 };
 
 export type ListBillingUsageResponses = {
-    200: BillingLineItemPageDto;
+    200: BillingLineItemPage;
 };
 
 export type ListBillingUsageResponse = ListBillingUsageResponses[keyof ListBillingUsageResponses];
@@ -11273,7 +11273,7 @@ export type ListBillingSandboxUsageData = {
 };
 
 export type ListBillingSandboxUsageResponses = {
-    200: BillingSandboxUsagePageDto;
+    200: BillingSandboxUsagePage;
 };
 
 export type ListBillingSandboxUsageResponse = ListBillingSandboxUsageResponses[keyof ListBillingSandboxUsageResponses];
@@ -11288,7 +11288,7 @@ export type GetBillingSandboxUsageData = {
 };
 
 export type GetBillingSandboxUsageResponses = {
-    200: BillingSandboxUsageDto;
+    200: BillingSandboxUsage;
 };
 
 export type GetBillingSandboxUsageResponse = GetBillingSandboxUsageResponses[keyof GetBillingSandboxUsageResponses];
@@ -11303,7 +11303,7 @@ export type GetBillingLineItemData = {
 };
 
 export type GetBillingLineItemResponses = {
-    200: BillingLineItemDto;
+    200: BillingLineItem;
 };
 
 export type GetBillingLineItemResponse = GetBillingLineItemResponses[keyof GetBillingLineItemResponses];
@@ -11438,20 +11438,20 @@ export type UpdateRegistryResponses = {
 export type UpdateRegistryResponse = UpdateRegistryResponses[keyof UpdateRegistryResponses];
 
 export type CompleteEdgeEnrollmentData = {
-    body: CompleteEdgeEnrollmentDto;
+    body: CompleteEdgeEnrollment;
     path?: never;
     query?: never;
     url: '/edge/enrollment';
 };
 
 export type CompleteEdgeEnrollmentResponses = {
-    200: EdgeEnrollmentDto;
+    200: EdgeEnrollment;
 };
 
 export type CompleteEdgeEnrollmentResponse = CompleteEdgeEnrollmentResponses[keyof CompleteEdgeEnrollmentResponses];
 
 export type ReportEdgeHeartbeatData = {
-    body: EdgeHeartbeatDto;
+    body: EdgeHeartbeat;
     headers: {
         /**
          * Proves ownership of the active short-lived Edge session
@@ -11468,13 +11468,13 @@ export type ReportEdgeHeartbeatData = {
 };
 
 export type ReportEdgeHeartbeatResponses = {
-    200: EdgeHeartbeatResponseDto;
+    200: EdgeHeartbeatResponse;
 };
 
 export type ReportEdgeHeartbeatResponse = ReportEdgeHeartbeatResponses[keyof ReportEdgeHeartbeatResponses];
 
 export type RedeemProtectedAccessGrantData = {
-    body: RedeemProtectedAccessGrantDto;
+    body: RedeemProtectedAccessGrant;
     headers: {
         'x-snapflow-edge-session-token': string;
         'x-snapflow-edge-session-id': string;
@@ -11485,7 +11485,7 @@ export type RedeemProtectedAccessGrantData = {
 };
 
 export type RedeemProtectedAccessGrantResponses = {
-    200: ProtectedAccessGrantRedemptionDto;
+    200: ProtectedAccessGrantRedemption;
 };
 
 export type RedeemProtectedAccessGrantResponse = RedeemProtectedAccessGrantResponses[keyof RedeemProtectedAccessGrantResponses];
@@ -11521,20 +11521,20 @@ export type GetEdgeRouteSnapshotErrors = {
 };
 
 export type GetEdgeRouteSnapshotResponses = {
-    200: EdgeRouteSnapshotDto;
+    200: EdgeRouteSnapshot;
 };
 
 export type GetEdgeRouteSnapshotResponse = GetEdgeRouteSnapshotResponses[keyof GetEdgeRouteSnapshotResponses];
 
 export type CreateEdgeSessionData = {
-    body: CreateEdgeSessionDto;
+    body: CreateEdgeSession;
     path?: never;
     query?: never;
     url: '/edge/session';
 };
 
 export type CreateEdgeSessionResponses = {
-    201: EdgeSessionDto;
+    201: EdgeSession;
 };
 
 export type CreateEdgeSessionResponse = CreateEdgeSessionResponses[keyof CreateEdgeSessionResponses];
@@ -11557,7 +11557,7 @@ export type RenewEdgeSessionData = {
 };
 
 export type RenewEdgeSessionResponses = {
-    200: RenewEdgeSessionDto;
+    200: RenewEdgeSession;
 };
 
 export type RenewEdgeSessionResponse = RenewEdgeSessionResponses[keyof RenewEdgeSessionResponses];
@@ -11610,7 +11610,7 @@ export type GetEdgeTlsBundleResponses = {
 export type GetEdgeTlsBundleResponse = GetEdgeTlsBundleResponses[keyof GetEdgeTlsBundleResponses];
 
 export type IngestEdgeUsageCheckpointData = {
-    body: EdgeUsageCheckpointDto;
+    body: EdgeUsageCheckpoint;
     headers: {
         'x-snapflow-edge-session-token': string;
         'x-snapflow-edge-session-id': string;
@@ -11621,7 +11621,7 @@ export type IngestEdgeUsageCheckpointData = {
 };
 
 export type IngestEdgeUsageCheckpointResponses = {
-    200: EdgeUsageCheckpointAcknowledgementDto;
+    200: EdgeUsageCheckpointAcknowledgement;
 };
 
 export type IngestEdgeUsageCheckpointResponse = IngestEdgeUsageCheckpointResponses[keyof IngestEdgeUsageCheckpointResponses];
@@ -11638,7 +11638,7 @@ export type OpenEdgeUsageEpochData = {
 };
 
 export type OpenEdgeUsageEpochResponses = {
-    200: EdgeUsageEpochDto;
+    200: EdgeUsageEpoch;
 };
 
 export type OpenEdgeUsageEpochResponse = OpenEdgeUsageEpochResponses[keyof OpenEdgeUsageEpochResponses];
@@ -12073,7 +12073,7 @@ export type GetMachineControlPolicyData = {
 };
 
 export type GetMachineControlPolicyResponses = {
-    200: MachineControlPolicyDto;
+    200: MachineControlPolicy;
 };
 
 export type GetMachineControlPolicyResponse = GetMachineControlPolicyResponses[keyof GetMachineControlPolicyResponses];
@@ -12186,7 +12186,7 @@ export type MachineHealthcheckResponses = {
 };
 
 export type GetMachineIdentityStatusData = {
-    body: CreateMachineSessionDto;
+    body: CreateMachineSession;
     path?: never;
     query?: never;
     url: '/machines/identity/status';
@@ -12225,7 +12225,7 @@ export type RequestAuthenticatedMachineUpdateDrainResponses = {
 export type RequestAuthenticatedMachineUpdateDrainResponse = RequestAuthenticatedMachineUpdateDrainResponses[keyof RequestAuthenticatedMachineUpdateDrainResponses];
 
 export type ReportAuthenticatedMachineUpdateStatusData = {
-    body: MachineUpdateStatusDto;
+    body: MachineUpdateStatus;
     path?: never;
     query?: never;
     url: '/machines/me/update-status';
@@ -12393,14 +12393,14 @@ export type CloseMachineSessionResponses = {
 export type CloseMachineSessionResponse = CloseMachineSessionResponses[keyof CloseMachineSessionResponses];
 
 export type CreateMachineSessionData = {
-    body: CreateMachineSessionDto;
+    body: CreateMachineSession;
     path?: never;
     query?: never;
     url: '/machines/session';
 };
 
 export type CreateMachineSessionResponses = {
-    201: MachineSessionDto;
+    201: MachineSession;
 };
 
 export type CreateMachineSessionResponse = CreateMachineSessionResponses[keyof CreateMachineSessionResponses];
@@ -12413,7 +12413,7 @@ export type RenewMachineSessionData = {
 };
 
 export type RenewMachineSessionResponses = {
-    200: RenewMachineSessionDto;
+    200: RenewMachineSession;
 };
 
 export type RenewMachineSessionResponse = RenewMachineSessionResponses[keyof RenewMachineSessionResponses];
@@ -12525,40 +12525,40 @@ export type GetMachineSnapshotRegistryCredentialsResponses = {
 export type GetMachineSnapshotRegistryCredentialsResponse = GetMachineSnapshotRegistryCredentialsResponses[keyof GetMachineSnapshotRegistryCredentialsResponses];
 
 export type AcknowledgeMachineTunnelBindingData = {
-    body: MachineTunnelBindingAcknowledgementDto;
+    body: MachineTunnelBindingAcknowledgement;
     path?: never;
     query?: never;
     url: '/machines/tunnels/acknowledgements';
 };
 
 export type AcknowledgeMachineTunnelBindingResponses = {
-    200: MachineTunnelBindingAcknowledgementResponseDto;
+    200: MachineTunnelBindingAcknowledgementResponse;
 };
 
 export type AcknowledgeMachineTunnelBindingResponse = AcknowledgeMachineTunnelBindingResponses[keyof AcknowledgeMachineTunnelBindingResponses];
 
 export type IssueMachineTunnelCertificateData = {
-    body: IssueMachineTunnelCertificateDto;
+    body: IssueMachineTunnelCertificate;
     path?: never;
     query?: never;
     url: '/machines/tunnels/certificates';
 };
 
 export type IssueMachineTunnelCertificateResponses = {
-    201: MachineTunnelCertificateDto;
+    201: MachineTunnelCertificate;
 };
 
 export type IssueMachineTunnelCertificateResponse = IssueMachineTunnelCertificateResponses[keyof IssueMachineTunnelCertificateResponses];
 
 export type AcknowledgeMachineTunnelTargetPlanData = {
-    body: MachineTunnelTargetPlanAcknowledgementDto;
+    body: MachineTunnelTargetPlanAcknowledgement;
     path?: never;
     query?: never;
     url: '/machines/tunnels/target-plan-acknowledgements';
 };
 
 export type AcknowledgeMachineTunnelTargetPlanResponses = {
-    200: MachineTunnelTargetPlanAcknowledgementResponseDto;
+    200: MachineTunnelTargetPlanAcknowledgementResponse;
 };
 
 export type AcknowledgeMachineTunnelTargetPlanResponse = AcknowledgeMachineTunnelTargetPlanResponses[keyof AcknowledgeMachineTunnelTargetPlanResponses];
@@ -12595,20 +12595,20 @@ export type ListMachineUsagePlacementsData = {
 };
 
 export type ListMachineUsagePlacementsResponses = {
-    200: MachineReportablePlacementPageDto;
+    200: MachineReportablePlacementPage;
 };
 
 export type ListMachineUsagePlacementsResponse = ListMachineUsagePlacementsResponses[keyof ListMachineUsagePlacementsResponses];
 
 export type SubmitMachineUsageReceiptData = {
-    body: MachineUsageReceiptDto;
+    body: MachineUsageReceipt;
     path?: never;
     query?: never;
     url: '/machines/usage/receipts';
 };
 
 export type SubmitMachineUsageReceiptResponses = {
-    202: AcceptedMachineUsageReceiptDto;
+    202: AcceptedMachineUsageReceipt;
 };
 
 export type SubmitMachineUsageReceiptResponse = SubmitMachineUsageReceiptResponses[keyof SubmitMachineUsageReceiptResponses];
@@ -12657,7 +12657,7 @@ export type GetMachineByIdResponses = {
 export type GetMachineByIdResponse = GetMachineByIdResponses[keyof GetMachineByIdResponses];
 
 export type UpdateMachineDrainingData = {
-    body: UpdateMachineDrainingDto;
+    body: UpdateMachineDraining;
     path: {
         /**
          * Machine ID
@@ -12711,7 +12711,7 @@ export type RevokeMachineIdentityResponses = {
 export type RevokeMachineIdentityResponse = RevokeMachineIdentityResponses[keyof RevokeMachineIdentityResponses];
 
 export type UpdateMachineSchedulingData = {
-    body: UpdateMachineSchedulingDto;
+    body: UpdateMachineScheduling;
     path: {
         /**
          * Machine ID
@@ -12796,13 +12796,13 @@ export type GetMachineTrustData = {
 };
 
 export type GetMachineTrustResponses = {
-    200: MachineTrustDto;
+    200: MachineTrust;
 };
 
 export type GetMachineTrustResponse = GetMachineTrustResponses[keyof GetMachineTrustResponses];
 
 export type CreateBuildContextUploadsData = {
-    body: CreateBuildContextUploadsDto;
+    body: CreateBuildContextUploads;
     path?: never;
     query?: never;
     url: '/object-storage/build-context-uploads';
@@ -12812,7 +12812,7 @@ export type CreateBuildContextUploadsResponses = {
     /**
      * Upload targets and a credential for the missing archives
      */
-    200: BuildContextUploadsDto;
+    200: BuildContextUploads;
 };
 
 export type CreateBuildContextUploadsResponse = CreateBuildContextUploadsResponses[keyof CreateBuildContextUploadsResponses];
@@ -12844,7 +12844,7 @@ export type GetActiveOrganizationDeletionBlockersResponses = {
     /**
      * Resources to delete and funds to withdraw before the organization can be deleted
      */
-    200: OrganizationDeletionBlockersDto;
+    200: OrganizationDeletionBlockers;
 };
 
 export type GetActiveOrganizationDeletionBlockersResponse = GetActiveOrganizationDeletionBlockersResponses[keyof GetActiveOrganizationDeletionBlockersResponses];
@@ -13152,14 +13152,14 @@ export type QuoteSandboxResponses = {
 export type QuoteSandboxResponse = QuoteSandboxResponses[keyof QuoteSandboxResponses];
 
 export type ResolveSshAccessRelayData = {
-    body: ResolveSshRelayDto;
+    body: ResolveSshRelay;
     path?: never;
     query?: never;
     url: '/sandbox/ssh-access/relay';
 };
 
 export type ResolveSshAccessRelayResponses = {
-    200: MachineSshAccessDto;
+    200: MachineSshAccess;
 };
 
 export type ResolveSshAccessRelayResponse = ResolveSshAccessRelayResponses[keyof ResolveSshAccessRelayResponses];
@@ -13793,7 +13793,7 @@ export type ListSshAccessData = {
 };
 
 export type ListSshAccessResponses = {
-    200: Array<SshAccessGrantDto>;
+    200: Array<SshAccessGrant>;
 };
 
 export type ListSshAccessResponse = ListSshAccessResponses[keyof ListSshAccessResponses];
@@ -13816,7 +13816,7 @@ export type CreateSshAccessData = {
 };
 
 export type CreateSshAccessResponses = {
-    200: SshAccessDto;
+    200: SshAccess;
 };
 
 export type CreateSshAccessResponse = CreateSshAccessResponses[keyof CreateSshAccessResponses];
@@ -13959,13 +13959,13 @@ export type ListSandboxExposuresData = {
 };
 
 export type ListSandboxExposuresResponses = {
-    200: Array<ExposureDto>;
+    200: Array<Exposure>;
 };
 
 export type ListSandboxExposuresResponse = ListSandboxExposuresResponses[keyof ListSandboxExposuresResponses];
 
 export type CreateSandboxExposureData = {
-    body: CreateExposureDto;
+    body: CreateExposure;
     headers: {
         /**
          * Uniquely identifies one logical non-idempotent mutation and is preserved across retries
@@ -13980,7 +13980,7 @@ export type CreateSandboxExposureData = {
 };
 
 export type CreateSandboxExposureResponses = {
-    201: ExposureDto;
+    201: Exposure;
 };
 
 export type CreateSandboxExposureResponse = CreateSandboxExposureResponses[keyof CreateSandboxExposureResponses];
@@ -13996,13 +13996,13 @@ export type EnsurePreviewExposureData = {
 };
 
 export type EnsurePreviewExposureResponses = {
-    201: ExposureDto;
+    201: Exposure;
 };
 
 export type EnsurePreviewExposureResponse = EnsurePreviewExposureResponses[keyof EnsurePreviewExposureResponses];
 
 export type RequestSystemExposureData = {
-    body: RequestSystemExposureDto;
+    body: RequestSystemExposure;
     headers: {
         /**
          * Uniquely identifies one logical non-idempotent mutation and is preserved across retries
@@ -14018,7 +14018,7 @@ export type RequestSystemExposureData = {
 };
 
 export type RequestSystemExposureResponses = {
-    200: ExposureDto;
+    200: Exposure;
 };
 
 export type RequestSystemExposureResponse = RequestSystemExposureResponses[keyof RequestSystemExposureResponses];
@@ -14048,13 +14048,13 @@ export type GetSandboxExposureData = {
 };
 
 export type GetSandboxExposureResponses = {
-    200: ExposureDto;
+    200: Exposure;
 };
 
 export type GetSandboxExposureResponse = GetSandboxExposureResponses[keyof GetSandboxExposureResponses];
 
 export type UpdateSandboxExposureData = {
-    body: UpdateExposureDto;
+    body: UpdateExposure;
     path: {
         sandboxId: string;
         exposureId: string;
@@ -14064,13 +14064,13 @@ export type UpdateSandboxExposureData = {
 };
 
 export type UpdateSandboxExposureResponses = {
-    200: ExposureDto;
+    200: Exposure;
 };
 
 export type UpdateSandboxExposureResponse = UpdateSandboxExposureResponses[keyof UpdateSandboxExposureResponses];
 
 export type CreateProtectedAccessGrantData = {
-    body: CreateProtectedAccessGrantDto;
+    body: CreateProtectedAccessGrant;
     headers: {
         /**
          * Uniquely identifies one logical non-idempotent mutation and is preserved across retries
@@ -14086,7 +14086,7 @@ export type CreateProtectedAccessGrantData = {
 };
 
 export type CreateProtectedAccessGrantResponses = {
-    201: ProtectedAccessGrantDto;
+    201: ProtectedAccessGrant;
 };
 
 export type CreateProtectedAccessGrantResponse = CreateProtectedAccessGrantResponses[keyof CreateProtectedAccessGrantResponses];
@@ -14128,13 +14128,13 @@ export type ListCustomDomainsData = {
 };
 
 export type ListCustomDomainsResponses = {
-    200: CustomDomainPageDto;
+    200: CustomDomainPage;
 };
 
 export type ListCustomDomainsResponse = ListCustomDomainsResponses[keyof ListCustomDomainsResponses];
 
 export type CreateCustomDomainData = {
-    body: CreateCustomDomainDto;
+    body: CreateCustomDomain;
     headers: {
         /**
          * Uniquely identifies one logical non-idempotent mutation and is preserved across retries
@@ -14150,7 +14150,7 @@ export type CreateCustomDomainData = {
 };
 
 export type CreateCustomDomainResponses = {
-    201: CustomDomainDto;
+    201: CustomDomain;
 };
 
 export type CreateCustomDomainResponse = CreateCustomDomainResponses[keyof CreateCustomDomainResponses];
@@ -14215,13 +14215,13 @@ export type ListSecretsData = {
 };
 
 export type ListSecretsResponses = {
-    200: SecretPageDto;
+    200: SecretPage;
 };
 
 export type ListSecretsResponse = ListSecretsResponses[keyof ListSecretsResponses];
 
 export type CreateSecretData = {
-    body: CreateSecretDto;
+    body: CreateSecret;
     headers: {
         /**
          * Uniquely identifies one logical non-idempotent mutation and is preserved across retries
@@ -14234,7 +14234,7 @@ export type CreateSecretData = {
 };
 
 export type CreateSecretResponses = {
-    201: SecretDto;
+    201: Secret;
 };
 
 export type CreateSecretResponse = CreateSecretResponses[keyof CreateSecretResponses];
@@ -14249,13 +14249,13 @@ export type GetSandboxSecretBindingsData = {
 };
 
 export type GetSandboxSecretBindingsResponses = {
-    200: SandboxSecretBindingSetDto;
+    200: SandboxSecretBindingSet;
 };
 
 export type GetSandboxSecretBindingsResponse = GetSandboxSecretBindingsResponses[keyof GetSandboxSecretBindingsResponses];
 
 export type ReplaceSandboxSecretBindingsData = {
-    body: ReplaceSandboxSecretBindingsDto;
+    body: ReplaceSandboxSecretBindings;
     headers: {
         /**
          * Uniquely identifies one logical non-idempotent mutation and is preserved across retries
@@ -14274,7 +14274,7 @@ export type ReplaceSandboxSecretBindingsData = {
 };
 
 export type ReplaceSandboxSecretBindingsResponses = {
-    200: SandboxSecretBindingSetDto;
+    200: SandboxSecretBindingSet;
 };
 
 export type ReplaceSandboxSecretBindingsResponse = ReplaceSandboxSecretBindingsResponses[keyof ReplaceSandboxSecretBindingsResponses];
@@ -14310,13 +14310,13 @@ export type GetSecretData = {
 };
 
 export type GetSecretResponses = {
-    200: SecretDto;
+    200: Secret;
 };
 
 export type GetSecretResponse = GetSecretResponses[keyof GetSecretResponses];
 
 export type UpdateSecretData = {
-    body: UpdateSecretDto;
+    body: UpdateSecret;
     headers: {
         /**
          * The resourceVersion of the resource the change is based on
@@ -14331,7 +14331,7 @@ export type UpdateSecretData = {
 };
 
 export type UpdateSecretResponses = {
-    200: SecretDto;
+    200: Secret;
 };
 
 export type UpdateSecretResponse = UpdateSecretResponses[keyof UpdateSecretResponses];
@@ -14355,13 +14355,13 @@ export type ListSecretVersionsData = {
 };
 
 export type ListSecretVersionsResponses = {
-    200: SecretVersionPageDto;
+    200: SecretVersionPage;
 };
 
 export type ListSecretVersionsResponse = ListSecretVersionsResponses[keyof ListSecretVersionsResponses];
 
 export type CreateSecretVersionData = {
-    body: CreateSecretVersionDto;
+    body: CreateSecretVersion;
     headers: {
         /**
          * Uniquely identifies one logical non-idempotent mutation and is preserved across retries
@@ -14376,7 +14376,7 @@ export type CreateSecretVersionData = {
 };
 
 export type CreateSecretVersionResponses = {
-    201: SecretVersionDto;
+    201: SecretVersion;
 };
 
 export type CreateSecretVersionResponse = CreateSecretVersionResponses[keyof CreateSecretVersionResponses];
@@ -14398,7 +14398,7 @@ export type RevokeSecretVersionData = {
 };
 
 export type RevokeSecretVersionResponses = {
-    200: SecretVersionDto;
+    200: SecretVersion;
 };
 
 export type RevokeSecretVersionResponse = RevokeSecretVersionResponses[keyof RevokeSecretVersionResponses];
@@ -14719,7 +14719,7 @@ export type CreateSnapshotResponses = {
     /**
      * The snapshot has been successfully created.
      */
-    200: SnapshotDto;
+    200: Snapshot;
 };
 
 export type CreateSnapshotResponse = CreateSnapshotResponses[keyof CreateSnapshotResponses];
@@ -14781,7 +14781,7 @@ export type GetSnapshotResponses = {
     /**
      * The snapshot
      */
-    200: SnapshotDto;
+    200: Snapshot;
 };
 
 export type GetSnapshotResponse = GetSnapshotResponses[keyof GetSnapshotResponses];
@@ -14819,7 +14819,7 @@ export type ActivateSnapshotResponses = {
     /**
      * The snapshot has been successfully activated.
      */
-    200: SnapshotDto;
+    200: Snapshot;
 };
 
 export type ActivateSnapshotResponse = ActivateSnapshotResponses[keyof ActivateSnapshotResponses];
@@ -15058,7 +15058,7 @@ export type GetAccountDeletionBlockersResponses = {
     /**
      * Organizations, resources and funds to resolve before the account can be deleted
      */
-    200: AccountDeletionBlockersDto;
+    200: AccountDeletionBlockers;
 };
 
 export type GetAccountDeletionBlockersResponse = GetAccountDeletionBlockersResponses[keyof GetAccountDeletionBlockersResponses];
@@ -15122,7 +15122,7 @@ export type ListVolumesResponses = {
     /**
      * Page of volumes
      */
-    200: VolumePageDto;
+    200: VolumePage;
 };
 
 export type ListVolumesResponse = ListVolumesResponses[keyof ListVolumesResponses];
@@ -15153,7 +15153,7 @@ export type CreateVolumeResponses = {
     /**
      * The volume has been successfully created.
      */
-    200: VolumeDto;
+    200: Volume;
 };
 
 export type CreateVolumeResponse = CreateVolumeResponses[keyof CreateVolumeResponses];
@@ -15183,7 +15183,7 @@ export type GetVolumeByNameResponses = {
     /**
      * Volume details
      */
-    200: VolumeDto;
+    200: Volume;
 };
 
 export type GetVolumeByNameResponse = GetVolumeByNameResponses[keyof GetVolumeByNameResponses];
@@ -15245,13 +15245,13 @@ export type GetVolumeResponses = {
     /**
      * Volume details
      */
-    200: VolumeDto;
+    200: Volume;
 };
 
 export type GetVolumeResponse = GetVolumeResponses[keyof GetVolumeResponses];
 
 export type ResizeVolumeData = {
-    body: ResizeVolumeDto;
+    body: ResizeVolume;
     path: {
         volumeId: string;
     };
@@ -15269,7 +15269,7 @@ export type ResizeVolumeErrors = {
 export type ResizeVolumeError = ResizeVolumeErrors[keyof ResizeVolumeErrors];
 
 export type ResizeVolumeResponses = {
-    200: VolumeDto;
+    200: Volume;
 };
 
 export type ResizeVolumeResponse = ResizeVolumeResponses[keyof ResizeVolumeResponses];
@@ -15303,7 +15303,7 @@ export type RestoreVolumeErrors = {
 export type RestoreVolumeError = RestoreVolumeErrors[keyof RestoreVolumeErrors];
 
 export type RestoreVolumeResponses = {
-    200: VolumeDto;
+    200: Volume;
 };
 
 export type RestoreVolumeResponse = RestoreVolumeResponses[keyof RestoreVolumeResponses];

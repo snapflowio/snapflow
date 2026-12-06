@@ -7,10 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type {
-	OrganizationUsageOverview,
-	SnapshotDto,
-} from '@snapflow/api-client';
+import type { OrganizationUsageOverview, Snapshot } from '@snapflow/api-client';
 import { getGpuOptions } from '#lib/features/machines/lib/gpu-options.ts';
 import { type CreateSandboxValues, SOURCE } from './create-sandbox-schema.ts';
 
@@ -19,9 +16,9 @@ export type CreateSandboxFieldCorrections = Partial<
 >;
 
 export function snapshotNamed(
-	snapshots: readonly SnapshotDto[],
+	snapshots: readonly Snapshot[],
 	name: string
-): SnapshotDto | undefined {
+): Snapshot | undefined {
 	return snapshots.find((snapshot) => snapshot.name === name);
 }
 

@@ -23,7 +23,7 @@ function formatSignedMicroUsd(value: string): string {
 </script>
 
 <script lang="ts">
-import type { BillingLineItemDto } from '@snapflow/api-client';
+import type { BillingLineItem } from '@snapflow/api-client';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import {
@@ -34,7 +34,7 @@ import { formatServiceWindow } from '#lib/features/billing/lib/billing-usage.ts'
 import { formatOptionalDateTime } from '#lib/utils/format.ts';
 
 interface ChargeDetailsProps {
-	line: BillingLineItemDto;
+	line: BillingLineItem;
 }
 
 let { line }: ChargeDetailsProps = $props();

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { SecretDto } from '@snapflow/api-client';
+import type { Secret } from '@snapflow/api-client';
 import * as z from 'zod';
 import {
 	type ResourceListSortAccessors,
@@ -29,7 +29,7 @@ export const SECRET_SORT_OPTIONS: readonly ResourceListSortOption<SecretSortColu
 	];
 
 export const SECRET_SORT_ACCESSORS: ResourceListSortAccessors<
-	SecretDto,
+	Secret,
 	SecretSortColumn
 > = {
 	name: (secret) => secret.name,
@@ -44,7 +44,7 @@ export const secretsSearchSchema = z.object({
 	dir: sortDirectionSchema,
 });
 
-export function matchesSecret(secret: SecretDto, search: string): boolean {
+export function matchesSecret(secret: Secret, search: string): boolean {
 	return matchesSearch(search, [secret.name, secret.description]);
 }
 

@@ -13,8 +13,8 @@ import {
 	adminListEdges,
 	adminReissueEdgeEnrollmentSecret,
 	adminUpdateEdgeStatus,
-	type CreateEdgeDto,
-	type EdgeDto,
+	type CreateEdge,
+	type Edge,
 	type EdgeStatus,
 } from '@snapflow/api-client';
 import { adminListEdgesQueryKey } from '@snapflow/api-client/svelte-query';
@@ -22,7 +22,7 @@ import { mutationOptions } from '@tanstack/svelte-query';
 import { allPagesOptions } from '#lib/api/client/cursor-pagination.ts';
 
 interface EdgeStatusChange {
-	edge: EdgeDto;
+	edge: Edge;
 	status: EdgeStatus;
 }
 
@@ -38,7 +38,7 @@ export function adminAllEdgesQueryOptions() {
 
 export function createEdgeMutationOptions() {
 	return mutationOptions({
-		mutationFn: async (body: CreateEdgeDto) =>
+		mutationFn: async (body: CreateEdge) =>
 			(await adminCreateEdge({ body })).data,
 		meta: {
 			success: 'Edge created',
@@ -62,7 +62,7 @@ export function setEdgeStatusMutationOptions() {
 
 export function reissueEdgeSecretMutationOptions() {
 	return mutationOptions({
-		mutationFn: async (edge: EdgeDto) =>
+		mutationFn: async (edge: Edge) =>
 			(await adminReissueEdgeEnrollmentSecret({ path: { id: edge.id } })).data,
 		meta: {
 			failure: 'Failed to issue an enrollment secret',
@@ -73,7 +73,7 @@ export function reissueEdgeSecretMutationOptions() {
 
 export function deleteEdgeMutationOptions() {
 	return mutationOptions({
-		mutationFn: (edge: EdgeDto) => adminDeleteEdge({ path: { id: edge.id } }),
+		mutationFn: (edge: Edge) => adminDeleteEdge({ path: { id: edge.id } }),
 		meta: {
 			success: 'Edge deleted',
 			failure: 'Failed to delete edge',

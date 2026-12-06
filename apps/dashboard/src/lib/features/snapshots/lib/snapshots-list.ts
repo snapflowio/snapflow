@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { type SnapshotDto, SnapshotState } from '@snapflow/api-client';
+import { type Snapshot, SnapshotState } from '@snapflow/api-client';
 import * as z from 'zod';
 import {
 	type ResourceListSortAccessors,
@@ -43,7 +43,7 @@ export const SNAPSHOT_SORT_OPTIONS: readonly ResourceListSortOption<SnapshotSort
 	];
 
 export const SNAPSHOT_SORT_ACCESSORS: ResourceListSortAccessors<
-	SnapshotDto,
+	Snapshot,
 	SnapshotSortColumn
 > = {
 	name: (snapshot) => snapshot.name,
@@ -71,7 +71,7 @@ export const snapshotsSearchSchema = z.object({
 });
 
 export function matchesSnapshot(
-	snapshot: SnapshotDto,
+	snapshot: Snapshot,
 	search: string,
 	states: readonly string[]
 ): boolean {
@@ -116,14 +116,14 @@ export function isSnapshotView(value: string): value is SnapshotView {
 }
 
 export function matchesSnapshotView(
-	snapshot: SnapshotDto,
+	snapshot: Snapshot,
 	view: SnapshotView
 ): boolean {
 	return view === SnapshotView.All || VIEW_STATES[view].has(snapshot.state);
 }
 
 export function snapshotViewSegments(
-	snapshots: readonly SnapshotDto[]
+	snapshots: readonly Snapshot[]
 ): ResourceSegment<SnapshotView>[] {
 	return Object.values(SnapshotView).map((view) => ({
 		value: view,

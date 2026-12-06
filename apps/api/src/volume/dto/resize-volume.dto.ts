@@ -12,7 +12,7 @@ import * as z from 'zod';
 import { VOLUME_LIMITS } from '../constants/volume.constants';
 
 export const resizeVolumeSchema = contract(
-	'ResizeVolumeDto',
+	'ResizeVolume',
 	z.strictObject({
 		targetSizeGiB: z
 			.int()

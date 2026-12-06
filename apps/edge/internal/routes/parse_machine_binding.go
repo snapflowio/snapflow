@@ -17,7 +17,7 @@ import (
 )
 
 func parseMachineBinding(
-	input *apiclient.EdgeMachineBindingDto,
+	input *apiclient.EdgeMachineBinding,
 ) (MachineBinding, error) {
 	bindingRevision := input.BindingRevision
 	if bindingRevision < 1 {

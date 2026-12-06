@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts" module>
-import type { SecretDto } from '@snapflow/api-client';
+import type { Secret } from '@snapflow/api-client';
 import type { Snippet } from 'svelte';
 import type { ResourceSortConfig } from '#lib/components/resource/resource-options.ts';
 import type { ResourcePaginationConfig } from '#lib/components/resource/resource-pagination.ts';
@@ -23,13 +23,13 @@ const COLUMN_WIDTH = {
 } as const;
 
 interface SecretsTableProps {
-	secrets: readonly SecretDto[];
+	secrets: readonly Secret[];
 	isLoading: boolean;
 	isError: boolean;
 	openSecretId: string | null;
 	onRetry: () => void;
 	onOpen: (secretId: string) => void;
-	rowActions: (secret: SecretDto) => readonly ResourceRowAction[];
+	rowActions: (secret: Secret) => readonly ResourceRowAction[];
 	sortConfig: ResourceSortConfig;
 	pagination: ResourcePaginationConfig;
 	footer: string;
@@ -62,8 +62,8 @@ let {
 	empty,
 }: SecretsTableProps = $props();
 
-const column = resourceColumnHelper<SecretDto>();
-const columns: ResourceColumnDefs<SecretDto> = [
+const column = resourceColumnHelper<Secret>();
+const columns: ResourceColumnDefs<Secret> = [
 	column.accessor('name', {
 		header: 'Name',
 		meta: { grow: NAME_COLUMN_GROW },
@@ -101,13 +101,13 @@ const columns: ResourceColumnDefs<SecretDto> = [
 ];
 </script>
 
-{#snippet nameCell(secret: SecretDto)}
+{#snippet nameCell(secret: Secret)}
 	<span class="block min-w-0 truncate font-mono text-(--text-primary) text-xs">
 		{secret.name}
 	</span>
 {/snippet}
 
-{#snippet actionsCell(secret: SecretDto)}
+{#snippet actionsCell(secret: Secret)}
 	<ResourceRowActions
 		label={`Actions for ${secret.name}`}
 		actions={rowActions(secret)}

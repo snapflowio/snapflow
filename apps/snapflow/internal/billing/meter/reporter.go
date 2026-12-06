@@ -156,7 +156,7 @@ func (reporter *Reporter) report(ctx context.Context, sample bool) bool {
 		return false
 	}
 	if sample {
-		forEachParallel(ctx, sampleParallelism, placements, func(placement apiclient.MachineReportablePlacementDto) {
+		forEachParallel(ctx, sampleParallelism, placements, func(placement apiclient.MachineReportablePlacement) {
 			if err := reporter.readPlacement(ctx, placement); err != nil && ctx.Err() == nil {
 				reporter.log.WarnContext(
 					ctx,
@@ -171,7 +171,7 @@ func (reporter *Reporter) report(ctx context.Context, sample bool) bool {
 	return reporter.deliverPending(ctx, placements)
 }
 
-func (reporter *Reporter) readPlacement(ctx context.Context, placement apiclient.MachineReportablePlacementDto) error {
+func (reporter *Reporter) readPlacement(ctx context.Context, placement apiclient.MachineReportablePlacement) error {
 	generation, err := assignmentGeneration(placement.AssignmentGeneration)
 	if err != nil {
 		return err

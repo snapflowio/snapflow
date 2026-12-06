@@ -8,8 +8,8 @@
  */
 
 import {
-	type CreateEdgeDto,
-	type NetworkPortRangeDto,
+	type CreateEdge,
+	type NetworkPortRange,
 	NetworkProtocol,
 } from '@snapflow/api-client';
 import { NETWORKING_INPUT_LIMITS } from '@snapflow/schemas/networking/constants/networking.constants';
@@ -33,8 +33,8 @@ function parsePort(value: string): number | null {
 		: null;
 }
 
-function parsePortRanges(value: string): NetworkPortRangeDto[] | null {
-	const ranges: NetworkPortRangeDto[] = [];
+function parsePortRanges(value: string): NetworkPortRange[] | null {
+	const ranges: NetworkPortRange[] = [];
 	for (const item of value.split(LIST_SEPARATOR)) {
 		const range = item.trim();
 		if (range.length === 0) continue;
@@ -101,7 +101,7 @@ export const CREATE_EDGE_DEFAULT_VALUES: CreateEdgeValues = {
 	udpPorts: '',
 };
 
-export function createEdgeBody(values: CreateEdgeValues): CreateEdgeDto {
+export function createEdgeBody(values: CreateEdgeValues): CreateEdge {
 	const parsed = createEdgeSchema.parse(values);
 	return {
 		name: parsed.name,

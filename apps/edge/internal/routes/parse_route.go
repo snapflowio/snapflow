@@ -45,7 +45,7 @@ type routeInput struct {
 	LeaseExpiresAt       time.Time
 }
 
-func httpRouteInput(route *apiclient.EdgeHttpRouteDto) routeInput {
+func httpRouteInput(route *apiclient.EdgeHttpRoute) routeInput {
 	return routeInput{
 		BackendID: route.BackendId, State: route.State, MachineID: route.MachineId,
 		OwnerID: route.OwnerId, BindingID: route.BindingId,
@@ -57,7 +57,7 @@ func httpRouteInput(route *apiclient.EdgeHttpRouteDto) routeInput {
 	}
 }
 
-func tcpRouteInput(route *apiclient.EdgeTcpRouteDto) routeInput {
+func tcpRouteInput(route *apiclient.EdgeTcpRoute) routeInput {
 	return routeInput{
 		BackendID: route.BackendId, State: route.State, MachineID: route.MachineId,
 		OwnerID: route.OwnerId, BindingID: route.BindingId,
@@ -69,7 +69,7 @@ func tcpRouteInput(route *apiclient.EdgeTcpRouteDto) routeInput {
 	}
 }
 
-func udpRouteInput(route *apiclient.EdgeUdpRouteDto) routeInput {
+func udpRouteInput(route *apiclient.EdgeUdpRoute) routeInput {
 	return routeInput{
 		BackendID: route.BackendId, State: route.State, MachineID: route.MachineId,
 		OwnerID: route.OwnerId, BindingID: route.BindingId,

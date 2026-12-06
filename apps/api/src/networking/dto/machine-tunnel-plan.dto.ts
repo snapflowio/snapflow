@@ -23,7 +23,7 @@ const port = int32
 	.max(NETWORKING_LIMITS.maximumPort);
 
 const machineTunnelTargetSchema = contract(
-	'MachineTunnelTargetDto',
+	'MachineTunnelTarget',
 	z.object({
 		backendId: z.uuid(),
 		exposureId: z.uuid(),
@@ -47,7 +47,7 @@ const machineTunnelTargetSchema = contract(
 export type MachineTunnelTargetDto = z.input<typeof machineTunnelTargetSchema>;
 
 const machineTunnelBindingSchema = contract(
-	'MachineTunnelBindingDto',
+	'MachineTunnelBinding',
 	z.object({
 		edgeId: z.uuid(),
 		edgeHost: z.string(),
@@ -68,7 +68,7 @@ export type MachineTunnelBindingDto = z.input<
 >;
 
 export const machineTunnelPlanSchema = contract(
-	'MachineTunnelPlanDto',
+	'MachineTunnelPlan',
 	z.object({
 		machineId: z.uuid(),
 		machineSessionGeneration: generation,

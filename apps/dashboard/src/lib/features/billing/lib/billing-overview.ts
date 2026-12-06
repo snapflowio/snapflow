@@ -11,7 +11,7 @@ import {
 	type AutomaticPaymentsGap,
 	type AutoTopUp,
 	AutoTopUpStatus,
-	type BillingOverviewDto,
+	type BillingOverview,
 	type EscrowAccount,
 	EscrowSignerStatus,
 	type VoucherDelegation,
@@ -99,7 +99,7 @@ function notice<const Tone extends 'info' | 'warning' | 'error'>(
 export type BillingNotice = ReturnType<typeof notice>;
 
 export interface BillingAttentionSources {
-	overview: BillingOverviewDto | undefined;
+	overview: BillingOverview | undefined;
 	delegation: VoucherDelegation | undefined;
 	autoTopUp: AutoTopUp | undefined;
 	account?: EscrowAccount | undefined;
@@ -149,7 +149,7 @@ function frozenNotice(
 }
 
 function outOfFundsNotice(
-	overview: BillingOverviewDto | undefined,
+	overview: BillingOverview | undefined,
 	autoTopUp: AutoTopUp | undefined
 ): BillingNotice | null {
 	if (!overview) return null;
@@ -297,7 +297,7 @@ export function automaticPaymentsDescription(
 }
 
 function automaticPaymentsNotice(
-	overview: BillingOverviewDto | undefined
+	overview: BillingOverview | undefined
 ): BillingNotice | null {
 	const gap = overview?.automaticPayments;
 	if (!gap) return null;
@@ -344,7 +344,7 @@ function newContractNotice(
 }
 
 function budgetNotice(
-	overview: BillingOverviewDto | undefined
+	overview: BillingOverview | undefined
 ): BillingNotice | null {
 	if (!overview?.admissionBlockers.includes('monthly_budget_exhausted')) {
 		return null;
@@ -359,7 +359,7 @@ function budgetNotice(
 }
 
 function lowRunwayNotice(
-	overview: BillingOverviewDto | undefined,
+	overview: BillingOverview | undefined,
 	autoTopUp: AutoTopUp | undefined
 ): BillingNotice | null {
 	const funding = overview?.funding;

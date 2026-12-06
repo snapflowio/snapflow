@@ -31,7 +31,7 @@ export const serviceWindowShape = {
 };
 
 export const billingLineItemSchema = contract(
-	'BillingLineItemDto',
+	'BillingLineItem',
 	z.object({
 		id: z.string(),
 		customerOrganizationId: z.uuid(),
@@ -66,7 +66,7 @@ export const billingLineItemSchema = contract(
 export type BillingLineItemDto = z.input<typeof billingLineItemSchema>;
 
 export const billingLineItemPageSchema = cursorPage(
-	'BillingLineItemPageDto',
+	'BillingLineItemPage',
 	billingLineItemSchema
 );
 

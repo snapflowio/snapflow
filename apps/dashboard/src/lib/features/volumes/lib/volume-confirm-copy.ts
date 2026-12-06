@@ -7,11 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { VolumeDto } from '@snapflow/api-client';
+import type { Volume } from '@snapflow/api-client';
 import type { ChipConfirmCopy } from '#lib/components/ui/chip-modal/chip-modal-confirm-target.svelte';
 import { pluralize } from '#lib/utils/text.ts';
 
-export function deleteVolumeCopy(volume: VolumeDto | null): ChipConfirmCopy {
+export function deleteVolumeCopy(volume: Volume | null): ChipConfirmCopy {
 	return {
 		title: 'Delete volume',
 		text: [
@@ -24,9 +24,7 @@ export function deleteVolumeCopy(volume: VolumeDto | null): ChipConfirmCopy {
 	};
 }
 
-export function deleteVolumesCopy(
-	volumes: readonly VolumeDto[]
-): ChipConfirmCopy {
+export function deleteVolumesCopy(volumes: readonly Volume[]): ChipConfirmCopy {
 	return {
 		title: 'Delete volumes',
 		text: [

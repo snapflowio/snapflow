@@ -10,7 +10,7 @@
 import {
 	createProtectedAccessGrant,
 	ensurePreviewExposure,
-	type ProtectedAccessGrantDto,
+	type ProtectedAccessGrant,
 	requestSystemExposure,
 	type Sandbox,
 	type SystemExposureService,
@@ -39,7 +39,7 @@ type SandboxAccessTarget = Pick<Sandbox, 'id'>;
 export async function requestSandboxSystemAccess(
 	sandbox: SandboxAccessTarget,
 	service: SystemExposureService
-): Promise<ProtectedAccessGrantDto> {
+): Promise<ProtectedAccessGrant> {
 	const exposure = await requestSystemExposure({
 		path: { sandboxId: sandbox.id, service },
 		body: { durationSeconds: SANDBOX_ACCESS_SESSION_DURATION_SECONDS },
@@ -51,7 +51,7 @@ export async function requestSandboxSystemAccess(
 export async function requestSandboxPortAccess(
 	sandbox: SandboxAccessTarget,
 	port: number
-): Promise<ProtectedAccessGrantDto> {
+): Promise<ProtectedAccessGrant> {
 	const exposure = await ensurePreviewExposure({
 		path: { sandboxId: sandbox.id, port },
 	});
@@ -61,7 +61,7 @@ export async function requestSandboxPortAccess(
 async function grantSandboxExposureAccess(
 	sandbox: SandboxAccessTarget,
 	exposureId: string
-): Promise<ProtectedAccessGrantDto> {
+): Promise<ProtectedAccessGrant> {
 	return (
 		await createProtectedAccessGrant({
 			path: { sandboxId: sandbox.id, exposureId },

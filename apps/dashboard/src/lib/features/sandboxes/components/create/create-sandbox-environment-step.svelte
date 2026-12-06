@@ -7,13 +7,13 @@
   ~ SPDX-License-Identifier: AGPL-3.0
 -->
 <script lang="ts">
-import type { SecretDto, VolumeDto } from '@snapflow/api-client';
+import type { Secret, Volume } from '@snapflow/api-client';
 import type { CreateSandboxForm } from '#lib/features/sandboxes/state/create-sandbox-wizard.svelte.ts';
 
 interface CreateSandboxEnvironmentStepProps {
-	availableVolumes: readonly VolumeDto[];
+	availableVolumes: readonly Volume[];
 	form: CreateSandboxForm;
-	secrets: readonly SecretDto[] | undefined;
+	secrets: readonly Secret[] | undefined;
 }
 
 let { availableVolumes, form, secrets }: CreateSandboxEnvironmentStepProps =

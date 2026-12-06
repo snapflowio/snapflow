@@ -31,8 +31,8 @@ const (
 	leadingZero                    = '0'
 )
 
-func DecodeSnapshot(payload []byte) (*apiclient.EdgeRouteSnapshotDto, error) {
-	var snapshot apiclient.EdgeRouteSnapshotDto
+func DecodeSnapshot(payload []byte) (*apiclient.EdgeRouteSnapshot, error) {
+	var snapshot apiclient.EdgeRouteSnapshot
 	if err := canonicaljson.DecodeStrict(payload, &snapshot); err != nil {
 		return nil, fmt.Errorf("decode Edge route snapshot: %w", err)
 	}
@@ -40,7 +40,7 @@ func DecodeSnapshot(payload []byte) (*apiclient.EdgeRouteSnapshotDto, error) {
 }
 
 func Parse(
-	input *apiclient.EdgeRouteSnapshotDto,
+	input *apiclient.EdgeRouteSnapshot,
 	expectedEdgeID string,
 	expectedSessionGeneration int32,
 ) (*Snapshot, error) {
@@ -75,7 +75,7 @@ func Parse(
 }
 
 func validateSnapshotEnvelope(
-	input *apiclient.EdgeRouteSnapshotDto,
+	input *apiclient.EdgeRouteSnapshot,
 	expectedEdgeID string,
 	expectedSessionGeneration int32,
 ) error {
@@ -113,7 +113,7 @@ func validateSnapshotEnvelope(
 }
 
 func validateSnapshotRecipient(
-	input *apiclient.EdgeRouteSnapshotDto,
+	input *apiclient.EdgeRouteSnapshot,
 	expectedEdgeID string,
 	expectedSessionGeneration int32,
 ) error {
@@ -166,7 +166,7 @@ func parseTrustedHTTPProxies(values []string) ([]netip.Prefix, error) {
 	return result, nil
 }
 
-func (snapshot *Snapshot) addMachineBindings(inputs []apiclient.EdgeMachineBindingDto) error {
+func (snapshot *Snapshot) addMachineBindings(inputs []apiclient.EdgeMachineBinding) error {
 	for index := range inputs {
 		binding, err := parseMachineBinding(&inputs[index])
 		if err != nil {
@@ -180,7 +180,7 @@ func (snapshot *Snapshot) addMachineBindings(inputs []apiclient.EdgeMachineBindi
 	return nil
 }
 
-func (snapshot *Snapshot) addHTTPRoutes(inputs []apiclient.EdgeHttpRouteDto) {
+func (snapshot *Snapshot) addHTTPRoutes(inputs []apiclient.EdgeHttpRoute) {
 	hostnameCount := 0
 	for index := range inputs {
 		if err := snapshot.addHTTPRoute(&inputs[index], &hostnameCount); err != nil {
@@ -196,7 +196,7 @@ func (snapshot *Snapshot) addHTTPRoutes(inputs []apiclient.EdgeHttpRouteDto) {
 }
 
 func (snapshot *Snapshot) addHTTPRoute(
-	input *apiclient.EdgeHttpRouteDto,
+	input *apiclient.EdgeHttpRoute,
 	hostnameCount *int,
 ) error {
 	route, err := parseHTTPRoute(input)
@@ -216,7 +216,7 @@ func (snapshot *Snapshot) addHTTPRoute(
 	return nil
 }
 
-func (snapshot *Snapshot) addTCPRoute(input *apiclient.EdgeTcpRouteDto) error {
+func (snapshot *Snapshot) addTCPRoute(input *apiclient.EdgeTcpRoute) error {
 	route, err := parseTCPRoute(input)
 	if err != nil {
 		return err
@@ -231,7 +231,7 @@ func (snapshot *Snapshot) addTCPRoute(input *apiclient.EdgeTcpRouteDto) error {
 	return nil
 }
 
-func (snapshot *Snapshot) addUDPRoute(input *apiclient.EdgeUdpRouteDto) error {
+func (snapshot *Snapshot) addUDPRoute(input *apiclient.EdgeUdpRoute) error {
 	route, err := parseUDPRoute(input)
 	if err != nil {
 		return err

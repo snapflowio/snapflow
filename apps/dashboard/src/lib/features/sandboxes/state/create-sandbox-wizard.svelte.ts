@@ -17,7 +17,7 @@ import {
 	type SandboxPlacementAlternative,
 	type SandboxQuote,
 	type SandboxQuoteRequest,
-	type SnapshotDto,
+	type Snapshot,
 	SnapshotState,
 	VolumeState,
 } from '@snapflow/api-client';
@@ -77,7 +77,7 @@ export interface CreateSandboxWizardOptions {
 	open: boolean;
 	pinnedMachineId: string | null;
 	presetSnapshot: string | null;
-	snapshots: readonly SnapshotDto[];
+	snapshots: readonly Snapshot[];
 	usage: OrganizationUsageOverview | undefined;
 }
 

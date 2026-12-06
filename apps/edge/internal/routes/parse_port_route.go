@@ -22,7 +22,7 @@ const (
 	maximumUDPDatagramPayload  = 32 * 1024
 )
 
-func parseTCPRoute(input *apiclient.EdgeTcpRouteDto) (TCP, error) {
+func parseTCPRoute(input *apiclient.EdgeTcpRoute) (TCP, error) {
 	base, err := parseBase(tcpRouteInput(input))
 	if err != nil {
 		return TCP{}, err
@@ -56,7 +56,7 @@ func parseTCPRoute(input *apiclient.EdgeTcpRouteDto) (TCP, error) {
 	}, nil
 }
 
-func parseUDPRoute(input *apiclient.EdgeUdpRouteDto) (UDP, error) {
+func parseUDPRoute(input *apiclient.EdgeUdpRoute) (UDP, error) {
 	base, err := parseBase(udpRouteInput(input))
 	if err != nil {
 		return UDP{}, err

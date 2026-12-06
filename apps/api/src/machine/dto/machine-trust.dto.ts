@@ -33,8 +33,8 @@ import { reliabilityEvidenceValue } from '../schemas/machine-reliability-evidenc
 
 const optionalTimestamp = nullableTimestamp.optional();
 
-const machineQualificationCheckSchema = contract(
-	'MachineQualificationCheckDto',
+const machineTrustQualificationCheckSchema = contract(
+	'MachineTrustQualificationCheck',
 	z.object({
 		checkId: z.string(),
 		passed: z.boolean(),
@@ -44,7 +44,7 @@ const machineQualificationCheckSchema = contract(
 );
 
 export const machineTrustSchema = contract(
-	'MachineTrustDto',
+	'MachineTrust',
 	z.object({
 		machineId: z.string(),
 		qualified: z.boolean(),
@@ -90,7 +90,7 @@ export const machineTrustSchema = contract(
 			.nullable()
 			.optional(),
 		qualificationReason: z.string().nullable().optional(),
-		qualificationChecks: z.array(machineQualificationCheckSchema),
+		qualificationChecks: z.array(machineTrustQualificationCheckSchema),
 	})
 );
 
@@ -138,7 +138,7 @@ export function toMachineTrustDto(
 }
 
 const machineReliabilityEventSchema = contract(
-	'MachineReliabilityEventDto',
+	'MachineReliabilityEvent',
 	z.object({
 		id: z.string(),
 		machineId: z.string(),
@@ -195,7 +195,7 @@ export function toMachineReliabilityEventDto(
 }
 
 export const machineReliabilityEventPageSchema = cursorPage(
-	'MachineReliabilityEventPageDto',
+	'MachineReliabilityEventPage',
 	machineReliabilityEventSchema
 );
 

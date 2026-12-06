@@ -9,11 +9,7 @@
 
 import ImageIcon from '@lucide/svelte/icons/image';
 import ServerIcon from '@lucide/svelte/icons/server';
-import type {
-	Machine,
-	SandboxListItem,
-	SnapshotDto,
-} from '@snapflow/api-client';
+import type { Machine, SandboxListItem, Snapshot } from '@snapflow/api-client';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import type { OrganizationPermission } from '#lib/features/organizations/lib/organization-permission.ts';
@@ -94,7 +90,7 @@ export function machineScopeItem(machine: Machine): PaletteScopeItem {
 	};
 }
 
-export function snapshotScopeItem(snapshot: SnapshotDto): PaletteScopeItem {
+export function snapshotScopeItem(snapshot: Snapshot): PaletteScopeItem {
 	const search = new URLSearchParams({ [SNAPSHOT_PANEL_PARAM]: snapshot.id });
 	return {
 		id: `snapshot-${snapshot.id}`,

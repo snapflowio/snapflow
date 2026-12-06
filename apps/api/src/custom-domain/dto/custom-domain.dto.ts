@@ -18,7 +18,7 @@ import { customDomainStateSchema } from '../../networking/enums/custom-domain-st
 const VERIFICATION_RECORD_TYPES = ['CNAME', 'TXT'] as const;
 
 export const createCustomDomainSchema = contract(
-	'CreateCustomDomainDto',
+	'CreateCustomDomain',
 	z.strictObject({
 		hostname: z
 			.string()
@@ -40,7 +40,7 @@ const customDomainVerificationRecordSchema = contract(
 );
 
 export const customDomainSchema = contract(
-	'CustomDomainDto',
+	'CustomDomain',
 	z.object({
 		id: z.uuid(),
 		exposureId: z.uuid(),
@@ -70,7 +70,7 @@ export const customDomainSchema = contract(
 export type CustomDomainDto = z.input<typeof customDomainSchema>;
 
 export const customDomainPageSchema = cursorPage(
-	'CustomDomainPageDto',
+	'CustomDomainPage',
 	customDomainSchema
 );
 

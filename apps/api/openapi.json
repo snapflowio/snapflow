@@ -727,7 +727,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateEdgeDto"
+                "$ref": "#/components/schemas/CreateEdge"
               }
             }
           }
@@ -738,7 +738,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreateEdgeResponseDto"
+                  "$ref": "#/components/schemas/CreateEdgeResponse"
                 }
               }
             }
@@ -791,7 +791,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EdgePageDto"
+                  "$ref": "#/components/schemas/EdgePage"
                 }
               }
             }
@@ -862,7 +862,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EdgeEnrollmentSecretDto"
+                  "$ref": "#/components/schemas/EdgeEnrollmentSecret"
                 }
               }
             }
@@ -900,7 +900,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateEdgeStatusDto"
+                "$ref": "#/components/schemas/UpdateEdgeStatus"
               }
             }
           }
@@ -911,7 +911,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EdgeDto"
+                  "$ref": "#/components/schemas/Edge"
                 }
               }
             }
@@ -943,7 +943,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ExposureCutoverDto"
+                    "$ref": "#/components/schemas/ExposureCutover"
                   }
                 }
               }
@@ -983,7 +983,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExposureCutoverDto"
+                  "$ref": "#/components/schemas/ExposureCutover"
                 }
               }
             }
@@ -1022,7 +1022,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExposureCutoverDto"
+                  "$ref": "#/components/schemas/ExposureCutover"
                 }
               }
             }
@@ -1061,7 +1061,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExposureCutoverDto"
+                  "$ref": "#/components/schemas/ExposureCutover"
                 }
               }
             }
@@ -1302,7 +1302,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateMachineDrainingDto"
+                "$ref": "#/components/schemas/UpdateMachineDraining"
               }
             }
           }
@@ -1369,7 +1369,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineReliabilityEventPageDto"
+                  "$ref": "#/components/schemas/MachineReliabilityEventPage"
                 }
               }
             }
@@ -1407,7 +1407,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateMachineSchedulingDto"
+                "$ref": "#/components/schemas/UpdateMachineScheduling"
               }
             }
           }
@@ -2437,7 +2437,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetSnapshotGeneralStatusDto"
+                "$ref": "#/components/schemas/SetSnapshotGeneralStatus"
               }
             }
           }
@@ -2448,7 +2448,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SnapshotDto"
+                  "$ref": "#/components/schemas/Snapshot"
                 }
               }
             }
@@ -2914,7 +2914,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateApiKeyDto"
+                "$ref": "#/components/schemas/CreateApiKey"
               }
             }
           }
@@ -2925,7 +2925,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreatedApiKeyDto"
+                  "$ref": "#/components/schemas/CreatedApiKey"
                 }
               }
             }
@@ -3111,7 +3111,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BillingBudgetDto"
+                  "$ref": "#/components/schemas/BillingBudget"
                 }
               }
             }
@@ -3145,7 +3145,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateBillingBudgetDto"
+                "$ref": "#/components/schemas/UpdateBillingBudget"
               }
             }
           }
@@ -3156,7 +3156,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BillingBudgetDto"
+                  "$ref": "#/components/schemas/BillingBudget"
                 }
               }
             }
@@ -3213,7 +3213,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BillingOverviewDto"
+                  "$ref": "#/components/schemas/BillingOverview"
                 }
               }
             }
@@ -3476,7 +3476,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SandboxBillingSummaryDto"
+                  "$ref": "#/components/schemas/SandboxBillingSummary"
                 }
               }
             }
@@ -3630,7 +3630,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BillingLineItemPageDto"
+                  "$ref": "#/components/schemas/BillingLineItemPage"
                 }
               }
             }
@@ -3814,7 +3814,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BillingSandboxUsagePageDto"
+                  "$ref": "#/components/schemas/BillingSandboxUsagePage"
                 }
               }
             }
@@ -3850,7 +3850,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BillingSandboxUsageDto"
+                  "$ref": "#/components/schemas/BillingSandboxUsage"
                 }
               }
             }
@@ -3886,7 +3886,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BillingLineItemDto"
+                  "$ref": "#/components/schemas/BillingLineItem"
                 }
               }
             }
@@ -4162,7 +4162,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CompleteEdgeEnrollmentDto"
+                "$ref": "#/components/schemas/CompleteEdgeEnrollment"
               }
             }
           }
@@ -4173,7 +4173,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EdgeEnrollmentDto"
+                  "$ref": "#/components/schemas/EdgeEnrollment"
                 }
               }
             }
@@ -4214,7 +4214,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EdgeHeartbeatDto"
+                "$ref": "#/components/schemas/EdgeHeartbeat"
               }
             }
           }
@@ -4225,7 +4225,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EdgeHeartbeatResponseDto"
+                  "$ref": "#/components/schemas/EdgeHeartbeatResponse"
                 }
               }
             }
@@ -4264,7 +4264,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RedeemProtectedAccessGrantDto"
+                "$ref": "#/components/schemas/RedeemProtectedAccessGrant"
               }
             }
           }
@@ -4275,7 +4275,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProtectedAccessGrantRedemptionDto"
+                  "$ref": "#/components/schemas/ProtectedAccessGrantRedemption"
                 }
               }
             }
@@ -4337,7 +4337,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EdgeRouteSnapshotDto"
+                  "$ref": "#/components/schemas/EdgeRouteSnapshot"
                 }
               }
             }
@@ -4365,7 +4365,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateEdgeSessionDto"
+                "$ref": "#/components/schemas/CreateEdgeSession"
               }
             }
           }
@@ -4376,7 +4376,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EdgeSessionDto"
+                  "$ref": "#/components/schemas/EdgeSession"
                 }
               }
             }
@@ -4418,7 +4418,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RenewEdgeSessionDto"
+                  "$ref": "#/components/schemas/RenewEdgeSession"
                 }
               }
             }
@@ -4545,7 +4545,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EdgeUsageCheckpointDto"
+                "$ref": "#/components/schemas/EdgeUsageCheckpoint"
               }
             }
           }
@@ -4556,7 +4556,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EdgeUsageCheckpointAcknowledgementDto"
+                  "$ref": "#/components/schemas/EdgeUsageCheckpointAcknowledgement"
                 }
               }
             }
@@ -4596,7 +4596,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EdgeUsageEpochDto"
+                  "$ref": "#/components/schemas/EdgeUsageEpoch"
                 }
               }
             }
@@ -5710,7 +5710,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineControlPolicyDto"
+                  "$ref": "#/components/schemas/MachineControlPolicy"
                 }
               }
             }
@@ -5948,7 +5948,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateMachineSessionDto"
+                "$ref": "#/components/schemas/CreateMachineSession"
               }
             }
           }
@@ -6027,7 +6027,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MachineUpdateStatusDto"
+                "$ref": "#/components/schemas/MachineUpdateStatus"
               }
             }
           }
@@ -6315,7 +6315,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateMachineSessionDto"
+                "$ref": "#/components/schemas/CreateMachineSession"
               }
             }
           }
@@ -6326,7 +6326,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineSessionDto"
+                  "$ref": "#/components/schemas/MachineSession"
                 }
               }
             }
@@ -6363,7 +6363,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RenewMachineSessionDto"
+                  "$ref": "#/components/schemas/RenewMachineSession"
                 }
               }
             }
@@ -6540,7 +6540,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MachineTunnelBindingAcknowledgementDto"
+                "$ref": "#/components/schemas/MachineTunnelBindingAcknowledgement"
               }
             }
           }
@@ -6551,7 +6551,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineTunnelBindingAcknowledgementResponseDto"
+                  "$ref": "#/components/schemas/MachineTunnelBindingAcknowledgementResponse"
                 }
               }
             }
@@ -6573,7 +6573,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/IssueMachineTunnelCertificateDto"
+                "$ref": "#/components/schemas/IssueMachineTunnelCertificate"
               }
             }
           }
@@ -6584,7 +6584,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineTunnelCertificateDto"
+                  "$ref": "#/components/schemas/MachineTunnelCertificate"
                 }
               }
             }
@@ -6606,7 +6606,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MachineTunnelTargetPlanAcknowledgementDto"
+                "$ref": "#/components/schemas/MachineTunnelTargetPlanAcknowledgement"
               }
             }
           }
@@ -6617,7 +6617,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineTunnelTargetPlanAcknowledgementResponseDto"
+                  "$ref": "#/components/schemas/MachineTunnelTargetPlanAcknowledgementResponse"
                 }
               }
             }
@@ -6699,7 +6699,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineReportablePlacementPageDto"
+                  "$ref": "#/components/schemas/MachineReportablePlacementPage"
                 }
               }
             }
@@ -6721,7 +6721,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MachineUsageReceiptDto"
+                "$ref": "#/components/schemas/MachineUsageReceipt"
               }
             }
           }
@@ -6732,7 +6732,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AcceptedMachineUsageReceiptDto"
+                  "$ref": "#/components/schemas/AcceptedMachineUsageReceipt"
                 }
               }
             }
@@ -6833,7 +6833,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateMachineDrainingDto"
+                "$ref": "#/components/schemas/UpdateMachineDraining"
               }
             }
           }
@@ -6957,7 +6957,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateMachineSchedulingDto"
+                "$ref": "#/components/schemas/UpdateMachineScheduling"
               }
             }
           }
@@ -7145,7 +7145,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineTrustDto"
+                  "$ref": "#/components/schemas/MachineTrust"
                 }
               }
             }
@@ -7172,7 +7172,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateBuildContextUploadsDto"
+                "$ref": "#/components/schemas/CreateBuildContextUploads"
               }
             }
           }
@@ -7183,7 +7183,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BuildContextUploadsDto"
+                  "$ref": "#/components/schemas/BuildContextUploads"
                 }
               }
             }
@@ -7230,7 +7230,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrganizationDeletionBlockersDto"
+                  "$ref": "#/components/schemas/OrganizationDeletionBlockers"
                 }
               }
             }
@@ -7995,7 +7995,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResolveSshRelayDto"
+                "$ref": "#/components/schemas/ResolveSshRelay"
               }
             }
           }
@@ -8006,7 +8006,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineSshAccessDto"
+                  "$ref": "#/components/schemas/MachineSshAccess"
                 }
               }
             }
@@ -9138,7 +9138,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SshAccessDto"
+                  "$ref": "#/components/schemas/SshAccess"
                 }
               }
             }
@@ -9174,7 +9174,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/SshAccessGrantDto"
+                    "$ref": "#/components/schemas/SshAccessGrant"
                   }
                 }
               }
@@ -9537,7 +9537,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateExposureDto"
+                "$ref": "#/components/schemas/CreateExposure"
               }
             }
           }
@@ -9548,7 +9548,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExposureDto"
+                  "$ref": "#/components/schemas/Exposure"
                 }
               }
             }
@@ -9584,7 +9584,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ExposureDto"
+                    "$ref": "#/components/schemas/Exposure"
                   }
                 }
               }
@@ -9631,7 +9631,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExposureDto"
+                  "$ref": "#/components/schemas/Exposure"
                 }
               }
             }
@@ -9683,7 +9683,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RequestSystemExposureDto"
+                "$ref": "#/components/schemas/RequestSystemExposure"
               }
             }
           }
@@ -9694,7 +9694,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExposureDto"
+                  "$ref": "#/components/schemas/Exposure"
                 }
               }
             }
@@ -9738,7 +9738,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExposureDto"
+                  "$ref": "#/components/schemas/Exposure"
                 }
               }
             }
@@ -9779,7 +9779,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateExposureDto"
+                "$ref": "#/components/schemas/UpdateExposure"
               }
             }
           }
@@ -9790,7 +9790,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExposureDto"
+                  "$ref": "#/components/schemas/Exposure"
                 }
               }
             }
@@ -9877,7 +9877,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateProtectedAccessGrantDto"
+                "$ref": "#/components/schemas/CreateProtectedAccessGrant"
               }
             }
           }
@@ -9888,7 +9888,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProtectedAccessGrantDto"
+                  "$ref": "#/components/schemas/ProtectedAccessGrant"
                 }
               }
             }
@@ -9985,7 +9985,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateCustomDomainDto"
+                "$ref": "#/components/schemas/CreateCustomDomain"
               }
             }
           }
@@ -9996,7 +9996,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CustomDomainDto"
+                  "$ref": "#/components/schemas/CustomDomain"
                 }
               }
             }
@@ -10062,7 +10062,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CustomDomainPageDto"
+                  "$ref": "#/components/schemas/CustomDomainPage"
                 }
               }
             }
@@ -10199,7 +10199,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SecretPageDto"
+                  "$ref": "#/components/schemas/SecretPage"
                 }
               }
             }
@@ -10233,7 +10233,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateSecretDto"
+                "$ref": "#/components/schemas/CreateSecret"
               }
             }
           }
@@ -10244,7 +10244,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SecretDto"
+                  "$ref": "#/components/schemas/Secret"
                 }
               }
             }
@@ -10280,7 +10280,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SandboxSecretBindingSetDto"
+                  "$ref": "#/components/schemas/SandboxSecretBindingSet"
                 }
               }
             }
@@ -10331,7 +10331,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReplaceSandboxSecretBindingsDto"
+                "$ref": "#/components/schemas/ReplaceSandboxSecretBindings"
               }
             }
           }
@@ -10342,7 +10342,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SandboxSecretBindingSetDto"
+                  "$ref": "#/components/schemas/SandboxSecretBindingSet"
                 }
               }
             }
@@ -10378,7 +10378,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SecretDto"
+                  "$ref": "#/components/schemas/Secret"
                 }
               }
             }
@@ -10420,7 +10420,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateSecretDto"
+                "$ref": "#/components/schemas/UpdateSecret"
               }
             }
           }
@@ -10431,7 +10431,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SecretDto"
+                  "$ref": "#/components/schemas/Secret"
                 }
               }
             }
@@ -10527,7 +10527,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SecretVersionPageDto"
+                  "$ref": "#/components/schemas/SecretVersionPage"
                 }
               }
             }
@@ -10569,7 +10569,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateSecretVersionDto"
+                "$ref": "#/components/schemas/CreateSecretVersion"
               }
             }
           }
@@ -10580,7 +10580,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SecretVersionDto"
+                  "$ref": "#/components/schemas/SecretVersion"
                 }
               }
             }
@@ -10633,7 +10633,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SecretVersionDto"
+                  "$ref": "#/components/schemas/SecretVersion"
                 }
               }
             }
@@ -11224,7 +11224,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SnapshotDto"
+                  "$ref": "#/components/schemas/Snapshot"
                 }
               }
             }
@@ -11379,7 +11379,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SnapshotDto"
+                  "$ref": "#/components/schemas/Snapshot"
                 }
               }
             }
@@ -11469,7 +11469,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SnapshotDto"
+                  "$ref": "#/components/schemas/Snapshot"
                 }
               }
             }
@@ -11945,7 +11945,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccountDeletionBlockersDto"
+                  "$ref": "#/components/schemas/AccountDeletionBlockers"
                 }
               }
             }
@@ -12079,7 +12079,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VolumePageDto"
+                  "$ref": "#/components/schemas/VolumePage"
                 }
               }
             }
@@ -12135,7 +12135,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VolumeDto"
+                  "$ref": "#/components/schemas/Volume"
                 }
               }
             }
@@ -12183,7 +12183,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VolumeDto"
+                  "$ref": "#/components/schemas/Volume"
                 }
               }
             }
@@ -12231,7 +12231,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VolumeDto"
+                  "$ref": "#/components/schemas/Volume"
                 }
               }
             }
@@ -12275,7 +12275,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResizeVolumeDto"
+                "$ref": "#/components/schemas/ResizeVolume"
               }
             }
           }
@@ -12286,7 +12286,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VolumeDto"
+                  "$ref": "#/components/schemas/Volume"
                 }
               }
             }
@@ -12383,7 +12383,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VolumeDto"
+                  "$ref": "#/components/schemas/Volume"
                 }
               }
             }
@@ -13940,7 +13940,7 @@
         ],
         "additionalProperties": false
       },
-      "AcceptedMachineUsageReceiptDto": {
+      "AcceptedMachineUsageReceipt": {
         "type": "object",
         "properties": {
           "id": {
@@ -13976,7 +13976,7 @@
         ],
         "additionalProperties": false
       },
-      "AccountDeletionBlockersDto": {
+      "AccountDeletionBlockers": {
         "type": "object",
         "properties": {
           "liveResources": {
@@ -15853,7 +15853,7 @@
           "admin_request"
         ]
       },
-      "BillingBudgetDto": {
+      "BillingBudget": {
         "type": "object",
         "properties": {
           "resourceVersion": {
@@ -15914,7 +15914,7 @@
         ],
         "additionalProperties": false
       },
-      "BillingDailyCostDto": {
+      "BillingDailyCost": {
         "type": "object",
         "properties": {
           "date": {
@@ -15931,7 +15931,7 @@
         ],
         "additionalProperties": false
       },
-      "BillingEvidenceCountsDto": {
+      "BillingEvidenceCounts": {
         "type": "object",
         "properties": {
           "pending": {
@@ -15951,7 +15951,7 @@
         ],
         "additionalProperties": false
       },
-      "BillingFundingDto": {
+      "BillingFunding": {
         "type": "object",
         "properties": {
           "freeMicroUsd": {
@@ -16018,7 +16018,7 @@
         ],
         "additionalProperties": false
       },
-      "BillingLineItemDto": {
+      "BillingLineItem": {
         "type": "object",
         "properties": {
           "id": {
@@ -16167,13 +16167,13 @@
         ],
         "additionalProperties": false
       },
-      "BillingLineItemPageDto": {
+      "BillingLineItemPage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BillingLineItemDto"
+              "$ref": "#/components/schemas/BillingLineItem"
             }
           },
           "nextCursor": {
@@ -16187,7 +16187,7 @@
         ],
         "additionalProperties": false
       },
-      "BillingMoneyBreakdownDto": {
+      "BillingMoneyBreakdown": {
         "type": "object",
         "properties": {
           "actualMicroUsd": {
@@ -16232,14 +16232,14 @@
         ],
         "additionalProperties": false
       },
-      "BillingOverviewDto": {
+      "BillingOverview": {
         "type": "object",
         "properties": {
           "funding": {
-            "$ref": "#/components/schemas/BillingFundingDto"
+            "$ref": "#/components/schemas/BillingFunding"
           },
           "month": {
-            "$ref": "#/components/schemas/BillingMoneyBreakdownDto"
+            "$ref": "#/components/schemas/BillingMoneyBreakdown"
           },
           "admissionBlockers": {
             "type": "array",
@@ -16265,7 +16265,7 @@
           "daily": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BillingDailyCostDto"
+              "$ref": "#/components/schemas/BillingDailyCost"
             }
           },
           "observedAt": {
@@ -16638,7 +16638,7 @@
           "api_key_concurrency_exhausted"
         ]
       },
-      "BillingSandboxUsageDto": {
+      "BillingSandboxUsage": {
         "type": "object",
         "properties": {
           "sandboxId": {
@@ -16667,7 +16667,7 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "evidence": {
-            "$ref": "#/components/schemas/BillingEvidenceCountsDto"
+            "$ref": "#/components/schemas/BillingEvidenceCounts"
           }
         },
         "required": [
@@ -16680,13 +16680,13 @@
         ],
         "additionalProperties": false
       },
-      "BillingSandboxUsagePageDto": {
+      "BillingSandboxUsagePage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BillingSandboxUsageDto"
+              "$ref": "#/components/schemas/BillingSandboxUsage"
             }
           },
           "nextCursor": {
@@ -16889,7 +16889,7 @@
         ],
         "additionalProperties": false
       },
-      "BuildContextUploadDto": {
+      "BuildContextUpload": {
         "type": "object",
         "properties": {
           "hash": {
@@ -16913,7 +16913,7 @@
         ],
         "additionalProperties": false
       },
-      "BuildContextUploadsDto": {
+      "BuildContextUploads": {
         "type": "object",
         "properties": {
           "endpoint": {
@@ -16935,14 +16935,14 @@
             "description": "Credential that can upload only the keys of archives that do not exist yet; absent when every archive exists",
             "allOf": [
               {
-                "$ref": "#/components/schemas/ObjectStorageCredentialDto"
+                "$ref": "#/components/schemas/ObjectStorageCredential"
               }
             ]
           },
           "uploads": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BuildContextUploadDto"
+              "$ref": "#/components/schemas/BuildContextUpload"
             }
           }
         },
@@ -17055,7 +17055,7 @@
         ],
         "additionalProperties": false
       },
-      "CompleteEdgeEnrollmentDto": {
+      "CompleteEdgeEnrollment": {
         "type": "object",
         "properties": {
           "issuedAt": {
@@ -17342,7 +17342,7 @@
         ],
         "additionalProperties": false
       },
-      "CreateApiKeyDto": {
+      "CreateApiKey": {
         "type": "object",
         "properties": {
           "name": {
@@ -17435,7 +17435,7 @@
         ],
         "additionalProperties": false
       },
-      "CreateBuildContextUploadsDto": {
+      "CreateBuildContextUploads": {
         "type": "object",
         "properties": {
           "hashes": {
@@ -17486,7 +17486,7 @@
         ],
         "additionalProperties": false
       },
-      "CreateCustomDomainDto": {
+      "CreateCustomDomain": {
         "type": "object",
         "properties": {
           "hostname": {
@@ -17534,7 +17534,7 @@
         ],
         "additionalProperties": false
       },
-      "CreateEdgeDto": {
+      "CreateEdge": {
         "type": "object",
         "properties": {
           "name": {
@@ -17548,23 +17548,23 @@
             "example": "edge-us-east.example.com"
           },
           "tunnelAddress": {
-            "$ref": "#/components/schemas/EdgeTunnelAddressDto"
+            "$ref": "#/components/schemas/EdgeTunnelAddress"
           },
           "publicAddresses": {
             "minItems": 1,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EdgePublicAddressDto"
+              "$ref": "#/components/schemas/EdgePublicAddress"
             }
           },
           "portInventory": {
-            "$ref": "#/components/schemas/EdgePortInventoryDto"
+            "$ref": "#/components/schemas/EdgePortInventory"
           },
           "capacityProfile": {
             "description": "Defaults to the standard Edge capacity profile",
             "allOf": [
               {
-                "$ref": "#/components/schemas/EdgeCapacityProfileDto"
+                "$ref": "#/components/schemas/EdgeCapacityProfile"
               }
             ]
           },
@@ -17586,7 +17586,7 @@
         ],
         "additionalProperties": false
       },
-      "CreateEdgeResponseDto": {
+      "CreateEdgeResponse": {
         "type": "object",
         "properties": {
           "id": {
@@ -17604,19 +17604,19 @@
             "type": "string"
           },
           "tunnelAddress": {
-            "$ref": "#/components/schemas/EdgeTunnelAddressDto"
+            "$ref": "#/components/schemas/EdgeTunnelAddress"
           },
           "publicAddresses": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EdgePublicAddressDto"
+              "$ref": "#/components/schemas/EdgePublicAddress"
             }
           },
           "portInventory": {
-            "$ref": "#/components/schemas/EdgePortInventoryDto"
+            "$ref": "#/components/schemas/EdgePortInventory"
           },
           "capacityProfile": {
-            "$ref": "#/components/schemas/EdgeCapacityProfileDto"
+            "$ref": "#/components/schemas/EdgeCapacityProfile"
           },
           "supportedProtocols": {
             "type": "array",
@@ -17683,7 +17683,7 @@
         ],
         "additionalProperties": false
       },
-      "CreateEdgeSessionDto": {
+      "CreateEdgeSession": {
         "type": "object",
         "properties": {
           "issuedAt": {
@@ -17715,7 +17715,7 @@
         ],
         "additionalProperties": false
       },
-      "CreateExposureDto": {
+      "CreateExposure": {
         "type": "object",
         "properties": {
           "name": {
@@ -17732,21 +17732,21 @@
           "policy": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HttpExposurePolicyDto"
+                "$ref": "#/components/schemas/HttpExposurePolicy"
               },
               {
-                "$ref": "#/components/schemas/TcpExposurePolicyDto"
+                "$ref": "#/components/schemas/TcpExposurePolicy"
               },
               {
-                "$ref": "#/components/schemas/UdpExposurePolicyDto"
+                "$ref": "#/components/schemas/UdpExposurePolicy"
               }
             ],
             "discriminator": {
               "propertyName": "protocol",
               "mapping": {
-                "http": "#/components/schemas/HttpExposurePolicyDto",
-                "tcp": "#/components/schemas/TcpExposurePolicyDto",
-                "udp": "#/components/schemas/UdpExposurePolicyDto"
+                "http": "#/components/schemas/HttpExposurePolicy",
+                "tcp": "#/components/schemas/TcpExposurePolicy",
+                "udp": "#/components/schemas/UdpExposurePolicy"
               }
             }
           }
@@ -17831,7 +17831,7 @@
         ],
         "additionalProperties": false
       },
-      "CreateMachineSessionDto": {
+      "CreateMachineSession": {
         "type": "object",
         "properties": {
           "machineId": {
@@ -17968,7 +17968,7 @@
         ],
         "additionalProperties": false
       },
-      "CreateProtectedAccessGrantDto": {
+      "CreateProtectedAccessGrant": {
         "type": "object",
         "properties": {
           "sessionLifetimeSeconds": {
@@ -18078,7 +18078,7 @@
             "description": "Platform-managed secret bindings exposed as environment variables to every sandbox process. Values are resolved only for transient machine delivery.",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SecretBindingDto"
+              "$ref": "#/components/schemas/SecretBinding"
             }
           },
           "labels": {
@@ -18232,7 +18232,7 @@
         ],
         "additionalProperties": false
       },
-      "CreateSecretDto": {
+      "CreateSecret": {
         "type": "object",
         "properties": {
           "name": {
@@ -18255,7 +18255,7 @@
         ],
         "additionalProperties": false
       },
-      "CreateSecretVersionDto": {
+      "CreateSecretVersion": {
         "type": "object",
         "properties": {
           "value": {
@@ -18444,7 +18444,7 @@
         ],
         "additionalProperties": false
       },
-      "CreatedApiKeyDto": {
+      "CreatedApiKey": {
         "type": "object",
         "properties": {
           "id": {
@@ -18594,7 +18594,7 @@
         ],
         "additionalProperties": false
       },
-      "CustomDomainDto": {
+      "CustomDomain": {
         "type": "object",
         "properties": {
           "id": {
@@ -18690,13 +18690,13 @@
         ],
         "additionalProperties": false
       },
-      "CustomDomainPageDto": {
+      "CustomDomainPage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CustomDomainDto"
+              "$ref": "#/components/schemas/CustomDomain"
             }
           },
           "nextCursor": {
@@ -19152,7 +19152,93 @@
           "archive"
         ]
       },
-      "EdgeAccessSessionDto": {
+      "Edge": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EdgeStatus"
+          },
+          "publicHost": {
+            "type": "string"
+          },
+          "tunnelAddress": {
+            "$ref": "#/components/schemas/EdgeTunnelAddress"
+          },
+          "publicAddresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EdgePublicAddress"
+            }
+          },
+          "portInventory": {
+            "$ref": "#/components/schemas/EdgePortInventory"
+          },
+          "capacityProfile": {
+            "$ref": "#/components/schemas/EdgeCapacityProfile"
+          },
+          "supportedProtocols": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkProtocol"
+            }
+          },
+          "credentialGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "sessionGeneration": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sessionExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "lastHeartbeatAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "publicHost",
+          "tunnelAddress",
+          "publicAddresses",
+          "portInventory",
+          "capacityProfile",
+          "supportedProtocols",
+          "credentialGeneration",
+          "sessionGeneration",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "EdgeAccessSession": {
         "type": "object",
         "properties": {
           "sessionId": {
@@ -19172,7 +19258,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeBindingAcknowledgementDto": {
+      "EdgeBindingAcknowledgement": {
         "type": "object",
         "properties": {
           "machineId": {
@@ -19209,7 +19295,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeCapacityProfileDto": {
+      "EdgeCapacityProfile": {
         "type": "object",
         "properties": {
           "tunnels": {
@@ -19280,7 +19366,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeCapacitySnapshotDto": {
+      "EdgeCapacitySnapshot": {
         "type": "object",
         "properties": {
           "tunnels": {
@@ -19457,93 +19543,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "name": {
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/EdgeStatus"
-          },
-          "publicHost": {
-            "type": "string"
-          },
-          "tunnelAddress": {
-            "$ref": "#/components/schemas/EdgeTunnelAddressDto"
-          },
-          "publicAddresses": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EdgePublicAddressDto"
-            }
-          },
-          "portInventory": {
-            "$ref": "#/components/schemas/EdgePortInventoryDto"
-          },
-          "capacityProfile": {
-            "$ref": "#/components/schemas/EdgeCapacityProfileDto"
-          },
-          "supportedProtocols": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NetworkProtocol"
-            }
-          },
-          "credentialGeneration": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
-          "sessionGeneration": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "sessionExpiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "lastHeartbeatAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "status",
-          "publicHost",
-          "tunnelAddress",
-          "publicAddresses",
-          "portInventory",
-          "capacityProfile",
-          "supportedProtocols",
-          "credentialGeneration",
-          "sessionGeneration",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "EdgeEnrollmentDto": {
+      "EdgeEnrollment": {
         "type": "object",
         "properties": {
           "edgeId": {
@@ -19569,7 +19569,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeEnrollmentSecretDto": {
+      "EdgeEnrollmentSecret": {
         "type": "object",
         "properties": {
           "edgeId": {
@@ -19594,7 +19594,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeHeartbeatDto": {
+      "EdgeHeartbeat": {
         "type": "object",
         "properties": {
           "startedAt": {
@@ -19611,7 +19611,7 @@
             "maxLength": 128
           },
           "capacity": {
-            "$ref": "#/components/schemas/EdgeCapacitySnapshotDto"
+            "$ref": "#/components/schemas/EdgeCapacitySnapshot"
           },
           "activeAccessSessionIds": {
             "maxItems": 10000,
@@ -19626,14 +19626,14 @@
             "maxItems": 20000,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EdgeBindingAcknowledgementDto"
+              "$ref": "#/components/schemas/EdgeBindingAcknowledgement"
             }
           },
           "routeListeners": {
             "maxItems": 10000,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EdgeRouteListenerStatusDto"
+              "$ref": "#/components/schemas/EdgeRouteListenerStatus"
             }
           }
         },
@@ -19646,7 +19646,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeHeartbeatResponseDto": {
+      "EdgeHeartbeatResponse": {
         "type": "object",
         "properties": {
           "edgeId": {
@@ -19658,7 +19658,7 @@
             "$ref": "#/components/schemas/EdgeStatus"
           },
           "capacityProfile": {
-            "$ref": "#/components/schemas/EdgeCapacityProfileDto"
+            "$ref": "#/components/schemas/EdgeCapacityProfile"
           },
           "routeTableVersion": {
             "type": "string"
@@ -19666,7 +19666,7 @@
           "accessSessions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EdgeAccessSessionDto"
+              "$ref": "#/components/schemas/EdgeAccessSession"
             }
           },
           "revokedAccessSessionIds": {
@@ -19686,7 +19686,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeHttpRouteDto": {
+      "EdgeHttpRoute": {
         "type": "object",
         "properties": {
           "backendId": {
@@ -19770,7 +19770,7 @@
             }
           },
           "policy": {
-            "$ref": "#/components/schemas/EdgeHttpRoutePolicyDto"
+            "$ref": "#/components/schemas/EdgeHttpRoutePolicy"
           }
         },
         "required": [
@@ -19796,7 +19796,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeHttpRoutePolicyDto": {
+      "EdgeHttpRoutePolicy": {
         "type": "object",
         "properties": {
           "visibility": {
@@ -19880,7 +19880,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeMachineBindingDto": {
+      "EdgeMachineBinding": {
         "type": "object",
         "properties": {
           "machineId": {
@@ -19923,13 +19923,13 @@
         ],
         "additionalProperties": false
       },
-      "EdgePageDto": {
+      "EdgePage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EdgeDto"
+              "$ref": "#/components/schemas/Edge"
             }
           },
           "nextCursor": {
@@ -19943,19 +19943,19 @@
         ],
         "additionalProperties": false
       },
-      "EdgePortInventoryDto": {
+      "EdgePortInventory": {
         "type": "object",
         "properties": {
           "tcp": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/NetworkPortRangeDto"
+              "$ref": "#/components/schemas/NetworkPortRange"
             }
           },
           "udp": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/NetworkPortRangeDto"
+              "$ref": "#/components/schemas/NetworkPortRange"
             }
           }
         },
@@ -19965,7 +19965,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgePublicAddressDto": {
+      "EdgePublicAddress": {
         "type": "object",
         "properties": {
           "host": {
@@ -19993,7 +19993,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeRouteListenerStatusDto": {
+      "EdgeRouteListenerStatus": {
         "type": "object",
         "properties": {
           "backendId": {
@@ -20025,7 +20025,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeRouteSnapshotDto": {
+      "EdgeRouteSnapshot": {
         "type": "object",
         "properties": {
           "edgeId": {
@@ -20065,25 +20065,25 @@
           "machineBindings": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EdgeMachineBindingDto"
+              "$ref": "#/components/schemas/EdgeMachineBinding"
             }
           },
           "httpRoutes": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EdgeHttpRouteDto"
+              "$ref": "#/components/schemas/EdgeHttpRoute"
             }
           },
           "tcpRoutes": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EdgeTcpRouteDto"
+              "$ref": "#/components/schemas/EdgeTcpRoute"
             }
           },
           "udpRoutes": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EdgeUdpRouteDto"
+              "$ref": "#/components/schemas/EdgeUdpRoute"
             }
           }
         },
@@ -20102,7 +20102,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeSessionDto": {
+      "EdgeSession": {
         "type": "object",
         "properties": {
           "id": {
@@ -20142,7 +20142,7 @@
           "disabled"
         ]
       },
-      "EdgeTcpRouteDto": {
+      "EdgeTcpRoute": {
         "type": "object",
         "properties": {
           "backendId": {
@@ -20220,7 +20220,7 @@
             "maximum": 65535
           },
           "policy": {
-            "$ref": "#/components/schemas/EdgeTcpRoutePolicyDto"
+            "$ref": "#/components/schemas/EdgeTcpRoutePolicy"
           }
         },
         "required": [
@@ -20245,7 +20245,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeTcpRoutePolicyDto": {
+      "EdgeTcpRoutePolicy": {
         "type": "object",
         "properties": {
           "proxyProtocol": {
@@ -20302,7 +20302,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeTunnelAddressDto": {
+      "EdgeTunnelAddress": {
         "type": "object",
         "properties": {
           "host": {
@@ -20322,7 +20322,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeUdpRouteDto": {
+      "EdgeUdpRoute": {
         "type": "object",
         "properties": {
           "backendId": {
@@ -20400,7 +20400,7 @@
             "maximum": 65535
           },
           "policy": {
-            "$ref": "#/components/schemas/EdgeUdpRoutePolicyDto"
+            "$ref": "#/components/schemas/EdgeUdpRoutePolicy"
           }
         },
         "required": [
@@ -20425,7 +20425,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeUdpRoutePolicyDto": {
+      "EdgeUdpRoutePolicy": {
         "type": "object",
         "properties": {
           "idleTimeoutSeconds": {
@@ -20457,31 +20457,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeUsageCheckpointAcknowledgementDto": {
-        "type": "object",
-        "properties": {
-          "usageEpoch": {
-            "type": "integer",
-            "minimum": -2147483648,
-            "maximum": 2147483647,
-            "format": "int32"
-          },
-          "sequence": {
-            "type": "string"
-          },
-          "digest": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          }
-        },
-        "required": [
-          "usageEpoch",
-          "sequence",
-          "digest"
-        ],
-        "additionalProperties": false
-      },
-      "EdgeUsageCheckpointDto": {
+      "EdgeUsageCheckpoint": {
         "type": "object",
         "properties": {
           "usageEpoch": {
@@ -20525,7 +20501,7 @@
             "maxItems": 10000,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EdgeUsageSampleDto"
+              "$ref": "#/components/schemas/EdgeUsageSample"
             }
           },
           "signature": {
@@ -20546,7 +20522,31 @@
         ],
         "additionalProperties": false
       },
-      "EdgeUsageEpochDto": {
+      "EdgeUsageCheckpointAcknowledgement": {
+        "type": "object",
+        "properties": {
+          "usageEpoch": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "format": "int32"
+          },
+          "sequence": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "usageEpoch",
+          "sequence",
+          "digest"
+        ],
+        "additionalProperties": false
+      },
+      "EdgeUsageEpoch": {
         "type": "object",
         "properties": {
           "usageEpoch": {
@@ -20567,7 +20567,7 @@
         ],
         "additionalProperties": false
       },
-      "EdgeUsageSampleDto": {
+      "EdgeUsageSample": {
         "type": "object",
         "properties": {
           "backendId": {
@@ -21196,6 +21196,132 @@
         ],
         "additionalProperties": false
       },
+      "Exposure": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sandboxId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ExposureKind"
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/NetworkProtocol"
+          },
+          "visibility": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExposureVisibility"
+              }
+            ]
+          },
+          "systemService": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SystemExposureService"
+              }
+            ]
+          },
+          "targetPort": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "policy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HttpExposurePolicy"
+              },
+              {
+                "$ref": "#/components/schemas/TcpExposurePolicy"
+              },
+              {
+                "$ref": "#/components/schemas/UdpExposurePolicy"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "protocol",
+              "mapping": {
+                "http": "#/components/schemas/HttpExposurePolicy",
+                "tcp": "#/components/schemas/TcpExposurePolicy",
+                "udp": "#/components/schemas/UdpExposurePolicy"
+              }
+            }
+          },
+          "desiredState": {
+            "$ref": "#/components/schemas/ExposureDesiredState"
+          },
+          "observedState": {
+            "$ref": "#/components/schemas/ExposureObservedState"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "platformHostname": {
+            "type": "string"
+          },
+          "originHostname": {
+            "type": "string"
+          },
+          "endpoint": {
+            "description": "Public address that serves a TCP or UDP exposure once it is active.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExposureEndpoint"
+              }
+            ]
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "systemRequestedUntil": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "organizationId",
+          "sandboxId",
+          "name",
+          "kind",
+          "protocol",
+          "targetPort",
+          "policy",
+          "desiredState",
+          "observedState",
+          "generation",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
       "ExposureBackendState": {
         "type": "string",
         "enum": [
@@ -21206,7 +21332,7 @@
           "released"
         ]
       },
-      "ExposureCutoverDto": {
+      "ExposureCutover": {
         "type": "object",
         "properties": {
           "backendId": {
@@ -21278,133 +21404,7 @@
           "deleted"
         ]
       },
-      "ExposureDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "organizationId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "sandboxId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/ExposureKind"
-          },
-          "protocol": {
-            "$ref": "#/components/schemas/NetworkProtocol"
-          },
-          "visibility": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureVisibility"
-              }
-            ]
-          },
-          "systemService": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SystemExposureService"
-              }
-            ]
-          },
-          "targetPort": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "policy": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/HttpExposurePolicyDto"
-              },
-              {
-                "$ref": "#/components/schemas/TcpExposurePolicyDto"
-              },
-              {
-                "$ref": "#/components/schemas/UdpExposurePolicyDto"
-              }
-            ],
-            "discriminator": {
-              "propertyName": "protocol",
-              "mapping": {
-                "http": "#/components/schemas/HttpExposurePolicyDto",
-                "tcp": "#/components/schemas/TcpExposurePolicyDto",
-                "udp": "#/components/schemas/UdpExposurePolicyDto"
-              }
-            }
-          },
-          "desiredState": {
-            "$ref": "#/components/schemas/ExposureDesiredState"
-          },
-          "observedState": {
-            "$ref": "#/components/schemas/ExposureObservedState"
-          },
-          "generation": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
-          "platformHostname": {
-            "type": "string"
-          },
-          "originHostname": {
-            "type": "string"
-          },
-          "endpoint": {
-            "description": "Public address that serves a TCP or UDP exposure once it is active.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureEndpointDto"
-              }
-            ]
-          },
-          "lastError": {
-            "type": "string"
-          },
-          "systemRequestedUntil": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          }
-        },
-        "required": [
-          "id",
-          "organizationId",
-          "sandboxId",
-          "name",
-          "kind",
-          "protocol",
-          "targetPort",
-          "policy",
-          "desiredState",
-          "observedState",
-          "generation",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "ExposureEndpointDto": {
+      "ExposureEndpoint": {
         "type": "object",
         "properties": {
           "host": {
@@ -22497,7 +22497,7 @@
         ],
         "additionalProperties": false
       },
-      "HttpExposurePolicyDto": {
+      "HttpExposurePolicy": {
         "type": "object",
         "properties": {
           "protocol": {
@@ -22720,7 +22720,7 @@
         ],
         "additionalProperties": false
       },
-      "IssueMachineTunnelCertificateDto": {
+      "IssueMachineTunnelCertificate": {
         "type": "object",
         "properties": {
           "edgeId": {
@@ -22904,7 +22904,7 @@
           "restore_failed"
         ]
       },
-      "JobExecutionResultDto": {
+      "JobExecutionResult": {
         "type": "object",
         "properties": {
           "outcome": {
@@ -23454,7 +23454,7 @@
             "description": "Last update transaction state reported by this machine",
             "allOf": [
               {
-                "$ref": "#/components/schemas/MachineUpdateStatusDto"
+                "$ref": "#/components/schemas/MachineUpdateStatus"
               }
             ]
           },
@@ -23872,7 +23872,7 @@
         ],
         "additionalProperties": false
       },
-      "MachineControlPolicyDto": {
+      "MachineControlPolicy": {
         "type": "object",
         "properties": {
           "revision": {
@@ -23943,7 +23943,7 @@
             "description": "The immutable machine tunnel plan; omitted when unchanged since the revision sent in If-None-Match",
             "allOf": [
               {
-                "$ref": "#/components/schemas/MachineTunnelPlanDto"
+                "$ref": "#/components/schemas/MachineTunnelPlan"
               }
             ]
           },
@@ -24665,7 +24665,7 @@
             "description": "Last update transaction state reported by this machine",
             "allOf": [
               {
-                "$ref": "#/components/schemas/MachineUpdateStatusDto"
+                "$ref": "#/components/schemas/MachineUpdateStatus"
               }
             ]
           },
@@ -25241,7 +25241,7 @@
             "description": "Last update transaction state reported by this machine",
             "allOf": [
               {
-                "$ref": "#/components/schemas/MachineUpdateStatusDto"
+                "$ref": "#/components/schemas/MachineUpdateStatus"
               }
             ]
           },
@@ -26083,30 +26083,6 @@
           "canary_microvm"
         ]
       },
-      "MachineQualificationCheckDto": {
-        "type": "object",
-        "properties": {
-          "checkId": {
-            "type": "string"
-          },
-          "passed": {
-            "type": "boolean"
-          },
-          "durationMs": {
-            "type": "number"
-          },
-          "reasonCode": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "checkId",
-          "passed",
-          "durationMs",
-          "reasonCode"
-        ],
-        "additionalProperties": false
-      },
       "MachineQualificationCheckResult": {
         "type": "object",
         "properties": {
@@ -26429,7 +26405,7 @@
         ],
         "additionalProperties": false
       },
-      "MachineReleaseSummaryDto": {
+      "MachineReleaseSummary": {
         "type": "object",
         "properties": {
           "digest": {
@@ -26458,7 +26434,7 @@
         ],
         "additionalProperties": false
       },
-      "MachineReliabilityEventDto": {
+      "MachineReliabilityEvent": {
         "type": "object",
         "properties": {
           "id": {
@@ -26578,13 +26554,13 @@
         ],
         "additionalProperties": false
       },
-      "MachineReliabilityEventPageDto": {
+      "MachineReliabilityEventPage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MachineReliabilityEventDto"
+              "$ref": "#/components/schemas/MachineReliabilityEvent"
             }
           },
           "nextCursor": {
@@ -26605,7 +26581,7 @@
           "platform"
         ]
       },
-      "MachineReportablePlacementDto": {
+      "MachineReportablePlacement": {
         "type": "object",
         "properties": {
           "placementId": {
@@ -26647,13 +26623,13 @@
         ],
         "additionalProperties": false
       },
-      "MachineReportablePlacementPageDto": {
+      "MachineReportablePlacementPage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MachineReportablePlacementDto"
+              "$ref": "#/components/schemas/MachineReportablePlacement"
             }
           },
           "nextCursor": {
@@ -26906,7 +26882,7 @@
         ],
         "additionalProperties": false
       },
-      "MachineSessionDto": {
+      "MachineSession": {
         "type": "object",
         "properties": {
           "sessionId": {
@@ -27308,7 +27284,7 @@
         ],
         "additionalProperties": false
       },
-      "MachineSshAccessDto": {
+      "MachineSshAccess": {
         "type": "object",
         "properties": {
           "sandboxId": {
@@ -27448,7 +27424,7 @@
         ],
         "additionalProperties": false
       },
-      "MachineTrustDto": {
+      "MachineTrust": {
         "type": "object",
         "properties": {
           "machineId": {
@@ -27593,7 +27569,7 @@
           "qualificationChecks": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MachineQualificationCheckDto"
+              "$ref": "#/components/schemas/MachineTrustQualificationCheck"
             }
           }
         },
@@ -27619,6 +27595,30 @@
         ],
         "additionalProperties": false
       },
+      "MachineTrustQualificationCheck": {
+        "type": "object",
+        "properties": {
+          "checkId": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "reasonCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "checkId",
+          "passed",
+          "durationMs",
+          "reasonCode"
+        ],
+        "additionalProperties": false
+      },
       "MachineTrustStage": {
         "type": "string",
         "enum": [
@@ -27628,80 +27628,7 @@
           "recovering"
         ]
       },
-      "MachineTunnelBindingAcknowledgementDto": {
-        "type": "object",
-        "properties": {
-          "bindingId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "bindingRevision": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "format": "int32"
-          },
-          "bindingDigest": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          },
-          "connectionId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "carrier": {
-            "$ref": "#/components/schemas/TunnelCarrier"
-          },
-          "smoothedRttMilliseconds": {
-            "type": "number",
-            "minimum": 0
-          },
-          "lossRatio": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1
-          }
-        },
-        "required": [
-          "bindingId",
-          "bindingRevision",
-          "bindingDigest",
-          "connectionId",
-          "carrier",
-          "smoothedRttMilliseconds",
-          "lossRatio"
-        ],
-        "additionalProperties": false
-      },
-      "MachineTunnelBindingAcknowledgementResponseDto": {
-        "type": "object",
-        "properties": {
-          "bindingId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "connectionId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "acceptedAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          }
-        },
-        "required": [
-          "bindingId",
-          "connectionId",
-          "acceptedAt"
-        ],
-        "additionalProperties": false
-      },
-      "MachineTunnelBindingDto": {
+      "MachineTunnelBinding": {
         "type": "object",
         "properties": {
           "edgeId": {
@@ -27754,7 +27681,7 @@
           "targets": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MachineTunnelTargetDto"
+              "$ref": "#/components/schemas/MachineTunnelTarget"
             }
           }
         },
@@ -27773,7 +27700,80 @@
         ],
         "additionalProperties": false
       },
-      "MachineTunnelCertificateDto": {
+      "MachineTunnelBindingAcknowledgement": {
+        "type": "object",
+        "properties": {
+          "bindingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "bindingRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "format": "int32"
+          },
+          "bindingDigest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "connectionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "carrier": {
+            "$ref": "#/components/schemas/TunnelCarrier"
+          },
+          "smoothedRttMilliseconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "lossRatio": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "bindingId",
+          "bindingRevision",
+          "bindingDigest",
+          "connectionId",
+          "carrier",
+          "smoothedRttMilliseconds",
+          "lossRatio"
+        ],
+        "additionalProperties": false
+      },
+      "MachineTunnelBindingAcknowledgementResponse": {
+        "type": "object",
+        "properties": {
+          "bindingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "connectionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "bindingId",
+          "connectionId",
+          "acceptedAt"
+        ],
+        "additionalProperties": false
+      },
+      "MachineTunnelCertificate": {
         "type": "object",
         "properties": {
           "certificateChain": {
@@ -27795,7 +27795,7 @@
         ],
         "additionalProperties": false
       },
-      "MachineTunnelPlanDto": {
+      "MachineTunnelPlan": {
         "type": "object",
         "properties": {
           "machineId": {
@@ -27830,7 +27830,7 @@
           "bindings": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MachineTunnelBindingDto"
+              "$ref": "#/components/schemas/MachineTunnelBinding"
             }
           }
         },
@@ -27845,7 +27845,7 @@
         ],
         "additionalProperties": false
       },
-      "MachineTunnelTargetDto": {
+      "MachineTunnelTarget": {
         "type": "object",
         "properties": {
           "backendId": {
@@ -27920,7 +27920,7 @@
         ],
         "additionalProperties": false
       },
-      "MachineTunnelTargetPlanAcknowledgementDto": {
+      "MachineTunnelTargetPlanAcknowledgement": {
         "type": "object",
         "properties": {
           "bindingId": {
@@ -27958,7 +27958,7 @@
         ],
         "additionalProperties": false
       },
-      "MachineTunnelTargetPlanAcknowledgementResponseDto": {
+      "MachineTunnelTargetPlanAcknowledgementResponse": {
         "type": "object",
         "properties": {
           "bindingId": {
@@ -28081,7 +28081,7 @@
           "failed"
         ]
       },
-      "MachineUpdateStatusDto": {
+      "MachineUpdateStatus": {
         "type": "object",
         "properties": {
           "channel": {
@@ -28094,21 +28094,21 @@
           "candidate": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/MachineReleaseSummaryDto"
+                "$ref": "#/components/schemas/MachineReleaseSummary"
               }
             ]
           },
           "active": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/MachineReleaseSummaryDto"
+                "$ref": "#/components/schemas/MachineReleaseSummary"
               }
             ]
           },
           "previous": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/MachineReleaseSummaryDto"
+                "$ref": "#/components/schemas/MachineReleaseSummary"
               }
             ]
           },
@@ -28129,7 +28129,7 @@
         ],
         "additionalProperties": false
       },
-      "MachineUsageReceiptDto": {
+      "MachineUsageReceipt": {
         "type": "object",
         "properties": {
           "placementId": {
@@ -28546,7 +28546,7 @@
         ],
         "additionalProperties": false
       },
-      "NetworkPortRangeDto": {
+      "NetworkPortRange": {
         "type": "object",
         "properties": {
           "from": {
@@ -28574,7 +28574,7 @@
           "udp"
         ]
       },
-      "ObjectStorageCredentialDto": {
+      "ObjectStorageCredential": {
         "type": "object",
         "properties": {
           "accessKeyId": {
@@ -28694,7 +28694,7 @@
         ],
         "additionalProperties": false
       },
-      "OrganizationDeletionBlockersDto": {
+      "OrganizationDeletionBlockers": {
         "type": "object",
         "properties": {
           "liveResources": {
@@ -29910,7 +29910,7 @@
         ],
         "additionalProperties": false
       },
-      "ProtectedAccessGrantDto": {
+      "ProtectedAccessGrant": {
         "type": "object",
         "properties": {
           "token": {
@@ -29945,7 +29945,7 @@
         ],
         "additionalProperties": false
       },
-      "ProtectedAccessGrantRedemptionDto": {
+      "ProtectedAccessGrantRedemption": {
         "type": "object",
         "properties": {
           "backendId": {
@@ -30616,7 +30616,7 @@
           "active"
         ]
       },
-      "RedeemProtectedAccessGrantDto": {
+      "RedeemProtectedAccessGrant": {
         "type": "object",
         "properties": {
           "token": {
@@ -30800,7 +30800,7 @@
         ],
         "additionalProperties": false
       },
-      "RenewEdgeSessionDto": {
+      "RenewEdgeSession": {
         "type": "object",
         "properties": {
           "expiresAt": {
@@ -30837,7 +30837,7 @@
         ],
         "additionalProperties": false
       },
-      "RenewMachineSessionDto": {
+      "RenewMachineSession": {
         "type": "object",
         "properties": {
           "expiresAt": {
@@ -30851,14 +30851,14 @@
         ],
         "additionalProperties": false
       },
-      "ReplaceSandboxSecretBindingsDto": {
+      "ReplaceSandboxSecretBindings": {
         "type": "object",
         "properties": {
           "bindings": {
             "maxItems": 256,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SecretBindingDto"
+              "$ref": "#/components/schemas/SecretBinding"
             }
           }
         },
@@ -30867,7 +30867,7 @@
         ],
         "additionalProperties": false
       },
-      "RequestSystemExposureDto": {
+      "RequestSystemExposure": {
         "type": "object",
         "properties": {
           "durationSeconds": {
@@ -30906,7 +30906,7 @@
         },
         "additionalProperties": false
       },
-      "ResizeVolumeDto": {
+      "ResizeVolume": {
         "type": "object",
         "properties": {
           "targetSizeGiB": {
@@ -30935,7 +30935,7 @@
         ],
         "additionalProperties": false
       },
-      "ResolveSshRelayDto": {
+      "ResolveSshRelay": {
         "type": "object",
         "properties": {
           "token": {
@@ -31407,7 +31407,7 @@
         ],
         "additionalProperties": false
       },
-      "SandboxBillingSummaryDto": {
+      "SandboxBillingSummary": {
         "type": "object",
         "properties": {
           "state": {
@@ -32425,7 +32425,7 @@
         ],
         "description": "The runtime state a machine observed for a sandbox"
       },
-      "SandboxSecretBindingMetadataDto": {
+      "SandboxSecretBindingMetadata": {
         "type": "object",
         "properties": {
           "name": {
@@ -32455,7 +32455,7 @@
         ],
         "additionalProperties": false
       },
-      "SandboxSecretBindingSetDto": {
+      "SandboxSecretBindingSet": {
         "type": "object",
         "properties": {
           "sandboxId": {
@@ -32469,7 +32469,7 @@
           "bindings": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SandboxSecretBindingMetadataDto"
+              "$ref": "#/components/schemas/SandboxSecretBindingMetadata"
             }
           }
         },
@@ -32655,33 +32655,7 @@
         ],
         "additionalProperties": false
       },
-      "SecretBindingDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 128,
-            "pattern": "^(?!__proto__$)[A-Za-z_][A-Za-z0-9_]*$",
-            "example": "DATABASE_PASSWORD"
-          },
-          "secretId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "version": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          }
-        },
-        "required": [
-          "name",
-          "secretId"
-        ],
-        "additionalProperties": false
-      },
-      "SecretDto": {
+      "Secret": {
         "type": "object",
         "properties": {
           "id": {
@@ -32730,13 +32704,39 @@
         ],
         "additionalProperties": false
       },
-      "SecretPageDto": {
+      "SecretBinding": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^(?!__proto__$)[A-Za-z_][A-Za-z0-9_]*$",
+            "example": "DATABASE_PASSWORD"
+          },
+          "secretId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "name",
+          "secretId"
+        ],
+        "additionalProperties": false
+      },
+      "SecretPage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SecretDto"
+              "$ref": "#/components/schemas/Secret"
             }
           },
           "nextCursor": {
@@ -32750,7 +32750,7 @@
         ],
         "additionalProperties": false
       },
-      "SecretVersionDto": {
+      "SecretVersion": {
         "type": "object",
         "properties": {
           "id": {
@@ -32791,13 +32791,13 @@
         ],
         "additionalProperties": false
       },
-      "SecretVersionPageDto": {
+      "SecretVersionPage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SecretVersionDto"
+              "$ref": "#/components/schemas/SecretVersion"
             }
           },
           "nextCursor": {
@@ -32854,7 +32854,7 @@
         ],
         "additionalProperties": false
       },
-      "SetSnapshotGeneralStatusDto": {
+      "SetSnapshotGeneralStatus": {
         "type": "object",
         "properties": {
           "general": {
@@ -33461,25 +33461,7 @@
         ],
         "additionalProperties": false
       },
-      "SnapshotDigestResult": {
-        "type": "object",
-        "properties": {
-          "hash": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          },
-          "sizeGB": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "hash",
-          "sizeGB"
-        ],
-        "additionalProperties": false
-      },
-      "SnapshotDto": {
+      "Snapshot": {
         "type": "object",
         "properties": {
           "id": {
@@ -33597,6 +33579,24 @@
         ],
         "additionalProperties": false
       },
+      "SnapshotDigestResult": {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sizeGB": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "hash",
+          "sizeGB"
+        ],
+        "additionalProperties": false
+      },
       "SnapshotInfoResult": {
         "type": "object",
         "properties": {
@@ -33652,7 +33652,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SnapshotDto"
+              "$ref": "#/components/schemas/Snapshot"
             }
           },
           "nextCursor": {
@@ -33901,7 +33901,7 @@
         ],
         "additionalProperties": false
       },
-      "SshAccessDto": {
+      "SshAccess": {
         "type": "object",
         "properties": {
           "id": {
@@ -33962,7 +33962,7 @@
         ],
         "additionalProperties": false
       },
-      "SshAccessGrantDto": {
+      "SshAccessGrant": {
         "type": "object",
         "properties": {
           "id": {
@@ -34179,7 +34179,7 @@
           "user"
         ]
       },
-      "TcpExposurePolicyDto": {
+      "TcpExposurePolicy": {
         "type": "object",
         "properties": {
           "protocol": {
@@ -34250,7 +34250,7 @@
           "http2"
         ]
       },
-      "UdpExposurePolicyDto": {
+      "UdpExposurePolicy": {
         "type": "object",
         "properties": {
           "protocol": {
@@ -34393,7 +34393,7 @@
         ],
         "additionalProperties": false
       },
-      "UpdateBillingBudgetDto": {
+      "UpdateBillingBudget": {
         "type": "object",
         "properties": {
           "monthlyLimitMicroUsd": {
@@ -34517,7 +34517,7 @@
         ],
         "additionalProperties": false
       },
-      "UpdateEdgeStatusDto": {
+      "UpdateEdgeStatus": {
         "type": "object",
         "properties": {
           "status": {
@@ -34529,7 +34529,7 @@
         ],
         "additionalProperties": false
       },
-      "UpdateExposureDto": {
+      "UpdateExposure": {
         "type": "object",
         "properties": {
           "targetPort": {
@@ -34540,21 +34540,21 @@
           "policy": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/HttpExposurePolicyDto"
+                "$ref": "#/components/schemas/HttpExposurePolicy"
               },
               {
-                "$ref": "#/components/schemas/TcpExposurePolicyDto"
+                "$ref": "#/components/schemas/TcpExposurePolicy"
               },
               {
-                "$ref": "#/components/schemas/UdpExposurePolicyDto"
+                "$ref": "#/components/schemas/UdpExposurePolicy"
               }
             ],
             "discriminator": {
               "propertyName": "protocol",
               "mapping": {
-                "http": "#/components/schemas/HttpExposurePolicyDto",
-                "tcp": "#/components/schemas/TcpExposurePolicyDto",
-                "udp": "#/components/schemas/UdpExposurePolicyDto"
+                "http": "#/components/schemas/HttpExposurePolicy",
+                "tcp": "#/components/schemas/TcpExposurePolicy",
+                "udp": "#/components/schemas/UdpExposurePolicy"
               }
             }
           }
@@ -34625,7 +34625,7 @@
             ]
           },
           "executionResult": {
-            "$ref": "#/components/schemas/JobExecutionResultDto"
+            "$ref": "#/components/schemas/JobExecutionResult"
           }
         },
         "required": [
@@ -34636,7 +34636,7 @@
         ],
         "additionalProperties": false
       },
-      "UpdateMachineDrainingDto": {
+      "UpdateMachineDraining": {
         "type": "object",
         "properties": {
           "draining": {
@@ -34680,7 +34680,7 @@
         ],
         "additionalProperties": false
       },
-      "UpdateMachineSchedulingDto": {
+      "UpdateMachineScheduling": {
         "type": "object",
         "properties": {
           "unschedulable": {
@@ -34906,7 +34906,7 @@
         },
         "additionalProperties": false
       },
-      "UpdateSecretDto": {
+      "UpdateSecret": {
         "type": "object",
         "properties": {
           "name": {
@@ -35556,6 +35556,118 @@
           "delisted"
         ]
       },
+      "Volume": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Volume ID",
+            "example": "vol-12345678"
+          },
+          "name": {
+            "type": "string",
+            "description": "Volume name",
+            "example": "my-volume"
+          },
+          "sizeGiB": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Persistent block volume size in GiB"
+          },
+          "filesystem": {
+            "type": "string",
+            "description": "Filesystem stored on the volume",
+            "example": "ext4"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Current durable data generation"
+          },
+          "backupArtifactId": {
+            "description": "Latest completed portable backup artifact ID",
+            "type": "string"
+          },
+          "backupGeneration": {
+            "description": "Latest completed portable backup generation",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "backupState": {
+            "description": "Portable volume backup state",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VolumeBackupState"
+              }
+            ]
+          },
+          "lastBackupAt": {
+            "description": "Latest successful portable backup timestamp",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "organizationId": {
+            "nullable": true,
+            "description": "Owner organization ID",
+            "example": "123e4567-e89b-12d3-a456-426614174000",
+            "type": "string"
+          },
+          "state": {
+            "description": "Volume state",
+            "example": "ready",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VolumeState"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Creation timestamp",
+            "example": "2024-10-01T12:00:00Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Last update timestamp",
+            "example": "2024-10-01T12:00:00Z"
+          },
+          "lastUsedAt": {
+            "description": "Last used timestamp",
+            "example": "2024-10-01T12:00:00Z",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "errorReason": {
+            "description": "The error reason of the volume",
+            "example": "Error processing volume",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sizeGiB",
+          "filesystem",
+          "generation",
+          "backupState",
+          "organizationId",
+          "state",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
       "VolumeAttachment": {
         "type": "object",
         "properties": {
@@ -35757,125 +35869,13 @@
           "error"
         ]
       },
-      "VolumeDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Volume ID",
-            "example": "vol-12345678"
-          },
-          "name": {
-            "type": "string",
-            "description": "Volume name",
-            "example": "my-volume"
-          },
-          "sizeGiB": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Persistent block volume size in GiB"
-          },
-          "filesystem": {
-            "type": "string",
-            "description": "Filesystem stored on the volume",
-            "example": "ext4"
-          },
-          "generation": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Current durable data generation"
-          },
-          "backupArtifactId": {
-            "description": "Latest completed portable backup artifact ID",
-            "type": "string"
-          },
-          "backupGeneration": {
-            "description": "Latest completed portable backup generation",
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "backupState": {
-            "description": "Portable volume backup state",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VolumeBackupState"
-              }
-            ]
-          },
-          "lastBackupAt": {
-            "description": "Latest successful portable backup timestamp",
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "organizationId": {
-            "nullable": true,
-            "description": "Owner organization ID",
-            "example": "123e4567-e89b-12d3-a456-426614174000",
-            "type": "string"
-          },
-          "state": {
-            "description": "Volume state",
-            "example": "ready",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VolumeState"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "Creation timestamp",
-            "example": "2024-10-01T12:00:00Z"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "Last update timestamp",
-            "example": "2024-10-01T12:00:00Z"
-          },
-          "lastUsedAt": {
-            "description": "Last used timestamp",
-            "example": "2024-10-01T12:00:00Z",
-            "nullable": true,
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "errorReason": {
-            "description": "The error reason of the volume",
-            "example": "Error processing volume",
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "sizeGiB",
-          "filesystem",
-          "generation",
-          "backupState",
-          "organizationId",
-          "state",
-          "createdAt",
-          "updatedAt"
-        ],
-        "additionalProperties": false
-      },
-      "VolumePageDto": {
+      "VolumePage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/VolumeDto"
+              "$ref": "#/components/schemas/Volume"
             }
           },
           "nextCursor": {

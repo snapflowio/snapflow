@@ -41,7 +41,7 @@ export const jobExecutionReportFields = {
 };
 
 export const jobExecutionResultSchema = contract(
-	'JobExecutionResultDto',
+	'JobExecutionResult',
 	z.strictObject({
 		outcome: z.enum(JOB_EXECUTION_OUTCOME),
 		...jobExecutionReportFields,

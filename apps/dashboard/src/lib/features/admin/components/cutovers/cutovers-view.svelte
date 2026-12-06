@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts">
-import type { ExposureCutoverDto } from '@snapflow/api-client';
+import type { ExposureCutover } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import Resource from '#lib/components/resource/resource.svelte';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
@@ -37,7 +37,7 @@ import { countLabel } from '#lib/utils/format.ts';
 
 const list = new CutoversList();
 
-const column = resourceColumnHelper<ExposureCutoverDto>();
+const column = resourceColumnHelper<ExposureCutover>();
 const columns = [
 	column.accessor('exposureId', {
 		id: 'exposure',
@@ -84,11 +84,11 @@ const columns = [
 ];
 </script>
 
-{#snippet stateCell(cutover: ExposureCutoverDto)}
+{#snippet stateCell(cutover: ExposureCutover)}
 	<ResourceStateBadge state={cutover.state} />
 {/snippet}
 
-{#snippet actionsCell(cutover: ExposureCutoverDto)}
+{#snippet actionsCell(cutover: ExposureCutover)}
 	<ResourceRowActions
 		label={`${cutover.exposureId} actions`}
 		actions={list.cutoverActions(cutover)}

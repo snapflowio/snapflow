@@ -8,13 +8,13 @@
  */
 
 import {
-	type CreateCustomDomainDto,
-	type CustomDomainDto,
+	type CreateCustomDomain,
+	type CustomDomain,
 	CustomDomainState,
 	createCustomDomain,
 	deleteCustomDomain,
+	type Exposure,
 	ExposureDesiredState,
-	type ExposureDto,
 	ExposureKind,
 	ensurePreviewExposure,
 	listCustomDomains,
@@ -26,17 +26,17 @@ import type { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { collectCursorPages } from '#lib/api/client/cursor-pagination.ts';
 
 const VERIFYING_REFRESH_MILLISECONDS = 10_000;
-const VERIFYING_STATES: ReadonlySet<CustomDomainDto['state']> = new Set([
+const VERIFYING_STATES: ReadonlySet<CustomDomain['state']> = new Set([
 	CustomDomainState.Pending,
 	CustomDomainState.Validating,
 	CustomDomainState.Deleting,
 ]);
 
-type ExposurePort = { port: ExposureDto['targetPort'] };
+type ExposurePort = { port: Exposure['targetPort'] };
 
-export type SandboxCustomDomain = CustomDomainDto & ExposurePort;
+export type SandboxCustomDomain = CustomDomain & ExposurePort;
 
-export type AddCustomDomain = CreateCustomDomainDto & ExposurePort;
+export type AddCustomDomain = CreateCustomDomain & ExposurePort;
 
 const CUSTOM_DOMAINS_KEY = 'custom-domains';
 
@@ -114,7 +114,7 @@ export function addCustomDomainMutationOptions(
 
 export function removeCustomDomainMutationOptions(sandboxId: string) {
 	return mutationOptions({
-		mutationFn: async (domain: Pick<CustomDomainDto, 'id' | 'exposureId'>) => {
+		mutationFn: async (domain: Pick<CustomDomain, 'id' | 'exposureId'>) => {
 			await deleteCustomDomain({
 				path: {
 					sandboxId,

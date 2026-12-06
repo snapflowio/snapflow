@@ -10,7 +10,7 @@
 import Ban from '@lucide/svelte/icons/ban';
 import Pause from '@lucide/svelte/icons/pause';
 import Play from '@lucide/svelte/icons/play';
-import { type EdgeDto, EdgeStatus } from '@snapflow/api-client';
+import { type Edge, EdgeStatus } from '@snapflow/api-client';
 import * as z from 'zod';
 import type { ChipConfirmCopy } from '#lib/components/ui/chip-modal/chip-modal-confirm-target.svelte';
 import {
@@ -23,7 +23,7 @@ import { titleCase } from '#lib/utils/text.ts';
 export type EdgeConfirmAction = 'drain' | 'disable' | 'reissue';
 
 export interface EdgeConfirmation {
-	edge: EdgeDto;
+	edge: Edge;
 	action: EdgeConfirmAction;
 }
 
@@ -107,7 +107,7 @@ export const edgesSearchSchema = z.object({
 	status: searchParamArray(z.enum(EdgeStatus)).catch([]),
 });
 
-export function deleteEdgeCopy(edge: EdgeDto | null): ChipConfirmCopy {
+export function deleteEdgeCopy(edge: Edge | null): ChipConfirmCopy {
 	return {
 		title: 'Delete edge',
 		text: [

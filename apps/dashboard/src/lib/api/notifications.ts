@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { Machine, Sandbox, SnapshotDto } from '@snapflow/api-client';
+import type { Machine, Sandbox, Snapshot } from '@snapflow/api-client';
 import {
 	getAllSnapshotsQueryKey,
 	getMachineByIdQueryKey,
@@ -30,7 +30,7 @@ export const notificationQueryKeys = {
 		getSandboxPriceQueryKey({ path: { sandboxIdOrName: sandbox.id } }),
 	],
 	funding: (): readonly QueryKey[] => escrowQueryKeys(),
-	snapshot: (snapshot: SnapshotDto): readonly QueryKey[] => [
+	snapshot: (snapshot: Snapshot): readonly QueryKey[] => [
 		getAllSnapshotsQueryKey(),
 		getSnapshotQueryKey({ path: { id: snapshot.id } }),
 	],

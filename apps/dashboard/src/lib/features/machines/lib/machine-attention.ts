@@ -11,7 +11,7 @@ import {
 	type Machine,
 	type MachineFull,
 	MachineState,
-	type MachineTrustDto,
+	type MachineTrust,
 	MachineUpdatePhase,
 } from '@snapflow/api-client';
 import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
@@ -60,7 +60,7 @@ function offline(machine: Machine): MachineAttention | null {
 
 function qualification(
 	machine: Machine,
-	trust: MachineTrustDto | undefined
+	trust: MachineTrust | undefined
 ): MachineAttention | null {
 	const failedChecks = failedDiagnostics(machine.diagnostics?.checks ?? []);
 	if (machine.state === MachineState.Failed || failedChecks > 0) {
@@ -130,7 +130,7 @@ function update(machine: Machine): MachineAttention | null {
 
 export function machineAttention(
 	machine: AttentionMachine,
-	trust?: MachineTrustDto
+	trust?: MachineTrust
 ): MachineAttention | null {
 	return (
 		offline(machine) ??

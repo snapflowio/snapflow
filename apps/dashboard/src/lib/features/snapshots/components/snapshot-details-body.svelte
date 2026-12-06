@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts" module>
-import { type SnapshotDto, SnapshotState } from '@snapflow/api-client';
+import { type Snapshot, SnapshotState } from '@snapflow/api-client';
 import { gpuTypeLabel } from '#lib/features/machines/lib/gpu-options.ts';
 
 const LINE_BREAK = /\r?\n/;
@@ -23,7 +23,7 @@ const FAILED_STATES: ReadonlySet<SnapshotState> = new Set([
 	SnapshotState.BuildFailed,
 ]);
 
-function snapshotResourcesLabel(snapshot: SnapshotDto): string {
+function snapshotResourcesLabel(snapshot: Snapshot): string {
 	const base = `${snapshot.cpu} vCPU · ${snapshot.mem} GiB · ${snapshot.disk} GiB disk`;
 	if (snapshot.gpu <= 0) return base;
 	const gpuLabel = snapshot.gpuType ? gpuTypeLabel(snapshot.gpuType) : 'GPU';
@@ -48,7 +48,7 @@ import Timestamp from '#lib/components/ui/timestamp.svelte';
 import { formatSnapshotSize } from '#lib/features/snapshots/lib/snapshots-list.ts';
 
 interface SnapshotDetailsBodyProps {
-	snapshot: SnapshotDto;
+	snapshot: Snapshot;
 }
 
 let { snapshot }: SnapshotDetailsBodyProps = $props();

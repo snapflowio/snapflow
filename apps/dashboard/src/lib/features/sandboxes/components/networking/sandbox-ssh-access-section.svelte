@@ -35,7 +35,7 @@ const sshAccessSchema = z.object({
 <script lang="ts">
 import KeyRound from '@lucide/svelte/icons/key-round';
 import Plus from '@lucide/svelte/icons/plus';
-import type { SshAccessDto } from '@snapflow/api-client';
+import type { SshAccess } from '@snapflow/api-client';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
@@ -74,7 +74,7 @@ const createDisabledReason = $derived.by(() => {
 		return SSH_DISABLED_REASONS.notRunning;
 	return null;
 });
-let sshAccess = $state.raw<SshAccessDto | null>(null);
+let sshAccess = $state.raw<SshAccess | null>(null);
 let acknowledged = $state(false);
 let createSshOpen = $state(false);
 let revokeTarget = $state.raw<SshAccessRevokeTarget | null>(null);

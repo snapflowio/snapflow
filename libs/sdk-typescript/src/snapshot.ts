@@ -22,7 +22,7 @@ import {
 	getSnapshot,
 	getSnapshotBuildLogsUrl,
 	removeSnapshot,
-	type SnapshotDto,
+	type Snapshot as SnapshotDto,
 	type SnapshotPage as SnapshotPageDto,
 	SnapshotState,
 } from '@snapflow/api-client';

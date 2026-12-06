@@ -13,7 +13,7 @@ const NAME_REQUIRED = 'Name is required';
 </script>
 
 <script lang="ts">
-import type { SecretDto } from '@snapflow/api-client';
+import type { Secret } from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
 import { updateSecretMutationOptions } from '#lib/api/secrets.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -26,7 +26,7 @@ import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.sve
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
 
 interface EditSecretModalProps {
-	secret: SecretDto;
+	secret: Secret;
 	onClose: () => void;
 }
 

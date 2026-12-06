@@ -24,10 +24,10 @@ const (
 )
 
 type usageInterval struct {
-	EdgeSessionGeneration int32                          `json:"edgeSessionGeneration"`
-	IntervalStartedAt     time.Time                      `json:"intervalStartedAt"`
-	IntervalEndedAt       time.Time                      `json:"intervalEndedAt"`
-	Samples               []apiclient.EdgeUsageSampleDto `json:"samples"`
+	EdgeSessionGeneration int32                       `json:"edgeSessionGeneration"`
+	IntervalStartedAt     time.Time                   `json:"intervalStartedAt"`
+	IntervalEndedAt       time.Time                   `json:"intervalEndedAt"`
+	Samples               []apiclient.EdgeUsageSample `json:"samples"`
 }
 
 func (interval usageInterval) validate() error {

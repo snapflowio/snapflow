@@ -11,7 +11,7 @@ import Copy from '@lucide/svelte/icons/copy';
 import Pencil from '@lucide/svelte/icons/pencil';
 import Plus from '@lucide/svelte/icons/plus';
 import RotateCw from '@lucide/svelte/icons/rotate-cw';
-import type { SecretDto } from '@snapflow/api-client';
+import type { Secret } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	allSecretsQueryOptions,
@@ -41,7 +41,7 @@ import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 export class SecretsList {
 	readonly #permission = getOrganizationPermission();
 	readonly #params = new SearchParams(secretsSearchSchema);
-	#lastOpened: SecretDto | null = null;
+	#lastOpened: Secret | null = null;
 
 	readonly search = this.#params.text('search');
 	readonly secretsQuery = createQuery(() => allSecretsQueryOptions());
@@ -51,16 +51,16 @@ export class SecretsList {
 	});
 
 	createOpen = $state(false);
-	editing = $state.raw<SecretDto | null>(null);
-	rotating = $state.raw<SecretDto | null>(null);
-	deleting = $state.raw<SecretDto | null>(null);
+	editing = $state.raw<Secret | null>(null);
+	rotating = $state.raw<Secret | null>(null);
+	deleting = $state.raw<Secret | null>(null);
 
 	readonly canWrite = $derived(this.#permission.can({ secrets: ['write'] }));
 	readonly canDelete = $derived(this.#permission.can({ secrets: ['delete'] }));
 	readonly #sort = $derived(
 		activeSort(this.#params.current.sort, this.#params.current.dir)
 	);
-	readonly secrets: readonly SecretDto[] = $derived.by(() => {
+	readonly secrets: readonly Secret[] = $derived.by(() => {
 		const filtered = (this.secretsQuery.data ?? []).filter((secret) =>
 			matchesSecret(secret, this.search.value)
 		);
@@ -75,7 +75,7 @@ export class SecretsList {
 		(secret) => secret.id,
 		{ param: SECRET_PANEL_PARAM, pushOnSwitch: true }
 	);
-	readonly panelSecret: SecretDto | null = $derived.by(() => {
+	readonly panelSecret: Secret | null = $derived.by(() => {
 		if (this.panel.row) this.#lastOpened = this.panel.row;
 		return this.panel.row ?? this.#lastOpened;
 	});
@@ -103,7 +103,7 @@ export class SecretsList {
 		this.deleteMutation.reset();
 	};
 
-	remove = (secret: SecretDto): void => {
+	remove = (secret: Secret): void => {
 		this.deleteMutation.mutate(secret, {
 			onSuccess: () => {
 				this.deleting = null;
@@ -112,7 +112,7 @@ export class SecretsList {
 		});
 	};
 
-	rowActions = (secret: SecretDto): ResourceRowAction[] => [
+	rowActions = (secret: Secret): ResourceRowAction[] => [
 		{
 			icon: Pencil,
 			label: 'Edit',

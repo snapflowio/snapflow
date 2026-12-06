@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts" module>
-import type { SnapshotDto } from '@snapflow/api-client';
+import type { Snapshot } from '@snapflow/api-client';
 import type { Snippet } from 'svelte';
 import type { ResourceBulkAction } from '#lib/components/resource/resource-bulk-action-bar.svelte';
 import type { ResourceSortConfig } from '#lib/components/resource/resource-options.ts';
@@ -26,7 +26,7 @@ const COLUMN_WIDTH = {
 } as const;
 
 interface SnapshotsTableProps {
-	snapshots: readonly SnapshotDto[];
+	snapshots: readonly Snapshot[];
 	isLoading: boolean;
 	isError: boolean;
 	onRetry: () => void;
@@ -34,8 +34,8 @@ interface SnapshotsTableProps {
 	selectedRowIds?: string[];
 	openSnapshotId: string | null;
 	onOpen: (snapshotId: string) => void;
-	rowActions: (snapshot: SnapshotDto) => readonly ResourceRowAction[];
-	quickActions: (snapshot: SnapshotDto) => readonly ResourceRowAction[];
+	rowActions: (snapshot: Snapshot) => readonly ResourceRowAction[];
+	quickActions: (snapshot: Snapshot) => readonly ResourceRowAction[];
 	bulkActions: readonly ResourceBulkAction[];
 	onDeleteSelection?: (ids: string[]) => void;
 	sortConfig: ResourceSortConfig;
@@ -82,8 +82,8 @@ let {
 	empty,
 }: SnapshotsTableProps = $props();
 
-const column = resourceColumnHelper<SnapshotDto>();
-const columns: ResourceColumnDefs<SnapshotDto> = $derived([
+const column = resourceColumnHelper<Snapshot>();
+const columns: ResourceColumnDefs<Snapshot> = $derived([
 	...(selectable
 		? [
 				column.display({
@@ -137,7 +137,7 @@ const columns: ResourceColumnDefs<SnapshotDto> = $derived([
 	}),
 ]);
 
-function imageCaption(snapshot: SnapshotDto): string | null {
+function imageCaption(snapshot: Snapshot): string | null {
 	if (snapshot.imageName) {
 		return snapshot.imageName === snapshot.name ? null : snapshot.imageName;
 	}
@@ -145,7 +145,7 @@ function imageCaption(snapshot: SnapshotDto): string | null {
 }
 </script>
 
-{#snippet nameCell(snapshot: SnapshotDto)}
+{#snippet nameCell(snapshot: Snapshot)}
 	{@const caption = imageCaption(snapshot)}
 	<span class="flex min-w-0 items-baseline gap-2">
 		<span class="min-w-0 truncate text-(--text-primary)">{snapshot.name}</span>
@@ -162,14 +162,14 @@ function imageCaption(snapshot: SnapshotDto): string | null {
 	</span>
 {/snippet}
 
-{#snippet stateCell(snapshot: SnapshotDto)}
+{#snippet stateCell(snapshot: Snapshot)}
 	<ResourceStateBadge
 		errorReason={snapshot.errorReason}
 		state={snapshot.state}
 	/>
 {/snippet}
 
-{#snippet actionsCell(snapshot: SnapshotDto)}
+{#snippet actionsCell(snapshot: Snapshot)}
 	<ResourceRowActions
 		label={`Actions for ${snapshot.name}`}
 		actions={rowActions(snapshot)}

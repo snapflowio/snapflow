@@ -20,7 +20,7 @@ import {
 	listSecretVersions,
 	type RevokeSecretVersionResponses,
 	revokeSecretVersion,
-	type SecretDto,
+	type Secret,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
 import { ifMatchHeaders, type ResponseBody } from './utils/http.js';
@@ -32,7 +32,7 @@ export type SecretVersion = ResponseBody<RevokeSecretVersionResponses>;
 export class SecretService {
 	constructor(private readonly client: Client) {}
 
-	async get(secretId: string): Promise<SecretDto> {
+	async get(secretId: string): Promise<Secret> {
 		const response = await getSecret({
 			client: this.client,
 			path: { secretId },
@@ -54,7 +54,7 @@ export class SecretService {
 	}
 
 	async revokeVersion(
-		secret: Pick<SecretDto, 'id' | 'resourceVersion'>,
+		secret: Pick<Secret, 'id' | 'resourceVersion'>,
 		version: number
 	): Promise<SecretVersion> {
 		const response = await revokeSecretVersion({

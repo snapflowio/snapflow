@@ -22,7 +22,7 @@ import {
 } from './build-info.dto';
 
 export const snapshotSchema = contract(
-	'SnapshotDto',
+	'Snapshot',
 	z.object({
 		id: z.string(),
 		organizationId: z.string().optional(),
