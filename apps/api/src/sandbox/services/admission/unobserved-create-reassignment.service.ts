@@ -23,7 +23,6 @@ import { MachinePlatformObservationService } from '../../../machine/services/mac
 import type { CustomerMachineParams } from '../../../machine/types/machine-scheduling.types';
 import { lockMachinesForUpdate } from '../../../machine/utils/machine-lock.util';
 import { machineWorkloadFingerprint } from '../../../machine/utils/machine-workload-fingerprint.util';
-import { decodeSandboxSpec } from '../../../machine/utils/proto/sandbox-runtime-spec.util';
 import { NoAvailableMachineError } from '../../../placement/exceptions/no-available-machine.exception';
 import { MachineReservationService } from '../../../placement/services/machine-reservation.service';
 import { MachineSchedulingService } from '../../../placement/services/machine-scheduling.service';
@@ -99,8 +98,8 @@ export class UnobservedCreateReassignmentService {
 		);
 		const oldMachineId = sandbox?.machineId;
 		if (!sandbox?.runtimeSpec || !oldMachineId) return;
-		const source = decodeSandboxSpec(sandbox.runtimeSpec).source;
-		if (source.case !== 'image') return;
+		const { image } = sandbox.runtimeSpec;
+		if (!image) return;
 		if (!createRelocatable(sandbox)) {
 			await this.sandboxRepository.update(sandbox.id, {
 				entity: sandbox,
@@ -115,7 +114,7 @@ export class UnobservedCreateReassignmentService {
 
 		const parameters = this.schedulingParameters(
 			sandbox,
-			source.value.ref,
+			image.ref,
 			oldMachineId
 		);
 		const newMachine = await this.machines.findBestMachine(parameters);

@@ -19,11 +19,11 @@ type inFlight struct {
 type activity struct {
 	mu         sync.Mutex
 	converging map[string]inFlight
-	suppressed map[string]uint64
+	suppressed map[string]int64
 }
 
 func newActivity() *activity {
-	return &activity{converging: make(map[string]inFlight), suppressed: make(map[string]uint64)}
+	return &activity{converging: make(map[string]inFlight), suppressed: make(map[string]int64)}
 }
 
 func (activity *activity) begin(sandboxID string, target Target) {
@@ -44,7 +44,7 @@ func (activity *activity) convergingSnapshot() map[string]inFlight {
 	return maps.Clone(activity.converging)
 }
 
-func (activity *activity) suppress(sandboxID string, revision uint64) {
+func (activity *activity) suppress(sandboxID string, revision int64) {
 	activity.mu.Lock()
 	defer activity.mu.Unlock()
 	activity.suppressed[sandboxID] = revision
@@ -56,7 +56,7 @@ func (activity *activity) forget(sandboxID string) {
 	delete(activity.suppressed, sandboxID)
 }
 
-func (activity *activity) isSuppressed(sandboxID string, revision uint64) bool {
+func (activity *activity) isSuppressed(sandboxID string, revision int64) bool {
 	activity.mu.Lock()
 	defer activity.mu.Unlock()
 	suppressedAt, found := activity.suppressed[sandboxID]

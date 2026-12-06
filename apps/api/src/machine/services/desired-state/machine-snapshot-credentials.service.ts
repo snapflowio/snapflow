@@ -17,15 +17,15 @@ import {
 } from '../../../docker-registry/constants/registry-token.constants';
 import { RegistryTokenService } from '../../../docker-registry/services/access/registry-token.service';
 import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
+import { machineRegistry } from '../../../docker-registry/utils/machine-registry.util';
 import {
 	registrySubject,
 	repositoryAccess,
 } from '../../../docker-registry/utils/registry-token-scope.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import type { MachineSnapshotRegistryCredentialsDto } from '../../dto/machine-snapshot-control.dto';
+import type { SnapshotRegistryCredentials } from '../../dto/contract/snapshot-inventory.dto';
 import type { MachineSession } from '../../entities/machine-session.entity';
 import { MachineApiErrorCode } from '../../enums/machine-api-error-code.enum';
-import { encodeSnapshotRegistryCredentials } from '../../utils/desired-state/machine-snapshot-inventory.util';
 import { MachineSessionService } from '../connection/machine-session.service';
 import { DesiredSnapshotSetService } from './desired-snapshot-set.service';
 
@@ -46,7 +46,7 @@ export class MachineSnapshotCredentialsService {
 		machineId: string,
 		session: MachineSession,
 		registryId: string
-	): Promise<MachineSnapshotRegistryCredentialsDto> {
+	): Promise<SnapshotRegistryCredentials> {
 		const refs = await this.entityManager.transactional(async (manager) => {
 			const machine = await this.machineSessions.assertCurrent(
 				manager,
@@ -59,10 +59,8 @@ export class MachineSnapshotCredentialsService {
 				machine,
 				await this.desiredSnapshots.machineSandboxes(manager, machine.id)
 			);
-			return snapshots.flatMap(({ ref, source }) =>
-				source.case === 'registry' && source.value.registryId === registryId
-					? [ref]
-					: []
+			return snapshots.flatMap(({ ref, registry }) =>
+				registry?.registryId === registryId ? [ref] : []
 			);
 		});
 		const registry =
@@ -82,8 +80,6 @@ export class MachineSnapshotCredentialsService {
 			access: refs.map((ref) => repositoryAccess(ref, PULL_ACTIONS)),
 			ttlSeconds: REGISTRY_TOKEN.PULL_TTL_SECONDS,
 		});
-		return {
-			credentials: encodeSnapshotRegistryCredentials(registryId, authorized),
-		};
+		return { registryId, registry: machineRegistry(authorized) };
 	}
 }

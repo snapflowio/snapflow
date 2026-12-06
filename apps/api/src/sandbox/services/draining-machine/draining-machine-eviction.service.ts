@@ -9,7 +9,6 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { BillingRestrictedException } from '../../../billing/exceptions/billing-restricted.exception';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { CommittedEventPublisher } from '../../../infra/database/services/committed-event-publisher.service';
@@ -27,6 +26,7 @@ import {
 import { SANDBOX_WORKER_LIMITS } from '../../constants/sandbox.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { getStateChangeLockKey } from '../../utils/lock-key.util';

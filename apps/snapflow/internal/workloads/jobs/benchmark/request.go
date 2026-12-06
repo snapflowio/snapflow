@@ -14,34 +14,30 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/benchmark/suite"
-	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const maximumClockSkew = 30 * time.Second
 
 type Job struct {
 	ResourceID string
-	Payload    string
+	Challenge  *apiclient.BenchmarkMachinePayload
 }
 
-func decodeChallenge(job Job, machineID string, now time.Time) (*machinev1alpha1.BenchmarkMachinePayload, error) {
-	challenge := &machinev1alpha1.BenchmarkMachinePayload{}
-	if err := workload.Decode(job.Payload, challenge); err != nil {
-		return nil, err
-	}
+func checkChallenge(job Job, machineID string, now time.Time) error {
+	challenge := job.Challenge
 	if job.ResourceID != machineID {
-		return nil, errors.New("the machine benchmark job is addressed to another machine")
+		return errors.New("the machine benchmark job is addressed to another machine")
 	}
-	if challenge.GetSuiteVersion() != suite.SuiteVersion {
-		return nil, fmt.Errorf("machine benchmark suite version %d is not supported", challenge.GetSuiteVersion())
+	if challenge.SuiteVersion != suite.SuiteVersion {
+		return fmt.Errorf("machine benchmark suite version %d is not supported", challenge.SuiteVersion)
 	}
-	issuedAt, expiresAt := challenge.GetIssuedAt().AsTime(), challenge.GetExpiresAt().AsTime()
+	issuedAt, expiresAt := challenge.IssuedAt, challenge.ExpiresAt
 	if !now.Before(expiresAt) || issuedAt.After(now.Add(maximumClockSkew)) || !issuedAt.Before(expiresAt) {
-		return nil, errors.New("the machine benchmark challenge is expired or has invalid time bounds")
+		return errors.New("the machine benchmark challenge is expired or has invalid time bounds")
 	}
-	if shape := challenge.GetShape(); max(shape.GetCpu(), shape.GetMemoryGib(), shape.GetDiskGib(), shape.GetGpu()) > math.MaxInt32 {
-		return nil, errors.New("the machine benchmark shape exceeds the sandbox resource range")
+	if shape := challenge.Shape; max(shape.Cpu, shape.MemoryGib, shape.DiskGib, shape.Gpu) > math.MaxInt32 {
+		return errors.New("the machine benchmark shape exceeds the sandbox resource range")
 	}
-	return challenge, nil
+	return nil
 }

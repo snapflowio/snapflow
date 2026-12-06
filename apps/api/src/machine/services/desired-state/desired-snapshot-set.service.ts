@@ -7,23 +7,17 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create } from '@bufbuild/protobuf';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import {
-	type DesiredSnapshot,
-	DesiredSnapshotSchema,
-	SnapshotLocalSourceSchema,
-	SnapshotRegistrySourceSchema,
-	SnapshotRetention,
-} from '@snapflow/machine-proto';
 import type { DockerRegistry } from '../../../docker-registry/entities/docker-registry.entity';
 import { DockerRegistryLookupService } from '../../../docker-registry/services/docker-registry-lookup.service';
 import { findRegistryByUrlMatch } from '../../../docker-registry/utils/registry-match.util';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
+import { SnapshotRetention } from '../../../snapshot/enums/snapshot-retention.enum';
 import { SnapshotState } from '../../../snapshot/enums/snapshot-state.enum';
 import { MACHINE_QUALIFICATION_CANARY_SNAPSHOT } from '../../constants/machine-qualification.constants';
+import type { DesiredSnapshot } from '../../dto/contract/desired-snapshot.dto';
 import type { Machine } from '../../entities/machine.entity';
 import { MachineSnapshotTarget } from '../../entities/machine-snapshot-target.entity';
 import { MachineSnapshotTargetReason } from '../../enums/machine-snapshot-target-reason.enum';
@@ -32,14 +26,10 @@ import {
 	mergeDesiredSnapshots,
 	type SnapshotDemand,
 } from '../../utils/desired-state/desired-snapshot-set.util';
-import { decodeSandboxSpec } from '../../utils/proto/sandbox-runtime-spec.util';
-import {
-	snapshotTemplatePreparation,
-	templatePreparationMessage,
-} from '../../utils/proto/snapshot-template.util';
+import { snapshotTemplatePreparation } from '../../utils/desired-state/snapshot-template.util';
 
-const ANONYMOUS_SOURCE: DesiredSnapshotSource = { kind: 'registry' };
-const LOCAL_SOURCE: DesiredSnapshotSource = { kind: 'local' };
+const ANONYMOUS_SOURCE: DesiredSnapshotSource = { registry: {} };
+const LOCAL_SOURCE: DesiredSnapshotSource = { local: {} };
 
 type DesiredSnapshotSandbox = Pick<
 	Sandbox,
@@ -83,21 +73,13 @@ export class DesiredSnapshotSetService {
 			const template =
 				demand.template ??
 				(snapshot ? snapshotTemplatePreparation(snapshot) : null);
-			return create(DesiredSnapshotSchema, {
+			return {
 				ref: demand.ref,
 				digest: snapshot?.digest ?? undefined,
-				source:
-					demand.source.kind === 'local'
-						? { case: 'local', value: create(SnapshotLocalSourceSchema) }
-						: {
-								case: 'registry',
-								value: create(SnapshotRegistrySourceSchema, {
-									registryId: demand.source.registryId,
-								}),
-							},
-				template: template ? templatePreparationMessage(template) : undefined,
+				...demand.source,
+				template: template ?? undefined,
 				retention: demand.retention,
-			});
+			};
 		});
 	}
 
@@ -178,13 +160,13 @@ function sandboxDemands(
 ): SnapshotDemand[] {
 	return sandboxes.flatMap((sandbox): SnapshotDemand[] => {
 		if (!sandbox.runtimeSpec) return [];
-		const source = decodeSandboxSpec(sandbox.runtimeSpec).source;
-		if (source.case !== 'image' && source.case !== 'backup') return [];
+		const source = sandbox.runtimeSpec.image ?? sandbox.runtimeSpec.backup;
+		if (!source) return [];
 		return [
 			{
-				ref: source.value.ref,
+				ref: source.ref,
 				source: sandbox.runtimeRegistryId
-					? { kind: 'registry', registryId: sandbox.runtimeRegistryId }
+					? { registry: { registryId: sandbox.runtimeRegistryId } }
 					: LOCAL_SOURCE,
 				template: null,
 				retention: SnapshotRetention.REQUIRED,
@@ -204,7 +186,7 @@ function targetSource(
 	const registry = findRegistryByUrlMatch(registries, target.snapshotRef);
 	if (registry) {
 		return published.has(target.snapshotRef)
-			? { kind: 'registry', registryId: registry.id }
+			? { registry: { registryId: registry.id } }
 			: null;
 	}
 	return target.reason === MachineSnapshotTargetReason.PREWARM

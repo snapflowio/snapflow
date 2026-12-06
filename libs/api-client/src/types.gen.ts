@@ -1137,6 +1137,10 @@ export type AutomaticPaymentsRequiredError = {
     message: string;
 };
 
+export type BackupDetachedVolumePayload = {
+    volumeBackup: VolumeBackupRequest;
+};
+
 export const BackupState = {
     None: 'none',
     Pending: 'pending',
@@ -1146,6 +1150,15 @@ export const BackupState = {
 } as const;
 
 export type BackupState = typeof BackupState[keyof typeof BackupState];
+
+export type BackupVolumesPayload = {
+    volumeBackups: Array<VolumeBackupRequest>;
+    assignmentGeneration: number;
+};
+
+export type BackupVolumesResult = {
+    volumeBackups: Array<VolumeBackupResult>;
+};
 
 export const BenchmarkBlocker = {
     MachineNotReady: 'machine_not_ready',
@@ -1226,6 +1239,52 @@ export type BenchmarkFailureDetail = {
     fix: string;
 };
 
+export type BenchmarkMachinePayload = {
+    benchmarkId: string;
+    nonce: string;
+    suiteVersion: number;
+    profile: BenchmarkProfile;
+    shape: BenchmarkShape;
+    /**
+     * Edge speedtest endpoint; registration benchmarks only
+     */
+    speedtestUrl?: string;
+    /**
+     * Speedtest bearer token; registration benchmarks only
+     */
+    speedtestToken?: string;
+    issuedAt: string;
+    expiresAt: string;
+};
+
+export type BenchmarkMachineResult = {
+    benchmarkId: string;
+    measurements: BenchmarkMeasurements;
+    hostInventory: HostInventory;
+    machineKeyId: string;
+    signedAt: string;
+    signature: string;
+    benchmarkImage: string;
+};
+
+export type BenchmarkMeasurements = {
+    cpu?: CpuMeasurement;
+    memory?: MemoryMeasurement;
+    disk?: DiskMeasurement;
+    speedtests: Array<SpeedtestReceipt>;
+    gpus: Array<GpuMeasurement>;
+};
+
+/**
+ * Why the benchmark runs: machine registration or a spot check
+ */
+export const BenchmarkProfile = { Registration: 'registration', SpotCheck: 'spot_check' } as const;
+
+/**
+ * Why the benchmark runs: machine registration or a spot check
+ */
+export type BenchmarkProfile = typeof BenchmarkProfile[keyof typeof BenchmarkProfile];
+
 export type BenchmarkRequestAvailability = {
     /**
      * A benchmark can be requested now
@@ -1233,6 +1292,13 @@ export type BenchmarkRequestAvailability = {
     available: boolean;
     blocker: BenchmarkBlocker | null;
     message: string | null;
+};
+
+export type BenchmarkShape = {
+    cpu: number;
+    memoryGib: number;
+    diskGib: number;
+    gpu: number;
 };
 
 /**
@@ -1653,6 +1719,11 @@ export type BillingStatementSummary = {
     open: boolean;
 };
 
+export type BuildContext = {
+    hash: string;
+    downloadUrl: string;
+};
+
 export type BuildContextUploadDto = {
     hash: string;
     /**
@@ -1708,6 +1779,18 @@ export type BuildInfo = {
     snapshotRef: string;
 };
 
+export type BuildSnapshotPayload = {
+    contexts: Array<BuildContext>;
+    dockerfile: string;
+    ownerId: string;
+    pushToInternalRegistry: boolean;
+    registry?: Registry;
+    snapshot: string;
+    sourceRegistries: Array<Registry>;
+    buildLogUploadUrl: string;
+    cacheRegistry: Registry;
+};
+
 export type CompleteEdgeEnrollmentDto = {
     issuedAt: string;
     /**
@@ -1758,6 +1841,21 @@ export type ContinentMachines = {
     countries: Array<CountryMachines>;
 };
 
+export type ConvergenceResult = {
+    phase: JobLifecyclePhase;
+    errorCode: JobErrorCode;
+    retryable: boolean;
+    diagnostic?: string;
+    runtimeIdentity: string;
+    releaseIdentity: string;
+    timingsMs?: {
+        [key: string]: number;
+    };
+    evidence?: {
+        [key: string]: string | number | boolean;
+    };
+};
+
 export type CountryMachines = {
     /**
      * ISO 3166-1 alpha-2 country code
@@ -1767,6 +1865,16 @@ export type CountryMachines = {
      * Listed machines the organization can use
      */
     machineCount: number;
+};
+
+export type CpuMeasurement = {
+    threads: number;
+    iterationsPerThread: number;
+    root: string;
+    samples: Array<MerkleSample>;
+    workMillis: number;
+    singleThreadScore: number;
+    multiThreadScore: number;
 };
 
 export type CreateAbuseReport = {
@@ -1813,6 +1921,18 @@ export type CreateApiKeyDto = {
     permissions: {
         [key: string]: Array<string>;
     };
+};
+
+export type CreateBackupPayload = {
+    registry: Registry;
+    snapshot: string;
+    volumeBackups: Array<VolumeBackupRequest>;
+    assignmentGeneration: number;
+};
+
+export type CreateBackupResult = {
+    volumeBackups: Array<VolumeBackupResult>;
+    backupSizeBytes: number;
 };
 
 export type CreateBuildContextUploadsDto = {
@@ -2372,6 +2492,41 @@ export type DenyQuotaIncreaseRequest = {
      * Why the request is denied; emailed to the requester
      */
     reason: string;
+};
+
+export type DesiredSandbox = {
+    sandboxId: string;
+    assignmentGeneration: number;
+    specGeneration: number;
+    lifecycle: SandboxLifecycle;
+    spec: SandboxSpec;
+    /**
+     * Lowercase hexadecimal SHA-256 of the canonical spec
+     */
+    specDigest: string;
+    directives?: SandboxDirectives;
+    hasSecrets: boolean;
+    restoreFromBackup?: string;
+};
+
+/**
+ * A snapshot the machine holds; exactly one of registry or local is set
+ */
+export type DesiredSnapshot = {
+    ref: string;
+    digest?: string;
+    registry?: SnapshotRegistrySource;
+    local?: SnapshotLocalSource;
+    template?: TemplatePreparation;
+    retention: SnapshotRetention;
+};
+
+export type DiskMeasurement = {
+    randomReadIops: number;
+    sequentialReadMibps: number;
+    sequentialWriteMibps: number;
+    readLatencyP99Micros: number;
+    fsyncLatencyP99Micros: number;
 };
 
 export type DmcaCounterNotice = {
@@ -3233,11 +3388,41 @@ export const ExposureVisibility = { Public: 'public', Protected: 'protected' } a
 
 export type ExposureVisibility = typeof ExposureVisibility[keyof typeof ExposureVisibility];
 
+export type FingerprintComponent = {
+    kind: FingerprintKind;
+    valueDigest: string;
+};
+
+export const FingerprintKind = {
+    SmbiosUuid: 'smbios_uuid',
+    BoardSerial: 'board_serial',
+    DiskSerial: 'disk_serial',
+    GpuUuid: 'gpu_uuid'
+} as const;
+
+export type FingerprintKind = typeof FingerprintKind[keyof typeof FingerprintKind];
+
 export type ForkSandbox = {
     /**
      * The name for the forked sandbox. If not provided, a unique name will be generated.
      */
     name?: string;
+};
+
+export type GpuMeasurement = {
+    pciDeviceId: string;
+    uuid: string;
+    memoryGib: number;
+    vramBytes: number;
+    gemmRoot: string;
+    gemmSamples: Array<MerkleSample>;
+    tflops: number;
+    pcieCurrentSpeedMts: number;
+    pcieMaxSpeedMts: number;
+    pcieCurrentWidth: number;
+    pcieMaxWidth: number;
+    uncorrectedEccErrors: number;
+    retiredPagesPending: boolean;
 };
 
 export const GpuType = { H100: 'h100', RtxPro6000: 'rtx_pro_6000' } as const;
@@ -3309,6 +3494,12 @@ export type HostEscrowBalance = {
      */
     nextPayoutAt: string | null;
     machines: Array<HostMachineEarnings>;
+};
+
+export type HostInventory = {
+    components: Array<FingerprintComponent>;
+    inventoryDigest: string;
+    cpuModel: string;
 };
 
 export type HostMachine = {
@@ -3636,6 +3827,11 @@ export const HttpUpstreamProtocol = { Http: 'http', H2C: 'h2c' } as const;
 
 export type HttpUpstreamProtocol = typeof HttpUpstreamProtocol[keyof typeof HttpUpstreamProtocol];
 
+export type InspectSnapshotPayload = {
+    registry?: Registry;
+    snapshot: string;
+};
+
 export type IspComplaint = {
     id: string;
     status: AbuseReportStatus;
@@ -3711,10 +3907,7 @@ export type Job = {
      * The ID of the resource this job operates on (sandboxId, snapshotRef, etc.)
      */
     resourceId: string;
-    /**
-     * Job-specific JSON-encoded payload data (operational metadata)
-     */
-    payload?: string;
+    payload?: JobPayload;
     /**
      * OpenTelemetry trace context for distributed tracing (W3C Trace Context format)
      */
@@ -3752,7 +3945,6 @@ export type Job = {
 };
 
 export const JobErrorCode = {
-    Unspecified: 'unspecified',
     None: 'none',
     InvalidRequest: 'invalid_request',
     StaleAssignment: 'stale_assignment',
@@ -3783,7 +3975,7 @@ export type JobErrorCode = typeof JobErrorCode[keyof typeof JobErrorCode];
 export type JobExecutionResultDto = {
     schemaVersion: 1;
     outcome: 'succeeded' | 'failed';
-    phase: 'admission' | 'image' | 'storage' | 'hypervisor' | 'guest_readiness' | 'guest_service' | 'network' | 'workload' | 'cleanup' | 'unknown';
+    phase: JobLifecyclePhase;
     errorCode: JobErrorCode;
     retryable: boolean;
     diagnostic?: string;
@@ -3795,6 +3987,59 @@ export type JobExecutionResultDto = {
     evidence?: {
         [key: string]: string | number | boolean;
     };
+};
+
+/**
+ * The stage of the workload lifecycle a result reports on
+ */
+export const JobLifecyclePhase = {
+    Admission: 'admission',
+    Image: 'image',
+    Storage: 'storage',
+    Hypervisor: 'hypervisor',
+    GuestReadiness: 'guest_readiness',
+    GuestService: 'guest_service',
+    Network: 'network',
+    Workload: 'workload',
+    Cleanup: 'cleanup',
+    Unknown: 'unknown'
+} as const;
+
+/**
+ * The stage of the workload lifecycle a result reports on
+ */
+export type JobLifecyclePhase = typeof JobLifecyclePhase[keyof typeof JobLifecyclePhase];
+
+/**
+ * The input of the job; exactly one member, named after the job type, is set
+ */
+export type JobPayload = {
+    createBackup?: CreateBackupPayload;
+    backupVolumes?: BackupVolumesPayload;
+    backupDetachedVolume?: BackupDetachedVolumePayload;
+    buildSnapshot?: BuildSnapshotPayload;
+    publishSnapshot?: PublishSnapshotPayload;
+    inspectSnapshot?: InspectSnapshotPayload;
+    snapshotSandbox?: SnapshotSandboxPayload;
+    resizeVolume?: ResizeVolumePayload;
+    restoreVolume?: RestoreVolumePayload;
+    qualifyMachine?: MachineQualificationRequest;
+    benchmarkMachine?: BenchmarkMachinePayload;
+};
+
+/**
+ * What the job produced; exactly one member, named after the job type, is set
+ */
+export type JobResult = {
+    createBackup?: CreateBackupResult;
+    backupVolumes?: BackupVolumesResult;
+    backupDetachedVolume?: BackupVolumesResult;
+    buildSnapshot?: SnapshotInfoResult;
+    publishSnapshot?: SnapshotInfoResult;
+    inspectSnapshot?: SnapshotDigestResult;
+    snapshotSandbox?: SnapshotSandboxResult;
+    qualifyMachine?: MachineQualificationEvidenceEnvelope;
+    benchmarkMachine?: BenchmarkMachineResult;
 };
 
 export const JobStatus = {
@@ -4195,7 +4440,7 @@ export type MachineDesiredState = {
     /**
      * The sandboxes and snapshots the machine runs; omitted when unchanged since the revision sent in If-None-Match
      */
-    sandboxes?: MachineSandboxDesiredStateDto;
+    sandboxes?: MachineSandboxDesiredState;
     /**
      * The payment channels paying the machine's host key, their latest vouchers and the relayer's fee quote; omitted when unchanged since the revision sent in If-None-Match
      */
@@ -5054,20 +5299,6 @@ export type MachineMeasurementDistribution = {
     p99: number;
 };
 
-export type MachineObservedStatusReportDto = {
-    /**
-     * Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReport
-     */
-    report: string;
-};
-
-export type MachineObservedStatusResultDto = {
-    /**
-     * Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReportResult
-     */
-    result: string;
-};
-
 export type MachineOffer = {
     /**
      * Most vCPUs offered; null offers all the machine admits
@@ -5172,11 +5403,86 @@ export type MachinePlatformArtifact = {
     protocolVersion: number;
 };
 
+export type MachineQualificationCanary = {
+    snapshot: string;
+    cpu: number;
+    memoryGiB: number;
+    storageGiB: number;
+};
+
+export const MachineQualificationCheck = {
+    RuntimeHealth: 'runtime_health',
+    StorageIo: 'storage_io',
+    CpuBoundedWork: 'cpu_bounded_work',
+    MachineIdentity: 'machine_identity',
+    CanaryMicrovm: 'canary_microvm'
+} as const;
+
+export type MachineQualificationCheck = typeof MachineQualificationCheck[keyof typeof MachineQualificationCheck];
+
 export type MachineQualificationCheckDto = {
     checkId: string;
     passed: boolean;
     durationMs: number;
     reasonCode: string;
+};
+
+export type MachineQualificationCheckResult = {
+    checkId: string;
+    passed: boolean;
+    durationMs: number;
+    reasonCode: string;
+};
+
+export type MachineQualificationEvidenceEnvelope = {
+    payload: MachineQualificationEvidencePayload;
+    signature: string;
+};
+
+export type MachineQualificationEvidencePayload = {
+    schemaVersion: 1;
+    policyVersion: number;
+    audience: string;
+    challengeId: string;
+    requestDigest: string;
+    machineId: string;
+    sessionId: string;
+    sessionGeneration: number;
+    machineKeyId: string;
+    nonce: string;
+    inputFingerprint: string;
+    issuedAt: string;
+    completedAt: string;
+    releaseDigest: string;
+    environmentFingerprint: string;
+    checkResults: Array<MachineQualificationCheckResult>;
+    metrics: {
+        [key: string]: number;
+    };
+};
+
+export type MachineQualificationRequest = {
+    schemaVersion: 1;
+    policyVersion: number;
+    audience: string;
+    challengeId: string;
+    machineId: string;
+    sessionId: string;
+    sessionGeneration: number;
+    machineKeyId: string;
+    nonce: string;
+    inputFingerprint: string;
+    issuedAt: string;
+    expiresAt: string;
+    requestedCheckIds: Array<MachineQualificationCheck>;
+    workLimits: MachineQualificationWorkLimits;
+    canary: MachineQualificationCanary;
+};
+
+export type MachineQualificationWorkLimits = {
+    maximumDurationSeconds: number;
+    diskSampleBytes: number;
+    cpuIterations: number;
 };
 
 export type MachineReadiness = {
@@ -5234,7 +5540,7 @@ export type MachineReliabilityEventDto = {
     sandboxId?: string | null;
     specGeneration?: number | null;
     faultDomain: 'machine' | 'workload' | 'customer_configuration' | 'control_plane' | 'external' | 'unknown';
-    phase: 'admission' | 'image' | 'storage' | 'hypervisor' | 'guest_readiness' | 'guest_service' | 'network' | 'workload' | 'cleanup' | 'unknown';
+    phase: JobLifecyclePhase;
     outcome: 'success' | 'failure' | 'unattributed' | 'neutral';
     severity: 'info' | 'warning' | 'error';
     reasonCode: string;
@@ -5347,22 +5653,16 @@ export type MachineSandboxConnections = {
     sandboxId: string;
 };
 
-export type MachineSandboxDesiredStateDto = {
+export type MachineSandboxDesiredState = {
+    revision: number;
+    generatedAt: string;
+    expiresAt: string;
     /**
-     * Lowercase hexadecimal SHA-256 of the document
+     * Lowercase hexadecimal SHA-256 of the canonical document without its digest
      */
     digest: string;
-    /**
-     * Proto3 JSON of machine.v1alpha1.MachineDesiredState
-     */
-    document: string;
-};
-
-export type MachineSandboxSecretsDto = {
-    /**
-     * Proto3 JSON of machine.v1alpha1.SandboxSecrets
-     */
-    secrets: string;
+    sandboxes: Array<DesiredSandbox>;
+    snapshots: Array<DesiredSnapshot>;
 };
 
 export type MachineServiceHealth = {
@@ -5553,18 +5853,9 @@ export type MachineSignedVoucher = {
     signature: string;
 };
 
-export type MachineSnapshotInventoryReportDto = {
-    /**
-     * Proto3 JSON of machine.v1alpha1.MachineSnapshotInventory
-     */
-    inventory: string;
-};
-
-export type MachineSnapshotRegistryCredentialsDto = {
-    /**
-     * Proto3 JSON of machine.v1alpha1.SnapshotRegistryCredentials
-     */
-    credentials: string;
+export type MachineSnapshotInventory = {
+    desiredStateRevision: number;
+    snapshots: Array<ObservedSnapshot>;
 };
 
 export type MachineSshAccessDto = {
@@ -5978,6 +6269,19 @@ export type MachineVoucherSigner = {
     revokedAt: string | null;
 };
 
+export type MemoryMeasurement = {
+    bytes: number;
+    bandwidthMibps: number;
+    latencyNs: number;
+    pageTouchP999Micros: number;
+};
+
+export type MerkleSample = {
+    index: number;
+    leaf: string;
+    path: Array<string>;
+};
+
 export type MoveSandbox = {
     /**
      * Machine to move to; omitted moves to the best matching machine
@@ -5987,6 +6291,15 @@ export type MoveSandbox = {
      * Highest all-in hourly price accepted, in micro-USD
      */
     maxHourlyPriceMicroUsd?: string;
+};
+
+export type NetworkPolicy = {
+    blockAll: boolean;
+    allowList?: string;
+    domainAllowList?: string;
+    egressBandwidthBps?: number;
+    ingressBandwidthBps?: number;
+    newConnectionsPerSecond?: number;
 };
 
 export type NetworkPortRangeDto = {
@@ -6019,6 +6332,27 @@ export type ObjectStorageCredentialDto = {
      * When the credential stops working
      */
     expiresAt: string;
+};
+
+export type ObjectStorageUpload = {
+    endpoint: string;
+    region: string;
+    bucket: string;
+    key: string;
+    contentType: string;
+    accessKeyId: string;
+    secretAccessKey: string;
+    sessionToken: string;
+    expiresAt: string;
+};
+
+export type ObservedSnapshot = {
+    ref: string;
+    state: SnapshotMachineState;
+    digest?: string;
+    sizeBytes: number;
+    errorReason?: string;
+    template?: PreparedTemplate;
 };
 
 export type OrganizationDeletionBlockersDto = {
@@ -6380,6 +6714,14 @@ export type PollJobsResponse = {
     jobs: Array<Job>;
 };
 
+export type PreparedTemplate = {
+    key: string;
+    cpuQuota: number;
+    memoryQuota: number;
+    storageQuota: number;
+    capabilities: Array<SandboxCapability>;
+};
+
 export type PreparedWalletTransaction = {
     chainId: number;
     /**
@@ -6618,6 +6960,13 @@ export type PublicSettlementConfig = {
     walletConnectProjectId: string | null;
 };
 
+export type PublishSnapshotPayload = {
+    sourceRef: string;
+    sourceRegistry?: Registry;
+    destinationRef: string;
+    destinationRegistry: Registry;
+};
+
 export type QuotaIncreaseRequest = {
     id: string;
     organizationId: string;
@@ -6830,6 +7179,16 @@ export type RegisterPayoutAddress = {
     signature: string;
 };
 
+export type Registry = {
+    /**
+     * Registry endpoint
+     */
+    url: string;
+    username?: string;
+    password?: string;
+    project?: string;
+};
+
 export type RegistryJsonWebKey = {
     kty: 'OKP';
     crv: 'Ed25519';
@@ -6898,6 +7257,10 @@ export type ResizeVolumeDto = {
     targetSizeGiB: number;
 };
 
+export type ResizeVolumePayload = {
+    targetSizeGiB: number;
+};
+
 export type ResolveSshRelayDto = {
     token: string;
 };
@@ -6912,6 +7275,20 @@ export type ResourceShape = {
     memoryGiB: number;
     diskGiB: number;
     gpu: number;
+};
+
+export type RestoreVolumeBackup = {
+    manifest: VolumeBackupObject;
+    packs: Array<VolumeBackupObject>;
+    expectedVolumeSizeBytes: number;
+};
+
+export type RestoreVolumePayload = {
+    name: string;
+    sizeGiB: number;
+    filesystem: 'ext4';
+    backupGeneration: number;
+    backup: RestoreVolumeBackup;
 };
 
 export const SanctionsStatus = {
@@ -7106,6 +7483,10 @@ export type Sandbox = {
     linkedSandboxId?: string;
 };
 
+export type SandboxBackupSource = {
+    ref: string;
+};
+
 export type SandboxBillingSummaryDto = {
     state: 'pending' | 'active';
     placementId?: string;
@@ -7128,6 +7509,21 @@ export const SandboxDesiredState = {
 
 export type SandboxDesiredState = typeof SandboxDesiredState[keyof typeof SandboxDesiredState];
 
+export type SandboxDirectives = {
+    forceStop: boolean;
+    recovery?: SandboxRecovery;
+};
+
+export type SandboxForkSource = {
+    sourceSandboxId: string;
+    snapshotDiskGib: number;
+};
+
+export type SandboxImage = {
+    ref: string;
+    entrypoint: Array<string>;
+};
+
 export type SandboxLabels = {
     /**
      * Key-value pairs of labels
@@ -7136,6 +7532,21 @@ export type SandboxLabels = {
         [key: string]: string;
     };
 };
+
+/**
+ * The runtime lifecycle the machine converges a sandbox to
+ */
+export const SandboxLifecycle = {
+    Started: 'started',
+    Stopped: 'stopped',
+    Paused: 'paused',
+    Destroyed: 'destroyed'
+} as const;
+
+/**
+ * The runtime lifecycle the machine converges a sandbox to
+ */
+export type SandboxLifecycle = typeof SandboxLifecycle[keyof typeof SandboxLifecycle];
 
 export type SandboxListItem = {
     /**
@@ -7275,6 +7686,51 @@ export const SandboxMode = { Ephemeral: 'ephemeral', Standard: 'standard' } as c
  * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
  */
 export type SandboxMode = typeof SandboxMode[keyof typeof SandboxMode];
+
+export type SandboxObservedStatus = {
+    sandboxId: string;
+    assignmentGeneration: number;
+    observedSpecGeneration: number;
+    state: SandboxRuntimeState;
+    errorReason?: string;
+    recoverable: boolean;
+    observedAt: string;
+    daemonVersion?: string;
+    result?: ConvergenceResult;
+    paymentHeld: boolean;
+    stopReason?: string;
+    restarting: boolean;
+    forkDiskGib: number;
+};
+
+export type SandboxObservedStatusAcknowledgement = {
+    sandboxId: string;
+    verdict: SandboxObservedStatusVerdict;
+    reason?: string;
+};
+
+export type SandboxObservedStatusReport = {
+    desiredStateRevision: number;
+    statuses: Array<SandboxObservedStatus>;
+};
+
+export type SandboxObservedStatusReportResult = {
+    acknowledgements: Array<SandboxObservedStatusAcknowledgement>;
+};
+
+/**
+ * How the control plane handled one observed sandbox status
+ */
+export const SandboxObservedStatusVerdict = {
+    Accepted: 'accepted',
+    Stale: 'stale',
+    Invalid: 'invalid'
+} as const;
+
+/**
+ * How the control plane handled one observed sandbox status
+ */
+export type SandboxObservedStatusVerdict = typeof SandboxObservedStatusVerdict[keyof typeof SandboxObservedStatusVerdict];
 
 export type SandboxPage = {
     items: Array<Sandbox>;
@@ -7429,6 +7885,36 @@ export type SandboxQuoteRequest = {
     gpuType?: Array<GpuType>;
 };
 
+export type SandboxRecovery = {
+    errorReason?: string;
+    backupErrorReason?: string;
+};
+
+export type SandboxResources = {
+    cpuQuota: number;
+    gpuQuota: number;
+    memoryQuota: number;
+    storageQuota: number;
+};
+
+/**
+ * The runtime state a machine observed for a sandbox
+ */
+export const SandboxRuntimeState = {
+    Creating: 'creating',
+    Started: 'started',
+    Stopped: 'stopped',
+    Paused: 'paused',
+    Destroyed: 'destroyed',
+    Error: 'error',
+    Missing: 'missing'
+} as const;
+
+/**
+ * The runtime state a machine observed for a sandbox
+ */
+export type SandboxRuntimeState = typeof SandboxRuntimeState[keyof typeof SandboxRuntimeState];
+
 export type SandboxSecretBindingMetadataDto = {
     name: string;
     secretId: string;
@@ -7440,6 +7926,39 @@ export type SandboxSecretBindingSetDto = {
     sandboxId: string;
     resourceVersion: number;
     bindings: Array<SandboxSecretBindingMetadataDto>;
+};
+
+export type SandboxSecrets = {
+    sandboxId: string;
+    assignmentGeneration: number;
+    specGeneration: number;
+    env: {
+        [key: string]: string;
+    };
+};
+
+/**
+ * What the sandbox runs; exactly one of image, backup or fork is set
+ */
+export type SandboxSpec = {
+    mode: SandboxMode;
+    capabilities: Array<SandboxCapability>;
+    name?: string;
+    userId: string;
+    osUser: string;
+    resources: SandboxResources;
+    env: {
+        [key: string]: string;
+    };
+    volumes: Array<VolumeAttachment>;
+    network: NetworkPolicy;
+    labels: {
+        [key: string]: string;
+    };
+    linkedSandboxId?: string;
+    image?: SandboxImage;
+    backup?: SandboxBackupSource;
+    fork?: SandboxForkSource;
 };
 
 export const SandboxState = {
@@ -7754,7 +8273,7 @@ export type Settings = {
     /**
      * Share of a machine's measured links all of its sandboxes may use together, in basis points
      */
-    sandboxHostLinkShareBasisPoints: number;
+    sandboxMachineLinkShareBasisPoints: number;
     abuseEnforcementMode: AbuseEnforcementMode;
     /**
      * Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own
@@ -7879,6 +8398,11 @@ export type SiweProof = {
     signature: string;
 };
 
+export type SnapshotDigestResult = {
+    hash: string;
+    sizeGB: number;
+};
+
 export type SnapshotDto = {
     id: string;
     organizationId?: string;
@@ -7914,9 +8438,62 @@ export type SnapshotDto = {
     ref?: string;
 };
 
+export type SnapshotInfoResult = {
+    name: string;
+    sizeGB: number;
+    entrypoint: Array<string>;
+    cmd: Array<string>;
+    hash: string;
+};
+
+export type SnapshotLocalSource = {
+    [key: string]: never;
+};
+
+export const SnapshotMachineState = {
+    Present: 'present',
+    Pulling: 'pulling',
+    Failed: 'failed'
+} as const;
+
+export type SnapshotMachineState = typeof SnapshotMachineState[keyof typeof SnapshotMachineState];
+
 export type SnapshotPage = {
     items: Array<SnapshotDto>;
     nextCursor: string | null;
+};
+
+export type SnapshotRegistryCredentials = {
+    registryId: string;
+    registry: Registry;
+};
+
+export type SnapshotRegistrySource = {
+    registryId?: string;
+};
+
+/**
+ * Whether a running sandbox needs the snapshot or the machine only prewarms it
+ */
+export const SnapshotRetention = { Required: 'required', Prewarm: 'prewarm' } as const;
+
+/**
+ * Whether a running sandbox needs the snapshot or the machine only prewarms it
+ */
+export type SnapshotRetention = typeof SnapshotRetention[keyof typeof SnapshotRetention];
+
+export type SnapshotSandboxPayload = {
+    reference: string;
+    registry: Registry;
+    assignmentGeneration: number;
+};
+
+export type SnapshotSandboxResult = {
+    ref: string;
+    hash?: string;
+    sizeGB: number;
+    entrypoint: Array<string>;
+    cmd: Array<string>;
 };
 
 export const SnapshotState = {
@@ -7940,6 +8517,26 @@ export type SocialProvider = typeof SocialProvider[keyof typeof SocialProvider];
 export const SortDirection = { Asc: 'asc', Desc: 'desc' } as const;
 
 export type SortDirection = typeof SortDirection[keyof typeof SortDirection];
+
+export const SpeedtestDirection = { Download: 'download', Upload: 'upload' } as const;
+
+export type SpeedtestDirection = typeof SpeedtestDirection[keyof typeof SpeedtestDirection];
+
+export type SpeedtestReceipt = {
+    direction: SpeedtestDirection;
+    bytes: number;
+    startedAt: string;
+    finishedAt: string;
+    measuredBytes: number;
+    measuredStartedAt: string;
+    minRttMicros: number;
+    smoothedRttMicros: number;
+    rttVarianceMicros: number;
+    retransmittedSegments: number;
+    sentSegments: number;
+    edgeKeyId: string;
+    signature: string;
+};
 
 export type SpeedtestTokenKey = {
     /**
@@ -8113,6 +8710,13 @@ export type TcpExposurePolicyDto = {
     connectionLimit: number;
 };
 
+export type TemplatePreparation = {
+    cpuQuota: number;
+    memoryQuota: number;
+    storageQuota: number;
+    capabilities: Array<SandboxCapability>;
+};
+
 export const TunnelCarrier = { Quic: 'quic', Http2: 'http2' } as const;
 
 export type TunnelCarrier = typeof TunnelCarrier[keyof typeof TunnelCarrier];
@@ -8279,10 +8883,7 @@ export type UpdateJobStatus = {
      * Error message if the job failed
      */
     errorMessage?: string;
-    /**
-     * Result metadata for the job
-     */
-    resultMetadata?: string;
+    resultMetadata?: JobResult;
     executionResult: JobExecutionResultDto;
 };
 
@@ -8615,7 +9216,7 @@ export type UpdateSettings = {
     /**
      * Share of a machine's measured links all of its sandboxes may use together, in basis points
      */
-    sandboxHostLinkShareBasisPoints?: number;
+    sandboxMachineLinkShareBasisPoints?: number;
     abuseEnforcementMode?: AbuseEnforcementMode;
     /**
      * Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own
@@ -8770,6 +9371,45 @@ export const VerificationReviewState = {
 } as const;
 
 export type VerificationReviewState = typeof VerificationReviewState[keyof typeof VerificationReviewState];
+
+export type VolumeAttachment = {
+    volumeId: string;
+    name: string;
+    sizeGiB: number;
+    filesystem: 'ext4';
+    mountPath: string;
+    subpath?: string;
+    generation: number;
+    fencingToken: string;
+};
+
+export type VolumeBackupObject = {
+    artifactId: string;
+    downloadUrl: string;
+    dataKey: string;
+};
+
+export type VolumeBackupRequest = {
+    volumeId: string;
+    artifactId: string;
+    packUpload: ObjectStorageUpload;
+    manifestUploadUrl: string;
+    dataKey: string;
+    attachmentGeneration: number;
+    fencingToken: string;
+    backupGeneration: number;
+    base?: VolumeBackupObject;
+};
+
+export type VolumeBackupResult = {
+    volumeId: string;
+    artifactId: string;
+    backupGeneration: number;
+    packSizeBytes: number;
+    manifestSizeBytes: number;
+    changedBytes: number;
+    referencedArtifactIds: Array<string>;
+};
 
 export const VolumeBackupState = {
     None: 'none',
@@ -11719,14 +12359,14 @@ export type ReportMachineTrafficResponses = {
 export type ReportMachineTrafficResponse = ReportMachineTrafficResponses[keyof ReportMachineTrafficResponses];
 
 export type ReportMachineObservedStatusData = {
-    body: MachineObservedStatusReportDto;
+    body: SandboxObservedStatusReport;
     path?: never;
     query?: never;
     url: '/machines/sandboxes/observed-status';
 };
 
 export type ReportMachineObservedStatusResponses = {
-    200: MachineObservedStatusResultDto;
+    200: SandboxObservedStatusReportResult;
 };
 
 export type ReportMachineObservedStatusResponse = ReportMachineObservedStatusResponses[keyof ReportMachineObservedStatusResponses];
@@ -11760,7 +12400,7 @@ export type GetMachineSandboxSecretsErrors = {
 };
 
 export type GetMachineSandboxSecretsResponses = {
-    200: MachineSandboxSecretsDto;
+    200: SandboxSecrets;
 };
 
 export type GetMachineSandboxSecretsResponse = GetMachineSandboxSecretsResponses[keyof GetMachineSandboxSecretsResponses];
@@ -11876,7 +12516,7 @@ export type SettleMachineChannelsResponses = {
 export type SettleMachineChannelsResponse = SettleMachineChannelsResponses[keyof SettleMachineChannelsResponses];
 
 export type ReportMachineSnapshotInventoryData = {
-    body: MachineSnapshotInventoryReportDto;
+    body: MachineSnapshotInventory;
     path?: never;
     query?: never;
     url: '/machines/snapshots/observed-inventory';
@@ -11908,7 +12548,7 @@ export type GetMachineSnapshotRegistryCredentialsErrors = {
 };
 
 export type GetMachineSnapshotRegistryCredentialsResponses = {
-    200: MachineSnapshotRegistryCredentialsDto;
+    200: SnapshotRegistryCredentials;
 };
 
 export type GetMachineSnapshotRegistryCredentialsResponse = GetMachineSnapshotRegistryCredentialsResponses[keyof GetMachineSnapshotRegistryCredentialsResponses];

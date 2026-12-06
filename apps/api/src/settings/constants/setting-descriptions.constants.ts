@@ -73,7 +73,7 @@ export const SETTING_DESCRIPTIONS = {
 	sandboxNewConnectionsPerSecond:
 		'New outbound connections per second a sandbox may open',
 	sandboxMaxConnections: 'Open connections a sandbox may hold',
-	sandboxHostLinkShareBasisPoints:
+	sandboxMachineLinkShareBasisPoints:
 		"Share of a machine's measured links all of its sandboxes may use together, in basis points",
 	archiveAfterMachineOfflineMinutes:
 		'Minutes a machine may stay offline before its stopped sandboxes are archived',

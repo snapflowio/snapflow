@@ -8,22 +8,16 @@
  */
 
 import { createPublicKey, type KeyObject, verify } from 'node:crypto';
-import type { JsonObject } from '@bufbuild/protobuf';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import type { BenchmarkMachineResult } from '../../../machine/dto/contract/benchmark-result.dto';
 
-const SIGNATURE_FIELD = 'signature';
+const SIGNATURE_ENCODING = 'base64';
 
-function signedResultPayload(resultJson: JsonObject): Buffer {
-	return Buffer.from(
-		canonicalJson(
-			Object.fromEntries(
-				Object.entries(resultJson).filter(
-					([field]) => field !== SIGNATURE_FIELD
-				)
-			)
-		),
-		'utf8'
-	);
+function signedResultPayload({
+	signature: _signature,
+	...signed
+}: BenchmarkMachineResult): Buffer {
+	return Buffer.from(canonicalJson(signed), 'utf8');
 }
 
 function ed25519PublicKey(publicKeyPem: string): KeyObject | null {
@@ -44,13 +38,12 @@ export function verifyEd25519(
 }
 
 export function verifySignedResult(
-	resultJson: JsonObject,
-	publicKeyPem: string,
-	signature: Uint8Array
+	result: BenchmarkMachineResult,
+	publicKeyPem: string
 ): boolean {
 	return verifyEd25519(
 		publicKeyPem,
-		signedResultPayload(resultJson),
-		signature
+		signedResultPayload(result),
+		Buffer.from(result.signature, SIGNATURE_ENCODING)
 	);
 }

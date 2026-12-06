@@ -3,6 +3,7 @@ output: apiclient/client.gen.go
 generate:
   models: true
   client: true
+  embedded-spec: true
 output-options:
   response-type-suffix: Result
   include-tags:

@@ -7,11 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type {
-	VolumeBackupRequest,
-	VolumeBackupResult,
-} from '@snapflow/machine-proto';
+import type { VolumeBackupResult } from '../../machine/dto/contract/job-result.dto';
 import type { Job } from '../../machine-job/entities/job.entity';
+import type { VolumeBackupReference } from '../../machine-job/types/stored-job-payload.types';
 import { VOLUME_BACKUP } from '../constants/volume-backup.constants';
 import type { Volume } from '../entities/volume.entity';
 import type { VolumeBackup } from '../entities/volume-backup.entity';
@@ -29,7 +27,7 @@ export type VolumeBackupJob = Pick<
 
 interface SettledBackup {
 	job: VolumeBackupJob;
-	request: VolumeBackupRequest;
+	request: VolumeBackupReference;
 	backup: VolumeBackup;
 	volume: Volume;
 }
@@ -42,7 +40,7 @@ export function expectedVolumeSizeBytes(
 
 export function settledBackup(
 	job: VolumeBackupJob,
-	request: VolumeBackupRequest,
+	request: VolumeBackupReference,
 	backupByArtifactId: ReadonlyMap<string, VolumeBackup>,
 	volumeById: ReadonlyMap<string, Volume>
 ): SettledBackup | null {

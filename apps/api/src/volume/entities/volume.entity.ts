@@ -18,6 +18,7 @@ import {
 } from '@mikro-orm/decorators/legacy';
 import { Machine } from '../../machine/entities/machine.entity';
 import { Organization } from '../../organization/entities/organization.entity';
+import { VOLUME_FILESYSTEM } from '../constants/volume.constants';
 import { VolumeBackupState } from '../enums/volume-backup-state.enum';
 import { VolumeState } from '../enums/volume-state.enum';
 
@@ -74,7 +75,7 @@ export class Volume {
 	@Property({
 		type: 'string',
 		columnType: 'varchar',
-		default: 'ext4',
+		default: VOLUME_FILESYSTEM,
 	})
 	filesystem: string;
 

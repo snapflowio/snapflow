@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create, toJson, toJsonString } from '@bufbuild/protobuf';
 import { LockMode, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -15,10 +14,6 @@ import {
 	ConflictException,
 	Injectable,
 } from '@nestjs/common';
-import {
-	ResizeVolumePayloadSchema,
-	RestoreVolumePayloadSchema,
-} from '@snapflow/machine-proto';
 import { CommonErrorCode } from '../../common/enums/common-error-code.enum';
 import {
 	apiError,
@@ -28,9 +23,11 @@ import { machineRetired } from '../../machine/utils/machine-lock.util';
 import { JobType } from '../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../machine-job/enums/resource-type.enum';
 import { JobService } from '../../machine-job/services/job.service';
+import type { StoredJobPayload } from '../../machine-job/types/stored-job-payload.types';
 import { MachineSchedulingService } from '../../placement/services/machine-scheduling.service';
 import { platformWorkloadPlacement } from '../../placement/utils/sandbox-placement.util';
 import { SandboxErrorCode } from '../../sandbox/enums/sandbox-error-code.enum';
+import { VOLUME_FILESYSTEM } from '../constants/volume.constants';
 import { Volume } from '../entities/volume.entity';
 import { VolumeErrorCode } from '../enums/volume-error-code.enum';
 import { VolumeState } from '../enums/volume-state.enum';
@@ -141,10 +138,7 @@ export class VolumeOperationService {
 					volume.homeMachineId,
 					ResourceType.VOLUME,
 					volume.id,
-					toJsonString(
-						ResizeVolumePayloadSchema,
-						create(ResizeVolumePayloadSchema, { targetSizeGiB })
-					)
+					{ resizeVolume: { targetSizeGiB } }
 				);
 				volume.targetSizeGiB = targetSizeGiB;
 				volume.state = VolumeState.RESIZING;
@@ -165,16 +159,13 @@ export class VolumeOperationService {
 		const machine = await this.selectRestoreMachine(current);
 		const backup =
 			await this.volumeBackupService.createRestoreRequest(volumeId);
-		const payload = create(RestoreVolumePayloadSchema, {
+		const payload = {
 			name: current.name,
 			sizeGiB: current.sizeGiB,
-			filesystem: current.filesystem,
+			filesystem: VOLUME_FILESYSTEM,
 			backupGeneration: current.backupGeneration,
 			backup,
-		});
-		const payloadJson = JSON.stringify(
-			toJson(RestoreVolumePayloadSchema, payload)
-		);
+		} satisfies StoredJobPayload['restoreVolume'];
 
 		const volume = await manager.findOne(
 			Volume,
@@ -187,7 +178,7 @@ export class VolumeOperationService {
 		if (
 			volume.activeAttachmentId ||
 			!RESTORABLE_STATES.has(volume.state) ||
-			volume.backupArtifactId !== backup.manifest?.artifactId ||
+			volume.backupArtifactId !== backup.manifest.artifactId ||
 			volume.backupGeneration !== payload.backupGeneration
 		) {
 			throw new ConflictException(
@@ -200,7 +191,7 @@ export class VolumeOperationService {
 			machine.id,
 			ResourceType.VOLUME,
 			volume.id,
-			payloadJson
+			{ restoreVolume: payload }
 		);
 		volume.homeMachineId = machine.id;
 		volume.state = VolumeState.RESTORING;

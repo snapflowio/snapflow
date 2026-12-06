@@ -10,12 +10,6 @@
 import { TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import {
-	MachineErrorCode,
-	SandboxLifecycle,
-	type SandboxObservedStatus,
-	SandboxRuntimeState,
-} from '@snapflow/machine-proto';
 import { FundingNoticeKind } from '../../../billing/constants/funding.constants';
 import { FundingNoticeEvent } from '../../../billing/events/funding-notice.event';
 import { truncateErrorMessage } from '../../../common/utils/error/truncate-error-message.util';
@@ -24,12 +18,9 @@ import { CommittedEventPublisher } from '../../../infra/database/services/commit
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { recordOperationDuration } from '../../../infra/logging/utils/operation-observability.util';
 import { MACHINE_OBSERVED_STATUS_LIMITS } from '../../../machine/constants/machine-desired-state.constants';
+import type { SandboxObservedStatus } from '../../../machine/dto/contract/sandbox-observed-status.dto';
 import { consecutiveConvergenceFailures } from '../../../machine/queries/sandbox-convergence-failure.query';
-import {
-	decodeSandboxDirectives,
-	type SandboxRuntimeIntent,
-} from '../../../machine/utils/proto/sandbox-runtime-intent.util';
-import { decodeSandboxSpec } from '../../../machine/utils/proto/sandbox-runtime-spec.util';
+import type { SandboxRuntimeIntent } from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
 import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { NOTICE_COOLDOWN_SECONDS } from '../../../notification/constants/notice.constants';
 import {
@@ -46,6 +37,8 @@ import {
 } from '../../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
+import { SandboxRuntimeState } from '../../enums/sandbox-runtime-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxStartedEvent } from '../../events/sandbox-started.event';
 import { SandboxStoppedEvent } from '../../events/sandbox-stopped.event';
@@ -157,14 +150,12 @@ export class SandboxObservedStatusProjector {
 			runtimeLifecycle: sandbox.runtimeLifecycle,
 			backupState: sandbox.backupState,
 			pausedForPayment: sandbox.pausedForPayment,
-			recoveryRequested:
-				decodeSandboxDirectives(sandbox.runtimeDirectives).recovery !==
-				undefined,
+			recoveryRequested: sandbox.runtimeDirectives?.recovery !== undefined,
 			createRelocatable: createRelocatable(sandbox),
 		}).transitionFor(status);
 		if (transition === OBSERVED_TRANSITION.NONE) return transition;
 		this.logger.debug(
-			`Sandbox ${sandbox.id} observed ${SandboxRuntimeState[status.state]} at generation ${status.observedSpecGeneration}: ${transition}`
+			`Sandbox ${sandbox.id} observed ${status.state} at generation ${status.observedSpecGeneration}: ${transition}`
 		);
 		await this.handlers[transition]({ sandbox, status });
 		return transition;
@@ -250,7 +241,7 @@ export class SandboxObservedStatusProjector {
 		status,
 	}: ProjectionContext): Promise<boolean> {
 		return (
-			status.result?.errorCode === MachineErrorCode.DEADLINE_EXCEEDED &&
+			status.result?.errorCode === JobErrorCode.DEADLINE_EXCEEDED &&
 			(await consecutiveConvergenceFailures(
 				this.entityManager,
 				sandbox.id,
@@ -376,10 +367,7 @@ export class SandboxObservedStatusProjector {
 		if (!sandbox.runtimeSpec) {
 			throw new Error(`Sandbox ${sandbox.id} has no runtime spec`);
 		}
-		const resources = decodeSandboxSpec(sandbox.runtimeSpec).resources;
-		if (!resources) {
-			throw new Error(`Runtime spec of sandbox ${sandbox.id} has no resources`);
-		}
+		const { resources } = sandbox.runtimeSpec;
 		return {
 			cpu: resources.cpuQuota,
 			mem: resources.memoryQuota,

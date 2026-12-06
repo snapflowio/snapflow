@@ -33,6 +33,7 @@ import {
 	MACHINE_QUALIFICATION_SCHEMA_VERSION,
 	MACHINE_QUALIFICATION_STATE,
 } from '../../constants/machine-qualification.constants';
+import type { MachineQualificationRequest } from '../../dto/contract/machine-qualification.dto';
 import type { Machine } from '../../entities/machine.entity';
 import { MachineAssessment } from '../../entities/machine-assessment.entity';
 import { MachineQualificationChallenge } from '../../entities/machine-qualification-challenge.entity';
@@ -54,29 +55,6 @@ const TERMINAL_JOB_STATUSES: ReadonlySet<JobStatus> = new Set([
 	JobStatus.FAILED,
 ]);
 
-interface QualificationJobPayload {
-	schemaVersion: number;
-	policyVersion: number;
-	audience: string;
-	challengeId: string;
-	machineId: string;
-	sessionId: string;
-	sessionGeneration: number;
-	machineKeyId: string;
-	nonce: string;
-	inputFingerprint: string;
-	issuedAt: string;
-	expiresAt: string;
-	requestedCheckIds: string[];
-	workLimits: Record<string, number>;
-	canary: {
-		snapshot: string;
-		cpu: number;
-		memoryGiB: number;
-		storageGiB: number;
-	};
-}
-
 interface ChallengeOptions {
 	inputFingerprint: string;
 	releaseDigest: string;
@@ -95,7 +73,7 @@ interface QualificationPayloadInput
 
 function qualificationJobPayload(
 	input: QualificationPayloadInput
-): QualificationJobPayload {
+): MachineQualificationRequest {
 	return {
 		schemaVersion: MACHINE_QUALIFICATION_SCHEMA_VERSION,
 		policyVersion: MACHINE_QUALIFICATION_POLICY.VERSION,
@@ -317,7 +295,7 @@ export class MachineQualificationService {
 			resourceType: ResourceType.MACHINE,
 			resourceId: payload.challengeId,
 			status: JobStatus.PENDING,
-			payload: canonicalJson(payload),
+			payload: { qualifyMachine: payload },
 			traceContext: null,
 		});
 		const challenge = new MachineQualificationChallenge();

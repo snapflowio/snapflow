@@ -71,7 +71,8 @@ export function toSettingsSnapshot(settings: Settings): SettingsSnapshot {
 		sandboxPacketsPerSecondLimit: settings.sandboxPacketsPerSecondLimit,
 		sandboxNewConnectionsPerSecond: settings.sandboxNewConnectionsPerSecond,
 		sandboxMaxConnections: settings.sandboxMaxConnections,
-		sandboxHostLinkShareBasisPoints: settings.sandboxHostLinkShareBasisPoints,
+		sandboxMachineLinkShareBasisPoints:
+			settings.sandboxMachineLinkShareBasisPoints,
 		abuseEnforcementMode: settings.abuseEnforcementMode,
 		archiveAfterStoppedDaysDefault: settings.archiveAfterStoppedDaysDefault,
 		archiveAfterMachineOfflineMinutes:

@@ -26,11 +26,11 @@ import { SessionGuarded } from '../../common/decorators/session-guarded.decorato
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import { ActiveMachineSession } from '../../machine/decorators/machine-session.decorator';
 import {
-	type MachineSnapshotInventoryReportDto,
-	type MachineSnapshotRegistryCredentialsDto,
-	machineSnapshotInventoryReportSchema,
-	machineSnapshotRegistryCredentialsSchema,
-} from '../../machine/dto/machine-snapshot-control.dto';
+	type MachineSnapshotInventory,
+	machineSnapshotInventorySchema,
+	type SnapshotRegistryCredentials,
+	snapshotRegistryCredentialsSchema,
+} from '../../machine/dto/contract/snapshot-inventory.dto';
 import type { MachineSession } from '../../machine/entities/machine-session.entity';
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
 import { MachineSnapshotCredentialsService } from '../../machine/services/desired-state/machine-snapshot-credentials.service';
@@ -56,14 +56,10 @@ export class MachineSnapshotControlController {
 	reportInventory(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession,
-		@Body({ schema: machineSnapshotInventoryReportSchema })
-		input: MachineSnapshotInventoryReportDto
+		@Body({ schema: machineSnapshotInventorySchema })
+		inventory: MachineSnapshotInventory
 	): Promise<void> {
-		return this.inventory.report(
-			machineContext.machineId,
-			session,
-			input.inventory
-		);
+		return this.inventory.report(machineContext.machineId, session, inventory);
 	}
 
 	@Get('registries/:registryId/credentials')
@@ -75,7 +71,7 @@ export class MachineSnapshotControlController {
 	@ApiParam({ name: 'registryId', description: 'ID of the registry' })
 	@ApiContractResponse({
 		status: HttpStatus.OK,
-		schema: machineSnapshotRegistryCredentialsSchema,
+		schema: snapshotRegistryCredentialsSchema,
 	})
 	@ApiResponse({
 		status: HttpStatus.NOT_FOUND,
@@ -86,7 +82,7 @@ export class MachineSnapshotControlController {
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession,
 		@Param('registryId', ParseUUIDPipe) registryId: string
-	): Promise<MachineSnapshotRegistryCredentialsDto> {
+	): Promise<SnapshotRegistryCredentials> {
 		return this.credentials.deliver(
 			machineContext.machineId,
 			session,

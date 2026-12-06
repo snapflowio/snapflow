@@ -73,7 +73,6 @@ reviews:
     - "!libs/api-client/**"
     - "!libs/toolbox-api-client/**"
     - "!libs/api-client-go/apiclient/client.gen.go"
-    - "!libs/machine-proto/gen/**"
     - "!libs/contracts/src/generated/**"
     - "!libs/contracts-go/escrow/*.gen.go"
     - "!apps/guest/internal/toolbox/docs/**"

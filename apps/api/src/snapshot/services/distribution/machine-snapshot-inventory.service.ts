@@ -11,11 +11,12 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import type { MachineSnapshotInventory } from '../../../machine/dto/contract/snapshot-inventory.dto';
 import type { Machine } from '../../../machine/entities/machine.entity';
 import type { MachineSession } from '../../../machine/entities/machine-session.entity';
 import { MachineSessionService } from '../../../machine/services/connection/machine-session.service';
 import { DesiredSnapshotSetService } from '../../../machine/services/desired-state/desired-snapshot-set.service';
-import { decodeSnapshotInventory } from '../../../machine/utils/desired-state/machine-snapshot-inventory.util';
+import { inventorySnapshots } from '../../../machine/utils/desired-state/machine-snapshot-inventory.util';
 import { Snapshot } from '../../entities/snapshot.entity';
 import { SnapshotMachine } from '../../entities/snapshot-machine.entity';
 import { SnapshotMachineState } from '../../enums/snapshot-machine-state.enum';
@@ -43,9 +44,9 @@ export class MachineSnapshotInventoryService {
 	async report(
 		machineId: string,
 		session: MachineSession,
-		encodedInventory: string
+		inventory: MachineSnapshotInventory
 	): Promise<void> {
-		const reported = decodeSnapshotInventory(encodedInventory);
+		const reported = inventorySnapshots(inventory);
 		const stored = await this.entityManager.transactional(async (manager) => {
 			const observedAt = await databaseNow(manager);
 			const machine = await this.machineSessions.assertCurrent(

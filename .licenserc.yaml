@@ -34,7 +34,6 @@ header:
       - "**/*.lock"
       - "**/pnpm-lock.yaml"
       - "**/go.sum"
-      - "**/*.pb.go"
       - "apps/guest/internal/toolbox/docs/**"
       - "apps/guest/internal/terminal/static/**"
       - "apps/marketing/.astro/**"
@@ -45,7 +44,6 @@ header:
       - "apps/contracts/cache/**"
       - "**/.svelte-kit/**"
       - "apps/api/src/migrations/*-migration.ts"
-      - "libs/machine-proto/gen/**"
       - "libs/api-client/src/**"
       - "libs/toolbox-api-client/src/**"
     license-location-threshold: 80
@@ -99,7 +97,7 @@ header:
 
         SPDX-License-Identifier: Apache-2\.0
     paths:
-      - "libs/**/*.{ts,tsx,mts,cts,js,mjs,cjs,go,sh,py,proto}"
+      - "libs/**/*.{ts,tsx,mts,cts,js,mjs,cjs,go,sh,py}"
     paths-ignore:
       - "**/node_modules/**"
       - "**/dist/**"
@@ -111,8 +109,6 @@ header:
       - "**/*.lock"
       - "**/pnpm-lock.yaml"
       - "**/go.sum"
-      - "**/*.pb.go"
-      - "libs/machine-proto/gen/**"
       - "libs/api-client/src/**"
       - "**/*.gen.go"
       - "libs/contracts/src/generated/**"

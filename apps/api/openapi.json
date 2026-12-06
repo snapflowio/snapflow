@@ -6222,7 +6222,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MachineObservedStatusReportDto"
+                "$ref": "#/components/schemas/SandboxObservedStatusReport"
               }
             }
           }
@@ -6233,7 +6233,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineObservedStatusResultDto"
+                  "$ref": "#/components/schemas/SandboxObservedStatusReportResult"
                 }
               }
             }
@@ -6290,7 +6290,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineSandboxSecretsDto"
+                  "$ref": "#/components/schemas/SandboxSecrets"
                 }
               }
             }
@@ -6478,7 +6478,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MachineSnapshotInventoryReportDto"
+                "$ref": "#/components/schemas/MachineSnapshotInventory"
               }
             }
           }
@@ -6515,7 +6515,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineSnapshotRegistryCredentialsDto"
+                  "$ref": "#/components/schemas/SnapshotRegistryCredentials"
                 }
               }
             }
@@ -15470,6 +15470,18 @@
         ],
         "additionalProperties": false
       },
+      "BackupDetachedVolumePayload": {
+        "type": "object",
+        "properties": {
+          "volumeBackup": {
+            "$ref": "#/components/schemas/VolumeBackupRequest"
+          }
+        },
+        "required": [
+          "volumeBackup"
+        ],
+        "additionalProperties": false
+      },
       "BackupState": {
         "type": "string",
         "enum": [
@@ -15479,6 +15491,43 @@
           "completed",
           "error"
         ]
+      },
+      "BackupVolumesPayload": {
+        "type": "object",
+        "properties": {
+          "volumeBackups": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeBackupRequest"
+            }
+          },
+          "assignmentGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "volumeBackups",
+          "assignmentGeneration"
+        ],
+        "additionalProperties": false
+      },
+      "BackupVolumesResult": {
+        "type": "object",
+        "properties": {
+          "volumeBackups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeBackupResult"
+            }
+          }
+        },
+        "required": [
+          "volumeBackups"
+        ],
+        "additionalProperties": false
       },
       "BenchmarkBlocker": {
         "type": "string",
@@ -15579,6 +15628,156 @@
         ],
         "additionalProperties": false
       },
+      "BenchmarkMachinePayload": {
+        "type": "object",
+        "properties": {
+          "benchmarkId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "nonce": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "suiteVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "profile": {
+            "$ref": "#/components/schemas/BenchmarkProfile"
+          },
+          "shape": {
+            "$ref": "#/components/schemas/BenchmarkShape"
+          },
+          "speedtestUrl": {
+            "description": "Edge speedtest endpoint; registration benchmarks only",
+            "type": "string",
+            "format": "uri"
+          },
+          "speedtestToken": {
+            "description": "Speedtest bearer token; registration benchmarks only",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "benchmarkId",
+          "nonce",
+          "suiteVersion",
+          "profile",
+          "shape",
+          "issuedAt",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "BenchmarkMachineResult": {
+        "type": "object",
+        "properties": {
+          "benchmarkId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "measurements": {
+            "$ref": "#/components/schemas/BenchmarkMeasurements"
+          },
+          "hostInventory": {
+            "$ref": "#/components/schemas/HostInventory"
+          },
+          "machineKeyId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "signature": {
+            "type": "string",
+            "format": "byte",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+          },
+          "benchmarkImage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "benchmarkId",
+          "measurements",
+          "hostInventory",
+          "machineKeyId",
+          "signedAt",
+          "signature",
+          "benchmarkImage"
+        ],
+        "additionalProperties": false
+      },
+      "BenchmarkMeasurements": {
+        "type": "object",
+        "properties": {
+          "cpu": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CpuMeasurement"
+              }
+            ]
+          },
+          "memory": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MemoryMeasurement"
+              }
+            ]
+          },
+          "disk": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiskMeasurement"
+              }
+            ]
+          },
+          "speedtests": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpeedtestReceipt"
+            }
+          },
+          "gpus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GpuMeasurement"
+            }
+          }
+        },
+        "required": [
+          "speedtests",
+          "gpus"
+        ],
+        "additionalProperties": false
+      },
+      "BenchmarkProfile": {
+        "type": "string",
+        "enum": [
+          "registration",
+          "spot_check"
+        ],
+        "description": "Why the benchmark runs: machine registration or a spot check"
+      },
       "BenchmarkRequestAvailability": {
         "type": "object",
         "properties": {
@@ -15603,6 +15802,38 @@
           "available",
           "blocker",
           "message"
+        ],
+        "additionalProperties": false
+      },
+      "BenchmarkShape": {
+        "type": "object",
+        "properties": {
+          "cpu": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "memoryGib": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "diskGib": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "gpu": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "cpu",
+          "memoryGib",
+          "diskGib",
+          "gpu"
         ],
         "additionalProperties": false
       },
@@ -16652,6 +16883,24 @@
         ],
         "additionalProperties": false
       },
+      "BuildContext": {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "downloadUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "hash",
+          "downloadUrl"
+        ],
+        "additionalProperties": false
+      },
       "BuildContextUploadDto": {
         "type": "object",
         "properties": {
@@ -16761,6 +17010,63 @@
         ],
         "additionalProperties": false
       },
+      "BuildSnapshotPayload": {
+        "type": "object",
+        "properties": {
+          "contexts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BuildContext"
+            }
+          },
+          "dockerfile": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "ownerId": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "pushToInternalRegistry": {
+            "type": "boolean"
+          },
+          "registry": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Registry"
+              }
+            ]
+          },
+          "snapshot": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "sourceRegistries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Registry"
+            }
+          },
+          "buildLogUploadUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "cacheRegistry": {
+            "$ref": "#/components/schemas/Registry"
+          }
+        },
+        "required": [
+          "contexts",
+          "dockerfile",
+          "ownerId",
+          "pushToInternalRegistry",
+          "snapshot",
+          "sourceRegistries",
+          "buildLogUploadUrl",
+          "cacheRegistry"
+        ],
+        "additionalProperties": false
+      },
       "CompleteEdgeEnrollmentDto": {
         "type": "object",
         "properties": {
@@ -16856,6 +17162,64 @@
         ],
         "additionalProperties": false
       },
+      "ConvergenceResult": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "$ref": "#/components/schemas/JobLifecyclePhase"
+          },
+          "errorCode": {
+            "$ref": "#/components/schemas/JobErrorCode"
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "diagnostic": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "runtimeIdentity": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "releaseIdentity": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "timingsMs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "phase",
+          "errorCode",
+          "retryable",
+          "runtimeIdentity",
+          "releaseIdentity"
+        ],
+        "additionalProperties": false
+      },
       "CountryMachines": {
         "type": "object",
         "properties": {
@@ -16874,6 +17238,59 @@
         "required": [
           "country",
           "machineCount"
+        ],
+        "additionalProperties": false
+      },
+      "CpuMeasurement": {
+        "type": "object",
+        "properties": {
+          "threads": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "iterationsPerThread": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "root": {
+            "type": "string",
+            "format": "byte",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MerkleSample"
+            }
+          },
+          "workMillis": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "singleThreadScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "multiThreadScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "threads",
+          "iterationsPerThread",
+          "root",
+          "samples",
+          "workMillis",
+          "singleThreadScore",
+          "multiThreadScore"
         ],
         "additionalProperties": false
       },
@@ -16975,6 +17392,58 @@
         "required": [
           "name",
           "permissions"
+        ],
+        "additionalProperties": false
+      },
+      "CreateBackupPayload": {
+        "type": "object",
+        "properties": {
+          "registry": {
+            "$ref": "#/components/schemas/Registry"
+          },
+          "snapshot": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "volumeBackups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeBackupRequest"
+            }
+          },
+          "assignmentGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "registry",
+          "snapshot",
+          "volumeBackups",
+          "assignmentGeneration"
+        ],
+        "additionalProperties": false
+      },
+      "CreateBackupResult": {
+        "type": "object",
+        "properties": {
+          "volumeBackups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeBackupResult"
+            }
+          },
+          "backupSizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "volumeBackups",
+          "backupSizeBytes"
         ],
         "additionalProperties": false
       },
@@ -18352,6 +18821,142 @@
         },
         "required": [
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "DesiredSandbox": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "assignmentGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "specGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "lifecycle": {
+            "$ref": "#/components/schemas/SandboxLifecycle"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/SandboxSpec"
+          },
+          "specDigest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Lowercase hexadecimal SHA-256 of the canonical spec"
+          },
+          "directives": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxDirectives"
+              }
+            ]
+          },
+          "hasSecrets": {
+            "type": "boolean"
+          },
+          "restoreFromBackup": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "sandboxId",
+          "assignmentGeneration",
+          "specGeneration",
+          "lifecycle",
+          "spec",
+          "specDigest",
+          "hasSecrets"
+        ],
+        "additionalProperties": false
+      },
+      "DesiredSnapshot": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "registry": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotRegistrySource"
+              }
+            ]
+          },
+          "local": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotLocalSource"
+              }
+            ]
+          },
+          "template": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplatePreparation"
+              }
+            ]
+          },
+          "retention": {
+            "$ref": "#/components/schemas/SnapshotRetention"
+          }
+        },
+        "required": [
+          "ref",
+          "retention"
+        ],
+        "additionalProperties": false,
+        "description": "A snapshot the machine holds; exactly one of registry or local is set"
+      },
+      "DiskMeasurement": {
+        "type": "object",
+        "properties": {
+          "randomReadIops": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sequentialReadMibps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sequentialWriteMibps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "readLatencyP99Micros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "fsyncLatencyP99Micros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "randomReadIops",
+          "sequentialReadMibps",
+          "sequentialWriteMibps",
+          "readLatencyP99Micros",
+          "fsyncLatencyP99Micros"
         ],
         "additionalProperties": false
       },
@@ -20870,6 +21475,32 @@
           "protected"
         ]
       },
+      "FingerprintComponent": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/FingerprintKind"
+          },
+          "valueDigest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "kind",
+          "valueDigest"
+        ],
+        "additionalProperties": false
+      },
+      "FingerprintKind": {
+        "type": "string",
+        "enum": [
+          "smbios_uuid",
+          "board_serial",
+          "disk_serial",
+          "gpu_uuid"
+        ]
+      },
       "ForkSandbox": {
         "type": "object",
         "properties": {
@@ -20879,6 +21510,89 @@
             "type": "string"
           }
         },
+        "additionalProperties": false
+      },
+      "GpuMeasurement": {
+        "type": "object",
+        "properties": {
+          "pciDeviceId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          },
+          "memoryGib": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "vramBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "gemmRoot": {
+            "type": "string",
+            "format": "byte",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+          },
+          "gemmSamples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MerkleSample"
+            }
+          },
+          "tflops": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pcieCurrentSpeedMts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pcieMaxSpeedMts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pcieCurrentWidth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pcieMaxWidth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "uncorrectedEccErrors": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "retiredPagesPending": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pciDeviceId",
+          "uuid",
+          "memoryGib",
+          "vramBytes",
+          "gemmRoot",
+          "gemmSamples",
+          "tflops",
+          "pcieCurrentSpeedMts",
+          "pcieMaxSpeedMts",
+          "pcieCurrentWidth",
+          "pcieMaxWidth",
+          "uncorrectedEccErrors",
+          "retiredPagesPending"
+        ],
         "additionalProperties": false
       },
       "GpuType": {
@@ -20998,6 +21712,30 @@
           "claimDeadlineNoticeSeconds",
           "nextPayoutAt",
           "machines"
+        ],
+        "additionalProperties": false
+      },
+      "HostInventory": {
+        "type": "object",
+        "properties": {
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FingerprintComponent"
+            }
+          },
+          "inventoryDigest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "cpuModel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "components",
+          "inventoryDigest",
+          "cpuModel"
         ],
         "additionalProperties": false
       },
@@ -21877,6 +22615,26 @@
           "h2c"
         ]
       },
+      "InspectSnapshotPayload": {
+        "type": "object",
+        "properties": {
+          "registry": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Registry"
+              }
+            ]
+          },
+          "snapshot": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "snapshot"
+        ],
+        "additionalProperties": false
+      },
       "IspComplaint": {
         "type": "object",
         "properties": {
@@ -22070,8 +22828,11 @@
             "example": "sandbox123"
           },
           "payload": {
-            "description": "Job-specific JSON-encoded payload data (operational metadata)",
-            "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JobPayload"
+              }
+            ]
           },
           "traceContext": {
             "description": "OpenTelemetry trace context for distributed tracing (W3C Trace Context format)",
@@ -22144,7 +22905,6 @@
       "JobErrorCode": {
         "type": "string",
         "enum": [
-          "unspecified",
           "none",
           "invalid_request",
           "stale_assignment",
@@ -22188,19 +22948,7 @@
             ]
           },
           "phase": {
-            "type": "string",
-            "enum": [
-              "admission",
-              "image",
-              "storage",
-              "hypervisor",
-              "guest_readiness",
-              "guest_service",
-              "network",
-              "workload",
-              "cleanup",
-              "unknown"
-            ]
+            "$ref": "#/components/schemas/JobLifecyclePhase"
           },
           "errorCode": {
             "$ref": "#/components/schemas/JobErrorCode"
@@ -22255,6 +23003,176 @@
           "releaseIdentity"
         ],
         "additionalProperties": false
+      },
+      "JobLifecyclePhase": {
+        "type": "string",
+        "enum": [
+          "admission",
+          "image",
+          "storage",
+          "hypervisor",
+          "guest_readiness",
+          "guest_service",
+          "network",
+          "workload",
+          "cleanup",
+          "unknown"
+        ],
+        "description": "The stage of the workload lifecycle a result reports on"
+      },
+      "JobPayload": {
+        "type": "object",
+        "properties": {
+          "createBackup": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreateBackupPayload"
+              }
+            ]
+          },
+          "backupVolumes": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BackupVolumesPayload"
+              }
+            ]
+          },
+          "backupDetachedVolume": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BackupDetachedVolumePayload"
+              }
+            ]
+          },
+          "buildSnapshot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BuildSnapshotPayload"
+              }
+            ]
+          },
+          "publishSnapshot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublishSnapshotPayload"
+              }
+            ]
+          },
+          "inspectSnapshot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InspectSnapshotPayload"
+              }
+            ]
+          },
+          "snapshotSandbox": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotSandboxPayload"
+              }
+            ]
+          },
+          "resizeVolume": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResizeVolumePayload"
+              }
+            ]
+          },
+          "restoreVolume": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RestoreVolumePayload"
+              }
+            ]
+          },
+          "qualifyMachine": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineQualificationRequest"
+              }
+            ]
+          },
+          "benchmarkMachine": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BenchmarkMachinePayload"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "The input of the job; exactly one member, named after the job type, is set"
+      },
+      "JobResult": {
+        "type": "object",
+        "properties": {
+          "createBackup": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreateBackupResult"
+              }
+            ]
+          },
+          "backupVolumes": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BackupVolumesResult"
+              }
+            ]
+          },
+          "backupDetachedVolume": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BackupVolumesResult"
+              }
+            ]
+          },
+          "buildSnapshot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotInfoResult"
+              }
+            ]
+          },
+          "publishSnapshot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotInfoResult"
+              }
+            ]
+          },
+          "inspectSnapshot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotDigestResult"
+              }
+            ]
+          },
+          "snapshotSandbox": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotSandboxResult"
+              }
+            ]
+          },
+          "qualifyMachine": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineQualificationEvidenceEnvelope"
+              }
+            ]
+          },
+          "benchmarkMachine": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BenchmarkMachineResult"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "What the job produced; exactly one member, named after the job type, is set"
       },
       "JobStatus": {
         "type": "string",
@@ -23061,7 +23979,7 @@
             "description": "The sandboxes and snapshots the machine runs; omitted when unchanged since the revision sent in If-None-Match",
             "allOf": [
               {
-                "$ref": "#/components/schemas/MachineSandboxDesiredStateDto"
+                "$ref": "#/components/schemas/MachineSandboxDesiredState"
               }
             ]
           },
@@ -24998,33 +25916,6 @@
         ],
         "additionalProperties": false
       },
-      "MachineObservedStatusReportDto": {
-        "type": "object",
-        "properties": {
-          "report": {
-            "type": "string",
-            "maxLength": 98304,
-            "description": "Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReport"
-          }
-        },
-        "required": [
-          "report"
-        ],
-        "additionalProperties": false
-      },
-      "MachineObservedStatusResultDto": {
-        "type": "object",
-        "properties": {
-          "result": {
-            "type": "string",
-            "description": "Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReportResult"
-          }
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "MachineOffer": {
         "type": "object",
         "properties": {
@@ -25227,6 +26118,47 @@
         ],
         "additionalProperties": false
       },
+      "MachineQualificationCanary": {
+        "type": "object",
+        "properties": {
+          "snapshot": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cpu": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "memoryGiB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "storageGiB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "snapshot",
+          "cpu",
+          "memoryGiB",
+          "storageGiB"
+        ],
+        "additionalProperties": false
+      },
+      "MachineQualificationCheck": {
+        "type": "string",
+        "enum": [
+          "runtime_health",
+          "storage_io",
+          "cpu_bounded_work",
+          "machine_identity",
+          "canary_microvm"
+        ]
+      },
       "MachineQualificationCheckDto": {
         "type": "object",
         "properties": {
@@ -25248,6 +26180,289 @@
           "passed",
           "durationMs",
           "reasonCode"
+        ],
+        "additionalProperties": false
+      },
+      "MachineQualificationCheckResult": {
+        "type": "object",
+        "properties": {
+          "checkId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          }
+        },
+        "required": [
+          "checkId",
+          "passed",
+          "durationMs",
+          "reasonCode"
+        ],
+        "additionalProperties": false
+      },
+      "MachineQualificationEvidenceEnvelope": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "$ref": "#/components/schemas/MachineQualificationEvidencePayload"
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "payload",
+          "signature"
+        ],
+        "additionalProperties": false
+      },
+      "MachineQualificationEvidencePayload": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "policyVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "audience": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "challengeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "requestDigest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "machineId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sessionGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "machineKeyId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 128
+          },
+          "inputFingerprint": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "releaseDigest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "environmentFingerprint": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "checkResults": {
+            "minItems": 1,
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineQualificationCheckResult"
+            }
+          },
+          "metrics": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "policyVersion",
+          "audience",
+          "challengeId",
+          "requestDigest",
+          "machineId",
+          "sessionId",
+          "sessionGeneration",
+          "machineKeyId",
+          "nonce",
+          "inputFingerprint",
+          "issuedAt",
+          "completedAt",
+          "releaseDigest",
+          "environmentFingerprint",
+          "checkResults",
+          "metrics"
+        ],
+        "additionalProperties": false
+      },
+      "MachineQualificationRequest": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "policyVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "audience": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "challengeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "machineId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sessionGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "machineKeyId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 128
+          },
+          "inputFingerprint": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "requestedCheckIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineQualificationCheck"
+            }
+          },
+          "workLimits": {
+            "$ref": "#/components/schemas/MachineQualificationWorkLimits"
+          },
+          "canary": {
+            "$ref": "#/components/schemas/MachineQualificationCanary"
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "policyVersion",
+          "audience",
+          "challengeId",
+          "machineId",
+          "sessionId",
+          "sessionGeneration",
+          "machineKeyId",
+          "nonce",
+          "inputFingerprint",
+          "issuedAt",
+          "expiresAt",
+          "requestedCheckIds",
+          "workLimits",
+          "canary"
+        ],
+        "additionalProperties": false
+      },
+      "MachineQualificationWorkLimits": {
+        "type": "object",
+        "properties": {
+          "maximumDurationSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "diskSampleBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "cpuIterations": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "maximumDurationSeconds",
+          "diskSampleBytes",
+          "cpuIterations"
         ],
         "additionalProperties": false
       },
@@ -25386,19 +26601,7 @@
             ]
           },
           "phase": {
-            "type": "string",
-            "enum": [
-              "admission",
-              "image",
-              "storage",
-              "hypervisor",
-              "guest_readiness",
-              "guest_service",
-              "network",
-              "workload",
-              "cleanup",
-              "unknown"
-            ]
+            "$ref": "#/components/schemas/JobLifecyclePhase"
           },
           "outcome": {
             "type": "string",
@@ -25733,34 +26936,50 @@
         ],
         "additionalProperties": false
       },
-      "MachineSandboxDesiredStateDto": {
+      "MachineSandboxDesiredState": {
         "type": "object",
         "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
           "digest": {
             "type": "string",
-            "description": "Lowercase hexadecimal SHA-256 of the document"
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Lowercase hexadecimal SHA-256 of the canonical document without its digest"
           },
-          "document": {
-            "type": "string",
-            "description": "Proto3 JSON of machine.v1alpha1.MachineDesiredState"
+          "sandboxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DesiredSandbox"
+            }
+          },
+          "snapshots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DesiredSnapshot"
+            }
           }
         },
         "required": [
+          "revision",
+          "generatedAt",
+          "expiresAt",
           "digest",
-          "document"
-        ],
-        "additionalProperties": false
-      },
-      "MachineSandboxSecretsDto": {
-        "type": "object",
-        "properties": {
-          "secrets": {
-            "type": "string",
-            "description": "Proto3 JSON of machine.v1alpha1.SandboxSecrets"
-          }
-        },
-        "required": [
-          "secrets"
+          "sandboxes",
+          "snapshots"
         ],
         "additionalProperties": false
       },
@@ -26175,30 +27394,26 @@
         ],
         "additionalProperties": false
       },
-      "MachineSnapshotInventoryReportDto": {
+      "MachineSnapshotInventory": {
         "type": "object",
         "properties": {
-          "inventory": {
-            "type": "string",
-            "maxLength": 98304,
-            "description": "Proto3 JSON of machine.v1alpha1.MachineSnapshotInventory"
+          "desiredStateRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "snapshots": {
+            "maxItems": 192,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObservedSnapshot"
+            }
           }
         },
         "required": [
-          "inventory"
-        ],
-        "additionalProperties": false
-      },
-      "MachineSnapshotRegistryCredentialsDto": {
-        "type": "object",
-        "properties": {
-          "credentials": {
-            "type": "string",
-            "description": "Proto3 JSON of machine.v1alpha1.SnapshotRegistryCredentials"
-          }
-        },
-        "required": [
-          "credentials"
+          "desiredStateRevision",
+          "snapshots"
         ],
         "additionalProperties": false
       },
@@ -27325,6 +28540,69 @@
         ],
         "additionalProperties": false
       },
+      "MemoryMeasurement": {
+        "type": "object",
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "bandwidthMibps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "latencyNs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pageTouchP999Micros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "bytes",
+          "bandwidthMibps",
+          "latencyNs",
+          "pageTouchP999Micros"
+        ],
+        "additionalProperties": false
+      },
+      "MerkleSample": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "leaf": {
+            "type": "string",
+            "format": "byte",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "byte",
+              "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+            }
+          }
+        },
+        "required": [
+          "index",
+          "leaf",
+          "path"
+        ],
+        "additionalProperties": false
+      },
       "MoveSandbox": {
         "type": "object",
         "properties": {
@@ -27340,6 +28618,41 @@
             "pattern": "^\\d+$"
           }
         },
+        "additionalProperties": false
+      },
+      "NetworkPolicy": {
+        "type": "object",
+        "properties": {
+          "blockAll": {
+            "type": "boolean"
+          },
+          "allowList": {
+            "type": "string"
+          },
+          "domainAllowList": {
+            "type": "string"
+          },
+          "egressBandwidthBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "ingressBandwidthBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "newConnectionsPerSecond": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "blockAll"
+        ],
         "additionalProperties": false
       },
       "NetworkPortRangeDto": {
@@ -27397,6 +28710,96 @@
           "secretAccessKey",
           "sessionToken",
           "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "ObjectStorageUpload": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "region": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "bucket": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "key": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "accessKeyId": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "secretAccessKey": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "sessionToken": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "endpoint",
+          "region",
+          "bucket",
+          "key",
+          "contentType",
+          "accessKeyId",
+          "secretAccessKey",
+          "sessionToken",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "ObservedSnapshot": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "$ref": "#/components/schemas/SnapshotMachineState"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "errorReason": {
+            "type": "string"
+          },
+          "template": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreparedTemplate"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ref",
+          "state",
+          "sizeBytes"
         ],
         "additionalProperties": false
       },
@@ -28342,6 +29745,44 @@
         ],
         "additionalProperties": false
       },
+      "PreparedTemplate": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cpuQuota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "memoryQuota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "storageQuota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SandboxCapability"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "cpuQuota",
+          "memoryQuota",
+          "storageQuota",
+          "capabilities"
+        ],
+        "additionalProperties": false
+      },
       "PreparedWalletTransaction": {
         "type": "object",
         "properties": {
@@ -28865,6 +30306,35 @@
         ],
         "additionalProperties": false
       },
+      "PublishSnapshotPayload": {
+        "type": "object",
+        "properties": {
+          "sourceRef": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "sourceRegistry": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Registry"
+              }
+            ]
+          },
+          "destinationRef": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "destinationRegistry": {
+            "$ref": "#/components/schemas/Registry"
+          }
+        },
+        "required": [
+          "sourceRef",
+          "destinationRef",
+          "destinationRegistry"
+        ],
+        "additionalProperties": false
+      },
       "QuotaIncreaseRequest": {
         "type": "object",
         "properties": {
@@ -29355,6 +30825,29 @@
         ],
         "additionalProperties": false
       },
+      "Registry": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "Registry endpoint"
+          },
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      },
       "RegistryJsonWebKey": {
         "type": "object",
         "properties": {
@@ -29537,6 +31030,20 @@
         ],
         "additionalProperties": false
       },
+      "ResizeVolumePayload": {
+        "type": "object",
+        "properties": {
+          "targetSizeGiB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "targetSizeGiB"
+        ],
+        "additionalProperties": false
+      },
       "ResolveSshRelayDto": {
         "type": "object",
         "properties": {
@@ -29598,6 +31105,69 @@
           "memoryGiB",
           "diskGiB",
           "gpu"
+        ],
+        "additionalProperties": false
+      },
+      "RestoreVolumeBackup": {
+        "type": "object",
+        "properties": {
+          "manifest": {
+            "$ref": "#/components/schemas/VolumeBackupObject"
+          },
+          "packs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeBackupObject"
+            }
+          },
+          "expectedVolumeSizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "manifest",
+          "packs",
+          "expectedVolumeSizeBytes"
+        ],
+        "additionalProperties": false
+      },
+      "RestoreVolumePayload": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "sizeGiB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "filesystem": {
+            "type": "string",
+            "enum": [
+              "ext4"
+            ]
+          },
+          "backupGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "backup": {
+            "$ref": "#/components/schemas/RestoreVolumeBackup"
+          }
+        },
+        "required": [
+          "name",
+          "sizeGiB",
+          "filesystem",
+          "backupGeneration",
+          "backup"
         ],
         "additionalProperties": false
       },
@@ -29933,6 +31503,19 @@
         ],
         "additionalProperties": false
       },
+      "SandboxBackupSource": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "additionalProperties": false
+      },
       "SandboxBillingSummaryDto": {
         "type": "object",
         "properties": {
@@ -29982,6 +31565,65 @@
           "paused"
         ]
       },
+      "SandboxDirectives": {
+        "type": "object",
+        "properties": {
+          "forceStop": {
+            "type": "boolean"
+          },
+          "recovery": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxRecovery"
+              }
+            ]
+          }
+        },
+        "required": [
+          "forceStop"
+        ],
+        "additionalProperties": false
+      },
+      "SandboxForkSource": {
+        "type": "object",
+        "properties": {
+          "sourceSandboxId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "snapshotDiskGib": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "sourceSandboxId",
+          "snapshotDiskGib"
+        ],
+        "additionalProperties": false
+      },
+      "SandboxImage": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "entrypoint": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ref",
+          "entrypoint"
+        ],
+        "additionalProperties": false
+      },
       "SandboxLabels": {
         "type": "object",
         "properties": {
@@ -30002,6 +31644,16 @@
           "labels"
         ],
         "additionalProperties": false
+      },
+      "SandboxLifecycle": {
+        "type": "string",
+        "enum": [
+          "started",
+          "stopped",
+          "paused",
+          "destroyed"
+        ],
+        "description": "The runtime lifecycle the machine converges a sandbox to"
       },
       "SandboxListItem": {
         "type": "object",
@@ -30239,6 +31891,144 @@
           "standard"
         ],
         "description": "Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up."
+      },
+      "SandboxObservedStatus": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "assignmentGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "observedSpecGeneration": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "$ref": "#/components/schemas/SandboxRuntimeState"
+          },
+          "errorReason": {
+            "type": "string"
+          },
+          "recoverable": {
+            "type": "boolean"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "daemonVersion": {
+            "type": "string"
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConvergenceResult"
+              }
+            ]
+          },
+          "paymentHeld": {
+            "type": "boolean"
+          },
+          "stopReason": {
+            "type": "string"
+          },
+          "restarting": {
+            "type": "boolean"
+          },
+          "forkDiskGib": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "sandboxId",
+          "assignmentGeneration",
+          "observedSpecGeneration",
+          "state",
+          "recoverable",
+          "observedAt",
+          "paymentHeld",
+          "restarting",
+          "forkDiskGib"
+        ],
+        "additionalProperties": false
+      },
+      "SandboxObservedStatusAcknowledgement": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/SandboxObservedStatusVerdict"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sandboxId",
+          "verdict"
+        ],
+        "additionalProperties": false
+      },
+      "SandboxObservedStatusReport": {
+        "type": "object",
+        "properties": {
+          "desiredStateRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "statuses": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SandboxObservedStatus"
+            }
+          }
+        },
+        "required": [
+          "desiredStateRevision",
+          "statuses"
+        ],
+        "additionalProperties": false
+      },
+      "SandboxObservedStatusReportResult": {
+        "type": "object",
+        "properties": {
+          "acknowledgements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SandboxObservedStatusAcknowledgement"
+            }
+          }
+        },
+        "required": [
+          "acknowledgements"
+        ],
+        "additionalProperties": false
+      },
+      "SandboxObservedStatusVerdict": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "stale",
+          "invalid"
+        ],
+        "description": "How the control plane handled one observed sandbox status"
       },
       "SandboxPage": {
         "type": "object",
@@ -30687,6 +32477,63 @@
         ],
         "additionalProperties": false
       },
+      "SandboxRecovery": {
+        "type": "object",
+        "properties": {
+          "errorReason": {
+            "type": "string"
+          },
+          "backupErrorReason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SandboxResources": {
+        "type": "object",
+        "properties": {
+          "cpuQuota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "gpuQuota": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "memoryQuota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "storageQuota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "cpuQuota",
+          "gpuQuota",
+          "memoryQuota",
+          "storageQuota"
+        ],
+        "additionalProperties": false
+      },
+      "SandboxRuntimeState": {
+        "type": "string",
+        "enum": [
+          "creating",
+          "started",
+          "stopped",
+          "paused",
+          "destroyed",
+          "error",
+          "missing"
+        ],
+        "description": "The runtime state a machine observed for a sandbox"
+      },
       "SandboxSecretBindingMetadataDto": {
         "type": "object",
         "properties": {
@@ -30741,6 +32588,127 @@
           "bindings"
         ],
         "additionalProperties": false
+      },
+      "SandboxSecrets": {
+        "type": "object",
+        "properties": {
+          "sandboxId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "assignmentGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "specGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "env": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "sandboxId",
+          "assignmentGeneration",
+          "specGeneration",
+          "env"
+        ],
+        "additionalProperties": false
+      },
+      "SandboxSpec": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/SandboxMode"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SandboxCapability"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "osUser": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "resources": {
+            "$ref": "#/components/schemas/SandboxResources"
+          },
+          "env": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "volumes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeAttachment"
+            }
+          },
+          "network": {
+            "$ref": "#/components/schemas/NetworkPolicy"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "linkedSandboxId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "image": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxImage"
+              }
+            ]
+          },
+          "backup": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxBackupSource"
+              }
+            ]
+          },
+          "fork": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxForkSource"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "capabilities",
+          "userId",
+          "osUser",
+          "resources",
+          "env",
+          "volumes",
+          "network",
+          "labels"
+        ],
+        "additionalProperties": false,
+        "description": "What the sandbox runs; exactly one of image, backup or fork is set"
       },
       "SandboxState": {
         "type": "string",
@@ -31317,7 +33285,7 @@
             "maximum": 9007199254740991,
             "description": "Open connections a sandbox may hold"
           },
-          "sandboxHostLinkShareBasisPoints": {
+          "sandboxMachineLinkShareBasisPoints": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
@@ -31424,7 +33392,7 @@
           "sandboxPacketsPerSecondLimit",
           "sandboxNewConnectionsPerSecond",
           "sandboxMaxConnections",
-          "sandboxHostLinkShareBasisPoints",
+          "sandboxMachineLinkShareBasisPoints",
           "abuseEnforcementMode",
           "archiveAfterStoppedDaysDefault",
           "archiveAfterMachineOfflineMinutes",
@@ -31602,6 +33570,24 @@
         ],
         "additionalProperties": false
       },
+      "SnapshotDigestResult": {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sizeGB": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "hash",
+          "sizeGB"
+        ],
+        "additionalProperties": false
+      },
       "SnapshotDto": {
         "type": "object",
         "properties": {
@@ -31720,6 +33706,55 @@
         ],
         "additionalProperties": false
       },
+      "SnapshotInfoResult": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sizeGB": {
+            "type": "number",
+            "minimum": 0
+          },
+          "entrypoint": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cmd": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "name",
+          "sizeGB",
+          "entrypoint",
+          "cmd",
+          "hash"
+        ],
+        "additionalProperties": false
+      },
+      "SnapshotLocalSource": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "SnapshotMachineState": {
+        "type": "string",
+        "enum": [
+          "present",
+          "pulling",
+          "failed"
+        ]
+      },
       "SnapshotPage": {
         "type": "object",
         "properties": {
@@ -31737,6 +33772,101 @@
         "required": [
           "items",
           "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "SnapshotRegistryCredentials": {
+        "type": "object",
+        "properties": {
+          "registryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "registry": {
+            "$ref": "#/components/schemas/Registry"
+          }
+        },
+        "required": [
+          "registryId",
+          "registry"
+        ],
+        "additionalProperties": false
+      },
+      "SnapshotRegistrySource": {
+        "type": "object",
+        "properties": {
+          "registryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SnapshotRetention": {
+        "type": "string",
+        "enum": [
+          "required",
+          "prewarm"
+        ],
+        "description": "Whether a running sandbox needs the snapshot or the machine only prewarms it"
+      },
+      "SnapshotSandboxPayload": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "registry": {
+            "$ref": "#/components/schemas/Registry"
+          },
+          "assignmentGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "reference",
+          "registry",
+          "assignmentGeneration"
+        ],
+        "additionalProperties": false
+      },
+      "SnapshotSandboxResult": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sizeGB": {
+            "type": "number",
+            "minimum": 0
+          },
+          "entrypoint": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cmd": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ref",
+          "sizeGB",
+          "entrypoint",
+          "cmd"
         ],
         "additionalProperties": false
       },
@@ -31767,6 +33897,100 @@
           "asc",
           "desc"
         ]
+      },
+      "SpeedtestDirection": {
+        "type": "string",
+        "enum": [
+          "download",
+          "upload"
+        ]
+      },
+      "SpeedtestReceipt": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "$ref": "#/components/schemas/SpeedtestDirection"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "measuredBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "measuredStartedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "minRttMicros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "smoothedRttMicros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "rttVarianceMicros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "retransmittedSegments": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "sentSegments": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "edgeKeyId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "signature": {
+            "type": "string",
+            "format": "byte",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+          }
+        },
+        "required": [
+          "direction",
+          "bytes",
+          "startedAt",
+          "finishedAt",
+          "measuredBytes",
+          "measuredStartedAt",
+          "minRttMicros",
+          "smoothedRttMicros",
+          "rttVarianceMicros",
+          "retransmittedSegments",
+          "sentSegments",
+          "edgeKeyId",
+          "signature"
+        ],
+        "additionalProperties": false
       },
       "SpeedtestTokenKey": {
         "type": "object",
@@ -32092,6 +34316,39 @@
           "proxyProtocol",
           "idleTimeoutSeconds",
           "connectionLimit"
+        ],
+        "additionalProperties": false
+      },
+      "TemplatePreparation": {
+        "type": "object",
+        "properties": {
+          "cpuQuota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "memoryQuota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "storageQuota": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SandboxCapability"
+            }
+          }
+        },
+        "required": [
+          "cpuQuota",
+          "memoryQuota",
+          "storageQuota",
+          "capabilities"
         ],
         "additionalProperties": false
       },
@@ -32470,9 +34727,11 @@
             "maxLength": 2048
           },
           "resultMetadata": {
-            "description": "Result metadata for the job",
-            "type": "string",
-            "maxLength": 1048576
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JobResult"
+              }
+            ]
           },
           "executionResult": {
             "$ref": "#/components/schemas/JobExecutionResultDto"
@@ -33059,7 +35318,7 @@
             "maximum": 262144,
             "description": "Open connections a sandbox may hold"
           },
-          "sandboxHostLinkShareBasisPoints": {
+          "sandboxMachineLinkShareBasisPoints": {
             "type": "integer",
             "minimum": 1000,
             "maximum": 10000,
@@ -33405,6 +35664,198 @@
           "forfeited",
           "delisted"
         ]
+      },
+      "VolumeAttachment": {
+        "type": "object",
+        "properties": {
+          "volumeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "sizeGiB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "filesystem": {
+            "type": "string",
+            "enum": [
+              "ext4"
+            ]
+          },
+          "mountPath": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "subpath": {
+            "type": "string"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "fencingToken": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "volumeId",
+          "name",
+          "sizeGiB",
+          "filesystem",
+          "mountPath",
+          "generation",
+          "fencingToken"
+        ],
+        "additionalProperties": false
+      },
+      "VolumeBackupObject": {
+        "type": "object",
+        "properties": {
+          "artifactId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "downloadUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "dataKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]{43}=$"
+          }
+        },
+        "required": [
+          "artifactId",
+          "downloadUrl",
+          "dataKey"
+        ],
+        "additionalProperties": false
+      },
+      "VolumeBackupRequest": {
+        "type": "object",
+        "properties": {
+          "volumeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "artifactId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "packUpload": {
+            "$ref": "#/components/schemas/ObjectStorageUpload"
+          },
+          "manifestUploadUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "dataKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]{43}=$"
+          },
+          "attachmentGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "fencingToken": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "backupGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "base": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VolumeBackupObject"
+              }
+            ]
+          }
+        },
+        "required": [
+          "volumeId",
+          "artifactId",
+          "packUpload",
+          "manifestUploadUrl",
+          "dataKey",
+          "attachmentGeneration",
+          "fencingToken",
+          "backupGeneration"
+        ],
+        "additionalProperties": false
+      },
+      "VolumeBackupResult": {
+        "type": "object",
+        "properties": {
+          "volumeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "artifactId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "backupGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "packSizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "manifestSizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "changedBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
+          },
+          "referencedArtifactIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": [
+          "volumeId",
+          "artifactId",
+          "backupGeneration",
+          "packSizeBytes",
+          "manifestSizeBytes",
+          "changedBytes",
+          "referencedArtifactIds"
+        ],
+        "additionalProperties": false
       },
       "VolumeBackupState": {
         "type": "string",

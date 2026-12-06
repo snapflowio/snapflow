@@ -8,12 +8,11 @@
  */
 
 import { randomInt } from 'node:crypto';
-import { fromJsonString } from '@bufbuild/protobuf';
+import { BASIS_POINTS_DENOMINATOR } from '../../../common/constants/money.constants';
 import {
 	type SpeedtestReceipt,
-	SpeedtestReceiptSchema,
-} from '@snapflow/machine-proto';
-import { BASIS_POINTS_DENOMINATOR } from '../../../common/constants/money.constants';
+	speedtestReceiptSchema,
+} from '../../../machine/dto/contract/benchmark-result.dto';
 import { SPEEDTEST_ENDPOINT } from '../../constants/benchmark-policy.constants';
 import {
 	SPOT_CHECK_CANARY,
@@ -93,11 +92,12 @@ export function parseCanaryReceipts(output: string): CanaryReceipts | null {
 	const [downloadLine, uploadLine] = lines;
 	try {
 		return {
-			download: fromJsonString(
-				SpeedtestReceiptSchema,
-				Buffer.from(downloadLine ?? '', 'base64url').toString('utf8')
+			download: speedtestReceiptSchema.parse(
+				JSON.parse(
+					Buffer.from(downloadLine ?? '', 'base64url').toString('utf8')
+				)
 			),
-			upload: fromJsonString(SpeedtestReceiptSchema, uploadLine ?? ''),
+			upload: speedtestReceiptSchema.parse(JSON.parse(uploadLine ?? '')),
 		};
 	} catch {
 		return null;

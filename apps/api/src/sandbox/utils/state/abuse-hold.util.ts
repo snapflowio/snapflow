@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { SandboxLifecycle } from '@snapflow/machine-proto';
 import type { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxAbuseHoldException } from '../../exceptions/sandbox-abuse-hold.exception';
 import { SandboxAbuseRestrictedException } from '../../exceptions/sandbox-abuse-restricted.exception';
 

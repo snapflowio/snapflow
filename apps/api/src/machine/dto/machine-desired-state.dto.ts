@@ -11,8 +11,8 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { machineTunnelPlanSchema } from '../../networking/dto/machine-tunnel-plan.dto';
 import { machineSettlementDocumentSchema } from '../../settlement/dto/machine-settlement.dto';
+import { machineSandboxDesiredStateSchema } from './contract/sandbox-desired-state.dto';
 import { machineHostSettingsDocumentSchema } from './machine-host-settings.dto';
-import { machineSandboxDesiredStateSchema } from './machine-sandbox-control.dto';
 
 const UNCHANGED_SECTION =
 	'; omitted when unchanged since the revision sent in If-None-Match';

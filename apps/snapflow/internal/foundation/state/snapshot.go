@@ -10,20 +10,20 @@ package state
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/encoding/protojson"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type SnapshotRecord struct {
 	Ref           string
 	Digest        string
 	SizeBytes     int64
-	Template      *machinev1alpha1.PreparedTemplate
+	Template      *apiclient.PreparedTemplate
 	UnwantedSince time.Time
 }
 
@@ -43,7 +43,7 @@ func (database *Database) SaveSnapshotRecord(ctx context.Context, record Snapsho
 	}
 	var template sql.NullString
 	if record.Template != nil {
-		encoded, err := protojson.Marshal(record.Template)
+		encoded, err := json.Marshal(record.Template)
 		if err != nil {
 			return fmt.Errorf("encode snapshot %s template: %w", record.Ref, err)
 		}
@@ -95,8 +95,8 @@ func scanSnapshotRecord(rows *sql.Rows) (SnapshotRecord, error) {
 		return SnapshotRecord{}, fmt.Errorf("read snapshot record: %w", err)
 	}
 	if template.Valid {
-		record.Template = &machinev1alpha1.PreparedTemplate{}
-		if err := protojson.Unmarshal([]byte(template.String), record.Template); err != nil {
+		record.Template = &apiclient.PreparedTemplate{}
+		if err := json.Unmarshal([]byte(template.String), record.Template); err != nil {
 			return SnapshotRecord{}, fmt.Errorf("decode snapshot %s template: %w", record.Ref, err)
 		}
 	}

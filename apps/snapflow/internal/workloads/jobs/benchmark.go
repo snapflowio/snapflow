@@ -12,16 +12,21 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/benchmark"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
-func (e *Executor) benchmarkMachine(ctx context.Context, job *apiclient.Job) (any, error) {
+func (e *Executor) benchmarkMachine(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
+	challenge, err := workload.RequirePayload(job.payload().BenchmarkMachine, "benchmark machine")
+	if err != nil {
+		return nil, err
+	}
 	result, err := benchmark.Run(ctx, benchmark.Config{
 		Runtime: e.runtime, LocalRuntimes: e.localRuntimes, Converger: e.converger,
 		Identity: e.identity, MachineInventory: e.machineInventory, BenchmarkImage: e.runtime.BenchmarkImage(),
-	}, benchmark.Job{ResourceID: job.ResourceId, Payload: jobPayload(job)})
+	}, benchmark.Job{ResourceID: job.ResourceId, Challenge: challenge})
 	if err != nil {
 		return nil, fmt.Errorf("execute the machine benchmark: %w", err)
 	}
-	return result, nil
+	return &apiclient.JobResult{BenchmarkMachine: result}, nil
 }

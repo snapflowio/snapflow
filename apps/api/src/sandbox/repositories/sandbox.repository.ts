@@ -23,7 +23,7 @@ import { desiredStateMachineIds } from '../../machine/utils/desired-state/desire
 import {
 	runtimeIntentUpdate,
 	type SandboxRuntimeIntent,
-} from '../../machine/utils/proto/sandbox-runtime-intent.util';
+} from '../../machine/utils/desired-state/sandbox-runtime-intent.util';
 import type { PriceEndReason } from '../../marketplace/enums/price-end-reason.enum';
 import { enqueueSandboxMachineUnavailableNotice } from '../../notification/utils/notice-outbox.util';
 import type { ReservedMachine } from '../../placement/services/machine-reservation.service';

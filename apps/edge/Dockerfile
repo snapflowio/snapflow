@@ -16,7 +16,6 @@ ARG SNAPFLOW_RELEASE_VERSION=development
 COPY apps/edge apps/edge
 COPY libs/api-client-go libs/api-client-go
 COPY libs/common-go libs/common-go
-COPY libs/machine-proto libs/machine-proto
 COPY libs/tunnel-go libs/tunnel-go
 
 WORKDIR /src/apps/edge

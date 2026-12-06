@@ -3,16 +3,12 @@ FROM golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e13857
 ARG GOFUMPT_VERSION=v0.12.0
 ARG GOVULNCHECK_VERSION=v1.9.0
 ARG GOW_VERSION=3b8e4d082711cd6f5ce5139450fcb3d01613c546
-ARG BUF_VERSION=v1.75.0
-ARG PROTOC_GEN_GO_VERSION=v1.36.12
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
   GOBIN=/out go install mvdan.cc/gofumpt@"${GOFUMPT_VERSION}" \
   && GOBIN=/out go install golang.org/x/vuln/cmd/govulncheck@"${GOVULNCHECK_VERSION}" \
-  && GOBIN=/out go install github.com/mitranim/gow@"${GOW_VERSION}" \
-  && GOBIN=/out go install github.com/bufbuild/buf/cmd/buf@"${BUF_VERSION}" \
-  && GOBIN=/out go install google.golang.org/protobuf/cmd/protoc-gen-go@"${PROTOC_GEN_GO_VERSION}"
+  && GOBIN=/out go install github.com/mitranim/gow@"${GOW_VERSION}"
 
 ARG GOLANGCI_LINT_VERSION=v2.15.0
 ARG GOPLS_VERSION=v0.24.0

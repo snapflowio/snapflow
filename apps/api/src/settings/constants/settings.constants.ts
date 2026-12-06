@@ -48,7 +48,7 @@ const DEFAULT_TRAFFIC_SETTINGS = {
 	sandboxPacketsPerSecondLimit: 25_000,
 	sandboxNewConnectionsPerSecond: 50,
 	sandboxMaxConnections: 4_096,
-	sandboxHostLinkShareBasisPoints: 6_000,
+	sandboxMachineLinkShareBasisPoints: 6_000,
 	abuseEnforcementMode: AbuseEnforcementMode.OBSERVE,
 } as const;
 
@@ -74,7 +74,7 @@ export const SANDBOX_MAX_CONNECTIONS = {
 	MAXIMUM: 262_144,
 } as const;
 
-export const SANDBOX_HOST_LINK_SHARE_BASIS_POINTS = {
+export const SANDBOX_MACHINE_LINK_SHARE_BASIS_POINTS = {
 	MINIMUM: 1_000,
 	MAXIMUM: 10_000,
 } as const;

@@ -7,14 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	SandboxLifecycle,
-	type SandboxObservedStatus,
-	SandboxRuntimeState,
-} from '@snapflow/machine-proto';
+import type { SandboxObservedStatus } from '../../machine/dto/contract/sandbox-observed-status.dto';
 import { BackupState } from '../../volume/enums/backup-state.enum';
 import {
-	type ActiveLifecycle,
 	CONVERGED_RUNTIME_STATE,
 	FAILURE_ABSORBING_STATES,
 	INTERRUPTED_OPERATION_FAILURE,
@@ -33,6 +28,8 @@ import {
 } from '../constants/sandbox-state-machine.constants';
 import type { Sandbox } from '../entities/sandbox.entity';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
+import { SandboxLifecycle } from '../enums/sandbox-lifecycle.enum';
+import { SandboxRuntimeState } from '../enums/sandbox-runtime-state.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
 import { heldForPayment } from '../utils/runtime/runtime-convergence.util';
 
@@ -56,7 +53,7 @@ type Observation = Pick<
 
 export class SandboxStateMachine {
 	private readonly convergedTransitions: Readonly<
-		Record<ActiveLifecycle, () => ObservedTransition>
+		Record<SandboxLifecycle, () => ObservedTransition>
 	> = {
 		[SandboxLifecycle.STARTED]: () => this.started(),
 		[SandboxLifecycle.STOPPED]: () => this.stopped(),
@@ -70,7 +67,6 @@ export class SandboxStateMachine {
 		const lifecycle = this.sandbox.runtimeLifecycle;
 		if (
 			lifecycle === null ||
-			lifecycle === SandboxLifecycle.UNSPECIFIED ||
 			observation.observedSpecGeneration !== this.sandbox.specGeneration ||
 			PENDING_RUNTIME_STATES.has(observation.state)
 		) {

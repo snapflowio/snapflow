@@ -11,6 +11,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -20,14 +21,13 @@ import (
 	"syscall"
 
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/benchmark/suite"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/encoding/protojson"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
 	runCommand    = "run"
 	challengeFlag = "challenge"
-	challengeHelp = "BenchmarkMachinePayload as proto3 JSON"
+	challengeHelp = "BenchmarkMachinePayload as JSON"
 	diskDirectory = "/var/tmp"
 	exitFailure   = 1
 	usage         = "usage: machine-benchmark run --challenge <BenchmarkMachinePayload JSON>"
@@ -48,9 +48,9 @@ func run(ctx context.Context, arguments []string, output io.Writer) error {
 	if err != nil {
 		return err
 	}
-	runContext, cancel := context.WithDeadline(ctx, challenge.GetExpiresAt().AsTime())
+	runContext, cancel := context.WithDeadline(ctx, challenge.ExpiresAt)
 	defer cancel()
-	plan, err := suite.DefaultPlan(challenge.GetProfile(), diskDirectory)
+	plan, err := suite.DefaultPlan(challenge.Profile, diskDirectory)
 	if err != nil {
 		return err
 	}
@@ -58,7 +58,7 @@ func run(ctx context.Context, arguments []string, output io.Writer) error {
 	if err != nil {
 		return err
 	}
-	encoded, err := protojson.Marshal(measurements)
+	encoded, err := json.Marshal(measurements)
 	if err != nil {
 		return fmt.Errorf("encode the benchmark measurements: %w", err)
 	}
@@ -68,7 +68,7 @@ func run(ctx context.Context, arguments []string, output io.Writer) error {
 	return nil
 }
 
-func parseChallenge(arguments []string) (*machinev1alpha1.BenchmarkMachinePayload, error) {
+func parseChallenge(arguments []string) (*apiclient.BenchmarkMachinePayload, error) {
 	if len(arguments) == 0 || arguments[0] != runCommand {
 		return nil, errors.New(usage)
 	}
@@ -78,11 +78,11 @@ func parseChallenge(arguments []string) (*machinev1alpha1.BenchmarkMachinePayloa
 	if err := flags.Parse(arguments[1:]); err != nil || *encoded == "" {
 		return nil, errors.Join(errors.New(usage), err)
 	}
-	challenge := &machinev1alpha1.BenchmarkMachinePayload{}
-	if err := protojson.Unmarshal([]byte(*encoded), challenge); err != nil {
+	challenge := &apiclient.BenchmarkMachinePayload{}
+	if err := json.Unmarshal([]byte(*encoded), challenge); err != nil {
 		return nil, fmt.Errorf("decode the benchmark challenge: %w", err)
 	}
-	if challenge.GetExpiresAt() == nil {
+	if challenge.ExpiresAt.IsZero() {
 		return nil, errors.New("the benchmark challenge has no expiry")
 	}
 	return challenge, nil

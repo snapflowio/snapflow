@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
 import { LockMode, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -17,9 +16,11 @@ import {
 	Logger,
 	NotFoundException,
 } from '@nestjs/common';
+import { canonicalJsonDigest } from '../../common/utils/canonical-json.util';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { truncateErrorMessage } from '../../common/utils/error/truncate-error-message.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
+import type { JobResult } from '../../machine/dto/contract/job-result.dto';
 import { MachineSessionService } from '../../machine/services/connection/machine-session.service';
 import { MachineAssessmentService } from '../../machine/services/qualification/machine-assessment.service';
 import { MachineQualificationAppraisalService } from '../../machine/services/qualification/machine-qualification-appraisal.service';
@@ -35,8 +36,6 @@ import { assertActiveLease } from '../utils/active-job-lease.util';
 import { JOB_NOT_OWNED_MESSAGE, jobNotFound } from '../utils/job-error.util';
 import { JobProjectionService } from './job-projection.service';
 
-const RESULT_DIGEST_ALGORITHM = 'sha256';
-
 interface CompleteJobInput {
 	jobId: string;
 	machineId: string;
@@ -45,7 +44,7 @@ interface CompleteJobInput {
 	leaseToken: string;
 	attempt: number;
 	errorMessage?: string;
-	resultMetadata?: string;
+	resultMetadata?: JobResult;
 	executionResult: JobExecutionResultDto;
 }
 
@@ -202,9 +201,7 @@ function acceptJobResult(job: Job, input: CompleteJobInput, now: Date): void {
 		: null;
 	job.resultMetadata = input.resultMetadata ?? null;
 	job.executionResult = input.executionResult;
-	job.resultDigest = createHash(RESULT_DIGEST_ALGORITHM)
-		.update(input.resultMetadata ?? '')
-		.digest('hex');
+	job.resultDigest = canonicalJsonDigest(input.resultMetadata ?? null);
 	job.acceptedAttempt = input.attempt;
 	job.acceptedLeaseToken = input.leaseToken;
 	job.acceptedSessionId = input.machineSessionId;

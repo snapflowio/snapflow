@@ -13,11 +13,33 @@ import { boundedRecord } from '../../common/dto/fields/record.field';
 import {
 	JOB_EXECUTION_OUTCOME,
 	JOB_EXECUTION_RESULT_SCHEMA_VERSION,
-	JOB_LIFECYCLE_PHASE,
 	MACHINE_RELIABILITY_LIMITS,
 } from '../../machine/constants/machine-reliability.constants';
+import { jobLifecyclePhaseSchema } from '../../machine/enums/job-lifecycle-phase.enum';
 import { reliabilityEvidenceValue } from '../../machine/schemas/machine-reliability-evidence.schema';
 import { jobErrorCodeSchema } from '../enums/job-error-code.enum';
+
+export const jobExecutionReportFields = {
+	phase: jobLifecyclePhaseSchema,
+	errorCode: jobErrorCodeSchema,
+	retryable: z.boolean(),
+	diagnostic: z.string().max(MACHINE_RELIABILITY_LIMITS.DIAGNOSTIC).optional(),
+	runtimeIdentity: z.string().max(MACHINE_RELIABILITY_LIMITS.IDENTITY),
+	releaseIdentity: z.string().max(MACHINE_RELIABILITY_LIMITS.IDENTITY),
+	timingsMs: boundedRecord(z.number().nonnegative(), {
+		maxEntries: MACHINE_RELIABILITY_LIMITS.TIMING_FIELDS,
+		maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
+	}).optional(),
+	evidence: boundedRecord(
+		reliabilityEvidenceValue(
+			z.string().max(MACHINE_RELIABILITY_LIMITS.EVIDENCE_VALUE)
+		),
+		{
+			maxEntries: MACHINE_RELIABILITY_LIMITS.EVIDENCE_FIELDS,
+			maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
+		}
+	).optional(),
+};
 
 export const jobExecutionResultSchema = contract(
 	'JobExecutionResultDto',
@@ -26,28 +48,7 @@ export const jobExecutionResultSchema = contract(
 			.literal(JOB_EXECUTION_RESULT_SCHEMA_VERSION)
 			.meta({ example: JOB_EXECUTION_RESULT_SCHEMA_VERSION }),
 		outcome: z.enum(JOB_EXECUTION_OUTCOME),
-		phase: z.enum(JOB_LIFECYCLE_PHASE),
-		errorCode: jobErrorCodeSchema,
-		retryable: z.boolean(),
-		diagnostic: z
-			.string()
-			.max(MACHINE_RELIABILITY_LIMITS.DIAGNOSTIC)
-			.optional(),
-		runtimeIdentity: z.string().max(MACHINE_RELIABILITY_LIMITS.IDENTITY),
-		releaseIdentity: z.string().max(MACHINE_RELIABILITY_LIMITS.IDENTITY),
-		timingsMs: boundedRecord(z.number().nonnegative(), {
-			maxEntries: MACHINE_RELIABILITY_LIMITS.TIMING_FIELDS,
-			maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
-		}).optional(),
-		evidence: boundedRecord(
-			reliabilityEvidenceValue(
-				z.string().max(MACHINE_RELIABILITY_LIMITS.EVIDENCE_VALUE)
-			),
-			{
-				maxEntries: MACHINE_RELIABILITY_LIMITS.EVIDENCE_FIELDS,
-				maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
-			}
-		).optional(),
+		...jobExecutionReportFields,
 	})
 );
 

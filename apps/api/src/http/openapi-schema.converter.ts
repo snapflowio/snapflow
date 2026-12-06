@@ -36,6 +36,9 @@ export function createContractSchemaConverter(): StandardSchemaConverter {
 		const { definitions, ...root } = z.toJSONSchema(schema, {
 			target: OPENAPI_TARGET,
 			io: schemaType,
+			override: ({ jsonSchema }) => {
+				delete jsonSchema.contentEncoding;
+			},
 		});
 		const components = isSchemaMap(definitions) ? definitions : {};
 		for (const [id, definition] of Object.entries(components)) {

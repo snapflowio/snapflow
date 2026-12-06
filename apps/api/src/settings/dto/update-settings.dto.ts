@@ -24,7 +24,7 @@ import { SETTING_DESCRIPTIONS } from '../constants/setting-descriptions.constant
 import {
 	SANDBOX_BANDWIDTH_LIMIT_MBPS,
 	SANDBOX_BURST_MIB,
-	SANDBOX_HOST_LINK_SHARE_BASIS_POINTS,
+	SANDBOX_MACHINE_LINK_SHARE_BASIS_POINTS,
 	SANDBOX_MAX_CONNECTIONS,
 	SANDBOX_NEW_CONNECTIONS_PER_SECOND,
 	SANDBOX_PACKETS_PER_SECOND,
@@ -199,9 +199,9 @@ export const updateSettingsSchema = contract(
 				SETTING_DESCRIPTIONS.sandboxMaxConnections,
 				SANDBOX_MAX_CONNECTIONS
 			),
-			sandboxHostLinkShareBasisPoints: boundedInteger(
-				SETTING_DESCRIPTIONS.sandboxHostLinkShareBasisPoints,
-				SANDBOX_HOST_LINK_SHARE_BASIS_POINTS
+			sandboxMachineLinkShareBasisPoints: boundedInteger(
+				SETTING_DESCRIPTIONS.sandboxMachineLinkShareBasisPoints,
+				SANDBOX_MACHINE_LINK_SHARE_BASIS_POINTS
 			),
 			abuseEnforcementMode: abuseEnforcementModeSchema,
 			archiveAfterStoppedDaysDefault: archiveAfterStoppedDays.meta({

@@ -13,13 +13,12 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
-import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import {
 	type SandboxNetworkFields,
 	sandboxNetworkPolicy,
 	sandboxResources,
-} from '../../../machine/utils/proto/sandbox-runtime-spec.util';
+} from '../../../machine/utils/desired-state/sandbox-runtime-spec.util';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
 import { OrganizationQuotaService } from '../../../organization/services/organization-quota.service';
@@ -31,6 +30,7 @@ import type { ResizeSandboxDto } from '../../dto/resize-sandbox.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { StateChangeInProgressException } from '../../exceptions/state-change-in-progress.exception';
 import { SandboxRepository } from '../../repositories/sandbox.repository';

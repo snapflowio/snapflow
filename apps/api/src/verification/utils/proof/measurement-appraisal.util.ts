@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { BASIS_POINTS_SCALE } from '../../../common/constants/money.constants';
 import type {
 	BenchmarkMeasurements,
 	CpuMeasurement,
 	GpuMeasurement,
 	MemoryMeasurement,
-} from '@snapflow/machine-proto';
-import { BASIS_POINTS_SCALE } from '../../../common/constants/money.constants';
+} from '../../../machine/dto/contract/benchmark-result.dto';
 import { BENCHMARK_POLICY } from '../../constants/benchmark-policy.constants';
 import { GPU_MODELS, type GpuModel } from '../../constants/gpu-model.constants';
 import {
@@ -41,12 +41,12 @@ interface Capacity {
 }
 
 function capacityMet(
-	bytes: bigint,
+	bytes: number,
 	capacity: Capacity,
 	parameters: BenchmarkParameters
 ): boolean {
 	return (
-		bytes * BigInt(BASIS_POINTS_SCALE) >=
+		BigInt(bytes) * BigInt(BASIS_POINTS_SCALE) >=
 		(BigInt(capacity.gib) * BigInt(BENCHMARK_POLICY.BYTES_PER_GIB) -
 			BigInt(capacity.guestAllowanceBytes)) *
 			BigInt(parameters.minimumCapacityBasisPoints)
@@ -72,7 +72,7 @@ function appraiseCpu(
 	if (cpu && cpu.threads !== shape.cpu) {
 		failures.push(BENCHMARK_FAILURE.CPU_THREADS_MISMATCH);
 	}
-	if (cpu && cpu.workMillis < BigInt(parameters.minimumCpuWorkMillis)) {
+	if (cpu && cpu.workMillis < parameters.minimumCpuWorkMillis) {
 		failures.push(BENCHMARK_FAILURE.WORK_TOO_SHORT);
 	}
 	if (cpuScorePerVcpu(cpu) < parameters.minimumCpuScorePerVcpu) {
@@ -91,7 +91,7 @@ function appraiseMemory(
 		gib: shape.memoryGib,
 		guestAllowanceBytes: parameters.guestMemoryAllowanceBytes,
 	};
-	if (!capacityMet(memory?.bytes ?? 0n, capacity, parameters)) {
+	if (!capacityMet(memory?.bytes ?? 0, capacity, parameters)) {
 		failures.push(BENCHMARK_FAILURE.MEMORY_CAPACITY_LOW);
 	}
 	if (
@@ -138,7 +138,7 @@ function appraiseGpu(
 		failures.push(BENCHMARK_FAILURE.GPU_TFLOPS_OUT_OF_BAND);
 	}
 	if (pcieDegraded(gpu)) failures.push(BENCHMARK_FAILURE.GPU_PCIE_DEGRADED);
-	if (gpu.uncorrectedEccErrors > 0n || gpu.retiredPagesPending) {
+	if (gpu.uncorrectedEccErrors > 0 || gpu.retiredPagesPending) {
 		failures.push(BENCHMARK_FAILURE.GPU_MEMORY_ERRORS);
 	}
 	return failures;

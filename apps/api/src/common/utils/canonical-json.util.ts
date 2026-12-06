@@ -7,7 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { createHash } from 'node:crypto';
+
 const PLAIN_OBJECT_TAG = '[object Object]';
+const DIGEST_ALGORITHM = 'sha256';
+const DIGEST_ENCODING = 'hex';
 
 export function canonicalJson(value: unknown): string {
 	if (
@@ -46,4 +50,14 @@ export function canonicalJson(value: unknown): string {
 			.join(',')}}`;
 	}
 	throw new Error(`Canonical JSON cannot encode ${typeof value}`);
+}
+
+export function jsonValue<T>(value: T): T {
+	return JSON.parse(JSON.stringify(value));
+}
+
+export function canonicalJsonDigest(value: unknown): string {
+	return createHash(DIGEST_ALGORITHM)
+		.update(canonicalJson(jsonValue(value)))
+		.digest(DIGEST_ENCODING);
 }

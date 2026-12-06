@@ -9,16 +9,22 @@ package workload
 
 import (
 	"context"
-	"errors"
 	"sync"
 
 	"github.com/google/go-containerregistry/pkg/authn"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protoreflect"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type registryCredentialsKey struct{}
+
+type registrySlot int
+
+const (
+	registrySlotTarget registrySlot = iota
+	registrySlotCache
+	registrySlotSource
+	registrySlotDestination
+)
 
 type registryIdentity struct {
 	url      string
@@ -38,61 +44,49 @@ func (c *registryCredential) Authorization() (*authn.AuthConfig, error) {
 	return &config, nil
 }
 
-func (c *registryCredential) rotate(registry *machinev1alpha1.Registry) {
-	if registry.GetUsername() == "" || registry.GetPassword() == "" {
+func (c *registryCredential) rotate(identity registryIdentity) {
+	if identity.username == "" || identity.password == "" {
 		return
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.config = authn.AuthConfig{Username: registry.GetUsername(), Password: registry.GetPassword()}
+	c.config = authn.AuthConfig{Username: identity.username, Password: identity.password}
 }
 
 type RegistryCredentials struct {
-	byField    map[protoreflect.Name]*registryCredential
+	bySlot     map[registrySlot]*registryCredential
 	byIdentity map[registryIdentity]*registryCredential
 }
 
-func TrackRegistryCredentials(ctx context.Context, payload proto.Message) (context.Context, *RegistryCredentials) {
+func TrackRegistryCredentials(ctx context.Context, payload *apiclient.JobPayload) (context.Context, *RegistryCredentials) {
 	credentials := &RegistryCredentials{
-		byField:    make(map[protoreflect.Name]*registryCredential),
+		bySlot:     make(map[registrySlot]*registryCredential),
 		byIdentity: make(map[registryIdentity]*registryCredential),
 	}
-	for name, registry := range registrySlots(payload) {
-		if registry.GetUsername() == "" || registry.GetPassword() == "" {
+	for slot, registry := range registrySlots(payload) {
+		identity := identityOf(registry)
+		if identity.username == "" || identity.password == "" {
 			continue
 		}
-		identity := identityOf(registry)
 		credential, found := credentials.byIdentity[identity]
 		if !found {
-			credential = &registryCredential{config: authn.AuthConfig{Username: registry.GetUsername(), Password: registry.GetPassword()}}
+			credential = &registryCredential{config: authn.AuthConfig{Username: identity.username, Password: identity.password}}
 			credentials.byIdentity[identity] = credential
 		}
-		credentials.byField[name] = credential
+		credentials.bySlot[slot] = credential
 	}
 	return context.WithValue(ctx, registryCredentialsKey{}, credentials), credentials
 }
 
-func (c *RegistryCredentials) Rotate(payload string, message proto.Message) error {
-	if err := decodeChecked(payload, message, validateRegistrySlots); err != nil {
-		return err
-	}
-	for name, registry := range registrySlots(message) {
-		if credential, found := c.byField[name]; found {
-			credential.rotate(registry)
+func (c *RegistryCredentials) Rotate(payload *apiclient.JobPayload) {
+	for slot, registry := range registrySlots(payload) {
+		if credential, found := c.bySlot[slot]; found {
+			credential.rotate(identityOf(registry))
 		}
 	}
-	return nil
 }
 
-func validateRegistrySlots(message proto.Message) error {
-	var errs []error
-	for _, registry := range registrySlots(message) {
-		errs = append(errs, validate(registry))
-	}
-	return errors.Join(errs...)
-}
-
-func RegistryAuthenticator(ctx context.Context, registry *machinev1alpha1.Registry) authn.Authenticator {
+func RegistryAuthenticator(ctx context.Context, registry *apiclient.Registry) authn.Authenticator {
 	credentials, found := ctx.Value(registryCredentialsKey{}).(*RegistryCredentials)
 	if !found || registry == nil {
 		return nil
@@ -103,21 +97,35 @@ func RegistryAuthenticator(ctx context.Context, registry *machinev1alpha1.Regist
 	return nil
 }
 
-func identityOf(registry *machinev1alpha1.Registry) registryIdentity {
-	return registryIdentity{url: registry.GetUrl(), username: registry.GetUsername(), password: registry.GetPassword()}
+func identityOf(registry *apiclient.Registry) registryIdentity {
+	identity := registryIdentity{url: registry.Url}
+	if registry.Username != nil {
+		identity.username = *registry.Username
+	}
+	if registry.Password != nil {
+		identity.password = *registry.Password
+	}
+	return identity
 }
 
-func registrySlots(payload proto.Message) map[protoreflect.Name]*machinev1alpha1.Registry {
-	registryName := (&machinev1alpha1.Registry{}).ProtoReflect().Descriptor().FullName()
-	slots := make(map[protoreflect.Name]*machinev1alpha1.Registry)
-	payload.ProtoReflect().Range(func(field protoreflect.FieldDescriptor, value protoreflect.Value) bool {
-		if field.IsList() || field.IsMap() || field.Kind() != protoreflect.MessageKind || field.Message().FullName() != registryName {
-			return true
+func registrySlots(payload *apiclient.JobPayload) map[registrySlot]*apiclient.Registry {
+	slots := make(map[registrySlot]*apiclient.Registry)
+	switch {
+	case payload == nil:
+	case payload.CreateBackup != nil:
+		slots[registrySlotTarget] = &payload.CreateBackup.Registry
+	case payload.BuildSnapshot != nil:
+		slots[registrySlotCache] = &payload.BuildSnapshot.CacheRegistry
+		if payload.BuildSnapshot.Registry != nil {
+			slots[registrySlotTarget] = payload.BuildSnapshot.Registry
 		}
-		if registry, ok := value.Message().Interface().(*machinev1alpha1.Registry); ok {
-			slots[field.Name()] = registry
+	case payload.PublishSnapshot != nil:
+		slots[registrySlotDestination] = &payload.PublishSnapshot.DestinationRegistry
+		if payload.PublishSnapshot.SourceRegistry != nil {
+			slots[registrySlotSource] = payload.PublishSnapshot.SourceRegistry
 		}
-		return true
-	})
+	case payload.SnapshotSandbox != nil:
+		slots[registrySlotTarget] = &payload.SnapshotSandbox.Registry
+	}
 	return slots
 }

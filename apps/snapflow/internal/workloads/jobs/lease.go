@@ -26,12 +26,12 @@ const (
 
 var errLeaseLost = errors.New("job lease was lost")
 
-func (e *Executor) executeWithLeaseRenewal(ctx context.Context, running *execution, job *apiclient.Job) (any, error) {
-	ctx, credentials := e.trackRegistryCredentials(ctx, job)
+func (e *Executor) executeWithLeaseRenewal(ctx context.Context, running *execution, job assignedJob) (*apiclient.JobResult, error) {
+	ctx, credentials := e.trackRegistryCredentials(ctx, job.Job)
 	renewalDone := make(chan struct{})
 	go func() {
 		defer close(renewalDone)
-		e.maintainLease(ctx, job, credentials, running.cancel)
+		e.maintainLease(ctx, job.Job, credentials, running.cancel)
 	}()
 
 	result, executionErr := e.executeJob(ctx, job)
@@ -60,7 +60,7 @@ func (e *Executor) maintainLease(
 		renewed, err := e.renewJobLease(ctx, job)
 		switch {
 		case err == nil:
-			e.rotateRegistryCredentials(ctx, credentials, renewed)
+			rotateRegistryCredentials(credentials, renewed)
 			timer.Reset(jobLeaseRenewalInterval)
 		case ctx.Err() != nil:
 			return

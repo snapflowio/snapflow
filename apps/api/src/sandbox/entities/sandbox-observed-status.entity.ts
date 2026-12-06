@@ -10,19 +10,15 @@
 import {
 	Check,
 	Entity,
+	Enum,
 	ManyToOne,
 	Property,
 } from '@mikro-orm/decorators/legacy';
-import { SandboxRuntimeState } from '@snapflow/machine-proto';
 import { Machine } from '../../machine/entities/machine.entity';
-import { protoEnumCheckExpression } from '../../machine/utils/proto/proto-enum.util';
+import { SandboxRuntimeState } from '../enums/sandbox-runtime-state.enum';
 import { Sandbox } from './sandbox.entity';
 
 @Entity({ tableName: 'sandbox_observed_status' })
-@Check({
-	name: 'CHK_sandbox_observed_status_state',
-	expression: protoEnumCheckExpression('state', SandboxRuntimeState, false),
-})
 @Check({
 	name: 'CHK_sandbox_observed_status_generations',
 	expression: '"assignmentGeneration" > 0 and "observedSpecGeneration" >= 0',
@@ -65,9 +61,9 @@ export class SandboxObservedStatus {
 	})
 	observedSpecGeneration: number;
 
-	@Property({
-		type: 'smallint',
-		columnType: 'smallint',
+	@Enum({
+		items: () => SandboxRuntimeState,
+		nativeEnumName: 'sandbox_runtime_state_enum',
 	})
 	state: SandboxRuntimeState;
 

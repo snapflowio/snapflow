@@ -11,10 +11,11 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
-type jobHandler func(*Executor, context.Context, *apiclient.Job) (any, error)
+type jobHandler func(*Executor, context.Context, assignedJob) (*apiclient.JobResult, error)
 
 func jobHandlers() map[apiclient.JobType]jobHandler {
 	return map[apiclient.JobType]jobHandler{
@@ -33,10 +34,14 @@ func jobHandlers() map[apiclient.JobType]jobHandler {
 	}
 }
 
-func (e *Executor) executeJob(ctx context.Context, job *apiclient.Job) (any, error) {
+func (e *Executor) executeJob(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
 	handler, found := jobHandlers()[job.Type]
 	if !found {
 		return nil, fmt.Errorf("unknown job type: %s", job.Type)
+	}
+	payload := job.payload()
+	if err := workload.ValidatePayload(&payload); err != nil {
+		return nil, err
 	}
 	return handler(e, ctx, job)
 }

@@ -16,8 +16,8 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import type { TemplatePreparation } from '../dto/contract/desired-snapshot.dto';
 import { MachineSnapshotTargetReason } from '../enums/machine-snapshot-target-reason.enum';
-import type { SnapshotTemplatePreparation } from '../utils/proto/snapshot-template.util';
 import { Machine } from './machine.entity';
 
 @Entity({ tableName: 'machine_snapshot_target' })
@@ -66,7 +66,7 @@ export class MachineSnapshotTarget {
 		columnType: 'jsonb',
 		nullable: true,
 	})
-	template: SnapshotTemplatePreparation | null;
+	template: TemplatePreparation | null;
 
 	@Property({
 		type: 'datetime',

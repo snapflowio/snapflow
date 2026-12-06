@@ -15,12 +15,12 @@ import (
 	"time"
 	"unsafe"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const wordsPerStreamBlock = StreamBlockBytes / uint64Bytes
 
-func MeasureMemory(ctx context.Context, nonce []byte, bytes uint64, touchPasses int) (*machinev1alpha1.MemoryMeasurement, error) {
+func MeasureMemory(ctx context.Context, nonce []byte, bytes uint64, touchPasses int) (*apiclient.MemoryMeasurement, error) {
 	blocks := bytes / StreamBlockBytes
 	if blocks == 0 || touchPasses <= 0 {
 		return nil, errors.New("the memory benchmark needs at least one stream block and one page-touch pass")
@@ -45,8 +45,8 @@ func MeasureMemory(ctx context.Context, nonce []byte, bytes uint64, touchPasses 
 	if err != nil {
 		return nil, err
 	}
-	return &machinev1alpha1.MemoryMeasurement{
-		Bytes: blocks * StreamBlockBytes, BandwidthMibps: bandwidth, LatencyNs: latency, PageTouchP999Micros: pageTouch,
+	return &apiclient.MemoryMeasurement{
+		Bytes: int64(blocks * StreamBlockBytes), BandwidthMibps: int(bandwidth), LatencyNs: int(latency), PageTouchP999Micros: int(pageTouch),
 	}, nil
 }
 

@@ -11,6 +11,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -20,9 +21,8 @@ import (
 	"strconv"
 	"time"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"golang.org/x/sync/errgroup"
-	"google.golang.org/protobuf/encoding/protojson"
 )
 
 const (
@@ -47,12 +47,12 @@ type SpeedtestConfig struct {
 	Client   *http.Client
 }
 
-func MeasureNetwork(ctx context.Context, cfg SpeedtestConfig) ([]*machinev1alpha1.SpeedtestReceipt, error) {
+func MeasureNetwork(ctx context.Context, cfg SpeedtestConfig) ([]apiclient.SpeedtestReceipt, error) {
 	if cfg.Client == nil || cfg.URL == "" || cfg.Token == "" || cfg.Streams <= 0 || cfg.Duration <= 0 {
 		return nil, errors.New("the network benchmark needs an Edge speedtest URL, token, client, streams and duration")
 	}
-	receipts := make([]*machinev1alpha1.SpeedtestReceipt, 0, speedtestDirectionsCount*cfg.Streams)
-	for _, transfer := range []func(context.Context, SpeedtestConfig) (*machinev1alpha1.SpeedtestReceipt, error){download, upload} {
+	receipts := make([]apiclient.SpeedtestReceipt, 0, speedtestDirectionsCount*cfg.Streams)
+	for _, transfer := range []func(context.Context, SpeedtestConfig) (*apiclient.SpeedtestReceipt, error){download, upload} {
 		batch, err := parallelTransfers(ctx, cfg, transfer)
 		if err != nil {
 			return nil, err
@@ -65,15 +65,18 @@ func MeasureNetwork(ctx context.Context, cfg SpeedtestConfig) ([]*machinev1alpha
 func parallelTransfers(
 	ctx context.Context,
 	cfg SpeedtestConfig,
-	transfer func(context.Context, SpeedtestConfig) (*machinev1alpha1.SpeedtestReceipt, error),
-) ([]*machinev1alpha1.SpeedtestReceipt, error) {
-	receipts := make([]*machinev1alpha1.SpeedtestReceipt, cfg.Streams)
+	transfer func(context.Context, SpeedtestConfig) (*apiclient.SpeedtestReceipt, error),
+) ([]apiclient.SpeedtestReceipt, error) {
+	receipts := make([]apiclient.SpeedtestReceipt, cfg.Streams)
 	group, groupContext := errgroup.WithContext(ctx)
 	for stream := range cfg.Streams {
 		group.Go(func() error {
 			receipt, err := transfer(groupContext, cfg)
-			receipts[stream] = receipt
-			return err
+			if err != nil {
+				return err
+			}
+			receipts[stream] = *receipt
+			return nil
 		})
 	}
 	if err := group.Wait(); err != nil {
@@ -82,7 +85,7 @@ func parallelTransfers(
 	return receipts, nil
 }
 
-func download(ctx context.Context, cfg SpeedtestConfig) (receipt *machinev1alpha1.SpeedtestReceipt, resultErr error) {
+func download(ctx context.Context, cfg SpeedtestConfig) (receipt *apiclient.SpeedtestReceipt, resultErr error) {
 	target, err := url.Parse(cfg.URL + SpeedtestDownloadPath)
 	if err != nil {
 		return nil, fmt.Errorf("parse the Edge speedtest URL: %w", err)
@@ -109,7 +112,7 @@ func download(ctx context.Context, cfg SpeedtestConfig) (receipt *machinev1alpha
 	return decodeReceipt(encoded)
 }
 
-func upload(ctx context.Context, cfg SpeedtestConfig) (receipt *machinev1alpha1.SpeedtestReceipt, resultErr error) {
+func upload(ctx context.Context, cfg SpeedtestConfig) (receipt *apiclient.SpeedtestReceipt, resultErr error) {
 	body, err := newTimedRandomReader(time.Now().Add(cfg.Duration))
 	if err != nil {
 		return nil, err
@@ -152,9 +155,9 @@ func closeBody(response *http.Response) error {
 	return nil
 }
 
-func decodeReceipt(encoded []byte) (*machinev1alpha1.SpeedtestReceipt, error) {
-	receipt := &machinev1alpha1.SpeedtestReceipt{}
-	if err := protojson.Unmarshal(encoded, receipt); err != nil {
+func decodeReceipt(encoded []byte) (*apiclient.SpeedtestReceipt, error) {
+	receipt := &apiclient.SpeedtestReceipt{}
+	if err := json.Unmarshal(encoded, receipt); err != nil {
 		return nil, fmt.Errorf("decode the speedtest receipt: %w", err)
 	}
 	return receipt, nil

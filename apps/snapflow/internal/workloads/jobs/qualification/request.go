@@ -8,72 +8,44 @@
 package qualification
 
 import (
+	"encoding/json"
 	"fmt"
 	"time"
 
-	"github.com/snapflowio/tunnel-go/canonicaljson"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
-	schemaVersion          = 1
 	policyVersion          = 1
 	expectedAudience       = "snapflow-control-plane"
 	maximumDurationSeconds = 120
 	maximumDiskSampleBytes = 8 * 1024 * 1024
 	maximumCPUIterations   = 100_000
 	maximumClockSkew       = 30 * time.Second
-	checkRuntimeHealth     = "runtime_health"
-	checkStorageIO         = "storage_io"
-	checkCPUBoundedWork    = "cpu_bounded_work"
-	checkMachineIdentity   = "machine_identity"
-	checkCanaryMicroVM     = "canary_microvm"
 )
 
-func requiredChecks() []string {
-	return []string{
-		checkRuntimeHealth,
-		checkStorageIO,
-		checkCPUBoundedWork,
-		checkMachineIdentity,
-		checkCanaryMicroVM,
+func requiredChecks() []apiclient.MachineQualificationCheck {
+	return []apiclient.MachineQualificationCheck{
+		apiclient.MachineQualificationCheckRuntimeHealth,
+		apiclient.MachineQualificationCheckStorageIo,
+		apiclient.MachineQualificationCheckCpuBoundedWork,
+		apiclient.MachineQualificationCheckMachineIdentity,
+		apiclient.MachineQualificationCheckCanaryMicrovm,
 	}
 }
 
-type WorkLimits struct {
-	MaximumDurationSeconds int   `json:"maximumDurationSeconds"`
-	DiskSampleBytes        int64 `json:"diskSampleBytes"`
-	CPUIterations          int   `json:"cpuIterations"`
+type Challenge struct {
+	Request    *apiclient.MachineQualificationRequest
+	RawPayload json.RawMessage
 }
 
-type Canary struct {
-	Snapshot   string `json:"snapshot"`
-	CPU        int32  `json:"cpu"`
-	MemoryGiB  int32  `json:"memoryGiB"`
-	StorageGiB int32  `json:"storageGiB"`
-}
-
-type Request struct {
-	SchemaVersion     int        `json:"schemaVersion"`
-	PolicyVersion     int        `json:"policyVersion"`
-	Audience          string     `json:"audience"`
-	ChallengeID       string     `json:"challengeId"`
-	MachineID         string     `json:"machineId"`
-	SessionID         string     `json:"sessionId"`
-	SessionGeneration int        `json:"sessionGeneration"`
-	MachineKeyID      string     `json:"machineKeyId"`
-	Nonce             string     `json:"nonce"`
-	InputFingerprint  string     `json:"inputFingerprint"`
-	IssuedAt          string     `json:"issuedAt"`
-	ExpiresAt         string     `json:"expiresAt"`
-	RequestedCheckIDs []string   `json:"requestedCheckIds"`
-	WorkLimits        WorkLimits `json:"workLimits"`
-	Canary            Canary     `json:"canary"`
-}
-
-func decodeRequest(payload string) (Request, error) {
-	var request Request
-	if err := canonicaljson.DecodeStrict([]byte(payload), &request); err != nil {
-		return Request{}, fmt.Errorf("decode machine qualification request: %w", err)
+func requestDigest(rawPayload json.RawMessage) (string, error) {
+	var payload struct {
+		QualifyMachine json.RawMessage `json:"qualifyMachine"`
 	}
-	return request, nil
+	if err := json.Unmarshal(rawPayload, &payload); err != nil {
+		return "", fmt.Errorf("decode machine qualification request: %w", err)
+	}
+	return workload.CanonicalDigest(payload.QualifyMachine)
 }

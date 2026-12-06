@@ -18,7 +18,8 @@ import (
 	"github.com/distribution/reference"
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type ImageInfo struct {
@@ -38,47 +39,45 @@ func snapshotRegistrySchemes() []string {
 	return []string{"http", "https"}
 }
 
-func (runtime *Runtime) BuildImage(ctx context.Context, request *machinev1alpha1.BuildSnapshotPayload) (string, error) {
-	image := request.GetSnapshot()
-	if request.GetPushToInternalRegistry() {
-		repository, err := snapshotRepository(request.GetRegistry())
+func (runtime *Runtime) BuildImage(ctx context.Context, request *apiclient.BuildSnapshotPayload) (string, error) {
+	image := request.Snapshot
+	if request.PushToInternalRegistry {
+		repository, err := snapshotRepository(request.Registry)
 		if err != nil {
 			return "", fmt.Errorf("resolve build destination: %w", err)
 		}
-		image = repository + "/" + strings.TrimPrefix(request.GetSnapshot(), "/")
+		image = repository + "/" + strings.TrimPrefix(request.Snapshot, "/")
 	}
 	if err := runtime.engine.Images().Build(ctx, microvm.BuildRequest{
 		Image:                  image,
-		LogReference:           request.GetSnapshot(),
-		BuildLogUploadURL:      request.GetBuildLogUploadUrl(),
-		Registry:               toMicroVMRegistry(ctx, request.GetRegistry()),
-		SourceRegistries:       toMicroVMRegistries(ctx, request.GetSourceRegistries()),
-		Dockerfile:             request.GetDockerfile(),
-		Contexts:               toMicroVMBuildContexts(request.GetContexts()),
-		PushToInternalRegistry: request.GetPushToInternalRegistry(),
-		CacheRegistry:          toMicroVMRegistry(ctx, request.GetCacheRegistry()),
-		Tenant:                 request.GetOwnerId(),
+		LogReference:           request.Snapshot,
+		BuildLogUploadURL:      request.BuildLogUploadUrl,
+		Registry:               toMicroVMRegistry(ctx, request.Registry),
+		SourceRegistries:       toMicroVMRegistries(ctx, request.SourceRegistries),
+		Dockerfile:             request.Dockerfile,
+		Contexts:               toMicroVMBuildContexts(request.Contexts),
+		PushToInternalRegistry: request.PushToInternalRegistry,
+		CacheRegistry:          toMicroVMRegistry(ctx, &request.CacheRegistry),
+		Tenant:                 request.OwnerId,
 	}); err != nil {
 		return "", err
 	}
 	return image, nil
 }
 
-func toMicroVMBuildContexts(contexts []*machinev1alpha1.BuildContext) []microvm.BuildContextArchive {
+func toMicroVMBuildContexts(contexts []apiclient.BuildContext) []microvm.BuildContextArchive {
 	result := make([]microvm.BuildContextArchive, len(contexts))
 	for index, buildContext := range contexts {
-		result[index] = microvm.BuildContextArchive{
-			Hash: buildContext.GetHash(), DownloadURL: buildContext.GetDownloadUrl(),
-		}
+		result[index] = microvm.BuildContextArchive{Hash: buildContext.Hash, DownloadURL: buildContext.DownloadUrl}
 	}
 	return result
 }
 
-func (runtime *Runtime) PullImage(ctx context.Context, image string, registry *machinev1alpha1.Registry) error {
+func (runtime *Runtime) PullImage(ctx context.Context, image string, registry *apiclient.Registry) error {
 	return runtime.engine.Images().Pull(ctx, image, runtime.pullRegistry(ctx, image, registry), "")
 }
 
-func (runtime *Runtime) pullRegistry(ctx context.Context, image string, registry *machinev1alpha1.Registry) *microvm.Registry {
+func (runtime *Runtime) pullRegistry(ctx context.Context, image string, registry *apiclient.Registry) *microvm.Registry {
 	if registry != nil {
 		return toMicroVMRegistry(ctx, registry)
 	}
@@ -89,15 +88,15 @@ func (runtime *Runtime) pullRegistry(ctx context.Context, image string, registry
 	return runtime.guestRegistry
 }
 
-func (runtime *Runtime) PublishImage(ctx context.Context, request *machinev1alpha1.PublishSnapshotPayload) error {
-	source, destination := request.GetSourceRef(), request.GetDestinationRef()
-	if err := runtime.engine.Images().Pull(ctx, source, toMicroVMRegistry(ctx, request.GetSourceRegistry()), ""); err != nil {
+func (runtime *Runtime) PublishImage(ctx context.Context, request *apiclient.PublishSnapshotPayload) error {
+	source, destination := request.SourceRef, request.DestinationRef
+	if err := runtime.engine.Images().Pull(ctx, source, toMicroVMRegistry(ctx, request.SourceRegistry), ""); err != nil {
 		return fmt.Errorf("pull snapshot source %s: %w", source, err)
 	}
 	if err := runtime.engine.Images().Tag(ctx, source, destination); err != nil {
 		return fmt.Errorf("tag snapshot source as %s: %w", destination, err)
 	}
-	if err := runtime.engine.Images().Push(ctx, destination, toMicroVMRegistry(ctx, request.GetDestinationRegistry())); err != nil {
+	if err := runtime.engine.Images().Push(ctx, destination, toMicroVMRegistry(ctx, &request.DestinationRegistry)); err != nil {
 		return fmt.Errorf("push snapshot %s: %w", destination, err)
 	}
 	if err := runtime.engine.Images().Remove(ctx, source); err != nil {
@@ -106,14 +105,14 @@ func (runtime *Runtime) PublishImage(ctx context.Context, request *machinev1alph
 	return nil
 }
 
-func (runtime *Runtime) PrepareTemplate(ctx context.Context, image string, template *machinev1alpha1.TemplatePreparation) (string, error) {
+func (runtime *Runtime) PrepareTemplate(ctx context.Context, image string, template *apiclient.TemplatePreparation) (string, error) {
 	if template == nil {
 		return "", errors.New("template preparation specification is required")
 	}
 	if !runtime.preflight.TemplateAvailable {
 		return "", nil
 	}
-	capabilities, err := toMicroVMCapabilities(template.GetCapabilities())
+	capabilities, err := toMicroVMCapabilities(template.Capabilities)
 	if err != nil {
 		return "", err
 	}
@@ -122,9 +121,9 @@ func (runtime *Runtime) PrepareTemplate(ctx context.Context, image string, templ
 		Image:           image,
 		ImagePullPolicy: microvm.PullNever,
 		InitialState:    microvm.InitialStateRunning,
-		CPUQuota:        int64(template.GetCpuQuota()),
-		MemoryQuota:     int64(template.GetMemoryQuota()),
-		StorageQuota:    int64(template.GetStorageQuota()),
+		CPUQuota:        int64(template.CpuQuota),
+		MemoryQuota:     int64(template.MemoryQuota),
+		StorageQuota:    int64(template.StorageQuota),
 		ManagedWorkload: true,
 		Capabilities:    capabilities,
 	})
@@ -146,7 +145,7 @@ func (runtime *Runtime) ImageInfo(ctx context.Context, image string) (ImageInfo,
 	return fromMicroVMImageInfo(info), nil
 }
 
-func (runtime *Runtime) InspectImageInRegistry(ctx context.Context, image string, registry *machinev1alpha1.Registry) (ImageDigest, error) {
+func (runtime *Runtime) InspectImageInRegistry(ctx context.Context, image string, registry *apiclient.Registry) (ImageDigest, error) {
 	info, err := runtime.engine.Images().Inspect(ctx, image, toMicroVMRegistry(ctx, registry), "")
 	if err != nil {
 		return ImageDigest{}, err
@@ -158,7 +157,7 @@ func (runtime *Runtime) CreateSnapshot(
 	ctx context.Context,
 	assignment Assignment,
 	imageReference string,
-	registry *machinev1alpha1.Registry,
+	registry *apiclient.Registry,
 ) (ImageInfo, error) {
 	exact, err := registryImageReference(imageReference, registry)
 	if err != nil {
@@ -180,12 +179,12 @@ func (runtime *Runtime) CreateSnapshot(
 func fromMicroVMImageInfo(info microvm.ImageInfo) ImageInfo {
 	return ImageInfo{
 		Reference: info.Reference, SizeBytes: info.SizeBytes,
-		Entrypoint: slices.Clone(info.Entrypoint), Command: slices.Clone(info.Command),
+		Entrypoint: append([]string{}, info.Entrypoint...), Command: append([]string{}, info.Command...),
 		Digest: info.Digest,
 	}
 }
 
-func registryImageReference(value string, registry *machinev1alpha1.Registry) (string, error) {
+func registryImageReference(value string, registry *apiclient.Registry) (string, error) {
 	baseRepository, err := snapshotRepository(registry)
 	if err != nil {
 		return "", err
@@ -206,11 +205,11 @@ func registryImageReference(value string, registry *machinev1alpha1.Registry) (s
 	return named.String(), nil
 }
 
-func snapshotRepository(registry *machinev1alpha1.Registry) (string, error) {
+func snapshotRepository(registry *apiclient.Registry) (string, error) {
 	if registry == nil {
 		return "", errors.New("registry is required for sandbox snapshot")
 	}
-	endpoint, err := url.Parse(strings.TrimSpace(registry.GetUrl()))
+	endpoint, err := url.Parse(strings.TrimSpace(registry.Url))
 	if err != nil {
 		return "", fmt.Errorf("parse snapshot registry URL: %w", err)
 	}
@@ -227,7 +226,7 @@ func snapshotRepository(registry *machinev1alpha1.Registry) (string, error) {
 		return "", errors.New("snapshot registry URL must contain only a scheme and host")
 	}
 	project := snapshotDefaultProject
-	if configured := strings.TrimSpace(registry.GetProject()); configured != "" {
+	if configured := strings.TrimSpace(workload.Optional(registry.Project)); configured != "" {
 		project = strings.Trim(configured, "/")
 	}
 	if project == "" || strings.Contains(project, "//") {

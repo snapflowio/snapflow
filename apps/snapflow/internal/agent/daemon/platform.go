@@ -16,12 +16,12 @@ import (
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/agent/inventory"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const machineRootDirectory = "/"
 
-type MachineInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
+type MachineInventory func(context.Context) (*apiclient.HostInventory, error)
 
 func loadActiveRelease(installationRoot string) (release.VerifiedRelease, error) {
 	return release.LoadActive(installationRoot, true)

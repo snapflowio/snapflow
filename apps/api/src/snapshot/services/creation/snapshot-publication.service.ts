@@ -7,12 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { fromJsonString } from '@bufbuild/protobuf';
 import { Injectable, Logger } from '@nestjs/common';
-import {
-	PublishSnapshotPayloadSchema,
-	type SnapshotInfoResult,
-} from '@snapflow/machine-proto';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { ImageReference } from '../../../common/values/image-reference.value';
 import { MachineRegistryCredentialService } from '../../../docker-registry/services/access/machine-registry-credential.service';
@@ -22,6 +17,7 @@ import { DockerRegistrySourceService } from '../../../docker-registry/services/d
 import { SnapshotManagerRegistryService } from '../../../docker-registry/services/snapshot-manager-registry.service';
 import { registryRepositoryPrefix } from '../../../docker-registry/utils/docker-registry-url.util';
 import { OCI_DIGEST_PREFIX } from '../../../machine/constants/machine-snapshot.constants';
+import type { SnapshotInfoResult } from '../../../machine/dto/contract/job-result.dto';
 import { Machine } from '../../../machine/entities/machine.entity';
 import type { Job } from '../../../machine-job/entities/job.entity';
 import { JobConflictException } from '../../../machine-job/exceptions/job-conflict.exception';
@@ -48,7 +44,7 @@ function digestMismatch(ref: Snapshot['ref'], hash: string): boolean {
 	return named !== undefined && named !== hash;
 }
 
-type PublishedImage = Pick<SnapshotInfoResult, 'hash' | 'sizeGb'> &
+type PublishedImage = Pick<SnapshotInfoResult, 'hash' | 'sizeGB'> &
 	Partial<Pick<SnapshotInfoResult, 'entrypoint'>>;
 
 @Injectable()
@@ -113,15 +109,15 @@ export class SnapshotPublicationService {
 		snapshot: Snapshot,
 		job: Pick<Job, 'payload' | 'registrySources'>
 	): Promise<boolean> {
-		if (!job.payload) return true;
+		const payload = job.payload?.publishSnapshot;
+		if (!payload) return true;
 		const { sourceRef, sourceRegistry } =
 			await this.publicationSource(snapshot);
 		const sourceRegistryId = sourceRegistry
 			? this.registryCredentials.reference(sourceRegistry).registryId
 			: null;
 		return (
-			sourceRef ===
-				fromJsonString(PublishSnapshotPayloadSchema, job.payload).sourceRef &&
+			sourceRef === payload.sourceRef &&
 			sourceRegistryId === (job.registrySources?.sourceRegistry ?? null)
 		);
 	}
@@ -208,13 +204,13 @@ export class SnapshotPublicationService {
 				snapshot,
 				snapshot.organizationId
 			);
-			if (image.sizeGb > maximumGiB) {
+			if (image.sizeGB > maximumGiB) {
 				return this.reject(
 					snapshot,
-					OVERSIZED_IMAGE_REASON(image.sizeGb, maximumGiB)
+					OVERSIZED_IMAGE_REASON(image.sizeGB, maximumGiB)
 				);
 			}
-			updateData.size = image.sizeGb;
+			updateData.size = image.sizeGB;
 		}
 		if (Object.keys(updateData).length === 0) return snapshot;
 		return this.snapshotRepository.update(snapshot.id, { updateData });

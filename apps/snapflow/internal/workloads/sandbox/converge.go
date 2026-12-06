@@ -22,7 +22,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 var (
@@ -69,7 +69,7 @@ func NewConverger(cfg ConvergerConfig, deps ConvergerDependencies) (*Converger, 
 }
 
 type Target struct {
-	Desired     *machinev1alpha1.SandboxDesiredState
+	Desired     *apiclient.DesiredSandbox
 	Record      *state.SandboxConvergence
 	Local       *LocalWorkload
 	PaymentHeld bool
@@ -111,18 +111,18 @@ func (converger *Converger) observe(ctx context.Context, sandboxID string) (*mic
 
 type run struct {
 	converger  *Converger
-	desired    *machinev1alpha1.SandboxDesiredState
+	desired    *apiclient.DesiredSandbox
 	record     state.SandboxConvergence
 	local      *LocalWorkload
 	held       bool
 	assignment sandboxruntime.Assignment
 	startedAt  time.Time
-	timings    map[string]uint32
+	timings    map[string]float64
 	prefetched *prefetchedSecrets
 }
 
 type prefetchedSecrets struct {
-	secrets *machinev1alpha1.SandboxSecrets
+	secrets *apiclient.SandboxSecrets
 }
 
 func (converger *Converger) newRun(target Target) *run {
@@ -130,14 +130,14 @@ func (converger *Converger) newRun(target Target) *run {
 	if target.Record != nil {
 		record = *target.Record
 	}
-	record.SandboxID = target.Desired.GetSandboxId()
+	record.SandboxID = target.Desired.SandboxId.String()
 	return &run{
 		converger: converger, desired: target.Desired, record: record, local: target.Local, held: target.PaymentHeld,
 		assignment: sandboxruntime.Assignment{
-			SandboxID: target.Desired.GetSandboxId(), Generation: target.Desired.GetAssignmentGeneration(),
+			SandboxID: record.SandboxID, Generation: target.Desired.AssignmentGeneration,
 		},
 		startedAt: time.Now(),
-		timings:   make(map[string]uint32),
+		timings:   make(map[string]float64),
 	}
 }
 
@@ -146,21 +146,21 @@ func (run *run) step(operation string, action func() error) error {
 	err := action()
 	elapsed := time.Since(startedAt)
 	run.timings[operation] = milliseconds(elapsed)
-	run.converger.metrics.observe(operation, run.desired.GetSpec().GetMode(), elapsed, err)
+	run.converger.metrics.observe(operation, string(run.desired.Spec.Mode), elapsed, err)
 	return err
 }
 
-func (run *run) secrets(ctx context.Context) (*machinev1alpha1.SandboxSecrets, error) {
-	if !run.desired.GetHasSecrets() {
+func (run *run) secrets(ctx context.Context) (*apiclient.SandboxSecrets, error) {
+	if !run.desired.HasSecrets {
 		return nil, nil
 	}
 	if run.local != nil {
-		return &machinev1alpha1.SandboxSecrets{
-			SandboxId: run.assignment.SandboxID, AssignmentGeneration: run.assignment.Generation,
-			SpecGeneration: run.desired.GetSpecGeneration(), Env: maps.Clone(run.local.Env),
+		return &apiclient.SandboxSecrets{
+			SandboxId: run.desired.SandboxId, AssignmentGeneration: run.assignment.Generation,
+			SpecGeneration: run.desired.SpecGeneration, Env: maps.Clone(run.local.Env),
 		}, nil
 	}
-	secrets, err := fetchSecrets(ctx, run.converger.client, run.assignment, run.desired.GetSpecGeneration())
+	secrets, err := fetchSecrets(ctx, run.converger.client, run.assignment, run.desired.SpecGeneration)
 	switch {
 	case err == nil:
 		return secrets, nil
@@ -176,14 +176,14 @@ func (run *run) secrets(ctx context.Context) (*machinev1alpha1.SandboxSecrets, e
 func (run *run) finish(err error) state.SandboxConvergence {
 	record := run.record
 	record.AssignmentGeneration = run.assignment.Generation
-	record.ObservedSpecGeneration = run.desired.GetSpecGeneration()
+	record.ObservedSpecGeneration = run.desired.SpecGeneration
 	record.FailureReason = ""
 	run.timings[workload.TimingTotal] = milliseconds(time.Since(run.startedAt))
 	record.Result = run.converger.result(err, run.timings)
 	var missing runtimeMissingError
 	switch {
 	case err == nil:
-		record.SpecDigest = run.desired.GetSpecDigest()
+		record.SpecDigest = run.desired.SpecDigest
 		record.PaymentHeld = run.held
 	case errors.As(err, &missing):
 		record.PaymentHeld = run.held
@@ -193,12 +193,12 @@ func (run *run) finish(err error) state.SandboxConvergence {
 	return record
 }
 
-func (converger *Converger) result(err error, timings map[string]uint32) *machinev1alpha1.ConvergenceResult {
+func (converger *Converger) result(err error, timings map[string]float64) *apiclient.ConvergenceResult {
 	classification := workload.Classify(err)
-	result := &machinev1alpha1.ConvergenceResult{
+	result := &apiclient.ConvergenceResult{
 		Phase: classification.Phase, ErrorCode: classification.Code, Retryable: classification.Retryable,
 		RuntimeIdentity: converger.runtimeIdentity, ReleaseIdentity: converger.releaseIdentity,
-		TimingsMs: timings,
+		TimingsMs: &timings,
 	}
 	if err != nil {
 		diagnostic := workload.BoundedReason(err.Error(), workload.MaximumReasonLength)
@@ -207,13 +207,13 @@ func (converger *Converger) result(err error, timings map[string]uint32) *machin
 	return result
 }
 
-func discardSecrets(secrets *machinev1alpha1.SandboxSecrets) {
+func discardSecrets(secrets *apiclient.SandboxSecrets) {
 	if secrets == nil {
 		return
 	}
 	workload.ClearSecrets(secrets.Env)
 }
 
-func milliseconds(duration time.Duration) uint32 {
-	return uint32(duration.Milliseconds())
+func milliseconds(duration time.Duration) float64 {
+	return workload.DurationMilliseconds(duration)
 }

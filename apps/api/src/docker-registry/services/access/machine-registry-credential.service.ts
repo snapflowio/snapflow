@@ -8,13 +8,13 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import type { Registry } from '@snapflow/machine-proto';
+import type { Registry } from '../../../machine/dto/contract/registry.dto';
 import { RegistrySubjectKind } from '../../constants/registry-token.constants';
 import type { DockerRegistry } from '../../entities/docker-registry.entity';
 import {
+	machineRegistry,
 	type RegistryCredentials,
-	registryMessage,
-} from '../../utils/registry-message.util';
+} from '../../utils/machine-registry.util';
 import {
 	type RegistryAccess,
 	registrySubject,
@@ -73,7 +73,7 @@ export class MachineRegistryCredentialService {
 				ttlSeconds,
 			}
 		);
-		return registryMessage({
+		return machineRegistry({
 			url: registry.url,
 			project: registry.project ?? '',
 			username: credentials.username,

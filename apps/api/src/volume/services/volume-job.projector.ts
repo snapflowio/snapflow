@@ -7,17 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { fromJsonString } from '@bufbuild/protobuf';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import {
-	BackupDetachedVolumePayloadSchema,
-	BackupVolumesPayloadSchema,
-	BackupVolumesResultSchema,
-	ResizeVolumePayloadSchema,
-	type RestoreVolumePayload,
-	RestoreVolumePayloadSchema,
-} from '@snapflow/machine-proto';
 import { addMilliseconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { JobProjector } from '../../machine-job/decorators/job-projector.decorator';
@@ -44,8 +35,6 @@ const RESIZE_FAILURE_REASON = 'Failed to resize persistent volume';
 const RESTORE_FAILURE_REASON = 'Failed to restore persistent volume';
 const RESTORE_MISSING_PAYLOAD_REASON =
 	'Completed volume restore is missing its payload';
-const RESTORE_INVALID_PAYLOAD_REASON =
-	'Completed volume restore payload is invalid';
 
 @JobProjector()
 @Injectable()
@@ -83,32 +72,28 @@ export class VolumeJobProjector implements JobTypeProjector {
 	}
 
 	async projectBackup(job: Job): Promise<void> {
-		if (!job.payload) {
+		const payload = job.payload?.backupVolumes;
+		if (!payload) {
 			throw new Error(`${job.type} job ${job.id} has no payload`);
 		}
 		await this.volumeBackupService.applyJobCompletion(
 			job,
-			fromJsonString(BackupVolumesPayloadSchema, job.payload).volumeBackups,
-			completedVolumeBackupResults(job, BackupVolumesResultSchema)
+			payload.volumeBackups,
+			completedVolumeBackupResults(job, 'backupVolumes')
 		);
 	}
 
 	async projectDetachedBackup(job: Job): Promise<void> {
-		if (!job.payload) {
+		const payload = job.payload?.backupDetachedVolume;
+		if (!payload) {
 			throw new Error(`${job.type} job ${job.id} has no payload`);
 		}
-		const { volumeBackup } = fromJsonString(
-			BackupDetachedVolumePayloadSchema,
-			job.payload
-		);
-		if (!volumeBackup) {
-			throw new Error(`${job.type} job ${job.id} has no backup request`);
-		}
+		const { volumeBackup } = payload;
 		await this.entityManager.transactional(async (manager) => {
 			await this.volumeBackupService.applyJobCompletion(
 				job,
 				[volumeBackup],
-				completedVolumeBackupResults(job, BackupVolumesResultSchema)
+				completedVolumeBackupResults(job, 'backupDetachedVolume')
 			);
 			await this.volumeAttachments.releaseCustody(
 				manager,
@@ -145,9 +130,7 @@ export class VolumeJobProjector implements JobTypeProjector {
 	async projectResize(job: Job): Promise<void> {
 		const volume = await this.findVolume(job);
 		if (!volume) return;
-		const requestedSize = job.payload
-			? fromJsonString(ResizeVolumePayloadSchema, job.payload).targetSizeGiB
-			: undefined;
+		const requestedSize = job.payload?.resizeVolume?.targetSizeGiB;
 		if (requestedSize === undefined || requestedSize !== volume.targetSizeGiB) {
 			this.logger.warn(`Ignoring stale resize result for volume ${volume.id}`);
 			return;
@@ -182,24 +165,13 @@ export class VolumeJobProjector implements JobTypeProjector {
 			);
 			return;
 		}
-		if (!job.payload) {
+		const payload = job.payload?.restoreVolume;
+		if (!payload) {
 			await this.failRestore(volume, RESTORE_MISSING_PAYLOAD_REASON);
 			return;
 		}
-
-		let payload: RestoreVolumePayload;
-		try {
-			payload = fromJsonString(RestoreVolumePayloadSchema, job.payload);
-		} catch (error) {
-			this.logger.error(
-				`Failed to validate restore payload for volume ${volume.id}`,
-				error
-			);
-			await this.failRestore(volume, RESTORE_INVALID_PAYLOAD_REASON);
-			return;
-		}
 		if (
-			payload.backup?.manifest?.artifactId !== volume.backupArtifactId ||
+			payload.backup.manifest.artifactId !== volume.backupArtifactId ||
 			payload.backupGeneration !== volume.backupGeneration
 		) {
 			this.logger.warn(

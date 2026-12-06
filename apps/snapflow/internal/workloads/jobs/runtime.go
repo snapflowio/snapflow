@@ -13,23 +13,23 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/benchmark"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/qualification"
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type Runtime interface {
 	qualification.Runtime
 	benchmark.Runtime
-	BuildImage(context.Context, *machinev1alpha1.BuildSnapshotPayload) (string, error)
-	PublishImage(context.Context, *machinev1alpha1.PublishSnapshotPayload) error
+	BuildImage(context.Context, *apiclient.BuildSnapshotPayload) (string, error)
+	PublishImage(context.Context, *apiclient.PublishSnapshotPayload) error
 	ImageInfo(context.Context, string) (sandboxruntime.ImageInfo, error)
-	InspectImageInRegistry(context.Context, string, *machinev1alpha1.Registry) (sandboxruntime.ImageDigest, error)
-	CreateSnapshot(context.Context, sandboxruntime.Assignment, string, *machinev1alpha1.Registry) (sandboxruntime.ImageInfo, error)
-	CreateBackup(context.Context, sandboxruntime.Assignment, *machinev1alpha1.CreateBackupPayload) (*machinev1alpha1.CreateBackupResult, error)
-	BackupVolumes(context.Context, sandboxruntime.Assignment, *machinev1alpha1.BackupVolumesPayload) (*machinev1alpha1.BackupVolumesResult, error)
-	BackupDetachedVolume(context.Context, string, *machinev1alpha1.BackupDetachedVolumePayload) (*machinev1alpha1.BackupVolumesResult, error)
+	InspectImageInRegistry(context.Context, string, *apiclient.Registry) (sandboxruntime.ImageDigest, error)
+	CreateSnapshot(context.Context, sandboxruntime.Assignment, string, *apiclient.Registry) (sandboxruntime.ImageInfo, error)
+	CreateBackup(context.Context, sandboxruntime.Assignment, *apiclient.CreateBackupPayload) (*apiclient.CreateBackupResult, error)
+	BackupVolumes(context.Context, sandboxruntime.Assignment, *apiclient.BackupVolumesPayload) (*apiclient.BackupVolumesResult, error)
+	BackupDetachedVolume(context.Context, string, *apiclient.BackupDetachedVolumePayload) (*apiclient.BackupVolumesResult, error)
 	DeleteVolume(context.Context, string) error
-	ResizeVolume(context.Context, string, *machinev1alpha1.ResizeVolumePayload) error
-	RestoreVolume(context.Context, string, *machinev1alpha1.RestoreVolumePayload) error
+	ResizeVolume(context.Context, string, *apiclient.ResizeVolumePayload) error
+	RestoreVolume(context.Context, string, *apiclient.RestoreVolumePayload) error
 	BuilderImage() string
 	BenchmarkImage() string
 }

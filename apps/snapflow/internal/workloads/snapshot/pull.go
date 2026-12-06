@@ -16,7 +16,7 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type pullSource struct {
@@ -32,7 +32,7 @@ func (store *Store) startPullLocked(ctx context.Context, ref string, source pull
 		current = &entry{backoff: defaultPullBackoff()}
 		store.entries[ref] = current
 	}
-	current.state = machinev1alpha1.SnapshotInventoryState_SNAPSHOT_INVENTORY_STATE_PULLING
+	current.state = apiclient.SnapshotMachineStatePulling
 	current.errorReason = ""
 	store.startTask(func() { store.runPull(ctx, ref, source, work) })
 	store.requestReport()
@@ -63,7 +63,7 @@ func (store *Store) finishPullLocked(ref string, err error) {
 		current.backoff.Reset()
 		return
 	}
-	current.state = machinev1alpha1.SnapshotInventoryState_SNAPSHOT_INVENTORY_STATE_FAILED
+	current.state = apiclient.SnapshotMachineStateFailed
 	current.errorReason = workload.BoundedReason(err.Error(), workload.MaximumReasonLength)
 	current.retryAt = time.Now().Add(current.backoff.Next())
 }
@@ -97,7 +97,7 @@ func (store *Store) pull(ctx context.Context, ref string, source pullSource, wor
 	return store.markPresent(ctx, state.SnapshotRecord{Ref: ref, Digest: info.Digest, SizeBytes: info.SizeBytes})
 }
 
-func (store *Store) credentials(ctx context.Context, source pullSource) (*machinev1alpha1.Registry, error) {
+func (store *Store) credentials(ctx context.Context, source pullSource) (*apiclient.Registry, error) {
 	if source.registryID == "" {
 		return nil, nil
 	}
@@ -108,7 +108,7 @@ func (store *Store) credentials(ctx context.Context, source pullSource) (*machin
 	return registry, nil
 }
 
-func clearCredentials(registry *machinev1alpha1.Registry) {
+func clearCredentials(registry *apiclient.Registry) {
 	if registry != nil {
 		registry.Username, registry.Password = nil, nil
 	}
@@ -130,14 +130,14 @@ func (store *Store) markPresent(ctx context.Context, record state.SnapshotRecord
 		current = &entry{backoff: defaultPullBackoff()}
 		store.entries[record.Ref] = current
 	}
-	current.state = machinev1alpha1.SnapshotInventoryState_SNAPSHOT_INVENTORY_STATE_PRESENT
+	current.state = apiclient.SnapshotMachineStatePresent
 	current.record = record
 	current.errorReason = ""
 	current.retryAt = time.Now()
 	return nil
 }
 
-func (store *Store) runTemplate(ctx context.Context, ref string, preparation *machinev1alpha1.TemplatePreparation, work *task) {
+func (store *Store) runTemplate(ctx context.Context, ref string, preparation *apiclient.TemplatePreparation, work *task) {
 	changed := false
 	key, err := store.runtime.PrepareTemplate(ctx, ref, preparation)
 	if err == nil {
@@ -170,7 +170,7 @@ func (store *Store) runTemplate(ctx context.Context, ref string, preparation *ma
 func (store *Store) recordTemplate(
 	ctx context.Context,
 	ref, key string,
-	preparation *machinev1alpha1.TemplatePreparation,
+	preparation *apiclient.TemplatePreparation,
 ) (bool, error) {
 	store.mu.Lock()
 	current := store.entries[ref]
@@ -180,13 +180,13 @@ func (store *Store) recordTemplate(
 	}
 	record := current.record
 	store.mu.Unlock()
-	if templateMatches(record.Template, preparation) && record.Template.GetKey() == key {
+	if templateMatches(record.Template, preparation) && templateKey(record.Template) == key {
 		return false, nil
 	}
-	previous := record.Template.GetKey()
-	record.Template = &machinev1alpha1.PreparedTemplate{
-		Key: key, CpuQuota: preparation.GetCpuQuota(), MemoryQuota: preparation.GetMemoryQuota(),
-		StorageQuota: preparation.GetStorageQuota(), Capabilities: slices.Clone(preparation.GetCapabilities()),
+	previous := templateKey(record.Template)
+	record.Template = &apiclient.PreparedTemplate{
+		Key: key, CpuQuota: preparation.CpuQuota, MemoryQuota: preparation.MemoryQuota,
+		StorageQuota: preparation.StorageQuota, Capabilities: slices.Clone(preparation.Capabilities),
 	}
 	if err := store.records.SaveSnapshotRecord(ctx, record); err != nil {
 		return false, err

@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const cpuLeafBytes = 2 * DigestBytes
@@ -27,7 +27,7 @@ func HashChain(start [DigestBytes]byte, iterations int) [DigestBytes]byte {
 	return current
 }
 
-func MeasureCPU(ctx context.Context, nonce []byte, threads int, duration time.Duration) (*machinev1alpha1.CpuMeasurement, error) {
+func MeasureCPU(ctx context.Context, nonce []byte, threads int, duration time.Duration) (*apiclient.CpuMeasurement, error) {
 	if threads <= 0 || duration <= 0 {
 		return nil, errors.New("the CPU benchmark needs at least one thread and a positive duration")
 	}
@@ -64,12 +64,12 @@ func MeasureCPU(ctx context.Context, nonce []byte, threads int, duration time.Du
 	if err != nil {
 		return nil, err
 	}
-	return &machinev1alpha1.CpuMeasurement{
-		Threads:             uint32(threads),
-		IterationsPerThread: uint64(segments) * CPUSegmentIterations,
+	return &apiclient.CpuMeasurement{
+		Threads:             threads,
+		IterationsPerThread: int64(segments) * int64(CPUSegmentIterations),
 		Root:                tree.root(),
 		Samples:             samples,
-		WorkMillis:          uint64(elapsed.Milliseconds()),
+		WorkMillis:          elapsed.Milliseconds(),
 	}, nil
 }
 

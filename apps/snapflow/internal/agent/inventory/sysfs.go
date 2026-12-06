@@ -15,7 +15,7 @@ import (
 	"strings"
 	"syscall"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -31,10 +31,10 @@ const (
 	usbPathSegment        = "/usb"
 )
 
-func dmiIdentifiers() map[machinev1alpha1.FingerprintKind]string {
-	return map[machinev1alpha1.FingerprintKind]string{
-		machinev1alpha1.FingerprintKind_FINGERPRINT_KIND_SMBIOS_UUID:  "sys/class/dmi/id/product_uuid",
-		machinev1alpha1.FingerprintKind_FINGERPRINT_KIND_BOARD_SERIAL: "sys/class/dmi/id/board_serial",
+func dmiIdentifiers() map[apiclient.FingerprintKind]string {
+	return map[apiclient.FingerprintKind]string{
+		apiclient.FingerprintKindSmbiosUuid:  "sys/class/dmi/id/product_uuid",
+		apiclient.FingerprintKindBoardSerial: "sys/class/dmi/id/board_serial",
 	}
 }
 
@@ -137,13 +137,4 @@ func meaningful(value string) bool {
 	}
 	characters := strings.ReplaceAll(strings.ToLower(value), identifierSeparator, "")
 	return characters != "" && strings.Trim(characters, characters[:1]) != ""
-}
-
-func kindNames() map[machinev1alpha1.FingerprintKind]string {
-	return map[machinev1alpha1.FingerprintKind]string{
-		machinev1alpha1.FingerprintKind_FINGERPRINT_KIND_SMBIOS_UUID:  "smbios_uuid",
-		machinev1alpha1.FingerprintKind_FINGERPRINT_KIND_BOARD_SERIAL: "board_serial",
-		machinev1alpha1.FingerprintKind_FINGERPRINT_KIND_DISK_SERIAL:  "disk_serial",
-		machinev1alpha1.FingerprintKind_FINGERPRINT_KIND_GPU_UUID:     "gpu_uuid",
-	}
 }

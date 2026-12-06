@@ -13,7 +13,7 @@ import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.consta
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import type { Machine } from '../../../machine/entities/machine.entity';
-import { inPlaceRecoveryIntent } from '../../../machine/utils/proto/sandbox-runtime-intent.util';
+import { inPlaceRecoveryIntent } from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { DRAINING_MIGRATION_LOCK_TTL_SECONDS } from '../../constants/draining-machine.constants';
 import { SANDBOX_WORKER_LIMITS } from '../../constants/sandbox.constants';

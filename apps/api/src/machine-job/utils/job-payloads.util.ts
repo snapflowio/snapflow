@@ -8,34 +8,21 @@
  */
 
 import {
-	create,
-	type DescMessage,
-	type MessageInitShape,
-	toJsonString,
-} from '@bufbuild/protobuf';
-import {
-	BackupDetachedVolumePayloadSchema,
-	BackupVolumesPayloadSchema,
-	BuildSnapshotPayloadSchema,
-	CreateBackupPayloadSchema,
-	InspectSnapshotPayloadSchema,
-	PublishSnapshotPayloadSchema,
-	type Registry,
-	SnapshotSandboxPayloadSchema,
-	type VolumeBackupRequest,
-} from '@snapflow/machine-proto';
-import {
+	machineRegistry,
 	type RegistryCredentials,
-	registryMessage,
-} from '../../docker-registry/utils/registry-message.util';
+} from '../../docker-registry/utils/machine-registry.util';
+import type {
+	StoredJobPayload,
+	VolumeBackupReference,
+} from '../types/stored-job-payload.types';
 
 interface BuildSnapshotPayloadInput {
 	snapshot: string;
-	dockerfile?: string;
+	dockerfile: string;
 	ownerId: string;
 	contextHashes: readonly string[];
-	pushToInternalRegistry?: boolean;
-	sourceRegistries?: RegistryCredentials[];
+	pushToInternalRegistry: boolean;
+	sourceRegistries: readonly RegistryCredentials[];
 	registry?: RegistryCredentials;
 	cacheRegistry: RegistryCredentials;
 }
@@ -47,91 +34,88 @@ interface PublishSnapshotPayloadInput {
 	destinationRegistry: RegistryCredentials;
 }
 
-function encode<Desc extends DescMessage>(
-	schema: Desc,
-	init: MessageInitShape<Desc>
-): string {
-	return toJsonString(schema, create(schema, init));
-}
-
-function optionalRegistryMessage(
-	credentials: RegistryCredentials | undefined
-): Registry | undefined {
-	return credentials ? registryMessage(credentials) : undefined;
+function optionalMachineRegistry(credentials: RegistryCredentials | undefined) {
+	return credentials ? machineRegistry(credentials) : undefined;
 }
 
 export function snapshotSandboxPayload(
 	reference: string,
 	registry: RegistryCredentials,
 	assignmentGeneration: number
-): string {
-	return encode(SnapshotSandboxPayloadSchema, {
-		reference,
-		registry: registryMessage(registry),
-		assignmentGeneration,
-	});
+): StoredJobPayload {
+	return {
+		snapshotSandbox: {
+			reference,
+			registry: machineRegistry(registry),
+			assignmentGeneration,
+		},
+	};
 }
 
 export function createBackupPayload(
 	snapshot: string,
 	registry: RegistryCredentials,
-	volumeBackups: VolumeBackupRequest[],
+	volumeBackups: VolumeBackupReference[],
 	assignmentGeneration: number
-): string {
-	return encode(CreateBackupPayloadSchema, {
-		snapshot,
-		registry: registryMessage(registry),
-		volumeBackups,
-		assignmentGeneration,
-	});
+): StoredJobPayload {
+	return {
+		createBackup: {
+			snapshot,
+			registry: machineRegistry(registry),
+			volumeBackups,
+			assignmentGeneration,
+		},
+	};
 }
 
 export function backupVolumesPayload(
-	volumeBackups: VolumeBackupRequest[],
+	volumeBackups: VolumeBackupReference[],
 	assignmentGeneration: number
-): string {
-	return encode(BackupVolumesPayloadSchema, {
-		volumeBackups,
-		assignmentGeneration,
-	});
+): StoredJobPayload {
+	return { backupVolumes: { volumeBackups, assignmentGeneration } };
 }
 
 export function backupDetachedVolumePayload(
-	volumeBackup: VolumeBackupRequest
-): string {
-	return encode(BackupDetachedVolumePayloadSchema, { volumeBackup });
+	volumeBackup: VolumeBackupReference
+): StoredJobPayload {
+	return { backupDetachedVolume: { volumeBackup } };
 }
 
-export function buildSnapshotPayload(input: BuildSnapshotPayloadInput): string {
-	return encode(BuildSnapshotPayloadSchema, {
-		snapshot: input.snapshot,
-		dockerfile: input.dockerfile,
-		ownerId: input.ownerId,
-		contexts: input.contextHashes.map((hash) => ({ hash })),
-		pushToInternalRegistry: input.pushToInternalRegistry,
-		sourceRegistries: input.sourceRegistries?.map(registryMessage),
-		registry: optionalRegistryMessage(input.registry),
-		cacheRegistry: registryMessage(input.cacheRegistry),
-	});
+export function buildSnapshotPayload(
+	input: BuildSnapshotPayloadInput
+): StoredJobPayload {
+	return {
+		buildSnapshot: {
+			snapshot: input.snapshot,
+			dockerfile: input.dockerfile,
+			ownerId: input.ownerId,
+			contexts: input.contextHashes.map((hash) => ({ hash })),
+			pushToInternalRegistry: input.pushToInternalRegistry,
+			sourceRegistries: input.sourceRegistries.map(machineRegistry),
+			registry: optionalMachineRegistry(input.registry),
+			cacheRegistry: machineRegistry(input.cacheRegistry),
+		},
+	};
 }
 
 export function publishSnapshotPayload(
 	input: PublishSnapshotPayloadInput
-): string {
-	return encode(PublishSnapshotPayloadSchema, {
-		sourceRef: input.sourceRef,
-		sourceRegistry: optionalRegistryMessage(input.sourceRegistry),
-		destinationRef: input.destinationRef,
-		destinationRegistry: registryMessage(input.destinationRegistry),
-	});
+): StoredJobPayload {
+	return {
+		publishSnapshot: {
+			sourceRef: input.sourceRef,
+			sourceRegistry: optionalMachineRegistry(input.sourceRegistry),
+			destinationRef: input.destinationRef,
+			destinationRegistry: machineRegistry(input.destinationRegistry),
+		},
+	};
 }
 
 export function inspectSnapshotPayload(
 	snapshot: string,
 	registry?: RegistryCredentials
-): string {
-	return encode(InspectSnapshotPayloadSchema, {
-		snapshot,
-		registry: optionalRegistryMessage(registry),
-	});
+): StoredJobPayload {
+	return {
+		inspectSnapshot: { snapshot, registry: optionalMachineRegistry(registry) },
+	};
 }

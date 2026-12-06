@@ -15,7 +15,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -50,7 +50,7 @@ func suspended(current microvm.State) bool {
 }
 
 func (run *run) act(ctx context.Context, observation *microvm.Observation) error {
-	if run.desired.GetLifecycle() == machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_DESTROYED {
+	if run.desired.Lifecycle == apiclient.SandboxLifecycleDestroyed {
 		return run.destroy(ctx, observation != nil)
 	}
 	if observation == nil {
@@ -86,13 +86,13 @@ func (run *run) materialize(ctx context.Context) error {
 		return err
 	}
 	defer release()
-	lifecycle := run.desired.GetLifecycle()
-	start := lifecycle != machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_STOPPED && !run.held
+	lifecycle := run.desired.Lifecycle
+	start := lifecycle != apiclient.SandboxLifecycleStopped && !run.held
 	var started sandboxruntime.StartResult
 	if err := run.step(operationMaterialize, func() error {
 		var materializeErr error
 		started, materializeErr = run.converger.runtime.Materialize(ctx, sandboxruntime.MaterializeRequest{
-			Assignment: run.assignment, Spec: run.desired.GetSpec(), Secrets: secrets, Start: start,
+			Assignment: run.assignment, Spec: &run.desired.Spec, Secrets: secrets, Start: start,
 			MachineCanary: run.local != nil,
 		})
 		return materializeErr
@@ -104,7 +104,7 @@ func (run *run) materialize(ctx context.Context) error {
 	if started.DaemonVersion != "" {
 		run.record.DaemonVersion = started.DaemonVersion
 	}
-	if start && lifecycle == machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_PAUSED {
+	if start && lifecycle == apiclient.SandboxLifecyclePaused {
 		if err := run.step(operationStandby, func() error { return run.converger.runtime.Standby(ctx, run.assignment) }); err != nil {
 			return err
 		}
@@ -113,8 +113,8 @@ func (run *run) materialize(ctx context.Context) error {
 	return nil
 }
 
-func restoresOver(observation microvm.Observation, desired *machinev1alpha1.SandboxDesiredState) bool {
-	backup := desired.GetRestoreFromBackup()
+func restoresOver(observation microvm.Observation, desired *apiclient.DesiredSandbox) bool {
+	backup := workload.Optional(desired.RestoreFromBackup)
 	return backup != "" && backup != observation.Image
 }
 
@@ -150,7 +150,7 @@ type pendingSpec struct {
 
 func (run *run) reconcile(ctx context.Context, info microvm.Info) error {
 	current := info.State
-	if recovery := run.desired.GetDirectives().GetRecovery(); recovery != nil {
+	if recovery := run.recovery(); recovery != nil {
 		if run.bootsAfterRecovery() {
 			secrets, err := run.secrets(ctx)
 			if err != nil {
@@ -160,20 +160,20 @@ func (run *run) reconcile(ctx context.Context, info microvm.Info) error {
 			run.prefetched = &prefetchedSecrets{secrets: secrets}
 		}
 		if err := run.step(operationRecover, func() error {
-			return run.converger.runtime.Recover(ctx, run.assignment, recovery, run.desired.GetSpec())
+			return run.converger.runtime.Recover(ctx, run.assignment, recovery, &run.desired.Spec)
 		}); err != nil {
 			return err
 		}
 		current = microvm.StateStopped
 	}
 	pending := pendingSpec{
-		resize:  resourcesDiffer(info, run.desired.GetSpec().GetResources()),
-		network: run.record.SpecDigest != run.desired.GetSpecDigest(),
+		resize:  resourcesDiffer(info, &run.desired.Spec.Resources),
+		network: run.record.SpecDigest != run.desired.SpecDigest,
 	}
-	switch run.desired.GetLifecycle() {
-	case machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_STOPPED:
+	switch run.desired.Lifecycle {
+	case apiclient.SandboxLifecycleStopped:
 		return run.stop(ctx, current, pending)
-	case machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_PAUSED:
+	case apiclient.SandboxLifecyclePaused:
 		return run.standby(ctx, current)
 	default:
 		if run.held {
@@ -202,17 +202,17 @@ func (run *run) hold(ctx context.Context, current microvm.State, pending pending
 	return run.applySpec(ctx, pending)
 }
 
-func resourcesDiffer(info microvm.Info, resources *machinev1alpha1.SandboxResources) bool {
-	return info.CPUVCPUs != int64(resources.GetCpuQuota()) ||
-		info.MemoryGiB != int64(resources.GetMemoryQuota()) ||
-		info.StorageGiB < int64(resources.GetStorageQuota())
+func resourcesDiffer(info microvm.Info, resources *apiclient.SandboxResources) bool {
+	return info.CPUVCPUs != int64(resources.CpuQuota) ||
+		info.MemoryGiB != int64(resources.MemoryQuota) ||
+		info.StorageGiB < int64(resources.StorageQuota)
 }
 
 func (run *run) applySpec(ctx context.Context, pending pendingSpec) error {
 	runtime := run.converger.runtime
 	if pending.resize {
 		if err := run.step(operationResize, func() error {
-			return runtime.Resize(ctx, run.assignment, run.desired.GetSpec().GetResources())
+			return runtime.Resize(ctx, run.assignment, &run.desired.Spec.Resources)
 		}); err != nil {
 			return err
 		}
@@ -221,12 +221,12 @@ func (run *run) applySpec(ctx context.Context, pending pendingSpec) error {
 		return nil
 	}
 	return run.step(operationNetwork, func() error {
-		return runtime.UpdateNetwork(ctx, run.assignment, run.desired.GetSpec().GetNetwork())
+		return runtime.UpdateNetwork(ctx, run.assignment, &run.desired.Spec.Network)
 	})
 }
 
 func (run *run) stop(ctx context.Context, current microvm.State, pending pendingSpec) error {
-	force := run.desired.GetDirectives().GetForceStop()
+	force := run.desired.Directives != nil && run.desired.Directives.ForceStop
 	if err := run.step(operationStop, func() error { return run.converger.runtime.Stop(ctx, run.assignment, force) }); err != nil {
 		return err
 	}
@@ -278,8 +278,8 @@ func (run *run) start(ctx context.Context, current microvm.State, pending pendin
 }
 
 func (run *run) bootsAfterRecovery() bool {
-	switch run.desired.GetLifecycle() {
-	case machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_STOPPED, machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_PAUSED:
+	switch run.desired.Lifecycle {
+	case apiclient.SandboxLifecycleStopped, apiclient.SandboxLifecyclePaused:
 		return false
 	default:
 		return !run.held
@@ -287,7 +287,7 @@ func (run *run) bootsAfterRecovery() bool {
 }
 
 func (run *run) boot(ctx context.Context) (sandboxruntime.StartResult, error) {
-	var secrets *machinev1alpha1.SandboxSecrets
+	var secrets *apiclient.SandboxSecrets
 	if run.prefetched != nil {
 		secrets = run.prefetched.secrets
 	} else {
@@ -301,7 +301,7 @@ func (run *run) boot(ctx context.Context) (sandboxruntime.StartResult, error) {
 	var started sandboxruntime.StartResult
 	err := run.step(operationStart, func() error {
 		var startErr error
-		started, startErr = run.converger.runtime.Start(ctx, run.assignment, secrets.GetEnv())
+		started, startErr = run.converger.runtime.Start(ctx, run.assignment, secretEnvironment(secrets))
 		return startErr
 	})
 	return started, err
@@ -358,7 +358,7 @@ func (run *run) sample() {
 }
 
 func (run *run) ensureSnapshot(ctx context.Context) (func(), error) {
-	ref := snapshotRef(run.desired.GetSpec())
+	ref := snapshotRef(&run.desired.Spec)
 	if ref == "" {
 		return func() {}, nil
 	}
@@ -372,4 +372,18 @@ func (run *run) ensureSnapshot(ctx context.Context) (func(), error) {
 		return nil, fmt.Errorf("%w: %w", errRetry, err)
 	}
 	return release, err
+}
+
+func (run *run) recovery() *apiclient.SandboxRecovery {
+	if run.desired.Directives == nil {
+		return nil
+	}
+	return run.desired.Directives.Recovery
+}
+
+func secretEnvironment(secrets *apiclient.SandboxSecrets) map[string]string {
+	if secrets == nil {
+		return nil
+	}
+	return secrets.Env
 }

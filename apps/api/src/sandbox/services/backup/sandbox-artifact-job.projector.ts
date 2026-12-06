@@ -7,15 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { fromJsonString } from '@bufbuild/protobuf';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import {
-	CreateBackupPayloadSchema,
-	CreateBackupResultSchema,
-	SnapshotSandboxPayloadSchema,
-	SnapshotSandboxResultSchema,
-} from '@snapflow/machine-proto';
 import { minBigInt } from '../../../common/utils/fixed-point.util';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { JobProjector } from '../../../machine-job/decorators/job-projector.decorator';
@@ -27,7 +20,6 @@ import type {
 	JobProjection,
 	JobTypeProjector,
 } from '../../../machine-job/types/job-projection.types';
-import { validJobResult } from '../../../machine-job/utils/job-result-metadata.util';
 import { BYTES_PER_GIBIBYTE } from '../../../marketplace/constants/pricing.constants';
 import { SNAPSHOT_CAPTURE } from '../../../snapshot/constants/snapshot-capture.constants';
 import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
@@ -49,7 +41,7 @@ function capturedSnapshotOutcome(
 	snapshot: Pick<Snapshot, 'ref' | 'disk'>
 ): Partial<Snapshot> {
 	if (job.status === JobStatus.COMPLETED) {
-		const result = validJobResult(job, SnapshotSandboxResultSchema);
+		const result = job.resultMetadata?.snapshotSandbox;
 		if (result && result.ref === snapshot.ref) {
 			return capturedSnapshotCompletion(result, snapshot);
 		}
@@ -70,15 +62,11 @@ function backupSize(
 	job: Job,
 	sandbox: Pick<Sandbox, 'disk' | 'mem'>
 ): Pick<Sandbox, 'backupSizeBytes'> | null {
-	if (!job.resultMetadata) return null;
-	const { backupSizeBytes } = fromJsonString(
-		CreateBackupResultSchema,
-		job.resultMetadata
-	);
-	if (backupSizeBytes <= 0n) return null;
+	const backupSizeBytes = job.resultMetadata?.createBackup?.backupSizeBytes;
+	if (!backupSizeBytes) return null;
 	return {
 		backupSizeBytes: minBigInt(
-			backupSizeBytes,
+			BigInt(backupSizeBytes),
 			maximumBackupBytes(sandbox)
 		).toString(),
 	};
@@ -117,12 +105,12 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 	}
 
 	async projectBackup(job: Job): Promise<void> {
-		if (!job.payload) return;
-		const payload = fromJsonString(CreateBackupPayloadSchema, job.payload);
+		const payload = job.payload?.createBackup;
+		if (!payload) return;
 		await this.volumeBackupService.applyJobCompletion(
 			job,
 			payload.volumeBackups,
-			completedVolumeBackupResults(job, CreateBackupResultSchema)
+			completedVolumeBackupResults(job, 'createBackup')
 		);
 		const sandbox = await this.findSandbox(job);
 		if (!sandbox) return;
@@ -210,13 +198,11 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 	}
 
 	private async settleCapturedSnapshot(job: Job): Promise<void> {
-		if (!job.payload) {
+		const payload = job.payload?.snapshotSandbox;
+		if (!payload) {
 			throw new Error(`SNAPSHOT_SANDBOX job ${job.id} has no payload`);
 		}
-		const { reference } = fromJsonString(
-			SnapshotSandboxPayloadSchema,
-			job.payload
-		);
+		const { reference } = payload;
 		const snapshot = await this.entityManager.findOne(Snapshot, {
 			ref: reference,
 			state: SnapshotState.CAPTURING,

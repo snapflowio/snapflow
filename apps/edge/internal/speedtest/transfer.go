@@ -18,7 +18,7 @@ import (
 	"strconv"
 	"time"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const streamSeedBytes = 32
@@ -50,7 +50,7 @@ func (handler *Handler) download(writer http.ResponseWriter, request *http.Reque
 	writer.Header().Set(contentTypeHeader, octetStream)
 	writer.Header().Set(trailerHeader, receiptTrailer)
 	writer.WriteHeader(http.StatusOK)
-	completed := handler.startTransfer(admitted.token, machinev1alpha1.SpeedtestDirection_SPEEDTEST_DIRECTION_DOWNLOAD)
+	completed := handler.startTransfer(admitted.token, apiclient.SpeedtestDirectionDownload)
 	deadline := completed.startedAt.Add(time.Duration(seconds) * time.Second)
 	chunk := make([]byte, transferChunkBytes)
 	for request.Context().Err() == nil {
@@ -86,7 +86,7 @@ func (handler *Handler) upload(writer http.ResponseWriter, request *http.Request
 		return
 	}
 	defer admitted.release()
-	completed := handler.startTransfer(admitted.token, machinev1alpha1.SpeedtestDirection_SPEEDTEST_DIRECTION_UPLOAD)
+	completed := handler.startTransfer(admitted.token, apiclient.SpeedtestDirectionUpload)
 	controller := http.NewResponseController(writer)
 	if err := controller.SetReadDeadline(time.Now().Add(maximumSeconds*time.Second + transferDeadlineGrace)); err != nil {
 		http.Error(writer, "the speedtest upload cannot be bounded", http.StatusInternalServerError)

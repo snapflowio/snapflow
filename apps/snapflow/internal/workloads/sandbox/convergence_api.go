@@ -10,15 +10,12 @@ package sandbox
 import (
 	"context"
 	"fmt"
-	"math"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/encoding/protojson"
 )
 
 const (
@@ -30,38 +27,26 @@ func fetchSecrets(
 	ctx context.Context,
 	client *control.Client,
 	assignment sandboxruntime.Assignment,
-	specGeneration uint32,
-) (*machinev1alpha1.SandboxSecrets, error) {
-	assignmentGeneration, err := apiGeneration(assignment.Generation)
-	if err != nil {
-		return nil, err
-	}
-	requestedSpecGeneration, err := apiGeneration(specGeneration)
-	if err != nil {
-		return nil, err
-	}
+	specGeneration int,
+) (*apiclient.SandboxSecrets, error) {
 	response, err := client.GetMachineSandboxSecretsWithResponse(
 		ctx,
 		assignment.SandboxID,
 		&apiclient.GetMachineSandboxSecretsParams{
-			AssignmentGeneration: assignmentGeneration,
-			SpecGeneration:       requestedSpecGeneration,
+			AssignmentGeneration: assignment.Generation,
+			SpecGeneration:       specGeneration,
 		},
 	)
-	delivered, err := apierror.Decode(
+	secrets, err := apierror.Decode(
 		fetchSecretsOperation, response, err, (*apiclient.GetMachineSandboxSecretsResult).GetJSON200,
 	)
 	if err != nil {
 		return nil, err
 	}
-	secrets := &machinev1alpha1.SandboxSecrets{}
-	if err := workload.Decode(delivered.Secrets, secrets); err != nil {
-		return nil, err
-	}
-	if secrets.GetSandboxId() != assignment.SandboxID ||
-		secrets.GetAssignmentGeneration() != assignment.Generation ||
-		secrets.GetSpecGeneration() != specGeneration {
-		workload.ClearSecrets(secrets.GetEnv())
+	if secrets.SandboxId.String() != assignment.SandboxID ||
+		secrets.AssignmentGeneration != assignment.Generation ||
+		secrets.SpecGeneration != specGeneration {
+		workload.ClearSecrets(secrets.Env)
 		return nil, fmt.Errorf("fetch sandbox secrets: API delivered the secrets of another sandbox generation")
 	}
 	return secrets, nil
@@ -70,32 +55,10 @@ func fetchSecrets(
 func reportStatus(
 	ctx context.Context,
 	client *control.Client,
-	report *machinev1alpha1.SandboxObservedStatusReport,
-) (*machinev1alpha1.SandboxObservedStatusReportResult, error) {
-	encoded, err := protojson.Marshal(report)
-	if err != nil {
-		return nil, fmt.Errorf("encode sandbox observed status report: %w", err)
-	}
-	response, err := client.ReportMachineObservedStatusWithResponse(
-		ctx,
-		apiclient.MachineObservedStatusReportDto{Report: string(encoded)},
-	)
-	acknowledged, err := apierror.Decode(
+	report apiclient.SandboxObservedStatusReport,
+) (*apiclient.SandboxObservedStatusReportResult, error) {
+	response, err := client.ReportMachineObservedStatusWithResponse(ctx, report)
+	return apierror.Decode(
 		reportStatusOperation, response, err, (*apiclient.ReportMachineObservedStatusResult).GetJSON200,
 	)
-	if err != nil {
-		return nil, err
-	}
-	result := &machinev1alpha1.SandboxObservedStatusReportResult{}
-	if err := workload.Decode(acknowledged.Result, result); err != nil {
-		return nil, err
-	}
-	return result, nil
-}
-
-func apiGeneration(generation uint32) (int, error) {
-	if generation > math.MaxInt32 {
-		return 0, fmt.Errorf("generation %d exceeds the API range", generation)
-	}
-	return int(generation), nil
 }

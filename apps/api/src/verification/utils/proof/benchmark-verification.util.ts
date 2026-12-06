@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { CpuMeasurement, MerkleSample } from '@snapflow/machine-proto';
+import type {
+	CpuMeasurement,
+	MerkleSample,
+} from '../../../machine/dto/contract/benchmark-result.dto';
 import {
 	BENCHMARK_LABEL,
 	BENCHMARK_PROTOCOL,
@@ -22,6 +25,11 @@ import {
 import { verifyMerkleInclusion } from './merkle-proof.util';
 
 const CPU_LEAF_BYTES = 2 * BENCHMARK_PROTOCOL.DIGEST_BYTES;
+const BYTES_ENCODING = 'base64';
+
+export function decodedBytes(value: string): Buffer {
+	return Buffer.from(value, BYTES_ENCODING);
+}
 
 interface SampledTree {
 	nonce: Uint8Array;
@@ -66,18 +74,21 @@ export function verifySampledTree(tree: SampledTree): boolean {
 		tree.leafCount,
 		tree.sampleCount
 	);
-	return tree.samples.every(
-		(sample, position) =>
-			sample.index === expected[position] &&
-			tree.leafValid(sample.index, sample.leaf) &&
+	return tree.samples.every((sample, position) => {
+		const leafIndex = BigInt(sample.index);
+		const leaf = decodedBytes(sample.leaf);
+		return (
+			leafIndex === expected[position] &&
+			tree.leafValid(leafIndex, leaf) &&
 			verifyMerkleInclusion({
-				leafIndex: sample.index,
+				leafIndex,
 				treeSize: tree.leafCount,
-				leafData: sample.leaf,
-				path: sample.path,
+				leafData: leaf,
+				path: sample.path.map(decodedBytes),
 				root: tree.root,
 			})
-	);
+		);
+	});
 }
 
 function cpuThreadSeed(nonce: Uint8Array, thread: number): Buffer {
@@ -101,13 +112,11 @@ function cpuSegmentsPerThread(
 	parameters: BenchmarkParameters
 ): bigint | null {
 	const segment = BigInt(parameters.cpuSegmentIterations);
-	if (
-		cpu.iterationsPerThread <= 0n ||
-		cpu.iterationsPerThread % segment !== 0n
-	) {
+	const iterations = BigInt(cpu.iterationsPerThread);
+	if (iterations <= 0n || iterations % segment !== 0n) {
 		return null;
 	}
-	return cpu.iterationsPerThread / segment;
+	return iterations / segment;
 }
 
 export function verifyCpuProof(
@@ -120,7 +129,7 @@ export function verifyCpuProof(
 	return verifySampledTree({
 		nonce,
 		label: BENCHMARK_LABEL.CPU,
-		root: cpu.root,
+		root: decodedBytes(cpu.root),
 		leafCount: segments * BigInt(cpu.threads),
 		samples: cpu.samples,
 		sampleCount: parameters.cpuSampleCount,

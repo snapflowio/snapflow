@@ -7,11 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { equals } from '@bufbuild/protobuf';
 import { Injectable } from '@nestjs/common';
-import { NetworkPolicySchema, SandboxLifecycle } from '@snapflow/machine-proto';
-import { sandboxNetworkPolicy } from '../../../machine/utils/proto/sandbox-runtime-spec.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
+import { sandboxNetworkPolicy } from '../../../machine/utils/desired-state/sandbox-runtime-spec.util';
 import type { Sandbox } from '../../entities/sandbox.entity';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import type { SandboxNetworkThrottle } from '../../types/sandbox-network-throttle.types';
@@ -67,7 +67,7 @@ export class SandboxNetworkControlService {
 		}
 		const desired = sandboxNetworkPolicy(sandbox);
 		const spec = await this.runtimeSpecs.currentSpec(sandbox);
-		if (spec.network && equals(NetworkPolicySchema, spec.network, desired)) {
+		if (canonicalJsonDigest(spec.network) === canonicalJsonDigest(desired)) {
 			return sandbox;
 		}
 		spec.network = desired;

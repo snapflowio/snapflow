@@ -7,26 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	type HostInventory,
-	FingerprintKind as ProtoFingerprintKind,
-} from '@snapflow/machine-proto';
+import type { HostInventory } from '../../machine/dto/contract/benchmark-result.dto';
 import { FingerprintKind } from '../enums/fingerprint-kind.enum';
 import { sha256 } from './nonce-stream.util';
 
-const HEX_DIGEST_PATTERN = /^[0-9a-f]{64}$/;
 const COMPONENT_SEPARATOR = ':';
 const ENTRY_SEPARATOR = '\n';
-
-const FINGERPRINT_KIND: Readonly<
-	Record<ProtoFingerprintKind, FingerprintKind | null>
-> = {
-	[ProtoFingerprintKind.UNSPECIFIED]: null,
-	[ProtoFingerprintKind.SMBIOS_UUID]: FingerprintKind.SMBIOS_UUID,
-	[ProtoFingerprintKind.BOARD_SERIAL]: FingerprintKind.BOARD_SERIAL,
-	[ProtoFingerprintKind.DISK_SERIAL]: FingerprintKind.DISK_SERIAL,
-	[ProtoFingerprintKind.GPU_UUID]: FingerprintKind.GPU_UUID,
-};
 
 export interface FingerprintDigest {
 	kind: FingerprintKind;
@@ -51,12 +37,7 @@ function inventoryDigest(components: readonly FingerprintDigest[]): string {
 export function verifiedFingerprints(
 	inventory: HostInventory
 ): FingerprintDigest[] | null {
-	const components: FingerprintDigest[] = [];
-	for (const component of inventory.components) {
-		const kind = FINGERPRINT_KIND[component.kind];
-		if (!kind || !HEX_DIGEST_PATTERN.test(component.valueDigest)) return null;
-		components.push({ kind, valueDigest: component.valueDigest });
-	}
+	const { components } = inventory;
 	if (
 		components.length === 0 ||
 		inventoryDigest(components) !== inventory.inventoryDigest

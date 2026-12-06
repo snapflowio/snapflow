@@ -94,14 +94,24 @@ func (reporter *Reporter) Run(ctx context.Context) error {
 }
 
 func (reporter *Reporter) Flush(ctx context.Context, assignment sandboxruntime.Assignment) {
-	if reporter.readLifecycle(ctx, assignment.SandboxID, assignment.Generation) {
+	generation, err := assignmentGeneration(assignment.Generation)
+	if err != nil {
+		reporter.log.WarnContext(ctx, "Skipped the usage reading of an invalid assignment", "sandbox_id", assignment.SandboxID, "error", err)
+		return
+	}
+	if reporter.readLifecycle(ctx, assignment.SandboxID, generation) {
 		reporter.signal()
 	}
 }
 
 func (reporter *Reporter) Sample(assignment sandboxruntime.Assignment) {
+	generation, err := assignmentGeneration(assignment.Generation)
+	if err != nil {
+		reporter.log.Warn("Skipped the usage sample of an invalid assignment", "sandbox_id", assignment.SandboxID, "error", err)
+		return
+	}
 	reporter.mu.Lock()
-	reporter.queued[assignment.SandboxID] = assignment.Generation
+	reporter.queued[assignment.SandboxID] = generation
 	reporter.mu.Unlock()
 	reporter.signal()
 }

@@ -13,7 +13,7 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 func (runtime *Runtime) DeleteVolume(ctx context.Context, id string) error {
@@ -24,45 +24,45 @@ func (runtime *Runtime) DeleteVolume(ctx context.Context, id string) error {
 	return err
 }
 
-func (runtime *Runtime) ResizeVolume(ctx context.Context, id string, request *machinev1alpha1.ResizeVolumePayload) error {
-	if _, err := runtime.engine.Volumes().Resize(ctx, id, int64(request.GetTargetSizeGiB())); err != nil {
+func (runtime *Runtime) ResizeVolume(ctx context.Context, id string, request *apiclient.ResizeVolumePayload) error {
+	if _, err := runtime.engine.Volumes().Resize(ctx, id, int64(request.TargetSizeGiB)); err != nil {
 		return err
 	}
 	return nil
 }
 
-func (runtime *Runtime) RestoreVolume(ctx context.Context, id string, request *machinev1alpha1.RestoreVolumePayload) error {
+func (runtime *Runtime) RestoreVolume(ctx context.Context, id string, request *apiclient.RestoreVolumePayload) error {
 	if _, err := runtime.engine.Volumes().Ensure(ctx, microvm.EnsureVolumeRequest{
-		ID: id, Name: request.GetName(), SizeGiB: int64(request.GetSizeGiB()), Filesystem: request.GetFilesystem(),
+		ID: id, Name: request.Name, SizeGiB: int64(request.SizeGiB), Filesystem: string(request.Filesystem),
 	}); err != nil {
 		return fmt.Errorf("ensure restore destination: %w", err)
 	}
-	return runtime.engine.Volumes().Restore(ctx, id, *toMicroVMRestoreBackup(request.GetBackup()))
+	return runtime.engine.Volumes().Restore(ctx, id, toMicroVMRestoreBackup(request.Backup))
 }
 
-func toMicroVMVolumes(values []*machinev1alpha1.VolumeAttachment) []microvm.VolumeAttachment {
+func toMicroVMVolumes(values []apiclient.VolumeAttachment) []microvm.VolumeAttachment {
 	attachments := make([]microvm.VolumeAttachment, 0, len(values))
 	for _, value := range values {
-		attachments = append(attachments, microvm.VolumeAttachment{
-			ID: value.GetVolumeId(), Name: value.GetName(), SizeGiB: int64(value.GetSizeGiB()),
-			Filesystem: value.GetFilesystem(), MountPath: value.GetMountPath(), Subpath: value.GetSubpath(),
-			ReadOnly: value.GetReadOnly(), Generation: uint64(value.GetGeneration()),
-			FencingToken: value.GetFencingToken(), Restore: toMicroVMRestoreBackup(value.GetRestore()),
-		})
+		attachment := microvm.VolumeAttachment{
+			ID: value.VolumeId.String(), Name: value.Name, SizeGiB: int64(value.SizeGiB),
+			Filesystem: string(value.Filesystem), MountPath: value.MountPath,
+			Generation: uint64(value.Generation), FencingToken: value.FencingToken.String(),
+		}
+		if value.Subpath != nil {
+			attachment.Subpath = *value.Subpath
+		}
+		attachments = append(attachments, attachment)
 	}
 	return attachments
 }
 
-func toMicroVMRestoreBackup(backup *machinev1alpha1.RestoreVolumeBackup) *microvm.RestoreVolumeRequest {
-	if backup == nil {
-		return nil
-	}
-	packs := make([]microvm.VolumeBackupObject, 0, len(backup.GetPacks()))
-	for _, pack := range backup.GetPacks() {
+func toMicroVMRestoreBackup(backup apiclient.RestoreVolumeBackup) microvm.RestoreVolumeRequest {
+	packs := make([]microvm.VolumeBackupObject, 0, len(backup.Packs))
+	for _, pack := range backup.Packs {
 		packs = append(packs, backupObjectValue(pack))
 	}
-	return &microvm.RestoreVolumeRequest{
-		Manifest: backupObjectValue(backup.GetManifest()), Packs: packs,
-		ExpectedVolumeSizeBytes: backup.GetExpectedVolumeSizeBytes(),
+	return microvm.RestoreVolumeRequest{
+		Manifest: backupObjectValue(backup.Manifest), Packs: packs,
+		ExpectedVolumeSizeBytes: backup.ExpectedVolumeSizeBytes,
 	}
 }

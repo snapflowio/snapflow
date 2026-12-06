@@ -12,10 +12,10 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
 import { SnapshotState } from '../../../snapshot/enums/snapshot-state.enum';
+import type { TemplatePreparation } from '../../dto/contract/desired-snapshot.dto';
 import { MachineSnapshotTarget } from '../../entities/machine-snapshot-target.entity';
 import { MachineSnapshotTargetReason } from '../../enums/machine-snapshot-target-reason.enum';
 import { insertSnapshotTarget } from '../../queries/machine-snapshot-target.query';
-import type { SnapshotTemplatePreparation } from '../../utils/proto/snapshot-template.util';
 import { MachineDesiredStateRevisionService } from './machine-desired-state-revision.service';
 
 @Injectable()
@@ -27,7 +27,7 @@ export class MachineSnapshotTargetService {
 		machineId: string,
 		snapshotRef: string,
 		reason: MachineSnapshotTargetReason,
-		template: SnapshotTemplatePreparation | null
+		template: TemplatePreparation | null
 	): Promise<void> {
 		if (
 			await insertSnapshotTarget(

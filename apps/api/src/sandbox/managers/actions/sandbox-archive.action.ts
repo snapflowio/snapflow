@@ -9,7 +9,6 @@
 
 import { Injectable } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
-import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { SECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import Redis from 'ioredis';
 import { errorMessage } from '../../../common/utils/error/error.util';
@@ -25,6 +24,7 @@ import {
 	ARCHIVE_STRANDABLE_BACKUP_STATES,
 } from '../../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { SandboxBackupRequestService } from '../../services/backup/sandbox-backup-request.service';

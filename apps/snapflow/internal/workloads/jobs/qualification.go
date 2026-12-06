@@ -12,17 +12,22 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/qualification"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
-func (e *Executor) qualifyMachine(ctx context.Context, job *apiclient.Job) (any, error) {
+func (e *Executor) qualifyMachine(ctx context.Context, job assignedJob) (*apiclient.JobResult, error) {
+	request, err := workload.RequirePayload(job.payload().QualifyMachine, "qualify machine")
+	if err != nil {
+		return nil, err
+	}
 	evidence, err := qualification.Run(ctx, qualification.Config{
 		Runtime: e.runtime, LocalRuntimes: e.localRuntimes, Converger: e.converger, Identity: e.identity,
 		SessionID: e.session.ID, SessionGeneration: int(e.session.Generation),
 		ReleaseDigest: e.releaseIdentity, WorkDirectory: e.qualificationDirectory, Logger: e.log,
-	}, jobPayload(job))
+	}, qualification.Challenge{Request: request, RawPayload: job.rawPayload})
 	if err != nil {
 		return nil, fmt.Errorf("execute machine qualification: %w", err)
 	}
-	return evidence, nil
+	return &apiclient.JobResult{QualifyMachine: evidence}, nil
 }

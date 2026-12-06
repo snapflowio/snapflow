@@ -7,12 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { timestampMs } from '@bufbuild/protobuf/wkt';
-import {
-	SpeedtestDirection,
-	type SpeedtestReceipt,
-} from '@snapflow/machine-proto';
 import { MICROSECONDS_PER_MILLISECOND } from '@snapflow/schemas/common/constants/time.constants';
+import type { SpeedtestReceipt } from '../../../machine/dto/contract/benchmark-result.dto';
 import {
 	BENCHMARK_POLICY,
 	BENCHMARK_PROTOCOL,
@@ -22,18 +18,13 @@ import {
 	BENCHMARK_FAILURE,
 	type BenchmarkFailure,
 } from '../../enums/benchmark-failure-code.enum';
+import { SpeedtestDirection } from '../../enums/speedtest-direction.enum';
 import type { EdgeIdentityKey } from '../../types/benchmark.types';
 import { verifyEd25519 } from '../benchmark/benchmark-signature.util';
+import { decodedBytes } from '../proof/benchmark-verification.util';
 
 const RECEIPT_FIELD_SEPARATOR = '\n';
 const MEDIAN_PAIR_SIZE = 2;
-const SIGNATURE_KEY_ENCODING = 'base64';
-
-const DIRECTION_NAME: Readonly<Record<SpeedtestDirection, string | null>> = {
-	[SpeedtestDirection.UNSPECIFIED]: null,
-	[SpeedtestDirection.DOWNLOAD]: 'download',
-	[SpeedtestDirection.UPLOAD]: 'upload',
-};
 
 interface SpeedtestWindow {
 	tokens: readonly string[];
@@ -57,16 +48,13 @@ export type ReceiptSpan = Pick<
 	measuredStartedAtMillis: number;
 };
 
-function receiptSpan(receipt: SpeedtestReceipt): ReceiptSpan | null {
-	if (!receipt.startedAt || !receipt.finishedAt || !receipt.measuredStartedAt) {
-		return null;
-	}
+function receiptSpan(receipt: SpeedtestReceipt): ReceiptSpan {
 	return {
 		bytes: receipt.bytes,
-		startedAtMillis: timestampMs(receipt.startedAt),
-		finishedAtMillis: timestampMs(receipt.finishedAt),
+		startedAtMillis: Date.parse(receipt.startedAt),
+		finishedAtMillis: Date.parse(receipt.finishedAt),
 		measuredBytes: receipt.measuredBytes,
-		measuredStartedAtMillis: timestampMs(receipt.measuredStartedAt),
+		measuredStartedAtMillis: Date.parse(receipt.measuredStartedAt),
 		minRttMicros: receipt.minRttMicros,
 		smoothedRttMicros: receipt.smoothedRttMicros,
 		rttVarianceMicros: receipt.rttVarianceMicros,
@@ -105,12 +93,11 @@ export function verifySpeedtestReceipt(
 	window: SpeedtestWindow,
 	edgeKeys: ReadonlyMap<string, EdgeIdentityKey>
 ): ReceiptSpan | null {
-	const direction = DIRECTION_NAME[receipt.direction];
 	const span = receiptSpan(receipt);
 	const edgeKey = edgeKeys.get(receipt.edgeKeyId);
-	if (!direction || !span || !edgeKey) return null;
+	if (!edgeKey) return null;
 	if (
-		span.bytes < BigInt(window.minimumBytes) ||
+		span.bytes < window.minimumBytes ||
 		span.finishedAtMillis <= span.startedAtMillis ||
 		span.startedAtMillis < window.notBefore.getTime() ||
 		span.finishedAtMillis > window.notAfter.getTime()
@@ -120,15 +107,18 @@ export function verifySpeedtestReceipt(
 	const signed = window.tokens.some((token) =>
 		verifyEd25519(
 			edgeKey.publicKeyPem,
-			speedtestReceiptMessage(token, direction, span),
-			receipt.signature
+			speedtestReceiptMessage(token, receipt.direction, span),
+			decodedBytes(receipt.signature)
 		)
 	);
 	return signed ? span : null;
 }
 
 function throughputMbps(spans: readonly ReceiptSpan[]): number | null {
-	const bytes = spans.reduce((total, span) => total + span.measuredBytes, 0n);
+	const bytes = spans.reduce(
+		(total, span) => total + BigInt(span.measuredBytes),
+		0n
+	);
 	const startedAt = Math.min(
 		...spans.map((span) => span.measuredStartedAtMillis)
 	);
@@ -191,11 +181,9 @@ export function verifySpeedtests(
 	const bytesByEdge = new Map<string, bigint>();
 	for (const receipt of receipts) {
 		const span = verifySpeedtestReceipt(receipt, window, edgeKeys);
-		const signature = Buffer.from(receipt.signature).toString(
-			SIGNATURE_KEY_ENCODING
-		);
+		const { signature } = receipt;
 		const edgeBytes =
-			(bytesByEdge.get(receipt.edgeKeyId) ?? 0n) + receipt.bytes;
+			(bytesByEdge.get(receipt.edgeKeyId) ?? 0n) + BigInt(receipt.bytes);
 		if (
 			!span ||
 			signatures.has(signature) ||

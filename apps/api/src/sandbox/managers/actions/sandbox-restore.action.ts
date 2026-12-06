@@ -9,7 +9,6 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { BillingRestrictedException } from '../../../billing/exceptions/billing-restricted.exception';
 import { MachineService } from '../../../machine/services/machine.service';
 import type { CustomerMachineParams } from '../../../machine/types/machine-scheduling.types';
@@ -25,6 +24,7 @@ import { sandboxSchedulingParameters } from '../../../placement/utils/sandbox-sc
 import { SnapshotService } from '../../../snapshot/services/snapshot.service';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { Sandbox } from '../../entities/sandbox.entity';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { SandboxStartWaitService } from '../../services/lifecycle/sandbox-start-wait.service';

@@ -99,7 +99,7 @@ func (s *healthReporter) collect(ctx context.Context) (apiclient.MachineHealthch
 	return readiness.BuildPayload(ctx, readiness.PayloadConfig{
 		State: apiclient.MachineReadinessStateReady, Version: s.version,
 		Runtime: s.runtime, Collector: s.collector, SSHHostPublicKey: s.sshHostPublicKey,
-		InventoryDigest: machineInventory.GetInventoryDigest(),
+		InventoryDigest: machineInventory.InventoryDigest,
 	})
 }
 

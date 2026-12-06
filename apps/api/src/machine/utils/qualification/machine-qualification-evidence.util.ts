@@ -16,12 +16,9 @@ import {
 	MACHINE_QUALIFICATION_REASON,
 	MACHINE_QUALIFICATION_WORK_METRICS,
 } from '../../constants/machine-qualification.constants';
+import type { MachineQualificationEvidenceEnvelope } from '../../dto/contract/machine-qualification.dto';
 import type { Machine } from '../../entities/machine.entity';
 import type { MachineQualificationChallenge } from '../../entities/machine-qualification-challenge.entity';
-import {
-	type MachineQualificationEvidenceEnvelope,
-	machineQualificationEvidenceEnvelopeSchema,
-} from '../../schemas/machine-qualification.schema';
 import {
 	machineQualificationInputFingerprint,
 	sha256,
@@ -29,19 +26,6 @@ import {
 
 type MachineQualificationReason =
 	(typeof MACHINE_QUALIFICATION_REASON)[keyof typeof MACHINE_QUALIFICATION_REASON];
-
-export function parseQualificationEnvelope(
-	resultMetadata: string | undefined
-): MachineQualificationEvidenceEnvelope | null {
-	if (!resultMetadata) return null;
-	try {
-		return machineQualificationEvidenceEnvelopeSchema.parse(
-			JSON.parse(resultMetadata)
-		);
-	} catch {
-		return null;
-	}
-}
 
 interface QualificationEvidenceContext {
 	challenge: MachineQualificationChallenge;

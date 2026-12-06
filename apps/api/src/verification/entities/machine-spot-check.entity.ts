@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { JsonObject } from '@bufbuild/protobuf';
 import { DecimalType } from '@mikro-orm/core';
 import {
 	Check,
@@ -21,6 +20,7 @@ import {
 import { BILLING_COLUMN_LENGTH } from '../../billing/constants/billing.constants';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { MACHINE_USAGE_NUMERIC_PRECISION } from '../../machine/constants/machine-usage.constants';
+import type { BenchmarkMeasurements } from '../../machine/dto/contract/benchmark-result.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { OPEN_SPOT_CHECK_STATES } from '../constants/spot-check.constants';
@@ -130,7 +130,7 @@ export class MachineSpotCheck {
 		fieldName: 'measurements',
 		nullable: true,
 	})
-	measurements: JsonObject | null = null;
+	measurements: BenchmarkMeasurements | null = null;
 
 	@Property(nullableTimestampColumn('canaryStartedAt'))
 	canaryStartedAt: Date | null = null;

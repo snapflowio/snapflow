@@ -8,57 +8,8 @@
  */
 
 import { queryInteger } from '@snapflow/schemas/common/fields/query.field';
-import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
-import { MACHINE_OBSERVED_STATUS_LIMITS } from '../constants/machine-desired-state.constants';
-
-export const machineSandboxDesiredStateSchema = contract(
-	'MachineSandboxDesiredStateDto',
-	z.object({
-		digest: z.string().meta({
-			description: 'Lowercase hexadecimal SHA-256 of the document',
-		}),
-		document: z.string().meta({
-			description: 'Proto3 JSON of machine.v1alpha1.MachineDesiredState',
-		}),
-	})
-);
-
-export type MachineSandboxDesiredStateDto = z.input<
-	typeof machineSandboxDesiredStateSchema
->;
-
-export const machineObservedStatusReportSchema = contract(
-	'MachineObservedStatusReportDto',
-	z.strictObject({
-		report: z
-			.string()
-			.max(MACHINE_OBSERVED_STATUS_LIMITS.maximumDocumentLength)
-			.meta({
-				description:
-					'Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReport',
-			}),
-	})
-);
-
-export type MachineObservedStatusReportDto = z.output<
-	typeof machineObservedStatusReportSchema
->;
-
-export const machineObservedStatusResultSchema = contract(
-	'MachineObservedStatusResultDto',
-	z.object({
-		result: z.string().meta({
-			description:
-				'Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReportResult',
-		}),
-	})
-);
-
-export type MachineObservedStatusResultDto = z.input<
-	typeof machineObservedStatusResultSchema
->;
 
 export const machineSandboxSecretsQuerySchema = z.strictObject({
 	assignmentGeneration: queryInteger()
@@ -71,17 +22,4 @@ export const machineSandboxSecretsQuerySchema = z.strictObject({
 
 export type MachineSandboxSecretsQueryDto = z.output<
 	typeof machineSandboxSecretsQuerySchema
->;
-
-export const machineSandboxSecretsSchema = contract(
-	'MachineSandboxSecretsDto',
-	z.object({
-		secrets: z.string().meta({
-			description: 'Proto3 JSON of machine.v1alpha1.SandboxSecrets',
-		}),
-	})
-);
-
-export type MachineSandboxSecretsDto = z.input<
-	typeof machineSandboxSecretsSchema
 >;

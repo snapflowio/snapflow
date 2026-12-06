@@ -18,7 +18,7 @@ import (
 	"time"
 	"unsafe"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"golang.org/x/sys/unix"
 )
 
@@ -28,7 +28,7 @@ const (
 	diskFileMode      = 0o600
 )
 
-func MeasureDisk(ctx context.Context, nonce []byte, directory string, bytes uint64, timing DiskTiming) (measurement *machinev1alpha1.DiskMeasurement, resultErr error) {
+func MeasureDisk(ctx context.Context, nonce []byte, directory string, bytes uint64, timing DiskTiming) (measurement *apiclient.DiskMeasurement, resultErr error) {
 	blocks := bytes / StreamBlockBytes
 	if blocks == 0 {
 		return nil, errors.New("the disk benchmark needs at least one stream block")

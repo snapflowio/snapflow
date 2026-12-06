@@ -7,16 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { fromJson, type JsonObject } from '@bufbuild/protobuf';
-import { timestampMs } from '@bufbuild/protobuf/wkt';
-import {
-	type BenchmarkMachineResult,
-	BenchmarkMachineResultSchema,
-	type BenchmarkMeasurements,
-	type HostInventory,
-} from '@snapflow/machine-proto';
 import { millisecondsBetween } from '../../../common/utils/time.util';
-import { assertValidMachineMessage } from '../../../machine/utils/proto/machine-message.util';
+import type {
+	BenchmarkMachineResult,
+	BenchmarkMeasurements,
+	HostInventory,
+} from '../../../machine/dto/contract/benchmark-result.dto';
 import type {
 	MachineInventory,
 	MachineMeasurements,
@@ -70,7 +66,7 @@ export interface BenchmarkAppraisalInput {
 	machine: AppraisedMachine;
 	machineInventoryDigest: string | null;
 	speedtestTokens: readonly string[];
-	resultJson: JsonObject;
+	result: BenchmarkMachineResult;
 	trustedBenchmarkImage: string | null;
 	edgeKeys: ReadonlyMap<string, EdgeIdentityKey>;
 	parameters: BenchmarkParameters;
@@ -87,16 +83,6 @@ type BenchmarkAppraisal =
 
 function rejected(...failures: BenchmarkFailure[]): BenchmarkAppraisal {
 	return { passed: false, failures };
-}
-
-function parseResult(resultJson: JsonObject): BenchmarkMachineResult | null {
-	try {
-		const result = fromJson(BenchmarkMachineResultSchema, resultJson);
-		assertValidMachineMessage(BenchmarkMachineResultSchema, result);
-		return result;
-	} catch {
-		return null;
-	}
 }
 
 function bindingFailure(
@@ -116,18 +102,11 @@ function bindingFailure(
 	) {
 		return BENCHMARK_FAILURE.WRONG_KEY;
 	}
-	if (
-		!verifySignedResult(
-			input.resultJson,
-			machine.identityPublicKey,
-			result.signature
-		)
-	) {
+	if (!verifySignedResult(result, machine.identityPublicKey)) {
 		return BENCHMARK_FAILURE.SIGNATURE_INVALID;
 	}
-	const signedAt = result.signedAt ? timestampMs(result.signedAt) : null;
+	const signedAt = Date.parse(result.signedAt);
 	if (
-		signedAt === null ||
 		signedAt < benchmark.issuedAt.getTime() ||
 		signedAt > completedAt.getTime()
 	) {
@@ -170,11 +149,10 @@ function verifyResult(
 	input: BenchmarkAppraisalInput
 ): VerifiedResult | { failure: BenchmarkFailure } {
 	const nonce = parseBenchmarkNonce(input.benchmark.nonce);
-	const result = parseResult(input.resultJson);
-	const measurements = result?.measurements;
-	const inventory = result?.hostInventory;
+	const { result } = input;
+	const { measurements, hostInventory: inventory } = result;
 	const completedAt = input.job.completedAt;
-	if (!nonce || !result || !measurements || !inventory || !completedAt) {
+	if (!nonce || !completedAt) {
 		return { failure: BENCHMARK_FAILURE.MALFORMED_RESULT };
 	}
 	const failure =
@@ -193,11 +171,11 @@ function workFailures(
 	if (verified.inventory.inventoryDigest !== input.machineInventoryDigest) {
 		failures.push(BENCHMARK_FAILURE.INVENTORY_CHANGED);
 	}
-	const workMillis = verified.measurements.cpu?.workMillis ?? 0n;
+	const workMillis = verified.measurements.cpu?.workMillis ?? 0;
 	const observedMillis = serverObservedMillis(input.job);
 	if (
 		observedMillis < input.parameters.minimumServerObservedMillis ||
-		BigInt(observedMillis) < workMillis
+		observedMillis < workMillis
 	) {
 		failures.push(BENCHMARK_FAILURE.WORK_TOO_SHORT);
 	}

@@ -7,21 +7,21 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create } from '@bufbuild/protobuf';
-import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 import type { FilterQuery } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import {
-	type ObjectStorageUpload,
-	ObjectStorageUploadSchema,
-	type RestoreVolumeBackup,
-	RestoreVolumeBackupSchema,
-	type VolumeBackupObject,
-	VolumeBackupObjectSchema,
-	type VolumeBackupRequest,
-	VolumeBackupRequestSchema,
-} from '@snapflow/machine-proto';
+import type {
+	RestoreVolumeBackup,
+	VolumeBackupObject,
+} from '../../machine/dto/contract/volume-attachment.dto';
+import type {
+	ObjectStorageUpload,
+	VolumeBackupRequest,
+} from '../../machine/dto/contract/volume-job-payload.dto';
+import type {
+	RestoreVolumeBackupReference,
+	VolumeBackupReference,
+} from '../../machine-job/types/stored-job-payload.types';
 import { OBJECT_CONTENT_TYPE } from '../../object-storage/constants/object-storage.constants';
 import { UPLOAD_CREDENTIAL_LIFETIME_SECONDS } from '../../object-storage/constants/object-storage-credential.constants';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service';
@@ -44,7 +44,7 @@ export class VolumeBackupCredentialService {
 	) {}
 
 	async backupRequests(
-		references: readonly VolumeBackupRequest[]
+		references: readonly VolumeBackupReference[]
 	): Promise<VolumeBackupRequest[]> {
 		const backups = await this.backupsById(
 			references.map(({ artifactId }) => artifactId)
@@ -75,7 +75,7 @@ export class VolumeBackupCredentialService {
 							)
 						: undefined,
 				]);
-				return create(VolumeBackupRequestSchema, {
+				return {
 					volumeId: reference.volumeId,
 					artifactId: reference.artifactId,
 					packUpload,
@@ -85,19 +85,16 @@ export class VolumeBackupCredentialService {
 					fencingToken: reference.fencingToken,
 					backupGeneration: reference.backupGeneration,
 					base,
-				});
+				};
 			})
 		);
 	}
 
 	async restoreBackup(
 		volumeId: string,
-		reference: RestoreVolumeBackup | undefined
+		reference: RestoreVolumeBackupReference
 	): Promise<RestoreVolumeBackup> {
-		const manifestId = reference?.manifest?.artifactId;
-		if (!reference || !manifestId) {
-			throw new Error(`Restore of volume ${volumeId} names no backup manifest`);
-		}
+		const manifestId = reference.manifest.artifactId;
 		const backups = await this.backupsById(
 			[manifestId, ...reference.packs.map(({ artifactId }) => artifactId)],
 			{ volumeId, state: VolumeBackupState.COMPLETED }
@@ -106,7 +103,7 @@ export class VolumeBackupCredentialService {
 		if (manifest.prunedAt) {
 			throw new Error(`Volume backup ${manifestId} was pruned`);
 		}
-		return create(RestoreVolumeBackupSchema, {
+		return {
 			manifest: await this.backupObject(manifest, 'manifest'),
 			packs: await Promise.all(
 				reference.packs.map(({ artifactId }) =>
@@ -117,7 +114,7 @@ export class VolumeBackupCredentialService {
 				)
 			),
 			expectedVolumeSizeBytes: reference.expectedVolumeSizeBytes,
-		});
+		};
 	}
 
 	private async backupsById(
@@ -151,13 +148,13 @@ export class VolumeBackupCredentialService {
 		backup: VolumeBackup,
 		object: keyof VolumeBackupObjectKeys
 	): Promise<VolumeBackupObject> {
-		return create(VolumeBackupObjectSchema, {
+		return {
 			artifactId: backup.artifactId,
 			downloadUrl: await this.objectStorageService.createVolumeBackupDownload(
 				volumeBackupObjectKeys(backup)[object]
 			),
 			dataKey: this.dataKeys.decrypt(backup),
-		});
+		};
 	}
 
 	private async packUpload(key: string): Promise<ObjectStorageUpload> {
@@ -165,14 +162,14 @@ export class VolumeBackupCredentialService {
 			keys: [key],
 			ttlSeconds: UPLOAD_CREDENTIAL_LIFETIME_SECONDS.VOLUME_BACKUP_PACK,
 		});
-		return create(ObjectStorageUploadSchema, {
+		return {
 			...this.objectStorageService.location(),
 			key,
 			contentType: OBJECT_CONTENT_TYPE.VOLUME_BACKUP,
 			accessKeyId: credential.accessKeyId,
 			secretAccessKey: credential.secretAccessKey,
 			sessionToken: credential.sessionToken,
-			expiresAt: timestampFromDate(credential.expiresAt),
-		});
+			expiresAt: credential.expiresAt.toISOString(),
+		};
 	}
 }

@@ -16,7 +16,7 @@ import (
 	"os"
 	"time"
 
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"golang.org/x/sys/unix"
 )
 
@@ -37,7 +37,7 @@ type DiskTiming struct {
 	SequentialRead time.Duration
 }
 
-func measureDiskPerformance(ctx context.Context, file *os.File, size uint64, writeMibps uint32, timing DiskTiming) (*machinev1alpha1.DiskMeasurement, error) {
+func measureDiskPerformance(ctx context.Context, file *os.File, size uint64, writeMibps uint32, timing DiskTiming) (*apiclient.DiskMeasurement, error) {
 	random, err := timedOperations(ctx, timing.RandomRead, randomReadWorkers, randomReads(file, size))
 	if err != nil {
 		return nil, err
@@ -55,12 +55,12 @@ func measureDiskPerformance(ctx context.Context, file *os.File, size uint64, wri
 	if err != nil {
 		return nil, err
 	}
-	return &machinev1alpha1.DiskMeasurement{
-		RandomReadIops:        uint32(float64(random.latency.count()) / random.elapsed.Seconds()),
-		SequentialReadMibps:   throughputMibps(sequential.latency.count()*sequentialReadBytes, sequential.elapsed),
-		SequentialWriteMibps:  writeMibps,
-		ReadLatencyP99Micros:  durationMicros(latency.latency.quantile(diskLatencyQuantile)),
-		FsyncLatencyP99Micros: durationMicros(synced.latency.quantile(diskLatencyQuantile)),
+	return &apiclient.DiskMeasurement{
+		RandomReadIops:        int(float64(random.latency.count()) / random.elapsed.Seconds()),
+		SequentialReadMibps:   int(throughputMibps(sequential.latency.count()*sequentialReadBytes, sequential.elapsed)),
+		SequentialWriteMibps:  int(writeMibps),
+		ReadLatencyP99Micros:  int(durationMicros(latency.latency.quantile(diskLatencyQuantile))),
+		FsyncLatencyP99Micros: int(durationMicros(synced.latency.quantile(diskLatencyQuantile))),
 	}, nil
 }
 

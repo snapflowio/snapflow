@@ -17,17 +17,9 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import type { PreparedTemplate } from '../../machine/dto/contract/snapshot-inventory.dto';
 import { Machine } from '../../machine/entities/machine.entity';
-import { SandboxCapability } from '../../sandbox/enums/sandbox-capability.enum';
 import { SnapshotMachineState } from '../enums/snapshot-machine-state.enum';
-
-export interface PreparedSnapshotTemplate {
-	key: string;
-	cpuQuota: number;
-	memoryQuota: number;
-	storageQuota: number;
-	capabilities: SandboxCapability[];
-}
 
 @Entity({ tableName: 'snapshot_machine' })
 @Unique({
@@ -99,7 +91,7 @@ export class SnapshotMachine {
 		fieldName: 'preparedTemplate',
 		nullable: true,
 	})
-	preparedTemplate: PreparedSnapshotTemplate | null;
+	preparedTemplate: PreparedTemplate | null;
 
 	@Property({
 		type: 'datetime',

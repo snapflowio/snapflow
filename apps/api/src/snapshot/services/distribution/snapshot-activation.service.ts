@@ -15,7 +15,7 @@ import { recordOperationDuration } from '../../../infra/logging/utils/operation-
 import { Machine } from '../../../machine/entities/machine.entity';
 import { MachineSnapshotTargetReason } from '../../../machine/enums/machine-snapshot-target-reason.enum';
 import { MachineSnapshotTargetService } from '../../../machine/services/desired-state/machine-snapshot-target.service';
-import { snapshotTemplatePreparation } from '../../../machine/utils/proto/snapshot-template.util';
+import { snapshotTemplatePreparation } from '../../../machine/utils/desired-state/snapshot-template.util';
 import { Job } from '../../../machine-job/entities/job.entity';
 import { JobStatus } from '../../../machine-job/enums/job-status.enum';
 import { JobType } from '../../../machine-job/enums/job-type.enum';

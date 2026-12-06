@@ -18,8 +18,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
-	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -39,7 +38,7 @@ type canaryNames struct {
 	digestPath string
 }
 
-func RunCanaryMicroVM(ctx context.Context, cfg Config, request Request) error {
+func RunCanaryMicroVM(ctx context.Context, cfg Config, request *apiclient.MachineQualificationRequest) error {
 	names, err := newCanaryNames()
 	if err != nil {
 		return err
@@ -67,22 +66,21 @@ func newCanaryNames() (canaryNames, error) {
 	}, nil
 }
 
-func canarySpec(request Request, names canaryNames) *machinev1alpha1.SandboxSpec {
-	blockNetwork := true
-	return &machinev1alpha1.SandboxSpec{
-		Mode:         string(workload.SandboxModeEphemeral),
-		Capabilities: []string{string(workload.SandboxCapabilityDeveloperTools)},
-		UserId:       request.MachineID, OsUser: canaryUser,
-		Resources: &machinev1alpha1.SandboxResources{
-			CpuQuota: request.Canary.CPU, MemoryQuota: request.Canary.MemoryGiB, StorageQuota: request.Canary.StorageGiB,
+func canarySpec(request *apiclient.MachineQualificationRequest, names canaryNames) *apiclient.SandboxSpec {
+	return &apiclient.SandboxSpec{
+		Mode:         apiclient.SandboxModeEphemeral,
+		Capabilities: []apiclient.SandboxCapability{apiclient.SandboxCapabilityDeveloperTools},
+		UserId:       request.MachineId.String(), OsUser: canaryUser,
+		Resources: apiclient.SandboxResources{
+			CpuQuota: request.Canary.Cpu, MemoryQuota: request.Canary.MemoryGiB, StorageQuota: request.Canary.StorageGiB,
 		},
-		Network: &machinev1alpha1.NetworkPolicy{BlockAll: &blockNetwork},
-		Source: &machinev1alpha1.SandboxSpec_Image{Image: &machinev1alpha1.SandboxImage{
+		Network: apiclient.NetworkPolicy{BlockAll: true},
+		Image: &apiclient.SandboxImage{
 			Ref: request.Canary.Snapshot,
 			Entrypoint: []string{
 				canaryShell, canaryShellCommand, fmt.Sprintf(canaryEntrypoint, names.variable, names.digestPath),
 			},
-		}},
+		},
 	}
 }
 

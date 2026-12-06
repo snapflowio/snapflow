@@ -20,7 +20,7 @@ export const MACHINE_TRAFFIC_SETTING_KEYS = [
 	'sandboxPacketsPerSecondLimit',
 	'sandboxNewConnectionsPerSecond',
 	'sandboxMaxConnections',
-	'sandboxHostLinkShareBasisPoints',
+	'sandboxMachineLinkShareBasisPoints',
 	'abuseEnforcementMode',
 ] as const satisfies readonly (keyof SettingsSnapshot)[];
 
@@ -47,7 +47,7 @@ export function machineTrafficPolicy(
 	settings: TrafficSettings,
 	monthlyTrafficCapGb: number | null
 ): MachineTrafficPolicyDto {
-	const share = settings.sandboxHostLinkShareBasisPoints;
+	const share = settings.sandboxMachineLinkShareBasisPoints;
 	const machineUploadLimitMbps = linkShareMbps(links.networkUplinkMbps, share);
 	const machineDownloadLimitMbps = linkShareMbps(
 		links.networkDownlinkMbps,

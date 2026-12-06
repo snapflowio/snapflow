@@ -21,8 +21,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"google.golang.org/protobuf/encoding/protojson"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -51,18 +50,18 @@ type Config struct {
 	LocalRuntimes    *sandbox.LocalRuntimes
 	Converger        canary.Converger
 	Identity         *state.Identity
-	MachineInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
+	MachineInventory func(context.Context) (*apiclient.HostInventory, error)
 	BenchmarkImage   string
 }
 
-func Run(ctx context.Context, cfg Config, job Job) (json.RawMessage, error) {
+func Run(ctx context.Context, cfg Config, job Job) (*apiclient.BenchmarkMachineResult, error) {
 	if err := cfg.validate(); err != nil {
 		return nil, err
 	}
-	challenge, err := decodeChallenge(job, cfg.Identity.MachineID, time.Now())
-	if err != nil {
+	if err := checkChallenge(job, cfg.Identity.MachineID, time.Now()); err != nil {
 		return nil, err
 	}
+	challenge := job.Challenge
 	if err := assertIdle(ctx, cfg.Runtime); err != nil {
 		return nil, err
 	}
@@ -70,7 +69,7 @@ func Run(ctx context.Context, cfg Config, job Job) (json.RawMessage, error) {
 	if err != nil {
 		return nil, fmt.Errorf("collect the host inventory: %w", err)
 	}
-	benchmarkContext, cancel := context.WithDeadline(ctx, challenge.GetExpiresAt().AsTime())
+	benchmarkContext, cancel := context.WithDeadline(ctx, challenge.ExpiresAt)
 	defer cancel()
 	measurements, err := measure(benchmarkContext, cfg, challenge)
 	if err != nil {
@@ -106,16 +105,16 @@ func assertIdle(ctx context.Context, sandboxRuntime Runtime) error {
 	return nil
 }
 
-func measure(ctx context.Context, cfg Config, challenge *machinev1alpha1.BenchmarkMachinePayload) (*machinev1alpha1.BenchmarkMeasurements, error) {
-	encoded, err := protojson.Marshal(challenge)
+func measure(ctx context.Context, cfg Config, challenge *apiclient.BenchmarkMachinePayload) (*apiclient.BenchmarkMeasurements, error) {
+	encoded, err := json.Marshal(challenge)
 	if err != nil {
 		return nil, fmt.Errorf("encode the machine benchmark challenge: %w", err)
 	}
-	measurements := &machinev1alpha1.BenchmarkMeasurements{}
+	measurements := &apiclient.BenchmarkMeasurements{}
 	err = canary.Run(ctx, canary.Config{
 		Runtime: cfg.Runtime, LocalRuntimes: cfg.LocalRuntimes, Converger: cfg.Converger,
 	}, benchmarkSpec(challenge, cfg.BenchmarkImage, cfg.Identity.MachineID), func(ctx context.Context, session *canary.Session) error {
-		timeout := uint32(time.Until(challenge.GetExpiresAt().AsTime()).Seconds())
+		timeout := uint32(time.Until(challenge.ExpiresAt).Seconds())
 		result, err := session.Execute(ctx, toolboxapi.ExecuteRequest{
 			Command: toolCommand, Envs: map[string]string{challengeVariable: string(encoded)}, Timeout: &timeout,
 		})
@@ -125,7 +124,7 @@ func measure(ctx context.Context, cfg Config, challenge *machinev1alpha1.Benchma
 		if result.ExitCode != 0 {
 			return fmt.Errorf("the machine benchmark tool exited with %d: %s", result.ExitCode, result.Result)
 		}
-		if err := protojson.Unmarshal([]byte(result.Stdout), measurements); err != nil {
+		if err := json.Unmarshal([]byte(result.Stdout), measurements); err != nil {
 			return fmt.Errorf("decode the machine benchmark measurements: %w", err)
 		}
 		return nil
@@ -136,18 +135,15 @@ func measure(ctx context.Context, cfg Config, challenge *machinev1alpha1.Benchma
 	return measurements, nil
 }
 
-func benchmarkSpec(challenge *machinev1alpha1.BenchmarkMachinePayload, image, machineID string) *machinev1alpha1.SandboxSpec {
-	shape := challenge.GetShape()
-	return &machinev1alpha1.SandboxSpec{
-		Mode:         string(workload.SandboxModeStandard),
-		Capabilities: []string{string(workload.SandboxCapabilityDeveloperTools), string(workload.SandboxCapabilityDirectIO)},
+func benchmarkSpec(challenge *apiclient.BenchmarkMachinePayload, image, machineID string) *apiclient.SandboxSpec {
+	shape := challenge.Shape
+	return &apiclient.SandboxSpec{
+		Mode:         apiclient.SandboxModeStandard,
+		Capabilities: []apiclient.SandboxCapability{apiclient.SandboxCapabilityDeveloperTools, workload.SandboxCapabilityDirectIO},
 		UserId:       machineID, OsUser: guestUser,
-		Resources: &machinev1alpha1.SandboxResources{
-			CpuQuota: int32(shape.GetCpu()), MemoryQuota: int32(shape.GetMemoryGib()),
-			StorageQuota: int32(shape.GetDiskGib()), GpuQuota: int32(shape.GetGpu()),
+		Resources: apiclient.SandboxResources{
+			CpuQuota: shape.Cpu, MemoryQuota: shape.MemoryGib, StorageQuota: shape.DiskGib, GpuQuota: shape.Gpu,
 		},
-		Source: &machinev1alpha1.SandboxSpec_Image{Image: &machinev1alpha1.SandboxImage{
-			Ref: image, Entrypoint: []string{idleCommand, idleArgument},
-		}},
+		Image: &apiclient.SandboxImage{Ref: image, Entrypoint: []string{idleCommand, idleArgument}},
 	}
 }

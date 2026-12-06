@@ -66,11 +66,11 @@ func (store *Store) awaitPresence(ctx context.Context, ref string) (*task, error
 		}
 		return work, nil
 	}
-	if store.desired[ref].GetLocal() != nil {
+	if isLocal(store.desired[ref]) {
 		return nil, fmt.Errorf("snapshot %s: %w", ref, workload.ErrLocalSnapshotNotHeld)
 	}
 	return store.startPullLocked(store.runCtx, ref, pullSource{ //nolint:contextcheck // demanded pulls outlive the request and run under the store lifetime context
-		registryID: store.desired[ref].GetRegistry().GetRegistryId(), demanded: true,
+		registryID: registryID(store.desired[ref]), demanded: true,
 	}), nil
 }
 

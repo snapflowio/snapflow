@@ -19,7 +19,7 @@ import { Redis } from 'ioredis';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { CommittedEventPublisher } from '../../../infra/database/services/committed-event-publisher.service';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
-import { inPlaceRecoveryIntent } from '../../../machine/utils/proto/sandbox-runtime-intent.util';
+import { inPlaceRecoveryIntent } from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
 import type { EffectiveOrganizationLimits } from '../../../organization/types/organization-limits.types';

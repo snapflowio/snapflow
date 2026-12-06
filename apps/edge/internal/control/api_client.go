@@ -9,12 +9,14 @@ package control
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/useragent"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apivalidation"
 )
 
 const (
@@ -50,10 +52,15 @@ func NewAPIClient(apiURL, version string) (*apiclient.ClientWithResponses, error
 	if strings.TrimSpace(apiURL) == "" {
 		return nil, errors.New("edge API URL is required")
 	}
+	serverURL := strings.TrimRight(apiURL, urlPathSeparator)
+	validated, err := apivalidation.NewTransport(roundTripperFunc(boundedResponses), serverURL)
+	if err != nil {
+		return nil, fmt.Errorf("create the edge API client: %w", err)
+	}
 	return apiclient.NewClientWithResponses(
-		strings.TrimRight(apiURL, urlPathSeparator),
+		serverURL,
 		apiclient.WithHTTPClient(&http.Client{
-			Transport: roundTripperFunc(boundedResponses),
+			Transport: validated,
 			Timeout:   apiRequestTimeout,
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse

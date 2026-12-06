@@ -12,7 +12,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type Inventory interface {
@@ -29,9 +29,9 @@ type Runtime interface {
 	Stop(context.Context, sandboxruntime.Assignment, bool) error
 	Pause(context.Context, sandboxruntime.Assignment) error
 	Standby(context.Context, sandboxruntime.Assignment) error
-	Resize(context.Context, sandboxruntime.Assignment, *machinev1alpha1.SandboxResources) error
-	UpdateNetwork(context.Context, sandboxruntime.Assignment, *machinev1alpha1.NetworkPolicy) error
-	Recover(context.Context, sandboxruntime.Assignment, *machinev1alpha1.SandboxRecovery, *machinev1alpha1.SandboxSpec) error
+	Resize(context.Context, sandboxruntime.Assignment, *apiclient.SandboxResources) error
+	UpdateNetwork(context.Context, sandboxruntime.Assignment, *apiclient.NetworkPolicy) error
+	Recover(context.Context, sandboxruntime.Assignment, *apiclient.SandboxRecovery, *apiclient.SandboxSpec) error
 	DaemonVersion(context.Context, string) (string, error)
 	Destroy(context.Context, string) error
 }

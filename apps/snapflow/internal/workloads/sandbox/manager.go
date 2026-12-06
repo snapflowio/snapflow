@@ -9,20 +9,20 @@ package sandbox
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"sync/atomic"
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
 const drainTimeout = time.Minute
 
 type ManagerDependencies struct {
 	Client        *control.Client
-	DesiredState  *control.Section[apiclient.MachineSandboxDesiredStateDto]
+	DesiredState  *control.Section[json.RawMessage]
 	Converger     *Converger
 	Runtime       Runtime
 	Records       RecordStore
@@ -44,8 +44,8 @@ type Manager struct {
 	local     *LocalRuntimes
 	holds     *PaymentHolds
 	reporter  *statusReporter
-	current   atomic.Pointer[machinev1alpha1.MachineDesiredState]
-	desired   *control.Section[apiclient.MachineSandboxDesiredStateDto]
+	current   atomic.Pointer[apiclient.MachineSandboxDesiredState]
+	desired   *control.Section[json.RawMessage]
 	workers   *workerPool
 }
 
@@ -119,6 +119,6 @@ func drainingContext(ctx context.Context, timeout time.Duration) (context.Contex
 	}
 }
 
-func (manager *Manager) currentDocument() *machinev1alpha1.MachineDesiredState {
+func (manager *Manager) currentDocument() *apiclient.MachineSandboxDesiredState {
 	return manager.current.Load()
 }

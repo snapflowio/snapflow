@@ -7,11 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	SandboxLifecycle,
-	type SandboxObservedStatus,
-	SandboxRuntimeState,
-} from '@snapflow/machine-proto';
+import type { SandboxObservedStatus } from '../../../machine/dto/contract/sandbox-observed-status.dto';
 import { MISSING_RUNTIME_ERROR_REASON } from '../../constants/errors-for-recovery.constants';
 import {
 	CONVERGED_RUNTIME_STATE,
@@ -19,6 +15,10 @@ import {
 	type ConvergenceOutcome,
 	PENDING_RUNTIME_STATES,
 } from '../../constants/sandbox-state-machine.constants';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
+import { SandboxRuntimeState } from '../../enums/sandbox-runtime-state.enum';
+
+const NO_RUNTIME_LIFECYCLE = 'no lifecycle';
 
 type ObservedRuntime = Pick<SandboxObservedStatus, 'state' | 'paymentHeld'>;
 
@@ -40,7 +40,6 @@ export function runtimeConvergenceOutcome(
 	const { state } = observed;
 	if (
 		lifecycle === null ||
-		lifecycle === SandboxLifecycle.UNSPECIFIED ||
 		PENDING_RUNTIME_STATES.has(state) ||
 		heldForPayment(lifecycle, observed)
 	) {
@@ -63,6 +62,5 @@ export function runtimeConvergenceErrorReason(
 		return MISSING_RUNTIME_ERROR_REASON;
 	}
 	if (reportedReason) return reportedReason;
-	const convergingTo = lifecycle ?? SandboxLifecycle.UNSPECIFIED;
-	return `Machine reported ${SandboxRuntimeState[state]} while converging to ${SandboxLifecycle[convergingTo]}`;
+	return `Machine reported ${state} while converging to ${lifecycle ?? NO_RUNTIME_LIFECYCLE}`;
 }

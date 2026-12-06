@@ -7,19 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create, type JsonObject } from '@bufbuild/protobuf';
-import { timestampFromDate } from '@bufbuild/protobuf/wkt';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
+import type { SandboxLifecycle } from '../../../sandbox/enums/sandbox-lifecycle.enum';
+import type { DesiredSnapshot } from '../../dto/contract/desired-snapshot.dto';
 import {
-	type DesiredSnapshot,
-	type MachineDesiredState,
-	MachineDesiredStateSchema,
-	type SandboxDesiredState,
-	SandboxDesiredStateSchema,
-	type SandboxLifecycle,
-} from '@snapflow/machine-proto';
-import { protoJsonDigest } from '../proto/proto-json.util';
-import { decodeSandboxDirectives } from '../proto/sandbox-runtime-intent.util';
-import { decodeSandboxSpec } from '../proto/sandbox-runtime-spec.util';
+	type DesiredSandbox,
+	type MachineSandboxDesiredState,
+	machineSandboxDesiredStateSchema,
+	type SandboxDirectives,
+} from '../../dto/contract/sandbox-desired-state.dto';
+import type { SandboxSpec } from '../../dto/contract/sandbox-spec.dto';
 
 export interface DesiredSandboxRecord {
 	sandboxId: string;
@@ -27,9 +24,9 @@ export interface DesiredSandboxRecord {
 	restoreFromBackup: string | null;
 	specGeneration: number;
 	lifecycle: SandboxLifecycle;
-	runtimeSpec: JsonObject;
+	runtimeSpec: SandboxSpec;
 	runtimeSpecDigest: string;
-	runtimeDirectives: JsonObject | null;
+	runtimeDirectives: SandboxDirectives | null;
 	hasSecrets: boolean;
 }
 
@@ -49,34 +46,32 @@ function bySandboxId(
 	return left.sandboxId < right.sandboxId ? -1 : 1;
 }
 
-function sandboxDesiredState(
-	record: DesiredSandboxRecord
-): SandboxDesiredState {
-	return create(SandboxDesiredStateSchema, {
+function desiredSandbox(record: DesiredSandboxRecord): DesiredSandbox {
+	return {
 		sandboxId: record.sandboxId,
 		assignmentGeneration: record.assignmentGeneration,
 		specGeneration: record.specGeneration,
 		lifecycle: record.lifecycle,
-		spec: decodeSandboxSpec(record.runtimeSpec),
+		spec: record.runtimeSpec,
 		specDigest: record.runtimeSpecDigest,
-		directives: record.runtimeDirectives
-			? decodeSandboxDirectives(record.runtimeDirectives)
-			: undefined,
+		directives: record.runtimeDirectives ?? undefined,
 		hasSecrets: record.hasSecrets,
 		restoreFromBackup: record.restoreFromBackup ?? undefined,
-	});
+	};
 }
 
 export function machineDesiredStateDocument(
 	input: MachineDesiredStateInput
-): MachineDesiredState {
-	const document = create(MachineDesiredStateSchema, {
-		revision: BigInt(input.revision),
-		generatedAt: timestampFromDate(input.generatedAt),
-		expiresAt: timestampFromDate(input.expiresAt),
-		sandboxes: [...input.sandboxes].sort(bySandboxId).map(sandboxDesiredState),
+): MachineSandboxDesiredState {
+	const document = {
+		revision: Number(input.revision),
+		generatedAt: input.generatedAt.toISOString(),
+		expiresAt: input.expiresAt.toISOString(),
+		sandboxes: [...input.sandboxes].sort(bySandboxId).map(desiredSandbox),
 		snapshots: [...input.snapshots],
+	};
+	return machineSandboxDesiredStateSchema.parse({
+		...document,
+		digest: canonicalJsonDigest(document),
 	});
-	document.digest = protoJsonDigest(MachineDesiredStateSchema, document);
-	return document;
 }

@@ -10,9 +10,7 @@
 import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { BenchmarkMeasurementsSchema } from '@snapflow/machine-proto';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import { protoJsonObject } from '../../../machine/utils/proto/proto-json.util';
 import { SandboxLifecycleService } from '../../../sandbox/services/lifecycle/sandbox-lifecycle.service';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { MachineSpotCheck } from '../../entities/machine-spot-check.entity';
@@ -47,9 +45,7 @@ export class SpotCheckCompletionService {
 			current.failureReasons =
 				outcome.state === SpotCheckState.PASSED ? [] : [...outcome.reasons];
 			current.measurements =
-				outcome.state === SpotCheckState.ABORTED
-					? null
-					: protoJsonObject(BenchmarkMeasurementsSchema, outcome.measurements);
+				outcome.state === SpotCheckState.ABORTED ? null : outcome.measurements;
 			if (outcome.state === SpotCheckState.FAILED) {
 				await this.failures.handle(manager, current, now);
 			}

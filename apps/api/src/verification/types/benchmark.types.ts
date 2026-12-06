@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { DiskMeasurement } from '@snapflow/machine-proto';
+import type { DiskMeasurement } from '../../machine/dto/contract/benchmark-result.dto';
 import type { GpuType } from '../../machine/enums/gpu-type.enum';
 
 export interface BenchmarkParameters {
