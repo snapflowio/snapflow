@@ -8293,7 +8293,7 @@
             "in": "path",
             "description": "Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)",
             "schema": {
-              "type": "number"
+              "type": "integer"
             }
           }
         ],
@@ -8349,7 +8349,7 @@
             "in": "path",
             "description": "Auto-stop interval in minutes (0 to disable)",
             "schema": {
-              "type": "number"
+              "type": "integer"
             }
           }
         ],

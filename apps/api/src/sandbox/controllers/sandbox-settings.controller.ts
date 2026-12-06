@@ -144,7 +144,7 @@ export class SandboxSettingsController {
 	@ApiParam({
 		name: 'interval',
 		description: 'Auto-stop interval in minutes (0 to disable)',
-		type: 'number',
+		type: 'integer',
 	})
 	@ApiContractResponse({
 		status: HttpStatus.OK,
@@ -167,7 +167,7 @@ export class SandboxSettingsController {
 	async setAutostopInterval(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Param('interval') interval: number
+		@Param('interval', ParseIntPipe) interval: number
 	): Promise<SandboxDto> {
 		const sandbox = await this.settings.setAutostopInterval(
 			sandboxIdOrName,
@@ -238,7 +238,7 @@ export class SandboxSettingsController {
 		name: 'interval',
 		description:
 			'Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)',
-		type: 'number',
+		type: 'integer',
 	})
 	@ApiContractResponse({
 		status: HttpStatus.OK,
@@ -261,7 +261,7 @@ export class SandboxSettingsController {
 	async setAutoDeleteInterval(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Param('interval') interval: number
+		@Param('interval', ParseIntPipe) interval: number
 	): Promise<SandboxDto> {
 		const sandbox = await this.settings.setAutoDeleteInterval(
 			sandboxIdOrName,
