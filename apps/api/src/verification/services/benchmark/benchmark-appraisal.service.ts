@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { JsonObject } from '@bufbuild/protobuf';
 import { LockMode, RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
@@ -50,22 +49,6 @@ import { SpeedtestReceiptService } from '../speedtest/speedtest-receipt.service'
 import { SpeedtestTokenService } from '../speedtest/speedtest-token.service';
 import { VerificationReviewService } from '../verification-review.service';
 import { BenchmarkReleaseService } from './benchmark-release.service';
-
-const MEASUREMENTS_FIELD = 'measurements';
-
-function parseJsonObject(text: string | null): JsonObject | null {
-	if (!text) return null;
-	try {
-		const value: unknown = JSON.parse(text);
-		return isJsonObject(value) ? value : null;
-	} catch {
-		return null;
-	}
-}
-
-function isJsonObject(value: unknown): value is JsonObject {
-	return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 @Injectable()
 export class BenchmarkAppraisalService {
@@ -147,13 +130,12 @@ export class BenchmarkAppraisalService {
 		job: Job,
 		completedAt: Date
 	): Promise<void> {
-		const resultJson = parseJsonObject(job.resultMetadata);
-		if (!resultJson) {
+		const result = job.resultMetadata?.benchmarkMachine;
+		if (!result) {
 			await this.fail(manager, benchmark, [BENCHMARK_FAILURE.MALFORMED_RESULT]);
 			return;
 		}
-		const measurements = resultJson[MEASUREMENTS_FIELD];
-		benchmark.measurements = isJsonObject(measurements) ? measurements : null;
+		benchmark.measurements = result.measurements;
 		const machine = await manager.findOneOrFail(Machine, {
 			id: benchmark.machineId,
 		});
@@ -166,7 +148,7 @@ export class BenchmarkAppraisalService {
 				id: benchmark.id,
 				expiresAt: benchmark.challengeExpiresAt,
 			}),
-			resultJson,
+			result,
 			trustedBenchmarkImage: await this.benchmarkReleases.trustedBenchmarkImage(
 				machine.runtimeCapabilities
 			),

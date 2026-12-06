@@ -7,27 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	create,
-	fromJson,
-	type JsonObject,
-	type MessageInitShape,
-} from '@bufbuild/protobuf';
-import {
-	type SandboxDirectives,
-	SandboxDirectivesSchema,
-	SandboxLifecycle,
-	type SandboxSpec,
-} from '@snapflow/machine-proto';
+import { jsonValue } from '../../../common/utils/canonical-json.util';
 import type { Sandbox } from '../../../sandbox/entities/sandbox.entity';
-import { protoJsonObject } from './proto-json.util';
+import { SandboxLifecycle } from '../../../sandbox/enums/sandbox-lifecycle.enum';
+import type { SandboxDirectives } from '../../dto/contract/sandbox-desired-state.dto';
+import type { SandboxSpec } from '../../dto/contract/sandbox-spec.dto';
 import { encodeSandboxSpec } from './sandbox-runtime-spec.util';
 
 export interface SandboxRuntimeIntent {
 	lifecycle: SandboxLifecycle;
 	spec?: SandboxSpec;
 	registryId?: string | null;
-	directives?: MessageInitShape<typeof SandboxDirectivesSchema>;
+	directives?: Partial<SandboxDirectives>;
 	restoreFromBackup?: string;
 }
 
@@ -72,18 +63,13 @@ export function runtimeIntentUpdate(
 }
 
 function encodeSandboxDirectives(
-	init: MessageInitShape<typeof SandboxDirectivesSchema> | undefined
-): JsonObject | null {
-	if (!init) return null;
-	const directives = create(SandboxDirectivesSchema, init);
-	if (!directives.forceStop && !directives.recovery) return null;
-	return protoJsonObject(SandboxDirectivesSchema, directives);
-}
-
-export function decodeSandboxDirectives(
-	runtimeDirectives: JsonObject | null
-): SandboxDirectives {
-	return runtimeDirectives
-		? fromJson(SandboxDirectivesSchema, runtimeDirectives)
-		: create(SandboxDirectivesSchema);
+	directives: Partial<SandboxDirectives> | undefined
+): SandboxDirectives | null {
+	if (!directives || (!directives.forceStop && !directives.recovery)) {
+		return null;
+	}
+	return jsonValue({
+		forceStop: directives.forceStop ?? false,
+		recovery: directives.recovery,
+	});
 }

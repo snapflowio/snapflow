@@ -13,22 +13,19 @@ import {
 	Injectable,
 	UnprocessableEntityException,
 } from '@nestjs/common';
-import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
+import { SandboxLifecycle } from '../../../sandbox/enums/sandbox-lifecycle.enum';
 import {
 	clearEnvironment,
 	MachineSandboxSecretDeliveryService,
 } from '../../../secrets/services/machine-sandbox-secret-delivery.service';
-import type {
-	MachineSandboxSecretsDto,
-	MachineSandboxSecretsQueryDto,
-} from '../../dto/machine-sandbox-control.dto';
+import type { SandboxSecrets } from '../../dto/contract/sandbox-secrets.dto';
+import type { MachineSandboxSecretsQueryDto } from '../../dto/machine-sandbox-control.dto';
 import type { MachineSession } from '../../entities/machine-session.entity';
 import { MachineApiErrorCode } from '../../enums/machine-api-error-code.enum';
-import { encodeSandboxSecrets } from '../../utils/proto/sandbox-secrets.util';
 import { MachineSessionService } from '../connection/machine-session.service';
 
 const SECRET_DELIVERY_FAILURE_MESSAGE =
@@ -47,7 +44,7 @@ export class MachineSandboxSecretsService {
 		session: MachineSession,
 		sandboxId: string,
 		query: MachineSandboxSecretsQueryDto
-	): Promise<MachineSandboxSecretsDto> {
+	): Promise<SandboxSecrets> {
 		const delivery = await this.entityManager.transactional(async (manager) => {
 			const observedAt = await databaseNow(manager);
 			await this.machineSessions.assertCurrent(
@@ -113,12 +110,10 @@ export class MachineSandboxSecretsService {
 		const { environment } = delivery;
 		try {
 			return {
-				secrets: encodeSandboxSecrets({
-					sandboxId,
-					assignmentGeneration: query.assignmentGeneration,
-					specGeneration: query.specGeneration,
-					environment,
-				}),
+				sandboxId,
+				assignmentGeneration: query.assignmentGeneration,
+				specGeneration: query.specGeneration,
+				env: { ...environment },
 			};
 		} finally {
 			clearEnvironment(environment);

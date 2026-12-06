@@ -8,15 +8,15 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import type { TemplatePreparation } from '../dto/contract/desired-snapshot.dto';
 import type { MachineSnapshotTargetReason } from '../enums/machine-snapshot-target-reason.enum';
-import type { SnapshotTemplatePreparation } from '../utils/proto/snapshot-template.util';
 
 export async function insertSnapshotTarget(
 	manager: EntityManager,
 	machineId: string,
 	snapshotRef: string,
 	reason: MachineSnapshotTargetReason,
-	template: SnapshotTemplatePreparation | null
+	template: TemplatePreparation | null
 ): Promise<boolean> {
 	const inserted = await manager.execute<{ id: string }[]>(
 		`insert into "machine_snapshot_target" ("machineId", "snapshotRef", "reason", "template")

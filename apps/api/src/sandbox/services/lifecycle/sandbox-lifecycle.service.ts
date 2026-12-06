@@ -9,7 +9,6 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { CommittedEventPublisher } from '../../../infra/database/services/committed-event-publisher.service';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
@@ -36,6 +35,7 @@ import type {
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxArchivedEvent } from '../../events/sandbox-archived.event';

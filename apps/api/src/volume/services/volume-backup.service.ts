@@ -8,7 +8,6 @@
  */
 
 import { randomBytes, randomUUID } from 'node:crypto';
-import { create } from '@bufbuild/protobuf';
 import {
 	type FilterQuery,
 	LockMode,
@@ -16,15 +15,13 @@ import {
 } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import {
-	type RestoreVolumeBackup,
-	RestoreVolumeBackupSchema,
-	type VolumeBackupRequest,
-	VolumeBackupRequestSchema,
-	type VolumeBackupResult,
-} from '@snapflow/machine-proto';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
+import type { VolumeBackupResult } from '../../machine/dto/contract/job-result.dto';
 import { JobStatus } from '../../machine-job/enums/job-status.enum';
+import type {
+	RestoreVolumeBackupReference,
+	VolumeBackupReference,
+} from '../../machine-job/types/stored-job-payload.types';
 import { VOLUME_BACKUP } from '../constants/volume-backup.constants';
 import { Volume } from '../entities/volume.entity';
 import { VolumeBackup } from '../entities/volume-backup.entity';
@@ -61,7 +58,7 @@ export class VolumeBackupService {
 		machineId: string,
 		organizationId: string,
 		volumeIds: string[]
-	): Promise<VolumeBackupRequest[]> {
+	): Promise<VolumeBackupReference[]> {
 		const uniqueVolumeIds = [...new Set(volumeIds)];
 		if (uniqueVolumeIds.length === 0) {
 			return [];
@@ -97,7 +94,7 @@ export class VolumeBackupService {
 						backup,
 					])
 				);
-				const requests: VolumeBackupRequest[] = [];
+				const requests: VolumeBackupReference[] = [];
 				for (const volume of volumes) {
 					assertActiveBackupFence(volume, sandboxId, machineId, organizationId);
 					const existing = existingBackupByFence.get(
@@ -137,7 +134,7 @@ export class VolumeBackupService {
 
 	async applyJobCompletion(
 		job: VolumeBackupJob,
-		requests: readonly VolumeBackupRequest[],
+		requests: readonly VolumeBackupReference[],
 		results: readonly VolumeBackupResult[]
 	): Promise<void> {
 		if (requests.length === 0) {
@@ -211,7 +208,9 @@ export class VolumeBackupService {
 		}
 	}
 
-	async createRestoreRequest(volumeId: string): Promise<RestoreVolumeBackup> {
+	async createRestoreRequest(
+		volumeId: string
+	): Promise<RestoreVolumeBackupReference> {
 		const volume = await this.entityManager.findOne(Volume, { id: volumeId });
 		if (!volume?.backupArtifactId) {
 			throw new Error(`Volume ${volumeId} has no completed portable backup`);
@@ -238,11 +237,11 @@ export class VolumeBackupService {
 			}
 			return pack;
 		});
-		return create(RestoreVolumeBackupSchema, {
+		return {
 			manifest: { artifactId: backup.artifactId },
 			packs: packs.map(({ artifactId }) => ({ artifactId })),
-			expectedVolumeSizeBytes: BigInt(backup.expectedVolumeSizeBytes),
-		});
+			expectedVolumeSizeBytes: Number(backup.expectedVolumeSizeBytes),
+		};
 	}
 
 	private existingChainLink(
@@ -313,15 +312,15 @@ export class VolumeBackupService {
 		volume: FencedVolume,
 		backup: VolumeBackup,
 		base: VolumeBackup | null
-	): VolumeBackupRequest {
-		return create(VolumeBackupRequestSchema, {
+	): VolumeBackupReference {
+		return {
 			volumeId: volume.id,
 			artifactId: backup.artifactId,
 			attachmentGeneration: volume.attachmentGeneration,
 			fencingToken: volume.fencingToken,
 			backupGeneration: backup.backupGeneration,
 			base: base ? { artifactId: base.artifactId } : undefined,
-		});
+		};
 	}
 
 	private createPendingBackup(

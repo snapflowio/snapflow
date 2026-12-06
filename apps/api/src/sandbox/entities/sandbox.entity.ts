@@ -8,7 +8,6 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import type { JsonObject } from '@bufbuild/protobuf';
 import { BigIntType, DecimalType, type Rel } from '@mikro-orm/core';
 import {
 	Check,
@@ -22,15 +21,15 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
-import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import { ApiKey } from '../../auth/entities/api-key.entity';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { GEO_COORDINATE_COLUMN } from '../../location/entities/location.columns';
 import type { Continent } from '../../location/enums/continent.enum';
+import type { SandboxDirectives } from '../../machine/dto/contract/sandbox-desired-state.dto';
+import type { SandboxSpec } from '../../machine/dto/contract/sandbox-spec.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
-import { protoEnumCheckExpression } from '../../machine/utils/proto/proto-enum.util';
 import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
 import { MARKETPLACE_MONEY_COLUMN_TYPE } from '../../marketplace/constants/marketplace.constants';
 import { MachineCategory } from '../../marketplace/enums/machine-category.enum';
@@ -59,6 +58,7 @@ import {
 import type { SandboxVolumeDto } from '../dto/sandbox-volume.dto';
 import { SandboxCapability } from '../enums/sandbox-capability.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
+import { SandboxLifecycle } from '../enums/sandbox-lifecycle.enum';
 import { SandboxMode } from '../enums/sandbox-mode.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
 import {
@@ -171,14 +171,6 @@ import { SandboxLastActivity } from './sandbox-last-activity.entity';
 	name: 'UQ_sandbox_active_linked_owner',
 	expression:
 		'create unique index "UQ_sandbox_active_linked_owner" on "sandbox" ("linkedSandboxId") where "linkedSandboxId" is not null and "desiredState" <> \'destroyed\'',
-})
-@Check({
-	name: 'CHK_sandbox_runtime_lifecycle',
-	expression: protoEnumCheckExpression(
-		'runtimeLifecycle',
-		SandboxLifecycle,
-		true
-	),
 })
 @Check({
 	name: 'CHK_sandbox_runtime_assignment',
@@ -755,9 +747,9 @@ export class Sandbox {
 	})
 	specGeneration = 0;
 
-	@Property({
-		type: 'smallint',
-		columnType: 'smallint',
+	@Enum({
+		items: () => SandboxLifecycle,
+		nativeEnumName: 'sandbox_lifecycle_enum',
 		fieldName: 'runtimeLifecycle',
 		nullable: true,
 	})
@@ -770,7 +762,7 @@ export class Sandbox {
 		nullable: true,
 		lazy: true,
 	})
-	runtimeSpec: JsonObject | null = null;
+	runtimeSpec: SandboxSpec | null = null;
 
 	@Property({
 		type: 'string',
@@ -787,7 +779,7 @@ export class Sandbox {
 		nullable: true,
 		lazy: true,
 	})
-	runtimeDirectives: JsonObject | null = null;
+	runtimeDirectives: SandboxDirectives | null = null;
 
 	@Property({
 		type: 'string',

@@ -7,10 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type {
-	VolumeBackupRequest,
-	VolumeBackupResult,
-} from '@snapflow/machine-proto';
+import type { VolumeBackupResult } from '../../machine/dto/contract/job-result.dto';
+import type { VolumeBackupReference } from '../../machine-job/types/stored-job-payload.types';
 import type { Volume } from '../entities/volume.entity';
 import type { VolumeBackup } from '../entities/volume-backup.entity';
 
@@ -43,7 +41,7 @@ export function assertActiveBackupFence(
 
 export function assertBackupMatchesRequest(
 	backup: VolumeBackup,
-	request: VolumeBackupRequest,
+	request: VolumeBackupReference,
 	sandboxId: string,
 	machineId: string
 ): void {
@@ -61,7 +59,7 @@ export function assertBackupMatchesRequest(
 
 export function backupFenceMatches(
 	volume: Volume,
-	request: VolumeBackupRequest,
+	request: VolumeBackupReference,
 	sandboxId: string,
 	machineId: string
 ): boolean {
@@ -75,15 +73,12 @@ export function backupFenceMatches(
 
 export function assertBackupResult(
 	result: VolumeBackupResult,
-	request: VolumeBackupRequest
+	request: VolumeBackupReference
 ): void {
 	if (
 		result.volumeId !== request.volumeId ||
 		result.artifactId !== request.artifactId ||
 		result.backupGeneration !== request.backupGeneration ||
-		result.packSizeBytes < 0n ||
-		result.manifestSizeBytes <= 0n ||
-		result.changedBytes < 0n ||
 		new Set(result.referencedArtifactIds).size !==
 			result.referencedArtifactIds.length
 	) {

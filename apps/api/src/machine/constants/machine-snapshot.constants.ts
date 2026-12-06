@@ -13,7 +13,6 @@ export const OCI_DIGEST_PREFIX = 'sha256:';
 
 export const MACHINE_SNAPSHOT_INVENTORY_LIMITS = {
 	maximumSnapshotsPerReport: 192,
-	maximumDocumentLength: 96 * 1024,
 	maximumErrorReasonLength: 2_048,
 } as const;
 

@@ -17,9 +17,11 @@ import {
 	Logger,
 	NotFoundException,
 } from '@nestjs/common';
+import { canonicalJson } from '../../common/utils/canonical-json.util';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { truncateErrorMessage } from '../../common/utils/error/truncate-error-message.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
+import type { JobResult } from '../../machine/dto/contract/job-result.dto';
 import { MachineSessionService } from '../../machine/services/connection/machine-session.service';
 import { MachineAssessmentService } from '../../machine/services/qualification/machine-assessment.service';
 import { MachineQualificationAppraisalService } from '../../machine/services/qualification/machine-qualification-appraisal.service';
@@ -45,7 +47,7 @@ interface CompleteJobInput {
 	leaseToken: string;
 	attempt: number;
 	errorMessage?: string;
-	resultMetadata?: string;
+	resultMetadata?: JobResult;
 	executionResult: JobExecutionResultDto;
 }
 
@@ -203,7 +205,7 @@ function acceptJobResult(job: Job, input: CompleteJobInput, now: Date): void {
 	job.resultMetadata = input.resultMetadata ?? null;
 	job.executionResult = input.executionResult;
 	job.resultDigest = createHash(RESULT_DIGEST_ALGORITHM)
-		.update(input.resultMetadata ?? '')
+		.update(canonicalJson(input.resultMetadata ?? null))
 		.digest('hex');
 	job.acceptedAttempt = input.attempt;
 	job.acceptedLeaseToken = input.leaseToken;

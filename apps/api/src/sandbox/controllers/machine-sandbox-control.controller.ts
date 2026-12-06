@@ -26,14 +26,18 @@ import { SessionGuarded } from '../../common/decorators/session-guarded.decorato
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import { ActiveMachineSession } from '../../machine/decorators/machine-session.decorator';
 import {
-	type MachineObservedStatusReportDto,
-	type MachineObservedStatusResultDto,
-	type MachineSandboxSecretsDto,
+	type SandboxObservedStatusReport,
+	type SandboxObservedStatusReportResult,
+	sandboxObservedStatusReportResultSchema,
+	sandboxObservedStatusReportSchema,
+} from '../../machine/dto/contract/sandbox-observed-status.dto';
+import {
+	type SandboxSecrets,
+	sandboxSecretsSchema,
+} from '../../machine/dto/contract/sandbox-secrets.dto';
+import {
 	type MachineSandboxSecretsQueryDto,
-	machineObservedStatusReportSchema,
-	machineObservedStatusResultSchema,
 	machineSandboxSecretsQuerySchema,
-	machineSandboxSecretsSchema,
 } from '../../machine/dto/machine-sandbox-control.dto';
 import type { MachineSession } from '../../machine/entities/machine-session.entity';
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
@@ -58,18 +62,18 @@ export class MachineSandboxControlController {
 	})
 	@ApiContractResponse({
 		status: HttpStatus.OK,
-		schema: machineObservedStatusResultSchema,
+		schema: sandboxObservedStatusReportResultSchema,
 	})
 	reportObservedStatus(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession,
-		@Body({ schema: machineObservedStatusReportSchema })
-		input: MachineObservedStatusReportDto
-	): Promise<MachineObservedStatusResultDto> {
+		@Body({ schema: sandboxObservedStatusReportSchema })
+		report: SandboxObservedStatusReport
+	): Promise<SandboxObservedStatusReportResult> {
 		return this.observedStatus.report(
 			machineContext.machineId,
 			session,
-			input.report
+			report
 		);
 	}
 
@@ -81,7 +85,7 @@ export class MachineSandboxControlController {
 	@ApiParam({ name: 'sandboxId', description: 'ID of the sandbox' })
 	@ApiContractResponse({
 		status: HttpStatus.OK,
-		schema: machineSandboxSecretsSchema,
+		schema: sandboxSecretsSchema,
 	})
 	@ApiResponse({
 		status: HttpStatus.CONFLICT,
@@ -93,7 +97,7 @@ export class MachineSandboxControlController {
 		@Param('sandboxId') sandboxId: string,
 		@Query({ schema: machineSandboxSecretsQuerySchema })
 		query: MachineSandboxSecretsQueryDto
-	): Promise<MachineSandboxSecretsDto> {
+	): Promise<SandboxSecrets> {
 		return this.secrets.deliver(
 			machineContext.machineId,
 			session,

@@ -21,7 +21,7 @@ import {
 	MACHINE_QUALIFICATION_VERDICT,
 	type MachineQualificationVerdict,
 } from '../constants/machine-qualification.constants';
-import type { MachineQualificationEvidencePayload } from '../schemas/machine-qualification.schema';
+import type { MachineQualificationEvidencePayload } from '../dto/contract/machine-qualification.dto';
 import { MachineQualificationChallenge } from './machine-qualification-challenge.entity';
 
 const machineQualificationVerdicts = Object.values(

@@ -31,20 +31,12 @@ import { JobType } from '../enums/job-type.enum';
 import { JobConflictException } from '../exceptions/job-conflict.exception';
 import type { JobRegistrySources } from '../schemas/job-registry-sources.schema';
 import type { ResourceTypeForJobType } from '../types/job-type-map.types';
+import type { StoredJobPayload } from '../types/stored-job-payload.types';
 
 const INCOMPLETE_JOB_CONSTRAINTS: ReadonlySet<string> = new Set([
 	'IDX_UNIQUE_INCOMPLETE_JOB',
 	'IDX_UNIQUE_INCOMPLETE_BACKUP_JOB',
 ]);
-
-function encodeJobPayload(
-	payload: string | object | undefined
-): string | undefined {
-	if (typeof payload === 'string' || payload === undefined) {
-		return payload;
-	}
-	return JSON.stringify(payload);
-}
 
 export interface CreateJobOptions {
 	assignmentGeneration?: number;
@@ -67,7 +59,7 @@ export class JobService {
 		machineId: string,
 		resourceType: ResourceTypeForJobType<T>,
 		resourceId: string,
-		payload?: string | object,
+		payload?: StoredJobPayload,
 		options: CreateJobOptions = {}
 	): Promise<Job> {
 		const job = new Job({
@@ -77,7 +69,7 @@ export class JobService {
 			resourceId,
 			assignmentGeneration: options.assignmentGeneration,
 			status: JobStatus.PENDING,
-			payload: encodeJobPayload(payload),
+			payload,
 			registrySources: options.registrySources,
 			traceContext: this.captureTraceContext(),
 		});

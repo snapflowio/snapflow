@@ -7,31 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create } from '@bufbuild/protobuf';
-import {
-	type TemplatePreparation,
-	TemplatePreparationSchema,
-} from '@snapflow/machine-proto';
 import type { Snapshot } from '../../../snapshot/entities/snapshot.entity';
-
-export type SnapshotTemplatePreparation = Pick<
-	TemplatePreparation,
-	'cpuQuota' | 'memoryQuota' | 'storageQuota' | 'capabilities'
->;
+import type { TemplatePreparation } from '../../dto/contract/desired-snapshot.dto';
 
 export function snapshotTemplatePreparation(
 	snapshot: Pick<Snapshot, 'cpu' | 'mem' | 'disk'>
-): SnapshotTemplatePreparation {
+): TemplatePreparation {
 	return {
 		cpuQuota: snapshot.cpu,
 		memoryQuota: snapshot.mem,
 		storageQuota: snapshot.disk,
 		capabilities: [],
 	};
-}
-
-export function templatePreparationMessage(
-	template: SnapshotTemplatePreparation
-): TemplatePreparation {
-	return create(TemplatePreparationSchema, template);
 }

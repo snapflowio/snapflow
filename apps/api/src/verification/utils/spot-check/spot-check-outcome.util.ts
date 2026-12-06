@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { BenchmarkMeasurements } from '@snapflow/machine-proto';
+import type { BenchmarkMeasurements } from '../../../machine/dto/contract/benchmark-result.dto';
 import type {
 	SpotCheckAbort,
 	SpotCheckFailure,

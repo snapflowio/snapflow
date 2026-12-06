@@ -8,11 +8,11 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { MachineService } from '../../../machine/services/machine.service';
 import { MACHINE_UNAVAILABLE_GRACE_MILLISECONDS } from '../../constants/sandbox.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import {

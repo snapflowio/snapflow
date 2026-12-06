@@ -7,13 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { fromJsonString } from '@bufbuild/protobuf';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import {
-	type BenchmarkMeasurements,
-	BenchmarkMeasurementsSchema,
-} from '@snapflow/machine-proto';
 import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	addMinutes,
@@ -22,6 +17,10 @@ import {
 import { BasisPoints } from '../../../common/values/basis-points.value';
 import { ResourceShape } from '../../../common/values/resource-shape.value';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import {
+	type BenchmarkMeasurements,
+	benchmarkMeasurementsSchema,
+} from '../../../machine/dto/contract/benchmark-result.dto';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { SandboxState } from '../../../sandbox/enums/sandbox-state.enum';
@@ -245,7 +244,7 @@ function judgeSpotCheck(
 
 function parseMeasurements(output: string): BenchmarkMeasurements | null {
 	try {
-		return fromJsonString(BenchmarkMeasurementsSchema, output.trim());
+		return benchmarkMeasurementsSchema.parse(JSON.parse(output.trim()));
 	} catch {
 		return null;
 	}

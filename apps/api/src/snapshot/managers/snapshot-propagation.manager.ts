@@ -18,7 +18,7 @@ import { errorMessage } from '../../common/utils/error/error.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MachineSnapshotTargetReason } from '../../machine/enums/machine-snapshot-target-reason.enum';
 import { MachineSnapshotTargetService } from '../../machine/services/desired-state/machine-snapshot-target.service';
-import { snapshotTemplatePreparation } from '../../machine/utils/proto/snapshot-template.util';
+import { snapshotTemplatePreparation } from '../../machine/utils/desired-state/snapshot-template.util';
 import { SANDBOX_WORKER_LIMITS } from '../../sandbox/constants/sandbox.constants';
 import { Snapshot } from '../entities/snapshot.entity';
 import { activeOrganizationSnapshotIds } from '../queries/snapshot-maintenance.query';

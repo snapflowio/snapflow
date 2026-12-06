@@ -152,7 +152,7 @@ export const TRAFFIC_SECTION: SettingsSection = {
 			SETTING_UNITS.connections
 		),
 		quantitySetting(
-			'sandboxHostLinkShareBasisPoints',
+			'sandboxMachineLinkShareBasisPoints',
 			'Machine link share',
 			SETTING_UNITS.basisPointsOfMeasuredLinks,
 			'Share of a machine’s measured links all of its sandboxes may use together'

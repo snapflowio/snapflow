@@ -206,8 +206,8 @@ export class SpotCheckCanaryService {
 			keys
 		);
 		return (
-			download?.bytes === expected.downloadBytes &&
-			upload?.bytes === expected.uploadBytes
+			download?.bytes === Number(expected.downloadBytes) &&
+			upload?.bytes === Number(expected.uploadBytes)
 		);
 	}
 }

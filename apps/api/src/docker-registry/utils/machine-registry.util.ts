@@ -7,8 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create } from '@bufbuild/protobuf';
-import { type Registry, RegistrySchema } from '@snapflow/machine-proto';
+import type { Registry } from '../../machine/dto/contract/registry.dto';
 import type { DockerRegistry } from '../entities/docker-registry.entity';
 import { registryEndpoint } from './docker-registry-url.util';
 
@@ -17,11 +16,11 @@ export type RegistryCredentials = Pick<
 	'url' | 'username' | 'password' | 'project'
 >;
 
-export function registryMessage(credentials: RegistryCredentials): Registry {
-	return create(RegistrySchema, {
+export function machineRegistry(credentials: RegistryCredentials): Registry {
+	return {
 		url: registryEndpoint(credentials.url),
 		username: credentials.username || undefined,
 		password: credentials.password || undefined,
 		project: credentials.project || undefined,
-	});
+	};
 }

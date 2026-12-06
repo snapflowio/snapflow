@@ -21,15 +21,16 @@ import { OrganizationService } from '../../organization/services/organization.se
 import { lockOrganizationAdmission } from '../../placement/utils/organization-admission.util';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
-import { VOLUME_LIMITS } from '../constants/volume.constants';
+import {
+	VOLUME_FILESYSTEM,
+	VOLUME_LIMITS,
+} from '../constants/volume.constants';
 import type { CreateVolumeDto } from '../dto/create-volume.dto';
 import { Volume } from '../entities/volume.entity';
 import { VolumeErrorCode } from '../enums/volume-error-code.enum';
 import { VolumeState } from '../enums/volume-state.enum';
 import { VolumeNotFoundException } from '../exceptions/volume-not-found.exception';
 import { VolumeManager } from '../managers/volume.manager';
-
-const DEFAULT_VOLUME_FILESYSTEM = 'ext4';
 
 @Injectable()
 export class VolumeProvisioningService {
@@ -87,7 +88,7 @@ export class VolumeProvisioningService {
 
 		volume.organizationId = organizationId;
 		volume.sizeGiB = createVolumeDto.sizeGiB;
-		volume.filesystem = DEFAULT_VOLUME_FILESYSTEM;
+		volume.filesystem = VOLUME_FILESYSTEM;
 		volume.generation = 1;
 		volume.attachmentGeneration = 0;
 		volume.state = VolumeState.READY;

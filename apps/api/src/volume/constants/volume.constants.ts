@@ -10,6 +10,8 @@
 import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
 
+export const VOLUME_FILESYSTEM = 'ext4';
+
 export const VOLUME_LIMITS = {
 	MAXIMUM_PER_ORGANIZATION: 100,
 	MINIMUM_SIZE_GIB: 1,

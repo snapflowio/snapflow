@@ -7,8 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum SnapshotMachineState {
 	PRESENT = 'present',
 	PULLING = 'pulling',
 	FAILED = 'failed',
 }
+
+export const snapshotMachineStateSchema = contract(
+	'SnapshotMachineState',
+	z.enum(SnapshotMachineState)
+);

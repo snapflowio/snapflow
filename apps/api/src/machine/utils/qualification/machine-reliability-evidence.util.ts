@@ -23,7 +23,7 @@ import {
 	type MachineReliabilitySeverity,
 } from '../../constants/machine-reliability.constants';
 import type { ReliabilityEvidence } from '../../schemas/machine-reliability-evidence.schema';
-import { claimedFaultDomain } from '../machine-error-code.util';
+import { claimedFaultDomain } from '../machine-fault-domain.util';
 import { machineWorkloadFingerprint } from '../machine-workload-fingerprint.util';
 
 export function reportedFaultDomain(

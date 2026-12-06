@@ -9,20 +9,18 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import { MachineDesiredStateSchema } from '@snapflow/machine-proto';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { runSerializableTransaction } from '../../../infra/database/utils/serializable-transaction.util';
 import { observeOperation } from '../../../infra/logging/utils/operation-observability.util';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
 import { MachineSandboxSecretDeliveryService } from '../../../secrets/services/machine-sandbox-secret-delivery.service';
-import type { MachineSandboxDesiredStateDto } from '../../dto/machine-sandbox-control.dto';
+import type { MachineSandboxDesiredState } from '../../dto/contract/sandbox-desired-state.dto';
 import type { MachineSession } from '../../entities/machine-session.entity';
 import {
 	type DesiredSandboxRecord,
 	machineDesiredStateDocument,
 } from '../../utils/desired-state/machine-desired-state.util';
-import { encodeMachineMessage } from '../../utils/proto/machine-message.util';
 import { MachineSessionService } from '../connection/machine-session.service';
 import { DesiredSnapshotSetService } from './desired-snapshot-set.service';
 
@@ -38,7 +36,7 @@ export class MachineDesiredStateService {
 	build(
 		machineId: string,
 		session: MachineSession
-	): Promise<MachineSandboxDesiredStateDto> {
+	): Promise<MachineSandboxDesiredState> {
 		return observeOperation(
 			'machine.desired_state.build',
 			{},
@@ -50,7 +48,7 @@ export class MachineDesiredStateService {
 	private buildDocument(
 		machineId: string,
 		session: MachineSession
-	): Promise<MachineSandboxDesiredStateDto> {
+	): Promise<MachineSandboxDesiredState> {
 		return runSerializableTransaction(this.entityManager, async (manager) => {
 			const observedAt = await databaseNow(manager);
 			const machine = await this.machineSessions.assertCurrent(
@@ -91,7 +89,7 @@ export class MachineDesiredStateService {
 			const placementBySandboxId = new Map(
 				placements.map((placement) => [placement.sandboxId, placement])
 			);
-			const document = machineDesiredStateDocument({
+			return machineDesiredStateDocument({
 				revision: machine.desiredStateRevision,
 				generatedAt: machine.desiredStateGeneratedAt,
 				expiresAt: session.expiresAt,
@@ -108,10 +106,6 @@ export class MachineDesiredStateService {
 					sandboxes
 				),
 			});
-			return {
-				digest: document.digest,
-				document: encodeMachineMessage(MachineDesiredStateSchema, document),
-			};
 		});
 	}
 }

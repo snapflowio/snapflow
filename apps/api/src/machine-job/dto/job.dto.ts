@@ -19,18 +19,20 @@ import { TIMESTAMP_EXAMPLE } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import { CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS } from '../../infra/control-wake/constants/control-wake.constants';
 import {
+	type JobPayload,
+	jobPayloadSchema,
+} from '../../machine/dto/contract/job-payload.dto';
+import { jobResultSchema } from '../../machine/dto/contract/job-result.dto';
+import {
 	JOB_ERROR_MESSAGE_EXAMPLE,
 	JOB_ERROR_MESSAGE_MAX_LENGTH,
 	JOB_POLL_DEFAULT_LIMIT,
 	JOB_POLL_MAX_LIMIT,
-	JOB_RESULT_METADATA_JSON_ERROR,
-	JOB_RESULT_METADATA_MAX_LENGTH,
 } from '../constants/job-execution.constants';
 import type { Job } from '../entities/job.entity';
 import { JobStatus, jobStatusSchema } from '../enums/job-status.enum';
 import { JobType, jobTypeSchema } from '../enums/job-type.enum';
 import { ResourceType } from '../enums/resource-type.enum';
-import { isJsonText } from '../utils/job-result-metadata.util';
 import { jobExecutionResultSchema } from './job-execution-result.dto';
 
 export const jobSchema = contract(
@@ -56,10 +58,7 @@ export const jobSchema = contract(
 				'The ID of the resource this job operates on (sandboxId, snapshotRef, etc.)',
 			example: 'sandbox123',
 		}),
-		payload: z.string().optional().meta({
-			description:
-				'Job-specific JSON-encoded payload data (operational metadata)',
-		}),
+		payload: jobPayloadSchema.optional(),
 		traceContext: z
 			.record(z.string(), z.string())
 			.optional()
@@ -99,17 +98,14 @@ export const jobSchema = contract(
 
 export type JobDto = z.input<typeof jobSchema>;
 
-export function toJobDto(
-	job: Job,
-	payload: string | null = job.payload
-): JobDto {
+export function toJobDto(job: Job, payload?: JobPayload): JobDto {
 	return {
 		id: job.id,
 		type: job.type,
 		status: job.status,
 		resourceType: job.resourceType,
 		resourceId: job.resourceId,
-		payload: payload || undefined,
+		payload,
 		traceContext: job.traceContext ? { ...job.traceContext } : undefined,
 		errorMessage: job.errorMessage || undefined,
 		attempt: job.attempt,
@@ -171,12 +167,7 @@ export const updateJobStatusSchema = contract(
 			description: 'Error message if the job failed',
 			example: JOB_ERROR_MESSAGE_EXAMPLE,
 		}),
-		resultMetadata: z
-			.string()
-			.max(JOB_RESULT_METADATA_MAX_LENGTH)
-			.refine(isJsonText, { error: JOB_RESULT_METADATA_JSON_ERROR })
-			.optional()
-			.meta({ description: 'Result metadata for the job' }),
+		resultMetadata: jobResultSchema.optional(),
 		executionResult: jobExecutionResultSchema,
 	})
 );

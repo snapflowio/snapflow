@@ -12,15 +12,13 @@ import { Injectable } from '@nestjs/common';
 import { millisecondsBetween } from '../../../common/utils/time.util';
 import { recordOperationDuration } from '../../../infra/logging/utils/operation-observability.util';
 import { TRUSTED_SNAPSHOT_BUILDER_IMAGES } from '../../../machine/constants/machine-snapshot.constants';
+import type { TemplatePreparation } from '../../../machine/dto/contract/desired-snapshot.dto';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { MachineSnapshotTarget } from '../../../machine/entities/machine-snapshot-target.entity';
 import { MachineSnapshotTargetReason } from '../../../machine/enums/machine-snapshot-target-reason.enum';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { MachineSnapshotTargetService } from '../../../machine/services/desired-state/machine-snapshot-target.service';
-import {
-	type SnapshotTemplatePreparation,
-	snapshotTemplatePreparation,
-} from '../../../machine/utils/proto/snapshot-template.util';
+import { snapshotTemplatePreparation } from '../../../machine/utils/desired-state/snapshot-template.util';
 import { machineSatisfiesGpuRequest } from '../../../placement/utils/machine-gpu-compatibility.util';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { Snapshot } from '../../entities/snapshot.entity';
@@ -93,8 +91,8 @@ export class SnapshotPrewarmService {
 
 	private async wantedSnapshots(
 		machine: Machine
-	): Promise<Map<string, SnapshotTemplatePreparation | null>> {
-		const wanted = new Map<string, SnapshotTemplatePreparation | null>();
+	): Promise<Map<string, TemplatePreparation | null>> {
+		const wanted = new Map<string, TemplatePreparation | null>();
 		if (!PREWARM_MACHINE_STATES.includes(machine.state)) return wanted;
 		const builderImage = machine.runtimeCapabilities?.builderImage;
 		if (builderImage && TRUSTED_SNAPSHOT_BUILDER_IMAGES.has(builderImage)) {

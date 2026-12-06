@@ -145,8 +145,8 @@ export const settingsSchema = contract(
 			SETTING_DESCRIPTIONS.sandboxNewConnectionsPerSecond
 		),
 		sandboxMaxConnections: integer(SETTING_DESCRIPTIONS.sandboxMaxConnections),
-		sandboxHostLinkShareBasisPoints: integer(
-			SETTING_DESCRIPTIONS.sandboxHostLinkShareBasisPoints
+		sandboxMachineLinkShareBasisPoints: integer(
+			SETTING_DESCRIPTIONS.sandboxMachineLinkShareBasisPoints
 		),
 		abuseEnforcementMode: abuseEnforcementModeSchema,
 		archiveAfterStoppedDaysDefault: integer(

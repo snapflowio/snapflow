@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { JsonObject } from '@bufbuild/protobuf';
 import {
 	Check,
 	Entity,
@@ -20,6 +19,7 @@ import {
 import { BILLING_COLUMN_LENGTH } from '../../billing/constants/billing.constants';
 import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
+import type { BenchmarkMeasurements } from '../../machine/dto/contract/benchmark-result.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { BenchmarkDeferralReason } from '../enums/benchmark-deferral-reason.enum';
 import { BenchmarkState } from '../enums/benchmark-state.enum';
@@ -151,7 +151,7 @@ export class MachineBenchmark {
 		fieldName: 'measurements',
 		nullable: true,
 	})
-	measurements: JsonObject | null = null;
+	measurements: BenchmarkMeasurements | null = null;
 
 	@Property({
 		type: 'string[]',

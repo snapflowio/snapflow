@@ -7,14 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { GpuMeasurement } from '@snapflow/machine-proto';
+import type { GpuMeasurement } from '../../../machine/dto/contract/benchmark-result.dto';
 import {
 	BENCHMARK_LABEL,
 	BENCHMARK_PROTOCOL,
 } from '../../constants/benchmark-policy.constants';
 import type { BenchmarkParameters } from '../../types/benchmark.types';
 import { indexedLabel, streamBlock, streamKey } from '../nonce-stream.util';
-import { verifySampledTree } from './benchmark-verification.util';
+import { decodedBytes, verifySampledTree } from './benchmark-verification.util';
 
 function gemmMatrixRow(
 	key: Uint8Array,
@@ -103,7 +103,7 @@ export function verifyGemmProof(
 	return verifySampledTree({
 		nonce,
 		label: indexedLabel(BENCHMARK_LABEL.GEMM, gpuIndex),
-		root: gpu.gemmRoot,
+		root: decodedBytes(gpu.gemmRoot),
 		leafCount: BigInt(dimension),
 		samples: gpu.gemmSamples,
 		sampleCount: parameters.gemmSampleCount,

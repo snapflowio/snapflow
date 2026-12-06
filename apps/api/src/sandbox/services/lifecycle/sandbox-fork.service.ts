@@ -24,7 +24,7 @@ import { isUniqueViolation } from '../../../common/utils/error/database-error.ut
 import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';
 import { ResourceShape } from '../../../common/values/resource-shape.value';
 import { MachineService } from '../../../machine/services/machine.service';
-import { runtimeIntentUpdate } from '../../../machine/utils/proto/sandbox-runtime-intent.util';
+import { runtimeIntentUpdate } from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
 import { sandboxQuotaUsage } from '../../../organization/utils/organization-usage.util';

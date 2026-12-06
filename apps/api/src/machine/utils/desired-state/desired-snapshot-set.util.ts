@@ -7,22 +7,23 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { SnapshotRetention } from '@snapflow/machine-proto';
-import type { SnapshotTemplatePreparation } from '../proto/snapshot-template.util';
+import { SnapshotRetention } from '../../../snapshot/enums/snapshot-retention.enum';
+import type {
+	DesiredSnapshot,
+	TemplatePreparation,
+} from '../../dto/contract/desired-snapshot.dto';
 
-export type DesiredSnapshotSource =
-	| { kind: 'registry'; registryId?: string }
-	| { kind: 'local' };
+export type DesiredSnapshotSource = Pick<DesiredSnapshot, 'registry' | 'local'>;
 
 export interface SnapshotDemand {
 	ref: string;
 	source: DesiredSnapshotSource;
-	template: SnapshotTemplatePreparation | null;
+	template: TemplatePreparation | null;
 	retention: SnapshotRetention;
 }
 
 function authenticated(source: DesiredSnapshotSource): boolean {
-	return source.kind === 'registry' && source.registryId !== undefined;
+	return source.registry?.registryId !== undefined;
 }
 
 export function mergeDesiredSnapshots(
@@ -36,7 +37,7 @@ export function mergeDesiredSnapshots(
 			continue;
 		}
 		if (
-			current.source.kind === 'registry' &&
+			current.source.registry !== undefined &&
 			!authenticated(current.source) &&
 			authenticated(demand.source)
 		) {

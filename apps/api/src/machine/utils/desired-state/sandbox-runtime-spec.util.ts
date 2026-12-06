@@ -7,23 +7,20 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create, fromJson, type JsonObject } from '@bufbuild/protobuf';
 import {
-	type NetworkPolicy,
-	NetworkPolicySchema,
-	type SandboxResources,
-	SandboxResourcesSchema,
-	type SandboxSpec,
-	SandboxSpecSchema,
-	type VolumeAttachment,
-	VolumeAttachmentSchema,
-} from '@snapflow/machine-proto';
+	canonicalJsonDigest,
+	jsonValue,
+} from '../../../common/utils/canonical-json.util';
 import type { Sandbox } from '../../../sandbox/entities/sandbox.entity';
+import { VOLUME_FILESYSTEM } from '../../../volume/constants/volume.constants';
 import type { Volume } from '../../../volume/entities/volume.entity';
-import { optionalUint64 } from './proto-integer.util';
-import { protoJsonDigest, protoJsonObject } from './proto-json.util';
-
-export type SandboxSpecSource = SandboxSpec['source'];
+import type {
+	NetworkPolicy,
+	SandboxResources,
+	SandboxSpec,
+	SandboxSpecSource,
+} from '../../dto/contract/sandbox-spec.dto';
+import type { VolumeAttachment } from '../../dto/contract/volume-attachment.dto';
 
 export type SandboxNetworkFields = Pick<
 	Sandbox,
@@ -54,7 +51,7 @@ type SandboxSpecFields = SandboxNetworkFields &
 
 export type FencedVolume = Pick<
 	Volume,
-	'name' | 'sizeGiB' | 'filesystem' | 'attachmentGeneration' | 'fencingToken'
+	'name' | 'sizeGiB' | 'attachmentGeneration' | 'fencingToken'
 >;
 
 interface SandboxSpecInput {
@@ -65,7 +62,7 @@ interface SandboxSpecInput {
 }
 
 interface EncodedSandboxSpec {
-	runtimeSpec: JsonObject;
+	runtimeSpec: SandboxSpec;
 	runtimeSpecDigest: string;
 }
 
@@ -83,30 +80,30 @@ export function sandboxNetworkPolicy(
 ): NetworkPolicy {
 	const blocked = sandbox.abuseEgressBlock;
 	const throttleBandwidthBps = sandbox.networkThrottleBandwidthBps;
-	return create(NetworkPolicySchema, {
+	return {
 		blockAll: blocked || sandbox.networkBlockAll,
 		allowList: blocked ? undefined : (sandbox.networkAllowList ?? undefined),
 		domainAllowList: blocked
 			? undefined
 			: (sandbox.domainAllowList ?? undefined),
-		egressBandwidthBps: optionalUint64(
-			tightestLimit(sandbox.egressBandwidthBps, throttleBandwidthBps)
-		),
-		ingressBandwidthBps: optionalUint64(throttleBandwidthBps),
+		egressBandwidthBps:
+			tightestLimit(sandbox.egressBandwidthBps, throttleBandwidthBps) ??
+			undefined,
+		ingressBandwidthBps: throttleBandwidthBps ?? undefined,
 		newConnectionsPerSecond:
 			sandbox.networkThrottleConnectionsPerSecond ?? undefined,
-	});
+	};
 }
 
 export function sandboxResources(
 	sandbox: SandboxResourceFields
 ): SandboxResources {
-	return create(SandboxResourcesSchema, {
+	return {
 		cpuQuota: sandbox.cpu,
 		gpuQuota: sandbox.gpu,
 		memoryQuota: sandbox.mem,
 		storageQuota: sandbox.disk,
-	});
+	};
 }
 
 function volumeAttachments(
@@ -118,22 +115,22 @@ function volumeAttachments(
 		if (!fenced?.fencingToken) {
 			throw new Error(`Volume ${mount.volumeId} was not fenced for attachment`);
 		}
-		return create(VolumeAttachmentSchema, {
+		return {
 			volumeId: mount.volumeId,
 			name: fenced.name,
 			sizeGiB: fenced.sizeGiB,
-			filesystem: fenced.filesystem,
+			filesystem: VOLUME_FILESYSTEM,
 			generation: fenced.attachmentGeneration,
 			fencingToken: fenced.fencingToken,
 			mountPath: mount.mountPath,
 			subpath: mount.subpath,
-		});
+		};
 	});
 }
 
 export function buildSandboxSpec(input: SandboxSpecInput): SandboxSpec {
 	const { sandbox } = input;
-	return create(SandboxSpecSchema, {
+	return {
 		mode: sandbox.mode,
 		capabilities: sandbox.capabilities,
 		name: sandbox.name,
@@ -145,17 +142,11 @@ export function buildSandboxSpec(input: SandboxSpecInput): SandboxSpec {
 		network: sandboxNetworkPolicy(sandbox),
 		labels: input.labels,
 		linkedSandboxId: sandbox.linkedSandboxId ?? undefined,
-		source: input.source,
-	});
-}
-
-export function encodeSandboxSpec(spec: SandboxSpec): EncodedSandboxSpec {
-	return {
-		runtimeSpec: protoJsonObject(SandboxSpecSchema, spec),
-		runtimeSpecDigest: protoJsonDigest(SandboxSpecSchema, spec),
+		...input.source,
 	};
 }
 
-export function decodeSandboxSpec(runtimeSpec: JsonObject): SandboxSpec {
-	return fromJson(SandboxSpecSchema, runtimeSpec);
+export function encodeSandboxSpec(spec: SandboxSpec): EncodedSandboxSpec {
+	const runtimeSpec = jsonValue(spec);
+	return { runtimeSpec, runtimeSpecDigest: canonicalJsonDigest(runtimeSpec) };
 }

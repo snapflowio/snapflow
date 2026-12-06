@@ -51,14 +51,14 @@ import {
 	MACHINE_QUALIFICATION_STATE,
 	MACHINE_QUALIFICATION_VERDICT,
 } from '../../constants/machine-qualification.constants';
+import type { JobResult } from '../../dto/contract/job-result.dto';
+import type { MachineQualificationEvidenceEnvelope } from '../../dto/contract/machine-qualification.dto';
 import { Machine } from '../../entities/machine.entity';
 import { MachineQualificationChallenge } from '../../entities/machine-qualification-challenge.entity';
 import { MachineQualificationEvidence } from '../../entities/machine-qualification-evidence.entity';
 import { MachineCheckFailedEvent } from '../../events/machine-check-failed.event';
-import type { MachineQualificationEvidenceEnvelope } from '../../schemas/machine-qualification.schema';
 import { sha256 } from '../../utils/qualification/machine-qualification.util';
 import {
-	parseQualificationEnvelope,
 	qualificationFailures,
 	validateQualificationEvidence,
 } from '../../utils/qualification/machine-qualification-evidence.util';
@@ -84,7 +84,7 @@ export class MachineQualificationAppraisalService {
 	async appraise(
 		manager: EntityManager,
 		job: Job,
-		resultMetadata: string | undefined,
+		resultMetadata: JobResult | undefined,
 		observedAt: Date
 	): Promise<void> {
 		if (job.type !== JobType.QUALIFY_MACHINE) return;
@@ -94,7 +94,7 @@ export class MachineQualificationAppraisalService {
 			{ lockMode: LockMode.PESSIMISTIC_WRITE }
 		);
 		if (challenge?.state !== MACHINE_QUALIFICATION_STATE.PENDING) return;
-		const envelope = parseQualificationEnvelope(resultMetadata);
+		const envelope = resultMetadata?.qualifyMachine;
 		const machine = await manager.findOne(Machine, { id: job.machineId });
 		if (!envelope) {
 			const reason = MACHINE_QUALIFICATION_REASON.MALFORMED_EVIDENCE;

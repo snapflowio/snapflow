@@ -9,10 +9,10 @@
 
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
-import type { SnapshotSandboxResult } from '@snapflow/machine-proto';
 import type { DockerRegistry } from '../../docker-registry/entities/docker-registry.entity';
 import { registryRepositoryPrefix } from '../../docker-registry/utils/docker-registry-url.util';
 import { OCI_DIGEST_PREFIX } from '../../machine/constants/machine-snapshot.constants';
+import type { SnapshotSandboxResult } from '../../machine/dto/contract/job-result.dto';
 import type { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SNAPSHOT_CAPTURE } from '../constants/snapshot-capture.constants';
 import { Snapshot } from '../entities/snapshot.entity';
@@ -68,7 +68,7 @@ export function capturedSnapshotCompletion(
 	result: SnapshotSandboxResult,
 	snapshot: Pick<Snapshot, 'disk'>
 ): Partial<Snapshot> {
-	if (result.sizeGb < 0 || result.sizeGb > snapshot.disk) {
+	if (result.sizeGB < 0 || result.sizeGB > snapshot.disk) {
 		return {
 			state: SnapshotState.ERROR,
 			errorReason: SNAPSHOT_CAPTURE.INVALID_SIZE_REASON,
@@ -77,7 +77,7 @@ export function capturedSnapshotCompletion(
 	return {
 		state: SnapshotState.ACTIVE,
 		errorReason: null,
-		size: Number.isFinite(result.sizeGb) ? result.sizeGb : undefined,
+		size: Number.isFinite(result.sizeGB) ? result.sizeGB : undefined,
 		digest: result.hash ? `${OCI_DIGEST_PREFIX}${result.hash}` : null,
 	};
 }

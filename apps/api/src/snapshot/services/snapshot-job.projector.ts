@@ -10,10 +10,6 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import {
-	SnapshotDigestResultSchema,
-	SnapshotInfoResultSchema,
-} from '@snapflow/machine-proto';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { isValidUuid } from '../../common/utils/uuid.util';
 import { Machine } from '../../machine/entities/machine.entity';
@@ -25,7 +21,6 @@ import type {
 	JobProjection,
 	JobTypeProjector,
 } from '../../machine-job/types/job-projection.types';
-import { validJobResult } from '../../machine-job/utils/job-result-metadata.util';
 import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 import {
@@ -82,7 +77,7 @@ export class SnapshotJobProjector implements JobTypeProjector {
 			);
 			return;
 		}
-		const result = validJobResult(job, SnapshotDigestResultSchema);
+		const result = job.resultMetadata?.inspectSnapshot;
 		if (!result) {
 			await this.fail(snapshot, SnapshotState.ERROR, INVALID_RESULT_REASON);
 			return;
@@ -178,7 +173,8 @@ export class SnapshotJobProjector implements JobTypeProjector {
 			await this.fail(snapshot, failedState, job.errorMessage || failureReason);
 			return;
 		}
-		const result = validJobResult(job, SnapshotInfoResultSchema);
+		const result =
+			job.resultMetadata?.buildSnapshot ?? job.resultMetadata?.publishSnapshot;
 		if (!result) {
 			await this.fail(snapshot, failedState, INVALID_RESULT_REASON);
 			return;

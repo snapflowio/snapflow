@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { decodeSandboxSpec } from '../../../machine/utils/proto/sandbox-runtime-spec.util';
+import { sandboxSourceKind } from '../../../machine/dto/contract/sandbox-spec.dto';
 import { PlacementKind } from '../../../marketplace/enums/placement-kind.enum';
 import { RELOCATABLE_CREATE_SOURCES } from '../../constants/sandbox-state-machine.constants';
 import type { Sandbox } from '../../entities/sandbox.entity';
@@ -22,8 +22,6 @@ export function createRelocatable(sandbox: RelocatableSandbox): boolean {
 		sandbox.runtimeSpec !== null &&
 		sandbox.placementKind !== PlacementKind.PINNED &&
 		!sandbox.linkedSandboxId &&
-		RELOCATABLE_CREATE_SOURCES.has(
-			decodeSandboxSpec(sandbox.runtimeSpec).source.case
-		)
+		RELOCATABLE_CREATE_SOURCES.has(sandboxSourceKind(sandbox.runtimeSpec))
 	);
 }

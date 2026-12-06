@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { SandboxLifecycle } from '@snapflow/machine-proto';
 import type { BackupState } from '../../volume/enums/backup-state.enum';
 import type { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
+import type { SandboxLifecycle } from '../enums/sandbox-lifecycle.enum';
 import type { SandboxState } from '../enums/sandbox-state.enum';
 
 export interface SandboxStateFields {

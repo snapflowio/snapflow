@@ -19,6 +19,7 @@ import {
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import type { TraceContext } from '../../common/types/trace-context.types';
+import type { JobResult } from '../../machine/dto/contract/job-result.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { JOB_DEFAULT_MAX_ATTEMPTS } from '../constants/job-execution.constants';
 import type { JobExecutionResultDto } from '../dto/job-execution-result.dto';
@@ -27,6 +28,7 @@ import { JobStatus } from '../enums/job-status.enum';
 import { BACKUP_JOB_TYPES, JobType } from '../enums/job-type.enum';
 import { ResourceType } from '../enums/resource-type.enum';
 import type { JobRegistrySources } from '../schemas/job-registry-sources.schema';
+import type { StoredJobPayload } from '../types/stored-job-payload.types';
 
 const BACKUP_JOB_TYPE_LIST = BACKUP_JOB_TYPES.map((type) => `'${type}'`).join(
 	', '
@@ -135,11 +137,11 @@ export class Job {
 	assignmentGeneration: number | null;
 
 	@Property({
-		type: 'string',
-		columnType: 'varchar',
+		type: 'json',
+		columnType: 'jsonb',
 		nullable: true,
 	})
-	payload: string | null;
+	payload: StoredJobPayload | null;
 
 	@Property({
 		type: 'json',
@@ -150,12 +152,12 @@ export class Job {
 	registrySources: JobRegistrySources | null;
 
 	@Property({
-		type: 'string',
-		columnType: 'varchar',
+		type: 'json',
+		columnType: 'jsonb',
 		fieldName: 'resultMetadata',
 		nullable: true,
 	})
-	resultMetadata: string | null;
+	resultMetadata: JobResult | null;
 
 	@Property({
 		type: 'json',
@@ -350,7 +352,7 @@ export class Job {
 		resourceType: ResourceType;
 		resourceId: string;
 		assignmentGeneration?: number | null;
-		payload?: string | null;
+		payload?: StoredJobPayload | null;
 		registrySources?: JobRegistrySources | null;
 		traceContext?: TraceContext | null;
 	}) {
@@ -363,7 +365,7 @@ export class Job {
 		this.resourceType = params.resourceType;
 		this.resourceId = params.resourceId;
 		this.assignmentGeneration = params.assignmentGeneration ?? null;
-		this.payload = params.payload || null;
+		this.payload = params.payload ?? null;
 		this.registrySources = params.registrySources ?? null;
 		this.resultMetadata = null;
 		this.executionResult = null;

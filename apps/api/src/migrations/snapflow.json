@@ -10392,20 +10392,20 @@
         },
         "payload": {
           "name": "payload",
-          "type": "varchar",
+          "type": "jsonb",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": -1,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "json"
         },
         "projectedAt": {
           "name": "projectedAt",
@@ -10592,20 +10592,20 @@
         },
         "resultMetadata": {
           "name": "resultMetadata",
-          "type": "varchar",
+          "type": "jsonb",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": -1,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "json"
         },
         "startedAt": {
           "name": "startedAt",
@@ -25877,7 +25877,7 @@
         },
         "runtimeLifecycle": {
           "name": "runtimeLifecycle",
-          "type": "smallint",
+          "type": "sandbox_lifecycle_enum",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -25889,8 +25889,14 @@
           "default": null,
           "comment": null,
           "collation": null,
-          "enumItems": [],
-          "mappedType": "smallint"
+          "enumItems": [
+            "started",
+            "stopped",
+            "paused",
+            "destroyed"
+          ],
+          "mappedType": "enum",
+          "nativeEnumName": "sandbox_lifecycle_enum"
         },
         "runtimeRegistryId": {
           "name": "runtimeRegistryId",
@@ -26433,11 +26439,6 @@
           "name": "CHK_sandbox_runtime_assignment",
           "expression": "\"runtimeLifecycle\" is null or (\"machineId\" is not null and \"runtimeSpecDigest\" is not null)",
           "definition": "check (\"runtimeLifecycle\" is null or (\"machineId\" is not null and \"runtimeSpecDigest\" is not null))"
-        },
-        {
-          "name": "CHK_sandbox_runtime_lifecycle",
-          "expression": "\"runtimeLifecycle\" is null or \"runtimeLifecycle\" in (1, 2, 3, 4)",
-          "definition": "check (\"runtimeLifecycle\" is null or \"runtimeLifecycle\" in (1, 2, 3, 4))"
         },
         {
           "name": "CHK_sandbox_spec_generation",
@@ -30050,7 +30051,7 @@
         },
         "state": {
           "name": "state",
-          "type": "smallint",
+          "type": "sandbox_runtime_state_enum",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -30062,8 +30063,17 @@
           "default": null,
           "comment": null,
           "collation": null,
-          "enumItems": [],
-          "mappedType": "smallint"
+          "enumItems": [
+            "creating",
+            "started",
+            "stopped",
+            "paused",
+            "destroyed",
+            "error",
+            "missing"
+          ],
+          "mappedType": "enum",
+          "nativeEnumName": "sandbox_runtime_state_enum"
         }
       },
       "indexes": [
@@ -30083,11 +30093,6 @@
           "name": "CHK_sandbox_observed_status_generations",
           "expression": "\"assignmentGeneration\" > 0 and \"observedSpecGeneration\" >= 0",
           "definition": "check (\"assignmentGeneration\" > 0 and \"observedSpecGeneration\" >= 0)"
-        },
-        {
-          "name": "CHK_sandbox_observed_status_state",
-          "expression": "\"state\" in (1, 2, 3, 4, 5, 6, 7)",
-          "definition": "check (\"state\" in (1, 2, 3, 4, 5, 6, 7))"
         }
       ],
       "triggers": [],
@@ -33416,8 +33421,8 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "sandboxHostLinkShareBasisPoints": {
-          "name": "sandboxHostLinkShareBasisPoints",
+        "sandboxMachineLinkShareBasisPoints": {
+          "name": "sandboxMachineLinkShareBasisPoints",
           "type": "int",
           "unsigned": false,
           "autoincrement": false,
@@ -33853,8 +33858,8 @@
         },
         {
           "name": "CHK_settings_sandbox_traffic",
-          "expression": "\"sandboxUploadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxDownloadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxBurstMib\" between 0 and 1024 and \"sandboxPacketsPerSecondLimit\" between 1000 and 1000000 and \"sandboxNewConnectionsPerSecond\" between 1 and 10000 and \"sandboxMaxConnections\" between 64 and 262144 and \"sandboxHostLinkShareBasisPoints\" between 1000 and 10000",
-          "definition": "check (\"sandboxUploadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxDownloadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxBurstMib\" between 0 and 1024 and \"sandboxPacketsPerSecondLimit\" between 1000 and 1000000 and \"sandboxNewConnectionsPerSecond\" between 1 and 10000 and \"sandboxMaxConnections\" between 64 and 262144 and \"sandboxHostLinkShareBasisPoints\" between 1000 and 10000)"
+          "expression": "\"sandboxUploadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxDownloadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxBurstMib\" between 0 and 1024 and \"sandboxPacketsPerSecondLimit\" between 1000 and 1000000 and \"sandboxNewConnectionsPerSecond\" between 1 and 10000 and \"sandboxMaxConnections\" between 64 and 262144 and \"sandboxMachineLinkShareBasisPoints\" between 1000 and 10000",
+          "definition": "check (\"sandboxUploadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxDownloadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxBurstMib\" between 0 and 1024 and \"sandboxPacketsPerSecondLimit\" between 1000 and 1000000 and \"sandboxNewConnectionsPerSecond\" between 1 and 10000 and \"sandboxMaxConnections\" between 64 and 262144 and \"sandboxMachineLinkShareBasisPoints\" between 1000 and 10000)"
         },
         {
           "name": "CHK_settings_signup_mode",
@@ -39577,12 +39582,35 @@
         "paused"
       ]
     },
+    "sandbox_lifecycle_enum": {
+      "name": "sandbox_lifecycle_enum",
+      "schema": "public",
+      "items": [
+        "started",
+        "stopped",
+        "paused",
+        "destroyed"
+      ]
+    },
     "sandbox_mode_enum": {
       "name": "sandbox_mode_enum",
       "schema": "public",
       "items": [
         "ephemeral",
         "standard"
+      ]
+    },
+    "sandbox_runtime_state_enum": {
+      "name": "sandbox_runtime_state_enum",
+      "schema": "public",
+      "items": [
+        "creating",
+        "started",
+        "stopped",
+        "paused",
+        "destroyed",
+        "error",
+        "missing"
       ]
     },
     "sandbox_state_enum": {

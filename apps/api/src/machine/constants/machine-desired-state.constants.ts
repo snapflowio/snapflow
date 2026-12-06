@@ -15,7 +15,6 @@ export const MACHINE_OBSERVED_STATUS_LIMITS = {
 	maximumStatusesPerReport: 100,
 	maximumErrorReasonLength: 2_048,
 	maximumStopReasonLength: 2_048,
-	maximumDocumentLength: 96 * 1024,
 } as const;
 
 export const UNOBSERVED_CREATE_REASSIGNMENT = {

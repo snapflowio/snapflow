@@ -21,7 +21,7 @@ import type { QuotaTier } from '../../organization/types/quota-tier.types';
 import {
 	SANDBOX_BANDWIDTH_LIMIT_MBPS,
 	SANDBOX_BURST_MIB,
-	SANDBOX_HOST_LINK_SHARE_BASIS_POINTS,
+	SANDBOX_MACHINE_LINK_SHARE_BASIS_POINTS,
 	SANDBOX_MAX_CONNECTIONS,
 	SANDBOX_NEW_CONNECTIONS_PER_SECOND,
 	SANDBOX_PACKETS_PER_SECOND,
@@ -87,7 +87,10 @@ const BOUNDED_COLUMNS = [
 	['sandboxPacketsPerSecondLimit', SANDBOX_PACKETS_PER_SECOND],
 	['sandboxNewConnectionsPerSecond', SANDBOX_NEW_CONNECTIONS_PER_SECOND],
 	['sandboxMaxConnections', SANDBOX_MAX_CONNECTIONS],
-	['sandboxHostLinkShareBasisPoints', SANDBOX_HOST_LINK_SHARE_BASIS_POINTS],
+	[
+		'sandboxMachineLinkShareBasisPoints',
+		SANDBOX_MACHINE_LINK_SHARE_BASIS_POINTS,
+	],
 ] as const;
 
 const integerColumn = (fieldName: string) =>
@@ -321,8 +324,8 @@ export class Settings {
 	@Property(integerColumn('sandboxMaxConnections'))
 	sandboxMaxConnections: number;
 
-	@Property(integerColumn('sandboxHostLinkShareBasisPoints'))
-	sandboxHostLinkShareBasisPoints: number;
+	@Property(integerColumn('sandboxMachineLinkShareBasisPoints'))
+	sandboxMachineLinkShareBasisPoints: number;
 
 	@Property({
 		type: 'string',

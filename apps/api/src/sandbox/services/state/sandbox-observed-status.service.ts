@@ -10,11 +10,6 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import {
-	type SandboxObservedStatus,
-	type SandboxObservedStatusAcknowledgement,
-	SandboxObservedStatusVerdict,
-} from '@snapflow/machine-proto';
-import {
 	errorMessage,
 	errorStack,
 } from '../../../common/utils/error/error.util';
@@ -22,7 +17,12 @@ import { truncateErrorMessage } from '../../../common/utils/error/truncate-error
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { observeOperation } from '../../../infra/logging/utils/operation-observability.util';
 import { MACHINE_OBSERVED_STATUS_LIMITS } from '../../../machine/constants/machine-desired-state.constants';
-import type { MachineObservedStatusResultDto } from '../../../machine/dto/machine-sandbox-control.dto';
+import type {
+	SandboxObservedStatus,
+	SandboxObservedStatusAcknowledgement,
+	SandboxObservedStatusReport,
+	SandboxObservedStatusReportResult,
+} from '../../../machine/dto/contract/sandbox-observed-status.dto';
 import type { MachineSession } from '../../../machine/entities/machine-session.entity';
 import { MachineSessionService } from '../../../machine/services/connection/machine-session.service';
 import { MachineAssessmentService } from '../../../machine/services/qualification/machine-assessment.service';
@@ -31,15 +31,10 @@ import { convergenceExecutionResult } from '../../../machine/utils/desired-state
 import { CONVERGENCE_OUTCOME } from '../../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxPlacement } from '../../entities/sandbox-placement.entity';
+import { SandboxObservedStatusVerdict } from '../../enums/sandbox-observed-status-verdict.enum';
 import { SandboxConflictException } from '../../exceptions/sandbox-conflict.exception';
 import { STORE_OBSERVED_STATUS_SQL } from '../../queries/sandbox-observed-status.query';
 import { runtimeConvergenceOutcome } from '../../utils/runtime/runtime-convergence.util';
-import {
-	decodeObservedStatusReport,
-	encodeObservedStatusReportResult,
-	observedStatusAcknowledgement,
-	validateObservedStatus,
-} from '../../utils/state/observed-status-report.util';
 import { SandboxObservedStatusProjector } from './sandbox-observed-status.projector';
 
 const INACTIVE_ASSIGNMENT_REASON =
@@ -56,7 +51,7 @@ function unattributed(
 	reason?: string
 ): AcceptedStatus {
 	return {
-		acknowledgement: observedStatusAcknowledgement(sandboxId, verdict, reason),
+		acknowledgement: { sandboxId, verdict, reason },
 		attributed: false,
 	};
 }
@@ -76,12 +71,12 @@ export class SandboxObservedStatusService {
 	report(
 		machineId: string,
 		session: MachineSession,
-		encodedReport: string
-	): Promise<MachineObservedStatusResultDto> {
+		report: SandboxObservedStatusReport
+	): Promise<SandboxObservedStatusReportResult> {
 		return observeOperation(
 			'machine.observed_status.report',
 			{},
-			() => this.processReport(machineId, session, encodedReport),
+			() => this.processReport(machineId, session, report),
 			{ 'machine.id': machineId }
 		);
 	}
@@ -89,12 +84,11 @@ export class SandboxObservedStatusService {
 	private async processReport(
 		machineId: string,
 		session: MachineSession,
-		encodedReport: string
-	): Promise<MachineObservedStatusResultDto> {
-		const statuses = decodeObservedStatusReport(encodedReport);
+		report: SandboxObservedStatusReport
+	): Promise<SandboxObservedStatusReportResult> {
 		const acknowledgements: SandboxObservedStatusAcknowledgement[] = [];
 		let attributed = false;
-		for (const status of statuses) {
+		for (const status of report.statuses) {
 			const accepted = await observeOperation(
 				'machine.observed_status.accept',
 				{},
@@ -115,7 +109,7 @@ export class SandboxObservedStatusService {
 				this.assessments.assess(manager, machineId)
 			);
 		}
-		return { result: encodeObservedStatusReportResult(acknowledgements) };
+		return { acknowledgements };
 	}
 
 	private async accept(
@@ -123,14 +117,6 @@ export class SandboxObservedStatusService {
 		session: MachineSession,
 		status: SandboxObservedStatus
 	): Promise<AcceptedStatus> {
-		const validation = validateObservedStatus(status);
-		if (!validation.valid) {
-			return unattributed(
-				status.sandboxId,
-				SandboxObservedStatusVerdict.INVALID,
-				validation.defect
-			);
-		}
 		return this.entityManager.transactional(async (manager) => {
 			const receivedAt = await databaseNow(manager);
 			await this.machineSessions.assertCurrent(
@@ -162,18 +148,12 @@ export class SandboxObservedStatusService {
 					`Spec generation ${status.observedSpecGeneration} was never issued`
 				);
 			}
-			await this.store(
-				manager,
-				machineId,
-				status,
-				validation.observedAt,
-				receivedAt
-			);
+			await this.store(manager, machineId, status, receivedAt);
 			return {
-				acknowledgement: observedStatusAcknowledgement(
-					sandbox.id,
-					SandboxObservedStatusVerdict.ACCEPTED
-				),
+				acknowledgement: {
+					sandboxId: sandbox.id,
+					verdict: SandboxObservedStatusVerdict.ACCEPTED,
+				},
 				attributed: await this.attribute(
 					manager,
 					sandbox,
@@ -190,7 +170,6 @@ export class SandboxObservedStatusService {
 		manager: EntityManager,
 		machineId: string,
 		status: SandboxObservedStatus,
-		observedAt: Date,
 		receivedAt: Date
 	): Promise<void> {
 		await manager.execute(STORE_OBSERVED_STATUS_SQL, [
@@ -208,7 +187,7 @@ export class SandboxObservedStatusService {
 			status.recoverable,
 			status.daemonVersion ?? null,
 			status.forkDiskGib,
-			observedAt,
+			new Date(status.observedAt),
 			receivedAt,
 		]);
 	}

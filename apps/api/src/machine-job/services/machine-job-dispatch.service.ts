@@ -9,7 +9,6 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import type { VolumeBackupRequest } from '@snapflow/machine-proto';
 import { DockerRegistry } from '../../docker-registry/entities/docker-registry.entity';
 import { MachineRegistryCredentialService } from '../../docker-registry/services/access/machine-registry-credential.service';
 import { Machine } from '../../machine/entities/machine.entity';
@@ -20,6 +19,7 @@ import { BuildInfo } from '../../snapshot/entities/build-info.entity';
 import type { Snapshot } from '../../snapshot/entities/snapshot.entity';
 import { JobType } from '../enums/job-type.enum';
 import { ResourceType } from '../enums/resource-type.enum';
+import type { VolumeBackupReference } from '../types/stored-job-payload.types';
 import {
 	backupVolumesPayload,
 	buildSnapshotPayload,
@@ -43,7 +43,7 @@ export class MachineJobDispatchService {
 		sandbox: Sandbox,
 		backupSnapshotName: string,
 		registry: DockerRegistry,
-		volumeBackups: VolumeBackupRequest[]
+		volumeBackups: VolumeBackupReference[]
 	): Promise<void> {
 		const { assignmentGeneration } = await this.activePlacement(
 			machine,
@@ -73,7 +73,7 @@ export class MachineJobDispatchService {
 	async backupVolumes(
 		machine: Pick<Machine, 'id'>,
 		sandboxId: string,
-		volumeBackups: VolumeBackupRequest[]
+		volumeBackups: VolumeBackupReference[]
 	): Promise<void> {
 		const { assignmentGeneration } = await this.activePlacement(
 			machine,
@@ -95,11 +95,14 @@ export class MachineJobDispatchService {
 		buildInfo: BuildInfo,
 		organizationId: string,
 		cacheRegistry: DockerRegistry,
-		sourceRegistries?: DockerRegistry[],
+		sourceRegistries: readonly DockerRegistry[] = [],
 		registry?: DockerRegistry,
-		pushToInternalRegistry?: boolean
+		pushToInternalRegistry = false
 	): Promise<void> {
-		const sources = sourceRegistries?.map((source) =>
+		if (!buildInfo.dockerfileContent) {
+			throw new Error(`Build ${buildInfo.snapshotRef} has no Dockerfile`);
+		}
+		const sources = sourceRegistries.map((source) =>
 			this.registryCredentials.reference(source)
 		);
 		const target = registry
@@ -114,19 +117,19 @@ export class MachineJobDispatchService {
 			buildInfo.snapshotRef,
 			buildSnapshotPayload({
 				snapshot: buildInfo.snapshotRef,
-				dockerfile: buildInfo.dockerfileContent ?? undefined,
+				dockerfile: buildInfo.dockerfileContent,
 				ownerId: organizationId,
 				contextHashes: normalizeBuildContextHashes(
 					buildInfo.contextHashes ?? []
 				),
 				pushToInternalRegistry,
-				sourceRegistries: sources?.map(({ credentials }) => credentials),
+				sourceRegistries: sources.map(({ credentials }) => credentials),
 				registry: target?.credentials,
 				cacheRegistry: cache.credentials,
 			}),
 			{
 				registrySources: {
-					sourceRegistries: sources?.map(({ registryId }) => registryId),
+					sourceRegistries: sources.map(({ registryId }) => registryId),
 					registry: target?.registryId,
 					cacheRegistry: cache.registryId,
 				},

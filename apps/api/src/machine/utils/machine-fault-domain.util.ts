@@ -7,50 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MachineErrorCode } from '@snapflow/machine-proto';
 import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
 import {
 	MACHINE_FAULT_DOMAIN,
 	type MachineFaultDomain,
 } from '../constants/machine-reliability.constants';
-
-const JOB_ERROR_CODE_BY_MACHINE_ERROR_CODE: Readonly<
-	Record<MachineErrorCode, JobErrorCode>
-> = {
-	[MachineErrorCode.UNSPECIFIED]: JobErrorCode.UNSPECIFIED,
-	[MachineErrorCode.NONE]: JobErrorCode.NONE,
-	[MachineErrorCode.INVALID_REQUEST]: JobErrorCode.INVALID_REQUEST,
-	[MachineErrorCode.STALE_ASSIGNMENT]: JobErrorCode.STALE_ASSIGNMENT,
-	[MachineErrorCode.NOT_FOUND]: JobErrorCode.NOT_FOUND,
-	[MachineErrorCode.IMAGE_INVALID]: JobErrorCode.IMAGE_INVALID,
-	[MachineErrorCode.IMAGE_UNAVAILABLE]: JobErrorCode.IMAGE_UNAVAILABLE,
-	[MachineErrorCode.SNAPSHOT_CORRUPT]: JobErrorCode.SNAPSHOT_CORRUPT,
-	[MachineErrorCode.PLATFORM_BUNDLE_FETCH_FAILED]:
-		JobErrorCode.PLATFORM_BUNDLE_FETCH_FAILED,
-	[MachineErrorCode.PLATFORM_BUNDLE_MOUNT_FAILED]:
-		JobErrorCode.PLATFORM_BUNDLE_MOUNT_FAILED,
-	[MachineErrorCode.PLATFORM_COMPONENT_NOT_FOUND]:
-		JobErrorCode.PLATFORM_COMPONENT_NOT_FOUND,
-	[MachineErrorCode.PLATFORM_COMPONENT_NOT_EXECUTABLE]:
-		JobErrorCode.PLATFORM_COMPONENT_NOT_EXECUTABLE,
-	[MachineErrorCode.GUEST_AUTHENTICATION_FAILED]:
-		JobErrorCode.GUEST_AUTHENTICATION_FAILED,
-	[MachineErrorCode.RUNTIME_UNAVAILABLE]: JobErrorCode.RUNTIME_UNAVAILABLE,
-	[MachineErrorCode.GUEST_NOT_READY]: JobErrorCode.GUEST_NOT_READY,
-	[MachineErrorCode.HOST_IO_FAILED]: JobErrorCode.HOST_IO_FAILED,
-	[MachineErrorCode.RUNTIME_MISSING]: JobErrorCode.RUNTIME_MISSING,
-	[MachineErrorCode.INSUFFICIENT_CAPACITY]: JobErrorCode.INSUFFICIENT_CAPACITY,
-	[MachineErrorCode.CANCELLED]: JobErrorCode.CANCELLED,
-	[MachineErrorCode.DEADLINE_EXCEEDED]: JobErrorCode.DEADLINE_EXCEEDED,
-	[MachineErrorCode.UNKNOWN]: JobErrorCode.UNKNOWN,
-	[MachineErrorCode.MACHINE_BUSY]: JobErrorCode.MACHINE_BUSY,
-	[MachineErrorCode.SNAPSHOT_INCOMPATIBLE]: JobErrorCode.SNAPSHOT_INCOMPATIBLE,
-	[MachineErrorCode.RESTORE_FAILED]: JobErrorCode.RESTORE_FAILED,
-};
-
-export function jobErrorCode(code: MachineErrorCode): JobErrorCode {
-	return JOB_ERROR_CODE_BY_MACHINE_ERROR_CODE[code] ?? JobErrorCode.UNKNOWN;
-}
 
 const FAULT_DOMAIN_BY_CODE: Readonly<Record<JobErrorCode, MachineFaultDomain>> =
 	{

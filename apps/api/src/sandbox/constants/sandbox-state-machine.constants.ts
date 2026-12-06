@@ -7,14 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	MachineErrorCode,
-	SandboxLifecycle,
-	SandboxRuntimeState,
-	type SandboxSpec,
-} from '@snapflow/machine-proto';
+import type { SandboxSourceKind } from '../../machine/dto/contract/sandbox-spec.dto';
+import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
 import { BackupState } from '../../volume/enums/backup-state.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
+import { SandboxLifecycle } from '../enums/sandbox-lifecycle.enum';
+import { SandboxRuntimeState } from '../enums/sandbox-runtime-state.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
 
 export const OBSERVED_TRANSITION = {
@@ -47,13 +45,8 @@ export const CONVERGENCE_OUTCOME = {
 export type ConvergenceOutcome =
 	(typeof CONVERGENCE_OUTCOME)[keyof typeof CONVERGENCE_OUTCOME];
 
-export type ActiveLifecycle = Exclude<
-	SandboxLifecycle,
-	SandboxLifecycle.UNSPECIFIED
->;
-
 export const CONVERGED_RUNTIME_STATE: Readonly<
-	Record<ActiveLifecycle, SandboxRuntimeState>
+	Record<SandboxLifecycle, SandboxRuntimeState>
 > = {
 	[SandboxLifecycle.STARTED]: SandboxRuntimeState.STARTED,
 	[SandboxLifecycle.STOPPED]: SandboxRuntimeState.STOPPED,
@@ -62,7 +55,7 @@ export const CONVERGED_RUNTIME_STATE: Readonly<
 };
 
 export const PENDING_RUNTIME_STATES: ReadonlySet<SandboxRuntimeState> = new Set(
-	[SandboxRuntimeState.CREATING, SandboxRuntimeState.UNSPECIFIED]
+	[SandboxRuntimeState.CREATING]
 );
 
 export const STARTING_STATES: ReadonlySet<SandboxState> = new Set([
@@ -134,16 +127,14 @@ export const START_RETRY_STATES: ReadonlySet<SandboxState> = new Set([
 	SandboxState.STARTING,
 ]);
 
-export const START_RETRY_ERROR_CODES: ReadonlySet<MachineErrorCode> = new Set([
-	MachineErrorCode.INSUFFICIENT_CAPACITY,
-	MachineErrorCode.DEADLINE_EXCEEDED,
+export const START_RETRY_ERROR_CODES: ReadonlySet<JobErrorCode> = new Set([
+	JobErrorCode.INSUFFICIENT_CAPACITY,
+	JobErrorCode.DEADLINE_EXCEEDED,
 ]);
 
 export const TIMED_OUT_START_ATTEMPTS = 3;
 
-export type RuntimeSourceKind = SandboxSpec['source']['case'];
-
-export const RELOCATABLE_CREATE_SOURCES: ReadonlySet<RuntimeSourceKind> =
+export const RELOCATABLE_CREATE_SOURCES: ReadonlySet<SandboxSourceKind> =
 	new Set(['image']);
 
 export const RESTING_STATE_BY_DESIRED_STATE: Readonly<

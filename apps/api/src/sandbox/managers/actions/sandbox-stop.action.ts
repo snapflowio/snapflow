@@ -8,7 +8,6 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { millisecondsBetween } from '../../../common/utils/time.util';
 import { CONVERGENCE_TIMEOUT_MINUTES } from '../../../machine/constants/machine-desired-state.constants';
@@ -18,6 +17,7 @@ import { MachineService } from '../../../machine/services/machine.service';
 import { MACHINE_UNAVAILABLE_GRACE_MILLISECONDS } from '../../constants/sandbox.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import {
 	type RuntimeIntentSource,

@@ -7,30 +7,25 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create } from '@bufbuild/protobuf';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import {
-	SandboxBackupSourceSchema,
-	SandboxForkSourceSchema,
-	SandboxImageSchema,
-	SandboxLifecycle,
-	type SandboxSpec,
-} from '@snapflow/machine-proto';
 import { entrypointFromDockerfile } from '../../../common/utils/docker/dockerfile.util';
 import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
 import { DockerRegistryLookupService } from '../../../docker-registry/services/docker-registry-lookup.service';
-import type { SandboxRuntimeIntent } from '../../../machine/utils/proto/sandbox-runtime-intent.util';
+import type {
+	SandboxSpec,
+	SandboxSpecSource,
+} from '../../../machine/dto/contract/sandbox-spec.dto';
+import type { SandboxRuntimeIntent } from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
 import {
 	buildSandboxSpec,
-	decodeSandboxSpec,
 	type FencedVolume,
-	type SandboxSpecSource,
 	sandboxNetworkPolicy,
-} from '../../../machine/utils/proto/sandbox-runtime-spec.util';
+} from '../../../machine/utils/desired-state/sandbox-runtime-spec.util';
 import { SnapshotService } from '../../../snapshot/services/snapshot.service';
 import { VolumeAttachmentService } from '../../../volume/services/volume-attachment.service';
 import { Sandbox } from '../../entities/sandbox.entity';
+import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 
 const SANDBOX_NAME_LABEL = 'sandboxName';
 const SANDBOX_OWNER_LABEL = 'organizationId';
@@ -61,11 +56,7 @@ export class SandboxRuntimeSpecService {
 		return {
 			lifecycle: SandboxLifecycle.STARTED,
 			spec: await this.buildSpec(sandbox, machineId, {
-				case: 'image',
-				value: create(SandboxImageSchema, {
-					ref: image.ref,
-					entrypoint: image.entrypoint,
-				}),
+				image: { ref: image.ref, entrypoint: image.entrypoint },
 			}),
 			registryId: image.registryId,
 		};
@@ -90,10 +81,7 @@ export class SandboxRuntimeSpecService {
 		return {
 			lifecycle,
 			spec: await this.buildSpec(sandbox, machineId, {
-				case: 'backup',
-				value: create(SandboxBackupSourceSchema, {
-					ref: sandbox.backupSnapshot,
-				}),
+				backup: { ref: sandbox.backupSnapshot },
 			}),
 			registryId: registry.id,
 			restoreFromBackup: sandbox.backupSnapshot,
@@ -109,13 +97,7 @@ export class SandboxRuntimeSpecService {
 			lifecycle: SandboxLifecycle.STARTED,
 			spec: buildSandboxSpec({
 				sandbox: { ...sandbox, volumes: [] },
-				source: {
-					case: 'fork',
-					value: create(SandboxForkSourceSchema, {
-						sourceSandboxId,
-						snapshotDiskGib,
-					}),
-				},
+				source: { fork: { sourceSandboxId, snapshotDiskGib } },
 				fencedVolumes: NO_FENCED_VOLUMES,
 				labels: {
 					[SANDBOX_OWNER_LABEL]: sandbox.organizationId,
@@ -131,7 +113,7 @@ export class SandboxRuntimeSpecService {
 		if (!sandbox.runtimeSpec) {
 			throw new Error(`Sandbox ${sandbox.id} has no runtime spec`);
 		}
-		return decodeSandboxSpec(sandbox.runtimeSpec);
+		return structuredClone(sandbox.runtimeSpec);
 	}
 
 	async patchedSpec(

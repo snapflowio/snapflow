@@ -7,14 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create, type JsonObject } from '@bufbuild/protobuf';
-import { timestampFromDate } from '@bufbuild/protobuf/wkt';
-import {
-	BenchmarkMachinePayloadSchema,
-	BenchmarkProfile,
-} from '@snapflow/machine-proto';
-import { protoJsonObject } from '../../../machine/utils/proto/proto-json.util';
+import type { StoredJobPayload } from '../../../machine-job/types/stored-job-payload.types';
 import type { MachineBenchmark } from '../../entities/machine-benchmark.entity';
+import { BenchmarkProfile } from '../../enums/benchmark-profile.enum';
 
 type ChallengedBenchmark = Pick<
 	MachineBenchmark,
@@ -33,10 +28,9 @@ export function registrationChallenge(
 	benchmark: ChallengedBenchmark,
 	speedtestUrl: string,
 	speedtestToken: string
-): JsonObject {
-	return protoJsonObject(
-		BenchmarkMachinePayloadSchema,
-		create(BenchmarkMachinePayloadSchema, {
+): StoredJobPayload {
+	return {
+		benchmarkMachine: {
 			benchmarkId: benchmark.id,
 			nonce: benchmark.nonce,
 			suiteVersion: benchmark.suiteVersion,
@@ -49,8 +43,8 @@ export function registrationChallenge(
 			},
 			speedtestUrl,
 			speedtestToken,
-			issuedAt: timestampFromDate(benchmark.issuedAt),
-			expiresAt: timestampFromDate(benchmark.challengeExpiresAt),
-		})
-	);
+			issuedAt: benchmark.issuedAt.toISOString(),
+			expiresAt: benchmark.challengeExpiresAt.toISOString(),
+		},
+	};
 }
