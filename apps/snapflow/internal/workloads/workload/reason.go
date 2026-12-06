@@ -9,7 +9,10 @@ package workload
 
 import "strings"
 
-const MaximumReasonLength = 2048
+const (
+	MaximumReasonLength     = 2048
+	MaximumDiagnosticLength = 512
+)
 
 func BoundedReason(reason string, limit int) string {
 	runes := []rune(strings.TrimSpace(reason))

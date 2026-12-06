@@ -201,7 +201,7 @@ func (converger *Converger) result(err error, timings map[string]float64) *apicl
 		TimingsMs: &timings,
 	}
 	if err != nil {
-		diagnostic := workload.BoundedReason(err.Error(), workload.MaximumReasonLength)
+		diagnostic := workload.BoundedReason(err.Error(), workload.MaximumDiagnosticLength)
 		result.Diagnostic = &diagnostic
 	}
 	return result
