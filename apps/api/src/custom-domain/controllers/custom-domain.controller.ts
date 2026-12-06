@@ -21,12 +21,7 @@ import {
 	Query,
 	Res,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiHeader,
-	ApiOperation,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	type CursorPageQuery,
 	cursorPageQuerySchema,
@@ -54,7 +49,6 @@ import { CustomDomainService } from '../services/custom-domain.service';
 
 @Controller('sandbox/:sandboxId/exposures/:exposureId/custom-domains')
 @ApiTags(OpenApiTag.CUSTOM_DOMAINS)
-@ApiBearerAuth()
 export class CustomDomainController {
 	constructor(
 		private readonly domains: CustomDomainService,

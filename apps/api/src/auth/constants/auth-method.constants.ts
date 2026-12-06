@@ -13,3 +13,11 @@ export const AuthMethod = {
 } as const;
 
 export type AuthMethod = (typeof AuthMethod)[keyof typeof AuthMethod];
+
+export const ALL_AUTH_METHODS: readonly AuthMethod[] =
+	Object.values(AuthMethod);
+
+export const AUTH_METHOD_SECURITY_SCHEME = {
+	[AuthMethod.API_KEY]: 'bearer',
+	[AuthMethod.SESSION]: 'session',
+} as const satisfies Record<AuthMethod, string>;

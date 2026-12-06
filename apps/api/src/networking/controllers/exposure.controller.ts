@@ -24,7 +24,6 @@ import {
 	Res,
 } from '@nestjs/common';
 import {
-	ApiBearerAuth,
 	ApiHeader,
 	ApiOperation,
 	ApiParam,
@@ -71,7 +70,6 @@ import { SystemExposureLeaseService } from '../services/system-exposure/system-e
 
 @Controller('sandbox/:sandboxId/exposures')
 @ApiTags(OpenApiTag.EXPOSURES)
-@ApiBearerAuth()
 export class ExposureController {
 	constructor(
 		private readonly exposureService: ExposureService,

@@ -19,13 +19,7 @@ import {
 	Post,
 	Query,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiParam,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import {
 	Audit,
@@ -100,7 +94,6 @@ const quotaAuditBody = (request: TypedRequest<UpdateOrganizationQuotaDto>) => ({
 
 @Controller('admin/organizations')
 @ApiTags(OpenApiTag.ADMIN)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 @RequiredSystemRole(SystemRole.ADMIN)
 export class AdminOrganizationController {

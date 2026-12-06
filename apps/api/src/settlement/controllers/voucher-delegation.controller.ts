@@ -8,12 +8,7 @@
  */
 
 import { Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
@@ -29,7 +24,6 @@ import { VoucherDelegationService } from '../services/vouchers/voucher-delegatio
 
 @Controller('settlement/delegation')
 @ApiTags(OpenApiTag.SETTLEMENT)
-@ApiBearerAuth()
 export class VoucherDelegationController {
 	constructor(private readonly delegations: VoucherDelegationService) {}
 

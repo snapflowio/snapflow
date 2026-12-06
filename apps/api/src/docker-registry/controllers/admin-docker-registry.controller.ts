@@ -21,7 +21,6 @@ import {
 	Res,
 } from '@nestjs/common';
 import {
-	ApiBearerAuth,
 	ApiHeader,
 	ApiOperation,
 	ApiParam,
@@ -71,7 +70,6 @@ const registryAuditBody = (
 
 @Controller('admin/docker-registry')
 @ApiTags(OpenApiTag.ADMIN)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 @RequiredSystemRole(SystemRole.ADMIN)
 export class AdminDockerRegistryController {

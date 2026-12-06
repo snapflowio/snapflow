@@ -25,7 +25,6 @@ import {
 	UseGuards,
 } from '@nestjs/common';
 import {
-	ApiBearerAuth,
 	ApiHeader,
 	ApiOperation,
 	ApiParam,
@@ -73,7 +72,6 @@ import { SnapshotStateService } from '../services/snapshot-state.service';
 
 @Controller('snapshots')
 @ApiTags(OpenApiTag.SNAPSHOTS)
-@ApiBearerAuth()
 @ApiErrorResponse()
 export class SnapshotController {
 	constructor(

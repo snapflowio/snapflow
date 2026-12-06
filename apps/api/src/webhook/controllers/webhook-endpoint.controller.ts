@@ -20,12 +20,7 @@ import {
 	Post,
 	Query,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
 	type CursorPageQuery,
 	cursorPageQuerySchema,
@@ -74,7 +69,6 @@ function endpointAuditBody(
 @Controller('webhooks/endpoints')
 @ThrottlerScope(RateLimitThrottler.WEBHOOKS)
 @ApiTags(OpenApiTag.WEBHOOKS)
-@ApiBearerAuth()
 export class WebhookEndpointController {
 	constructor(private readonly endpoints: WebhookEndpointService) {}
 

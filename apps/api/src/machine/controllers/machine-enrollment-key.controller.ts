@@ -18,13 +18,7 @@ import {
 	ParseUUIDPipe,
 	Post,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiParam,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
 	Audit,
 	type TypedRequest,
@@ -57,7 +51,6 @@ import { MachineEnrollmentKeyDirectoryService } from '../services/enrollment/mac
 
 @Controller('machines/enrollment-keys')
 @ApiTags(OpenApiTag.MACHINES)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 export class MachineEnrollmentKeyController {
 	constructor(private readonly keys: MachineEnrollmentKeyDirectoryService) {}

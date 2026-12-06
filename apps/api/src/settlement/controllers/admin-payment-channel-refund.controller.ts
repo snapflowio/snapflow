@@ -17,12 +17,7 @@ import {
 	ParseUUIDPipe,
 	Post,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiParam,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import {
 	Audit,
@@ -52,7 +47,6 @@ import { PaymentChannelRefundService } from '../services/channels/payment-channe
 
 @Controller('admin/refunds')
 @ApiTags(OpenApiTag.ADMIN)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 @RequiredSystemRole(SystemRole.ADMIN)
 export class AdminPaymentChannelRefundController {

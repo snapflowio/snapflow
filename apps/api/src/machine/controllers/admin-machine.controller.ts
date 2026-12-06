@@ -19,13 +19,7 @@ import {
 	Patch,
 	Query,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiParam,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
 	type CursorPageQuery,
 	cursorPageQuerySchema,
@@ -65,7 +59,6 @@ import { MachineTrustService } from '../services/machine-trust.service';
 
 @Controller('admin/machines')
 @ApiTags(OpenApiTag.ADMIN)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 @RequiredSystemRole(SystemRole.ADMIN)
 export class AdminMachineController {

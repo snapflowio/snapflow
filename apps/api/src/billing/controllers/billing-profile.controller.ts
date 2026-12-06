@@ -8,12 +8,7 @@
  */
 
 import { Body, Controller, Get, HttpStatus, Put } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
@@ -29,7 +24,6 @@ import { BillingProfileService } from '../services/billing-profile.service';
 
 @Controller('billing/profile')
 @ApiTags(OpenApiTag.BILLING)
-@ApiBearerAuth()
 export class BillingProfileController {
 	constructor(private readonly profiles: BillingProfileService) {}
 

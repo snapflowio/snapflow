@@ -23,12 +23,7 @@ import {
 	Query,
 	Res,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiHeader,
-	ApiOperation,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	type CursorPageQuery,
 	cursorPageQuerySchema,
@@ -79,7 +74,6 @@ import { SecretResourceService } from '../services/secret-resource.service';
 @Controller('secrets')
 @ThrottlerScope(RateLimitThrottler.CREDENTIALS)
 @ApiTags(OpenApiTag.SECRETS)
-@ApiBearerAuth()
 export class SecretController {
 	constructor(
 		private readonly secrets: SecretResourceService,

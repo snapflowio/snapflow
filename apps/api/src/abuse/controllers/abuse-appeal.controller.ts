@@ -17,13 +17,7 @@ import {
 	ParseUUIDPipe,
 	Post,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiParam,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
 	AllowAuthMethods,
 	AuthMethod,
@@ -45,7 +39,6 @@ import { AbuseAppealService } from '../services/abuse-appeal.service';
 
 @Controller('abuse-cases')
 @ApiTags(OpenApiTag.ABUSE)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 export class AbuseAppealController {
 	constructor(private readonly appeals: AbuseAppealService) {}

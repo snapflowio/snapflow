@@ -8,7 +8,7 @@
  */
 
 import { Body, Controller, Get, HttpStatus, Put, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	Audit,
 	type TypedRequest,
@@ -65,7 +65,6 @@ import { SettlementPartyAccessService } from '../services/settlement-party-acces
 
 @Controller('settlement')
 @ApiTags(OpenApiTag.SETTLEMENT)
-@ApiBearerAuth()
 export class EscrowController {
 	constructor(
 		private readonly accounts: EscrowAccountService,

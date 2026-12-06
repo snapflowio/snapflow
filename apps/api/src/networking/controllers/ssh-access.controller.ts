@@ -25,7 +25,6 @@ import {
 	UseGuards,
 } from '@nestjs/common';
 import {
-	ApiBearerAuth,
 	ApiHeader,
 	ApiOperation,
 	ApiParam,
@@ -66,7 +65,6 @@ import { SshRelayService } from '../services/ssh-relay.service';
 
 @Controller('sandbox')
 @ApiTags(OpenApiTag.SANDBOXES)
-@ApiBearerAuth()
 export class SshAccessController {
 	constructor(
 		private readonly sandboxes: SandboxService,

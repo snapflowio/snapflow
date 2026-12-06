@@ -17,12 +17,7 @@ import {
 	Post,
 	UseGuards,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiParam,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
@@ -64,7 +59,6 @@ const SANDBOX_PARAMETER = {
 
 @Controller('sandbox')
 @ApiTags(OpenApiTag.SANDBOXES)
-@ApiBearerAuth()
 @ApiErrorResponse()
 export class SandboxPlacementController {
 	constructor(

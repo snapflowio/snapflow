@@ -23,7 +23,6 @@ import {
 	UseGuards,
 } from '@nestjs/common';
 import {
-	ApiBearerAuth,
 	ApiHeader,
 	ApiOperation,
 	ApiParam,
@@ -66,7 +65,6 @@ import { VolumeProvisioningService } from '../services/volume-provisioning.servi
 
 @Controller('volumes')
 @ApiTags(OpenApiTag.VOLUMES)
-@ApiBearerAuth()
 @ApiErrorResponse()
 export class VolumeController {
 	constructor(

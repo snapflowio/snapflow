@@ -8,7 +8,7 @@
  */
 
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
@@ -26,7 +26,6 @@ import { BuildContextUploadService } from '../services/build-context-upload.serv
 
 @Controller('object-storage')
 @ApiTags(OpenApiTag.OBJECT_STORAGE)
-@ApiBearerAuth()
 export class ObjectStorageController {
 	constructor(
 		private readonly buildContextUploads: BuildContextUploadService

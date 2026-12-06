@@ -19,13 +19,7 @@ import {
 	Query,
 	UseGuards,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiParam,
-	ApiQuery,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
@@ -61,7 +55,6 @@ import { SandboxRecoveryService } from '../services/lifecycle/sandbox-recovery.s
 
 @Controller('sandbox')
 @ApiTags(OpenApiTag.SANDBOXES)
-@ApiBearerAuth()
 @ApiErrorResponse()
 export class SandboxLifecycleController {
 	constructor(

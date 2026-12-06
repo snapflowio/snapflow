@@ -20,13 +20,7 @@ import {
 	Res,
 	UseGuards,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiHeader,
-	ApiOperation,
-	ApiParam,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { Audit, TypedRequest } from '../../audit/decorators/audit.decorator';
@@ -69,7 +63,6 @@ import { attributeToApiKey } from '../utils/sandbox-api-key.util';
 
 @Controller('sandbox')
 @ApiTags(OpenApiTag.SANDBOXES)
-@ApiBearerAuth()
 @ApiErrorResponse()
 export class SandboxForkController {
 	constructor(

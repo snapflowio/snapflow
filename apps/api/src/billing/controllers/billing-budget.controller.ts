@@ -16,12 +16,7 @@ import {
 	HttpStatus,
 	Put,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiHeader,
-	ApiOperation,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
@@ -46,7 +41,6 @@ import { BillingBudgetService } from '../services/billing-budget.service';
 
 @Controller('billing/budget')
 @ApiTags(OpenApiTag.BILLING)
-@ApiBearerAuth()
 export class BillingBudgetController {
 	constructor(private readonly budgets: BillingBudgetService) {}
 

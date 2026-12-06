@@ -16,6 +16,17 @@ import {
 	SwaggerModule,
 	type TagObject,
 } from '@nestjs/swagger';
+import { SECURE_COOKIE_PREFIX } from 'better-auth/cookies';
+import {
+	ALL_AUTH_METHODS,
+	AUTH_METHOD_SECURITY_SCHEME,
+	AuthMethod,
+} from '../auth/constants/auth-method.constants';
+import {
+	AUTH_COOKIE_PREFIX,
+	AUTH_SESSION_COOKIE_NAME,
+} from '../auth/constants/auth-security.constants';
+import { authMethodSecurity } from '../auth/decorators/allow-auth-methods.decorator';
 import {
 	OPENAPI_TAG_DEFINITIONS,
 	type OpenApiTag,
@@ -37,8 +48,14 @@ const OPENAPI_DOCUMENT = {
 		name: 'AGPL-3.0-only',
 		url: 'https://www.gnu.org/licenses/agpl-3.0.html',
 	},
-	sessionCookie: 'snapflow.session_token',
 } as const;
+
+const SESSION_COOKIE = {
+	hosted: `${SECURE_COOKIE_PREFIX}${AUTH_COOKIE_PREFIX.SECURE}.${AUTH_SESSION_COOKIE_NAME}`,
+	plainHttp: `${AUTH_COOKIE_PREFIX.PLAIN}.${AUTH_SESSION_COOKIE_NAME}`,
+} as const;
+
+const DEFAULT_OPERATION_SECURITY = authMethodSecurity(ALL_AUTH_METHODS);
 
 const HTTP_METHODS = [
 	'get',
@@ -71,16 +88,23 @@ const getOpenApiConfig = ({ serverUrl }: OpenApiDocumentOptions) =>
 			OPENAPI_DOCUMENT.contact.email
 		)
 		.setLicense(OPENAPI_DOCUMENT.license.name, OPENAPI_DOCUMENT.license.url)
-		.addBearerAuth({
-			type: 'http',
-			scheme: 'bearer',
-			description: 'An organization API key created in the dashboard.',
-		})
-		.addCookieAuth(OPENAPI_DOCUMENT.sessionCookie, {
-			type: 'apiKey',
-			in: 'cookie',
-			description: 'The dashboard session cookie.',
-		})
+		.addBearerAuth(
+			{
+				type: 'http',
+				scheme: 'bearer',
+				description: 'An organization API key created in the dashboard.',
+			},
+			AUTH_METHOD_SECURITY_SCHEME[AuthMethod.API_KEY]
+		)
+		.addCookieAuth(
+			SESSION_COOKIE.hosted,
+			{
+				type: 'apiKey',
+				in: 'cookie',
+				description: `The dashboard session cookie, set by signing in. It is named ${SESSION_COOKIE.plainHttp} when the API runs over plain HTTP, as in local development.`,
+			},
+			AUTH_METHOD_SECURITY_SCHEME[AuthMethod.SESSION]
+		)
 		.build();
 
 function compareKeys(left: string, right: string): number {
@@ -122,6 +146,15 @@ function assertRegisteredTags(paths: OpenAPIObject['paths']): void {
 	}
 }
 
+function withDefaultSecurity(
+	paths: OpenAPIObject['paths']
+): OpenAPIObject['paths'] {
+	for (const { operation } of operations(paths)) {
+		operation.security ??= DEFAULT_OPERATION_SECURITY;
+	}
+	return paths;
+}
+
 function usedTags(paths: OpenAPIObject['paths']): ReadonlySet<OpenApiTag> {
 	return new Set(
 		operations(paths).flatMap(
@@ -150,7 +183,7 @@ export function createOpenApiDocument(
 	const { components } = document;
 	return {
 		...document,
-		paths: sortedRecord(document.paths),
+		paths: sortedRecord(withDefaultSecurity(document.paths)),
 		tags: documentTags(document.paths),
 		components: components && {
 			...components,

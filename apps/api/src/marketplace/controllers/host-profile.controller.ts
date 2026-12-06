@@ -16,7 +16,7 @@ import {
 	Post,
 	Put,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import {
 	Audit,
@@ -51,7 +51,6 @@ const activeOrganizationId = (request: Request): string | null =>
 
 @Controller(MARKETPLACE_ROUTE.HOST_PROFILE)
 @ApiTags(OpenApiTag.HOST_PROFILE)
-@ApiBearerAuth()
 export class HostProfileController {
 	constructor(private readonly profiles: HostProfileService) {}
 

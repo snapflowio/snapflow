@@ -21,7 +21,6 @@ import {
 	UseGuards,
 } from '@nestjs/common';
 import {
-	ApiBearerAuth,
 	ApiHeader,
 	ApiOperation,
 	ApiParam,
@@ -54,7 +53,6 @@ import { SandboxSettingsService } from '../services/sandbox/sandbox-settings.ser
 
 @Controller('sandbox')
 @ApiTags(OpenApiTag.SANDBOXES)
-@ApiBearerAuth()
 @ApiErrorResponse()
 export class SandboxSettingsController {
 	constructor(

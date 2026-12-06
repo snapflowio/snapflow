@@ -8,7 +8,7 @@
  */
 
 import { Controller, Get, HttpStatus, Req } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
@@ -22,7 +22,6 @@ import { MachineLocationDirectoryService } from '../services/machine-location-di
 
 @Controller('locations')
 @ApiTags(OpenApiTag.LISTINGS)
-@ApiBearerAuth()
 export class LocationController {
 	constructor(private readonly locations: MachineLocationDirectoryService) {}
 

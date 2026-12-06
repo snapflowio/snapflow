@@ -8,7 +8,7 @@
  */
 
 import { Controller, Get, HttpStatus } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
@@ -21,7 +21,6 @@ import { UnmetDemandService } from '../services/unmet-demand.service';
 
 @Controller(MARKETPLACE_ROUTE.HOST_DEMAND)
 @ApiTags(OpenApiTag.HOST_PROFILE)
-@ApiBearerAuth()
 export class HostDemandController {
 	constructor(private readonly demand: UnmetDemandService) {}
 

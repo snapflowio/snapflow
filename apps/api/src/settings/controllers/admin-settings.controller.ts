@@ -16,12 +16,7 @@ import {
 	Patch,
 	Put,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiHeader,
-	ApiOperation,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	Audit,
 	type TypedRequest,
@@ -63,7 +58,6 @@ const SETTINGS_RESULT_METADATA = {
 
 @Controller('admin/settings')
 @ApiTags(OpenApiTag.ADMIN)
-@ApiBearerAuth()
 @AllowAuthMethods([AuthMethod.SESSION])
 @RequiredSystemRole(SystemRole.ADMIN)
 export class AdminSettingsController {
