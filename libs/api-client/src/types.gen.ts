@@ -3945,7 +3945,6 @@ export type Job = {
 };
 
 export const JobErrorCode = {
-    Unspecified: 'unspecified',
     None: 'none',
     InvalidRequest: 'invalid_request',
     StaleAssignment: 'stale_assignment',
@@ -5541,7 +5540,7 @@ export type MachineReliabilityEventDto = {
     sandboxId?: string | null;
     specGeneration?: number | null;
     faultDomain: 'machine' | 'workload' | 'customer_configuration' | 'control_plane' | 'external' | 'unknown';
-    phase: 'admission' | 'image' | 'storage' | 'hypervisor' | 'guest_readiness' | 'guest_service' | 'network' | 'workload' | 'cleanup' | 'unknown';
+    phase: JobLifecyclePhase;
     outcome: 'success' | 'failure' | 'unattributed' | 'neutral';
     severity: 'info' | 'warning' | 'error';
     reasonCode: string;
@@ -7725,7 +7724,6 @@ export type SandboxObservedStatusReportResult = {
 export const SandboxObservedStatusVerdict = {
     Accepted: 'accepted',
     Stale: 'stale',
-    Unknown: 'unknown',
     Invalid: 'invalid'
 } as const;
 

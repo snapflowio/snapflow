@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/getkin/kin-openapi/openapi3"
@@ -29,7 +30,12 @@ import (
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
-const pointerSeparator = "/"
+const (
+	pointerSeparator = "/"
+	uriFormat        = "uri"
+)
+
+var errRelativeURI = errors.New("must be an absolute URI with a host")
 
 type Transport struct {
 	base    http.RoundTripper
@@ -48,9 +54,25 @@ func NewTransport(base http.RoundTripper, serverURL string) (*Transport, error) 
 	if err != nil {
 		return nil, fmt.Errorf("route the embedded API contract: %w", err)
 	}
-	options := &openapi3filter.Options{MultiError: true}
+	options := &openapi3filter.Options{
+		MultiError: true,
+		SchemaValidationOptions: []openapi3.SchemaValidationOption{
+			openapi3.WithStringFormatValidator(uriFormat, openapi3.NewCallbackValidator(absoluteURI)),
+		},
+	}
 	options.WithCustomSchemaErrorFunc(schemaErrorMessage)
 	return &Transport{base: base, router: router, options: options}, nil
+}
+
+func absoluteURI(value string) error {
+	parsed, err := url.Parse(value)
+	if err != nil {
+		return err
+	}
+	if !parsed.IsAbs() || parsed.Host == "" {
+		return errRelativeURI
+	}
+	return nil
 }
 
 func schemaErrorMessage(err *openapi3.SchemaError) string {

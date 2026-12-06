@@ -13,7 +13,6 @@ import * as z from 'zod';
 export enum SandboxObservedStatusVerdict {
 	ACCEPTED = 'accepted',
 	STALE = 'stale',
-	UNKNOWN = 'unknown',
 	INVALID = 'invalid',
 }
 

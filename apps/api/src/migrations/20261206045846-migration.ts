@@ -1,8 +1,8 @@
 import { Migration } from '@mikro-orm/migrations';
 
-export class Migration20261206020138 extends Migration {
+export class Migration20261206045846 extends Migration {
 
-  override name = 'Migration20261206020138';
+  override name = 'Migration20261206045846';
 
   override up(): void | Promise<void> {
     this.addSql(`create type "user_role_enum" as enum ('admin', 'user');`);
@@ -876,7 +876,7 @@ export class Migration20261206020138 extends Migration {
     this.addSql(`alter table "sandbox" add constraint "CHK_sandbox_pin" check (("placementKind" = 'pinned') = ("pinnedMachineId" is not null));`);
     this.addSql(`alter table "sandbox" add constraint "CHK_sandbox_spec_generation" check ("specGeneration" >= 0);`);
     this.addSql(`alter table "sandbox" add constraint "CHK_sandbox_runtime_assignment" check ("runtimeLifecycle" is null or ("machineId" is not null and "runtimeSpecDigest" is not null));`);
-    this.addSql(`alter table "sandbox" add constraint "sandbox_backupErrorCode_check" check ("backupErrorCode" in ('unspecified', 'none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed'));`);
+    this.addSql(`alter table "sandbox" add constraint "sandbox_backupErrorCode_check" check ("backupErrorCode" in ('none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed'));`);
 
     this.addSql(`alter table "sandbox_secret_binding_set" add constraint "FK_sandbox_secret_binding_set_sandbox" foreign key ("sandboxId") references "sandbox" ("id") on update no action on delete cascade;`);
     this.addSql(`alter table "sandbox_secret_binding_set" add constraint "FK_sandbox_secret_binding_set_organization" foreign key ("organizationId") references "organization" ("id") on update no action on delete restrict;`);

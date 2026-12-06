@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
 import { LockMode, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -17,7 +16,7 @@ import {
 	Logger,
 	NotFoundException,
 } from '@nestjs/common';
-import { canonicalJson } from '../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../common/utils/canonical-json.util';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { truncateErrorMessage } from '../../common/utils/error/truncate-error-message.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
@@ -36,8 +35,6 @@ import { MachineJobApiErrorCode } from '../enums/machine-job-api-error-code.enum
 import { assertActiveLease } from '../utils/active-job-lease.util';
 import { JOB_NOT_OWNED_MESSAGE, jobNotFound } from '../utils/job-error.util';
 import { JobProjectionService } from './job-projection.service';
-
-const RESULT_DIGEST_ALGORITHM = 'sha256';
 
 interface CompleteJobInput {
 	jobId: string;
@@ -204,9 +201,7 @@ function acceptJobResult(job: Job, input: CompleteJobInput, now: Date): void {
 		: null;
 	job.resultMetadata = input.resultMetadata ?? null;
 	job.executionResult = input.executionResult;
-	job.resultDigest = createHash(RESULT_DIGEST_ALGORITHM)
-		.update(canonicalJson(input.resultMetadata ?? null))
-		.digest('hex');
+	job.resultDigest = canonicalJsonDigest(input.resultMetadata ?? null);
 	job.acceptedAttempt = input.attempt;
 	job.acceptedLeaseToken = input.leaseToken;
 	job.acceptedSessionId = input.machineSessionId;

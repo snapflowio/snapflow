@@ -8,14 +8,12 @@
 package qualification
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"time"
 
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
 
 const (
@@ -49,10 +47,5 @@ func requestDigest(rawPayload json.RawMessage) (string, error) {
 	if err := json.Unmarshal(rawPayload, &payload); err != nil {
 		return "", fmt.Errorf("decode machine qualification request: %w", err)
 	}
-	canonical, err := canonicaljson.Marshal(payload.QualifyMachine)
-	if err != nil {
-		return "", fmt.Errorf("canonicalize machine qualification request: %w", err)
-	}
-	digest := sha256.Sum256(canonical)
-	return hex.EncodeToString(digest[:]), nil
+	return workload.CanonicalDigest(payload.QualifyMachine)
 }

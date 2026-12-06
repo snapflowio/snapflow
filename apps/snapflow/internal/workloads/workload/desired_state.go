@@ -35,7 +35,48 @@ func DecodeDesiredState(raw json.RawMessage) (*apiclient.MachineSandboxDesiredSt
 	if err := json.Unmarshal(raw, &document); err != nil {
 		return nil, fmt.Errorf("decode the machine desired state: %w", err)
 	}
+	if err := validateDesiredState(&document); err != nil {
+		return nil, fmt.Errorf("invalid machine desired state: %w", err)
+	}
 	return &document, nil
+}
+
+func validateDesiredState(document *apiclient.MachineSandboxDesiredState) error {
+	errs := []error{
+		requireUnique("sandboxes", document.Sandboxes, func(sandbox *apiclient.DesiredSandbox) string {
+			return sandbox.SandboxId.String()
+		}),
+		requireUnique("snapshots", document.Snapshots, func(snapshot *apiclient.DesiredSnapshot) string {
+			return snapshot.Ref
+		}),
+	}
+	if !document.ExpiresAt.After(document.GeneratedAt) {
+		errs = append(errs, errors.New("expiresAt must be after generatedAt"))
+	}
+	for index := range document.Sandboxes {
+		errs = append(errs, validateDesiredSandbox(fmt.Sprintf("sandboxes[%d]", index), &document.Sandboxes[index]))
+	}
+	for index := range document.Snapshots {
+		snapshot := &document.Snapshots[index]
+		errs = append(errs, requireExactlyOne(fmt.Sprintf("snapshots[%d]", index), map[string]bool{
+			"registry": snapshot.Registry != nil,
+			"local":    snapshot.Local != nil,
+		}))
+	}
+	return errors.Join(errs...)
+}
+
+func validateDesiredSandbox(field string, sandbox *apiclient.DesiredSandbox) error {
+	spec := &sandbox.Spec
+	errs := []error{requireExactlyOne(field+".spec", map[string]bool{
+		"image":  spec.Image != nil,
+		"backup": spec.Backup != nil,
+		"fork":   spec.Fork != nil,
+	})}
+	if restore := sandbox.RestoreFromBackup; restore != nil && (spec.Backup == nil || *restore != spec.Backup.Ref) {
+		errs = append(errs, fmt.Errorf("%s.restoreFromBackup must be the backup source of its spec", field))
+	}
+	return errors.Join(errs...)
 }
 
 func verifyDesiredStateDigests(raw json.RawMessage) error {

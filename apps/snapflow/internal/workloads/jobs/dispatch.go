@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
@@ -37,6 +38,10 @@ func (e *Executor) executeJob(ctx context.Context, job assignedJob) (*apiclient.
 	handler, found := jobHandlers()[job.Type]
 	if !found {
 		return nil, fmt.Errorf("unknown job type: %s", job.Type)
+	}
+	payload := job.payload()
+	if err := workload.ValidatePayload(&payload); err != nil {
+		return nil, err
 	}
 	return handler(e, ctx, job)
 }

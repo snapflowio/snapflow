@@ -22905,7 +22905,6 @@
       "JobErrorCode": {
         "type": "string",
         "enum": [
-          "unspecified",
           "none",
           "invalid_request",
           "stale_assignment",
@@ -26602,19 +26601,7 @@
             ]
           },
           "phase": {
-            "type": "string",
-            "enum": [
-              "admission",
-              "image",
-              "storage",
-              "hypervisor",
-              "guest_readiness",
-              "guest_service",
-              "network",
-              "workload",
-              "cleanup",
-              "unknown"
-            ]
+            "$ref": "#/components/schemas/JobLifecyclePhase"
           },
           "outcome": {
             "type": "string",
@@ -32039,7 +32026,6 @@
         "enum": [
           "accepted",
           "stale",
-          "unknown",
           "invalid"
         ],
         "description": "How the control plane handled one observed sandbox status"

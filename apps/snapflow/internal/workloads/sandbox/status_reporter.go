@@ -143,8 +143,7 @@ func (reporter *statusReporter) apply(ctx context.Context, revision int64, resul
 		sandboxID := acknowledgement.SandboxId.String()
 		reason := workload.Optional(acknowledgement.Reason)
 		switch acknowledgement.Verdict {
-		case apiclient.SandboxObservedStatusVerdictStale,
-			apiclient.SandboxObservedStatusVerdictUnknown:
+		case apiclient.SandboxObservedStatusVerdictStale:
 			reporter.activity.suppress(sandboxID, revision)
 			reporter.log.InfoContext(
 				ctx, "Control plane rejected a sandbox status; waiting for the next desired state",

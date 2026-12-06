@@ -44,7 +44,7 @@
 		"typescript": "catalog:"
 	},
 	"lint-staged": {
-		"!(*.gen|*.pb).go": "gofumpt -extra -w",
+		"!(*.gen).go": "gofumpt -extra -w",
 		"*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css,html,astro,svelte}": "biome check --write --no-errors-on-unmatched --error-on-warnings"
 	}
 }

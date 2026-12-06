@@ -8,20 +8,11 @@
  */
 
 import type { JobExecutionResultDto } from '../../../machine-job/dto/job-execution-result.dto';
-import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import {
 	JOB_EXECUTION_OUTCOME,
 	JOB_EXECUTION_RESULT_SCHEMA_VERSION,
 } from '../../constants/machine-reliability.constants';
 import type { ConvergenceResult } from '../../dto/contract/sandbox-observed-status.dto';
-
-function errorCode(
-	result: ConvergenceResult,
-	succeeded: boolean
-): JobErrorCode {
-	if (result.errorCode !== JobErrorCode.UNSPECIFIED) return result.errorCode;
-	return succeeded ? JobErrorCode.NONE : JobErrorCode.UNKNOWN;
-}
 
 export function convergenceExecutionResult(
 	result: ConvergenceResult,
@@ -33,6 +24,5 @@ export function convergenceExecutionResult(
 		outcome: succeeded
 			? JOB_EXECUTION_OUTCOME.SUCCEEDED
 			: JOB_EXECUTION_OUTCOME.FAILED,
-		errorCode: errorCode(result, succeeded),
 	};
 }

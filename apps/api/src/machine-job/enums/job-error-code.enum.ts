@@ -11,7 +11,6 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 
 export enum JobErrorCode {
-	UNSPECIFIED = 'unspecified',
 	NONE = 'none',
 	INVALID_REQUEST = 'invalid_request',
 	STALE_ASSIGNMENT = 'stale_assignment',

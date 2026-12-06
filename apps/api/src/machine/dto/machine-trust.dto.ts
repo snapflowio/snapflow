@@ -20,13 +20,13 @@ import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { MACHINE_QUALIFICATION_STATE } from '../constants/machine-qualification.constants';
 import {
-	JOB_LIFECYCLE_PHASE,
 	MACHINE_FAULT_DOMAIN,
 	MACHINE_RELIABILITY_OUTCOME,
 	MACHINE_RELIABILITY_SEVERITY,
 } from '../constants/machine-reliability.constants';
 import type { MachineAssessment } from '../entities/machine-assessment.entity';
 import type { MachineReliabilityEvent } from '../entities/machine-reliability-event.entity';
+import { jobLifecyclePhaseSchema } from '../enums/job-lifecycle-phase.enum';
 import { machineReliabilitySourceSchema } from '../enums/machine-reliability-source.enum';
 import type { LatestMachineQualificationRow } from '../queries/machine-latest-qualification.query';
 import { reliabilityEvidenceValue } from '../schemas/machine-reliability-evidence.schema';
@@ -147,7 +147,7 @@ const machineReliabilityEventSchema = contract(
 		sandboxId: z.string().nullable().optional(),
 		specGeneration: z.int().nullable().optional(),
 		faultDomain: z.enum(MACHINE_FAULT_DOMAIN),
-		phase: z.enum(JOB_LIFECYCLE_PHASE),
+		phase: jobLifecyclePhaseSchema,
 		outcome: z.enum(MACHINE_RELIABILITY_OUTCOME),
 		severity: z.enum(MACHINE_RELIABILITY_SEVERITY),
 		reasonCode: z.string(),
