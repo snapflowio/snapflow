@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	signatureDomain    = "snapflow.edge-usage.v1"
+	signatureDomain    = "snapflow.edge-usage"
 	signatureSeparator = "\n"
 	maximumSequence    = uint64(math.MaxInt64)
 	decimalBase        = 10

@@ -30,7 +30,7 @@ import {
 } from '../dto/machine-enrollment.dto';
 import { MachineEnrollmentService } from '../services/enrollment/machine-enrollment.service';
 
-@Controller('machines/enrollment/v1')
+@Controller('machines/enrollment')
 @ApiTags(OpenApiTag.MACHINES)
 @PublicEndpoint()
 export class MachineEnrollmentController {

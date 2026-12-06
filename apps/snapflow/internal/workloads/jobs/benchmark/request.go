@@ -9,11 +9,9 @@ package benchmark
 
 import (
 	"errors"
-	"fmt"
 	"math"
 	"time"
 
-	"github.com/snapflowio/snapflow/internal/workloads/jobs/benchmark/suite"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
@@ -28,9 +26,6 @@ func checkChallenge(job Job, machineID string, now time.Time) error {
 	challenge := job.Challenge
 	if job.ResourceID != machineID {
 		return errors.New("the machine benchmark job is addressed to another machine")
-	}
-	if challenge.SuiteVersion != suite.SuiteVersion {
-		return fmt.Errorf("machine benchmark suite version %d is not supported", challenge.SuiteVersion)
 	}
 	issuedAt, expiresAt := challenge.IssuedAt, challenge.ExpiresAt
 	if !now.Before(expiresAt) || issuedAt.After(now.Add(maximumClockSkew)) || !issuedAt.Before(expiresAt) {

@@ -21,7 +21,6 @@ import {
 import {
 	MACHINE_QUALIFICATION_CHECK,
 	MACHINE_QUALIFICATION_LIMITS,
-	MACHINE_QUALIFICATION_SCHEMA_VERSION,
 } from '../../constants/machine-qualification.constants';
 import { uint64 } from '../fields/machine-contract.field';
 
@@ -67,8 +66,6 @@ export const machineQualificationCanarySchema = contract(
 export const machineQualificationRequestSchema = contract(
 	'MachineQualificationRequest',
 	z.object({
-		schemaVersion: z.literal(MACHINE_QUALIFICATION_SCHEMA_VERSION),
-		policyVersion: positiveInteger,
 		audience,
 		challengeId: z.uuid(),
 		machineId: z.uuid(),
@@ -108,8 +105,6 @@ export const machineQualificationCheckResultSchema = contract(
 export const machineQualificationEvidencePayloadSchema = contract(
 	'MachineQualificationEvidencePayload',
 	z.strictObject({
-		schemaVersion: z.literal(MACHINE_QUALIFICATION_SCHEMA_VERSION),
-		policyVersion: positiveInteger,
 		audience,
 		challengeId: z.uuid(),
 		requestDigest: sha256Hex,

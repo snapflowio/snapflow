@@ -7,6 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { SOURCE_REVISION_LENGTH } from '../../../common/constants/digest.constants';
+
 export const timestampColumn = (fieldName: string) =>
 	({ type: 'datetime', columnType: 'timestamptz(3)', fieldName }) as const;
 
@@ -27,6 +29,12 @@ export const jsonColumn = (fieldName: string) =>
 
 export const uuidColumn = (fieldName: string) =>
 	({ type: 'uuid', columnType: 'uuid', fieldName }) as const;
+
+export const computedRevisionColumn = {
+	type: 'string',
+	columnType: `char(${SOURCE_REVISION_LENGTH})`,
+	fieldName: 'computedRevision',
+} as const;
 
 export const uuidPrimaryKey = {
 	type: 'uuid',

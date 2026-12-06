@@ -17,7 +17,6 @@ import (
 )
 
 const (
-	policyVersion          = 1
 	expectedAudience       = "snapflow-control-plane"
 	maximumDurationSeconds = 120
 	maximumDiskSampleBytes = 8 * 1024 * 1024

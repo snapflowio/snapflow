@@ -38,7 +38,7 @@ export const CONNECTION_RECORDS = {
 } as const;
 
 export const CONNECTION_REPORT_ROUTE = {
-	controller: 'machines/reports/v1',
+	controller: 'machines/reports',
 	path: 'connections',
 	requestBodyLimit: '8mb',
 } as const;

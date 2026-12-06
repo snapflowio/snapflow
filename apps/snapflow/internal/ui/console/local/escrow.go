@@ -8,6 +8,7 @@
 package local
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
@@ -19,11 +20,11 @@ type EscrowAcceptResult struct {
 	Previous *state.EscrowDomain `json:"previous,omitempty"`
 }
 
-func (result *StatusResult) inspectEscrowDomain(cfg *config.Config) {
+func (result *StatusResult) inspectEscrowDomain(ctx context.Context, cfg *config.Config) {
 	if !result.Registration.Registered {
 		return
 	}
-	domains, err := state.LoadEscrowDomain(cfg.Machine.StateDirectory)
+	domains, err := state.InspectEscrowDomain(ctx, cfg.Machine.StateDirectory)
 	if err != nil {
 		result.fail(err)
 		return
@@ -31,9 +32,9 @@ func (result *StatusResult) inspectEscrowDomain(cfg *config.Config) {
 	result.EscrowDomain = domains
 }
 
-func AcceptEscrowDomain(cfg *config.Config, domain state.EscrowDomain) (EscrowAcceptResult, error) {
+func AcceptEscrowDomain(ctx context.Context, cfg *config.Config, domain state.EscrowDomain) (EscrowAcceptResult, error) {
 	result := EscrowAcceptResult{Pinned: domain}
-	err := state.UpdateEscrowDomain(cfg.Machine.StateDirectory, func(current *state.EscrowDomainPin) (*state.EscrowDomainPin, error) {
+	err := state.PinEscrowDomain(ctx, cfg.Machine.StateDirectory, func(current *state.EscrowDomainPin) (*state.EscrowDomainPin, error) {
 		if current != nil && current.Pinned != domain {
 			previous := current.Pinned
 			result.Previous = &previous

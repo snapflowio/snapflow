@@ -55,9 +55,8 @@ func validateTimeBounds(request *apiclient.MachineQualificationRequest, now time
 }
 
 func validatePolicy(request *apiclient.MachineQualificationRequest) error {
-	if request.SchemaVersion != apiclient.MachineQualificationRequestSchemaVersionN1 ||
-		request.PolicyVersion != policyVersion || request.Audience != expectedAudience {
-		return errors.New("machine qualification request uses an unsupported schema, policy, or audience")
+	if request.Audience != expectedAudience {
+		return errors.New("machine qualification request uses an unsupported audience")
 	}
 	return nil
 }

@@ -40,7 +40,6 @@ const failureLines = $derived(updateFailureLines(machine.updateStatus));
 					: undefined}
 				value={releaseSummary(machine)}
 			/>
-			<DetailItem label="API version" value={machine.apiVersion} />
 		</DetailColumn>
 	</DetailSection>
 	<DetailSection title="Services" separated>

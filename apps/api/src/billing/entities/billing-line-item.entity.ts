@@ -16,6 +16,7 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { computedRevisionColumn } from '../../infra/database/utils/entity-columns.util';
 import { PlacementPrice } from '../../marketplace/entities/placement-price.entity';
 import { Organization } from '../../organization/entities/organization.entity';
 import {
@@ -39,7 +40,7 @@ const billingBeneficiaryKinds = Object.values(BillingBeneficiaryKind)
 @Index({
 	name: 'IDX_billing_line_source',
 	expression:
-		'create unique index "IDX_billing_line_source" on "billing_line_item" ("sourceType", "sourceId", "sourceVersion")',
+		'create unique index "IDX_billing_line_source" on "billing_line_item" ("sourceType", "sourceId")',
 })
 @Index({
 	name: 'IDX_billing_line_customer',
@@ -104,13 +105,6 @@ export class BillingLineItem {
 	id: string;
 
 	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'schemaVersion',
-	})
-	schemaVersion: number;
-
-	@Property({
 		type: 'string',
 		columnType: 'varchar',
 		fieldName: 'sourceType',
@@ -124,12 +118,8 @@ export class BillingLineItem {
 	})
 	sourceId: string;
 
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'sourceVersion',
-	})
-	sourceVersion: number;
+	@Property(computedRevisionColumn)
+	computedRevision: string;
 
 	@ManyToOne({
 		entity: () => Organization,

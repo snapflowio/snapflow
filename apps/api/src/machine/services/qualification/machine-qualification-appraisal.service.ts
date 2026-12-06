@@ -185,7 +185,6 @@ export class MachineQualificationAppraisalService {
 				descriptionCode:
 					BillingLedgerDescriptionCode.QUALIFICATION_CREDIT_GRANTED,
 				sourceReference: challenge.id,
-				sourceVersion: challenge.policyVersion,
 				effectiveAt: observedAt,
 				metadata: { machineId: challenge.machineId },
 			})
@@ -240,7 +239,6 @@ function evidenceRecord(
 		? MACHINE_QUALIFICATION_VERDICT.ACCEPTED
 		: MACHINE_QUALIFICATION_VERDICT.REJECTED;
 	evidence.reasonCodes = [reason];
-	evidence.evaluatorPolicyVersion = MACHINE_QUALIFICATION_POLICY.VERSION;
 	evidence.receivedAt = observedAt;
 	evidence.appraisedAt = observedAt;
 	evidence.createdAt = observedAt;

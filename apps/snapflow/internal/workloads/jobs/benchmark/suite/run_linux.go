@@ -86,9 +86,6 @@ func measureRequestedNetwork(ctx context.Context, challenge *apiclient.Benchmark
 }
 
 func ChallengeNonce(challenge *apiclient.BenchmarkMachinePayload) ([]byte, error) {
-	if challenge.SuiteVersion != SuiteVersion {
-		return nil, fmt.Errorf("benchmark suite version %d is not supported", challenge.SuiteVersion)
-	}
 	if err := checkProfile(challenge.Profile); err != nil {
 		return nil, err
 	}

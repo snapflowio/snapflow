@@ -24,7 +24,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"slices"
 	"strings"
 	"time"
 
@@ -64,9 +63,7 @@ func (s *Server) createSession(c *echo.Context) error {
 }
 
 func validateSessionRequest(request SessionRequest) error {
-	if request.MinimumProtocolVersion != ProtocolVersion ||
-		request.MaximumProtocolVersion != ProtocolVersion ||
-		!slices.Equal(request.Features, ProtocolFeatures()) ||
+	if request.ProtocolVersion != guest.ProtocolVersion ||
 		uuid.Validate(request.MachineSessionID) != nil {
 		return &guest.ControlProblem{Status: http.StatusBadRequest, Code: "GUEST_PROTOCOL_INCOMPATIBLE", Message: "Guest protocol version or features are incompatible"}
 	}
@@ -86,8 +83,7 @@ func (s *Server) issueSession(request SessionRequest) (SessionResponse, error) {
 	s.sessionMu.Lock()
 	defer s.sessionMu.Unlock()
 	identity := SessionIdentity{
-		ProtocolVersion:  ProtocolVersion,
-		Features:         ProtocolFeatures(),
+		ProtocolVersion:  guest.ProtocolVersion,
 		BuildDigest:      s.buildDigest,
 		BootID:           bootID,
 		InstanceID:       configIdentity.InstanceID,
@@ -132,7 +128,7 @@ func (s *Server) issueSession(request SessionRequest) (SessionResponse, error) {
 
 func (s *Server) requireSession(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
-		if c.Path() == "" || c.Path() == SessionPath || c.Path() == RestorePath {
+		if c.Path() == "" || c.Path() == guest.ProtocolPath(SessionRoute) || c.Path() == guest.ProtocolPath(RestoreRoute) {
 			return next(c)
 		}
 		guestSessionID := c.Request().Header.Get(GuestSessionHeader)

@@ -1190,6 +1190,15 @@ export const getMachineControlPolicy = <ThrowOnError extends boolean = true>(opt
 
 export const getMachineDesiredState = <ThrowOnError extends boolean = true>(options?: Options<GetMachineDesiredStateData, ThrowOnError>): RequestResult<GetMachineDesiredStateResponses, GetMachineDesiredStateErrors, ThrowOnError> => (options?.client ?? client).get<GetMachineDesiredStateResponses, GetMachineDesiredStateErrors, ThrowOnError>({ url: '/machines/desired-state', ...options });
 
+export const enrollMachine = <ThrowOnError extends boolean = true>(options: Options<EnrollMachineData, ThrowOnError>): RequestResult<EnrollMachineResponses, EnrollMachineErrors, ThrowOnError> => (options.client ?? client).post<EnrollMachineResponses, EnrollMachineErrors, ThrowOnError>({
+    url: '/machines/enrollment',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 /**
  * List the active organization's enrollment keys, newest first
  */
@@ -1219,15 +1228,6 @@ export const revokeMachineEnrollmentKey = <ThrowOnError extends boolean = true>(
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/machines/enrollment-keys/{keyId}',
     ...options
-});
-
-export const enrollMachine = <ThrowOnError extends boolean = true>(options: Options<EnrollMachineData, ThrowOnError>): RequestResult<EnrollMachineResponses, EnrollMachineErrors, ThrowOnError> => (options.client ?? client).post<EnrollMachineResponses, EnrollMachineErrors, ThrowOnError>({
-    url: '/machines/enrollment/v1',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
 });
 
 export const machineHealthcheck = <ThrowOnError extends boolean = true>(options: Options<MachineHealthcheckData, ThrowOnError>): RequestResult<MachineHealthcheckResponses, unknown, ThrowOnError> => (options.client ?? client).post<MachineHealthcheckResponses, unknown, ThrowOnError>({
@@ -1262,7 +1262,7 @@ export const reportAuthenticatedMachineUpdateStatus = <ThrowOnError extends bool
 });
 
 export const reportMachineAbuseSignals = <ThrowOnError extends boolean = true>(options: Options<ReportMachineAbuseSignalsData, ThrowOnError>): RequestResult<ReportMachineAbuseSignalsResponses, unknown, ThrowOnError> => (options.client ?? client).put<ReportMachineAbuseSignalsResponses, unknown, ThrowOnError>({
-    url: '/machines/reports/v1/abuse-signals',
+    url: '/machines/reports/abuse-signals',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -1271,7 +1271,7 @@ export const reportMachineAbuseSignals = <ThrowOnError extends boolean = true>(o
 });
 
 export const reportMachineLocalBenchmark = <ThrowOnError extends boolean = true>(options: Options<ReportMachineLocalBenchmarkData, ThrowOnError>): RequestResult<ReportMachineLocalBenchmarkResponses, unknown, ThrowOnError> => (options.client ?? client).put<ReportMachineLocalBenchmarkResponses, unknown, ThrowOnError>({
-    url: '/machines/reports/v1/benchmark',
+    url: '/machines/reports/benchmark',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -1280,7 +1280,7 @@ export const reportMachineLocalBenchmark = <ThrowOnError extends boolean = true>
 });
 
 export const reportMachineConnections = <ThrowOnError extends boolean = true>(options: Options<ReportMachineConnectionsData, ThrowOnError>): RequestResult<ReportMachineConnectionsResponses, unknown, ThrowOnError> => (options.client ?? client).put<ReportMachineConnectionsResponses, unknown, ThrowOnError>({
-    url: '/machines/reports/v1/connections',
+    url: '/machines/reports/connections',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -1289,7 +1289,7 @@ export const reportMachineConnections = <ThrowOnError extends boolean = true>(op
 });
 
 export const reportMachineDiagnostics = <ThrowOnError extends boolean = true>(options: Options<ReportMachineDiagnosticsData, ThrowOnError>): RequestResult<ReportMachineDiagnosticsResponses, ReportMachineDiagnosticsErrors, ThrowOnError> => (options.client ?? client).put<ReportMachineDiagnosticsResponses, ReportMachineDiagnosticsErrors, ThrowOnError>({
-    url: '/machines/reports/v1/diagnostics',
+    url: '/machines/reports/diagnostics',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -1298,7 +1298,7 @@ export const reportMachineDiagnostics = <ThrowOnError extends boolean = true>(op
 });
 
 export const reportMachinePaymentHolds = <ThrowOnError extends boolean = true>(options: Options<ReportMachinePaymentHoldsData, ThrowOnError>): RequestResult<ReportMachinePaymentHoldsResponses, unknown, ThrowOnError> => (options.client ?? client).put<ReportMachinePaymentHoldsResponses, unknown, ThrowOnError>({
-    url: '/machines/reports/v1/payment-holds',
+    url: '/machines/reports/payment-holds',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -1307,7 +1307,7 @@ export const reportMachinePaymentHolds = <ThrowOnError extends boolean = true>(o
 });
 
 export const reportMachineTraffic = <ThrowOnError extends boolean = true>(options: Options<ReportMachineTrafficData, ThrowOnError>): RequestResult<ReportMachineTrafficResponses, ReportMachineTrafficErrors, ThrowOnError> => (options.client ?? client).put<ReportMachineTrafficResponses, ReportMachineTrafficErrors, ThrowOnError>({
-    url: '/machines/reports/v1/traffic',
+    url: '/machines/reports/traffic',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -1340,7 +1340,7 @@ export const createMachineSession = <ThrowOnError extends boolean = true>(option
 export const renewMachineSession = <ThrowOnError extends boolean = true>(options?: Options<RenewMachineSessionData, ThrowOnError>): RequestResult<RenewMachineSessionResponses, unknown, ThrowOnError> => (options?.client ?? client).post<RenewMachineSessionResponses, unknown, ThrowOnError>({ url: '/machines/session/renew', ...options });
 
 export const registerMachinePayoutAddress = <ThrowOnError extends boolean = true>(options: Options<RegisterMachinePayoutAddressData, ThrowOnError>): RequestResult<RegisterMachinePayoutAddressResponses, RegisterMachinePayoutAddressErrors, ThrowOnError> => (options.client ?? client).post<RegisterMachinePayoutAddressResponses, RegisterMachinePayoutAddressErrors, ThrowOnError>({
-    url: '/machines/settlement/v1/payout-address',
+    url: '/machines/settlement/payout-address',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -1349,7 +1349,7 @@ export const registerMachinePayoutAddress = <ThrowOnError extends boolean = true
 });
 
 export const settleMachineChannels = <ThrowOnError extends boolean = true>(options: Options<SettleMachineChannelsData, ThrowOnError>): RequestResult<SettleMachineChannelsResponses, SettleMachineChannelsErrors, ThrowOnError> => (options.client ?? client).post<SettleMachineChannelsResponses, SettleMachineChannelsErrors, ThrowOnError>({
-    url: '/machines/settlement/v1/settlements',
+    url: '/machines/settlement/settlements',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -1395,7 +1395,7 @@ export const acknowledgeMachineTunnelTargetPlan = <ThrowOnError extends boolean 
     }
 });
 
-export const getMachineUpdateDecision = <ThrowOnError extends boolean = true>(options: Options<GetMachineUpdateDecisionData, ThrowOnError>): RequestResult<GetMachineUpdateDecisionResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetMachineUpdateDecisionResponses, unknown, ThrowOnError>({ url: '/machines/updates/v1/decision', ...options });
+export const getMachineUpdateDecision = <ThrowOnError extends boolean = true>(options: Options<GetMachineUpdateDecisionData, ThrowOnError>): RequestResult<GetMachineUpdateDecisionResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetMachineUpdateDecisionResponses, unknown, ThrowOnError>({ url: '/machines/updates/decision', ...options });
 
 export const listMachineUsagePlacements = <ThrowOnError extends boolean = true>(options?: Options<ListMachineUsagePlacementsData, ThrowOnError>): RequestResult<ListMachineUsagePlacementsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListMachineUsagePlacementsResponses, unknown, ThrowOnError>({ url: '/machines/usage/placements', ...options });
 

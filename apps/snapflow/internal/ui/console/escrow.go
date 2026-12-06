@@ -8,6 +8,7 @@
 package console
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -45,7 +46,7 @@ func newEscrowAcceptCommand(application *App) *cobra.Command {
 	}
 	var arguments []string
 	run := application.action(command, func(console *cli.Console) error {
-		return runEscrowAccept(console, options, arguments[escrowChainIDArgument], arguments[escrowContractArgument])
+		return runEscrowAccept(command.Context(), console, options, arguments[escrowChainIDArgument], arguments[escrowContractArgument])
 	})
 	command.RunE = func(command *cobra.Command, given []string) error {
 		arguments = given
@@ -57,7 +58,7 @@ func newEscrowAcceptCommand(application *App) *cobra.Command {
 	return command
 }
 
-func runEscrowAccept(console *cli.Console, options escrowAcceptOptions, chainID, contract string) error {
+func runEscrowAccept(ctx context.Context, console *cli.Console, options escrowAcceptOptions, chainID, contract string) error {
 	domain, err := state.ParseEscrowDomain(chainID, contract)
 	if err != nil {
 		return cli.ConfigurationFailure(err)
@@ -70,7 +71,7 @@ func runEscrowAccept(console *cli.Console, options escrowAcceptOptions, chainID,
 	if err := confirm(console, options.yes, text.EscrowAcceptConfirm(domain.ChainID, contractHex)); err != nil {
 		return err
 	}
-	result, err := local.AcceptEscrowDomain(configuration, domain)
+	result, err := local.AcceptEscrowDomain(ctx, configuration, domain)
 	if err != nil {
 		return err
 	}

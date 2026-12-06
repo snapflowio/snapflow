@@ -8,17 +8,14 @@
  */
 
 import {
-	Check,
 	Entity,
 	Index,
 	ManyToOne,
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
-import {
-	BILLING_EVIDENCE_SCHEMA_VERSION,
-	type BillingEvidenceBundlePayload,
-} from '../schemas/billing-evidence-bundle.schema';
+import { computedRevisionColumn } from '../../infra/database/utils/entity-columns.util';
+import type { BillingEvidenceBundlePayload } from '../schemas/billing-evidence-bundle.schema';
 import { BillingLineItem } from './billing-line-item.entity';
 
 @Entity({ tableName: 'billing_evidence_bundle' })
@@ -35,10 +32,6 @@ import { BillingLineItem } from './billing-line-item.entity';
 @Index({
 	name: 'IDX_billing_evidence_bundle_created',
 	properties: ['createdAt'],
-})
-@Check({
-	name: 'CHK_billing_evidence_bundle_version',
-	expression: `"schemaVersion" = ${BILLING_EVIDENCE_SCHEMA_VERSION}`,
 })
 export class BillingEvidenceBundle {
 	@PrimaryKey({
@@ -59,12 +52,8 @@ export class BillingEvidenceBundle {
 	})
 	lineItemId: string;
 
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'schemaVersion',
-	})
-	schemaVersion: number;
+	@Property(computedRevisionColumn)
+	computedRevision: string;
 
 	@Property({ type: 'string', columnType: 'varchar(16)' })
 	kind: BillingEvidenceBundlePayload['kind'];

@@ -16,7 +16,7 @@ package rootfsexport
 
 const (
 	Port               = 2224
-	Path               = "/v1/export/rootfs"
+	Path               = "/export/rootfs"
 	StatusTrailer      = "X-Snapflow-Export-Status"
 	ContentBytesHeader = "X-Snapflow-Export-Content-Bytes"
 	StatusComplete     = "complete"

@@ -3873,6 +3873,23 @@
       "name": "billing_evidence_bundle",
       "schema": "public",
       "columns": {
+        "computedRevision": {
+          "name": "computedRevision",
+          "type": "char(40)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 40,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "character"
+        },
         "createdAt": {
           "name": "createdAt",
           "type": "timestamptz(3)",
@@ -3974,23 +3991,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "character"
-        },
-        "schemaVersion": {
-          "name": "schemaVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
         }
       },
       "indexes": [
@@ -4033,13 +4033,7 @@
           "unique": true
         }
       ],
-      "checks": [
-        {
-          "name": "CHK_billing_evidence_bundle_version",
-          "expression": "\"schemaVersion\" = 1",
-          "definition": "check (\"schemaVersion\" = 1)"
-        }
-      ],
+      "checks": [],
       "triggers": [],
       "foreignKeys": {
         "FK_billing_evidence_bundle_line": {
@@ -4444,6 +4438,23 @@
       "name": "billing_ledger_transaction",
       "schema": "public",
       "columns": {
+        "computedRevision": {
+          "name": "computedRevision",
+          "type": "char(40)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 40,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "character"
+        },
         "createdAt": {
           "name": "createdAt",
           "type": "timestamptz(3)",
@@ -4596,23 +4607,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
-        },
-        "sourceVersion": {
-          "name": "sourceVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
         }
       },
       "indexes": [
@@ -4623,7 +4617,7 @@
           "keyName": "IDX_billing_ledger_transaction_source",
           "primary": false,
           "unique": false,
-          "expression": "create unique index \"IDX_billing_ledger_transaction_source\" on \"billing_ledger_transaction\" (\"sourceType\", \"sourceReference\", \"sourceVersion\")"
+          "expression": "create unique index \"IDX_billing_ledger_transaction_source\" on \"billing_ledger_transaction\" (\"sourceType\", \"sourceReference\")"
         },
         {
           "columnNames": [
@@ -4636,13 +4630,7 @@
           "unique": true
         }
       ],
-      "checks": [
-        {
-          "name": "CHK_billing_ledger_transaction_version",
-          "expression": "\"sourceVersion\" > 0",
-          "definition": "check (\"sourceVersion\" > 0)"
-        }
-      ],
+      "checks": [],
       "triggers": [
         {
           "name": "billing_ledger_immutable",
@@ -4705,6 +4693,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "decimal"
+        },
+        "computedRevision": {
+          "name": "computedRevision",
+          "type": "char(40)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 40,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "character"
         },
         "createdAt": {
           "name": "createdAt",
@@ -4807,23 +4812,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "uuid"
-        },
-        "policyVersion": {
-          "name": "policyVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
         },
         "reasonCode": {
           "name": "reasonCode",
@@ -4958,6 +4946,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "computedRevision": {
+          "name": "computedRevision",
+          "type": "char(40)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 40,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "character"
         },
         "consumedQuantities": {
           "name": "consumedQuantities",
@@ -5316,23 +5321,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "schemaVersion": {
-          "name": "schemaVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "serviceThrough": {
           "name": "serviceThrough",
           "type": "timestamptz(3)",
@@ -5383,23 +5371,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
-        },
-        "sourceVersion": {
-          "name": "sourceVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
         }
       },
       "indexes": [
@@ -5493,7 +5464,7 @@
           "keyName": "IDX_billing_line_source",
           "primary": false,
           "unique": false,
-          "expression": "create unique index \"IDX_billing_line_source\" on \"billing_line_item\" (\"sourceType\", \"sourceId\", \"sourceVersion\")"
+          "expression": "create unique index \"IDX_billing_line_source\" on \"billing_line_item\" (\"sourceType\", \"sourceId\")"
         },
         {
           "columnNames": [
@@ -5578,22 +5549,22 @@
       "name": "billing_line_quarantine",
       "schema": "public",
       "columns": {
-        "auditPolicyVersion": {
-          "name": "auditPolicyVersion",
-          "type": "int",
+        "computedRevision": {
+          "name": "computedRevision",
+          "type": "char(40)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
           "unique": false,
-          "length": null,
+          "length": 40,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "integer"
+          "mappedType": "character"
         },
         "evidenceRoot": {
           "name": "evidenceRoot",
@@ -10900,23 +10871,6 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "apiVersion": {
-          "name": "apiVersion",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": "'1'",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "appVersion": {
           "name": "appVersion",
           "type": "varchar",
@@ -12918,23 +12872,6 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "policyVersion": {
-          "name": "policyVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "1",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "probationEndsAt": {
           "name": "probationEndsAt",
           "type": "timestamptz(3)",
@@ -12968,23 +12905,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "datetime"
-        },
-        "qualificationPolicyVersion": {
-          "name": "qualificationPolicyVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
         },
         "qualificationReasons": {
           "name": "qualificationReasons",
@@ -13657,23 +13577,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "suiteVersion": {
-          "name": "suiteVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "trigger": {
           "name": "trigger",
           "type": "varchar",
@@ -13761,8 +13664,8 @@
         },
         {
           "name": "CHK_machine_benchmark_shape",
-          "expression": "\"suiteVersion\" > 0 and \"cpu\" > 0 and \"memoryGib\" > 0 and \"gpu\" >= 0 and (\"diskGib\" > 0 or \"state\" = 'deferred')",
-          "definition": "check (\"suiteVersion\" > 0 and \"cpu\" > 0 and \"memoryGib\" > 0 and \"gpu\" >= 0 and (\"diskGib\" > 0 or \"state\" = 'deferred'))"
+          "expression": "\"cpu\" > 0 and \"memoryGib\" > 0 and \"gpu\" >= 0 and (\"diskGib\" > 0 or \"state\" = 'deferred')",
+          "definition": "check (\"cpu\" > 0 and \"memoryGib\" > 0 and \"gpu\" >= 0 and (\"diskGib\" > 0 or \"state\" = 'deferred'))"
         },
         {
           "name": "CHK_machine_benchmark_state",
@@ -16118,23 +16021,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "policyVersion": {
-          "name": "policyVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "qualificationClass": {
           "name": "qualificationClass",
           "type": "varchar",
@@ -16219,23 +16105,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "json"
-        },
-        "schemaVersion": {
-          "name": "schemaVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
         },
         "state": {
           "name": "state",
@@ -16328,14 +16197,14 @@
           "definition": "check (\"expiresAt\" > \"issuedAt\")"
         },
         {
+          "name": "CHK_machine_qualification_challenge_session_generation",
+          "expression": "\"machineSessionGeneration\" > 0",
+          "definition": "check (\"machineSessionGeneration\" > 0)"
+        },
+        {
           "name": "CHK_machine_qualification_challenge_state",
           "expression": "\"state\" in ('pending', 'accepted', 'rejected', 'expired')",
           "definition": "check (\"state\" in ('pending', 'accepted', 'rejected', 'expired'))"
-        },
-        {
-          "name": "CHK_machine_qualification_challenge_versions",
-          "expression": "\"schemaVersion\" > 0 and \"policyVersion\" > 0 and \"machineSessionGeneration\" > 0",
-          "definition": "check (\"schemaVersion\" > 0 and \"policyVersion\" > 0 and \"machineSessionGeneration\" > 0)"
         }
       ],
       "triggers": [],
@@ -16484,23 +16353,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
-        },
-        "evaluatorPolicyVersion": {
-          "name": "evaluatorPolicyVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
         },
         "id": {
           "name": "id",
@@ -16687,11 +16539,6 @@
         }
       ],
       "checks": [
-        {
-          "name": "CHK_machine_qualification_evidence_policy",
-          "expression": "\"evaluatorPolicyVersion\" > 0",
-          "definition": "check (\"evaluatorPolicyVersion\" > 0)"
-        },
         {
           "name": "CHK_machine_qualification_evidence_verdict",
           "expression": "\"verdict\" in ('accepted', 'rejected')",
@@ -26553,6 +26400,23 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "computedRevision": {
+          "name": "computedRevision",
+          "type": "char(40)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 40,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "character"
+        },
         "corroboratedAt": {
           "name": "corroboratedAt",
           "type": "timestamptz(3)",
@@ -26944,23 +26808,6 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
-        "policyVersion": {
-          "name": "policyVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "1",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "receiptCount": {
           "name": "receiptCount",
           "type": "int",
@@ -27254,8 +27101,8 @@
         },
         {
           "name": "CHK_sandbox_billable_usage_generation",
-          "expression": "\"assignmentGeneration\" > 0 and \"policyVersion\" > 0",
-          "definition": "check (\"assignmentGeneration\" > 0 and \"policyVersion\" > 0)"
+          "expression": "\"assignmentGeneration\" > 0",
+          "definition": "check (\"assignmentGeneration\" > 0)"
         },
         {
           "name": "CHK_sandbox_billable_usage_window",

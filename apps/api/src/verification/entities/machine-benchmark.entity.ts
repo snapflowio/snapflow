@@ -78,7 +78,7 @@ const digestColumn = (fieldName: string) =>
 })
 @Check({
 	name: 'CHK_machine_benchmark_shape',
-	expression: `"suiteVersion" > 0 and "cpu" > 0 and "memoryGib" > 0 and "gpu" >= 0 and ("diskGib" > 0 or "state" = '${BenchmarkState.DEFERRED}')`,
+	expression: `"cpu" > 0 and "memoryGib" > 0 and "gpu" >= 0 and ("diskGib" > 0 or "state" = '${BenchmarkState.DEFERRED}')`,
 })
 export class MachineBenchmark {
 	@PrimaryKey({
@@ -117,9 +117,6 @@ export class MachineBenchmark {
 		default: BenchmarkState.PENDING,
 	})
 	state: BenchmarkState = BenchmarkState.PENDING;
-
-	@Property(integerColumn('suiteVersion'))
-	suiteVersion: number;
 
 	@Property(digestColumn('nonce'))
 	nonce: string;

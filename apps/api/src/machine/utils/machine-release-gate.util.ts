@@ -18,3 +18,11 @@ export function outdatedReleaseReason(
 	if (version !== null && !lt(version, minimumVersion)) return null;
 	return `Snapflow ${releaseVersion ?? 'with an unknown release'} is older than ${minimumVersion}, the oldest release that may take sandboxes. Update Snapflow on this machine to resume.`;
 }
+
+export function predatesMinimumRelease(
+	reportedVersion: string,
+	minimumVersion: string
+): boolean {
+	const release = valid(reportedVersion);
+	return release !== null && lt(release, minimumVersion);
+}

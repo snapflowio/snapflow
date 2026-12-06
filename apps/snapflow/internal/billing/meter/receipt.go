@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	signatureDomain        = "snapflow.machine-usage.v1"
+	signatureDomain        = "snapflow.machine-usage"
 	pendingSignature       = "pending"
 	genesisDigestCharacter = "0"
 	decimalBase            = 10

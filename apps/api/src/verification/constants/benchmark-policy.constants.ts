@@ -21,8 +21,6 @@ const MEBIBYTE = 1024 * 1024;
 const GIBIBYTE = 1024 * MEBIBYTE;
 const SPEEDTEST_TOKEN_BUDGET_GIB = 128;
 
-export const BENCHMARK_SUITE_VERSION = 1;
-
 export const GUEST_RELEASE = {
 	REPOSITORY: 'snapflowio/platform',
 	ARTIFACT_ANNOTATION: 'io.snapflow.platform.artifact',
@@ -38,7 +36,7 @@ export const GUEST_RELEASE = {
 } as const;
 
 export const BENCHMARK_PROTOCOL = {
-	DOMAIN: 'snapflow-machine-benchmark-v1',
+	DOMAIN: 'snapflow-machine-benchmark',
 	NONCE_BYTES: 32,
 	DIGEST_BYTES: 32,
 	CHACHA20_KEY_BYTES: 32,
@@ -52,7 +50,7 @@ export const BENCHMARK_PROTOCOL = {
 	GEMM_ELEMENT_OFFSET: 4,
 	GEMM_ELEMENT_BYTES: 4,
 	SAMPLE_INDEX_BYTES: 8,
-	SPEEDTEST_RECEIPT_DOMAIN: 'snapflow.speedtest-receipt.v1',
+	SPEEDTEST_RECEIPT_DOMAIN: 'snapflow.speedtest-receipt',
 } as const;
 
 export const BENCHMARK_LABEL = {
@@ -140,13 +138,11 @@ export const BENCHMARK_PARAMETERS: Readonly<BenchmarkParameters> = {
 };
 
 export const SPEEDTEST_TOKEN = {
-	SIGNATURE_DOMAIN: 'snapflow.speedtest-token.v1',
+	SIGNATURE_DOMAIN: 'snapflow.speedtest-token',
 	KEY_DERIVATION_DOMAIN: 'speedtest-token-signing',
-	KEY_DERIVATION_SUBJECT: 'ed25519-seed-v1',
-	VERSION: 1,
+	KEY_DERIVATION_SUBJECT: 'ed25519-seed',
 	BYTE_BUDGET: BigInt(SPEEDTEST_TOKEN_BUDGET_GIB) * BigInt(GIBIBYTE),
 	KEY_SEPARATOR: '.',
-	VERSION_BYTES: 1,
 	UUID_BYTES: 16,
 	UINT64_BYTES: 8,
 	ED25519_SEED_BYTES: 32,

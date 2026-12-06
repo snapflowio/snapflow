@@ -12,6 +12,7 @@ import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { USAGE_FINALIZATION_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
+import { BUILD_PROVENANCE } from '../../../config/constants/build-provenance.constants';
 import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { Machine } from '../../../machine/entities/machine.entity';
@@ -20,7 +21,6 @@ import { priceUsage } from '../../../marketplace/utils/pricing/pricing.util';
 import {
 	INITIAL_RECONCILE_ATTEMPTS,
 	INITIAL_USAGE_RECEIPT_COUNT,
-	USAGE_ACCOUNTING_POLICY_VERSION,
 	USAGE_ZERO_QUANTITY,
 } from '../../../usage/constants/usage-accounting.constants';
 import { SandboxBillableUsage } from '../../../usage/entities/sandbox-billable-usage.entity';
@@ -131,7 +131,7 @@ export class UsageBillingService implements UsagePeriodFinalizer {
 			hostChargeMicroUsd: price.hostMicroUsd.toString(),
 			markupChargeMicroUsd: price.markupMicroUsd.toString(),
 			totalChargeMicroUsd: price.grossMicroUsd.toString(),
-			policyVersion: USAGE_ACCOUNTING_POLICY_VERSION,
+			computedRevision: BUILD_PROVENANCE.sourceRevision,
 			evidenceStatus: BillingEvidenceStatus.PENDING,
 			corroboratedAt: null,
 			observedComputeMillis: USAGE_ZERO_QUANTITY,

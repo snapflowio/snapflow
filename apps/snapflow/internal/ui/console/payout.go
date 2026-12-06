@@ -40,7 +40,7 @@ func newPayoutAcceptCommand(application *App) *cobra.Command {
 	}
 	var address string
 	run := application.action(command, func(console *cli.Console) error {
-		return runPayoutAccept(console, options, address)
+		return runPayoutAccept(command.Context(), console, options, address)
 	})
 	command.RunE = func(command *cobra.Command, arguments []string) error {
 		address = arguments[0]
@@ -52,7 +52,7 @@ func newPayoutAcceptCommand(application *App) *cobra.Command {
 	return command
 }
 
-func runPayoutAccept(console *cli.Console, options payoutAcceptOptions, value string) error {
+func runPayoutAccept(ctx context.Context, console *cli.Console, options payoutAcceptOptions, value string) error {
 	address, err := state.ParsePayoutAddress(value)
 	if err != nil {
 		return cli.ConfigurationFailure(err)
@@ -64,7 +64,7 @@ func runPayoutAccept(console *cli.Console, options payoutAcceptOptions, value st
 	if err := confirm(console, options.yes, text.PayoutAcceptConfirm(address.Hex())); err != nil {
 		return err
 	}
-	result, err := local.AcceptPayoutAddress(configuration, address)
+	result, err := local.AcceptPayoutAddress(ctx, configuration, address)
 	if err != nil {
 		return err
 	}

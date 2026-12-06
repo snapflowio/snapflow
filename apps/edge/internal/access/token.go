@@ -20,12 +20,10 @@ import (
 )
 
 const (
-	tokenVersion       = 1
 	tokenUUIDBytes     = 16
 	tokenNonceBytes    = 16
 	tokenExpiryBytes   = 8
-	tokenVersionOffset = 0
-	tokenBackendOffset = tokenVersionOffset + 1
+	tokenBackendOffset = 0
 	tokenSessionOffset = tokenBackendOffset + tokenUUIDBytes
 	tokenExpiryOffset  = tokenSessionOffset + tokenUUIDBytes
 	tokenNonceOffset   = tokenExpiryOffset + tokenExpiryBytes
@@ -39,7 +37,6 @@ func (gate *Gate) signToken(
 	expiresAt time.Time,
 ) (string, error) {
 	token := make([]byte, tokenSignedBytes)
-	token[tokenVersionOffset] = tokenVersion
 	copy(token[tokenBackendOffset:tokenSessionOffset], backendID[:])
 	copy(token[tokenSessionOffset:tokenExpiryOffset], sessionID[:])
 	binary.BigEndian.PutUint64(
@@ -68,8 +65,7 @@ func (gate *Gate) verifyToken(
 	token, err := base64.RawURLEncoding.DecodeString(encoded)
 	if err != nil ||
 		len(token) != tokenSignedBytes ||
-		base64.RawURLEncoding.EncodeToString(token) != encoded ||
-		token[tokenVersionOffset] != tokenVersion {
+		base64.RawURLEncoding.EncodeToString(token) != encoded {
 		return time.Time{}, uuid.Nil, false
 	}
 	signature, err := gate.mac(token[:tokenPayloadBytes])

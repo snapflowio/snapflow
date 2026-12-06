@@ -73,8 +73,8 @@ func Status(ctx context.Context, cfg StatusConfig) StatusResult {
 	}
 	result.inspectRegistration(ctx, configuration)
 	result.inspectPaymentHolds(ctx, configuration)
-	result.inspectPayoutAddress(configuration)
-	result.inspectEscrowDomain(configuration)
+	result.inspectPayoutAddress(ctx, configuration)
+	result.inspectEscrowDomain(ctx, configuration)
 	result.inspectControlPlane(ctx, configuration, cfg.Version)
 	result.inspectDaemon(ctx, configuration)
 	result.inspectRelease(configuration)

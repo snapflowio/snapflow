@@ -260,6 +260,5 @@ function toLineDto(
 		reconciledAt: toIsoStringOrUndefined(line.reconciledAt),
 		sourceType: line.sourceType,
 		sourceId: line.sourceId,
-		schemaVersion: line.schemaVersion,
 	};
 }

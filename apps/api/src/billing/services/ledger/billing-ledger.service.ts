@@ -13,6 +13,7 @@ import { Injectable } from '@nestjs/common';
 import { BILLING_LEDGER_SOURCE_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
 import { moneyToScaledInteger } from '../../../common/utils/fixed-point.util';
+import { BUILD_PROVENANCE } from '../../../config/constants/build-provenance.constants';
 import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import {
@@ -48,7 +49,6 @@ export interface BillingLedgerPostingEntry {
 export interface BillingLedgerPosting {
 	sourceType: string;
 	sourceReference: string;
-	sourceVersion: number;
 	descriptionCode: string;
 	effectiveAt: Date;
 	metadata?: Record<string, unknown>;
@@ -67,7 +67,6 @@ export class BillingLedgerService {
 		const existing = await manager.findOne(BillingLedgerTransaction, {
 			sourceType: posting.sourceType,
 			sourceReference: posting.sourceReference,
-			sourceVersion: posting.sourceVersion,
 		});
 		if (existing) {
 			if (existing.postingHash !== postingHash) {
@@ -88,7 +87,7 @@ export class BillingLedgerService {
 		transaction.id = randomUUID();
 		transaction.sourceType = posting.sourceType;
 		transaction.sourceReference = posting.sourceReference;
-		transaction.sourceVersion = posting.sourceVersion;
+		transaction.computedRevision = BUILD_PROVENANCE.sourceRevision;
 		transaction.postingHash = postingHash;
 		transaction.descriptionCode = posting.descriptionCode;
 		transaction.effectiveAt = posting.effectiveAt;
@@ -151,7 +150,7 @@ export class BillingLedgerService {
 	}
 
 	private assertBalanced(posting: BillingLedgerPosting): void {
-		if (posting.sourceVersion <= 0 || posting.entries.length < 2) {
+		if (posting.entries.length < 2) {
 			throw new Error('Billing ledger posting is incomplete');
 		}
 		const totals = new Map<LedgerSide, bigint>([
@@ -200,7 +199,6 @@ export class BillingLedgerService {
 		const sourceKey = JSON.stringify([
 			posting.sourceType,
 			posting.sourceReference,
-			posting.sourceVersion,
 		]);
 		await lockAdvisoryKey(
 			manager,

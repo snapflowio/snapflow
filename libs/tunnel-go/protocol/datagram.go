@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	datagramHeaderBytes           = 42
+	datagramHeaderBytes           = 41
 	MaxUDPApplicationPayloadBytes = 65_507
 	maxProxyV2HeaderBytes         = 52
 	MaxUDPMessageBytes            = MaxUDPApplicationPayloadBytes + maxProxyV2HeaderBytes
@@ -96,15 +96,14 @@ func (d Datagram) MarshalBinary() ([]byte, error) {
 		return nil, err
 	}
 	frame := make([]byte, datagramHeaderBytes+len(d.Payload))
-	frame[0] = Version
-	frame[1] = byte(d.Direction)
-	copy(frame[2:18], d.BackendID[:])
-	binary.BigEndian.PutUint32(frame[18:22], d.AssignmentGeneration)
-	binary.BigEndian.PutUint64(frame[22:30], d.FlowID)
-	binary.BigEndian.PutUint32(frame[30:34], d.DatagramID)
-	binary.BigEndian.PutUint32(frame[34:38], d.FragmentOffset)
-	binary.BigEndian.PutUint32(frame[38:42], d.TotalLength)
-	copy(frame[42:], d.Payload)
+	frame[0] = byte(d.Direction)
+	copy(frame[1:17], d.BackendID[:])
+	binary.BigEndian.PutUint32(frame[17:21], d.AssignmentGeneration)
+	binary.BigEndian.PutUint64(frame[21:29], d.FlowID)
+	binary.BigEndian.PutUint32(frame[29:33], d.DatagramID)
+	binary.BigEndian.PutUint32(frame[33:37], d.FragmentOffset)
+	binary.BigEndian.PutUint32(frame[37:41], d.TotalLength)
+	copy(frame[41:], d.Payload)
 	return frame, nil
 }
 
@@ -119,18 +118,15 @@ func ParseDatagram(frame []byte) (Datagram, error) {
 			datagramHeaderBytes+MaxUDPMessageBytes,
 		)
 	}
-	if frame[0] != Version {
-		return Datagram{}, fmt.Errorf("unsupported datagram version %d", frame[0])
-	}
 	datagram := Datagram{
-		Direction:            DatagramDirection(frame[1]),
-		BackendID:            uuid.UUID(frame[2:18]),
-		AssignmentGeneration: binary.BigEndian.Uint32(frame[18:22]),
-		FlowID:               binary.BigEndian.Uint64(frame[22:30]),
-		DatagramID:           binary.BigEndian.Uint32(frame[30:34]),
-		FragmentOffset:       binary.BigEndian.Uint32(frame[34:38]),
-		TotalLength:          binary.BigEndian.Uint32(frame[38:42]),
-		Payload:              append([]byte(nil), frame[42:]...),
+		Direction:            DatagramDirection(frame[0]),
+		BackendID:            uuid.UUID(frame[1:17]),
+		AssignmentGeneration: binary.BigEndian.Uint32(frame[17:21]),
+		FlowID:               binary.BigEndian.Uint64(frame[21:29]),
+		DatagramID:           binary.BigEndian.Uint32(frame[29:33]),
+		FragmentOffset:       binary.BigEndian.Uint32(frame[33:37]),
+		TotalLength:          binary.BigEndian.Uint32(frame[37:41]),
+		Payload:              append([]byte(nil), frame[41:]...),
 	}
 	if err := datagram.Validate(); err != nil {
 		return Datagram{}, err

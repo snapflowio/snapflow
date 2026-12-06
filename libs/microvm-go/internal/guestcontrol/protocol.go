@@ -25,19 +25,21 @@ import (
 )
 
 const (
+	SessionRoute            = "session"
+	ReadyRoute              = "ready"
+	WorkloadReadyRoute      = "workload/ready"
+	RestoreRoute            = "restore"
+	ForkPrepareRoute        = "fork/prepare"
+	ForkResumeRoute         = "fork/resume"
+	SecretsApplyRoute       = "secrets/apply"
+	HostsApplyRoute         = "hosts/apply"
+	VolumesFreezeRoute      = "volumes/freeze"
+	VolumesThawRoute        = "volumes/thaw"
+	VolumesFreezeRenewRoute = "volumes/freeze/renew"
+)
+
+const (
 	Port                       = 2223
-	ProtocolVersion            = 1
-	SessionPath                = "/v1/session"
-	ReadyPath                  = "/v1/ready"
-	WorkloadReadyPath          = "/v1/workload/ready"
-	RestorePath                = "/v1/restore"
-	ForkPreparePath            = "/v1/fork/prepare"
-	ForkResumePath             = "/v1/fork/resume"
-	SecretsApplyPath           = "/v1/secrets/apply"
-	HostsApplyPath             = "/v1/hosts/apply"
-	VolumesFreezePath          = "/v1/volumes/freeze"
-	VolumesThawPath            = "/v1/volumes/thaw"
-	VolumesFreezeRenewPath     = "/v1/volumes/freeze/renew"
 	WorkloadSecretsPath        = "/run/microvm-go/workload-secrets.json"
 	WorkloadSecretsAppliedPath = "/run/microvm-go/workload-secrets.applied"
 	WorkloadInitPath           = "/run/microvm-go/workload-init.json"
@@ -50,19 +52,10 @@ const (
 	GuestSessionHeader             = "X-Snapflow-Guest-Session"
 	MachineSessionHeader           = "X-Snapflow-Host-Session"
 	GuestSessionSignatureAlgorithm = "ed25519"
-	GuestSessionSignatureDomain    = "snapflow.guest.session.v1"
+	GuestSessionSignatureDomain    = "snapflow.guest.session"
 	GuestSessionInvalidCode        = "GUEST_SESSION_INVALID"
 	SessionRenewalMargin           = time.Minute
 )
-
-func ProtocolFeatures() []string {
-	return []string{
-		"typed-problems-v1",
-		"digest-receipts-v1",
-		"identity-bound-session-v1",
-		"managed-hosts-v1",
-	}
-}
 
 type HostsEntry struct {
 	Address string   `json:"address"`
@@ -97,24 +90,21 @@ func (r FreezeVolumesRequest) Validate() error {
 }
 
 type SessionRequest struct {
-	MinimumProtocolVersion int      `json:"minimumProtocolVersion"`
-	MaximumProtocolVersion int      `json:"maximumProtocolVersion"`
-	Features               []string `json:"features"`
-	MachineSessionID       string   `json:"machineSessionId"`
+	ProtocolVersion  int    `json:"protocolVersion"`
+	MachineSessionID string `json:"machineSessionId"`
 }
 
 type SessionIdentity struct {
-	ProtocolVersion  int      `json:"protocolVersion"`
-	Features         []string `json:"features"`
-	BuildDigest      string   `json:"buildDigest"`
-	BootID           string   `json:"bootId"`
-	InstanceID       string   `json:"instanceId"`
-	GenerationID     string   `json:"generationId"`
-	MachineSessionID string   `json:"machineSessionId"`
-	GuestSessionID   string   `json:"guestSessionId"`
-	GuestPublicKey   string   `json:"guestPublicKey"`
-	GuestKeyID       string   `json:"guestKeyId"`
-	ExpiresAt        string   `json:"expiresAt"`
+	ProtocolVersion  int    `json:"protocolVersion"`
+	BuildDigest      string `json:"buildDigest"`
+	BootID           string `json:"bootId"`
+	InstanceID       string `json:"instanceId"`
+	GenerationID     string `json:"generationId"`
+	MachineSessionID string `json:"machineSessionId"`
+	GuestSessionID   string `json:"guestSessionId"`
+	GuestPublicKey   string `json:"guestPublicKey"`
+	GuestKeyID       string `json:"guestKeyId"`
+	ExpiresAt        string `json:"expiresAt"`
 }
 
 type SessionResponse struct {

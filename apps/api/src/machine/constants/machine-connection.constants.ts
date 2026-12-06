@@ -8,6 +8,6 @@
  */
 
 export const MACHINE_CONNECTION_TOKEN_DOMAIN =
-	'snapflow.machine-connection-token.v1';
+	'snapflow.machine-connection-token';
 
 export const MACHINE_REMOVED_CODE = 'machine_removed';

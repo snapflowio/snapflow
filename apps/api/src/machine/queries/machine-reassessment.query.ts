@@ -17,7 +17,6 @@ const DUE_MACHINES_SQL = `SELECT machine.id
 	WHERE machine.state <> ?
 		AND (
 			assessment."machineId" IS NULL
-			OR assessment."policyVersion" <> ?
 			OR assessment."assessedAt" < transaction_timestamp() - (? * interval '1 minute')
 			OR assessment."restrictedUntil" BETWEEN assessment."assessedAt" AND transaction_timestamp()
 			OR assessment."probationEndsAt" BETWEEN assessment."assessedAt" AND transaction_timestamp()
@@ -31,7 +30,6 @@ export async function machinesDueForReassessment(
 ): Promise<string[]> {
 	const rows = await manager.execute<{ id: string }[]>(DUE_MACHINES_SQL, [
 		MachineState.DECOMMISSIONED,
-		MACHINE_TRUST_POLICY.version,
 		MACHINE_TRUST_POLICY.reassessmentIntervalMinutes,
 		MACHINE_TRUST_POLICY.reassessmentBatchSize,
 	]);

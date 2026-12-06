@@ -149,11 +149,7 @@ const groups = $derived(
 		{#if listing.benchmarkHistory.length > 0}
 			<KeyValueList label="Benchmark history">
 				{#each listing.benchmarkHistory as passed (passed.completedAt)}
-					<KeyValueRow
-						label={formatResourceShape(passed.shape)}
-						info={`Suite version ${passed.suiteVersion}`}
-						align="end"
-					>
+					<KeyValueRow label={formatResourceShape(passed.shape)} align="end">
 						<Timestamp value={passed.completedAt} />
 					</KeyValueRow>
 				{/each}

@@ -1242,7 +1242,6 @@ export type BenchmarkFailureDetail = {
 export type BenchmarkMachinePayload = {
     benchmarkId: string;
     nonce: string;
-    suiteVersion: number;
     profile: BenchmarkProfile;
     shape: BenchmarkShape;
     /**
@@ -1440,7 +1439,6 @@ export type BillingLineItemDto = {
     reconciledAt?: string;
     sourceType: string;
     sourceId: string;
-    schemaVersion: number;
 };
 
 export type BillingLineItemPageDto = {
@@ -2645,7 +2643,6 @@ export type EdgeBindingAcknowledgementDto = {
 };
 
 export type EdgeCapacityProfileDto = {
-    version: number;
     tunnels: number;
     httpRequests: number;
     httpConnections: number;
@@ -2658,7 +2655,6 @@ export type EdgeCapacityProfileDto = {
 };
 
 export type EdgeCapacitySnapshotDto = {
-    version: number;
     tunnels: number;
     httpRequests: number;
     httpConnections: number;
@@ -3973,7 +3969,6 @@ export const JobErrorCode = {
 export type JobErrorCode = typeof JobErrorCode[keyof typeof JobErrorCode];
 
 export type JobExecutionResultDto = {
-    schemaVersion: 1;
     outcome: 'succeeded' | 'failed';
     phase: JobLifecyclePhase;
     errorCode: JobErrorCode;
@@ -4270,10 +4265,6 @@ export type Machine = {
      */
     updatedAt: string;
     /**
-     * The machine control-plane protocol version
-     */
-    apiVersion: string;
-    /**
      * The machine release version
      */
     appVersion?: string;
@@ -4307,7 +4298,6 @@ export type MachineBenchmark = {
     id: string;
     trigger: BenchmarkTrigger;
     state: BenchmarkState;
-    suiteVersion: number;
     /**
      * Consecutive automatic attempts, counting this one
      */
@@ -4419,7 +4409,6 @@ export type MachineConnectionReport = {
 };
 
 export type MachineControlPolicyDto = {
-    schemaVersion: number;
     revision: number;
     issuedAt: string;
     expiresAt: string;
@@ -4817,10 +4806,6 @@ export type MachineFull = {
      */
     updatedAt: string;
     /**
-     * The machine control-plane protocol version
-     */
-    apiVersion: string;
-    /**
      * The machine release version
      */
     appVersion?: string;
@@ -4981,7 +4966,6 @@ export type MachineHostSettingsDocument = {
      * Most signed but unclaimed value, in USDC base units, a payment channel may carry before the machine holds its sandbox; null keeps the default of 25 USDC
      */
     maxUnclaimedFloat: string | null;
-    schemaVersion: number;
     traffic: MachineTrafficPolicy;
     /**
      * Public IPv4 addresses the platform sees this machine connect from; sandboxes must not reach them, since they lead back to the host's router and its port forwards
@@ -5126,10 +5110,6 @@ export type MachineIdentityStatus = {
      * The last update timestamp of the machine
      */
     updatedAt: string;
-    /**
-     * The machine control-plane protocol version
-     */
-    apiVersion: string;
     /**
      * The machine release version
      */
@@ -5316,7 +5296,6 @@ export type MachineOffer = {
 
 export type MachinePassedBenchmark = {
     completedAt: string;
-    suiteVersion: number;
     /**
      * Inventory the benchmark measured and verified
      */
@@ -5440,8 +5419,6 @@ export type MachineQualificationEvidenceEnvelope = {
 };
 
 export type MachineQualificationEvidencePayload = {
-    schemaVersion: 1;
-    policyVersion: number;
     audience: string;
     challengeId: string;
     requestDigest: string;
@@ -5462,8 +5439,6 @@ export type MachineQualificationEvidencePayload = {
 };
 
 export type MachineQualificationRequest = {
-    schemaVersion: 1;
-    policyVersion: number;
     audience: string;
     challengeId: string;
     machineId: string;
@@ -5743,10 +5718,6 @@ export type MachineSettlementChannel = {
 };
 
 export type MachineSettlementDocument = {
-    /**
-     * Version of this document shape
-     */
-    schemaVersion: number;
     digest: string;
     domain: EscrowDomain;
     windows: EscrowWindows;
@@ -12135,6 +12106,30 @@ export type GetMachineDesiredStateResponses = {
 
 export type GetMachineDesiredStateResponse = GetMachineDesiredStateResponses[keyof GetMachineDesiredStateResponses];
 
+export type EnrollMachineData = {
+    body: EnrollMachine;
+    path?: never;
+    query?: never;
+    url: '/machines/enrollment';
+};
+
+export type EnrollMachineErrors = {
+    /**
+     * The enrollment key is invalid, expired or revoked
+     */
+    401: unknown;
+    /**
+     * The single-use key was already spent, or the keys are registered elsewhere
+     */
+    409: unknown;
+};
+
+export type EnrollMachineResponses = {
+    200: MachineEnrollment;
+};
+
+export type EnrollMachineResponse = EnrollMachineResponses[keyof EnrollMachineResponses];
+
 export type ListMachineEnrollmentKeysData = {
     body?: never;
     path?: never;
@@ -12175,30 +12170,6 @@ export type RevokeMachineEnrollmentKeyResponses = {
 };
 
 export type RevokeMachineEnrollmentKeyResponse = RevokeMachineEnrollmentKeyResponses[keyof RevokeMachineEnrollmentKeyResponses];
-
-export type EnrollMachineData = {
-    body: EnrollMachine;
-    path?: never;
-    query?: never;
-    url: '/machines/enrollment/v1';
-};
-
-export type EnrollMachineErrors = {
-    /**
-     * The enrollment key is invalid, expired or revoked
-     */
-    401: unknown;
-    /**
-     * The single-use key was already spent, or the keys are registered elsewhere
-     */
-    409: unknown;
-};
-
-export type EnrollMachineResponses = {
-    200: MachineEnrollment;
-};
-
-export type EnrollMachineResponse = EnrollMachineResponses[keyof EnrollMachineResponses];
 
 export type MachineHealthcheckData = {
     body: MachineHealthcheck;
@@ -12270,7 +12241,7 @@ export type ReportMachineAbuseSignalsData = {
     body: MachineAbuseReport;
     path?: never;
     query?: never;
-    url: '/machines/reports/v1/abuse-signals';
+    url: '/machines/reports/abuse-signals';
 };
 
 export type ReportMachineAbuseSignalsResponses = {
@@ -12283,7 +12254,7 @@ export type ReportMachineLocalBenchmarkData = {
     body: MachineLocalBenchmark;
     path?: never;
     query?: never;
-    url: '/machines/reports/v1/benchmark';
+    url: '/machines/reports/benchmark';
 };
 
 export type ReportMachineLocalBenchmarkResponses = {
@@ -12296,7 +12267,7 @@ export type ReportMachineConnectionsData = {
     body: MachineConnectionReport;
     path?: never;
     query?: never;
-    url: '/machines/reports/v1/connections';
+    url: '/machines/reports/connections';
 };
 
 export type ReportMachineConnectionsResponses = {
@@ -12309,7 +12280,7 @@ export type ReportMachineDiagnosticsData = {
     body: MachineDiagnostics;
     path?: never;
     query?: never;
-    url: '/machines/reports/v1/diagnostics';
+    url: '/machines/reports/diagnostics';
 };
 
 export type ReportMachineDiagnosticsErrors = {
@@ -12329,7 +12300,7 @@ export type ReportMachinePaymentHoldsData = {
     body: MachinePaymentHolds;
     path?: never;
     query?: never;
-    url: '/machines/reports/v1/payment-holds';
+    url: '/machines/reports/payment-holds';
 };
 
 export type ReportMachinePaymentHoldsResponses = {
@@ -12342,7 +12313,7 @@ export type ReportMachineTrafficData = {
     body: MachineTrafficReport;
     path?: never;
     query?: never;
-    url: '/machines/reports/v1/traffic';
+    url: '/machines/reports/traffic';
 };
 
 export type ReportMachineTrafficErrors = {
@@ -12451,7 +12422,7 @@ export type RegisterMachinePayoutAddressData = {
     body: RegisterPayoutAddress;
     path?: never;
     query?: never;
-    url: '/machines/settlement/v1/payout-address';
+    url: '/machines/settlement/payout-address';
 };
 
 export type RegisterMachinePayoutAddressErrors = {
@@ -12483,7 +12454,7 @@ export type SettleMachineChannelsData = {
     body: SettleMachineChannels;
     path?: never;
     query?: never;
-    url: '/machines/settlement/v1/settlements';
+    url: '/machines/settlement/settlements';
 };
 
 export type SettleMachineChannelsErrors = {
@@ -12598,7 +12569,7 @@ export type GetMachineUpdateDecisionData = {
     query: {
         machineId: string;
     };
-    url: '/machines/updates/v1/decision';
+    url: '/machines/updates/decision';
 };
 
 export type GetMachineUpdateDecisionResponses = {

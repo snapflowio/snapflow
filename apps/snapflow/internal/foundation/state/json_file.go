@@ -20,6 +20,8 @@ import (
 
 const jsonIndent = "  "
 
+var errUndecodable = errors.New("the file does not decode")
+
 func ReadJSONFile(path string, limit int, value any) (bool, error) {
 	payload, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -32,7 +34,7 @@ func ReadJSONFile(path string, limit int, value any) (bool, error) {
 		return false, fmt.Errorf("the file exceeds its %d byte limit", limit)
 	}
 	if err := canonicaljson.DecodeStrict(payload, value); err != nil {
-		return false, fmt.Errorf("decode: %w", err)
+		return false, fmt.Errorf("%w: %w", errUndecodable, err)
 	}
 	return true, nil
 }

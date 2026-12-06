@@ -88,7 +88,6 @@ func sign(
 	metrics map[string]int,
 ) (*apiclient.MachineQualificationEvidenceEnvelope, error) {
 	payload := apiclient.MachineQualificationEvidencePayload{
-		SchemaVersion: apiclient.MachineQualificationEvidencePayloadSchemaVersionN1, PolicyVersion: request.PolicyVersion,
 		Audience: request.Audience, ChallengeId: request.ChallengeId, RequestDigest: requestDigest,
 		MachineId: request.MachineId, SessionId: request.SessionId,
 		SessionGeneration: request.SessionGeneration, MachineKeyId: request.MachineKeyId,

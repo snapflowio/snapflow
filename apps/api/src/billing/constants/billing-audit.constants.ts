@@ -54,8 +54,6 @@ export const BILLING_AUDIT_FAULT_DOMAIN: Record<
 	[BillingAuditFailure.AUDIT_EXCEPTION]: BillingAuditFaultDomain.PLATFORM,
 };
 
-export const BILLING_AUDIT_POLICY_VERSION = 1;
-
 export const BILLING_AUDIT_LIMITS = {
 	FAILURE_CODE: 64,
 	FAULT_DOMAIN: 16,

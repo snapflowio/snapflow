@@ -8,10 +8,7 @@
  */
 
 import type { MicroUsd } from '../../../common/values/micro-usd.value';
-import {
-	BILLING_LEDGER_SOURCE_VERSION,
-	BillingLedgerSide,
-} from '../../constants/billing.constants';
+import { BillingLedgerSide } from '../../constants/billing.constants';
 import type {
 	BillingLedgerAccountReference,
 	BillingLedgerPosting,
@@ -24,7 +21,6 @@ interface LedgerPostingSource {
 	sourceReference: string;
 	effectiveAt: Date;
 	metadata: Record<string, unknown>;
-	sourceVersion?: number;
 }
 
 export class LedgerPostingBuilder {
@@ -62,7 +58,6 @@ export class LedgerPostingBuilder {
 		return {
 			sourceType: this.source.sourceType,
 			sourceReference: this.source.sourceReference,
-			sourceVersion: this.source.sourceVersion ?? BILLING_LEDGER_SOURCE_VERSION,
 			descriptionCode: this.source.descriptionCode,
 			effectiveAt: this.source.effectiveAt,
 			metadata: this.source.metadata,

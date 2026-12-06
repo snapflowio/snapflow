@@ -58,7 +58,6 @@ function uuidBytes(uuid: string): Buffer {
 
 function speedtestTokenPayload(claims: SpeedtestTokenClaims): Buffer {
 	return Buffer.concat([
-		Uint8Array.of(SPEEDTEST_TOKEN.VERSION),
 		uuidBytes(claims.benchmarkId),
 		uint64BigEndian(
 			BigInt(Math.floor(claims.expiresAt.getTime() / MILLISECONDS_PER_SECOND))

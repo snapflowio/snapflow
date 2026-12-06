@@ -229,9 +229,6 @@ export function toMachineHostEarningsDto(
 export const machineSettlementDocumentSchema = contract(
 	'MachineSettlementDocument',
 	z.object({
-		schemaVersion: z
-			.int()
-			.meta({ description: 'Version of this document shape' }),
 		digest: z.string(),
 		domain: escrowDomainSchema,
 		windows: escrowWindowsSchema,

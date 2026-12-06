@@ -2673,6 +2673,20 @@ export const getMachineDesiredStateOptions = (options?: Options<GetMachineDesire
     queryKey: getMachineDesiredStateQueryKey(options)
 });
 
+export const enrollMachineMutation = (options?: Partial<Options<EnrollMachineData>>): MutationOptions<EnrollMachineResponse, DefaultError, Options<EnrollMachineData>> => {
+    const mutationOptions: MutationOptions<EnrollMachineResponse, DefaultError, Options<EnrollMachineData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await enrollMachine({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 export const listMachineEnrollmentKeysQueryKey = (options?: Options<ListMachineEnrollmentKeysData>) => createQueryKey('listMachineEnrollmentKeys', options);
 
 /**
@@ -2715,20 +2729,6 @@ export const revokeMachineEnrollmentKeyMutation = (options?: Partial<Options<Rev
     const mutationOptions: MutationOptions<RevokeMachineEnrollmentKeyResponse, DefaultError, Options<RevokeMachineEnrollmentKeyData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await revokeMachineEnrollmentKey({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-export const enrollMachineMutation = (options?: Partial<Options<EnrollMachineData>>): MutationOptions<EnrollMachineResponse, DefaultError, Options<EnrollMachineData>> => {
-    const mutationOptions: MutationOptions<EnrollMachineResponse, DefaultError, Options<EnrollMachineData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await enrollMachine({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

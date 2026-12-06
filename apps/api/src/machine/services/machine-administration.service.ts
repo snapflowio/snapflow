@@ -33,7 +33,6 @@ import { Volume } from '../../volume/entities/volume.entity';
 import { VolumeState } from '../../volume/enums/volume-state.enum';
 import { retiredVolumeOrganizationIds } from '../../volume/queries/volume-retirement.query';
 import {
-	JOB_MACHINE_API_VERSION,
 	MACHINE_DECOMMISSIONED_JOB_FAILURE,
 	MACHINE_IDENTITY_REVOKED_REASON,
 } from '../constants/machine.constants';
@@ -91,7 +90,6 @@ export class MachineAdministrationService {
 		const machine = new Machine({
 			organizationId: createMachineDto.organizationId,
 			name: createMachineDto.name,
-			apiVersion: JOB_MACHINE_API_VERSION,
 			appVersion: createMachineDto.appVersion,
 		});
 

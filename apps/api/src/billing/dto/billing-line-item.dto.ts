@@ -60,7 +60,6 @@ export const billingLineItemSchema = contract(
 		reconciledAt: z.iso.datetime().optional(),
 		sourceType: z.string(),
 		sourceId: z.string(),
-		schemaVersion: z.int(),
 	})
 );
 

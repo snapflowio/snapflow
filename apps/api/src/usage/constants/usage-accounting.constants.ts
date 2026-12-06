@@ -9,7 +9,6 @@
 
 import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 
-export const USAGE_ACCOUNTING_POLICY_VERSION = 1;
 export const USAGE_MONEY_SCALE = 0;
 export const USAGE_RESOURCE_SCALE = 6;
 export const USAGE_COUNTER_SCALE = 0;

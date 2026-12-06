@@ -139,6 +139,22 @@ func billingSchemaStatements() []string {
 			bytes INTEGER NOT NULL CHECK (bytes >= 0),
 			observed_at INTEGER NOT NULL
 		) STRICT`,
+		`CREATE TABLE machine_payout_address (
+			singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
+			pinned TEXT NOT NULL CHECK (length(pinned) = 42),
+			offered TEXT CHECK (length(offered) = 42),
+			proposed TEXT CHECK (length(proposed) = 42),
+			updated_at INTEGER NOT NULL
+		) STRICT`,
+		`CREATE TABLE machine_escrow_domain (
+			singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
+			pinned_chain_id INTEGER NOT NULL CHECK (pinned_chain_id > 0),
+			pinned_contract TEXT NOT NULL CHECK (length(pinned_contract) = 42),
+			offered_chain_id INTEGER CHECK (offered_chain_id > 0),
+			offered_contract TEXT CHECK (length(offered_contract) = 42),
+			updated_at INTEGER NOT NULL,
+			CHECK ((offered_chain_id IS NULL) = (offered_contract IS NULL))
+		) STRICT`,
 	}
 }
 
@@ -172,28 +188,22 @@ func (versions schemaVersions) unsupported(latest int) error {
 		versions.version, baselineSchemaVersion, latest)
 }
 
-func RequireReadableSchema(ctx context.Context, stateDirectory string) (resultErr error) {
-	database, err := openDatabaseReadOnly(ctx, stateDirectory)
+func RequireReadableSchema(ctx context.Context, stateDirectory string) error {
+	err := inspectState(ctx, stateDirectory, func(database *Database) error {
+		versions, err := inspectSchema(ctx, database.sql)
+		if err != nil {
+			return err
+		}
+		latest := latestSchemaVersion()
+		if versions.version <= latest || versions.newerButReadable(latest) {
+			return nil
+		}
+		return versions.unsupported(latest)
+	})
 	if errors.Is(err, ErrNotRegistered) {
 		return nil
 	}
-	if err != nil {
-		return fmt.Errorf("open Snapflow state: %w", err)
-	}
-	defer func() {
-		if closeErr := database.Close(ctx); closeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close Snapflow state: %w", closeErr))
-		}
-	}()
-	versions, err := inspectSchema(ctx, database.sql)
-	if err != nil {
-		return err
-	}
-	latest := latestSchemaVersion()
-	if versions.version <= latest || versions.newerButReadable(latest) {
-		return nil
-	}
-	return versions.unsupported(latest)
+	return err
 }
 
 func initializeSchema(ctx context.Context, connection *sql.DB) error {

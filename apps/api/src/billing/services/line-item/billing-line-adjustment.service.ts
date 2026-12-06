@@ -17,9 +17,9 @@ import {
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
+import { BUILD_PROVENANCE } from '../../../config/constants/build-provenance.constants';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import {
-	BILLING_POLICY_VERSION,
 	BillingAdjustmentKind,
 	type BillingAdjustmentReasonCode,
 	BillingEvidenceStatus,
@@ -59,7 +59,6 @@ export class BillingLineAdjustmentService {
 		const evidenceDigest = createHash('sha256')
 			.update(
 				canonicalJson({
-					schemaVersion: BILLING_POLICY_VERSION,
 					lineItemId: line.id,
 					reasonCode: input.reasonCode,
 					amountMicroUsd: input.amountMicroUsd.toString(),
@@ -105,7 +104,7 @@ export class BillingLineAdjustmentService {
 				explanation: input.explanation.trim(),
 				actorId: input.actorId,
 				evidenceDigest,
-				policyVersion: BILLING_POLICY_VERSION,
+				computedRevision: BUILD_PROVENANCE.sourceRevision,
 				createdAt: await databaseNow(manager),
 			})
 		);

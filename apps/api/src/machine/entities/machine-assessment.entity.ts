@@ -255,14 +255,6 @@ export class MachineAssessment {
 	qualificationExpiresAt: Date | null;
 
 	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'qualificationPolicyVersion',
-		nullable: true,
-	})
-	qualificationPolicyVersion: number | null;
-
-	@Property({
 		type: 'datetime',
 		columnType: 'timestamptz(3)',
 		fieldName: 'observationWindowStartedAt',
@@ -285,14 +277,6 @@ export class MachineAssessment {
 		default: MachineTrustStage.PROBATIONARY,
 	})
 	trustStage: TrustStage;
-
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'policyVersion',
-		default: 1,
-	})
-	policyVersion: number;
 
 	@Property({
 		type: 'json',

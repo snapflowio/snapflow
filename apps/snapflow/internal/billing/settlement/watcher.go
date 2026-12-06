@@ -22,7 +22,6 @@ import (
 )
 
 const (
-	documentSchemaVersion = 1
 	settleCheckInterval   = 5 * time.Second
 	escrowRecheckInterval = time.Minute
 )
@@ -170,11 +169,6 @@ func (service *Service) validateDocument(
 	ctx context.Context,
 	document *apiclient.MachineSettlementDocument,
 ) (acceptedDocument, error) {
-	if document.SchemaVersion != documentSchemaVersion {
-		return acceptedDocument{}, fmt.Errorf(
-			"settlement document schema %d is not supported (want %d)", document.SchemaVersion, documentSchemaVersion,
-		)
-	}
 	window := time.Duration(document.VoucherIntervalSeconds) * time.Second * time.Duration(document.VoucherGraceIntervals)
 	if document.VoucherIntervalSeconds <= 0 || window <= 0 {
 		return acceptedDocument{}, fmt.Errorf("voucher interval %ds and grace %d leave no payment window",

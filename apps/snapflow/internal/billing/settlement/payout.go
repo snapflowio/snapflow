@@ -74,7 +74,7 @@ func (view payoutView) withdrawalError(local state.PayoutAddress) error {
 
 func (service *Service) pinnedPayout(ctx context.Context, document *apiclient.MachineSettlementDocument) (*state.PayoutAddress, error) {
 	if document.PayoutWalletAddress == nil {
-		return state.LoadPayoutAddress(service.stateDirectory)
+		return service.store.LoadPayoutAddress(ctx)
 	}
 	offered, err := decodePayout(*document.PayoutWalletAddress)
 	if err != nil {
@@ -82,7 +82,7 @@ func (service *Service) pinnedPayout(ctx context.Context, document *apiclient.Ma
 	}
 	var pinned *state.PayoutAddress
 	firstPin := false
-	err = state.UpdatePayoutAddress(service.stateDirectory, func(current *state.PayoutAddress) (*state.PayoutAddress, error) {
+	err = service.store.UpdatePayoutAddress(ctx, func(current *state.PayoutAddress) (*state.PayoutAddress, error) {
 		if current == nil {
 			pinned, firstPin = &state.PayoutAddress{Pinned: offered}, true
 			return pinned, nil
@@ -167,7 +167,7 @@ func (service *Service) trackProposal(ctx context.Context, local state.PayoutAdd
 	if sameProposal(local, next) {
 		return false
 	}
-	err := state.UpdatePayoutAddress(service.stateDirectory, func(current *state.PayoutAddress) (*state.PayoutAddress, error) {
+	err := service.store.UpdatePayoutAddress(ctx, func(current *state.PayoutAddress) (*state.PayoutAddress, error) {
 		if current == nil || !sameProposal(*current, local) {
 			return nil, nil
 		}

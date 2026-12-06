@@ -76,7 +76,7 @@ func newRelease(cfg releaseConfig) (*Release, error) {
 	artifacts := []Artifact{{
 		Name: guestspec.CoreArtifactName, Digest: coreDigest.String(), Platform: platform,
 		Capabilities:    []string{string(guest.SandboxCapabilityDeveloperTools)},
-		ProtocolVersion: guest.ControlProtocolVersion,
+		ProtocolVersion: guest.ProtocolVersion,
 	}}
 	if desktopImage != "" {
 		desktopDigest, err := immutableImageDigest(desktopImage)
@@ -90,7 +90,7 @@ func newRelease(cfg releaseConfig) (*Release, error) {
 				string(guest.SandboxCapabilityDesktop),
 				string(guest.SandboxCapabilityDeveloperTools),
 			},
-			ProtocolVersion: guest.ControlProtocolVersion,
+			ProtocolVersion: guest.ProtocolVersion,
 		})
 	}
 	if err := guest.ValidateBundles(bundles); err != nil {
@@ -113,7 +113,7 @@ func coreBundle(version, releaseDigest, image, desktopImage string) guest.Bundle
 		MountPath:    guestspec.CoreMountPath,
 		Components: []guest.Manifest{{
 			Name: guestspec.CoreArtifactName, Version: version, GuestPath: guestspec.GuestDaemonPath,
-			Activation: guest.ActivationRequired, ControlProtocolVersion: guest.ControlProtocolVersion,
+			Activation: guest.ActivationRequired, ProtocolVersion: guest.ProtocolVersion,
 			LifecycleSocket: guestspec.LifecycleSocket,
 			Capabilities:    []guest.Capability{guest.CapabilityWorkloadInit},
 			Env: map[string]string{
@@ -151,9 +151,9 @@ func desktopBundle(version, releaseDigest, image string) guest.Bundle {
 		MountPath: guestspec.DesktopMountPath,
 		Components: []guest.Manifest{{
 			Name: guestspec.DesktopArtifactName, Version: version, GuestPath: guestspec.ComputerUsePluginPath,
-			Activation:             guest.ActivationOnDemand,
-			SandboxCapability:      guest.SandboxCapabilityDesktop,
-			ControlProtocolVersion: guest.ControlProtocolVersion,
+			Activation:        guest.ActivationOnDemand,
+			SandboxCapability: guest.SandboxCapabilityDesktop,
+			ProtocolVersion:   guest.ProtocolVersion,
 		}},
 	}
 }

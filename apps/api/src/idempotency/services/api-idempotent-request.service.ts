@@ -30,7 +30,6 @@ import {
 	IDEMPOTENCY_HMAC_DOMAIN,
 	IDEMPOTENCY_LIMITS,
 	IDEMPOTENCY_PROBLEM_CODE,
-	IDEMPOTENCY_RECORD_SCHEMA_VERSION,
 	IDEMPOTENCY_RESPONSE_HEADER_ALLOWLIST,
 	IDEMPOTENCY_RETRY_AFTER_SECONDS,
 	IDEMPOTENCY_STATE,
@@ -208,8 +207,6 @@ export class ApiIdempotentRequestService {
 					recordKind: ENCRYPTED_RECORD_KIND.API_IDEMPOTENCY_RESPONSE,
 					organizationId: record.organizationId,
 					recordId: record.id,
-					recordVersion: IDEMPOTENCY_RECORD_SCHEMA_VERSION,
-					schemaVersion: IDEMPOTENCY_RECORD_SCHEMA_VERSION,
 				});
 			} finally {
 				plaintext.fill(0);
@@ -244,8 +241,6 @@ export class ApiIdempotentRequestService {
 					recordKind: ENCRYPTED_RECORD_KIND.API_IDEMPOTENCY_RESPONSE,
 					organizationId: context.organizationId,
 					recordId: record.id,
-					recordVersion: IDEMPOTENCY_RECORD_SCHEMA_VERSION,
-					schemaVersion: IDEMPOTENCY_RECORD_SCHEMA_VERSION,
 				}
 			);
 			try {

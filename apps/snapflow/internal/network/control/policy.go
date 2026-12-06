@@ -29,7 +29,6 @@ const (
 var ErrRestartRequired = errors.New("machine control policy changed; restart is required")
 
 type Policy struct {
-	SchemaVersion        int
 	Revision             int
 	IssuedAt             time.Time
 	ExpiresAt            time.Time
@@ -40,8 +39,8 @@ type Policy struct {
 }
 
 func (policy Policy) Validate(observedAt time.Time) error {
-	if policy.SchemaVersion <= 0 || policy.Revision <= 0 {
-		return errors.New("control policy schema version and revision must be positive")
+	if policy.Revision <= 0 {
+		return errors.New("control policy revision must be positive")
 	}
 	if policy.IssuedAt.IsZero() || policy.ExpiresAt.IsZero() || !policy.ExpiresAt.After(policy.IssuedAt) {
 		return errors.New("control policy validity window is invalid")
@@ -107,8 +106,7 @@ func validateRefresh(active, refreshed Policy) error {
 }
 
 func runtimePolicyChanged(active, refreshed Policy) bool {
-	return active.SchemaVersion != refreshed.SchemaVersion ||
-		active.GuestRegistryURL != refreshed.GuestRegistryURL ||
+	return active.GuestRegistryURL != refreshed.GuestRegistryURL ||
 		active.DesktopEnabled != refreshed.DesktopEnabled ||
 		active.SerialConsoleEnabled != refreshed.SerialConsoleEnabled ||
 		active.ConnectionToken != refreshed.ConnectionToken
@@ -137,7 +135,6 @@ func fetchPolicy(
 		return Policy{}, errors.New("control policy response is empty")
 	}
 	resolved := Policy{
-		SchemaVersion:        response.SchemaVersion,
 		Revision:             response.Revision,
 		IssuedAt:             response.IssuedAt,
 		ExpiresAt:            response.ExpiresAt,

@@ -46,7 +46,9 @@ export interface MachineHostData {
 	earnedMicroUsd: (machineId: string) => string | undefined;
 }
 
-export const machineNameColumn = (sublabel?: (machine: Machine) => string) =>
+export const machineNameColumn = (
+	sublabel?: (machine: Machine) => string | undefined
+) =>
 	column.accessor('name', {
 		id: 'name',
 		header: 'Machine',

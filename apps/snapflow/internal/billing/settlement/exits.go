@@ -18,8 +18,7 @@ import (
 const exitCheckInterval = time.Minute
 
 type ExitConfig struct {
-	StateDirectory string
-	ChainRPCURL    string
+	ChainRPCURL string
 }
 
 type ExitSettler struct {
@@ -28,11 +27,10 @@ type ExitSettler struct {
 
 func NewExitSettler(cfg ExitConfig, store Store, hostKey *state.HostKey) *ExitSettler {
 	return &ExitSettler{service: &Service{
-		log:            slog.Default().With(slog.String("component", componentName)),
-		store:          store,
-		host:           hostKey,
-		stateDirectory: cfg.StateDirectory,
-		chainEndpoint:  cfg.ChainRPCURL,
+		log:           slog.Default().With(slog.String("component", componentName)),
+		store:         store,
+		host:          hostKey,
+		chainEndpoint: cfg.ChainRPCURL,
 	}}
 }
 

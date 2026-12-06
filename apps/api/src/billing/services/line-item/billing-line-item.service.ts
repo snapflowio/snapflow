@@ -11,11 +11,11 @@ import { randomUUID } from 'node:crypto';
 import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
+import { BUILD_PROVENANCE } from '../../../config/constants/build-provenance.constants';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import type { SandboxBillableUsage } from '../../../usage/entities/sandbox-billable-usage.entity';
 import type { SandboxUsagePeriod } from '../../../usage/entities/sandbox-usage-period.entity';
 import {
-	BILLING_LINE_SCHEMA_VERSION,
 	BillingBeneficiaryKind,
 	BillingLineSourceType,
 	SANDBOX_RESOURCE_SKU,
@@ -51,10 +51,8 @@ export class BillingLineItemService {
 		billable: SandboxBillableUsage
 	): Promise<BillingLineItem> {
 		const content = {
-			schemaVersion: BILLING_LINE_SCHEMA_VERSION,
 			sourceType: BillingLineSourceType.SANDBOX_USAGE_PERIOD,
 			sourceId: period.id,
-			sourceVersion: billable.policyVersion,
 			customerOrganizationId: billable.customerOrganizationId,
 			beneficiaryKind: BillingBeneficiaryKind.HOST_ORGANIZATION,
 			beneficiaryReference: billable.hostOrganizationId,
@@ -90,6 +88,7 @@ export class BillingLineItemService {
 		const values = {
 			...content,
 			contentDigest: billingLineContentDigest(content),
+			computedRevision: BUILD_PROVENANCE.sourceRevision,
 			evidenceStatus: billable.evidenceStatus,
 			reconciliationReason: billable.reconciliationReason,
 			reconciledAt: billable.reconciledAt,
@@ -105,7 +104,6 @@ export class BillingLineItemService {
 		const existing = await manager.findOne(BillingLineItem, {
 			sourceType: values.sourceType,
 			sourceId: values.sourceId,
-			sourceVersion: values.sourceVersion,
 		});
 		if (existing) {
 			if (
@@ -113,7 +111,7 @@ export class BillingLineItemService {
 				billingLineContentDigest(existing) !== values.contentDigest
 			) {
 				throw new Error(
-					`Billing source ${values.sourceType}:${values.sourceId}:${values.sourceVersion} was replayed with different content`
+					`Billing source ${values.sourceType}:${values.sourceId} was replayed with different content`
 				);
 			}
 			return { line: existing, created: false };

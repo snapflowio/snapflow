@@ -17,15 +17,11 @@ import type { MachineControlPolicyDto } from '../../dto/machine-control-policy.d
 import type { MachineSession } from '../../entities/machine-session.entity';
 import { MachineConnectionCredentialService } from './machine-connection-credential.service';
 
-const MACHINE_POLICY_SCHEMA_VERSION = 1;
 const MACHINE_POLICY_LIFETIME_MILLISECONDS = MILLISECONDS_PER_DAY;
 
 type MachineRuntimePolicy = Pick<
 	MachineControlPolicyDto,
-	| 'schemaVersion'
-	| 'guestRegistryUrl'
-	| 'desktopEnabled'
-	| 'serialConsoleEnabled'
+	'guestRegistryUrl' | 'desktopEnabled' | 'serialConsoleEnabled'
 >;
 
 @Injectable()
@@ -65,7 +61,6 @@ export class MachineControlPolicyService {
 			});
 		}
 		return {
-			schemaVersion: MACHINE_POLICY_SCHEMA_VERSION,
 			guestRegistryUrl: settings.machineGuestRegistryUrl,
 			desktopEnabled: settings.machineDesktopEnabled,
 			serialConsoleEnabled: settings.machineSerialConsoleEnabled,

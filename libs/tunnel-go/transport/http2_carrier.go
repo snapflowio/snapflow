@@ -45,8 +45,7 @@ const (
 )
 
 type http2StreamHeader struct {
-	Version int    `json:"version"`
-	Kind    string `json:"kind"`
+	Kind string `json:"kind"`
 }
 
 type http2Carrier struct {
@@ -254,7 +253,7 @@ func (carrier *http2Carrier) datagramStream() (Stream, error) {
 }
 
 func (carrier *http2Carrier) establishDatagramStream() (Stream, error) {
-	header := http2StreamHeader{Version: protocol.Version, Kind: http2DatagramStreamKind}
+	header := http2StreamHeader{Kind: http2DatagramStreamKind}
 	if carrier.client {
 		stream, err := carrier.openStream(carrier.sessionContext)
 		if err != nil {

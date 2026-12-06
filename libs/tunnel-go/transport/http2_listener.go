@@ -26,11 +26,13 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/snapflowio/tunnel-go/protocol"
 )
 
 const (
 	http2ALPN                     = "h2"
-	http2ConnectPath              = "/.well-known/snapflow-tunnel/connect"
+	http2ConnectPath              = "/.well-known/" + protocol.ALPN + "/connect"
 	http2ContentType              = "application/octet-stream"
 	http2PendingSessions          = 128
 	http2MaximumConcurrentStreams = 4_096

@@ -28,8 +28,8 @@ import (
 )
 
 var (
-	imageCacheFormatPattern = regexp.MustCompile(`^v[0-9]+$`)
-	digestDirectoryPattern  = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	cacheFormatPattern     = regexp.MustCompile(`^v[0-9]+$`)
+	digestDirectoryPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
 func (s *Store) reclaimStaleCache() error {
@@ -59,7 +59,7 @@ func removeOtherCacheFormats(paths datadir.Layout) error {
 		return fmt.Errorf("list image cache formats: %w", err)
 	}
 	for _, entry := range entries {
-		if !entry.IsDir() || entry.Name() == datadir.ImageCacheFormat || !imageCacheFormatPattern.MatchString(entry.Name()) {
+		if !entry.IsDir() || entry.Name() == datadir.CacheFormat || !cacheFormatPattern.MatchString(entry.Name()) {
 			continue
 		}
 		if err := os.RemoveAll(filepath.Join(root, entry.Name())); err != nil {

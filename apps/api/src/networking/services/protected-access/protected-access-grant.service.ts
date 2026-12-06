@@ -156,7 +156,6 @@ export class ProtectedAccessGrantService {
 			'base64url'
 		);
 		const grant = storedGrantSchema.parse({
-			version: STORED_ACCESS_RECORD.version,
 			credential: { type: credential.type, id: credential.id },
 			sessionId: randomUUID(),
 			edgeId: backend.edgeId,
@@ -259,7 +258,6 @@ export class ProtectedAccessGrantService {
 		}
 		await this.assertRouteActive(grant);
 		const accessSession = storedAccessSessionSchema.parse({
-			version: grant.version,
 			credential: grant.credential,
 			sessionId: grant.sessionId,
 			edgeId: grant.edgeId,

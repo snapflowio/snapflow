@@ -285,8 +285,8 @@ export async function peerFailureRate(
 		{ failures: number | null; samples: number | null }[]
 	>(
 		`SELECT SUM("failureMass") AS failures, SUM("successMass" + "failureMass") AS samples
-		FROM machine_assessment WHERE "machineId" <> ? AND "policyVersion" = ?`,
-		[machineId, MACHINE_TRUST_POLICY.version]
+		FROM machine_assessment WHERE "machineId" <> ?`,
+		[machineId]
 	);
 	const samples = Number(row?.samples ?? 0);
 	return samples > 0 ? Number(row?.failures ?? 0) / samples : null;

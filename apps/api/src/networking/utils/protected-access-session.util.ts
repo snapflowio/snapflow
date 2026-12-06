@@ -17,7 +17,6 @@ import { NETWORKING_LIMITS } from '../constants/networking.constants';
 import { PROTECTED_ACCESS } from '../constants/protected-access.constants';
 import { SYSTEM_EXPOSURE_SERVICE } from '../enums/system-exposure-service.enum';
 
-const STORED_RECORD_VERSION = 1;
 const EDGE_AUDIENCE = 'snapflow-edge';
 
 const accessCredentialSchema = z.object({
@@ -27,7 +26,6 @@ const accessCredentialSchema = z.object({
 export type AccessCredential = z.infer<typeof accessCredentialSchema>;
 
 const accessTargetShape = {
-	version: z.literal(STORED_RECORD_VERSION),
 	credential: accessCredentialSchema,
 	sessionId: z.uuid(),
 	edgeId: z.uuid(),
@@ -67,7 +65,6 @@ export const storedAccessSessionSchema = z.object({
 export type StoredAccessSession = z.infer<typeof storedAccessSessionSchema>;
 
 export const STORED_ACCESS_RECORD = {
-	version: STORED_RECORD_VERSION,
 	audience: EDGE_AUDIENCE,
 } as const;
 

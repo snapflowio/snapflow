@@ -30,7 +30,6 @@ import {
 	MACHINE_QUALIFICATION_RATE_LIMIT,
 	MACHINE_QUALIFICATION_RATE_LIMITED_STATES,
 	MACHINE_QUALIFICATION_REASON,
-	MACHINE_QUALIFICATION_SCHEMA_VERSION,
 	MACHINE_QUALIFICATION_STATE,
 } from '../../constants/machine-qualification.constants';
 import type { MachineQualificationRequest } from '../../dto/contract/machine-qualification.dto';
@@ -75,8 +74,6 @@ function qualificationJobPayload(
 	input: QualificationPayloadInput
 ): MachineQualificationRequest {
 	return {
-		schemaVersion: MACHINE_QUALIFICATION_SCHEMA_VERSION,
-		policyVersion: MACHINE_QUALIFICATION_POLICY.VERSION,
 		audience: MACHINE_QUALIFICATION_POLICY.AUDIENCE,
 		challengeId: randomUUID(),
 		machineId: input.machineId,
@@ -306,8 +303,6 @@ export class MachineQualificationService {
 			machineSessionGeneration: session.generation,
 			machineKeyId,
 			jobId: job.id,
-			schemaVersion: payload.schemaVersion,
-			policyVersion: payload.policyVersion,
 			qualificationClass: QUALIFICATION_CLASS,
 			requestedCheckIds: payload.requestedCheckIds,
 			workLimits: payload.workLimits,

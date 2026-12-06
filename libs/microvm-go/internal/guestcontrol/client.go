@@ -23,7 +23,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"slices"
 	"sync"
 	"time"
 
@@ -38,7 +37,7 @@ const (
 	requestTimeout               = 15 * time.Second
 	idleConnections              = 1
 	maxControlResponseBytes      = 64 * 1024
-	machineSessionIdentityDomain = "snapflow.guest-control.host-session.v1"
+	machineSessionIdentityDomain = "snapflow.guest-control.host-session"
 )
 
 type Client struct {
@@ -86,7 +85,7 @@ func (c *Client) Close() {
 }
 
 func (c *Client) PrepareFork(ctx context.Context) error {
-	return c.post(ctx, ForkPreparePath, nil)
+	return c.post(ctx, guest.ProtocolPath(ForkPrepareRoute), nil)
 }
 
 func (c *Client) Session(ctx context.Context) (SessionResponse, error) {
@@ -94,15 +93,15 @@ func (c *Client) Session(ctx context.Context) (SessionResponse, error) {
 }
 
 func (c *Client) Ready(ctx context.Context) error {
-	return c.request(ctx, http.MethodGet, ReadyPath, nil)
+	return c.request(ctx, http.MethodGet, guest.ProtocolPath(ReadyRoute), nil)
 }
 
 func (c *Client) WorkloadReady(ctx context.Context) error {
-	return c.request(ctx, http.MethodGet, WorkloadReadyPath, nil)
+	return c.request(ctx, http.MethodGet, guest.ProtocolPath(WorkloadReadyRoute), nil)
 }
 
 func (c *Client) ResumeAfterFork(ctx context.Context) error {
-	return c.post(ctx, ForkResumePath, nil)
+	return c.post(ctx, guest.ProtocolPath(ForkResumeRoute), nil)
 }
 
 func (c *Client) Restore(ctx context.Context, identity RestoredIdentity, workload *InitializeWorkloadRequest) (*Client, error) {
@@ -115,7 +114,7 @@ func (c *Client) Restore(ctx context.Context, identity RestoredIdentity, workloa
 		return nil, fmt.Errorf("validate restore request: %w", err)
 	}
 	var response RestoreResponse
-	if err := c.send(ctx, http.MethodPost, RestorePath, request, &response, ""); err != nil {
+	if err := c.send(ctx, http.MethodPost, guest.ProtocolPath(RestoreRoute), request, &response, ""); err != nil {
 		return nil, err
 	}
 	if err := restored.adoptSession(response.Session); err != nil {
@@ -132,11 +131,11 @@ func (c *Client) ApplySecrets(ctx context.Context, values map[string]string) err
 	if err := request.Validate(); err != nil {
 		return fmt.Errorf("validate secret environment: %w", err)
 	}
-	return c.post(ctx, SecretsApplyPath, request)
+	return c.post(ctx, guest.ProtocolPath(SecretsApplyRoute), request)
 }
 
 func (c *Client) ApplyHosts(ctx context.Context, entries []HostsEntry) error {
-	return c.post(ctx, HostsApplyPath, ApplyHostsRequest{Entries: entries})
+	return c.post(ctx, guest.ProtocolPath(HostsApplyRoute), ApplyHostsRequest{Entries: entries})
 }
 
 func (c *Client) FreezeVolumes(ctx context.Context, mountPaths []string) error {
@@ -144,15 +143,15 @@ func (c *Client) FreezeVolumes(ctx context.Context, mountPaths []string) error {
 	if err := request.Validate(); err != nil {
 		return fmt.Errorf("validate volume freeze: %w", err)
 	}
-	return c.post(ctx, VolumesFreezePath, request)
+	return c.post(ctx, guest.ProtocolPath(VolumesFreezeRoute), request)
 }
 
 func (c *Client) ThawVolumes(ctx context.Context) error {
-	return c.post(ctx, VolumesThawPath, nil)
+	return c.post(ctx, guest.ProtocolPath(VolumesThawRoute), nil)
 }
 
 func (c *Client) RenewVolumeFreeze(ctx context.Context) error {
-	return c.post(ctx, VolumesFreezeRenewPath, nil)
+	return c.post(ctx, guest.ProtocolPath(VolumesFreezeRenewRoute), nil)
 }
 
 func (c *Client) post(ctx context.Context, path string, body any) error {
@@ -187,7 +186,7 @@ func (c *Client) ensureSession(ctx context.Context) (SessionResponse, error) {
 		c.session = nil
 	}
 	var response SessionResponse
-	if err := c.send(ctx, http.MethodPost, SessionPath, c.sessionRequest(), &response, ""); err != nil {
+	if err := c.send(ctx, http.MethodPost, guest.ProtocolPath(SessionRoute), c.sessionRequest(), &response, ""); err != nil {
 		return SessionResponse{}, fmt.Errorf("negotiate guest control protocol: %w", err)
 	}
 	if err := c.verifySession(response); err != nil {
@@ -206,10 +205,8 @@ func (c *Client) dropSession(guestSessionID string) {
 
 func (c *Client) sessionRequest() SessionRequest {
 	return SessionRequest{
-		MinimumProtocolVersion: ProtocolVersion,
-		MaximumProtocolVersion: ProtocolVersion,
-		Features:               ProtocolFeatures(),
-		MachineSessionID:       c.machineSessionID,
+		ProtocolVersion:  guest.ProtocolVersion,
+		MachineSessionID: c.machineSessionID,
 	}
 }
 
@@ -220,8 +217,7 @@ func (c *Client) adoptSession(response SessionResponse) error {
 }
 
 func (c *Client) verifySession(response SessionResponse) error {
-	if response.ProtocolVersion != ProtocolVersion ||
-		!slices.Equal(response.Features, ProtocolFeatures()) ||
+	if response.ProtocolVersion != guest.ProtocolVersion ||
 		response.MachineSessionID != c.machineSessionID ||
 		uuid.Validate(response.GuestSessionID) != nil ||
 		response.BuildDigest == "" || response.BootID == "" ||

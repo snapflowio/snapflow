@@ -97,7 +97,7 @@ func Benchmark(ctx context.Context, cfg *config.Config, samples int) (BenchmarkR
 		assetBytes += file.Size
 	}
 	report := BenchmarkReport{
-		Schema: "snapflow.runtime-benchmark.v1", Profile: string(cfg.Profile.Name),
+		Schema: "snapflow.runtime-benchmark", Profile: string(cfg.Profile.Name),
 		RecordedAt: time.Now().UTC(), Architecture: runtime.GOARCH, Kernel: kernelVersion(),
 		LogicalCPUs: runtime.NumCPU(), Samples: samples, ReleaseVersion: active.Manifest.Version,
 		ReleaseBundleDigest: active.BundleDigest, ReleaseAssetBytes: assetBytes,

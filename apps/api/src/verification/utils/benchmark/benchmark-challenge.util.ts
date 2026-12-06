@@ -15,7 +15,6 @@ type ChallengedBenchmark = Pick<
 	MachineBenchmark,
 	| 'id'
 	| 'nonce'
-	| 'suiteVersion'
 	| 'cpu'
 	| 'memoryGib'
 	| 'diskGib'
@@ -33,7 +32,6 @@ export function registrationChallenge(
 		benchmarkMachine: {
 			benchmarkId: benchmark.id,
 			nonce: benchmark.nonce,
-			suiteVersion: benchmark.suiteVersion,
 			profile: BenchmarkProfile.REGISTRATION,
 			shape: {
 				cpu: benchmark.cpu,

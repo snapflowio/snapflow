@@ -18,7 +18,6 @@ import type { HumanPrincipal } from '../../common/types/platform-principal.types
 import { apiError } from '../../common/utils/error/api-error.util';
 import {
 	ENCRYPTED_RECORD_KIND,
-	ENCRYPTION_CONTEXT_SCHEMA_VERSION,
 	ENCRYPTION_ENVELOPE_VERSION,
 } from '../../infra/encryption/constants/encryption.constants';
 import { EnvelopeEncryptionService } from '../../infra/encryption/services/envelope-encryption.service';
@@ -61,7 +60,6 @@ export class SecretVersionCipherService {
 				organizationId,
 				recordId: id,
 				recordVersion: versionNumber,
-				schemaVersion: ENCRYPTION_CONTEXT_SCHEMA_VERSION,
 			});
 			const version = new SecretVersion();
 			version.id = id;
@@ -100,7 +98,6 @@ export class SecretVersionCipherService {
 			organizationId,
 			recordId: version.id,
 			recordVersion: version.version,
-			schemaVersion: ENCRYPTION_CONTEXT_SCHEMA_VERSION,
 		});
 	}
 }

@@ -10,12 +10,10 @@
 import { z } from 'zod';
 import {
 	ENCRYPTION_AUTH_TAG_BYTES,
-	ENCRYPTION_CONTEXT_SCHEMA_VERSION,
 	ENCRYPTION_ENCODING,
 	ENCRYPTION_ENVELOPE_VERSION,
 	ENCRYPTION_KEY_BYTES,
 	ENCRYPTION_KEY_ID_PATTERN,
-	ENCRYPTION_KEYRING_SCHEMA,
 	ENCRYPTION_NONCE_BYTES,
 	ENCRYPTION_RECORD_KIND_PATTERN,
 } from '../constants/encryption.constants';
@@ -42,8 +40,7 @@ export const encryptionContextSchema = z
 		recordKind: z.string().regex(ENCRYPTION_RECORD_KIND_PATTERN),
 		organizationId: z.uuid(),
 		recordId: z.uuid(),
-		recordVersion: z.int().positive(),
-		schemaVersion: z.literal(ENCRYPTION_CONTEXT_SCHEMA_VERSION),
+		recordVersion: z.int().positive().optional(),
 	})
 	.strict();
 export type EncryptionContext = z.infer<typeof encryptionContextSchema>;
@@ -74,7 +71,6 @@ export type EncryptedEnvelope = z.infer<typeof encryptedEnvelopeSchema>;
 
 export const keyringSchema = z
 	.object({
-		schema: z.literal(ENCRYPTION_KEYRING_SCHEMA),
 		currentKeyId: z.string().regex(ENCRYPTION_KEY_ID_PATTERN),
 		keys: z.record(
 			z.string().regex(ENCRYPTION_KEY_ID_PATTERN),

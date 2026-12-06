@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	PathPrefix       = "/snapflow/v1/"
+	PathPrefix       = "/snapflow/"
 	uploadsPath      = PathPrefix + "blob-uploads"
 	uploadIDValue    = "id"
 	uploadPath       = uploadsPath + "/{" + uploadIDValue + "}"

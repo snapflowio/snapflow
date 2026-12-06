@@ -37,7 +37,6 @@ func (router *Router) forward(ctx context.Context, client net.Conn, serverName s
 	}
 	defer permit.Release()
 	stream, err := router.origins.OpenOriginStream(ctx, protocol.OriginStreamOpen{
-		Version:      protocol.Version,
 		ConnectionID: uuid.New(),
 		ServerName:   serverName,
 		Source:       source,

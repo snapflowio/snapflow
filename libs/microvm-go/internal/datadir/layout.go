@@ -122,14 +122,14 @@ func (p Layout) SystemBootFailure(id string) string {
 	return filepath.Join(p.SystemBootFailuresDir(), id)
 }
 
-const ImageCacheFormat = "v1"
+const CacheFormat = "v1"
 
 const ImageDiskName = "rootfs.erofs"
 
 const snapshotsDirName = "snapshots"
 
 func (p Layout) ImagesDir() string {
-	return filepath.Join(p.dataDir, "images", ImageCacheFormat)
+	return filepath.Join(p.dataDir, "images", CacheFormat)
 }
 
 func (p Layout) ImageDigestDir(repository, digestHex string) string {

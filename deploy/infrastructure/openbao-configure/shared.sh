@@ -30,7 +30,6 @@ readonly voucher_signer_key_type="aes256-gcm96"
 readonly keyring_prefix="snapflow/api"
 readonly keyring_names="encryption-keyring hmac-keyring"
 readonly keyring_field="keyring"
-readonly keyring_schema="snapflow.keyring.v1"
 readonly keyring_key_bytes=32
 # shellcheck disable=SC2034
 readonly api_role="snapflow-api"
@@ -173,8 +172,8 @@ ensure_keyrings() {
 		path="${keyring_prefix}/${name}"
 		if ! secret_exists "${path}"; then
 			key="$(head -c "${keyring_key_bytes}" /dev/urandom | base64)"
-			printf '{"schema":"%s","currentKeyId":"%s","keys":{"%s":"%s"}}' \
-				"${keyring_schema}" "$1" "$1" "${key}" |
+			printf '{"currentKeyId":"%s","keys":{"%s":"%s"}}' \
+				"$1" "$1" "${key}" |
 				bao kv put -mount="${kv_mount}" -cas=0 "${path}" "${keyring_field}=-" >/dev/null
 		fi
 	done

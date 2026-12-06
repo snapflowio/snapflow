@@ -8,3 +8,4 @@
  */
 
 export const SHA256_HEX_LENGTH = 64;
+export const SOURCE_REVISION_LENGTH = 40;

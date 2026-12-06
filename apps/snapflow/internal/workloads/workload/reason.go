@@ -7,14 +7,21 @@
 
 package workload
 
-import "strings"
+import (
+	"strings"
+	"unicode/utf16"
+)
 
 const MaximumReasonLength = 2048
 
 func BoundedReason(reason string, limit int) string {
-	runes := []rune(strings.TrimSpace(reason))
-	if len(runes) <= limit {
-		return string(runes)
+	trimmed := strings.TrimSpace(reason)
+	units := 0
+	for index, character := range trimmed {
+		units += utf16.RuneLen(character)
+		if units > limit {
+			return trimmed[:index]
+		}
 	}
-	return string(runes[:limit])
+	return trimmed
 }

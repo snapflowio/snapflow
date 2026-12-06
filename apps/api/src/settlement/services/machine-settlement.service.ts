@@ -31,7 +31,6 @@ import {
 } from '../../notification/utils/notice-outbox.util';
 import { SettingsService } from '../../settings/services/settings.service';
 import { HOST_WITHDRAWAL_SIGNATURE_SECONDS } from '../constants/host-settlement.constants';
-import { MACHINE_SETTLEMENT_DOCUMENT_VERSION } from '../constants/payment-channel.constants';
 import { toEscrowWindowsDto } from '../dto/escrow.dto';
 import { toEscrowDomainDto } from '../dto/escrow-domain.dto';
 import { toHostPayoutRegistrationDto } from '../dto/host-payout-registration.dto';
@@ -131,7 +130,6 @@ export class MachineSettlementService {
 			? await this.channels(manager, escrow, machine.id, hostAddress)
 			: [];
 		const document: StableDocument = {
-			schemaVersion: MACHINE_SETTLEMENT_DOCUMENT_VERSION,
 			domain: toEscrowDomainDto(
 				escrowDomain(escrow.chainId, escrow.contractAddress)
 			),

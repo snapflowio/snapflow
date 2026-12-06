@@ -122,8 +122,7 @@ func acceptStream(stream transport.Stream) error {
 		return fmt.Errorf("set tunnel stream acceptance deadline: %w", err)
 	}
 	if err := protocol.WriteFrame(stream, protocol.StreamOpenResult{
-		Version: protocol.Version,
-		Status:  protocol.StreamOpenStatusAccepted,
+		Status: protocol.StreamOpenStatusAccepted,
 	}); err != nil {
 		return fmt.Errorf("write tunnel stream acceptance: %w", err)
 	}
@@ -145,7 +144,6 @@ func (tunnel *edgeTunnel) rejectStream(
 	}
 	if err := stream.SetWriteDeadline(time.Now().Add(streamDecisionTimeout)); err == nil {
 		if err := protocol.WriteFrame(stream, protocol.StreamOpenResult{
-			Version:      protocol.Version,
 			Status:       status,
 			RetryAfterMS: retryAfter,
 		}); err != nil {

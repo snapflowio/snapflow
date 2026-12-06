@@ -34,7 +34,6 @@ export const benchmarkMachinePayloadSchema = contract(
 	z.object({
 		benchmarkId: z.uuid(),
 		nonce: sha256Hex,
-		suiteVersion: positiveInteger,
 		profile: benchmarkProfileSchema,
 		shape: benchmarkShapeSchema,
 		speedtestUrl: httpProtocolUrl.optional().meta({

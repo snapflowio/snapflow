@@ -17,7 +17,6 @@ export const MachineTrustHoldReason = {
 } as const;
 
 export const MACHINE_TRUST_POLICY = {
-	version: 1,
 	observationWindowDays: 30,
 	evidenceHalfLifeHours: 168,
 	reliabilityZScore: 1.96,

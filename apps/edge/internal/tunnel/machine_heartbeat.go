@@ -48,7 +48,6 @@ func exchangeHeartbeat(stream transport.Stream, sequence uint64) (protocol.Heart
 		return heartbeat, fmt.Errorf("set Machine heartbeat deadline: %w", err)
 	}
 	if err := protocol.WriteFrame(stream, protocol.HeartbeatRequest{
-		Version:  protocol.Version,
 		Sequence: sequence,
 	}); err != nil {
 		return heartbeat, fmt.Errorf("write Machine heartbeat request: %w", err)

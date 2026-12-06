@@ -29,7 +29,6 @@ const (
 )
 
 type ClientHello struct {
-	Version                  int       `json:"version"`
 	Principal                Principal `json:"principal,omitempty"`
 	OriginSite               string    `json:"originSite,omitempty"`
 	MachineID                uuid.UUID `json:"machineId"`
@@ -47,9 +46,6 @@ func (h ClientHello) PrincipalKind() Principal {
 }
 
 func (h ClientHello) Validate() error {
-	if h.Version != Version {
-		return fmt.Errorf("unsupported protocol version %d", h.Version)
-	}
 	if h.SessionID == uuid.Nil {
 		return errors.New("session ID is required")
 	}

@@ -48,7 +48,6 @@ contract VoucherVectors_Test is Test, VoucherVectorsConfig {
     }
 
     function test_Header() external view {
-        assertEq(vm.parseJsonUint(json, ".version"), VECTORS_VERSION);
         assertEq(vm.parseJsonUint(json, ".chainId"), VECTOR_CHAIN_ID);
         assertEq(vm.parseJsonAddress(json, ".depositRouter"), VECTOR_ROUTER);
         assertEq(vm.parseJsonUint(json, ".markupBps"), escrow.platformMarkupBps());

@@ -28,7 +28,6 @@ import {
 	BENCHMARK_BLOCKER_DEFERRAL,
 	BENCHMARK_POLICY,
 	BENCHMARK_PROTOCOL,
-	BENCHMARK_SUITE_VERSION,
 } from '../../constants/benchmark-policy.constants';
 import { MachineBenchmark } from '../../entities/machine-benchmark.entity';
 import { BenchmarkBlocker } from '../../enums/benchmark-blocker.enum';
@@ -168,7 +167,6 @@ export class MachineBenchmarkService {
 		benchmark.machineId = machine.id;
 		benchmark.trigger = trigger;
 		benchmark.attempt = await this.nextAttempt(manager, machine.id, trigger);
-		benchmark.suiteVersion = BENCHMARK_SUITE_VERSION;
 		benchmark.nonce = randomBytes(BENCHMARK_PROTOCOL.NONCE_BYTES).toString(
 			'hex'
 		);

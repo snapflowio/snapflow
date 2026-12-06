@@ -159,10 +159,6 @@ export const machineFields = z.object({
 		description: 'The last update timestamp of the machine',
 		example: TIMESTAMP_EXAMPLE,
 	}),
-	apiVersion: z.string().meta({
-		description: 'The machine control-plane protocol version',
-		example: '0',
-	}),
 	appVersion: z.string().optional().meta({
 		description: 'The machine release version',
 		example: MACHINE_APP_VERSION_EXAMPLE,
@@ -208,7 +204,6 @@ export function toMachineDto(machine: Machine): MachineDto {
 		enrollmentKeyId: machine.enrollmentKeyId,
 		createdAt: machine.createdAt.toISOString(),
 		updatedAt: machine.updatedAt.toISOString(),
-		apiVersion: machine.apiVersion,
 		appVersion: machine.appVersion ?? undefined,
 	};
 }

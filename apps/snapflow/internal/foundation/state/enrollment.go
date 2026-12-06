@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	enrollmentProofDomain        = "snapflow.machine-enrollment.v1"
+	enrollmentProofDomain        = "snapflow.machine-enrollment"
 	enrollmentProofLineSeparator = "\n"
 	enrollmentNonceBytes         = 24
 	enrollmentProofTimePrecision = time.Millisecond

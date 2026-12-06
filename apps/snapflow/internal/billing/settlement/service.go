@@ -28,6 +28,9 @@ type Store interface {
 	ReplaceSettlement(context.Context, state.SettlementEscrow, []state.SettlementChannel) error
 	LoadPaymentHolds(context.Context) ([]state.SandboxPaymentHold, error)
 	SetPaymentHold(ctx context.Context, sandboxID string, hold state.PaymentHold) error
+	LoadPayoutAddress(context.Context) (*state.PayoutAddress, error)
+	UpdatePayoutAddress(ctx context.Context, update func(*state.PayoutAddress) (*state.PayoutAddress, error)) error
+	UpdateEscrowDomain(ctx context.Context, update func(*state.EscrowDomainPin) (*state.EscrowDomainPin, error)) error
 }
 
 type Holds interface {
@@ -49,43 +52,40 @@ type Runtime interface {
 
 type Config struct {
 	MaxUnclaimedFloat *big.Int
-	StateDirectory    string
 	ChainRPCURL       string
 }
 
 type Service struct {
-	log            *slog.Logger
-	chainOffset    atomic.Int64
-	client         *control.Client
-	store          Store
-	runtime        Runtime
-	holds          Holds
-	host           *state.HostKey
-	maxFloat       *big.Int
-	stateDirectory string
-	chainEndpoint  string
-	chain          *escrowChain
-	accepted       chan struct{}
-	watchdog       *watchdog
-	desired        *control.DesiredState
-	pending        pendingDocument
-	settling       settleState
+	log           *slog.Logger
+	chainOffset   atomic.Int64
+	client        *control.Client
+	store         Store
+	runtime       Runtime
+	holds         Holds
+	host          *state.HostKey
+	maxFloat      *big.Int
+	chainEndpoint string
+	chain         *escrowChain
+	accepted      chan struct{}
+	watchdog      *watchdog
+	desired       *control.DesiredState
+	pending       pendingDocument
+	settling      settleState
 }
 
 func New(cfg Config, deps Dependencies) *Service {
 	return &Service{
-		log:            slog.Default().With(slog.String("component", componentName)),
-		client:         deps.Client,
-		desired:        deps.DesiredState,
-		store:          deps.Store,
-		runtime:        deps.Runtime,
-		holds:          deps.Holds,
-		host:           deps.HostKey,
-		maxFloat:       new(big.Int).Set(cfg.MaxUnclaimedFloat),
-		stateDirectory: cfg.StateDirectory,
-		chainEndpoint:  cfg.ChainRPCURL,
-		accepted:       make(chan struct{}, 1),
-		watchdog:       newWatchdog(),
+		log:           slog.Default().With(slog.String("component", componentName)),
+		client:        deps.Client,
+		desired:       deps.DesiredState,
+		store:         deps.Store,
+		runtime:       deps.Runtime,
+		holds:         deps.Holds,
+		host:          deps.HostKey,
+		maxFloat:      new(big.Int).Set(cfg.MaxUnclaimedFloat),
+		chainEndpoint: cfg.ChainRPCURL,
+		accepted:      make(chan struct{}, 1),
+		watchdog:      newWatchdog(),
 	}
 }
 

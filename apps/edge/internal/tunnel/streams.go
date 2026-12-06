@@ -49,7 +49,6 @@ func (registry *Registry) openStreamOnce(
 		return nil, ErrMachineUnavailable
 	}
 	stream, err := session.transport.OpenStream(ctx, protocol.StreamOpen{
-		Version:              protocol.Version,
 		Binding:              session.binding,
 		BackendID:            route.BackendID,
 		AssignmentGeneration: route.AssignmentGeneration,

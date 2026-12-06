@@ -25,9 +25,11 @@ import (
 )
 
 const (
-	clientTLSExporterLabel = "EXPORTER-snapflow-tunnel-client-hello-v1"
-	originTLSExporterLabel = "EXPORTER-snapflow-tunnel-origin-hello-v1"
+	clientTLSExporterLabel = "EXPORTER-snapflow-tunnel-client-hello"
+	originTLSExporterLabel = "EXPORTER-snapflow-tunnel-origin-hello"
 	TLSExporterBindingSize = 32
+	sessionGenerationBytes = 4
+	bindingRevisionBytes   = 8
 )
 
 func (hello ClientHello) TLSExporterLabel() string {
@@ -45,20 +47,19 @@ func (hello ClientHello) TLSExporterContext() ([]byte, error) {
 }
 
 func (hello ClientHello) originTLSExporterContext() ([]byte, error) {
-	if hello.Version != Version || hello.SessionID == uuid.Nil {
+	if hello.SessionID == uuid.Nil {
 		return nil, errors.New("complete origin hello identity is required")
 	}
 	if err := ValidateOriginSite(hello.OriginSite); err != nil {
 		return nil, err
 	}
-	context := make([]byte, 0, 2+16+len(hello.OriginSite))
-	context = binary.BigEndian.AppendUint16(context, uint16(hello.Version))
+	context := make([]byte, 0, len(hello.SessionID)+len(hello.OriginSite))
 	context = append(context, hello.SessionID[:]...)
 	return append(context, hello.OriginSite...), nil
 }
 
 func (hello ClientHello) machineTLSExporterContext() ([]byte, error) {
-	if hello.Version != Version || hello.MachineID == uuid.Nil ||
+	if hello.MachineID == uuid.Nil ||
 		hello.MachineSessionGeneration == 0 || hello.SessionID == uuid.Nil {
 		return nil, errors.New("complete tunnel hello identity is required")
 	}
@@ -69,8 +70,8 @@ func (hello ClientHello) machineTLSExporterContext() ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("decode binding digest: %w", err)
 	}
-	context := make([]byte, 0, 2+16+4+16+16+8+len(digest))
-	context = binary.BigEndian.AppendUint16(context, uint16(hello.Version))
+	context := make([]byte, 0, len(hello.MachineID)+sessionGenerationBytes+len(hello.SessionID)+
+		len(hello.Binding.ID)+bindingRevisionBytes+len(digest))
 	context = append(context, hello.MachineID[:]...)
 	context = binary.BigEndian.AppendUint32(context, hello.MachineSessionGeneration)
 	context = append(context, hello.SessionID[:]...)

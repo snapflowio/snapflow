@@ -48,9 +48,7 @@ type environment struct {
 }
 
 func (environment environment) apply(key *Key, guestConfigDigest string) {
-	key.SchemaVersion = keySchemaVersion
-	key.SnapshotFormat = snapshotFormat
-	key.ImageCacheFormat = datadir.ImageCacheFormat
+	key.CacheFormat = datadir.CacheFormat
 	key.VMMDigest = environment.boot.vmm
 	key.KernelDigest = environment.boot.kernel
 	key.InitrdDigest = environment.boot.initrd

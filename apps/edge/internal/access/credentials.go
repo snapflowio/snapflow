@@ -66,7 +66,7 @@ func webSocketProtocols(header http.Header) []string {
 
 func tokenBackend(token string) (uuid.UUID, bool) {
 	decoded, err := base64.RawURLEncoding.DecodeString(token)
-	if err != nil || len(decoded) != tokenSignedBytes || decoded[tokenVersionOffset] != tokenVersion {
+	if err != nil || len(decoded) != tokenSignedBytes {
 		return uuid.Nil, false
 	}
 	backendID, err := uuid.FromBytes(decoded[tokenBackendOffset:tokenSessionOffset])

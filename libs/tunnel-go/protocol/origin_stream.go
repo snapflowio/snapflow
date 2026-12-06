@@ -25,7 +25,6 @@ import (
 const MaxServerNameLength = 253
 
 type OriginStreamOpen struct {
-	Version      int            `json:"version"`
 	ConnectionID uuid.UUID      `json:"connectionId"`
 	ServerName   string         `json:"serverName"`
 	Source       netip.AddrPort `json:"source"`
@@ -33,9 +32,6 @@ type OriginStreamOpen struct {
 }
 
 func (o OriginStreamOpen) Validate() error {
-	if o.Version != Version {
-		return fmt.Errorf("unsupported protocol version %d", o.Version)
-	}
 	if o.ConnectionID == uuid.Nil {
 		return errors.New("connection ID is required")
 	}

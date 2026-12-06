@@ -20,17 +20,13 @@ import (
 )
 
 const (
-	HostSettingsSchemaVersion = 2
-	decimalBase               = 10
-	int64Bits                 = 64
-	kilobitsPerMegabit        = 1000
-	bitsPerKilobit            = 1000
+	decimalBase        = 10
+	int64Bits          = 64
+	kilobitsPerMegabit = 1000
+	bitsPerKilobit     = 1000
 )
 
 func HostSettingsFromDocument(document *apiclient.MachineHostSettingsDocument) (state.HostSettings, error) {
-	if document.SchemaVersion != HostSettingsSchemaVersion {
-		return state.HostSettings{}, fmt.Errorf("unsupported host settings schema %d", document.SchemaVersion)
-	}
 	settings, err := offerSettings(document.Offer)
 	if err != nil {
 		return state.HostSettings{}, err

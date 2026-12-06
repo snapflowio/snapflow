@@ -22,7 +22,7 @@ func (service *Service) approveDomain(ctx context.Context, domain escrowhash.Dom
 	offered := state.EscrowDomain{ChainID: domain.ChainID.Int64(), VerifyingContract: domain.VerifyingContract}
 	var pinned state.EscrowDomain
 	firstPin := false
-	err := state.UpdateEscrowDomain(service.stateDirectory, func(current *state.EscrowDomainPin) (*state.EscrowDomainPin, error) {
+	err := service.store.UpdateEscrowDomain(ctx, func(current *state.EscrowDomainPin) (*state.EscrowDomainPin, error) {
 		if current == nil {
 			pinned, firstPin = offered, true
 			return &state.EscrowDomainPin{Pinned: offered}, nil

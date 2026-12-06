@@ -31,8 +31,8 @@ const (
 	chunkOverheadBytes = 64 << 10
 	maxChunkBytes      = BlockSize + chunkOverheadBytes
 
-	chunkAADDomain    = "snapflow.volume-backup.chunk.v1"
-	manifestAADDomain = "snapflow.volume-backup.manifest.v1"
+	chunkAADDomain    = "snapflow.volume-backup.chunk"
+	manifestAADDomain = "snapflow.volume-backup.manifest"
 	aadSeparator      = byte(0)
 	aadSeparators     = 2
 )

@@ -20,7 +20,6 @@ import {
 } from '@snapflow/schemas/machine/utils/maintenance-window.util';
 import * as z from 'zod';
 import { MICRO_USD_PER_USD } from '../../common/constants/money.constants';
-import { positiveInteger } from '../../common/dto/fields/number.field';
 import {
 	SANDBOX_BANDWIDTH_LIMIT_MBPS,
 	SANDBOX_BURST_MIB,
@@ -171,7 +170,6 @@ export type MachineTrafficPolicyDto = z.input<
 export const machineHostSettingsDocumentSchema = contract(
 	'MachineHostSettingsDocument',
 	machineHostSettingsFields.omit({ maintenanceWindow: true }).extend({
-		schemaVersion: positiveInteger,
 		traffic: machineTrafficPolicySchema,
 		publicAddresses: z.array(z.string()).meta({
 			description:

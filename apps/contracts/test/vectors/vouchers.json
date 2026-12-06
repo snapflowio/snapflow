@@ -1,5 +1,4 @@
 {
-  "version": "1",
   "chainId": 84532,
   "verifyingContract": "0x5aAdFB43eF8dAF45DD80F4676345b7676f1D70e3",
   "depositRouter": "0x000000000000000000000000000000000000D3b0",

@@ -8,10 +8,7 @@
  */
 
 import type { JobExecutionResultDto } from '../../../machine-job/dto/job-execution-result.dto';
-import {
-	JOB_EXECUTION_OUTCOME,
-	JOB_EXECUTION_RESULT_SCHEMA_VERSION,
-} from '../../constants/machine-reliability.constants';
+import { JOB_EXECUTION_OUTCOME } from '../../constants/machine-reliability.constants';
 import type { ConvergenceResult } from '../../dto/contract/sandbox-observed-status.dto';
 
 export function convergenceExecutionResult(
@@ -20,7 +17,6 @@ export function convergenceExecutionResult(
 ): JobExecutionResultDto {
 	return {
 		...result,
-		schemaVersion: JOB_EXECUTION_RESULT_SCHEMA_VERSION,
 		outcome: succeeded
 			? JOB_EXECUTION_OUTCOME.SUCCEEDED
 			: JOB_EXECUTION_OUTCOME.FAILED,
