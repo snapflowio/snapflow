@@ -12,7 +12,7 @@ import * as z from 'zod';
 import { flag } from '../../common/dto/fields/boolean.field';
 
 export const updateMachineSchedulingSchema = contract(
-	'UpdateMachineSchedulingDto',
+	'UpdateMachineScheduling',
 	z.strictObject({
 		unschedulable: flag(
 			'Whether the machine must be excluded from new placements'
@@ -25,7 +25,7 @@ export type UpdateMachineSchedulingDto = z.output<
 >;
 
 export const updateMachineDrainingSchema = contract(
-	'UpdateMachineDrainingDto',
+	'UpdateMachineDraining',
 	z.strictObject({
 		draining: flag('Whether the machine should drain its existing workloads'),
 	})

@@ -32,7 +32,7 @@ const updateExposureFields = z.strictObject({
 });
 
 export const createExposureSchema = contract(
-	'CreateExposureDto',
+	'CreateExposure',
 	z.strictObject({
 		name: z
 			.string()
@@ -46,21 +46,21 @@ export const createExposureSchema = contract(
 export type CreateExposureDto = z.output<typeof createExposureSchema>;
 
 export const updateExposureSchema = contract(
-	'UpdateExposureDto',
+	'UpdateExposure',
 	updateExposureFields
 );
 
 export type UpdateExposureDto = z.output<typeof updateExposureSchema>;
 
 const exposureEndpointSchema = contract(
-	'ExposureEndpointDto',
+	'ExposureEndpoint',
 	z.object({ host: z.string(), port: networkPort })
 );
 
 export type ExposureEndpointDto = z.input<typeof exposureEndpointSchema>;
 
 export const exposureSchema = contract(
-	'ExposureDto',
+	'Exposure',
 	z.object({
 		id: z.uuid(),
 		organizationId: z.uuid(),
@@ -119,7 +119,7 @@ export function toExposureDto(
 }
 
 export const requestSystemExposureSchema = contract(
-	'RequestSystemExposureDto',
+	'RequestSystemExposure',
 	z.strictObject({
 		durationSeconds: z
 			.int()

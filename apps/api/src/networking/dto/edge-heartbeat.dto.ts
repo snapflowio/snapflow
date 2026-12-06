@@ -32,7 +32,7 @@ import {
 import { networkPort } from './fields/network-port.field';
 
 export const edgeCapacitySnapshotSchema = contract(
-	'EdgeCapacitySnapshotDto',
+	'EdgeCapacitySnapshot',
 	edgeCapacityProfileFields.extend({
 		placementEligible: z.boolean(),
 		routeCount: nonnegativeInteger,
@@ -57,7 +57,7 @@ export const edgeCapacitySnapshotSchema = contract(
 );
 
 const edgeBindingAcknowledgementSchema = contract(
-	'EdgeBindingAcknowledgementDto',
+	'EdgeBindingAcknowledgement',
 	z.strictObject({
 		machineId: z.uuid(),
 		bindingId: z.uuid(),
@@ -72,7 +72,7 @@ export type EdgeBindingAcknowledgementDto = z.output<
 >;
 
 const edgeRouteListenerStatusSchema = contract(
-	'EdgeRouteListenerStatusDto',
+	'EdgeRouteListenerStatus',
 	z.strictObject({
 		backendId: z.uuid(),
 		protocol: networkProtocolSchema,
@@ -92,7 +92,7 @@ export type EdgeRouteListenerStatusDto = z.output<
 const edgeVersion = z.string().max(NETWORKING_LIMITS.maximumVersionLength);
 
 export const edgeHeartbeatSchema = contract(
-	'EdgeHeartbeatDto',
+	'EdgeHeartbeat',
 	z.strictObject({
 		startedAt: offsetDateTime,
 		version: edgeVersion,
@@ -116,14 +116,14 @@ export const edgeHeartbeatSchema = contract(
 export type EdgeHeartbeatDto = z.output<typeof edgeHeartbeatSchema>;
 
 const edgeAccessSessionSchema = contract(
-	'EdgeAccessSessionDto',
+	'EdgeAccessSession',
 	z.object({ sessionId: z.uuid(), expiresAt: z.iso.datetime() })
 );
 
 export type EdgeAccessSessionDto = z.input<typeof edgeAccessSessionSchema>;
 
 export const edgeHeartbeatResponseSchema = contract(
-	'EdgeHeartbeatResponseDto',
+	'EdgeHeartbeatResponse',
 	z.object({
 		edgeId: z.uuid(),
 		status: edgeStatusSchema,

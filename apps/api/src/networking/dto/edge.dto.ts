@@ -41,17 +41,17 @@ const hostname = z
 const networkProtocols = z.array(networkProtocolSchema).nonempty();
 
 const networkPortRangeSchema = contract(
-	'NetworkPortRangeDto',
+	'NetworkPortRange',
 	z.strictObject({ from: networkPort, to: networkPort })
 );
 
 export const edgeTunnelAddressSchema = contract(
-	'EdgeTunnelAddressDto',
+	'EdgeTunnelAddress',
 	z.strictObject({ host: hostname, port: networkPort })
 );
 
 export const edgePublicAddressSchema = contract(
-	'EdgePublicAddressDto',
+	'EdgePublicAddress',
 	z.strictObject({
 		host: hostname,
 		address: z
@@ -63,7 +63,7 @@ export const edgePublicAddressSchema = contract(
 );
 
 export const edgePortInventorySchema = contract(
-	'EdgePortInventoryDto',
+	'EdgePortInventory',
 	z.strictObject({
 		tcp: z.array(networkPortRangeSchema),
 		udp: z.array(networkPortRangeSchema),
@@ -83,12 +83,12 @@ export const edgeCapacityProfileFields = z.strictObject({
 });
 
 export const edgeCapacityProfileSchema = contract(
-	'EdgeCapacityProfileDto',
+	'EdgeCapacityProfile',
 	edgeCapacityProfileFields
 );
 
 export const createEdgeSchema = contract(
-	'CreateEdgeDto',
+	'CreateEdge',
 	z.strictObject({
 		name: safeDisplayString
 			.max(NETWORKING_LIMITS.maximumNameLength)
@@ -131,7 +131,7 @@ const enrollmentSecretShape = {
 	enrollmentSecretExpiresAt: z.iso.datetime(),
 };
 
-export const edgeSchema = contract('EdgeDto', edgeFields);
+export const edgeSchema = contract('Edge', edgeFields);
 
 export type EdgeDto = z.input<typeof edgeSchema>;
 
@@ -155,19 +155,19 @@ export function toEdgeDto(edge: Edge): EdgeDto {
 	};
 }
 
-export const edgePageSchema = cursorPage('EdgePageDto', edgeSchema);
+export const edgePageSchema = cursorPage('EdgePage', edgeSchema);
 
 export type EdgePageDto = z.input<typeof edgePageSchema>;
 
 export const createEdgeResponseSchema = contract(
-	'CreateEdgeResponseDto',
+	'CreateEdgeResponse',
 	edgeFields.extend(enrollmentSecretShape)
 );
 
 export type CreateEdgeResponseDto = z.input<typeof createEdgeResponseSchema>;
 
 export const edgeEnrollmentSecretSchema = contract(
-	'EdgeEnrollmentSecretDto',
+	'EdgeEnrollmentSecret',
 	z.object({ edgeId: z.uuid(), ...enrollmentSecretShape })
 );
 
@@ -176,7 +176,7 @@ export type EdgeEnrollmentSecretDto = z.input<
 >;
 
 export const updateEdgeStatusSchema = contract(
-	'UpdateEdgeStatusDto',
+	'UpdateEdgeStatus',
 	z.strictObject({ status: edgeStatusSchema })
 );
 

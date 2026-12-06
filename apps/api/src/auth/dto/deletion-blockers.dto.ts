@@ -22,7 +22,7 @@ const organizationDeletionBlockersFields = z.object({
 });
 
 export const organizationDeletionBlockersSchema = contract(
-	'OrganizationDeletionBlockersDto',
+	'OrganizationDeletionBlockers',
 	organizationDeletionBlockersFields
 );
 
@@ -31,7 +31,7 @@ export type OrganizationDeletionBlockersDto = z.input<
 >;
 
 export const accountDeletionBlockersSchema = contract(
-	'AccountDeletionBlockersDto',
+	'AccountDeletionBlockers',
 	organizationDeletionBlockersFields.extend({
 		sharedOrganizations: z.array(z.string()).meta({
 			description:

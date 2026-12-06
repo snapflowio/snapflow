@@ -12,7 +12,7 @@ import * as z from 'zod';
 import { SSH_ACCESS_TOKEN_MAX_LENGTH } from '../constants/networking.constants';
 
 export const resolveSshRelaySchema = contract(
-	'ResolveSshRelayDto',
+	'ResolveSshRelay',
 	z.strictObject({
 		token: z.string().nonempty().max(SSH_ACCESS_TOKEN_MAX_LENGTH),
 	})
@@ -21,7 +21,7 @@ export const resolveSshRelaySchema = contract(
 export type ResolveSshRelayDto = z.output<typeof resolveSshRelaySchema>;
 
 export const machineSshAccessSchema = contract(
-	'MachineSshAccessDto',
+	'MachineSshAccess',
 	z.object({ sandboxId: z.string(), expiresAt: z.iso.datetime() })
 );
 

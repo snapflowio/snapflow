@@ -15,7 +15,7 @@ import { MACHINE_AUTHORIZATION_SCHEME } from '../constants/machine-session.const
 const machineIdentityFields = { machineId: z.uuid() };
 
 export const createMachineSessionSchema = contract(
-	'CreateMachineSessionDto',
+	'CreateMachineSession',
 	z.strictObject(machineIdentityFields)
 );
 
@@ -30,7 +30,7 @@ export type MachineIdentityQueryDto = z.output<
 >;
 
 export const machineSessionSchema = contract(
-	'MachineSessionDto',
+	'MachineSession',
 	z.object({
 		sessionId: z.uuid(),
 		tokenType: z.literal(MACHINE_AUTHORIZATION_SCHEME),
@@ -46,7 +46,7 @@ export const machineSessionSchema = contract(
 export type MachineSessionDto = z.input<typeof machineSessionSchema>;
 
 export const renewMachineSessionSchema = contract(
-	'RenewMachineSessionDto',
+	'RenewMachineSession',
 	z.object({ expiresAt: z.iso.datetime() })
 );
 

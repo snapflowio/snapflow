@@ -19,7 +19,7 @@ const EXAMPLE_HASH =
 	'9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
 
 export const createBuildContextUploadsSchema = contract(
-	'CreateBuildContextUploadsDto',
+	'CreateBuildContextUploads',
 	z.strictObject({
 		hashes: z
 			.array(z.string().regex(BUILD_CONTEXT_HASH_PATTERN))
@@ -38,7 +38,7 @@ export type CreateBuildContextUploadsDto = z.output<
 >;
 
 const objectStorageCredentialSchema = contract(
-	'ObjectStorageCredentialDto',
+	'ObjectStorageCredential',
 	z.object({
 		accessKeyId: z.string().meta({ description: 'Temporary access key ID' }),
 		secretAccessKey: z
@@ -54,7 +54,7 @@ const objectStorageCredentialSchema = contract(
 );
 
 const buildContextUploadSchema = contract(
-	'BuildContextUploadDto',
+	'BuildContextUpload',
 	z.object({
 		hash: z.string().meta({ example: EXAMPLE_HASH }),
 		key: z.string().meta({
@@ -68,7 +68,7 @@ const buildContextUploadSchema = contract(
 );
 
 export const buildContextUploadsSchema = contract(
-	'BuildContextUploadsDto',
+	'BuildContextUploads',
 	z.object({
 		endpoint: z.string().meta({
 			description: 'S3 endpoint URL',

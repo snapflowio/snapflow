@@ -15,7 +15,7 @@ import { sha256Hex } from '../../usage/schemas/machine-usage-envelope.schema';
 import { MACHINE_TUNNEL_CERTIFICATE_REQUEST } from '../constants/machine-tunnel.constants';
 
 export const issueMachineTunnelCertificateSchema = contract(
-	'IssueMachineTunnelCertificateDto',
+	'IssueMachineTunnelCertificate',
 	z.strictObject({
 		edgeId: z.uuid(),
 		bindingId: z.uuid(),
@@ -37,7 +37,7 @@ export type IssueMachineTunnelCertificateDto = z.output<
 >;
 
 export const machineTunnelCertificateSchema = contract(
-	'MachineTunnelCertificateDto',
+	'MachineTunnelCertificate',
 	z.object({
 		certificateChain: z.string(),
 		expiresAt: z.iso.datetime(),

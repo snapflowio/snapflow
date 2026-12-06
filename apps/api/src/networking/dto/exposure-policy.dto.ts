@@ -44,7 +44,7 @@ const connectionOrFlowLimit = positiveInteger.max(
 );
 
 const httpExposurePolicySchema = contract(
-	'HttpExposurePolicyDto',
+	'HttpExposurePolicy',
 	z.strictObject({
 		protocol: z.literal(NETWORK_PROTOCOL.HTTP),
 		visibility: exposureVisibilitySchema,
@@ -77,7 +77,7 @@ const httpExposurePolicySchema = contract(
 );
 
 const tcpExposurePolicySchema = contract(
-	'TcpExposurePolicyDto',
+	'TcpExposurePolicy',
 	z.strictObject({
 		protocol: z.literal(NETWORK_PROTOCOL.TCP),
 		proxyProtocol: proxyProtocolSchema,
@@ -87,7 +87,7 @@ const tcpExposurePolicySchema = contract(
 );
 
 const udpExposurePolicySchema = contract(
-	'UdpExposurePolicyDto',
+	'UdpExposurePolicy',
 	z.strictObject({
 		protocol: z.literal(NETWORK_PROTOCOL.UDP),
 		idleTimeoutSeconds: positiveTimeoutSeconds,

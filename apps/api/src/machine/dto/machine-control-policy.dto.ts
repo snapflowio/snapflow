@@ -12,7 +12,7 @@ import * as z from 'zod';
 import { positiveInteger } from '../../common/dto/fields/number.field';
 
 export const machineControlPolicySchema = contract(
-	'MachineControlPolicyDto',
+	'MachineControlPolicy',
 	z.object({
 		revision: positiveInteger,
 		issuedAt: z.iso.datetime(),

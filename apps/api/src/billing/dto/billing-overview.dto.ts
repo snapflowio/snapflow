@@ -17,7 +17,7 @@ import {
 } from '../constants/billing.constants';
 
 const billingMoneyBreakdownSchema = contract(
-	'BillingMoneyBreakdownDto',
+	'BillingMoneyBreakdown',
 	z.object({
 		actualMicroUsd: z.string(),
 		forecastMicroUsd: z.string(),
@@ -37,7 +37,7 @@ export type BillingMoneyBreakdownDto = z.input<
 >;
 
 const billingFundingSchema = contract(
-	'BillingFundingDto',
+	'BillingFunding',
 	z.object({
 		freeMicroUsd: z
 			.string()
@@ -77,7 +77,7 @@ const billingFundingSchema = contract(
 export type BillingFundingDto = z.input<typeof billingFundingSchema>;
 
 const billingDailyCostSchema = contract(
-	'BillingDailyCostDto',
+	'BillingDailyCost',
 	z.object({
 		date: z.string().meta({ example: '2026-09-04' }),
 		totalMicroUsd: z.string(),
@@ -87,7 +87,7 @@ const billingDailyCostSchema = contract(
 export type BillingDailyCostDto = z.input<typeof billingDailyCostSchema>;
 
 export const billingOverviewSchema = contract(
-	'BillingOverviewDto',
+	'BillingOverview',
 	z.object({
 		funding: billingFundingSchema,
 		month: billingMoneyBreakdownSchema,

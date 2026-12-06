@@ -28,7 +28,7 @@ import { SandboxUsageSort } from '../queries/sandbox-usage.query';
 import { serviceWindowShape } from './billing-line-item.dto';
 
 const billingEvidenceCountsSchema = contract(
-	'BillingEvidenceCountsDto',
+	'BillingEvidenceCounts',
 	z.object({
 		[BillingEvidenceStatus.PENDING]: z.int(),
 		[BillingEvidenceStatus.CORROBORATED]: z.int(),
@@ -36,7 +36,7 @@ const billingEvidenceCountsSchema = contract(
 );
 
 export const billingSandboxUsageSchema = contract(
-	'BillingSandboxUsageDto',
+	'BillingSandboxUsage',
 	z.object({
 		sandboxId: z.string(),
 		sandboxName: z
@@ -54,7 +54,7 @@ export const billingSandboxUsageSchema = contract(
 export type BillingSandboxUsageDto = z.input<typeof billingSandboxUsageSchema>;
 
 export const billingSandboxUsagePageSchema = contract(
-	'BillingSandboxUsagePageDto',
+	'BillingSandboxUsagePage',
 	cursorPageFields(billingSandboxUsageSchema).extend({
 		totalMicroUsd: z.string().meta({
 			description: 'Effective usage of every sandbox matching the filter',
@@ -80,7 +80,7 @@ export type ListBillingSandboxUsageQueryDto = z.output<
 >;
 
 export const sandboxBillingSummarySchema = contract(
-	'SandboxBillingSummaryDto',
+	'SandboxBillingSummary',
 	z.object({
 		state: z.enum(SandboxBillingState),
 		placementId: z.uuid().optional(),

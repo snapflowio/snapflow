@@ -22,7 +22,7 @@ import { volumeBackupStateSchema } from '../enums/volume-backup-state.enum';
 import { VolumeState, volumeStateSchema } from '../enums/volume-state.enum';
 
 export const volumeSchema = contract(
-	'VolumeDto',
+	'Volume',
 	z.object({
 		id: z.string().meta({ description: 'Volume ID', example: 'vol-12345678' }),
 		name: z.string().meta({ description: 'Volume name', example: 'my-volume' }),
@@ -107,6 +107,6 @@ export const listVolumesQuerySchema = z.strictObject({
 
 export type ListVolumesQueryDto = z.output<typeof listVolumesQuerySchema>;
 
-export const volumePageSchema = cursorPage('VolumePageDto', volumeSchema);
+export const volumePageSchema = cursorPage('VolumePage', volumeSchema);
 
 export type VolumePageDto = z.input<typeof volumePageSchema>;

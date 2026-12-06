@@ -11,7 +11,7 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 
 export const setSnapshotGeneralStatusSchema = contract(
-	'SetSnapshotGeneralStatusDto',
+	'SetSnapshotGeneralStatus',
 	z.strictObject({
 		general: z.boolean().meta({
 			description: 'Whether the snapshot is general',

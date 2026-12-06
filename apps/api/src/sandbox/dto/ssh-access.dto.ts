@@ -49,12 +49,12 @@ const sshAccessFields = z.object({
 	}),
 });
 
-export const sshAccessSchema = contract('SshAccessDto', sshAccessFields);
+export const sshAccessSchema = contract('SshAccess', sshAccessFields);
 
 export type SshAccessDto = z.input<typeof sshAccessSchema>;
 
 export const sshAccessGrantSchema = contract(
-	'SshAccessGrantDto',
+	'SshAccessGrant',
 	sshAccessFields.pick({
 		id: true,
 		sandboxId: true,

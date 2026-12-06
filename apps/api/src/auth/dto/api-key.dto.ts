@@ -31,7 +31,7 @@ const permissionsRecord = z.record(z.string(), z.array(z.string())).meta({
 });
 
 export const createApiKeySchema = contract(
-	'CreateApiKeyDto',
+	'CreateApiKey',
 	z.strictObject({
 		name: safeDisplayString
 			.nonempty()
@@ -57,7 +57,7 @@ export const createApiKeySchema = contract(
 export type CreateApiKeyDto = z.output<typeof createApiKeySchema>;
 
 export const createdApiKeySchema = contract(
-	'CreatedApiKeyDto',
+	'CreatedApiKey',
 	z.object({
 		id: z.uuid(),
 		organizationId: z

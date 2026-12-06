@@ -16,7 +16,7 @@ import { machineUpdatePhaseSchema } from '../enums/machine-update-phase.enum';
 const updateText = z.string().max(MACHINE_UPDATE_TEXT_MAX_LENGTH);
 
 const machineReleaseSummarySchema = contract(
-	'MachineReleaseSummaryDto',
+	'MachineReleaseSummary',
 	z.strictObject({
 		digest: updateText,
 		channel: updateText,
@@ -26,7 +26,7 @@ const machineReleaseSummarySchema = contract(
 );
 
 export const machineUpdateStatusSchema = contract(
-	'MachineUpdateStatusDto',
+	'MachineUpdateStatus',
 	z.strictObject({
 		channel: updateText,
 		phase: machineUpdatePhaseSchema,

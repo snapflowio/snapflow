@@ -13,7 +13,7 @@ import { int32 } from '../../common/dto/fields/number.field';
 import { PROTECTED_ACCESS } from '../constants/protected-access.constants';
 
 export const createProtectedAccessGrantSchema = contract(
-	'CreateProtectedAccessGrantDto',
+	'CreateProtectedAccessGrant',
 	z.strictObject({
 		sessionLifetimeSeconds: int32
 			.min(PROTECTED_ACCESS.minimumSessionLifetimeSeconds)
@@ -31,7 +31,7 @@ export type CreateProtectedAccessGrantDto = z.output<
 >;
 
 export const protectedAccessGrantSchema = contract(
-	'ProtectedAccessGrantDto',
+	'ProtectedAccessGrant',
 	z.object({
 		token: z.string(),
 		backendId: z.uuid(),
@@ -46,7 +46,7 @@ export type ProtectedAccessGrantDto = z.input<
 >;
 
 export const redeemProtectedAccessGrantSchema = contract(
-	'RedeemProtectedAccessGrantDto',
+	'RedeemProtectedAccessGrant',
 	z.strictObject({
 		token: z.string().max(PROTECTED_ACCESS.maximumGrantLength),
 		backendId: z.uuid(),
@@ -58,7 +58,7 @@ export type RedeemProtectedAccessGrantDto = z.output<
 >;
 
 export const protectedAccessGrantRedemptionSchema = contract(
-	'ProtectedAccessGrantRedemptionDto',
+	'ProtectedAccessGrantRedemption',
 	z.object({
 		backendId: z.uuid(),
 		sandboxId: z.string(),

@@ -15,7 +15,7 @@ import { exposureBackendStateSchema } from '../enums/exposure-backend-state.enum
 import type { ExposureCutoverPair } from '../types/exposure-cutover.types';
 
 export const exposureCutoverSchema = contract(
-	'ExposureCutoverDto',
+	'ExposureCutover',
 	z.object({
 		backendId: z.uuid(),
 		exposureId: z.uuid(),

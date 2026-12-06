@@ -19,7 +19,7 @@ import {
 import type { BillingBudget } from '../entities/billing-budget.entity';
 
 export const billingBudgetSchema = contract(
-	'BillingBudgetDto',
+	'BillingBudget',
 	z.object({
 		resourceVersion: z.int(),
 		monthlyLimitMicroUsd: z.string().optional(),
@@ -42,7 +42,7 @@ export function toBillingBudgetDto(budget: BillingBudget): BillingBudgetDto {
 }
 
 export const updateBillingBudgetSchema = contract(
-	'UpdateBillingBudgetDto',
+	'UpdateBillingBudget',
 	z.strictObject({
 		monthlyLimitMicroUsd: decimalString,
 		mode: z.enum(BillingBudgetMode),

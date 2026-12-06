@@ -25,7 +25,7 @@ import { networkProtocolSchema } from '../enums/network-protocol.enum';
 const counter = z.string().regex(EDGE_USAGE_COUNTER_PATTERN);
 
 const edgeUsageSampleSchema = contract(
-	'EdgeUsageSampleDto',
+	'EdgeUsageSample',
 	z.strictObject({
 		backendId: z.uuid(),
 		assignmentGeneration: int32.min(MINIMUM_POSITIVE_INTEGER),
@@ -46,7 +46,7 @@ const edgeUsageSampleSchema = contract(
 );
 
 export const edgeUsageCheckpointSchema = contract(
-	'EdgeUsageCheckpointDto',
+	'EdgeUsageCheckpoint',
 	z.strictObject({
 		usageEpoch: int32.min(MINIMUM_POSITIVE_INTEGER).meta({
 			description:
@@ -74,7 +74,7 @@ export const edgeUsageCheckpointSchema = contract(
 export type EdgeUsageCheckpointDto = z.output<typeof edgeUsageCheckpointSchema>;
 
 export const edgeUsageCheckpointAcknowledgementSchema = contract(
-	'EdgeUsageCheckpointAcknowledgementDto',
+	'EdgeUsageCheckpointAcknowledgement',
 	z.object({ usageEpoch: int32, sequence: z.string(), digest: sha256Hex })
 );
 
@@ -93,7 +93,7 @@ export function toEdgeUsageCheckpointAcknowledgementDto(
 }
 
 export const edgeUsageEpochSchema = contract(
-	'EdgeUsageEpochDto',
+	'EdgeUsageEpoch',
 	z.object({
 		usageEpoch: int32.min(MINIMUM_POSITIVE_INTEGER).meta({
 			description:
