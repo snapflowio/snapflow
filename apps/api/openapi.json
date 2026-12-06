@@ -13372,7 +13372,7 @@
       "session": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "__Secure-__Host-snapflow.session_token",
+        "name": "__Host-snapflow.session_token",
         "description": "The dashboard session cookie, set by signing in. It is named snapflow.session_token when the API runs over plain HTTP, as in local development."
       }
     },

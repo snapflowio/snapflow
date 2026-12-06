@@ -16,16 +16,12 @@ import {
 	SwaggerModule,
 	type TagObject,
 } from '@nestjs/swagger';
-import { SECURE_COOKIE_PREFIX } from 'better-auth/cookies';
 import {
 	ALL_AUTH_METHODS,
 	AUTH_METHOD_SECURITY_SCHEME,
 	AuthMethod,
 } from '../auth/constants/auth-method.constants';
-import {
-	AUTH_COOKIE_PREFIX,
-	AUTH_SESSION_COOKIE_NAME,
-} from '../auth/constants/auth-security.constants';
+import { AUTH_SESSION_COOKIE } from '../auth/constants/auth-security.constants';
 import { authMethodSecurity } from '../auth/decorators/allow-auth-methods.decorator';
 import {
 	OPENAPI_TAG_DEFINITIONS,
@@ -48,11 +44,6 @@ const OPENAPI_DOCUMENT = {
 		name: 'AGPL-3.0-only',
 		url: 'https://www.gnu.org/licenses/agpl-3.0.html',
 	},
-} as const;
-
-const SESSION_COOKIE = {
-	hosted: `${SECURE_COOKIE_PREFIX}${AUTH_COOKIE_PREFIX.SECURE}.${AUTH_SESSION_COOKIE_NAME}`,
-	plainHttp: `${AUTH_COOKIE_PREFIX.PLAIN}.${AUTH_SESSION_COOKIE_NAME}`,
 } as const;
 
 const DEFAULT_OPERATION_SECURITY = authMethodSecurity(ALL_AUTH_METHODS);
@@ -97,11 +88,11 @@ const getOpenApiConfig = ({ serverUrl }: OpenApiDocumentOptions) =>
 			AUTH_METHOD_SECURITY_SCHEME[AuthMethod.API_KEY]
 		)
 		.addCookieAuth(
-			SESSION_COOKIE.hosted,
+			AUTH_SESSION_COOKIE.SECURE,
 			{
 				type: 'apiKey',
 				in: 'cookie',
-				description: `The dashboard session cookie, set by signing in. It is named ${SESSION_COOKIE.plainHttp} when the API runs over plain HTTP, as in local development.`,
+				description: `The dashboard session cookie, set by signing in. It is named ${AUTH_SESSION_COOKIE.PLAIN} when the API runs over plain HTTP, as in local development.`,
 			},
 			AUTH_METHOD_SECURITY_SCHEME[AuthMethod.SESSION]
 		)

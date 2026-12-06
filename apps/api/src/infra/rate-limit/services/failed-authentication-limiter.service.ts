@@ -11,7 +11,6 @@ import { createHash } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
-import { SECURE_COOKIE_PREFIX } from 'better-auth/cookies';
 import { fromNodeHeaders } from 'better-auth/node';
 import { parseCookies } from 'better-call';
 import type { Request } from 'express';
@@ -32,13 +31,6 @@ import { FailedAuthenticationBlockedException } from '../exceptions/failed-authe
 
 const { limit, ttlSeconds } = RATE_LIMIT_POLICY.failedAuthentication;
 
-const SESSION_COOKIE_NAMES = PROVEN_CREDENTIAL.cookiePrefixes.flatMap(
-	(prefix) => {
-		const name = `${prefix}.${PROVEN_CREDENTIAL.sessionCookieName}`;
-		return [name, `${SECURE_COOKIE_PREFIX}${name}`];
-	}
-);
-
 const SESSION_ONLY: readonly AuthMethod[] = [AuthMethod.SESSION];
 
 function sessionCredential(
@@ -48,9 +40,10 @@ function sessionCredential(
 	const cookies = parseCookies(nodeHeaders.cookie ?? '');
 	const values = [
 		...new Set(
-			[bearer, ...SESSION_COOKIE_NAMES.map((name) => cookies.get(name))].filter(
-				(value): value is string => Boolean(value)
-			)
+			[
+				bearer,
+				...PROVEN_CREDENTIAL.sessionCookies.map((name) => cookies.get(name)),
+			].filter((value): value is string => Boolean(value))
 		),
 	];
 	return values.length > 1 ? JSON.stringify(values) : values[0];
