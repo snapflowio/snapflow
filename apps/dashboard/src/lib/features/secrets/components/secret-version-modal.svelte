@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts">
-import type { SecretDto } from '@snapflow/api-client';
+import type { Secret } from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
 import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { rotateSecretMutationOptions } from '#lib/api/secrets.ts';
@@ -21,7 +21,7 @@ import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.sve
 import SecretValueField from './secret-value-field.svelte';
 
 interface SecretVersionModalProps {
-	secret: SecretDto | null;
+	secret: Secret | null;
 	onClose: () => void;
 }
 

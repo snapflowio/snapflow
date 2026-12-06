@@ -13,7 +13,7 @@ import {
 	getAllSnapshots,
 	getSnapshotBuildLogsUrl,
 	removeSnapshot,
-	type SnapshotDto,
+	type Snapshot,
 } from '@snapflow/api-client';
 import {
 	createSnapshotMutation,
@@ -31,25 +31,22 @@ export type SnapshotStateAction = 'activate' | 'deactivate';
 
 interface SnapshotStateChange {
 	action: SnapshotStateAction;
-	snapshot: SnapshotDto;
+	snapshot: Snapshot;
 }
 
 interface SnapshotBulkStateChange {
 	action: SnapshotStateAction;
-	snapshots: readonly SnapshotDto[];
+	snapshots: readonly Snapshot[];
 }
 
-function changeSnapshotState(
-	action: SnapshotStateAction,
-	snapshot: SnapshotDto
-) {
+function changeSnapshotState(action: SnapshotStateAction, snapshot: Snapshot) {
 	const options = { path: { id: snapshot.id } };
 	return action === 'activate'
 		? activateSnapshot(options)
 		: deactivateSnapshot(options);
 }
 
-function removeSnapshotById(snapshot: SnapshotDto) {
+function removeSnapshotById(snapshot: Snapshot) {
 	return removeSnapshot({ path: { id: snapshot.id } });
 }
 
@@ -92,7 +89,7 @@ export function snapshotStateMutationOptions() {
 
 export function removeSnapshotMutationOptions() {
 	return mutationOptions({
-		mutationFn: async (snapshot: SnapshotDto) => {
+		mutationFn: async (snapshot: Snapshot) => {
 			await removeSnapshotById(snapshot);
 			return snapshot;
 		},
@@ -105,7 +102,7 @@ export function removeSnapshotMutationOptions() {
 
 export function bulkRemoveSnapshotsMutationOptions() {
 	return mutationOptions({
-		mutationFn: (snapshots: readonly SnapshotDto[]) =>
+		mutationFn: (snapshots: readonly Snapshot[]) =>
 			settleEach(snapshots, removeSnapshotById),
 		meta: {
 			invalidates: [getAllSnapshotsQueryKey()],
@@ -129,7 +126,7 @@ export function bulkSnapshotStateMutationOptions() {
 	});
 }
 
-export function openSnapshotBuildLogs(snapshot: SnapshotDto): Promise<void> {
+export function openSnapshotBuildLogs(snapshot: Snapshot): Promise<void> {
 	return openResolvedUrlInNewTab(
 		async () => {
 			const response = await getSnapshotBuildLogsUrl({

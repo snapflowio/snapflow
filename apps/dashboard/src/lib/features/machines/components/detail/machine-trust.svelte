@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts" module>
-import type { MachineTrustDto } from '@snapflow/api-client';
+import type { MachineTrust } from '@snapflow/api-client';
 import { formatDateTime } from '#lib/utils/format.ts';
 
 const NONE_LABEL = 'None';
@@ -45,14 +45,14 @@ const EVIDENCE: readonly { key: EvidenceKey; label: string }[] = [
 	{ key: 'relapseCount', label: 'Relapses' },
 ];
 
-function restrictionActive(trust: MachineTrustDto): boolean {
+function restrictionActive(trust: MachineTrust): boolean {
 	return (
 		!trust.restrictedUntil ||
 		new Date(trust.restrictedUntil).getTime() > Date.now()
 	);
 }
 
-function restrictionTitle(trust: MachineTrustDto): string {
+function restrictionTitle(trust: MachineTrust): string {
 	return trust.restrictedUntil
 		? `Placement is restricted until ${formatDateTime(trust.restrictedUntil)}`
 		: 'Placement is restricted';

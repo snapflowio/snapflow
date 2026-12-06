@@ -7,11 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	deleteVolume,
-	listVolumes,
-	type VolumeDto,
-} from '@snapflow/api-client';
+import { deleteVolume, listVolumes, type Volume } from '@snapflow/api-client';
 import {
 	createVolumeMutation,
 	listVolumesQueryKey,
@@ -41,7 +37,7 @@ export function createVolumeMutationOptions() {
 
 export function deleteVolumeMutationOptions() {
 	return mutationOptions({
-		mutationFn: async (volume: VolumeDto) => {
+		mutationFn: async (volume: Volume) => {
 			await deleteVolume({ path: { volumeId: volume.id } });
 			return volume;
 		},
@@ -54,7 +50,7 @@ export function deleteVolumeMutationOptions() {
 
 export function bulkDeleteVolumesMutationOptions() {
 	return mutationOptions({
-		mutationFn: (volumes: readonly VolumeDto[]) =>
+		mutationFn: (volumes: readonly Volume[]) =>
 			settleEach(volumes, (volume) =>
 				deleteVolume({ path: { volumeId: volume.id } })
 			),

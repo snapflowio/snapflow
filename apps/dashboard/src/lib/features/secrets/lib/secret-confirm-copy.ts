@@ -7,10 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { SecretDto } from '@snapflow/api-client';
+import type { Secret } from '@snapflow/api-client';
 import type { ChipConfirmCopy } from '#lib/components/ui/chip-modal/chip-modal-confirm-target.svelte';
 
-export function deleteSecretCopy(secret: SecretDto | null): ChipConfirmCopy {
+export function deleteSecretCopy(secret: Secret | null): ChipConfirmCopy {
 	return {
 		title: 'Delete secret',
 		text: [

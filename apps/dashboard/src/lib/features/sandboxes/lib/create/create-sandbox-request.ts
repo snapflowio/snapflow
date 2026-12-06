@@ -13,8 +13,8 @@ import {
 	SandboxMode,
 	type SandboxPlacementRequest,
 	type SandboxQuoteRequest,
-	type SecretDto,
-	type VolumeDto,
+	type Secret,
+	type Volume,
 	VolumeState,
 } from '@snapflow/api-client';
 import { MAXIMUM_SANDBOX_GPUS } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
@@ -29,8 +29,8 @@ import {
 
 export function toCreateSandbox(
 	value: CreateSandboxValues,
-	secrets?: readonly SecretDto[],
-	volumes?: readonly VolumeDto[]
+	secrets?: readonly Secret[],
+	volumes?: readonly Volume[]
 ): CreateSandbox {
 	return {
 		mode: value.mode,
@@ -144,7 +144,7 @@ export function withAcceptedPrice(
 
 function toVolumeMounts(
 	value: string,
-	volumes: readonly VolumeDto[]
+	volumes: readonly Volume[]
 ): CreateSandbox['volumes'] {
 	if (!value.trim()) return undefined;
 	const volumesByName = new Map(volumes.map((volume) => [volume.name, volume]));
@@ -164,7 +164,7 @@ function toVolumeMounts(
 
 function toSecretBindings(
 	value: string,
-	secrets: readonly SecretDto[]
+	secrets: readonly Secret[]
 ): CreateSandbox['secretEnv'] {
 	if (!value.trim()) return undefined;
 	const secretsByName = new Map(secrets.map((secret) => [secret.name, secret]));

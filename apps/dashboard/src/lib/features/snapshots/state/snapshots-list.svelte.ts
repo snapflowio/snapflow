@@ -13,7 +13,7 @@ import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Square from '@lucide/svelte/icons/square';
 import {
 	type CreateSnapshot,
-	type SnapshotDto,
+	type Snapshot,
 	SnapshotState,
 } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
@@ -86,7 +86,7 @@ export class SnapshotsList {
 	readonly #bulkStateMutation = createMutation(() =>
 		bulkSnapshotStateMutationOptions()
 	);
-	#lastOpened: SnapshotDto | null = null;
+	#lastOpened: Snapshot | null = null;
 
 	readonly search = this.#params.text('search');
 	readonly snapshotsQuery = createQuery(() => allSnapshotsQueryOptions());
@@ -101,7 +101,7 @@ export class SnapshotsList {
 
 	createOpen = $state(false);
 	bulkDeleteOpen = $state(false);
-	deleting = $state.raw<SnapshotDto | null>(null);
+	deleting = $state.raw<Snapshot | null>(null);
 
 	readonly canWrite = $derived(this.#permission.can({ snapshots: ['write'] }));
 	readonly canDelete = $derived(
@@ -118,7 +118,7 @@ export class SnapshotsList {
 	readonly segments = $derived(
 		snapshotViewSegments(this.snapshotsQuery.data ?? [])
 	);
-	readonly snapshots: readonly SnapshotDto[] = $derived.by(() => {
+	readonly snapshots: readonly Snapshot[] = $derived.by(() => {
 		const query = this.search.value.trim().toLowerCase();
 		const filtered = (this.snapshotsQuery.data ?? []).filter(
 			(snapshot) =>
@@ -151,11 +151,11 @@ export class SnapshotsList {
 			(snapshot) => snapshot.state === SnapshotState.Inactive
 		)
 	);
-	readonly panelSnapshot: SnapshotDto | null = $derived.by(() => {
+	readonly panelSnapshot: Snapshot | null = $derived.by(() => {
 		if (this.panel.row) this.#lastOpened = this.panel.row;
 		return this.panel.row ?? this.#lastOpened;
 	});
-	readonly bulkDeleteTarget: readonly SnapshotDto[] | null = $derived(
+	readonly bulkDeleteTarget: readonly Snapshot[] | null = $derived(
 		this.bulkDeleteOpen ? this.selection.selected : null
 	);
 	readonly sortConfig: ResourceSortConfig = $derived(
@@ -240,7 +240,7 @@ export class SnapshotsList {
 		void this.#params.update({ search: '', state: [], view: undefined });
 	};
 
-	startSandbox = (snapshot: SnapshotDto): void => {
+	startSandbox = (snapshot: Snapshot): void => {
 		const params = new URLSearchParams({
 			...SNAPSHOT_SANDBOX_PARAMS,
 			preset: snapshot.name,
@@ -248,7 +248,7 @@ export class SnapshotsList {
 		void goto(`${resolve('/(app)/(dashboard)/sandboxes')}?${params}`);
 	};
 
-	quickActions = (snapshot: SnapshotDto): ResourceRowAction[] => [
+	quickActions = (snapshot: Snapshot): ResourceRowAction[] => [
 		{
 			icon: TerminalWindow,
 			label: 'New sandbox from snapshot',
@@ -268,7 +268,7 @@ export class SnapshotsList {
 		this.createOpen = false;
 	};
 
-	remove = (snapshot: SnapshotDto): void => {
+	remove = (snapshot: Snapshot): void => {
 		this.deleteMutation.mutate(snapshot, {
 			onSuccess: (removed) => {
 				this.deleting = null;
@@ -291,7 +291,7 @@ export class SnapshotsList {
 		});
 	};
 
-	rowActions = (snapshot: SnapshotDto): ResourceRowAction[] => [
+	rowActions = (snapshot: Snapshot): ResourceRowAction[] => [
 		{
 			icon: Play,
 			label: 'Activate',
@@ -364,7 +364,7 @@ export class SnapshotsList {
 		];
 	}
 
-	#changeState(action: SnapshotStateAction, snapshot: SnapshotDto): void {
+	#changeState(action: SnapshotStateAction, snapshot: Snapshot): void {
 		this.#stateMutation.mutate(
 			{ action, snapshot },
 			{
@@ -392,7 +392,7 @@ export class SnapshotsList {
 		);
 	}
 
-	#keepFailedSelected({ failed }: SettledEach<SnapshotDto>): void {
+	#keepFailedSelected({ failed }: SettledEach<Snapshot>): void {
 		this.selection.ids = failed.map(({ item }) => item.id);
 	}
 }

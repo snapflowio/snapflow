@@ -8,14 +8,14 @@
 -->
 
 <script lang="ts" module>
-import { VolumeBackupState, type VolumeDto } from '@snapflow/api-client';
+import { type Volume, VolumeBackupState } from '@snapflow/api-client';
 import type {
 	StatusRingShape,
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
 
 interface VolumeDetailsPanelProps {
-	volume: VolumeDto | null;
+	volume: Volume | null;
 	open: boolean;
 	actions: readonly ResourceRowAction[];
 	onClose: () => void;

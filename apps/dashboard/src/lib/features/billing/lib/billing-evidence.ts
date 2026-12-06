@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { BillingEvidenceCountsDto } from '@snapflow/api-client';
+import type { BillingEvidenceCounts } from '@snapflow/api-client';
 
 interface BillingEvidencePresentation {
 	label: string;
@@ -25,7 +25,7 @@ const BILLING_EVIDENCE_PRESENTATION = {
 		description: 'Independent usage evidence matches this charge.',
 	},
 } as const satisfies Partial<
-	Record<keyof BillingEvidenceCountsDto, BillingEvidencePresentation>
+	Record<keyof BillingEvidenceCounts, BillingEvidencePresentation>
 >;
 
 type BillingEvidenceStatus = keyof typeof BILLING_EVIDENCE_PRESENTATION;

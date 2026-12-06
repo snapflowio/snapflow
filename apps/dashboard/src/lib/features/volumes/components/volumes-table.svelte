@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts" module>
-import type { VolumeDto } from '@snapflow/api-client';
+import type { Volume } from '@snapflow/api-client';
 import type { Snippet } from 'svelte';
 import type { ResourceBulkAction } from '#lib/components/resource/resource-bulk-action-bar.svelte';
 import type { ResourceSortConfig } from '#lib/components/resource/resource-options.ts';
@@ -26,7 +26,7 @@ const COLUMN_WIDTH = {
 } as const;
 
 interface VolumesTableProps {
-	volumes: readonly VolumeDto[];
+	volumes: readonly Volume[];
 	isLoading: boolean;
 	isError: boolean;
 	openVolumeId: string | null;
@@ -34,7 +34,7 @@ interface VolumesTableProps {
 	onRetry: () => void;
 	selectable: boolean;
 	selectedRowIds?: string[];
-	rowActions: (volume: VolumeDto) => readonly ResourceRowAction[];
+	rowActions: (volume: Volume) => readonly ResourceRowAction[];
 	bulkActions: readonly ResourceBulkAction[];
 	onDeleteSelection?: (ids: string[]) => void;
 	sortConfig: ResourceSortConfig;
@@ -74,8 +74,8 @@ let {
 	empty,
 }: VolumesTableProps = $props();
 
-const column = resourceColumnHelper<VolumeDto>();
-const columns: ResourceColumnDefs<VolumeDto> = $derived([
+const column = resourceColumnHelper<Volume>();
+const columns: ResourceColumnDefs<Volume> = $derived([
 	...(selectable
 		? [
 				column.display({
@@ -122,7 +122,7 @@ const columns: ResourceColumnDefs<VolumeDto> = $derived([
 ]);
 </script>
 
-{#snippet nameCell(volume: VolumeDto)}
+{#snippet nameCell(volume: Volume)}
 	<span class="flex min-w-0 items-baseline gap-2">
 		<span class="min-w-0 truncate text-(--text-primary)">{volume.name}</span>
 		<span class="shrink-0 font-mono text-(--text-subtle) text-xs max-md:hidden">
@@ -131,11 +131,11 @@ const columns: ResourceColumnDefs<VolumeDto> = $derived([
 	</span>
 {/snippet}
 
-{#snippet stateCell(volume: VolumeDto)}
+{#snippet stateCell(volume: Volume)}
 	<ResourceStateBadge errorReason={volume.errorReason} state={volume.state} />
 {/snippet}
 
-{#snippet actionsCell(volume: VolumeDto)}
+{#snippet actionsCell(volume: Volume)}
 	<ResourceRowActions
 		label={`Actions for ${volume.name}`}
 		actions={rowActions(volume)}

@@ -18,7 +18,7 @@ const MONTH_LABEL_FORMAT: Intl.DateTimeFormatOptions = {
 </script>
 
 <script lang="ts">
-import type { BillingOverviewDto } from '@snapflow/api-client';
+import type { BillingOverview } from '@snapflow/api-client';
 import BarChart from '#lib/components/charts/bar-chart.svelte';
 import type { BarChartPoint } from '#lib/components/charts/bar-chart-option.ts';
 import MetricCell from '#lib/components/detail/metric-cell.svelte';
@@ -34,7 +34,7 @@ import {
 import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
 
 interface DailySpendChartProps {
-	overview: BillingOverviewDto;
+	overview: BillingOverview;
 	loading?: boolean;
 }
 

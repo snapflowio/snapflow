@@ -28,7 +28,7 @@ function isSource(value: string): value is CreateSandboxValues['source'] {
 </script>
 
 <script lang="ts">
-import type { Location, SnapshotDto } from '@snapflow/api-client';
+import type { Location, Snapshot } from '@snapflow/api-client';
 import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
 import ChipModalField from '#lib/components/ui/chip-modal/chip-modal-field.svelte';
 import ChipModalTabs from '#lib/components/ui/chip-modal/chip-modal-tabs.svelte';
@@ -36,7 +36,7 @@ import type { CreateSandboxForm } from '#lib/features/sandboxes/state/create-san
 import CreateSandboxPlacementFields from './create-sandbox-placement-fields.svelte';
 
 interface CreateSandboxBasicsStepProps {
-	availableSnapshots: readonly SnapshotDto[];
+	availableSnapshots: readonly Snapshot[];
 	callerLocation: Location | null;
 	form: CreateSandboxForm;
 	gpu: boolean;
@@ -44,7 +44,7 @@ interface CreateSandboxBasicsStepProps {
 	gpuOptions: readonly ChipOption[];
 	locationOptions: readonly ChipOption[];
 	open: boolean;
-	selectedSnapshot: SnapshotDto | undefined;
+	selectedSnapshot: Snapshot | undefined;
 	selectedSource: CreateSandboxValues['source'];
 }
 

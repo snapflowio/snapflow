@@ -9,7 +9,7 @@
 
 import Copy from '@lucide/svelte/icons/copy';
 import Plus from '@lucide/svelte/icons/plus';
-import type { VolumeDto } from '@snapflow/api-client';
+import type { Volume } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { toastSettled } from '#lib/api/errors/show-api-error.ts';
 import {
@@ -54,7 +54,7 @@ const VOLUME_PANEL_PARAM = 'id';
 export class VolumesList {
 	readonly #permission = getOrganizationPermission();
 	readonly #params = new SearchParams(volumesSearchSchema);
-	#lastOpened: VolumeDto | null = null;
+	#lastOpened: Volume | null = null;
 
 	readonly search = this.#params.text('search');
 	readonly volumesQuery = createQuery(() => allVolumesQueryOptions());
@@ -68,7 +68,7 @@ export class VolumesList {
 
 	createOpen = $state(false);
 	bulkDeleteOpen = $state(false);
-	deleting = $state.raw<VolumeDto | null>(null);
+	deleting = $state.raw<Volume | null>(null);
 
 	readonly canWrite = $derived(this.#permission.can({ volumes: ['write'] }));
 	readonly canDelete = $derived(this.#permission.can({ volumes: ['delete'] }));
@@ -80,7 +80,7 @@ export class VolumesList {
 	readonly segments = $derived(
 		volumeViewSegments(this.volumesQuery.data ?? [])
 	);
-	readonly volumes: readonly VolumeDto[] = $derived.by(() => {
+	readonly volumes: readonly Volume[] = $derived.by(() => {
 		const query = this.search.value.trim().toLowerCase();
 		const filtered = (this.volumesQuery.data ?? []).filter(
 			(volume) =>
@@ -102,11 +102,11 @@ export class VolumesList {
 		(volume) => volume.id,
 		{ param: VOLUME_PANEL_PARAM, pushOnSwitch: true }
 	);
-	readonly panelVolume: VolumeDto | null = $derived.by(() => {
+	readonly panelVolume: Volume | null = $derived.by(() => {
 		if (this.panel.row) this.#lastOpened = this.panel.row;
 		return this.panel.row ?? this.#lastOpened;
 	});
-	readonly bulkDeleteTarget: readonly VolumeDto[] | null = $derived(
+	readonly bulkDeleteTarget: readonly Volume[] | null = $derived(
 		this.bulkDeleteOpen ? this.selection.selected : null
 	);
 	readonly sortConfig: ResourceSortConfig = $derived(
@@ -182,7 +182,7 @@ export class VolumesList {
 		this.deleteMutation.reset();
 	};
 
-	remove = (volume: VolumeDto): void => {
+	remove = (volume: Volume): void => {
 		this.deleteMutation.mutate(volume, {
 			onSuccess: (removed) => {
 				this.deleting = null;
@@ -205,7 +205,7 @@ export class VolumesList {
 		});
 	};
 
-	rowActions = (volume: VolumeDto): ResourceRowAction[] => [
+	rowActions = (volume: Volume): ResourceRowAction[] => [
 		{
 			icon: Copy,
 			label: 'Copy ID',

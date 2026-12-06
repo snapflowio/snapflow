@@ -12,8 +12,8 @@ import {
 	createSecretVersion,
 	deleteSecret,
 	listSecrets,
-	type SecretDto,
-	type UpdateSecretDto,
+	type Secret,
+	type UpdateSecret,
 	updateSecret,
 } from '@snapflow/api-client';
 import { listSecretsQueryKey } from '@snapflow/api-client/svelte-query';
@@ -31,13 +31,13 @@ export interface SecretDraft {
 }
 
 export interface SecretRotation {
-	secret: SecretDto;
+	secret: Secret;
 	value: string;
 }
 
-export function updateSecretMutationOptions(secret: SecretDto) {
+export function updateSecretMutationOptions(secret: Secret) {
 	return mutationOptions({
-		mutationFn: (body: UpdateSecretDto) =>
+		mutationFn: (body: UpdateSecret) =>
 			updateSecret({
 				path: { secretId: secret.id },
 				body,
@@ -97,7 +97,7 @@ export function rotateSecretMutationOptions(submission: IdempotentSubmission) {
 
 export function deleteSecretMutationOptions() {
 	return mutationOptions({
-		mutationFn: (secret: SecretDto) =>
+		mutationFn: (secret: Secret) =>
 			deleteSecret({
 				path: { secretId: secret.id },
 				headers: ifMatchHeaders(secret.resourceVersion),

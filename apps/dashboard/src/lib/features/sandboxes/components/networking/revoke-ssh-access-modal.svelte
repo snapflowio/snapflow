@@ -8,12 +8,12 @@
 -->
 
 <script lang="ts" module>
-import type { SshAccessGrantDto } from '@snapflow/api-client';
+import type { SshAccessGrant } from '@snapflow/api-client';
 
 export const REVOKE_ALL_SSH_ACCESS = 'all';
 
 export type SshAccessRevokeTarget =
-	| SshAccessGrantDto
+	| SshAccessGrant
 	| typeof REVOKE_ALL_SSH_ACCESS;
 
 interface RevokeSshAccessModalProps {

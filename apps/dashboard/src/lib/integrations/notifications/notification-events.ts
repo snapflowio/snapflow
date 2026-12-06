@@ -13,9 +13,9 @@ import type {
 	Sandbox,
 	SandboxDesiredState,
 	SandboxState,
-	SnapshotDto,
+	Snapshot,
 	SnapshotState,
-	VolumeDto,
+	Volume,
 	VolumeState,
 } from '@snapflow/api-client';
 import { REALTIME_TOPIC } from '@snapflow/contracts';
@@ -44,15 +44,15 @@ export interface NotificationServerEvents {
 	[REALTIME_TOPIC.SANDBOX_STATE_UPDATED]: (
 		update: StateUpdate<SandboxState> & { sandbox: Sandbox }
 	) => void;
-	[REALTIME_TOPIC.SNAPSHOT_CREATED]: (snapshot: SnapshotDto) => void;
-	[REALTIME_TOPIC.SNAPSHOT_REMOVED]: (snapshot: SnapshotDto) => void;
+	[REALTIME_TOPIC.SNAPSHOT_CREATED]: (snapshot: Snapshot) => void;
+	[REALTIME_TOPIC.SNAPSHOT_REMOVED]: (snapshot: Snapshot) => void;
 	[REALTIME_TOPIC.SNAPSHOT_STATE_UPDATED]: (
-		update: StateUpdate<SnapshotState> & { snapshot: SnapshotDto }
+		update: StateUpdate<SnapshotState> & { snapshot: Snapshot }
 	) => void;
-	[REALTIME_TOPIC.VOLUME_CREATED]: (volume: VolumeDto) => void;
-	[REALTIME_TOPIC.VOLUME_LAST_USED_AT_UPDATED]: (volume: VolumeDto) => void;
+	[REALTIME_TOPIC.VOLUME_CREATED]: (volume: Volume) => void;
+	[REALTIME_TOPIC.VOLUME_LAST_USED_AT_UPDATED]: (volume: Volume) => void;
 	[REALTIME_TOPIC.VOLUME_STATE_UPDATED]: (
-		update: StateUpdate<VolumeState> & { volume: VolumeDto }
+		update: StateUpdate<VolumeState> & { volume: Volume }
 	) => void;
 }
 

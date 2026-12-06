@@ -15,7 +15,7 @@ const MASKED_VALUE_INFO = "Secret values can't be shown again";
 <script lang="ts">
 import MoreHorizontal from '@lucide/svelte/icons/ellipsis';
 import EyeOff from '@lucide/svelte/icons/eye-off';
-import type { SecretDto } from '@snapflow/api-client';
+import type { Secret } from '@snapflow/api-client';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
@@ -29,7 +29,7 @@ import Timestamp from '#lib/components/ui/timestamp.svelte';
 import Tooltip from '#lib/components/ui/tooltip/tooltip.svelte';
 
 interface SecretDetailsPanelProps {
-	secret: SecretDto | null;
+	secret: Secret | null;
 	open: boolean;
 	actions: readonly ResourceRowAction[];
 	onClose: () => void;

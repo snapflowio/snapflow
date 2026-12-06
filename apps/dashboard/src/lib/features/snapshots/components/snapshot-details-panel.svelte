@@ -8,11 +8,11 @@
 -->
 
 <script lang="ts" module>
-import type { SnapshotDto } from '@snapflow/api-client';
+import type { Snapshot } from '@snapflow/api-client';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 
 interface SnapshotDetailsPanelProps {
-	snapshot: SnapshotDto | null;
+	snapshot: Snapshot | null;
 	open: boolean;
 	actions: readonly ResourceRowAction[];
 	onClose: () => void;

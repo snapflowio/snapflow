@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { BillingDailyCostDto } from '@snapflow/api-client';
+import type { BillingDailyCost } from '@snapflow/api-client';
 import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
 import { formatUsd, MICRO_USD_DECIMALS } from '#lib/utils/usd.ts';
 
@@ -28,7 +28,7 @@ const SPEND_TICK_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
 });
 
 export function dailySpendPoints(
-	daily: readonly BillingDailyCostDto[],
+	daily: readonly BillingDailyCost[],
 	observedAt: Date
 ): DailySpendPoint[] {
 	const costsByDate = new Map(daily.map((cost) => [cost.date, cost]));

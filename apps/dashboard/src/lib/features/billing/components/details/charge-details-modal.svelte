@@ -8,14 +8,14 @@
 -->
 
 <script lang="ts">
-import type { BillingLineItemDto } from '@snapflow/api-client';
+import type { BillingLineItem } from '@snapflow/api-client';
 import ChipModal from '#lib/components/ui/chip-modal/chip-modal.svelte';
 import ChipModalBody from '#lib/components/ui/chip-modal/chip-modal-body.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
 import ChargeDetails from './charge-details.svelte';
 
 interface ChargeDetailsModalProps {
-	line: BillingLineItemDto | null;
+	line: BillingLineItem | null;
 	onClose: () => void;
 }
 

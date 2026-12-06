@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { type CreateApiKeyDto, createApiKey } from '@snapflow/api-client';
+import { type CreateApiKey, createApiKey } from '@snapflow/api-client';
 import {
 	getApiKeyBudgetOptions,
 	getApiKeyBudgetQueryKey,
@@ -46,7 +46,7 @@ export function apiKeysQueryOptions(organizationId: string) {
 
 export function createApiKeyMutationOptions(organizationId: string) {
 	return mutationOptions({
-		mutationFn: async (body: CreateApiKeyDto) =>
+		mutationFn: async (body: CreateApiKey) =>
 			(await createApiKey({ body })).data,
 		meta: {
 			invalidates: [organizationQueryKeys.apiKeys(organizationId)],

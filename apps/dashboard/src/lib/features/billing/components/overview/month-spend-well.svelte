@@ -12,7 +12,7 @@ const NO_LIMIT_LABEL = 'No monthly limit';
 </script>
 
 <script lang="ts">
-import type { BillingOverviewDto } from '@snapflow/api-client';
+import type { BillingOverview } from '@snapflow/api-client';
 import Well from '#lib/components/detail/well.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import Meter, {
@@ -23,7 +23,7 @@ import Money from '#lib/components/ui/money.svelte';
 import { formatUsd, hasMicroUsd } from '#lib/utils/usd.ts';
 
 interface MonthSpendWellProps {
-	overview: BillingOverviewDto | undefined;
+	overview: BillingOverview | undefined;
 	canManage: boolean;
 	onEditLimit: () => void;
 }

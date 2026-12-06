@@ -8,12 +8,12 @@
 -->
 
 <script lang="ts" module>
-import type { BillingSandboxUsageDto } from '@snapflow/api-client';
+import type { BillingSandboxUsage } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import { EMPTY_CELL_PLACEHOLDER } from '#lib/components/resource/table/resource-table.ts';
 import { resourceColumnHelper } from '#lib/components/resource/table/resource-table-model.ts';
 
-const column = resourceColumnHelper<BillingSandboxUsageDto>();
+const column = resourceColumnHelper<BillingSandboxUsage>();
 const NAME_COLUMN_GROW = 2;
 const SHARE_COLUMN_WIDTH = 136;
 const TOTAL_COLUMN_WIDTH = 104;
@@ -63,7 +63,7 @@ const countLabel = $derived(
 	`${pluralize(list.usage.length, 'sandbox', 'sandboxes')}${query.hasNextPage ? '+' : ''}`
 );
 
-function sublabel(row: BillingSandboxUsageDto): string | undefined {
+function sublabel(row: BillingSandboxUsage): string | undefined {
 	if (!row.sandboxName) return DELETED_SANDBOX_LABEL;
 	return row.evidence.pending > 0 ? VERIFYING_LABEL : undefined;
 }
@@ -102,11 +102,11 @@ const columns = [
 	<TerminalWindow class="size-3.5" />
 {/snippet}
 
-{#snippet totalCell(row: BillingSandboxUsageDto)}
+{#snippet totalCell(row: BillingSandboxUsage)}
 	<Money class="text-(--text-primary)" microUsd={row.totalMicroUsd} />
 {/snippet}
 
-{#snippet shareCell(row: BillingSandboxUsageDto)}
+{#snippet shareCell(row: BillingSandboxUsage)}
 	{const share = $derived(sandboxUsageSharePercent(row, list.totalMicroUsd))}
 	<span class="flex items-center gap-2">
 		<span

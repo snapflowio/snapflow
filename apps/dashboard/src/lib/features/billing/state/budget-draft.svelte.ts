@@ -7,14 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type {
-	BillingBudgetDto,
-	UpdateBillingBudgetDto,
-} from '@snapflow/api-client';
+import type { BillingBudget, UpdateBillingBudget } from '@snapflow/api-client';
 import { BASIS_POINTS_PER_PERCENT } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
-export type BudgetMode = UpdateBillingBudgetDto['mode'];
+export type BudgetMode = UpdateBillingBudget['mode'];
 
 interface BudgetValues {
 	monthly: string;
@@ -26,7 +23,7 @@ function microUsdInput(microUsd: string | undefined): string {
 	return microUsd === undefined ? '' : formatMicroUsdAmount(microUsd);
 }
 
-function budgetValues(budget: BillingBudgetDto): BudgetValues {
+function budgetValues(budget: BillingBudget): BudgetValues {
 	return {
 		monthly: microUsdInput(budget.monthlyLimitMicroUsd),
 		mode: budget.mode,
@@ -37,14 +34,14 @@ function budgetValues(budget: BillingBudgetDto): BudgetValues {
 }
 
 export class BudgetDraft {
-	readonly #budget: () => BillingBudgetDto;
+	readonly #budget: () => BillingBudget;
 	readonly baseline: BudgetValues;
 	monthly: string;
 	mode: BudgetMode;
 	warning: string;
 	readonly dirty: boolean;
 
-	constructor(budget: () => BillingBudgetDto) {
+	constructor(budget: () => BillingBudget) {
 		this.#budget = budget;
 		this.baseline = $derived(budgetValues(budget()));
 		this.monthly = $derived(this.baseline.monthly);
@@ -67,7 +64,7 @@ export class BudgetDraft {
 		this.warning = this.baseline.warning;
 	};
 
-	body(): UpdateBillingBudgetDto | null {
+	body(): UpdateBillingBudget | null {
 		const monthlyLimitMicroUsd = usdInputToMicroUsd(this.monthly);
 		if (!monthlyLimitMicroUsd) return null;
 		return {

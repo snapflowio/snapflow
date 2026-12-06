@@ -8,10 +8,10 @@
  */
 
 import type {
-	AccountDeletionBlockersDto,
+	AccountDeletionBlockers,
 	HeldFund,
 	LiveOrganizationResource,
-	OrganizationDeletionBlockersDto,
+	OrganizationDeletionBlockers,
 } from '@snapflow/api-client';
 
 const LIVE_RESOURCE_STEP = {
@@ -34,7 +34,7 @@ const HELD_FUND_STEP = {
 } as const satisfies Record<HeldFund, string>;
 
 export function deletionSteps(
-	blockers: OrganizationDeletionBlockersDto | AccountDeletionBlockersDto
+	blockers: OrganizationDeletionBlockers | AccountDeletionBlockers
 ): string[] {
 	const sharedOrganizations =
 		'sharedOrganizations' in blockers ? blockers.sharedOrganizations : [];

@@ -14,7 +14,7 @@ import History from '@lucide/svelte/icons/history';
 import Pause from '@lucide/svelte/icons/pause';
 import Pencil from '@lucide/svelte/icons/pencil';
 import Plus from '@lucide/svelte/icons/plus';
-import type { CreateApiKeyDto } from '@snapflow/api-client';
+import type { CreateApiKey } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	type ApiKeyChange,
@@ -130,7 +130,7 @@ export class ApiKeysPage {
 		});
 	};
 
-	createKey = async (body: CreateApiKeyDto): Promise<string | null> => {
+	createKey = async (body: CreateApiKey): Promise<string | null> => {
 		let secret: string | null = null;
 		await submitMutation(async () => {
 			const created = await this.#createKeyMutation.mutateAsync(body);

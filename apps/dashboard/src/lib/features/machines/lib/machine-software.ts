@@ -10,7 +10,7 @@
 import {
 	type Machine,
 	MachineUpdatePhase,
-	type MachineUpdateStatusDto,
+	type MachineUpdateStatus,
 } from '@snapflow/api-client';
 import { joinFacts } from '#lib/features/earnings/lib/earnings-copy.ts';
 import { maintenanceWindowLabel } from './host-settings.ts';
@@ -38,7 +38,7 @@ export function releaseSummary(machine: Machine): string {
 
 export function releaseDetails(
 	machine: Machine,
-	status: MachineUpdateStatusDto
+	status: MachineUpdateStatus
 ): string {
 	return joinFacts([
 		status.candidate ? `Staged ${status.candidate.version}` : null,
@@ -48,7 +48,7 @@ export function releaseDetails(
 }
 
 export function updateFailureLines(
-	status: MachineUpdateStatusDto | undefined
+	status: MachineUpdateStatus | undefined
 ): string[] {
 	return status?.lastFailure ? status.lastFailure.split(LINE_BREAK) : [];
 }

@@ -8,7 +8,7 @@
  */
 
 import type {
-	BillingSandboxUsageDto,
+	BillingSandboxUsage,
 	ListBillingSandboxUsageData,
 } from '@snapflow/api-client';
 import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
@@ -38,7 +38,7 @@ const SERVICE_WINDOW_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 });
 
 export function sandboxUsageTitle(
-	usage: Pick<BillingSandboxUsageDto, 'sandboxId' | 'sandboxName'>
+	usage: Pick<BillingSandboxUsage, 'sandboxId' | 'sandboxName'>
 ): string {
 	return usage.sandboxName ?? usage.sandboxId.slice(0, SHORT_SANDBOX_ID_LENGTH);
 }
@@ -52,7 +52,7 @@ const MINIMUM_SHARE_PERCENT = 2;
 const PERCENT = 100;
 
 export function sandboxUsageSharePercent(
-	row: BillingSandboxUsageDto,
+	row: BillingSandboxUsage,
 	totalMicroUsd: string
 ): number {
 	const total = Number(totalMicroUsd);

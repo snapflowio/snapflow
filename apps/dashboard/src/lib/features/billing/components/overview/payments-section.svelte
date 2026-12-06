@@ -10,7 +10,7 @@
 <script lang="ts" module>
 import {
 	type AutoTopUp,
-	type BillingBudgetDto,
+	type BillingBudget,
 	type EscrowSignerGrant,
 	EscrowSignerStatus,
 	type PendingAutoTopUpChange,
@@ -43,7 +43,7 @@ interface RowStatus {
 const BUDGET_MODE_LABELS = {
 	alert: 'Warn only',
 	block_new: 'Block new sandboxes',
-} as const satisfies Record<BillingBudgetDto['mode'], string>;
+} as const satisfies Record<BillingBudget['mode'], string>;
 const NO_LIMIT_LABEL = 'No limit';
 const AUTO_TOP_UP_DESCRIPTION =
 	'Refills the escrow from the funding wallet when the balance runs low.';
