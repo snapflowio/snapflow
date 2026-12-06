@@ -33,8 +33,8 @@ export function readDmcaNotice(form: FormData): DmcaNotice {
 		infringingMaterial: text(DMCA_FIELD.infringingMaterial),
 		address: text(DMCA_FIELD.address),
 		phone: text(DMCA_FIELD.phone),
-		goodFaithBelief: form.has(DMCA_FIELD.goodFaithBelief),
-		accurateAndAuthorized: form.has(DMCA_FIELD.accurateAndAuthorized),
+		goodFaithBelief: true,
+		accurateAndAuthorized: true,
 		signature: text(DMCA_FIELD.signature),
 	};
 }

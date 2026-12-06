@@ -14,15 +14,15 @@ import { TIMESTAMP_EXAMPLE } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import { locationCode } from '../../location/dto/fields/location-code.field';
 import { locationSchema, toLocationDto } from '../../location/dto/location.dto';
-import type { Machine } from '../entities/machine.entity';
-import { MachineState, machineStateSchema } from '../enums/machine-state.enum';
-import { machineHostSettings } from '../utils/host-settings/machine-host-settings.util';
 import {
 	MACHINE_APP_VERSION_EXAMPLE,
 	MACHINE_DESCRIPTIONS,
 	MACHINE_EXAMPLES,
-	machineServiceHealthSchema,
-} from './machine-health.dto';
+} from '../constants/machine-fields.constants';
+import type { Machine } from '../entities/machine.entity';
+import { MachineState, machineStateSchema } from '../enums/machine-state.enum';
+import { machineHostSettings } from '../utils/host-settings/machine-host-settings.util';
+import { machineServiceHealthSchema } from './machine-health.dto';
 import { machineHostSettingsSchema } from './machine-host-settings.dto';
 import {
 	machineDiagnosticsSchema,
@@ -64,38 +64,38 @@ export const machineFields = z.object({
 		description: 'The disk capacity of the machine in GiB',
 		example: MACHINE_EXAMPLES.diskGiB,
 	}),
-	currentCpuUsagePercentage: z
-		.number()
-		.optional()
-		.meta({ description: 'Current CPU usage percentage', example: 45.6 }),
-	currentMemoryUsagePercentage: z
-		.number()
-		.optional()
-		.meta({ description: 'Current RAM usage percentage', example: 68.2 }),
-	currentDiskUsagePercentage: z
-		.number()
-		.optional()
-		.meta({ description: 'Current disk usage percentage', example: 33.8 }),
-	currentAllocatedCpu: z
-		.number()
-		.optional()
-		.meta({ description: 'Current allocated CPU', example: 4000 }),
+	currentCpuUsagePercentage: z.number().optional().meta({
+		description: 'Current CPU usage percentage',
+		example: MACHINE_EXAMPLES.cpuUsagePercentage,
+	}),
+	currentMemoryUsagePercentage: z.number().optional().meta({
+		description: 'Current RAM usage percentage',
+		example: MACHINE_EXAMPLES.memoryUsagePercentage,
+	}),
+	currentDiskUsagePercentage: z.number().optional().meta({
+		description: 'Current disk usage percentage',
+		example: MACHINE_EXAMPLES.diskUsagePercentage,
+	}),
+	currentAllocatedCpu: z.number().optional().meta({
+		description: 'Current allocated CPU',
+		example: MACHINE_EXAMPLES.allocatedCpu,
+	}),
 	currentAllocatedMemoryMiB: z.int().optional().meta({
 		description: MACHINE_DESCRIPTIONS.allocatedMemoryMiB,
 		example: MACHINE_EXAMPLES.allocatedMemoryMiB,
 	}),
-	currentAllocatedDiskGiB: z
-		.number()
-		.optional()
-		.meta({ description: 'Current allocated disk in GiB', example: 50000 }),
-	currentSnapshotCount: z
-		.int()
-		.optional()
-		.meta({ description: 'Current snapshot count', example: 12 }),
-	currentStartedSandboxes: z
-		.int()
-		.optional()
-		.meta({ description: 'Current number of started sandboxes', example: 5 }),
+	currentAllocatedDiskGiB: z.number().optional().meta({
+		description: 'Current allocated disk in GiB',
+		example: MACHINE_EXAMPLES.allocatedDiskGiB,
+	}),
+	currentSnapshotCount: z.int().optional().meta({
+		description: 'Current snapshot count',
+		example: MACHINE_EXAMPLES.snapshotCount,
+	}),
+	currentStartedSandboxes: z.int().optional().meta({
+		description: 'Current number of started sandboxes',
+		example: MACHINE_EXAMPLES.startedSandboxes,
+	}),
 	location: locationSchema.nullable().meta({
 		description:
 			'Where the machine is, from IP geolocation of its connections; null until it is known',

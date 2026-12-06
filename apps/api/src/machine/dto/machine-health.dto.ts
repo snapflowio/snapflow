@@ -18,32 +18,13 @@ import {
 	MACHINE_READINESS_REASON_MAX_LENGTH,
 	MACHINE_SSH_HOST_PUBLIC_KEY_MAX_LENGTH,
 } from '../constants/machine.constants';
+import {
+	MACHINE_APP_VERSION_EXAMPLE,
+	MACHINE_DESCRIPTIONS,
+	MACHINE_EXAMPLES,
+} from '../constants/machine-fields.constants';
 import { machineReadinessStateSchema } from '../enums/machine-readiness-state.enum';
 import { machineRuntimeCapabilitiesSchema } from './machine-runtime-capabilities.dto';
-
-export const MACHINE_DESCRIPTIONS = {
-	allocatedMemoryMiB:
-		'Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead',
-	allocatableMemoryMiB:
-		'Memory in MiB the machine admits sandboxes against: its RAM, less the host reserve, capped by the offer',
-	vmMemoryOverheadMiB:
-		'Memory in MiB each sandbox VM consumes beyond its guest memory',
-	vcpuGranularity:
-		'vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this',
-	runtimeCapabilities:
-		'MicroVM machine, artifact, and runtime feature capabilities',
-} as const;
-
-export const MACHINE_EXAMPLES = {
-	cpu: 8,
-	allocatableMemoryMiB: 15360,
-	vmMemoryOverheadMiB: 256,
-	vcpuGranularity: 2,
-	diskGiB: 100,
-	allocatedMemoryMiB: 5376,
-} as const;
-
-export const MACHINE_APP_VERSION_EXAMPLE = 'v0.0.0-dev';
 
 const machineReadinessSchema = contract(
 	'MachineReadiness',
