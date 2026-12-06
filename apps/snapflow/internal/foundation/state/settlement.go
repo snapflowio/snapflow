@@ -215,33 +215,23 @@ func (database *Database) loadSettlementEscrow(ctx context.Context) (*Settlement
 	return &escrow, nil
 }
 
-func InspectPaymentHolds(ctx context.Context, stateDirectory string) (holds []SandboxPaymentHold, resultErr error) {
-	database, err := openDatabaseReadOnly(ctx, stateDirectory)
-	if err != nil {
-		return nil, fmt.Errorf("open Snapflow state: %w", err)
-	}
-	defer func() {
-		if closeErr := database.Close(ctx); closeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close Snapflow state: %w", closeErr))
-		}
-	}()
-	return database.LoadPaymentHolds(ctx)
+func InspectPaymentHolds(ctx context.Context, stateDirectory string) (holds []SandboxPaymentHold, err error) {
+	err = inspectState(ctx, stateDirectory, func(database *Database) error {
+		holds, err = database.LoadPaymentHolds(ctx)
+		return err
+	})
+	return holds, err
 }
 
 func InspectSettlement(
 	ctx context.Context,
 	stateDirectory string,
-) (escrow *SettlementEscrow, channels []SettlementChannel, resultErr error) {
-	database, err := openDatabaseReadOnly(ctx, stateDirectory)
-	if err != nil {
-		return nil, nil, fmt.Errorf("open Snapflow state: %w", err)
-	}
-	defer func() {
-		if closeErr := database.Close(ctx); closeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close Snapflow state: %w", closeErr))
-		}
-	}()
-	return database.LoadSettlement(ctx)
+) (escrow *SettlementEscrow, channels []SettlementChannel, err error) {
+	err = inspectState(ctx, stateDirectory, func(database *Database) error {
+		escrow, channels, err = database.LoadSettlement(ctx)
+		return err
+	})
+	return escrow, channels, err
 }
 
 func scanSettlementChannel(rows *sql.Rows) (SettlementChannel, error) {

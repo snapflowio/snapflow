@@ -53,7 +53,6 @@ export class BillingLineItemService {
 		const content = {
 			sourceType: BillingLineSourceType.SANDBOX_USAGE_PERIOD,
 			sourceId: period.id,
-
 			customerOrganizationId: billable.customerOrganizationId,
 			beneficiaryKind: BillingBeneficiaryKind.HOST_ORGANIZATION,
 			beneficiaryReference: billable.hostOrganizationId,

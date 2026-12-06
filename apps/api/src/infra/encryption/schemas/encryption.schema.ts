@@ -14,7 +14,6 @@ import {
 	ENCRYPTION_ENVELOPE_VERSION,
 	ENCRYPTION_KEY_BYTES,
 	ENCRYPTION_KEY_ID_PATTERN,
-	ENCRYPTION_KEYRING_SCHEMA,
 	ENCRYPTION_NONCE_BYTES,
 	ENCRYPTION_RECORD_KIND_PATTERN,
 } from '../constants/encryption.constants';
@@ -72,7 +71,6 @@ export type EncryptedEnvelope = z.infer<typeof encryptedEnvelopeSchema>;
 
 export const keyringSchema = z
 	.object({
-		schema: z.literal(ENCRYPTION_KEYRING_SCHEMA),
 		currentKeyId: z.string().regex(ENCRYPTION_KEY_ID_PATTERN),
 		keys: z.record(
 			z.string().regex(ENCRYPTION_KEY_ID_PATTERN),

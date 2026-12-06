@@ -28,7 +28,7 @@ const (
 	Tune2fs   = "tune2fs"
 	MkfsErofs = "mkfs.erofs"
 
-	pathPrefix         = "/v1/maintenance/"
+	pathPrefix         = "/maintenance/"
 	operationPattern   = pathPrefix + "{operation}"
 	requestHost        = "guest"
 	resultContentType  = "application/json"

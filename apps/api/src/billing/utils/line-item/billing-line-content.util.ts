@@ -27,7 +27,6 @@ function billingLineContent(source: BillingLineContentSource) {
 	return {
 		sourceType: source.sourceType,
 		sourceId: source.sourceId,
-
 		customerOrganizationId: source.customerOrganizationId,
 		beneficiaryKind: source.beneficiaryKind,
 		beneficiaryReference: source.beneficiaryReference,

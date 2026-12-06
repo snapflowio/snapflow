@@ -36,7 +36,7 @@ import (
 )
 
 const (
-	directBlobUploadsPath    = "/snapflow/v1/blob-uploads"
+	directBlobUploadsPath    = "/snapflow/blob-uploads"
 	directBlobCompletePath   = "complete"
 	directBlobPollInterval   = 2 * time.Second
 	directBlobMaxAttempts    = 20

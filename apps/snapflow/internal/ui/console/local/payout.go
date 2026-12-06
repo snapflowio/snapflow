@@ -25,11 +25,11 @@ type PayoutAcceptResult struct {
 	Previous string `json:"previous,omitempty"`
 }
 
-func (result *StatusResult) inspectPayoutAddress(cfg *config.Config) {
+func (result *StatusResult) inspectPayoutAddress(ctx context.Context, cfg *config.Config) {
 	if !result.Registration.Registered {
 		return
 	}
-	payouts, err := state.LoadPayoutAddress(cfg.Machine.StateDirectory)
+	payouts, err := state.InspectPayoutAddress(ctx, cfg.Machine.StateDirectory)
 	if err != nil {
 		result.fail(err)
 		return
@@ -37,9 +37,9 @@ func (result *StatusResult) inspectPayoutAddress(cfg *config.Config) {
 	result.PayoutAddress = payouts
 }
 
-func AcceptPayoutAddress(cfg *config.Config, address common.Address) (PayoutAcceptResult, error) {
+func AcceptPayoutAddress(ctx context.Context, cfg *config.Config, address common.Address) (PayoutAcceptResult, error) {
 	result := PayoutAcceptResult{Pinned: address.Hex()}
-	err := state.UpdatePayoutAddress(cfg.Machine.StateDirectory, func(current *state.PayoutAddress) (*state.PayoutAddress, error) {
+	err := state.PinPayoutAddress(ctx, cfg.Machine.StateDirectory, func(current *state.PayoutAddress) (*state.PayoutAddress, error) {
 		if current != nil && current.Pinned != address {
 			result.Previous = current.Pinned.Hex()
 		}

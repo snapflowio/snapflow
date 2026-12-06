@@ -23,6 +23,12 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apivalidation"
+)
+
+const (
+	convergenceResultSchema = "ConvergenceResult"
+	diagnosticProperty      = "diagnostic"
 )
 
 var (
@@ -56,15 +62,20 @@ type Converger struct {
 	metrics         *Metrics
 	runtimeIdentity string
 	releaseIdentity string
+	diagnosticLimit int
 }
 
 func NewConverger(cfg ConvergerConfig, deps ConvergerDependencies) (*Converger, error) {
 	if strings.TrimSpace(cfg.RuntimeIdentity) == "" || strings.TrimSpace(cfg.ReleaseIdentity) == "" {
 		return nil, errors.New("converger runtime and release identities are required")
 	}
+	diagnosticLimit, err := apivalidation.MaximumLength(convergenceResultSchema, diagnosticProperty)
+	if err != nil {
+		return nil, err
+	}
 	return &Converger{
 		runtime: deps.Runtime, client: deps.Client, snapshots: deps.Snapshots, meter: deps.Meter, metrics: deps.Metrics,
-		runtimeIdentity: cfg.RuntimeIdentity, releaseIdentity: cfg.ReleaseIdentity,
+		runtimeIdentity: cfg.RuntimeIdentity, releaseIdentity: cfg.ReleaseIdentity, diagnosticLimit: diagnosticLimit,
 	}, nil
 }
 
@@ -201,7 +212,7 @@ func (converger *Converger) result(err error, timings map[string]float64) *apicl
 		TimingsMs: &timings,
 	}
 	if err != nil {
-		diagnostic := workload.BoundedReason(err.Error(), workload.MaximumDiagnosticLength)
+		diagnostic := workload.BoundedReason(err.Error(), converger.diagnosticLimit)
 		result.Diagnostic = &diagnostic
 	}
 	return result

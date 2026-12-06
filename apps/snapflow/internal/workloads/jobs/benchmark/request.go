@@ -27,7 +27,6 @@ func checkChallenge(job Job, machineID string, now time.Time) error {
 	if job.ResourceID != machineID {
 		return errors.New("the machine benchmark job is addressed to another machine")
 	}
-
 	issuedAt, expiresAt := challenge.IssuedAt, challenge.ExpiresAt
 	if !now.Before(expiresAt) || issuedAt.After(now.Add(maximumClockSkew)) || !issuedAt.Before(expiresAt) {
 		return errors.New("the machine benchmark challenge is expired or has invalid time bounds")

@@ -8,20 +8,19 @@
 package state
 
 import (
+	"context"
+	"database/sql"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/ethereum/go-ethereum/common"
 )
 
 const (
-	escrowDomainFilename     = "escrow-domain.json"
-	escrowDomainLockFilename = "escrow-domain.lock"
-	escrowDomainSubject      = "escrow domain"
-	maximumEscrowDomainBytes = 1024
-	chainIDBits              = 64
+	escrowDomainSingletonID = 1
+	chainIDBits             = 64
 )
 
 type EscrowDomain struct {
@@ -56,24 +55,34 @@ func (domain EscrowDomain) Validate() error {
 	return nil
 }
 
-func LoadEscrowDomain(stateDirectory string) (*EscrowDomainPin, error) {
-	var stored EscrowDomainPin
-	found, err := ReadJSONFile(filepath.Join(stateDirectory, escrowDomainFilename), maximumEscrowDomainBytes, &stored)
-	if err != nil {
-		return nil, fmt.Errorf("load the pinned escrow: %w", err)
-	}
-	if !found {
-		return nil, nil
-	}
-	if err := stored.Pinned.Validate(); err != nil {
-		return nil, fmt.Errorf("load the pinned escrow: %w", err)
-	}
-	return &stored, nil
+func InspectEscrowDomain(ctx context.Context, stateDirectory string) (pin *EscrowDomainPin, err error) {
+	err = inspectState(ctx, stateDirectory, func(database *Database) error {
+		pin, err = database.LoadEscrowDomain(ctx)
+		return err
+	})
+	return pin, err
 }
 
-func UpdateEscrowDomain(stateDirectory string, update func(current *EscrowDomainPin) (*EscrowDomainPin, error)) error {
-	return withPinLock(stateDirectory, escrowDomainLockFilename, escrowDomainSubject, func() error {
-		current, err := LoadEscrowDomain(stateDirectory)
+func PinEscrowDomain(
+	ctx context.Context,
+	stateDirectory string,
+	update func(current *EscrowDomainPin) (*EscrowDomainPin, error),
+) error {
+	return updateState(ctx, stateDirectory, func(database *Database) error {
+		return database.UpdateEscrowDomain(ctx, update)
+	})
+}
+
+func (database *Database) LoadEscrowDomain(ctx context.Context) (*EscrowDomainPin, error) {
+	return loadEscrowDomain(ctx, database.sql)
+}
+
+func (database *Database) UpdateEscrowDomain(
+	ctx context.Context,
+	update func(current *EscrowDomainPin) (*EscrowDomainPin, error),
+) error {
+	return database.inTransaction(ctx, "update of the pinned escrow", func(transaction *sql.Tx) error {
+		current, err := loadEscrowDomain(ctx, transaction)
 		if err != nil {
 			return err
 		}
@@ -81,16 +90,59 @@ func UpdateEscrowDomain(stateDirectory string, update func(current *EscrowDomain
 		if err != nil || next == nil {
 			return err
 		}
-		if err := next.Pinned.Validate(); err != nil {
-			return fmt.Errorf("save the pinned escrow: %w", err)
-		}
-		return saveEscrowDomain(stateDirectory, *next)
+		return saveEscrowDomain(ctx, transaction, *next)
 	})
 }
 
-func saveEscrowDomain(stateDirectory string, domains EscrowDomainPin) error {
-	err := WriteJSONFile(filepath.Join(stateDirectory, escrowDomainFilename), domains, directoryMode, pinFileMode)
+func loadEscrowDomain(ctx context.Context, querier rowQuerier) (*EscrowDomainPin, error) {
+	var (
+		pin             EscrowDomainPin
+		pinnedContract  string
+		offeredChainID  sql.NullInt64
+		offeredContract sql.NullString
+	)
+	err := querier.QueryRowContext(ctx, `
+		SELECT pinned_chain_id, pinned_contract, offered_chain_id, offered_contract
+		FROM machine_escrow_domain WHERE singleton_id = ?
+	`, escrowDomainSingletonID).Scan(&pin.Pinned.ChainID, &pinnedContract, &offeredChainID, &offeredContract)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
 	if err != nil {
+		return nil, fmt.Errorf("load the pinned escrow: %w", err)
+	}
+	pin.Pinned.VerifyingContract = common.HexToAddress(pinnedContract)
+	if offeredChainID.Valid {
+		pin.Offered = &EscrowDomain{ChainID: offeredChainID.Int64, VerifyingContract: common.HexToAddress(offeredContract.String)}
+	}
+	return &pin, nil
+}
+
+func saveEscrowDomain(ctx context.Context, transaction *sql.Tx, pin EscrowDomainPin) error {
+	if err := pin.Pinned.Validate(); err != nil {
+		return fmt.Errorf("save the pinned escrow: %w", err)
+	}
+	var (
+		offeredChainID  sql.NullInt64
+		offeredContract sql.NullString
+	)
+	if pin.Offered != nil {
+		offeredChainID = sql.NullInt64{Int64: pin.Offered.ChainID, Valid: true}
+		offeredContract = addressText(&pin.Offered.VerifyingContract)
+	}
+	if _, err := transaction.ExecContext(ctx, `
+		INSERT INTO machine_escrow_domain (
+			singleton_id, pinned_chain_id, pinned_contract, offered_chain_id, offered_contract, updated_at
+		) VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT(singleton_id) DO UPDATE SET
+			pinned_chain_id = excluded.pinned_chain_id,
+			pinned_contract = excluded.pinned_contract,
+			offered_chain_id = excluded.offered_chain_id,
+			offered_contract = excluded.offered_contract,
+			updated_at = excluded.updated_at
+	`, escrowDomainSingletonID, pin.Pinned.ChainID, pin.Pinned.VerifyingContract.Hex(), offeredChainID, offeredContract,
+		time.Now().UnixMilli(),
+	); err != nil {
 		return fmt.Errorf("save the pinned escrow: %w", err)
 	}
 	return nil

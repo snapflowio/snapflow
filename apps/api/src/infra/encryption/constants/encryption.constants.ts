@@ -13,7 +13,6 @@ export const ENCRYPTION_KEY_BYTES = 32;
 export const ENCRYPTION_NONCE_BYTES = 12;
 export const ENCRYPTION_AUTH_TAG_BYTES = 16;
 export const ENCRYPTION_ENVELOPE_VERSION = 1;
-export const ENCRYPTION_KEYRING_SCHEMA = 'snapflow.keyring.v1';
 export const ENCRYPTION_KEYRING_MAXIMUM_BYTES = 64 * 1_024;
 export const ENCRYPTION_KEY_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 export const ENCRYPTION_RECORD_KIND_PATTERN = /^[a-z][a-z0-9._-]{0,127}$/;

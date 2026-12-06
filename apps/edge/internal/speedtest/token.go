@@ -23,10 +23,9 @@ import (
 )
 
 const (
-	tokenSignatureDomain = "snapflow.speedtest-token"
-	tokenDomainSeparator = 0x00
-	tokenKeySeparator    = "."
-
+	tokenSignatureDomain  = "snapflow.speedtest-token"
+	tokenDomainSeparator  = 0x00
+	tokenKeySeparator     = "."
 	tokenBenchmarkIDBytes = 16
 	tokenUint64Bytes      = 8
 	tokenPayloadBytes     = tokenBenchmarkIDBytes + 2*tokenUint64Bytes

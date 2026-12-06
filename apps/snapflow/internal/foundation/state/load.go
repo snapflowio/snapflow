@@ -13,45 +13,53 @@ import (
 	"fmt"
 )
 
-func LoadIdentity(ctx context.Context, stateDirectory string) (identity *Identity, resultErr error) {
+func inspectState(ctx context.Context, stateDirectory string, work func(*Database) error) error {
 	database, err := openDatabaseReadOnly(ctx, stateDirectory)
-	if err != nil {
-		return nil, fmt.Errorf("open Snapflow state: %w", err)
-	}
-	defer func() {
-		if closeErr := database.Close(ctx); closeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close Snapflow state: %w", closeErr))
-		}
-	}()
-	store, err := platformStore(database, stateDirectory)
-	if err != nil {
-		return nil, err
-	}
-	identity, err = store.Load(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("load machine identity: %w", err)
-	}
-	return identity, nil
+	return useDatabase(ctx, database, err, work)
 }
 
-func SaveIdentity(ctx context.Context, stateDirectory string, identity *Identity) (resultErr error) {
+func updateState(ctx context.Context, stateDirectory string, work func(*Database) error) error {
 	database, err := OpenDatabase(ctx, stateDirectory)
-	if err != nil {
-		return fmt.Errorf("open Snapflow state: %w", err)
+	return useDatabase(ctx, database, err, work)
+}
+
+func useDatabase(ctx context.Context, database *Database, openErr error, work func(*Database) error) (resultErr error) {
+	if openErr != nil {
+		return fmt.Errorf("open Snapflow state: %w", openErr)
 	}
 	defer func() {
 		if closeErr := database.Close(ctx); closeErr != nil {
 			resultErr = errors.Join(resultErr, fmt.Errorf("close Snapflow state: %w", closeErr))
 		}
 	}()
-	store, err := platformStore(database, stateDirectory)
-	if err != nil {
-		return err
-	}
-	if err := store.Save(ctx, identity); err != nil {
-		return fmt.Errorf("save machine identity: %w", err)
-	}
-	return nil
+	return work(database)
+}
+
+func LoadIdentity(ctx context.Context, stateDirectory string) (identity *Identity, err error) {
+	err = inspectState(ctx, stateDirectory, func(database *Database) error {
+		store, err := platformStore(database, stateDirectory)
+		if err != nil {
+			return err
+		}
+		if identity, err = store.Load(ctx); err != nil {
+			return fmt.Errorf("load machine identity: %w", err)
+		}
+		return nil
+	})
+	return identity, err
+}
+
+func SaveIdentity(ctx context.Context, stateDirectory string, identity *Identity) error {
+	return updateState(ctx, stateDirectory, func(database *Database) error {
+		store, err := platformStore(database, stateDirectory)
+		if err != nil {
+			return err
+		}
+		if err := store.Save(ctx, identity); err != nil {
+			return fmt.Errorf("save machine identity: %w", err)
+		}
+		return nil
+	})
 }
 
 func platformStore(database *Database, stateDirectory string) (*Store, error) {

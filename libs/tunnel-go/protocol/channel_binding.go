@@ -28,6 +28,8 @@ const (
 	clientTLSExporterLabel = "EXPORTER-snapflow-tunnel-client-hello"
 	originTLSExporterLabel = "EXPORTER-snapflow-tunnel-origin-hello"
 	TLSExporterBindingSize = 32
+	sessionGenerationBytes = 4
+	bindingRevisionBytes   = 8
 )
 
 func (hello ClientHello) TLSExporterLabel() string {
@@ -68,7 +70,8 @@ func (hello ClientHello) machineTLSExporterContext() ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("decode binding digest: %w", err)
 	}
-	context := make([]byte, 0, 16+4+16+16+8+len(digest))
+	context := make([]byte, 0, len(hello.MachineID)+sessionGenerationBytes+len(hello.SessionID)+
+		len(hello.Binding.ID)+bindingRevisionBytes+len(digest))
 	context = append(context, hello.MachineID[:]...)
 	context = binary.BigEndian.AppendUint32(context, hello.MachineSessionGeneration)
 	context = append(context, hello.SessionID[:]...)

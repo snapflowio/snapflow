@@ -16,10 +16,7 @@ import (
 
 func (daemon *Daemon) settleExitsUntilSession(ctx context.Context, ready *foundation) func() {
 	settler := settlement.NewExitSettler(
-		settlement.ExitConfig{
-			StateDirectory: daemon.cfg.Machine.StateDirectory,
-			ChainRPCURL:    daemon.cfg.Settlement.ChainRPCURL,
-		},
+		settlement.ExitConfig{ChainRPCURL: daemon.cfg.Settlement.ChainRPCURL},
 		ready.database,
 		ready.identity.HostKey,
 	)

@@ -53,6 +53,7 @@ WHERE edge.status = ?
     ELSE false
   END
   AND routes.total < ?
+  AND NOT (edge.id = ANY(ARRAY[?]::uuid[]))
 ORDER BY (edge.id = ?) DESC,
   binding."observedRttMilliseconds" ASC NULLS LAST,
   routes.total ASC,
@@ -69,6 +70,7 @@ export async function selectEdgeId(
 		heartbeatAfter: Date;
 		reachableAfter: Date;
 		preferredEdgeId: string | null;
+		excludedEdgeIds: string[];
 	}
 ): Promise<string | null> {
 	const [selected] = await manager.execute<{ id: string }[]>(SELECT_EDGE_SQL, [
@@ -87,7 +89,18 @@ export async function selectEdgeId(
 		NETWORK_PROTOCOL.TCP,
 		NETWORK_PROTOCOL.UDP,
 		EDGE_CONTROL_LIMITS.maximumRoutesPerSnapshot,
+		criteria.excludedEdgeIds,
 		criteria.preferredEdgeId,
 	]);
 	return selected?.id ?? null;
+}
+
+const REPORTED_EDGE_VERSIONS_SQL = `SELECT id, "lastReportedVersion" AS version
+FROM network_edge
+WHERE status = ? AND "lastReportedVersion" IS NOT NULL`;
+
+export function findReportedEdgeVersions(
+	manager: EntityManager
+): Promise<{ id: string; version: string }[]> {
+	return manager.execute(REPORTED_EDGE_VERSIONS_SQL, [EDGE_STATUS.ACTIVE]);
 }

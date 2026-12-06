@@ -54,7 +54,7 @@ export const MACHINE_QUALIFICATION_REASON = {
 	REPLAYED: 'challenge_replayed',
 	WRONG_SESSION: 'wrong_session',
 	WRONG_KEY: 'wrong_machine_key',
-	WRONG_POLICY: 'wrong_policy',
+	WRONG_AUDIENCE: 'wrong_audience',
 	WRONG_ENVIRONMENT: 'environment_changed',
 	SIGNATURE_INVALID: 'signature_invalid',
 	CHECK_FAILED: 'functional_check_failed',

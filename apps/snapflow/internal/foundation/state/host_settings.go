@@ -8,7 +8,9 @@
 package state
 
 import (
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/netip"
 	"path/filepath"
 )
@@ -51,7 +53,13 @@ func SaveHostSettings(stateDirectory string, settings HostSettings) error {
 
 func LoadHostSettings(stateDirectory string) (HostSettings, error) {
 	var settings HostSettings
-	if _, err := ReadJSONFile(filepath.Join(stateDirectory, hostSettingsFilename), maximumSettingsBytes, &settings); err != nil {
+	_, err := ReadJSONFile(filepath.Join(stateDirectory, hostSettingsFilename), maximumSettingsBytes, &settings)
+	if errors.Is(err, errUndecodable) {
+		slog.Warn("Ignoring stored host settings this release cannot read; the next settings from Snapflow replace them",
+			"error", err)
+		return HostSettings{}, nil
+	}
+	if err != nil {
 		return HostSettings{}, fmt.Errorf("load the host settings: %w", err)
 	}
 	return settings, nil

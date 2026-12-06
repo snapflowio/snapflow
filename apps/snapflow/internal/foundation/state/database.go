@@ -159,6 +159,7 @@ func sqliteDataSourceName(path string) string {
 	parameters.Set("_foreign_keys", "true")
 	parameters.Set("_journal_mode", "WAL")
 	parameters.Set("_synchronous", "FULL")
+	parameters.Set("_txlock", "immediate")
 	databaseURL.RawQuery = parameters.Encode()
 	return databaseURL.String()
 }

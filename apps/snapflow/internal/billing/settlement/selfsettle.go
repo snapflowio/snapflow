@@ -20,7 +20,6 @@ import (
 	"github.com/ethereum/go-ethereum/core/types"
 	"github.com/snapflowio/contracts-go/escrow"
 	"github.com/snapflowio/contracts-go/escrowhash"
-	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
@@ -265,7 +264,7 @@ func (service *Service) exitWithdraws(ctx context.Context, chain *escrowChain, h
 }
 
 func (service *Service) exitPayoutApproved(ctx context.Context, chain *escrowChain, head uint64) (bool, error) {
-	local, err := state.LoadPayoutAddress(service.stateDirectory)
+	local, err := service.store.LoadPayoutAddress(ctx)
 	if err != nil || local == nil {
 		return false, err
 	}

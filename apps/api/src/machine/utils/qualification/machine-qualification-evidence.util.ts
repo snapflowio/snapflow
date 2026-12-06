@@ -149,7 +149,7 @@ function bindingReason(
 		return MACHINE_QUALIFICATION_REASON.WRONG_KEY;
 	}
 	if (payload.audience !== MACHINE_QUALIFICATION_POLICY.AUDIENCE) {
-		return MACHINE_QUALIFICATION_REASON.WRONG_POLICY;
+		return MACHINE_QUALIFICATION_REASON.WRONG_AUDIENCE;
 	}
 	if (
 		sha256(payload.nonce) !== challenge.nonceDigest ||
