@@ -38,7 +38,7 @@ const (
 	outcomeFailed = "failed"
 )
 
-var errUsage = errors.New("usage: microvmctl <doctor|run|ls|stop|destroy|smoke> [flags] [instance ID]")
+var errUsage = errors.New("usage: microvmctl <doctor|run|ls|stop|destroy|smoke|bundles> [flags] [instance ID | bundle files]")
 
 type command func(ctx context.Context, arguments []string) error
 
@@ -70,7 +70,8 @@ func dispatch(ctx context.Context, arguments []string) error {
 		"destroy": instanceCommand("destroy", func(ctx context.Context, instances engine.Instances, id string) error {
 			return instances.Destroy(ctx, id)
 		}),
-		"smoke": smoke,
+		"smoke":   smoke,
+		"bundles": bundles,
 	}
 	if len(arguments) == 0 {
 		return errUsage

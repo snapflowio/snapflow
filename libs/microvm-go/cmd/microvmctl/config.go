@@ -15,6 +15,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -32,6 +33,7 @@ const (
 	envGuestBundles     = "MICROVMCTL_GUEST_BUNDLES"
 	buildLogDirectory   = "build-logs"
 	buildLogSuffix      = ".log"
+	jsonArrayStart      = "["
 )
 
 func engineConfig(dataDir string, flags sessionFlags) (engine.Config, error) {
@@ -66,9 +68,29 @@ func guestBundles() ([]guest.Bundle, error) {
 	if encoded == "" {
 		return nil, nil
 	}
-	var bundles []guest.Bundle
-	if err := json.Unmarshal([]byte(encoded), &bundles); err != nil {
-		return nil, errors.Join(fmt.Errorf("decode %s", envGuestBundles), err)
+	return decodeGuestBundles([]byte(encoded), envGuestBundles)
+}
+
+func decodeGuestBundles(encoded []byte, source string) ([]guest.Bundle, error) {
+	trimmed := bytes.TrimSpace(encoded)
+	if bytes.HasPrefix(trimmed, []byte(jsonArrayStart)) {
+		var bundles []guest.Bundle
+		if err := json.Unmarshal(trimmed, &bundles); err != nil {
+			return nil, errors.Join(fmt.Errorf("decode %s", source), err)
+		}
+		return bundles, nil
 	}
-	return bundles, nil
+	var bundle guest.Bundle
+	if err := json.Unmarshal(trimmed, &bundle); err != nil {
+		return nil, errors.Join(fmt.Errorf("decode %s", source), err)
+	}
+	return []guest.Bundle{bundle}, nil
+}
+
+func encodeGuestBundles(bundles []guest.Bundle) (string, error) {
+	encoded, err := json.Marshal(bundles)
+	if err != nil {
+		return "", fmt.Errorf("encode %s: %w", envGuestBundles, err)
+	}
+	return string(encoded), nil
 }
