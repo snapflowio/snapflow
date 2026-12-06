@@ -21,11 +21,11 @@ import {
 	getVolume,
 	getVolumeByName,
 	listVolumes,
-	type ResizeVolumeDto,
+	type ResizeVolume,
 	resizeVolume,
 	restoreVolume,
-	type VolumeDto,
-	type VolumePageDto,
+	type Volume as VolumeDto,
+	type VolumePage as VolumePageDto,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
 import { SnapflowNotFoundError } from './errors/snapflow-error.js';
@@ -101,7 +101,7 @@ export class VolumeService {
 		await deleteVolume({ client: this.client, path: { volumeId: volume.id } });
 	}
 
-	async resize(volume: Volume, request: ResizeVolumeDto): Promise<Volume> {
+	async resize(volume: Volume, request: ResizeVolume): Promise<Volume> {
 		const response = await resizeVolume({
 			client: this.client,
 			path: { volumeId: volume.id },

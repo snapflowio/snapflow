@@ -15,15 +15,15 @@
  */
 
 import {
-	type CreateExposureDto,
+	type CreateExposure,
 	createSandboxExposure,
 	deleteSandboxExposure,
+	type Exposure,
 	ExposureDesiredState,
-	type ExposureDto,
 	ExposureKind,
 	getSandboxExposure,
 	listSandboxExposures,
-	type UpdateExposureDto,
+	type UpdateExposure,
 	updateSandboxExposure,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
@@ -33,11 +33,11 @@ import {
 	resolveIdempotencyKey,
 } from '../utils/idempotency.js';
 
-export type ExposurePolicy = CreateExposureDto['policy'];
+export type ExposurePolicy = CreateExposure['policy'];
 
-export type CreateExposureParams = CreateExposureDto;
+export type CreateExposureParams = CreateExposure;
 
-export type UpdateExposureParams = UpdateExposureDto;
+export type UpdateExposureParams = UpdateExposure;
 
 export class SandboxExposures {
 	constructor(
@@ -45,7 +45,7 @@ export class SandboxExposures {
 		private readonly client: Client
 	) {}
 
-	async list(): Promise<ExposureDto[]> {
+	async list(): Promise<Exposure[]> {
 		const response = await listSandboxExposures({
 			client: this.client,
 			path: { sandboxId: this.sandboxId },
@@ -53,7 +53,7 @@ export class SandboxExposures {
 		return response.data;
 	}
 
-	async findPreview(port: number): Promise<ExposureDto | undefined> {
+	async findPreview(port: number): Promise<Exposure | undefined> {
 		return (await this.list()).find(
 			(exposure) =>
 				exposure.kind === ExposureKind.Http &&
@@ -63,7 +63,7 @@ export class SandboxExposures {
 		);
 	}
 
-	async get(exposureId: string): Promise<ExposureDto> {
+	async get(exposureId: string): Promise<Exposure> {
 		const response = await getSandboxExposure({
 			client: this.client,
 			path: { sandboxId: this.sandboxId, exposureId },
@@ -74,7 +74,7 @@ export class SandboxExposures {
 	async create(
 		params: CreateExposureParams,
 		options: IdempotentOperationOptions = {}
-	): Promise<ExposureDto> {
+	): Promise<Exposure> {
 		const response = await createSandboxExposure({
 			client: this.client,
 			path: { sandboxId: this.sandboxId },
@@ -89,7 +89,7 @@ export class SandboxExposures {
 	async update(
 		exposureId: string,
 		params: UpdateExposureParams
-	): Promise<ExposureDto> {
+	): Promise<Exposure> {
 		const response = await updateSandboxExposure({
 			client: this.client,
 			path: { sandboxId: this.sandboxId, exposureId },

@@ -17,7 +17,7 @@
 import {
 	type GetSandboxSecretBindingsResponses,
 	getSandboxSecretBindings,
-	type ReplaceSandboxSecretBindingsDto,
+	type ReplaceSandboxSecretBindings,
 	replaceSandboxSecretBindings,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
@@ -49,7 +49,7 @@ export class SandboxSecretBindings {
 	}
 
 	async replace(
-		bindings: ReplaceSandboxSecretBindingsDto['bindings'],
+		bindings: ReplaceSandboxSecretBindings['bindings'],
 		resourceVersion: number,
 		options: IdempotentOperationOptions = {}
 	): Promise<SandboxSecretBindingSet> {

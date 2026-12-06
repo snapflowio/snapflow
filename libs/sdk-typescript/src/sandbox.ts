@@ -15,7 +15,7 @@
  */
 
 import {
-	type CustomDomainDto,
+	type CustomDomain,
 	createCustomDomain,
 	createProtectedAccessGrant,
 	createSshAccess,
@@ -23,12 +23,12 @@ import {
 	ensurePreviewExposure,
 	forkSandbox,
 	listCustomDomains,
-	type ProtectedAccessGrantDto,
+	type ProtectedAccessGrant,
 	revokeProtectedAccessGrant,
 	revokeSshAccess,
 	type Sandbox as SandboxDto,
 	type SandboxListItem as SandboxListItemDto,
-	type SshAccessDto,
+	type SshAccess,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
 import { getUserHomeDir, getWorkDir } from '@snapflow/toolbox-api-client';
@@ -140,14 +140,14 @@ export class Sandbox extends SandboxLifecycle {
 		return forkedSandbox;
 	}
 
-	public async getPreviewLink(port: number): Promise<ProtectedAccessGrantDto> {
+	public async getPreviewLink(port: number): Promise<ProtectedAccessGrant> {
 		return this.createPreviewAccess(port);
 	}
 
 	public async getSignedPreviewUrl(
 		port: number,
 		expiresInSeconds?: number
-	): Promise<ProtectedAccessGrantDto> {
+	): Promise<ProtectedAccessGrant> {
 		return this.createPreviewAccess(port, expiresInSeconds);
 	}
 
@@ -170,7 +170,7 @@ export class Sandbox extends SandboxLifecycle {
 		port: number,
 		hostname: string,
 		options: IdempotentOperationOptions = {}
-	): Promise<CustomDomainDto> {
+	): Promise<CustomDomain> {
 		const exposureId = await this.ensurePreviewExposureId(port);
 		return (
 			await createCustomDomain({
@@ -186,9 +186,9 @@ export class Sandbox extends SandboxLifecycle {
 		).data;
 	}
 
-	public async listCustomDomains(port: number): Promise<CustomDomainDto[]> {
+	public async listCustomDomains(port: number): Promise<CustomDomain[]> {
 		const exposure = await this.exposures.findPreview(port);
-		const domains: CustomDomainDto[] = [];
+		const domains: CustomDomain[] = [];
 		if (!exposure) return domains;
 		const exposureId = exposure.id;
 		let cursor: string | undefined;
@@ -240,7 +240,7 @@ export class Sandbox extends SandboxLifecycle {
 	private async createPreviewAccess(
 		port: number,
 		sessionLifetimeSeconds?: number
-	): Promise<ProtectedAccessGrantDto> {
+	): Promise<ProtectedAccessGrant> {
 		const exposureId = await this.ensurePreviewExposureId(port);
 		return (
 			await createProtectedAccessGrant({
@@ -258,7 +258,7 @@ export class Sandbox extends SandboxLifecycle {
 	public async createSshAccess(
 		expiresInMinutes?: number,
 		options: IdempotentOperationOptions = {}
-	): Promise<SshAccessDto> {
+	): Promise<SshAccess> {
 		return (
 			await createSshAccess({
 				client: this.client,
