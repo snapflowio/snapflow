@@ -13,6 +13,8 @@ const PROBE_TIMEOUT_MILLISECONDS = 20_000;
 const USER_AGENT = 'snapflow-uptime';
 const MINUTE_PRECISION_TIMESTAMP_LENGTH = 16;
 const MILLISECONDS_PER_MINUTE = 60_000;
+const STATE_WRITE_ATTEMPTS = 3;
+const STATE_WRITE_RETRY_DELAY_MILLISECONDS = 1_000;
 
 export default {
 	async scheduled(controller, env, context) {
@@ -51,7 +53,7 @@ async function probeAndAlert(env, target, scheduledAt) {
 			`Recovered: Snapflow ${target.name} is back up`,
 			`${target.url} answered ${result.status} at ${formatTime(recoveredAt)} after about ${minutes} minutes down (since ${formatTime(new Date(downSince))}).`
 		);
-		await env.OUTAGES.delete(target.name);
+		await writeState(() => env.OUTAGES.delete(target.name));
 		return;
 	}
 	if (downSince !== null) return;
@@ -60,7 +62,20 @@ async function probeAndAlert(env, target, scheduledAt) {
 		`Down: Snapflow ${target.name} is unreachable`,
 		`${target.url} failed ${PROBE_ATTEMPTS} checks in a row at ${formatTime(scheduledAt)}: ${result.error ?? `it answered ${result.status}`}. You will get one more email when it recovers.`
 	);
-	await env.OUTAGES.put(target.name, scheduledAt.toISOString());
+	await writeState(() =>
+		env.OUTAGES.put(target.name, scheduledAt.toISOString())
+	);
+}
+
+async function writeState(write) {
+	for (let attempt = 1; ; attempt += 1) {
+		try {
+			return await write();
+		} catch (error) {
+			if (attempt >= STATE_WRITE_ATTEMPTS) throw error;
+			await delay(STATE_WRITE_RETRY_DELAY_MILLISECONDS);
+		}
+	}
 }
 
 async function alert(env, subject, text) {
