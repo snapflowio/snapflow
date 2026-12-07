@@ -14,17 +14,6 @@ spec:
     kind: ClusterIssuer
     name: {{ .Values.clusterIssuer }}
 ---
-apiVersion: v1
-kind: Secret
-metadata:
-  name: snapflow-cloudflare-origin-pull-ca
-  labels:
-    {{- include "snapflow.labels" (dict "root" $root "component" "ingress") | nindent 4 }}
-type: Opaque
-stringData:
-  ca.crt: |
-    {{- include "snapflow.cloudflareOriginPullCa" $root | nindent 4 }}
----
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -61,6 +50,5 @@ spec:
   clientAuth:
     secretNames:
       - {{ include "snapflow.originPullTrustSecret" $root }}
-      - snapflow-cloudflare-origin-pull-ca
     clientAuthType: RequireAndVerifyClientCert
 {{- end }}
