@@ -171,5 +171,6 @@ if ((uncovered_images)); then
 fi
 
 bash "${deploy_root}/scripts/settlement-values.sh" --check
+bash "${deploy_root}/scripts/cloudflare-ranges.sh" --check
 
 shellcheck --external-sources "${deploy_root}"/scripts/*.sh "${deploy_root}"/infrastructure/openbao-configure/*.sh

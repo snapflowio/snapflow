@@ -15,7 +15,8 @@ export const CLOUDFLARE_TOKEN_VARIABLE = 'SNAPFLOW_CLOUDFLARE_API_TOKEN';
 export async function cloudflareRequest<Result>(
 	permission: string,
 	action: string,
-	request: () => Promise<Result>
+	request: () => Promise<Result>,
+	zone = "the platform domain's zone"
 ): Promise<Result> {
 	try {
 		return await request();
@@ -27,7 +28,7 @@ export async function cloudflareRequest<Result>(
 		}
 		if (error instanceof PermissionDeniedError) {
 			throw ingressUnavailable(
-				`${CLOUDFLARE_TOKEN_VARIABLE} may not ${action}: grant it ${permission} on the platform domain's zone`
+				`${CLOUDFLARE_TOKEN_VARIABLE} may not ${action}: grant it ${permission} on ${zone}`
 			);
 		}
 		throw error;

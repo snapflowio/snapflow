@@ -16,6 +16,7 @@ import { IORedisInstrumentation } from '@opentelemetry/instrumentation-ioredis';
 import { NestInstrumentation } from '@opentelemetry/instrumentation-nestjs-core';
 import { PgInstrumentation } from '@opentelemetry/instrumentation-pg';
 import { PinoInstrumentation } from '@opentelemetry/instrumentation-pino';
+import { RuntimeNodeInstrumentation } from '@opentelemetry/instrumentation-runtime-node';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import {
@@ -88,6 +89,7 @@ export function startTelemetry(): void {
 			[ATTR_SERVICE_INSTANCE_ID]: randomUUID(),
 		}),
 		instrumentations: [
+			new RuntimeNodeInstrumentation(),
 			new PinoInstrumentation(),
 			new HttpInstrumentation({ requireParentforOutgoingSpans: true }),
 			new ExpressInstrumentation(),

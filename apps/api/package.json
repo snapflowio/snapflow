@@ -41,6 +41,7 @@
 		"@opentelemetry/instrumentation-nestjs-core": "catalog:",
 		"@opentelemetry/instrumentation-pg": "catalog:",
 		"@opentelemetry/instrumentation-pino": "catalog:",
+		"@opentelemetry/instrumentation-runtime-node": "catalog:",
 		"@opentelemetry/resources": "catalog:",
 		"@opentelemetry/sdk-node": "catalog:",
 		"@opentelemetry/sdk-trace": "catalog:",

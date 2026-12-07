@@ -122,6 +122,11 @@ metrics:
   port: 9464
   path: /metrics
   interval: 30s
+  longPollRoutes:
+    - /api/edge/routes
+    - /api/jobs/poll
+    - /api/machines/desired-state
+    - /api/sandbox/:sandboxIdOrName/state-change
 
 probes:
   proberUrl: blackbox-exporter.monitoring.svc:9115

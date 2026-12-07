@@ -37,6 +37,8 @@ fVQ6VpyjEXdiIXWUq/o=
 
 {{- define "snapflow.cloudflareTlsOption" -}}cloudflare-origin-pull{{- end -}}
 
+{{- define "snapflow.originPullTrustSecret" -}}snapflow-origin-pull-trust{{- end -}}
+
 {{- define "snapflow.publicTlsSecret" -}}snapflow-public-tls{{- end -}}
 
 {{- define "snapflow.publicIngress" -}}

@@ -22,7 +22,7 @@ export const cloudflareEnvironment = defineEnvironment(
 	{
 		SNAPFLOW_CLOUDFLARE_API_TOKEN: environmentVariable(text().optional(), {
 			description:
-				"Cloudflare API token with Zone:Read, DNS:Edit and SSL and Certificates:Edit on the platform domain's zone; the zone and its custom hostname fallback origin (the custom domains' CNAME target) are looked up with it.",
+				"Cloudflare API token with Zone:Read, DNS:Edit and SSL and Certificates:Edit on the platform domain's zone, and Zone:Read and SSL and Certificates:Edit on the zone of API_URL; the zones, the custom hostname fallback origin (the custom domains' CNAME target) and each zone's authenticated origin pull certificate are managed with it.",
 			secret: true,
 			requiredIn: PRODUCTION_ONLY,
 		}),

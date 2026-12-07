@@ -15,3 +15,15 @@ variable "ansible_inventory_file" {
   default     = "../../ansible/inventory.yml"
   description = "The Ansible inventory, the single source of each standalone edge's public host and address"
 }
+
+variable "uptime_github_token" {
+  type        = string
+  sensitive   = true
+  description = "Fine-grained GitHub token for the uptime Worker: repository snapflowio/snapflow only, Issues read and write; it opens and closes the outage issues"
+}
+
+variable "uptime_issue_assignee" {
+  type        = string
+  default     = ""
+  description = "GitHub login the uptime Worker assigns outage issues to; empty assigns nobody"
+}
