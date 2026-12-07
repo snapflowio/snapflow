@@ -136,6 +136,15 @@
 			}
 		},
 		{
+			"includes": ["deploy/tofu/**/workers/*.mjs"],
+			"linter": {
+				"rules": {
+					"style": { "noDefaultExport": "off" },
+					"suspicious": { "noConsole": "off" }
+				}
+			}
+		},
+		{
 			"includes": ["**/package.json"],
 			"json": { "parser": { "allowComments": false } }
 		}

@@ -32,22 +32,35 @@ const ACTIVE_FALLBACK_ORIGIN_STATUS = 'active';
 const DOMAIN_LABEL_SEPARATOR = '.';
 const MINIMUM_ZONE_LABELS = 2;
 
-interface CloudflareZoneConnection {
+export interface CloudflareZoneConnection {
 	readonly client: Cloudflare;
 	readonly zoneId: string;
+	readonly zoneName: string;
 }
 
 @Injectable()
 export class CloudflareZoneService {
 	readonly client: Cloudflare | null;
+	readonly originPullDomains: readonly string[];
 	private readonly platformDomain: string | null;
-	private readonly zone: RefreshingValue<CloudflareZoneConnection>;
+	private readonly zones = new Map<
+		string,
+		RefreshingValue<CloudflareZoneConnection>
+	>();
 	private readonly fallbackOrigin: RefreshingValue<string>;
 
 	constructor(config: TypedConfigService) {
 		const apiToken = config.get('cloudflareIngress.apiToken');
 		this.platformDomain =
 			config.get('networking.platformDomain')?.toLowerCase() ?? null;
+		const apiUrl = config.get('apiUrl');
+		this.originPullDomains = [
+			...new Set(
+				[this.platformDomain, apiUrl && new URL(apiUrl).hostname]
+					.filter((domain): domain is string => Boolean(domain))
+					.map((domain) => domain.toLowerCase())
+			),
+		];
 		this.client =
 			apiToken && this.platformDomain
 				? new Cloudflare({
@@ -56,11 +69,6 @@ export class CloudflareZoneService {
 						timeout: CLOUDFLARE_REQUEST_TIMEOUT_MILLISECONDS,
 					})
 				: null;
-		this.zone = new RefreshingValue(
-			'the Cloudflare zone',
-			() => this.lookUpZone(),
-			ZONE_CACHE_MILLISECONDS
-		);
 		this.fallbackOrigin = new RefreshingValue(
 			'the Cloudflare custom hostname fallback origin',
 			() => this.lookUpFallbackOrigin(),
@@ -73,16 +81,29 @@ export class CloudflareZoneService {
 	}
 
 	connection(): Promise<CloudflareZoneConnection> {
-		return this.zone.get();
+		return this.connectionFor(this.requireConfiguration().platformDomain);
+	}
+
+	connectionFor(domain: string): Promise<CloudflareZoneConnection> {
+		let zone = this.zones.get(domain);
+		if (!zone) {
+			zone = new RefreshingValue(
+				`the Cloudflare zone of ${domain}`,
+				() => this.lookUpZone(domain),
+				ZONE_CACHE_MILLISECONDS
+			);
+			this.zones.set(domain, zone);
+		}
+		return zone.get();
 	}
 
 	customHostnameTarget(): Promise<string> {
 		return this.fallbackOrigin.get();
 	}
 
-	private async lookUpZone(): Promise<CloudflareZoneConnection> {
-		const { client, platformDomain } = this.requireConfiguration();
-		for (const name of zoneCandidates(platformDomain)) {
+	private async lookUpZone(domain: string): Promise<CloudflareZoneConnection> {
+		const { client } = this.requireConfiguration();
+		for (const name of zoneCandidates(domain)) {
 			const zones = await cloudflareRequest(
 				'Zone:Read',
 				`list the zones named ${name}`,
@@ -91,15 +112,15 @@ export class CloudflareZoneService {
 			const zone = zones.result.find(
 				(candidate) => candidate.name.toLowerCase() === name
 			);
-			if (zone) return { client, zoneId: zone.id };
+			if (zone) return { client, zoneId: zone.id, zoneName: zone.name };
 		}
 		throw ingressUnavailable(
-			`No Cloudflare zone of ${platformDomain} is visible to ${CLOUDFLARE_TOKEN_VARIABLE}: add the zone to the account and grant the token Zone:Read on it`
+			`No Cloudflare zone of ${domain} is visible to ${CLOUDFLARE_TOKEN_VARIABLE}: add the zone to the account and grant the token Zone:Read on it`
 		);
 	}
 
 	private async lookUpFallbackOrigin(): Promise<string> {
-		const { client, zoneId } = await this.zone.get();
+		const { client, zoneId } = await this.connection();
 		let fallback: FallbackOriginGetResponse;
 		try {
 			fallback = await cloudflareRequest(

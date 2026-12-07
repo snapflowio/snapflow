@@ -18,6 +18,11 @@ spec:
     - port: metrics
       path: {{ .Values.metrics.path }}
       interval: {{ .Values.metrics.interval }}
+      metricRelabelings:
+        - sourceLabels: [__name__, http_route]
+          regex: {{ printf "http_server_request_duration_(bucket|count|sum);(%s)" (include "snapflow.longPollRoutePattern" $root) | quote }}
+          targetLabel: long_poll
+          replacement: "true"
 ---
 {{ include "snapflow.probe" (dict "root" $root "component" "api" "name" "snapflow-public" "job" "snapflow-public" "module" .Values.probes.modules.http "url" (printf "%s/api/health" (include "snapflow.https" (dict "root" $root "key" "public"))) "labels" (dict "service" "public")) }}
 ---

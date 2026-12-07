@@ -23,14 +23,32 @@ groups:
           description: "{{ $value | humanizePercentage }} of API requests returned 5xx over the last 5 minutes. Check the api logs in Loki and the database, Redis and OpenBao alerts."
       - alert: SnapflowApiSlowResponses
         expr: |
-          histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_bucket{job="snapflow/snapflow-api"}[5m]))) > 2
-          and sum(rate(http_server_request_duration_count{job="snapflow/snapflow-api"}[5m])) > 0.1
+          histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_bucket{job="snapflow/snapflow-api", long_poll=""}[5m]))) > 2
+          and sum(rate(http_server_request_duration_count{job="snapflow/snapflow-api", long_poll=""}[5m])) > 0.1
         for: 15m
         labels:
           severity: warning
         annotations:
-          summary: "API p95 latency is above 2 seconds"
+          summary: "API p95 latency, long polls excluded, is above 2 seconds"
           description: "The 95th percentile API response time has been {{ $value | humanizeDuration }} for 15 minutes."
+      - alert: SnapflowApiEventLoopBlocked
+        expr: |
+          max by (pod) (nodejs_eventloop_delay_p99{job="snapflow/snapflow-api"}) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Event loop of {{ $labels.pod }} is blocked for over half a second"
+          description: "The 99th percentile event loop delay of {{ $labels.pod }} has been {{ $value | humanizeDuration }} for 10 minutes, so every request, scheduled job and settlement step on it waits that long. Look for synchronous work or a CPU limit in its logs and the Snapflow overview dashboard."
+      - alert: SnapflowApiEventLoopSaturated
+        expr: |
+          max by (pod) (nodejs_eventloop_utilization{job="snapflow/snapflow-api"}) > 0.9
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Event loop of {{ $labels.pod }} is busy over 90% of the time"
+          description: "{{ $labels.pod }} has used {{ $value | humanizePercentage }} of its event loop for 15 minutes and has no headroom left for bursts. Check its CPU limit and request rate."
       - alert: SnapflowOutboxBacklog
         expr: |
           max(snapflow_realtime_outbox_oldest_pending_age{namespace="snapflow"}) > 300

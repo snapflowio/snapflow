@@ -116,3 +116,11 @@ spec:
       {{- include "snapflow.selectorLabels" (dict "root" .root "component" .component) | nindent 6 }}
 {{- end }}
 {{- end -}}
+
+{{- define "snapflow.longPollRoutePattern" -}}
+{{- $routes := list -}}
+{{- range .Values.metrics.longPollRoutes -}}
+{{- $routes = append $routes (regexQuoteMeta .) -}}
+{{- end -}}
+{{- join "|" $routes -}}
+{{- end -}}

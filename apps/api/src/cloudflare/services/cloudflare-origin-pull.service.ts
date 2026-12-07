@@ -9,8 +9,8 @@
 
 import { X509Certificate } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
-import type Cloudflare from 'cloudflare';
 import { z } from 'zod';
+import { errorMessage } from '../../common/utils/error/error.util';
 import { requiredVaultRequest } from '../../common/utils/vault-client.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
@@ -25,7 +25,10 @@ import {
 	type OriginPullCertificate,
 	originPullCertificateExpiresAt,
 } from '../utils/origin-pull-certificate.util';
-import { CloudflareZoneService } from './cloudflare-zone.service';
+import {
+	type CloudflareZoneConnection,
+	CloudflareZoneService,
+} from './cloudflare-zone.service';
 
 const SSL_PERMISSION = 'SSL and Certificates:Edit';
 
@@ -53,13 +56,35 @@ export class CloudflareOriginPullService {
 		await this.locks.runExclusive(
 			ORIGIN_PULL_RECONCILER.lockKey,
 			ORIGIN_PULL_RECONCILER.lockTtlSeconds,
-			() => this.reconcileZone()
+			() => this.reconcileZones()
 		);
 	}
 
-	private async reconcileZone(): Promise<void> {
-		const { client, zoneId } = await this.zone.connection();
-		const certificates = await this.list(client, zoneId);
+	private async reconcileZones(): Promise<void> {
+		const failures: Error[] = [];
+		const reconciled = new Set<string>();
+		for (const domain of this.zone.originPullDomains) {
+			try {
+				const zone = await this.zone.connectionFor(domain);
+				if (reconciled.has(zone.zoneId)) continue;
+				reconciled.add(zone.zoneId);
+				await this.reconcileZone(zone);
+			} catch (error) {
+				const message = `Could not reconcile authenticated origin pulls for ${domain}: ${errorMessage(error)}`;
+				this.logger.error(message);
+				failures.push(new Error(message, { cause: error }));
+			}
+		}
+		if (failures.length > 0) {
+			throw new AggregateError(
+				failures,
+				`Authenticated origin pull reconciliation failed for ${failures.length} of ${this.zone.originPullDomains.length} domains`
+			);
+		}
+	}
+
+	private async reconcileZone(zone: CloudflareZoneConnection): Promise<void> {
+		const certificates = await this.list(zone);
 		const renewBy = new Date(
 			Date.now() + ORIGIN_PULL_RECONCILER.renewBeforeMilliseconds
 		);
@@ -68,19 +93,20 @@ export class CloudflareOriginPullService {
 				certificates.filter((certificate) =>
 					isUsableOriginPullCertificate(certificate, renewBy)
 				)
-			) ?? (await this.upload(client, zoneId));
-		await this.enable(client, zoneId);
+			) ?? (await this.upload(zone));
+		await this.enable(zone);
 		if (current.status !== ORIGIN_PULL_CERTIFICATE_STATUS.ACTIVE) return;
-		await this.removeSuperseded(client, zoneId, certificates, current);
+		await this.removeSuperseded(zone, certificates, current);
 	}
 
-	private async list(
-		client: Cloudflare,
-		zoneId: string
-	): Promise<OriginPullCertificate[]> {
+	private async list({
+		client,
+		zoneId,
+		zoneName,
+	}: CloudflareZoneConnection): Promise<OriginPullCertificate[]> {
 		return cloudflareRequest(
 			SSL_PERMISSION,
-			'list the zone authenticated origin pull certificates',
+			`list the authenticated origin pull certificates of ${zoneName}`,
 			async () => {
 				const certificates: OriginPullCertificate[] = [];
 				for await (const certificate of client.originTLSClientAuth.zoneCertificates.list(
@@ -89,27 +115,30 @@ export class CloudflareOriginPullService {
 					certificates.push(certificate);
 				}
 				return certificates;
-			}
+			},
+			zoneName
 		);
 	}
 
-	private async upload(
-		client: Cloudflare,
-		zoneId: string
-	): Promise<OriginPullCertificate> {
+	private async upload({
+		client,
+		zoneId,
+		zoneName,
+	}: CloudflareZoneConnection): Promise<OriginPullCertificate> {
 		const issued = await this.issue();
 		const uploaded = await cloudflareRequest(
 			SSL_PERMISSION,
-			'upload a zone authenticated origin pull certificate',
+			`upload an authenticated origin pull certificate to ${zoneName}`,
 			() =>
 				client.originTLSClientAuth.zoneCertificates.create({
 					zone_id: zoneId,
 					certificate: issued.certificate,
 					private_key: issued.privateKey,
-				})
+				}),
+			zoneName
 		);
 		this.logger.log(
-			`Uploaded Cloudflare origin pull certificate ${uploaded.id ?? 'unknown'} expiring ${uploaded.expires_on ?? 'unknown'}`
+			`Uploaded Cloudflare origin pull certificate ${uploaded.id ?? 'unknown'} to ${zoneName}, expiring ${uploaded.expires_on ?? 'unknown'}`
 		);
 		return uploaded;
 	}
@@ -147,28 +176,33 @@ export class CloudflareOriginPullService {
 		return { certificate, privateKey: response.data.private_key.trim() };
 	}
 
-	private async enable(client: Cloudflare, zoneId: string): Promise<void> {
+	private async enable({
+		client,
+		zoneId,
+		zoneName,
+	}: CloudflareZoneConnection): Promise<void> {
 		const settings = await cloudflareRequest(
 			SSL_PERMISSION,
-			'read the zone authenticated origin pull setting',
-			() => client.originTLSClientAuth.settings.get({ zone_id: zoneId })
+			`read the authenticated origin pull setting of ${zoneName}`,
+			() => client.originTLSClientAuth.settings.get({ zone_id: zoneId }),
+			zoneName
 		);
 		if (settings.enabled) return;
 		await cloudflareRequest(
 			SSL_PERMISSION,
-			'enable zone authenticated origin pulls',
+			`enable authenticated origin pulls on ${zoneName}`,
 			() =>
 				client.originTLSClientAuth.settings.update({
 					zone_id: zoneId,
 					enabled: true,
-				})
+				}),
+			zoneName
 		);
-		this.logger.log('Enabled zone authenticated origin pulls');
+		this.logger.log(`Enabled authenticated origin pulls on ${zoneName}`);
 	}
 
 	private async removeSuperseded(
-		client: Cloudflare,
-		zoneId: string,
+		{ client, zoneId, zoneName }: CloudflareZoneConnection,
 		certificates: readonly OriginPullCertificate[],
 		current: OriginPullCertificate
 	): Promise<void> {
@@ -185,14 +219,15 @@ export class CloudflareOriginPullService {
 			const certificateId = certificate.id;
 			await cloudflareRequest(
 				SSL_PERMISSION,
-				'delete a superseded zone authenticated origin pull certificate',
+				`delete a superseded authenticated origin pull certificate of ${zoneName}`,
 				() =>
 					client.originTLSClientAuth.zoneCertificates.delete(certificateId, {
 						zone_id: zoneId,
-					})
+					}),
+				zoneName
 			);
 			this.logger.log(
-				`Deleted superseded Cloudflare origin pull certificate ${certificateId}`
+				`Deleted superseded Cloudflare origin pull certificate ${certificateId} of ${zoneName}`
 			);
 		}
 	}

@@ -25,6 +25,30 @@ stringData:
   ca.crt: |
     {{- include "snapflow.cloudflareOriginPullCa" $root | nindent 4 }}
 ---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ include "snapflow.originPullTrustSecret" $root }}
+  labels:
+    {{- include "snapflow.labels" (dict "root" $root "component" "ingress") | nindent 4 }}
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: {{ .Values.secretStore }}
+  target:
+    name: {{ include "snapflow.originPullTrustSecret" $root }}
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        ca.crt: {{ "'{{ .certificate }}'" }}
+  data:
+    - secretKey: certificate
+      remoteRef:
+        key: snapflow/cloudflare/origin-pull-ca
+        property: certificate
+---
 apiVersion: traefik.io/v1alpha1
 kind: TLSOption
 metadata:
@@ -36,6 +60,7 @@ spec:
   sniStrict: true
   clientAuth:
     secretNames:
+      - {{ include "snapflow.originPullTrustSecret" $root }}
       - snapflow-cloudflare-origin-pull-ca
     clientAuthType: RequireAndVerifyClientCert
 {{- end }}
