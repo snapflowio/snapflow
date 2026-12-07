@@ -3,11 +3,22 @@ locals {
   uptime_script_file        = "${path.module}/workers/uptime.mjs"
   uptime_compatibility_date = "2026-11-01"
   uptime_schedule           = "*/5 * * * *"
-  uptime_repository         = "snapflowio/snapflow"
+  uptime_sender_domain      = "alerts.${local.public_domain}"
+  uptime_sender             = "uptime@${local.uptime_sender_domain}"
   uptime_targets = [
     { name = "site", url = "https://${local.public_domain}/api/health", accept = [200] },
     { name = "registry", url = "https://${local.registry_domain}/v2/", accept = [200, 401] },
   ]
+}
+
+resource "cloudflare_email_sending_subdomain" "uptime" {
+  zone_id = data.cloudflare_zone.zone[local.public_domain].zone_id
+  name    = local.uptime_sender_domain
+}
+
+resource "cloudflare_workers_kv_namespace" "uptime" {
+  account_id = local.account_id
+  title      = local.uptime_script_name
 }
 
 resource "cloudflare_workers_script" "uptime" {
@@ -18,20 +29,19 @@ resource "cloudflare_workers_script" "uptime" {
   main_module        = basename(local.uptime_script_file)
   compatibility_date = local.uptime_compatibility_date
 
-  bindings = concat(
-    [
-      { name = "TARGETS", type = "json", json = jsonencode(local.uptime_targets) },
-      { name = "GITHUB_REPOSITORY", type = "plain_text", text = local.uptime_repository },
-      { name = "GITHUB_TOKEN", type = "secret_text", text = var.uptime_github_token },
-    ],
-    var.uptime_issue_assignee == "" ? [] : [
-      { name = "ISSUE_ASSIGNEE", type = "plain_text", text = var.uptime_issue_assignee },
-    ],
-  )
+  bindings = [
+    { name = "TARGETS", type = "json", json = jsonencode(local.uptime_targets) },
+    { name = "OUTAGES", type = "kv_namespace", namespace_id = cloudflare_workers_kv_namespace.uptime.id },
+    { name = "ALERTS", type = "send_email", destination_address = var.uptime_alert_address },
+    { name = "ALERT_RECIPIENT", type = "secret_text", text = var.uptime_alert_address },
+    { name = "ALERT_SENDER", type = "plain_text", text = local.uptime_sender },
+  ]
 
   observability = {
     enabled = true
   }
+
+  depends_on = [cloudflare_email_sending_subdomain.uptime]
 }
 
 resource "cloudflare_workers_script_subdomain" "uptime" {
