@@ -67,15 +67,12 @@
 	},
 	"initializeCommand": ["bash", ".devcontainer/scripts/initialize.sh"],
 	"onCreateCommand": ["bash", ".devcontainer/scripts/on-create.sh"],
-	"updateContentCommand": {
-		"pnpm": [
-			"pnpm",
-			"install",
-			"--frozen-lockfile",
-			"--config.confirm-modules-purge=false"
-		],
-		"go": ["go", "work", "sync"]
-	},
+	"updateContentCommand": [
+		"pnpm",
+		"install",
+		"--frozen-lockfile",
+		"--config.confirm-modules-purge=false"
+	],
 	"postStartCommand": ["bash", ".devcontainer/scripts/post-start.sh"],
 	"waitFor": "updateContentCommand"
 }
