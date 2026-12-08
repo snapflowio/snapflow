@@ -49,11 +49,6 @@ services:
       ROLLDOWN_WORKER_THREADS: "8"
       BUILDKIT_HOST: tcp://buildkit:1234
       SNAPFLOW_REQUIRE_NVIDIA_GPU: "false"
-      DISPLAY: ${DISPLAY:-:0}
-      WAYLAND_DISPLAY: ${WAYLAND_DISPLAY:-wayland-0}
-      XDG_RUNTIME_DIR: ${XDG_RUNTIME_DIR:-/mnt/wslg/runtime-dir}
-      XDG_SESSION_TYPE: ${XDG_SESSION_TYPE:-wayland}
-      PULSE_SERVER: ${PULSE_SERVER:-unix:/mnt/wslg/PulseServer}
     volumes:
       - type: bind
         source: ..
@@ -62,18 +57,6 @@ services:
         source: ./docker-daemon.json
         target: /etc/docker/daemon.json
         read_only: true
-      - type: bind
-        source: /mnt/wslg
-        target: /mnt/wslg
-        read_only: true
-        bind:
-          create_host_path: true
-      - type: bind
-        source: /mnt/wslg/.X11-unix
-        target: /tmp/.X11-unix
-        read_only: true
-        bind:
-          create_host_path: true
       - pnpm-store:/home/vscode/.local/share/pnpm/store
       - go-mod-cache:/home/vscode/go/pkg/mod
       - dev-cache:/home/vscode/.cache

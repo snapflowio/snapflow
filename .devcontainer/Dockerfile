@@ -6,15 +6,13 @@ ARG GOFUMPT_VERSION=v0.12.0
 ARG GOVULNCHECK_VERSION=v1.9.0
 ARG GOW_VERSION=3b8e4d082711cd6f5ce5139450fcb3d01613c546
 ARG GOPLS_VERSION=v0.24.0
-ARG DELVE_VERSION=v1.27.2
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
   GOBIN=/out go install mvdan.cc/gofumpt@"${GOFUMPT_VERSION}" \
   && GOBIN=/out go install golang.org/x/vuln/cmd/govulncheck@"${GOVULNCHECK_VERSION}" \
   && GOBIN=/out go install github.com/mitranim/gow@"${GOW_VERSION}" \
-  && GOBIN=/out go install golang.org/x/tools/gopls@"${GOPLS_VERSION}" \
-  && GOBIN=/out go install github.com/go-delve/delve/cmd/dlv@"${DELVE_VERSION}"
+  && GOBIN=/out go install golang.org/x/tools/gopls@"${GOPLS_VERSION}"
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS erofs-utils
 
@@ -25,8 +23,6 @@ FROM scratch AS downloads
 
 ARG MOON_VERSION=2.6.5
 ARG MOON_SHA256=29b4bae3242c7bb65232227ae21a9996dba2d2d21871fe5bb946cbc88695ef20
-ARG CODEX_VERSION=0.169.0
-ARG CODEX_SHA256=3b8ed091149cc63a59046b9f094bcfa21cdb4dda15ede441ce369bcee4a71ba0
 ARG HELM_VERSION=4.3.2
 ARG HELM_SHA256=d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983
 ARG PGDG_SIGNER_SHA256=0144068502a1eddd2a0280ede10ef607d1ec592ce819940991203941564e8e76
@@ -34,8 +30,6 @@ ARG DOCKER_SIGNER_SHA256=1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98
 
 ADD --unpack=true --checksum=sha256:${MOON_SHA256} \
   https://github.com/moonrepo/moon/releases/download/v${MOON_VERSION}/moon_cli-x86_64-unknown-linux-gnu.tar.xz /moon/
-ADD --unpack=true --checksum=sha256:${CODEX_SHA256} \
-  https://github.com/openai/codex/releases/download/rust-v${CODEX_VERSION}/codex-package-x86_64-unknown-linux-musl.tar.gz /codex/
 ADD --unpack=true --checksum=sha256:${HELM_SHA256} \
   https://get.helm.sh/helm-v${HELM_VERSION}-linux-amd64.tar.gz /helm/
 ADD --checksum=sha256:${PGDG_SIGNER_SHA256} \
@@ -63,33 +57,21 @@ RUN echo "deb [signed-by=/etc/apt/keyrings/pgdg.asc] http://apt.postgresql.org/p
     acl \
     binfmt-support \
     ca-certificates \
-    cmake \
     curl \
+    dbus \
     e2fsprogs \
-    ethtool \
     gnupg \
     iptables \
     jq \
     kmod \
-    libgtk-3-0t64 \
     libx11-dev \
-    libxext-dev \
-    libxi-dev \
-    libxinerama-dev \
-    libxrandr-dev \
     libxtst-dev \
-    musl-tools \
-    pciutils \
     postgresql-client-17 \
     procps \
     qemu-user-static \
-    redis-tools \
     shellcheck \
-    tcpdump \
-    uidmap \
-    xauth \
+    systemd-sysv \
     xfsprogs \
-    xvfb \
     "docker-ce=5:${DOCKER_VERSION}-1~debian.13~trixie" \
     "docker-ce-cli=5:${DOCKER_VERSION}-1~debian.13~trixie" \
     "containerd.io=${CONTAINERD_VERSION}~debian.13~trixie" \
@@ -115,19 +97,16 @@ COPY --from=ghcr.io/opentofu/opentofu:1.13.10-minimal@sha256:5c6cef27227e5006013
 COPY --from=aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb /usr/local/bin/trivy /usr/local/bin/
 COPY --from=mikefarah/yq:4.54.3@sha256:7834187596ad56fd5a81436114e0b0b9dd54c91bb43946d1f7145b2be5f9c3d2 /usr/bin/yq /usr/local/bin/
 COPY --from=openbao/openbao:2.7.2@sha256:5046911075e137e154ce49ab051502f4ec7cf367d484ae4a4dce665d9b90561f /usr/bin/bao /usr/local/bin/
-COPY --from=ghcr.io/foundry-rs/foundry:v1.9.0@sha256:3a392c18f9b16e665e932de159fb6fa9ed972c4b4352f2f76a1a8c7ca9b57d39 /usr/local/bin/forge /usr/local/bin/cast /usr/local/bin/anvil /usr/local/bin/chisel /usr/local/bin/
+COPY --from=ghcr.io/foundry-rs/foundry:v1.9.0@sha256:3a392c18f9b16e665e932de159fb6fa9ed972c4b4352f2f76a1a8c7ca9b57d39 /usr/local/bin/forge /usr/local/bin/cast /usr/local/bin/anvil /usr/local/bin/
 COPY --from=ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f /uv /uvx /usr/local/bin/
 COPY --from=moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb /usr/bin/buildctl /usr/local/bin/
-COPY --from=downloads /moon/moon_cli-x86_64-unknown-linux-gnu/moon /moon/moon_cli-x86_64-unknown-linux-gnu/moonx /usr/local/bin/
+COPY --from=downloads /moon/moon_cli-x86_64-unknown-linux-gnu/moon /usr/local/bin/
 COPY --from=downloads /helm/linux-amd64/helm /usr/local/bin/
-COPY --from=downloads /codex/ /opt/codex/
 COPY --from=go-tools /usr/local/go /usr/local/go
 COPY --from=go-tools /out/ /usr/local/bin/
 COPY --from=erofs-utils /out/mkfs.erofs /usr/local/bin/
-COPY --chmod=0755 scripts/gui-run.sh /usr/local/bin/gui-run
 
-RUN ln -s /opt/codex/bin/codex /usr/local/bin/codex \
-  && systemctl mask \
+RUN systemctl mask \
     getty.target \
     console-getty.service \
     systemd-pstore.service \
@@ -136,7 +115,6 @@ RUN ln -s /opt/codex/bin/codex /usr/local/bin/codex \
     e2scrub_all.timer \
     e2scrub_reap.service \
     fstrim.timer \
-  && ln -s /dev/null /etc/tmpfiles.d/x11.conf \
   && install -d /etc/systemd/journald.conf.d \
   && printf '[Journal]\nReadKMsg=no\n' > /etc/systemd/journald.conf.d/container.conf \
   && install -d -o vscode -g vscode \
