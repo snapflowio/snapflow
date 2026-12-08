@@ -34,8 +34,22 @@ locals {
       zone    = local.public_domain
       type    = "TXT"
       name    = "_dmarc.${local.public_domain}"
-      content = "\"v=DMARC1; p=none; rua=mailto:bryan.lawless@snapflow.io\""
-      comment = "Monitoring only; tighten once mail sending is set up"
+      content = "\"v=DMARC1; p=quarantine; rua=mailto:${local.mail_report_address}\""
+      comment = "Quarantine mail that fails SPF and DKIM alignment; Google Workspace and Resend both align"
+    }
+    public_mta_sts = {
+      zone    = local.public_domain
+      type    = "TXT"
+      name    = "_mta-sts.${local.public_domain}"
+      content = "\"v=STSv1; id=${local.mta_sts_policy_id}\""
+      comment = "MTA-STS policy version; changes whenever the policy text changes"
+    }
+    public_tls_reporting = {
+      zone    = local.public_domain
+      type    = "TXT"
+      name    = "_smtp._tls.${local.public_domain}"
+      content = "\"v=TLSRPTv1; rua=mailto:${local.mail_report_address}\""
+      comment = "Daily reports of TLS failures delivering mail to this domain"
     }
     platform_null_mx = {
       zone     = local.platform_domain
