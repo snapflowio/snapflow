@@ -7,4 +7,3 @@ resources:
   - webhook-receiver.yaml
   - cloudflare-ddns.yaml
   - image-policy.yaml
-  - deploy-recovery.yaml
