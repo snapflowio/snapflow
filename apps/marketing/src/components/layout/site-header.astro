@@ -14,7 +14,6 @@ const slab = variant === 'slab';
 const sectionLink = (section: string, label: string) => ({
 	href: `${Path.HOME}#${section}`,
 	label,
-	section,
 	visible: true,
 });
 const navLinks = [
@@ -23,37 +22,31 @@ const navLinks = [
 	sectionLink(LandingSection.SECURITY, 'Security'),
 	sectionLink(LandingSection.HOSTS, 'Hosts'),
 	sectionLink(LandingSection.FAQ, 'FAQ'),
-	{ href: Path.DOCS, label: 'Docs', section: undefined, visible: true },
-	{
-		href: Path.BLOG,
-		label: 'Blog',
-		section: undefined,
-		visible: BLOG_POSTS.length > 0,
-	},
+	{ href: Path.DOCS, label: 'Docs', visible: true },
+	{ href: Path.BLOG, label: 'Blog', visible: BLOG_POSTS.length > 0 },
 ].filter((link) => link.visible);
 const currentPath = Astro.url.pathname.replace(/\/+$/, '') || Path.HOME;
 const toggleBar =
 	'h-0.5 w-6 rounded-full bg-current transition-[transform,opacity,background-color] duration-(--motion-standard) motion-reduce:transition-none group-aria-expanded:bg-(--text-primary)';
 const navLink =
-	'rounded-sm text-(--text-inverse) text-meta transition-colors duration-(--motion-quick) group-data-morphing/header:duration-(--motion-header) group-data-morphing/header:ease-(--ease-header) hover-hover:text-(--text-inverse)/70 group-data-solid/header:text-(--text-muted) group-data-solid/header:hover-hover:text-(--text-primary) group-data-solid/header:aria-[current=page]:text-(--text-primary) group-data-solid/header:data-active:text-(--text-primary) max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-4 max-md:font-medium max-md:text-(--text-primary)! max-md:text-3xl';
+	'rounded-sm text-(--text-inverse) text-meta transition-colors duration-(--motion-quick) hover-hover:text-(--text-inverse)/70 group-data-solid/header:text-(--text-muted) group-data-solid/header:hover-hover:text-(--text-primary) group-data-solid/header:aria-[current=page]:text-(--text-primary) max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-4 max-md:font-medium max-md:text-(--text-primary)! max-md:text-3xl';
 const openAppClass = buttonClass(
 	'inverse',
 	'default',
-	'group-data-morphing/header:duration-(--motion-header) group-data-morphing/header:ease-(--ease-header) group-data-solid/header:bg-accent-fill group-data-solid/header:text-(--text-on-accent) group-data-solid/header:hover-hover:bg-(--accent-fill-hover) max-md:h-12 max-md:bg-accent-fill! max-md:px-6 max-md:text-(--text-on-accent)! max-md:text-base'
+	'group-data-solid/header:bg-accent-fill group-data-solid/header:text-(--text-on-accent) group-data-solid/header:hover-hover:bg-(--accent-fill-hover) max-md:h-12 max-md:bg-accent-fill! max-md:px-6 max-md:text-(--text-on-accent)! max-md:text-base'
 );
 ---
 
 <header
-	data-site-header
 	data-solid={slab ? undefined : ''}
 	class:list={[
-		'group/header z-10000 flex text-(--text-inverse) transition-colors duration-(--motion-header) ease-(--ease-header) [--focus-ring:var(--text-inverse)] data-solid:text-(--text-primary) data-solid:[--focus-ring:var(--accent)] motion-reduce:transition-none',
-		slab ? 'fixed inset-x-0 top-0' : 'sticky top-0',
+		'group/header z-10000 flex text-(--text-inverse) [--focus-ring:var(--text-inverse)] data-solid:text-(--text-primary) data-solid:[--focus-ring:var(--accent)]',
+		slab ? 'absolute inset-x-0 top-0' : 'sticky top-0',
 	]}
 >
 	<div
 		aria-hidden="true"
-		class="absolute inset-0 border-transparent border-b transition-[background-color,border-color] duration-(--motion-header) ease-(--ease-header) motion-reduce:transition-none group-data-solid/header:border-border group-data-solid/header:bg-bg"
+		class="absolute inset-0 border-transparent border-b group-data-solid/header:border-border group-data-solid/header:bg-bg"
 	></div>
 	<nav
 		class={`${PAGE_CONTAINER} relative flex h-header items-center justify-between`}
@@ -61,7 +54,7 @@ const openAppClass = buttonClass(
 	>
 		<a
 			href={Path.HOME}
-			class={`${TAP_TARGET} -m-1.5 flex items-center justify-center rounded-md text-(--text-inverse) transition-colors duration-(--motion-header) ease-(--ease-header) motion-reduce:transition-none group-data-solid/header:text-brand`}
+			class={`${TAP_TARGET} -m-1.5 flex items-center justify-center rounded-md text-(--text-inverse) group-data-solid/header:text-brand`}
 			aria-label="Snapflow home"
 		>
 			<SnapflowMark className="size-8" />
@@ -86,11 +79,10 @@ const openAppClass = buttonClass(
 			id="site-nav-menu"
 			class={'m-0 flex list-none items-center gap-6 p-0 transition-[opacity,visibility] duration-(--motion-page) motion-reduce:transition-none max-md:invisible max-md:fixed max-md:inset-0 max-md:z-10001 max-md:flex-col max-md:justify-center max-md:bg-bg max-md:p-8 max-md:opacity-0 max-md:[--focus-ring:var(--accent)] max-md:peer-aria-expanded:visible max-md:peer-aria-expanded:opacity-100 lg:gap-8'}
 		>
-			{navLinks.map(({ href, label, section }) => (
+			{navLinks.map(({ href, label }) => (
 				<li>
 					<a
 						href={href}
-						data-section-link={section}
 						aria-current={href === currentPath ? 'page' : undefined}
 						class={navLink}
 					>
@@ -108,14 +100,6 @@ const openAppClass = buttonClass(
 <script>
 const DESKTOP_MEDIA_QUERY = '(min-width: 48rem)';
 const ESCAPE_KEY = 'Escape';
-const SECTION_LINK_SELECTOR = '[data-section-link]';
-const SOLID_ATTRIBUTE = 'data-solid';
-const MORPHING_ATTRIBUTE = 'data-morphing';
-const MORPH_DURATION_VARIABLE = '--motion-header';
-const SOLID_ENTER_PX = 8;
-const SOLID_RELEASE_PX = 0;
-const ACTIVE_ATTRIBUTE = 'data-active';
-const SPY_MARGIN = '-45% 0px -54% 0px';
 
 function setupSiteNav(toggle: HTMLButtonElement, menu: HTMLElement) {
 	const desktop = window.matchMedia(DESKTOP_MEDIA_QUERY);
@@ -174,71 +158,6 @@ function setupSiteNav(toggle: HTMLButtonElement, menu: HTMLElement) {
 	desktop.addEventListener('change', (event) => {
 		if (event.matches) close(false);
 	});
-}
-
-function morphDuration(header: HTMLElement) {
-	const value = getComputedStyle(header).getPropertyValue(
-		MORPH_DURATION_VARIABLE
-	);
-	return Number.parseFloat(value) || 0;
-}
-
-function trackSlab(header: HTMLElement) {
-	let solid = false;
-	let settleTimer = 0;
-	const render = () => {
-		const next = solid
-			? window.scrollY > SOLID_RELEASE_PX
-			: window.scrollY > SOLID_ENTER_PX;
-		if (next === solid) return;
-		solid = next;
-		header.setAttribute(MORPHING_ATTRIBUTE, '');
-		header.toggleAttribute(SOLID_ATTRIBUTE, solid);
-		window.clearTimeout(settleTimer);
-		settleTimer = window.setTimeout(
-			() => header.removeAttribute(MORPHING_ATTRIBUTE),
-			morphDuration(header)
-		);
-	};
-	window.addEventListener('scroll', render, { passive: true });
-	solid = window.scrollY > SOLID_ENTER_PX;
-	header.toggleAttribute(SOLID_ATTRIBUTE, solid);
-}
-
-function spySections(header: HTMLElement) {
-	const links = [
-		...header.querySelectorAll<HTMLAnchorElement>(SECTION_LINK_SELECTOR),
-	];
-	const sections = links
-		.map((link) => document.getElementById(link.dataset.sectionLink ?? ''))
-		.filter((section) => section !== null);
-	if (sections.length === 0) return;
-	const visible = new Set<string>();
-	const observer = new IntersectionObserver(
-		(entries) => {
-			for (const entry of entries) {
-				if (entry.isIntersecting) visible.add(entry.target.id);
-				else visible.delete(entry.target.id);
-			}
-			const active = sections.findLast((section) =>
-				visible.has(section.id)
-			)?.id;
-			for (const link of links) {
-				link.toggleAttribute(
-					ACTIVE_ATTRIBUTE,
-					link.dataset.sectionLink === active
-				);
-			}
-		},
-		{ rootMargin: SPY_MARGIN }
-	);
-	for (const section of sections) observer.observe(section);
-}
-
-const header = document.querySelector<HTMLElement>('[data-site-header]');
-if (header) {
-	if (!header.hasAttribute(SOLID_ATTRIBUTE)) trackSlab(header);
-	spySections(header);
 }
 
 const toggle = document.querySelector<HTMLButtonElement>(
