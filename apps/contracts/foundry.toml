@@ -2,7 +2,8 @@
   src = "src"
   test = "test"
   script = "script"
-  out = "out"
+  out = "../../dist/apps/contracts/out"
+  cache_path = "../../dist/apps/contracts/cache"
   libs = ["dependencies"]
   solc = "0.8.38"
   auto_detect_solc = false

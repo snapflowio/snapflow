@@ -16,8 +16,6 @@
 			"!apps/contracts/script/createx",
 			"!apps/contracts/deployments",
 			"!apps/contracts/broadcast",
-			"!apps/contracts/out",
-			"!apps/contracts/cache",
 			"!apps/contracts/dependencies",
 			"!apps/api/src/migrations/*-migration.ts",
 			"!apps/api/src/migrations/snapflow.json",

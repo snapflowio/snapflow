@@ -33,7 +33,7 @@ tasks:
       - "/.golangci.yml"
 
   build:
-    script: 'mkdir -p ../../dist/apps && go build -ldflags "-X main.version=${VERSION:-dev}" -o ../../dist/apps/snapflow ./cmd/snapflow'
+    script: 'mkdir -p ../../dist/apps/snapflow && go build -ldflags "-X main.version=${VERSION:-dev}" -o ../../dist/apps/snapflow/snapflow ./cmd/snapflow'
     inputs:
       - "@group(production)"
     outputs:

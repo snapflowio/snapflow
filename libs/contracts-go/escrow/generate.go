@@ -14,4 +14,4 @@
 
 package escrow
 
-//go:generate go tool abigen --v2 --abi ../../../apps/contracts/out/SnapflowEscrow.sol/SnapflowEscrow.abi.json --pkg escrow --type SnapflowEscrow --out snapflow_escrow.gen.go
+//go:generate go tool abigen --v2 --abi ../../../dist/apps/contracts/out/SnapflowEscrow.sol/SnapflowEscrow.abi.json --pkg escrow --type SnapflowEscrow --out snapflow_escrow.gen.go

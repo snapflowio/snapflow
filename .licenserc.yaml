@@ -40,8 +40,6 @@ header:
       - "apps/docs/.astro/**"
       - "apps/docs/src/content/docs/sdk/**"
       - "apps/contracts/dependencies/**"
-      - "apps/contracts/out/**"
-      - "apps/contracts/cache/**"
       - "**/.svelte-kit/**"
       - "apps/api/src/migrations/*-migration.ts"
       - "libs/api-client/src/**"

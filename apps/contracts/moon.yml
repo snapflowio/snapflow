@@ -31,7 +31,7 @@ tasks:
     args: ["build", "--sizes", "src"]
     deps: ["~:install"]
     inputs: ["@group(sources)"]
-    outputs: ["out"]
+    outputs: ["/dist/apps/contracts"]
 
   test:
     command: "forge"
