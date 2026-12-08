@@ -28,4 +28,6 @@ jobs:
         with:
           node-version: 26.13.1
       - name: Build dev container image
+        env:
+          BUILDX_BAKE_ENTITLEMENTS_FS: "0"
         run: npx --yes @devcontainers/cli@0.91.0 build --workspace-folder . --image-name snapflow-devcontainer:ci
