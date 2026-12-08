@@ -10,7 +10,7 @@ fileGroups:
 
 tasks:
   build:
-    script: "mkdir -p ../../dist/apps && CGO_ENABLED=0 go build -ldflags \"-X main.version=${VERSION:-dev}\" -o ../../dist/apps/snapshot-manager ./cmd/snapshot-manager"
+    script: "mkdir -p ../../dist/apps/snapshot-manager && CGO_ENABLED=0 go build -ldflags \"-X main.version=${VERSION:-dev}\" -o ../../dist/apps/snapshot-manager/snapshot-manager ./cmd/snapshot-manager"
     inputs: ["@group(production)"]
     outputs: ["/dist/apps/snapshot-manager"]
 

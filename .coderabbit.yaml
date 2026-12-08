@@ -66,8 +66,6 @@ reviews:
     - "!go.work.sum"
     - "!**/go.sum"
     - "!apps/contracts/soldeer.lock"
-    - "!apps/contracts/out/**"
-    - "!apps/contracts/cache/**"
     - "!apps/contracts/broadcast/**"
     - "!apps/contracts/dependencies/**"
     - "!libs/api-client/**"

@@ -27,11 +27,11 @@ tasks:
       cache: false
 
   build:
-    script: "mkdir -p ../../dist/apps && go build -o ../../dist/apps/snapflow-guest ./cmd/snapflow-guest"
+    script: "mkdir -p ../../dist/apps/guest && go build -o ../../dist/apps/guest/snapflow-guest ./cmd/snapflow-guest"
     inputs:
       - "@group(production)"
     outputs:
-      - "/dist/apps/snapflow-guest"
+      - "/dist/apps/guest"
 
   serve:
     command: "gow"

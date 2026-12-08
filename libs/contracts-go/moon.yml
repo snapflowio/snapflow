@@ -15,7 +15,7 @@ tasks:
     inputs:
       - "escrow/generate.go"
       - "go.mod"
-      - "/apps/contracts/out/SnapflowEscrow.sol/SnapflowEscrow.abi.json"
+      - "/dist/apps/contracts/out/SnapflowEscrow.sol/SnapflowEscrow.abi.json"
     outputs: ["escrow/snapflow_escrow.gen.go"]
 
   build:
