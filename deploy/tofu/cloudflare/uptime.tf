@@ -3,6 +3,7 @@ locals {
   uptime_script_file        = "${path.module}/workers/uptime.mjs"
   uptime_compatibility_date = "2026-11-01"
   uptime_schedule           = "*/5 * * * *"
+  uptime_log_sampling_rate  = 1
   uptime_sender_domain      = "alerts.${local.public_domain}"
   uptime_sender             = "uptime@${local.uptime_sender_domain}"
   uptime_targets = [
@@ -38,7 +39,19 @@ resource "cloudflare_workers_script" "uptime" {
   ]
 
   observability = {
-    enabled = true
+    enabled            = true
+    head_sampling_rate = local.uptime_log_sampling_rate
+    logs = {
+      enabled            = true
+      head_sampling_rate = local.uptime_log_sampling_rate
+      invocation_logs    = true
+      persist            = true
+    }
+    traces = {
+      enabled            = false
+      head_sampling_rate = local.uptime_log_sampling_rate
+      persist            = true
+    }
   }
 
   depends_on = [cloudflare_email_sending_subdomain.uptime]
