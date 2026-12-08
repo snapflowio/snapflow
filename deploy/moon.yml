@@ -78,7 +78,7 @@ tasks:
       runInCI: false
 
   cloudflare:
-    description: "Plans and applies the R2 buckets, zone settings, rules, mail records, standalone edge DNS records, the custom hostname fallback origin, the MTA-STS policy Worker and the uptime Worker in deploy/tofu/cloudflare; needs TF_VAR_uptime_alert_address"
+    description: "Plans and applies the R2 buckets, zone settings, rules, mail records, standalone edge DNS records, the custom hostname fallback origin, the MTA-STS policy Worker and the uptime Worker in deploy/tofu/cloudflare; needs TF_VAR_uptime_alert_addresses as a JSON list"
     script: "tofu -chdir=tofu/cloudflare init -input=false && tofu -chdir=tofu/cloudflare apply"
     options:
       cache: false
