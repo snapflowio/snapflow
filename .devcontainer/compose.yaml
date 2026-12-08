@@ -1,0 +1,261 @@
+x-openbao-image: &openbao-image openbao/openbao:2.7.2@sha256:5046911075e137e154ce49ab051502f4ec7cf367d484ae4a4dce665d9b90561f
+
+x-healthcheck: &healthcheck
+  interval: 5s
+  timeout: 3s
+  retries: 10
+  start_period: 10s
+
+services:
+  devcontainer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    privileged: true
+    cgroup: private
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ulimits:
+      nofile:
+        soft: 1048576
+        hard: 1048576
+      memlock:
+        soft: -1
+        hard: -1
+    tmpfs:
+      - /run:exec,size=256m
+      - /run/lock
+    ports:
+      - "3774:3773/tcp"
+      - "127.0.0.1:4443:4443/tcp"
+      - "127.0.0.1:4443:4443/udp"
+      - "127.0.0.1:8082:8082/tcp"
+      - "127.0.0.1:8444:8444/tcp"
+      - "127.0.0.1:23000-23031:23000-23031/tcp"
+      - "127.0.0.1:23000-23031:23000-23031/udp"
+    environment:
+      TMPDIR: /home/vscode/.cache/tmp
+      GOTMPDIR: /home/vscode/.cache/go-tmp
+      XDG_CACHE_HOME: /home/vscode/.cache
+      XDG_STATE_HOME: /home/vscode/.local/state
+      NPM_CONFIG_CACHE: /home/vscode/.cache/npm
+      PNPM_HOME: /home/vscode/.local/share/pnpm
+      PNPM_STORE_PATH: /home/vscode/.local/share/pnpm/store
+      GOPATH: /home/vscode/go
+      GOMODCACHE: /home/vscode/go/pkg/mod
+      GOBIN: /home/vscode/.local/bin
+      MOON_TOOLCHAIN_FORCE_GLOBALS: "true"
+      MOON_CONCURRENCY: "8"
+      ROLLDOWN_WORKER_THREADS: "8"
+      BUILDKIT_HOST: tcp://buildkit:1234
+      SNAPFLOW_REQUIRE_NVIDIA_GPU: "false"
+      DISPLAY: ${DISPLAY:-:0}
+      WAYLAND_DISPLAY: ${WAYLAND_DISPLAY:-wayland-0}
+      XDG_RUNTIME_DIR: ${XDG_RUNTIME_DIR:-/mnt/wslg/runtime-dir}
+      XDG_SESSION_TYPE: ${XDG_SESSION_TYPE:-wayland}
+      PULSE_SERVER: ${PULSE_SERVER:-unix:/mnt/wslg/PulseServer}
+    volumes:
+      - type: bind
+        source: ..
+        target: /workspaces/snapflow
+      - type: bind
+        source: ./docker-daemon.json
+        target: /etc/docker/daemon.json
+        read_only: true
+      - type: bind
+        source: /mnt/wslg
+        target: /mnt/wslg
+        read_only: true
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /mnt/wslg/.X11-unix
+        target: /tmp/.X11-unix
+        read_only: true
+        bind:
+          create_host_path: true
+      - pnpm-store:/home/vscode/.local/share/pnpm/store
+      - go-mod-cache:/home/vscode/go/pkg/mod
+      - dev-cache:/home/vscode/.cache
+      - snapflow-state:/home/vscode/.local/state/snapflow
+      - snapflow-install:/opt/snapflow-development
+      - snapflow-release-state:/var/lib/snapflow/releases-development
+      - snapflow-machine-credentials:/var/lib/systemd
+      - snapflow-workloads:/var/lib/snapflow-development
+      - t3-code-state:/home/vscode/.t3
+      - docker-data:/var/lib/docker
+      - containerd-data:/var/lib/containerd
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      registry:
+        condition: service_healthy
+      buildkit:
+        condition: service_healthy
+      openbao-init:
+        condition: service_completed_successfully
+      resend:
+        condition: service_healthy
+      anvil:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17.12-alpine3.24@sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f
+    mem_limit: 768m
+    environment:
+      POSTGRES_USER: snapflow
+      POSTGRES_PASSWORD: snapflow
+      POSTGRES_DB: snapflow
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../dev/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD-SHELL
+        - PGPASSWORD=$$POSTGRES_PASSWORD psql --host=127.0.0.1 --username=$$POSTGRES_USER --dbname=$$POSTGRES_DB --command='select 1' --quiet --no-align --tuples-only >/dev/null
+
+  redis:
+    image: redis:8.10.3-alpine3.23@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    mem_limit: 384m
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    tmpfs:
+      - /data
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "redis-cli", "ping"]
+
+  registry:
+    image: registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
+    mem_limit: 256m
+    volumes:
+      - registry-data:/var/lib/registry
+      - ../dev/registry/config.yml:/etc/docker/registry/config.yml:ro
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:5000/v2/"]
+
+  buildkit:
+    image: moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb
+    privileged: true
+    command: ["--addr", "tcp://0.0.0.0:1234", "--config", "/etc/buildkit/buildkitd.toml"]
+    volumes:
+      - buildkit-data:/var/lib/buildkit
+      - ../dev/buildkit/buildkitd.toml:/etc/buildkit/buildkitd.toml:ro
+    depends_on:
+      registry:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "buildctl", "--addr", "tcp://127.0.0.1:1234", "debug", "workers"]
+
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:v1.9.0@sha256:3a392c18f9b16e665e932de159fb6fa9ed972c4b4352f2f76a1a8c7ca9b57d39
+    mem_limit: 1g
+    stop_grace_period: 2m
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        exec anvil --host 0.0.0.0 --port 8545 --chain-id 31337 --hardfork osaka --block-time 1
+        --state /home/foundry/state.json --state-interval 60
+    volumes:
+      - anvil-state:/home/foundry
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "cast", "chain-id", "--rpc-url", "http://127.0.0.1:8545"]
+
+  resend:
+    image: node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+    mem_limit: 256m
+    command: ["npx", "--yes", "emulate@0.12.2", "start", "--service", "resend", "--host", "0.0.0.0", "--port", "4008"]
+    environment:
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+      NPM_CONFIG_FUND: "false"
+    volumes:
+      - resend-npm-cache:/root/.npm
+    healthcheck:
+      <<: *healthcheck
+      retries: 30
+      start_period: 60s
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:4008/emails"]
+
+  openbao:
+    image: *openbao-image
+    mem_limit: 512m
+    cap_add:
+      - IPC_LOCK
+    environment:
+      BAO_ADDR: http://127.0.0.1:8200
+    command: ["server"]
+    volumes:
+      - ../dev/openbao/openbao.hcl:/openbao/config/openbao.hcl:ro
+      - openbao-data:/openbao/file
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "-T", "2", "-O", "/dev/null", "http://127.0.0.1:8200/v1/sys/health?uninitcode=200&sealedcode=200&standbycode=200"]
+
+  openbao-init:
+    image: *openbao-image
+    user: root
+    restart: "no"
+    environment:
+      BAO_ADDR: http://openbao:8200
+    entrypoint: ["/bin/sh", "/opt/snapflow-openbao/init.sh"]
+    volumes:
+      - ../dev/openbao/init.sh:/opt/snapflow-openbao/init.sh:ro
+      - ../deploy/infrastructure/openbao-configure/shared.sh:/opt/snapflow-openbao/shared.sh:ro
+      - openbao-init-keys:/openbao/init
+      - openbao-proxy-auth:/run/snapflow-openbao
+      - type: bind
+        source: ../.tmp/openbao
+        target: /export
+        bind:
+          create_host_path: true
+    depends_on:
+      openbao:
+        condition: service_healthy
+        restart: true
+
+  openbao-proxy:
+    image: *openbao-image
+    mem_limit: 128m
+    network_mode: service:devcontainer
+    cap_add:
+      - IPC_LOCK
+    command: ["proxy", "-config=/etc/openbao/proxy.hcl"]
+    volumes:
+      - ../dev/openbao/proxy.hcl:/etc/openbao/proxy.hcl:ro
+      - openbao-proxy-auth:/run/snapflow-openbao:ro
+    depends_on:
+      devcontainer:
+        condition: service_started
+        restart: true
+      openbao-init:
+        condition: service_completed_successfully
+        restart: true
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "-T", "2", "--spider", "--header=X-Vault-Request:true", "http://127.0.0.1:8100/v1/sys/health"]
+
+volumes:
+  pnpm-store:
+  go-mod-cache:
+  dev-cache:
+  snapflow-state:
+  snapflow-install:
+  snapflow-release-state:
+  snapflow-machine-credentials:
+  snapflow-workloads:
+  t3-code-state:
+  docker-data:
+  containerd-data:
+  postgres-data:
+  registry-data:
+  buildkit-data:
+  anvil-state:
+  resend-npm-cache:
+  openbao-data:
+  openbao-init-keys:
+  openbao-proxy-auth:
