@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - openbao.yaml
   - k3s.yaml
+  - deploy-recovery.yaml
