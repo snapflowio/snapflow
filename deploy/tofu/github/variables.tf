@@ -1,7 +1,7 @@
 variable "state_passphrase" {
   type        = string
   sensitive   = true
-  description = "Encrypts this configuration's state in R2; at least 16 characters, kept in the recovery kit"
+  description = "Encrypts this configuration's state in R2; at least 16 characters, read from snapflow/deploy in OpenBao and kept in the recovery kit"
 }
 
 variable "cluster_settings_file" {

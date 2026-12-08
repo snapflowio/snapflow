@@ -21,6 +21,13 @@ fileGroups:
     - "!ansible/.venv/**"
 
 tasks:
+  help:
+    description: "Lists every deploy task with what it does and the credentials it needs"
+    script: "yq --unwrapScalar '.tasks | to_entries | .[] | \"deploy:\" + .key + \"\\n    \" + .value.description' moon.yml"
+    options:
+      cache: false
+      runInCI: false
+
   validate:
     description: "Lints the Helm chart, validates every Flux kustomization against the Kubernetes and CRD schemas and checks that .github/filters/images.yml covers every file each image copies"
     command: "bash"
@@ -78,24 +85,27 @@ tasks:
       runInCI: false
 
   cloudflare:
-    description: "Plans and applies the R2 buckets, zone settings, rules, mail records, standalone edge DNS records, the custom hostname fallback origin, the MTA-STS policy Worker and the uptime Worker in deploy/tofu/cloudflare; needs TF_VAR_uptime_alert_addresses as a JSON list"
-    script: "tofu -chdir=tofu/cloudflare init -input=false && tofu -chdir=tofu/cloudflare apply"
+    description: "Plans and applies the R2 buckets, zone settings, rules, mail records, standalone edge DNS records, the custom hostname fallback origin, the MTA-STS policy Worker and the uptime Worker in deploy/tofu/cloudflare; reads the R2 keys, state passphrase and Cloudflare token from OpenBao unless exported; pass -- plan to preview"
+    command: "bash"
+    args: ["scripts/tofu.sh", "cloudflare"]
     options:
       cache: false
       interactive: true
       runInCI: false
 
   github:
-    description: "Plans and applies the repository settings, rulesets, environments and Actions settings in deploy/tofu/github; needs GITHUB_TOKEN, for example from gh auth token"
-    script: "tofu -chdir=tofu/github init -input=false && tofu -chdir=tofu/github apply"
+    description: "Plans and applies the repository settings, rulesets, environments and Actions settings in deploy/tofu/github; reads the R2 keys and state passphrase from OpenBao and the token from gh auth token unless exported; pass -- plan to preview"
+    command: "bash"
+    args: ["scripts/tofu.sh", "github"]
     options:
       cache: false
       interactive: true
       runInCI: false
 
   bootstrap:
-    description: "Installs the Flux Operator and FluxInstance on the cluster in KUBECONFIG with deploy/tofu/cluster"
-    script: "tofu -chdir=tofu/cluster init -input=false && tofu -chdir=tofu/cluster apply"
+    description: "Installs the Flux Operator and FluxInstance on the cluster in KUBECONFIG with deploy/tofu/cluster; on a new cluster without OpenBao, export AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and TF_VAR_state_passphrase; pass -- plan to preview"
+    command: "bash"
+    args: ["scripts/tofu.sh", "cluster"]
     deps:
       - "validate"
     options:
@@ -160,7 +170,7 @@ tasks:
       runInCI: false
 
   recovery-kit:
-    description: "Exports the k3s token, encryption config, OpenBao seal key and R2 credentials into one encrypted file to keep offline"
+    description: "Exports the k3s token, encryption config, OpenBao seal key, R2 credentials and OpenTofu state passphrase into one encrypted file to keep offline"
     command: "uv"
     args: ["run", "--project", "ansible", "--locked", "ansible-playbook", "ansible/recovery-kit.yml", "--ask-become-pass"]
     env:

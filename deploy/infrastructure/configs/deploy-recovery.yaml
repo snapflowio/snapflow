@@ -1,0 +1,18 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: snapflow-deploy-recovery
+  namespace: openbao
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: snapflow-deploy-recovery
+    creationPolicy: Owner
+  data:
+    - secretKey: tofu-state-passphrase
+      remoteRef:
+        key: snapflow/deploy
+        property: tofu-state-passphrase

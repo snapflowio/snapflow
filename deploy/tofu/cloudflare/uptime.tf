@@ -6,6 +6,7 @@ locals {
   uptime_log_sampling_rate  = 1
   uptime_sender_domain      = "alerts.${local.public_domain}"
   uptime_sender             = "uptime@${local.uptime_sender_domain}"
+  uptime_alert_addresses    = ["alerts@${local.public_domain}"]
   uptime_targets = [
     { name = "site", url = "https://${local.public_domain}/api/health", accept = [200] },
     { name = "registry", url = "https://${local.registry_domain}/v2/", accept = [200, 401] },
@@ -33,8 +34,8 @@ resource "cloudflare_workers_script" "uptime" {
   bindings = [
     { name = "TARGETS", type = "json", json = jsonencode(local.uptime_targets) },
     { name = "OUTAGES", type = "kv_namespace", namespace_id = cloudflare_workers_kv_namespace.uptime.id },
-    { name = "ALERTS", type = "send_email", allowed_destination_addresses = var.uptime_alert_addresses },
-    { name = "ALERT_RECIPIENTS", type = "secret_text", text = jsonencode(var.uptime_alert_addresses) },
+    { name = "ALERTS", type = "send_email", allowed_destination_addresses = local.uptime_alert_addresses },
+    { name = "ALERT_RECIPIENTS", type = "json", json = jsonencode(local.uptime_alert_addresses) },
     { name = "ALERT_SENDER", type = "plain_text", text = local.uptime_sender },
   ]
 

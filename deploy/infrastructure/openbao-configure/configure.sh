@@ -22,7 +22,7 @@ readonly origin_pull_ca_secret="snapflow/cloudflare/origin-pull-ca"
 readonly keyring_key_id="production-1"
 readonly generated_secret_length=40
 readonly service_token_ttl="1h"
-readonly operator_secret_paths="api worker alerts backups storage cloudflare-dns edges/*"
+readonly operator_secret_paths="api worker alerts backups storage cloudflare-dns deploy edges/*"
 
 BAO_TOKEN="$(bao write -field=token "auth/kubernetes/login" role="${login_role}" jwt="$(cat "${token_file}")")"
 export BAO_TOKEN

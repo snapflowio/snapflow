@@ -17,6 +17,7 @@
       - { namespace: openbao, secret: openbao-seal, key: key, file: openbao-seal-key }
       - { namespace: snapflow, secret: snapflow-backups, key: access-key-id, file: r2-access-key-id }
       - { namespace: snapflow, secret: snapflow-backups, key: secret-access-key, file: r2-secret-access-key }
+      - { namespace: openbao, secret: snapflow-deploy-recovery, key: tofu-state-passphrase, file: tofu-state-passphrase }
   pre_tasks:
     - name: Refuse a passphrase shorter than 16 characters
       ansible.builtin.assert:
@@ -49,7 +50,7 @@
           register: recovery_kit_server_contents
           no_log: true
 
-        - name: Read the OpenBao seal key and the R2 backup credentials
+        - name: Read the OpenBao seal key, the R2 backup credentials and the OpenTofu state passphrase
           ansible.builtin.command:
             argv:
               - k3s
@@ -139,7 +140,7 @@
         msg:
           - "Wrote {{ recovery_kit_file }}, encrypted with the passphrase you entered."
           - Keep it off this network, one copy in your password manager and one offline.
-          - It holds the k3s token, its secrets-encryption config, the OpenBao seal key and the R2 backup credentials.
+          - It holds the k3s token, its secrets-encryption config, the OpenBao seal key, the R2 backup credentials and the OpenTofu state passphrase.
           - None of these can be recovered from the R2 backups.
           - Make a new kit after rotating any of them.
           - "Open it with: gpg --decrypt {{ recovery_kit_file | basename }} | tar --extract --directory <empty directory>"
