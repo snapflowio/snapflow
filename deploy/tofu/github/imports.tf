@@ -29,19 +29,19 @@ import {
 }
 
 import {
-  for_each = local.imported_actions_variables
+  for_each = local.actions_variables
   to       = github_actions_variable.snapflow[each.key]
   id       = "${local.repository}:${each.key}"
 }
 
 import {
   to = github_repository_ruleset.main
-  id = "${local.repository}:26419401"
+  id = "${local.repository}:28280838"
 }
 
 import {
   to = github_repository_ruleset.release_tags
-  id = "${local.repository}:26421222"
+  id = "${local.repository}:28280840"
 }
 
 import {
@@ -52,9 +52,9 @@ import {
 
 import {
   for_each = {
-    automation = 65301800
-    beta       = 65301803
-    stable     = 65301804
+    automation = 68586341
+    beta       = 68586342
+    stable     = 68586343
   }
   to = github_repository_environment_deployment_policy.release[each.key]
   id = "${local.repository}:${each.key}:${each.value}"
