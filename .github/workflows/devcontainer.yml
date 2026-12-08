@@ -28,4 +28,4 @@ jobs:
         with:
           node-version: 26.13.1
       - name: Build dev container image
-        run: npx --yes @devcontainers/cli@0.89.0 build --workspace-folder . --image-name snapflow-devcontainer:ci
+        run: npx --yes @devcontainers/cli@0.91.0 build --workspace-folder . --image-name snapflow-devcontainer:ci
