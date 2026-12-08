@@ -1,22 +1,18 @@
+# syntax=docker/dockerfile:1.23@sha256:2780b5c3bab67f1f76c781860de469442999ed1a0d7992a5efdf2cffc0e3d769
+
 FROM golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS go-tools
 
 ARG GOFUMPT_VERSION=v0.12.0
 ARG GOVULNCHECK_VERSION=v1.9.0
 ARG GOW_VERSION=3b8e4d082711cd6f5ce5139450fcb3d01613c546
-
-RUN --mount=type=cache,target=/go/pkg/mod \
-    --mount=type=cache,target=/root/.cache/go-build \
-  GOBIN=/out go install mvdan.cc/gofumpt@"${GOFUMPT_VERSION}" \
-  && GOBIN=/out go install golang.org/x/vuln/cmd/govulncheck@"${GOVULNCHECK_VERSION}" \
-  && GOBIN=/out go install github.com/mitranim/gow@"${GOW_VERSION}"
-
-ARG GOLANGCI_LINT_VERSION=v2.15.0
 ARG GOPLS_VERSION=v0.24.0
 ARG DELVE_VERSION=v1.27.2
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-  GOBIN=/out go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@"${GOLANGCI_LINT_VERSION}" \
+  GOBIN=/out go install mvdan.cc/gofumpt@"${GOFUMPT_VERSION}" \
+  && GOBIN=/out go install golang.org/x/vuln/cmd/govulncheck@"${GOVULNCHECK_VERSION}" \
+  && GOBIN=/out go install github.com/mitranim/gow@"${GOW_VERSION}" \
   && GOBIN=/out go install golang.org/x/tools/gopls@"${GOPLS_VERSION}" \
   && GOBIN=/out go install github.com/go-delve/delve/cmd/dlv@"${DELVE_VERSION}"
 
@@ -25,32 +21,43 @@ FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5
 COPY --chmod=0755 scripts/build-erofs-utils.sh /usr/local/bin/build-erofs-utils
 RUN build-erofs-utils /out
 
-FROM moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb AS buildkit-tools
+FROM scratch AS downloads
+
+ARG MOON_VERSION=2.6.5
+ARG MOON_SHA256=29b4bae3242c7bb65232227ae21a9996dba2d2d21871fe5bb946cbc88695ef20
+ARG CODEX_VERSION=0.169.0
+ARG CODEX_SHA256=3b8ed091149cc63a59046b9f094bcfa21cdb4dda15ede441ce369bcee4a71ba0
+ARG HELM_VERSION=4.3.2
+ARG HELM_SHA256=d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983
+ARG PGDG_SIGNER_SHA256=0144068502a1eddd2a0280ede10ef607d1ec592ce819940991203941564e8e76
+ARG DOCKER_SIGNER_SHA256=1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98170b3a570
+
+ADD --unpack=true --checksum=sha256:${MOON_SHA256} \
+  https://github.com/moonrepo/moon/releases/download/v${MOON_VERSION}/moon_cli-x86_64-unknown-linux-gnu.tar.xz /moon/
+ADD --unpack=true --checksum=sha256:${CODEX_SHA256} \
+  https://github.com/openai/codex/releases/download/rust-v${CODEX_VERSION}/codex-package-x86_64-unknown-linux-musl.tar.gz /codex/
+ADD --unpack=true --checksum=sha256:${HELM_SHA256} \
+  https://get.helm.sh/helm-v${HELM_VERSION}-linux-amd64.tar.gz /helm/
+ADD --checksum=sha256:${PGDG_SIGNER_SHA256} \
+  https://www.postgresql.org/media/keys/ACCC4CF8.asc /keyrings/pgdg.asc
+ADD --checksum=sha256:${DOCKER_SIGNER_SHA256} \
+  https://download.docker.com/linux/debian/gpg /keyrings/docker.asc
 
 FROM mcr.microsoft.com/devcontainers/base:trixie@sha256:38f9e6c291f054e3c868d95a5477cbfcf76c0fa7c218dda65dc6aa3fbfe06871
 
 ARG DEBIAN_FRONTEND=noninteractive
-ARG MOON_VERSION=2.6.5
-ARG CODEX_VERSION=0.169.0
-ARG FOUNDRY_VERSION=1.9.0
-ARG KUBECTL_VERSION=1.37.2
-ARG HELM_VERSION=4.3.2
-ARG FLUX_VERSION=2.10.0
-ARG KUBECONFORM_VERSION=0.8.0
-ARG OPENBAO_VERSION=2.7.2
-ARG OPENTOFU_VERSION=1.13.10
-ARG TRIVY_VERSION=0.76.2
-ARG YQ_VERSION=4.54.3
+ARG PNPM_VERSION=11.28.9
 ARG DOCKER_VERSION=29.9.3
 ARG CONTAINERD_VERSION=2.4.2-4
 ARG DOCKER_BUILDX_VERSION=0.39.0-1
 ARG DOCKER_COMPOSE_VERSION=5.7.1-1
 
-RUN curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    https://www.postgresql.org/media/keys/ACCC4CF8.asc \
-    | gpg --dearmor -o /usr/share/keyrings/pgdg.gpg \
-  && echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] http://apt.postgresql.org/pub/repos/apt trixie-pgdg main" \
+COPY --chmod=0644 --from=downloads /keyrings/ /etc/apt/keyrings/
+
+RUN echo "deb [signed-by=/etc/apt/keyrings/pgdg.asc] http://apt.postgresql.org/pub/repos/apt trixie-pgdg main" \
     > /etc/apt/sources.list.d/pgdg.list \
+  && echo "deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian trixie stable" \
+    > /etc/apt/sources.list.d/docker.list \
   && apt-get update \
   && apt-get install -y --no-install-recommends \
     acl \
@@ -83,126 +90,6 @@ RUN curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
     xauth \
     xfsprogs \
     xvfb \
-  && rm -rf /var/lib/apt/lists/*
-
-RUN curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    https://moonrepo.dev/install/moon.sh -o /tmp/install-moon.sh \
-  && MOON_INSTALL_DIR=/usr/local/bin MOON_CLI_NO_MODIFY_PATH=1 \
-    bash /tmp/install-moon.sh "${MOON_VERSION}" \
-  && rm /tmp/install-moon.sh \
-  && moon --version
-
-RUN curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL https://chatgpt.com/codex/install.sh \
-  | CODEX_RELEASE="${CODEX_VERSION}" CODEX_NON_INTERACTIVE=1 CODEX_INSTALL_DIR=/usr/local/bin CODEX_HOME=/opt/codex sh
-
-RUN package="foundry_v${FOUNDRY_VERSION}_linux_$(dpkg --print-architecture)" \
-  && release="https://github.com/foundry-rs/foundry/releases/download/v${FOUNDRY_VERSION}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/${package}.tar.gz" -o "/tmp/${package}.tar.gz" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/${package}.sha256" -o "/tmp/${package}.sha256" \
-  && (cd /tmp && sha256sum -c "${package}.sha256") \
-  && tar -xzf "/tmp/${package}.tar.gz" -C /usr/local/bin forge cast anvil chisel \
-  && rm "/tmp/${package}.tar.gz" "/tmp/${package}.sha256" \
-  && forge --version
-
-RUN release="https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/amd64" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/kubectl" -o /tmp/kubectl \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/kubectl.sha256" -o /tmp/kubectl.sha256 \
-  && echo "$(cat /tmp/kubectl.sha256)  /tmp/kubectl" | sha256sum -c - \
-  && install -m 0755 /tmp/kubectl /usr/local/bin/kubectl \
-  && rm /tmp/kubectl /tmp/kubectl.sha256 \
-  && kubectl version --client
-
-RUN package="helm-v${HELM_VERSION}-linux-amd64.tar.gz" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "https://get.helm.sh/${package}" -o "/tmp/${package}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "https://get.helm.sh/${package}.sha256sum" -o "/tmp/${package}.sha256sum" \
-  && (cd /tmp && sha256sum -c "${package}.sha256sum") \
-  && tar -xzf "/tmp/${package}" -C /usr/local/bin --strip-components=1 linux-amd64/helm \
-  && rm "/tmp/${package}" "/tmp/${package}.sha256sum" \
-  && helm version
-
-RUN package="flux_${FLUX_VERSION}_linux_amd64.tar.gz" \
-  && release="https://github.com/fluxcd/flux2/releases/download/v${FLUX_VERSION}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/${package}" -o "/tmp/${package}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/flux_${FLUX_VERSION}_checksums.txt" -o /tmp/flux-checksums.txt \
-  && (cd /tmp && grep "  ${package}\$" flux-checksums.txt | sha256sum -c -) \
-  && tar -xzf "/tmp/${package}" -C /usr/local/bin flux \
-  && rm "/tmp/${package}" /tmp/flux-checksums.txt \
-  && flux version --client
-
-RUN package="kubeconform-linux-amd64.tar.gz" \
-  && release="https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/${package}" -o "/tmp/${package}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/CHECKSUMS" -o /tmp/kubeconform-checksums.txt \
-  && (cd /tmp && grep "  ${package}\$" kubeconform-checksums.txt | sha256sum -c -) \
-  && tar -xzf "/tmp/${package}" -C /usr/local/bin kubeconform \
-  && rm "/tmp/${package}" /tmp/kubeconform-checksums.txt \
-  && kubeconform -v
-
-RUN package="openbao_${OPENBAO_VERSION}_linux_amd64.tar.gz" \
-  && release="https://github.com/openbao/openbao/releases/download/v${OPENBAO_VERSION}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/${package}" -o "/tmp/${package}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/checksums.txt" -o /tmp/openbao-checksums.txt \
-  && (cd /tmp && grep "  ${package}\$" openbao-checksums.txt | sha256sum -c -) \
-  && tar -xzf "/tmp/${package}" -C /usr/local/bin bao \
-  && rm "/tmp/${package}" /tmp/openbao-checksums.txt \
-  && bao version
-
-RUN package="tofu_${OPENTOFU_VERSION}_linux_amd64.tar.gz" \
-  && release="https://github.com/opentofu/opentofu/releases/download/v${OPENTOFU_VERSION}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/${package}" -o "/tmp/${package}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/tofu_${OPENTOFU_VERSION}_SHA256SUMS" -o /tmp/tofu-checksums.txt \
-  && (cd /tmp && grep "  ${package}\$" tofu-checksums.txt | sha256sum -c -) \
-  && tar -xzf "/tmp/${package}" -C /usr/local/bin tofu \
-  && rm "/tmp/${package}" /tmp/tofu-checksums.txt \
-  && tofu version
-
-RUN release="https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/yq_linux_amd64" -o /tmp/yq \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/checksums" -o /tmp/yq-checksums \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/checksums_hashes_order" -o /tmp/yq-checksums-order \
-  && column="$(($(grep -n -x 'SHA-256' /tmp/yq-checksums-order | cut -d: -f1) + 1))" \
-  && echo "$(awk -v column="${column}" '$1 == "yq_linux_amd64" { print $column }' /tmp/yq-checksums)  /tmp/yq" | sha256sum -c - \
-  && install -m 0755 /tmp/yq /usr/local/bin/yq \
-  && rm /tmp/yq /tmp/yq-checksums /tmp/yq-checksums-order \
-  && yq --version
-
-COPY --from=ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f /uv /uvx /usr/local/bin/
-
-RUN package="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
-  && release="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/${package}" -o "/tmp/${package}" \
-  && curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    "${release}/trivy_${TRIVY_VERSION}_checksums.txt" -o /tmp/trivy-checksums.txt \
-  && (cd /tmp && grep "  ${package}\$" trivy-checksums.txt | sha256sum -c -) \
-  && tar -xzf "/tmp/${package}" -C /usr/local/bin trivy \
-  && rm "/tmp/${package}" /tmp/trivy-checksums.txt \
-  && trivy --version
-
-RUN curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
-    https://download.docker.com/linux/debian/gpg \
-    | gpg --dearmor -o /usr/share/keyrings/docker.gpg \
-  && echo "deb [signed-by=/usr/share/keyrings/docker.gpg] https://download.docker.com/linux/debian trixie stable" \
-    > /etc/apt/sources.list.d/docker.list \
-  && apt-get update \
-  && apt-get install -y --no-install-recommends \
     "docker-ce=5:${DOCKER_VERSION}-1~debian.13~trixie" \
     "docker-ce-cli=5:${DOCKER_VERSION}-1~debian.13~trixie" \
     "containerd.io=${CONTAINERD_VERSION}~debian.13~trixie" \
@@ -211,10 +98,36 @@ RUN curl --http1.1 --retry 5 --retry-all-errors --retry-delay 2 -fsSL \
   && rm -rf /var/lib/apt/lists/* \
   && sed -i 's/^disabled_plugins = .*/disabled_plugins = ["cri", "io.containerd.snapshotter.v1.erofs"]/' \
     /etc/containerd/config.toml \
-  && usermod -aG docker vscode \
-  && docker --version
+  && usermod -aG docker vscode
 
-RUN systemctl mask \
+COPY --from=node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+  && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+  && npm install --global --no-fund --no-audit "pnpm@${PNPM_VERSION}" \
+  && npm cache clean --force
+
+COPY --from=golangci/golangci-lint:v2.15.0@sha256:fbfcfd12a6f8d7f1b97b3362ca80fc2a244d46863148c73cb88e7793af96c481 /usr/bin/golangci-lint /usr/local/bin/
+COPY --from=registry.k8s.io/kubectl:v1.37.2@sha256:fe049faa65ae483ac200009a949a68fa4c9985daea12c9cb1195c9c7965301fc /bin/kubectl /usr/local/bin/
+COPY --from=ghcr.io/fluxcd/flux-cli:v2.10.0@sha256:1a5178b1770052d6e88ab1c7c8434c5ac9bca8a8ab984dcaf6b9df31814ce9f2 /usr/local/bin/flux /usr/local/bin/
+COPY --from=ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e /kubeconform /usr/local/bin/
+COPY --from=ghcr.io/opentofu/opentofu:1.13.10-minimal@sha256:5c6cef27227e50060139fec7122c83d14088b5dd2677162545f0e699e1f6196c /usr/local/bin/tofu /usr/local/bin/
+COPY --from=aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb /usr/local/bin/trivy /usr/local/bin/
+COPY --from=mikefarah/yq:4.54.3@sha256:7834187596ad56fd5a81436114e0b0b9dd54c91bb43946d1f7145b2be5f9c3d2 /usr/bin/yq /usr/local/bin/
+COPY --from=openbao/openbao:2.7.2@sha256:5046911075e137e154ce49ab051502f4ec7cf367d484ae4a4dce665d9b90561f /usr/bin/bao /usr/local/bin/
+COPY --from=ghcr.io/foundry-rs/foundry:v1.9.0@sha256:3a392c18f9b16e665e932de159fb6fa9ed972c4b4352f2f76a1a8c7ca9b57d39 /usr/local/bin/forge /usr/local/bin/cast /usr/local/bin/anvil /usr/local/bin/chisel /usr/local/bin/
+COPY --from=ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f /uv /uvx /usr/local/bin/
+COPY --from=moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb /usr/bin/buildctl /usr/local/bin/
+COPY --from=downloads /moon/moon_cli-x86_64-unknown-linux-gnu/moon /moon/moon_cli-x86_64-unknown-linux-gnu/moonx /usr/local/bin/
+COPY --from=downloads /helm/linux-amd64/helm /usr/local/bin/
+COPY --from=downloads /codex/ /opt/codex/
+COPY --from=go-tools /usr/local/go /usr/local/go
+COPY --from=go-tools /out/ /usr/local/bin/
+COPY --from=erofs-utils /out/mkfs.erofs /usr/local/bin/
+COPY --chmod=0755 scripts/gui-run.sh /usr/local/bin/gui-run
+
+RUN ln -s /opt/codex/bin/codex /usr/local/bin/codex \
+  && systemctl mask \
     getty.target \
     console-getty.service \
     systemd-pstore.service \
@@ -225,19 +138,11 @@ RUN systemctl mask \
     fstrim.timer \
   && ln -s /dev/null /etc/tmpfiles.d/x11.conf \
   && install -d /etc/systemd/journald.conf.d \
-  && printf '[Journal]\nReadKMsg=no\n' > /etc/systemd/journald.conf.d/container.conf
-
-COPY --from=go-tools /usr/local/go /usr/local/go
-COPY --from=go-tools /out/ /usr/local/bin/
-COPY --from=buildkit-tools /usr/bin/buildctl /usr/local/bin/buildctl
-COPY --from=erofs-utils /out/mkfs.erofs /usr/local/bin/mkfs.erofs
-COPY --chmod=0755 scripts/gui-run.sh /usr/local/bin/gui-run
-
-RUN install -d -o vscode -g vscode \
+  && printf '[Journal]\nReadKMsg=no\n' > /etc/systemd/journald.conf.d/container.conf \
+  && install -d -o vscode -g vscode \
     /home/vscode/go/pkg/mod \
     /home/vscode/.cache/go-build \
     /home/vscode/.cache/go-tmp \
-    /home/vscode/.cache/node/corepack \
     /home/vscode/.cache/npm \
     /home/vscode/.cache/tmp \
     /home/vscode/.local/bin \
@@ -251,6 +156,8 @@ RUN install -d -o vscode -g vscode \
 
 ENV PATH="/usr/local/go/bin:/home/vscode/.local/bin:/home/vscode/.local/share/pnpm:/home/vscode/.local/share/pnpm/bin:${PATH}"
 ENV container=docker
+
+RUN printf 'export PATH="%s"\n' "${PATH}" > /etc/profile.d/00-snapflow-path.sh
 
 WORKDIR /workspaces/snapflow
 STOPSIGNAL SIGRTMIN+3

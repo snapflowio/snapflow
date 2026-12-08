@@ -1,15 +1,7 @@
 {
 	"$schema": "https://raw.githubusercontent.com/devcontainers/spec/main/schemas/devContainer.schema.json",
 	"name": "Snapflow",
-	"dockerComposeFile": [
-		"docker-compose.yml",
-		"compose/data.yml",
-		"compose/build.yml",
-		"compose/chain.yml",
-		"compose/openbao.yml",
-		"compose/resend.yml",
-		"compose/wslg.yml"
-	],
+	"dockerComposeFile": "compose.yaml",
 	"service": "devcontainer",
 	"workspaceFolder": "/workspaces/snapflow",
 	"remoteUser": "vscode",
@@ -19,12 +11,6 @@
 	"overrideCommand": false,
 	"hostRequirements": {
 		"gpu": "optional"
-	},
-	"features": {
-		"ghcr.io/devcontainers/features/node:2": {
-			"version": "26.13.1",
-			"pnpmVersion": "11.28.9"
-		}
 	},
 	"forwardPorts": [
 		3000,
@@ -74,21 +60,19 @@
 				"ms-azuretools.vscode-docker",
 				"timonwong.shellcheck",
 				"NomicFoundation.hardhat-solidity",
-				"OpenTofu.vscode-opentofu"
+				"OpenTofu.vscode-opentofu",
+				"redhat.ansible"
 			]
 		}
 	},
 	"initializeCommand": ["bash", ".devcontainer/scripts/initialize.sh"],
 	"onCreateCommand": ["bash", ".devcontainer/scripts/on-create.sh"],
-	"updateContentCommand": {
-		"pnpm": [
-			"pnpm",
-			"install",
-			"--frozen-lockfile",
-			"--config.confirm-modules-purge=false"
-		],
-		"go": ["go", "work", "sync"]
-	},
+	"updateContentCommand": [
+		"pnpm",
+		"install",
+		"--frozen-lockfile",
+		"--config.confirm-modules-purge=false"
+	],
 	"postStartCommand": ["bash", ".devcontainer/scripts/post-start.sh"],
 	"waitFor": "updateContentCommand"
 }

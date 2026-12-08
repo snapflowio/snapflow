@@ -33,8 +33,7 @@
       - any-glob-to-any-file:
           - ".dockerignore"
           - ".devcontainer/Dockerfile"
-          - ".devcontainer/docker-compose.yml"
-          - ".devcontainer/compose/**/*"
+          - ".devcontainer/compose.yaml"
           - "apps/*/Dockerfile"
           - "images/**/Dockerfile"
 
