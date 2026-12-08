@@ -79,9 +79,8 @@ async function writeState(write) {
 }
 
 async function alert(env, subject, text) {
-	const recipients = JSON.parse(env.ALERT_RECIPIENTS);
 	const outcomes = await Promise.allSettled(
-		recipients.map((to) =>
+		env.ALERT_RECIPIENTS.map((to) =>
 			env.ALERTS.send({ from: env.ALERT_SENDER, to, subject, text })
 		)
 	);
