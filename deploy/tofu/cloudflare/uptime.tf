@@ -33,8 +33,8 @@ resource "cloudflare_workers_script" "uptime" {
   bindings = [
     { name = "TARGETS", type = "json", json = jsonencode(local.uptime_targets) },
     { name = "OUTAGES", type = "kv_namespace", namespace_id = cloudflare_workers_kv_namespace.uptime.id },
-    { name = "ALERTS", type = "send_email", destination_address = var.uptime_alert_address },
-    { name = "ALERT_RECIPIENT", type = "secret_text", text = var.uptime_alert_address },
+    { name = "ALERTS", type = "send_email", allowed_destination_addresses = var.uptime_alert_addresses },
+    { name = "ALERT_RECIPIENTS", type = "secret_text", text = jsonencode(var.uptime_alert_addresses) },
     { name = "ALERT_SENDER", type = "plain_text", text = local.uptime_sender },
   ]
 

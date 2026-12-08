@@ -16,8 +16,13 @@ variable "ansible_inventory_file" {
   description = "The Ansible inventory, the single source of each standalone edge's public host and address"
 }
 
-variable "uptime_alert_address" {
-  type        = string
+variable "uptime_alert_addresses" {
+  type        = list(string)
   sensitive   = true
-  description = "Inbox the uptime Worker emails when a target goes down and recovers; must be a verified Email Routing destination address of the account"
+  description = "Inboxes the uptime Worker emails when a target goes down and recovers, such as the team group and a backup outside the domain; each must be a verified Email Routing destination address of the account"
+
+  validation {
+    condition     = length(var.uptime_alert_addresses) > 0
+    error_message = "List at least one alert address."
+  }
 }

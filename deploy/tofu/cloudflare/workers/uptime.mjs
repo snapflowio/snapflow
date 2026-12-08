@@ -79,13 +79,29 @@ async function writeState(write) {
 }
 
 async function alert(env, subject, text) {
-	const sent = await env.ALERTS.send({
-		from: env.ALERT_SENDER,
-		to: env.ALERT_RECIPIENT,
-		subject,
-		text,
-	});
-	console.log(JSON.stringify({ alerted: subject, messageId: sent.messageId }));
+	const recipients = JSON.parse(env.ALERT_RECIPIENTS);
+	const outcomes = await Promise.allSettled(
+		recipients.map((to) =>
+			env.ALERTS.send({ from: env.ALERT_SENDER, to, subject, text })
+		)
+	);
+	const delivered = outcomes.filter(
+		(outcome) => outcome.status === 'fulfilled'
+	);
+	const failed = outcomes.filter((outcome) => outcome.status === 'rejected');
+	console.log(
+		JSON.stringify({
+			alerted: subject,
+			messageIds: delivered.map((outcome) => outcome.value.messageId),
+			failed: failed.map((outcome) => String(outcome.reason)),
+		})
+	);
+	if (delivered.length === 0) {
+		throw new AggregateError(
+			failed.map((outcome) => outcome.reason),
+			`No alert recipient accepted "${subject}"`
+		);
+	}
 }
 
 async function probe(target) {
