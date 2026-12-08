@@ -53,20 +53,20 @@ resource "cloudflare_r2_bucket_lifecycle" "backups" {
   bucket_name  = cloudflare_r2_bucket.backups.name
   jurisdiction = local.jurisdiction
   rules = concat(
-    [for prefix in local.expiring_backup_prefixes : {
-      id         = "expire-${trimsuffix(prefix, "/")}"
-      enabled    = true
-      conditions = { prefix = prefix }
-      delete_objects_transition = {
-        condition = { type = "Age", max_age = local.backup_retention_days * local.seconds_per_day }
-      }
-    }],
     [{
       id         = "abort-incomplete-multipart-uploads"
       enabled    = true
       conditions = { prefix = "" }
       abort_multipart_uploads_transition = {
         condition = { type = "Age", max_age = local.backup_multipart_abort_days * local.seconds_per_day }
+      }
+    }],
+    [for prefix in local.expiring_backup_prefixes : {
+      id         = "expire-${trimsuffix(prefix, "/")}"
+      enabled    = true
+      conditions = { prefix = prefix }
+      delete_objects_transition = {
+        condition = { type = "Age", max_age = local.backup_retention_days * local.seconds_per_day }
       }
     }],
   )
