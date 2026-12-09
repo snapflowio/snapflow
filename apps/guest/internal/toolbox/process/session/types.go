@@ -7,7 +7,7 @@
 
 package session
 
-import "github.com/snapflowio/guest/internal/session"
+import "github.com/snapflowio/guest/internal/sessions"
 
 type CreateSessionRequest struct {
 	SessionID string `json:"sessionId" validate:"required"`
@@ -48,7 +48,7 @@ type DTO struct {
 	Commands  []*CommandDTO `json:"commands" validate:"required"`
 } //	@name	Session
 
-func CommandToDTO(c *session.Command) *CommandDTO {
+func CommandToDTO(c *sessions.Command) *CommandDTO {
 	return &CommandDTO{
 		ID:       c.ID,
 		Command:  c.Command,
@@ -56,7 +56,7 @@ func CommandToDTO(c *session.Command) *CommandDTO {
 	}
 }
 
-func ToDTO(s *session.Session) *DTO {
+func ToDTO(s *sessions.Session) *DTO {
 	commands := make([]*CommandDTO, 0, len(s.Commands))
 	for index := range s.Commands {
 		commands = append(commands, CommandToDTO(&s.Commands[index]))

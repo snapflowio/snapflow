@@ -5,13 +5,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package githandler
+package git
 
 import (
 	"errors"
 	"net/http"
 
-	"github.com/go-git/go-git/v5"
+	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	"github.com/snapflowio/common-go/pkg/httperror"
@@ -40,16 +40,16 @@ func errorClasses() []errorClass {
 		},
 		{
 			causes: []error{
-				transport.ErrRepositoryNotFound, transport.ErrEmptyRemoteRepository, git.ErrRepositoryNotExists,
-				git.ErrBranchNotFound, git.ErrRemoteNotFound, git.ErrTagNotFound,
+				transport.ErrRepositoryNotFound, transport.ErrEmptyRemoteRepository, gogit.ErrRepositoryNotExists,
+				gogit.ErrBranchNotFound, gogit.ErrRemoteNotFound, gogit.ErrTagNotFound,
 				plumbing.ErrReferenceNotFound, plumbing.ErrObjectNotFound,
 			},
 			wrap: httperror.NewNotFound,
 		},
 		{
 			causes: []error{
-				git.ErrNonFastForwardUpdate, git.ErrWorktreeNotClean, git.ErrUnstagedChanges,
-				git.ErrRepositoryAlreadyExists, git.ErrBranchExists, git.ErrFastForwardMergeNotPossible,
+				gogit.ErrNonFastForwardUpdate, gogit.ErrWorktreeNotClean, gogit.ErrUnstagedChanges,
+				gogit.ErrRepositoryAlreadyExists, gogit.ErrBranchExists, gogit.ErrFastForwardMergeNotPossible,
 			},
 			wrap: httperror.NewConflict,
 		},

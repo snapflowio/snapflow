@@ -15,7 +15,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/httpx"
-	"github.com/snapflowio/guest/internal/session"
+	"github.com/snapflowio/guest/internal/sessions"
 )
 
 // @Summary		Create a new session
@@ -33,7 +33,7 @@ func (s *Controller) CreateSession(c *echo.Context) error {
 		return httperror.NewInvalidBody(err)
 	}
 
-	if request.SessionID == session.EntrypointID {
+	if request.SessionID == sessions.EntrypointID {
 		return httperror.NewBadRequest(errors.New("provided session ID is reserved and cannot be created/overridden"))
 	}
 
@@ -55,7 +55,7 @@ func (s *Controller) CreateSession(c *echo.Context) error {
 func (s *Controller) DeleteSession(c *echo.Context) error {
 	sessionID := c.Param("sessionId")
 
-	if sessionID == session.EntrypointID {
+	if sessionID == sessions.EntrypointID {
 		return httperror.NewBadRequest(errors.New("can't delete entrypoint session"))
 	}
 
@@ -136,7 +136,7 @@ func (s *Controller) GetSessionCommand(c *echo.Context) error {
 // @Router			/process/session/entrypoint [get]
 // @id				GetEntrypointSession
 func (s *Controller) GetEntrypointSession(c *echo.Context) error {
-	found, err := s.sessions.Get(session.EntrypointID)
+	found, err := s.sessions.Get(sessions.EntrypointID)
 	if err != nil {
 		return err
 	}

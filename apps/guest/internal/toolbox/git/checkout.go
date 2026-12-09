@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package githandler
+package git
 
 import (
 	"fmt"
@@ -17,17 +17,17 @@ import (
 	"github.com/snapflowio/guest/internal/httpx"
 )
 
-// @Summary		Add files to Git staging
-// @Description	Add files to the Git staging area
+// @Summary		Checkout branch or commit
+// @Description	Switch to a different branch or commit in the Git repository
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body	AddRequest	true	"Add files request"
+// @Param			request	body	CheckoutRequest	true	"Checkout request"
 // @Success		200
-// @Router			/git/add [post]
-// @id				AddFiles
-func AddFiles(c *echo.Context) error {
-	var req AddRequest
+// @Router			/git/checkout [post]
+// @id				CheckoutBranch
+func CheckoutBranch(c *echo.Context) error {
+	var req CheckoutRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return httperror.NewInvalidBody(fmt.Errorf("invalid request body: %w", err))
 	}
@@ -36,7 +36,7 @@ func AddFiles(c *echo.Context) error {
 		WorkDir: req.Path,
 	}
 
-	if err := gitService.Add(req.Files); err != nil {
+	if err := gitService.Checkout(req.Branch); err != nil {
 		return classifyGitError(err)
 	}
 

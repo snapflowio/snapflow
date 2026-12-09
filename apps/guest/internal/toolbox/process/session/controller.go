@@ -10,15 +10,15 @@ package session
 import (
 	"log/slog"
 
-	"github.com/snapflowio/guest/internal/session"
+	"github.com/snapflowio/guest/internal/sessions"
 )
 
 type Controller struct {
 	logger   *slog.Logger
-	sessions *session.Service
+	sessions *sessions.Service
 }
 
-func NewSessionController(logger *slog.Logger, sessions *session.Service) *Controller {
+func NewController(logger *slog.Logger, sessions *sessions.Service) *Controller {
 	return &Controller{
 		logger:   logger.With(slog.String("component", "session_controller")),
 		sessions: sessions,

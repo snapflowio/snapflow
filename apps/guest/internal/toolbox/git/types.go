@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package githandler
+package git
 
 type AddRequest struct {
 	Path  string   `json:"path" validate:"required"`
