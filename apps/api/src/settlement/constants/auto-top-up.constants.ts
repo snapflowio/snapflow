@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MAX_RELAY_FEE } from '@snapflow/contracts';
+import { MAX_RELAY_FEE } from '@snapflow/contracts/escrow';
 import { AutoTopUpFailure } from '../enums/auto-top-up-failure.enum';
 
 export const AUTO_TOP_UP_DEFAULT_TIMES_PER_DAY = 4;

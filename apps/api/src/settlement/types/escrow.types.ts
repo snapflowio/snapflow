@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { snapflowEscrowAbi } from '@snapflow/contracts';
+import type { snapflowEscrowAbi } from '@snapflow/contracts/escrow';
 import type {
 	Address,
 	ContractEventName,

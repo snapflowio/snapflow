@@ -8,14 +8,16 @@
  */
 
 import {
+	snapflowDepositRouterAbi,
+	snapflowEscrowAbi,
+} from '@snapflow/contracts/escrow';
+import {
 	decodeMultiSendTransactions,
 	multiSendCallOnlyAbi,
 	type SafeCall,
 	SafeOperation,
 	safeL2Abi,
-	snapflowDepositRouterAbi,
-	snapflowEscrowAbi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/safe';
 import {
 	type Address,
 	type DecodeFunctionDataReturnType,

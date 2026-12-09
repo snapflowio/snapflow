@@ -12,12 +12,14 @@ import type {
 	WalletTransaction,
 } from '@snapflow/api-client';
 import {
-	type MultiSendCall,
-	type SafeCall,
-	safeCallBatch,
 	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
+import {
+	type SafeCall,
+	type SafeOperationCall,
+	safeCallBatch,
+} from '@snapflow/contracts/safe';
 import {
 	type DecodeFunctionDataReturnType,
 	decodeFunctionData,
@@ -195,7 +197,7 @@ function tokenAction(
 }
 
 function callAction(
-	call: MultiSendCall,
+	call: SafeOperationCall,
 	contracts: WalletCallContracts
 ): WalletCallAction {
 	try {
@@ -230,9 +232,9 @@ function callAction(
 }
 
 function userCalls(
-	calls: readonly MultiSendCall[],
+	calls: readonly SafeOperationCall[],
 	contracts: WalletCallContracts
-): readonly MultiSendCall[] {
+): readonly SafeOperationCall[] {
 	const fee = calls.at(-1);
 	return calls.length > 1 && fee && sameAddress(fee.to, contracts.usdcAddress)
 		? calls.slice(0, -1)
@@ -243,7 +245,7 @@ export function walletCallActions(
 	call: SafeCall,
 	contracts: WalletCallContracts
 ): WalletCallAction[] {
-	let calls: MultiSendCall[];
+	let calls: SafeOperationCall[];
 	try {
 		calls = safeCallBatch(call);
 	} catch {

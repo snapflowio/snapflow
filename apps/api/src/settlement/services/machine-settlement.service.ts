@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { escrowDomain, MAX_BATCH_SIZE } from '@snapflow/contracts';
+import { escrowDomain, MAX_BATCH_SIZE } from '@snapflow/contracts/escrow';
 import type { Address } from 'viem';
 import { canonicalJson } from '../../common/utils/canonical-json.util';
 import { errorMessage } from '../../common/utils/error/error.util';

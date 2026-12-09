@@ -8,7 +8,7 @@
 		"@astrojs/sitemap": "catalog:",
 		"@snapflow/api-client": "workspace:*",
 		"@snapflow/consent": "workspace:*",
-		"@snapflow/contracts": "workspace:*",
+		"@snapflow/schemas": "workspace:*",
 		"@snapflow/theme": "workspace:*",
 		"animejs": "catalog:",
 		"astro": "catalog:",

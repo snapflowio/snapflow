@@ -83,9 +83,9 @@ export type {
 	PayoutPin,
 	SignerGrant,
 	SignerScope,
-	WebAuthnAssertion,
-} from '@snapflow/contracts';
-export { channelIdOf } from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
+export { channelIdOf } from '@snapflow/contracts/escrow';
+export type { WebAuthnAssertion } from '@snapflow/contracts/safe';
 export type {
 	FileInfo,
 	GitCommitInfo,

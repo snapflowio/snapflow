@@ -15,7 +15,7 @@ import {
 import type {
 	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import type {
 	StatusRingShape,
 	StatusRingTone,

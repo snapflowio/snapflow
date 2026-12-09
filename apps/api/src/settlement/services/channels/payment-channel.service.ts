@@ -14,7 +14,7 @@ import {
 	ForbiddenException,
 	Injectable,
 } from '@nestjs/common';
-import { channelIdOf, escrowDomain } from '@snapflow/contracts';
+import { channelIdOf, escrowDomain } from '@snapflow/contracts/escrow';
 import type { Address, Hex } from 'viem';
 import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';

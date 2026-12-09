@@ -8,7 +8,7 @@
  */
 
 import type { PublicConfig } from '@snapflow/api-client';
-import { TURNSTILE_UNAVAILABLE_MESSAGE } from '@snapflow/contracts';
+import { TURNSTILE_UNAVAILABLE_MESSAGE } from '@snapflow/schemas/auth/constants/turnstile.constants';
 import type { Attachment } from 'svelte/attachments';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import { loadTurnstile } from '#lib/features/auth/lib/turnstile-script.ts';

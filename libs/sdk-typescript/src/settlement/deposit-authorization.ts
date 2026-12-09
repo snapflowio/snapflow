@@ -14,7 +14,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { type DepositAuthorization, depositNonceOf } from '@snapflow/contracts';
+import {
+	type DepositAuthorization,
+	depositNonceOf,
+} from '@snapflow/contracts/escrow';
 import { type Address, bytesToHex, type Hex } from 'viem';
 import { SECONDS_PER_MINUTE } from '../utils/timeout.js';
 import type {

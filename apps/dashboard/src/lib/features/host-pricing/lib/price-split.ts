@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { platformFeeOn } from '@snapflow/contracts';
+import { platformFeeOn } from '@snapflow/contracts/escrow';
 import {
 	computeHourMicroUsd,
 	customerPriceMicroUsd,

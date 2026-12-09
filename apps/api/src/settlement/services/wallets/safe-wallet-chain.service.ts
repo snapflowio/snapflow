@@ -21,7 +21,7 @@ import {
 	safeSetupInitializer,
 	safeWebAuthnSignerFactoryAbi,
 	safeWebAuthnSignerFactoryAddress,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/safe';
 import {
 	type Address,
 	encodeFunctionData,

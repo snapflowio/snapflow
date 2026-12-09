@@ -15,7 +15,7 @@
  */
 
 import { type Address, zeroAddress } from 'viem';
-import type { PayoutPin } from './escrow-types.js';
+import type { PayoutPin } from './contract-types.js';
 
 export function payoutChangeMatured(pin: PayoutPin, now: bigint): boolean {
 	return pin.effectiveAt !== 0n && pin.effectiveAt <= now;

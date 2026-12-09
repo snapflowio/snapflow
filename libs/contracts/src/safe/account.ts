@@ -32,8 +32,8 @@ import {
 	safeL2Abi,
 	safeL2Address,
 	safeProxyFactoryAddress,
-} from './generated/safe.abi.js';
-import { type SafeCall, SafeOperation } from './safe-transaction.js';
+} from '../generated/safe.abi.js';
+import { type SafeCall, SafeOperation } from './transaction.js';
 
 export const P256_PRECOMPILE_ADDRESS = 0x100n;
 

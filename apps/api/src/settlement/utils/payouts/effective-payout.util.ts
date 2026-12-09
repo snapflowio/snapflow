@@ -11,7 +11,7 @@ import {
 	effectivePayout,
 	type PayoutPin,
 	pendingPayoutChange,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import { type Address, isAddressEqual, zeroAddress } from 'viem';
 import type { EscrowAccount } from '../../entities/escrow-account.entity';
 import { MachinePayoutState } from '../../enums/machine-payout-state.enum';

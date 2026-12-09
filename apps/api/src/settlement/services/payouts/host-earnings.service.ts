@@ -9,7 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { MAX_BATCH_SIZE } from '@snapflow/contracts';
+import { MAX_BATCH_SIZE } from '@snapflow/contracts/escrow';
 import type { Address } from 'viem';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { maxBigInt } from '../../../common/utils/fixed-point.util';

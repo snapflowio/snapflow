@@ -29,7 +29,7 @@ import {
 	signerRemainingAt,
 	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import {
 	type Abi,
 	type Address,

@@ -13,7 +13,7 @@ import {
 	type SignerBudget,
 	signerAvailableAt,
 	signerSpendRemaining,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import type { EscrowSigner } from '../../entities/escrow-signer.entity';
 import { VoucherLimit } from '../../enums/voucher-limit.enum';
 import { chainSeconds, microUsd } from './escrow-amount.util';

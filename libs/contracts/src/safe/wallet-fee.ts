@@ -21,20 +21,13 @@ import {
 	erc20Abi,
 	isAddressEqual,
 } from 'viem';
+import { batchedSafeCall, safeCallBatch } from './multi-send.js';
 import {
-	multiSendCallOnlyAbi,
-	multiSendCallOnlyAddress,
-} from './generated/safe.abi.js';
-import {
-	decodeMultiSendTransactions,
-	encodeMultiSend,
-	type MultiSendCall,
+	type BatchedCall,
 	type SafeCall,
 	SafeOperation,
 	type SafeOperationCall,
-} from './safe-transaction.js';
-
-export type BatchedCall = Omit<MultiSendCall, 'operation'>;
+} from './transaction.js';
 
 export interface WalletFeePayee {
 	usdc: Address;
@@ -42,7 +35,7 @@ export interface WalletFeePayee {
 }
 
 export interface WalletFeeBatch {
-	calls: MultiSendCall[];
+	calls: SafeOperationCall[];
 	feeMicroUsd: bigint;
 }
 
@@ -61,35 +54,6 @@ export function walletFeeTransfer(
 	};
 }
 
-export function safeCallBatch(call: SafeCall): MultiSendCall[] {
-	if (call.operation === SafeOperation.CALL) {
-		return [{ ...call, operation: SafeOperation.CALL }];
-	}
-	if (!isAddressEqual(call.to, multiSendCallOnlyAddress)) {
-		throw new Error('Delegate calls only reach MultiSendCallOnly');
-	}
-	const { args } = decodeFunctionData({
-		abi: multiSendCallOnlyAbi,
-		data: call.data,
-	});
-	return decodeMultiSendTransactions(args[0]);
-}
-
-export function batchedSafeCall(
-	calls: readonly BatchedCall[]
-): SafeOperationCall {
-	const [only] = calls;
-	if (calls.length === 1 && only) {
-		return { ...only, operation: SafeOperation.CALL };
-	}
-	return {
-		to: multiSendCallOnlyAddress,
-		value: 0n,
-		data: encodeMultiSend(calls),
-		operation: SafeOperation.DELEGATE_CALL,
-	};
-}
-
 export function feePaidSafeCall(
 	calls: readonly BatchedCall[],
 	payee: WalletFeePayee,
@@ -105,7 +69,7 @@ export function walletFeeBatch(
 	if (call.operation !== SafeOperation.DELEGATE_CALL || call.value !== 0n) {
 		return null;
 	}
-	let batch: MultiSendCall[];
+	let batch: SafeOperationCall[];
 	try {
 		batch = safeCallBatch(call);
 	} catch {

@@ -9,7 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ConflictException, Injectable } from '@nestjs/common';
-import { signerBudgetCapacity } from '@snapflow/contracts';
+import { signerBudgetCapacity } from '@snapflow/contracts/escrow';
 import { zeroAddress } from 'viem';
 import { BASIS_POINTS_DENOMINATOR } from '../../../common/constants/money.constants';
 import { maxBigInt } from '../../../common/utils/fixed-point.util';

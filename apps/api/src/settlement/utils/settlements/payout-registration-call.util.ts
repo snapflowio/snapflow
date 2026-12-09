@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { type PayoutAddress, snapflowEscrowAbi } from '@snapflow/contracts';
+import {
+	type PayoutAddress,
+	snapflowEscrowAbi,
+} from '@snapflow/contracts/escrow';
 import { encodeFunctionData, type Hex } from 'viem';
 import type { HostPayoutRegistration } from '../../entities/host-payout-registration.entity';
 import { chainSeconds } from '../escrow/escrow-amount.util';

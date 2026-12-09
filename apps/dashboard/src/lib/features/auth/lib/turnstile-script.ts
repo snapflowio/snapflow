@@ -10,7 +10,7 @@
 import {
 	TURNSTILE_SCRIPT_LOAD_ERROR,
 	TURNSTILE_SCRIPT_URL,
-} from '@snapflow/contracts';
+} from '@snapflow/schemas/auth/constants/turnstile.constants';
 
 let turnstileScript: Promise<void> | null = null;
 

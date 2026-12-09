@@ -11,7 +11,7 @@ import {
 	cose,
 	decodeCredentialPublicKey,
 } from '@simplewebauthn/server/helpers';
-import type { P256PublicKey } from '@snapflow/contracts';
+import type { P256PublicKey } from '@snapflow/contracts/safe';
 import { bytesToBigInt } from 'viem';
 
 export const WALLET_PASSKEY_ALGORITHM = cose.COSEALG.ES256;

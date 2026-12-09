@@ -14,7 +14,7 @@ import type {
 	PriceCard,
 	SandboxPrice,
 } from '@snapflow/api-client';
-import { BPS_DENOMINATOR } from '@snapflow/contracts';
+import { BPS_DENOMINATOR } from '@snapflow/contracts/escrow';
 import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { INTERRUPTIBLE_PRICE } from '@snapflow/schemas/marketplace/constants/pricing.constants';
 import { BASIS_POINTS_PER_PERCENT } from '#lib/utils/format.ts';

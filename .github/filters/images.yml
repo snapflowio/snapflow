@@ -2,7 +2,7 @@ marketing:
   - "apps/marketing/**"
   - "libs/api-client/**"
   - "libs/consent/**"
-  - "libs/contracts/**"
+  - "libs/schemas/**"
   - "libs/theme/**"
   - "biome.json"
   - "docker-bake.hcl"

@@ -23,7 +23,7 @@ import {
 	type HostWithdrawal,
 	MAX_RELAY_FEE,
 	recoverHostWithdrawalSigner,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import { Redis } from 'ioredis';
 import {
 	type Address,

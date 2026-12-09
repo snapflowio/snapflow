@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { HostEarnings } from '@snapflow/contracts';
+import type { HostEarnings } from '@snapflow/contracts/escrow';
 import { chainTimestamp } from '../escrow/escrow-event-record.util';
 
 export interface HostEarningsState {

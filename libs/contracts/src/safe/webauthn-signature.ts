@@ -28,6 +28,7 @@ import {
 	size,
 	stringToHex,
 } from 'viem';
+import { WORD_BYTES } from './abi-encoding.js';
 
 const webAuthnSignatureParameters = parseAbiParameters(
 	'bytes authenticatorData, bytes clientDataFields, uint256[2] signature'
@@ -79,7 +80,6 @@ export function decodeWebAuthnSignature(signature: Hex) {
 
 const SAFE_SIGNATURE_BYTES = 65;
 const CONTRACT_SIGNATURE_TYPE = 0;
-const WORD_BYTES = 32;
 
 export function safeContractSignature(owner: Address, data: Hex): Hex {
 	return concat([

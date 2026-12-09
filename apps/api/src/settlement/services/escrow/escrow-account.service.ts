@@ -10,7 +10,7 @@
 import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable } from '@nestjs/common';
-import { snapflowEscrowAbi } from '@snapflow/contracts';
+import { snapflowEscrowAbi } from '@snapflow/contracts/escrow';
 import { type PublicClient, zeroAddress } from 'viem';
 import { BillingRunwayService } from '../../../billing/services/billing-runway.service';
 import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';

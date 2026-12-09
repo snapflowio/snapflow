@@ -10,7 +10,10 @@
 import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { isSafeOperation, relayedSafeTransaction } from '@snapflow/contracts';
+import {
+	isSafeOperation,
+	relayedSafeTransaction,
+} from '@snapflow/contracts/safe';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { databaseNow } from '../../../../infra/database/utils/database-time.util';
 import { WALLET_RELAYER } from '../../../constants/user-wallet.constants';

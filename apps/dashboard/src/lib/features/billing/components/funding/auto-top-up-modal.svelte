@@ -12,7 +12,7 @@ import type { AutoTopUp } from '@snapflow/api-client';
 import {
 	MAX_AUTO_TOP_UPS_PER_DAY,
 	MIN_AUTO_TOP_UPS_PER_DAY,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import { createMutation } from '@tanstack/svelte-query';
 import { watch } from 'runed';
 import { setAutoTopUpMutationOptions } from '#lib/api/settlement/escrow-writes.ts';

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MIN_AUTO_TOP_UPS_PER_DAY } from '@snapflow/contracts';
+import { MIN_AUTO_TOP_UPS_PER_DAY } from '@snapflow/contracts/escrow';
 import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { addSeconds } from '../../../common/utils/time.util';
 import type { AutoTopUp } from '../../entities/auto-top-up.entity';

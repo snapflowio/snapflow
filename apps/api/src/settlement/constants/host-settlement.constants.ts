@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { HOST_EXIT_WINDOW, RELAYER_SETTLE_WINDOW } from '@snapflow/contracts';
+import {
+	HOST_EXIT_WINDOW,
+	RELAYER_SETTLE_WINDOW,
+} from '@snapflow/contracts/escrow';
 import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,

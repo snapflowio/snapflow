@@ -12,7 +12,7 @@ import {
 	ConflictException,
 	Injectable,
 } from '@nestjs/common';
-import { addOwnerCall } from '@snapflow/contracts';
+import { addOwnerCall } from '@snapflow/contracts/safe';
 import { type Address, getAddress, isAddressEqual } from 'viem';
 import type { TermsActor } from '../../../legal/utils/terms-acceptance.util';
 import { UserWalletErrorCode } from '../../constants/user-wallet.constants';

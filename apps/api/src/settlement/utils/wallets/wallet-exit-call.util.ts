@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { SafeCall } from '@snapflow/contracts';
+import type { SafeCall } from '@snapflow/contracts/safe';
 import {
 	type DecodedWalletCall,
 	decodedWalletCalls,

@@ -15,7 +15,7 @@ import {
 	NotFoundException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
-import { escrowDomain, voucherTypedData } from '@snapflow/contracts';
+import { escrowDomain, voucherTypedData } from '@snapflow/contracts/escrow';
 import {
 	type Address,
 	getAddress,

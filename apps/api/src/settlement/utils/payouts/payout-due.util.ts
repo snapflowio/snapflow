@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { platformFeeBetween } from '@snapflow/contracts';
+import { platformFeeBetween } from '@snapflow/contracts/escrow';
 import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import type { PaymentChannel } from '../../entities/payment-channel.entity';
 import { VoucherLimit } from '../../enums/voucher-limit.enum';

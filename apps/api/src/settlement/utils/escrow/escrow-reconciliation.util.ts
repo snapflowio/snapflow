@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { type PayoutPin, snapflowEscrowAbi } from '@snapflow/contracts';
+import { type PayoutPin, snapflowEscrowAbi } from '@snapflow/contracts/escrow';
 import {
 	type Address,
 	erc20Abi,

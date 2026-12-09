@@ -17,7 +17,7 @@ import {
 	safeCallBatch,
 	type WalletFeePayee,
 	walletFeeBatch,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/safe';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { SETTLEMENT_CONTRACTS_ABI } from '../../constants/escrow.constants';

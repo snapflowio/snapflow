@@ -11,7 +11,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
 	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import {
 	type Address,
 	encodeFunctionData,

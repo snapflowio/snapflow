@@ -18,7 +18,7 @@ import type {
 	SignerScope,
 	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import type {
 	ContractFunctionArgs,
 	ContractFunctionName,

@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { snapflowEscrowAbi } from '@snapflow/contracts/escrow';
 import {
 	decodeMultiSendTransactions,
 	multiSendCallOnlyAbi,
 	type SafeCall,
 	SafeOperation,
-	snapflowEscrowAbi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/safe';
 import { type Address, erc20Abi, type Hex, isAddressEqual } from 'viem';
 import { decodedCall, type WalletCallContext } from './wallet-call-policy.util';
 

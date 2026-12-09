@@ -18,7 +18,7 @@ import {
 	type EscrowDomain,
 	type SignerScope,
 	signerProofMessage,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import type { Address, Hex, LocalAccount } from 'viem';
 import {
 	generatePrivateKey,

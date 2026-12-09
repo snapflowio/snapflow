@@ -16,7 +16,7 @@ import {
 	snapflowEscrowAbi,
 	type Voucher,
 	voucherTypedData,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import {
 	type Address,
 	type Hex,

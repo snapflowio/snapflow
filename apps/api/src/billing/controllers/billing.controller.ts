@@ -22,7 +22,7 @@ import {
 	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
-import { csvDocument } from '@snapflow/contracts';
+import { csvDocument } from '@snapflow/schemas/common/utils/csv.util';
 import type { Response } from 'express';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';

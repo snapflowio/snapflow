@@ -9,7 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { MAX_BATCH_SIZE } from '@snapflow/contracts';
+import { MAX_BATCH_SIZE } from '@snapflow/contracts/escrow';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
 import { RedisLockProvider } from '../../../../infra/redis/providers/redis-lock.provider';
 import { PLATFORM_SETTLEMENT } from '../../../constants/host-settlement.constants';

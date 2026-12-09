@@ -35,7 +35,7 @@ import {
 	type VoucherDelegation,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import type { SignerScope } from '@snapflow/contracts';
+import type { SignerScope } from '@snapflow/contracts/escrow';
 import { getAddress, type Hash, type TransactionReceipt } from 'viem';
 import { SnapflowValidationError } from './errors/snapflow-error.js';
 import {

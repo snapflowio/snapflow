@@ -13,7 +13,7 @@ import {
 	type ClaimLimits,
 	MIN_CLAIM_LIMIT,
 	snapflowEscrowAbi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import { encodeFunctionData, type PublicClient } from 'viem';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { MicroUsd } from '../../../../common/values/micro-usd.value';

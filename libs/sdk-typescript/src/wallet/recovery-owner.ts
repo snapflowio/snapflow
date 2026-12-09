@@ -25,7 +25,7 @@ import {
 	type SafeCall,
 	SafeOperation,
 	safeL2Abi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/safe';
 import {
 	type Address,
 	type DecodeFunctionDataReturnType,

@@ -32,7 +32,7 @@ import {
 	safeContractSignature,
 	type WalletFeeBatch,
 	walletFeeBatch,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/safe';
 import {
 	type Address,
 	getAddress,

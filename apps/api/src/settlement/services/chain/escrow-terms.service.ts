@@ -8,7 +8,10 @@
  */
 
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import { type ClaimLimits, snapflowEscrowAbi } from '@snapflow/contracts';
+import {
+	type ClaimLimits,
+	snapflowEscrowAbi,
+} from '@snapflow/contracts/escrow';
 import type { Address, PublicClient } from 'viem';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';

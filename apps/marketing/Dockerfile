@@ -21,7 +21,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json biome.js
 COPY apps/marketing/package.json apps/marketing/package.json
 COPY libs/api-client/package.json libs/api-client/package.json
 COPY libs/consent/package.json libs/consent/package.json
-COPY libs/contracts/package.json libs/contracts/package.json
+COPY libs/schemas/package.json libs/schemas/package.json
 COPY libs/theme/package.json libs/theme/package.json
 
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
@@ -30,7 +30,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 COPY libs/api-client libs/api-client
 COPY libs/consent libs/consent
-COPY libs/contracts libs/contracts
+COPY libs/schemas libs/schemas
 COPY libs/theme libs/theme
 COPY apps/marketing apps/marketing
 

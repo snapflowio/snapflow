@@ -11,7 +11,13 @@
 		"rootDir": "../..",
 		"paths": {
 			"@snapflow/api-client": ["../../libs/api-client/src/index.ts"],
-			"@snapflow/contracts": ["../../libs/contracts/src/index.ts"],
+			"@snapflow/contracts/escrow": [
+				"../../libs/contracts/src/escrow/index.ts"
+			],
+			"@snapflow/contracts/escrow/limits": [
+				"../../libs/contracts/src/escrow/limits.ts"
+			],
+			"@snapflow/contracts/safe": ["../../libs/contracts/src/safe/index.ts"],
 			"@snapflow/organization-access": [
 				"../../libs/organization-access/src/index.ts"
 			],

@@ -13,7 +13,7 @@ import {
 	ESCROW_DOMAIN_NAME,
 	ESCROW_DOMAIN_VERSION,
 	HOST_EXIT_WINDOW,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import { type Address, isAddressEqual } from 'viem';
 
 export interface EscrowDomainReading {

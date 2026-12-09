@@ -19,7 +19,7 @@ import type {
 	SignerScope as SignerScopeDto,
 	VoucherDelegation,
 } from '@snapflow/api-client';
-import type { SignerScope } from '@snapflow/contracts';
+import type { SignerScope } from '@snapflow/contracts/escrow';
 import {
 	type Address,
 	getAddress,

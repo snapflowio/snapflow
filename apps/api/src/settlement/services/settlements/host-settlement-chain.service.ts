@@ -13,7 +13,7 @@ import {
 	MAX_RELAY_FEE,
 	type PayoutPin,
 	snapflowEscrowAbi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import type { Address, Hex, PublicClient } from 'viem';
 import { maxBigInt, minBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';

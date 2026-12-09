@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MAX_BLOCK_DURATION } from '@snapflow/contracts';
+import { MAX_BLOCK_DURATION } from '@snapflow/contracts/escrow';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { SanctionsPendingAlertKind } from '../../constants/sanctions.constants';
 import type { SanctionsListSync } from '../../entities/sanctions-list-sync.entity';

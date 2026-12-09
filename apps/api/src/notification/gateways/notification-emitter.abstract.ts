@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { REALTIME_TOPIC, type RealtimeTopic } from '@snapflow/contracts';
+import {
+	REALTIME_TOPIC,
+	type RealtimeTopic,
+} from '@snapflow/schemas/notification/constants/realtime.constants';
 import type { FundingNoticeEvent } from '../../billing/events/funding-notice.event';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import type { MachineDto } from '../../machine/dto/machine.dto';

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MAX_BATCH_SIZE } from '@snapflow/contracts';
+import { MAX_BATCH_SIZE } from '@snapflow/contracts/escrow';
 import {
 	decimalString,
 	hexString,

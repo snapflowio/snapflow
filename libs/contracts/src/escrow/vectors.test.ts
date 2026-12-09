@@ -50,7 +50,6 @@ import {
 	MIN_CLAIM_WINDOW,
 	MIN_PAYOUT_CHANGE_DELAY,
 	MIN_WITHDRAWAL_DELAY,
-	platformFeeBetween,
 	RELAYER_SETTLE_WINDOW,
 	SIGNER_BURST_HOURS,
 } from './limits.js';
@@ -60,6 +59,7 @@ import {
 	payoutAddressTypedData,
 	recoverPayoutAddressSigner,
 } from './payout-address.js';
+import { platformFeeBetween } from './platform-fee.js';
 import { InvalidEscrowSignatureError } from './signature.js';
 import {
 	hashSignerProof,
@@ -74,7 +74,7 @@ import {
 	voucherTypedData,
 } from './voucher.js';
 
-const VECTORS_PATH = '../../../apps/contracts/test/vectors/vouchers.json';
+const VECTORS_PATH = '../../../../apps/contracts/test/vectors/vouchers.json';
 
 type Decimal<Value> = {
 	[Field in keyof Value]: Value[Field] extends bigint | number
