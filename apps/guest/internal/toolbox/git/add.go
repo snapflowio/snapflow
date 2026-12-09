@@ -5,32 +5,29 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package githandler
+package git
 
 import (
 	"fmt"
 	"net/http"
-	"time"
 
-	"github.com/go-git/go-git/v5"
-	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/gitrepo"
 	"github.com/snapflowio/guest/internal/httpx"
 )
 
-// @Summary		Commit changes
-// @Description	Commit staged changes to the Git repository
+// @Summary		Add files to Git staging
+// @Description	Add files to the Git staging area
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body		CommitRequest	true	"Commit request"
-// @Success		200		{object}	CommitResponse
-// @Router			/git/commit [post]
-// @id				CommitChanges
-func CommitChanges(c *echo.Context) error {
-	var req CommitRequest
+// @Param			request	body	AddRequest	true	"Add files request"
+// @Success		200
+// @Router			/git/add [post]
+// @id				AddFiles
+func AddFiles(c *echo.Context) error {
+	var req AddRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return httperror.NewInvalidBody(fmt.Errorf("invalid request body: %w", err))
 	}
@@ -39,19 +36,9 @@ func CommitChanges(c *echo.Context) error {
 		WorkDir: req.Path,
 	}
 
-	commitSha, err := gitService.Commit(req.Message, &git.CommitOptions{
-		Author: &object.Signature{
-			Name:  req.Author,
-			Email: req.Email,
-			When:  time.Now(),
-		},
-		AllowEmptyCommits: req.AllowEmpty,
-	})
-	if err != nil {
+	if err := gitService.Add(req.Files); err != nil {
 		return classifyGitError(err)
 	}
 
-	return c.JSON(http.StatusOK, CommitResponse{
-		Hash: commitSha,
-	})
+	return c.NoContent(http.StatusOK)
 }

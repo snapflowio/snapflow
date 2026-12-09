@@ -5,22 +5,22 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package githandler
+package git
 
 import (
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/guest/internal/gitrepo"
 )
 
-// @Summary		Push changes to remote
-// @Description	Push local changes to the remote Git repository
+// @Summary		Pull changes from remote
+// @Description	Pull changes from the remote Git repository
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body	RepoRequest	true	"Push request"
+// @Param			request	body	RepoRequest	true	"Pull request"
 // @Success		200
-// @Router			/git/push [post]
-// @id				PushChanges
-func PushChanges(c *echo.Context) error {
-	return remoteOperation(c, (*gitrepo.Service).Push)
+// @Router			/git/pull [post]
+// @id				PullChanges
+func PullChanges(c *echo.Context) error {
+	return remoteOperation(c, (*gitrepo.Service).Pull)
 }

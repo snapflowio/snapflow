@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package githandler
+package git
 
 import (
 	"fmt"
@@ -17,17 +17,17 @@ import (
 	"github.com/snapflowio/guest/internal/httpx"
 )
 
-// @Summary		Checkout branch or commit
-// @Description	Switch to a different branch or commit in the Git repository
+// @Summary		Create a new branch
+// @Description	Create a new branch in the Git repository
 // @Tags			Git
 // @Accept			json
 // @Produce		json
-// @Param			request	body	CheckoutRequest	true	"Checkout request"
-// @Success		200
-// @Router			/git/checkout [post]
-// @id				CheckoutBranch
-func CheckoutBranch(c *echo.Context) error {
-	var req CheckoutRequest
+// @Param			request	body	BranchRequest	true	"Create branch request"
+// @Success		201
+// @Router			/git/branches [post]
+// @id				CreateBranch
+func CreateBranch(c *echo.Context) error {
+	var req BranchRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return httperror.NewInvalidBody(fmt.Errorf("invalid request body: %w", err))
 	}
@@ -36,9 +36,9 @@ func CheckoutBranch(c *echo.Context) error {
 		WorkDir: req.Path,
 	}
 
-	if err := gitService.Checkout(req.Branch); err != nil {
+	if err := gitService.CreateBranch(req.Name); err != nil {
 		return classifyGitError(err)
 	}
 
-	return c.NoContent(http.StatusOK)
+	return c.NoContent(http.StatusCreated)
 }

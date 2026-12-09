@@ -21,7 +21,7 @@ import (
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
-func NewPTYController(logger *slog.Logger, workDir string) *Controller {
+func NewController(logger *slog.Logger, workDir string) *Controller {
 	return &Controller{
 		logger:   logger.With(slog.String("component", "PTY_controller")),
 		workDir:  workDir,

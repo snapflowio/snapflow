@@ -49,7 +49,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/httpserver"
 	"github.com/snapflowio/guest/internal/credentials"
-	"github.com/snapflowio/guest/internal/session"
+	"github.com/snapflowio/guest/internal/sessions"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse/manager"
 	"github.com/snapflowio/guest/internal/toolbox/process/interpreter"
@@ -68,13 +68,13 @@ type Config struct {
 
 type Dependencies struct {
 	Logger   *slog.Logger
-	Sessions *session.Service
+	Sessions *sessions.Service
 }
 
 type Server struct {
 	cfg         Config
 	logger      *slog.Logger
-	sessions    *session.Service
+	sessions    *sessions.Service
 	computerUse *computeruse.LazyComputerUse
 }
 

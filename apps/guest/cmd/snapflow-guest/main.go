@@ -21,7 +21,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/logging"
 	"github.com/snapflowio/guest/internal/gitrepo"
 	"github.com/snapflowio/guest/internal/sandbox"
-	"github.com/snapflowio/guest/internal/session"
+	"github.com/snapflowio/guest/internal/sessions"
 	"github.com/snapflowio/guest/internal/ssh"
 	"github.com/snapflowio/guest/internal/terminal"
 	"github.com/snapflowio/guest/internal/toolbox"
@@ -125,7 +125,7 @@ func run() int {
 }
 
 func printEntrypointLogs(ctx context.Context, logger *slog.Logger) int {
-	err := session.PrintEntrypointLogs(ctx, os.Stdout, os.Stderr)
+	err := sessions.PrintEntrypointLogs(ctx, os.Stdout, os.Stderr)
 	switch {
 	case err == nil:
 		return exitSuccess
@@ -142,10 +142,10 @@ func serve(ctx context.Context, logger *slog.Logger, cfg config) error {
 	if err != nil {
 		return fmt.Errorf("resolve the working directory: %w", err)
 	}
-	sessions := session.New(session.Config{
+	sessions := sessions.New(sessions.Config{
 		ConfigDir:              sandbox.StateDirectory,
 		TerminationGracePeriod: terminationGracePeriod,
-	}, session.Dependencies{Logger: logger})
+	}, sessions.Dependencies{Logger: logger})
 	if err := sessions.Prepare(); err != nil {
 		return err
 	}

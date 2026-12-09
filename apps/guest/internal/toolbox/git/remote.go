@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package githandler
+package git
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/go-git/go-git/v5"
+	gogit "github.com/go-git/go-git/v5"
 	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/common-go/pkg/httperror"
@@ -34,7 +34,7 @@ func remoteOperation(c *echo.Context, operation func(*gitrepo.Service, context.C
 		return httperror.NewInvalidBody(fmt.Errorf("invalid request body: %w", err))
 	}
 	gitService := gitrepo.Service{WorkDir: req.Path}
-	if err := operation(&gitService, c.Request().Context(), basicAuth(req.Username, req.Password)); err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
+	if err := operation(&gitService, c.Request().Context(), basicAuth(req.Username, req.Password)); err != nil && !errors.Is(err, gogit.NoErrAlreadyUpToDate) {
 		return classifyGitError(err)
 	}
 	return c.NoContent(http.StatusOK)

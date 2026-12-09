@@ -15,7 +15,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/httpx"
-	"github.com/snapflowio/guest/internal/session"
+	"github.com/snapflowio/guest/internal/sessions"
 )
 
 // @Summary		Send input to command
@@ -32,7 +32,7 @@ func (s *Controller) SendInput(c *echo.Context) error {
 	sessionID := c.Param("sessionId")
 	commandID := c.Param("commandId")
 
-	if sessionID == session.EntrypointID {
+	if sessionID == sessions.EntrypointID {
 		return httperror.NewBadRequest(errors.New("can't send input to entrypoint session"))
 	}
 

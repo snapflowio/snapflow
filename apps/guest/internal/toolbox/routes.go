@@ -18,7 +18,7 @@ import (
 	"github.com/snapflowio/computer-use/plugin"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse"
 	"github.com/snapflowio/guest/internal/toolbox/fs"
-	"github.com/snapflowio/guest/internal/toolbox/githandler"
+	"github.com/snapflowio/guest/internal/toolbox/git"
 	"github.com/snapflowio/guest/internal/toolbox/lsp"
 	"github.com/snapflowio/guest/internal/toolbox/port"
 	"github.com/snapflowio/guest/internal/toolbox/process"
@@ -101,7 +101,7 @@ func registerFileRoutes(group *echo.Group) {
 func (s *Server) registerProcessRoutes(group *echo.Group, interpreterController *interpreter.Controller) {
 	group.POST("/code-run", coderun.CodeRun)
 
-	sessionController := session.NewSessionController(s.logger, s.sessions)
+	sessionController := session.NewController(s.logger, s.sessions)
 	sessionGroup := group.Group("/session")
 	sessionGroup.GET("", sessionController.ListSessions)
 	sessionGroup.POST("", sessionController.CreateSession)
@@ -114,7 +114,7 @@ func (s *Server) registerProcessRoutes(group *echo.Group, interpreterController 
 	sessionGroup.POST("/:sessionId/command/:commandId/input", sessionController.SendInput)
 	sessionGroup.GET("/:sessionId/command/:commandId/logs", sessionController.GetSessionCommandLogs)
 
-	ptyController := pty.NewPTYController(s.logger, s.cfg.WorkDir)
+	ptyController := pty.NewController(s.logger, s.cfg.WorkDir)
 	ptyGroup := group.Group("/pty")
 	ptyGroup.GET("", ptyController.ListPTYSessions)
 	ptyGroup.POST("", ptyController.CreatePTYSession)
@@ -131,18 +131,18 @@ func (s *Server) registerProcessRoutes(group *echo.Group, interpreterController 
 }
 
 func registerGitRoutes(group *echo.Group) {
-	group.GET("/branches", githandler.ListBranches)
-	group.GET("/history", githandler.GetCommitHistory)
-	group.GET("/status", githandler.GetStatus)
+	group.GET("/branches", git.ListBranches)
+	group.GET("/history", git.GetCommitHistory)
+	group.GET("/status", git.GetStatus)
 
-	group.POST("/add", githandler.AddFiles)
-	group.POST("/branches", githandler.CreateBranch)
-	group.POST("/checkout", githandler.CheckoutBranch)
-	group.DELETE("/branches", githandler.DeleteBranch)
-	group.POST("/clone", githandler.CloneRepository)
-	group.POST("/commit", githandler.CommitChanges)
-	group.POST("/pull", githandler.PullChanges)
-	group.POST("/push", githandler.PushChanges)
+	group.POST("/add", git.AddFiles)
+	group.POST("/branches", git.CreateBranch)
+	group.POST("/checkout", git.CheckoutBranch)
+	group.DELETE("/branches", git.DeleteBranch)
+	group.POST("/clone", git.CloneRepository)
+	group.POST("/commit", git.CommitChanges)
+	group.POST("/pull", git.PullChanges)
+	group.POST("/push", git.PushChanges)
 }
 
 func registerLSPRoutes(group *echo.Group, controller *lsp.Controller) {

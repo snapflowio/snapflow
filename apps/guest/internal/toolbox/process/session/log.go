@@ -14,7 +14,7 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/guest/internal/httpx"
-	"github.com/snapflowio/guest/internal/session"
+	"github.com/snapflowio/guest/internal/sessions"
 	"github.com/snapflowio/guest/internal/shell"
 )
 
@@ -50,7 +50,7 @@ func (s *Controller) GetSessionCommandLogs(c *echo.Context) error {
 // @Router			/process/session/entrypoint/logs [get]
 // @id				GetEntrypointLogs
 func (s *Controller) GetEntrypointLogs(c *echo.Context) error {
-	return s.respondWithLogs(c, session.EntrypointID, session.EntrypointCommand)
+	return s.respondWithLogs(c, sessions.EntrypointID, sessions.EntrypointCommand)
 }
 
 func (s *Controller) respondWithLogs(c *echo.Context, sessionID, commandID string) error {
@@ -62,7 +62,7 @@ func (s *Controller) respondWithLogs(c *echo.Context, sessionID, commandID strin
 		return err
 	}
 	shell.MarkTruncated(c.Response().Header(), truncated)
-	combined, stdout, stderr := session.Demux(output)
+	combined, stdout, stderr := sessions.Demux(output)
 	return c.JSON(http.StatusOK, CommandLogsResponse{
 		Output: string(combined),
 		Stdout: string(stdout),
