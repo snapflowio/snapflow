@@ -15,7 +15,7 @@ data:
   BAO_ADDR: http://openbao.openbao.svc:8200
   BACKUP_LOGIN_ROLE: snapflow-openbao-backup
   BACKUP_SNAPSHOT_DIRECTORY: /backup
-  BACKUP_DESTINATION: r2:${BACKUP_S3_BUCKET}/openbao
+  BACKUP_DESTINATION: r2:${BACKUP_S3_OPENBAO_BUCKET}
   RCLONE_CONFIG_R2_TYPE: s3
   RCLONE_CONFIG_R2_PROVIDER: Cloudflare
   RCLONE_CONFIG_R2_ENDPOINT: ${BACKUP_S3_ENDPOINT}
@@ -37,11 +37,11 @@ spec:
   data:
     - secretKey: RCLONE_CONFIG_R2_ACCESS_KEY_ID
       remoteRef:
-        key: snapflow/backups
+        key: snapflow/backups/openbao
         property: access-key-id
     - secretKey: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
       remoteRef:
-        key: snapflow/backups
+        key: snapflow/backups/openbao
         property: secret-access-key
 ---
 apiVersion: batch/v1

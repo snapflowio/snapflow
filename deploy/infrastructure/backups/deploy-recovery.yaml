@@ -16,3 +16,19 @@ spec:
       remoteRef:
         key: snapflow/deploy
         property: tofu-state-passphrase
+    - secretKey: r2-recovery-access-key-id
+      remoteRef:
+        key: snapflow/backups/recovery
+        property: access-key-id
+    - secretKey: r2-recovery-secret-access-key
+      remoteRef:
+        key: snapflow/backups/recovery
+        property: secret-access-key
+    - secretKey: r2-tofu-state-access-key-id
+      remoteRef:
+        key: snapflow/backups/tofu
+        property: access-key-id
+    - secretKey: r2-tofu-state-secret-access-key
+      remoteRef:
+        key: snapflow/backups/tofu
+        property: secret-access-key

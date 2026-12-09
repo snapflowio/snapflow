@@ -12,16 +12,6 @@ resource "cloudflare_r2_bucket" "storage" {
   }
 }
 
-resource "cloudflare_r2_bucket" "backups" {
-  account_id   = local.account_id
-  name         = local.backup_bucket
-  jurisdiction = local.jurisdiction
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
 resource "cloudflare_r2_bucket_lifecycle" "storage" {
   for_each = cloudflare_r2_bucket.storage
 
@@ -46,40 +36,4 @@ resource "cloudflare_r2_bucket_lifecycle" "storage" {
       }
     }] : [],
   )
-}
-
-resource "cloudflare_r2_bucket_lifecycle" "backups" {
-  account_id   = local.account_id
-  bucket_name  = cloudflare_r2_bucket.backups.name
-  jurisdiction = local.jurisdiction
-  rules = concat(
-    [{
-      id         = "abort-incomplete-multipart-uploads"
-      enabled    = true
-      conditions = { prefix = "" }
-      abort_multipart_uploads_transition = {
-        condition = { type = "Age", max_age = local.backup_multipart_abort_days * local.seconds_per_day }
-      }
-    }],
-    [for prefix in local.expiring_backup_prefixes : {
-      id         = "expire-${trimsuffix(prefix, "/")}"
-      enabled    = true
-      conditions = { prefix = prefix }
-      delete_objects_transition = {
-        condition = { type = "Age", max_age = local.backup_retention_days * local.seconds_per_day }
-      }
-    }],
-  )
-}
-
-resource "cloudflare_r2_bucket_lock" "backups" {
-  account_id   = local.account_id
-  bucket_name  = cloudflare_r2_bucket.backups.name
-  jurisdiction = local.jurisdiction
-  rules = [for name, lock in local.backup_locks : {
-    id        = "retain-${name}"
-    enabled   = true
-    prefix    = lock.prefix
-    condition = { type = "Age", max_age_seconds = lock.days * local.seconds_per_day }
-  }]
 }

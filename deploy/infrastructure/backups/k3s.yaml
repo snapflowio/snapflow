@@ -15,11 +15,10 @@ spec:
       type: etcd.k3s.cattle.io/s3-config-secret
       data:
         etcd-s3-endpoint: ${BACKUP_S3_ENDPOINT#https://}
-        etcd-s3-bucket: ${BACKUP_S3_BUCKET}
-        etcd-s3-folder: k3s
+        etcd-s3-bucket: ${BACKUP_S3_K3S_BUCKET}
         etcd-s3-region: auto
         etcd-s3-access-key: '{{ index . "access-key-id" }}'
         etcd-s3-secret-key: '{{ index . "secret-access-key" }}'
   dataFrom:
     - extract:
-        key: snapflow/backups
+        key: snapflow/backups/k3s

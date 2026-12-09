@@ -55,7 +55,7 @@ spec:
             severity: critical
           annotations:
             summary: "{{ $labels.cronjob }} has not succeeded for over 26 hours"
-            description: "The daily backup job {{ $labels.cronjob }} in {{ $labels.namespace }} has no successful run in the last 26 hours."
+            description: "The backup job {{ $labels.cronjob }} in {{ $labels.namespace }} has no successful run in the last 26 hours."
         - alert: SnapflowBackupNeverSucceeded
           expr: |
             kube_cronjob_info{cronjob=~".*backup.*"}
