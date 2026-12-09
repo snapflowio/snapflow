@@ -142,7 +142,8 @@
         msg:
           - "Wrote {{ recovery_kit_file }}, encrypted with the passphrase you entered."
           - Keep it off this network, one copy in your password manager and one offline.
-          - It holds the k3s token, its secrets-encryption config, the OpenBao seal key, a read-only R2 key for every backup bucket, the R2 key for the OpenTofu state and its passphrase.
+          - It holds the k3s token, its secrets-encryption config and the OpenBao seal key.
+          - It also holds a read-only R2 key for every backup bucket, the OpenTofu state R2 key and the state passphrase.
           - None of these can be recovered from the R2 backups.
           - Make a new kit after rotating any of them.
           - "Open it with: gpg --decrypt {{ recovery_kit_file | basename }} | tar --extract --directory <empty directory>"
