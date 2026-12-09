@@ -69,11 +69,10 @@ async function deleteAccount(): Promise<void> {
 	deleting = true;
 	errorMessage = null;
 	try {
-		const deletion = await deleteUserAccount();
-		if (deletion.error) {
-			errorMessage = userErrorMessage(deletion.error);
-			return;
-		}
+		await deleteUserAccount();
+	} catch (error) {
+		errorMessage = userErrorMessage(error);
+		return;
 	} finally {
 		deleting = false;
 	}

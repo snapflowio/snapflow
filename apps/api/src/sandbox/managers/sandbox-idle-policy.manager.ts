@@ -38,6 +38,7 @@ import {
 	OFFLINE_MACHINE_ARCHIVE_CANDIDATES_SQL,
 	OFFLINE_MACHINE_EPHEMERAL_DELETE_CANDIDATES_SQL,
 	OFFLINE_MACHINE_UNAVAILABLE_CANDIDATES_SQL,
+	ORPHANED_LINKED_FOLLOWER_CANDIDATES_SQL,
 	PREEMPTION_CANDIDATES_SQL,
 } from '../queries/sandbox-lifecycle-policy.query';
 import { SandboxRepository } from '../repositories/sandbox.repository';
@@ -281,6 +282,16 @@ export class SandboxIdlePolicyManager {
 				SandboxDesiredState.STOPPED,
 				DELETE_ON_STOP_INTERVAL_MINUTES,
 				SANDBOX_WORKER_LIMITS.lifecycleBatchSize,
+			],
+			deletePolicy
+		);
+		await this.applyLifecyclePolicy(
+			'orphaned-linked-follower-check-worker-selected',
+			ORPHANED_LINKED_FOLLOWER_CANDIDATES_SQL,
+			[
+				SandboxDesiredState.DESTROYED,
+				SandboxDesiredState.DESTROYED,
+				SANDBOX_WORKER_LIMITS.linkedFollowerBatchSize,
 			],
 			deletePolicy
 		);

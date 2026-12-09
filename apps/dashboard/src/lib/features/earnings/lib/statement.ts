@@ -12,12 +12,9 @@ import {
 	type CsvRow,
 	csvDocument,
 } from '@snapflow/schemas/common/utils/csv.util';
-import { monthKey } from '#lib/features/billing/lib/billing-usage-period.ts';
-import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
+import { formatMonthKey } from '#lib/features/billing/lib/billing-usage-period.ts';
 import { formatMicroUsdAmount } from '#lib/utils/usd.ts';
 
-const MONTHS_PER_YEAR = 12;
-const LAST_MILLISECOND = 1;
 const PAYOUT_ROW = 'Payout';
 const CLAIM_ROW = 'Earning';
 const UNKNOWN_MACHINE = 'Retired key';
@@ -36,64 +33,12 @@ const CSV_HEADER = [
 
 type StatementRow = CsvRow<(typeof CSV_HEADER)[number]>;
 
-const MONTH_LABEL_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
-	month: 'short',
-	year: 'numeric',
-	timeZone: 'UTC',
-});
-
-export interface StatementMonth {
-	year: number;
-	month: number;
+export function statementMonthLabel(key: string): string {
+	return formatMonthKey(key).toUpperCase();
 }
 
-export function currentStatementMonth(now: Date): StatementMonth {
-	return { year: now.getUTCFullYear(), month: now.getUTCMonth() };
-}
-
-export function shiftStatementMonth(
-	value: StatementMonth,
-	offset: number
-): StatementMonth {
-	const index = value.year * MONTHS_PER_YEAR + value.month + offset;
-	return {
-		year: Math.floor(index / MONTHS_PER_YEAR),
-		month: index % MONTHS_PER_YEAR,
-	};
-}
-
-export function compareStatementMonths(
-	left: StatementMonth,
-	right: StatementMonth
-): number {
-	return (
-		left.year * MONTHS_PER_YEAR +
-		left.month -
-		(right.year * MONTHS_PER_YEAR + right.month)
-	);
-}
-
-export function statementMonthLabel(value: StatementMonth): string {
-	return MONTH_LABEL_FORMAT.format(
-		new Date(Date.UTC(value.year, value.month))
-	).toUpperCase();
-}
-
-export function statementMonthRange(value: StatementMonth): {
-	from: string;
-	to: string;
-} {
-	const start = Date.UTC(value.year, value.month);
-	const next = Date.UTC(value.year, value.month + 1);
-	return {
-		from: new Date(start).toISOString(),
-		to: new Date(next - LAST_MILLISECOND).toISOString(),
-	};
-}
-
-export function statementFilename(value: StatementMonth): string {
-	const month = monthKey(new Date(Date.UTC(value.year, value.month)));
-	return `snapflow-earnings-${month}.csv`;
+export function statementFilename(key: string): string {
+	return `snapflow-earnings-${key}.csv`;
 }
 
 function payoutRows(payout: HostPayout): StatementRow[] {

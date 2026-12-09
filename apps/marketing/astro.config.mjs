@@ -9,6 +9,7 @@
 
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
+import { analyticsConnectSources } from '@snapflow/consent/csp';
 import { TURNSTILE_SCRIPT_URL } from '@snapflow/schemas/auth/constants/turnstile.constants';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, envField } from 'astro/config';
@@ -16,16 +17,9 @@ import { Path } from './src/constants/paths.ts';
 import { BLOG_POSTS } from './src/data/blog-posts.ts';
 
 const TURNSTILE_ORIGIN = new URL(TURNSTILE_SCRIPT_URL).origin;
-const POSTHOG_CLOUD_DOMAIN = 'i.posthog.com';
-const ANALYTICS_ORIGINS = analyticsOrigins(process.env.PUBLIC_POSTHOG_HOST);
-
-function analyticsOrigins(host) {
-	if (!host) return [];
-	const url = new URL(host);
-	return url.hostname.endsWith(`.${POSTHOG_CLOUD_DOMAIN}`)
-		? [`${url.protocol}//*.${POSTHOG_CLOUD_DOMAIN}`]
-		: [url.origin];
-}
+const ANALYTICS_ORIGINS = analyticsConnectSources(
+	process.env.PUBLIC_POSTHOG_HOST
+);
 
 function includeInSitemap(page) {
 	return BLOG_POSTS.length > 0 || !new URL(page).pathname.startsWith(Path.BLOG);

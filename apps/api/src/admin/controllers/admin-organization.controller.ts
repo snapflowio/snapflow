@@ -14,6 +14,7 @@ import {
 	HttpCode,
 	HttpStatus,
 	Param,
+	ParseUUIDPipe,
 	Post,
 	Query,
 } from '@nestjs/common';
@@ -87,7 +88,7 @@ export class AdminOrganizationController {
 		schema: adminOrganizationSchema,
 	})
 	get(
-		@Param('organizationId') organizationId: string
+		@Param('organizationId', ParseUUIDPipe) organizationId: string
 	): Promise<AdminOrganizationDto> {
 		return this.organizations.get(organizationId);
 	}
@@ -110,7 +111,7 @@ export class AdminOrganizationController {
 		},
 	})
 	async suspend(
-		@Param('organizationId') organizationId: string,
+		@Param('organizationId', ParseUUIDPipe) organizationId: string,
 		@Body({ schema: organizationSuspensionSchema })
 		suspension: OrganizationSuspensionDto
 	): Promise<void> {
@@ -127,7 +128,7 @@ export class AdminOrganizationController {
 	@ApiResponse({ status: HttpStatus.NO_CONTENT })
 	@Audit({ action: AuditAction.UNSUSPEND, ...ORGANIZATION_TARGET })
 	async unsuspend(
-		@Param('organizationId') organizationId: string
+		@Param('organizationId', ParseUUIDPipe) organizationId: string
 	): Promise<void> {
 		await this.suspensions.unsuspend(organizationId);
 	}

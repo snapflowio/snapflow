@@ -12,14 +12,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
-	"sync/atomic"
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"golang.org/x/sync/errgroup"
 )
 
 const (
@@ -46,18 +45,23 @@ func (reporter *Reporter) deliverPending(ctx context.Context, placements []apicl
 	reporter.pruneChains(ctx)
 	reportable := reportablePlacements(placements)
 	groups := groupByPlacement(readings)
-	var settled atomic.Bool
-	settled.Store(ctx.Err() == nil)
-	forEachParallel(ctx, sampleParallelism, slices.Collect(maps.Keys(groups)), func(key placementKey) {
-		placement, found := reportable[key]
-		for _, reading := range groups[key] {
-			if !reporter.deliver(ctx, placement, found, reading) {
-				settled.Store(false)
-				return
-			}
+	var group errgroup.Group
+	group.SetLimit(sampleParallelism)
+	for key, readings := range groups {
+		if ctx.Err() != nil {
+			break
 		}
-	})
-	return settled.Load() && ctx.Err() == nil
+		placement, found := reportable[key]
+		group.Go(func() error {
+			for _, reading := range readings {
+				if !reporter.deliver(ctx, placement, found, reading) {
+					return errReadingUndelivered
+				}
+			}
+			return nil
+		})
+	}
+	return group.Wait() == nil && ctx.Err() == nil
 }
 
 func (reporter *Reporter) pruneChains(ctx context.Context) {

@@ -28,7 +28,7 @@ type CapabilityExtension struct {
 }
 
 func resolveManifest(manifest Manifest, requested map[SandboxCapability]struct{}) (Manifest, error) {
-	resolved := cloneManifest(manifest)
+	resolved := CloneManifest(manifest)
 	resolved.CapabilityExtensions = nil
 	for _, extension := range manifest.CapabilityExtensions {
 		if _, wanted := requested[extension.SandboxCapability]; !wanted {

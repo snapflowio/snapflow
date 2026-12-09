@@ -8,10 +8,8 @@
  */
 
 import { Injectable, Logger } from '@nestjs/common';
-import { errorMessage } from '../../../common/utils/error/error.util';
 import { ImageReference } from '../../../common/values/image-reference.value';
 import { MachineRegistryCredentialService } from '../../../docker-registry/services/access/machine-registry-credential.service';
-import { DockerRegistryImageCleanupService } from '../../../docker-registry/services/docker-registry-image-cleanup.service';
 import { DockerRegistryLookupService } from '../../../docker-registry/services/docker-registry-lookup.service';
 import { DockerRegistrySourceService } from '../../../docker-registry/services/docker-registry-source.service';
 import { SnapshotManagerRegistryService } from '../../../docker-registry/services/snapshot-manager-registry.service';
@@ -25,6 +23,7 @@ import { MachineJobDispatchService } from '../../../machine-job/services/machine
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
 import { OrganizationQuotaService } from '../../../organization/services/organization-quota.service';
 import { getEffectivePerSandboxLimits } from '../../../organization/utils/sandbox-limits.util';
+import { SNAPSHOT_CREATING_STATES } from '../../constants/snapshot.constants';
 import { Snapshot } from '../../entities/snapshot.entity';
 import { SnapshotState } from '../../enums/snapshot-state.enum';
 import { SnapshotRepository } from '../../repositories/snapshot.repository';
@@ -56,7 +55,6 @@ export class SnapshotPublicationService {
 		private readonly registrySources: DockerRegistrySourceService,
 		private readonly snapshotManagerRegistry: SnapshotManagerRegistryService,
 		private readonly registryLookup: DockerRegistryLookupService,
-		private readonly registryImages: DockerRegistryImageCleanupService,
 		private readonly machineJobDispatch: MachineJobDispatchService,
 		private readonly registryCredentials: MachineRegistryCredentialService,
 		private readonly organizationLimits: OrganizationLimitsService,
@@ -143,10 +141,7 @@ export class SnapshotPublicationService {
 			throw new Error(`Snapshot ${snapshot.id} has no build definition`);
 		}
 		const sourceRegistries =
-			await this.registrySources.getSourceRegistriesForDockerfile(
-				dockerfileContent,
-				organizationId
-			);
+			await this.registrySources.getBuildSourceRegistries(organizationId);
 		const buildInfo = snapshot.buildInfo;
 		await this.unlessInProgress(() =>
 			this.machineJobDispatch.buildSnapshot(
@@ -176,9 +171,6 @@ export class SnapshotPublicationService {
 		const recorded = await this.record(snapshot, image, {
 			digest: `${OCI_DIGEST_PREFIX}${image.hash}`,
 		});
-		if (recorded && !snapshot.buildInfo) {
-			await this.releasePushedSource(snapshot);
-		}
 		return recorded !== null;
 	}
 
@@ -212,8 +204,10 @@ export class SnapshotPublicationService {
 			}
 			updateData.size = image.sizeGB;
 		}
-		if (Object.keys(updateData).length === 0) return snapshot;
-		return this.snapshotRepository.update(snapshot.id, { updateData });
+		return this.snapshotRepository.update(snapshot.id, {
+			updateData,
+			from: SNAPSHOT_CREATING_STATES,
+		});
 	}
 
 	private async maximumDiskGiB(
@@ -231,27 +225,8 @@ export class SnapshotPublicationService {
 	private async reject(snapshot: Snapshot, errorReason: string): Promise<null> {
 		await this.snapshotRepository.update(snapshot.id, {
 			updateData: { state: SnapshotState.ERROR, errorReason },
+			from: SNAPSHOT_CREATING_STATES,
 		});
 		return null;
-	}
-
-	private async releasePushedSource(snapshot: Snapshot): Promise<void> {
-		if (!snapshot.organizationId) return;
-		try {
-			const pushRegistry = this.registrySources.findPushedImageRegistry(
-				snapshot.imageName,
-				snapshot.organizationId
-			);
-			if (pushRegistry) {
-				await this.registryImages.deleteImageFromRegistry(
-					snapshot.imageName,
-					pushRegistry
-				);
-			}
-		} catch (error) {
-			this.logger.error(
-				`Failed to remove pushed image ${snapshot.imageName}: ${errorMessage(error)}`
-			);
-		}
 	}
 }

@@ -13,14 +13,14 @@ import PanelRight from '@lucide/svelte/icons/panel-right';
 import type { HostPayout } from '@snapflow/api-client';
 import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
 import { SvelteSet } from 'svelte/reactivity';
+import {
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import { getPublicConfig } from '#lib/api/public-config.ts';
 import { hostPayoutsInfiniteQueryOptions } from '#lib/api/settlement/host-payouts.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
-import {
-	cursorPageItems,
-	nextCursorPage,
-} from '#lib/features/billing/lib/infinite-cursor.ts';
 import {
 	type PayoutRow,
 	payoutRows,
@@ -37,8 +37,7 @@ function createPayoutsQuery(machineId: () => string | null) {
 		...hostPayoutsInfiniteQueryOptions({
 			machineId: machineId() ?? undefined,
 		}),
-		initialPageParam: {},
-		getNextPageParam: nextCursorPage,
+		...cursorPages,
 		placeholderData: keepPreviousData,
 	}));
 }

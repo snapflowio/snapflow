@@ -8,6 +8,7 @@
  */
 
 import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
+import { monthStart } from './billing-usage-period.ts';
 
 const OBSERVED_AT_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 	day: 'numeric',
@@ -21,7 +22,6 @@ export function formatObservedAt(value: Date): string {
 	return `${OBSERVED_AT_FORMAT.format(value)} UTC`;
 }
 
-const MONTH_START_SUFFIX = '-01T00:00:00Z';
 const STATEMENT_MONTH_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 	month: 'long',
 	timeZone: 'UTC',
@@ -33,9 +33,7 @@ const STATEMENT_PERIOD_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 });
 
 export function formatStatementMonth(month: string): string {
-	return STATEMENT_MONTH_FORMAT.format(
-		new Date(`${month}${MONTH_START_SUFFIX}`)
-	);
+	return STATEMENT_MONTH_FORMAT.format(monthStart(month));
 }
 
 export function formatStatementPeriod(start: string, end: string): string {

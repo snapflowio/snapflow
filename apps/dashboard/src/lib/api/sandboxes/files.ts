@@ -30,6 +30,7 @@ import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import {
 	type SandboxToolboxClient,
 	shouldRetryToolboxRequest,
+	withRenewedAccess,
 } from '#lib/api/sandboxes/toolbox.ts';
 import { BYTES_PER_MEBIBYTE } from '#lib/utils/format.ts';
 
@@ -393,10 +394,12 @@ export function createFolderMutationOptions(
 	return mutationOptions({
 		mutationFn: async ({ name, parentPath }: CreateFolderVariables) => {
 			const path = joinFilesystemPath(parentPath, name);
-			await createSandboxFolder({
-				client: client.client,
-				query: { path, mode: DEFAULT_DIRECTORY_MODE },
-			});
+			await withRenewedAccess(client, () =>
+				createSandboxFolder({
+					client: client.client,
+					query: { path, mode: DEFAULT_DIRECTORY_MODE },
+				})
+			);
 			return { parentPath, path };
 		},
 		onSuccess: ({ parentPath }) =>
@@ -411,10 +414,12 @@ export function deleteNodeMutationOptions(
 ) {
 	return mutationOptions({
 		mutationFn: async ({ isDir, path }: DeleteNodeVariables) => {
-			await deleteFile({
-				client: client.client,
-				query: { path, recursive: isDir },
-			});
+			await withRenewedAccess(client, () =>
+				deleteFile({
+					client: client.client,
+					query: { path, recursive: isDir },
+				})
+			);
 			return path;
 		},
 		onSuccess: (path) => {
@@ -436,10 +441,12 @@ function moveMutationOptions(
 ) {
 	return mutationOptions({
 		mutationFn: async ({ destination, source }: MoveNodeVariables) => {
-			await moveFile({
-				client: client.client,
-				query: { source, destination },
-			});
+			await withRenewedAccess(client, () =>
+				moveFile({
+					client: client.client,
+					query: { source, destination },
+				})
+			);
 			return { destination, source };
 		},
 		onSuccess: async ({ destination, source }) => {
@@ -488,11 +495,13 @@ export function uploadFilesMutationOptions(
 			const { failed, succeeded } = await settleEach(
 				files,
 				(file) =>
-					uploadFile({
-						client: client.client,
-						query: { path: joinFilesystemPath(parentPath, file.name) },
-						body: { file },
-					}),
+					withRenewedAccess(client, () =>
+						uploadFile({
+							client: client.client,
+							query: { path: joinFilesystemPath(parentPath, file.name) },
+							body: { file },
+						})
+					),
 				{
 					concurrency: FILE_UPLOAD_CONCURRENCY,
 					onSettled: (completed) =>

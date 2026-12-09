@@ -23,6 +23,7 @@ import {
 } from '../../enums/benchmark-failure-code.enum';
 import { FingerprintKind } from '../../enums/fingerprint-kind.enum';
 import type {
+	BenchmarkImageTrust,
 	BenchmarkParameters,
 	EdgeIdentityKey,
 	MeasuredCompute,
@@ -37,6 +38,7 @@ import {
 	type SpeedtestResult,
 	verifySpeedtests,
 } from '../speedtest/speedtest-receipt.util';
+import { imageReferenceDigest } from './benchmark-image.util';
 import { verifySignedResult } from './benchmark-signature.util';
 
 interface AppraisedBenchmark {
@@ -67,7 +69,7 @@ export interface BenchmarkAppraisalInput {
 	machineInventoryDigest: string | null;
 	speedtestTokens: readonly string[];
 	result: BenchmarkMachineResult;
-	trustedBenchmarkImage: string | null;
+	trustedBenchmarkImage: BenchmarkImageTrust;
 	edgeKeys: ReadonlyMap<string, EdgeIdentityKey>;
 	parameters: BenchmarkParameters;
 }
@@ -139,8 +141,12 @@ function imageFailure(
 	input: BenchmarkAppraisalInput,
 	result: BenchmarkMachineResult
 ): BenchmarkFailure | null {
-	return input.trustedBenchmarkImage &&
-		result.benchmarkImage === input.trustedBenchmarkImage
+	const trust = input.trustedBenchmarkImage;
+	if (trust.state === 'unresolved') {
+		return BENCHMARK_FAILURE.BENCHMARK_RELEASE_UNRESOLVED;
+	}
+	return trust.state === 'trusted' &&
+		imageReferenceDigest(result.benchmarkImage) === trust.digest
 		? null
 		: BENCHMARK_FAILURE.BENCHMARK_IMAGE_UNTRUSTED;
 }

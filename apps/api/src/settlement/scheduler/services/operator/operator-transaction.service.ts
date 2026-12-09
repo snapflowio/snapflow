@@ -24,6 +24,7 @@ import {
 	TransactionReceiptNotFoundError,
 } from 'viem';
 import { RELAYER_NONCE_LOCK_NAMESPACE } from '../../../../common/constants/advisory-lock.constants';
+import { scopedAbortSignal } from '../../../../common/utils/concurrency/abort-scope.util';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { minBigInt } from '../../../../common/utils/fixed-point.util';
 import { addSeconds } from '../../../../common/utils/time.util';
@@ -75,7 +76,10 @@ type Outcome =
 
 interface ConfirmedChain {
 	block: TransactionReceipt['blockNumber'];
-	minedNonce: SettlementTransaction['nonce'];
+	minedNonces: ReadonlyMap<
+		SettlementTransaction['relayerAddress'],
+		SettlementTransaction['nonce']
+	>;
 }
 
 const PENDING_OUTCOME: Outcome = {
@@ -141,6 +145,7 @@ export class OperatorTransactionService {
 					this.wallet.account.address,
 					RELAYER_NONCE_LOCK_NAMESPACE
 				);
+				scopedAbortSignal()?.throwIfAborted();
 				const nonce = await this.nextNonce(manager, chainPending);
 				const signed = await this.wallet.signTransaction({
 					...request,
@@ -201,7 +206,8 @@ export class OperatorTransactionService {
 		const latestRecorded = await manager.findOne(
 			SettlementTransaction,
 			{
-				...configuredEscrow(this.config),
+				chainId: this.config.get('settlement.chainId'),
+				relayerAddress: this.wallet.account.address,
 				status: { $ne: SettlementTransactionStatus.DROPPED },
 			},
 			{ fields: ['nonce'], orderBy: { nonce: 'DESC' } }
@@ -239,7 +245,9 @@ export class OperatorTransactionService {
 			{ orderBy: { nonce: 'ASC', sentAt: 'ASC' } }
 		);
 		if (pending.length === 0) return;
-		const confirmed = await this.confirmedChain();
+		const confirmed = await this.confirmedChain(
+			new Set(pending.map(({ relayerAddress }) => relayerAddress))
+		);
 		for (const transaction of pending) {
 			try {
 				await this.settleOne(transaction, confirmed);
@@ -319,6 +327,7 @@ export class OperatorTransactionService {
 		const transaction = manager.create(SettlementTransaction, {
 			...configuredEscrow(this.config),
 			...sent,
+			relayerAddress: this.wallet.account.address,
 			status: SettlementTransactionStatus.PENDING,
 			hostAddress: subject.hostAddress ?? null,
 			walletTransactionId: subject.walletTransactionId ?? null,
@@ -341,19 +350,26 @@ export class OperatorTransactionService {
 		await manager.flush();
 	}
 
-	private async broadcast(hash: Hash, signedTransaction: Hex): Promise<void> {
+	private async broadcast(
+		hash: Hash,
+		signedTransaction: Hex
+	): Promise<boolean> {
 		try {
 			await this.wallet.sendRawTransaction({
 				serializedTransaction: signedTransaction,
 			});
+			return true;
 		} catch (error) {
 			this.logger.warn(
-				`Broadcasting relayer transaction ${hash} failed; sending it again on the next run: ${errorMessage(error)}`
+				`Broadcasting relayer transaction ${hash} failed; sending it again or repricing it on the next run: ${errorMessage(error)}`
 			);
+			return false;
 		}
 	}
 
-	private async confirmedChain(): Promise<ConfirmedChain> {
+	private async confirmedChain(
+		relayers: ReadonlySet<SettlementTransaction['relayerAddress']>
+	): Promise<ConfirmedChain> {
 		const { settlementConfirmations } = await this.settings.get();
 		const [head, safe] = await Promise.all([
 			this.client.getBlockNumber({ cacheTime: 0 }),
@@ -363,11 +379,21 @@ export class OperatorTransactionService {
 			head - BigInt(settlementConfirmations),
 			safe.number
 		);
-		const minedNonce = await this.client.getTransactionCount({
-			address: this.wallet.account.address,
-			blockNumber: block,
-		});
-		return { block, minedNonce };
+		const minedNonces = new Map(
+			await Promise.all(
+				[...relayers].map(
+					async (address) =>
+						[
+							address,
+							await this.client.getTransactionCount({
+								address,
+								blockNumber: block,
+							}),
+						] as const
+				)
+			)
+		);
+		return { block, minedNonces };
 	}
 
 	private async outcome(
@@ -381,14 +407,17 @@ export class OperatorTransactionService {
 				? { status: SettlementTransactionStatus.SUCCEEDED, receipt }
 				: { status: SettlementTransactionStatus.REVERTED, receipt };
 		}
-		if (confirmed.minedNonce > transaction.nonce) {
+		const minedNonce = confirmed.minedNonces.get(transaction.relayerAddress);
+		if (minedNonce !== undefined && minedNonce > transaction.nonce) {
 			return { status: SettlementTransactionStatus.DROPPED };
 		}
-		if (!(await this.known(transaction.transactionHash))) {
-			await this.broadcast(
+		if (
+			!(await this.known(transaction.transactionHash)) &&
+			(await this.broadcast(
 				transaction.transactionHash,
 				transaction.signedTransaction
-			);
+			))
+		) {
 			return PENDING_OUTCOME;
 		}
 		const repriced = await this.repricing.repriceWhenStuck(transaction);

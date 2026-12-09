@@ -14,6 +14,7 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
+import { QUERY_ORDERS } from '../../common/constants/sort.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
@@ -29,6 +30,7 @@ import {
 import { VerificationReview } from '../entities/verification-review.entity';
 import { VerificationErrorCode } from '../enums/verification-error-code.enum';
 import { VerificationReviewKind } from '../enums/verification-review-kind.enum';
+import { VerificationReviewSortField } from '../enums/verification-review-sort-field.enum';
 import { VerificationReviewState } from '../enums/verification-review-state.enum';
 import { verificationReviewFilter } from '../queries/admin-verification.query';
 import {
@@ -36,6 +38,14 @@ import {
 	machineChargesSince,
 } from '../queries/verification.query';
 import { insertVerificationReview } from '../queries/verification-review.query';
+
+const SORT_PROPERTIES = {
+	[VerificationReviewSortField.OPENED_AT]: 'openedAt',
+	[VerificationReviewSortField.RESOLVED_AT]: 'resolvedAt',
+} as const satisfies Record<
+	VerificationReviewSortField,
+	keyof VerificationReview
+>;
 
 @Injectable()
 export class VerificationReviewService {
@@ -61,9 +71,10 @@ export class VerificationReviewService {
 	async list(
 		query: ListVerificationReviewsQueryDto
 	): Promise<VerificationReviewPageDto> {
+		const order = QUERY_ORDERS[query.order];
 		const page = await findCursorPage(this.entityManager, VerificationReview, {
 			where: verificationReviewFilter(query),
-			orderBy: { openedAt: 'DESC', id: 'DESC' },
+			orderBy: { [SORT_PROPERTIES[query.sort]]: order, id: order },
 			limit: query.limit,
 			cursor: query.cursor,
 		});

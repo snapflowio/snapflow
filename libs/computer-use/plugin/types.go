@@ -14,6 +14,15 @@
 
 package plugin
 
+import "math"
+
+const (
+	MinimumRegionCoordinate = math.MinInt16
+	MaximumRegionCoordinate = math.MaxInt16
+	MinimumRegionDimension  = 1
+	MaximumRegionDimension  = math.MaxInt16
+)
+
 type Position struct {
 	X int `json:"x"`
 	Y int `json:"y"`

@@ -37,7 +37,10 @@ export const sandboxObservedStatusSchema = contract(
 		errorReason: z.string().optional(),
 		recoverable: z.boolean(),
 		observedAt: offsetDateTime,
-		daemonVersion: z.string().optional(),
+		daemonVersion: z
+			.string()
+			.max(MACHINE_OBSERVED_STATUS_LIMITS.maximumDaemonVersionLength)
+			.optional(),
 		result: convergenceResultSchema.optional(),
 		paymentHeld: z.boolean(),
 		stopReason: z.string().optional(),

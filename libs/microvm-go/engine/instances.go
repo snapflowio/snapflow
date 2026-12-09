@@ -65,6 +65,10 @@ func (s Instances) Destroy(ctx context.Context, id string) error {
 	return s.engine.manager.Destroy(ctx, id)
 }
 
+func (s Instances) MarkReleasing(id string) (unmark func()) {
+	return s.engine.manager.MarkReleasing(id)
+}
+
 func (s Instances) Info(ctx context.Context, id string) (microvm.Info, error) {
 	return s.engine.manager.Info(ctx, id)
 }

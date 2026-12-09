@@ -39,6 +39,8 @@ type typingAction struct {
 const maximumTypingDelayMilliseconds = 1000
 
 func (u *ComputerUse) TypeText(req *plugin.KeyboardTypeRequest) error {
+	u.input.Lock()
+	defer u.input.Unlock()
 	if req.Delay > maximumTypingDelayMilliseconds {
 		return fmt.Errorf("typing delay must be at most %d milliseconds", maximumTypingDelayMilliseconds)
 	}
@@ -114,6 +116,8 @@ func buildTypingActions(text string) ([]typingAction, error) {
 }
 
 func (u *ComputerUse) PressKey(req *plugin.KeyboardPressRequest) error {
+	u.input.Lock()
+	defer u.input.Unlock()
 	chord, err := normalizeKeyboardPress(req.Key, req.Modifiers)
 	if err != nil {
 		return err
@@ -129,6 +133,8 @@ func tapChord(chord normalizedChord) error {
 }
 
 func (u *ComputerUse) PressHotkey(req *plugin.KeyboardHotkeyRequest) error {
+	u.input.Lock()
+	defer u.input.Unlock()
 	chord, err := normalizeKeyboardHotkey(req.Keys)
 	if err != nil {
 		return err

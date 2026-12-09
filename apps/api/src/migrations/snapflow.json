@@ -24858,6 +24858,7 @@
             "guest_authentication_failed",
             "runtime_unavailable",
             "guest_not_ready",
+            "guest_storage_exhausted",
             "host_io_failed",
             "runtime_missing",
             "insufficient_capacity",
@@ -26315,8 +26316,8 @@
         },
         {
           "name": "sandbox_backupErrorCode_check",
-          "expression": "\"backupErrorCode\" in ('none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed')",
-          "definition": "check (\"backupErrorCode\" in ('none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed'))",
+          "expression": "\"backupErrorCode\" in ('none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'guest_storage_exhausted', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed')",
+          "definition": "check (\"backupErrorCode\" in ('none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'guest_storage_exhausted', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed'))",
           "columnName": "backupErrorCode"
         }
       ],
@@ -28015,6 +28016,40 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "dnsAttempt": {
+          "name": "dnsAttempt",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "dnsRetryAt": {
+          "name": "dnsRetryAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "generation": {
           "name": "generation",
           "type": "int",
@@ -28458,6 +28493,11 @@
           "definition": "check (\"desiredState\" IN ('active', 'disabled', 'deleting', 'deleted'))"
         },
         {
+          "name": "CHK_sandbox_exposure_dns_attempt",
+          "expression": "\"dnsAttempt\" >= 0",
+          "definition": "check (\"dnsAttempt\" >= 0)"
+        },
+        {
           "name": "CHK_sandbox_exposure_generation",
           "expression": "\"generation\" > 0",
           "definition": "check (\"generation\" > 0)"
@@ -28679,6 +28719,40 @@
         },
         "dnsActivatedAt": {
           "name": "dnsActivatedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "dnsAttempt": {
+          "name": "dnsAttempt",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "dnsRetryAt": {
+          "name": "dnsRetryAt",
           "type": "timestamptz(3)",
           "unsigned": false,
           "autoincrement": false,
@@ -29211,6 +29285,11 @@
           "name": "CHK_exposure_backend_cutover",
           "expression": "\"cutoverVerifiedAt\" IS NULL OR (\"cutoverStartedAt\" IS NOT NULL AND \"dnsActivatedAt\" IS NOT NULL AND \"cutoverVerifiedAt\" >= \"cutoverStartedAt\")",
           "definition": "check (\"cutoverVerifiedAt\" IS NULL OR (\"cutoverStartedAt\" IS NOT NULL AND \"dnsActivatedAt\" IS NOT NULL AND \"cutoverVerifiedAt\" >= \"cutoverStartedAt\"))"
+        },
+        {
+          "name": "CHK_exposure_backend_dns_attempt",
+          "expression": "\"dnsAttempt\" >= 0",
+          "definition": "check (\"dnsAttempt\" >= 0)"
         },
         {
           "name": "CHK_exposure_backend_exposure_generation",
@@ -34022,6 +34101,23 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "relayerAddress": {
+          "name": "relayerAddress",
+          "type": "varchar(42)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 42,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "replacedTransactionHashes": {
           "name": "replacedTransactionHashes",
           "type": "jsonb",
@@ -34172,18 +34268,6 @@
           "unique": false
         },
         {
-          "columnNames": [
-            "chainId",
-            "contractAddress",
-            "nonce"
-          ],
-          "composite": true,
-          "constraint": false,
-          "keyName": "IDX_settlement_transaction_nonce",
-          "primary": false,
-          "unique": false
-        },
-        {
           "columnNames": [],
           "composite": false,
           "constraint": false,
@@ -34202,6 +34286,15 @@
           "keyName": "UQ_settlement_transaction_hash",
           "primary": false,
           "unique": true
+        },
+        {
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "keyName": "UQ_settlement_transaction_relayer_nonce",
+          "primary": false,
+          "unique": false,
+          "expression": "create unique index \"UQ_settlement_transaction_relayer_nonce\" on \"settlement_transaction\" (\"chainId\", \"relayerAddress\", \"nonce\") where \"status\" <> 'dropped'"
         },
         {
           "columnNames": [

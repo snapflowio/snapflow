@@ -23,6 +23,7 @@ import { parseLocationConstraint } from '../../../location/utils/location-constr
 import {
 	MACHINE_BROWSE_CANDIDATE_LIMIT,
 	MACHINE_BROWSE_CURSOR_SEPARATOR,
+	MINIMUM_VALUE_PRICE_MICRO_USD,
 	SELF_USE_MARKUP_BASIS_POINTS,
 } from '../../constants/marketplace.constants';
 import type {
@@ -51,7 +52,7 @@ const CURSOR_KEY_PATTERN = /^-?\d+$/;
 
 const UNKNOWN_DISTANCE_KEY = BigInt(Number.MAX_SAFE_INTEGER);
 
-const MINIMUM_VALUE_PRICE = MicroUsd.of(1n);
+const MINIMUM_VALUE_PRICE = MicroUsd.of(MINIMUM_VALUE_PRICE_MICRO_USD);
 
 const VALUE_KEY_SCALE = 1_000_000;
 

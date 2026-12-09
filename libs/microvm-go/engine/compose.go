@@ -42,7 +42,7 @@ type composition struct {
 	valid    validatedConfig
 	paths    datadir.Layout
 	records  instances.Records
-	capacity func() (admission.Resources, error)
+	capacity func(claimedDiskBytes uint64) (admission.Resources, error)
 	logger   *slog.Logger
 }
 
@@ -56,7 +56,9 @@ func (e *Engine) compose(cfg Config, valid validatedConfig, paths datadir.Layout
 		return fmt.Errorf("detect machine GPU capacity: %w", err)
 	}
 	quarantine := gpu.NewQuarantine(paths.SystemGPUQuarantineDir())
-	detect := func() (admission.Resources, error) { return admission.DetectCapacity(valid.dataDir) }
+	detect := func(claimedDiskBytes uint64) (admission.Resources, error) {
+		return admission.DetectCapacity(valid.dataDir, claimedDiskBytes)
+	}
 	plan := composition{
 		cfg:      cfg,
 		valid:    valid,
@@ -205,8 +207,8 @@ func newAdmission(plan composition, networks *network.Manager) (*admission.Contr
 		return nil, fmt.Errorf("read CPU topology for whole-core admission: %w", err)
 	}
 	controller, err := admission.NewController(admission.Config{
-		Probe: func() (admission.Resources, error) {
-			capacity, err := plan.capacity()
+		Probe: func(claimedDiskBytes uint64) (admission.Resources, error) {
+			capacity, err := plan.capacity(claimedDiskBytes)
 			if err != nil {
 				return admission.Resources{}, err
 			}

@@ -55,6 +55,10 @@ const activeBackendStates = ACTIVE_BACKEND_STATES.map(
 	expression: '"targetRevision" > 0',
 })
 @Check({
+	name: 'CHK_exposure_backend_dns_attempt',
+	expression: '"dnsAttempt" >= 0',
+})
+@Check({
 	name: 'CHK_exposure_backend_protocol',
 	expression: NETWORKING_DATABASE_CHECK.backendProtocol,
 })
@@ -310,6 +314,22 @@ export class ExposureBackend {
 		nullable: true,
 	})
 	dnsActivatedAt: Date | null;
+
+	@Property({
+		type: 'integer',
+		columnType: 'integer',
+		fieldName: 'dnsAttempt',
+		default: 0,
+	})
+	dnsAttempt: number = 0;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'dnsRetryAt',
+		nullable: true,
+	})
+	dnsRetryAt: Date | null;
 
 	@Property({
 		type: 'datetime',

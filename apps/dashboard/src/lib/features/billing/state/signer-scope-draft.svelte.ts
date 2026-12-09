@@ -14,11 +14,11 @@ import {
 } from '@snapflow/contracts/escrow';
 import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { type Address, getAddress } from 'viem';
+import { parseWholeNumber } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 const MINIMUM_DAYS = 1;
 const MAXIMUM_DAYS = Math.floor(Number(MAX_SIGNER_LIFETIME) / SECONDS_PER_DAY);
-const DAYS_PATTERN = /^\d+$/;
 
 export const INVALID_HOURLY_CAP =
 	'Enter the hourly limit as a dollar amount per hour, like 2.50.';
@@ -27,9 +27,7 @@ export const INVALID_SPEND_CAP =
 const INVALID_DAYS = `Enter a whole number of days from ${MINIMUM_DAYS} to ${MAXIMUM_DAYS}.`;
 
 function validDays(value: string): number | null {
-	if (!DAYS_PATTERN.test(value.trim())) return null;
-	const days = Number(value);
-	return days >= MINIMUM_DAYS && days <= MAXIMUM_DAYS ? days : null;
+	return parseWholeNumber(value, MINIMUM_DAYS, MAXIMUM_DAYS);
 }
 
 function suggestedDays(expiry: string, chainNow: string): number {

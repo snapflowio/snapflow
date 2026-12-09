@@ -26,6 +26,7 @@ import { isValidUuid } from '../../common/utils/uuid.util';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service';
 import { SandboxEvents } from '../../sandbox/constants/sandbox-events.constants';
 import { SandboxCreatedEvent } from '../../sandbox/events/sandbox-create.event';
+import { SNAPSHOT_REMOVABLE_STATES } from '../constants/snapshot.constants';
 import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotErrorCode } from '../enums/snapshot-error-code.enum';
 import { SnapshotSortField } from '../enums/snapshot-sort-field.enum';
@@ -69,6 +70,7 @@ export class SnapshotService {
 
 		await this.snapshotRepository.update(snapshotId, {
 			updateData: { state: SnapshotState.REMOVING },
+			from: SNAPSHOT_REMOVABLE_STATES,
 		});
 	}
 

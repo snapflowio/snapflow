@@ -14,8 +14,11 @@ import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { millisecondsBetween } from '../../common/utils/time.util';
+import { isTransientDatabaseError } from '../../infra/database/utils/serializable-transaction.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
+import { isRedisUnavailableError } from '../../infra/redis/utils/redis-unavailable.util';
 import { JobConflictException } from '../../machine-job/exceptions/job-conflict.exception';
+import { isTransientPlatformError } from '../../machine-job/utils/transient-error.util';
 import { SandboxEvents } from '../constants/sandbox-events.constants';
 import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
@@ -169,19 +172,29 @@ export class SandboxManager extends TrackedJobs {
 			return;
 		}
 
+		if (
+			isTransientDatabaseError(error) ||
+			isRedisUnavailableError(error) ||
+			isTransientPlatformError(error)
+		) {
+			this.logger.warn(
+				`Transient error processing desired state for sandbox ${sandbox.id}, retrying on the next sync`,
+				error
+			);
+			return;
+		}
+
 		this.logger.error(
 			`Error processing desired state for sandbox ${sandbox.id}:`,
 			error
 		);
 
-		const { recoverable, errorReason } = sanitizeSandboxError(error);
-
 		try {
 			await this.sandboxRepository.updateWhere(sandbox.id, {
 				updateData: {
 					state: SandboxState.ERROR,
-					errorReason,
-					recoverable,
+					errorReason: sanitizeSandboxError(error),
+					recoverable: false,
 				},
 				whereCondition: {
 					state: sandbox.state,

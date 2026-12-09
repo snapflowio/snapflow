@@ -16,21 +16,19 @@ package forks
 
 import (
 	"context"
-	"fmt"
-	"os"
 
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/vm"
 )
 
-func (m *Manager) PrepareSnapshot(ctx context.Context, sourceID string, target vm.Spec, assets vm.Assets) (bool, error) {
+func (m *Manager) PrepareSnapshot(ctx context.Context, sourceID string, target vm.Spec, assets vm.Assets) error {
 	snapshotPath := m.config.Paths.InstanceLatestSnapshot(target.ID)
 	if err := m.config.Launcher.PrepareSnapshotDirectory(target.ID, snapshotPath); err != nil {
-		return false, err
+		return err
 	}
 	targetConfig, err := m.config.Launcher.HypervisorConfig(ctx, target, assets)
 	if err != nil {
-		return false, err
+		return err
 	}
 	request := cloudhypervisor.ForkPrepareRequest{
 		SnapshotPath:  snapshotPath,
@@ -38,15 +36,5 @@ func (m *Manager) PrepareSnapshot(ctx context.Context, sourceID string, target v
 		TargetDataDir: m.config.Paths.InstanceDir(target.ID),
 		Target:        targetConfig,
 	}
-	result, err := cloudhypervisor.PrepareFork(ctx, request)
-	if err != nil {
-		return false, err
-	}
-	if result.Prepared {
-		return true, nil
-	}
-	if err := os.RemoveAll(snapshotPath); err != nil {
-		return false, fmt.Errorf("remove incompatible fork snapshot: %w", err)
-	}
-	return false, nil
+	return cloudhypervisor.PrepareFork(ctx, request)
 }

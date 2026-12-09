@@ -16,6 +16,11 @@ import {
 	getSessionFromCtx,
 } from 'better-auth/api';
 import { RETRY_AFTER_HEADER } from '../../../common/constants/header.constants';
+import {
+	classifyException,
+	isTransientInfrastructureError,
+} from '../../../common/utils/error/classify-exception.util';
+import { apiErrorBody } from '../../../common/utils/error/http-exception-response.util';
 import { TRANSIENT_DATABASE_RETRY_AFTER_SECONDS } from '../../../infra/database/constants/transaction-retry.constants';
 import {
 	guardOrganizationRequest,
@@ -95,7 +100,7 @@ export function createAuthHooks(
 						},
 					});
 				}
-				return;
+				return transientFailureResponse(context, returned);
 			}
 			if (SECOND_FACTOR_STEP_UP_PATHS.has(context.path)) {
 				await markSecondFactorVerified(context);
@@ -264,6 +269,32 @@ function logServerError(path: string, error: APIError): void {
 	authRequestLogger.error(
 		`Auth endpoint ${path} failed with ${error.statusCode}: ${error.message}`,
 		error.stack
+	);
+}
+
+function transientFailureResponse(
+	context: AuthMiddlewareContext,
+	error: APIError
+): Response | undefined {
+	if (
+		error.statusCode < HttpStatus.INTERNAL_SERVER_ERROR ||
+		!isTransientInfrastructureError(error.cause)
+	) {
+		return undefined;
+	}
+	const classified = classifyException(error);
+	const requestUrl = context.request ? new URL(context.request.url) : null;
+	const path = requestUrl
+		? `${requestUrl.pathname}${requestUrl.search}`
+		: context.path;
+	return Response.json(
+		apiErrorBody(path, classified.statusCode, classified.body),
+		{
+			status: classified.statusCode,
+			headers: classified.retryAfterSeconds
+				? { [RETRY_AFTER_HEADER]: String(classified.retryAfterSeconds) }
+				: undefined,
+		}
 	);
 }
 

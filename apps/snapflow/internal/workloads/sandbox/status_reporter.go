@@ -10,6 +10,7 @@ package sandbox
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -23,10 +24,10 @@ import (
 )
 
 const (
-	maximumStatusesPerReport = 100
-	maximumReportBytes       = 96 * 1024
-	reportEnvelopeAllowance  = 256
-	statusSeparatorAllowance = 2
+	statusReportSchema         = "SandboxObservedStatusReport"
+	statusReportStatusProperty = "statuses"
+	reportEnvelopeAllowance    = 256
+	statusSeparatorAllowance   = 2
 )
 
 type statusReporter struct {
@@ -38,6 +39,7 @@ type statusReporter struct {
 	local    *LocalRuntimes
 	document func() *apiclient.MachineSandboxDesiredState
 	trigger  chan struct{}
+	limit    int
 }
 
 func (reporter *statusReporter) request() {
@@ -76,18 +78,20 @@ func (reporter *statusReporter) report(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	reports, err := chunkStatuses(document.Revision, statuses)
+	reports, err := reporter.chunk(ctx, document.Revision, statuses)
 	if err != nil {
 		return err
 	}
+	var failures []error
 	for _, report := range reports {
 		result, err := reportStatus(ctx, reporter.client, report)
 		if err != nil {
-			return err
+			failures = append(failures, err)
+			continue
 		}
 		reporter.apply(ctx, document.Revision, result)
 	}
-	return nil
+	return errors.Join(failures...)
 }
 
 func (reporter *statusReporter) collect(
@@ -159,7 +163,11 @@ func (reporter *statusReporter) apply(ctx context.Context, revision int64, resul
 	}
 }
 
-func chunkStatuses(revision int64, statuses []apiclient.SandboxObservedStatus) ([]apiclient.SandboxObservedStatusReport, error) {
+func (reporter *statusReporter) chunk(
+	ctx context.Context,
+	revision int64,
+	statuses []apiclient.SandboxObservedStatus,
+) ([]apiclient.SandboxObservedStatusReport, error) {
 	var reports []apiclient.SandboxObservedStatusReport
 	var current []apiclient.SandboxObservedStatus
 	size := reportEnvelopeAllowance
@@ -169,7 +177,12 @@ func chunkStatuses(revision int64, statuses []apiclient.SandboxObservedStatus) (
 			return nil, fmt.Errorf("encode sandbox %s observed status: %w", status.SandboxId, err)
 		}
 		statusSize := len(encoded) + statusSeparatorAllowance
-		if len(current) == maximumStatusesPerReport || (len(current) > 0 && size+statusSize > maximumReportBytes) {
+		if reportEnvelopeAllowance+statusSize > control.ReportBodyBudget {
+			reporter.log.WarnContext(ctx, "Skipped a sandbox status larger than one report allows",
+				"sandbox_id", status.SandboxId, "bytes", statusSize, "budget", control.ReportBodyBudget)
+			continue
+		}
+		if len(current) == reporter.limit || (len(current) > 0 && size+statusSize > control.ReportBodyBudget) {
 			reports = append(reports, apiclient.SandboxObservedStatusReport{DesiredStateRevision: revision, Statuses: current})
 			current, size = nil, reportEnvelopeAllowance
 		}

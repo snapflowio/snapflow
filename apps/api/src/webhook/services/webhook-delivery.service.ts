@@ -31,6 +31,7 @@ import { WebhookDeliveryAttempt } from '../entities/webhook-delivery-attempt.ent
 import { WebhookMessage } from '../entities/webhook-message.entity';
 import { WebhookAttemptTrigger } from '../enums/webhook-attempt-trigger.enum';
 import { WebhookDeliveryStatus } from '../enums/webhook-delivery-status.enum';
+import { webhookDeliveryFilter } from '../queries/webhook-delivery-filter.query';
 import { WebhookEndpointService } from './webhook-endpoint.service';
 
 @Injectable()
@@ -54,7 +55,7 @@ export class WebhookDeliveryService {
 			where: {
 				organizationId,
 				endpointId: tenantScopedRelationKey(endpointId, organizationId),
-				...(query.status ? { status: query.status } : {}),
+				...webhookDeliveryFilter(query),
 			},
 			orderBy: { createdAt: 'DESC', id: 'DESC' },
 			limit: query.limit,

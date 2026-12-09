@@ -57,7 +57,7 @@ func (r backupRemote) Put(ctx context.Context, rawURL string, body io.ReaderAt, 
 	if err != nil {
 		return fmt.Errorf("backup upload URL: %w", err)
 	}
-	_, err = retryTransfer(ctx, func() (struct{}, error) {
+	_, err = transfer.Retry(ctx, func() (struct{}, error) {
 		return struct{}{}, r.putOnce(ctx, target, io.NewSectionReader(body, 0, sizeBytes), sizeBytes)
 	})
 	return err
@@ -88,7 +88,7 @@ func (r backupRemote) Get(ctx context.Context, rawURL string, limitBytes int64) 
 	if err != nil {
 		return nil, fmt.Errorf("backup download URL: %w", err)
 	}
-	return retryTransfer(ctx, func() ([]byte, error) {
+	return transfer.Retry(ctx, func() ([]byte, error) {
 		return r.getOnce(ctx, target, limitBytes)
 	})
 }
@@ -165,7 +165,7 @@ type rangeBody struct {
 }
 
 func statusError(response *http.Response, action string) error {
-	return classifyStatus(response.StatusCode, errors.Join(
+	return transfer.ClassifyStatus(response, errors.Join(
 		fmt.Errorf("%s: object store returned %s", action, response.Status),
 		fileio.Close(response.Body, action+" response"),
 	))

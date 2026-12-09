@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/forks"
@@ -30,11 +29,10 @@ import (
 	"github.com/snapflowio/microvm-go/internal/templates"
 )
 
-func (vms TemplateVMs) PrepareMember(ctx context.Context, keyID string, key templates.Key, seedID string) (templates.Member, error) {
-	memberID := uuid.NewString()
+func (vms TemplateVMs) PrepareMember(ctx context.Context, memberID, keyID string, key templates.Key, seedID string) (templates.Member, error) {
 	target := microvm.ForkRequest{ID: memberID, AssignmentGeneration: templates.SeedGeneration}
 	if err := vms.manager.forkTemplate(ctx, keyID, key, seedID, target, forks.Options{AvailableCapacity: true}); err != nil {
-		return templates.Member{}, err
+		return templates.Member{}, errors.Join(err, annotate("discard unfinished template pool member", vms.manager.destroyPoolMember(ctx, memberID)))
 	}
 	process, err := vms.manager.restorePoolMember(ctx, keyID, memberID)
 	if err != nil {

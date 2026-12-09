@@ -91,21 +91,15 @@ func (dispatcher *DatagramDispatcher) Dispatch(datagram Datagram) bool {
 		!dispatcher.reserveBytes(len(datagram.Payload)) {
 		return false
 	}
-	copied := Datagram{
-		BackendID:            datagram.BackendID,
-		AssignmentGeneration: datagram.AssignmentGeneration,
-		FlowID:               datagram.FlowID,
-		Payload:              append([]byte(nil), datagram.Payload...),
-	}
 	queue := dispatcher.queues[dispatcher.stripe(datagram)]
 	select {
 	case <-dispatcher.stopped:
-		dispatcher.releaseBytes(len(copied.Payload))
+		dispatcher.releaseBytes(len(datagram.Payload))
 		return false
-	case queue <- copied:
+	case queue <- datagram:
 		return true
 	default:
-		dispatcher.releaseBytes(len(copied.Payload))
+		dispatcher.releaseBytes(len(datagram.Payload))
 		return false
 	}
 }

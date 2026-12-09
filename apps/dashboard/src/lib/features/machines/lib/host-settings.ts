@@ -12,7 +12,6 @@ import type {
 	MachineMaintenanceWindow,
 	MachineOffer,
 } from '@snapflow/api-client';
-import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import {
 	MINUTES_PER_DAY,
 	MINUTES_PER_HOUR,
@@ -28,7 +27,7 @@ import {
 	minutesToClock,
 } from '@snapflow/schemas/machine/utils/maintenance-window.util';
 import { formatTimeLabel } from '#lib/components/ui/chip/chip-time-picker.svelte';
-import { formatCount } from '#lib/utils/format.ts';
+import { formatCount, parseWholeNumber } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 export interface HostSettingsDraft {
@@ -88,15 +87,6 @@ function clockToMinutes(clock: string): number | null {
 	if (!(match?.[1] && match[2])) return null;
 	const minutes = Number(match[1]) * MINUTES_PER_HOUR + Number(match[2]);
 	return minutes < MINUTES_PER_DAY ? minutes : null;
-}
-
-function wholeNumber(value: string): number | null {
-	const trimmed = value.trim();
-	return DECIMAL_STRING_PATTERN.test(trimmed) ? Number(trimmed) : null;
-}
-
-function inRange(value: number | null, minimum: number, maximum: number) {
-	return value !== null && value >= minimum && value <= maximum;
 }
 
 function windowLabel({
@@ -165,11 +155,11 @@ export function hostSettingsErrors(
 	}
 	if (
 		draft.customWindow &&
-		!inRange(
-			wholeNumber(draft.windowDuration),
+		parseWholeNumber(
+			draft.windowDuration,
 			MINIMUM_DURATION_MINUTES,
 			MAXIMUM_DURATION_MINUTES
-		)
+		) === null
 	) {
 		errors.windowDuration = `Use ${MINIMUM_DURATION_MINUTES} to ${MAXIMUM_DURATION_MINUTES} minutes.`;
 	}
@@ -177,7 +167,7 @@ export function hostSettingsErrors(
 		const value = draft[key];
 		if (
 			value.trim() !== '' &&
-			!inRange(wholeNumber(value), MACHINE_OFFER_LIMITS.MINIMUM, maximum)
+			parseWholeNumber(value, MACHINE_OFFER_LIMITS.MINIMUM, maximum) === null
 		) {
 			errors[key] =
 				`Use ${MACHINE_OFFER_LIMITS.MINIMUM} to ${formatCount(maximum)} ${unit}.`;
@@ -192,7 +182,7 @@ function maintenanceWindow(
 	draft: HostSettingsDraft
 ): MachineMaintenanceWindow | null {
 	const startMinuteUtc = clockToMinutes(draft.windowStart);
-	const durationMinutes = wholeNumber(draft.windowDuration);
+	const durationMinutes = parseWholeNumber(draft.windowDuration);
 	if (
 		!draft.customWindow ||
 		startMinuteUtc === null ||
@@ -206,9 +196,9 @@ export function toHostSettings(draft: HostSettingsDraft): MachineHostSettings {
 	return {
 		maintenanceWindow: maintenanceWindow(draft),
 		offer: {
-			vcpus: wholeNumber(draft.vcpus),
-			memoryGiB: wholeNumber(draft.memoryGiB),
-			diskGiB: wholeNumber(draft.diskGiB),
+			vcpus: parseWholeNumber(draft.vcpus),
+			memoryGiB: parseWholeNumber(draft.memoryGiB),
+			diskGiB: parseWholeNumber(draft.diskGiB),
 		},
 		maxUnclaimedFloat: usdInputToMicroUsd(draft.maxUnclaimedFloat),
 	};

@@ -23,7 +23,7 @@ import {
 import { MachineCategory } from '../enums/machine-category.enum';
 import { priceClassFillBasisPoints } from '../queries/price-class-fill.query';
 import { priceClassRatePercentiles } from '../queries/price-class-market.query';
-import { unmetMachineDemandRequests } from '../queries/unmet-demand.query';
+import { unmetMachineDemandOrganizations } from '../queries/unmet-demand.query';
 import { demandAdjustmentBasisPoints } from '../utils/pricing/demand-price-hint.util';
 import { requirePriceClass } from '../utils/pricing/price-class.util';
 
@@ -45,10 +45,10 @@ export class MachineMarketService {
 		const [percentiles, fillBasisPoints, unmetRequests] = await Promise.all([
 			priceClassRatePercentiles(manager, priceClass, machine.id),
 			priceClassFillBasisPoints(manager, category, machine.gpuType),
-			unmetMachineDemandRequests(
+			unmetMachineDemandOrganizations(
 				manager,
+				machine,
 				demandClasses,
-				machine.continent,
 				UNMET_DEMAND.SUMMARY_DAYS
 			),
 		]);

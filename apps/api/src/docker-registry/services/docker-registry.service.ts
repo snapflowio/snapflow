@@ -23,7 +23,10 @@ import { DockerRegistryErrorCode } from '../enums/docker-registry-error-code.enu
 import { RegistryType } from '../enums/registry-type.enum';
 import { DockerRegistryNotFoundException } from '../exceptions/docker-registry-not-found.exception';
 import type { CreateDockerRegistryInput } from '../types/docker-registry.types';
-import { normalizeRegistryUrl } from '../utils/docker-registry-url.util';
+import {
+	normalizeRegistryUrl,
+	registryOrigin,
+} from '../utils/docker-registry-url.util';
 import { EcrCredentialsService } from './access/ecr-credentials.service';
 import { RegistryPasswordCipher } from './access/registry-password-cipher.service';
 import { SnapshotManagerRegistryService } from './snapshot-manager-registry.service';
@@ -126,8 +129,22 @@ export class DockerRegistryService {
 			await this.ecrCredentials.assertCustomerRole(updateDto);
 		}
 
+		const url = normalizeRegistryUrl(updateDto.url);
+		const origin = registryOrigin(url);
+		if (
+			!updateDto.password &&
+			(origin === null || origin !== registryOrigin(registry.url))
+		) {
+			throw new BadRequestException(
+				apiError(
+					DockerRegistryErrorCode.PASSWORD_REQUIRED,
+					'Enter the registry password again when you change its URL.'
+				)
+			);
+		}
+
 		registry.name = updateDto.name;
-		registry.url = normalizeRegistryUrl(updateDto.url);
+		registry.url = url;
 		registry.username = updateDto.username;
 		if (updateDto.password) {
 			this.passwords.seal(registry, updateDto.password);

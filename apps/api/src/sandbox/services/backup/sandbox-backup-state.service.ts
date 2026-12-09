@@ -9,13 +9,10 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { MachineService } from '../../../machine/services/machine.service';
 import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { hasTransientNetworkCode } from '../../../machine-job/utils/transient-error.util';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { Sandbox } from '../../entities/sandbox.entity';
-import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
-import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxConflictException } from '../../exceptions/sandbox-conflict.exception';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { sanitizeSandboxError } from '../../utils/sanitize-error.util';
@@ -40,8 +37,7 @@ export class SandboxBackupStateService {
 
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly sandboxRepository: SandboxRepository,
-		private readonly machineService: MachineService
+		private readonly sandboxRepository: SandboxRepository
 	) {}
 
 	async update(
@@ -71,17 +67,11 @@ export class SandboxBackupStateService {
 	}
 
 	async recordFailure(sandbox: Sandbox, error: unknown): Promise<void> {
-		const { recoverable, errorReason } = sanitizeSandboxError(error);
-		const isArchiveFlow = sandbox.desiredState === SandboxDesiredState.ARCHIVED;
-		const isOnDrainingMachine = await this.machineIsDraining(sandbox);
 		await this.update(sandbox.id, BackupState.ERROR, {
-			backupErrorReason: errorReason,
+			backupErrorReason: sanitizeSandboxError(error),
 			backupErrorCode: apiBackupErrorCode(error),
-			recoverable: recoverable && (isArchiveFlow || isOnDrainingMachine),
+			recoverable: false,
 		});
-		if (isOnDrainingMachine && recoverable) {
-			await this.markSandboxErrored(sandbox, errorReason);
-		}
 	}
 
 	async markInProgressIfPending(sandboxId: string): Promise<void> {
@@ -96,22 +86,5 @@ export class SandboxBackupStateService {
 				`Skipping InProgress transition for sandbox ${sandboxId}: backup no longer PENDING`
 			);
 		}
-	}
-
-	private async machineIsDraining(sandbox: Sandbox): Promise<boolean> {
-		if (!sandbox.machineId) return false;
-		const machine = await this.machineService.findOne(sandbox.machineId);
-		return machine?.draining === true;
-	}
-
-	private async markSandboxErrored(
-		sandbox: Sandbox,
-		errorReason: string | null
-	): Promise<void> {
-		if (sandbox.state === SandboxState.ERROR) return;
-		await this.sandboxRepository.updateWhere(sandbox.id, {
-			updateData: { state: SandboxState.ERROR, errorReason },
-			whereCondition: { state: sandbox.state },
-		});
 	}
 }

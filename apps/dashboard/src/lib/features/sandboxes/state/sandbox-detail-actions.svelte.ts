@@ -61,6 +61,7 @@ import {
 	sandboxDetailTabs,
 	TERMINAL_TAB_ROUTE,
 } from '#lib/features/sandboxes/lib/sandbox-detail-tabs.ts';
+import { liveForks } from '#lib/features/sandboxes/lib/sandbox-recovery.ts';
 import {
 	canDeleteSandbox,
 	canRunSandboxLifecycleAction,
@@ -151,13 +152,18 @@ export class SandboxDetailActions {
 		this.deleteOpen ? (this.sandbox ?? null) : null
 	);
 	readonly overviewInTabs = $derived(!this.#isDesktop.current);
+	readonly #liveForkCount = $derived(
+		this.#detail.forksQuery.data
+			? liveForks(this.#detail.forksQuery.data.forks).length
+			: undefined
+	);
 	readonly tabs = $derived(
 		sandboxDetailTabs({
 			sandboxId: this.#detail.sandboxId,
 			canWrite: this.#detail.canWrite,
 			wide: this.#isDesktop.current,
 			routeId: page.route.id,
-			recoveryCount: this.#detail.forksQuery.data?.forks.length,
+			recoveryCount: this.#liveForkCount,
 		})
 	);
 	readonly #primaryAction = $derived(
@@ -289,7 +295,7 @@ export class SandboxDetailActions {
 				label: 'Fork tree',
 				icon: ListTree,
 				separated: true,
-				onSelect: () => void recovery.forkTree.open(),
+				onSelect: recovery.forkTree.open,
 			},
 			{
 				label: 'Build logs',
@@ -317,8 +323,7 @@ export class SandboxDetailActions {
 				label: 'Delete sandbox and forks',
 				icon: Trash,
 				destructive: true,
-				visible:
-					canDelete && (this.#detail.forksQuery.data?.forks.length ?? 0) > 0,
+				visible: canDelete && (this.#liveForkCount ?? 0) > 0,
 				disabled: this.#detail.pending,
 				disabledReason: SANDBOX_ACTION_PENDING_REASON,
 				onSelect: () => void recovery.recursiveDelete.open(),

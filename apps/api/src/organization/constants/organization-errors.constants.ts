@@ -41,6 +41,10 @@ export const ORGANIZATION_ERROR = {
 		code: 'ORGANIZATION_BASE_ROLE_REQUIRED',
 		message: 'Assign exactly one of the owner, admin or member roles',
 	},
+	CREATION_LIMIT_REACHED: {
+		code: 'YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS',
+		message: 'You have reached the maximum number of organizations',
+	},
 	CONTEXT_CHANGED: {
 		code: 'ORGANIZATION_CONTEXT_CHANGED',
 		message:

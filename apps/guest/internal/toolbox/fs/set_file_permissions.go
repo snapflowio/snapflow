@@ -16,12 +16,14 @@ import (
 	"strconv"
 
 	"github.com/labstack/echo/v5"
+	"golang.org/x/sys/unix"
 )
 
 const (
-	octalBase      = 8
-	modeBits       = 32
-	unchangedOwner = -1
+	octalBase       = 8
+	modeBits        = 32
+	maximumModeBits = 0o7777
+	unchangedOwner  = -1
 )
 
 // @Summary		Set file permissions
@@ -50,10 +52,10 @@ func SetFilePermissions(c *echo.Context) error {
 	if !fileInfo.IsDir() && !fileInfo.Mode().IsRegular() {
 		return badRequest("path must be a regular file or directory")
 	}
-	if err := applyMode(absPath, c.QueryParam("mode")); err != nil {
+	if err := applyOwnership(absPath, c.QueryParam("owner"), c.QueryParam("group")); err != nil {
 		return err
 	}
-	if err := applyOwnership(absPath, c.QueryParam("owner"), c.QueryParam("group")); err != nil {
+	if err := applyMode(absPath, c.QueryParam("mode")); err != nil {
 		return err
 	}
 	return c.NoContent(http.StatusOK)
@@ -67,7 +69,10 @@ func applyMode(path, mode string) error {
 	if err != nil {
 		return badRequest("invalid mode format")
 	}
-	if err := os.Chmod(path, os.FileMode(parsed)); err != nil {
+	if parsed > maximumModeBits {
+		return badRequest(fmt.Sprintf("mode must be an octal value up to %o", maximumModeBits))
+	}
+	if err := unix.Chmod(path, uint32(parsed)); err != nil {
 		return badRequest(fmt.Sprintf("failed to change mode: %v", err))
 	}
 	return nil

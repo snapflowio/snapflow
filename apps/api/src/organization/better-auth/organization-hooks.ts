@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { getCurrentAuthEndpointContext } from '@better-auth/core/context';
 import type { EventEmitter2 } from '@nestjs/event-emitter';
 import {
 	parseOrganizationRoles,
@@ -22,11 +23,15 @@ import type { OrganizationService } from '../services/organization.service';
 import type { OrganizationQuotaTierService } from '../services/organization-quota-tier.service';
 import { countBaseRoles } from '../utils/organization-permissions.util';
 import { isSuspensionActive } from '../utils/organization-suspension.util';
+import { softDeleteOrganization } from './organization-deletion';
 
 type OrganizationHooks = NonNullable<OrganizationOptions['organizationHooks']>;
 
 export interface OrganizationHookDependencies {
-	organizations: Pick<OrganizationService, 'findOne'>;
+	organizations: Pick<
+		OrganizationService,
+		'findOne' | 'releaseOverCreationLimit'
+	>;
 	quotaTiers: Pick<OrganizationQuotaTierService, 'initializeById'>;
 	eventEmitter: EventEmitter2;
 }
@@ -95,8 +100,24 @@ export function createOrganizationHooks(
 			assertSlugNotReserved(organization.slug);
 			return { data: { ...organization, createdBy: user.id } };
 		},
-		afterCreateOrganization: ({ organization }) =>
-			quotaTiers.initializeById(organization.id),
+		afterCreateOrganization: async ({ organization, user }) => {
+			const released = await organizations.releaseOverCreationLimit(
+				user.id,
+				() =>
+					softDeleteOrganization(
+						getCurrentAuthEndpointContext().context,
+						eventEmitter,
+						organization.id
+					)
+			);
+			if (released) {
+				throw APIError.from(
+					'FORBIDDEN',
+					ORGANIZATION_ERROR.CREATION_LIMIT_REACHED
+				);
+			}
+			await quotaTiers.initializeById(organization.id);
+		},
 		beforeUpdateOrganization: async ({ organization }) => {
 			assertSlugNotReserved(organization.slug);
 		},

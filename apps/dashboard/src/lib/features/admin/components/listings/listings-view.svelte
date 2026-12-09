@@ -27,6 +27,11 @@ import {
 	adminListingsInfiniteQueryOptions,
 	updateMachineTierMutationOptions,
 } from '#lib/api/admin/listings.ts';
+import {
+	CURSOR_PAGE_SIZE,
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import PanelSection from '#lib/components/detail/panel-section.svelte';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
@@ -57,16 +62,15 @@ import {
 	adminFilterOptions,
 } from '#lib/features/admin/lib/admin-filters.ts';
 import {
-	ADMIN_PAGE_SIZE,
 	ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
-	adminCursorPages,
-	adminPageItems,
+	adminServerSort,
 	copyId,
 } from '#lib/features/admin/lib/admin-list.ts';
 import { adminTableError } from '#lib/features/admin/lib/admin-load-error.ts';
 import {
 	LISTING_FILTER_KEYS,
 	LISTING_FLAG_LABELS,
+	LISTING_SORT_FIELDS,
 	LISTING_SORT_OPTIONS,
 	LISTING_TIER_OPTIONS,
 	listingApprovalLabel,
@@ -82,7 +86,6 @@ import { AdminListControls } from '#lib/features/admin/state/admin-list-controls
 import type { AdminViewSwitch } from '#lib/features/admin/state/admin-view-param.svelte.ts';
 import {
 	MACHINE_TIER_LABELS,
-	MACHINE_TIER_ORDER,
 	tierBadgeVariant,
 } from '#lib/features/listings/lib/listing-format.ts';
 import {
@@ -126,18 +129,23 @@ const controls = new AdminListControls(params, {
 });
 const listingsQuery = createInfiniteQuery(() => ({
 	...adminListingsInfiniteQueryOptions({
-		limit: ADMIN_PAGE_SIZE,
+		limit: CURSOR_PAGE_SIZE,
 		query: params.current.q.trim() || undefined,
 		tiers: params.current.tier,
 		flags: params.current.flags,
+		...adminServerSort(
+			LISTING_SORT_FIELDS,
+			params.current.sort,
+			params.current.dir
+		),
 	}),
-	...adminCursorPages,
+	...cursorPages,
 	placeholderData: keepPreviousData,
 }));
 const updateTier = createMutation(() => updateMachineTierMutationOptions());
 let editing = $state.raw<AdminListing | null>(null);
 
-const listings = $derived(adminPageItems(listingsQuery.data));
+const listings = $derived(cursorPageItems(listingsQuery.data));
 const listingsById = $derived(
 	new Map(listings.map((listing) => [listing.machineId, listing]))
 );
@@ -154,7 +162,7 @@ const columns = [
 		meta: NAME_COLUMN,
 		cell: ({ row }) => renderSnippet(machineCell, row.original),
 	}),
-	column.accessor((listing) => MACHINE_TIER_ORDER.indexOf(listing.tier), {
+	column.accessor('tier', {
 		id: 'tier',
 		header: 'Tier',
 		meta: TAG_COLUMN,
@@ -191,7 +199,7 @@ const columns = [
 				label: rentedPercentLabel(row.original.utilization.lastWeek),
 			}),
 	}),
-	column.accessor((listing) => listing.measuredAt ?? '', {
+	column.accessor('measuredAt', {
 		id: 'measured',
 		header: 'Measured',
 		meta: { ...TIME_COLUMN, visibleFrom: 'xl' },
@@ -393,6 +401,7 @@ function listingRowActions(machineId: string): ResourceRowAction[] {
 		rowLabel={(listing) => listing.machineId}
 		sort={controls.sort}
 		sortConfig={controls.sortConfig}
+		sortedByServer
 		selectedRowId={panel.openId}
 		isLoading={listingsQuery.isLoading}
 		isFetching={listingsQuery.isRefetching}

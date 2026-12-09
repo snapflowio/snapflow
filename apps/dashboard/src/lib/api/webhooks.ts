@@ -11,6 +11,7 @@ import {
 	type CreateWebhookEndpoint,
 	createWebhookEndpoint,
 	deleteWebhookEndpoint,
+	type ListWebhookDeliveriesData,
 	listWebhookEndpoints,
 	resendWebhookDelivery,
 	rotateWebhookEndpointSecret,
@@ -18,7 +19,6 @@ import {
 	type UpdateWebhookEndpoint,
 	updateWebhookEndpoint,
 	type WebhookDelivery,
-	type WebhookDeliveryStatus,
 	type WebhookEndpoint,
 } from '@snapflow/api-client';
 import {
@@ -28,9 +28,10 @@ import {
 	listWebhookEndpointsQueryKey,
 } from '@snapflow/api-client/svelte-query';
 import { mutationOptions } from '@tanstack/svelte-query';
-import { allPagesOptions } from '#lib/api/client/cursor-pagination.ts';
-
-const WEBHOOK_DELIVERY_PAGE_SIZE = 50;
+import {
+	allPagesOptions,
+	CURSOR_PAGE_SIZE,
+} from '#lib/api/client/cursor-pagination.ts';
 
 export interface WebhookEndpointChange {
 	endpoint: WebhookEndpoint;
@@ -53,13 +54,18 @@ export function allWebhookEndpointsQueryOptions() {
 	);
 }
 
+export type WebhookDeliveryFilters = Omit<
+	NonNullable<ListWebhookDeliveriesData['query']>,
+	'cursor' | 'limit'
+>;
+
 export function webhookDeliveriesInfiniteQueryOptions(
 	endpointId: string,
-	status: WebhookDeliveryStatus | undefined
+	filters: WebhookDeliveryFilters
 ) {
 	return listWebhookDeliveriesInfiniteOptions({
 		...endpointPath(endpointId),
-		query: { limit: WEBHOOK_DELIVERY_PAGE_SIZE, status },
+		query: { limit: CURSOR_PAGE_SIZE, ...filters },
 	});
 }
 

@@ -70,8 +70,10 @@ export const PAYMENT_HOLDABLE_STATES: ReadonlySet<SandboxState> = new Set([
 	...STARTING_STATES,
 ]);
 
-export const UNEXPECTED_STOP_LIFECYCLES: ReadonlySet<SandboxLifecycle> =
-	new Set([SandboxLifecycle.STARTED, SandboxLifecycle.PAUSED]);
+export const RUNNING_LIFECYCLES: ReadonlySet<SandboxLifecycle> = new Set([
+	SandboxLifecycle.STARTED,
+	SandboxLifecycle.PAUSED,
+]);
 
 export const UNEXPECTED_STOP_IGNORED_STATES: ReadonlySet<SandboxState> =
 	new Set([
@@ -132,6 +134,9 @@ export const START_RETRY_ERROR_CODES: ReadonlySet<JobErrorCode> = new Set([
 	JobErrorCode.DEADLINE_EXCEEDED,
 ]);
 
+export const MACHINE_EXCLUDING_START_ERROR_CODES: ReadonlySet<JobErrorCode> =
+	new Set([JobErrorCode.DEADLINE_EXCEEDED]);
+
 export const TIMED_OUT_START_ATTEMPTS = 3;
 
 export const RELOCATABLE_CREATE_SOURCES: ReadonlySet<SandboxSourceKind> =
@@ -151,6 +156,11 @@ export const PENDING_DESTROYABLE_STATES: ReadonlySet<SandboxState> = new Set([
 	SandboxState.STOPPED,
 	SandboxState.PAUSED,
 ]);
+
+export const PLACEMENT_WAITING_STATES: readonly SandboxState[] = [
+	SandboxState.PENDING_BUILD,
+	SandboxState.PENDING_PLACEMENT,
+];
 
 export const ATTACHMENT_RELEASING_STATES: ReadonlySet<SandboxState> = new Set([
 	SandboxState.DESTROYED,

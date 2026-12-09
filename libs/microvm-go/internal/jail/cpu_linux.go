@@ -16,47 +16,17 @@
 
 package jail
 
-import (
-	"fmt"
-	"os"
-	"path"
-	"path/filepath"
-	"strconv"
-	"strings"
-)
+import "path/filepath"
 
 const (
-	cpuStatFile    = "cpu.stat"
-	cpuUsageField  = "usage_usec"
-	cgroupRootPath = "/"
+	cpuStatFile   = "cpu.stat"
+	cpuUsageField = "usage_usec"
 )
 
 func CPUUsageMicros(pid int) (uint64, error) {
-	cgroup, err := processCgroup(pid)
+	scope, err := scopeCgroup(pid)
 	if err != nil {
 		return 0, err
 	}
-	for !strings.HasPrefix(path.Base(cgroup), scopePrefix) {
-		if cgroup == cgroupRootPath || cgroup == "" {
-			return 0, fmt.Errorf("process %d is not inside a microVM scope", pid)
-		}
-		cgroup = path.Dir(cgroup)
-	}
-	statistics := filepath.Join(cgroupMountRoot, cgroup, cpuStatFile)
-	data, err := os.ReadFile(statistics)
-	if err != nil {
-		return 0, fmt.Errorf("read CPU statistics: %w", err)
-	}
-	for line := range strings.Lines(string(data)) {
-		name, value, found := strings.Cut(strings.TrimSpace(line), " ")
-		if !found || name != cpuUsageField {
-			continue
-		}
-		usage, err := strconv.ParseUint(value, eventCountBase, eventCountBits)
-		if err != nil {
-			return 0, fmt.Errorf("parse %s in %s: %w", cpuUsageField, statistics, err)
-		}
-		return usage, nil
-	}
-	return 0, fmt.Errorf("%s has no %s", statistics, cpuUsageField)
+	return readCounter(filepath.Join(scope, cpuStatFile), cpuUsageField)
 }

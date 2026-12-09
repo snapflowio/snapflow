@@ -34,6 +34,8 @@ export const MACHINE_TIER_ORDER: readonly MachineTier[] = [
 
 export const MACHINE_BROWSE_CANDIDATE_LIMIT = 1_000;
 
+export const MINIMUM_VALUE_PRICE_MICRO_USD = 1n;
+
 export const MACHINE_BENCHMARK_HISTORY_LIMIT = 5;
 
 export const MACHINE_BROWSE_PAGE_LIMIT = { DEFAULT: 25, MAXIMUM: 100 } as const;

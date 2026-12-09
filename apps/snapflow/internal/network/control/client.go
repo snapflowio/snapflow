@@ -77,7 +77,10 @@ func New(cfg Config, instrument Instrument) (*Client, error) {
 	if instrument != nil {
 		transport = instrument(transport)
 	}
-	proof := newProofTransport(transport, cfg.Identity.SigningKey)
+	proof, err := newProofTransport(transport, cfg.Identity.SigningKey)
+	if err != nil {
+		return nil, err
+	}
 	api, err := newAPIClient(normalizedServerURL, cfg.Version, proof, setSourceHeader)
 	if err != nil {
 		return nil, err

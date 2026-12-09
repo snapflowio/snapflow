@@ -22,7 +22,11 @@ import {
 } from '@snapflow/schemas/marketplace/constants/machine-browse.constants';
 import type { ResourceSortOption } from '#lib/components/resource/resource-options.ts';
 import type { ResourceSortDirection } from '#lib/components/resource/table/resource-table-sort.ts';
-import { BASIS_POINTS_PER_PERCENT, PERCENT_SCALE } from '#lib/utils/format.ts';
+import {
+	BASIS_POINTS_PER_PERCENT,
+	PERCENT_SCALE,
+	parseWholeNumber,
+} from '#lib/utils/format.ts';
 import { usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 const DEFAULT_SHAPE_VCPU = 2;
@@ -50,9 +54,7 @@ export const DEFAULT_MACHINE_SHAPE: MachineShapeInput = {
 };
 
 function wholeNumber(value: string, minimum: number): number | undefined {
-	if (!value.trim()) return undefined;
-	const parsed = Number(value);
-	return Number.isInteger(parsed) && parsed >= minimum ? parsed : undefined;
+	return parseWholeNumber(value, minimum) ?? undefined;
 }
 
 export function machineShapeQuery(shape: MachineShapeInput): MachineShapeQuery {

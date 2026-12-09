@@ -28,9 +28,14 @@ const (
 	supportDiskSampleEvery = 30 * time.Second
 )
 
+type DiskSample struct {
+	Support      []Allocation
+	ClaimedBytes uint64
+}
+
 type Records interface {
 	InstanceAllocation(id string) (Resources, error)
-	SupportDiskAllocations() ([]Allocation, error)
+	SampleDisk() (DiskSample, error)
 }
 
 func VolumeID(volumeID string) string {
@@ -52,15 +57,19 @@ func (c *Controller) Refresh(id string) {
 	}
 }
 
-func (c *Controller) SampleSupportDisk() error {
-	allocations, err := c.records.SupportDiskAllocations()
+func (c *Controller) SampleDisk() error {
+	sample, err := c.records.SampleDisk()
 	if err != nil {
 		return err
 	}
-	for _, allocation := range allocations {
+	for _, allocation := range sample.Support {
 		c.Set(allocation.ID, allocation.Resources)
 	}
-	return nil
+	capacity, err := c.probe(sample.ClaimedBytes)
+	if err != nil {
+		return err
+	}
+	return c.updateCapacity(capacity)
 }
 
 func (c *Controller) RequestSample() {
@@ -83,16 +92,8 @@ func (c *Controller) Supervise(ctx context.Context) {
 		case <-ticker.C:
 		case <-c.samples:
 		}
-		if err := errors.Join(c.SampleSupportDisk(), c.refreshCapacity()); err != nil {
+		if err := c.SampleDisk(); err != nil {
 			c.logger.WarnContext(ctx, "could not sample machine disk usage", "error", err)
 		}
 	}
-}
-
-func (c *Controller) refreshCapacity() error {
-	capacity, err := c.probe()
-	if err != nil {
-		return err
-	}
-	return c.updateCapacity(capacity)
 }

@@ -15,6 +15,7 @@ export const SandboxEvents = {
 	STARTED: 'sandbox.started',
 	STOPPED: 'sandbox.stopped',
 	DESTROYED: 'sandbox.destroyed',
+	CAPACITY_RELEASED: 'sandbox.capacity.released',
 	MACHINE_UPDATED: 'sandbox.machine.updated',
 	BACKUP_COMPLETED: 'sandbox.backup.completed',
 	PRICE_INCREASE_SCHEDULED: 'sandbox.price.increase-scheduled',

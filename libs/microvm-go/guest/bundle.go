@@ -321,7 +321,7 @@ func cloneBundle(source Bundle) Bundle {
 	result.Capabilities = slices.Clone(source.Capabilities)
 	result.Components = make([]Manifest, len(source.Components))
 	for index, component := range source.Components {
-		result.Components[index] = cloneManifest(component)
+		result.Components[index] = CloneManifest(component)
 	}
 	return result
 }

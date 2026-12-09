@@ -37,6 +37,10 @@ export function registryEndpoint(url: string): string {
 	return `${scheme}://${trimmed}`;
 }
 
+export function registryOrigin(url: string): string | null {
+	return URL.parse(registryEndpoint(url))?.origin ?? null;
+}
+
 export function registryHost(url: string): string {
 	return trimTrailingSlashes(url.trim().replace(URL_SCHEME_PATTERN, ''));
 }

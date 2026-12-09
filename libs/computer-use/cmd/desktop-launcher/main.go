@@ -42,7 +42,6 @@ const (
 	desktopExecutablePath              = "/components/snapflow-desktop"
 	desktopPluginPath                  = "/components/snapflow-computer-use"
 	desktopProjectDirectoryEnvironment = "SNAPFLOW_DESKTOP_PROJECT_DIR"
-	desktopSandboxUserEnvironment      = "SNAPFLOW_SANDBOX_USER"
 	defaultDesktopUser                 = "root"
 	terminalExecutable                 = "xfce4-terminal"
 	workloadShellMode                  = "workload-shell"
@@ -124,8 +123,8 @@ func runDesktopDriver() error {
 	environment = setEnvironment(environment, "PWD", desktopWorkspace)
 	environment = setEnvironment(
 		environment,
-		desktopSandboxUserEnvironment,
-		deployment.EnvironmentOr(desktopSandboxUserEnvironment, defaultDesktopUser),
+		guestspec.SandboxUserEnvironment,
+		deployment.EnvironmentOr(guestspec.SandboxUserEnvironment, defaultDesktopUser),
 	)
 	return syscall.Exec(desktopPluginPath, []string{desktopPluginPath}, environment)
 }

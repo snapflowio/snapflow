@@ -32,6 +32,8 @@ const (
 	statusCodeNameSeparator = "_"
 )
 
+var statusCodeNamePattern = regexp.MustCompile(`[^A-Za-z0-9]+`)
+
 type Fallback func(ctx *echo.Context, err error) Response
 
 func NewHandler(fallback Fallback) echo.HTTPErrorHandler {
@@ -83,7 +85,7 @@ func statusCodeName(statusCode int) string {
 	if name == "" {
 		return unknownStatusCodeName
 	}
-	return strings.ToUpper(regexp.MustCompile(`[^A-Za-z0-9]+`).ReplaceAllString(name, statusCodeNameSeparator))
+	return strings.ToUpper(statusCodeNamePattern.ReplaceAllString(name, statusCodeNameSeparator))
 }
 
 func logError(ctx *echo.Context, response Response) {

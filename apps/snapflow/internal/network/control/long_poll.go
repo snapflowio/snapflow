@@ -14,4 +14,5 @@ const (
 	longPollReadMargin = 10 * time.Second
 	LongPollTimeout    = LongPollWait + longPollReadMargin
 	ReportInterval     = 30 * time.Second
+	ReportBodyBudget   = 96 * 1024
 )

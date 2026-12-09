@@ -21,6 +21,7 @@ import type {
 	JobProjection,
 	JobTypeProjector,
 } from '../../machine-job/types/job-projection.types';
+import { SNAPSHOT_CREATING_STATES } from '../constants/snapshot.constants';
 import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 import {
@@ -195,6 +196,7 @@ export class SnapshotJobProjector implements JobTypeProjector {
 	): Promise<void> {
 		await this.snapshotRepository.update(snapshot.id, {
 			updateData: { state, errorReason },
+			from: SNAPSHOT_CREATING_STATES,
 		});
 	}
 }

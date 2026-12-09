@@ -43,10 +43,7 @@ const CODE_FIELD_COPY = {
 import { SECURITY_SETTINGS_LINK } from '#lib/api/admin/mfa.ts';
 import { adminMfaStepUp } from '#lib/api/admin/mfa-step-up.svelte.ts';
 import { signInWithPasskey } from '#lib/api/auth/sign-in.ts';
-import {
-	verifyBackupCodeStepUp,
-	verifyTotpStepUp,
-} from '#lib/api/auth/two-factor.ts';
+import { verifyBackupCode, verifyTotp } from '#lib/api/auth/two-factor.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
@@ -87,9 +84,7 @@ async function verifyWith(operation: () => Promise<unknown>) {
 }
 
 const verifyCode = () =>
-	verifyWith(() =>
-		isTotp ? verifyTotpStepUp(code) : verifyBackupCodeStepUp(code.trim())
-	);
+	verifyWith(() => (isTotp ? verifyTotp(code) : verifyBackupCode(code.trim())));
 
 const verifyPasskey = () => verifyWith(signInWithPasskey);
 

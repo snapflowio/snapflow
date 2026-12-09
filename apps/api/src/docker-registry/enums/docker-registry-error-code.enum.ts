@@ -12,4 +12,5 @@ export enum DockerRegistryErrorCode {
 	LIMIT_REACHED = 'docker_registry_limit_reached',
 	UNAVAILABLE = 'docker_registry_unavailable',
 	ROLE_VERIFICATION_UNAVAILABLE = 'docker_registry_role_verification_unavailable',
+	PASSWORD_REQUIRED = 'docker_registry_password_required',
 }

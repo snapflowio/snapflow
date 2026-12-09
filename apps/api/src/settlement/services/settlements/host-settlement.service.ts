@@ -372,10 +372,11 @@ export class HostSettlementService {
 		);
 		const [nonce, rooms] = await Promise.all([
 			this.chain.withdrawalNonce(withdrawal.host),
-			Promise.all(
-				[...customers].map((customer) =>
-					this.chain.claimRoom(customer, withdrawal.host)
-				)
+			this.chain.claimRoomMany(
+				[...customers].map((customer) => ({
+					customer,
+					host: withdrawal.host,
+				}))
 			),
 		]);
 		if (nonce !== withdrawal.nonce) {

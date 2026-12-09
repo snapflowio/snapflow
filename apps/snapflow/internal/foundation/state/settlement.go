@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/ethereum/go-ethereum/common"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
@@ -29,10 +30,14 @@ type SettlementEscrow struct {
 
 type SettlementChannel struct {
 	Channel    apiclient.MachineSettlementChannel
+	Escrow     EscrowDomain
 	AcceptedAt time.Time
+	UnlistedAt time.Time
 }
 
 func (channel SettlementChannel) ID() string { return channel.Channel.PaymentChannelId.String() }
+
+func (channel SettlementChannel) Listed() bool { return channel.UnlistedAt.IsZero() }
 
 type PaymentHold struct {
 	HeldAt time.Time `json:"heldAt"`
@@ -48,6 +53,12 @@ type SandboxPaymentHold struct {
 func (channel SettlementChannel) validate() error {
 	if (channel.Channel.Voucher == nil) != channel.AcceptedAt.IsZero() {
 		return fmt.Errorf("settlement channel %s must store its voucher with the acceptance time", channel.ID())
+	}
+	if !channel.Listed() && channel.Channel.Voucher == nil {
+		return fmt.Errorf("settlement channel %s is kept unlisted only while it holds a voucher", channel.ID())
+	}
+	if err := channel.Escrow.Validate(); err != nil {
+		return fmt.Errorf("settlement channel %s: %w", channel.ID(), err)
 	}
 	return nil
 }
@@ -133,15 +144,37 @@ func saveSettlementChannel(ctx context.Context, transaction *sql.Tx, channel Set
 	}
 	if _, err := transaction.ExecContext(
 		ctx, `
-		INSERT INTO machine_settlement_channel (payment_channel_id, channel, accepted_at, updated_at)
-		VALUES (?, ?, ?, ?)
+		INSERT INTO machine_settlement_channel (
+			payment_channel_id, escrow_chain_id, escrow_contract, channel, accepted_at, unlisted_at, updated_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(payment_channel_id) DO UPDATE SET
+			escrow_chain_id = excluded.escrow_chain_id,
+			escrow_contract = excluded.escrow_contract,
 			channel = excluded.channel,
 			accepted_at = excluded.accepted_at,
+			unlisted_at = excluded.unlisted_at,
 			updated_at = excluded.updated_at
-	`, channel.ID(), string(encoded), optionalMilliseconds(channel.AcceptedAt), updatedAt,
+	`, channel.ID(), channel.Escrow.ChainID, channel.Escrow.VerifyingContract.Hex(), string(encoded),
+		optionalMilliseconds(channel.AcceptedAt), optionalMilliseconds(channel.UnlistedAt), updatedAt,
 	); err != nil {
 		return fmt.Errorf("save settlement channel %s: %w", channel.ID(), err)
+	}
+	return nil
+}
+
+func (database *Database) ForgetUnlistedChannels(ctx context.Context, paymentChannelIDs []string) error {
+	if len(paymentChannelIDs) == 0 {
+		return nil
+	}
+	encoded, err := json.Marshal(paymentChannelIDs)
+	if err != nil {
+		return fmt.Errorf("encode settled payment channels: %w", err)
+	}
+	if _, err := database.sql.ExecContext(ctx, `
+		DELETE FROM machine_settlement_channel
+		WHERE unlisted_at IS NOT NULL AND payment_channel_id IN (SELECT value FROM json_each(?))
+	`, string(encoded)); err != nil {
+		return fmt.Errorf("forget settled unlisted payment channels: %w", err)
 	}
 	return nil
 }
@@ -181,7 +214,8 @@ func (database *Database) LoadSettlement(ctx context.Context) (*SettlementEscrow
 		return nil, nil, err
 	}
 	channels, err := queryAll(ctx, database, "settlement channels",
-		"SELECT payment_channel_id, channel, accepted_at FROM machine_settlement_channel ORDER BY payment_channel_id",
+		`SELECT payment_channel_id, escrow_chain_id, escrow_contract, channel, accepted_at, unlisted_at
+		FROM machine_settlement_channel ORDER BY payment_channel_id`,
 		scanSettlementChannel)
 	if err != nil {
 		return nil, nil, err
@@ -236,18 +270,23 @@ func InspectSettlement(
 
 func scanSettlementChannel(rows *sql.Rows) (SettlementChannel, error) {
 	var (
-		channel    SettlementChannel
-		channelID  string
-		encoded    string
-		acceptedAt sql.NullInt64
+		channel                SettlementChannel
+		channelID              string
+		escrowContract         string
+		encoded                string
+		acceptedAt, unlistedAt sql.NullInt64
 	)
-	if err := rows.Scan(&channelID, &encoded, &acceptedAt); err != nil {
+	if err := rows.Scan(
+		&channelID, &channel.Escrow.ChainID, &escrowContract, &encoded, &acceptedAt, &unlistedAt,
+	); err != nil {
 		return SettlementChannel{}, fmt.Errorf("read settlement channel: %w", err)
 	}
 	if err := json.Unmarshal([]byte(encoded), &channel.Channel); err != nil {
 		return SettlementChannel{}, fmt.Errorf("decode settlement channel %s: %w", channelID, err)
 	}
+	channel.Escrow.VerifyingContract = common.HexToAddress(escrowContract)
 	channel.AcceptedAt = fromOptionalMilliseconds(acceptedAt)
+	channel.UnlistedAt = fromOptionalMilliseconds(unlistedAt)
 	return channel, nil
 }
 

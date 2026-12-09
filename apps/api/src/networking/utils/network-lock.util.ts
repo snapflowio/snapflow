@@ -17,6 +17,7 @@ import { Edge } from '../entities/edge.entity';
 import { Exposure } from '../entities/exposure.entity';
 import { ExposureBackend } from '../entities/exposure-backend.entity';
 import { MachineEdgeBinding } from '../entities/machine-edge-binding.entity';
+import { EXPOSURE_BACKEND_STATE } from '../enums/exposure-backend-state.enum';
 
 interface NetworkLockScope {
 	machineIds: Iterable<string>;
@@ -122,6 +123,23 @@ export function findLiveBackends(
 			state: { $in: [...ACTIVE_BACKEND_STATES] },
 		},
 		{ orderBy: { createdAt: 'ASC', id: 'ASC' } }
+	);
+}
+
+export function findLiveActiveBackend(
+	manager: EntityManager,
+	exposure: Pick<Exposure, 'id' | 'generation'>,
+	observedAt: Date
+): Promise<ExposureBackend | null> {
+	return manager.findOne(
+		ExposureBackend,
+		{
+			exposureId: exposure.id,
+			exposureGeneration: exposure.generation,
+			state: EXPOSURE_BACKEND_STATE.ACTIVE,
+			leaseExpiresAt: { $gt: observedAt },
+		},
+		{ orderBy: { activatedAt: 'DESC' } }
 	);
 }
 

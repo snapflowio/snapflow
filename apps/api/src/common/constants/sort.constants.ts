@@ -14,3 +14,8 @@ export const QUERY_ORDERS = {
 	[SortDirection.ASC]: QueryOrder.ASC,
 	[SortDirection.DESC]: QueryOrder.DESC,
 } as const satisfies Record<SortDirection, QueryOrder>;
+
+export const NULLS_LAST_QUERY_ORDERS = {
+	[SortDirection.ASC]: QueryOrder.ASC_NULLS_LAST,
+	[SortDirection.DESC]: QueryOrder.DESC_NULLS_LAST,
+} as const satisfies Record<SortDirection, QueryOrder>;

@@ -41,6 +41,7 @@ import {
 	RECOVERY_KIND_OPTIONS,
 	RECOVERY_KINDS,
 } from '#lib/features/wallet/lib/wallet-status.ts';
+import { TRACKING_CLOSE_HINT } from '#lib/features/wallet/lib/wallet-transaction.ts';
 import type { ConnectedWallet } from '#lib/features/wallet/state/connected-wallet.svelte.ts';
 import { RecoverySetup } from '#lib/features/wallet/state/recovery-setup.svelte.ts';
 import type { UserWalletState } from '#lib/features/wallet/state/user-wallet.svelte.ts';
@@ -71,10 +72,13 @@ const passkeyOptions = $derived(
 	}))
 );
 
+function resetUnlessSubmitting(): void {
+	if (!setup.mutation.isPending) setup.reset();
+}
+
 function close(): void {
-	if (pending) return;
 	open = false;
-	setup.reset();
+	resetUnlessSubmitting();
 }
 
 function submit(): void {
@@ -91,15 +95,12 @@ function submit(): void {
 <ChipModal
 	bind:open
 	onOpenChange={(next) => {
-		if (!next) setup.reset();
+		if (!next) resetUnlessSubmitting();
 	}}
 	onsubmit={submit}
-	dismissDisabled={pending}
 	srTitle={title}
 >
-	<ChipModalHeader onClose={close} closeDisabled={pending}
-		>{title}</ChipModalHeader
-	>
+	<ChipModalHeader onClose={close}>{title}</ChipModalHeader>
 	<ChipModalBody>
 		{#if setup.step === 'choose'}
 			<ChipModalField label="Recovery owner">
@@ -215,7 +216,12 @@ function submit(): void {
 			</ChipModalField>
 		{/if}
 	</ChipModalBody>
-	<ChipModalFooter onCancel={close} cancelDisabled={pending}>
+	<ChipModalFooter onCancel={close}>
+		{#snippet leadingContent()}
+			{#if setup.mutation.isPending}
+				<span class="text-(--text-muted) text-xs">{TRACKING_CLOSE_HINT}</span>
+			{/if}
+		{/snippet}
 		{#snippet primaryAdjacentAction()}
 			{#if setup.step !== 'choose'}
 				<Chip disabled={pending} onclick={setup.back}>Back</Chip>

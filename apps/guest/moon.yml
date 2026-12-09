@@ -22,7 +22,7 @@ tasks:
       - "./tools/terminal_assets.go"
     inputs:
       - "tools/terminal_assets.go"
-      - "/apps/dashboard/src/lib/assets/fonts/ChivoMono-latin.woff2"
+      - "/libs/theme/fonts/ChivoMono-latin.woff2"
     options:
       cache: false
 

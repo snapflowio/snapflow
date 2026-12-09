@@ -58,3 +58,8 @@ export interface BenchmarkGuidance {
 	summary: string;
 	fix: string;
 }
+
+export type BenchmarkImageTrust =
+	| { state: 'trusted'; digest: string }
+	| { state: 'unresolved' }
+	| { state: 'untrusted' };

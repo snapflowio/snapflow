@@ -18,6 +18,9 @@ import {
 	walletTransactionCall,
 } from './wallet-call.ts';
 
+export const TRACKING_CLOSE_HINT =
+	"You can close this. We'll keep tracking it.";
+
 const RECOVERY_OWNER_LABEL = 'Added a recovery owner';
 const UNKNOWN_TRANSACTION_LABEL = 'Wallet transaction';
 

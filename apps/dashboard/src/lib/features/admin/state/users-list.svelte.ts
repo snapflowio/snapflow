@@ -18,16 +18,18 @@ import {
 	adminUsersInfiniteQueryOptions,
 	adminWaitlistQueryOptions,
 } from '#lib/api/admin/users.ts';
+import {
+	CURSOR_PAGE_SIZE,
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import {
 	adminFilter,
 	adminFilterOptions,
 } from '#lib/features/admin/lib/admin-filters.ts';
 import {
-	ADMIN_PAGE_SIZE,
 	ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
-	adminCursorPages,
-	adminPageItems,
 	adminServerSort,
 } from '#lib/features/admin/lib/admin-list.ts';
 import {
@@ -78,7 +80,7 @@ export class UsersList {
 	});
 	readonly usersQuery = createInfiniteQuery(() => ({
 		...adminUsersInfiniteQueryOptions({
-			limit: ADMIN_PAGE_SIZE,
+			limit: CURSOR_PAGE_SIZE,
 			query: this.#params.current.q.trim() || undefined,
 			roles: this.#params.current.role,
 			statuses: this.#params.current.status,
@@ -89,7 +91,7 @@ export class UsersList {
 				this.#params.current.dir
 			),
 		}),
-		...adminCursorPages,
+		...cursorPages,
 		placeholderData: keepPreviousData,
 	}));
 	readonly actions = new AdminUserActions(() => this.panel.close());
@@ -99,7 +101,7 @@ export class UsersList {
 		void this.#params.update({ access: [UserAccessStatus.Pending] });
 
 	readonly users: readonly AdminUser[] = $derived.by(() =>
-		adminPageItems(this.usersQuery.data)
+		cursorPageItems(this.usersQuery.data)
 	);
 	readonly #usersById = $derived.by(
 		() => new Map(this.users.map((user) => [user.id, user]))

@@ -50,7 +50,7 @@ import {
 	toSandboxUsageDto,
 } from '../../utils/reporting/billing-sandbox-usage.util';
 
-const BILLING_EXPORT_MAXIMUM_LINES = 10_000;
+const BILLING_EXPORT_PAGE_LINES = 1_000;
 const SINGLE_SANDBOX_LIMIT = 1;
 const NEWEST_LINES_FIRST = {
 	serviceThrough: QueryOrder.DESC,
@@ -184,16 +184,25 @@ export class BillingLineQueryService {
 		};
 	}
 
-	async exportUsage(
+	async *exportUsage(
 		organizationId: string,
 		input: ExportBillingQueryDto
-	): Promise<BillingLineItemDto[]> {
-		const lines = await this.entityManager.find(
-			BillingLineItem,
-			{ customerOrganizationId: organizationId, ...serviceWindow(input) },
-			{ orderBy: NEWEST_LINES_FIRST, limit: BILLING_EXPORT_MAXIMUM_LINES }
-		);
-		return this.toLineDtos(lines);
+	): AsyncGenerator<BillingLineItemDto[]> {
+		let cursor: string | undefined;
+		do {
+			const page = await findCursorPage(this.entityManager, BillingLineItem, {
+				where: {
+					customerOrganizationId: organizationId,
+					...serviceWindow(input),
+				},
+				orderBy: NEWEST_LINES_FIRST,
+				limit: BILLING_EXPORT_PAGE_LINES,
+				cursor,
+				disableIdentityMap: true,
+			});
+			yield await this.toLineDtos(page.items);
+			cursor = page.nextCursor ?? undefined;
+		} while (cursor);
 	}
 
 	private async toLineDtos(
@@ -207,9 +216,11 @@ export class BillingLineQueryService {
 		lines: readonly BillingLineItem[]
 	): Promise<Map<string, BillingLineAdjustment[]>> {
 		if (lines.length === 0) return new Map();
-		const adjustments = await this.entityManager.find(BillingLineAdjustment, {
-			lineItemId: { $in: lines.map(({ id }) => id) },
-		});
+		const adjustments = await this.entityManager.find(
+			BillingLineAdjustment,
+			{ lineItemId: { $in: lines.map(({ id }) => id) } },
+			{ disableIdentityMap: true }
+		);
 		const byLine = new Map<string, BillingLineAdjustment[]>();
 		for (const adjustment of adjustments) {
 			const entries = byLine.get(adjustment.lineItemId) ?? [];

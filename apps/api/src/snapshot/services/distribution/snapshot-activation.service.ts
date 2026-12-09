@@ -19,13 +19,13 @@ import { snapshotTemplatePreparation } from '../../../machine/utils/desired-stat
 import { Job } from '../../../machine-job/entities/job.entity';
 import { JobStatus } from '../../../machine-job/enums/job-status.enum';
 import { JobType } from '../../../machine-job/enums/job-type.enum';
+import { SNAPSHOT_PUBLISHING_STATES } from '../../constants/snapshot.constants';
 import { Snapshot } from '../../entities/snapshot.entity';
 import { SnapshotMachine } from '../../entities/snapshot-machine.entity';
 import { SnapshotMachineState } from '../../enums/snapshot-machine-state.enum';
 import { SnapshotState } from '../../enums/snapshot-state.enum';
 import { SnapshotRepository } from '../../repositories/snapshot.repository';
 
-const ACTIVATABLE_STATES = [SnapshotState.PULLING, SnapshotState.BUILDING];
 const PUBLICATION_JOB_TYPES = [
 	JobType.BUILD_SNAPSHOT,
 	JobType.PUBLISH_SNAPSHOT,
@@ -49,7 +49,7 @@ export class SnapshotActivationService {
 		if (heldRefs.length === 0) return;
 		const snapshots = await this.entityManager.find(Snapshot, {
 			ref: { $in: [...heldRefs] },
-			state: { $in: ACTIVATABLE_STATES },
+			state: { $in: [...SNAPSHOT_PUBLISHING_STATES] },
 			initialMachineId: machine.id,
 		});
 		for (const snapshot of snapshots) {
@@ -79,19 +79,21 @@ export class SnapshotActivationService {
 			snapshot.size == null ||
 			!snapshot.ref ||
 			snapshot.initialMachineId !== machine.id ||
-			!ACTIVATABLE_STATES.includes(snapshot.state)
+			!SNAPSHOT_PUBLISHING_STATES.includes(snapshot.state)
 		) {
 			return false;
 		}
 		const ref = snapshot.ref;
 		const activatedAt = new Date();
-		await this.snapshotRepository.update(snapshot.id, {
+		const activated = await this.snapshotRepository.update(snapshot.id, {
 			updateData: {
 				state: SnapshotState.ACTIVE,
 				errorReason: null,
 				lastUsedAt: activatedAt,
 			},
+			from: SNAPSHOT_PUBLISHING_STATES,
 		});
+		if (!activated) return false;
 		await this.entityManager.transactional((manager) =>
 			this.targets.add(
 				manager,

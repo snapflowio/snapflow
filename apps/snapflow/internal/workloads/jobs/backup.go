@@ -23,7 +23,7 @@ func (e *Executor) createBackup(ctx context.Context, job assignedJob) (*apiclien
 	assignment := sandboxruntime.Assignment{SandboxID: job.ResourceId, Generation: payload.AssignmentGeneration}
 	result, err := e.runtime.CreateBackup(ctx, assignment, payload)
 	if err != nil {
-		return nil, workload.FormatRecoverableError(err)
+		return nil, err
 	}
 	e.adoptExported(ctx, payload.Snapshot)
 	return &apiclient.JobResult{CreateBackup: result}, nil
@@ -37,7 +37,7 @@ func (e *Executor) backupVolumes(ctx context.Context, job assignedJob) (*apiclie
 	assignment := sandboxruntime.Assignment{SandboxID: job.ResourceId, Generation: payload.AssignmentGeneration}
 	result, err := e.runtime.BackupVolumes(ctx, assignment, payload)
 	if err != nil {
-		return nil, workload.FormatRecoverableError(err)
+		return nil, err
 	}
 	return &apiclient.JobResult{BackupVolumes: result}, nil
 }
@@ -49,7 +49,7 @@ func (e *Executor) backupDetachedVolume(ctx context.Context, job assignedJob) (*
 	}
 	result, err := e.runtime.BackupDetachedVolume(ctx, job.ResourceId, payload)
 	if err != nil {
-		return nil, workload.FormatRecoverableError(err)
+		return nil, err
 	}
 	return &apiclient.JobResult{BackupDetachedVolume: result}, nil
 }

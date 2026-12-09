@@ -15,6 +15,8 @@ type TwoFactorDialog =
 	| { stage: 'verify'; totpUri: string; backupCodes: readonly string[] }
 	| { stage: 'recovery'; codes: readonly string[] };
 
+const NO_RECOVERY_CODES_MESSAGE = 'The server returned no recovery codes';
+
 const CONFIRM_TITLES: Record<TwoFactorAction, string> = {
 	enable: 'Set up two-factor',
 	disable: 'Turn off two-factor',
@@ -76,40 +78,32 @@ function beginAction(action: TwoFactorAction): void {
 }
 
 async function enable(): Promise<void> {
-	const result = await enableTwoFactor();
-	if (result.error) {
-		errorMessage = userErrorMessage(result.error);
-		return;
-	}
-	if (result.data.method !== TOTP_METHOD) {
+	const setup = await enableTwoFactor();
+	if (setup?.method !== TOTP_METHOD) {
 		errorMessage = 'The server returned an unsupported two-factor setup method';
 		return;
 	}
 	dialog = {
 		stage: 'verify',
-		totpUri: result.data.totpURI,
-		backupCodes: result.data.backupCodes,
+		totpUri: setup.totpURI,
+		backupCodes: setup.backupCodes,
 	};
 }
 
 async function disable(): Promise<void> {
-	const result = await disableTwoFactor();
-	if (result.error) {
-		errorMessage = userErrorMessage(result.error);
-		return;
-	}
+	await disableTwoFactor();
 	await auth.refetch();
 	closeDialog();
 	toast.success('Two-factor authentication disabled');
 }
 
 async function regenerate(): Promise<void> {
-	const result = await generateBackupCodes();
-	if (result.error) {
-		errorMessage = userErrorMessage(result.error);
+	const generated = await generateBackupCodes();
+	if (!generated) {
+		errorMessage = NO_RECOVERY_CODES_MESSAGE;
 		return;
 	}
-	dialog = { stage: 'recovery', codes: result.data.backupCodes };
+	dialog = { stage: 'recovery', codes: generated.backupCodes };
 }
 
 const ACTIONS: Record<TwoFactorAction, () => Promise<void>> = {
@@ -118,21 +112,26 @@ const ACTIONS: Record<TwoFactorAction, () => Promise<void>> = {
 	regenerate,
 };
 
-async function confirmAction(action: TwoFactorAction): Promise<void> {
+async function reportingErrors(operation: () => Promise<void>): Promise<void> {
 	errorMessage = null;
-	await ACTIONS[action]();
+	try {
+		await operation();
+	} catch (error) {
+		errorMessage = userErrorMessage(error);
+	}
 }
 
-async function verify(code: string, backupCodes: readonly string[]) {
-	errorMessage = null;
-	const result = await verifyTotp(code);
-	if (result.error) {
-		errorMessage = userErrorMessage(result.error);
-		return;
-	}
-	await auth.refetch();
-	dialog = { stage: 'recovery', codes: backupCodes };
-	toast.success('Two-factor authentication enabled');
+function confirmAction(action: TwoFactorAction): Promise<void> {
+	return reportingErrors(ACTIONS[action]);
+}
+
+function verify(code: string, backupCodes: readonly string[]): Promise<void> {
+	return reportingErrors(async () => {
+		await verifyTotp(code);
+		await auth.refetch();
+		dialog = { stage: 'recovery', codes: backupCodes };
+		toast.success('Two-factor authentication enabled');
+	});
 }
 </script>
 

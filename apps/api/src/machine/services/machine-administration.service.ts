@@ -19,7 +19,7 @@ import {
 } from '@nestjs/common';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../common/utils/error/database-error.util';
-import { errorDetail } from '../../common/utils/error/error.util';
+import { errorConstraint } from '../../common/utils/error/error.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Job } from '../../machine-job/entities/job.entity';
 import { JobProjectionStatus } from '../../machine-job/enums/job-projection-status.enum';
@@ -31,49 +31,29 @@ import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import { Volume } from '../../volume/entities/volume.entity';
 import { VolumeState } from '../../volume/enums/volume-state.enum';
-import { retiredVolumeOrganizationIds } from '../../volume/queries/volume-retirement.query';
+import {
+	retiredVolumeOrganizationIds,
+	retiringVolumeCounts,
+} from '../../volume/queries/volume-retirement.query';
 import {
 	MACHINE_DECOMMISSIONED_JOB_FAILURE,
 	MACHINE_IDENTITY_REVOKED_REASON,
 } from '../constants/machine.constants';
-import {
-	MACHINE_NAME_MAX_LENGTH,
-	MACHINE_NAME_MIN_LENGTH,
-	MACHINE_NAME_REGEX,
-} from '../constants/machine-name-regex.constants';
 import type { MachineUpdateStatusDto } from '../dto/machine-update-status.dto';
-import { Machine } from '../entities/machine.entity';
+import {
+	MACHINE_NAME_UNIQUE_CONSTRAINT,
+	Machine,
+} from '../entities/machine.entity';
 import { MachineSession } from '../entities/machine-session.entity';
 import { MachineApiErrorCode } from '../enums/machine-api-error-code.enum';
 import { MachineState } from '../enums/machine-state.enum';
 import { MachineUpdatePhase } from '../enums/machine-update-phase.enum';
 import { MachineNotFoundException } from '../exceptions/machine-not-found.exception';
+import { activeSandboxCounts } from '../queries/machine-active-sandbox-count.query';
 import type { CreateMachineInput } from '../types/machine.types';
 import { lockMachineForUpdate } from '../utils/machine-lock.util';
 import { releasesUpdateSlot } from '../utils/updates/machine-update-slot.util';
 import { MachineEdgeFenceService } from './connection/machine-edge-fence.service';
-
-function assertValidMachineName(name: string): void {
-	if (!MACHINE_NAME_REGEX.test(name)) {
-		throw new BadRequestException(
-			apiError(
-				MachineApiErrorCode.NAME_INVALID,
-				'The machine name may contain only letters, numbers, underscores, periods and hyphens. Choose another name.'
-			)
-		);
-	}
-	if (
-		name.length < MACHINE_NAME_MIN_LENGTH ||
-		name.length > MACHINE_NAME_MAX_LENGTH
-	) {
-		throw new BadRequestException(
-			apiError(
-				MachineApiErrorCode.NAME_INVALID,
-				`The machine name must be ${MACHINE_NAME_MIN_LENGTH} to ${MACHINE_NAME_MAX_LENGTH} characters long. Choose another name.`
-			)
-		);
-	}
-}
 
 @Injectable()
 export class MachineAdministrationService {
@@ -86,7 +66,6 @@ export class MachineAdministrationService {
 		createMachineDto: CreateMachineInput,
 		manager?: EntityManager
 	): Promise<Machine> {
-		assertValidMachineName(createMachineDto.name);
 		const machine = new Machine({
 			organizationId: createMachineDto.organizationId,
 			name: createMachineDto.name,
@@ -100,7 +79,7 @@ export class MachineAdministrationService {
 			return machine;
 		} catch (error) {
 			if (isUniqueViolation(error)) {
-				if (errorDetail(error)?.includes('name')) {
+				if (errorConstraint(error) === MACHINE_NAME_UNIQUE_CONSTRAINT) {
 					throw new ConflictException(
 						apiError(
 							MachineApiErrorCode.NAME_TAKEN,
@@ -289,8 +268,18 @@ export class MachineAdministrationService {
 		});
 	}
 
-	async decommission(id: string): Promise<void> {
-		await this.entityManager.transactional(async (manager) => {
+	async decommission(id: string): Promise<boolean> {
+		return this.entityManager.transactional(async (manager) => {
+			const machine = await lockMachineForUpdate(manager, id);
+			if (!machine) throw new MachineNotFoundException(id);
+			if (
+				machine.withdrawnAt === null ||
+				machine.state === MachineState.DECOMMISSIONED ||
+				((await activeSandboxCounts(manager, [id])).get(id) ?? 0) > 0 ||
+				((await retiringVolumeCounts(manager, [id])).get(id) ?? 0) > 0
+			) {
+				return false;
+			}
 			await this.revokeLocked(manager, id, MachineState.DECOMMISSIONED);
 			const now = await databaseNow(manager);
 			await manager.nativeUpdate(
@@ -314,6 +303,7 @@ export class MachineAdministrationService {
 			)) {
 				await enqueueVolumeMachineRetiredNotice(manager, organizationId, id);
 			}
+			return true;
 		});
 	}
 }

@@ -17,21 +17,16 @@
 package guestinit
 
 import (
-	"context"
 	"fmt"
 	"net"
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
-	"github.com/insomniacslk/dhcp/dhcpv4/nclient4"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/vishvananda/netlink"
 )
-
-const dhcpLeaseTimeout = 15 * time.Second
 
 func configureNetwork(cfg *guestconfig.Boot) error {
 	loopback, err := netlink.LinkByName("lo")
@@ -56,14 +51,10 @@ func configureNetwork(cfg *guestconfig.Boot) error {
 		return fmt.Errorf("bring up guest link %s: %w", link.Attrs().Name, err)
 	}
 
-	switch cfg.NetworkMode {
-	case guestconfig.NetworkModeStatic:
-		return configureStaticNetwork(link, cfg)
-	case guestconfig.NetworkModeDHCP:
-		return configureDHCPNetwork(link)
-	default:
+	if cfg.NetworkMode != guestconfig.NetworkModeStatic {
 		return fmt.Errorf("unsupported guest network mode %q", cfg.NetworkMode)
 	}
+	return configureStaticNetwork(link, cfg)
 }
 
 func configureStaticNetwork(link netlink.Link, cfg *guestconfig.Boot) error {
@@ -93,52 +84,6 @@ func configureStaticNetwork(link netlink.Link, cfg *guestconfig.Boot) error {
 		dns = cfg.GuestGW
 	}
 	return writeResolver([]net.IP{net.ParseIP(dns)})
-}
-
-func configureDHCPNetwork(link netlink.Link) error {
-	ctx, cancel := context.WithTimeout(context.Background(), dhcpLeaseTimeout)
-	defer cancel()
-
-	client, err := nclient4.New(link.Attrs().Name)
-	if err != nil {
-		return fmt.Errorf("create DHCP client for %s: %w", link.Attrs().Name, err)
-	}
-	defer client.Close()
-
-	lease, err := client.Request(ctx)
-	if err != nil {
-		return fmt.Errorf("request DHCP lease for %s: %w", link.Attrs().Name, err)
-	}
-	if lease == nil || lease.ACK == nil || lease.ACK.YourIPAddr == nil {
-		return fmt.Errorf("dhcp server returned an incomplete lease for %s", link.Attrs().Name)
-	}
-
-	mask := lease.ACK.SubnetMask()
-	ones, bits := mask.Size()
-	if bits != 32 || ones <= 0 {
-		return fmt.Errorf("dhcp lease for %s has an invalid subnet mask", link.Attrs().Name)
-	}
-	addr, err := netlink.ParseAddr(fmt.Sprintf("%s/%d", lease.ACK.YourIPAddr.String(), ones))
-	if err != nil {
-		return fmt.Errorf("parse DHCP address for %s: %w", link.Attrs().Name, err)
-	}
-	if err := netlink.AddrReplace(link, addr); err != nil {
-		return fmt.Errorf("apply DHCP address to %s: %w", link.Attrs().Name, err)
-	}
-
-	routers := lease.ACK.Router()
-	if len(routers) == 0 || routers[0] == nil {
-		return fmt.Errorf("dhcp lease for %s does not include a default gateway", link.Attrs().Name)
-	}
-	if err := netlink.RouteReplace(&netlink.Route{LinkIndex: link.Attrs().Index, Gw: routers[0]}); err != nil {
-		return fmt.Errorf("apply DHCP default route to %s: %w", link.Attrs().Name, err)
-	}
-
-	dns := lease.ACK.DNS()
-	if len(dns) == 0 {
-		dns = routers[:1]
-	}
-	return writeResolver(dns)
 }
 
 func writeResolver(servers []net.IP) error {

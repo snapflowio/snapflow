@@ -8,32 +8,36 @@
  */
 
 import type { Sandbox } from '@snapflow/api-client';
-import { showApiError } from '#lib/api/errors/show-api-error.ts';
+import { useQueryClient } from '@tanstack/svelte-query';
 import {
-	collectSandboxForks,
+	type SettledFailure,
+	settleEach,
+} from '#lib/api/client/settle-each.ts';
+import { showApiError, toastSettled } from '#lib/api/errors/show-api-error.ts';
+import {
 	deleteSandboxById,
+	sandboxChangeQueryKeys,
+	sandboxForkChildrenQueryOptions,
 } from '#lib/api/sandboxes/sandboxes.ts';
-import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
+import { sandboxCountLabel } from '#lib/features/sandboxes/lib/sandbox-list-actions.ts';
+import { liveForks } from '#lib/features/sandboxes/lib/sandbox-recovery.ts';
 
 export interface RecursiveSandboxDeleteArgs {
 	onDeleted: () => void;
 	sandbox: Sandbox;
 }
 
-async function collectSandboxesBottomUp(
-	sandbox: Sandbox,
-	signal: AbortSignal
-): Promise<Sandbox[]> {
-	const collected: Sandbox[] = [];
-	const collectChildren = async (sandboxId: string): Promise<void> => {
-		for (const child of await collectSandboxForks(sandboxId, signal)) {
-			await collectChildren(child.id);
-			collected.push(child);
-		}
-	};
-	await collectChildren(sandbox.id);
-	collected.push(sandbox);
-	return collected;
+interface ForkTreeEntry {
+	sandbox: Sandbox;
+	parentId: string | null;
+	depth: number;
+}
+
+function deepestFirst(entries: readonly ForkTreeEntry[]): ForkTreeEntry[][] {
+	const levels = Map.groupBy(entries, (entry) => entry.depth);
+	return [...levels.keys()]
+		.toSorted((left, right) => right - left)
+		.map((depth) => levels.get(depth) ?? []);
 }
 
 export class RecursiveSandboxDelete {
@@ -41,8 +45,14 @@ export class RecursiveSandboxDelete {
 	loading = $state(false);
 	deleting = $state(false);
 	progress = $state(0);
-	sandboxes = $state.raw<readonly Sandbox[]>([]);
+	#entries = $state.raw<readonly ForkTreeEntry[]>([]);
+	readonly sandboxes: readonly Sandbox[] = $derived(
+		deepestFirst(this.#entries)
+			.flat()
+			.map((entry) => entry.sandbox)
+	);
 	readonly #args: () => RecursiveSandboxDeleteArgs;
+	readonly #queryClient = useQueryClient();
 	#controller = new AbortController();
 
 	constructor(args: () => RecursiveSandboxDeleteArgs) {
@@ -53,19 +63,33 @@ export class RecursiveSandboxDelete {
 		return this.#args().sandbox.name;
 	}
 
-	open = async (): Promise<void> => {
+	async #collect(root: Sandbox): Promise<ForkTreeEntry[]> {
+		const entries: ForkTreeEntry[] = [
+			{ sandbox: root, parentId: null, depth: 0 },
+		];
+		for (const entry of entries) {
+			const forks = await this.#queryClient.query(
+				sandboxForkChildrenQueryOptions(entry.sandbox.id)
+			);
+			entries.push(
+				...liveForks(forks).map((fork) => ({
+					sandbox: fork,
+					parentId: entry.sandbox.id,
+					depth: entry.depth + 1,
+				}))
+			);
+		}
+		return entries;
+	}
+
+	#load = async (): Promise<void> => {
 		this.#controller.abort();
 		this.#controller = new AbortController();
 		const { signal } = this.#controller;
-		this.isOpen = true;
 		this.loading = true;
-		this.progress = 0;
 		try {
-			const sandboxes = await collectSandboxesBottomUp(
-				this.#args().sandbox,
-				signal
-			);
-			if (!signal.aborted) this.sandboxes = sandboxes;
+			const entries = await this.#collect(this.#args().sandbox);
+			if (!signal.aborted) this.#entries = entries;
 		} catch (error) {
 			if (!signal.aborted) {
 				showApiError(error, 'Failed to load sandbox fork tree');
@@ -73,6 +97,12 @@ export class RecursiveSandboxDelete {
 		} finally {
 			if (!signal.aborted) this.loading = false;
 		}
+	};
+
+	open = async (): Promise<void> => {
+		this.isOpen = true;
+		this.progress = 0;
+		await this.#load();
 	};
 
 	close = (): void => {
@@ -84,28 +114,47 @@ export class RecursiveSandboxDelete {
 	deleteTree = async (): Promise<void> => {
 		this.deleting = true;
 		this.progress = 0;
-		let failed = 0;
-		for (const [index, target] of this.sandboxes.entries()) {
-			try {
-				await deleteSandboxById(target.id);
-			} catch (error) {
-				failed += 1;
-				showApiError(error, `Failed to delete ${target.name}`);
+		const blocked = new Set<string>();
+		const succeeded: Sandbox[] = [];
+		const failed: SettledFailure<Sandbox>[] = [];
+		let skipped = 0;
+		let settled = 0;
+		for (const level of deepestFirst(this.#entries)) {
+			const ready = level.filter((entry) => !blocked.has(entry.sandbox.id));
+			for (const entry of level) {
+				if (blocked.has(entry.sandbox.id) && entry.parentId) {
+					blocked.add(entry.parentId);
+				}
 			}
-			this.progress = index + 1;
+			skipped += level.length - ready.length;
+			const result = await settleEach(
+				ready,
+				(entry) => deleteSandboxById(entry.sandbox.id),
+				{ onSettled: (count) => (this.progress = settled + count) }
+			);
+			settled += level.length;
+			this.progress = settled;
+			succeeded.push(...result.succeeded.map((entry) => entry.sandbox));
+			for (const { error, item } of result.failed) {
+				failed.push({ error, item: item.sandbox });
+				if (item.parentId) blocked.add(item.parentId);
+			}
 		}
 		this.deleting = false;
-		const succeeded = this.sandboxes.length - failed;
-		toast({
-			message:
-				failed > 0
-					? `${succeeded} sandboxes deleted; ${failed} failed`
-					: `${succeeded} sandboxes deleted`,
-			variant: failed > 0 ? 'error' : 'success',
-		});
-		if (failed === 0) {
+		const root = this.#args().sandbox;
+		for (const queryKey of sandboxChangeQueryKeys(root.id)) {
+			void this.#queryClient.invalidateQueries({ queryKey });
+		}
+		const skippedNote = skipped > 0 ? `, ${skipped} skipped` : '';
+		toastSettled(
+			{ failed, succeeded },
+			`${sandboxCountLabel(succeeded.length)} deleted${skippedNote}`
+		);
+		if (failed.length === 0) {
 			this.close();
 			this.#args().onDeleted();
+			return;
 		}
+		await this.#load();
 	};
 }

@@ -39,6 +39,7 @@ import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
 import { SYSTEM_EXPOSURE_SERVICE } from '../../enums/system-exposure-service.enum';
 import { waitForExposureActivation } from '../../utils/exposure/exposure-activation-wait.util';
 import { buildPlatformExposureUrl } from '../../utils/exposure/platform-exposure-url.util';
+import { findLiveActiveBackend } from '../../utils/network-lock.util';
 import {
 	ACCESS_GRANT_INVALID,
 	EXPOSURE_NOT_FOUND,
@@ -196,18 +197,11 @@ export class ProtectedAccessGrantService {
 		};
 	}
 
-	private findActiveBackend(
+	private async findActiveBackend(
 		exposure: Exposure
 	): Promise<ExposureBackend | null> {
-		return this.entityManager.findOne(
-			ExposureBackend,
-			{
-				exposureId: exposure.id,
-				exposureGeneration: exposure.generation,
-				state: EXPOSURE_BACKEND_STATE.ACTIVE,
-			},
-			{ orderBy: { activatedAt: 'DESC' } }
-		);
+		const manager = this.entityManager.fork();
+		return findLiveActiveBackend(manager, exposure, await databaseNow(manager));
 	}
 
 	async revoke(

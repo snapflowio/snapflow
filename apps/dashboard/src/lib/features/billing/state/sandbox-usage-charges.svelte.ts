@@ -16,12 +16,12 @@ import {
 	sandboxUsageSummaryQueryOptions,
 	usageChargesInfiniteQueryOptions,
 } from '#lib/api/billing/usage.ts';
-import { sandboxUsageTitle } from '#lib/features/billing/lib/billing-usage.ts';
 import {
 	CURSOR_PAGE_SIZE,
 	cursorPageItems,
-	nextCursorPage,
-} from '#lib/features/billing/lib/infinite-cursor.ts';
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
+import { sandboxUsageTitle } from '#lib/features/billing/lib/billing-usage.ts';
 import type { UsageWindow } from '#lib/features/billing/lib/usage-period.ts';
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 
@@ -55,8 +55,7 @@ export class SandboxUsageCharges {
 				sandboxId: sandboxId(),
 				...range(),
 			}),
-			initialPageParam: {},
-			getNextPageParam: nextCursorPage,
+			...cursorPages,
 			placeholderData: keepPreviousData,
 		}));
 	}

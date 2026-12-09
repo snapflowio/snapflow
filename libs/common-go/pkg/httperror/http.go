@@ -46,14 +46,21 @@ const (
 	userLookupMatchGroups   = 2
 )
 
+var userLookupPattern = regexp.MustCompile(`(unable to find user [^:]+)`)
+
 type Error struct {
 	StatusCode int
 	Message    string
 	Code       string
+	Cause      error
 }
 
 func (e *Error) Error() string {
 	return e.Message
+}
+
+func (e *Error) Unwrap() error {
+	return e.Cause
 }
 
 func New(statusCode int, message, code string) error {
@@ -111,6 +118,7 @@ func newError(statusCode int, code, prefix string, err error) *Error {
 		StatusCode: statusCode,
 		Message:    fmt.Sprintf("%s: %s", prefix, err.Error()),
 		Code:       code,
+		Cause:      err,
 	}
 }
 
@@ -120,7 +128,7 @@ func hasStatus(err error, statusCode int) bool {
 }
 
 func userLookupMessage(message string) string {
-	matches := regexp.MustCompile(`(unable to find user [^:]+)`).FindStringSubmatch(message)
+	matches := userLookupPattern.FindStringSubmatch(message)
 	if len(matches) < userLookupMatchGroups {
 		return message
 	}

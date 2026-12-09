@@ -19,12 +19,12 @@ import {
 	PAYMENT_HOLDABLE_STATES,
 	PAYMENT_RESUMABLE_STATES,
 	PENDING_RUNTIME_STATES,
+	RUNNING_LIFECYCLES,
 	START_RETRY_ERROR_CODES,
 	START_RETRY_STATES,
 	STARTING_STATES,
 	STOPPED_CONVERGENCE_TRANSITION,
 	UNEXPECTED_STOP_IGNORED_STATES,
-	UNEXPECTED_STOP_LIFECYCLES,
 } from '../constants/sandbox-state-machine.constants';
 import type { Sandbox } from '../entities/sandbox.entity';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
@@ -90,7 +90,7 @@ export class SandboxStateMachine {
 		}
 		if (
 			observation.state === SandboxRuntimeState.STOPPED &&
-			UNEXPECTED_STOP_LIFECYCLES.has(lifecycle)
+			RUNNING_LIFECYCLES.has(lifecycle)
 		) {
 			return UNEXPECTED_STOP_IGNORED_STATES.has(this.sandbox.state)
 				? OBSERVED_TRANSITION.NONE

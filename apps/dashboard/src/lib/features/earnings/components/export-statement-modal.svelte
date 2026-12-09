@@ -25,14 +25,14 @@ import ChipModalError from '#lib/components/ui/chip-modal/chip-modal-error.svelt
 import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
 import {
-	compareStatementMonths,
-	currentStatementMonth,
-	type StatementMonth,
-	shiftStatementMonth,
+	monthKey,
+	monthRange,
+	shiftMonth,
+} from '#lib/features/billing/lib/billing-usage-period.ts';
+import {
 	statementCsv,
 	statementFilename,
 	statementMonthLabel,
-	statementMonthRange,
 } from '#lib/features/earnings/lib/statement.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
@@ -45,15 +45,15 @@ interface ExportStatementModalProps {
 
 let { open, onClose }: ExportStatementModalProps = $props();
 
-const latest = currentStatementMonth(new Date());
-let month = $state<StatementMonth>(latest);
+const latest = monthKey(new Date());
+let month = $state(latest);
 let downloading = $state(false);
 let errorMessage = $state<string | null>(null);
-const atLatest = $derived(compareStatementMonths(month, latest) >= 0);
+const atLatest = $derived(month >= latest);
 
 function step(offset: number): void {
 	errorMessage = null;
-	month = shiftStatementMonth(month, offset);
+	month = shiftMonth(month, offset);
 }
 
 function close(): void {
@@ -67,7 +67,7 @@ async function download(): Promise<void> {
 	downloading = true;
 	errorMessage = null;
 	try {
-		const payouts = await fetchAllHostPayouts(statementMonthRange(month));
+		const payouts = await fetchAllHostPayouts(monthRange(month));
 		downloadFile(statementCsv(payouts), statementFilename(month));
 		onClose();
 	} catch (error) {

@@ -20,7 +20,10 @@ import { recordOperationDuration } from '../../../infra/logging/utils/operation-
 import { MACHINE_OBSERVED_STATUS_LIMITS } from '../../../machine/constants/machine-desired-state.constants';
 import type { SandboxObservedStatus } from '../../../machine/dto/contract/sandbox-observed-status.dto';
 import { consecutiveConvergenceFailures } from '../../../machine/queries/sandbox-convergence-failure.query';
-import type { SandboxRuntimeIntent } from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
+import {
+	type SandboxRuntimeIntent,
+	STOPPED_RUNTIME_INTENT,
+} from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
 import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { NOTICE_COOLDOWN_SECONDS } from '../../../notification/constants/notice.constants';
 import {
@@ -30,6 +33,7 @@ import {
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { SandboxEvents } from '../../constants/sandbox-events.constants';
 import {
+	MACHINE_EXCLUDING_START_ERROR_CODES,
 	OBSERVED_TRANSITION,
 	type ObservedTransition,
 	TIMED_OUT_START_ATTEMPTS,
@@ -37,7 +41,6 @@ import {
 } from '../../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
-import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxRuntimeState } from '../../enums/sandbox-runtime-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxStartedEvent } from '../../events/sandbox-started.event';
@@ -54,16 +57,18 @@ const RESETTABLE_BACKUP_STATES: ReadonlySet<BackupState> = new Set([
 	BackupState.COMPLETED,
 ]);
 
-const STOPPED_INTENT: SandboxRuntimeIntent = {
-	lifecycle: SandboxLifecycle.STOPPED,
-};
-
 interface ProjectionContext {
 	sandbox: Sandbox;
 	status: SandboxObservedStatus;
 }
 
 type TransitionHandler = (context: ProjectionContext) => Promise<Sandbox>;
+
+function machineFailedStart({ result }: SandboxObservedStatus): boolean {
+	return result
+		? MACHINE_EXCLUDING_START_ERROR_CODES.has(result.errorCode)
+		: false;
+}
 
 @Injectable()
 export class SandboxObservedStatusProjector {
@@ -221,7 +226,7 @@ export class SandboxObservedStatusProjector {
 		return this.apply(
 			sandbox,
 			{ ...stopped, desiredState: SandboxDesiredState.STOPPED },
-			STOPPED_INTENT
+			STOPPED_RUNTIME_INTENT
 		);
 	}
 
@@ -233,7 +238,7 @@ export class SandboxObservedStatusProjector {
 					: OBSERVED_TRANSITION.FAILED
 			](context);
 		}
-		return this.returnToStartOrigin(context.sandbox);
+		return this.returnToStartOrigin(context);
 	}
 
 	private async startAttemptsExhausted({
@@ -250,14 +255,17 @@ export class SandboxObservedStatusProjector {
 		);
 	}
 
-	private async returnToStartOrigin(sandbox: Sandbox): Promise<Sandbox> {
+	private async returnToStartOrigin({
+		sandbox,
+		status,
+	}: ProjectionContext): Promise<Sandbox> {
 		const startWaitUntil =
 			sandbox.startWaitUntil ?? (await this.startWaits.deadline());
 		if (sandbox.state === SandboxState.STARTING) {
 			return this.apply(
 				sandbox,
 				{ state: SandboxState.STOPPED, startWaitUntil },
-				STOPPED_INTENT
+				STOPPED_RUNTIME_INTENT
 			);
 		}
 		return this.apply(
@@ -267,7 +275,9 @@ export class SandboxObservedStatusProjector {
 				: {
 						state: SandboxState.PENDING_PLACEMENT,
 						machineId: null,
-						prevMachineId: sandbox.machineId,
+						...(machineFailedStart(status) && {
+							prevMachineId: sandbox.machineId,
+						}),
 						startWaitUntil,
 					}
 		);

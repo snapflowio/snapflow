@@ -14,9 +14,11 @@ import {
 	errorStack,
 } from '../../../common/utils/error/error.util';
 import { truncateErrorMessage } from '../../../common/utils/error/truncate-error-message.util';
+import { CommittedEventPublisher } from '../../../infra/database/services/committed-event-publisher.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { observeOperation } from '../../../infra/logging/utils/operation-observability.util';
 import { MACHINE_OBSERVED_STATUS_LIMITS } from '../../../machine/constants/machine-desired-state.constants';
+import { COMPUTE_HOLDING_RUNTIME_STATES } from '../../../machine/constants/machine-placement.constants';
 import type {
 	SandboxObservedStatus,
 	SandboxObservedStatusAcknowledgement,
@@ -28,10 +30,16 @@ import { MachineSessionService } from '../../../machine/services/connection/mach
 import { MachineAssessmentService } from '../../../machine/services/qualification/machine-assessment.service';
 import { MachineReliabilityService } from '../../../machine/services/qualification/machine-reliability.service';
 import { convergenceExecutionResult } from '../../../machine/utils/desired-state/convergence-result.util';
-import { CONVERGENCE_OUTCOME } from '../../constants/sandbox-state-machine.constants';
+import { SandboxEvents } from '../../constants/sandbox-events.constants';
+import {
+	CONVERGENCE_OUTCOME,
+	OBSERVED_TRANSITION,
+	type ObservedTransition,
+} from '../../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxPlacement } from '../../entities/sandbox-placement.entity';
 import { SandboxObservedStatusVerdict } from '../../enums/sandbox-observed-status-verdict.enum';
+import { SandboxCapacityReleasedEvent } from '../../events/sandbox-capacity-released.event';
 import { SandboxConflictException } from '../../exceptions/sandbox-conflict.exception';
 import { STORE_OBSERVED_STATUS_SQL } from '../../queries/sandbox-observed-status.query';
 import { runtimeConvergenceOutcome } from '../../utils/runtime/runtime-convergence.util';
@@ -64,6 +72,7 @@ export class SandboxObservedStatusService {
 		private readonly entityManager: EntityManager,
 		private readonly machineSessions: MachineSessionService,
 		private readonly projector: SandboxObservedStatusProjector,
+		private readonly committedEvents: CommittedEventPublisher,
 		private readonly reliability: MachineReliabilityService,
 		private readonly assessments: MachineAssessmentService
 	) {}
@@ -88,6 +97,7 @@ export class SandboxObservedStatusService {
 	): Promise<SandboxObservedStatusReportResult> {
 		const acknowledgements: SandboxObservedStatusAcknowledgement[] = [];
 		let attributed = false;
+		let released = false;
 		for (const status of report.statuses) {
 			const accepted = await observeOperation(
 				'machine.observed_status.accept',
@@ -101,12 +111,21 @@ export class SandboxObservedStatusService {
 				accepted.acknowledgement.verdict ===
 				SandboxObservedStatusVerdict.ACCEPTED
 			) {
-				await this.project(status);
+				const transition = await this.project(status);
+				released ||=
+					transition !== OBSERVED_TRANSITION.NONE &&
+					!COMPUTE_HOLDING_RUNTIME_STATES.includes(status.state);
 			}
 		}
 		if (attributed) {
 			await this.entityManager.transactional((manager) =>
 				this.assessments.assess(manager, machineId)
+			);
+		}
+		if (released) {
+			this.committedEvents.publish(
+				SandboxEvents.CAPACITY_RELEASED,
+				new SandboxCapacityReleasedEvent(machineId)
 			);
 		}
 		return { acknowledgements };
@@ -221,9 +240,11 @@ export class SandboxObservedStatusService {
 		});
 	}
 
-	private async project(status: SandboxObservedStatus): Promise<void> {
+	private async project(
+		status: SandboxObservedStatus
+	): Promise<ObservedTransition> {
 		try {
-			await observeOperation(
+			return await observeOperation(
 				'machine.observed_status.project',
 				{},
 				() => this.projector.project(status),
@@ -234,12 +255,13 @@ export class SandboxObservedStatusService {
 				this.logger.debug(
 					`Sandbox ${status.sandboxId} changed while its observed status was projected`
 				);
-				return;
+				return OBSERVED_TRANSITION.NONE;
 			}
 			this.logger.error(
 				`Failed to project the observed status of sandbox ${status.sandboxId}: ${errorMessage(error)}`,
 				errorStack(error)
 			);
+			return OBSERVED_TRANSITION.NONE;
 		}
 	}
 }

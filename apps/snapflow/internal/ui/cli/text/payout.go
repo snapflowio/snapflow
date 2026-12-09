@@ -39,7 +39,8 @@ func HelpPayoutExport() Help {
 		Short: "Write the calls that claim and pay out this machine's earnings from any wallet",
 		Long: `Export writes, as JSON, the escrow calls that claim every voucher this machine
 accepted and pay the host key's escrow balance to its registered payout address.
-Anyone may submit them, so any wallet with gas can settle the earnings when
+Each call names its chain id and escrow, and vouchers kept for an earlier escrow
+or host key are included. Anyone may submit them, so any wallet with gas can settle the earnings when
 Snapflow is unreachable and the host key holds no ETH. Claims already made pay
 nothing again, and the escrow pays only the registered payout address.`,
 		Example: `  sudo snapflow payout export > payout-calls.json`,

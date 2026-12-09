@@ -128,6 +128,9 @@ func (m *Manager) Recover(ctx context.Context) error {
 	if err := os.RemoveAll(m.paths.SystemVolumeBackupsDir()); err != nil {
 		return fmt.Errorf("clear interrupted volume backup workspaces: %w", err)
 	}
+	if err := os.RemoveAll(m.paths.SnapshotsDir()); err != nil {
+		return fmt.Errorf("clear interrupted image export snapshots: %w", err)
+	}
 	if err := limitVMMemory(ctx); err != nil {
 		return err
 	}

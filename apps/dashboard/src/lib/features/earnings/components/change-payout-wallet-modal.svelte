@@ -25,7 +25,6 @@ const NOT_CONNECTED = 'Not connected';
 
 <script lang="ts">
 import type { PaymentWallet } from '@snapflow/api-client';
-import AddressDisplay from '#lib/components/ui/address/address-display.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipRadioCards, {
 	type ChipRadioCard,
@@ -43,6 +42,7 @@ import {
 	PayoutWalletStep,
 } from '#lib/features/earnings/state/payout-wallet-change.svelte.ts';
 import ConnectWalletMenu from '#lib/features/wallet/components/connect-wallet-menu.svelte';
+import FullAddress from '#lib/features/wallet/components/full-address.svelte';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
 
 interface ChangePayoutWalletModalProps {
@@ -101,13 +101,6 @@ function submit(): void {
 	</Chip>
 {/snippet}
 
-{#snippet addressBlock(label: string, address: string)}
-	<div class="flex flex-col gap-1">
-		<span class="text-(--text-muted) text-xs">{label}</span>
-		<AddressDisplay value={address} form="full" />
-	</div>
-{/snippet}
-
 {#snippet stepCaption()}
 	<span class="mr-1 font-mono text-(--text-muted) text-xs tabular-nums">
 		{`${change.stepNumber} of ${PAYOUT_WALLET_STEPS.length}`}
@@ -130,7 +123,7 @@ function submit(): void {
 		<ChipModalError message={change.error} />
 		{#if change.step === PayoutWalletStep.Choose}
 			{#if current}
-				{@render addressBlock('Current', current.address)}
+				<FullAddress label="Current" address={current.address} />
 			{/if}
 			<div class="flex flex-col gap-2">
 				<ChipRadioCards
@@ -164,9 +157,9 @@ function submit(): void {
 		{:else if change.candidate}
 			<div class="flex flex-col gap-4">
 				{#if current}
-					{@render addressBlock('From', current.address)}
+					<FullAddress label="From" address={current.address} />
 				{/if}
-				{@render addressBlock('To', change.candidate)}
+				<FullAddress label="To" address={change.candidate} />
 			</div>
 			{#if change.lookalike}
 				<Notice

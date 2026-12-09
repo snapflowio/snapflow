@@ -24,6 +24,10 @@ import {
 } from '../../machine/dto/contract/job-payload.dto';
 import { jobResultSchema } from '../../machine/dto/contract/job-result.dto';
 import {
+	type JobRegistries,
+	jobRegistriesSchema,
+} from '../../machine/dto/contract/registry.dto';
+import {
 	JOB_ERROR_MESSAGE_EXAMPLE,
 	JOB_ERROR_MESSAGE_MAX_LENGTH,
 	JOB_POLL_DEFAULT_LIMIT,
@@ -59,6 +63,10 @@ export const jobSchema = contract(
 			example: 'sandbox123',
 		}),
 		payload: jobPayloadSchema.optional(),
+		registries: jobRegistriesSchema.optional().meta({
+			description:
+				'Set only on a lease renewal: the rotated registry credentials of the running job',
+		}),
 		traceContext: z
 			.record(z.string(), z.string())
 			.optional()
@@ -98,7 +106,11 @@ export const jobSchema = contract(
 
 export type JobDto = z.input<typeof jobSchema>;
 
-export function toJobDto(job: Job, payload?: JobPayload): JobDto {
+export function toJobDto(
+	job: Job,
+	payload?: JobPayload,
+	registries?: JobRegistries
+): JobDto {
 	return {
 		id: job.id,
 		type: job.type,
@@ -106,6 +118,7 @@ export function toJobDto(job: Job, payload?: JobPayload): JobDto {
 		resourceType: job.resourceType,
 		resourceId: job.resourceId,
 		payload,
+		registries,
 		traceContext: job.traceContext ? { ...job.traceContext } : undefined,
 		errorMessage: job.errorMessage || undefined,
 		attempt: job.attempt,

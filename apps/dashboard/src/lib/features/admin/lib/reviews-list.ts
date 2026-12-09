@@ -10,12 +10,14 @@
 import {
 	type VerificationReview,
 	VerificationReviewKind,
+	VerificationReviewSortField,
 	VerificationReviewState,
 } from '@snapflow/api-client';
 import * as z from 'zod';
 import {
 	adminSearchField,
 	adminSortFields,
+	type SortColumn,
 } from '#lib/features/admin/lib/admin-list.ts';
 import { VERIFICATION_REVIEW_KIND_LABELS } from '#lib/features/admin/lib/verification-review.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
@@ -30,6 +32,14 @@ export const REVIEW_SORT_OPTIONS = [
 	{ id: 'opened', label: 'Opened' },
 	{ id: 'resolved', label: 'Resolved' },
 ] as const;
+
+export const REVIEW_SORT_FIELDS = {
+	opened: VerificationReviewSortField.OpenedAt,
+	resolved: VerificationReviewSortField.ResolvedAt,
+} as const satisfies Record<
+	SortColumn<typeof REVIEW_SORT_OPTIONS>,
+	VerificationReviewSortField
+>;
 
 export const REVIEW_KIND_OPTIONS = Object.values(VerificationReviewKind).map(
 	(kind) => ({

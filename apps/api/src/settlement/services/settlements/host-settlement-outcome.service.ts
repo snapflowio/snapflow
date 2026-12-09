@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
@@ -37,9 +38,17 @@ export class HostSettlementOutcomeService {
 		transaction: SettlementTransaction
 	): Promise<void> {
 		if (!transaction.hostSettlementId) return;
-		const settlement = await manager.findOneOrFail(HostSettlement, {
-			id: transaction.hostSettlementId,
-		});
+		const settlement = await manager.findOneOrFail(
+			HostSettlement,
+			{ id: transaction.hostSettlementId },
+			{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
+		if (
+			settlement.status !== HostSettlementStatus.SENT ||
+			settlement.transactionHash !== transaction.transactionHash
+		) {
+			return;
+		}
 		switch (transaction.status) {
 			case SettlementTransactionStatus.SUCCEEDED:
 				return this.conclude(

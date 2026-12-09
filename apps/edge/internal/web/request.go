@@ -11,28 +11,18 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"golang.org/x/net/http/httpguts"
 )
 
 const (
 	websocketProtocol = "websocket"
 	upgradeToken      = "upgrade"
-	tokenSeparator    = ","
 )
-
-func ContainsToken(values []string, expected string) bool {
-	for _, value := range values {
-		for token := range strings.SplitSeq(value, tokenSeparator) {
-			if strings.EqualFold(strings.TrimSpace(token), expected) {
-				return true
-			}
-		}
-	}
-	return false
-}
 
 func IsUpgrade(request *http.Request) bool {
 	return request.Header.Get(Upgrade) != "" &&
-		ContainsToken(request.Header.Values(Connection), upgradeToken)
+		httpguts.HeaderValuesContainsToken(request.Header.Values(Connection), upgradeToken)
 }
 
 func IsWebSocketUpgrade(request *http.Request) bool {

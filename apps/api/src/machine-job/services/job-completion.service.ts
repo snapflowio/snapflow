@@ -25,7 +25,10 @@ import { MachineSessionService } from '../../machine/services/connection/machine
 import { MachineAssessmentService } from '../../machine/services/qualification/machine-assessment.service';
 import { MachineQualificationAppraisalService } from '../../machine/services/qualification/machine-qualification-appraisal.service';
 import { MachineReliabilityService } from '../../machine/services/qualification/machine-reliability.service';
-import { VERIFICATION_JOB_TYPES } from '../constants/job-execution.constants';
+import {
+	TERMINAL_JOB_STATUSES,
+	VERIFICATION_JOB_TYPES,
+} from '../constants/job-execution.constants';
 import type { JobExecutionResultDto } from '../dto/job-execution-result.dto';
 import { Job } from '../entities/job.entity';
 import { JobProjectionStatus } from '../enums/job-projection-status.enum';
@@ -162,12 +165,8 @@ export class JobCompletionService {
 	}
 }
 
-function isTerminal(status: JobStatus): boolean {
-	return status === JobStatus.COMPLETED || status === JobStatus.FAILED;
-}
-
 function isAcceptedReplay(current: Job, input: CompleteJobInput): boolean {
-	if (isTerminal(current.status)) {
+	if (TERMINAL_JOB_STATUSES.has(current.status)) {
 		if (
 			current.status === input.status &&
 			current.acceptedLeaseToken === input.leaseToken &&
@@ -182,7 +181,7 @@ function isAcceptedReplay(current: Job, input: CompleteJobInput): boolean {
 			)
 		);
 	}
-	if (!isTerminal(input.status)) {
+	if (!TERMINAL_JOB_STATUSES.has(input.status)) {
 		throw new ConflictException(
 			apiError(
 				MachineJobApiErrorCode.STATUS_NOT_TERMINAL,

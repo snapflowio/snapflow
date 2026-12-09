@@ -103,7 +103,7 @@ export const machineMarketSchema = contract(
 			"Share of the class's capacity rented right now (GPUs for GPU classes, vCPUs otherwise), basis points"
 		),
 		unmetRequests: integer(
-			"Sandbox requests for the class, in the machine's continent or anywhere, that no machine could take in the last 7 days"
+			"Organizations whose sandbox requests for the class, in the machine's continent or anywhere, would fit this machine but found no machine in the last 7 days"
 		),
 		markupBasisPoints: integer(
 			"Snapflow's markup on the host's rates that customers pay, basis points"

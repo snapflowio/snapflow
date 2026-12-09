@@ -102,16 +102,22 @@ export class DeadlineClaimService {
 		cutoff: Date
 	): Promise<HostSettlementItem[]> {
 		const items = await settlementClaims(manager, due);
-		const rooms = new Map<string, ClaimRoom>();
+		const pairs = new Map(
+			items.map(({ voucher: { customer, host } }) => [
+				claimRoomKey(customer, host),
+				{ customer, host },
+			])
+		);
+		const found = await this.chain.claimRoomMany([...pairs.values()]);
+		const rooms = new Map<string, ClaimRoom>(
+			[...pairs.keys()].map((key, index) => [key, found[index]])
+		);
 		const claimable: HostSettlementItem[] = [];
 		let limited = 0;
 		for (const [index, claim] of due.entries()) {
 			const { customer, host } = items[index].voucher;
-			const key = claimRoomKey(customer, host);
-			const room =
-				rooms.get(key) ?? (await this.chain.claimRoom(customer, host));
-			rooms.set(key, room);
-			if (room.room === 0n) {
+			const room = rooms.get(claimRoomKey(customer, host));
+			if (room === undefined || room.room === 0n) {
 				limited += 1;
 				continue;
 			}

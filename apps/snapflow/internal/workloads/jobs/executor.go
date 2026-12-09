@@ -22,6 +22,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apivalidation"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -30,10 +31,12 @@ import (
 )
 
 const (
-	traceParentHeader = "traceparent"
-	traceStateHeader  = "tracestate"
-	tracerName        = "github.com/snapflowio/snapflow/jobs"
-	jobSpanPrefix     = "job."
+	traceParentHeader       = "traceparent"
+	traceStateHeader        = "tracestate"
+	tracerName              = "github.com/snapflowio/snapflow/jobs"
+	jobSpanPrefix           = "job."
+	jobStatusSchema         = "UpdateJobStatus"
+	jobErrorMessageProperty = "errorMessage"
 )
 
 type ExecutorConfig struct {
@@ -70,6 +73,7 @@ type Executor struct {
 	machineInventory       func(context.Context) (*apiclient.HostInventory, error)
 	inFlightMu             sync.Mutex
 	inFlight               map[string]*execution
+	errorMessageLimit      int
 }
 
 func NewExecutor(cfg ExecutorConfig, deps ExecutorDependencies) (*Executor, error) {
@@ -78,6 +82,10 @@ func NewExecutor(cfg ExecutorConfig, deps ExecutorDependencies) (*Executor, erro
 	}
 	if strings.TrimSpace(cfg.RuntimeIdentity) == "" || strings.TrimSpace(cfg.ReleaseIdentity) == "" {
 		return nil, errors.New("the Snapflow runtime and release identities are required")
+	}
+	errorMessageLimit, err := apivalidation.MaximumLength(jobStatusSchema, jobErrorMessageProperty)
+	if err != nil {
+		return nil, err
 	}
 	return &Executor{
 		log:                    slog.Default().With(slog.String("component", "executor")),
@@ -94,6 +102,7 @@ func NewExecutor(cfg ExecutorConfig, deps ExecutorDependencies) (*Executor, erro
 		qualificationDirectory: cfg.QualificationDirectory,
 		machineInventory:       deps.MachineInventory,
 		inFlight:               make(map[string]*execution),
+		errorMessageLimit:      errorMessageLimit,
 	}, nil
 }
 

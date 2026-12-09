@@ -7,8 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { FilterQuery } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { InjectRedis } from '@nestjs-modules/ioredis';
+import Redis from 'ioredis';
 import { BillingRestrictedException } from '../../../billing/exceptions/billing-restricted.exception';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { CommittedEventPublisher } from '../../../infra/database/services/committed-event-publisher.service';
@@ -20,8 +23,10 @@ import { MachineReservationService } from '../../../placement/services/machine-r
 import { sandboxSchedulingParameters } from '../../../placement/utils/sandbox-scheduling.util';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import {
+	DRAINING_CURSOR,
 	DRAINING_MIGRATION_LOCK_TTL_SECONDS,
 	DRAINING_SANDBOX_LOCK_TTL_SECONDS,
+	drainingCursorKey,
 } from '../../constants/draining-machine.constants';
 import { SANDBOX_WORKER_LIMITS } from '../../constants/sandbox.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
@@ -29,6 +34,11 @@ import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
+import {
+	KEYSET_ORDER,
+	pageAfterCursor,
+	sandboxesAfterCursor,
+} from '../../utils/keyset-batch.util';
 import { getStateChangeLockKey } from '../../utils/lock-key.util';
 import { stopOrDeletePolicy } from '../../utils/state/sandbox-stop-policy.util';
 import { SandboxRuntimeSpecService } from '../sandbox/sandbox-runtime-spec.service';
@@ -43,22 +53,30 @@ export class DrainingMachineEvictionService {
 		private readonly machineReservations: MachineReservationService,
 		private readonly redisLockProvider: RedisLockProvider,
 		private readonly runtimeSpecs: SandboxRuntimeSpecService,
-		private readonly committedEvents: CommittedEventPublisher
+		private readonly committedEvents: CommittedEventPublisher,
+		@InjectRedis() private readonly redis: Redis
 	) {}
 
 	async migrateStoppedSandboxes(machine: Machine): Promise<void> {
-		const sandboxes = await this.entityManager.find(
-			Sandbox,
-			{
-				machineId: machine.id,
-				placementKind: PlacementKind.FLEXIBLE,
-				state: SandboxState.STOPPED,
-				desiredState: SandboxDesiredState.STOPPED,
-				pending: false,
-				backupState: BackupState.COMPLETED,
-				backupSnapshot: { $ne: null },
-			},
-			{ limit: SANDBOX_WORKER_LIMITS.drainingSandboxBatchSize }
+		const limit = SANDBOX_WORKER_LIMITS.drainingSandboxBatchSize;
+		const where: FilterQuery<Sandbox> = {
+			machineId: machine.id,
+			placementKind: PlacementKind.FLEXIBLE,
+			state: SandboxState.STOPPED,
+			desiredState: SandboxDesiredState.STOPPED,
+			pending: false,
+			backupState: BackupState.COMPLETED,
+			backupSnapshot: { $ne: null },
+		};
+		const sandboxes = await pageAfterCursor(
+			this.redis,
+			drainingCursorKey(DRAINING_CURSOR.MIGRATE, machine.id),
+			limit,
+			(after) =>
+				this.entityManager.find(Sandbox, sandboxesAfterCursor(where, after), {
+					orderBy: KEYSET_ORDER,
+					limit,
+				})
 		);
 
 		await settleSequentially(sandboxes, (sandbox) =>

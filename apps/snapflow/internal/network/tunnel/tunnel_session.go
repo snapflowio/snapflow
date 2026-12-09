@@ -171,15 +171,11 @@ func readHeartbeat(stream transport.Stream) (protocol.HeartbeatRequest, error) {
 }
 
 func (session *tunnelSession) answerHeartbeat(stream transport.Stream, request protocol.HeartbeatRequest) error {
-	if err := protocol.WriteFrameLimit(
-		stream,
-		protocol.HeartbeatResponse{
-			Sequence: request.Sequence,
-			Binding:  session.tunnel.binding.Identity,
-			Draining: session.draining.Load(),
-		},
-		protocol.MaxHeartbeatFrameBytes,
-	); err != nil {
+	if err := protocol.WriteFrame(stream, protocol.HeartbeatResponse{
+		Sequence: request.Sequence,
+		Binding:  session.tunnel.binding.Identity,
+		Draining: session.draining.Load(),
+	}); err != nil {
 		return fmt.Errorf("write tunnel heartbeat: %w", err)
 	}
 	if err := stream.SetDeadline(time.Time{}); err != nil {

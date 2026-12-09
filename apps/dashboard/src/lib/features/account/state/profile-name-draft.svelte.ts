@@ -51,12 +51,10 @@ export class ProfileNameDraft {
 		if (!name) return;
 		this.saving = true;
 		try {
-			const result = await updateProfileName(name);
-			if (result.error) {
-				showApiError(result.error, UPDATE_FAILED_MESSAGE);
-				return;
-			}
+			await updateProfileName(name);
 			await this.#auth.refetch();
+		} catch (error) {
+			showApiError(error, UPDATE_FAILED_MESSAGE);
 		} finally {
 			this.saving = false;
 		}

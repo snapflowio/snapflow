@@ -13,6 +13,10 @@ import {
 	createQuery,
 	keepPreviousData,
 } from '@tanstack/svelte-query';
+import {
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import { listingsInfiniteQueryOptions } from '#lib/api/listings.ts';
 import { machineLocationsQueryOptions } from '#lib/api/locations.ts';
 import {
@@ -110,9 +114,7 @@ export class MachineBrowser {
 				sort: this.sort,
 			})
 		),
-		initialPageParam: {},
-		getNextPageParam: (page: { nextCursor?: string | null }) =>
-			page.nextCursor ?? undefined,
+		...cursorPages,
 		placeholderData: keepPreviousData,
 	}));
 	readonly #locationsQuery = createQuery(() => machineLocationsQueryOptions());
@@ -129,7 +131,7 @@ export class MachineBrowser {
 	);
 	readonly filterCount = $derived(this.filterTags.length);
 	readonly machines: MachineListing[] = $derived(
-		this.listingsQuery.data?.pages.flatMap((page) => page.items) ?? []
+		cursorPageItems(this.listingsQuery.data)
 	);
 	readonly query = $derived(this.params.search.trim());
 	readonly segment = $derived(this.params.category ?? ALL_CATEGORIES);

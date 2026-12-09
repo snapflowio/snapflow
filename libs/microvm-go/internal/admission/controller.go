@@ -34,7 +34,7 @@ type preemptibleClaim struct {
 type Controller struct {
 	mu             sync.Mutex
 	logger         *slog.Logger
-	probe          func() (Resources, error)
+	probe          func(claimedDiskBytes uint64) (Resources, error)
 	records        Records
 	samples        chan struct{}
 	cpuGranularity int64
@@ -44,7 +44,7 @@ type Controller struct {
 	pending        map[string]Resources
 	owners         map[string]*Reservation
 	claimedTotal   Resources
-	releasing      map[string]struct{}
+	releasing      map[string]int
 	preemptible    map[string]preemptibleClaim
 	preemptOrder   uint64
 	preempted      map[string]struct{}
@@ -53,7 +53,7 @@ type Controller struct {
 }
 
 type Config struct {
-	Probe          func() (Resources, error)
+	Probe          func(claimedDiskBytes uint64) (Resources, error)
 	CPUGranularity int64
 	Records        Records
 	Logger         *slog.Logger
@@ -63,7 +63,11 @@ func NewController(config Config) (*Controller, error) {
 	if config.Probe == nil || config.Records == nil {
 		return nil, errors.New("admission capacity probe and instance records are required")
 	}
-	capacity, err := config.Probe()
+	sample, err := config.Records.SampleDisk()
+	if err != nil {
+		return nil, fmt.Errorf("sample machine disk usage: %w", err)
+	}
+	capacity, err := config.Probe(sample.ClaimedBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +87,7 @@ func NewController(config Config) (*Controller, error) {
 		committed:      make(map[string]Resources),
 		pending:        make(map[string]Resources),
 		owners:         make(map[string]*Reservation),
-		releasing:      make(map[string]struct{}),
+		releasing:      make(map[string]int),
 		preemptible:    make(map[string]preemptibleClaim),
 		preempted:      make(map[string]struct{}),
 		waiting:        make(map[string]struct{}),
@@ -150,16 +154,21 @@ func (c *Controller) Released() <-chan struct{} {
 func (c *Controller) BeginRelease(id string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.releasing[id] = struct{}{}
+	c.releasing[id]++
 }
 
 func (c *Controller) EndRelease(id string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if _, releasing := c.releasing[id]; !releasing {
+	marks, releasing := c.releasing[id]
+	if !releasing {
 		return
 	}
-	delete(c.releasing, id)
+	if marks > 1 {
+		c.releasing[id] = marks - 1
+	} else {
+		delete(c.releasing, id)
+	}
 	c.notifyReleasedLocked()
 }
 

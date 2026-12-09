@@ -10,7 +10,6 @@
 import {
 	CallHandler,
 	ExecutionContext,
-	HttpException,
 	HttpStatus,
 	Injectable,
 	InternalServerErrorException,
@@ -27,7 +26,7 @@ import {
 } from '../../common/types/base-auth-context.types';
 import { isOrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { getAuthContext } from '../../common/utils/auth-context.util';
-import { normalizeHttpExceptionResponse } from '../../common/utils/error/http-exception-response.util';
+import { classifyException } from '../../common/utils/error/classify-exception.util';
 import { truncateErrorMessage } from '../../common/utils/error/truncate-error-message.util';
 import { AUDIT_CONTEXT_KEY, AuditContext } from '../decorators/audit.decorator';
 import { AuditLog, AuditLogMetadata } from '../entities/audit-log.entity';
@@ -37,8 +36,6 @@ import {
 	auditOrganizationFromContext,
 } from '../utils/audit-actor.util';
 import { sanitizeAuditMetadata } from '../utils/audit-metadata.util';
-
-const UNEXPECTED_ERROR_MESSAGE = 'An unexpected error occurred.';
 
 interface AuditedRequest {
 	auditContext: AuditContext;
@@ -93,10 +90,11 @@ export class AuditInterceptor implements NestInterceptor {
 			);
 			return result;
 		} catch (handlerError) {
+			const classified = classifyException(handlerError);
 			await this.recordHandlerError(
 				auditLog,
-				handlerErrorMessage(handlerError),
-				handlerErrorStatusCode(handlerError)
+				truncateErrorMessage(classified.body.message),
+				classified.statusCode
 			);
 			throw handlerError;
 		}
@@ -226,19 +224,4 @@ function normalizeTargetId(
 		return targetId || null;
 	}
 	return targetId?.[0] || null;
-}
-
-function handlerErrorMessage(error: unknown): string {
-	return error instanceof HttpException
-		? truncateErrorMessage(
-				normalizeHttpExceptionResponse(error.getResponse(), error.message)
-					.message
-			)
-		: UNEXPECTED_ERROR_MESSAGE;
-}
-
-function handlerErrorStatusCode(error: unknown): number {
-	return error instanceof HttpException
-		? error.getStatus()
-		: HttpStatus.INTERNAL_SERVER_ERROR;
 }

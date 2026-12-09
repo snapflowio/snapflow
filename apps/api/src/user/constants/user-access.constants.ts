@@ -30,3 +30,9 @@ export const USER_ACCESS_EMAIL = {
 		actionPath: 'login',
 	},
 } as const;
+
+export type UserAccessNoticeKind = keyof typeof USER_ACCESS_EMAIL;
+
+export const UserAccessNoticeEvents = {
+	NOTICE: 'user.access.notice',
+} as const;

@@ -12,11 +12,14 @@ import {
 	GpuType,
 	type OrganizationLimits,
 } from '@snapflow/api-client';
+import { parse as parseShellWords } from 'shell-quote';
 import * as z from 'zod';
 import { toOptionalNumber } from '#lib/utils/format.ts';
 import { containerImageReferenceSchema } from './container-image-reference.ts';
 
 const SNAPSHOT_NAME_PATTERN = /^[a-zA-Z0-9_.\-:/]+$/;
+const VARIABLE_SIGIL = '$';
+const SHELL_SYNTAX_MESSAGE = "Wrap shell syntax in sh -c '…'";
 export const DEFAULT_CPU = 2;
 export const DEFAULT_MEMORY_GIB = 4;
 export const DEFAULT_STORAGE_GIB = 10;
@@ -26,6 +29,17 @@ export const CREATE_SNAPSHOT_STEPS = [
 	{ key: 'runtime', title: 'Runtime' },
 	{ key: 'review', title: 'Review' },
 ] as const;
+
+function keepVariableReference(name: string): string {
+	return `${VARIABLE_SIGIL}${name}`;
+}
+
+export function parseEntrypoint(command: string): string[] | null {
+	const words = parseShellWords(command, keepVariableReference);
+	return words.every((word): word is string => typeof word === 'string')
+		? words
+		: null;
+}
 
 const optionalResource = (label: string, maximum: number) =>
 	z
@@ -49,7 +63,12 @@ export const createSnapshotSchema = (
 		.object({
 			cpu: optionalResource('CPU', limits.maxCpuPerSandbox),
 			disk: optionalResource('Storage', limits.maxDiskPerSandbox),
-			entrypoint: z.string(),
+			entrypoint: z
+				.string()
+				.refine(
+					(value) => value.trim() === '' || parseEntrypoint(value) !== null,
+					SHELL_SYNTAX_MESSAGE
+				),
 			gpu: z.boolean(),
 			gpuType: z.union([z.literal(''), z.enum(GpuType)]),
 			imageName: containerImageReferenceSchema,
@@ -95,7 +114,9 @@ export function toCreateSnapshot(value: CreateSnapshotValues): CreateSnapshot {
 	return {
 		name: value.name.trim(),
 		imageName: value.imageName.trim(),
-		entrypoint: entrypoint ? entrypoint.split(/\s+/u) : undefined,
+		entrypoint: entrypoint
+			? (parseEntrypoint(entrypoint) ?? undefined)
+			: undefined,
 		cpu: toOptionalNumber(value.cpu),
 		memory: toOptionalNumber(value.memory),
 		disk: toOptionalNumber(value.disk),

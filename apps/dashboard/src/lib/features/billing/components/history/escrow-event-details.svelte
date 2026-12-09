@@ -10,6 +10,11 @@
 <script lang="ts">
 import type { EscrowEvent, SettlementParty } from '@snapflow/api-client';
 import { createInfiniteQuery } from '@tanstack/svelte-query';
+import {
+	CURSOR_PAGE_SIZE,
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import { paymentChannelsInfiniteQueryOptions } from '#lib/api/settlement/channels.ts';
 import PanelSection from '#lib/components/detail/panel-section.svelte';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
@@ -28,11 +33,6 @@ import {
 	escrowEventSignedMicroUsd,
 	escrowEventStatus,
 } from '#lib/features/billing/lib/escrow-event.ts';
-import {
-	CURSOR_PAGE_SIZE,
-	cursorPageItems,
-	nextCursorPage,
-} from '#lib/features/billing/lib/infinite-cursor.ts';
 
 interface EscrowEventDetailsProps {
 	escrowEvent: EscrowEvent;
@@ -50,8 +50,7 @@ const channels = createInfiniteQuery(() => ({
 		limit: CURSOR_PAGE_SIZE,
 		role: party,
 	}),
-	initialPageParam: {},
-	getNextPageParam: nextCursorPage,
+	...cursorPages,
 	enabled: channelId !== undefined,
 }));
 const channel = $derived(

@@ -77,6 +77,25 @@ type CustomerCapacity = Pick<
 	| 'monthlyLimitMicroUsd'
 > & { runway: OrganizationRunway };
 
+type CeilingSettings = Pick<
+	Settings,
+	| 'exposureCeilingEstablishedCents'
+	| 'exposureCeilingProbationaryCents'
+	| 'exposureCeilingHostCents'
+>;
+
+interface CandidateExposure {
+	machine: MicroUsd;
+	host: MicroUsd;
+}
+
+interface CapacityEvaluation {
+	capacity: BillingCapacityDecision;
+	requiredMicroUsd: MicroUsd;
+	machineCeiling: MicroUsd;
+	hostCeiling: MicroUsd;
+}
+
 function machineExposureCeiling(
 	settings: Pick<
 		Settings,
@@ -167,28 +186,22 @@ export class PlacementBillingCapacityService {
 			HostExposureScope.HOST,
 			[...new Set(candidates.map((candidate) => candidate.hostOrganizationId))]
 		);
-		const hostCeiling = MicroUsd.fromCents(settings.exposureCeilingHostCents);
 		const admitted: Candidate[] = [];
 		let restriction: BillingRestrictedException | null = null;
 		for (const candidate of candidates) {
 			const stage = trustStages.get(candidate.machineId);
 			if (stage === undefined) continue;
-			const requiredMicroUsd = this.runway.startRequirement(
-				customer.runway,
+			const { capacity, requiredMicroUsd } = this.evaluate(
+				customer,
+				settings,
+				{
+					machine: machineExposures.get(candidate.machineId) ?? MicroUsd.ZERO,
+					host:
+						hostExposures.get(candidate.hostOrganizationId) ?? MicroUsd.ZERO,
+				},
+				stage,
 				candidate.hourlyGrossMicroUsd
 			);
-			const capacity = evaluateBillingCapacity({
-				...customer,
-				requiredMicroUsd,
-				startingHourlyMicroUsd: candidate.hourlyGrossMicroUsd,
-				exposureRequestedMicroUsd: exposureOf(candidate.hourlyGrossMicroUsd),
-				machineExposureMicroUsd:
-					machineExposures.get(candidate.machineId) ?? MicroUsd.ZERO,
-				machineExposureLimitMicroUsd: machineExposureCeiling(settings, stage),
-				hostExposureMicroUsd:
-					hostExposures.get(candidate.hostOrganizationId) ?? MicroUsd.ZERO,
-				hostExposureLimitMicroUsd: hostCeiling,
-			});
 			if (capacity.allowed) {
 				admitted.push(candidate);
 			} else {
@@ -231,44 +244,35 @@ export class PlacementBillingCapacityService {
 			request.customerOrganizationId,
 			request.observedAt
 		);
-		const machineExposure =
-			(
-				await unpostedHostExposures(manager, HostExposureScope.MACHINE, [
-					machine.id,
-				])
-			).get(machine.id) ?? MicroUsd.ZERO;
-		const hostExposure =
-			(
-				await unpostedHostExposures(manager, HostExposureScope.HOST, [
-					hostOrganizationId,
-				])
-			).get(hostOrganizationId) ?? MicroUsd.ZERO;
-		const machineCeiling = machineExposureCeiling(
-			settings,
-			request.assessment.trustStage
-		);
-		const hostCeiling = MicroUsd.fromCents(settings.exposureCeilingHostCents);
-		const requiredMicroUsd = this.runway.startRequirement(
-			customer.runway,
-			request.hourlyGrossMicroUsd
-		);
-		const capacity = evaluateBillingCapacity({
-			...customer,
-			requiredMicroUsd,
-			startingHourlyMicroUsd: request.hourlyGrossMicroUsd,
-			exposureRequestedMicroUsd: exposureOf(request.hourlyGrossMicroUsd),
-			machineExposureMicroUsd: machineExposure,
-			machineExposureLimitMicroUsd: machineCeiling,
-			hostExposureMicroUsd: hostExposure,
-			hostExposureLimitMicroUsd: hostCeiling,
-		});
+		const exposure = {
+			machine:
+				(
+					await unpostedHostExposures(manager, HostExposureScope.MACHINE, [
+						machine.id,
+					])
+				).get(machine.id) ?? MicroUsd.ZERO,
+			host:
+				(
+					await unpostedHostExposures(manager, HostExposureScope.HOST, [
+						hostOrganizationId,
+					])
+				).get(hostOrganizationId) ?? MicroUsd.ZERO,
+		};
+		const { capacity, requiredMicroUsd, machineCeiling, hostCeiling } =
+			this.evaluate(
+				customer,
+				settings,
+				exposure,
+				request.assessment.trustStage,
+				request.hourlyGrossMicroUsd
+			);
 		const restriction = restrictionOf(capacity, requiredMicroUsd);
 		if (restriction) throw restriction;
 		if (!capacity.machineExposureAllowed) {
 			throw new ConflictException({
 				code: BillingAdmissionErrorCode.MACHINE_EXPOSURE_LIMITED,
 				machineId: machine.id,
-				exposureMicroUsd: machineExposure.toString(),
+				exposureMicroUsd: exposure.machine.toString(),
 				ceilingMicroUsd: machineCeiling.toString(),
 			});
 		}
@@ -276,10 +280,40 @@ export class PlacementBillingCapacityService {
 			throw new ConflictException({
 				code: BillingAdmissionErrorCode.HOST_EXPOSURE_LIMITED,
 				hostOrganizationId,
-				exposureMicroUsd: hostExposure.toString(),
+				exposureMicroUsd: exposure.host.toString(),
 				ceilingMicroUsd: hostCeiling.toString(),
 			});
 		}
+	}
+
+	private evaluate(
+		customer: CustomerCapacity,
+		settings: CeilingSettings,
+		exposure: CandidateExposure,
+		trustStage: string,
+		hourlyGrossMicroUsd: MicroUsd
+	): CapacityEvaluation {
+		const machineCeiling = machineExposureCeiling(settings, trustStage);
+		const hostCeiling = MicroUsd.fromCents(settings.exposureCeilingHostCents);
+		const requiredMicroUsd = this.runway.startRequirement(
+			customer.runway,
+			hourlyGrossMicroUsd
+		);
+		return {
+			capacity: evaluateBillingCapacity({
+				...customer,
+				requiredMicroUsd,
+				startingHourlyMicroUsd: hourlyGrossMicroUsd,
+				exposureRequestedMicroUsd: exposureOf(hourlyGrossMicroUsd),
+				machineExposureMicroUsd: exposure.machine,
+				machineExposureLimitMicroUsd: machineCeiling,
+				hostExposureMicroUsd: exposure.host,
+				hostExposureLimitMicroUsd: hostCeiling,
+			}),
+			requiredMicroUsd,
+			machineCeiling,
+			hostCeiling,
+		};
 	}
 
 	private async customerCapacity(

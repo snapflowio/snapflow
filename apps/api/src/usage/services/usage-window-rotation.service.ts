@@ -16,6 +16,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { BILLING_POLICY } from '../../billing/constants/billing-policy.constants';
+import { scopedAbortSignal } from '../../common/utils/concurrency/abort-scope.util';
 import { millisecondsBetween } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { PlacementPrice } from '../../marketplace/entities/placement-price.entity';
@@ -25,6 +26,10 @@ import {
 	USAGE_WINDOW_BATCH_SIZE,
 } from '../constants/usage-lifecycle.constants';
 import { SandboxUsagePeriod } from '../entities/sandbox-usage-period.entity';
+import {
+	expiredUsagePeriods,
+	type RotationCursor,
+} from '../queries/expired-usage-period.query';
 import { remainingMinimum } from '../utils/billable-window.util';
 import { sandboxUsageMode } from '../utils/usage-mode.util';
 import { UsageLockService } from './usage-lock.service';
@@ -55,29 +60,37 @@ export class UsageWindowRotationService {
 		const currentWindowStartedAt = new Date(
 			Math.floor(observedAt.getTime() / windowMilliseconds) * windowMilliseconds
 		);
-		const usagePeriods = await this.entityManager.execute<
-			{ id: string; sandboxId: string }[]
-		>(
-			`SELECT period.id, period."sandboxId"
-			 FROM sandbox_usage_periods period
-			 JOIN placement_price price ON price.id = period."placementPriceId"
-			 WHERE period."endAt" IS NULL
-			   AND (period."startAt" < ? OR price."endedAt" IS NOT NULL)
-			 ORDER BY period."startAt" ASC
-			 LIMIT ?`,
-			[currentWindowStartedAt, USAGE_WINDOW_BATCH_SIZE]
-		);
-		for (const usagePeriod of usagePeriods) {
-			try {
-				await this.locks.tryWithSandboxLock(usagePeriod.sandboxId, () =>
-					this.rotate(usagePeriod.id, windowMilliseconds)
-				);
-			} catch (error) {
-				this.logger.error(
-					`Error closing and reopening usage period ${usagePeriod.id}`,
-					error
-				);
+		let after: RotationCursor | null = null;
+		let failed = 0;
+		for (;;) {
+			scopedAbortSignal()?.throwIfAborted();
+			const usagePeriods = await expiredUsagePeriods(
+				this.entityManager,
+				currentWindowStartedAt,
+				after,
+				USAGE_WINDOW_BATCH_SIZE
+			);
+			for (const usagePeriod of usagePeriods) {
+				try {
+					await this.locks.tryWithSandboxLock(usagePeriod.sandboxId, () =>
+						this.rotate(usagePeriod.id, windowMilliseconds)
+					);
+				} catch (error) {
+					failed += 1;
+					this.logger.error(
+						`Error closing and reopening usage period ${usagePeriod.id}`,
+						error
+					);
+				}
 			}
+			const last = usagePeriods.at(-1);
+			if (!last || usagePeriods.length < USAGE_WINDOW_BATCH_SIZE) break;
+			after = { startAt: last.startAt, id: last.id };
+		}
+		if (failed > 0) {
+			throw new Error(
+				`${failed} usage periods could not be closed and reopened; they are retried on the next run`
+			);
 		}
 	}
 

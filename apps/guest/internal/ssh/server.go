@@ -276,7 +276,12 @@ func (s *Server) relaySignals(session ssh.Session, cmd *exec.Cmd) func() {
 	session.Signals(signals)
 	go func() {
 		for received := range signals {
-			if err := cmd.Process.Signal(osSignal(received)); err != nil {
+			translated, known := signalTable()[received]
+			if !known {
+				s.logger.Debug("Ignoring unsupported signal", "signal", received)
+				continue
+			}
+			if err := cmd.Process.Signal(translated); err != nil {
 				s.logger.Warn("Unable to send signal to process", "error", err)
 			}
 		}
@@ -303,11 +308,4 @@ func signalTable() map[ssh.Signal]os.Signal {
 		ssh.SIGUSR1: unix.SIGUSR1,
 		ssh.SIGUSR2: unix.SIGUSR2,
 	}
-}
-
-func osSignal(received ssh.Signal) os.Signal {
-	if translated, known := signalTable()[received]; known {
-		return translated
-	}
-	return unix.SIGKILL
 }

@@ -20,15 +20,11 @@ import (
 	"fmt"
 	"maps"
 	"sync"
-	"time"
 
 	"github.com/snapflowio/microvm-go"
 )
 
-const (
-	operationValidateShape = "validate resource shape"
-	releasedCapacityWait   = 30 * time.Second
-)
+const operationValidateShape = "validate resource shape"
 
 type ReclaimFunc func(ctx context.Context, diskGiB int64, protectedIDs ...string)
 
@@ -63,9 +59,7 @@ func (c *Controller) ValidateShape(resources Resources) error {
 }
 
 func (c *Controller) Reserve(ctx context.Context, id string, target Resources) (*Reservation, error) {
-	waitContext, cancel := context.WithTimeout(ctx, releasedCapacityWait)
-	defer cancel()
-	reservation, err := c.reserve(waitContext, id, target, true)
+	reservation, err := c.reserve(ctx, id, target, true)
 	if err != nil {
 		return nil, Annotate("reserve instance resources", err)
 	}
@@ -118,7 +112,7 @@ func (c *Controller) reserve(ctx context.Context, id string, target Resources, a
 		}
 		select {
 		case <-ctx.Done():
-			return nil, fmt.Errorf("%w; capacity being released did not free in time: %w", err, context.Cause(ctx))
+			return nil, fmt.Errorf("%w; capacity being released was not freed before the caller stopped waiting: %w", err, context.Cause(ctx))
 		case <-released:
 		}
 	}

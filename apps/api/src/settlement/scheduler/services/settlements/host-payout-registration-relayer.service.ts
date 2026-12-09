@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { QueryOrder } from '@mikro-orm/core';
+import { LockMode, QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { addSeconds } from '../../../../common/utils/time.util';
@@ -85,9 +85,14 @@ export class HostPayoutRegistrationRelayerService {
 			{ hostAddress: registration.hostAddress },
 			async (manager, hash) => {
 				const [current, transaction] = await Promise.all([
-					manager.findOneOrFail(HostPayoutRegistration, {
-						id: registration.id,
-					}),
+					manager.findOneOrFail(
+						HostPayoutRegistration,
+						{
+							id: registration.id,
+							status: HostPayoutRegistrationStatus.QUEUED,
+						},
+						{ lockMode: LockMode.PESSIMISTIC_WRITE }
+					),
 					manager.findOneOrFail(SettlementTransaction, {
 						chainId: registration.chainId,
 						transactionHash: hash,

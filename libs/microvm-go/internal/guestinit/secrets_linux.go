@@ -21,23 +21,18 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"time"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
-const secretEnvironmentWaitTimeout = 30 * time.Second
-
 func waitForSecretEnvironment(ctx context.Context, cfg *guestconfig.Boot) (map[string]string, error) {
 	if !cfg.RequireSecretEnv {
 		return nil, nil
 	}
-	waitContext, cancel := context.WithTimeout(ctx, secretEnvironmentWaitTimeout)
-	defer cancel()
 	values := map[string]string{}
-	data, err := fileio.WaitRead(waitContext, guestcontrol.WorkloadSecretsPath, func(data []byte) error {
+	data, err := fileio.WaitRead(ctx, guestcontrol.WorkloadSecretsPath, func(data []byte) error {
 		if err := json.Unmarshal(data, &values); err != nil {
 			return fmt.Errorf("decode secret environment: %w", err)
 		}

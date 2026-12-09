@@ -18,7 +18,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
@@ -63,23 +65,74 @@ func (r Records) InstanceAllocation(id string) (admission.Resources, error) {
 	return admissionInstance(metadata).Allocation(), nil
 }
 
-func (r Records) SupportDiskAllocations() ([]admission.Allocation, error) {
+func (r Records) SampleDisk() (admission.DiskSample, error) {
 	listing, err := instancestore.List(r.paths)
 	if err != nil {
-		return nil, fmt.Errorf("list instances for machine support disk usage: %w", err)
+		return admission.DiskSample{}, fmt.Errorf("list instances for machine disk usage: %w", err)
 	}
-	return r.supportDiskAllocations(listing.Instances)
+	breakdown, err := r.supportBreakdown(listing.Instances)
+	if err != nil {
+		return admission.DiskSample{}, err
+	}
+	workloadDisks, err := r.workloadDisks(listing.Instances)
+	if err != nil {
+		return admission.DiskSample{}, fmt.Errorf("list workload disks for machine disk usage: %w", err)
+	}
+	claimed := breakdown.FixedSupportBytes() + breakdown.ReclaimableBytes() + diskusage.FilesAllocatedBytes(workloadDisks)
+	return admission.DiskSample{Support: supportAllocations(breakdown), ClaimedBytes: uint64(max(0, claimed))}, nil
 }
 
 func (r Records) supportDiskAllocations(instances []instancestore.Record) ([]admission.Allocation, error) {
+	breakdown, err := r.supportBreakdown(instances)
+	if err != nil {
+		return nil, err
+	}
+	return supportAllocations(breakdown), nil
+}
+
+func (r Records) supportBreakdown(instances []instancestore.Record) (diskusage.Breakdown, error) {
 	breakdown, err := diskusage.Collect(r.paths, supportInstances(instances))
 	if err != nil {
-		return nil, fmt.Errorf("measure machine support disk usage: %w", err)
+		return diskusage.Breakdown{}, fmt.Errorf("measure machine support disk usage: %w", err)
 	}
+	return breakdown, nil
+}
+
+func supportAllocations(breakdown diskusage.Breakdown) []admission.Allocation {
 	return []admission.Allocation{
 		{ID: admission.SupportDiskID, Resources: admission.Resources{DiskGiB: admission.DiskGiB(breakdown.FixedSupportBytes())}},
 		{ID: admission.TemplateCacheID, Resources: admission.Resources{DiskGiB: admission.DiskGiB(breakdown.ReclaimableBytes())}},
-	}, nil
+	}
+}
+
+func (r Records) workloadDisks(instances []instancestore.Record) ([]string, error) {
+	disks := make(map[string]struct{})
+	for _, metadata := range instances {
+		if metadata.State != microvm.StateDestroyed && !admissionInstance(metadata).SupportDisk {
+			addWritableDisks(disks, metadata)
+		}
+	}
+	entries, err := os.ReadDir(r.paths.VolumesDir())
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	for _, entry := range entries {
+		if entry.IsDir() {
+			disks[r.paths.VolumeData(entry.Name())] = struct{}{}
+		}
+	}
+	return slices.Collect(maps.Keys(disks)), nil
+}
+
+func addWritableDisks(disks map[string]struct{}, metadata instancestore.Record) {
+	if metadata.OverlayDisk != "" {
+		disks[metadata.OverlayDisk] = struct{}{}
+	}
+	for _, disk := range metadata.AdditionalDisks {
+		if !disk.Readonly {
+			disks[disk.Path] = struct{}{}
+		}
+	}
 }
 
 func supportInstances(instances []instancestore.Record) diskusage.SupportInstances {

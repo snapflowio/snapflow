@@ -49,8 +49,8 @@ import { WalletTransaction } from './wallet-transaction.entity';
 	properties: ['kind', 'sentAt'],
 })
 @Index({
-	name: 'IDX_settlement_transaction_nonce',
-	properties: ['chainId', 'contractAddress', 'nonce'],
+	name: 'UQ_settlement_transaction_relayer_nonce',
+	expression: `create unique index "UQ_settlement_transaction_relayer_nonce" on "settlement_transaction" ("chainId", "relayerAddress", "nonce") where "status" <> '${SettlementTransactionStatus.DROPPED}'`,
 })
 @Check({
 	name: 'CHK_settlement_transaction_kind',
@@ -77,6 +77,9 @@ export class SettlementTransaction {
 
 	@Property(hashColumn('transactionHash'))
 	transactionHash: Hash;
+
+	@Property(addressColumn('relayerAddress'))
+	relayerAddress: Address;
 
 	@Property(integerColumn('nonce'))
 	nonce: number;

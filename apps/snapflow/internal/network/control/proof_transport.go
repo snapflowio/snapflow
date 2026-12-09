@@ -19,37 +19,24 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/go-jose/go-jose/v4"
 )
 
 const (
 	proofHeaderName      = "DPoP"
 	authorizationHeader  = "Authorization"
-	proofType            = "dpop+jwt"
-	proofAlgorithm       = "EdDSA"
-	proofKeyType         = "OKP"
-	proofCurve           = "Ed25519"
+	proofType            = jose.ContentType("dpop+jwt")
 	proofIdentifierBytes = 24
 	sessionEndpointPath  = "/machines/session"
 	identityStatusPath   = "/machines/identity/status"
 )
 
 type proofTransport struct {
-	base       http.RoundTripper
-	signingKey ed25519.PrivateKey
-	tokenMu    sync.RWMutex
-	token      string
-}
-
-type proofHeader struct {
-	Type      string         `json:"typ"`
-	Algorithm string         `json:"alg"`
-	JWK       proofPublicKey `json:"jwk"`
-}
-
-type proofPublicKey struct {
-	KeyType string `json:"kty"`
-	Curve   string `json:"crv"`
-	X       string `json:"x"`
+	base    http.RoundTripper
+	signer  jose.Signer
+	tokenMu sync.RWMutex
+	token   string
 }
 
 type proofClaims struct {
@@ -60,9 +47,16 @@ type proofClaims struct {
 	AccessTokenHash string `json:"ath,omitempty"`
 }
 
-func newProofTransport(base http.RoundTripper, signingKey ed25519.PrivateKey) *proofTransport {
+func newProofTransport(base http.RoundTripper, signingKey ed25519.PrivateKey) (*proofTransport, error) {
 	keyCopy := append(ed25519.PrivateKey(nil), signingKey...)
-	return &proofTransport{base: base, signingKey: keyCopy}
+	signer, err := jose.NewSigner(
+		jose.SigningKey{Algorithm: jose.EdDSA, Key: keyCopy},
+		(&jose.SignerOptions{EmbedJWK: true}).WithType(proofType),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("create machine proof signer: %w", err)
+	}
+	return &proofTransport{base: base, signer: signer}, nil
 }
 
 func (transport *proofTransport) setSessionToken(token string) error {
@@ -124,18 +118,6 @@ func (transport *proofTransport) sign(request *http.Request, token string) (stri
 	if _, err := rand.Read(identifier); err != nil {
 		return "", fmt.Errorf("generate machine proof identifier: %w", err)
 	}
-	publicKey, ok := transport.signingKey.Public().(ed25519.PublicKey)
-	if !ok || len(publicKey) != ed25519.PublicKeySize {
-		return "", errors.New("derive machine proof public key")
-	}
-	header := proofHeader{
-		Type: proofType, Algorithm: proofAlgorithm,
-		JWK: proofPublicKey{
-			KeyType: proofKeyType,
-			Curve:   proofCurve,
-			X:       base64.RawURLEncoding.EncodeToString(publicKey),
-		},
-	}
 	target := *request.URL
 	target.RawQuery = ""
 	target.ForceQuery = false
@@ -150,23 +132,17 @@ func (transport *proofTransport) sign(request *http.Request, token string) (stri
 		digest := sha256.Sum256([]byte(token))
 		claims.AccessTokenHash = base64.RawURLEncoding.EncodeToString(digest[:])
 	}
-	protectedPart, err := encodeProofPart(header)
-	if err != nil {
-		return "", fmt.Errorf("encode machine proof header: %w", err)
-	}
-	claimsPart, err := encodeProofPart(claims)
+	payload, err := json.Marshal(claims)
 	if err != nil {
 		return "", fmt.Errorf("encode machine proof claims: %w", err)
 	}
-	signingInput := protectedPart + "." + claimsPart
-	signature := ed25519.Sign(transport.signingKey, []byte(signingInput))
-	return signingInput + "." + base64.RawURLEncoding.EncodeToString(signature), nil
-}
-
-func encodeProofPart(value any) (string, error) {
-	payload, err := json.Marshal(value)
+	signature, err := transport.signer.Sign(payload)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("sign machine proof: %w", err)
 	}
-	return base64.RawURLEncoding.EncodeToString(payload), nil
+	proof, err := signature.CompactSerialize()
+	if err != nil {
+		return "", fmt.Errorf("serialize machine proof: %w", err)
+	}
+	return proof, nil
 }

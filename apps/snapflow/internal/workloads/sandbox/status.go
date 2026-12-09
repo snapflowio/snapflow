@@ -69,7 +69,7 @@ func observedStatus(view sandboxView, observedAt time.Time) (*apiclient.SandboxO
 	status.State = state
 	if reason != "" {
 		status.ErrorReason = &reason
-		status.Recoverable = workload.IsRecoverable(reason)
+		status.Recoverable = failedOnGuestStorage(view.record)
 	}
 	if view.runtime != nil {
 		status.ForkDiskGib = int(max(view.runtime.Info.ForkDiskGiB, 0))
@@ -78,6 +78,11 @@ func observedStatus(view sandboxView, observedAt time.Time) (*apiclient.SandboxO
 		reportStop(status, view.runtime.Info)
 	}
 	return status, true
+}
+
+func failedOnGuestStorage(record *state.SandboxConvergence) bool {
+	return record != nil && record.FailureReason != "" && record.Result != nil &&
+		record.Result.ErrorCode == apiclient.JobErrorCodeGuestStorageExhausted
 }
 
 func reportStop(status *apiclient.SandboxObservedStatus, info microvm.Info) {

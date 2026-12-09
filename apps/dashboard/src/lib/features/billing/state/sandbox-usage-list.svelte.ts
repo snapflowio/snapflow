@@ -9,6 +9,11 @@
 
 import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
 import { sandboxUsageInfiniteQueryOptions } from '#lib/api/billing/usage.ts';
+import {
+	CURSOR_PAGE_SIZE,
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import { HIGHEST_COST_FIRST } from '#lib/features/billing/lib/billing-usage.ts';
 import {
 	type BillingUsageSelection,
@@ -20,11 +25,6 @@ import {
 	shiftMonth,
 	USAGE_RECORD_PARAM,
 } from '#lib/features/billing/lib/billing-usage-period.ts';
-import {
-	CURSOR_PAGE_SIZE,
-	cursorPageItems,
-	nextCursorPage,
-} from '#lib/features/billing/lib/infinite-cursor.ts';
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 
@@ -44,8 +44,7 @@ export class SandboxUsageList {
 			...HIGHEST_COST_FIRST,
 			...this.range,
 		}),
-		initialPageParam: {},
-		getNextPageParam: nextCursorPage,
+		...cursorPages,
 		placeholderData: keepPreviousData,
 	}));
 	readonly usage = $derived(cursorPageItems(this.query.data));

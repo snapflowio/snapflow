@@ -28,7 +28,7 @@ func (e *Executor) jobResult(job *apiclient.Job, result *apiclient.JobResult, fa
 		ResultMetadata:  result,
 	}
 	if failure != nil {
-		errorMessage := workload.BoundedReason(failure.Error(), workload.MaximumReasonLength)
+		errorMessage := workload.BoundedReason(failure.Error(), e.errorMessageLimit)
 		update.ErrorMessage = &errorMessage
 	}
 	return state.JobResult{JobID: job.Id, Update: update}

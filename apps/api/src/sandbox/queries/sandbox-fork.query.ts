@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { raw } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
@@ -98,4 +99,22 @@ export async function forkAncestorIds(
 		maximumDepth,
 	]);
 	return rows.map(({ id }) => id);
+}
+
+export function visibleForkChildFilter(
+	organizationId: string,
+	includeDestroyed: boolean
+) {
+	return {
+		[raw(
+			(alias: string) => `EXISTS (
+	SELECT 1
+	FROM sandbox child
+	WHERE child.id = ${alias}."childId"
+	  AND child."organizationId" = ?
+	  AND (?::boolean OR child.state <> ?)
+)`,
+			[organizationId, includeDestroyed, SandboxState.DESTROYED]
+		)]: true,
+	};
 }

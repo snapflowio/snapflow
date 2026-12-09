@@ -8,6 +8,7 @@ require (
 	github.com/godbus/dbus/v5 v5.2.4
 	github.com/hashicorp/go-plugin v1.8.0
 	github.com/jezek/xgb v1.3.1
+	github.com/moby/sys/user v0.5.0
 	github.com/snapflowio/common-go v0.0.0-00010101000000-000000000000
 	github.com/snapflowio/microvm-go v0.0.0-00010101000000-000000000000
 	golang.org/x/image v0.48.0

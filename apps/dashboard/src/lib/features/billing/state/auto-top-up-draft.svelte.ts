@@ -14,13 +14,12 @@ import {
 } from '@snapflow/contracts/escrow';
 import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import type { AutoTopUpSetup } from '@snapflow/sdk';
+import { parseWholeNumber } from '#lib/utils/format.ts';
 import {
 	formatMicroUsdAmount,
 	formatUsd,
 	usdcInputUnits,
 } from '#lib/utils/usd.ts';
-
-const TIMES_PATTERN = /^\d+$/;
 
 const INVALID_AMOUNT = 'Enter the top-up amount as a dollar amount, like 50.';
 const INVALID_THRESHOLD = 'Enter the balance as a dollar amount, like 20.';
@@ -37,11 +36,11 @@ function notAboveFeeMessage(maxRelayFee: string): string {
 }
 
 function validTimes(value: string): number | null {
-	if (!TIMES_PATTERN.test(value.trim())) return null;
-	const times = Number(value);
-	return times >= MIN_AUTO_TOP_UPS_PER_DAY && times <= MAX_AUTO_TOP_UPS_PER_DAY
-		? times
-		: null;
+	return parseWholeNumber(
+		value,
+		MIN_AUTO_TOP_UPS_PER_DAY,
+		MAX_AUTO_TOP_UPS_PER_DAY
+	);
 }
 
 export function autoTopUpStartingTerms(current: AutoTopUp): AutoTopUpTerms {

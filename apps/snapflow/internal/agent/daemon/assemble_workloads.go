@@ -30,11 +30,13 @@ func (daemon *Daemon) prepareUsage(ready *foundation, prepared *services) error 
 	return err
 }
 
-func (daemon *Daemon) prepareSnapshots(ready *foundation, prepared *services) {
+func (daemon *Daemon) prepareSnapshots(ready *foundation, prepared *services) error {
 	dataDirectory := daemon.cfg.Runtime.DataDirectory
-	prepared.snapshots = snapshot.NewStore(prepared.runtime, ready.database, daemon.client, func(ctx context.Context) (float64, error) {
+	store, err := snapshot.NewStore(prepared.runtime, ready.database, daemon.client, func(ctx context.Context) (float64, error) {
 		return telemetry.DiskUsagePercent(ctx, dataDirectory)
 	})
+	prepared.snapshots = store
+	return err
 }
 
 func (daemon *Daemon) prepareConvergence(ready *foundation, prepared *services) error {
@@ -58,13 +60,13 @@ func (daemon *Daemon) prepareConvergence(ready *foundation, prepared *services) 
 	if err != nil {
 		return err
 	}
-	prepared.convergence = sandbox.NewManager(sandbox.ManagerDependencies{
+	prepared.convergence, err = sandbox.NewManager(sandbox.ManagerDependencies{
 		Client: daemon.client, DesiredState: prepared.desiredState.Sandboxes, Converger: prepared.converger,
 		Runtime: prepared.runtime, Records: ready.database,
 		LocalRuntimes: prepared.localRuntimes, Snapshots: prepared.snapshots, Meter: prepared.usage,
 		PaymentHolds: prepared.paymentHolds,
 	})
-	return nil
+	return err
 }
 
 func (daemon *Daemon) prepareSettlement(ctx context.Context, ready *foundation, prepared *services) error {

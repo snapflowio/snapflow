@@ -9,6 +9,10 @@
 <script lang="ts" module>
 import { PlacementKind, SandboxMode } from '@snapflow/api-client';
 import {
+	filledRows,
+	type KeyValueEntry,
+} from '#lib/components/form/key-value-rows.ts';
+import {
 	MACHINE_CATEGORY_LABELS,
 	MACHINE_TIER_LABELS,
 } from '#lib/features/listings/lib/listing-format.ts';
@@ -26,7 +30,6 @@ import {
 } from '#lib/features/sandboxes/lib/create/create-sandbox-options.ts';
 import {
 	type CreateSandboxValues,
-	nonEmptyLines,
 	SOURCE,
 } from '#lib/features/sandboxes/lib/create/create-sandbox-schema.ts';
 import { splitAllowList } from '#lib/features/sandboxes/lib/sandbox-network-policy.ts';
@@ -35,7 +38,8 @@ import { formatCount } from '#lib/utils/format.ts';
 const ANY_CONSTRAINT = 'Any';
 const NONE_LABEL = 'None';
 
-const lineCount = (value: string) => nonEmptyLines(value).length || NONE_LABEL;
+const rowCount = (rows: readonly KeyValueEntry[]) =>
+	filledRows(rows).length || NONE_LABEL;
 const allowList = (value: string) =>
 	splitAllowList(value).join(', ') || NONE_LABEL;
 
@@ -208,19 +212,19 @@ const placementLabel = $derived.by(() => {
 		<KeyValueRow
 			align="end"
 			label="Environment variables"
-			value={lineCount(values.environment)}
+			value={rowCount(values.environment)}
 		/>
 		<KeyValueRow
 			align="end"
 			label="Secret variables"
-			value={lineCount(values.secretBindings)}
+			value={rowCount(values.secretBindings)}
 		/>
 		<KeyValueRow
 			align="end"
 			label="Volumes"
-			value={lineCount(values.volumeMounts)}
+			value={rowCount(values.volumeMounts)}
 		/>
-		<KeyValueRow align="end" label="Labels" value={lineCount(values.labels)} />
+		<KeyValueRow align="end" label="Labels" value={rowCount(values.labels)} />
 	</ChipModalReviewSection>
 	{#if placementError}
 		<SandboxAttentionNotice

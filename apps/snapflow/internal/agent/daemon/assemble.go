@@ -73,20 +73,14 @@ func (daemon *Daemon) assemble(
 		{PhasePrepareSSHGateway, func() error { return daemon.prepareSSHGateway(preparationContext, prepared) }},
 		{PhasePrepareTunnels, func() error { return daemon.prepareTunnels(preparationContext, lifecycleContext, ready, prepared) }},
 		{PhasePrepareUsage, func() error { return daemon.prepareUsage(ready, prepared) }},
-		{PhasePrepareSnapshots, func() error {
-			daemon.prepareSnapshots(ready, prepared)
-			return nil
-		}},
+		{PhasePrepareSnapshots, func() error { return daemon.prepareSnapshots(ready, prepared) }},
 		{PhasePrepareConvergence, func() error { return daemon.prepareConvergence(ready, prepared) }},
 		{PhasePrepareSettlement, func() error { return daemon.prepareSettlement(preparationContext, ready, prepared) }},
 		{PhasePrepareHealth, func() error {
 			daemon.prepareHealth(prepared)
 			return nil
 		}},
-		{PhasePrepareMachineReports, func() error {
-			daemon.prepareMachineReports(ready, prepared)
-			return nil
-		}},
+		{PhasePrepareMachineReports, func() error { return daemon.prepareMachineReports(ready, prepared) }},
 		{PhasePrepareExecutor, func() error { return daemon.prepareJobs(ready, prepared) }},
 		{PhasePrepareAPI, func() error { return daemon.prepareAPI(preparationContext, ready, prepared) }},
 	}

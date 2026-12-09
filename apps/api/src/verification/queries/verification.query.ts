@@ -14,6 +14,8 @@ import type { Machine } from '../../machine/entities/machine.entity';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { ListingVisibility } from '../../marketplace/enums/listing-visibility.enum';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
+import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
+import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import { MachineBenchmark } from '../entities/machine-benchmark.entity';
 import { MachineSpotCheck } from '../entities/machine-spot-check.entity';
 import { BenchmarkState } from '../enums/benchmark-state.enum';
@@ -221,4 +223,35 @@ export function findSpotCheckCandidates(
 			limit,
 		]
 	);
+}
+
+interface OrphanedSpotCheckSandboxRow {
+	sandboxId: string;
+}
+
+export async function orphanedSpotCheckSandboxIds(
+	manager: EntityManager,
+	organizationId: string,
+	limit: number
+): Promise<string[]> {
+	const rows = await manager.execute<OrphanedSpotCheckSandboxRow[]>(
+		`SELECT sandbox.id AS "sandboxId"
+		   FROM "sandbox" sandbox
+		   JOIN "machine_spot_check" check_row ON check_row."sandboxId" = sandbox.id
+		  WHERE sandbox."organizationId" = ?
+		    AND sandbox.state <> ?
+		    AND sandbox."desiredState" <> ?
+		    AND check_row.state NOT IN (?, ?)
+		  ORDER BY sandbox.id
+		  LIMIT ?`,
+		[
+			organizationId,
+			SandboxState.DESTROYED,
+			SandboxDesiredState.DESTROYED,
+			SpotCheckState.SCHEDULED,
+			SpotCheckState.RUNNING,
+			limit,
+		]
+	);
+	return rows.map((row) => row.sandboxId);
 }

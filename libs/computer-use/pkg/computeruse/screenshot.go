@@ -41,7 +41,13 @@ const (
 	minimumScaledDimension = 1
 )
 
-var errInvalidScreenshotRegion = errors.New("invalid screenshot region: width and height must be greater than zero")
+var (
+	errInvalidScreenshotRegion = fmt.Errorf(
+		"invalid screenshot region: coordinates must be between %d and %d and width and height between %d and %d",
+		plugin.MinimumRegionCoordinate, plugin.MaximumRegionCoordinate, plugin.MinimumRegionDimension, plugin.MaximumRegionDimension,
+	)
+	errScreenshotRegionTooLarge = errors.New("invalid screenshot region: width and height must not exceed the screen size")
+)
 
 type screenshotEncoding struct {
 	format  string
@@ -54,7 +60,7 @@ func uncompressedScreenshot() screenshotEncoding {
 }
 
 func (u *ComputerUse) TakeScreenshot(req *plugin.ScreenshotRequest) (*plugin.ScreenshotResponse, error) {
-	return takeScreenshot(nil, req.ShowCursor, uncompressedScreenshot())
+	return u.takeScreenshot(nil, req.ShowCursor, uncompressedScreenshot())
 }
 
 func (u *ComputerUse) TakeRegionScreenshot(req *plugin.RegionScreenshotRequest) (*plugin.ScreenshotResponse, error) {
@@ -62,11 +68,11 @@ func (u *ComputerUse) TakeRegionScreenshot(req *plugin.RegionScreenshotRequest) 
 	if err != nil {
 		return nil, err
 	}
-	return takeScreenshot(&region, req.ShowCursor, uncompressedScreenshot())
+	return u.takeScreenshot(&region, req.ShowCursor, uncompressedScreenshot())
 }
 
 func (u *ComputerUse) TakeCompressedScreenshot(req *plugin.CompressedScreenshotRequest) (*plugin.ScreenshotResponse, error) {
-	return takeScreenshot(nil, req.ShowCursor, screenshotEncoding{format: req.Format, quality: req.Quality, scale: req.Scale})
+	return u.takeScreenshot(nil, req.ShowCursor, screenshotEncoding{format: req.Format, quality: req.Quality, scale: req.Scale})
 }
 
 func (u *ComputerUse) TakeCompressedRegionScreenshot(req *plugin.CompressedRegionScreenshotRequest) (*plugin.ScreenshotResponse, error) {
@@ -74,24 +80,31 @@ func (u *ComputerUse) TakeCompressedRegionScreenshot(req *plugin.CompressedRegio
 	if err != nil {
 		return nil, err
 	}
-	return takeScreenshot(&region, req.ShowCursor, screenshotEncoding{format: req.Format, quality: req.Quality, scale: req.Scale})
+	return u.takeScreenshot(&region, req.ShowCursor, screenshotEncoding{format: req.Format, quality: req.Quality, scale: req.Scale})
 }
 
 func screenshotRegion(position plugin.Position, size plugin.Size) (image.Rectangle, error) {
-	if size.Width <= 0 || size.Height <= 0 {
+	if !withinRange(position.X, plugin.MinimumRegionCoordinate, plugin.MaximumRegionCoordinate) ||
+		!withinRange(position.Y, plugin.MinimumRegionCoordinate, plugin.MaximumRegionCoordinate) ||
+		!withinRange(size.Width, plugin.MinimumRegionDimension, plugin.MaximumRegionDimension) ||
+		!withinRange(size.Height, plugin.MinimumRegionDimension, plugin.MaximumRegionDimension) {
 		return image.Rectangle{}, errInvalidScreenshotRegion
 	}
 	return image.Rect(position.X, position.Y, position.X+size.Width, position.Y+size.Height), nil
 }
 
-func takeScreenshot(region *image.Rectangle, showCursor bool, encoding screenshotEncoding) (*plugin.ScreenshotResponse, error) {
+func withinRange(value, minimum, maximum int) bool {
+	return value >= minimum && value <= maximum
+}
+
+func (u *ComputerUse) takeScreenshot(region *image.Rectangle, showCursor bool, encoding screenshotEncoding) (*plugin.ScreenshotResponse, error) {
 	img, err := captureScreen(region)
 	if err != nil {
 		return nil, fmt.Errorf("capture screen: %w", err)
 	}
 	response := &plugin.ScreenshotResponse{}
 	if showCursor {
-		cursor := image.Pt(robotgo.Location())
+		cursor := u.cursorLocation()
 		if cursor.In(img.Bounds()) {
 			drawCursor(img, cursor)
 		}
@@ -163,4 +176,10 @@ func fillCross(img *image.RGBA, cursor image.Point, thickness int, fill color.RG
 
 func fillSquare(img *image.RGBA, area image.Rectangle, fill color.RGBA) {
 	draw.Draw(img, area.Intersect(img.Bounds()), image.NewUniform(fill), image.Point{}, draw.Src)
+}
+
+func (u *ComputerUse) cursorLocation() image.Point {
+	u.input.Lock()
+	defer u.input.Unlock()
+	return image.Pt(robotgo.Location())
 }

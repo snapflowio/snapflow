@@ -63,6 +63,9 @@ export const EVM_HASH_PATTERN = /^0x[0-9a-fA-F]{64}$/;
 
 export const EVM_ADDRESS_DESCRIPTION = 'EIP-55 checksummed address';
 
+export const EVM_ADDRESS_CHECKSUM_ERROR =
+	'The address has mixed case but an invalid EIP-55 checksum';
+
 export const SETTLEMENT_PARTY_READ_PERMISSION: Readonly<
 	Record<SettlementParty, PermissionPair>
 > = {

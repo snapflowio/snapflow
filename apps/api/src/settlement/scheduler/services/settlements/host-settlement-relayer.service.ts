@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { QueryOrder } from '@mikro-orm/core';
+import { LockMode, QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { addSeconds } from '../../../../common/utils/time.util';
@@ -136,9 +136,11 @@ export class HostSettlementRelayerService {
 				claims: settlement.items,
 			},
 			async (manager, hash) => {
-				const current = await manager.findOneOrFail(HostSettlement, {
-					id: settlement.id,
-				});
+				const current = await manager.findOneOrFail(
+					HostSettlement,
+					{ id: settlement.id, status: HostSettlementStatus.QUEUED },
+					{ lockMode: LockMode.PESSIMISTIC_WRITE }
+				);
 				manager.assign(current, {
 					status: HostSettlementStatus.SENT,
 					transactionHash: hash,

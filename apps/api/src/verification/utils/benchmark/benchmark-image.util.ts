@@ -8,7 +8,6 @@
  */
 
 import { z } from 'zod';
-import { registryHost } from '../../../docker-registry/utils/docker-registry-url.util';
 import {
 	SHA256_DIGEST_PATTERN,
 	sha256Digest,
@@ -99,11 +98,14 @@ export function benchmarkPlatformDigest(
 	return images.length === 1 && image ? image.digest : null;
 }
 
-export function benchmarkImageReference(
-	registryUrl: string,
-	digest: string
-): string {
-	return `${registryHost(registryUrl)}/${GUEST_RELEASE.REPOSITORY}${GUEST_RELEASE.REFERENCE_DIGEST_SEPARATOR}${digest}`;
+export function imageReferenceDigest(reference: string): string | null {
+	const separator = reference.lastIndexOf(
+		GUEST_RELEASE.REFERENCE_DIGEST_SEPARATOR
+	);
+	const digest = reference.slice(
+		separator + GUEST_RELEASE.REFERENCE_DIGEST_SEPARATOR.length
+	);
+	return separator >= 0 && isSha256Digest(digest) ? digest : null;
 }
 
 const BEARER_SCHEME_PATTERN = /^Bearer\s+/i;

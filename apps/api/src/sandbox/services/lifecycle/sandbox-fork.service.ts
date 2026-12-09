@@ -42,8 +42,12 @@ import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { StateChangeInProgressException } from '../../exceptions/state-change-in-progress.exception';
-import { forkAncestorIds } from '../../queries/sandbox-fork.query';
+import {
+	forkAncestorIds,
+	visibleForkChildFilter,
+} from '../../queries/sandbox-fork.query';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
+import { hydrateSandboxes } from '../../utils/hydrate-sandboxes.util';
 import { isEphemeral } from '../../utils/runtime/ephemeral.util';
 import { buildForkedSandbox } from '../../utils/sandbox-fork.util';
 import { assertSandboxCopyAllowed } from '../../utils/state/abuse-hold.util';
@@ -308,23 +312,21 @@ export class SandboxForkService {
 			organizationId
 		);
 		const forkPage = await findCursorPage(this.entityManager, SandboxFork, {
-			where: { parentId: sandbox.id },
+			where: {
+				parentId: sandbox.id,
+				...visibleForkChildFilter(organizationId, includeDestroyed),
+			},
 			orderBy: { createdAt: QueryOrder.DESC, id: QueryOrder.DESC },
 			limit,
 			cursor,
 		});
-		const children = await this.entityManager.find(Sandbox, {
-			id: { $in: forkPage.items.map(({ childId }) => childId) },
-			organizationId,
-			...(!includeDestroyed && { state: { $ne: SandboxState.DESTROYED } }),
-		});
-		const childById = new Map(children.map((child) => [child.id, child]));
 		return {
 			...forkPage,
-			items: forkPage.items.flatMap((fork) => {
-				const child = childById.get(fork.childId);
-				return child ? [child] : [];
-			}),
+			items: await hydrateSandboxes(
+				this.entityManager,
+				forkPage.items.map(({ childId }) => ({ id: childId })),
+				{ organizationId }
+			),
 		};
 	}
 
@@ -342,17 +344,10 @@ export class SandboxForkService {
 			sandbox.id,
 			MAXIMUM_FORK_ANCESTORS
 		);
-		if (ids.length === 0) return [];
-		const ancestors = await this.entityManager.find(Sandbox, {
-			id: { $in: ids },
-			organizationId,
-		});
-		const ancestorById = new Map(
-			ancestors.map((ancestor) => [ancestor.id, ancestor])
+		return hydrateSandboxes(
+			this.entityManager,
+			ids.map((id) => ({ id })),
+			{ organizationId }
 		);
-		return ids.flatMap((id) => {
-			const ancestor = ancestorById.get(id);
-			return ancestor ? [ancestor] : [];
-		});
 	}
 }

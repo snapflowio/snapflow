@@ -35,13 +35,14 @@ type OriginStreams interface {
 }
 
 type Admission interface {
-	AdmitHTTPConnection(source netip.Addr) (*admit.Permit, admit.Result)
-	AdmitTLSClassification(source netip.Addr) (*admit.Permit, admit.Result)
+	AdmitHTTPConnection(source netip.Addr, trustedProxy bool) (*admit.Permit, admit.Result)
+	AdmitTLSClassification(source netip.Addr, trustedProxy bool) (*admit.Permit, admit.Result)
 }
 
 type Dependencies struct {
 	Origins   OriginStreams
 	Admission Admission
+	Routes    proxy.Routes
 }
 
 type Counters struct {
@@ -65,6 +66,7 @@ type Router struct {
 	hosts       map[string]struct{}
 	origins     OriginStreams
 	admission   Admission
+	routes      proxy.Routes
 	fallback    *fallbackListener
 	idleTimeout time.Duration
 	logger      *slog.Logger
@@ -75,8 +77,8 @@ func New(address string, config Config, dependencies Dependencies) (*Router, err
 	if err := config.Validate(); err != nil {
 		return nil, fmt.Errorf("origin passthrough: %w", err)
 	}
-	if dependencies.Origins == nil || dependencies.Admission == nil {
-		return nil, errors.New("origin passthrough requires origin streams and admission")
+	if dependencies.Origins == nil || dependencies.Admission == nil || dependencies.Routes == nil {
+		return nil, errors.New("origin passthrough requires origin streams, admission and routes")
 	}
 	resolved, err := net.ResolveTCPAddr(tcpNetwork, address)
 	if err != nil {
@@ -91,6 +93,7 @@ func New(address string, config Config, dependencies Dependencies) (*Router, err
 		hosts:       hosts,
 		origins:     dependencies.Origins,
 		admission:   dependencies.Admission,
+		routes:      dependencies.Routes,
 		fallback:    newFallbackListener(resolved),
 		idleTimeout: config.IdleTimeout,
 		logger:      slog.Default(),
@@ -159,8 +162,12 @@ func (router *Router) admitClassification(connection net.Conn) (*admit.Permit, b
 	if !valid {
 		return nil, false
 	}
-	permit, result := router.admission.AdmitTLSClassification(source.Addr())
+	permit, result := router.admission.AdmitTLSClassification(source.Addr(), router.trustsProxy(source.Addr()))
 	return permit, result == admit.ResultAllowed
+}
+
+func (router *Router) trustsProxy(source netip.Addr) bool {
+	return router.routes.Load().TrustsHTTPProxy(source)
 }
 
 func (router *Router) handle(ctx context.Context, connection net.Conn, permit *admit.Permit) {

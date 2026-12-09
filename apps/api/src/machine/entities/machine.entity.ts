@@ -14,6 +14,7 @@ import {
 	Embedded,
 	Entity,
 	Enum,
+	Formula,
 	Index,
 	ManyToOne,
 	PrimaryKey,
@@ -47,6 +48,7 @@ import type { MachineRuntimeCapabilitiesDto } from '../dto/machine-runtime-capab
 import type { MachineUpdateStatusDto } from '../dto/machine-update-status.dto';
 import { GpuType } from '../enums/gpu-type.enum';
 import { MachineState } from '../enums/machine-state.enum';
+import { machineTierRankSql } from '../queries/machine-formula.query';
 import {
 	MACHINE_COUNTER_COLUMN,
 	MACHINE_MEASUREMENT_COLUMN,
@@ -58,9 +60,11 @@ import {
 import { MachineHostSettings } from './machine-host-settings.embeddable';
 import { MachineReport } from './machine-report.embeddable';
 
+export const MACHINE_NAME_UNIQUE_CONSTRAINT = 'UQ_machine_organization_name';
+
 @Entity({ tableName: 'machine' })
 @Unique({
-	name: 'UQ_machine_organization_name',
+	name: MACHINE_NAME_UNIQUE_CONSTRAINT,
 	properties: ['organizationId', 'name'],
 })
 @Index({
@@ -438,6 +442,9 @@ export class Machine {
 		default: MachineTier.PRIVATE,
 	})
 	tier: MachineTier = MachineTier.PRIVATE;
+
+	@Formula<Machine>(machineTierRankSql, { type: 'integer', nullable: true })
+	tierRank: number | null = null;
 
 	@Property({
 		type: 'string[]',

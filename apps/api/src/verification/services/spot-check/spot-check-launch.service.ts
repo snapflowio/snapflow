@@ -7,13 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { randomInt } from 'node:crypto';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { addDays } from '../../../common/utils/time.util';
 import { ResourceShape } from '../../../common/values/resource-shape.value';
 import { Machine } from '../../../machine/entities/machine.entity';
-import { PlacementPrice } from '../../../marketplace/entities/placement-price.entity';
 import type { MachineCategory } from '../../../marketplace/enums/machine-category.enum';
 import { PlacementKind } from '../../../marketplace/enums/placement-kind.enum';
 import { createSandboxSchema } from '../../../sandbox/dto/create-sandbox.dto';
@@ -29,6 +27,7 @@ import {
 } from '../../constants/spot-check.constants';
 import { MachineSpotCheck } from '../../entities/machine-spot-check.entity';
 import { SpotCheckState } from '../../enums/spot-check-state.enum';
+import { sampleCustomerPlacementShape } from '../../queries/spot-check-shape.query';
 import type { BenchmarkShapeValues } from '../../types/benchmark.types';
 import { abortedSpotCheck } from '../../utils/spot-check/spot-check-outcome.util';
 import { SpotCheckCompletionService } from './spot-check-completion.service';
@@ -136,20 +135,14 @@ export class SpotCheckLaunchService {
 		spotCheckOrganizationId: string,
 		now: Date
 	): Promise<BenchmarkShapeValues> {
-		const placementPrices = await this.entityManager.find(PlacementPrice, {
-			machineId: machine.id,
-			startedAt: {
-				$gte: addDays(now, -SPOT_CHECK.PRICE_LOOKBACK_DAYS),
-			},
-			customerOrganizationId: {
-				$nin: [machine.organizationId, spotCheckOrganizationId],
-			},
-		});
-		if (placementPrices.length > 0) {
-			return ResourceShape.fromColumns(
-				placementPrices[randomInt(placementPrices.length)]
-			).toColumns();
-		}
-		return SPOT_CHECK_SHAPES[category].toColumns();
+		const sampled = await sampleCustomerPlacementShape(
+			this.entityManager,
+			machine.id,
+			addDays(now, -SPOT_CHECK.PRICE_LOOKBACK_DAYS),
+			[machine.organizationId, spotCheckOrganizationId]
+		);
+		return sampled
+			? ResourceShape.fromColumns(sampled).toColumns()
+			: SPOT_CHECK_SHAPES[category].toColumns();
 	}
 }

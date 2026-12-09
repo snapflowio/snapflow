@@ -72,8 +72,11 @@ export class MachineBrowseService {
 				commonApiError(CommonErrorCode.CURSOR_INVALID)
 			);
 		}
-		const machines = await this.machines(browseFilter(query, organizationId));
 		const caller = this.geoIp.locate(callerAddress);
+		const machines = await this.machines({
+			...browseFilter(query, organizationId),
+			order: { sort: query.sort, origin: caller },
+		});
 		const page = selectBrowsePage(
 			machines,
 			browseSelection(query, cursor, caller)

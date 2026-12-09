@@ -56,13 +56,13 @@ func replaceServiceCredentials(root string, previous, next map[string]string) (f
 			name := applied[index]
 			rollbackErr = errors.Join(
 				rollbackErr,
-				writeServiceCredential(root, name, previous[name]),
+				WriteServiceCredential(root, name, previous[name]),
 			)
 		}
 		return rollbackErr
 	}
 	for _, name := range names {
-		if err := writeServiceCredential(root, name, next[name]); err != nil {
+		if err := WriteServiceCredential(root, name, next[name]); err != nil {
 			return nil, errors.Join(
 				fmt.Errorf("replace service credential %q: %w", name, err),
 				rollback(),
@@ -88,7 +88,10 @@ func serviceCredentialNames(values ...map[string]string) []string {
 	return names
 }
 
-func writeServiceCredential(root, name, token string) error {
+func WriteServiceCredential(root, name, token string) error {
+	if !serviceCredentialNamePattern.MatchString(name) {
+		return fmt.Errorf("invalid service credential name %q", name)
+	}
 	path := filepath.Join(root, name)
 	if token == "" {
 		if err := fileio.Remove(path, "credential"); err != nil {

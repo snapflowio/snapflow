@@ -15,9 +15,11 @@ import {
 	adminAllAbuseCasesQueryOptions,
 	resolveAbuseCaseMutationOptions,
 } from '#lib/api/admin/abuse-cases.ts';
+import { sortRows } from '#lib/components/resource/resource-list.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import {
 	ABUSE_CASE_FILTER_KEYS,
+	ABUSE_CASE_SORT_ACCESSORS,
 	ABUSE_CASE_SORT_OPTIONS,
 	ABUSE_CASE_STATUS_OPTIONS,
 	abuseCasesSearchSchema,
@@ -61,15 +63,19 @@ export class AbuseCasesList {
 		() => new Map(this.#allCases.map((abuseCase) => [abuseCase.id, abuseCase]))
 	);
 	readonly cases: readonly AbuseCase[] = $derived.by(() =>
-		this.#allCases.filter(
-			(abuseCase) =>
-				matchesSearch(this.controls.search.value, [
-					abuseCase.id,
-					abuseCase.sandboxId,
-					abuseCase.organizationId,
-					abuseCase.machineId ?? '',
-					findingsSummary(abuseCase),
-				]) && matchesFilter(this.#params.current.status, abuseCase.status)
+		sortRows(
+			this.#allCases.filter(
+				(abuseCase) =>
+					matchesSearch(this.controls.search.value, [
+						abuseCase.id,
+						abuseCase.sandboxId,
+						abuseCase.organizationId,
+						abuseCase.machineId ?? '',
+						findingsSummary(abuseCase),
+					]) && matchesFilter(this.#params.current.status, abuseCase.status)
+			),
+			this.controls.sort ?? null,
+			ABUSE_CASE_SORT_ACCESSORS
 		)
 	);
 

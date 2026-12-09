@@ -20,6 +20,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apivalidation"
 )
 
 type Runtime interface {
@@ -33,8 +34,12 @@ type LocalWorkloads interface {
 }
 
 const (
-	reportAbuseOperation       = "report the machine's sandbox abuse signals"
-	reportConnectionsOperation = "report the machine's sandbox connection records"
+	reportAbuseOperation         = "report the machine's sandbox abuse signals"
+	reportConnectionsOperation   = "report the machine's sandbox connection records"
+	abuseReportSchema            = "MachineAbuseReport"
+	abuseReportSandboxesProperty = "sandboxes"
+	sandboxConnectionsSchema     = "MachineSandboxConnections"
+	connectionFlowsProperty      = "flows"
 )
 
 func reportAbuseSignals(ctx context.Context, client *control.Client, report apiclient.MachineAbuseReport) error {
@@ -62,14 +67,24 @@ type Monitor struct {
 	connections *connectionLedger
 	outbox      *connectionQueue
 	primed      bool
+	reportLimit int
 }
 
-func NewMonitor(runtime Runtime, local LocalWorkloads, client *control.Client) *Monitor {
+func NewMonitor(runtime Runtime, local LocalWorkloads, client *control.Client) (*Monitor, error) {
+	reportLimit, err := apivalidation.MaximumItems(abuseReportSchema, abuseReportSandboxesProperty)
+	if err != nil {
+		return nil, err
+	}
+	flowLimit, err := apivalidation.MaximumItems(sandboxConnectionsSchema, connectionFlowsProperty)
+	if err != nil {
+		return nil, err
+	}
 	logger := slog.Default()
 	return &Monitor{
-		runtime: runtime, local: local, client: client, logger: logger,
-		histories: make(map[uuid.UUID]*history), connections: newConnectionLedger(time.Now()), outbox: newConnectionQueue(logger),
-	}
+		runtime: runtime, local: local, client: client, logger: logger, reportLimit: reportLimit,
+		histories: make(map[uuid.UUID]*history), connections: newConnectionLedger(time.Now(), flowLimit),
+		outbox: newConnectionQueue(logger),
+	}, nil
 }
 
 func (monitor *Monitor) Run(ctx context.Context) error {
@@ -134,7 +149,7 @@ func (monitor *Monitor) flushFindings(ctx context.Context) error {
 	for _, window := range monitor.unsent {
 		report.Sandboxes = append(report.Sandboxes, window.sandboxes...)
 	}
-	report.Sandboxes = report.Sandboxes[max(0, len(report.Sandboxes)-maximumReportSandboxes):]
+	report.Sandboxes = report.Sandboxes[max(0, len(report.Sandboxes)-monitor.reportLimit):]
 	err := reportAbuseSignals(ctx, monitor.client, report)
 	if err == nil || control.IsRefusal(err) {
 		monitor.unsent = nil

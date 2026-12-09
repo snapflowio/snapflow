@@ -8,6 +8,7 @@
  */
 
 import { BadRequestException } from '@nestjs/common';
+import * as z from 'zod';
 import type { CursorPage } from '../../../common/dto/cursor-page.dto';
 import { CommonErrorCode } from '../../../common/enums/common-error-code.enum';
 import { commonApiError } from '../../../common/utils/error/api-error.util';
@@ -22,9 +23,20 @@ import {
 
 const SIGNED_INTEGER_PATTERN = /^-?\d+$/;
 
-interface SandboxUsageCursor extends SandboxUsageKeyset {
-	sort: SandboxUsageSort;
-}
+const SORT_VALUE_SCHEMAS = {
+	[SandboxUsageSort.TOTAL]: z.string().regex(SIGNED_INTEGER_PATTERN),
+	[SandboxUsageSort.LAST_ACTIVITY]: z
+		.string()
+		.refine((value) => !Number.isNaN(Date.parse(value))),
+} as const satisfies Record<SandboxUsageSort, z.ZodType<string>>;
+
+const SANDBOX_USAGE_CURSOR_SCHEMA = z.strictObject({
+	sort: z.enum(SandboxUsageSort),
+	value: z.string(),
+	sandboxId: z.string().refine(isValidUuid),
+});
+
+type SandboxUsageCursor = z.output<typeof SANDBOX_USAGE_CURSOR_SCHEMA>;
 
 export function sandboxUsagePage(
 	rows: readonly SandboxUsageRow[],
@@ -50,18 +62,17 @@ export function decodeSandboxUsageCursor(
 	cursor: string,
 	sort: SandboxUsageSort
 ): SandboxUsageKeyset {
-	const { sort: cursorSort, value, sandboxId } = parseCursor(cursor);
+	const decoded = SANDBOX_USAGE_CURSOR_SCHEMA.safeParse(cursorJson(cursor));
 	if (
-		cursorSort !== sort ||
-		typeof sandboxId !== 'string' ||
-		!isValidUuid(sandboxId) ||
-		!isValidSortValue(value, sort)
+		!decoded.success ||
+		decoded.data.sort !== sort ||
+		!SORT_VALUE_SCHEMAS[sort].safeParse(decoded.data.value).success
 	) {
 		throw new BadRequestException(
 			commonApiError(CommonErrorCode.CURSOR_INVALID)
 		);
 	}
-	return { value, sandboxId };
+	return { value: decoded.data.value, sandboxId: decoded.data.sandboxId };
 }
 
 export function toSandboxUsageDto(
@@ -86,21 +97,14 @@ function encodeSandboxUsageCursor(cursor: SandboxUsageCursor): string {
 	return Buffer.from(JSON.stringify(cursor)).toString('base64url');
 }
 
-function parseCursor(cursor: string): Partial<Record<string, unknown>> {
-	let parsed: unknown;
+function cursorJson(cursor: string): unknown {
 	try {
-		parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+		return JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
 	} catch {
 		throw new BadRequestException(
 			commonApiError(CommonErrorCode.CURSOR_INVALID)
 		);
 	}
-	if (typeof parsed !== 'object' || parsed === null) {
-		throw new BadRequestException(
-			commonApiError(CommonErrorCode.CURSOR_INVALID)
-		);
-	}
-	return { ...parsed };
 }
 
 function sortValue(
@@ -110,14 +114,4 @@ function sortValue(
 	return sort === SandboxUsageSort.TOTAL
 		? usage.totalMicroUsd
 		: usage.lastServiceThrough;
-}
-
-function isValidSortValue(
-	value: unknown,
-	sort: SandboxUsageSort
-): value is string {
-	if (typeof value !== 'string') return false;
-	return sort === SandboxUsageSort.TOTAL
-		? SIGNED_INTEGER_PATTERN.test(value)
-		: !Number.isNaN(Date.parse(value));
 }

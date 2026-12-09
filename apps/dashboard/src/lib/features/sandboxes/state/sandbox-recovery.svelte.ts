@@ -55,7 +55,7 @@ export class SandboxRecovery {
 	readonly #snapshot = createMutation(() =>
 		sandboxSnapshotMutationOptions(this.sandbox.id, this.#snapshotSubmission)
 	);
-	readonly forkTree = new ForkTree(() => this.#detail.sandbox.id);
+	readonly forkTree = new ForkTree(this.#detail);
 	readonly recursiveDelete = new RecursiveSandboxDelete(() => ({
 		onDeleted: () => void goto(this.#sandboxesHref),
 		sandbox: this.#detail.sandbox,

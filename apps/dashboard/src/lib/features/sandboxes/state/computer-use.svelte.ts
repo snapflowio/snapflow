@@ -13,7 +13,10 @@ import {
 } from '@snapflow/toolbox-api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
-import type { SandboxToolboxClient } from '#lib/api/sandboxes/toolbox.ts';
+import {
+	type SandboxToolboxClient,
+	withRenewedAccess,
+} from '#lib/api/sandboxes/toolbox.ts';
 
 const COMPUTER_USE_ACTIVE_STATUS = 'active';
 const COMPUTER_USE_UNAVAILABLE_CODE = 'COMPUTER_USE_UNAVAILABLE';
@@ -57,8 +60,12 @@ export class ComputerUse {
 		this.#start = createMutation(() => {
 			const { toolbox } = args();
 			return {
-				mutationFn: () =>
-					startComputerUse({ client: connectedToolbox(toolbox).client }),
+				mutationFn: () => {
+					const connected = connectedToolbox(toolbox);
+					return withRenewedAccess(connected, () =>
+						startComputerUse({ client: connected.client })
+					);
+				},
 				onSuccess: async () => {
 					await this.#status.refetch();
 				},

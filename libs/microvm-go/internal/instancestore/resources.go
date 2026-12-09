@@ -15,13 +15,10 @@
 package instancestore
 
 type Disk struct {
-	Path       string
-	Readonly   bool
-	Direct     bool
-	Persistent bool
-	Private    bool
-	IOBps      int64
-	IOBurstBps int64
+	Path     string
+	Readonly bool
+	Direct   bool
+	Private  bool
 }
 
 type GPUAssignment struct {

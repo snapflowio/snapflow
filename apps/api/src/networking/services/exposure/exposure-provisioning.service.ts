@@ -251,6 +251,8 @@ export class ExposureProvisioningService {
 			lastError: null,
 			deletionRequestedAt: null,
 			managedDnsDeletedAt: null,
+			dnsAttempt: 0,
+			dnsRetryAt: null,
 			systemRequestedUntil: null,
 			createdAt: now,
 			updatedAt: now,

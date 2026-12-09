@@ -65,17 +65,16 @@ export class MachineRegistrationService {
 		input: MachineEnrollmentProofDto
 	): Promise<VerifiedMachineEnrollment> {
 		const identity = parseMachineIdentity(input.identityPublicKey);
-		const name = input.name.trim();
 		const hostAddress = getAddress(input.hostAddress);
 		await assertMachineEnrollmentProof(
 			identity,
 			this.config.get('settlement.chainId'),
-			{ ...input, name, hostAddress },
+			{ ...input, hostAddress },
 			await databaseNow(manager)
 		);
 		return {
 			identity,
-			name,
+			name: input.name,
 			hostAddress,
 			appVersion: input.appVersion ?? null,
 		};
@@ -215,6 +214,8 @@ function resetForRegistration(
 	machine.state = MachineState.INITIALIZING;
 	machine.unschedulable = false;
 	machine.draining = false;
+	machine.withdrawnAt = null;
+	machine.updateSlotGrantedAt = null;
 	machine.readinessReason = null;
 	machine.appVersion = appVersion;
 	machine.sshHostPublicKey = null;

@@ -35,6 +35,24 @@ export function assertOrganizationEgressBandwidth(
 	}
 }
 
+export function assertBlockAllWithoutAllowLists(
+	networkBlockAll: boolean | undefined,
+	networkAllowList: string | undefined,
+	domainAllowList: string | undefined
+): void {
+	if (
+		networkBlockAll === true &&
+		(networkAllowList?.trim() || domainAllowList?.trim())
+	) {
+		throw new BadRequestException(
+			apiError(
+				SandboxErrorCode.NETWORK_POLICY_INVALID,
+				'Block-all and allow lists cannot be used together. Turn off block-all, or remove the allow lists.'
+			)
+		);
+	}
+}
+
 export function networkSettingsUpdate(
 	networkBlockAll: boolean | undefined,
 	networkAllowList: string | undefined,

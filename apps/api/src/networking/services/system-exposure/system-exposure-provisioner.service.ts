@@ -269,6 +269,8 @@ export class SystemExposureProvisionerService {
 				deletionRequestedAt: null,
 				managedDnsDeletedAt: null,
 				systemRequestedUntil: null,
+				dnsAttempt: 0,
+				dnsRetryAt: null,
 				createdAt,
 				updatedAt: createdAt,
 			};

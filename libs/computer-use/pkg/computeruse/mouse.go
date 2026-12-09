@@ -36,6 +36,8 @@ const (
 )
 
 func (u *ComputerUse) GetMousePosition() (*plugin.MousePositionResponse, error) {
+	u.input.Lock()
+	defer u.input.Unlock()
 	display := os.Getenv("DISPLAY")
 	slog.Debug("Reading mouse position", "display", display)
 
@@ -50,6 +52,8 @@ func (u *ComputerUse) GetMousePosition() (*plugin.MousePositionResponse, error) 
 }
 
 func (u *ComputerUse) MoveMouse(req *plugin.MouseMoveRequest) (*plugin.MousePositionResponse, error) {
+	u.input.Lock()
+	defer u.input.Unlock()
 	if err := robotgo.Move(req.X, req.Y); err != nil {
 		return nil, err
 	}
@@ -67,6 +71,8 @@ func (u *ComputerUse) MoveMouse(req *plugin.MouseMoveRequest) (*plugin.MousePosi
 }
 
 func (u *ComputerUse) Click(req *plugin.MouseClickRequest) (*plugin.MouseClickResponse, error) {
+	u.input.Lock()
+	defer u.input.Unlock()
 	button, err := normalizeMouseButton(req.Button)
 	if err != nil {
 		return nil, err
@@ -108,6 +114,8 @@ func moveMouseSmoothly(startX, startY, endX, endY, steps int) error {
 }
 
 func (u *ComputerUse) Drag(req *plugin.MouseDragRequest) (*plugin.MouseDragResponse, error) {
+	u.input.Lock()
+	defer u.input.Unlock()
 	button, err := normalizeMouseButton(req.Button)
 	if err != nil {
 		return nil, err
@@ -163,6 +171,8 @@ func (u *ComputerUse) Drag(req *plugin.MouseDragRequest) (*plugin.MouseDragRespo
 }
 
 func (u *ComputerUse) Scroll(req *plugin.MouseScrollRequest) (*plugin.ScrollResponse, error) {
+	u.input.Lock()
+	defer u.input.Unlock()
 	direction, err := normalizeScrollDirection(req.Direction)
 	if err != nil {
 		return nil, err

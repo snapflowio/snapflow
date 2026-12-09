@@ -132,8 +132,10 @@ spec:
               args:
                 - |
                   set -eu
-                  for info in $$(rclone lsf --recursive --files-only --include '/*/base/*/backup.info' "$${MIRROR_SOURCE}"); do
-                    if rclone cat "$${MIRROR_SOURCE}/$${info}" | grep -qx 'status=DONE'; then
+                  infos="$$(rclone lsf --recursive --files-only --include '/*/base/*/backup.info' "$${MIRROR_SOURCE}")"
+                  for info in $${infos}; do
+                    status="$$(rclone cat "$${MIRROR_SOURCE}/$${info}")"
+                    if printf '%s\n' "$${status}" | grep -qx 'status=DONE'; then
                       backup="$${info%/backup.info}"
                       rclone copy --exclude '/backup.info' "$${MIRROR_SOURCE}/$${backup}" "$${MIRROR_DESTINATION}/$${backup}"
                       rclone copyto "$${MIRROR_SOURCE}/$${info}" "$${MIRROR_DESTINATION}/$${info}"

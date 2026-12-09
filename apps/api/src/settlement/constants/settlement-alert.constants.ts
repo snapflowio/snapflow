@@ -41,6 +41,7 @@ export const SettlementAlertKind = {
 	REFUNDS_DUE: 'refunds-due',
 	RELAYER_BALANCE_LOW: 'relayer-balance-low',
 	RELAYER_FEE_CAP_REACHED: 'relayer-fee-cap-reached',
+	RELAYER_ROTATED_TRANSACTION_STUCK: 'relayer-rotated-transaction-stuck',
 	RELAYER_TRANSACTION_STALLED: 'relayer-transaction-stalled',
 	SANCTIONS_DELISTED: 'sanctions-delisted',
 	SANCTIONS_LIST_STALE: 'sanctions-list-stale',

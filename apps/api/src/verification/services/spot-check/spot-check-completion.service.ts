@@ -13,10 +13,19 @@ import { Injectable, Logger } from '@nestjs/common';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { SandboxLifecycleService } from '../../../sandbox/services/lifecycle/sandbox-lifecycle.service';
 import { SettingsService } from '../../../settings/services/settings.service';
+import {
+	OPEN_SPOT_CHECK_STATES,
+	SPOT_CHECK,
+} from '../../constants/spot-check.constants';
 import { MachineSpotCheck } from '../../entities/machine-spot-check.entity';
 import { SpotCheckState } from '../../enums/spot-check-state.enum';
+import { orphanedSpotCheckSandboxIds } from '../../queries/verification.query';
 import type { SpotCheckOutcome } from '../../utils/spot-check/spot-check-outcome.util';
 import { SpotCheckFailureService } from './spot-check-failure.service';
+
+const OPEN_STATES: ReadonlySet<SpotCheckState> = new Set(
+	Object.values(OPEN_SPOT_CHECK_STATES)
+);
 
 @Injectable()
 export class SpotCheckCompletionService {
@@ -39,6 +48,7 @@ export class SpotCheckCompletionService {
 				{ id: check.id },
 				{ lockMode: LockMode.PESSIMISTIC_WRITE }
 			);
+			if (!OPEN_STATES.has(current.state)) return;
 			const now = await databaseNow(manager);
 			current.state = outcome.state;
 			current.completedAt = now;
@@ -51,17 +61,31 @@ export class SpotCheckCompletionService {
 			}
 			await manager.flush();
 		});
-		await this.destroySandbox(check);
-	}
-
-	private async destroySandbox(check: MachineSpotCheck): Promise<void> {
 		const organizationId = (await this.settings.get()).spotCheckOrganizationId;
 		if (!check.sandboxId || !organizationId) return;
+		await this.destroySandbox(check.sandboxId, organizationId);
+	}
+
+	async destroyOrphanedSandboxes(organizationId: string): Promise<void> {
+		const sandboxIds = await orphanedSpotCheckSandboxIds(
+			this.entityManager,
+			organizationId,
+			SPOT_CHECK.BATCH_SIZE
+		);
+		for (const sandboxId of sandboxIds) {
+			await this.destroySandbox(sandboxId, organizationId);
+		}
+	}
+
+	private async destroySandbox(
+		sandboxId: string,
+		organizationId: string
+	): Promise<void> {
 		try {
-			await this.lifecycle.destroy(check.sandboxId, organizationId);
+			await this.lifecycle.destroy(sandboxId, organizationId);
 		} catch (error) {
 			this.logger.warn(
-				`Spot check sandbox ${check.sandboxId} could not be destroyed`,
+				`Spot check sandbox ${sandboxId} could not be destroyed yet`,
 				error
 			);
 		}

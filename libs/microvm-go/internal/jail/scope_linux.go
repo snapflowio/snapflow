@@ -43,6 +43,7 @@ const (
 	unifiedCgroupPrefix  = "0::"
 	cpuQuotaUnitPerCPU   = uint64(1_000_000)
 	collectInactiveUnits = "inactive-or-failed"
+	noSuchUnitError      = "org.freedesktop.systemd1.NoSuchUnit"
 )
 
 func ScopeName(id string) string {
@@ -127,6 +128,15 @@ func stopScope(ctx context.Context, connection *sdbus.Conn, unit string) error {
 		return fmt.Errorf("stop the empty scope %s: %w", unit, err)
 	}
 	return nil
+}
+
+func unitGone(err error) bool {
+	var busError dbus.Error
+	if errors.As(err, &busError) {
+		return busError.Name == noSuchUnitError
+	}
+	var busErrorPointer *dbus.Error
+	return errors.As(err, &busErrorPointer) && busErrorPointer.Name == noSuchUnitError
 }
 
 func ProcessInScope(pid int, id string) (bool, error) {

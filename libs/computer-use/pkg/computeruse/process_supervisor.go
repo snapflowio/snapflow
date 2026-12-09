@@ -245,7 +245,7 @@ func closeProcessOutput(processName string, files ...*os.File) {
 
 func (c *ComputerUse) stop() error {
 	slog.Info("Stopping computer-use processes")
-	robotgo.CloseMainDisplay()
+	c.closeInputDisplay()
 	processes := c.getProcessesByPriority()
 	var stopErr error
 	for index := len(processes) - 1; index >= 0; index-- {
@@ -260,7 +260,8 @@ func (c *ComputerUse) stop() error {
 	}
 	c.atspiMu.Unlock()
 	c.setA11yStatus(false)
-	return errors.Join(stopErr, c.stopDBus())
+	c.active = false
+	return stopErr
 }
 
 func (c *ComputerUse) stopProcess(process *Process) error {
@@ -372,7 +373,7 @@ func (c *ComputerUse) RestartProcess(request *plugin.ProcessRequest) error {
 		return errComputerUseStopped
 	}
 	if process.Name == kasmProcessName {
-		robotgo.CloseMainDisplay()
+		c.closeInputDisplay()
 	}
 	if err := c.stopProcess(process); err != nil {
 		return err
@@ -438,4 +439,10 @@ func (c *ComputerUse) GetStatus() (*plugin.ComputerUseStatusResponse, error) {
 	default:
 		return &plugin.ComputerUseStatusResponse{Status: statusInactive}, nil
 	}
+}
+
+func (c *ComputerUse) closeInputDisplay() {
+	c.input.Lock()
+	defer c.input.Unlock()
+	robotgo.CloseMainDisplay()
 }

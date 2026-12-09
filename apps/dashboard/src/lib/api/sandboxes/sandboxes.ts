@@ -129,6 +129,18 @@ export function sandboxForksQueryOptions(sandboxId: string) {
 	});
 }
 
+const SANDBOX_FORK_CHILDREN_KEY = 'children';
+
+export function sandboxForkChildrenQueryOptions(sandboxId: string) {
+	return queryOptions({
+		queryKey: [
+			...sandboxForksQueryOptions(sandboxId).queryKey,
+			SANDBOX_FORK_CHILDREN_KEY,
+		] as const,
+		queryFn: ({ signal }) => collectSandboxForks(sandboxId, signal),
+	});
+}
+
 export function sandboxChangeQueryKeys(sandboxId: string): readonly QueryKey[] {
 	return [
 		sandboxQueryOptions(sandboxId).queryKey,

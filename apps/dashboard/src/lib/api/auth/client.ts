@@ -15,6 +15,7 @@ import {
 	ORGANIZATION_ROLES,
 	organizationAccessControl,
 } from '@snapflow/organization-access';
+import { createRetryingFetch } from '@snapflow/sdk/retrying-fetch';
 import {
 	adminClient,
 	emailOTPClient,
@@ -27,6 +28,7 @@ import {
 import { createAuthClient } from 'better-auth/svelte';
 import { withAdminMfaStepUp } from '#lib/api/admin/mfa-fetch.ts';
 import { reauthentication } from '#lib/api/auth/reauthentication.svelte.ts';
+import { fetchWithTimeout } from '#lib/api/client/api-client.ts';
 import { AUTH_PATH } from '#lib/config/service-paths.ts';
 
 const LAST_LOGIN_METHOD_COOKIE = 'snapflow.last_used_login_method';
@@ -35,7 +37,7 @@ export const authClient = createAuthClient({
 	baseURL: window.location.origin,
 	basePath: AUTH_PATH,
 	fetchOptions: {
-		customFetchImpl: withAdminMfaStepUp(fetch),
+		customFetchImpl: withAdminMfaStepUp(createRetryingFetch(fetchWithTimeout)),
 		onError: ({ error }) => reauthentication.requestIfNotFresh(error),
 	},
 	plugins: [

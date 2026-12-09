@@ -57,7 +57,6 @@ func (server *Server) openRelay() (*relayAssembly, error) {
 			return nil, err
 		}
 	}
-	relay.components.register("TLS certificate reload", relay.certificates)
 	relay.components.register("admission maintenance", relay.admission)
 	relay.components.register("Machine and origin tunnels", relay.tunnels)
 	relay.components.register("HTTPS router", relay.router)
@@ -109,6 +108,7 @@ func (server *Server) openRouter(relay *relayAssembly) error {
 	router, err := passthrough.New(server.config.HTTP.HTTPSAddress, server.config.Origin, passthrough.Dependencies{
 		Origins:   relay.tunnels,
 		Admission: relay.admission,
+		Routes:    relay.routes,
 	})
 	if err != nil {
 		return err

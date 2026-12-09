@@ -126,7 +126,7 @@ func ParseDatagram(frame []byte) (Datagram, error) {
 		DatagramID:           binary.BigEndian.Uint32(frame[29:33]),
 		FragmentOffset:       binary.BigEndian.Uint32(frame[33:37]),
 		TotalLength:          binary.BigEndian.Uint32(frame[37:41]),
-		Payload:              append([]byte(nil), frame[41:]...),
+		Payload:              frame[datagramHeaderBytes:],
 	}
 	if err := datagram.Validate(); err != nil {
 		return Datagram{}, err

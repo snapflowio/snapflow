@@ -9,12 +9,14 @@
 
 import {
 	type AdminQuotaIncreaseRequest,
+	QuotaIncreaseRequestSortField,
 	QuotaIncreaseRequestStatus,
 } from '@snapflow/api-client';
 import * as z from 'zod';
 import {
 	adminSearchField,
 	adminSortFields,
+	type SortColumn,
 } from '#lib/features/admin/lib/admin-list.ts';
 
 const ALL_REQUESTS = 'all';
@@ -27,6 +29,14 @@ export const QUOTA_REQUEST_SORT_OPTIONS = [
 	{ id: 'sent', label: 'Sent' },
 	{ id: 'reviewed', label: 'Reviewed' },
 ] as const;
+
+export const QUOTA_REQUEST_SORT_FIELDS = {
+	sent: QuotaIncreaseRequestSortField.CreatedAt,
+	reviewed: QuotaIncreaseRequestSortField.ReviewedAt,
+} as const satisfies Record<
+	SortColumn<typeof QUOTA_REQUEST_SORT_OPTIONS>,
+	QuotaIncreaseRequestSortField
+>;
 
 export const QUOTA_REQUEST_FILTER_KEYS = ['status'] as const;
 

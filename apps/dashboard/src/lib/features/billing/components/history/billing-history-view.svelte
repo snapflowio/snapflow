@@ -18,6 +18,11 @@ import Download from '@lucide/svelte/icons/download';
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import { type EscrowEvent, SettlementParty } from '@snapflow/api-client';
 import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
+import {
+	CURSOR_PAGE_SIZE,
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import { getPublicConfig } from '#lib/api/public-config.ts';
 import { escrowEventsInfiniteQueryOptions } from '#lib/api/settlement/escrow.ts';
 import EmptyState from '#lib/components/empty-state.svelte';
@@ -41,11 +46,6 @@ import {
 	CUSTOMER_MONEY_EVENT_KINDS,
 	escrowEventLabel,
 } from '#lib/features/billing/lib/escrow-event.ts';
-import {
-	CURSOR_PAGE_SIZE,
-	cursorPageItems,
-	nextCursorPage,
-} from '#lib/features/billing/lib/infinite-cursor.ts';
 import {
 	RECEIPT_FORMATS,
 	ReceiptDownload,
@@ -76,8 +76,7 @@ const events = createInfiniteQuery(() => ({
 		role: party,
 		kind: accountChanges ? undefined : [...CUSTOMER_MONEY_EVENT_KINDS],
 	}),
-	initialPageParam: {},
-	getNextPageParam: nextCursorPage,
+	...cursorPages,
 	placeholderData: keepPreviousData,
 	enabled: view === HistoryView.Transactions,
 }));

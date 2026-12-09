@@ -25,6 +25,10 @@ import { MachineService } from '../../machine/services/machine.service';
 import { MachineSchedulingService } from '../../placement/services/machine-scheduling.service';
 import { trustedPlatformPlacement } from '../../placement/utils/sandbox-placement.util';
 import { SANDBOX_WORKER_LIMITS } from '../../sandbox/constants/sandbox.constants';
+import {
+	SNAPSHOT_CREATING_STATES,
+	SNAPSHOT_PUBLISHING_STATES,
+} from '../constants/snapshot.constants';
 import { SnapshotEvents } from '../constants/snapshot-events.constants';
 import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
@@ -45,11 +49,6 @@ const PLACEMENT_TIMEOUT_HOURS = 6;
 const PLACEMENT_TIMEOUT_MS = PLACEMENT_TIMEOUT_HOURS * MILLISECONDS_PER_HOUR;
 const PLACEMENT_TIMEOUT_REASON =
 	'No machine became available to create the snapshot';
-const PUBLISHING_STATES: readonly SnapshotState[] = [
-	SnapshotState.PULLING,
-	SnapshotState.BUILDING,
-];
-const CREATING_STATES = [SnapshotState.PENDING, ...PUBLISHING_STATES];
 const SNAPSHOT_BUILDER_SHAPE = { cpu: 2, memoryGiB: 4, diskGiB: 20 } as const;
 
 @Injectable()
@@ -78,7 +77,7 @@ export class SnapshotLifecycleManager {
 			async () => {
 				const snapshots = [
 					...(await this.creatingSnapshots([SnapshotState.PENDING])),
-					...(await this.creatingSnapshots(PUBLISHING_STATES)),
+					...(await this.creatingSnapshots(SNAPSHOT_PUBLISHING_STATES)),
 				];
 				const results = await settleSequentially(snapshots, (snapshot) =>
 					this.syncSnapshotState(snapshot.id)
@@ -114,7 +113,7 @@ export class SnapshotLifecycleManager {
 			async () => {
 				const snapshot = await this.entityManager.findOne(
 					Snapshot,
-					{ id: snapshotId, state: { $in: CREATING_STATES } },
+					{ id: snapshotId, state: { $in: SNAPSHOT_CREATING_STATES } },
 					{ populate: ['buildInfo'] }
 				);
 				if (!snapshot) return;
@@ -154,7 +153,7 @@ export class SnapshotLifecycleManager {
 			return;
 		}
 		if (snapshot.buildInfo) {
-			await this.updateState(snapshot, SnapshotState.BUILDING);
+			if (!(await this.leavePending(snapshot, SnapshotState.BUILDING))) return;
 			try {
 				await this.publication.build(snapshot, machine);
 			} catch (error) {
@@ -166,7 +165,7 @@ export class SnapshotLifecycleManager {
 			}
 			return;
 		}
-		await this.updateState(snapshot, SnapshotState.PULLING);
+		if (!(await this.leavePending(snapshot, SnapshotState.PULLING))) return;
 		if (snapshot.ref) {
 			await this.publication.publish(snapshot, machine);
 			return;
@@ -210,13 +209,15 @@ export class SnapshotLifecycleManager {
 		return machine;
 	}
 
-	private async updateState(
+	private async leavePending(
 		snapshot: Snapshot,
 		state: SnapshotState
-	): Promise<void> {
-		await this.snapshotRepository.update(snapshot.id, {
+	): Promise<boolean> {
+		const updated = await this.snapshotRepository.update(snapshot.id, {
 			updateData: { state },
+			from: [SnapshotState.PENDING],
 		});
+		return updated !== null;
 	}
 
 	private async fail(
@@ -226,6 +227,7 @@ export class SnapshotLifecycleManager {
 	): Promise<void> {
 		await this.snapshotRepository.update(snapshot.id, {
 			updateData: { state, errorReason },
+			from: SNAPSHOT_CREATING_STATES,
 		});
 	}
 

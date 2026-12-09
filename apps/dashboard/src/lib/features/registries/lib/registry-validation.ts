@@ -20,3 +20,14 @@ export const registryUrlSchema = z
 		REGISTRY_URL_PATTERN,
 		'Invalid URL format (e.g., docker.io or https://gcr.io)'
 	);
+
+const URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:\/\//i;
+const DEFAULT_REGISTRY_SCHEME = 'https://';
+
+export function registryOrigin(url: string): string | null {
+	const trimmed = url.trim();
+	const endpoint = URL_SCHEME_PATTERN.test(trimmed)
+		? trimmed
+		: `${DEFAULT_REGISTRY_SCHEME}${trimmed}`;
+	return URL.parse(endpoint)?.origin ?? null;
+}

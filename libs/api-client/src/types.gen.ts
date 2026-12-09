@@ -366,6 +366,10 @@ export type AdminListingPage = {
     nextCursor: string | null;
 };
 
+export const AdminListingSortField = { Tier: 'tier', MeasuredAt: 'measured_at' } as const;
+
+export type AdminListingSortField = typeof AdminListingSortField[keyof typeof AdminListingSortField];
+
 export type AdminOrganization = {
     id: string;
     name: string;
@@ -766,6 +770,7 @@ export const ApiErrorCode = {
     OrganizationSlugReserved: 'ORGANIZATION_SLUG_RESERVED',
     OrganizationSuspended: 'ORGANIZATION_SUSPENDED',
     OrganizationBaseRoleRequired: 'ORGANIZATION_BASE_ROLE_REQUIRED',
+    YouHaveReachedTheMaximumNumberOfOrganizations: 'YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS',
     OrganizationContextChanged: 'ORGANIZATION_CONTEXT_CHANGED',
     ApiKeyMetadataServerOnly: 'API_KEY_METADATA_SERVER_ONLY',
     MachineEnrollmentKeyUpdateUnsupported: 'MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED',
@@ -801,6 +806,7 @@ export const ApiErrorCode = {
     DockerRegistryLimitReached: 'docker_registry_limit_reached',
     DockerRegistryUnavailable: 'docker_registry_unavailable',
     DockerRegistryRoleVerificationUnavailable: 'docker_registry_role_verification_unavailable',
+    DockerRegistryPasswordRequired: 'docker_registry_password_required',
     VerificationReviewNotFound: 'verification_review_not_found',
     VerificationReviewNotOpen: 'verification_review_not_open',
     MachineNotReady: 'machine_not_ready',
@@ -842,7 +848,6 @@ export const ApiErrorCode = {
     BillingCreditInvalid: 'billing_credit_invalid',
     BillingUsageNotFound: 'billing_usage_not_found',
     BillingLineItemNotFound: 'billing_line_item_not_found',
-    MachineNameInvalid: 'machine_name_invalid',
     MachineNameTaken: 'machine_name_taken',
     MachineDeleteBlocked: 'machine_delete_blocked',
     MachineAssessmentNotFound: 'machine_assessment_not_found',
@@ -1201,6 +1206,7 @@ export const BenchmarkFailureCode = {
     MalformedResult: 'malformed_result',
     WrongBenchmark: 'wrong_benchmark',
     BenchmarkImageUntrusted: 'benchmark_image_untrusted',
+    BenchmarkReleaseUnresolved: 'benchmark_release_unresolved',
     WrongSession: 'wrong_session',
     WrongMachineKey: 'wrong_machine_key',
     SignatureInvalid: 'signature_invalid',
@@ -3926,6 +3932,10 @@ export type Job = {
     resourceId: string;
     payload?: JobPayload;
     /**
+     * Set only on a lease renewal: the rotated registry credentials of the running job
+     */
+    registries?: JobRegistries;
+    /**
      * OpenTelemetry trace context for distributed tracing (W3C Trace Context format)
      */
     traceContext?: {
@@ -3976,6 +3986,7 @@ export const JobErrorCode = {
     GuestAuthenticationFailed: 'guest_authentication_failed',
     RuntimeUnavailable: 'runtime_unavailable',
     GuestNotReady: 'guest_not_ready',
+    GuestStorageExhausted: 'guest_storage_exhausted',
     HostIoFailed: 'host_io_failed',
     RuntimeMissing: 'runtime_missing',
     InsufficientCapacity: 'insufficient_capacity',
@@ -4041,6 +4052,16 @@ export type JobPayload = {
     restoreVolume?: RestoreVolumePayload;
     qualifyMachine?: MachineQualificationRequest;
     benchmarkMachine?: BenchmarkMachinePayload;
+};
+
+/**
+ * Fresh credentials for the registries of a running job, keyed by the role each registry plays in its payload
+ */
+export type JobRegistries = {
+    target?: Registry;
+    cache?: Registry;
+    source?: Registry;
+    destination?: Registry;
 };
 
 /**
@@ -5266,7 +5287,7 @@ export type MachineMarket = {
      */
     fillBasisPoints: number;
     /**
-     * Sandbox requests for the class, in the machine's continent or anywhere, that no machine could take in the last 7 days
+     * Organizations whose sandbox requests for the class, in the machine's continent or anywhere, would fit this machine but found no machine in the last 7 days
      */
     unmetRequests: number;
     /**
@@ -7006,6 +7027,10 @@ export type QuotaIncreaseRequest = {
     decisionReason: string | null;
     createdAt: string;
 };
+
+export const QuotaIncreaseRequestSortField = { CreatedAt: 'created_at', ReviewedAt: 'reviewed_at' } as const;
+
+export type QuotaIncreaseRequestSortField = typeof QuotaIncreaseRequestSortField[keyof typeof QuotaIncreaseRequestSortField];
 
 export const QuotaIncreaseRequestStatus = {
     Pending: 'pending',
@@ -9390,6 +9415,10 @@ export type VerificationReviewPage = {
     nextCursor: string | null;
 };
 
+export const VerificationReviewSortField = { OpenedAt: 'opened_at', ResolvedAt: 'resolved_at' } as const;
+
+export type VerificationReviewSortField = typeof VerificationReviewSortField[keyof typeof VerificationReviewSortField];
+
 export const VerificationReviewState = {
     Open: 'open',
     Cleared: 'cleared',
@@ -9793,6 +9822,16 @@ export const WebhookEventType = {
 } as const;
 
 export type WebhookEventType = typeof WebhookEventType[keyof typeof WebhookEventType];
+
+export const WebhookResponseClass = {
+    '2Xx': '2xx',
+    '3Xx': '3xx',
+    '4Xx': '4xx',
+    '5Xx': '5xx',
+    None: 'none'
+} as const;
+
+export type WebhookResponseClass = typeof WebhookResponseClass[keyof typeof WebhookResponseClass];
 
 export const WebhookSubscribableEventType = {
     SandboxCreated: 'sandbox.created',
@@ -10297,6 +10336,14 @@ export type ListAdminListingsData = {
          * Include listings raising any of these flags
          */
         flags?: Array<AdminListingFlag>;
+        /**
+         * Field to sort by
+         */
+        sort?: AdminListingSortField;
+        /**
+         * Direction to sort by
+         */
+        order?: SortDirection;
     };
     url: '/admin/listings';
 };
@@ -10641,6 +10688,14 @@ export type AdminListQuotaIncreaseRequestsData = {
          */
         limit?: number;
         status?: QuotaIncreaseRequestStatus;
+        /**
+         * Field to sort by
+         */
+        sort?: QuotaIncreaseRequestSortField;
+        /**
+         * Direction to sort by
+         */
+        order?: SortDirection;
     };
     url: '/admin/quota-increase-requests';
 };
@@ -10947,6 +11002,14 @@ export type ListVerificationReviewsData = {
          * Findings to include
          */
         kinds?: Array<VerificationReviewKind>;
+        /**
+         * Field to sort by
+         */
+        sort?: VerificationReviewSortField;
+        /**
+         * Direction to sort by
+         */
+        order?: SortDirection;
     };
     url: '/admin/verification/reviews';
 };
@@ -11487,6 +11550,13 @@ export type UpdateRegistryData = {
     };
     query?: never;
     url: '/docker-registry/{id}';
+};
+
+export type UpdateRegistryErrors = {
+    /**
+     * The registry URL changed to another origin without the password
+     */
+    400: unknown;
 };
 
 export type UpdateRegistryResponses = {
@@ -14929,6 +14999,10 @@ export type DeactivateSnapshotData = {
 
 export type DeactivateSnapshotErrors = {
     /**
+     * The snapshot is being created or removed
+     */
+    409: unknown;
+    /**
      * Error with a stable code and a message that says what to do next
      */
     default: ApiError;
@@ -15545,6 +15619,11 @@ export type ListWebhookDeliveriesData = {
          */
         limit?: number;
         status?: WebhookDeliveryStatus;
+        eventType?: WebhookEventType;
+        /**
+         * HTTP status class of the last response
+         */
+        responseClass?: WebhookResponseClass;
     };
     url: '/webhooks/endpoints/{endpointId}/deliveries';
 };

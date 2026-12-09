@@ -20,6 +20,7 @@ import { apiError } from '../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { allConditions } from '../../common/utils/pagination/filter-conditions.util';
 import { containsPattern } from '../../common/utils/pagination/like-pattern.util';
+import { enqueueUserAccessNotice } from '../../notification/utils/notice-outbox.util';
 import { SettingsService } from '../../settings/services/settings.service';
 import {
 	type AdminUserDto,
@@ -38,12 +39,12 @@ import {
 	UserAccessStatus,
 } from '../enums/user-access-status.enum';
 import { UserErrorCode } from '../enums/user-error-code.enum';
+import { UserAccessNoticeEvent } from '../events/user-access-notice.event';
 import {
 	LAST_RESTRICTED_EVIDENCE_HOLDER,
 	releaseRestrictedEvidenceAccess,
 } from '../utils/restricted-evidence-holder.util';
 import { userNotFound } from '../utils/user-error.util';
-import { UserAccessService } from './user-access.service';
 
 const USERS_WITH_PASSKEYS_SQL =
 	'SELECT DISTINCT "userId" FROM "passkey" WHERE "userId" IN (?)';
@@ -98,8 +99,7 @@ function userFilter(query: AdminUserListQueryDto): FilterQuery<User> {
 export class AdminUserService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly settings: SettingsService,
-		private readonly access: UserAccessService
+		private readonly settings: SettingsService
 	) {}
 
 	async waitlist(): Promise<WaitlistDto> {
@@ -143,11 +143,16 @@ export class AdminUserService {
 					user.accessDecidedAt = decidedAt;
 				}
 				await manager.flush();
+				if (decision === UserAccessDecision.APPROVED) {
+					for (const user of updated) {
+						await enqueueUserAccessNotice(
+							manager,
+							new UserAccessNoticeEvent(user.id, 'APPROVED')
+						);
+					}
+				}
 				return { users: found, changed: updated };
 			});
-		if (decision === UserAccessDecision.APPROVED) {
-			await this.access.notifyApproved(changed);
-		}
 		return { users: await this.toDtos(users), changed: changed.length };
 	}
 

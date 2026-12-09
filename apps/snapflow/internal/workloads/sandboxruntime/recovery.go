@@ -13,24 +13,14 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 func (runtime *Runtime) Recover(
 	ctx context.Context,
 	assignment Assignment,
-	recovery *apiclient.SandboxRecovery,
 	spec *apiclient.SandboxSpec,
 ) error {
-	errorReason, backupErrorReason := workload.Optional(recovery.ErrorReason), workload.Optional(recovery.BackupErrorReason)
-	if !workload.IsRecoverable(errorReason) && !workload.IsRecoverable(backupErrorReason) {
-		return fmt.Errorf(
-			"unable to deduce recovery type from error reason %q or backup error reason %q",
-			errorReason,
-			backupErrorReason,
-		)
-	}
 	info, err := runtime.engine.Instances().Info(ctx, assignment.SandboxID)
 	if err != nil {
 		return fmt.Errorf("inspect sandbox before recovery: %w", err)

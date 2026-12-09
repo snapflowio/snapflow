@@ -11,6 +11,7 @@ import {
 	MAXIMUM_DOMAIN_ALLOW_LIST_ENTRIES,
 	MAXIMUM_NETWORK_ALLOW_LIST_ENTRIES,
 } from '@snapflow/schemas/sandbox/constants/network.constants';
+import * as z from 'zod';
 import {
 	CIDR_SEPARATOR,
 	IP_FAMILY,
@@ -21,7 +22,13 @@ import {
 	overlappingNetwork,
 	parseCidr,
 } from '../../../common/utils/ip-address.util';
-import { NETWORK_ALLOW_LIST_EXAMPLE_ENTRY } from '../../constants/network.constants';
+import {
+	ALLOW_LIST_SEPARATOR,
+	DOMAIN_ROOT_SUFFIX,
+	NETWORK_ALLOW_LIST_EXAMPLE_ENTRY,
+} from '../../constants/network.constants';
+
+const HOSTNAME = z.hostname();
 
 const PROTECTED_NETWORKS = NON_PUBLIC_NETWORKS.filter(
 	({ family }) => family === IP_FAMILY.V4
@@ -43,12 +50,33 @@ function parseIpv4Network(network: string): IpNetwork {
 	return parsed;
 }
 
+function allowListEntries(
+	allowList: string,
+	canonical: (entry: string) => string
+): string[] {
+	return [
+		...new Set(
+			allowList
+				.split(ALLOW_LIST_SEPARATOR)
+				.map((entry) => entry.trim())
+				.filter((entry) => entry !== '')
+				.map(canonical)
+		),
+	];
+}
+
+function canonicalDomain(domain: string): string {
+	return (
+		domain.endsWith(DOMAIN_ROOT_SUFFIX)
+			? domain.slice(0, -DOMAIN_ROOT_SUFFIX.length)
+			: domain
+	).toLowerCase();
+}
+
 export function validateNetworkAllowList(networkAllowList: string): void {
-	const networks = networkAllowList.split(',').map((net: string) => net.trim());
+	const networks = allowListEntries(networkAllowList, (entry) => entry);
 
 	for (const network of networks) {
-		if (!network) continue;
-
 		const protectedNetwork = overlappingNetwork(
 			parseIpv4Network(network),
 			PROTECTED_NETWORKS
@@ -68,17 +96,10 @@ export function validateNetworkAllowList(networkAllowList: string): void {
 }
 
 export function validateDomainAllowList(domainAllowList: string): void {
-	const domains = domainAllowList
-		.split(',')
-		.map((domain: string) => domain.trim());
-
-	const domainRegex =
-		/^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
+	const domains = allowListEntries(domainAllowList, canonicalDomain);
 
 	for (const domain of domains) {
-		if (!domain) continue;
-
-		if (!domainRegex.test(domain)) {
+		if (!HOSTNAME.safeParse(domain).success) {
 			throw new Error(
 				`Invalid domain: "${domain}". Must be a valid domain name`
 			);

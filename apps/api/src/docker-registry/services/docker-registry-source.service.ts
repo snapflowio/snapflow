@@ -9,7 +9,6 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import { checkDockerfileHasRegistryPrefix } from '../../common/utils/docker/docker-image.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { ImageReference } from '../../common/values/image-reference.value';
 import { DOCKER_HUB_URL } from '../constants/docker-registry-persistence.constants';
@@ -23,7 +22,6 @@ import {
 	temporaryRegistryConfig,
 } from '../utils/registry-match.util';
 import {
-	isRegistryPushImage,
 	registryBuildCacheNamespace,
 	registryPushNamespace,
 } from '../utils/registry-token-scope.util';
@@ -86,16 +84,6 @@ export class DockerRegistrySourceService {
 		}
 	}
 
-	findPushedImageRegistry(
-		imageName: string,
-		organizationId: string
-	): DockerRegistry | null {
-		const registry = this.snapshotManager.transient();
-		return isRegistryPushImage(imageName, registry.url, organizationId)
-			? registry
-			: null;
-	}
-
 	async findRegistryByImageName(
 		imageName: string,
 		organizationId?: string
@@ -121,13 +109,11 @@ export class DockerRegistrySourceService {
 		return temporaryRegistryConfig(DOCKER_HUB_URL);
 	}
 
-	async getSourceRegistriesForDockerfile(
-		dockerfileContent: string,
+	async getBuildSourceRegistries(
 		organizationId: string
 	): Promise<DockerRegistry[]> {
-		const sourceRegistries = checkDockerfileHasRegistryPrefix(dockerfileContent)
-			? await this.organizationSourceRegistries(organizationId)
-			: [];
+		const sourceRegistries =
+			await this.organizationSourceRegistries(organizationId);
 
 		const organizationHasDockerHubCreds =
 			sourceRegistries.some(isDockerHubRegistry);

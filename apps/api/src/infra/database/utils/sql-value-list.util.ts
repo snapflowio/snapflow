@@ -7,7 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export function sqlValueList(values: Readonly<Record<string, string>>): string {
+export function sqlValueList(
+	values: Readonly<Record<string, string>> | readonly string[]
+): string {
 	return Object.values(values)
 		.map((value) => `'${value}'`)
 		.join(', ');

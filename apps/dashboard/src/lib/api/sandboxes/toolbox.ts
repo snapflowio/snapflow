@@ -30,6 +30,7 @@ const REPLAYABLE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD']);
 export interface SandboxToolboxClient {
 	client: Client;
 	sandboxId: string;
+	renewAccess: () => Promise<void>;
 }
 
 export interface SandboxToolboxClientArgs {
@@ -102,6 +103,26 @@ export function createToolboxClient(
 		return toSnapflowError(error, response, isRetryableStatus);
 	});
 	return client;
+}
+
+export async function withRenewedAccess<T>(
+	toolbox: SandboxToolboxClient,
+	call: () => Promise<T>
+): Promise<T> {
+	try {
+		return await call();
+	} catch (error) {
+		if (
+			!(
+				error instanceof SnapflowError &&
+				error.status === HttpStatus.UNAUTHORIZED
+			)
+		) {
+			throw error;
+		}
+		await toolbox.renewAccess();
+		return call();
+	}
 }
 
 export function shouldRetryToolboxRequest(

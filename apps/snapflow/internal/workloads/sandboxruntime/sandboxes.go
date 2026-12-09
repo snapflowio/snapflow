@@ -41,7 +41,11 @@ func (runtime *Runtime) Materialize(ctx context.Context, request MaterializeRequ
 }
 
 func (runtime *Runtime) create(ctx context.Context, request MaterializeRequest) (StartResult, error) {
-	createRequest, err := toMicroVMCreateRequest(request)
+	entrypoint, err := runtime.workloadEntrypoint(ctx, request.Spec)
+	if err != nil {
+		return StartResult{}, err
+	}
+	createRequest, err := toMicroVMCreateRequest(request, entrypoint)
 	if err != nil {
 		return StartResult{}, err
 	}
@@ -57,6 +61,20 @@ func (runtime *Runtime) create(ctx context.Context, request MaterializeRequest) 
 		return StartResult{}, nil
 	}
 	return runtime.readyResult(ctx, instanceID)
+}
+
+func (runtime *Runtime) workloadEntrypoint(ctx context.Context, spec *apiclient.SandboxSpec) ([]string, error) {
+	if spec.Image == nil {
+		return nil, nil
+	}
+	if len(spec.Image.Entrypoint) > 0 {
+		return spec.Image.Entrypoint, nil
+	}
+	info, err := runtime.engine.Images().Get(ctx, spec.Image.Ref)
+	if err != nil {
+		return nil, fmt.Errorf("read the entrypoint of image %s: %w", spec.Image.Ref, err)
+	}
+	return info.Entrypoint, nil
 }
 
 func (runtime *Runtime) fork(
@@ -174,6 +192,10 @@ func (runtime *Runtime) DaemonVersion(ctx context.Context, id string) (string, e
 
 func (runtime *Runtime) Destroy(ctx context.Context, id string) error {
 	return runtime.engine.Instances().Destroy(ctx, id)
+}
+
+func (runtime *Runtime) MarkReleasing(id string) func() {
+	return runtime.engine.Instances().MarkReleasing(id)
 }
 
 func (runtime *Runtime) readyResult(ctx context.Context, id string) (StartResult, error) {

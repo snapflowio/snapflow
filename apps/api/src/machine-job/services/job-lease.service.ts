@@ -15,7 +15,7 @@ import { errorMessage } from '../../common/utils/error/error.util';
 import { addMilliseconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { recordOperationDuration } from '../../infra/logging/utils/operation-observability.util';
-import type { JobPayload } from '../../machine/dto/contract/job-payload.dto';
+import type { JobRegistries } from '../../machine/dto/contract/registry.dto';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { MachineSessionService } from '../../machine/services/connection/machine-session.service';
 import { MachineAssessmentService } from '../../machine/services/qualification/machine-assessment.service';
@@ -450,10 +450,12 @@ export class JobLeaseService {
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
-		return toJobDto(job, await this.refreshedPayload(job));
+		return toJobDto(job, undefined, await this.refreshedRegistries(job));
 	}
 
-	private async refreshedPayload(job: Job): Promise<JobPayload | undefined> {
+	private async refreshedRegistries(
+		job: Job
+	): Promise<JobRegistries | undefined> {
 		try {
 			return await this.credentials.refreshRegistries(job);
 		} catch (error) {

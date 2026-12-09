@@ -37,6 +37,7 @@ import { SandboxRepository } from '../../repositories/sandbox.repository';
 import type { SandboxQuotaRequest } from '../../types/sandbox-quota.types';
 import { isEphemeral } from '../../utils/runtime/ephemeral.util';
 import {
+	assertBlockAllWithoutAllowLists,
 	assertExplicitUnblockPolicy,
 	assertOrganizationEgressBandwidth,
 	networkSettingsUpdate,
@@ -246,17 +247,11 @@ export class SandboxRuntimeOperationService {
 		if (sandbox.pending) {
 			throw new StateChangeInProgressException();
 		}
-		if (
-			networkBlockAll === true &&
-			(networkAllowList?.trim() || domainAllowList?.trim())
-		) {
-			throw new BadRequestException(
-				apiError(
-					SandboxErrorCode.NETWORK_POLICY_INVALID,
-					'Block-all and allow lists cannot be used together. Turn off block-all, or remove the allow lists.'
-				)
-			);
-		}
+		assertBlockAllWithoutAllowLists(
+			networkBlockAll,
+			networkAllowList,
+			domainAllowList
+		);
 		assertExplicitUnblockPolicy(
 			sandbox.networkBlockAll,
 			networkBlockAll,

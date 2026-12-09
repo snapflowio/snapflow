@@ -37,7 +37,7 @@ func (c *Cache) ReclaimDisk(ctx context.Context, diskGiB int64, protectedKeyIDs 
 		if !evicted {
 			return
 		}
-		if err := c.admission.SampleSupportDisk(); err != nil {
+		if err := c.admission.SampleDisk(); err != nil {
 			c.logger.WarnContext(ctx, "could not resample machine support disk usage", "error", err)
 			return
 		}

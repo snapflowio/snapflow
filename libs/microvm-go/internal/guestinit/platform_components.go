@@ -194,7 +194,7 @@ func (c *runningPlatformComponent) notifyWorkload(ctx context.Context, workload 
 func platformComponentWorkload(cfg *guestconfig.Boot, secretEnv map[string]string, manifest guest.Manifest) (guest.Workload, error) {
 	env := make(map[string]string, len(cfg.Env)+len(secretEnv)+len(manifest.EnvSources))
 	for key, value := range cfg.Env {
-		if strings.TrimSpace(key) == "" || strings.Contains(key, "=") {
+		if !validEnvironmentKey(key) {
 			continue
 		}
 		env[key] = value
@@ -225,7 +225,7 @@ func writeServiceCredentials(cfg *guestconfig.Boot, manifest guest.Manifest) err
 		if token == "" {
 			return fmt.Errorf("credential for service %q is missing", service.Name)
 		}
-		if err := os.WriteFile(guest.ServiceCredentialPath(service.Name), []byte(token+"\n"), fileio.OwnerReadOnlyFile); err != nil {
+		if err := guestcontrol.WriteServiceCredential(guest.ServiceCredentialRoot, service.Name, token); err != nil {
 			return fmt.Errorf("write credential for service %q: %w", service.Name, err)
 		}
 	}

@@ -61,6 +61,7 @@ import { SandboxCleanupManager } from './managers/sandbox-cleanup.manager';
 import { SandboxForkSourceListener } from './managers/sandbox-fork-source.listener';
 import { SandboxIdlePolicyManager } from './managers/sandbox-idle-policy.manager';
 import { SandboxLifecycleCascadeListener } from './managers/sandbox-lifecycle-cascade.listener';
+import { SandboxPlacementWakeListener } from './managers/sandbox-placement-wake.listener';
 import { SandboxPriceChangeManager } from './managers/sandbox-price-change.manager';
 import { SandboxStartWaitManager } from './managers/sandbox-start-wait.manager';
 import { SandboxStateWakeListener } from './managers/sandbox-state-wake.listener';
@@ -156,6 +157,7 @@ import { SandboxStateWaitService } from './services/state/sandbox-state-wait.ser
 		SandboxBuildAction,
 		SandboxBuildCreateService,
 		SandboxBuildWakeListener,
+		SandboxPlacementWakeListener,
 		SandboxCaptureService,
 		SandboxCleanupManager,
 		SandboxCreateNotifier,

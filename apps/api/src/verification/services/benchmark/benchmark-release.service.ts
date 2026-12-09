@@ -13,9 +13,9 @@ import { registryEndpoint } from '../../../docker-registry/utils/docker-registry
 import type { MachineRuntimeCapabilitiesDto } from '../../../machine/dto/machine-runtime-capabilities.dto';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { GUEST_RELEASE } from '../../constants/benchmark-policy.constants';
+import type { BenchmarkImageTrust } from '../../types/benchmark.types';
 import {
 	bearerTokenUrl,
-	benchmarkImageReference,
 	benchmarkIndexDigest,
 	benchmarkPlatformDigest,
 	contentMatchesDigest,
@@ -34,6 +34,8 @@ const AUTHENTICATE_HEADER = 'www-authenticate';
 const AUTHORIZATION_HEADER = 'Authorization';
 const ACCEPT_HEADER = 'Accept';
 const BEARER_PREFIX = 'Bearer ';
+const UNTRUSTED: BenchmarkImageTrust = { state: 'untrusted' };
+const UNRESOLVED: BenchmarkImageTrust = { state: 'unresolved' };
 
 const tokenSchema = z
 	.object({
@@ -52,24 +54,22 @@ export class BenchmarkReleaseService {
 
 	async trustedBenchmarkImage(
 		capabilities: MachineGuestRelease | null
-	): Promise<string | null> {
+	): Promise<BenchmarkImageTrust> {
 		const releaseDigest = capabilities?.guestReleaseDigest;
 		const platform = capabilities?.guestPlatforms[0];
-		const { machineGuestRegistryUrl: registryUrl } = await this.settings.get();
-		if (!registryUrl || !releaseDigest || !platform) {
-			return null;
+		if (!releaseDigest || !platform || !isSha256Digest(releaseDigest)) {
+			return UNTRUSTED;
 		}
+		const { machineGuestRegistryUrl: registryUrl } = await this.settings.get();
+		if (!registryUrl) return UNRESOLVED;
 		const release = await this.index(registryUrl, releaseDigest);
 		const benchmarkDigest = release ? benchmarkIndexDigest(release) : null;
 		const benchmark = benchmarkDigest
 			? await this.index(registryUrl, benchmarkDigest)
 			: null;
-		const imageDigest = benchmark
-			? benchmarkPlatformDigest(benchmark, platform)
-			: null;
-		return imageDigest
-			? benchmarkImageReference(registryUrl, imageDigest)
-			: null;
+		if (!benchmark) return UNRESOLVED;
+		const digest = benchmarkPlatformDigest(benchmark, platform);
+		return digest ? { state: 'trusted', digest } : UNTRUSTED;
 	}
 
 	private async index(

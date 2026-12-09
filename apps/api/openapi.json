@@ -1074,6 +1074,36 @@
                 "$ref": "#/components/schemas/AdminListingFlag"
               }
             }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Field to sort by",
+            "schema": {
+              "default": "tier",
+              "description": "Field to sort by",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/AdminListingSortField"
+                }
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "Direction to sort by",
+            "schema": {
+              "default": "desc",
+              "description": "Direction to sort by",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SortDirection"
+                }
+              ]
+            }
           }
         ],
         "responses": {
@@ -1886,6 +1916,36 @@
                 }
               ]
             }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Field to sort by",
+            "schema": {
+              "default": "created_at",
+              "description": "Field to sort by",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/QuotaIncreaseRequestSortField"
+                }
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "Direction to sort by",
+            "schema": {
+              "default": "desc",
+              "description": "Direction to sort by",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SortDirection"
+                }
+              ]
+            }
           }
         ],
         "responses": {
@@ -2656,6 +2716,36 @@
               "items": {
                 "$ref": "#/components/schemas/VerificationReviewKind"
               }
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Field to sort by",
+            "schema": {
+              "default": "opened_at",
+              "description": "Field to sort by",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/VerificationReviewSortField"
+                }
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "Direction to sort by",
+            "schema": {
+              "default": "desc",
+              "description": "Direction to sort by",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SortDirection"
+                }
+              ]
             }
           }
         ],
@@ -3995,6 +4085,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "The registry URL changed to another origin without the password"
           }
         },
         "summary": "Update registry",
@@ -8204,7 +8297,10 @@
             "in": "path",
             "description": "Minutes the sandbox stays stopped on its machine before it is archived; 0 uses the organization's archiveAfterStoppedDays",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "format": "int32"
             }
           }
         ],
@@ -8263,7 +8359,10 @@
             "in": "path",
             "description": "Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "format": "int32"
             }
           }
         ],
@@ -8322,7 +8421,10 @@
             "in": "path",
             "description": "Auto-stop interval in minutes (0 to disable)",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "format": "int32"
             }
           }
         ],
@@ -11719,6 +11821,9 @@
           "204": {
             "description": "The snapshot has been successfully deactivated."
           },
+          "409": {
+            "description": "The snapshot is being created or removed"
+          },
           "default": {
             "description": "Error with a stable code and a message that says what to do next",
             "content": {
@@ -13008,6 +13113,32 @@
               "allOf": [
                 {
                   "$ref": "#/components/schemas/WebhookDeliveryStatus"
+                }
+              ]
+            }
+          },
+          {
+            "name": "eventType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/WebhookEventType"
+                }
+              ]
+            }
+          },
+          {
+            "name": "responseClass",
+            "required": false,
+            "in": "query",
+            "description": "HTTP status class of the last response",
+            "schema": {
+              "description": "HTTP status class of the last response",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/WebhookResponseClass"
                 }
               ]
             }
@@ -14365,6 +14496,13 @@
         ],
         "additionalProperties": false
       },
+      "AdminListingSortField": {
+        "type": "string",
+        "enum": [
+          "tier",
+          "measured_at"
+        ]
+      },
       "AdminOrganization": {
         "type": "object",
         "properties": {
@@ -15045,6 +15183,7 @@
           "ORGANIZATION_SLUG_RESERVED",
           "ORGANIZATION_SUSPENDED",
           "ORGANIZATION_BASE_ROLE_REQUIRED",
+          "YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS",
           "ORGANIZATION_CONTEXT_CHANGED",
           "API_KEY_METADATA_SERVER_ONLY",
           "MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED",
@@ -15080,6 +15219,7 @@
           "docker_registry_limit_reached",
           "docker_registry_unavailable",
           "docker_registry_role_verification_unavailable",
+          "docker_registry_password_required",
           "verification_review_not_found",
           "verification_review_not_open",
           "machine_not_ready",
@@ -15121,7 +15261,6 @@
           "billing_credit_invalid",
           "billing_usage_not_found",
           "billing_line_item_not_found",
-          "machine_name_invalid",
           "machine_name_taken",
           "machine_delete_blocked",
           "machine_assessment_not_found",
@@ -15786,6 +15925,7 @@
           "malformed_result",
           "wrong_benchmark",
           "benchmark_image_untrusted",
+          "benchmark_release_unresolved",
           "wrong_session",
           "wrong_machine_key",
           "signature_invalid",
@@ -18388,8 +18528,9 @@
             "description": "Auto-stop interval in minutes (0 means disabled)",
             "example": 30,
             "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "autoArchiveInterval": {
             "description": "Minutes the sandbox stays stopped on its machine before it is archived; 0 uses the organization's archiveAfterStoppedDays",
@@ -18402,8 +18543,9 @@
             "description": "Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)",
             "example": 30,
             "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "minimum": -2147483648,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "volumes": {
             "description": "Array of volumes to attach to the sandbox",
@@ -20858,6 +21000,7 @@
             "type": "string",
             "minLength": 3,
             "maxLength": 255,
+            "pattern": "^[a-zA-Z0-9_.-]+$",
             "example": "garage-4090"
           },
           "identityPublicKey": {
@@ -23031,6 +23174,14 @@
               }
             ]
           },
+          "registries": {
+            "description": "Set only on a lease renewal: the rotated registry credentials of the running job",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JobRegistries"
+              }
+            ]
+          },
           "traceContext": {
             "description": "OpenTelemetry trace context for distributed tracing (W3C Trace Context format)",
             "example": {
@@ -23116,6 +23267,7 @@
           "guest_authentication_failed",
           "runtime_unavailable",
           "guest_not_ready",
+          "guest_storage_exhausted",
           "host_io_failed",
           "runtime_missing",
           "insufficient_capacity",
@@ -23292,6 +23444,41 @@
         },
         "additionalProperties": false,
         "description": "The input of the job; exactly one member, named after the job type, is set"
+      },
+      "JobRegistries": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Registry"
+              }
+            ]
+          },
+          "cache": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Registry"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Registry"
+              }
+            ]
+          },
+          "destination": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Registry"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Fresh credentials for the registries of a running job, keyed by the role each registry plays in its payload"
       },
       "JobResult": {
         "type": "object",
@@ -24683,6 +24870,7 @@
             "type": "string",
             "minLength": 3,
             "maxLength": 255,
+            "pattern": "^[a-zA-Z0-9_.-]+$",
             "example": "garage-4090"
           },
           "identityPublicKey": {
@@ -25027,21 +25215,29 @@
         "properties": {
           "currentCpuUsagePercentage": {
             "type": "number",
+            "minimum": 0,
+            "maximum": 100,
             "description": "Current CPU usage percentage",
             "example": 45.5
           },
           "currentMemoryUsagePercentage": {
             "type": "number",
+            "minimum": 0,
+            "maximum": 100,
             "description": "Current memory usage percentage",
             "example": 60.2
           },
           "currentDiskUsagePercentage": {
             "type": "number",
+            "minimum": 0,
+            "maximum": 100,
             "description": "Current disk usage percentage",
             "example": 35.8
           },
           "currentAllocatedCpu": {
             "type": "number",
+            "minimum": 0,
+            "maximum": 1024,
             "description": "Currently allocated CPU cores",
             "example": 8
           },
@@ -25054,12 +25250,15 @@
           },
           "currentAllocatedDiskGiB": {
             "type": "number",
+            "minimum": 0,
+            "maximum": 1048576,
             "description": "Currently allocated disk in GiB",
             "example": 100
           },
           "currentSupportCpu": {
             "type": "number",
             "minimum": 0,
+            "maximum": 1024,
             "description": "CPU cores the machine holds outside sandboxes, such as for image builders",
             "example": 2
           },
@@ -25073,6 +25272,7 @@
           "currentSupportDiskGiB": {
             "type": "number",
             "minimum": 0,
+            "maximum": 1048576,
             "description": "Disk in GiB the machine holds outside sandboxes: image builders and their build disks, image caches and volumes",
             "example": 40
           },
@@ -25092,6 +25292,8 @@
           },
           "cpu": {
             "type": "number",
+            "minimum": 0,
+            "maximum": 1024,
             "description": "Total CPU cores on the machine",
             "example": 8
           },
@@ -25118,6 +25320,8 @@
           },
           "diskGiB": {
             "type": "number",
+            "minimum": 0,
+            "maximum": 1048576,
             "description": "Disk capacity in GiB the machine offers and admits workloads against",
             "example": 100
           },
@@ -25932,7 +26136,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Sandbox requests for the class, in the machine's continent or anywhere, that no machine could take in the last 7 days"
+            "description": "Organizations whose sandbox requests for the class, in the machine's continent or anywhere, would fit this machine but found no machine in the last 7 days"
           },
           "markupBasisPoints": {
             "type": "integer",
@@ -30581,6 +30785,13 @@
         ],
         "additionalProperties": false
       },
+      "QuotaIncreaseRequestSortField": {
+        "type": "string",
+        "enum": [
+          "created_at",
+          "reviewed_at"
+        ]
+      },
       "QuotaIncreaseRequestStatus": {
         "type": "string",
         "enum": [
@@ -32103,7 +32314,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "daemonVersion": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 128
           },
           "result": {
             "allOf": [
@@ -34388,8 +34600,7 @@
           },
           "signature": {
             "type": "string",
-            "maxLength": 16384,
-            "pattern": "^0x[0-9a-fA-F]+$",
+            "pattern": "^0x[0-9a-fA-F]{130}$",
             "description": "EIP-712 signature of the voucher message"
           }
         },
@@ -35862,6 +36073,13 @@
         ],
         "additionalProperties": false
       },
+      "VerificationReviewSortField": {
+        "type": "string",
+        "enum": [
+          "opened_at",
+          "resolved_at"
+        ]
+      },
       "VerificationReviewState": {
         "type": "string",
         "enum": [
@@ -36828,6 +37046,16 @@
           "billing.signer_revoked",
           "usage.api_key_budget_exhausted",
           "webhook.test"
+        ]
+      },
+      "WebhookResponseClass": {
+        "type": "string",
+        "enum": [
+          "2xx",
+          "3xx",
+          "4xx",
+          "5xx",
+          "none"
         ]
       },
       "WebhookSubscribableEventType": {

@@ -24,12 +24,11 @@ import { SYSTEM_EXPOSURE_LEASE } from '../constants/exposure.constants';
 import type { ExposureDto } from '../dto/exposure.dto';
 import type { MachineSshAccessDto } from '../dto/ssh-relay.dto';
 import { Edge } from '../entities/edge.entity';
-import { ExposureBackend } from '../entities/exposure-backend.entity';
-import { EXPOSURE_BACKEND_STATE } from '../enums/exposure-backend-state.enum';
 import { NetworkingErrorCode } from '../enums/networking-error-code.enum';
 import { SYSTEM_EXPOSURE_SERVICE } from '../enums/system-exposure-service.enum';
 import type { SshRelay } from '../types/ssh-relay.types';
 import { waitForExposureActivation } from '../utils/exposure/exposure-activation-wait.util';
+import { findLiveActiveBackend } from '../utils/network-lock.util';
 import { SystemExposureLeaseService } from './system-exposure/system-exposure-lease.service';
 
 type ValidSshAccess = NonNullable<
@@ -98,16 +97,7 @@ export class SshRelayService {
 	): Promise<SshRelay | null> {
 		const manager = this.entityManager.fork();
 		const observedAt = await databaseNow(manager);
-		const backend = await manager.findOne(
-			ExposureBackend,
-			{
-				exposureId: exposure.id,
-				exposureGeneration: exposure.generation,
-				state: EXPOSURE_BACKEND_STATE.ACTIVE,
-				leaseExpiresAt: { $gt: observedAt },
-			},
-			{ orderBy: { activatedAt: 'DESC' } }
-		);
+		const backend = await findLiveActiveBackend(manager, exposure, observedAt);
 		if (!backend?.publicPort) return null;
 		const edge = await manager.findOne(Edge, { id: backend.edgeId });
 		const machine = await manager.findOne(Machine, { id: backend.machineId });

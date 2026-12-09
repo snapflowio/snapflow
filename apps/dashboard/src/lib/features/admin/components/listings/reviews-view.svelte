@@ -24,6 +24,11 @@ import {
 	resolveReviewMutationOptions,
 	verificationReviewsInfiniteQueryOptions,
 } from '#lib/api/admin/listings.ts';
+import {
+	CURSOR_PAGE_SIZE,
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import PanelSection from '#lib/components/detail/panel-section.svelte';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
@@ -48,10 +53,8 @@ import {
 } from '#lib/features/admin/lib/admin-columns.ts';
 import { adminFilter } from '#lib/features/admin/lib/admin-filters.ts';
 import {
-	ADMIN_PAGE_SIZE,
 	ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
-	adminCursorPages,
-	adminPageItems,
+	adminServerSort,
 	copyId,
 } from '#lib/features/admin/lib/admin-list.ts';
 import { adminTableError } from '#lib/features/admin/lib/admin-load-error.ts';
@@ -61,6 +64,7 @@ import {
 	REVIEW_EMPTY_MESSAGES,
 	REVIEW_FILTER_KEYS,
 	REVIEW_KIND_OPTIONS,
+	REVIEW_SORT_FIELDS,
 	REVIEW_SORT_OPTIONS,
 	REVIEW_STATE_OPTIONS,
 	reviewStateFilterValues,
@@ -110,18 +114,23 @@ const controls = new AdminListControls(params, {
 const openOnly = $derived(showsOpenReviewsOnly(params.current.state));
 const reviewsQuery = createInfiniteQuery(() => ({
 	...verificationReviewsInfiniteQueryOptions({
-		limit: ADMIN_PAGE_SIZE,
+		limit: CURSOR_PAGE_SIZE,
 		state: openOnly ? VerificationReviewState.Open : undefined,
 		query: params.current.q.trim() || undefined,
 		kinds: params.current.kind,
+		...adminServerSort(
+			REVIEW_SORT_FIELDS,
+			params.current.sort,
+			params.current.dir
+		),
 	}),
-	...adminCursorPages,
+	...cursorPages,
 	placeholderData: keepPreviousData,
 }));
 const resolveReview = createMutation(() => resolveReviewMutationOptions());
 let resolving = $state.raw<VerificationReview | null>(null);
 
-const reviews = $derived(adminPageItems(reviewsQuery.data));
+const reviews = $derived(cursorPageItems(reviewsQuery.data));
 const reviewsById = $derived(
 	new Map(reviews.map((review) => [review.id, review]))
 );
@@ -299,6 +308,7 @@ function reviewRowActions(reviewId: string): ResourceRowAction[] {
 		rowLabel={(review) => `Review of ${review.machineId}`}
 		sort={controls.sort}
 		sortConfig={controls.sortConfig}
+		sortedByServer
 		selectedRowId={panel.openId}
 		isLoading={reviewsQuery.isLoading}
 		isFetching={reviewsQuery.isRefetching}

@@ -7,7 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
+import {
+	MILLISECONDS_PER_HOUR,
+	MILLISECONDS_PER_MINUTE,
+	MILLISECONDS_PER_SECOND,
+} from '@snapflow/schemas/common/constants/time.constants';
 import { JobStatus } from '../enums/job-status.enum';
 import { JobType } from '../enums/job-type.enum';
 
@@ -20,8 +24,8 @@ export const JOB_PROJECTION_BATCH_SIZE = 100;
 export const JOB_PROJECTION_STALE_AFTER_MINUTES = 5;
 export const JOB_PROJECTION_RETRY = {
 	maxAttempts: 8,
-	baseDelayMilliseconds: 30 * 1_000,
-	maxDelayMilliseconds: 60 * 60 * 1_000,
+	baseDelayMilliseconds: 30 * MILLISECONDS_PER_SECOND,
+	maxDelayMilliseconds: MILLISECONDS_PER_HOUR,
 } as const;
 export const JOB_SUPERSEDED_MESSAGE = 'Superseded by job';
 
@@ -43,11 +47,9 @@ export const UNFINISHED_JOB_STATUSES: readonly JobStatus[] = [
 	JobStatus.IN_PROGRESS,
 ];
 
-export const REGISTRY_REFRESH_JOB_TYPES: ReadonlySet<JobType> = new Set([
-	JobType.CREATE_BACKUP,
-	JobType.BUILD_SNAPSHOT,
-	JobType.PUBLISH_SNAPSHOT,
-	JobType.SNAPSHOT_SANDBOX,
+export const TERMINAL_JOB_STATUSES: ReadonlySet<JobStatus> = new Set([
+	JobStatus.COMPLETED,
+	JobStatus.FAILED,
 ]);
 
 export const VERIFICATION_JOB_TYPES: ReadonlySet<JobType> = new Set([

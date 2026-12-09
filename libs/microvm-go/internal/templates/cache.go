@@ -49,7 +49,7 @@ type SeedBooter interface {
 }
 
 type MemberPreparer interface {
-	PrepareMember(ctx context.Context, keyID string, key Key, seedID string) (Member, error)
+	PrepareMember(ctx context.Context, memberID, keyID string, key Key, seedID string) (Member, error)
 }
 
 type Destroyer interface {

@@ -12,30 +12,44 @@ const MAX_FORK_TREE_DEPTH = 3;
 </script>
 
 <script lang="ts">
-import type { ForkTreeNode } from '#lib/features/sandboxes/state/fork-tree.svelte.ts';
+import type { Sandbox } from '@snapflow/api-client';
+import { createQuery } from '@tanstack/svelte-query';
+import { userErrorMessage } from '#lib/api/errors/api-error-details.ts';
+import { sandboxForkChildrenQueryOptions } from '#lib/api/sandboxes/sandboxes.ts';
 import ForkTreeNodeRow from './fork-tree-node-row.svelte';
 import SandboxTreeRow from './sandbox-tree-row.svelte';
 
 interface ForkTreeNodeRowProps {
 	depth: number;
-	node: ForkTreeNode;
+	sandbox: Sandbox;
 }
 
-let { depth, node }: ForkTreeNodeRowProps = $props();
+let { depth, sandbox }: ForkTreeNodeRowProps = $props();
+
+let expanded = $state(false);
+const forks = createQuery(() => ({
+	...sandboxForkChildrenQueryOptions(sandbox.id),
+	enabled: expanded,
+}));
 </script>
 
 <div>
 	<SandboxTreeRow
-		sandbox={node.sandbox}
+		{sandbox}
 		{depth}
-		expanded={node.expanded}
-		loading={node.loading}
+		{expanded}
+		loading={expanded && forks.isPending}
 		canExpand={depth < MAX_FORK_TREE_DEPTH}
-		onToggle={() => void node.toggle()}
+		onToggle={() => (expanded = !expanded)}
 	/>
-	{#if node.expanded}
-		{#each node.children as child (child.sandbox.id)}
-			<ForkTreeNodeRow node={child} depth={depth + 1} />
+	{#if expanded}
+		{#if forks.isError}
+			<p role="alert" class="px-2 py-1 text-(--text-error) text-xs">
+				{userErrorMessage(forks.error)}
+			</p>
+		{/if}
+		{#each forks.data ?? [] as child (child.id)}
+			<ForkTreeNodeRow sandbox={child} depth={depth + 1} />
 		{/each}
 	{/if}
 </div>

@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestlog"
 )
@@ -73,7 +74,7 @@ func (v *VM) ExplainExit(ctx context.Context, process cloudhypervisor.Process, c
 
 func (l *Launcher) keepBootFailureLogs(ctx context.Context, instanceID string) string {
 	kept := l.paths.SystemBootFailure(instanceID)
-	if err := l.linkBootFailureLogs(instanceID, kept); err != nil {
+	if err := l.copyBootFailureLogs(context.WithoutCancel(ctx), instanceID, kept); err != nil {
 		l.logger.WarnContext(ctx, "could not keep the logs of a failed boot", "instance_id", instanceID, "error", err)
 		return ""
 	}
@@ -83,7 +84,7 @@ func (l *Launcher) keepBootFailureLogs(ctx context.Context, instanceID string) s
 	return kept
 }
 
-func (l *Launcher) linkBootFailureLogs(instanceID, kept string) error {
+func (l *Launcher) copyBootFailureLogs(ctx context.Context, instanceID, kept string) error {
 	if err := os.RemoveAll(kept); err != nil {
 		return fmt.Errorf("replace kept boot logs: %w", err)
 	}
@@ -96,7 +97,7 @@ func (l *Launcher) linkBootFailureLogs(instanceID, kept string) error {
 		l.paths.InstanceVMMLog(instanceID),
 		l.paths.InstanceVMMEvents(instanceID),
 	} {
-		if err := os.Link(source, filepath.Join(kept, filepath.Base(source))); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := filecopy.File(ctx, source, filepath.Join(kept, filepath.Base(source))); err != nil && !errors.Is(err, os.ErrNotExist) {
 			failures = append(failures, fmt.Errorf("keep %s: %w", source, err))
 		}
 	}

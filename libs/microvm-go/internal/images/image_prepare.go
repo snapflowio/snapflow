@@ -83,6 +83,7 @@ func (s *Store) materializeResolved(ctx context.Context, metadata Metadata, imag
 	if record, err := s.linkCached(metadata); err == nil {
 		return record, nil
 	}
+	defer s.beginPreparing(digestHex(metadata.Digest))()
 	_, err := s.prepareOnce(ctx, metadata.Repository, metadata.Digest, func(ctx context.Context) (Record, error) {
 		if cached, cacheErr := s.cachedDigest(metadata.Repository, metadata.Digest, metadata.Platform); cacheErr == nil {
 			return cached, nil

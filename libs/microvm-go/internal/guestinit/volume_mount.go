@@ -18,6 +18,7 @@ package guestinit
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -88,19 +89,31 @@ func mountVolumeSubpath(volume guestconfig.VolumeMount, device, target string, f
 	if err := mount(device, volumeRoot, "ext4", flags, ""); err != nil {
 		return fmt.Errorf("mount volume %s for subpath %s: %w", device, volume.Subpath, err)
 	}
-	source := filepath.Join(volumeRoot, cleanSubpath)
-	if !strings.HasPrefix(source, volumeRoot+string(filepath.Separator)) {
-		return fmt.Errorf("volume subpath %q escapes the volume root", volume.Subpath)
+	root, err := os.OpenRoot(volumeRoot)
+	if err != nil {
+		return fmt.Errorf("open volume root for subpath %q: %w", volume.Subpath, err)
 	}
+	defer closeVolumeHandle(root, volume.Subpath)
 	if volume.Mode == "ro" {
-		if info, err := os.Stat(source); err != nil || !info.IsDir() {
+		if info, err := root.Stat(cleanSubpath); err != nil || !info.IsDir() {
 			return fmt.Errorf("read-only volume subpath %q must already exist", volume.Subpath)
 		}
-	} else if err := os.MkdirAll(source, mountpointMode); err != nil {
+	} else if err := root.MkdirAll(cleanSubpath, mountpointMode); err != nil {
 		return fmt.Errorf("create volume subpath %q: %w", volume.Subpath, err)
 	}
-	if err := bindMount(source, target); err != nil {
+	source, err := root.Open(cleanSubpath)
+	if err != nil {
+		return fmt.Errorf("open volume subpath %q: %w", volume.Subpath, err)
+	}
+	defer closeVolumeHandle(source, volume.Subpath)
+	if err := bindMount(fmt.Sprintf("/proc/self/fd/%d", source.Fd()), target); err != nil {
 		return fmt.Errorf("bind volume subpath %q on %s: %w", volume.Subpath, volume.Path, err)
 	}
 	return nil
+}
+
+func closeVolumeHandle(handle io.Closer, subpath string) {
+	if err := handle.Close(); err != nil {
+		Log("close volume subpath %q handle: %v", subpath, err)
+	}
 }

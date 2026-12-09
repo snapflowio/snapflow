@@ -9,6 +9,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
+import { withScopedAbortSignal } from './concurrency/abort-scope.util';
 
 const KV_MOUNT = 'secret';
 const API_PREFIX = 'v1';
@@ -96,7 +97,9 @@ async function send(
 			method: options.body ? 'POST' : 'GET',
 			headers: await headers(access, options.body !== undefined),
 			body: options.body ? JSON.stringify(options.body) : undefined,
-			signal: AbortSignal.timeout(VAULT_REQUEST_TIMEOUT_MILLISECONDS),
+			signal: withScopedAbortSignal(
+				AbortSignal.timeout(VAULT_REQUEST_TIMEOUT_MILLISECONDS)
+			),
 		});
 	} catch (error: unknown) {
 		throw new VaultRequestError(path, UNREACHABLE_STATUS, { cause: error });

@@ -10,6 +10,7 @@
 import { type EscrowAccount, PendingDepositKind } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { watch } from 'runed';
+import { getPublicConfig } from '#lib/api/public-config.ts';
 import {
 	escrowPendingChangesQueryOptions,
 	escrowPendingUnavailable,
@@ -21,6 +22,7 @@ import {
 	type PendingEscrowRow,
 	pendingEscrowRows,
 } from '#lib/features/billing/lib/pending-escrow.ts';
+import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
 import { PendingEscrowChanges } from './pending-escrow-changes.svelte.ts';
 
@@ -46,6 +48,9 @@ function creditedDeposits(
 export class EscrowPendingRows {
 	readonly #account: () => EscrowAccount | undefined;
 	readonly #local: PendingEscrowChanges;
+	readonly #blockTime = settlementChain(
+		getPublicConfig().settlement.chainId
+	).blockTime;
 	readonly query = createQuery(() => escrowPendingChangesQueryOptions());
 
 	readonly unavailable = $derived(
@@ -57,7 +62,7 @@ export class EscrowPendingRows {
 	readonly rows: PendingEscrowRow[] = $derived.by(() => {
 		const account = this.#account();
 		return account
-			? pendingEscrowRows(account, this.#changes, this.#local)
+			? pendingEscrowRows(account, this.#changes, this.#local, this.#blockTime)
 			: [];
 	});
 	readonly delayed = $derived(escrowIndexingDelayed(this.#changes));

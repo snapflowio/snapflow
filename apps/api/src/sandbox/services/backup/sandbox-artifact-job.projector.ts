@@ -34,7 +34,7 @@ import { SandboxPlacement } from '../../entities/sandbox-placement.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
-import { sanitizeSandboxError } from '../../utils/sanitize-error.util';
+import { isRecoverableJobFailure } from '../../utils/sanitize-error.util';
 
 function capturedSnapshotOutcome(
 	job: Job,
@@ -48,9 +48,7 @@ function capturedSnapshotOutcome(
 	}
 	return {
 		state: SnapshotState.ERROR,
-		errorReason: job.errorMessage
-			? sanitizeSandboxError(job.errorMessage).errorReason
-			: SNAPSHOT_CAPTURE.UNKNOWN_FAILURE_REASON,
+		errorReason: job.errorMessage || SNAPSHOT_CAPTURE.UNKNOWN_FAILURE_REASON,
 	};
 }
 
@@ -146,7 +144,8 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 		this.logger.error(
 			`CREATE_BACKUP job ${job.id} failed for sandbox ${sandbox.id}: ${job.errorMessage}`
 		);
-		const { recoverable, errorReason } = sanitizeSandboxError(job.errorMessage);
+		const recoverable = isRecoverableJobFailure(job);
+		const errorReason = job.errorMessage;
 		const isArchiveFlow = sandbox.desiredState === SandboxDesiredState.ARCHIVED;
 		const isOnDrainingMachine =
 			(await this.isCurrentAssignment(job)) &&
@@ -215,6 +214,7 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 		}
 		await this.snapshotRepository.update(snapshot.id, {
 			updateData: capturedSnapshotOutcome(job, snapshot),
+			from: [SnapshotState.CAPTURING],
 		});
 	}
 

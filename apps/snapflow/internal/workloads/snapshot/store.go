@@ -18,6 +18,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apivalidation"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
@@ -51,16 +52,17 @@ type RecordStore interface {
 type DiskUsage func(context.Context) (float64, error)
 
 type Store struct {
-	log        *slog.Logger
-	runtime    Runtime
-	records    RecordStore
-	client     *control.Client
-	diskUsage  DiskUsage
-	started    chan struct{}
-	wake       chan struct{}
-	report     chan struct{}
-	background chan struct{}
-	tasks      sync.WaitGroup
+	log           *slog.Logger
+	runtime       Runtime
+	records       RecordStore
+	client        *control.Client
+	diskUsage     DiskUsage
+	reportedLimit int
+	started       chan struct{}
+	wake          chan struct{}
+	report        chan struct{}
+	background    chan struct{}
+	tasks         sync.WaitGroup
 
 	mu       sync.Mutex
 	runCtx   context.Context
@@ -80,15 +82,19 @@ func defaultPullBackoff() reconnect.Backoff {
 	}
 }
 
-func NewStore(runtime Runtime, records RecordStore, client *control.Client, diskUsage DiskUsage) *Store {
+func NewStore(runtime Runtime, records RecordStore, client *control.Client, diskUsage DiskUsage) (*Store, error) {
+	reportedLimit, err := apivalidation.MaximumItems(inventorySchema, inventorySnapshotsProperty)
+	if err != nil {
+		return nil, err
+	}
 	return &Store{
 		log: slog.Default().With(slog.String("component", "snapshot_store")), runtime: runtime,
-		records: records, client: client, diskUsage: diskUsage,
+		records: records, client: client, diskUsage: diskUsage, reportedLimit: reportedLimit,
 		started: make(chan struct{}), wake: make(chan struct{}, 1),
 		report: make(chan struct{}, 1), background: make(chan struct{}, 1),
 		desired: make(map[string]*apiclient.DesiredSnapshot), entries: make(map[string]*entry),
 		demands: make(map[string]int), busy: make(map[string]*task),
-	}
+	}, nil
 }
 
 func (store *Store) Run(ctx context.Context) error {

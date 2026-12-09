@@ -11,12 +11,14 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	BadRequestException,
 	Injectable,
+	Logger,
 	NotFoundException,
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { BillingReceiptErrorCode } from '../../billing/constants/billing-receipt.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
+import { errorMessage } from '../../common/utils/error/error.util';
 import { addSeconds } from '../../common/utils/time.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
@@ -74,6 +76,8 @@ const SINGLE_MATCH = 1;
 
 @Injectable()
 export class IspComplaintService {
+	private readonly logger = new Logger(IspComplaintService.name);
+
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly actions: AbuseCaseActionService,
@@ -233,10 +237,17 @@ export class IspComplaintService {
 				return created;
 			});
 		if (report.abuseCaseId && report.sandboxId) {
-			await this.evidence.capture(report.abuseCaseId, report.sandboxId, {
-				previewUrl: null,
-				restricted: false,
-			});
+			const caseId = report.abuseCaseId;
+			await this.evidence
+				.capture(caseId, report.sandboxId, {
+					previewUrl: null,
+					restricted: false,
+				})
+				.catch((error: unknown) =>
+					this.logger.error(
+						`Could not capture evidence for abuse case ${caseId}: ${errorMessage(error)}`
+					)
+				);
 		}
 		return toIspComplaintDto(report);
 	}

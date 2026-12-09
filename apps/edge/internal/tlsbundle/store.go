@@ -58,26 +58,26 @@ func files(config certs.Config) []string {
 	return []string{config.CertificateFile, config.PrivateKeyFile, config.TunnelClientCAFile, config.OriginClientCAFile}
 }
 
-func validate(bundle *apiclient.EdgeTlsBundle) error {
+func validate(bundle *apiclient.EdgeTlsBundle) (tls.Certificate, error) {
 	if bundle == nil || bundle.Digest == "" {
-		return errors.New("the control plane returned an empty TLS bundle")
+		return tls.Certificate{}, errors.New("the control plane returned an empty TLS bundle")
 	}
 	pair, err := tls.X509KeyPair([]byte(bundle.CertificateChain), []byte(bundle.PrivateKey))
 	if err != nil {
-		return fmt.Errorf("TLS bundle certificate and key do not match: %w", err)
+		return tls.Certificate{}, fmt.Errorf("TLS bundle certificate and key do not match: %w", err)
 	}
 	if len(pair.Certificate) == 0 {
-		return errors.New("TLS bundle holds no certificate")
+		return tls.Certificate{}, errors.New("TLS bundle holds no certificate")
 	}
 	for name, authority := range map[string]string{
 		"tunnel client CA": bundle.TunnelClientCa,
 		"origin client CA": bundle.OriginClientCa,
 	} {
 		if !x509.NewCertPool().AppendCertsFromPEM([]byte(authority)) {
-			return fmt.Errorf("TLS bundle %s holds no certificate", name)
+			return tls.Certificate{}, fmt.Errorf("TLS bundle %s holds no certificate", name)
 		}
 	}
-	return nil
+	return pair, nil
 }
 
 func anchorsChanged(config certs.Config, bundle *apiclient.EdgeTlsBundle) bool {
@@ -86,9 +86,6 @@ func anchorsChanged(config certs.Config, bundle *apiclient.EdgeTlsBundle) bool {
 }
 
 func write(config certs.Config, bundle *apiclient.EdgeTlsBundle) error {
-	if err := validate(bundle); err != nil {
-		return err
-	}
 	directory := filepath.Dir(config.CertificateFile)
 	if err := os.MkdirAll(directory, directoryMode); err != nil {
 		return fmt.Errorf("create the TLS directory: %w", err)

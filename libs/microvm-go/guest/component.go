@@ -363,7 +363,7 @@ type Workload struct {
 	Env map[string]string `json:"env"`
 }
 
-func cloneManifest(source Manifest) Manifest {
+func CloneManifest(source Manifest) Manifest {
 	result := source
 	result.Args = slices.Clone(source.Args)
 	result.Services = slices.Clone(source.Services)

@@ -68,9 +68,13 @@ const DESTRUCTIVE_ACTIONS: ReadonlySet<AbuseCaseAction> = new Set([
 
 type ActedCase = { abuseCase: AbuseCase; sandboxName: string };
 
-type NetworkRestrictionStamp = keyof Pick<
+type EnforcementStamp = keyof Pick<
 	AbuseCase,
-	'capsTightenedAt' | 'egressBlockedAt'
+	| 'capsTightenedAt'
+	| 'egressBlockedAt'
+	| 'pausedAt'
+	| 'terminatedAt'
+	| 'organizationSuspendedAt'
 >;
 
 @Injectable()
@@ -197,15 +201,9 @@ export class AbuseCaseActionService {
 				break;
 			case AbuseCaseAction.TIGHTEN_CAPS:
 			case AbuseCaseAction.BLOCK_EGRESS:
-				break;
 			case AbuseCaseAction.PAUSE_SANDBOX:
-				abuseCase.pausedAt ??= now;
-				break;
 			case AbuseCaseAction.TERMINATE_SANDBOX:
-				abuseCase.terminatedAt ??= now;
-				break;
 			case AbuseCaseAction.SUSPEND_ORGANIZATION:
-				abuseCase.organizationSuspendedAt ??= now;
 				break;
 			case AbuseCaseAction.REFER:
 				abuseCase.referredAt ??= now;
@@ -248,7 +246,7 @@ export class AbuseCaseActionService {
 				);
 			case AbuseCaseAction.PAUSE_SANDBOX:
 				await this.hold(abuseCase);
-				return abuseCase;
+				return this.stampApplied(abuseCase.id, 'pausedAt');
 			case AbuseCaseAction.TERMINATE_SANDBOX:
 				if (await this.exists(abuseCase.sandboxId)) {
 					await this.lifecycle.destroy(
@@ -256,7 +254,7 @@ export class AbuseCaseActionService {
 						abuseCase.organizationId
 					);
 				}
-				return abuseCase;
+				return this.stampApplied(abuseCase.id, 'terminatedAt');
 			case AbuseCaseAction.SUSPEND_ORGANIZATION:
 				await this.suspensions.suspendUnlessSuspended(
 					abuseCase.organizationId,
@@ -267,7 +265,7 @@ export class AbuseCaseActionService {
 					}
 				);
 				await this.hold(abuseCase);
-				return abuseCase;
+				return this.stampApplied(abuseCase.id, 'organizationSuspendedAt');
 			case AbuseCaseAction.REFER:
 				return abuseCase;
 		}
@@ -282,7 +280,7 @@ export class AbuseCaseActionService {
 	private async restrictNetwork(
 		abuseCase: AbuseCase,
 		controls: SandboxAbuseControls,
-		appliedAt: NetworkRestrictionStamp
+		appliedAt: EnforcementStamp
 	): Promise<AbuseCase> {
 		if (!(await this.exists(abuseCase.sandboxId))) return abuseCase;
 		return this.entityManager.fork().transactional(async (manager) => {
@@ -290,15 +288,32 @@ export class AbuseCaseActionService {
 				abuseCase.sandboxId,
 				controls
 			);
-			const restricted = await this.openCase(
-				manager,
-				abuseCase.id,
-				LockMode.PESSIMISTIC_WRITE
-			);
-			restricted[appliedAt] ??= await databaseNow(manager);
-			await manager.flush();
-			return restricted;
+			return this.stamp(manager, abuseCase.id, appliedAt);
 		});
+	}
+
+	private stampApplied(
+		caseId: string,
+		appliedAt: EnforcementStamp
+	): Promise<AbuseCase> {
+		return this.entityManager
+			.fork()
+			.transactional((manager) => this.stamp(manager, caseId, appliedAt));
+	}
+
+	private async stamp(
+		manager: EntityManager,
+		caseId: string,
+		appliedAt: EnforcementStamp
+	): Promise<AbuseCase> {
+		const applied = await this.openCase(
+			manager,
+			caseId,
+			LockMode.PESSIMISTIC_WRITE
+		);
+		applied[appliedAt] ??= await databaseNow(manager);
+		await manager.flush();
+		return applied;
 	}
 
 	private async notify(

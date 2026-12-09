@@ -99,6 +99,10 @@ export class SnapshotStateController {
 		status: HttpStatus.NO_CONTENT,
 		description: 'The snapshot has been successfully deactivated.',
 	})
+	@ApiResponse({
+		status: HttpStatus.CONFLICT,
+		description: 'The snapshot is being created or removed',
+	})
 	@UseGuards(SnapshotAccessGuard)
 	@RequiredOrganizationPermissions({ snapshots: ['write'] })
 	@Audit({

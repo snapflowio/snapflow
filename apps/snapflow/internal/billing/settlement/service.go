@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/ethereum/go-ethereum/core/types"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
@@ -26,11 +27,14 @@ const componentName = "settlement"
 type Store interface {
 	LoadSettlement(context.Context) (*state.SettlementEscrow, []state.SettlementChannel, error)
 	ReplaceSettlement(context.Context, state.SettlementEscrow, []state.SettlementChannel) error
+	ForgetUnlistedChannels(ctx context.Context, paymentChannelIDs []string) error
 	LoadPaymentHolds(context.Context) ([]state.SandboxPaymentHold, error)
 	SetPaymentHold(ctx context.Context, sandboxID string, hold state.PaymentHold) error
 	LoadPayoutAddress(context.Context) (*state.PayoutAddress, error)
 	UpdatePayoutAddress(ctx context.Context, update func(*state.PayoutAddress) (*state.PayoutAddress, error)) error
 	UpdateEscrowDomain(ctx context.Context, update func(*state.EscrowDomainPin) (*state.EscrowDomainPin, error)) error
+	LoadSelfSettlement(context.Context) (*types.Transaction, error)
+	SaveSelfSettlement(context.Context, *types.Transaction) error
 }
 
 type Holds interface {
@@ -65,7 +69,7 @@ type Service struct {
 	host          *state.HostKey
 	maxFloat      *big.Int
 	chainEndpoint string
-	chain         *escrowChain
+	rpc           *chainRPC
 	accepted      chan struct{}
 	watchdog      *watchdog
 	desired       *control.DesiredState
@@ -99,6 +103,11 @@ func (service *Service) Restore(ctx context.Context) error {
 		service.holds.Set(hold.SandboxID, true)
 		service.log.WarnContext(ctx, "Sandbox stays held for payment after restart", "sandbox_id", hold.SandboxID)
 	}
+	pending, err := service.store.LoadSelfSettlement(ctx)
+	if err != nil {
+		return err
+	}
+	service.settling.selfSettlement = pending
 	return nil
 }
 

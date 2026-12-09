@@ -9,17 +9,15 @@ package sandboxruntime
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"os"
 	"runtime"
 	"slices"
 	"time"
 
+	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/engine"
@@ -28,8 +26,6 @@ import (
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
 )
-
-const fileIdentityPrefix = "sha256:"
 
 type Config struct {
 	DataDir                string
@@ -184,9 +180,9 @@ func fileIdentity(filePath string) (identity string, resultErr error) {
 			resultErr = errors.Join(resultErr, err)
 		}
 	}()
-	hash := sha256.New()
-	if _, err := io.Copy(hash, file); err != nil {
+	computed, err := digest.SHA256.FromReader(file)
+	if err != nil {
 		return "", err
 	}
-	return fileIdentityPrefix + hex.EncodeToString(hash.Sum(nil)), nil
+	return computed.String(), nil
 }

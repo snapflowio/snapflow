@@ -15,6 +15,7 @@
 package templates
 
 import (
+	"context"
 	"maps"
 	"slices"
 	"sync"
@@ -35,6 +36,7 @@ type Pool struct {
 	mu         sync.Mutex
 	demanded   map[string]Key
 	members    map[string][]Member
+	preparing  map[string]struct{}
 	changed    chan struct{}
 }
 
@@ -46,6 +48,7 @@ func newPool(size int, cache *Cache, preparer MemberPreparer, background *sync.W
 		size:       max(0, size),
 		demanded:   make(map[string]Key),
 		members:    make(map[string][]Member),
+		preparing:  make(map[string]struct{}),
 		changed:    make(chan struct{}, 1),
 	}
 }
@@ -106,9 +109,12 @@ func (pool *Pool) unfilled() []demand {
 	return demands
 }
 
-func (pool *Pool) add(keyID string, member Member) bool {
+func (pool *Pool) add(preparation context.Context, keyID string, member Member) bool {
 	pool.mu.Lock()
 	defer pool.mu.Unlock()
+	if preparation.Err() != nil {
+		return false
+	}
 	if _, demanded := pool.demanded[keyID]; !demanded || len(pool.members[keyID]) >= pool.size {
 		return false
 	}
@@ -162,11 +168,34 @@ func (pool *Pool) drain() []Member {
 func (pool *Pool) MemberIDs() []string {
 	pool.mu.Lock()
 	defer pool.mu.Unlock()
-	var ids []string
+	ids := slices.Collect(maps.Keys(pool.preparing))
 	for _, members := range pool.members {
 		for _, member := range members {
 			ids = append(ids, member.ID)
 		}
 	}
 	return ids
+}
+
+func (pool *Pool) beginPreparing(memberID string) {
+	pool.mu.Lock()
+	defer pool.mu.Unlock()
+	pool.preparing[memberID] = struct{}{}
+}
+
+func (pool *Pool) endPreparing(memberID string) {
+	pool.mu.Lock()
+	defer pool.mu.Unlock()
+	delete(pool.preparing, memberID)
+}
+
+func (pool *Pool) ready(memberID string) bool {
+	pool.mu.Lock()
+	defer pool.mu.Unlock()
+	for _, members := range pool.members {
+		if slices.ContainsFunc(members, func(member Member) bool { return member.ID == memberID }) {
+			return true
+		}
+	}
+	return false
 }

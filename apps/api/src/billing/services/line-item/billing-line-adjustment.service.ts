@@ -27,6 +27,7 @@ import {
 import { BillingLineAdjustment } from '../../entities/billing-line-adjustment.entity';
 import type { BillingLineItem } from '../../entities/billing-line-item.entity';
 import { BillingErrorCode } from '../../enums/billing-error-code.enum';
+import { lockedEvidenceStatus } from '../../queries/billing-line-lock.query';
 import { billingLineAmounts } from '../../utils/line-item/billing-line-amount.util';
 
 interface BillingLineCreditInput {
@@ -55,6 +56,7 @@ export class BillingLineAdjustmentService {
 		line: BillingLineItem,
 		input: BillingLineCreditInput
 	): Promise<MicroUsd> {
+		const evidenceStatus = await lockedEvidenceStatus(manager, line.id);
 		const currentEffective = await this.effectiveCharge(manager, line);
 		const evidenceDigest = createHash('sha256')
 			.update(
@@ -70,7 +72,7 @@ export class BillingLineAdjustmentService {
 			evidenceDigest,
 		});
 		if (existing) return currentEffective;
-		if (line.evidenceStatus !== BillingEvidenceStatus.PENDING) {
+		if (evidenceStatus !== BillingEvidenceStatus.PENDING) {
 			throw new ConflictException(
 				apiError(
 					BillingErrorCode.LINE_CHARGE_POSTED,

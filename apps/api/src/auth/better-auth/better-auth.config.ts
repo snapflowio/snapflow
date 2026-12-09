@@ -79,6 +79,7 @@ export const createAuthConfig = (options: AuthConfigOptions) => {
 	return betterAuth({
 		appName: AUTH_PRODUCT_NAME,
 		logger: createAuthLogger(),
+		onAPIError: { throw: true },
 		database: createBetterAuthDatabase(orm),
 		secondaryStorage: createRedisSecondaryStorage(redis),
 		secrets: configService.get('betterAuthSecrets'),

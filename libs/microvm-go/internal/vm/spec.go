@@ -197,14 +197,7 @@ func (s Spec) workloadDisks() []cloudhypervisor.Disk {
 		{Path: s.OverlayDisk, Private: true, Direct: s.Request.DirectIO},
 		{Path: s.ConfigDisk, Readonly: true},
 	}
-	firstVolumeDisk := len(disks)
-	disks = append(disks, s.AdditionalDisks...)
-	for index := range s.Volumes {
-		if firstVolumeDisk+index < len(disks) {
-			disks[firstVolumeDisk+index].Persistent = true
-		}
-	}
-	return disks
+	return append(disks, s.AdditionalDisks...)
 }
 
 func (s Spec) maintenanceDisks() []cloudhypervisor.Disk {

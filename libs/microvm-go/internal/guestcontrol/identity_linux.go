@@ -27,12 +27,9 @@ import (
 )
 
 const (
-	defaultNetworkInterface = "eth0"
-	resolverConfigPath      = "/etc/resolv.conf"
-	randomDevicePath        = "/dev/urandom"
-	ipv4AddressBits         = 32
-	publicFileMode          = 0o644
-	readOnlyFileMode        = 0o444
+	randomDevicePath = "/dev/urandom"
+	publicFileMode   = 0o644
+	readOnlyFileMode = 0o444
 )
 
 func setHostname(hostname string) error {

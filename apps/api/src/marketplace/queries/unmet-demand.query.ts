@@ -8,8 +8,9 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import type { Continent } from '../../location/enums/continent.enum';
+import type { Machine } from '../../machine/entities/machine.entity';
 import type { UnmetDemandDto } from '../dto/unmet-demand.dto';
+import { CAPACITY_CPU_SQL } from './machine-eligibility.query';
 
 const UNMET_DEMAND_SUMMARY_SQL = `SELECT demand."priceClass", demand.continent,
 		count(*)::int AS requests,
@@ -21,11 +22,14 @@ const UNMET_DEMAND_SUMMARY_SQL = `SELECT demand."priceClass", demand.continent,
 	ORDER BY requests DESC, demand."priceClass", demand.continent
 	LIMIT ?`;
 
-const UNMET_MACHINE_DEMAND_SQL = `SELECT count(*)::int AS requests
+const UNMET_MACHINE_DEMAND_SQL = `SELECT count(DISTINCT demand."organizationId")::int AS requests
 	FROM unmet_demand demand
+	JOIN machine ON machine.id = ?
 	WHERE demand."createdAt" > now() - (? * interval '1 day')
 	  AND demand."priceClass" = ANY(ARRAY[?]::varchar[])
-	  AND (demand.continent IS NULL OR demand.continent = ?)`;
+	  AND (demand.continent IS NULL OR demand.continent = ?)
+	  AND demand.cpu <= ${CAPACITY_CPU_SQL}
+	  AND demand.gpu <= machine."gpuCount"`;
 
 export function unmetDemandSummary(
 	manager: EntityManager,
@@ -38,15 +42,15 @@ export function unmetDemandSummary(
 	]);
 }
 
-export async function unmetMachineDemandRequests(
+export async function unmetMachineDemandOrganizations(
 	manager: EntityManager,
+	machine: Pick<Machine, 'id' | 'continent'>,
 	priceClasses: readonly string[],
-	continent: Continent | null,
 	days: number
 ): Promise<number> {
 	const [row] = await manager.execute<{ requests: number }[]>(
 		UNMET_MACHINE_DEMAND_SQL,
-		[days, priceClasses, continent]
+		[machine.id, days, priceClasses, machine.continent]
 	);
 	return row?.requests ?? 0;
 }

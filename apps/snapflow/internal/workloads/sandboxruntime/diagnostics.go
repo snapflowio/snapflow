@@ -171,6 +171,9 @@ func (runtime *Runtime) toolboxVersion(ctx context.Context, instanceID string) (
 	if version == "" {
 		return "", errors.New("toolbox version response is missing version")
 	}
+	if len(version) > runtime.daemonVersionLimit {
+		return "", fmt.Errorf("toolbox version is longer than %d bytes", runtime.daemonVersionLimit)
+	}
 	return version, nil
 }
 

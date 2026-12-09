@@ -46,7 +46,7 @@ func queryValue(c *echo.Context, key string) (string, bool) {
 	return c.QueryParam(key), c.QueryParams().Has(key)
 }
 
-func parseRequiredIntQuery(c *echo.Context, key string) (int, error) {
+func parseRequiredIntQuery(c *echo.Context, key string, minimum, maximum int) (int, error) {
 	value, ok := queryValue(c, key)
 	if !ok {
 		return 0, fmt.Errorf("missing required query parameter: %s", key)
@@ -55,16 +55,8 @@ func parseRequiredIntQuery(c *echo.Context, key string) (int, error) {
 	if err != nil {
 		return 0, fmt.Errorf("invalid query parameter %s: must be an integer", key)
 	}
-	return parsed, nil
-}
-
-func parseRequiredPositiveIntQuery(c *echo.Context, key string) (int, error) {
-	parsed, err := parseRequiredIntQuery(c, key)
-	if err != nil {
-		return 0, err
-	}
-	if parsed <= 0 {
-		return 0, fmt.Errorf("invalid query parameter %s: must be greater than zero", key)
+	if parsed < minimum || parsed > maximum {
+		return 0, fmt.Errorf("invalid query parameter %s: must be between %d and %d", key, minimum, maximum)
 	}
 	return parsed, nil
 }
@@ -119,19 +111,19 @@ func parseScreenshotRequest(c *echo.Context) (*plugin.ScreenshotRequest, error) 
 }
 
 func parseRegionScreenshotRequest(c *echo.Context) (*plugin.RegionScreenshotRequest, error) {
-	x, err := parseRequiredIntQuery(c, regionXParameter)
+	x, err := parseRequiredIntQuery(c, regionXParameter, plugin.MinimumRegionCoordinate, plugin.MaximumRegionCoordinate)
 	if err != nil {
 		return nil, err
 	}
-	y, err := parseRequiredIntQuery(c, regionYParameter)
+	y, err := parseRequiredIntQuery(c, regionYParameter, plugin.MinimumRegionCoordinate, plugin.MaximumRegionCoordinate)
 	if err != nil {
 		return nil, err
 	}
-	width, err := parseRequiredPositiveIntQuery(c, regionWidthParameter)
+	width, err := parseRequiredIntQuery(c, regionWidthParameter, plugin.MinimumRegionDimension, plugin.MaximumRegionDimension)
 	if err != nil {
 		return nil, err
 	}
-	height, err := parseRequiredPositiveIntQuery(c, regionHeightParameter)
+	height, err := parseRequiredIntQuery(c, regionHeightParameter, plugin.MinimumRegionDimension, plugin.MaximumRegionDimension)
 	if err != nil {
 		return nil, err
 	}

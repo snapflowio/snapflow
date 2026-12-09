@@ -54,6 +54,9 @@ export class HumanVerification {
 						'error-callback': () => {
 							this.#fail(new SnapflowError(VERIFICATION_FAILED_MESSAGE));
 						},
+						'unsupported-callback': () => {
+							this.#fail(new SnapflowError(TURNSTILE_UNAVAILABLE_MESSAGE));
+						},
 					}) ?? null;
 			},
 			() => this.#fail(new SnapflowError(TURNSTILE_UNAVAILABLE_MESSAGE))

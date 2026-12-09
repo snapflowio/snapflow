@@ -8,11 +8,8 @@
  */
 
 import type { HostMachine, MachineDetail } from '@snapflow/api-client';
-import {
-	hostMachineSpec,
-	type MachineSpec,
-	parseWholeNumber,
-} from './host-rates.ts';
+import { parseWholeNumber } from '#lib/utils/format.ts';
+import { hostMachineSpec, type MachineSpec } from './host-rates.ts';
 
 export const CUSTOM_MACHINE = 'custom';
 

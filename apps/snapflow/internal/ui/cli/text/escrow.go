@@ -26,9 +26,12 @@ func HelpEscrowAccept() Help {
 		Use:   "accept <chain-id> <contract>",
 		Short: "Pin a new escrow after Snapflow announced it",
 		Long: `Accept pins the given escrow. The machine accepts vouchers for it from the next
-settlement document on. Vouchers of the old escrow are no longer settled by
-the machine; run ` + "`snapflow payout export`" + ` before accepting to keep the calls
-that claim them. Check the chain id and address against Snapflow's announcement.`,
+settlement document on. Vouchers it holds for the old escrow stay stored with
+that escrow until the old escrow shows them claimed or past their claim
+deadline: the machine settles them on-chain itself when its chain RPC serves
+the old escrow's chain, and ` + "`snapflow payout export`" + ` keeps writing the calls
+that claim them. Check the chain id and address against Snapflow's
+announcement.`,
 		Example: `  sudo snapflow escrow accept 8453 0x1234...abcd`,
 	}
 }

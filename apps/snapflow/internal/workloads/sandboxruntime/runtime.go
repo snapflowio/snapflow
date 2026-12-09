@@ -23,6 +23,7 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apivalidation"
 )
 
 const (
@@ -35,6 +36,8 @@ const (
 	storageRecoveryMaximum         = int64(10)
 	percentageBase                 = int64(100)
 	pausedRuntimeUsageState        = "paused"
+	observedStatusSchema           = "SandboxObservedStatus"
+	daemonVersionProperty          = "daemonVersion"
 )
 
 type runtimeConfig struct {
@@ -76,6 +79,7 @@ type Runtime struct {
 	benchmarkImage          string
 	guestRegistry           *microvm.Registry
 	guestRegistryHost       string
+	daemonVersionLimit      int
 }
 
 func newRuntime(cfg runtimeConfig) (*Runtime, error) {
@@ -118,6 +122,10 @@ func newRuntime(cfg runtimeConfig) (*Runtime, error) {
 	if err != nil {
 		return nil, fmt.Errorf("supported sandbox capabilities: %w", err)
 	}
+	daemonVersionLimit, err := apivalidation.MaximumLength(observedStatusSchema, daemonVersionProperty)
+	if err != nil {
+		return nil, err
+	}
 
 	return &Runtime{
 		engine:                  cfg.Engine,
@@ -138,6 +146,7 @@ func newRuntime(cfg runtimeConfig) (*Runtime, error) {
 		benchmarkImage:          strings.TrimSpace(cfg.BenchmarkImage),
 		guestRegistry:           &microvm.Registry{URL: guestRegistry.String()},
 		guestRegistryHost:       guestRegistry.Host,
+		daemonVersionLimit:      daemonVersionLimit,
 	}, nil
 }
 

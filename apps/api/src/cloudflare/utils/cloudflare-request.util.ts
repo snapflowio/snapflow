@@ -12,8 +12,18 @@ import { ingressUnavailable } from './ingress-unavailable.util';
 
 export const CLOUDFLARE_TOKEN_VARIABLE = 'SNAPFLOW_CLOUDFLARE_API_TOKEN';
 
+export const CLOUDFLARE_PERMISSION = {
+	ZONE_READ: 'Zone:Read',
+	DNS_EDIT: 'DNS:Edit',
+	SSL_READ: 'SSL and Certificates:Read',
+	SSL_EDIT: 'SSL and Certificates:Edit',
+} as const;
+
+export type CloudflarePermission =
+	(typeof CLOUDFLARE_PERMISSION)[keyof typeof CLOUDFLARE_PERMISSION];
+
 export async function cloudflareRequest<Result>(
-	permission: string,
+	permission: CloudflarePermission,
 	action: string,
 	request: () => Promise<Result>,
 	zone = "the platform domain's zone"

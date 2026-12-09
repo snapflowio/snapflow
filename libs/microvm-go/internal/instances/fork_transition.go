@@ -247,12 +247,8 @@ func (m *Manager) attachForkNetwork(ctx context.Context, transaction *rollbackTr
 }
 
 func (m *Manager) applyForkSnapshot(ctx context.Context, source instancestore.Record, forked *instancestore.Record) error {
-	prepared, err := m.forks.PrepareSnapshot(ctx, source.ID, vmSpec(*forked), recordedAssets(*forked))
-	if err != nil {
+	if err := m.forks.PrepareSnapshot(ctx, source.ID, vmSpec(*forked), recordedAssets(*forked)); err != nil {
 		return fmt.Errorf("prepare fork snapshot: %w", err)
-	}
-	if !prepared {
-		return nil
 	}
 	if err := snapshots.ClaimDirectory(forked, m.paths.InstanceLatestSnapshot(forked.ID)); err != nil {
 		return err

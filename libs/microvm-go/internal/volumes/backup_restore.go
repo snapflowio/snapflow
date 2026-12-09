@@ -26,6 +26,7 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
@@ -148,7 +149,7 @@ func restoreRange(
 	span packRange,
 ) error {
 	restored := 0
-	_, err := retryTransfer(ctx, func() (struct{}, error) {
+	_, err := transfer.Retry(ctx, func() (struct{}, error) {
 		next, err := restoreEntries(ctx, destination, decoder, manifest, pack, span, restored)
 		restored = next
 		if restored == len(span.entries) {

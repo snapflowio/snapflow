@@ -16,6 +16,7 @@ import Cloudflare, { NotFoundError } from 'cloudflare';
 import type { FallbackOriginGetResponse } from 'cloudflare/resources/custom-hostnames/fallback-origin';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import {
+	CLOUDFLARE_PERMISSION,
 	CLOUDFLARE_TOKEN_VARIABLE,
 	cloudflareRequest,
 } from '../utils/cloudflare-request.util';
@@ -105,7 +106,7 @@ export class CloudflareZoneService {
 		const { client } = this.requireConfiguration();
 		for (const name of zoneCandidates(domain)) {
 			const zones = await cloudflareRequest(
-				'Zone:Read',
+				CLOUDFLARE_PERMISSION.ZONE_READ,
 				`list the zones named ${name}`,
 				() => client.zones.list({ name })
 			);
@@ -124,7 +125,7 @@ export class CloudflareZoneService {
 		let fallback: FallbackOriginGetResponse;
 		try {
 			fallback = await cloudflareRequest(
-				'SSL and Certificates:Read',
+				CLOUDFLARE_PERMISSION.SSL_READ,
 				'read the custom hostname fallback origin',
 				() => client.customHostnames.fallbackOrigin.get({ zone_id: zoneId })
 			);

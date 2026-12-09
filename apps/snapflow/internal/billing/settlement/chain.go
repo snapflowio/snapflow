@@ -9,8 +9,10 @@ package settlement
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/big"
+	"time"
 
 	"github.com/ethereum/go-ethereum/accounts/abi/bind/v2"
 	"github.com/ethereum/go-ethereum/common"
@@ -27,7 +29,14 @@ type escrowChain struct {
 	domain   escrowhash.Domain
 }
 
-func dialEscrowChain(ctx context.Context, endpoint string, domain escrowhash.Domain) (*escrowChain, error) {
+type chainRPC struct {
+	client  *ethclient.Client
+	chainID *big.Int
+}
+
+var errOtherChain = errors.New("the settlement chain RPC serves another chain than the escrow")
+
+func dialChainRPC(ctx context.Context, endpoint string) (*chainRPC, error) {
 	client, err := ethclient.DialContext(ctx, endpoint)
 	if err != nil {
 		return nil, fmt.Errorf("dial the settlement chain RPC: %w", err)
@@ -37,34 +46,32 @@ func dialEscrowChain(ctx context.Context, endpoint string, domain escrowhash.Dom
 		client.Close()
 		return nil, fmt.Errorf("read the settlement chain id: %w", err)
 	}
-	if chainID.Cmp(domain.ChainID) != 0 {
-		client.Close()
-		return nil, fmt.Errorf("the settlement chain RPC serves chain %s, but the pinned escrow is on chain %s",
-			chainID, domain.ChainID)
-	}
-	contract := escrow.NewSnapflowEscrow()
-	return &escrowChain{
-		client: client, contract: contract, instance: contract.Instance(client, domain.VerifyingContract), domain: domain,
-	}, nil
+	return &chainRPC{client: client, chainID: chainID}, nil
 }
 
 func (service *Service) escrowChain(ctx context.Context, domain escrowhash.Domain) (*escrowChain, error) {
-	if current := service.chain; current != nil && sameDomain(current.domain, domain) {
-		return current, nil
+	if service.rpc == nil {
+		rpc, err := dialChainRPC(ctx, service.chainEndpoint)
+		if err != nil {
+			return nil, err
+		}
+		service.rpc = rpc
 	}
-	service.closeChain()
-	chain, err := dialEscrowChain(ctx, service.chainEndpoint, domain)
-	if err != nil {
-		return nil, err
+	if service.rpc.chainID.Cmp(domain.ChainID) != 0 {
+		return nil, fmt.Errorf("%w: the RPC serves chain %s, escrow %s is on chain %s",
+			errOtherChain, service.rpc.chainID, domain.VerifyingContract.Hex(), domain.ChainID)
 	}
-	service.chain = chain
-	return chain, nil
+	contract := escrow.NewSnapflowEscrow()
+	return &escrowChain{
+		client: service.rpc.client, contract: contract, domain: domain,
+		instance: contract.Instance(service.rpc.client, domain.VerifyingContract),
+	}, nil
 }
 
 func (service *Service) closeChain() {
-	if service.chain != nil {
-		service.chain.client.Close()
-		service.chain = nil
+	if service.rpc != nil {
+		service.rpc.client.Close()
+		service.rpc = nil
 	}
 }
 
@@ -104,6 +111,42 @@ func (chain *escrowChain) claimDeadlineOf(ctx context.Context, customer, signer 
 		return 0, fmt.Errorf("read claimDeadlineOf(%s, %s): %w", customer.Hex(), signer.Hex(), err)
 	}
 	return deadline, nil
+}
+
+func (chain *escrowChain) signerOf(ctx context.Context, signer common.Address) (escrow.SignerGrant, error) {
+	grant, err := bind.Call(chain.instance, chain.callOpts(ctx), chain.contract.PackSignerOf(signer),
+		chain.contract.UnpackSignerOf)
+	if err != nil {
+		return escrow.SignerGrant{}, fmt.Errorf("read signerOf(%s): %w", signer.Hex(), err)
+	}
+	return grant, nil
+}
+
+func (chain *escrowChain) unfrozenTime(ctx context.Context) (uint64, error) {
+	now, err := bind.Call(chain.instance, chain.callOpts(ctx), chain.contract.PackUnfrozenTime(),
+		chain.contract.UnpackUnfrozenTime)
+	if err != nil {
+		return 0, fmt.Errorf("read unfrozenTime(): %w", err)
+	}
+	return now, nil
+}
+
+func (chain *escrowChain) claimWindow(ctx context.Context) (uint64, error) {
+	window, err := bind.Call(chain.instance, chain.callOpts(ctx), chain.contract.PackClaimWindow(),
+		chain.contract.UnpackClaimWindow)
+	if err != nil {
+		return 0, fmt.Errorf("read claimWindow(): %w", err)
+	}
+	return window, nil
+}
+
+func (chain *escrowChain) payoutChangeDelay(ctx context.Context) (time.Duration, error) {
+	delay, err := bind.Call(chain.instance, chain.callOpts(ctx), chain.contract.PackPayoutChangeDelay(),
+		chain.contract.UnpackPayoutChangeDelay)
+	if err != nil {
+		return 0, fmt.Errorf("read payoutChangeDelay(): %w", err)
+	}
+	return time.Duration(delay) * time.Second, nil
 }
 
 func (chain *escrowChain) payoutOf(ctx context.Context, host common.Address) (escrow.PayoutPin, error) {

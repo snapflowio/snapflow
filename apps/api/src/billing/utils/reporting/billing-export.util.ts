@@ -9,8 +9,11 @@
 
 import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
-import type { CsvRow } from '@snapflow/schemas/common/utils/csv.util';
-import { decimalScale } from '../../../common/utils/fixed-point.util';
+import {
+	type CsvRow,
+	csvDocument,
+} from '@snapflow/schemas/common/utils/csv.util';
+import { decimalScale, fixed } from '../../../common/utils/fixed-point.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import {
 	BILLING_EXPORT_FOCUS_VERSION,
@@ -101,6 +104,31 @@ export function billingExportRow(line: BillingLineItemDto): CsvRow {
 	};
 }
 
+export async function* billingExportRows(
+	pages: AsyncIterable<readonly BillingLineItemDto[]>
+): AsyncGenerator<CsvRow> {
+	for await (const page of pages) yield* page.map(billingExportRow);
+}
+
+export async function* billingExportCsv(
+	pages: AsyncIterable<readonly BillingLineItemDto[]>
+): AsyncGenerator<string> {
+	let header: { columns: string[]; text: string } | null = null;
+	for await (const page of pages) {
+		const rows = page.map(billingExportRow);
+		const [first] = rows;
+		if (!first) continue;
+		if (header === null) {
+			const columns = Object.keys(first);
+			header = { columns, text: csvDocument([], { columns }) };
+			yield header.text;
+		}
+		yield csvDocument(rows, { columns: header.columns }).slice(
+			header.text.length
+		);
+	}
+}
+
 function consumedQuantityOf(line: BillingLineItemDto): string {
 	return ratio(
 		BigInt(readQuantity(line.consumedQuantities, 'durationMillis')),
@@ -130,11 +158,11 @@ function ratio(numerator: bigint, denominator: bigint): string {
 	if (numerator < 0n || denominator <= 0n) {
 		throw new Error('Billing export ratio is invalid');
 	}
-	const scaled = (numerator * QUANTITY_SCALE) / denominator;
-	const fraction = (scaled % QUANTITY_SCALE)
-		.toString()
-		.padStart(QUANTITY_DECIMAL_PLACES, '0')
-		.replace(/0+$/, '');
-	const whole = scaled / QUANTITY_SCALE;
-	return fraction.length > 0 ? `${whole}.${fraction}` : whole.toString();
+	return fixed(
+		(numerator * QUANTITY_SCALE) / denominator,
+		QUANTITY_DECIMAL_PLACES,
+		{
+			trimTrailingZeros: true,
+		}
+	);
 }

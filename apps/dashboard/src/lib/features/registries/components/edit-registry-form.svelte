@@ -13,9 +13,15 @@ import type {
 	UpdateDockerRegistry,
 } from '@snapflow/api-client';
 import * as z from 'zod';
-import { registryUrlSchema } from '#lib/features/registries/lib/registry-validation.ts';
+import {
+	registryOrigin,
+	registryUrlSchema,
+} from '#lib/features/registries/lib/registry-validation.ts';
 
-const schema = z.object({
+const PASSWORD_REQUIRED_MESSAGE =
+	'Enter the registry password again when you change its URL.';
+
+const fieldsSchema = z.object({
 	name: z.string().min(1, 'Name is required'),
 	url: registryUrlSchema,
 	username: z.string().min(1, 'Username is required'),
@@ -23,7 +29,20 @@ const schema = z.object({
 	project: z.string(),
 });
 
-type EditRegistryValues = z.infer<typeof schema>;
+function editRegistrySchema(currentUrl: string) {
+	const currentOrigin = registryOrigin(currentUrl);
+	return fieldsSchema.superRefine((value, context) => {
+		if (value.password.trim() !== '') return;
+		if (registryOrigin(value.url) === currentOrigin) return;
+		context.addIssue({
+			code: 'custom',
+			path: ['password'],
+			message: PASSWORD_REQUIRED_MESSAGE,
+		});
+	});
+}
+
+type EditRegistryValues = z.infer<typeof fieldsSchema>;
 type EditableRegistry = Pick<
 	DockerRegistry,
 	'name' | 'project' | 'url' | 'username'
@@ -72,7 +91,7 @@ let {
 const form = createAppForm(() => ({
 	defaultValues: registryValues(registry),
 	validationLogic: revalidateLogic(),
-	validators: { onDynamic: schema },
+	validators: { onDynamic: editRegistrySchema(registry?.url ?? '') },
 	onSubmit: async ({ value }) => {
 		await onEditRegistry({
 			name: value.name.trim(),
@@ -102,7 +121,7 @@ const form = createAppForm(() => ({
 				<field.TextField
 					label="Password"
 					secret
-					placeholder="Leave blank to keep the current password"
+					placeholder="Leave blank to keep it while the URL stays the same"
 				/>
 			{/snippet}
 		</form.AppField>

@@ -19,28 +19,10 @@ const MESSAGE_SEPARATOR = ', ';
 const FALLBACK_REASON_PHRASE = 'HTTP Error';
 const RAW_FRAMEWORK_MESSAGE_PATTERN = /^[A-Za-z]+Exception\b/;
 
-export interface NormalizedHttpExceptionResponse {
+export interface NormalizedErrorResponse {
 	details: Record<string, unknown>;
 	message: string;
-}
-
-export interface NormalizedErrorResponse
-	extends NormalizedHttpExceptionResponse {
 	code: string;
-}
-
-export function normalizeHttpExceptionResponse(
-	response: string | object,
-	fallbackMessage: string
-): NormalizedHttpExceptionResponse {
-	if (typeof response === 'string') {
-		return { details: {}, message: response };
-	}
-	const details = isRecord(response) ? response : {};
-	const message =
-		responseMessage(details.message) ??
-		(domainErrorMessage(details.code) || fallbackMessage);
-	return { details, message };
 }
 
 export function normalizeErrorResponse(

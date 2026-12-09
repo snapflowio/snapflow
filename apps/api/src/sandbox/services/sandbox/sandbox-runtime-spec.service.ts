@@ -9,7 +9,6 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { entrypointFromDockerfile } from '../../../common/utils/docker/dockerfile.util';
 import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
 import { DockerRegistryLookupService } from '../../../docker-registry/services/docker-registry-lookup.service';
 import type {
@@ -157,16 +156,9 @@ export class SandboxRuntimeSpecService {
 
 	private async resolveImage(sandbox: Sandbox): Promise<ResolvedImage> {
 		if (sandbox.buildInfo) {
-			if (!sandbox.buildInfo.dockerfileContent) {
-				throw new Error(
-					`Build ${sandbox.buildInfo.snapshotRef} has no Dockerfile content`
-				);
-			}
 			return {
 				ref: sandbox.buildInfo.snapshotRef,
-				entrypoint: entrypointFromDockerfile(
-					sandbox.buildInfo.dockerfileContent
-				),
+				entrypoint: [],
 				registryId: null,
 			};
 		}

@@ -40,6 +40,24 @@ export interface ClaimRoom {
 	room: bigint;
 }
 
+export interface ClaimPair {
+	customer: Address;
+	host: Address;
+}
+
+function claimRoomOf([globalRoom, hostRoom, customerRoom]: readonly [
+	bigint,
+	bigint,
+	bigint,
+]): ClaimRoom {
+	return {
+		globalRoom,
+		hostRoom,
+		customerRoom,
+		room: minBigInt(globalRoom, minBigInt(hostRoom, customerRoom)),
+	};
+}
+
 export type SettlementSimulation =
 	| { gas: bigint; requiredFee: bigint; failure: null }
 	| { gas: null; requiredFee: null; failure: string };
@@ -82,19 +100,30 @@ export class HostSettlementChainService {
 	}
 
 	async claimRoom(customer: Address, host: Address): Promise<ClaimRoom> {
-		const [globalRoom, hostRoom, customerRoom] = await this.client.readContract(
-			{
+		return claimRoomOf(
+			await this.client.readContract({
 				...this.contract,
 				functionName: 'claimRoomOf',
 				args: [customer, host],
-			}
+			})
 		);
-		return {
-			globalRoom,
-			hostRoom,
-			customerRoom,
-			room: minBigInt(globalRoom, minBigInt(hostRoom, customerRoom)),
-		};
+	}
+
+	async claimRoomMany(pairs: readonly ClaimPair[]): Promise<ClaimRoom[]> {
+		if (pairs.length === 0) return [];
+		const rooms = await this.client.multicall({
+			allowFailure: false,
+			deployless: this.client.chain?.contracts?.multicall3 === undefined,
+			contracts: pairs.map(
+				({ customer, host }) =>
+					({
+						...this.contract,
+						functionName: 'claimRoomOf',
+						args: [customer, host],
+					}) as const
+			),
+		});
+		return rooms.map(claimRoomOf);
 	}
 
 	hostEarnings(host: Address): Promise<HostEarnings> {

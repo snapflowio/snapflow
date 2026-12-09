@@ -20,6 +20,7 @@ const HALF_CENT_MICRO_USD = MICRO_USD_PER_CENT / 2n;
 const SUB_DOLLAR_RATE_DECIMALS = 4;
 
 const GROUP_SEPARATOR = ',';
+const GROUPED_WHOLE_PATTERN = /^\d{1,3}(?:,\d{3})+(?:\.\d*)?$/;
 const TRAILING_ZEROS = /0+$/;
 const WHOLE_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
 	maximumFractionDigits: 0,
@@ -43,9 +44,11 @@ export function parseUsdcInput(
 	text: string,
 	decimals = MICRO_USD_DECIMALS
 ): bigint | null {
-	const match = usdInputPattern(decimals).exec(
-		text.trim().replaceAll(GROUP_SEPARATOR, '')
-	);
+	const trimmed = text.trim();
+	const ungrouped = GROUPED_WHOLE_PATTERN.test(trimmed)
+		? trimmed.replaceAll(GROUP_SEPARATOR, '')
+		: trimmed;
+	const match = usdInputPattern(decimals).exec(ungrouped);
 	const whole = match?.[1] ?? '';
 	const fraction = match?.[2] ?? '';
 	if (whole === '' && fraction === '') return null;

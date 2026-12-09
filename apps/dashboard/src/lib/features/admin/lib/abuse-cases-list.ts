@@ -15,10 +15,12 @@ import {
 	AbuseSignalSeverity,
 } from '@snapflow/api-client';
 import * as z from 'zod';
+import type { ResourceListSortAccessors } from '#lib/components/resource/resource-list.ts';
 import type { ChipConfirmCopy } from '#lib/components/ui/chip-modal/chip-modal-confirm-target.svelte';
 import {
 	adminSearchField,
 	adminSortFields,
+	type SortColumn,
 } from '#lib/features/admin/lib/admin-list.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
 import { titleCase } from '#lib/utils/text.ts';
@@ -68,6 +70,14 @@ export const ABUSE_CASE_SORT_OPTIONS = [
 	{ id: 'lastSeen', label: 'Last seen' },
 	{ id: 'firstSeen', label: 'First seen' },
 ] as const;
+
+export const ABUSE_CASE_SORT_ACCESSORS: ResourceListSortAccessors<
+	AbuseCase,
+	SortColumn<typeof ABUSE_CASE_SORT_OPTIONS>
+> = {
+	lastSeen: (abuseCase) => abuseCase.lastSeenAt,
+	firstSeen: (abuseCase) => abuseCase.firstSeenAt,
+};
 
 export const ABUSE_CASE_STATUS_OPTIONS = Object.values(AbuseCaseStatus).map(
 	(status) => ({ label: titleCase(status), value: status })

@@ -21,6 +21,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/internal/admission"
 )
 
@@ -65,18 +66,28 @@ func (pool *Pool) fillOne(ctx context.Context) bool {
 
 func (pool *Pool) addMember(ctx context.Context, keyID string, key Key, seedID string) bool {
 	startedAt := time.Now()
-	member, err := pool.preparer.PrepareMember(ctx, keyID, key, seedID)
+	memberID := uuid.NewString()
+	prepareContext, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	pool.beginPreparing(memberID)
+	defer pool.endPreparing(memberID)
+	pool.cache.admission.BeginPreemptible(memberID, func() { pool.preempt(ctx, memberID, cancel) })
+	member, err := pool.preparer.PrepareMember(prepareContext, memberID, keyID, key, seedID)
 	if err != nil {
+		pool.cache.admission.EndPreemptible(memberID)
+		if errors.Is(context.Cause(prepareContext), errMemberPreempted) {
+			pool.cache.logger.InfoContext(ctx, "runtime template pool member gave way to a workload", "template_key", keyID, "instance_id", memberID)
+			return false
+		}
 		if !admission.IsInsufficient(err) {
 			pool.withdraw(keyID)
 		}
 		pool.cache.logger.WarnContext(ctx, "could not fill the runtime template pool", "template_key", keyID, "error", err)
 		return false
 	}
-	pool.cache.admission.BeginPreemptible(member.ID, func() { pool.reclaimMember(ctx, member.ID) })
-	if !pool.add(keyID, member) {
-		pool.cache.admission.EndPreemptible(member.ID)
+	if !pool.add(prepareContext, keyID, member) {
 		pool.discardMember(ctx, member.ID)
+		pool.cache.admission.EndPreemptible(member.ID)
 		return false
 	}
 	pool.cache.logger.InfoContext(ctx, "runtime template pool member ready",
@@ -89,6 +100,13 @@ func (pool *Pool) addMember(ctx context.Context, keyID string, key Key, seedID s
 
 func (pool *Pool) resources(key Key) admission.Resources {
 	return admission.Footprint(key.CPUVCPUs, key.MemoryGiB, key.StorageGiB, 0).WithNetwork(pool.cache.networked)
+}
+
+func (pool *Pool) preempt(ctx context.Context, memberID string, cancelPreparation context.CancelCauseFunc) {
+	cancelPreparation(errMemberPreempted)
+	if pool.ready(memberID) {
+		pool.reclaimMember(ctx, memberID)
+	}
 }
 
 func (pool *Pool) reclaimMember(ctx context.Context, memberID string) {

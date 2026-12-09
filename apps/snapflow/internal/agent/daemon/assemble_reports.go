@@ -12,11 +12,16 @@ import (
 	"github.com/snapflowio/snapflow/internal/agent/machinereport"
 )
 
-func (daemon *Daemon) prepareMachineReports(ready *foundation, prepared *services) {
+func (daemon *Daemon) prepareMachineReports(ready *foundation, prepared *services) error {
 	prepared.machineReports = machinereport.New(machinereport.Dependencies{
 		Client: daemon.client, Store: ready.database, Config: daemon.cfg,
 	})
-	prepared.abuseMonitor = abuse.NewMonitor(prepared.runtime, prepared.localRuntimes, daemon.client)
+	monitor, err := abuse.NewMonitor(prepared.runtime, prepared.localRuntimes, daemon.client)
+	if err != nil {
+		return err
+	}
+	prepared.abuseMonitor = monitor
 	prepared.hostSettings = &hostSettingsWatcher{daemon: daemon, settings: prepared.desiredState.HostSettings}
 	prepared.updateStatus = updateStatusReporter{daemon: daemon}
+	return nil
 }

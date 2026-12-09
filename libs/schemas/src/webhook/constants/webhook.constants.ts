@@ -18,3 +18,25 @@ export const WEBHOOK_ENDPOINT_LIMITS = {
 	URL_MAX_LENGTH: 2_048,
 	DESCRIPTION_MAX_LENGTH: 512,
 } as const;
+
+export const WEBHOOK_RESPONSE_CLASSES = [
+	'2xx',
+	'3xx',
+	'4xx',
+	'5xx',
+	'none',
+] as const;
+
+export type WebhookResponseClass = (typeof WEBHOOK_RESPONSE_CLASSES)[number];
+
+export const WEBHOOK_NO_RESPONSE_CLASS = 'none' satisfies WebhookResponseClass;
+
+export const WEBHOOK_RESPONSE_STATUS_RANGES = {
+	'2xx': { minimum: 200, below: 300 },
+	'3xx': { minimum: 300, below: 400 },
+	'4xx': { minimum: 400, below: 500 },
+	'5xx': { minimum: 500, below: 600 },
+} as const satisfies Record<
+	Exclude<WebhookResponseClass, typeof WEBHOOK_NO_RESPONSE_CLASS>,
+	{ minimum: number; below: number }
+>;

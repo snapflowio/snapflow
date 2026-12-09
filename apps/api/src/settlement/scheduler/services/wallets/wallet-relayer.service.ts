@@ -136,9 +136,11 @@ export class WalletRelayerService {
 			{ ...relay, gas: repayment.gasLimit },
 			{ walletTransactionId: transaction.id },
 			async (manager, hash) => {
-				const current = await manager.findOneOrFail(WalletTransaction, {
-					id: transaction.id,
-				});
+				const current = await manager.findOneOrFail(
+					WalletTransaction,
+					{ id: transaction.id, status: WalletTransactionStatus.QUEUED },
+					{ lockMode: LockMode.PESSIMISTIC_WRITE }
+				);
 				manager.assign(current, {
 					status: WalletTransactionStatus.SENT,
 					transactionHash: hash,

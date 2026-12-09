@@ -19,7 +19,6 @@ import type {
 import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
 
-export const ADMIN_PAGE_SIZE = 50;
 export const ADMIN_SEARCH_DEBOUNCE_MILLISECONDS = 300;
 
 const SORT_DIRECTIONS = ['asc', 'desc'] as const;
@@ -33,23 +32,6 @@ export type SortColumn<TOptions extends readonly ResourceSortOption[]> =
 interface ServerSort<TField> {
 	sort?: TField;
 	order?: ResourceSortDirection;
-}
-
-interface CursorPage<TItem> {
-	items: readonly TItem[];
-	nextCursor?: string | null;
-}
-
-export const adminCursorPages = {
-	initialPageParam: {},
-	getNextPageParam: (page: { nextCursor?: string | null }) =>
-		page.nextCursor ?? undefined,
-};
-
-export function adminPageItems<TItem>(
-	data: { pages: readonly CursorPage<TItem>[] } | undefined
-): TItem[] {
-	return data?.pages.flatMap((page) => page.items) ?? [];
 }
 
 export function adminSortFields<const TColumns extends SortColumns>(

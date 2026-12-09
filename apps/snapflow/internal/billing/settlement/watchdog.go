@@ -151,7 +151,7 @@ func (service *Service) enforce(ctx context.Context) {
 		return
 	}
 	policy := holdPolicy{window: escrow.HoldWindow, maxFloat: service.maxFloat}
-	hold, release := service.watchdog.decide(channels, running, policy, time.Now())
+	hold, release := service.watchdog.decide(listedChannels(channels), running, policy, time.Now())
 	for _, decision := range hold {
 		hold := state.PaymentHold{HeldAt: time.Now(), Reason: string(decision.cause.reason), Detail: decision.cause.detail}
 		if service.apply(ctx, decision.sandboxID, hold) {
