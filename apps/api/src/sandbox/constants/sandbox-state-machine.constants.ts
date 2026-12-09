@@ -157,6 +157,11 @@ export const PENDING_DESTROYABLE_STATES: ReadonlySet<SandboxState> = new Set([
 	SandboxState.PAUSED,
 ]);
 
+export const PLACEMENT_WAITING_STATES: readonly SandboxState[] = [
+	SandboxState.PENDING_BUILD,
+	SandboxState.PENDING_PLACEMENT,
+];
+
 export const ATTACHMENT_RELEASING_STATES: ReadonlySet<SandboxState> = new Set([
 	SandboxState.DESTROYED,
 	SandboxState.ARCHIVED,

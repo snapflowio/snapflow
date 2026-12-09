@@ -16,8 +16,8 @@ import { mapSequentially } from '../../common/utils/concurrency/sequential-async
 import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { SANDBOX_WORKER_LIMITS } from '../constants/sandbox.constants';
 import { SandboxEvents } from '../constants/sandbox-events.constants';
+import { PLACEMENT_WAITING_STATES } from '../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../entities/sandbox.entity';
-import { SandboxState } from '../enums/sandbox-state.enum';
 import { SandboxManager } from './sandbox.manager';
 
 @Injectable()
@@ -37,7 +37,11 @@ export class SandboxPlacementWakeListener extends TrackedJobs {
 	async handleCapacityReleased(): Promise<void> {
 		const sandboxes = await this.entityManager.find(
 			Sandbox,
-			{ machineId: null, state: SandboxState.PENDING_PLACEMENT, pending: true },
+			{
+				machineId: null,
+				state: { $in: PLACEMENT_WAITING_STATES },
+				pending: true,
+			},
 			{
 				fields: ['id'],
 				orderBy: { createdAt: 'ASC', id: 'ASC' },
