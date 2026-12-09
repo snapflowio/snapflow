@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { ESCROW_HOLDS_NOTE } from '#lib/features/billing/lib/escrow-terms.ts';
 import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
 
@@ -17,7 +18,7 @@ const SHORT_DATE_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 });
 
 export function automaticPayoutInfo(payoutMinimumMicroUsd: string): string {
-	return `Each machine pays out automatically once it has ${formatUsd(payoutMinimumMicroUsd)} after the network fee.`;
+	return `Each machine pays out automatically once it has ${formatUsd(payoutMinimumMicroUsd)} after the network fee. ${ESCROW_HOLDS_NOTE}`;
 }
 
 export function belowMinimumLabel(payoutMinimumMicroUsd: string): string {

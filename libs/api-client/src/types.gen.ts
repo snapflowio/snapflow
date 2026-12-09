@@ -6775,7 +6775,7 @@ export type PriceCard = {
      */
     diskGibMonthMicroUsd: string;
     /**
-     * Host price of the whole machine for an hour at these rates, micro-USD; the host keeps all of it
+     * Host price of the whole machine for an hour at these rates, micro-USD; the markup is charged on top
      */
     machineHourMicroUsd: string;
     /**

@@ -53,4 +53,4 @@ export function marketMedianHint(
 }
 
 export const HOST_PRICE_SHARE_NOTE =
-	'You keep 100% of your rates. Renters pay your rates plus the Snapflow fee.';
+	'You keep everything you charge, less a network fee per payout. Renters pay your rates plus the Snapflow fee.';
