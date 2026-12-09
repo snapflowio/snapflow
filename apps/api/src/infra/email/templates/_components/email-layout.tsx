@@ -272,6 +272,7 @@ type EmailLayoutProps = {
 	heading: string;
 	qualifier?: string;
 	footerNote: string;
+	copyrightYear?: string;
 	children: ReactNode;
 };
 
@@ -281,6 +282,7 @@ export function EmailLayout({
 	heading,
 	qualifier,
 	footerNote,
+	copyrightYear = String(new Date().getUTCFullYear()),
 	children,
 }: EmailLayoutProps) {
 	const websiteUrl = (path: string) => `${brand.websiteUrl}${path}`;
@@ -414,8 +416,7 @@ export function EmailLayout({
 									))}
 								</Text>
 								<Text className={EMAIL_CLASS.subtle} style={emailStyles.legal}>
-									© {new Date().getUTCFullYear()} {EMAIL_PRODUCT_NAME}. All
-									rights reserved.
+									© {copyrightYear} {EMAIL_PRODUCT_NAME}. All rights reserved.
 								</Text>
 							</GmailGuard>
 						</Section>

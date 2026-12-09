@@ -121,6 +121,11 @@ jobs:
           pnpm exec moon run guest:openapi
           changes="$(git status --porcelain --untracked-files=all -- apps/guest/internal/toolbox)"
           test -z "$changes" || { printf '%s\n' "$changes"; exit 1; }
+      - name: Verify the generated Alertmanager email template is current
+        run: |
+          pnpm exec moon run api:alert-email
+          changes="$(git status --porcelain --untracked-files=all -- deploy/monitoring/alert-email.tmpl)"
+          test -z "$changes" || { printf '%s\n' "$changes"; exit 1; }
 
   deploy:
     name: Kubernetes deployment

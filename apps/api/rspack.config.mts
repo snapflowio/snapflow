@@ -53,6 +53,7 @@ export default function createConfiguration(
 			instrumentation: join(sourceDirectory, 'instrumentation.ts'),
 			cli: join(sourceDirectory, 'cli.ts'),
 			'generate-openapi': join(sourceDirectory, 'generate-openapi.ts'),
+			'generate-alert-email': join(sourceDirectory, 'generate-alert-email.ts'),
 			'migrations/data-source': join(
 				sourceDirectory,
 				'migrations/data-source.ts'

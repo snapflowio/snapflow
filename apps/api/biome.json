@@ -213,7 +213,12 @@
 			}
 		},
 		{
-			"includes": ["src/cli/**", "src/cli.ts", "src/generate-openapi.ts"],
+			"includes": [
+				"src/cli/**",
+				"src/cli.ts",
+				"src/generate-openapi.ts",
+				"src/generate-alert-email.ts"
+			],
 			"linter": {
 				"rules": { "suspicious": { "noConsole": "off" } }
 			}

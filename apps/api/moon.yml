@@ -60,6 +60,19 @@ tasks:
     options:
       runFromWorkspaceRoot: true
 
+  alert-email:
+    description: "Renders the React Email alert template into the Alertmanager email template deploy/monitoring/alert-email.tmpl"
+    script: '. deploy/clusters/production/cluster-settings.env && node dist/apps/api/generate-alert-email.mjs "${PUBLIC_DOMAIN}"'
+    deps:
+      - "build-production"
+    inputs:
+      - "@group(production)"
+      - "/deploy/clusters/production/cluster-settings.env"
+    outputs:
+      - "/deploy/monitoring/alert-email.tmpl"
+    options:
+      runFromWorkspaceRoot: true
+
   email-preview:
     description: "Serves the React Email preview of every transactional email template on port 3002"
     script: "pnpm --filter @snapflow/api exec email dev --dir src/infra/email/templates --port 3002"
