@@ -20,7 +20,10 @@ import { recordOperationDuration } from '../../../infra/logging/utils/operation-
 import { MACHINE_OBSERVED_STATUS_LIMITS } from '../../../machine/constants/machine-desired-state.constants';
 import type { SandboxObservedStatus } from '../../../machine/dto/contract/sandbox-observed-status.dto';
 import { consecutiveConvergenceFailures } from '../../../machine/queries/sandbox-convergence-failure.query';
-import type { SandboxRuntimeIntent } from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
+import {
+	type SandboxRuntimeIntent,
+	STOPPED_RUNTIME_INTENT,
+} from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
 import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { NOTICE_COOLDOWN_SECONDS } from '../../../notification/constants/notice.constants';
 import {
@@ -38,7 +41,6 @@ import {
 } from '../../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
-import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxRuntimeState } from '../../enums/sandbox-runtime-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxStartedEvent } from '../../events/sandbox-started.event';
@@ -54,10 +56,6 @@ const RESETTABLE_BACKUP_STATES: ReadonlySet<BackupState> = new Set([
 	BackupState.ERROR,
 	BackupState.COMPLETED,
 ]);
-
-const STOPPED_INTENT: SandboxRuntimeIntent = {
-	lifecycle: SandboxLifecycle.STOPPED,
-};
 
 interface ProjectionContext {
 	sandbox: Sandbox;
@@ -228,7 +226,7 @@ export class SandboxObservedStatusProjector {
 		return this.apply(
 			sandbox,
 			{ ...stopped, desiredState: SandboxDesiredState.STOPPED },
-			STOPPED_INTENT
+			STOPPED_RUNTIME_INTENT
 		);
 	}
 
@@ -267,7 +265,7 @@ export class SandboxObservedStatusProjector {
 			return this.apply(
 				sandbox,
 				{ state: SandboxState.STOPPED, startWaitUntil },
-				STOPPED_INTENT
+				STOPPED_RUNTIME_INTENT
 			);
 		}
 		return this.apply(

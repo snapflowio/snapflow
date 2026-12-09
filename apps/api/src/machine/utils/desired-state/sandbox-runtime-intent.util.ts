@@ -8,8 +8,10 @@
  */
 
 import { jsonValue } from '../../../common/utils/canonical-json.util';
+import { RUNNING_LIFECYCLES } from '../../../sandbox/constants/sandbox-state-machine.constants';
 import type { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { SandboxLifecycle } from '../../../sandbox/enums/sandbox-lifecycle.enum';
+import { SandboxState } from '../../../sandbox/enums/sandbox-state.enum';
 import type { SandboxDirectives } from '../../dto/contract/sandbox-desired-state.dto';
 import type { SandboxSpec } from '../../dto/contract/sandbox-spec.dto';
 import { encodeSandboxSpec } from './sandbox-runtime-spec.util';
@@ -20,6 +22,23 @@ export interface SandboxRuntimeIntent {
 	registryId?: string | null;
 	directives?: Partial<SandboxDirectives>;
 	restoreFromBackup?: string;
+}
+
+export const STOPPED_RUNTIME_INTENT: SandboxRuntimeIntent = {
+	lifecycle: SandboxLifecycle.STOPPED,
+};
+
+export function failedRuntimeIntent(
+	previous: Pick<Sandbox, 'state'>,
+	next: Pick<Sandbox, 'state' | 'machineId' | 'runtimeLifecycle'>
+): SandboxRuntimeIntent | undefined {
+	const stopsRuntime =
+		next.state === SandboxState.ERROR &&
+		previous.state !== SandboxState.ERROR &&
+		next.machineId !== null &&
+		next.runtimeLifecycle !== null &&
+		RUNNING_LIFECYCLES.has(next.runtimeLifecycle);
+	return stopsRuntime ? STOPPED_RUNTIME_INTENT : undefined;
 }
 
 export function inPlaceRecoveryIntent(

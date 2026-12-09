@@ -8,7 +8,10 @@
  */
 
 import type { ResourceShapeFields } from '../../common/values/resource-shape.value';
-import { SANDBOX_STATES_CONVERGING } from '../../machine/constants/machine-placement.constants';
+import {
+	COMPUTE_HOLDING_RUNTIME_STATES,
+	SANDBOX_STATES_CONVERGING,
+} from '../../machine/constants/machine-placement.constants';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { MEBIBYTES_PER_GIBIBYTE } from '../../machine/utils/machine-memory.util';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
@@ -18,10 +21,20 @@ const SANDBOX_USAGE_ALIAS = 'sandbox_usage';
 const COMPUTE_HOLD = CAPACITY_HOLD.computeSql(SANDBOX_USAGE_ALIAS);
 const DISK_HOLD = CAPACITY_HOLD.diskSql(SANDBOX_USAGE_ALIAS);
 
-const COMPUTE_USAGE_SQL = `(${COMPUTE_HOLD.sql} OR (${SANDBOX_USAGE_ALIAS}."pausedForPayment" AND ${SANDBOX_USAGE_ALIAS}."desiredState" <> ?))`;
+const OBSERVED_RUNTIME_SQL = `EXISTS (SELECT 1 FROM sandbox_observed_status observed
+	JOIN sandbox_placement observed_placement ON observed_placement."sandboxId" = observed."sandboxId"
+		AND observed_placement."machineId" = observed."machineId"
+		AND observed_placement."assignmentGeneration" = observed."assignmentGeneration"
+		AND observed_placement."releasedAt" IS NULL
+	WHERE observed."sandboxId" = ${SANDBOX_USAGE_ALIAS}.id
+		AND observed."machineId" = ${SANDBOX_USAGE_ALIAS}."machineId"
+		AND observed.state = ANY(ARRAY[?]::sandbox_runtime_state_enum[]))`;
+
+const COMPUTE_USAGE_SQL = `(${COMPUTE_HOLD.sql} OR (${SANDBOX_USAGE_ALIAS}."pausedForPayment" AND ${SANDBOX_USAGE_ALIAS}."desiredState" <> ?) OR ${OBSERVED_RUNTIME_SQL})`;
 const COMPUTE_USAGE_BINDINGS = [
 	...COMPUTE_HOLD.bindings,
 	SandboxDesiredState.DESTROYED,
+	COMPUTE_HOLDING_RUNTIME_STATES,
 ];
 
 export interface SqlFragment {

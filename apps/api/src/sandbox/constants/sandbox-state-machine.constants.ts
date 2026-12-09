@@ -70,8 +70,10 @@ export const PAYMENT_HOLDABLE_STATES: ReadonlySet<SandboxState> = new Set([
 	...STARTING_STATES,
 ]);
 
-export const UNEXPECTED_STOP_LIFECYCLES: ReadonlySet<SandboxLifecycle> =
-	new Set([SandboxLifecycle.STARTED, SandboxLifecycle.PAUSED]);
+export const RUNNING_LIFECYCLES: ReadonlySet<SandboxLifecycle> = new Set([
+	SandboxLifecycle.STARTED,
+	SandboxLifecycle.PAUSED,
+]);
 
 export const UNEXPECTED_STOP_IGNORED_STATES: ReadonlySet<SandboxState> =
 	new Set([

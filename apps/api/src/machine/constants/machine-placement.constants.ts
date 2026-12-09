@@ -8,7 +8,13 @@
  */
 
 import { PlacementLocality } from '../../sandbox/enums/placement-locality.enum';
+import { SandboxRuntimeState } from '../../sandbox/enums/sandbox-runtime-state.enum';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
+
+export const COMPUTE_HOLDING_RUNTIME_STATES: readonly SandboxRuntimeState[] = [
+	SandboxRuntimeState.CREATING,
+	SandboxRuntimeState.STARTED,
+];
 
 export const SANDBOX_STATES_CONVERGING: readonly SandboxState[] = [
 	SandboxState.CREATING,

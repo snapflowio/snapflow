@@ -21,6 +21,7 @@ import { observeOperation } from '../../infra/logging/utils/operation-observabil
 import { MachineDesiredStateRevisionService } from '../../machine/services/desired-state/machine-desired-state-revision.service';
 import { desiredStateMachineIds } from '../../machine/utils/desired-state/desired-state-change.util';
 import {
+	failedRuntimeIntent,
 	runtimeIntentUpdate,
 	type SandboxRuntimeIntent,
 } from '../../machine/utils/desired-state/sandbox-runtime-intent.util';
@@ -297,10 +298,12 @@ export class SandboxRepository {
 						}
 						locality = reserved.locality;
 					}
-					if (runtimeIntent) {
-						const next = { ...previousSandbox, ...changes };
-						const intent = await this.resolveRuntimeIntent(next, runtimeIntent);
-						Object.assign(changes, runtimeIntentUpdate(next, intent));
+					const requested = { ...previousSandbox, ...changes };
+					const intent = runtimeIntent
+						? await this.resolveRuntimeIntent(requested, runtimeIntent)
+						: failedRuntimeIntent(previousSandbox, requested);
+					if (intent) {
+						Object.assign(changes, runtimeIntentUpdate(requested, intent));
 						restoreFromBackup = intent.restoreFromBackup;
 					}
 					const nextSandbox = { ...previousSandbox, ...changes };
@@ -365,11 +368,10 @@ export class SandboxRepository {
 
 				const previousSandbox = { ...sandbox };
 				Object.assign(sandbox, updateData);
-				if (runtimeIntent) {
-					Object.assign(
-						sandbox,
-						runtimeIntentUpdate(previousSandbox, runtimeIntent)
-					);
+				const intent =
+					runtimeIntent ?? failedRuntimeIntent(previousSandbox, sandbox);
+				if (intent) {
+					Object.assign(sandbox, runtimeIntentUpdate(previousSandbox, intent));
 				}
 				sandbox.assertValid();
 				assertAbuseHoldAllowsStart(previousSandbox, sandbox);
