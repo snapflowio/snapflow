@@ -21,9 +21,5 @@ install -d -m 0750 \
 go env -w GOBIN="$GOBIN" GOTMPDIR="$GOTMPDIR"
 pnpm config set store-dir "$PNPM_STORE_PATH" --global
 
-if command -v update-binfmts >/dev/null 2>&1; then
-	sudo update-binfmts --enable
-fi
-
 printf 'devcontainer provisioning complete for %s (uid=%s gid=%s)\n' \
 	"$(id -un)" "$(id -u)" "$(id -g)"

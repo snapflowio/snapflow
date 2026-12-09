@@ -55,7 +55,6 @@ RUN echo "deb [signed-by=/etc/apt/keyrings/pgdg.asc] http://apt.postgresql.org/p
   && apt-get update \
   && apt-get install -y --no-install-recommends \
     acl \
-    binfmt-support \
     ca-certificates \
     curl \
     dbus \
@@ -68,7 +67,6 @@ RUN echo "deb [signed-by=/etc/apt/keyrings/pgdg.asc] http://apt.postgresql.org/p
     libxtst-dev \
     postgresql-client-17 \
     procps \
-    qemu-user-static \
     shellcheck \
     systemd-sysv \
     xfsprogs \
