@@ -86,16 +86,22 @@ func heldCPUs(ctx context.Context, connection *sdbus.Conn) (map[int]bool, error)
 
 func liveScopeCPUs(ctx context.Context, connection *sdbus.Conn, unit string) ([]int, error) {
 	empty, err := emptyScope(ctx, connection, unit)
+	if unitGone(err) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
 	if empty {
-		if err := stopScope(ctx, connection, unit); err != nil {
+		if err := stopScope(ctx, connection, unit); err != nil && !unitGone(err) {
 			return nil, fmt.Errorf("reclaim empty VM scope: %w", err)
 		}
 		return nil, nil
 	}
 	allowed, err := connection.GetUnitTypePropertyContext(ctx, unit, scopeUnitType, allowedCPUsProperty)
+	if unitGone(err) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("read CPUs of %s: %w", unit, err)
 	}
