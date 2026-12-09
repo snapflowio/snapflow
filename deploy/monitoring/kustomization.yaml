@@ -8,6 +8,7 @@ resources:
   - loki.yaml
   - alloy.yaml
   - postgres.yaml
+  - redis.yaml
   - rules.yaml
   - flux.yaml
 components:

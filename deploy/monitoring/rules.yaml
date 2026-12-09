@@ -161,6 +161,39 @@ spec:
           annotations:
             summary: "The latest Postgres base backup failed"
             description: "The last backup attempt failed after the last successful one. Check the ScheduledBackup and the Backup objects in snapflow."
+    - name: snapflow.redis
+      rules:
+        - alert: SnapflowRedisDown
+          expr: redis_up{namespace="snapflow"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Redis is not answering the exporter"
+            description: "Sessions, rate limits and the settlement and usage locks live in Redis. Check the snapflow-redis pod."
+        - alert: SnapflowRedisMemoryFilling
+          expr: redis_memory_used_bytes{namespace="snapflow"} / redis_memory_max_bytes{namespace="snapflow"} > 0.8
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Redis is using {{ $value | humanizePercentage }} of maxmemory"
+            description: "Redis runs with maxmemory-policy noeviction, so it rejects writes instead of dropping keys when full. Find what is growing or raise maxmemory and the container limit together."
+        - alert: SnapflowRedisMemoryFull
+          expr: redis_memory_used_bytes{namespace="snapflow"} / redis_memory_max_bytes{namespace="snapflow"} > 0.95
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Redis is at {{ $value | humanizePercentage }} of maxmemory"
+            description: "New sessions, rate-limit counters and locks will fail with OOM errors at 100%. Raise maxmemory and the container limit together now."
+        - alert: SnapflowRedisRejectingWrites
+          expr: increase(redis_errors_total{namespace="snapflow", err="OOM"}[5m]) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "Redis rejected writes because it is out of memory"
+            description: "Redis returned OOM errors in the last 5 minutes: logins, rate limits and settlement locks are failing. Raise maxmemory and the container limit together."
     - name: snapflow.openbao
       rules:
         - alert: OpenBaoDown
