@@ -49,7 +49,7 @@ import {
 	HOST_PRICE_SHARE_NOTE,
 	HOST_RATE_FIELDS,
 	hostRateFields,
-	marketMedianHint,
+	marketRateHint,
 } from '#lib/features/host-pricing/lib/rate-fields.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import MachinePriceHistory from './machine-price-history.svelte';
@@ -154,10 +154,7 @@ function confirmPublish(event: SubmitEvent): void {
 							label={`${rateField.label} rate`}
 							for={`${id}-${rateField.key}`}
 							required
-							hint={marketMedianHint(
-								market.rates[rateField.key],
-								rateField.unit
-							)}
+							hint={marketRateHint(market, rateField.key, rateField.unit)}
 							error={fieldError}
 							errorId={`${id}-${rateField.key}-error`}
 						>

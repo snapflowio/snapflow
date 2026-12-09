@@ -75,7 +75,6 @@ import {
 	listingRestrictionLabel,
 	listingsSearchSchema,
 	listingTierCapLabel,
-	listingUtilizationLabel,
 	NOT_APPROVED_LABEL,
 	tierReasonLabel,
 } from '#lib/features/admin/lib/listings-list.ts';
@@ -86,6 +85,11 @@ import {
 	MACHINE_TIER_ORDER,
 	tierBadgeVariant,
 } from '#lib/features/listings/lib/listing-format.ts';
+import {
+	rentedCapacityLabel,
+	rentedPercentLabel,
+	UTILIZATION_WINDOWS,
+} from '#lib/features/machines/lib/machine-utilization.ts';
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { countLabel, formatDateTime } from '#lib/utils/format.ts';
@@ -184,9 +188,7 @@ const columns = [
 		meta: COUNT_COLUMN,
 		cell: ({ row }) =>
 			renderResourceLabel({
-				label: listingUtilizationLabel(
-					row.original.utilization.lastWeekBasisPoints
-				),
+				label: rentedPercentLabel(row.original.utilization.lastWeek),
 			}),
 	}),
 	column.accessor((listing) => listing.measuredAt ?? '', {
@@ -350,18 +352,12 @@ function listingRowActions(machineId: string): ResourceRowAction[] {
 				</PanelSection>
 				<PanelSection title="Rentals">
 					<KeyValueList framed={false}>
-						<KeyValueRow
-							label="Last 7 days"
-							value={listingUtilizationLabel(
-								listing.utilization.lastWeekBasisPoints
-							)}
-						/>
-						<KeyValueRow
-							label="Last 30 days"
-							value={listingUtilizationLabel(
-								listing.utilization.lastMonthBasisPoints
-							)}
-						/>
+						{#each UTILIZATION_WINDOWS as window (window.key)}
+							<KeyValueRow
+								label={window.label}
+								value={rentedCapacityLabel(listing.utilization, window.key)}
+							/>
+						{/each}
 					</KeyValueList>
 				</PanelSection>
 				<PanelSection title="Owner">

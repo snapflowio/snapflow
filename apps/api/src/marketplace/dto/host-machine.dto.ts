@@ -11,7 +11,10 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { flag } from '../../common/dto/fields/boolean.field';
-import { nullableInteger } from '../../common/dto/fields/number.field';
+import {
+	basisPoints,
+	nullableInteger,
+} from '../../common/dto/fields/number.field';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { locationSchema, toLocationDto } from '../../location/dto/location.dto';
@@ -23,6 +26,7 @@ import {
 } from '../../verification/enums/benchmark-state.enum';
 import { MONTHLY_TRAFFIC_CAP_MINIMUM_GB } from '../constants/marketplace.constants';
 import type { MachineListing } from '../entities/machine-listing.entity';
+import { capacityUnitSchema } from '../enums/capacity-unit.enum';
 import { listingStateSchema } from '../enums/listing-state.enum';
 import { listingVisibilitySchema } from '../enums/listing-visibility.enum';
 import { machineCategorySchema } from '../enums/machine-category.enum';
@@ -81,16 +85,31 @@ export function toHostMachineListingDto(
 	};
 }
 
+const rentedCapacitySchema = contract(
+	'RentedCapacity',
+	z.object({
+		basisPoints: basisPoints(
+			'Share of listed capacity rented in the window, basis points'
+		),
+		unitHours: z.number().nonnegative().meta({
+			description:
+				'Capacity rented in the window, in unit-hours: GPU-hours for GPU machines, vCPU-hours otherwise',
+		}),
+	})
+);
+
 export const machineUtilizationSchema = contract(
 	'MachineUtilization',
 	z.object({
-		lastWeekBasisPoints: nullableInteger.meta({
+		unit: capacityUnitSchema.meta({
 			description:
-				'Share of listed capacity rented in the last 7 days (GPUs for GPU machines, vCPUs otherwise), basis points; null when not listed',
+				'What utilization counts: GPUs for GPU machines, vCPUs otherwise',
 		}),
-		lastMonthBasisPoints: nullableInteger.meta({
-			description:
-				'Share of listed capacity rented in the last 30 days, basis points; null when not listed',
+		lastWeek: rentedCapacitySchema.nullable().meta({
+			description: 'Rented in the last 7 days; null when not listed',
+		}),
+		lastMonth: rentedCapacitySchema.nullable().meta({
+			description: 'Rented in the last 30 days; null when not listed',
 		}),
 	})
 );

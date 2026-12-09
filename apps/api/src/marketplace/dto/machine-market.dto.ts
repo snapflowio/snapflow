@@ -11,6 +11,7 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { integer } from '../../common/dto/fields/number.field';
 import type { priceClassRatePercentiles } from '../queries/price-class-market.query';
+import { demandAdjustedMicroUsd } from '../utils/pricing/demand-price-hint.util';
 
 type RatePercentileRow = NonNullable<
 	Awaited<ReturnType<typeof priceClassRatePercentiles>>
@@ -61,6 +62,34 @@ export function toMachineMarketRatesDto(
 	};
 }
 
+const suggestedRatesSchema = contract(
+	'SuggestedRates',
+	z.object({
+		vcpuHourMicroUsd: z.string().nullable(),
+		memoryGibHourMicroUsd: z.string().nullable(),
+		gpuHourMicroUsd: z.string().nullable(),
+		diskGibMonthMicroUsd: z.string().nullable(),
+	})
+);
+
+type SuggestedRatesDto = z.input<typeof suggestedRatesSchema>;
+
+export function toSuggestedRatesDto(
+	rates: MachineMarketRatesDto,
+	adjustmentBasisPoints: number
+): SuggestedRatesDto {
+	const suggest = (percentiles: RatePercentilesDto | null): string | null =>
+		percentiles
+			? demandAdjustedMicroUsd(percentiles.median, adjustmentBasisPoints)
+			: null;
+	return {
+		vcpuHourMicroUsd: suggest(rates.vcpuHourMicroUsd),
+		memoryGibHourMicroUsd: suggest(rates.memoryGibHourMicroUsd),
+		gpuHourMicroUsd: suggest(rates.gpuHourMicroUsd),
+		diskGibMonthMicroUsd: suggest(rates.diskGibMonthMicroUsd),
+	};
+}
+
 export const machineMarketSchema = contract(
 	'MachineMarket',
 	z.object({
@@ -71,7 +100,10 @@ export const machineMarketSchema = contract(
 			'Public listings in the class with a price, not counting this machine'
 		),
 		fillBasisPoints: integer(
-			"Share of the class's capacity rented right now, basis points"
+			"Share of the class's capacity rented right now (GPUs for GPU classes, vCPUs otherwise), basis points"
+		),
+		unmetRequests: integer(
+			"Sandbox requests for the class, in the machine's continent or anywhere, that no machine could take in the last 7 days"
 		),
 		markupBasisPoints: integer(
 			"Snapflow's markup on the host's rates that customers pay, basis points"
@@ -79,6 +111,13 @@ export const machineMarketSchema = contract(
 		rates: machineMarketRatesSchema.meta({
 			description:
 				"What comparable listings ask for each rate; facts, not Snapflow's recommendation",
+		}),
+		suggestionAdjustmentBasisPoints: integer(
+			'How far suggestedRates sit from the comparable median, signed basis points: up when the class is busy or requests went unserved, down when it is mostly idle'
+		),
+		suggestedRates: suggestedRatesSchema.meta({
+			description:
+				'Suggested micro-USD rates: the comparable median adjusted for demand; null when no comparable listing asks the rate. Prices never change automatically',
 		}),
 	})
 );

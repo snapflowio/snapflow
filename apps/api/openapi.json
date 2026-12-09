@@ -17261,6 +17261,13 @@
         ],
         "additionalProperties": false
       },
+      "CapacityUnit": {
+        "type": "string",
+        "enum": [
+          "gpu",
+          "vcpu"
+        ]
+      },
       "CompleteEdgeEnrollment": {
         "type": "object",
         "properties": {
@@ -25919,7 +25926,13 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Share of the class's capacity rented right now, basis points"
+            "description": "Share of the class's capacity rented right now (GPUs for GPU classes, vCPUs otherwise), basis points"
+          },
+          "unmetRequests": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Sandbox requests for the class, in the machine's continent or anywhere, that no machine could take in the last 7 days"
           },
           "markupBasisPoints": {
             "type": "integer",
@@ -25934,14 +25947,31 @@
                 "$ref": "#/components/schemas/MachineMarketRates"
               }
             ]
+          },
+          "suggestionAdjustmentBasisPoints": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How far suggestedRates sit from the comparable median, signed basis points: up when the class is busy or requests went unserved, down when it is mostly idle"
+          },
+          "suggestedRates": {
+            "description": "Suggested micro-USD rates: the comparable median adjusted for demand; null when no comparable listing asks the rate. Prices never change automatically",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuggestedRates"
+              }
+            ]
           }
         },
         "required": [
           "priceClass",
           "comparableListings",
           "fillBasisPoints",
+          "unmetRequests",
           "markupBasisPoints",
-          "rates"
+          "rates",
+          "suggestionAdjustmentBasisPoints",
+          "suggestedRates"
         ],
         "additionalProperties": false
       },
@@ -28504,24 +28534,37 @@
       "MachineUtilization": {
         "type": "object",
         "properties": {
-          "lastWeekBasisPoints": {
-            "nullable": true,
-            "description": "Share of listed capacity rented in the last 7 days (GPUs for GPU machines, vCPUs otherwise), basis points; null when not listed",
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+          "unit": {
+            "description": "What utilization counts: GPUs for GPU machines, vCPUs otherwise",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CapacityUnit"
+              }
+            ]
           },
-          "lastMonthBasisPoints": {
+          "lastWeek": {
             "nullable": true,
-            "description": "Share of listed capacity rented in the last 30 days, basis points; null when not listed",
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "description": "Rented in the last 7 days; null when not listed",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RentedCapacity"
+              }
+            ]
+          },
+          "lastMonth": {
+            "nullable": true,
+            "description": "Rented in the last 30 days; null when not listed",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RentedCapacity"
+              }
+            ]
           }
         },
         "required": [
-          "lastWeekBasisPoints",
-          "lastMonthBasisPoints"
+          "unit",
+          "lastWeek",
+          "lastMonth"
         ],
         "additionalProperties": false
       },
@@ -31071,6 +31114,27 @@
         },
         "required": [
           "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "RentedCapacity": {
+        "type": "object",
+        "properties": {
+          "basisPoints": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "Share of listed capacity rented in the window, basis points"
+          },
+          "unitHours": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Capacity rented in the window, in unit-hours: GPU-hours for GPU machines, vCPU-hours otherwise"
+          }
+        },
+        "required": [
+          "basisPoints",
+          "unitHours"
         ],
         "additionalProperties": false
       },
@@ -34382,6 +34446,34 @@
           "operation",
           "nonce",
           "signature"
+        ],
+        "additionalProperties": false
+      },
+      "SuggestedRates": {
+        "type": "object",
+        "properties": {
+          "vcpuHourMicroUsd": {
+            "nullable": true,
+            "type": "string"
+          },
+          "memoryGibHourMicroUsd": {
+            "nullable": true,
+            "type": "string"
+          },
+          "gpuHourMicroUsd": {
+            "nullable": true,
+            "type": "string"
+          },
+          "diskGibMonthMicroUsd": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "vcpuHourMicroUsd",
+          "memoryGibHourMicroUsd",
+          "gpuHourMicroUsd",
+          "diskGibMonthMicroUsd"
         ],
         "additionalProperties": false
       },

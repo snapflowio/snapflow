@@ -23,10 +23,7 @@ import {
 	MACHINE_TIER_ORDER,
 } from '#lib/features/listings/lib/listing-format.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
-import {
-	formatBasisPointsPercent,
-	formatOptionalDateTime,
-} from '#lib/utils/format.ts';
+import { formatOptionalDateTime } from '#lib/utils/format.ts';
 
 const NOT_BENCHMARKED_LABEL = 'Not benchmarked';
 const NO_CAP_LABEL = 'None';
@@ -95,12 +92,6 @@ export function listingApprovalLabel(listing: AdminListing): string {
 
 export function listingRestrictionLabel(listing: AdminListing): string {
 	return formatOptionalDateTime(listing.restrictedAt, NOT_RESTRICTED_LABEL);
-}
-
-export function listingUtilizationLabel(
-	basisPoints: number | null
-): string | null {
-	return basisPoints === null ? null : formatBasisPointsPercent(basisPoints);
 }
 
 const TIER_REASON_LABELS: Readonly<Record<string, string>> = {

@@ -7,7 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { RatePercentiles } from '@snapflow/api-client';
+import type { MachineMarket } from '@snapflow/api-client';
+import { formatBasisPointsPercent } from '#lib/utils/format.ts';
 import { formatRate } from '#lib/utils/usd.ts';
 import type { HostRateKey } from './host-rates.ts';
 
@@ -43,13 +44,26 @@ export function formatRatePer(microUsd: string, unit: string): string {
 	return `${formatRate(microUsd)}/${unit}`;
 }
 
-export function marketMedianHint(
-	percentiles: RatePercentiles | null,
+function demandReason(adjustmentBasisPoints: number): string {
+	const step = formatBasisPointsPercent(Math.abs(adjustmentBasisPoints));
+	if (adjustmentBasisPoints > 0)
+		return `, ${step} above it while demand is high`;
+	if (adjustmentBasisPoints < 0)
+		return `, ${step} below it while the class is mostly idle`;
+	return '';
+}
+
+export function marketRateHint(
+	market: MachineMarket,
+	key: HostRateKey,
 	unit: string
 ): string {
-	return percentiles
-		? `Comparable machines: median ${formatRatePer(percentiles.median, unit)}`
-		: 'No comparable machines ask this rate yet';
+	const percentiles = market.rates[key];
+	const suggested = market.suggestedRates[key];
+	if (!(percentiles && suggested)) {
+		return 'No comparable machines ask this rate yet';
+	}
+	return `Suggested ${formatRatePer(suggested, unit)}: comparable median ${formatRatePer(percentiles.median, unit)}${demandReason(market.suggestionAdjustmentBasisPoints)}`;
 }
 
 export const HOST_PRICE_SHARE_NOTE =

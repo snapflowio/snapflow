@@ -27,10 +27,7 @@ import { MachineListing } from '../entities/machine-listing.entity';
 import { MachinePriceCard } from '../entities/machine-price-card.entity';
 import { MachineCategory } from '../enums/machine-category.enum';
 import { publicListedMachineIds } from '../queries/idle-machine.query';
-import {
-	machineUtilization,
-	utilizationOf,
-} from '../queries/machine-utilization.query';
+import { machineUtilization } from '../queries/machine-utilization.query';
 import { MachineMarketService } from './machine-market.service';
 
 @Injectable()
@@ -65,8 +62,10 @@ export class IdleMachineNoticeService {
 	): Promise<void> {
 		if (ids.length === 0) return;
 		const utilization = await machineUtilization(manager, ids);
+		const lastWeekBasisPoints = (id: string): number | null =>
+			utilization.get(id)?.lastWeek?.basisPoints ?? null;
 		const idle = ids.filter((id) => {
-			const lastWeek = utilizationOf(utilization, id).lastWeekBasisPoints;
+			const lastWeek = lastWeekBasisPoints(id);
 			return (
 				lastWeek !== null &&
 				lastWeek < IDLE_MACHINE_NOTICE.IDLE_BELOW_BASIS_POINTS
@@ -111,8 +110,7 @@ export class IdleMachineNoticeService {
 							kind: HostNoticeKind.MACHINE_IDLE,
 							machineId: machine.id,
 							machineName: machine.name,
-							utilizationBasisPoints:
-								utilizationOf(utilization, machine.id).lastWeekBasisPoints ?? 0,
+							utilizationBasisPoints: lastWeekBasisPoints(machine.id) ?? 0,
 							rateUnit: rate.unit,
 							currentRateMicroUsd: card[rate.field],
 							marketMedianRateMicroUsd:

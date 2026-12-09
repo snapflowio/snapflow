@@ -28,7 +28,7 @@ import {
 } from '#lib/features/host-pricing/lib/host-rates.ts';
 import {
 	hostRateFields,
-	marketMedianHint,
+	marketRateHint,
 } from '#lib/features/host-pricing/lib/rate-fields.ts';
 import type { RateCalculator } from '#lib/features/host-pricing/state/rate-calculator.svelte.ts';
 import PriceSplitStats from './price-split-stats.svelte';
@@ -95,7 +95,7 @@ const interruptibleError = $derived(
 		<SettingsRow
 			label={`${rateField.label} rate`}
 			description={market
-				? marketMedianHint(market.rates[rateField.key], rateField.unit)
+				? marketRateHint(market, rateField.key, rateField.unit)
 				: undefined}
 			layout="split"
 			error={rateInputError(calculator.rates[rateField.key])}
