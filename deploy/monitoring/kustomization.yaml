@@ -13,3 +13,10 @@ resources:
   - flux.yaml
 components:
   - ../components/helm-release-defaults
+configMapGenerator:
+  - name: alertmanager-email-template
+    namespace: monitoring
+    files:
+      - alert-email.tmpl
+    options:
+      disableNameSuffixHash: true

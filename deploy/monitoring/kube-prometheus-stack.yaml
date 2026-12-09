@@ -69,9 +69,17 @@ spec:
             email_configs:
               - to: alerts@snapflow.io
                 send_resolved: true
+                headers:
+                  Subject: '{{ template "snapflow.alert.subject" . }}'
+                html: '{{ template "snapflow.alert.html" . }}'
+                text: '{{ template "snapflow.alert.text" . }}'
+        templates:
+          - /etc/alertmanager/configmaps/alertmanager-email-template/*.tmpl
       alertmanagerSpec:
         secrets:
           - alertmanager-email
+        configMaps:
+          - alertmanager-email-template
         resources:
           requests:
             cpu: 10m
