@@ -91,8 +91,9 @@ func (m *Manager) Materialize(ctx context.Context, source instancestore.Record, 
 		}
 		copyOptions.HardlinkRelativePaths = map[string]struct{}{memoryPath: {}}
 	}
-	if source.State == microvm.StateStarted {
-		copyOptions.SkipRelativePaths[filepath.Base(m.config.Paths.InstanceSnapshotsDir(source.ID))] = struct{}{}
+	inheritsLatest := fastFork && source.State != microvm.StateStarted
+	if err := m.skipUninheritedSnapshots(source.ID, inheritsLatest, copyOptions.SkipRelativePaths); err != nil {
+		return err
 	}
 	if err := filecopy.Dir(ctx, m.config.Paths.InstanceDir(source.ID), targetDir, copyOptions); err != nil {
 		return err
@@ -100,11 +101,27 @@ func (m *Manager) Materialize(ctx context.Context, source instancestore.Record, 
 	if source.State == microvm.StateStarted {
 		return m.claimStagedSnapshot(source.ID, forkID)
 	}
-	if fastFork {
+	return nil
+}
+
+func (m *Manager) skipUninheritedSnapshots(sourceID string, inheritsLatest bool, skip map[string]struct{}) error {
+	snapshotsDir := filepath.Base(m.config.Paths.InstanceSnapshotsDir(sourceID))
+	if !inheritsLatest {
+		skip[snapshotsDir] = struct{}{}
 		return nil
 	}
-	if err := os.RemoveAll(m.config.Paths.InstanceLatestSnapshot(forkID)); err != nil {
-		return fmt.Errorf("remove inherited fork snapshot: %w", err)
+	entries, err := os.ReadDir(m.config.Paths.InstanceSnapshotsDir(sourceID))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("list the snapshots of the fork source: %w", err)
+	}
+	latest := filepath.Base(m.config.Paths.InstanceLatestSnapshot(sourceID))
+	for _, entry := range entries {
+		if entry.Name() != latest {
+			skip[filepath.Join(snapshotsDir, entry.Name())] = struct{}{}
+		}
 	}
 	return nil
 }

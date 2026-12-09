@@ -18,24 +18,51 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 func MaximumLength(component, property string) (int, error) {
+	field, err := contractProperty(component, property)
+	if err != nil {
+		return 0, err
+	}
+	if field.MaxLength == nil {
+		return 0, fmt.Errorf("the API contract bounds no %s.%s length", component, property)
+	}
+	return contractBound(component, property, *field.MaxLength)
+}
+
+func MaximumItems(component, property string) (int, error) {
+	field, err := contractProperty(component, property)
+	if err != nil {
+		return 0, err
+	}
+	if field.MaxItems == nil {
+		return 0, fmt.Errorf("the API contract bounds no %s.%s item count", component, property)
+	}
+	return contractBound(component, property, *field.MaxItems)
+}
+
+func contractProperty(component, property string) (*openapi3.Schema, error) {
 	document, err := apiclient.GetSpec()
 	if err != nil {
-		return 0, fmt.Errorf("load the embedded API contract: %w", err)
+		return nil, fmt.Errorf("load the embedded API contract: %w", err)
 	}
 	schema := document.Components.Schemas[component]
 	if schema == nil || schema.Value == nil {
-		return 0, fmt.Errorf("the API contract has no %s schema", component)
+		return nil, fmt.Errorf("the API contract has no %s schema", component)
 	}
 	field := schema.Value.Properties[property]
-	if field == nil || field.Value == nil || field.Value.MaxLength == nil {
-		return 0, fmt.Errorf("the API contract bounds no %s.%s length", component, property)
+	if field == nil || field.Value == nil {
+		return nil, fmt.Errorf("the API contract has no %s.%s property", component, property)
 	}
-	if *field.Value.MaxLength > math.MaxInt32 {
+	return field.Value, nil
+}
+
+func contractBound(component, property string, bound uint64) (int, error) {
+	if bound > math.MaxInt32 {
 		return 0, fmt.Errorf("the API contract bound of %s.%s is out of range", component, property)
 	}
-	return int(*field.Value.MaxLength), nil
+	return int(bound), nil
 }

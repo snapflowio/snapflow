@@ -21,10 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
-	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/deployment"
@@ -34,15 +31,11 @@ import (
 )
 
 const (
-	configDirectoryMode     = 0o755
-	snapflowDirectory       = ".snapflow"
-	computerUseDirectory    = "computeruse"
-	dbusLaunchCommand       = "dbus-launch"
-	dbusAddressEnvironment  = "DBUS_SESSION_BUS_ADDRESS"
-	dbusPIDEnvironment      = "DBUS_SESSION_BUS_PID"
-	dbusAssignmentSeparator = ";"
-	environmentSeparator    = "="
-	dbusAssignmentParts     = 2
+	configDirectoryMode    = 0o755
+	snapflowDirectory      = ".snapflow"
+	computerUseDirectory   = "computeruse"
+	dbusAddressEnvironment = "DBUS_SESSION_BUS_ADDRESS"
+	environmentSeparator   = "="
 )
 
 var errNotInitialized = errors.New("computer use is not initialized")
@@ -68,8 +61,9 @@ var _ plugin.ComputerUse = (*ComputerUse)(nil)
 
 type ComputerUse struct {
 	lifecycle   sync.Mutex
+	input       sync.Mutex
 	initialized bool
-	dbusPID     int
+	active      bool
 
 	processes map[string]*Process
 	mu        sync.RWMutex
@@ -109,53 +103,6 @@ func (c *ComputerUse) Initialize() error {
 	return nil
 }
 
-func (c *ComputerUse) ensureDBus() error {
-	if c.dbusPID != 0 {
-		return nil
-	}
-	output, err := exec.CommandContext(context.Background(), dbusLaunchCommand).Output()
-	if err != nil {
-		return fmt.Errorf("start D-Bus session: %w", err)
-	}
-	environment := parseDBusEnvironment(string(output))
-	pid, err := strconv.Atoi(environment[dbusPIDEnvironment])
-	if err != nil {
-		return fmt.Errorf("read the D-Bus session PID: %w", err)
-	}
-	for name, value := range environment {
-		if err := os.Setenv(name, value); err != nil {
-			return errors.Join(fmt.Errorf("set D-Bus environment variable %s: %w", name, err), syscall.Kill(pid, syscall.SIGTERM))
-		}
-	}
-	c.dbusPID = pid
-	return nil
-}
-
-func (c *ComputerUse) stopDBus() error {
-	if c.dbusPID == 0 {
-		return nil
-	}
-	pid := c.dbusPID
-	c.dbusPID = 0
-	if err := syscall.Kill(pid, syscall.SIGTERM); err != nil && !errors.Is(err, syscall.ESRCH) {
-		return fmt.Errorf("stop the D-Bus session: %w", err)
-	}
-	return nil
-}
-
-func parseDBusEnvironment(output string) map[string]string {
-	environment := make(map[string]string)
-	for line := range strings.Lines(output) {
-		assignment := strings.SplitN(strings.TrimSpace(line), dbusAssignmentSeparator, dbusAssignmentParts)[0]
-		name, value, found := strings.Cut(assignment, environmentSeparator)
-		name = strings.TrimSpace(name)
-		if found && (name == dbusAddressEnvironment || name == dbusPIDEnvironment) {
-			environment[name] = strings.TrimSpace(value)
-		}
-	}
-	return environment
-}
-
 func (c *ComputerUse) Start() error {
 	c.lifecycle.Lock()
 	defer c.lifecycle.Unlock()
@@ -166,9 +113,10 @@ func (c *ComputerUse) Start() error {
 	if err := os.Setenv(displayEnvironment, display); err != nil {
 		return fmt.Errorf("configure display environment: %w", err)
 	}
-	if err := c.ensureDBus(); err != nil {
-		return err
+	if err := os.Setenv(dbusAddressEnvironment, dbusSessionAddress(c.configDir)); err != nil {
+		return fmt.Errorf("configure D-Bus session environment: %w", err)
 	}
+	c.active = true
 	if err := c.startAllProcesses(); err != nil {
 		return errors.Join(err, c.stop())
 	}
@@ -180,7 +128,7 @@ func (c *ComputerUse) Start() error {
 }
 
 func (c *ComputerUse) started() bool {
-	return c.dbusPID != 0
+	return c.active
 }
 
 func (c *ComputerUse) stoppedProcesses() []string {

@@ -31,6 +31,8 @@ import {
 } from '../../organization/constants/organization-quota-tier.constants';
 import { LimitsNoticeEvent } from '../../organization/events/limits-notice.event';
 import { QuotaTierEvaluationEvent } from '../../organization/events/quota-tier-evaluation.event';
+import { UserAccessNoticeEvents } from '../../user/constants/user-access.constants';
+import { UserAccessNoticeEvent } from '../../user/events/user-access-notice.event';
 import { VolumeEvents } from '../../volume/constants/volume-events.constants';
 import { VolumeCreatedEvent } from '../../volume/events/volume-created.event';
 import { VolumeLastUsedAtUpdatedEvent } from '../../volume/events/volume-last-used-at-updated.event';
@@ -398,6 +400,12 @@ export class RealtimeOutboxDispatcherService {
 						payload.url,
 						new Date(payload.observedAt)
 					)
+				);
+				return;
+			case UserAccessNoticeEvents.NOTICE:
+				await this.eventEmitter.emitAsync(
+					payload.topic,
+					new UserAccessNoticeEvent(payload.userId, payload.kind)
 				);
 				return;
 			default: {

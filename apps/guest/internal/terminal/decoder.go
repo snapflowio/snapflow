@@ -27,19 +27,8 @@ func (d *UTF8Decoder) Write(data []byte) string {
 	var output bytes.Buffer
 
 	i := 0
-	for i < len(data) {
+	for i < len(data) && utf8.FullRune(data[i:]) {
 		r, size := utf8.DecodeRune(data[i:])
-		if r == utf8.RuneError {
-			if size == 1 {
-				remaining := len(data) - i
-				if remaining < utf8.UTFMax {
-					break
-				}
-				output.WriteRune(r)
-				i++
-				continue
-			}
-		}
 		output.WriteRune(r)
 		i += size
 	}

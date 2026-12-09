@@ -45,6 +45,14 @@ const SETTLED_REMOVING_SNAPSHOTS_SQL = `SELECT snapshot.id FROM snapshot
 	      AND job."completedAt" IS NULL
 	      AND job."resourceId" IN (snapshot.ref, snapshot."buildInfoSnapshotRef")
 	  )
+	  AND NOT EXISTS (
+	    SELECT 1 FROM job capture
+	    WHERE capture."machineId" = snapshot."initialMachineId"::uuid
+	      AND capture."resourceType" = ?
+	      AND capture.type = ?
+	      AND capture."completedAt" IS NULL
+	      AND capture.payload->'snapshotSandbox'->>'reference' = snapshot.ref
+	  )
 	ORDER BY snapshot."createdAt" ASC, snapshot.id ASC LIMIT ?`;
 
 const ACTIVE_ORGANIZATION_SNAPSHOTS_SQL = `SELECT snapshot.id FROM snapshot
@@ -110,6 +118,8 @@ export async function settledRemovingSnapshotIds(
 			ResourceType.SNAPSHOT,
 			JobType.BUILD_SNAPSHOT,
 			JobType.PUBLISH_SNAPSHOT,
+			ResourceType.SANDBOX,
+			JobType.SNAPSHOT_SANDBOX,
 			limit,
 		])
 	);

@@ -92,6 +92,9 @@ func captureScreen(region *image.Rectangle) (*image.RGBA, error) {
 	if region != nil {
 		requested = *region
 	}
+	if requested.Dx() > screen.bounds.Dx() || requested.Dy() > screen.bounds.Dy() {
+		return nil, errScreenshotRegionTooLarge
+	}
 	img := image.NewRGBA(requested)
 	draw.Draw(img, requested, image.NewUniform(color.RGBA{A: opaqueAlpha}), image.Point{}, draw.Src)
 	visible := requested.Intersect(screen.bounds)

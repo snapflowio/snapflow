@@ -33,6 +33,7 @@ function snapshotResourcesLabel(snapshot: Snapshot): string {
 
 <script lang="ts">
 import ScrollText from '@lucide/svelte/icons/scroll-text';
+import { quote as quoteShellWords } from 'shell-quote';
 import { openSnapshotBuildLogs } from '#lib/api/snapshots.ts';
 import PanelSection, {
 	PANEL_CODE_CLASS,
@@ -53,7 +54,9 @@ interface SnapshotDetailsBodyProps {
 
 let { snapshot }: SnapshotDetailsBodyProps = $props();
 
-const entrypoint = $derived(snapshot.entrypoint?.join(' ') ?? '');
+const entrypoint = $derived(
+	snapshot.entrypoint ? quoteShellWords(snapshot.entrypoint) : ''
+);
 const building = $derived(BUILDING_STATES.has(snapshot.state));
 const failed = $derived(FAILED_STATES.has(snapshot.state));
 const outputLines = $derived(

@@ -36,6 +36,7 @@ const (
 	operationLoadSnapshot        = "load snapshot"
 	snapshotDirectoryPermissions = 0o700
 	snapshotFilePermissions      = 0o600
+	payloadOverlayName           = "overlay.raw"
 )
 
 type Store struct {
@@ -67,7 +68,7 @@ func (s Store) createFromInstance(ctx context.Context, id string, source instanc
 			returnErr = errors.Join(returnErr, fmt.Errorf("clean up partial snapshot: %w", cleanupErr))
 		}
 	}()
-	if err := s.copySnapshotPayload(ctx, payloadDir, source); err != nil {
+	if err := s.copySnapshotPayload(ctx, id, source); err != nil {
 		return Snapshot{}, err
 	}
 	size, err := DirectorySize(payloadDir)
@@ -94,21 +95,15 @@ func (s Store) createFromInstance(ctx context.Context, id string, source instanc
 	return snapshot, nil
 }
 
-func (s Store) copySnapshotPayload(ctx context.Context, payloadDir string, source instancestore.Record) error {
-	files := []struct {
-		source string
-		name   string
-	}{
-		{source: source.OverlayDisk, name: "overlay.raw"},
-		{source: source.ConfigDisk, name: "config.ext4"},
-		{source: s.paths.InstanceMetadata(source.ID), name: "instance.metadata.json"},
+func (s Store) PayloadOverlay(id string) string {
+	return filepath.Join(s.paths.SnapshotPayloadDir(id), payloadOverlayName)
+}
+
+func (s Store) copySnapshotPayload(ctx context.Context, id string, source instancestore.Record) error {
+	if err := copySnapshotFile(ctx, source.OverlayDisk, s.PayloadOverlay(id)); err != nil {
+		return err
 	}
-	for _, file := range files {
-		if err := copySnapshotFile(ctx, file.source, filepath.Join(payloadDir, file.name)); err != nil {
-			return err
-		}
-	}
-	return secureSnapshotTree(payloadDir)
+	return secureSnapshotTree(s.paths.SnapshotPayloadDir(id))
 }
 
 func copySnapshotFile(ctx context.Context, source, destination string) error {

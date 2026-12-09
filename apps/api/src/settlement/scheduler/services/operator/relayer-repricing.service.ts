@@ -14,6 +14,7 @@ import {
 	formatGwei,
 	type Hash,
 	type Hex,
+	isAddressEqual,
 	keccak256,
 	type PublicClient,
 	parseTransaction,
@@ -56,6 +57,15 @@ export class RelayerRepricingService {
 			RELAYER_FEE_BUMP.REPLACE_AFTER_SECONDS
 		);
 		if ((await databaseNow(manager)) < replaceAfter) return null;
+		if (
+			!isAddressEqual(transaction.relayerAddress, this.wallet.account.address)
+		) {
+			await this.alerts.raise(
+				SettlementAlertKind.RELAYER_ROTATED_TRANSACTION_STUCK,
+				`Relayer ${transaction.kind} transaction ${transaction.transactionHash} with nonce ${transaction.nonce} was signed by the previous relayer ${transaction.relayerAddress} and is stuck. Replace or cancel nonce ${transaction.nonce} with that key.`
+			);
+			return null;
+		}
 		const previous = parseTransaction(transaction.signedTransaction);
 		if (
 			!previous.to ||

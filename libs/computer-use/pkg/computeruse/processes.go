@@ -39,13 +39,17 @@ const (
 	kasmWebClientEntryPoint     = "index.html"
 	kasmExecutableName          = "Xkasmvnc"
 	displayEnvironment          = "DISPLAY"
-	sandboxUserEnvironment      = "SNAPFLOW_SANDBOX_USER"
 	defaultDesktopDisplay       = ":0"
 	desktopResolution           = "1024x768"
 	kasmProcessName             = "kasmvnc"
 	desktopProcessName          = "xfce4"
 	desktopSessionCommand       = "/usr/bin/startxfce4"
 	desktopColorDepth           = "24"
+	dbusProcessName             = "dbus"
+	dbusDaemonCommand           = "dbus-daemon"
+	dbusSocketName              = "bus"
+	dbusSocketAddressPrefix     = "unix:path="
+	dbusPriority                = 50
 	kasmPriority                = 100
 	desktopPriority             = 200
 	logSuffix                   = ".log"
@@ -59,7 +63,7 @@ const (
 
 func desktopProcesses(homeDir, configDir string) (map[string]*Process, error) {
 	display := deployment.EnvironmentOr(displayEnvironment, defaultDesktopDisplay)
-	user := deployment.EnvironmentOr(sandboxUserEnvironment, defaultSandboxUser)
+	user := deployment.EnvironmentOr(guestspec.SandboxUserEnvironment, defaultSandboxUser)
 	kasmVNCPath, err := findKasmVNC(kasmWebRoot)
 	if err != nil {
 		return nil, fmt.Errorf("KasmVNC desktop is required: %w", err)
@@ -69,7 +73,21 @@ func desktopProcesses(homeDir, configDir string) (map[string]*Process, error) {
 		return nil, fmt.Errorf("provision KasmVNC password file: %w", err)
 	}
 	desktopWebPort := strconv.Itoa(guestspec.DesktopPort)
+	dbusSocket := filepath.Join(configDir, dbusSocketName)
 	processes := map[string]*Process{}
+	processes[dbusProcessName] = &Process{
+		Name:     dbusProcessName,
+		Command:  dbusDaemonCommand,
+		Args:     []string{"--session", "--nofork", "--address=" + dbusSessionAddress(configDir)},
+		Priority: dbusPriority,
+		Ready:    unixSocketReadyProbe(dbusSocket),
+		Env: map[string]string{
+			homeEnvironment: homeDir,
+			userEnvironment: user,
+		},
+		LogFile: filepath.Join(configDir, dbusProcessName+logSuffix),
+		ErrFile: filepath.Join(configDir, dbusProcessName+errorSuffix),
+	}
 	processes[kasmProcessName] = &Process{
 		Name:    kasmProcessName,
 		Command: kasmVNCPath,
@@ -109,6 +127,10 @@ func desktopProcesses(homeDir, configDir string) (map[string]*Process, error) {
 	}
 	slog.Info("Using KasmVNC browser desktop", "command", kasmVNCPath, "websocket_port", desktopWebPort)
 	return processes, nil
+}
+
+func dbusSessionAddress(configDir string) string {
+	return dbusSocketAddressPrefix + filepath.Join(configDir, dbusSocketName)
 }
 
 func findKasmVNC(webRoot string) (string, error) {

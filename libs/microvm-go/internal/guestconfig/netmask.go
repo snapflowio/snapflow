@@ -14,32 +14,14 @@
 
 package guestconfig
 
-import (
-	"strconv"
-	"strings"
-)
+import "net"
 
-const (
-	ipv4Octets          = 4
-	defaultPrefixLength = 24
-)
+const ipv4MaskBits = 8 * net.IPv4len
 
 func CIDRFromNetmask(netmask string) int {
-	parts := strings.Split(netmask, ".")
-	if len(parts) != ipv4Octets {
-		return defaultPrefixLength
+	ones, bits := net.IPMask(net.ParseIP(netmask).To4()).Size()
+	if bits != ipv4MaskBits {
+		return 0
 	}
-
-	bits := 0
-	for _, part := range parts {
-		value, err := strconv.Atoi(part)
-		if err != nil {
-			return defaultPrefixLength
-		}
-		for value > 0 {
-			bits += value & 1
-			value >>= 1
-		}
-	}
-	return bits
+	return ones
 }

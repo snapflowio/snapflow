@@ -8,24 +8,35 @@
  */
 
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, Logger } from '@nestjs/common';
-import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
-import { errorMessage } from '../../common/utils/error/error.util';
+import { Injectable } from '@nestjs/common';
+import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
+import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import {
 	ACCESS_NOTICE_FOOTER,
 	EMAIL_CATEGORY,
 } from '../../infra/email/constants/email.constants';
 import { EmailService } from '../../infra/email/services/email.service';
+import { enqueueUserAccessNotice } from '../../notification/utils/notice-outbox.util';
 import {
 	Invitation,
 	PENDING_INVITATION_STATUS,
 } from '../../organization/entities/invitation.entity';
 import { SignupMode } from '../../settings/enums/signup-mode.enum';
 import { SettingsService } from '../../settings/services/settings.service';
-import { USER_ACCESS_EMAIL } from '../constants/user-access.constants';
+import {
+	USER_ACCESS_EMAIL,
+	UserAccessNoticeEvents,
+	type UserAccessNoticeKind,
+} from '../constants/user-access.constants';
 import { User } from '../entities/user.entity';
 import { UserAccessStatus } from '../enums/user-access-status.enum';
+import { UserAccessNoticeEvent } from '../events/user-access-notice.event';
+
+const NOTICE_ACCESS_STATUS = {
+	WAITLISTED: UserAccessStatus.PENDING,
+	APPROVED: UserAccessStatus.APPROVED,
+} as const satisfies Record<UserAccessNoticeKind, UserAccessStatus>;
 
 export interface StoredUserAccess {
 	email: string;
@@ -41,8 +52,6 @@ type AccessRecipient = Pick<User, 'id' | 'email'>;
 
 @Injectable()
 export class UserAccessService {
-	private readonly logger = new Logger(UserAccessService.name);
-
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly settings: SettingsService,
@@ -77,21 +86,23 @@ export class UserAccessService {
 		);
 	}
 
-	async notifyWaitlisted(user: AccessRecipient): Promise<void> {
-		await this.notify(user, USER_ACCESS_EMAIL.WAITLISTED, null);
+	notifyWaitlisted(user: Pick<User, 'id'>): Promise<void> {
+		return enqueueUserAccessNotice(
+			this.entityManager.fork(),
+			new UserAccessNoticeEvent(user.id, 'WAITLISTED')
+		);
 	}
 
-	async notifyApproved(users: readonly AccessRecipient[]): Promise<void> {
-		const dashboardUrl = this.config.get('dashboardUrl');
-		const action = dashboardUrl
-			? {
-					label: USER_ACCESS_EMAIL.APPROVED.actionLabel,
-					url: `${dashboardUrl}/${USER_ACCESS_EMAIL.APPROVED.actionPath}`,
-				}
-			: null;
-		await settleSequentially(users, (user) =>
-			this.notify(user, USER_ACCESS_EMAIL.APPROVED, action)
+	@OnAsyncEvent({ event: UserAccessNoticeEvents.NOTICE })
+	@IsolatedEntityManagerContext()
+	async sendNotice({ userId, kind }: UserAccessNoticeEvent): Promise<void> {
+		const user = await this.entityManager.findOne(
+			User,
+			{ id: userId },
+			{ fields: ['email', 'accessStatus'], disableIdentityMap: true }
 		);
+		if (user?.accessStatus !== NOTICE_ACCESS_STATUS[kind]) return;
+		await this.notify(user, kind);
 	}
 
 	private async admitsPending(email: string): Promise<boolean> {
@@ -133,25 +144,30 @@ export class UserAccessService {
 
 	private async notify(
 		user: AccessRecipient,
-		copy: (typeof USER_ACCESS_EMAIL)[keyof typeof USER_ACCESS_EMAIL],
-		action: { label: string; url: string } | null
+		kind: UserAccessNoticeKind
 	): Promise<void> {
-		try {
-			await this.email.sendNotice({
-				category: EMAIL_CATEGORY.ACCESS_NOTICE,
-				noticeId: `${copy.noticeKey}/${user.id}`,
-				recipient: user.email,
-				subject: copy.subject,
-				heading: copy.heading,
-				paragraphs: copy.paragraphs,
-				note: copy.note,
-				action,
-				footerNote: ACCESS_NOTICE_FOOTER,
-			});
-		} catch (error) {
-			this.logger.error(
-				`Could not email the ${copy.noticeKey} notice to user ${user.id}: ${errorMessage(error)}`
-			);
-		}
+		const copy = USER_ACCESS_EMAIL[kind];
+		await this.email.sendNotice({
+			category: EMAIL_CATEGORY.ACCESS_NOTICE,
+			noticeId: `${copy.noticeKey}/${user.id}`,
+			recipient: user.email,
+			subject: copy.subject,
+			heading: copy.heading,
+			paragraphs: copy.paragraphs,
+			note: copy.note,
+			action: this.signInAction(kind),
+			footerNote: ACCESS_NOTICE_FOOTER,
+		});
+	}
+
+	private signInAction(
+		kind: UserAccessNoticeKind
+	): { label: string; url: string } | null {
+		const dashboardUrl = this.config.get('dashboardUrl');
+		if (kind !== 'APPROVED' || !dashboardUrl) return null;
+		return {
+			label: USER_ACCESS_EMAIL.APPROVED.actionLabel,
+			url: `${dashboardUrl}/${USER_ACCESS_EMAIL.APPROVED.actionPath}`,
+		};
 	}
 }

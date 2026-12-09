@@ -8,11 +8,28 @@
  */
 
 import { Logger } from '@nestjs/common';
+import {
+	type FullJitterBackoff,
+	fullJitterBackoffMilliseconds,
+} from '../../common/utils/concurrency/full-jitter-backoff.util';
 import { errorMessage } from '../../common/utils/error/error.util';
+import { NETWORKING_RECONCILIATION } from '../../networking/constants/networking.constants';
+
+const COLD_LOAD_BACKOFF: FullJitterBackoff = {
+	baseMilliseconds: NETWORKING_RECONCILIATION.baseRetryDelayMilliseconds,
+	capMilliseconds: NETWORKING_RECONCILIATION.maximumRetryDelayMilliseconds,
+};
+
+interface ColdLoadFailure {
+	error: unknown;
+	attempts: number;
+	retryAt: number;
+}
 
 export class RefreshingValue<Value> {
 	private readonly logger = new Logger(RefreshingValue.name);
 	private current: { value: Value; expiresAt: number } | null = null;
+	private failure: ColdLoadFailure | null = null;
 	private loading: Promise<Value> | null = null;
 
 	constructor(
@@ -22,18 +39,27 @@ export class RefreshingValue<Value> {
 	) {}
 
 	get(): Promise<Value> {
-		if (!this.current) return this.refresh();
+		if (!this.current) {
+			if (this.failure && this.coolingDown(this.failure)) {
+				return Promise.reject(this.failure.error);
+			}
+			return this.refresh();
+		}
 		this.revalidateIfExpired();
 		return Promise.resolve(this.current.value);
 	}
 
 	peek(): Value | null {
 		if (!this.current) {
-			this.revalidate();
+			if (!this.failure || !this.coolingDown(this.failure)) this.revalidate();
 			return null;
 		}
 		this.revalidateIfExpired();
 		return this.current.value;
+	}
+
+	private coolingDown(failure: ColdLoadFailure): boolean {
+		return Date.now() < failure.retryAt;
 	}
 
 	private revalidateIfExpired(): void {
@@ -64,9 +90,20 @@ export class RefreshingValue<Value> {
 				value,
 				expiresAt: Date.now() + this.lifetimeMilliseconds,
 			};
+			this.failure = null;
 			return value;
 		} catch (error) {
-			if (!this.current) throw error;
+			if (!this.current) {
+				const attempts = this.failure?.attempts ?? 0;
+				this.failure = {
+					error,
+					attempts: attempts + 1,
+					retryAt:
+						Date.now() +
+						fullJitterBackoffMilliseconds(attempts, COLD_LOAD_BACKOFF),
+				};
+				throw error;
+			}
 			this.logger.warn(
 				`Could not refresh ${this.description}; keeping the last value: ${errorMessage(error)}`
 			);

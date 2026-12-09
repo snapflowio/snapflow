@@ -13,7 +13,6 @@ import {
 	type MutationStatus,
 	useMutationState,
 } from '@tanstack/svelte-query';
-import type { TransactionReceipt } from 'viem';
 import {
 	ESCROW_DEPOSIT_MUTATION_KEY,
 	ESCROW_WITHDRAWAL_CANCEL_MUTATION_KEY,
@@ -21,9 +20,9 @@ import {
 	ESCROW_WITHDRAWAL_REQUEST_MUTATION_KEY,
 } from '#lib/api/settlement/escrow.ts';
 import type {
-	DepositSubmission,
 	EscrowAmount,
 	EscrowDepositFor,
+	EscrowSubmission,
 } from '#lib/api/settlement/escrow-writes.ts';
 import type {
 	LocalEscrowActivity,
@@ -38,14 +37,29 @@ const SUCCESS: MutationStatus = 'success';
 const PENDING: MutationStatus = 'pending';
 
 function confirmedChange(
-	receipt: TransactionReceipt | null | undefined,
+	submission: EscrowSubmission | undefined,
 	variables: EscrowAmount | undefined
 ): LocalEscrowChange | null {
+	const receipt = submission?.receipt;
 	return receipt && variables
 		? {
 				transactionHash: receipt.transactionHash,
 				amount: variables.amount,
 				blockNumber: receipt.blockNumber,
+			}
+		: null;
+}
+
+function submittedChange(
+	submission: EscrowSubmission | undefined,
+	variables: EscrowAmount | undefined
+): LocalEscrowChange | null {
+	const transactionHash = submission?.transactionHash;
+	return transactionHash && variables
+		? {
+				transactionHash,
+				amount: variables.amount,
+				blockNumber: submission?.receipt?.blockNumber ?? null,
 			}
 		: null;
 }
@@ -58,7 +72,9 @@ function unindexed(
 	return changes.filter(
 		(change): change is LocalEscrowChange =>
 			change !== null &&
-			(indexed === null || BigInt(indexed) < change.blockNumber)
+			(indexed === null ||
+				change.blockNumber === null ||
+				BigInt(indexed) < change.blockNumber)
 	);
 }
 
@@ -70,21 +86,20 @@ export class PendingEscrowChanges implements LocalEscrowActivity {
 	readonly #account: () => IndexedAccount | undefined;
 	readonly #deposits = useMutationState<
 		LocalEscrowChange | null,
-		EscrowWrite<DepositSubmission, EscrowDepositFor>
+		EscrowWrite<EscrowSubmission, EscrowDepositFor>
 	>({
 		filters: { mutationKey: ESCROW_DEPOSIT_MUTATION_KEY, status: SUCCESS },
-		select: ({ state }) =>
-			confirmedChange(state.data?.receipt, state.variables),
+		select: ({ state }) => confirmedChange(state.data, state.variables),
 	});
 	readonly #withdrawals = useMutationState<
 		LocalEscrowChange | null,
-		EscrowWrite<TransactionReceipt, EscrowAmount>
+		EscrowWrite<EscrowSubmission, EscrowAmount>
 	>({
 		filters: {
 			mutationKey: ESCROW_WITHDRAWAL_REQUEST_MUTATION_KEY,
 			status: SUCCESS,
 		},
-		select: ({ state }) => confirmedChange(state.data, state.variables),
+		select: ({ state }) => submittedChange(state.data, state.variables),
 	});
 	readonly #cancels = useMutationState({
 		filters: {

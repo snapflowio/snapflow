@@ -13,7 +13,9 @@ import { CUSTOM_DOMAIN_STATE } from '../../networking/enums/custom-domain-state.
 
 const DUE_CUSTOM_DOMAINS_SQL = `SELECT id, "desiredGeneration"
 	FROM sandbox_custom_domain
-	WHERE state IN (?, ?, ?)
+	WHERE state IN (?, ?)
+	   OR (state = ?
+	       AND ("lastSynchronizedAt" IS NULL OR "lastSynchronizedAt" < ?))
 	   OR (state IN (?, ?)
 	       AND ("lastSynchronizedAt" IS NULL OR "lastSynchronizedAt" < ?))
 	ORDER BY COALESCE("lastSynchronizedAt", "updatedAt") ASC, id ASC
@@ -21,14 +23,19 @@ const DUE_CUSTOM_DOMAINS_SQL = `SELECT id, "desiredGeneration"
 
 export async function dueCustomDomains(
 	manager: EntityManager,
-	params: Readonly<{ refreshBefore: Date; limit: number }>
+	params: Readonly<{
+		validatingBefore: Date;
+		refreshBefore: Date;
+		limit: number;
+	}>
 ): Promise<Pick<CustomDomain, 'id' | 'desiredGeneration'>[]> {
 	return manager.execute<Pick<CustomDomain, 'id' | 'desiredGeneration'>[]>(
 		DUE_CUSTOM_DOMAINS_SQL,
 		[
 			CUSTOM_DOMAIN_STATE.PENDING,
-			CUSTOM_DOMAIN_STATE.VALIDATING,
 			CUSTOM_DOMAIN_STATE.DELETING,
+			CUSTOM_DOMAIN_STATE.VALIDATING,
+			params.validatingBefore,
 			CUSTOM_DOMAIN_STATE.ACTIVE,
 			CUSTOM_DOMAIN_STATE.FAILED,
 			params.refreshBefore,

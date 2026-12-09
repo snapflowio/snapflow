@@ -7,7 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { BackupState, type Sandbox } from '@snapflow/api-client';
+import {
+	BackupState,
+	type Sandbox,
+	SandboxDesiredState,
+} from '@snapflow/api-client';
 import * as z from 'zod';
 import type {
 	StatusRingShape,
@@ -18,6 +22,12 @@ import { backupStateLabel } from './sandbox-state.ts';
 export type NamedRecoveryAction = 'fork' | 'snapshot';
 
 export const DEFAULT_RECOVERY_ACTION: NamedRecoveryAction = 'fork';
+
+export function liveForks(forks: readonly Sandbox[]): Sandbox[] {
+	return forks.filter(
+		(fork) => fork.desiredState !== SandboxDesiredState.Destroyed
+	);
+}
 
 export const NAMED_ACTION_COPY = {
 	fork: { title: 'Fork sandbox', label: 'Fork' },

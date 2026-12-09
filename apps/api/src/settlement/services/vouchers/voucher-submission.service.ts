@@ -15,14 +15,8 @@ import {
 	NotFoundException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
-import { escrowDomain, voucherTypedData } from '@snapflow/contracts/escrow';
-import {
-	type Address,
-	getAddress,
-	type Hex,
-	isAddressEqual,
-	recoverTypedDataAddress,
-} from 'viem';
+import { escrowDomain, recoverVoucherSigner } from '@snapflow/contracts/escrow';
+import { type Address, getAddress, type Hex, isAddressEqual } from 'viem';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
@@ -155,14 +149,11 @@ export class VoucherSubmissionService {
 		voucher: PaymentVoucher,
 		submitted: { signerAddress: Address; signature: Hex }
 	): Promise<void> {
-		const typedData = voucherTypedData(
+		const recovered = await recoverVoucherSigner(
 			escrowDomain(channel.chainId, channel.contractAddress),
-			voucherMessage(channel, voucher)
-		);
-		const recovered = await recoverTypedDataAddress({
-			...typedData,
-			signature: submitted.signature,
-		}).catch((error: unknown) => {
+			voucherMessage(channel, voucher),
+			submitted.signature
+		).catch((error: unknown) => {
 			if (error instanceof Error) return null;
 			throw error;
 		});

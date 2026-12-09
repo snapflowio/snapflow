@@ -12,6 +12,7 @@ import { USAGE_MONEY_SCALE } from '../../usage/constants/usage-accounting.consta
 const FIXED_POINT_PATTERN = /^(\d+)(?:\.(\d+))?$/;
 const DECIMAL_RADIX = 10n;
 const FRACTION_PAD = '0';
+const TRAILING_ZEROS = /0+$/;
 
 export function floorDivide(numerator: bigint, denominator: bigint): bigint {
 	if (denominator <= 0n) throw new Error('Divisor must be positive');
@@ -40,11 +41,23 @@ export function decimalScale(decimalPlaces: number): bigint {
 	return DECIMAL_RADIX ** BigInt(decimalPlaces);
 }
 
-export function fixed(value: bigint, scale: number): string {
+interface FixedOptions {
+	trimTrailingZeros?: boolean;
+}
+
+export function fixed(
+	value: bigint,
+	scale: number,
+	{ trimTrailingZeros = false }: FixedOptions = {}
+): string {
 	const factor = decimalScale(scale);
 	const whole = value / factor;
-	const fraction = (value % factor).toString().padStart(scale, FRACTION_PAD);
-	return scale === 0 ? whole.toString() : `${whole}.${fraction}`;
+	if (scale === 0) return whole.toString();
+	const padded = (value % factor).toString().padStart(scale, FRACTION_PAD);
+	const fraction = trimTrailingZeros
+		? padded.replace(TRAILING_ZEROS, '')
+		: padded;
+	return fraction.length > 0 ? `${whole}.${fraction}` : whole.toString();
 }
 
 export function moneyToScaledInteger(value: string): bigint {

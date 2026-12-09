@@ -18,17 +18,20 @@ import (
 type admissionListener struct {
 	net.Listener
 	admission admitter
+	routes    proxy.Routes
 	logger    *slog.Logger
 }
 
 func newAdmissionListener(
 	listener net.Listener,
 	admissionController admitter,
+	routes proxy.Routes,
 	logger *slog.Logger,
 ) net.Listener {
 	return &admissionListener{
 		Listener:  listener,
 		admission: admissionController,
+		routes:    routes,
 		logger:    logger,
 	}
 }
@@ -44,7 +47,10 @@ func (admitting *admissionListener) Accept() (net.Conn, error) {
 			proxy.CloseAndLog(admitting.logger, "HTTP connection without a valid source", connection)
 			continue
 		}
-		permit, result := admitting.admission.AdmitHTTPConnection(source.Addr())
+		permit, result := admitting.admission.AdmitHTTPConnection(
+			source.Addr(),
+			admitting.routes.Load().TrustsHTTPProxy(source.Addr()),
+		)
 		if result == admit.ResultAllowed {
 			return &admittedConnection{
 				Conn:   connection,

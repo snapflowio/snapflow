@@ -15,11 +15,11 @@ import { DEMAND_PRICE_HINT } from '../../constants/pricing.constants';
 
 export function demandAdjustmentBasisPoints(
 	fillBasisPoints: number,
-	unmetRequests: number
+	unmetOrganizations: number
 ): number {
 	if (
 		fillBasisPoints >= DEMAND_PRICE_HINT.HIGH_FILL_BASIS_POINTS ||
-		unmetRequests >= DEMAND_PRICE_HINT.MINIMUM_UNMET_REQUESTS
+		unmetOrganizations >= DEMAND_PRICE_HINT.MINIMUM_UNMET_ORGANIZATIONS
 	) {
 		return DEMAND_PRICE_HINT.STEP_BASIS_POINTS;
 	}

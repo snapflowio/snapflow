@@ -16,6 +16,7 @@ import { canonicalJson } from '../../../common/utils/canonical-json.util';
 import { addSeconds } from '../../../common/utils/time.util';
 import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import { TERMINAL_JOB_STATUSES } from '../../../machine-job/constants/job-execution.constants';
 import { Job } from '../../../machine-job/entities/job.entity';
 import { JobProjectionStatus } from '../../../machine-job/enums/job-projection-status.enum';
 import { JobStatus } from '../../../machine-job/enums/job-status.enum';
@@ -49,10 +50,6 @@ import { MachineJobNotificationService } from '../machine-job-notification.servi
 const QUALIFICATION_CLASS = 'functional';
 const ABANDONED_CHALLENGE_JOB_MESSAGE =
 	'The qualification challenge was abandoned before the machine started it';
-const TERMINAL_JOB_STATUSES: ReadonlySet<JobStatus> = new Set([
-	JobStatus.COMPLETED,
-	JobStatus.FAILED,
-]);
 
 interface ChallengeOptions {
 	inputFingerprint: string;

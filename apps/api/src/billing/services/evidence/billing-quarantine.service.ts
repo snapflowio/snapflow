@@ -14,11 +14,13 @@ import { BUILD_PROVENANCE } from '../../../config/constants/build-provenance.con
 import {
 	BILLING_LEDGER_PLATFORM_OWNER,
 	BillingAdjustmentReasonCode,
+	BillingEvidenceStatus,
 	BillingReconciliationReason,
 } from '../../constants/billing.constants';
 import type { BillingEvidenceBundle } from '../../entities/billing-evidence-bundle.entity';
 import type { BillingLineItem } from '../../entities/billing-line-item.entity';
 import { BillingLineQuarantine } from '../../entities/billing-line-quarantine.entity';
+import { lockedEvidenceStatus } from '../../queries/billing-line-lock.query';
 import { BillingLineAdjustmentService } from '../line-item/billing-line-adjustment.service';
 import type { FailedBillingAudit } from './billing-evidence-auditor.service';
 
@@ -41,10 +43,19 @@ export class BillingQuarantineService {
 			lineItemId: line.id,
 		});
 		if (existing) return;
-		if (effectiveMicroUsd.isPositive()) {
+		if (
+			(await lockedEvidenceStatus(manager, line.id)) !==
+			BillingEvidenceStatus.PENDING
+		) {
+			return;
+		}
+		const creditMicroUsd = effectiveMicroUsd.min(
+			await this.adjustments.effectiveCharge(manager, line)
+		);
+		if (creditMicroUsd.isPositive()) {
 			await this.adjustments.credit(manager, line, {
 				actorId: BILLING_LEDGER_PLATFORM_OWNER,
-				amountMicroUsd: effectiveMicroUsd,
+				amountMicroUsd: creditMicroUsd,
 				explanation: `${QUARANTINE_EXPLANATION} Audit failure: ${verdict.failure}.`,
 				reasonCode: BillingAdjustmentReasonCode.EVIDENCE_QUARANTINED,
 			});

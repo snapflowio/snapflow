@@ -126,6 +126,12 @@ func (pool *workerPool) run(sandboxID string, current *worker) {
 		case <-current.wake:
 		case <-retryFired:
 		}
+		select {
+		case <-pool.stopped:
+			stopTimer(retry)
+			return
+		default:
+		}
 		stopTimer(retry)
 		retry, retryFired = nil, nil
 		last = pool.take(current, last)

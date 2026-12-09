@@ -23,6 +23,10 @@ import {
 } from '@snapflow/schemas/sandbox/constants/network.constants';
 import * as z from 'zod';
 import {
+	filledRows,
+	keyValueRowsSchema,
+} from '#lib/components/form/key-value-rows.ts';
+import {
 	domainAllowListSchema,
 	NETWORK_BLOCK_ALL_CONFLICT_MESSAGE,
 	networkAllowListSchema,
@@ -36,19 +40,13 @@ import {
 } from '#lib/features/snapshots/lib/create-snapshot-form.ts';
 import { usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
+const ABSOLUTE_PATH_PREFIX = '/';
 const SANDBOX_NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
 const IMMEDIATE_AUTO_DELETE_INTERVAL = 0;
 export const SOURCE = {
 	IMAGE: 'image',
 	SNAPSHOT: 'snapshot',
 } as const;
-
-export function nonEmptyLines(value: string): string[] {
-	return value
-		.split(/\r?\n/u)
-		.map((line) => line.trim())
-		.filter(Boolean);
-}
 
 const optionalInteger = (label: string, minimum: number, maximum?: number) =>
 	z
@@ -74,58 +72,31 @@ const optionalDuration = (label: string, minimum: number) =>
 			`Choose a listed ${label} duration or enter a whole number of minutes`
 		);
 
-const keyValueLines = z.string().superRefine((value, context) => {
-	const keys = new Set<string>();
-	for (const [index, line] of nonEmptyLines(value).entries()) {
-		const separator = line.indexOf('=');
-		const key = line.slice(0, separator).trim();
-		if (separator < 1 || !key) {
-			context.addIssue({
-				code: 'custom',
-				message: `Line ${index + 1} must use KEY=VALUE`,
-			});
-			continue;
-		}
-		if (keys.has(key)) {
-			context.addIssue({
-				code: 'custom',
-				message: `Duplicate key: ${key}`,
-			});
-		}
-		keys.add(key);
-	}
-});
+const variableRows = keyValueRowsSchema('variable');
+const labelRows = keyValueRowsSchema('label');
 
-const volumeMountLines = z.string().superRefine((value, context) => {
-	const volumes = new Set<string>();
-	const mountPaths = new Set<string>();
-	for (const [index, line] of nonEmptyLines(value).entries()) {
-		const separator = line.indexOf('=');
-		const volume = line.slice(0, separator).trim();
-		const mountPath = line.slice(separator + 1).trim();
-		if (separator < 1 || !volume || !mountPath.startsWith('/')) {
-			context.addIssue({
-				code: 'custom',
-				message: `Line ${index + 1} must use VOLUME=/absolute/path`,
-			});
-			continue;
+const volumeMountRows = keyValueRowsSchema('volume').superRefine(
+	(rows, context) => {
+		const mountPaths = new Set<string>();
+		for (const [index, row] of filledRows(rows).entries()) {
+			const mountPath = row.value.trim();
+			if (!mountPath.startsWith(ABSOLUTE_PATH_PREFIX)) {
+				context.addIssue({
+					code: 'custom',
+					message: `Row ${index + 1} needs an absolute mount path`,
+				});
+				continue;
+			}
+			if (mountPaths.has(mountPath)) {
+				context.addIssue({
+					code: 'custom',
+					message: `Duplicate mount path: ${mountPath}`,
+				});
+			}
+			mountPaths.add(mountPath);
 		}
-		if (volumes.has(volume)) {
-			context.addIssue({
-				code: 'custom',
-				message: `Duplicate volume: ${volume}`,
-			});
-		}
-		if (mountPaths.has(mountPath)) {
-			context.addIssue({
-				code: 'custom',
-				message: `Duplicate mount path: ${mountPath}`,
-			});
-		}
-		volumes.add(volume);
-		mountPaths.add(mountPath);
 	}
-});
+);
 
 const createSandboxFieldsSchema = (
 	limits: Pick<
@@ -146,11 +117,11 @@ const createSandboxFieldsSchema = (
 			MINIMUM_EGRESS_BANDWIDTH_BPS,
 			MAXIMUM_EGRESS_BANDWIDTH_BPS
 		),
-		environment: keyValueLines,
+		environment: variableRows,
 		gpu: z.boolean(),
 		gpuType: z.union([z.literal(''), z.enum(GpuType)]),
 		image: z.string(),
-		labels: keyValueLines,
+		labels: labelRows,
 		machineId: z.string(),
 		maxHourlyPriceUsd: z
 			.string()
@@ -174,10 +145,10 @@ const createSandboxFieldsSchema = (
 		locations: z.array(z.string()).max(PLACEMENT_LOCATION_LIMIT),
 		ownMachinesOnly: z.boolean(),
 		interruptible: z.boolean(),
-		secretBindings: keyValueLines,
+		secretBindings: variableRows,
 		snapshot: z.string(),
 		source: z.enum([SOURCE.SNAPSHOT, SOURCE.IMAGE]),
-		volumeMounts: volumeMountLines,
+		volumeMounts: volumeMountRows,
 		wholeMachine: z.boolean(),
 	});
 
@@ -194,24 +165,20 @@ function addFieldIssue(
 	context.addIssue({ code: 'custom', path: [path], message });
 }
 
-function lineKey(line: string): string {
-	return line.slice(0, line.indexOf('=')).trim();
-}
-
 function refineSecretBindings(
 	value: CreateSandboxValues,
 	context: z.RefinementCtx
 ): void {
 	const environmentNames = new Set(
-		nonEmptyLines(value.environment).map(lineKey)
+		filledRows(value.environment).map((row) => row.key.trim())
 	);
-	for (const [index, line] of nonEmptyLines(value.secretBindings).entries()) {
-		const name = lineKey(line);
+	for (const [index, row] of filledRows(value.secretBindings).entries()) {
+		const name = row.key.trim();
 		if (environmentNames.has(name)) {
 			addFieldIssue(
 				context,
 				'secretBindings',
-				`Line ${index + 1} duplicates environment variable ${name}`
+				`Row ${index + 1} duplicates environment variable ${name}`
 			);
 		}
 	}
@@ -299,11 +266,11 @@ export function createDefaultValues(
 		disk: String(DEFAULT_STORAGE_GIB),
 		domainAllowList: '',
 		egressBandwidthBps: '',
-		environment: '',
+		environment: [],
 		gpu: false,
 		gpuType: '',
 		image: '',
-		labels: '',
+		labels: [],
 		machineId: pinnedMachineId ?? '',
 		maxHourlyPriceUsd: '',
 		memory: String(DEFAULT_MEMORY_GIB),
@@ -319,10 +286,10 @@ export function createDefaultValues(
 		locations: [],
 		ownMachinesOnly: false,
 		interruptible: false,
-		secretBindings: '',
+		secretBindings: [],
 		snapshot: snapshot ?? '',
 		source: SOURCE.SNAPSHOT,
-		volumeMounts: '',
+		volumeMounts: [],
 		wholeMachine: false,
 	};
 }

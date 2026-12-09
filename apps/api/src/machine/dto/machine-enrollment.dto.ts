@@ -19,6 +19,7 @@ import { MACHINE_ENROLLMENT_TOKEN_MAX_LENGTH } from '../constants/machine-enroll
 import {
 	MACHINE_NAME_MAX_LENGTH,
 	MACHINE_NAME_MIN_LENGTH,
+	MACHINE_NAME_REGEX,
 } from '../constants/machine-name-regex.constants';
 import {
 	MACHINE_HOST_SIGNATURE_PATTERN,
@@ -28,8 +29,13 @@ import {
 
 const machineEnrollmentProofFields = z.strictObject({
 	name: safeDisplayString
+		.trim()
 		.min(MACHINE_NAME_MIN_LENGTH)
 		.max(MACHINE_NAME_MAX_LENGTH)
+		.regex(MACHINE_NAME_REGEX, {
+			error:
+				'The machine name may contain only letters, numbers, underscores, periods and hyphens',
+		})
 		.meta({ example: 'garage-4090' }),
 	identityPublicKey: z
 		.string()

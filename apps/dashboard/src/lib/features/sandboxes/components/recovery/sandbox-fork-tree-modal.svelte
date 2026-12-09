@@ -42,14 +42,16 @@ function changeOpen(open: boolean) {
 	<ChipModalBody>
 		{#if tree.loading}
 			<Skeleton class="h-7" repeat={SKELETON_SECTION_ROWS} fade />
+		{:else if tree.errorMessage}
+			<FeedbackState class="min-h-0 py-4" message={tree.errorMessage} />
 		{:else}
 			<div class="flex flex-col gap-px">
 				{#each tree.ancestors as ancestor (ancestor.id)}
 					<SandboxTreeRow sandbox={ancestor} depth={0} />
 				{/each}
 				<SandboxTreeRow {sandbox} depth={0} current />
-				{#each tree.children as node (node.sandbox.id)}
-					<ForkTreeNodeRow {node} depth={1} />
+				{#each tree.children as fork (fork.id)}
+					<ForkTreeNodeRow sandbox={fork} depth={1} />
 				{/each}
 			</div>
 			{#if tree.children.length === 0 && tree.ancestors.length === 0}

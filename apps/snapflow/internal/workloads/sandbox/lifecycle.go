@@ -150,7 +150,7 @@ type pendingSpec struct {
 
 func (run *run) reconcile(ctx context.Context, info microvm.Info) error {
 	current := info.State
-	if recovery := run.recovery(); recovery != nil {
+	if run.recovery() != nil {
 		if run.bootsAfterRecovery() {
 			secrets, err := run.secrets(ctx)
 			if err != nil {
@@ -160,7 +160,7 @@ func (run *run) reconcile(ctx context.Context, info microvm.Info) error {
 			run.prefetched = &prefetchedSecrets{secrets: secrets}
 		}
 		if err := run.step(operationRecover, func() error {
-			return run.converger.runtime.Recover(ctx, run.assignment, recovery, &run.desired.Spec)
+			return run.converger.runtime.Recover(ctx, run.assignment, &run.desired.Spec)
 		}); err != nil {
 			return err
 		}

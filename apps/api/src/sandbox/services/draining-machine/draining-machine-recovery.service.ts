@@ -7,20 +7,33 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { FilterQuery } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { InjectRedis } from '@nestjs-modules/ioredis';
 import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
+import Redis from 'ioredis';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import type { Machine } from '../../../machine/entities/machine.entity';
 import { inPlaceRecoveryIntent } from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
-import { DRAINING_MIGRATION_LOCK_TTL_SECONDS } from '../../constants/draining-machine.constants';
+import {
+	DRAINING_CURSOR,
+	DRAINING_MIGRATION_LOCK_TTL_SECONDS,
+	type DrainingCursor,
+	drainingCursorKey,
+} from '../../constants/draining-machine.constants';
 import { SANDBOX_WORKER_LIMITS } from '../../constants/sandbox.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
+import {
+	KEYSET_ORDER,
+	pageAfterCursor,
+	sandboxesAfterCursor,
+} from '../../utils/keyset-batch.util';
 import { getStateChangeLockKey } from '../../utils/lock-key.util';
 import { SandboxBackupRequestService } from '../backup/sandbox-backup-request.service';
 
@@ -43,29 +56,50 @@ export class DrainingMachineRecoveryService {
 		private readonly entityManager: EntityManager,
 		private readonly sandboxRepository: SandboxRepository,
 		private readonly redisLockProvider: RedisLockProvider,
-		private readonly backupRequests: SandboxBackupRequestService
+		private readonly backupRequests: SandboxBackupRequestService,
+		@InjectRedis() private readonly redis: Redis
 	) {}
 
+	private drainingPage(
+		cursor: DrainingCursor,
+		machineId: string,
+		where: FilterQuery<Sandbox>
+	): Promise<Sandbox[]> {
+		const limit = SANDBOX_WORKER_LIMITS.drainingSandboxBatchSize;
+		return pageAfterCursor(
+			this.redis,
+			drainingCursorKey(cursor, machineId),
+			limit,
+			(after) =>
+				this.entityManager.find(Sandbox, sandboxesAfterCursor(where, after), {
+					orderBy: KEYSET_ORDER,
+					limit,
+				})
+		);
+	}
+
 	async retryErroredBackups(machineId: string): Promise<void> {
-		const sandboxes = await this.entityManager.find(
-			Sandbox,
-			[
-				{
-					machineId,
-					state: SandboxState.STOPPED,
-					recoverable: false,
-					desiredState: SandboxDesiredState.STOPPED,
-					backupState: BackupState.ERROR,
-				},
-				{
-					machineId,
-					state: SandboxState.ERROR,
-					recoverable: false,
-					backupState: { $in: [BackupState.ERROR, BackupState.NONE] },
-					desiredState: { $ne: SandboxDesiredState.DESTROYED },
-				},
-			],
-			{ limit: SANDBOX_WORKER_LIMITS.drainingSandboxBatchSize }
+		const sandboxes = await this.drainingPage(
+			DRAINING_CURSOR.BACKUP_RETRY,
+			machineId,
+			{
+				$or: [
+					{
+						machineId,
+						state: SandboxState.STOPPED,
+						recoverable: false,
+						desiredState: SandboxDesiredState.STOPPED,
+						backupState: BackupState.ERROR,
+					},
+					{
+						machineId,
+						state: SandboxState.ERROR,
+						recoverable: false,
+						backupState: { $in: [BackupState.ERROR, BackupState.NONE] },
+						desiredState: { $ne: SandboxDesiredState.DESTROYED },
+					},
+				],
+			}
 		);
 
 		await settleSequentially(sandboxes, async (sandbox) => {
@@ -93,8 +127,9 @@ export class DrainingMachineRecoveryService {
 	}
 
 	async recoverRecoverableSandboxes(machine: Machine): Promise<void> {
-		const sandboxes = await this.entityManager.find(
-			Sandbox,
+		const sandboxes = await this.drainingPage(
+			DRAINING_CURSOR.RECOVER,
+			machine.id,
 			{
 				machineId: machine.id,
 				recoverable: true,
@@ -102,8 +137,7 @@ export class DrainingMachineRecoveryService {
 				pending: false,
 				desiredState: { $ne: SandboxDesiredState.DESTROYED },
 				backupSnapshot: { $ne: null },
-			},
-			{ limit: SANDBOX_WORKER_LIMITS.drainingSandboxBatchSize }
+			}
 		);
 		if (sandboxes.length === 0) {
 			return;

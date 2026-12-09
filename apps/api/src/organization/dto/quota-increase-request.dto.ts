@@ -7,6 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import {
+	SortDirection,
+	sortDirectionSchema,
+} from '@snapflow/schemas/common/enums/sort-direction.enum';
 import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { QUOTA_INCREASE_REQUEST_LIMITS } from '@snapflow/schemas/organization/constants/quota-increase-request.constants';
@@ -17,6 +21,10 @@ import { requiredText } from '../../common/dto/fields/text.field';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { OrganizationQuotaIncreaseRequest } from '../entities/organization-quota-increase-request.entity';
+import {
+	QuotaIncreaseRequestSortField,
+	quotaIncreaseRequestSortFieldSchema,
+} from '../enums/quota-increase-request-sort-field.enum';
 import { quotaIncreaseRequestStatusSchema } from '../enums/quota-increase-request-status.enum';
 
 export const quotaIncreaseRequestSchema = contract(
@@ -90,6 +98,12 @@ export type AdminQuotaIncreaseRequestPageDto = z.input<
 export const listQuotaIncreaseRequestsQuerySchema = z.strictObject({
 	...cursorPageQueryShape,
 	status: quotaIncreaseRequestStatusSchema.optional(),
+	sort: quotaIncreaseRequestSortFieldSchema
+		.default(QuotaIncreaseRequestSortField.CREATED_AT)
+		.meta({ description: 'Field to sort by' }),
+	order: sortDirectionSchema
+		.default(SortDirection.DESC)
+		.meta({ description: 'Direction to sort by' }),
 });
 
 export type ListQuotaIncreaseRequestsQueryDto = z.output<

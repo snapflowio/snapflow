@@ -17,18 +17,20 @@
 package guestinit
 
 import (
-	"bufio"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"syscall"
-	"time"
 )
 
 const (
 	commandNotExecutableExitCode = 126
 	commandNotFoundExitCode      = 127
 	signalExitCodeBase           = 128
+	killedExitCode               = signalExitCodeBase + int(syscall.SIGKILL)
+	virtualMemoryStatisticsPath  = "/proc/vmstat"
+	oomKillStatistic             = "oom_kill"
 )
 
 func describeExitCode(code int) string {
@@ -47,28 +49,47 @@ func describeExitCode(code int) string {
 	}
 }
 
-func checkOOMKill() bool {
-	file, err := os.OpenFile("/dev/kmsg", os.O_RDONLY|syscall.O_NONBLOCK, 0)
+type oomKillBaseline struct {
+	count    uint64
+	readable bool
+}
+
+func recordOOMKillBaseline() oomKillBaseline {
+	count, err := readOOMKillCount()
 	if err != nil {
+		Log("read OOM kill baseline: %v", err)
+		return oomKillBaseline{}
+	}
+	return oomKillBaseline{count: count, readable: true}
+}
+
+func (baseline oomKillBaseline) killedSince() bool {
+	if !baseline.readable {
 		return false
 	}
-	defer file.Close()
-	result := make(chan bool, 1)
-	go func() {
-		scanner := bufio.NewScanner(file)
-		for scanner.Scan() {
-			line := scanner.Text()
-			if strings.Contains(line, "Out of memory") || strings.Contains(line, "oom-kill") || strings.Contains(line, "oom_reaper") {
-				result <- true
-				return
-			}
+	count, err := readOOMKillCount()
+	if err != nil {
+		Log("read OOM kill count: %v", err)
+		return false
+	}
+	return count > baseline.count
+}
+
+func readOOMKillCount() (uint64, error) {
+	data, err := os.ReadFile(virtualMemoryStatisticsPath)
+	if err != nil {
+		return 0, fmt.Errorf("read %s: %w", virtualMemoryStatisticsPath, err)
+	}
+	for line := range strings.Lines(string(data)) {
+		name, value, found := strings.Cut(strings.TrimSpace(line), " ")
+		if !found || name != oomKillStatistic {
+			continue
 		}
-		result <- false
-	}()
-	select {
-	case found := <-result:
-		return found
-	case <-time.After(time.Second):
-		return false
+		count, err := strconv.ParseUint(value, 10, 64)
+		if err != nil {
+			return 0, fmt.Errorf("parse %s %s: %w", virtualMemoryStatisticsPath, oomKillStatistic, err)
+		}
+		return count, nil
 	}
+	return 0, fmt.Errorf("%s has no %s counter", virtualMemoryStatisticsPath, oomKillStatistic)
 }

@@ -14,12 +14,36 @@ interface CursorPage<T> {
 	nextCursor: string | null;
 }
 
+interface LoadedCursorPage<T> {
+	items: readonly T[];
+	nextCursor?: string | null;
+}
+
 type CursorPageFetcher<T> = (
 	cursor: string | undefined,
 	signal: AbortSignal
 ) => Promise<CursorPage<T>>;
 
 const ALL_PAGES_KEY = 'all-pages';
+
+export const CURSOR_PAGE_SIZE = 50;
+
+export function nextCursorPage(
+	page: Pick<LoadedCursorPage<unknown>, 'nextCursor'>
+): string | undefined {
+	return page.nextCursor ?? undefined;
+}
+
+export const cursorPages = {
+	initialPageParam: {},
+	getNextPageParam: nextCursorPage,
+};
+
+export function cursorPageItems<T>(
+	data: { pages: readonly LoadedCursorPage<T>[] } | undefined
+): T[] {
+	return data?.pages.flatMap((page) => page.items) ?? [];
+}
 
 export async function collectCursorPages<T>(
 	fetchPage: (cursor?: string) => Promise<CursorPage<T>>

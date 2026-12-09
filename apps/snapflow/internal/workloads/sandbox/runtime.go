@@ -31,7 +31,7 @@ type Runtime interface {
 	Standby(context.Context, sandboxruntime.Assignment) error
 	Resize(context.Context, sandboxruntime.Assignment, *apiclient.SandboxResources) error
 	UpdateNetwork(context.Context, sandboxruntime.Assignment, *apiclient.NetworkPolicy) error
-	Recover(context.Context, sandboxruntime.Assignment, *apiclient.SandboxRecovery, *apiclient.SandboxSpec) error
+	Recover(context.Context, sandboxruntime.Assignment, *apiclient.SandboxSpec) error
 	DaemonVersion(context.Context, string) (string, error)
 	Destroy(context.Context, string) error
 }

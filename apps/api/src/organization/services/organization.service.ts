@@ -14,7 +14,9 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
+import { ORGANIZATION_CREATION_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
+import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
 import { User } from '../../user/entities/user.entity';
 import { ORGANIZATION_CREATION_LIMIT_PER_USER } from '../constants/organization.constants';
 import { ORGANIZATION_ERROR } from '../constants/organization-errors.constants';
@@ -121,5 +123,25 @@ export class OrganizationService {
 				.count(Organization, { createdBy: userId, deletedAt: null })) >=
 			ORGANIZATION_CREATION_LIMIT_PER_USER
 		);
+	}
+
+	releaseOverCreationLimit(
+		userId: string,
+		release: () => Promise<void>
+	): Promise<boolean> {
+		return this.entityManager.fork().transactional(async (manager) => {
+			await lockAdvisoryKey(
+				manager,
+				userId,
+				ORGANIZATION_CREATION_LOCK_NAMESPACE
+			);
+			const live = await manager.count(Organization, {
+				createdBy: userId,
+				deletedAt: null,
+			});
+			if (live <= ORGANIZATION_CREATION_LIMIT_PER_USER) return false;
+			await release();
+			return true;
+		});
 	}
 }

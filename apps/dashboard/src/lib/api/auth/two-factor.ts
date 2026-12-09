@@ -12,32 +12,24 @@ import { unwrapAuthResult } from './result.ts';
 
 export const TOTP_METHOD = 'totp';
 
-type TwoFactorClient = typeof authClient.twoFactor;
-
-export function enableTwoFactor(): ReturnType<TwoFactorClient['enable']> {
-	return authClient.twoFactor.enable({ method: TOTP_METHOD });
+export async function enableTwoFactor() {
+	return unwrapAuthResult(
+		await authClient.twoFactor.enable({ method: TOTP_METHOD })
+	);
 }
 
-export function disableTwoFactor(): ReturnType<TwoFactorClient['disable']> {
-	return authClient.twoFactor.disable({});
+export async function disableTwoFactor(): Promise<void> {
+	unwrapAuthResult(await authClient.twoFactor.disable({}));
 }
 
-export function generateBackupCodes(): ReturnType<
-	TwoFactorClient['generateBackupCodes']
-> {
-	return authClient.twoFactor.generateBackupCodes({});
+export async function generateBackupCodes() {
+	return unwrapAuthResult(await authClient.twoFactor.generateBackupCodes({}));
 }
 
-export function verifyTotp(
-	code: string
-): ReturnType<TwoFactorClient['verifyTotp']> {
-	return authClient.twoFactor.verifyTotp({ code });
-}
-
-export async function verifyTotpStepUp(code: string): Promise<void> {
+export async function verifyTotp(code: string): Promise<void> {
 	unwrapAuthResult(await authClient.twoFactor.verifyTotp({ code }));
 }
 
-export async function verifyBackupCodeStepUp(code: string): Promise<void> {
+export async function verifyBackupCode(code: string): Promise<void> {
 	unwrapAuthResult(await authClient.twoFactor.verifyBackupCode({ code }));
 }

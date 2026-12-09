@@ -15,7 +15,7 @@ import type { ParsedEnvironment } from '../environment/utils/read-environment.ut
 import type { ConfigurationInput } from '../types/configuration-input.types';
 import { postgresSessionOptions } from '../utils/postgres-session-options.util';
 import { r2AccountId } from '../utils/r2-endpoint.util';
-import { parseVaultProxyUrl } from '../utils/vault-proxy-url.util';
+import { assertLoopbackVaultProxy } from '../utils/vault-proxy-url.util';
 
 const POOL_MINIMUM_CONNECTIONS = 0;
 const SSL_MODE_PARAMETER = 'sslmode';
@@ -121,7 +121,9 @@ export function createInfrastructureConfig(input: ConfigurationInput) {
 	if (Boolean(values.S3_ACCESS_KEY) !== Boolean(values.S3_SECRET_KEY)) {
 		throw new Error('S3_ACCESS_KEY and S3_SECRET_KEY must be set together');
 	}
-	parseVaultProxyUrl(values.SNAPFLOW_VAULT_PROXY_URL, profile.hosted);
+	if (profile.hosted) {
+		assertLoopbackVaultProxy(values.SNAPFLOW_VAULT_PROXY_URL);
+	}
 	const objectStorageProvider = selectObjectStorageProvider(values);
 	return {
 		database: createDatabaseConfig(input, values.DATABASE_POOL_MAX),

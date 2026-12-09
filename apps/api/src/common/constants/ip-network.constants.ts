@@ -26,15 +26,22 @@ export const IP_FAMILY_PREFIX_BITS: Readonly<Record<IpFamily, number>> = {
 	[IP_FAMILY.V6]: 128,
 };
 
-export const NON_PUBLIC_NETWORKS: readonly {
+interface NetworkConstant {
 	address: string;
 	prefix: number;
 	family: IpFamily;
-}[] = [
+}
+
+export const LOOPBACK_NETWORKS: readonly NetworkConstant[] = [
+	{ address: '127.0.0.0', prefix: 8, family: IP_FAMILY.V4 },
+	{ address: '::1', prefix: 128, family: IP_FAMILY.V6 },
+];
+
+export const NON_PUBLIC_NETWORKS: readonly NetworkConstant[] = [
+	...LOOPBACK_NETWORKS,
 	{ address: '0.0.0.0', prefix: 8, family: IP_FAMILY.V4 },
 	{ address: '10.0.0.0', prefix: 8, family: IP_FAMILY.V4 },
 	{ address: '100.64.0.0', prefix: 10, family: IP_FAMILY.V4 },
-	{ address: '127.0.0.0', prefix: 8, family: IP_FAMILY.V4 },
 	{ address: '169.254.0.0', prefix: 16, family: IP_FAMILY.V4 },
 	{ address: '172.16.0.0', prefix: 12, family: IP_FAMILY.V4 },
 	{ address: '192.0.0.0', prefix: 24, family: IP_FAMILY.V4 },
@@ -47,7 +54,6 @@ export const NON_PUBLIC_NETWORKS: readonly {
 	{ address: '224.0.0.0', prefix: 4, family: IP_FAMILY.V4 },
 	{ address: '240.0.0.0', prefix: 4, family: IP_FAMILY.V4 },
 	{ address: '::', prefix: 128, family: IP_FAMILY.V6 },
-	{ address: '::1', prefix: 128, family: IP_FAMILY.V6 },
 	{ address: '64:ff9b::', prefix: 96, family: IP_FAMILY.V6 },
 	{ address: '64:ff9b:1::', prefix: 48, family: IP_FAMILY.V6 },
 	{ address: '100::', prefix: 64, family: IP_FAMILY.V6 },

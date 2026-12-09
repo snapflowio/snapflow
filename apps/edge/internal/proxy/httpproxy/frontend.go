@@ -32,7 +32,7 @@ type backendStreams interface {
 
 type admitter interface {
 	AdmitHTTP(source netip.Addr, scope admit.Scope, streaming bool) (*admit.Permit, admit.Result)
-	AdmitHTTPConnection(source netip.Addr) (*admit.Permit, admit.Result)
+	AdmitHTTPConnection(source netip.Addr, trustedProxy bool) (*admit.Permit, admit.Result)
 	AllowHTTP(source netip.Addr) admit.Result
 	IsDraining() bool
 }

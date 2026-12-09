@@ -9,7 +9,12 @@
 
 import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+	BadRequestException,
+	ConflictException,
+	Injectable,
+	Logger,
+} from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
@@ -21,6 +26,7 @@ import { MachineSnapshotTargetService } from '../../machine/services/desired-sta
 import { OrganizationEvents } from '../../organization/constants/organization-events.constants';
 import { OrganizationSuspendedSnapshotDeactivatedEvent } from '../../organization/events/organization-suspended-snapshot-deactivated.event';
 import { OrganizationService } from '../../organization/services/organization.service';
+import { SNAPSHOT_DEACTIVATABLE_STATES } from '../constants/snapshot.constants';
 import { SnapshotEvents } from '../constants/snapshot-events.constants';
 import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotErrorCode } from '../enums/snapshot-error-code.enum';
@@ -72,22 +78,27 @@ export class SnapshotStateService {
 	}
 
 	async retryFailedSnapshot(snapshot: Snapshot): Promise<Snapshot> {
-		if (snapshot.state !== SnapshotState.ERROR) {
+		const retried =
+			snapshot.state === SnapshotState.ERROR
+				? await this.snapshotRepository.update(snapshot.id, {
+						updateData: {
+							state: SnapshotState.PENDING,
+							errorReason: null,
+							ref: null,
+							initialMachineId: null,
+						},
+						from: [SnapshotState.ERROR],
+					})
+				: null;
+		if (!retried) {
 			throw new BadRequestException(
 				apiError(
 					SnapshotErrorCode.STATE_INVALID,
-					`Snapshot ${snapshot.id} is ${snapshot.state}; only failed snapshots can be retried.`
+					`Snapshot ${snapshot.id} is no longer failed; only failed snapshots can be retried.`
 				)
 			);
 		}
-		return this.snapshotRepository.update(snapshot.id, {
-			updateData: {
-				state: SnapshotState.PENDING,
-				errorReason: null,
-				ref: null,
-				initialMachineId: null,
-			},
-		});
+		return retried;
 	}
 
 	async deactivateSnapshot(snapshotId: string): Promise<void> {
@@ -101,9 +112,18 @@ export class SnapshotStateService {
 			return;
 		}
 
-		await this.snapshotRepository.update(snapshotId, {
+		const deactivated = await this.snapshotRepository.update(snapshotId, {
 			updateData: { state: SnapshotState.INACTIVE },
+			from: SNAPSHOT_DEACTIVATABLE_STATES,
 		});
+		if (!deactivated) {
+			throw new ConflictException(
+				apiError(
+					SnapshotErrorCode.STATE_INVALID,
+					`Snapshot ${snapshotId} is being created or removed and cannot be deactivated. Wait for it to settle, then try again.`
+				)
+			);
+		}
 
 		const ref = snapshot.ref;
 		if (!ref) return;

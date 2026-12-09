@@ -40,6 +40,25 @@ import {
 
 const FENCING_TOKEN_HASH_ALGORITHM = 'sha256';
 
+function backendDnsFields(
+	existing: ExposureBackend | null,
+	dnsTargetHost: string | null
+): Partial<
+	Pick<
+		ExposureBackend,
+		'dnsTargetHost' | 'dnsActivatedAt' | 'dnsAttempt' | 'dnsRetryAt'
+	>
+> {
+	const sameTarget =
+		existing !== null && existing.dnsTargetHost === dnsTargetHost;
+	return {
+		dnsTargetHost,
+		dnsActivatedAt:
+			sameTarget && dnsTargetHost !== null ? existing.dnsActivatedAt : null,
+		...(sameTarget ? {} : { dnsAttempt: 0, dnsRetryAt: null }),
+	};
+}
+
 @Injectable()
 export class ExposureMaterializerService {
 	constructor(
@@ -142,11 +161,10 @@ export class ExposureMaterializerService {
 			backend.machineSessionGeneration !== machine.sessionGeneration ||
 			backend.protocol !== exposure.protocol ||
 			backend.targetPort !== exposure.targetPort;
-		const dnsActivationMatchesEdge =
-			exposure.protocol === NETWORK_PROTOCOL.HTTP &&
-			backend.dnsTargetHost === edge.publicHost
-				? backend.dnsActivatedAt
-				: null;
+		const dns = backendDnsFields(
+			backendExists ? backend : null,
+			exposure.protocol === NETWORK_PROTOCOL.HTTP ? edge.publicHost : null
+		);
 		Object.assign(backend, {
 			exposureId: exposure.id,
 			placementId: placement.id,
@@ -164,9 +182,7 @@ export class ExposureMaterializerService {
 			publicPort,
 			routeTableVersion: edge.routeTableVersion,
 			leaseExpiresAt: backendLeaseExpiresAt,
-			dnsTargetHost:
-				exposure.protocol === NETWORK_PROTOCOL.HTTP ? edge.publicHost : null,
-			dnsActivatedAt: dnsActivationMatchesEdge,
+			...dns,
 		});
 		if (exposure.protocol !== NETWORK_PROTOCOL.HTTP && publicPort !== null) {
 			await recordAbuseHostnames(manager, [

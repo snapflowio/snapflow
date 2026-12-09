@@ -7,14 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	Controller,
-	HttpStatus,
-	Param,
-	ParseIntPipe,
-	Post,
-	UseGuards,
-} from '@nestjs/common';
+import { Controller, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
@@ -25,6 +18,7 @@ import { ApiErrorResponse } from '../../common/decorators/api-error-response.dec
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
+import { sandboxIntervalParam } from '../dto/fields/interval.field';
 import {
 	type SandboxDto,
 	sandboxSchema,
@@ -53,6 +47,7 @@ export class SandboxAutoLifecycleController {
 		name: 'interval',
 		description: 'Auto-stop interval in minutes (0 to disable)',
 		type: 'integer',
+		format: 'int32',
 	})
 	@ApiContractResponse({
 		status: HttpStatus.OK,
@@ -75,7 +70,7 @@ export class SandboxAutoLifecycleController {
 	async setAutostopInterval(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Param('interval', ParseIntPipe) interval: number
+		@Param('interval', { schema: sandboxIntervalParam }) interval: number
 	): Promise<SandboxDto> {
 		const sandbox = await this.settings.setAutostopInterval(
 			sandboxIdOrName,
@@ -100,6 +95,7 @@ export class SandboxAutoLifecycleController {
 		description:
 			"Minutes the sandbox stays stopped on its machine before it is archived; 0 uses the organization's archiveAfterStoppedDays",
 		type: 'integer',
+		format: 'int32',
 	})
 	@ApiContractResponse({
 		status: HttpStatus.OK,
@@ -122,7 +118,7 @@ export class SandboxAutoLifecycleController {
 	async setAutoArchiveInterval(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Param('interval', ParseIntPipe) interval: number
+		@Param('interval', { schema: sandboxIntervalParam }) interval: number
 	): Promise<SandboxDto> {
 		const sandbox = await this.settings.setAutoArchiveInterval(
 			sandboxIdOrName,
@@ -147,6 +143,7 @@ export class SandboxAutoLifecycleController {
 		description:
 			'Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)',
 		type: 'integer',
+		format: 'int32',
 	})
 	@ApiContractResponse({
 		status: HttpStatus.OK,
@@ -169,7 +166,7 @@ export class SandboxAutoLifecycleController {
 	async setAutoDeleteInterval(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Param('interval', ParseIntPipe) interval: number
+		@Param('interval', { schema: sandboxIntervalParam }) interval: number
 	): Promise<SandboxDto> {
 		const sandbox = await this.settings.setAutoDeleteInterval(
 			sandboxIdOrName,

@@ -24,12 +24,12 @@ import (
 )
 
 func capacityProbe(
-	detect func() (admission.Resources, error),
+	detect func(claimedDiskBytes uint64) (admission.Resources, error),
 	gpus func() (int64, error),
 	offer microvm.Offer,
-) func() (admission.Resources, error) {
-	return func() (admission.Resources, error) {
-		admittable, err := detect()
+) func(claimedDiskBytes uint64) (admission.Resources, error) {
+	return func(claimedDiskBytes uint64) (admission.Resources, error) {
+		admittable, err := detect(claimedDiskBytes)
 		if err != nil {
 			return admission.Resources{}, fmt.Errorf("detect machine capacity: %w", err)
 		}

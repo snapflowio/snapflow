@@ -7,16 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { FilterQuery } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Sandbox } from '../entities/sandbox.entity';
 
 export async function hydrateSandboxes(
 	entityManager: EntityManager,
-	rows: readonly { id: string }[]
+	rows: readonly { id: string }[],
+	filter: FilterQuery<Sandbox> = {}
 ): Promise<Sandbox[]> {
 	if (rows.length === 0) return [];
 	const sandboxes = await entityManager.find(Sandbox, {
-		id: { $in: rows.map(({ id }) => id) },
+		$and: [{ id: { $in: rows.map(({ id }) => id) } }, filter],
 	});
 	const sandboxById = new Map(
 		sandboxes.map((sandbox) => [sandbox.id, sandbox])

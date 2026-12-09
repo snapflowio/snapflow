@@ -22,6 +22,7 @@ import type {
 	StatementSandboxUsageRow,
 	StatementTotalRow,
 } from '../../queries/billing-statement.query';
+import { utcBillingMonth } from '../billing-period.util';
 
 const MONTH_DIGITS = 2;
 const MONTH_PAD = '0';
@@ -77,22 +78,6 @@ export function formatStatementMonth(date: Date): string {
 	return `${date.getUTCFullYear()}-${month}`;
 }
 
-function monthStart(date: Date): Date {
-	return new Date(
-		Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), FIRST_DAY_OF_MONTH)
-	);
-}
-
-function nextMonthStart(start: Date): Date {
-	return new Date(
-		Date.UTC(
-			start.getUTCFullYear(),
-			start.getUTCMonth() + MONTH_OFFSET,
-			FIRST_DAY_OF_MONTH
-		)
-	);
-}
-
 export function parseStatementMonth(month: string): StatementPeriod | null {
 	const match = STATEMENT_MONTH_PATTERN.exec(month);
 	if (!match) return null;
@@ -103,7 +88,7 @@ export function parseStatementMonth(month: string): StatementPeriod | null {
 			FIRST_DAY_OF_MONTH
 		)
 	);
-	return { month, periodStart, periodEnd: nextMonthStart(periodStart) };
+	return { month, periodStart, periodEnd: utcBillingMonth(periodStart).end };
 }
 
 export function statementSummary(
@@ -122,19 +107,19 @@ export function statementPeriods(
 	firstActivity: Date | null,
 	now: Date
 ): StatementPeriod[] {
-	const last = monthStart(now);
+	const last = utcBillingMonth(now).start;
 	const periods: StatementPeriod[] = [];
 	for (
-		let start = monthStart(
+		let period = utcBillingMonth(
 			firstActivity && firstActivity < now ? firstActivity : now
 		);
-		start <= last;
-		start = nextMonthStart(start)
+		period.start <= last;
+		period = utcBillingMonth(period.end)
 	) {
 		periods.push({
-			month: formatStatementMonth(start),
-			periodStart: start,
-			periodEnd: nextMonthStart(start),
+			month: formatStatementMonth(period.start),
+			periodStart: period.start,
+			periodEnd: period.end,
 		});
 	}
 	return periods.reverse();

@@ -8,7 +8,6 @@
  */
 
 export enum MachineApiErrorCode {
-	NAME_INVALID = 'machine_name_invalid',
 	NAME_TAKEN = 'machine_name_taken',
 	DELETE_BLOCKED = 'machine_delete_blocked',
 	ASSESSMENT_NOT_FOUND = 'machine_assessment_not_found',

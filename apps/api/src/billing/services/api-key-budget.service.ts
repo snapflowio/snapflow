@@ -31,6 +31,7 @@ import type {
 import { ApiKeyBudget } from '../entities/api-key-budget.entity';
 import { BillingRestriction } from '../enums/billing-restriction.enum';
 import { BillingRestrictedException } from '../exceptions/billing-restricted.exception';
+import { runningLimitedBudgetKeys } from '../queries/api-key-budget-sweep.query';
 import { type ApiKeyUsage, apiKeyUsage } from '../queries/api-key-usage.query';
 import { coverageMicroUsd, fundsExhausted } from '../utils/funding/runway.util';
 
@@ -193,20 +194,34 @@ export class ApiKeyBudgetService {
 
 	async spendExhaustedBudgets(): Promise<ApiKeyBudget[]> {
 		const manager = this.entityManager.fork();
-		const budgets = await manager.find(ApiKeyBudget, {
-			computeSpendLimitMicroUsd: { $ne: null },
-		});
 		const horizonMinutes = await this.stopHorizonMinutes();
 		const exhausted: ApiKeyBudget[] = [];
-		for (const budget of budgets) {
-			const usage = await apiKeyUsage(manager, budget.apiKeyId);
-			if (
-				spendExhausted(remainingBudget(budget, usage), usage, horizonMinutes)
-			) {
-				exhausted.push(budget);
+		let after: string | null = null;
+		for (;;) {
+			const apiKeyIds = await runningLimitedBudgetKeys(
+				manager,
+				after,
+				FUNDING_POLICY.batchSize
+			);
+			const budgets = await manager.find(
+				ApiKeyBudget,
+				{ apiKeyId: { $in: apiKeyIds } },
+				{ orderBy: { apiKeyId: 'ASC' } }
+			);
+			for (const budget of budgets) {
+				const usage = await apiKeyUsage(manager, budget.apiKeyId);
+				if (
+					spendExhausted(remainingBudget(budget, usage), usage, horizonMinutes)
+				) {
+					exhausted.push(budget);
+				}
 			}
+			const last = apiKeyIds.at(-1);
+			if (!last || apiKeyIds.length < FUNDING_POLICY.batchSize) {
+				return exhausted;
+			}
+			after = last;
 		}
-		return exhausted;
 	}
 
 	private async stopHorizonMinutes(): Promise<number> {

@@ -45,7 +45,12 @@ func (server *Server) ensureTLSBundle(ctx context.Context) error {
 }
 
 func (server *Server) openTLSSync(assembled *assembly) error {
-	syncer, err := tlsbundle.NewSyncer(server.config.TLS, assembled.client, server.logger)
+	syncer, err := tlsbundle.NewSyncer(
+		server.config.TLS,
+		assembled.client,
+		assembled.certificates,
+		server.logger,
+	)
 	if err != nil {
 		return err
 	}

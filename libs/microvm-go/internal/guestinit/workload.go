@@ -139,9 +139,9 @@ func stopWorkloadAfterCancellation(ctx context.Context, command *exec.Cmd, waitR
 	return result.exitCode, errors.Join(context.Cause(ctx), err, result.err)
 }
 
-func reportWorkloadExit(code int, generationID string) {
+func reportWorkloadExit(code int, generationID string, oomKills oomKillBaseline) {
 	message := describeExitCode(code)
-	if code == 137 && checkOOMKill() {
+	if code == killedExitCode && oomKills.killedSince() {
 		message += " - OOM"
 	}
 	Log("%s", guestlog.FormatExit(guestlog.Exit{Code: code, GenerationID: generationID, Message: message}))

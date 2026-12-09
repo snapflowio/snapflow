@@ -19,6 +19,8 @@ import type {
 	QuotaTierEvents,
 } from '../../organization/constants/organization-quota-tier.constants';
 import type { LimitsNotice } from '../../organization/events/limits-notice.event';
+import type { UserAccessNoticeEvents } from '../../user/constants/user-access.constants';
+import type { UserAccessNoticeEvent } from '../../user/events/user-access-notice.event';
 import type { VolumeEvents } from '../../volume/constants/volume-events.constants';
 import type { VolumeDto } from '../../volume/dto/volume.dto';
 import type { VolumeState } from '../../volume/enums/volume-state.enum';
@@ -93,6 +95,10 @@ export type CounterNoticeForwardOutboxPayload = {
 	topic: typeof AbuseNoticeEvents.FORWARD_COUNTER_NOTICE;
 } & CounterNoticeForwardEvent;
 
+type UserAccessNoticeOutboxPayload = {
+	topic: typeof UserAccessNoticeEvents.NOTICE;
+} & UserAccessNoticeEvent;
+
 type ObservedOutboxPayload<Topic extends string, Event extends object> = {
 	topic: Topic;
 	observedAt: string;
@@ -161,4 +167,5 @@ export type RealtimeOutboxPayload =
 	| ApiKeyBudgetExhaustedOutboxPayload
 	| MachineCheckFailedOutboxPayload
 	| CounterNoticeForwardOutboxPayload
-	| WebhookEndpointDisabledNoticeOutboxPayload;
+	| WebhookEndpointDisabledNoticeOutboxPayload
+	| UserAccessNoticeOutboxPayload;

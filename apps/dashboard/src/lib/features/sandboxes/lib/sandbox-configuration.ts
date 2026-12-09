@@ -12,6 +12,11 @@ import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox
 import * as z from 'zod';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import {
+	keyValueEntries,
+	keyValueEntrySchema,
+	keyValueRowsSchema,
+} from '#lib/components/form/key-value-rows.ts';
+import {
 	AUTO_ARCHIVE_OPTIONS,
 	AUTO_DELETE_OPTIONS,
 	AUTO_STOP_OPTIONS,
@@ -54,8 +59,7 @@ export const EDIT_AUTO_DELETE_OPTIONS = withUnsetOption(AUTO_DELETE_OPTIONS, {
 	label: 'Never',
 	value: String(INTERVAL_DEFAULT_MINUTES),
 });
-const LABEL_SEPARATOR = '=';
-const LABEL_LINE_SEPARATOR = '\n';
+const labelRowsSchema = keyValueRowsSchema('label');
 
 const positiveNumberSchema = (label: string) =>
 	z.string().refine((value) => {
@@ -79,7 +83,7 @@ export const configurationSchema = z
 		autoStop: z.string(),
 		autoArchive: z.string(),
 		autoDelete: z.string(),
-		labels: z.string(),
+		labels: z.array(keyValueEntrySchema),
 	})
 	.superRefine((value, context) => {
 		const validate = (
@@ -112,15 +116,11 @@ export const configurationSchema = z
 			validate('autoDelete', integerSchema('Auto-delete interval'));
 		}
 		if (value.mode === 'labels') {
-			try {
-				parseLabels(value.labels);
-			} catch (error) {
+			for (const issue of labelRowsSchema.safeParse(value.labels).error
+				?.issues ?? []) {
 				context.addIssue({
 					code: 'custom',
-					message:
-						error instanceof Error
-							? error.message
-							: 'Labels must use key=value',
+					message: issue.message,
 					path: ['labels'],
 				});
 			}
@@ -142,9 +142,7 @@ export function configurationValues(
 			sandbox.autoArchiveInterval ?? INTERVAL_DEFAULT_MINUTES
 		),
 		autoDelete: String(sandbox.autoDeleteInterval ?? INTERVAL_DEFAULT_MINUTES),
-		labels: Object.entries(sandbox.labels)
-			.map(([key, value]) => `${key}${LABEL_SEPARATOR}${value}`)
-			.join(LABEL_LINE_SEPARATOR),
+		labels: keyValueEntries(sandbox.labels),
 	};
 }
 
@@ -162,24 +160,6 @@ export function integer(value: string, label: string): number {
 		throw new SnapflowError(`${label} must be a whole number.`);
 	}
 	return parsed;
-}
-
-export function parseLabels(value: string): Record<string, string> {
-	const entries = value
-		.split(LABEL_LINE_SEPARATOR)
-		.map((line) => line.trim())
-		.filter(Boolean)
-		.map((line) => {
-			const separator = line.indexOf(LABEL_SEPARATOR);
-			if (separator <= 0) {
-				throw new SnapflowError(`Invalid label "${line}". Use key=value.`);
-			}
-			return [
-				line.slice(0, separator).trim(),
-				line.slice(separator + 1).trim(),
-			];
-		});
-	return Object.fromEntries(entries);
 }
 
 export function configurationModalTitle(

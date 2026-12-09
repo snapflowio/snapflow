@@ -15,6 +15,7 @@ import {
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
+import type { SqlFragment } from '../../marketplace/queries/machine-eligibility.query';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import {
 	USAGE_LIFECYCLE_RECONCILIATION,
@@ -26,6 +27,14 @@ import { UsagePeriodService } from './usage-period.service';
 
 interface DriftedSandboxRow {
 	sandboxId: string;
+}
+
+function notVisited(column: string, visited: ReadonlySet<string>): SqlFragment {
+	if (visited.size === 0) return { sql: '', bindings: [] };
+	return {
+		sql: `AND ${column} <> ALL(ARRAY[?]::uuid[])`,
+		bindings: [[...visited]],
+	};
 }
 
 @Injectable()
@@ -40,12 +49,14 @@ export class UsageDriftReconcilerService {
 
 	async reconcileUsageLifecycle(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
+			const visited = new Set<string>();
 			for (
 				let batch = 0;
 				batch < USAGE_LIFECYCLE_RECONCILIATION.MAXIMUM_BATCHES;
 				batch += 1
 			) {
-				const sandboxIds = await this.findDriftedSandboxes();
+				const sandboxIds = await this.findDriftedSandboxes(visited);
+				for (const sandboxId of sandboxIds) visited.add(sandboxId);
 				await this.reconcileBatch(sandboxIds);
 				if (sandboxIds.length < USAGE_LIFECYCLE_RECONCILIATION.BATCH_SIZE) {
 					return;
@@ -72,8 +83,11 @@ export class UsageDriftReconcilerService {
 		}
 	}
 
-	private async findDriftedSandboxes(): Promise<string[]> {
+	private async findDriftedSandboxes(
+		visited: ReadonlySet<string>
+	): Promise<string[]> {
 		const missingMode = usageModeSql('sandbox');
+		const missingNotVisited = notVisited('sandbox.id', visited);
 		const missingPeriods = await this.entityManager.execute<
 			DriftedSandboxRow[]
 		>(
@@ -83,8 +97,13 @@ export class UsageDriftReconcilerService {
 				ON period."sandboxId" = sandbox.id AND period."endAt" IS NULL
 			 WHERE ${missingMode.sql} IS NOT NULL
 			   AND period.id IS NULL
+			   ${missingNotVisited.sql}
 			 LIMIT ?`,
-			[...missingMode.bindings, USAGE_LIFECYCLE_RECONCILIATION.BATCH_SIZE]
+			[
+				...missingMode.bindings,
+				...missingNotVisited.bindings,
+				USAGE_LIFECYCLE_RECONCILIATION.BATCH_SIZE,
+			]
 		);
 		const remaining =
 			USAGE_LIFECYCLE_RECONCILIATION.BATCH_SIZE - missingPeriods.length;
@@ -92,6 +111,7 @@ export class UsageDriftReconcilerService {
 			return missingPeriods.map(({ sandboxId }) => sandboxId);
 		}
 		const currentMode = usageModeSql('sandbox');
+		const driftedNotVisited = notVisited('period."sandboxId"', visited);
 		const driftedPeriods = await this.entityManager.execute<
 			DriftedSandboxRow[]
 		>(
@@ -101,6 +121,7 @@ export class UsageDriftReconcilerService {
 			 LEFT JOIN "sandbox_placement" placement
 				ON placement."sandboxId" = period."sandboxId" AND placement."releasedAt" IS NULL
 			 WHERE period."endAt" IS NULL
+			   ${driftedNotVisited.sql}
 			   AND (
 				sandbox.id IS NULL
 				OR ${currentMode.sql} IS DISTINCT FROM period.mode::text
@@ -118,7 +139,13 @@ export class UsageDriftReconcilerService {
 				)
 			   )
 			 LIMIT ?`,
-			[...currentMode.bindings, UsageMode.FULL, UsageMode.DISK, remaining]
+			[
+				...driftedNotVisited.bindings,
+				...currentMode.bindings,
+				UsageMode.FULL,
+				UsageMode.DISK,
+				remaining,
+			]
 		);
 		return [
 			...new Set(

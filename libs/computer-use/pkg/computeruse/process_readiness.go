@@ -22,6 +22,22 @@ import (
 	"net/http"
 )
 
+func unixSocketReadyProbe(path string) func() error {
+	return func() error {
+		ctx, cancel := context.WithTimeout(context.Background(), computerProbeDialTimeout)
+		defer cancel()
+		var dialer net.Dialer
+		connection, err := dialer.DialContext(ctx, "unix", path)
+		if err != nil {
+			return fmt.Errorf("socket %s is not ready: %w", path, err)
+		}
+		if err := connection.Close(); err != nil {
+			return fmt.Errorf("close readiness connection to %s: %w", path, err)
+		}
+		return nil
+	}
+}
+
 func httpReadyProbe(port string, currentCredential func() desktopCredential) func() error {
 	address := net.JoinHostPort(desktopLoopbackInterface, port)
 	url := "http://" + address + "/"

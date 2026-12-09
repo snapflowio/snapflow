@@ -107,6 +107,7 @@ export const SPOT_CHECK_ABORT = {
 	BASELINE_MISSING: 'baseline_missing',
 	CANARY_FAILED: 'canary_failed',
 	CANARY_UNMEASURED: 'canary_unmeasured',
+	PROGRESS_FAILED: 'progress_failed',
 } as const;
 
 export type SpotCheckFailure =

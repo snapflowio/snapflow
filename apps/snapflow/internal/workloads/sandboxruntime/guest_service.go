@@ -21,8 +21,9 @@ import (
 )
 
 const (
-	contentTypeHeader = "Content-Type"
-	jsonMediaType     = "application/json"
+	contentTypeHeader         = "Content-Type"
+	jsonMediaType             = "application/json"
+	maximumGuestResponseBytes = 1 << 20
 )
 
 func CallGuestService(
@@ -65,7 +66,14 @@ func CallGuestService(
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("the guest service returned HTTP %d", response.StatusCode)
 	}
-	if err := json.NewDecoder(response.Body).Decode(out); err != nil {
+	payload, err := io.ReadAll(io.LimitReader(response.Body, maximumGuestResponseBytes+1))
+	if err != nil {
+		return fmt.Errorf("read the guest service response: %w", err)
+	}
+	if len(payload) > maximumGuestResponseBytes {
+		return fmt.Errorf("the guest service response exceeds %d bytes", maximumGuestResponseBytes)
+	}
+	if err := json.Unmarshal(payload, out); err != nil {
 		return fmt.Errorf("decode the guest service response: %w", err)
 	}
 	return nil

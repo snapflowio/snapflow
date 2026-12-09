@@ -36,6 +36,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/snapflowio/microvm-go/internal/transfer"
+	"github.com/snapflowio/tunnel-go/reconnect"
 	"github.com/snapflowio/tunnel-go/stallwatch"
 )
 
@@ -134,33 +135,46 @@ func downloadAndExtractContext(
 	if err != nil {
 		return fmt.Errorf("build context URL: %w", err)
 	}
-	response, err := fetchContextArchive(ctx, target, config.Transfers)
+	archivePath, err := transfer.Retry(ctx, func() (string, error) {
+		return downloadContextArchive(ctx, target, filepath.Dir(root), expectedHash, config)
+	})
 	if err != nil {
 		return fmt.Errorf("download build context %s: %w", archive.Hash, err)
 	}
-	defer response.Body.Close()
+	defer os.Remove(archivePath)
+	return extractTarArchive(archivePath, root, config.WorkspaceGiB*units.GiB, config.MaxContextEntries)
+}
+
+func downloadContextArchive(ctx context.Context, target *url.URL, directory, expectedHash string, config Config) (_ string, returnErr error) {
+	response, err := fetchContextArchive(ctx, target, config.Transfers)
+	if err != nil {
+		return "", err
+	}
+	defer func() {
+		returnErr = errors.Join(returnErr, fileio.Close(response.Body, "build context response"))
+	}()
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf("download build context %s returned %s", archive.Hash, response.Status)
+		return "", transfer.ClassifyStatus(response, fmt.Errorf("object store returned %s", response.Status))
 	}
 	maxArchiveBytes := config.MaxContextArchiveMiB * bytesPerMiB
 	if response.ContentLength > maxArchiveBytes {
-		return fmt.Errorf("build context archive exceeds %d MiB limit", config.MaxContextArchiveMiB)
+		return "", reconnect.Permanent(fmt.Errorf("build context archive exceeds %d MiB limit", config.MaxContextArchiveMiB))
 	}
-	archivePath, actualHash, err := storeContextArchive(response.Body, filepath.Dir(root), maxArchiveBytes, config.MaxContextArchiveMiB)
+	archivePath, actualHash, err := storeContextArchive(response.Body, directory, maxArchiveBytes, config.MaxContextArchiveMiB)
 	if err != nil {
-		return err
+		return "", err
 	}
-	defer os.Remove(archivePath)
 	if actualHash != expectedHash {
-		return fmt.Errorf("build context checksum mismatch: expected %s got %s", expectedHash, actualHash)
+		mismatch := fmt.Errorf("build context checksum mismatch: expected %s got %s", expectedHash, actualHash)
+		return "", reconnect.Permanent(errors.Join(mismatch, os.Remove(archivePath)))
 	}
-	return extractTarArchive(archivePath, root, config.WorkspaceGiB*units.GiB, config.MaxContextEntries)
+	return archivePath, nil
 }
 
 func fetchContextArchive(ctx context.Context, target *url.URL, transfers transfer.Policy) (*http.Response, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 	if err != nil {
-		return nil, fmt.Errorf("create build context request: %w", err)
+		return nil, reconnect.Permanent(fmt.Errorf("create build context request: %w", err))
 	}
 	client := &http.Client{
 		Transport:     buildContextTransport(target, transfers),
@@ -193,7 +207,7 @@ func storeContextArchive(body io.Reader, directory string, maxArchiveBytes, maxA
 	case copyErr != nil:
 		storeErr = errors.Join(fmt.Errorf("write build context archive: %w", copyErr), closeErr)
 	case written > maxArchiveBytes:
-		storeErr = errors.Join(fmt.Errorf("build context archive exceeds %d MiB limit", maxArchiveMiB), closeErr)
+		storeErr = reconnect.Permanent(errors.Join(fmt.Errorf("build context archive exceeds %d MiB limit", maxArchiveMiB), closeErr))
 	case closeErr != nil:
 		storeErr = fmt.Errorf("close build context archive: %w", closeErr)
 	}

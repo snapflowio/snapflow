@@ -8,12 +8,13 @@
 package workload
 
 import (
-	"encoding/json"
 	"errors"
 	"strings"
+
+	"github.com/snapflowio/microvm-go/guest"
 )
 
-func recoverableStorageErrorPatterns() []string {
+func guestStorageProblemPatterns() []string {
 	return []string{
 		"no space left on device",
 		"storage limit",
@@ -21,40 +22,16 @@ func recoverableStorageErrorPatterns() []string {
 	}
 }
 
-type recoverableError struct {
-	ErrorReason string `json:"errorReason"`
-	Recoverable bool   `json:"recoverable"`
-}
-
-type recoverableFailure struct {
-	cause   error
-	payload string
-}
-
-func (failure *recoverableFailure) Error() string { return failure.payload }
-
-func (failure *recoverableFailure) Unwrap() error { return failure.cause }
-
-func IsRecoverable(reason string) bool {
-	reason = strings.ToLower(strings.TrimSpace(reason))
-	for _, pattern := range recoverableStorageErrorPatterns() {
-		if strings.Contains(reason, pattern) {
+func GuestStorageExhausted(err error) bool {
+	var problem *guest.ControlProblem
+	if !errors.As(err, &problem) {
+		return false
+	}
+	message := strings.ToLower(strings.TrimSpace(problem.Message))
+	for _, pattern := range guestStorageProblemPatterns() {
+		if strings.Contains(message, pattern) {
 			return true
 		}
 	}
 	return false
-}
-
-func FormatRecoverableError(err error) error {
-	if err == nil || !IsRecoverable(err.Error()) {
-		return err
-	}
-	payload, marshalErr := json.Marshal(recoverableError{
-		ErrorReason: err.Error(),
-		Recoverable: true,
-	})
-	if marshalErr != nil {
-		return errors.Join(err, marshalErr)
-	}
-	return &recoverableFailure{cause: err, payload: string(payload)}
 }

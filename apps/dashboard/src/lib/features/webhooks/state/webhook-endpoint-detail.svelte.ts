@@ -18,6 +18,10 @@ import {
 	keepPreviousData,
 } from '@tanstack/svelte-query';
 import {
+	cursorPageItems,
+	nextCursorPage,
+} from '#lib/api/client/cursor-pagination.ts';
+import {
 	allWebhookEndpointsQueryOptions,
 	resendWebhookDeliveryMutationOptions,
 	webhookDeliveriesInfiniteQueryOptions,
@@ -26,12 +30,12 @@ import type { HeaderAction } from '#lib/components/page/header-actions.ts';
 import {
 	CLEARED_DELIVERY_FILTERS,
 	DELIVERY_PARAM,
+	type DeliveryFilters,
 	type DeliveryStatusFilter,
 	deliveriesFiltered,
-	deliveryStatusFilterValue,
+	deliveryFilterQuery,
 	type EventFilter,
 	type HttpClassFilter,
-	matchesDeliveryFilters,
 	webhookDeliveriesSearchSchema,
 } from '#lib/features/webhooks/lib/webhook-display.ts';
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
@@ -44,16 +48,15 @@ const ENABLE_FIRST_REASON = 'Enable the endpoint to send a test event';
 
 function createDeliveriesQuery(
 	endpointId: () => string,
-	statusFilter: () => DeliveryStatusFilter
+	filters: () => DeliveryFilters
 ) {
 	return createInfiniteQuery(() => ({
 		...webhookDeliveriesInfiniteQueryOptions(
 			endpointId(),
-			deliveryStatusFilterValue(statusFilter())
+			deliveryFilterQuery(filters())
 		),
 		initialPageParam: { path: { endpointId: endpointId() } },
-		getNextPageParam: (lastPage: { nextCursor: string | null }) =>
-			lastPage.nextCursor ?? undefined,
+		getNextPageParam: nextCursorPage,
 		placeholderData: keepPreviousData,
 	}));
 }
@@ -91,11 +94,7 @@ export class WebhookEndpointDetail {
 		) ?? null
 	);
 	readonly deliveries: readonly WebhookDelivery[] = $derived.by(() =>
-		(
-			this.deliveriesQuery.data?.pages.flatMap((page) => page.items) ?? []
-		).filter((delivery) =>
-			matchesDeliveryFilters(delivery, this.httpFilter, this.eventFilter)
-		)
+		cursorPageItems(this.deliveriesQuery.data)
 	);
 	readonly panel = new OpenRowParam(
 		() => this.deliveries,
@@ -146,7 +145,7 @@ export class WebhookEndpointDetail {
 		this.#endpointId = endpointId;
 		this.deliveriesQuery = createDeliveriesQuery(
 			endpointId,
-			() => this.statusFilter
+			() => this.#params.current
 		);
 		this.resendMutation = createResendMutation(endpointId);
 		this.actions = new WebhookEndpointActions(

@@ -8,6 +8,10 @@
  */
 
 import {
+	SortDirection,
+	sortDirectionSchema,
+} from '@snapflow/schemas/common/enums/sort-direction.enum';
+import {
 	queryArray,
 	searchQuery,
 } from '@snapflow/schemas/common/fields/query.field';
@@ -22,6 +26,10 @@ import { RESOLUTION_REASON_MAXIMUM_LENGTH } from '../constants/verification-revi
 import type { VerificationReview } from '../entities/verification-review.entity';
 import { verificationReviewKindSchema } from '../enums/verification-review-kind.enum';
 import { verificationReviewOutcomeSchema } from '../enums/verification-review-outcome.enum';
+import {
+	VerificationReviewSortField,
+	verificationReviewSortFieldSchema,
+} from '../enums/verification-review-sort-field.enum';
 import { verificationReviewStateSchema } from '../enums/verification-review-state.enum';
 
 export const verificationReviewSchema = contract(
@@ -78,6 +86,12 @@ export const listVerificationReviewsQuerySchema = z.strictObject({
 	kinds: queryArray(verificationReviewKindSchema).meta({
 		description: 'Findings to include',
 	}),
+	sort: verificationReviewSortFieldSchema
+		.default(VerificationReviewSortField.OPENED_AT)
+		.meta({ description: 'Field to sort by' }),
+	order: sortDirectionSchema
+		.default(SortDirection.DESC)
+		.meta({ description: 'Direction to sort by' }),
 });
 
 export type ListVerificationReviewsQueryDto = z.output<

@@ -16,6 +16,7 @@ import {
 	sandboxLifecyclePolicyMutationOptions,
 } from '#lib/api/sandboxes/sandboxes.ts';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
+import { keyValueRecord } from '#lib/components/form/key-value-rows.ts';
 import {
 	formSubmitHandler,
 	submitMutation,
@@ -31,7 +32,6 @@ import {
 	EDIT_AUTO_DELETE_OPTIONS,
 	EDIT_AUTO_STOP_OPTIONS,
 	integer,
-	parseLabels,
 	positiveNumber,
 } from '#lib/features/sandboxes/lib/sandbox-configuration.ts';
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
@@ -77,7 +77,7 @@ function submitConfiguration(value: ConfigurationValues): Promise<boolean> {
 		);
 	}
 	return submitMutation(() =>
-		labels.mutateAsync({ labels: parseLabels(value.labels) })
+		labels.mutateAsync({ labels: keyValueRecord(value.labels) })
 	);
 }
 
@@ -151,9 +151,10 @@ const form = createAppForm(() => ({
 		{#if mode === 'labels'}
 			<form.AppField name="labels">
 				{#snippet children(field)}
-					<field.TextareaField
+					<field.KeyValueField
 						label="Labels"
-						placeholder={'environment=development\nteam=platform'}
+						keyPlaceholder="label"
+						valuePlaceholder="value"
 					/>
 				{/snippet}
 			</form.AppField>

@@ -32,7 +32,7 @@ func buildWorkloadEnv(cfg *guestconfig.Boot, secretEnv map[string]string) []stri
 		"SNAPFLOW_PROJECT_DIR": cfg.Workdir,
 	}
 	for key, value := range cfg.Env {
-		if strings.TrimSpace(key) == "" || strings.Contains(key, "=") {
+		if !validEnvironmentKey(key) {
 			continue
 		}
 		env[key] = value
@@ -50,7 +50,7 @@ func buildGuestEnv(runtimeEnv map[string]string) []string {
 		"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
 	}
 	for key, value := range runtimeEnv {
-		if strings.TrimSpace(key) == "" || strings.Contains(key, "=") {
+		if !validEnvironmentKey(key) {
 			continue
 		}
 		env[key] = value
@@ -100,4 +100,8 @@ func setProcessEnv(env []string) error {
 		}
 	}
 	return nil
+}
+
+func validEnvironmentKey(key string) bool {
+	return strings.TrimSpace(key) != "" && !strings.Contains(key, "=")
 }

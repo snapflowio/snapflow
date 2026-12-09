@@ -24,6 +24,8 @@ import type { LimitsNoticeEvent } from '../../organization/events/limits-notice.
 import type { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import type { SandboxPriceIncreaseScheduledEvent } from '../../sandbox/events/sandbox-price-increase-scheduled.event';
+import { UserAccessNoticeEvents } from '../../user/constants/user-access.constants';
+import type { UserAccessNoticeEvent } from '../../user/events/user-access-notice.event';
 import {
 	AbuseNoticeEvents,
 	HostNoticeEvents,
@@ -46,7 +48,7 @@ import type {
 
 async function enqueue(
 	manager: EntityManager,
-	payload: RealtimeOutboxPayload & { organizationId: string },
+	payload: RealtimeOutboxPayload,
 	deduplicationKey: string,
 	delaySeconds = 0
 ): Promise<void> {
@@ -146,6 +148,17 @@ export function enqueueCounterNoticeForward(
 		manager,
 		{ ...event, topic: AbuseNoticeEvents.FORWARD_COUNTER_NOTICE },
 		noticeKey(AbuseNoticeEvents.FORWARD_COUNTER_NOTICE, event.reportId)
+	);
+}
+
+export function enqueueUserAccessNotice(
+	manager: EntityManager,
+	event: UserAccessNoticeEvent
+): Promise<void> {
+	return enqueue(
+		manager,
+		{ ...event, topic: UserAccessNoticeEvents.NOTICE },
+		noticeKey(UserAccessNoticeEvents.NOTICE, event.kind, event.userId)
 	);
 }
 

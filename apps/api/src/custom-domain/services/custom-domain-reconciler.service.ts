@@ -25,14 +25,13 @@ import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provid
 import { NETWORKING_LIMITS } from '../../networking/constants/networking.constants';
 import { CustomDomain } from '../../networking/entities/custom-domain.entity';
 import { Exposure } from '../../networking/entities/exposure.entity';
-import { ExposureBackend } from '../../networking/entities/exposure-backend.entity';
 import {
 	CUSTOM_DOMAIN_STATE,
 	type CustomDomainState,
 } from '../../networking/enums/custom-domain-state.enum';
-import { EXPOSURE_BACKEND_STATE } from '../../networking/enums/exposure-backend-state.enum';
 import { ExposureReconciliationQueueService } from '../../networking/services/exposure/exposure-reconciliation-queue.service';
 import type { ManagedCustomHostname } from '../../networking/types/networking.types';
+import { findLiveActiveBackend } from '../../networking/utils/network-lock.util';
 import {
 	CUSTOM_DOMAIN_OWNED_ELSEWHERE,
 	CUSTOM_DOMAIN_OWNERSHIP_PENDING,
@@ -120,9 +119,14 @@ export class CustomDomainReconcilerService {
 
 	private async reconcileBatch(): Promise<void> {
 		await releaseUnverifiedCustomDomains(this.entityManager);
+		const now = await databaseNow(this.entityManager);
 		const domains = await dueCustomDomains(this.entityManager, {
+			validatingBefore: addMilliseconds(
+				now,
+				-CUSTOM_DOMAIN_RECONCILER.validatingRefreshMilliseconds
+			),
 			refreshBefore: addMilliseconds(
-				await databaseNow(this.entityManager),
+				now,
 				-CUSTOM_DOMAIN_RECONCILER.refreshMilliseconds
 			),
 			limit: CUSTOM_DOMAIN_RECONCILER.batchSize,
@@ -167,12 +171,11 @@ export class CustomDomainReconcilerService {
 			return;
 		}
 		const now = await databaseNow(this.entityManager);
-		const activeBackend = await this.entityManager.findOne(ExposureBackend, {
-			exposureId: domain.exposureId,
-			exposureGeneration: exposure.generation,
-			state: EXPOSURE_BACKEND_STATE.ACTIVE,
-			leaseExpiresAt: { $gt: now },
-		});
+		const activeBackend = await findLiveActiveBackend(
+			this.entityManager,
+			exposure,
+			now
+		);
 		if (!activeBackend) {
 			await this.deferDomain(domain.id, generation);
 			return;

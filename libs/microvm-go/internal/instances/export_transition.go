@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -36,8 +35,10 @@ import (
 )
 
 const (
-	imageExportDiskPrefix = "image-export-disk:"
-	exportResumeTimeout   = 30 * time.Second
+	imageExportDiskPrefix    = "image-export-disk:"
+	exportSnapshotDiskPrefix = "image-export-snapshot:"
+	exportSnapshotName       = "portable-export"
+	exportResumeTimeout      = 30 * time.Second
 )
 
 type exportCapture struct {
@@ -170,6 +171,12 @@ func (m *Manager) captureQuiescedExportMetadata(
 	ctx context.Context,
 	metadata instancestore.Record,
 ) (instancestore.Record, func() error, error) {
+	snapshotID := uuid.NewString()
+	reservation, err := m.reserveExportSnapshotDisk(ctx, snapshotID, metadata)
+	if err != nil {
+		return instancestore.Record{}, nil, err
+	}
+	defer reservation.Finish()
 	if err := m.quiesceGuestForSnapshot(ctx, &metadata); err != nil {
 		return instancestore.Record{}, nil, err
 	}
@@ -182,8 +189,7 @@ func (m *Manager) captureQuiescedExportMetadata(
 		return instancestore.Record{}, nil, errors.Join(err, resumeErr)
 	}
 
-	snapshotID := uuid.NewString()
-	_, snapshotErr := m.snapshots.Store().CreateStoppedWithID(ctx, snapshotID, metadata, "portable-export")
+	snapshotErr := m.createExportSnapshot(ctx, snapshotID, metadata)
 	resumeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), exportResumeTimeout)
 	resumeErr := m.resumeSnapshotSource(resumeCtx, &metadata)
 	cancel()
@@ -200,10 +206,37 @@ func (m *Manager) captureStoppedExportMetadata(
 	metadata instancestore.Record,
 ) (instancestore.Record, func() error, error) {
 	snapshotID := uuid.NewString()
-	if _, err := m.snapshots.Store().CreateStoppedWithID(ctx, snapshotID, metadata, "portable-export"); err != nil {
+	reservation, err := m.reserveExportSnapshotDisk(ctx, snapshotID, metadata)
+	if err != nil {
+		return instancestore.Record{}, nil, err
+	}
+	defer reservation.Finish()
+	if err := m.createExportSnapshot(ctx, snapshotID, metadata); err != nil {
 		return instancestore.Record{}, nil, errors.Join(err, m.deleteTemporaryExportSnapshot(snapshotID))
 	}
 	return m.temporaryExportMetadata(metadata, snapshotID)
+}
+
+func (m *Manager) reserveExportSnapshotDisk(ctx context.Context, snapshotID string, metadata instancestore.Record) (*admission.Reservation, error) {
+	overlay, err := os.Stat(metadata.OverlayDisk)
+	if err != nil {
+		return nil, fmt.Errorf("inspect the overlay disk to capture: %w", err)
+	}
+	reservation, err := m.templates.ReserveDisk(ctx, exportSnapshotDiskPrefix+snapshotID, admission.Footprint(0, 0, admission.DiskGiB(overlay.Size()), 0))
+	if err != nil {
+		return nil, fmt.Errorf("reserve disk for the export snapshot: %w", err)
+	}
+	return reservation, nil
+}
+
+func (m *Manager) createExportSnapshot(ctx context.Context, snapshotID string, metadata instancestore.Record) error {
+	if _, err := m.snapshots.Store().CreateStoppedWithID(ctx, snapshotID, metadata, exportSnapshotName); err != nil {
+		return err
+	}
+	if err := m.admission.SampleDisk(); err != nil {
+		m.logger.WarnContext(ctx, "could not resample machine disk usage after the export snapshot", "error", err)
+	}
+	return nil
 }
 
 func (m *Manager) temporaryExportMetadata(
@@ -211,7 +244,7 @@ func (m *Manager) temporaryExportMetadata(
 	snapshotID string,
 ) (instancestore.Record, func() error, error) {
 	exportMetadata := metadata
-	exportMetadata.OverlayDisk = filepath.Join(m.paths.SnapshotPayloadDir(snapshotID), "overlay.raw")
+	exportMetadata.OverlayDisk = m.snapshots.Store().PayloadOverlay(snapshotID)
 	cleanup := func() error {
 		return m.deleteTemporaryExportSnapshot(snapshotID)
 	}
@@ -296,11 +329,22 @@ func (m *Manager) prepareImageExporter(ctx context.Context, id string, source in
 	metadata.RootfsDisk = source.RootfsDisk
 	metadata.OverlayDisk = m.paths.InstanceOverlay(id)
 	metadata.AdditionalDiskQuota = overlayGiB
-	if err := filecopy.File(ctx, source.OverlayDisk, metadata.OverlayDisk); err != nil {
-		return instancestore.Record{}, fmt.Errorf("clone overlay disk for the image exporter: %w", err)
+	if err := moveExportOverlay(ctx, source.OverlayDisk, metadata.OverlayDisk); err != nil {
+		return instancestore.Record{}, fmt.Errorf("move overlay disk to the image exporter: %w", err)
 	}
 	if err := m.writeUtilityConfig(metadata, guestconfig.InitModeImageExport); err != nil {
 		return instancestore.Record{}, err
 	}
 	return metadata, nil
+}
+
+func moveExportOverlay(ctx context.Context, captured, target string) error {
+	renameErr := os.Rename(captured, target)
+	if renameErr == nil {
+		return nil
+	}
+	if err := filecopy.File(ctx, captured, target); err != nil {
+		return errors.Join(renameErr, err)
+	}
+	return nil
 }

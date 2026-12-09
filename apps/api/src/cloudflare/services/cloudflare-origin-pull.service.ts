@@ -19,7 +19,10 @@ import {
 	ORIGIN_PULL_CERTIFICATE_STATUS,
 	ORIGIN_PULL_RECONCILER,
 } from '../constants/origin-pull.constants';
-import { cloudflareRequest } from '../utils/cloudflare-request.util';
+import {
+	CLOUDFLARE_PERMISSION,
+	cloudflareRequest,
+} from '../utils/cloudflare-request.util';
 import {
 	isUsableOriginPullCertificate,
 	type OriginPullCertificate,
@@ -29,8 +32,6 @@ import {
 	type CloudflareZoneConnection,
 	CloudflareZoneService,
 } from './cloudflare-zone.service';
-
-const SSL_PERMISSION = 'SSL and Certificates:Edit';
 
 const issuedCertificateSchema = z.object({
 	data: z.object({
@@ -105,7 +106,7 @@ export class CloudflareOriginPullService {
 		zoneName,
 	}: CloudflareZoneConnection): Promise<OriginPullCertificate[]> {
 		return cloudflareRequest(
-			SSL_PERMISSION,
+			CLOUDFLARE_PERMISSION.SSL_EDIT,
 			`list the authenticated origin pull certificates of ${zoneName}`,
 			async () => {
 				const certificates: OriginPullCertificate[] = [];
@@ -127,7 +128,7 @@ export class CloudflareOriginPullService {
 	}: CloudflareZoneConnection): Promise<OriginPullCertificate> {
 		const issued = await this.issue();
 		const uploaded = await cloudflareRequest(
-			SSL_PERMISSION,
+			CLOUDFLARE_PERMISSION.SSL_EDIT,
 			`upload an authenticated origin pull certificate to ${zoneName}`,
 			() =>
 				client.originTLSClientAuth.zoneCertificates.create({
@@ -182,14 +183,14 @@ export class CloudflareOriginPullService {
 		zoneName,
 	}: CloudflareZoneConnection): Promise<void> {
 		const settings = await cloudflareRequest(
-			SSL_PERMISSION,
+			CLOUDFLARE_PERMISSION.SSL_EDIT,
 			`read the authenticated origin pull setting of ${zoneName}`,
 			() => client.originTLSClientAuth.settings.get({ zone_id: zoneId }),
 			zoneName
 		);
 		if (settings.enabled) return;
 		await cloudflareRequest(
-			SSL_PERMISSION,
+			CLOUDFLARE_PERMISSION.SSL_EDIT,
 			`enable authenticated origin pulls on ${zoneName}`,
 			() =>
 				client.originTLSClientAuth.settings.update({
@@ -218,7 +219,7 @@ export class CloudflareOriginPullService {
 			}
 			const certificateId = certificate.id;
 			await cloudflareRequest(
-				SSL_PERMISSION,
+				CLOUDFLARE_PERMISSION.SSL_EDIT,
 				`delete a superseded authenticated origin pull certificate of ${zoneName}`,
 				() =>
 					client.originTLSClientAuth.zoneCertificates.delete(certificateId, {

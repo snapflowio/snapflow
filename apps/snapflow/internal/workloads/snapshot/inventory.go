@@ -14,12 +14,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
-	maximumReportedSnapshots   = 192
-	maximumReportBytes         = 96 * 1024
+	inventorySchema            = "MachineSnapshotInventory"
+	inventorySnapshotsProperty = "snapshots"
 	reportEnvelopeAllowance    = 256
 	snapshotSeparatorAllowance = 2
 )
@@ -49,7 +50,7 @@ func (store *Store) Inventory() (*apiclient.MachineSnapshotInventory, bool, erro
 		snapshots = append(snapshots, observedSnapshot(ref, current))
 	}
 	slices.SortFunc(snapshots, store.reportOrderLocked)
-	bounded, err := withinReportLimits(snapshots)
+	bounded, err := withinReportLimits(snapshots, store.reportedLimit)
 	if err != nil {
 		return nil, false, err
 	}
@@ -68,7 +69,7 @@ func (store *Store) reportOrderLocked(left, right apiclient.ObservedSnapshot) in
 	}
 }
 
-func withinReportLimits(snapshots []apiclient.ObservedSnapshot) ([]apiclient.ObservedSnapshot, error) {
+func withinReportLimits(snapshots []apiclient.ObservedSnapshot, limit int) ([]apiclient.ObservedSnapshot, error) {
 	size := reportEnvelopeAllowance
 	for index, snapshot := range snapshots {
 		encoded, err := json.Marshal(snapshot)
@@ -76,7 +77,7 @@ func withinReportLimits(snapshots []apiclient.ObservedSnapshot) ([]apiclient.Obs
 			return nil, fmt.Errorf("encode snapshot %s inventory: %w", snapshot.Ref, err)
 		}
 		size += len(encoded) + snapshotSeparatorAllowance
-		if index == maximumReportedSnapshots || size > maximumReportBytes {
+		if index == limit || size > control.ReportBodyBudget {
 			return snapshots[:index], nil
 		}
 	}

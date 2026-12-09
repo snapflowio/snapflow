@@ -10,7 +10,10 @@
 import { containsPattern } from '../../common/utils/pagination/like-pattern.util';
 import type { ResourceShapeFields } from '../../common/values/resource-shape.value';
 import type { Continent } from '../../location/enums/continent.enum';
-import type { LocationConstraint } from '../../location/types/geo-location.types';
+import type {
+	GeoPoint,
+	LocationConstraint,
+} from '../../location/types/geo-location.types';
 import {
 	constrainedContinents,
 	constrainedCountries,
@@ -19,8 +22,11 @@ import {
 import type { GpuType } from '../../machine/enums/gpu-type.enum';
 import { MachineRuntimeFeature } from '../../machine/enums/machine-runtime-feature.enum';
 import { MachineState } from '../../machine/enums/machine-state.enum';
+import { MINIMUM_VALUE_PRICE_MICRO_USD } from '../constants/marketplace.constants';
+import { HOURS_PER_BILLING_MONTH } from '../constants/pricing.constants';
 import { ListingState } from '../enums/listing-state.enum';
 import { ListingVisibility } from '../enums/listing-visibility.enum';
+import { MachineBrowseSort } from '../enums/machine-browse-sort.enum';
 import type { MachineCategory } from '../enums/machine-category.enum';
 import { MachineTier } from '../enums/machine-tier.enum';
 import {
@@ -89,7 +95,13 @@ export interface MachineBrowseFilter {
 	minimumGpuMemoryGiB?: number;
 	search?: string;
 	machineId?: string;
+	order?: MachineBrowseOrder;
 	limit: number;
+}
+
+export interface MachineBrowseOrder {
+	sort: MachineBrowseSort;
+	origin: GeoPoint | null;
 }
 
 export interface MachineBrowseQuery {
@@ -107,6 +119,8 @@ const RELIABILITY_SQL = 'COALESCE(assessment."reliabilityBasisPoints", 0)';
 const READABLE_GPU_TYPE_SQL = `replace(machine."gpuType", '_', ' ')`;
 
 const READABLE_CONTINENT_SQL = `replace(machine.continent::text, '_', ' ')`;
+
+const UNORDERED: Condition = { sql: '', bindings: [] };
 
 export function publicListingCondition(): Condition {
 	return {
@@ -211,6 +225,73 @@ function optionalConditions(filter: MachineBrowseFilter): Condition[] {
 	return conditions;
 }
 
+function performanceSql(shape: ResourceShapeFields): string {
+	return shape.gpu > 0
+		? 'machine."gpuTflops"'
+		: 'COALESCE(machine."cpuScorePerVcpu", 0)';
+}
+
+function hourlyPriceSql(filter: MachineBrowseFilter): Condition {
+	return {
+		sql: `(CASE WHEN machine."organizationId" = ? THEN 0
+			ELSE (card."vcpuHourMicroUsd" * ? + card."memoryGibHourMicroUsd" * ? + card."gpuHourMicroUsd" * ?) * ?
+				+ card."diskGibMonthMicroUsd" * ? END)`,
+		bindings: [
+			filter.customerOrganizationId,
+			filter.shape.cpu,
+			filter.shape.memoryGiB,
+			filter.shape.gpu,
+			Number(HOURS_PER_BILLING_MONTH),
+			filter.shape.diskGiB,
+		],
+	};
+}
+
+function distanceSql(origin: GeoPoint): Condition {
+	return {
+		sql: `asin(sqrt(power(sin(radians(machine.latitude - ?) / 2), 2)
+			+ cos(radians(?)) * cos(radians(machine.latitude))
+			* power(sin(radians(machine.longitude - ?) / 2), 2)))`,
+		bindings: [origin.latitude, origin.latitude, origin.longitude],
+	};
+}
+
+function candidateOrder(
+	filter: MachineBrowseFilter,
+	{ sort, origin }: MachineBrowseOrder
+): Condition {
+	switch (sort) {
+		case MachineBrowseSort.VALUE: {
+			const price = hourlyPriceSql(filter);
+			return {
+				sql: `(${performanceSql(filter.shape)} * ${RELIABILITY_SQL})::numeric / GREATEST(${price.sql}, ?) DESC NULLS LAST,`,
+				bindings: [...price.bindings, Number(MINIMUM_VALUE_PRICE_MICRO_USD)],
+			};
+		}
+		case MachineBrowseSort.PRICE: {
+			const price = hourlyPriceSql(filter);
+			return { sql: `${price.sql} ASC NULLS LAST,`, bindings: price.bindings };
+		}
+		case MachineBrowseSort.RELIABILITY:
+			return { sql: `${RELIABILITY_SQL} DESC,`, bindings: [] };
+		case MachineBrowseSort.PERFORMANCE:
+			return { sql: `${performanceSql(filter.shape)} DESC,`, bindings: [] };
+		case MachineBrowseSort.NEWEST:
+			return {
+				sql: 'COALESCE(machine."listedSince", machine."createdAt") DESC,',
+				bindings: [],
+			};
+		case MachineBrowseSort.NEAREST: {
+			if (!origin) return UNORDERED;
+			const distance = distanceSql(origin);
+			return {
+				sql: `${distance.sql} ASC NULLS LAST,`,
+				bindings: distance.bindings,
+			};
+		}
+	}
+}
+
 export function machineBrowseQuery(
 	filter: MachineBrowseFilter
 ): MachineBrowseQuery {
@@ -237,6 +318,7 @@ export function machineBrowseQuery(
 		},
 		...optionalConditions(filter),
 	];
+	const order = filter.order ? candidateOrder(filter, filter.order) : UNORDERED;
 	return {
 		sql: `SELECT machine.id AS machine_id, machine.name,
 				machine.country, machine.continent, machine.city,
@@ -275,12 +357,13 @@ export function machineBrowseQuery(
 			LEFT JOIN machine_price_card card ON card.id = listing."currentPriceCardId"
 			LEFT JOIN machine_assessment assessment ON assessment."machineId" = machine.id
 			WHERE ${conditions.map((condition) => condition.sql).join('\n AND ')}
-			ORDER BY machine.id ASC
+			ORDER BY ${order.sql} machine.id ASC
 			LIMIT ?`,
 		bindings: [
 			...host.bindings,
 			...workload.bindings,
 			...conditions.flatMap((condition) => condition.bindings),
+			...order.bindings,
 			filter.limit,
 		],
 	};

@@ -22,3 +22,20 @@ export const registrySchema = contract(
 );
 
 export type Registry = z.input<typeof registrySchema>;
+
+export const jobRegistriesSchema = contract(
+	'JobRegistries',
+	z
+		.object({
+			target: registrySchema.optional(),
+			cache: registrySchema.optional(),
+			source: registrySchema.optional(),
+			destination: registrySchema.optional(),
+		})
+		.meta({
+			description:
+				'Fresh credentials for the registries of a running job, keyed by the role each registry plays in its payload',
+		})
+);
+
+export type JobRegistries = z.input<typeof jobRegistriesSchema>;

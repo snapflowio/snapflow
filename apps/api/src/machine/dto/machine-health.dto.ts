@@ -8,6 +8,7 @@
  */
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { MACHINE_OFFER_LIMITS } from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
 import * as z from 'zod';
 import {
 	nonnegativeInteger,
@@ -38,29 +39,45 @@ const machineReadinessSchema = contract(
 	})
 );
 
+const MAXIMUM_USAGE_PERCENTAGE = 100;
+const usagePercentage = z.number().min(0).max(MAXIMUM_USAGE_PERCENTAGE);
+const cpuCores = z
+	.number()
+	.nonnegative()
+	.max(MACHINE_OFFER_LIMITS.MAXIMUM_VCPUS);
+const diskGiB = z
+	.number()
+	.nonnegative()
+	.max(MACHINE_OFFER_LIMITS.MAXIMUM_DISK_GIB);
+
 const machineHealthMetricsSchema = contract(
 	'MachineHealthMetrics',
 	z.strictObject({
-		currentCpuUsagePercentage: z
-			.number()
-			.meta({ description: 'Current CPU usage percentage', example: 45.5 }),
-		currentMemoryUsagePercentage: z
-			.number()
-			.meta({ description: 'Current memory usage percentage', example: 60.2 }),
-		currentDiskUsagePercentage: z
-			.number()
-			.meta({ description: 'Current disk usage percentage', example: 35.8 }),
-		currentAllocatedCpu: z
-			.number()
-			.meta({ description: 'Currently allocated CPU cores', example: 8 }),
+		currentCpuUsagePercentage: usagePercentage.meta({
+			description: 'Current CPU usage percentage',
+			example: 45.5,
+		}),
+		currentMemoryUsagePercentage: usagePercentage.meta({
+			description: 'Current memory usage percentage',
+			example: 60.2,
+		}),
+		currentDiskUsagePercentage: usagePercentage.meta({
+			description: 'Current disk usage percentage',
+			example: 35.8,
+		}),
+		currentAllocatedCpu: cpuCores.meta({
+			description: 'Currently allocated CPU cores',
+			example: 8,
+		}),
 		currentAllocatedMemoryMiB: nonnegativeInteger.meta({
 			description: MACHINE_DESCRIPTIONS.allocatedMemoryMiB,
 			example: MACHINE_EXAMPLES.allocatedMemoryMiB,
 		}),
-		currentAllocatedDiskGiB: z
-			.number()
-			.meta({ description: 'Currently allocated disk in GiB', example: 100 }),
-		currentSupportCpu: z.number().nonnegative().meta({
+		currentAllocatedDiskGiB: diskGiB.meta({
+			description: 'Currently allocated disk in GiB',
+			example: 100,
+		}),
+		currentSupportCpu: cpuCores.meta({
 			description:
 				'CPU cores the machine holds outside sandboxes, such as for image builders',
 			example: 2,
@@ -70,7 +87,7 @@ const machineHealthMetricsSchema = contract(
 				'Memory in MiB the machine holds outside sandboxes, such as for image builders',
 			example: 4352,
 		}),
-		currentSupportDiskGiB: z.number().nonnegative().meta({
+		currentSupportDiskGiB: diskGiB.meta({
 			description:
 				'Disk in GiB the machine holds outside sandboxes: image builders and their build disks, image caches and volumes',
 			example: 40,
@@ -83,7 +100,7 @@ const machineHealthMetricsSchema = contract(
 			description: 'Number of started sandboxes',
 			example: 10,
 		}),
-		cpu: z.number().meta({
+		cpu: cpuCores.meta({
 			description: 'Total CPU cores on the machine',
 			example: MACHINE_EXAMPLES.cpu,
 		}),
@@ -99,7 +116,7 @@ const machineHealthMetricsSchema = contract(
 			description: MACHINE_DESCRIPTIONS.vcpuGranularity,
 			example: MACHINE_EXAMPLES.vcpuGranularity,
 		}),
-		diskGiB: z.number().meta({
+		diskGiB: diskGiB.meta({
 			description:
 				'Disk capacity in GiB the machine offers and admits workloads against',
 			example: MACHINE_EXAMPLES.diskGiB,

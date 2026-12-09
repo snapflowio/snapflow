@@ -12,10 +12,7 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
-import {
-	SECONDS_PER_DAY,
-	SECONDS_PER_MINUTE,
-} from '@snapflow/schemas/common/constants/time.constants';
+import { SECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import Redis from 'ioredis';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
@@ -40,6 +37,11 @@ import {
 	ARCHIVE_ON_SILENT_MACHINE_SQL,
 	PENDING_ON_UNAVAILABLE_MACHINE_SQL,
 } from '../queries/sandbox-sync.query';
+import {
+	KEYSET_ORDER,
+	pageAfterCursor,
+	sandboxesAfterCursor,
+} from '../utils/keyset-batch.util';
 import { SandboxManager } from './sandbox.manager';
 
 const STATE_SYNC_MACHINE_CURSOR_KEY = 'sync-states-machine-cursor';
@@ -55,8 +57,6 @@ const UNAVAILABLE_MACHINE_SYNC_LOCK_KEY =
 	'sync-pending-on-unavailable-machines';
 const UNAVAILABLE_MACHINE_SYNC_LOCK_TTL_SECONDS = 60;
 const UNASSIGNED_MACHINE_LOCK_SUFFIX = 'unassigned';
-const SANDBOX_CURSOR_KEY_SUFFIX = ':sandbox-cursor';
-const SANDBOX_CURSOR_TTL_SECONDS = SECONDS_PER_DAY;
 const FIRST_SANDBOX_CURSOR = '';
 const STATE_SYNC_EXCLUDED_STATES: readonly SandboxState[] = [
 	SandboxState.RESTORING,
@@ -132,7 +132,8 @@ export class SandboxSyncScheduler {
 			UNAVAILABLE_MACHINE_SYNC_LOCK_TTL_SECONDS,
 			async () => {
 				const limit = SANDBOX_WORKER_LIMITS.stateSyncPerMachineBatchSize;
-				const rows = await this.pageAfterCursor(
+				const rows = await pageAfterCursor(
+					this.redis,
 					UNAVAILABLE_MACHINE_SYNC_LOCK_KEY,
 					limit,
 					(after) =>
@@ -210,29 +211,6 @@ export class SandboxSyncScheduler {
 		return machineIds;
 	}
 
-	private async pageAfterCursor<Row extends { id: string }>(
-		bucketKey: string,
-		limit: number,
-		fetch: (after: string | null) => Promise<Row[]>
-	): Promise<Row[]> {
-		const cursorKey = `${bucketKey}${SANDBOX_CURSOR_KEY_SUFFIX}`;
-		const cursor = await this.redis.get(cursorKey);
-		let page = await fetch(cursor);
-		if (page.length === 0 && cursor) page = await fetch(null);
-		const last = page.at(-1);
-		if (last && page.length >= limit) {
-			await this.redis.set(
-				cursorKey,
-				last.id,
-				'EX',
-				SANDBOX_CURSOR_TTL_SECONDS
-			);
-		} else {
-			await this.redis.del(cursorKey);
-		}
-		return page;
-	}
-
 	private async syncMachineSandboxes(
 		machineLockKey: string,
 		lockTtlSeconds: number,
@@ -243,18 +221,17 @@ export class SandboxSyncScheduler {
 			machineLockKey,
 			lockTtlSeconds,
 			async () => {
-				const sandboxes = await this.pageAfterCursor(
+				const sandboxes = await pageAfterCursor(
+					this.redis,
 					machineLockKey,
 					limit,
 					(after) =>
 						this.entityManager.find(
 							Sandbox,
-							after === null
-								? where
-								: { $and: [where, { id: { $gt: after } }] },
+							sandboxesAfterCursor(where, after),
 							{
 								fields: ['id'],
-								orderBy: { id: QueryOrder.ASC },
+								orderBy: KEYSET_ORDER,
 								limit,
 							}
 						)

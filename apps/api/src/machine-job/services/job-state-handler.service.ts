@@ -9,19 +9,14 @@
 
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { DiscoveryService } from '@nestjs/core';
+import { TERMINAL_JOB_STATUSES } from '../constants/job-execution.constants';
 import { JobProjector } from '../decorators/job-projector.decorator';
 import type { Job } from '../entities/job.entity';
-import { JobStatus } from '../enums/job-status.enum';
 import type { JobType } from '../enums/job-type.enum';
 import type {
 	JobProjection,
 	JobTypeProjector,
 } from '../types/job-projection.types';
-
-const TERMINAL_JOB_STATUSES: ReadonlySet<JobStatus> = new Set([
-	JobStatus.COMPLETED,
-	JobStatus.FAILED,
-]);
 
 @Injectable()
 export class JobStateHandlerService implements OnModuleInit {

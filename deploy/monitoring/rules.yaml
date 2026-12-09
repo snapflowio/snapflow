@@ -66,6 +66,40 @@ spec:
           annotations:
             summary: "{{ $labels.cronjob }} has never succeeded"
             description: "The backup job {{ $labels.cronjob }} in {{ $labels.namespace }} has existed for over 26 hours without a single successful run."
+        - alert: SnapflowRestoreDrillFailed
+          expr: |
+            max by (namespace) (
+              kube_job_created{namespace="snapflow", job_name=~"postgres-restore-drill-.*"}
+                and on (namespace, job_name) (kube_job_failed{namespace="snapflow", condition="true"} == 1)
+            )
+              > on (namespace) (
+                max by (namespace) (kube_cronjob_status_last_successful_time{namespace="snapflow", cronjob="postgres-restore-drill"})
+                  or on (namespace) (0 * max by (namespace) (kube_cronjob_info{namespace="snapflow", cronjob="postgres-restore-drill"}))
+              )
+          labels:
+            severity: critical
+          annotations:
+            summary: "The latest Postgres restore drill failed"
+            description: "A postgres-restore-drill Job failed after the last successful drill, so restoring from the locked vault copy is unproven. Read the failed Job's logs and fix the restore before the next disaster recovery needs it."
+        - alert: SnapflowRestoreDrillStale
+          expr: |
+            time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{namespace="snapflow", cronjob="postgres-restore-drill"}) > 32 * 86400
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "The Postgres restore drill has not succeeded for over 32 days"
+            description: "postgres-restore-drill runs monthly. Its last success is older than 32 days, so a run was skipped or failed; check the CronJob and its Jobs."
+        - alert: SnapflowRestoreDrillNeverSucceeded
+          expr: |
+            (time() - kube_cronjob_created{namespace="snapflow", cronjob="postgres-restore-drill"} > 32 * 86400)
+              unless on (namespace, cronjob) kube_cronjob_status_last_successful_time
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "The Postgres restore drill has never succeeded"
+            description: "postgres-restore-drill has existed for over 32 days without a single successful run, so restoring from the locked vault copy is unproven."
         - alert: K3sEtcdSnapshotStale
           expr: |
             (

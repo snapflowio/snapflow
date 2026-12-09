@@ -33,7 +33,7 @@ const (
 	diskReservePercent      = 10
 )
 
-func DetectCapacity(dataDir string) (Resources, error) {
+func DetectCapacity(dataDir string, claimedDiskBytes uint64) (Resources, error) {
 	if strings.TrimSpace(dataDir) == "" {
 		return Resources{}, fmt.Errorf("data directory is required")
 	}
@@ -48,7 +48,9 @@ func DetectCapacity(dataDir string) (Resources, error) {
 	if err := unix.Statfs(dataDir, &disk); err != nil {
 		return Resources{}, err
 	}
-	diskBytes := admittableDiskBytes(uint64(disk.Bavail)*uint64(disk.Bsize), uint64(disk.Blocks)*uint64(disk.Bsize))
+	filesystemBytes := uint64(disk.Blocks) * uint64(disk.Bsize)
+	ledgerBytes := min(uint64(disk.Bavail)*uint64(disk.Bsize)+claimedDiskBytes, filesystemBytes)
+	diskBytes := admittableDiskBytes(ledgerBytes, filesystemBytes)
 	return Resources{CPUVCPUs: int64(runtime.NumCPU()), MemoryMiB: admittableMemoryMiB(memoryBytes), DiskGiB: maxOneGiB(diskBytes)}, nil
 }
 

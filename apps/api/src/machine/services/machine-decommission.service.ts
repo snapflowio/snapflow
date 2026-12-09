@@ -114,8 +114,15 @@ export class MachineDecommissionService {
 			);
 			return;
 		}
-		await this.machineAdministration.decommission(machineId);
+		const decommissioned =
+			await this.machineAdministration.decommission(machineId);
 		await this.redis.del(checkKey);
+		if (!decommissioned) {
+			this.logger.debug(
+				`Machine ${machineId} changed before its decommission, skipped it`
+			);
+			return;
+		}
 		this.logger.log(
 			`Machine ${machineId} decommissioned after ${MACHINE_DECOMMISSION_CHECK.DRAINING_CHECKS_REQUIRED} successful draining checks`
 		);

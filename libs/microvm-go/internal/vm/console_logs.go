@@ -51,7 +51,11 @@ func (l *Launcher) trimConsoleLogs(listInstanceIDs func() ([]string, error)) err
 	}
 	var failures []error
 	for _, instanceID := range instanceIDs {
-		for _, path := range []string{l.paths.InstanceAppLog(instanceID), l.paths.InstanceVMMLog(instanceID)} {
+		for _, path := range []string{
+			l.paths.InstanceAppLog(instanceID),
+			l.paths.InstanceVMMLog(instanceID),
+			l.paths.InstanceVMMEvents(instanceID),
+		} {
 			if err := guestlog.Trim(path, consoleLogMaxBytes, consoleLogKeepBytes); err != nil {
 				failures = append(failures, err)
 			}

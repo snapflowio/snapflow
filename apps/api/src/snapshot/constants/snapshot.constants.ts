@@ -7,7 +7,31 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { SnapshotState } from '../enums/snapshot-state.enum';
+
 export const SNAPSHOT_GPU_LIMITS = {
 	MAXIMUM_GPUS: 1,
 	GPU_TYPE_PREFERENCES: 1,
 } as const;
+
+export const SNAPSHOT_PUBLISHING_STATES: readonly SnapshotState[] = [
+	SnapshotState.PULLING,
+	SnapshotState.BUILDING,
+];
+
+export const SNAPSHOT_CREATING_STATES: readonly SnapshotState[] = [
+	SnapshotState.PENDING,
+	...SNAPSHOT_PUBLISHING_STATES,
+];
+
+export const SNAPSHOT_REMOVABLE_STATES: readonly SnapshotState[] =
+	Object.values(SnapshotState).filter(
+		(state) => state !== SnapshotState.REMOVING
+	);
+
+export const SNAPSHOT_DEACTIVATABLE_STATES: readonly SnapshotState[] =
+	SNAPSHOT_REMOVABLE_STATES.filter(
+		(state) =>
+			state !== SnapshotState.CAPTURING &&
+			!SNAPSHOT_CREATING_STATES.includes(state)
+	);

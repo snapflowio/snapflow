@@ -16,6 +16,7 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apivalidation"
 )
 
 const drainTimeout = time.Minute
@@ -49,7 +50,11 @@ type Manager struct {
 	workers   *workerPool
 }
 
-func NewManager(deps ManagerDependencies) *Manager {
+func NewManager(deps ManagerDependencies) (*Manager, error) {
+	statusLimit, err := apivalidation.MaximumItems(statusReportSchema, statusReportStatusProperty)
+	if err != nil {
+		return nil, err
+	}
 	logger := slog.Default().With(slog.String("component", "sandbox_convergence"))
 	service := &Manager{
 		log: logger, client: deps.Client, desired: deps.DesiredState, runtime: deps.Runtime, converger: deps.Converger, snapshots: deps.Snapshots, meter: deps.Meter,
@@ -58,9 +63,9 @@ func NewManager(deps ManagerDependencies) *Manager {
 	service.reporter = &statusReporter{
 		log: logger, client: deps.Client, runtime: deps.Runtime, records: service.records,
 		activity: service.activity, local: deps.LocalRuntimes, document: service.currentDocument,
-		trigger: make(chan struct{}, 1),
+		trigger: make(chan struct{}, 1), limit: statusLimit,
 	}
-	return service
+	return service, nil
 }
 
 func (manager *Manager) Run(ctx context.Context) error {

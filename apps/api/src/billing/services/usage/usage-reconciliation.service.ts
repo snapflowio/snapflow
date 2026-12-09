@@ -14,6 +14,7 @@ import {
 } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { scopedAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { MACHINE_USAGE_RECONCILIATION_DEADLINE_MILLISECONDS } from '../../../machine/constants/machine-usage.constants';
@@ -38,6 +39,8 @@ import { attestUsageWindow } from '../../utils/evidence/usage-attestation.util';
 import { BillingEvidenceBundleService } from '../evidence/billing-evidence-bundle.service';
 import { UsageBillingService } from './usage-billing.service';
 
+type ReconcileCursor = Pick<SandboxBillableUsage, 'id' | 'nextReconcileAt'>;
+
 @Injectable()
 export class UsageReconciliationService {
 	private readonly logger = new Logger(UsageReconciliationService.name);
@@ -52,29 +55,51 @@ export class UsageReconciliationService {
 	async reconcilePending(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
 			const observedAt = await databaseNow(this.entityManager);
-			const candidates = await this.entityManager.find(
-				SandboxBillableUsage,
-				{
-					evidenceStatus: BillingEvidenceStatus.PENDING,
-					evidenceHeldAt: null,
-					nextReconcileAt: { $lte: observedAt },
-				},
-				{
-					fields: ['id'],
-					orderBy: { nextReconcileAt: 'ASC', id: 'ASC' },
-					limit: USAGE_RECONCILIATION.BATCH_SIZE,
+			let after: ReconcileCursor | null = null;
+			for (;;) {
+				scopedAbortSignal()?.throwIfAborted();
+				const candidates: ReconcileCursor[] = await this.entityManager.find(
+					SandboxBillableUsage,
+					{
+						evidenceStatus: BillingEvidenceStatus.PENDING,
+						evidenceHeldAt: null,
+						nextReconcileAt: { $lte: observedAt },
+						...(after && {
+							$or: [
+								{ nextReconcileAt: { $gt: after.nextReconcileAt } },
+								{
+									nextReconcileAt: after.nextReconcileAt,
+									id: { $gt: after.id },
+								},
+							],
+						}),
+					},
+					{
+						fields: ['id', 'nextReconcileAt'],
+						orderBy: { nextReconcileAt: 'ASC', id: 'ASC' },
+						limit: USAGE_RECONCILIATION.BATCH_SIZE,
+					}
+				);
+				const last = candidates.at(-1);
+				const next: ReconcileCursor | undefined = last && {
+					id: last.id,
+					nextReconcileAt: last.nextReconcileAt,
+				};
+				for (const candidate of candidates) {
+					try {
+						await this.reconcile(candidate.id);
+					} catch (error) {
+						this.logger.error(
+							`Failed to reconcile billable usage ${candidate.id}`,
+							error
+						);
+						await this.deferAfterFailure(candidate.id);
+					}
 				}
-			);
-			for (const candidate of candidates) {
-				try {
-					await this.reconcile(candidate.id);
-				} catch (error) {
-					this.logger.error(
-						`Failed to reconcile billable usage ${candidate.id}`,
-						error
-					);
-					await this.deferAfterFailure(candidate.id);
+				if (!next || candidates.length < USAGE_RECONCILIATION.BATCH_SIZE) {
+					return;
 				}
+				after = next;
 			}
 		});
 	}

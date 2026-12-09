@@ -46,18 +46,19 @@ func newScopeLimiter(limits scopeLimits) *scopeLimiter {
 func (limiter *scopeLimiter) acquire(
 	source netip.Addr,
 	scope Scope,
+	perSource bool,
 ) (*Permit, bool) {
 	if !limiter.acquireGlobal(scope.Interactive) {
 		return nil, false
 	}
-	if !limiter.acquireScopes(source, scope) {
+	if !limiter.acquireScopes(source, scope, perSource) {
 		limiter.releaseGlobal(scope.Interactive)
 		return nil, false
 	}
 	limiter.active.Add(1)
 	return &Permit{
 		release: func() {
-			limiter.releaseScopes(source, scope)
+			limiter.releaseScopes(source, scope, perSource)
 			limiter.releaseGlobal(scope.Interactive)
 			limiter.active.Add(-1)
 		},
@@ -90,33 +91,42 @@ func (limiter *scopeLimiter) releaseGlobal(interactive bool) {
 	}
 }
 
-func (limiter *scopeLimiter) acquireScopes(source netip.Addr, scope Scope) bool {
-	if !limiter.perSource.acquire(source) {
+func (limiter *scopeLimiter) acquireScopes(source netip.Addr, scope Scope, perSource bool) bool {
+	if perSource && !limiter.perSource.acquire(source) {
 		return false
 	}
-	if !limiter.perOwner.acquire(scope.Owner) {
+	if limiter.acquireTargets(scope) {
+		return true
+	}
+	if perSource {
 		limiter.perSource.release(source)
+	}
+	return false
+}
+
+func (limiter *scopeLimiter) acquireTargets(scope Scope) bool {
+	if !limiter.perOwner.acquire(scope.Owner) {
 		return false
 	}
 	if !limiter.perRoute.acquire(scope.Route) {
 		limiter.perOwner.release(scope.Owner)
-		limiter.perSource.release(source)
 		return false
 	}
 	if !limiter.perBinding.acquire(scope.Binding) {
 		limiter.perRoute.release(scope.Route)
 		limiter.perOwner.release(scope.Owner)
-		limiter.perSource.release(source)
 		return false
 	}
 	return true
 }
 
-func (limiter *scopeLimiter) releaseScopes(source netip.Addr, scope Scope) {
+func (limiter *scopeLimiter) releaseScopes(source netip.Addr, scope Scope, perSource bool) {
 	limiter.perBinding.release(scope.Binding)
 	limiter.perRoute.release(scope.Route)
 	limiter.perOwner.release(scope.Owner)
-	limiter.perSource.release(source)
+	if perSource {
+		limiter.perSource.release(source)
+	}
 }
 
 func (limiter *scopeLimiter) headroom() int64 {

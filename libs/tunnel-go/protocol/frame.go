@@ -24,25 +24,15 @@ import (
 	"github.com/snapflowio/tunnel-go/streamio"
 )
 
-const (
-	MaxControlFrameBytes   = 64 * 1024
-	MaxHeartbeatFrameBytes = 1024 * 1024
-)
+const MaxControlFrameBytes = 64 * 1024
 
 func WriteFrame[T any](writer io.Writer, value T) error {
-	return WriteFrameLimit(writer, value, MaxControlFrameBytes)
-}
-
-func WriteFrameLimit[T any](writer io.Writer, value T, limit uint32) error {
-	if limit == 0 {
-		return errors.New("control frame limit is required")
-	}
 	payload, err := json.Marshal(value)
 	if err != nil {
 		return fmt.Errorf("encode control frame: %w", err)
 	}
-	if len(payload) == 0 || uint64(len(payload)) > uint64(limit) {
-		return fmt.Errorf("control frame size %d is outside 1-%d", len(payload), limit)
+	if len(payload) == 0 || len(payload) > MaxControlFrameBytes {
+		return fmt.Errorf("control frame size %d is outside 1-%d", len(payload), MaxControlFrameBytes)
 	}
 	var length [4]byte
 	binary.BigEndian.PutUint32(length[:], uint32(len(payload)))
@@ -56,23 +46,16 @@ func WriteFrameLimit[T any](writer io.Writer, value T, limit uint32) error {
 }
 
 func ReadFrame[T any](reader io.Reader, destination *T) error {
-	return ReadFrameLimit(reader, destination, MaxControlFrameBytes)
-}
-
-func ReadFrameLimit[T any](reader io.Reader, destination *T, limit uint32) error {
 	if destination == nil {
 		return errors.New("control frame destination is required")
-	}
-	if limit == 0 {
-		return errors.New("control frame limit is required")
 	}
 	var length [4]byte
 	if _, err := io.ReadFull(reader, length[:]); err != nil {
 		return fmt.Errorf("read control frame length: %w", err)
 	}
 	size := binary.BigEndian.Uint32(length[:])
-	if size == 0 || size > limit {
-		return fmt.Errorf("control frame size %d is outside 1-%d", size, limit)
+	if size == 0 || size > MaxControlFrameBytes {
+		return fmt.Errorf("control frame size %d is outside 1-%d", size, MaxControlFrameBytes)
 	}
 	payload := make([]byte, size)
 	if _, err := io.ReadFull(reader, payload); err != nil {

@@ -22,6 +22,7 @@ const (
 	FailurePlatformBundleMount       FailureCode = "PLATFORM_BUNDLE_MOUNT_FAILED"
 	FailurePlatformComponentNotFound FailureCode = "PLATFORM_COMPONENT_NOT_FOUND"
 	FailurePlatformComponentNotExec  FailureCode = "PLATFORM_COMPONENT_NOT_EXECUTABLE"
+	FailureNetworkConfiguration      FailureCode = "GUEST_NETWORK_CONFIGURATION_FAILED"
 )
 
 type Failure struct {

@@ -18,6 +18,7 @@ import {
 	IPV6_HOST_BRACKETS,
 	type IpFamily,
 	LOCAL_HOSTNAME,
+	LOOPBACK_NETWORKS,
 	NON_PUBLIC_HOSTNAME_SUFFIXES,
 	NON_PUBLIC_NETWORKS,
 } from '../constants/ip-network.constants';
@@ -35,6 +36,7 @@ export function networkBlockList(networks: readonly IpNetwork[]): BlockList {
 }
 
 const NON_PUBLIC_ADDRESSES = networkBlockList(NON_PUBLIC_NETWORKS);
+const LOOPBACK_ADDRESSES = networkBlockList(LOOPBACK_NETWORKS);
 const GLOBAL_UNICAST_IPV6_ADDRESSES = networkBlockList([
 	GLOBAL_UNICAST_IPV6_NETWORK,
 ]);
@@ -121,4 +123,11 @@ export function isPublicIpAddress(address: string): boolean {
 		family !== IP_FAMILY.V6 ||
 		GLOBAL_UNICAST_IPV6_ADDRESSES.check(address, family)
 	);
+}
+
+export function isLoopbackHostname(hostname: string): boolean {
+	const normalized = hostname.replace(IPV6_HOST_BRACKETS, '').toLowerCase();
+	if (normalized === LOCAL_HOSTNAME) return true;
+	const family = ipFamily(normalized);
+	return family !== undefined && LOOPBACK_ADDRESSES.check(normalized, family);
 }

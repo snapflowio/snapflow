@@ -25,6 +25,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
@@ -63,12 +64,13 @@ func Run() error {
 	if err != nil {
 		return services.shutdown(err)
 	}
+	oomKills := recordOOMKillBaseline()
 	exitCode, workloadStarted, runErr := runSandboxLifecycle(services.ctx, cfg, prepared, children, bootStarted, time.Now())
 	if err := services.close(runErr); err != nil {
 		return err
 	}
 	if workloadStarted {
-		reportWorkloadExit(exitCode, cfg.GuestInit.GenerationID)
+		reportWorkloadExit(exitCode, cfg.GuestInit.GenerationID, oomKills)
 	}
 	Poweroff(exitCode)
 	return nil
@@ -92,7 +94,7 @@ func prepareRoot(bootStarted time.Time, cfg *guestconfig.Boot, injectedFile []by
 		return err
 	}
 	if err := runBootPhase(bootStarted, bootPhaseNetwork, func() error { return configureNetwork(cfg) }); err != nil {
-		Log("network setup failed: %v", err)
+		return guest.NewFailure(guest.FailureNetworkConfiguration, "guest network could not be configured", err)
 	}
 	if err := mountGuestFilesystems(bootStarted, cfg); err != nil {
 		return err

@@ -25,8 +25,11 @@ import ChipModalError from '#lib/components/ui/chip-modal/chip-modal-error.svelt
 import ChipModalField from '#lib/components/ui/chip-modal/chip-modal-field.svelte';
 import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
+import Notice from '#lib/components/ui/notice.svelte';
+import FullAddress from '#lib/features/wallet/components/full-address.svelte';
 import WalletFeeReview from '#lib/features/wallet/components/wallet-fee-review.svelte';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
+import { TRACKING_CLOSE_HINT } from '#lib/features/wallet/lib/wallet-transaction.ts';
 import { UsdcSend } from '#lib/features/wallet/state/usdc-send.svelte.ts';
 import type { UserWalletState } from '#lib/features/wallet/state/user-wallet.svelte.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
@@ -63,7 +66,6 @@ watch(
 );
 
 function close(): void {
-	if (send.mutation.isPending) return;
 	open = false;
 }
 
@@ -86,11 +88,10 @@ function submit(event: SubmitEvent): void {
 <ChipModal
 	bind:open
 	srTitle="Send USDC"
-	dismissDisabled={send.mutation.isPending}
-	hasUnsavedInput={dirty}
+	hasUnsavedInput={dirty && !send.mutation.isPending}
 	onsubmit={submit}
 >
-	<ChipModalHeader onClose={close} closeDisabled={send.mutation.isPending}>
+	<ChipModalHeader onClose={close}>
 		<span class="flex items-center gap-1.5">
 			Send USDC
 			<InfoTooltip content={SEND_INFO} />
@@ -103,12 +104,16 @@ function submit(event: SubmitEvent): void {
 				second owner can recover it.
 			</p>
 		{:else if reviewing && send.feeMicroUsd !== null}
-			<WalletFeeReview feeMicroUsd={send.feeMicroUsd}>
-				<KeyValueRow
-					align="end"
-					label="To"
-					value={shortAddress(send.recipient.trim())}
+			{#if send.checksummedRecipient}
+				<FullAddress label="To" address={send.checksummedRecipient} />
+			{/if}
+			{#if send.lookalike}
+				<Notice
+					tone="error"
+					title={`This address looks like ${shortAddress(send.lookalike)} but is different. Check every character.`}
 				/>
+			{/if}
+			<WalletFeeReview feeMicroUsd={send.feeMicroUsd}>
 				{#if send.units !== null}
 					<KeyValueRow
 						align="end"
@@ -158,6 +163,11 @@ function submit(event: SubmitEvent): void {
 			cancelLabel={reviewing ? 'Back' : 'Cancel'}
 			cancelDisabled={send.mutation.isPending}
 		>
+			{#snippet leadingContent()}
+				{#if send.mutation.isPending}
+					<span class="text-(--text-muted) text-xs">{TRACKING_CLOSE_HINT}</span>
+				{/if}
+			{/snippet}
 			{#snippet primaryAction()}
 				<Chip
 					type="submit"

@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
@@ -50,7 +49,7 @@ func machineIOFailed() Classification {
 }
 
 func guestStorageExhausted() Classification {
-	return Classification{Code: apiclient.JobErrorCodeGuestNotReady, Phase: apiclient.JobLifecyclePhaseWorkload}
+	return Classification{Code: apiclient.JobErrorCodeGuestStorageExhausted, Phase: apiclient.JobLifecyclePhaseWorkload}
 }
 
 func tenantImageInvalid() Classification {
@@ -199,8 +198,7 @@ func Classify(err error) Classification {
 	if IsTenantInput(err) {
 		return tenantImageInvalid()
 	}
-	var problem *guest.ControlProblem
-	if errors.As(err, &problem) && IsRecoverable(problem.Message) {
+	if GuestStorageExhausted(err) {
 		return guestStorageExhausted()
 	}
 	var coded errorCoder

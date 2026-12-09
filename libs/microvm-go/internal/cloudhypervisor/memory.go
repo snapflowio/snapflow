@@ -73,7 +73,6 @@ func (p MemoryPolicy) GuestMemory(transparentHugePages bool) GuestMemoryConfig {
 		EnableBalloon:        true,
 		FreePageReporting:    true,
 		DeflateOnOOM:         true,
-		FreePageHinting:      true,
 		TransparentHugePages: transparentHugePages,
 	}
 }

@@ -44,6 +44,10 @@ import type { ExposurePolicy } from '../types/networking.types';
 	expression: '"generation" > 0',
 })
 @Check({
+	name: 'CHK_sandbox_exposure_dns_attempt',
+	expression: '"dnsAttempt" >= 0',
+})
+@Check({
 	name: 'CHK_sandbox_exposure_kind',
 	expression: NETWORKING_DATABASE_CHECK.exposureKind,
 })
@@ -275,6 +279,22 @@ export class Exposure {
 		nullable: true,
 	})
 	managedDnsDeletedAt: Date | null;
+
+	@Property({
+		type: 'integer',
+		columnType: 'integer',
+		fieldName: 'dnsAttempt',
+		default: 0,
+	})
+	dnsAttempt: number = 0;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'dnsRetryAt',
+		nullable: true,
+	})
+	dnsRetryAt: Date | null;
 
 	@Property({
 		type: 'datetime',

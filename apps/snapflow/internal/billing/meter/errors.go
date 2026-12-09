@@ -9,4 +9,7 @@ package meter
 
 import "errors"
 
-var ErrUnreportableReading = errors.New("usage reading cannot be reported")
+var (
+	ErrUnreportableReading = errors.New("usage reading cannot be reported")
+	errReadingUndelivered  = errors.New("a usage reading was not delivered")
+)

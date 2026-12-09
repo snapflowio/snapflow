@@ -77,6 +77,7 @@ export {
 	type ChannelTerms,
 	channelIdOf,
 	hashVoucher,
+	recoverVoucherSigner,
 	type Voucher,
 	voucherTypedData,
 } from './voucher.js';

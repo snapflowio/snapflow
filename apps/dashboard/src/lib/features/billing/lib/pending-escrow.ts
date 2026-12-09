@@ -14,18 +14,21 @@ import {
 	PendingDepositStage,
 	PendingWithdrawalChangeKind,
 } from '@snapflow/api-client';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
+import type { Chain } from 'viem';
 import type {
 	StatusRingShape,
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
 
-const SETTLEMENT_BLOCK_SECONDS = 2;
+export type BlockTimeMilliseconds = Chain['blockTime'];
+
 export const ESCROW_LAG_NOTICE_BLOCKS = 150;
 
 export interface LocalEscrowChange {
 	transactionHash: string;
 	amount: bigint;
-	blockNumber: bigint;
+	blockNumber: bigint | null;
 }
 
 export interface LocalEscrowActivity {
@@ -146,13 +149,22 @@ function sameHash(left: string, right: string): boolean {
 	return left.toLowerCase() === right.toLowerCase();
 }
 
-function remainingSeconds(confirmations: number, required: number): number {
-	return Math.max(0, required - confirmations) * SETTLEMENT_BLOCK_SECONDS;
+function remainingSeconds(
+	confirmations: number,
+	required: number,
+	blockTime: BlockTimeMilliseconds
+): number | null {
+	if (blockTime === undefined) return null;
+	return (
+		(Math.max(0, required - confirmations) * blockTime) /
+		MILLISECONDS_PER_SECOND
+	);
 }
 
 function depositRows(
 	api: EscrowPendingChanges | undefined,
-	local: LocalEscrowActivity
+	local: LocalEscrowActivity,
+	blockTime: BlockTimeMilliseconds
 ): PendingDepositRow[] {
 	const seen = api?.deposits ?? [];
 	const observed: PendingDepositRow[] = seen.map((deposit) => ({
@@ -164,7 +176,8 @@ function depositRows(
 		transactionHash: deposit.transactionHash,
 		etaSeconds: remainingSeconds(
 			deposit.confirmations,
-			deposit.requiredConfirmations
+			deposit.requiredConfirmations,
+			blockTime
 		),
 	}));
 	const sent: PendingDepositRow[] = local.deposits
@@ -250,10 +263,14 @@ function withdrawalRow(
 export function pendingEscrowRows(
 	account: EscrowAccount,
 	api: EscrowPendingChanges | undefined,
-	local: LocalEscrowActivity
+	local: LocalEscrowActivity,
+	blockTime: BlockTimeMilliseconds
 ): PendingEscrowRow[] {
 	const withdrawal = withdrawalRow(account, api, local);
-	return [...depositRows(api, local), ...(withdrawal ? [withdrawal] : [])];
+	return [
+		...depositRows(api, local, blockTime),
+		...(withdrawal ? [withdrawal] : []),
+	];
 }
 
 export function escrowIndexingDelayed(

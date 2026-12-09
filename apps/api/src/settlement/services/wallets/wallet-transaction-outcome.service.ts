@@ -62,9 +62,17 @@ export class WalletTransactionOutcomeService {
 		walletState: SafeWalletState | null
 	): Promise<void> {
 		if (!settlement.walletTransactionId || walletState === null) return;
-		const transaction = await manager.findOneOrFail(WalletTransaction, {
-			id: settlement.walletTransactionId,
-		});
+		const transaction = await manager.findOneOrFail(
+			WalletTransaction,
+			{ id: settlement.walletTransactionId },
+			{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
+		if (
+			transaction.status !== WalletTransactionStatus.SENT ||
+			transaction.transactionHash !== settlement.transactionHash
+		) {
+			return;
+		}
 		switch (settlement.status) {
 			case SettlementTransactionStatus.SUCCEEDED:
 				transaction.feePaidMicroUsd = transaction.feeMicroUsd;

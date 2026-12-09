@@ -58,9 +58,11 @@ import {
 import { MachineHostSettings } from './machine-host-settings.embeddable';
 import { MachineReport } from './machine-report.embeddable';
 
+export const MACHINE_NAME_UNIQUE_CONSTRAINT = 'UQ_machine_organization_name';
+
 @Entity({ tableName: 'machine' })
 @Unique({
-	name: 'UQ_machine_organization_name',
+	name: MACHINE_NAME_UNIQUE_CONSTRAINT,
 	properties: ['organizationId', 'name'],
 })
 @Index({

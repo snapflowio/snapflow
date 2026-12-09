@@ -19,6 +19,7 @@ import {
 import { publishWebhook } from '../../webhook/utils/webhook-publish.util';
 import { SnapshotEvents } from '../constants/snapshot-events.constants';
 import { Snapshot } from '../entities/snapshot.entity';
+import type { SnapshotState } from '../enums/snapshot-state.enum';
 import { SnapshotCreatedEvent } from '../events/snapshot-created.event';
 import { SnapshotRemovedEvent } from '../events/snapshot-removed.event';
 import { SnapshotStateUpdatedEvent } from '../events/snapshot-state-updated.event';
@@ -64,11 +65,22 @@ export class SnapshotRepository {
 		);
 	}
 
+	update(
+		id: string,
+		change: { updateData: Partial<Snapshot>; from?: undefined }
+	): Promise<Snapshot>;
+	update(
+		id: string,
+		change: { updateData: Partial<Snapshot>; from: readonly SnapshotState[] }
+	): Promise<Snapshot | null>;
 	async update(
 		id: string,
-		{ updateData }: { updateData: Partial<Snapshot> }
-	): Promise<Snapshot> {
-		const { snapshot, previousState } = await this.entityManager.transactional(
+		{
+			updateData,
+			from,
+		}: { updateData: Partial<Snapshot>; from?: readonly SnapshotState[] }
+	): Promise<Snapshot | null> {
+		const updated = await this.entityManager.transactional(
 			async (manager) => {
 				const current = await manager.findOne(
 					Snapshot,
@@ -77,6 +89,7 @@ export class SnapshotRepository {
 				);
 				if (!current) throw new SnapshotNotFoundException(id);
 				const lockedState = current.state;
+				if (from && !from.includes(lockedState)) return null;
 				Object.assign(current, updateData);
 				current.updatedAt = new Date();
 				const publication = snapshotStateWebhook(current, {
@@ -87,10 +100,11 @@ export class SnapshotRepository {
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
+		if (!updated) return null;
 
-		this.emitUpdateEvents(snapshot, previousState);
+		this.emitUpdateEvents(updated.snapshot, updated.previousState);
 
-		return snapshot;
+		return updated.snapshot;
 	}
 
 	async removeManyAndFlush(snapshots: readonly Snapshot[]): Promise<void> {

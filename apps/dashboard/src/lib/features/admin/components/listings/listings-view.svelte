@@ -27,6 +27,11 @@ import {
 	adminListingsInfiniteQueryOptions,
 	updateMachineTierMutationOptions,
 } from '#lib/api/admin/listings.ts';
+import {
+	CURSOR_PAGE_SIZE,
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import PanelSection from '#lib/components/detail/panel-section.svelte';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
@@ -57,10 +62,7 @@ import {
 	adminFilterOptions,
 } from '#lib/features/admin/lib/admin-filters.ts';
 import {
-	ADMIN_PAGE_SIZE,
 	ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
-	adminCursorPages,
-	adminPageItems,
 	copyId,
 } from '#lib/features/admin/lib/admin-list.ts';
 import { adminTableError } from '#lib/features/admin/lib/admin-load-error.ts';
@@ -126,18 +128,18 @@ const controls = new AdminListControls(params, {
 });
 const listingsQuery = createInfiniteQuery(() => ({
 	...adminListingsInfiniteQueryOptions({
-		limit: ADMIN_PAGE_SIZE,
+		limit: CURSOR_PAGE_SIZE,
 		query: params.current.q.trim() || undefined,
 		tiers: params.current.tier,
 		flags: params.current.flags,
 	}),
-	...adminCursorPages,
+	...cursorPages,
 	placeholderData: keepPreviousData,
 }));
 const updateTier = createMutation(() => updateMachineTierMutationOptions());
 let editing = $state.raw<AdminListing | null>(null);
 
-const listings = $derived(adminPageItems(listingsQuery.data));
+const listings = $derived(cursorPageItems(listingsQuery.data));
 const listingsById = $derived(
 	new Map(listings.map((listing) => [listing.machineId, listing]))
 );

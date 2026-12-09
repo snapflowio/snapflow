@@ -97,8 +97,6 @@ func (m *Manager) Build(ctx context.Context, request microvm.BuildRequest) (reco
 		return images.Record{}, err
 	}
 	defer m.release()
-	buildCtx, cancel := context.WithTimeout(ctx, m.config.Timeout)
-	defer cancel()
 
 	startedAt := time.Now()
 	phases := buildPhases{}
@@ -110,7 +108,7 @@ func (m *Manager) Build(ctx context.Context, request microvm.BuildRequest) (reco
 	if err != nil {
 		return images.Record{}, err
 	}
-	if err := PrepareContext(buildCtx, workspace.context, request, m.config); err != nil {
+	if err := PrepareContext(ctx, workspace.context, request, m.config); err != nil {
 		return images.Record{}, err
 	}
 	credentials, err := newRegistryCredentials(request.SourceRegistries, cache)
@@ -123,10 +121,10 @@ func (m *Manager) Build(ctx context.Context, request microvm.BuildRequest) (reco
 	}
 	phases.context = time.Since(startedAt)
 	job := buildJob{workspace: workspace, request: request, cache: cache, credentials: credentials, daemonConfig: daemonConfig}
-	if err := m.runBuild(ctx, buildCtx, job, &phases); err != nil {
+	if err := m.runBuild(ctx, job, &phases); err != nil {
 		return images.Record{}, err
 	}
-	record, err = m.importOutput(buildCtx, workspace, request, &phases)
+	record, err = m.importOutput(ctx, workspace, request, &phases)
 	if err != nil {
 		return images.Record{}, err
 	}
@@ -143,10 +141,10 @@ type buildJob struct {
 	daemonConfig []byte
 }
 
-func (m *Manager) runBuild(ctx, buildCtx context.Context, job buildJob, phases *buildPhases) error {
+func (m *Manager) runBuild(ctx context.Context, job buildJob, phases *buildPhases) error {
 	acquiredAt := time.Now()
 	live := m.openLiveBuildLog(logReference(job.request))
-	lease, err := m.awaitBuilder(buildCtx, job, live)
+	lease, err := m.awaitBuilder(ctx, job, live)
 	if err != nil {
 		m.closeLiveBuildLog(ctx, job, live)
 		return m.writeFailedBuildLogs(ctx, job, buildLog{builder: builderLogsOf(err)}, err)
@@ -156,12 +154,14 @@ func (m *Manager) runBuild(ctx, buildCtx context.Context, job buildJob, phases *
 	phases.vm = lease.builder.phases
 	phases.daemonReady = lease.builder.readyTime
 	solvedAt := time.Now()
-	progress, solveErr := solve(buildCtx, lease.client(), job, live)
+	solveCtx, cancelSolve := context.WithTimeout(ctx, m.config.Timeout)
+	progress, solveErr := solve(solveCtx, lease.client(), job, live)
+	cancelSolve()
 	m.closeLiveBuildLog(ctx, job, live)
 	phases.solve = time.Since(solvedAt)
 	phases.progress = progress
 	m.releaseDisk(lease.builder.id)
-	lease.finish(buildCtx, solveErr)
+	lease.finish(ctx, solveErr)
 	result := buildLog{progress: progress}
 	if solveErr != nil {
 		result.builder = readLogs(m.config.Paths, lease.builder.id)

@@ -22,6 +22,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/reconnect"
+	"golang.org/x/sync/errgroup"
 )
 
 const (
@@ -156,7 +157,19 @@ func (reporter *Reporter) report(ctx context.Context, sample bool) bool {
 		return false
 	}
 	if sample {
-		forEachParallel(ctx, sampleParallelism, placements, func(placement apiclient.MachineReportablePlacement) {
+		reporter.samplePlacements(ctx, placements)
+	}
+	return reporter.deliverPending(ctx, placements)
+}
+
+func (reporter *Reporter) samplePlacements(ctx context.Context, placements []apiclient.MachineReportablePlacement) {
+	var group errgroup.Group
+	group.SetLimit(sampleParallelism)
+	for _, placement := range placements {
+		if ctx.Err() != nil {
+			break
+		}
+		group.Go(func() error {
 			if err := reporter.readPlacement(ctx, placement); err != nil && ctx.Err() == nil {
 				reporter.log.WarnContext(
 					ctx,
@@ -166,9 +179,12 @@ func (reporter *Reporter) report(ctx context.Context, sample bool) bool {
 					"error", err,
 				)
 			}
+			return nil
 		})
 	}
-	return reporter.deliverPending(ctx, placements)
+	if err := group.Wait(); err != nil {
+		reporter.log.WarnContext(ctx, "Failed to sample sandbox usage", "error", err)
+	}
 }
 
 func (reporter *Reporter) readPlacement(ctx context.Context, placement apiclient.MachineReportablePlacement) error {

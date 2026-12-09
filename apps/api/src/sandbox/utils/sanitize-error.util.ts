@@ -7,39 +7,22 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { z } from 'zod';
+import { HttpException } from '@nestjs/common';
+import { truncateErrorMessage } from '../../common/utils/error/truncate-error-message.util';
+import type { Job } from '../../machine-job/entities/job.entity';
+import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
+import { SYNC_INTERNAL_ERROR_REASON } from '../constants/errors-for-recovery.constants';
 
-const SandboxErrorSchema = z.object({
-	recoverable: z.boolean(),
-	errorReason: z.string(),
-});
-
-const ErrorWithMessageSchema = z.object({ message: z.string().min(1) });
-
-type SanitizedSandboxError = z.infer<typeof SandboxErrorSchema>;
-
-function parseJson(text: string): unknown {
-	try {
-		return JSON.parse(text);
-	} catch {
-		return undefined;
-	}
+export function sanitizeSandboxError(error: unknown): string {
+	return error instanceof HttpException
+		? truncateErrorMessage(error.message)
+		: SYNC_INTERNAL_ERROR_REASON;
 }
 
-export function sanitizeSandboxError(error: unknown): SanitizedSandboxError {
-	if (typeof error === 'string') {
-		const structured = SandboxErrorSchema.safeParse(parseJson(error));
-		return structured.success
-			? structured.data
-			: { recoverable: false, errorReason: error };
-	}
-	const structured = SandboxErrorSchema.safeParse(error);
-	if (structured.success) {
-		return structured.data;
-	}
-	const withMessage = ErrorWithMessageSchema.safeParse(error);
-	if (withMessage.success) {
-		return sanitizeSandboxError(withMessage.data.message);
-	}
-	return { recoverable: false, errorReason: String(error) };
+export function isRecoverableJobFailure(
+	job: Pick<Job, 'executionResult'>
+): boolean {
+	return (
+		job.executionResult?.errorCode === JobErrorCode.GUEST_STORAGE_EXHAUSTED
+	);
 }

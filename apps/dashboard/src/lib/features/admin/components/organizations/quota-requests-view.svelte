@@ -24,6 +24,11 @@ import {
 	decideQuotaIncreaseRequestMutationOptions,
 	quotaIncreaseRequestsInfiniteQueryOptions,
 } from '#lib/api/admin/quota-increase-requests.ts';
+import {
+	CURSOR_PAGE_SIZE,
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import PanelSection from '#lib/components/detail/panel-section.svelte';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
@@ -47,18 +52,14 @@ import {
 	TIME_COLUMN,
 } from '#lib/features/admin/lib/admin-columns.ts';
 import { adminFilter } from '#lib/features/admin/lib/admin-filters.ts';
-import {
-	ADMIN_PAGE_SIZE,
-	adminCursorPages,
-	adminPageItems,
-	copyId,
-} from '#lib/features/admin/lib/admin-list.ts';
+import { adminServerSort, copyId } from '#lib/features/admin/lib/admin-list.ts';
 import { adminTableError } from '#lib/features/admin/lib/admin-load-error.ts';
 import {
 	isPendingRequest,
 	QUOTA_REQUEST_CLEARED_FILTERS,
 	QUOTA_REQUEST_EMPTY_MESSAGES,
 	QUOTA_REQUEST_FILTER_KEYS,
+	QUOTA_REQUEST_SORT_FIELDS,
 	QUOTA_REQUEST_SORT_OPTIONS,
 	QUOTA_REQUEST_STATUS_OPTIONS,
 	quotaRequestsSearchSchema,
@@ -101,10 +102,15 @@ const controls = new AdminListControls(params, {
 const pendingOnly = $derived(showsPendingRequestsOnly(params.current.status));
 const requestsQuery = createInfiniteQuery(() => ({
 	...quotaIncreaseRequestsInfiniteQueryOptions({
-		limit: ADMIN_PAGE_SIZE,
+		limit: CURSOR_PAGE_SIZE,
 		status: pendingOnly ? QuotaIncreaseRequestStatus.Pending : undefined,
+		...adminServerSort(
+			QUOTA_REQUEST_SORT_FIELDS,
+			params.current.sort,
+			params.current.dir
+		),
 	}),
-	...adminCursorPages,
+	...cursorPages,
 	placeholderData: keepPreviousData,
 }));
 const decide = createMutation(() =>
@@ -112,7 +118,7 @@ const decide = createMutation(() =>
 );
 let reviewing = $state.raw<AdminQuotaIncreaseRequest | null>(null);
 
-const loaded = $derived(adminPageItems(requestsQuery.data));
+const loaded = $derived(cursorPageItems(requestsQuery.data));
 const requests = $derived(
 	loaded.filter((request) =>
 		matchesSearch(controls.search.value, [
@@ -329,6 +335,7 @@ function requestRowActions(requestId: string): ResourceRowAction[] {
 			`Quota request of ${request.organizationName ?? request.organizationId}`}
 		sort={controls.sort}
 		sortConfig={controls.sortConfig}
+		sortedByServer
 		selectedRowId={panel.openId}
 		isLoading={requestsQuery.isLoading}
 		isFetching={requestsQuery.isRefetching}

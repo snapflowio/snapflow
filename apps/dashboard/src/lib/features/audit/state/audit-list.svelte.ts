@@ -10,6 +10,10 @@
 import type { AuditLog } from '@snapflow/api-client';
 import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
 import { auditLogsInfiniteQueryOptions } from '#lib/api/audit.ts';
+import {
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import type { ResourceQuickFilterField } from '#lib/components/resource/filter/resource-filter-panel.svelte';
 import type { ResourceFilterTag } from '#lib/components/resource/resource-options.ts';
 import type { ResourceRefreshInterval } from '#lib/components/resource/resource-refresh.ts';
@@ -74,16 +78,13 @@ export class AuditList {
 
 	readonly auditQuery = createInfiniteQuery(() => ({
 		...auditLogsInfiniteQueryOptions({ from: this.from, to: this.to }),
-		initialPageParam: {},
-		getNextPageParam: (lastPage: { nextCursor: string | null }) =>
-			lastPage.nextCursor ?? undefined,
+		...cursorPages,
 		placeholderData: keepPreviousData,
 		refetchInterval: this.refreshInterval,
 	}));
 
-	readonly #loadedEvents: AuditLog[] = $derived.by(
-		() =>
-			this.auditQuery.data?.pages.flatMap((auditPage) => auditPage.items) ?? []
+	readonly #loadedEvents: AuditLog[] = $derived.by(() =>
+		cursorPageItems(this.auditQuery.data)
 	);
 	readonly #actorOptions: readonly ChipOption[] = $derived.by(() => {
 		const seen = new Map<string, string>();

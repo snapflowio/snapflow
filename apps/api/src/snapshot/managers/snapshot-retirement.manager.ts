@@ -107,6 +107,7 @@ export class SnapshotRetirementManager {
 				const results = await settleSequentially(snapshots, (snapshot) =>
 					this.snapshotRepository.update(snapshot.id, {
 						updateData: { state: SnapshotState.INACTIVE },
+						from: [SnapshotState.ACTIVE],
 					})
 				);
 				const deactivated = snapshots.filter((snapshot, index) => {
@@ -115,8 +116,9 @@ export class SnapshotRetirementManager {
 						this.logger.warn(
 							`Failed to deactivate snapshot ${snapshot.id}: ${errorMessage(result.reason)}`
 						);
+						return false;
 					}
-					return result.status === 'fulfilled';
+					return result.value !== null;
 				});
 				await this.stopTargetingUnusedRefs(deactivated);
 			}

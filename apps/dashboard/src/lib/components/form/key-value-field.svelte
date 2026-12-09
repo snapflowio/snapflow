@@ -27,11 +27,11 @@ import { useFieldContext } from './form-context.ts';
 import {
 	emptyRow,
 	filledRows,
+	type KeyValueEntry,
 	type KeyValueRow,
 	type KeyValueRowProperty,
 	parseEnvRows,
 	parseRows,
-	serializeRows,
 } from './key-value-rows.ts';
 
 interface KeyValueFieldProps {
@@ -50,19 +50,26 @@ let {
 	valuePlaceholder = 'value',
 }: KeyValueFieldProps = $props();
 
-const field = useFieldContext<string>();
+const field = useFieldContext<KeyValueEntry[]>();
 const idPrefix = $props.id();
 const errorId = `${idPrefix}-error`;
 let fileInput: HTMLInputElement | null = $state(null);
 let nextId = 0;
 let fileError = $state<string | null>(null);
 const createId = () => `${idPrefix}-${nextId++}`;
-let rows = $state.raw<KeyValueRow[]>(parseRows(field.state.value, createId));
+
+function initialRows(entries: readonly KeyValueEntry[]): KeyValueRow[] {
+	return entries.length > 0
+		? entries.map(({ key, value }) => ({ id: createId(), key, value }))
+		: [emptyRow(createId)];
+}
+
+let rows = $state.raw<KeyValueRow[]>(initialRows(field.state.value));
 const hasError = $derived(Boolean(firstFieldError(field.state.meta.errors)));
 
 function commit(nextRows: KeyValueRow[]) {
 	rows = nextRows;
-	field.handleChange(serializeRows(nextRows));
+	field.handleChange(nextRows.map(({ key, value }) => ({ key, value })));
 }
 
 function updateRow(

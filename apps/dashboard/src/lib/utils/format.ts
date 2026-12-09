@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
@@ -14,6 +15,17 @@ import {
 } from '@snapflow/schemas/common/constants/time.constants';
 
 export const DISPLAY_LOCALE = 'en-US';
+
+export function parseWholeNumber(
+	text: string,
+	minimum = 0,
+	maximum = Number.MAX_SAFE_INTEGER
+): number | null {
+	const trimmed = text.trim();
+	if (!DECIMAL_STRING_PATTERN.test(trimmed)) return null;
+	const value = Number(trimmed);
+	return value >= minimum && value <= maximum ? value : null;
+}
 
 export const PERCENT_SCALE = 100;
 export const BASIS_POINTS_PER_PERCENT = 100;
@@ -23,7 +35,7 @@ export const BYTES_PER_MEBIBYTE = BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
 export const BYTES_PER_GIBIBYTE = BYTES_PER_MEBIBYTE * BYTES_PER_KIBIBYTE;
 
 const MAXIMUM_PERCENT_FRACTION_DIGITS = 2;
-const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
+const BYTE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB'] as const;
 const WHOLE_BYTE_VALUE_THRESHOLD = 10;
 const SMALL_BYTE_VALUE_FRACTION_DIGITS = 1;
 

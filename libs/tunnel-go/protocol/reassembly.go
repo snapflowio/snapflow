@@ -38,6 +38,7 @@ var (
 	errReassemblyLength      = errors.New("datagram length changed during reassembly")
 	errConflictingDuplicate  = errors.New("conflicting duplicate fragment")
 	errOverlappingFragments  = errors.New("overlapping datagram fragments")
+	errTooManyFragments      = errors.New("datagram has too many fragments")
 	errInconsistentFragments = errors.New("datagram fragment accounting is inconsistent")
 )
 
@@ -152,7 +153,7 @@ func (r *Reassembler) Add(fragment Datagram, now time.Time) ([]byte, bool, error
 		return nil, false, err
 	}
 	if int(fragment.TotalLength) == len(fragment.Payload) && fragment.FragmentOffset == 0 {
-		return append([]byte(nil), fragment.Payload...), true, nil
+		return fragment.Payload, true, nil
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -215,6 +216,9 @@ func (message *partialMessage) place(fragment Datagram) (bool, error) {
 			return false, nil
 		}
 		return false, errConflictingDuplicate
+	}
+	if len(message.fragments) >= maxDatagramFragments {
+		return false, errTooManyFragments
 	}
 	for offset, length := range message.fragments {
 		if start < int(offset)+int(length) && int(offset) < end {

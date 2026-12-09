@@ -27,7 +27,7 @@ const (
 	cdnImportPath = `"/npm/`
 
 	terminalFontName   = "ChivoMono-latin.woff2"
-	terminalFontSource = "../dashboard/src/lib/assets/fonts/" + terminalFontName
+	terminalFontSource = "../../libs/theme/fonts/" + terminalFontName
 )
 
 type asset struct {

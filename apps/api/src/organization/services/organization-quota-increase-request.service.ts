@@ -14,6 +14,7 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
+import { QUERY_ORDERS } from '../../common/constants/sort.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../common/utils/error/database-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
@@ -39,12 +40,21 @@ import {
 import { Organization } from '../entities/organization.entity';
 import { OrganizationQuotaIncreaseRequest } from '../entities/organization-quota-increase-request.entity';
 import { QuotaIncreaseRequestErrorCode } from '../enums/quota-increase-request-error-code.enum';
+import { QuotaIncreaseRequestSortField } from '../enums/quota-increase-request-sort-field.enum';
 import { QuotaIncreaseRequestStatus } from '../enums/quota-increase-request-status.enum';
 import {
 	type LimitsNotice,
 	LimitsNoticeEvent,
 } from '../events/limits-notice.event';
 import { OrganizationQuotaService } from './organization-quota.service';
+
+const SORT_PROPERTIES = {
+	[QuotaIncreaseRequestSortField.CREATED_AT]: 'createdAt',
+	[QuotaIncreaseRequestSortField.REVIEWED_AT]: 'reviewedAt',
+} as const satisfies Record<
+	QuotaIncreaseRequestSortField,
+	keyof OrganizationQuotaIncreaseRequest
+>;
 
 type Decision =
 	| { status: QuotaIncreaseRequestStatus.APPROVED; reason: string | null }
@@ -122,7 +132,10 @@ export class OrganizationQuotaIncreaseRequestService {
 			OrganizationQuotaIncreaseRequest,
 			{
 				where: query.status ? { status: query.status } : {},
-				orderBy: { createdAt: 'DESC', id: 'DESC' },
+				orderBy: {
+					[SORT_PROPERTIES[query.sort]]: QUERY_ORDERS[query.order],
+					id: QUERY_ORDERS[query.order],
+				},
 				limit: query.limit,
 				cursor: query.cursor,
 			}

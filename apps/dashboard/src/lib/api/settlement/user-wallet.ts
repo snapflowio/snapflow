@@ -114,24 +114,22 @@ export function prepareRecoveryOwnerMutationOptions() {
 	});
 }
 
+function recoveryAddedMessage(transaction: WalletTransaction): string {
+	return transaction.status === WalletTransactionStatus.Succeeded
+		? 'Recovery is active'
+		: 'Recovery is being set up; confirming';
+}
+
 export function addRecoveryOwnerMutationOptions() {
-	return mutationOptions({
+	return appMutationOptions({
 		mutationFn: walletMutationFn(
-			async ({
-				prepared,
-				signer,
-				ownerWallet,
-			}: PreparedRecoveryOwnerChange) => {
-				const queued = await wallets.addPreparedRecoveryOwner(
-					prepared,
-					signer,
-					ownerWallet
-				);
-				return wallets.waitForTransaction(queued.id);
-			}
+			async ({ prepared, signer, ownerWallet }: PreparedRecoveryOwnerChange) =>
+				settledOrQueued(
+					await wallets.addPreparedRecoveryOwner(prepared, signer, ownerWallet)
+				)
 		),
 		meta: {
-			success: 'Recovery is active',
+			success: recoveryAddedMessage,
 			failure: walletFailure('Recovery could not be set up'),
 			invalidates: userWalletQueryKeys(),
 		},

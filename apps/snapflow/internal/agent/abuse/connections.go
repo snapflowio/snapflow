@@ -19,8 +19,6 @@ import (
 
 const (
 	ConnectionReportInterval  = 5 * time.Minute
-	maximumFlowsPerWorkload   = 20_000
-	maximumFlowsPerReport     = 20_000
 	connectionReportBatchSize = 64
 )
 
@@ -70,12 +68,13 @@ type connectionLedger struct {
 	currentPass  time.Time
 	windowStart  time.Time
 	degraded     bool
+	flowLimit    int
 }
 
-func newConnectionLedger(now time.Time) *connectionLedger {
+func newConnectionLedger(now time.Time, flowLimit int) *connectionLedger {
 	return &connectionLedger{
 		workloads: make(map[uuid.UUID]*workloadFlows), sampledAt: make(map[uuid.UUID]time.Time),
-		previousPass: now, currentPass: now, windowStart: now,
+		previousPass: now, currentPass: now, windowStart: now, flowLimit: flowLimit,
 	}
 }
 
@@ -140,7 +139,7 @@ func (ledger *connectionLedger) record(subject subject, connections []microvm.Co
 			window.lastSeen = sampledAt
 			continue
 		}
-		if len(entry.flows) >= maximumFlowsPerWorkload {
+		if len(entry.flows) >= ledger.flowLimit {
 			entry.overflowed = true
 			continue
 		}
@@ -172,12 +171,12 @@ func (ledger *connectionLedger) drain(now time.Time) []apiclient.MachineConnecti
 		flows := connectionFlows(entry.flows)
 		for len(flows) > 0 {
 			last := &reports[len(reports)-1]
-			if reportFlows == maximumFlowsPerReport || len(last.Sandboxes)+len(last.Builders) == connectionReportBatchSize {
+			if reportFlows == ledger.flowLimit || len(last.Sandboxes)+len(last.Builders) == connectionReportBatchSize {
 				reports = append(reports, ledger.newReport(now))
 				reportFlows = 0
 				last = &reports[len(reports)-1]
 			}
-			take := min(len(flows), maximumFlowsPerReport-reportFlows)
+			take := min(len(flows), ledger.flowLimit-reportFlows)
 			appendWorkloadFlows(last, entry, flows[:take])
 			flows = flows[take:]
 			reportFlows += take

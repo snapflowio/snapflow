@@ -23,7 +23,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
@@ -47,8 +46,6 @@ const (
 	directBlobResponseLimit  = 64 << 10
 	directBlobJSONType       = "application/json"
 	headerContentType        = "Content-Type"
-	headerRetryAfter         = "Retry-After"
-	statusOriginTimeout      = 524
 	directBlobStateLinked    = "linked"
 	directBlobStatePending   = "pending"
 	directBlobStateFailed    = "failed"
@@ -199,16 +196,10 @@ func (c directBlobClient) send(ctx context.Context, method string, payload []byt
 		return status, nil
 	}
 	failure := fmt.Errorf("registry upload API returned %s: %s", response.Status, failureMessage(status, decodeErr, body))
-	switch response.StatusCode {
-	case http.StatusTooManyRequests:
-		return directBlobStatus{}, throttled(failure, response.Header.Get(headerRetryAfter))
-	case http.StatusServiceUnavailable, statusOriginTimeout:
-		return directBlobStatus{}, failure
-	case http.StatusNotFound:
+	if response.StatusCode == http.StatusNotFound {
 		return directBlobStatus{}, reconnect.Permanent(fmt.Errorf("%w: %w", errDirectBlobNotFound, failure))
-	default:
-		return directBlobStatus{}, reconnect.Permanent(failure)
 	}
+	return directBlobStatus{}, transfer.ClassifyStatus(response, failure)
 }
 
 func failureMessage(status directBlobStatus, decodeErr error, body []byte) string {
@@ -216,12 +207,4 @@ func failureMessage(status directBlobStatus, decodeErr error, body []byte) strin
 		return status.Error
 	}
 	return strings.TrimSpace(string(body))
-}
-
-func throttled(failure error, retryAfter string) error {
-	seconds, err := strconv.Atoi(strings.TrimSpace(retryAfter))
-	if err != nil || seconds < 1 {
-		return failure
-	}
-	return errors.Join(failure, reconnect.RetryAfter(time.Duration(seconds)*time.Second))
 }

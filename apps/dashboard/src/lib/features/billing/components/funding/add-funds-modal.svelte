@@ -20,7 +20,6 @@ type FundingFrom = (typeof FundingFrom)[keyof typeof FundingFrom];
 
 const ADDRESS_QR_SIZE_PX = 128;
 const NO_SAFE_REASON = 'Create your Snapflow wallet first';
-const CLOSE_HINT = "You can close this. We'll keep tracking it.";
 const AUTOMATIC_PAYMENTS_FAILED =
 	'Your deposit was sent, but automatic payments are not on yet.';
 const PAYMENTS_INFO =
@@ -59,6 +58,7 @@ import { EscrowDeposit } from '#lib/features/billing/state/escrow-deposit.svelte
 import { FundingSigner } from '#lib/features/billing/state/funding-source.svelte.ts';
 import ConnectWalletMenu from '#lib/features/wallet/components/connect-wallet-menu.svelte';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
+import { TRACKING_CLOSE_HINT } from '#lib/features/wallet/lib/wallet-transaction.ts';
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
 import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
@@ -331,7 +331,7 @@ function submit(event: SubmitEvent): void {
 			defaultAction="dismiss"
 		>
 			{#snippet leadingContent()}
-				<span class="text-(--text-muted) text-xs">{CLOSE_HINT}</span>
+				<span class="text-(--text-muted) text-xs">{TRACKING_CLOSE_HINT}</span>
 			{/snippet}
 		</ChipModalFooter>
 	{:else if from === FundingFrom.Exchange}

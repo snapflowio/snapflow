@@ -20,6 +20,6 @@ func (e *Executor) trackRegistryCredentials(ctx context.Context, job *apiclient.
 
 func rotateRegistryCredentials(credentials *workload.RegistryCredentials, renewed *apiclient.Job) {
 	if renewed != nil {
-		credentials.Rotate(renewed.Payload)
+		credentials.Rotate(renewed.Registries)
 	}
 }

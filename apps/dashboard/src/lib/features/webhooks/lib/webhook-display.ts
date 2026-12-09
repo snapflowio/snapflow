@@ -16,7 +16,9 @@ import {
 	WebhookEndpointDisabledReason,
 } from '@snapflow/api-client';
 import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
+import { WEBHOOK_RESPONSE_CLASSES } from '@snapflow/schemas/webhook/constants/webhook.constants';
 import * as z from 'zod';
+import type { WebhookDeliveryFilters } from '#lib/api/webhooks.ts';
 import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
 import type { ChipConfirmCopy } from '#lib/components/ui/chip-modal/chip-modal-confirm-target.svelte';
@@ -28,7 +30,6 @@ import { WEBHOOK_EVENT_TYPES, webhookEventLabel } from './webhook-events.ts';
 
 const META_SEPARATOR = ' · ';
 const ALL = 'all';
-const STATUS_CLASS_DIVISOR = 100;
 const ROOT_PATH = '/';
 const NO_RESPONSE_LABEL = '—';
 const NO_DELIVERIES_LABEL = 'no deliveries yet';
@@ -36,8 +37,7 @@ const SECONDS_FRACTION_DIGITS = 1;
 
 export const DELIVERY_PARAM = 'delivery';
 
-export const HTTP_CLASSES = ['2xx', '3xx', '4xx', '5xx', 'none'] as const;
-export type HttpClass = (typeof HTTP_CLASSES)[number];
+export type HttpClass = (typeof WEBHOOK_RESPONSE_CLASSES)[number];
 
 export type DeliveryStatusFilter = WebhookDeliveryStatusValue | typeof ALL;
 export type HttpClassFilter = HttpClass | typeof ALL;
@@ -57,7 +57,7 @@ export const webhookEndpointsSearchSchema = z.object({
 
 export const webhookDeliveriesSearchSchema = z.object({
 	status: z.enum([ALL, ...Object.values(WebhookDeliveryStatus)]).catch(ALL),
-	http: z.enum([ALL, ...HTTP_CLASSES]).catch(ALL),
+	http: z.enum([ALL, ...WEBHOOK_RESPONSE_CLASSES]).catch(ALL),
 	event: z.enum([ALL, ...WEBHOOK_EVENT_TYPES]).catch(ALL),
 });
 
@@ -87,7 +87,7 @@ export const DELIVERY_STATUS_FILTER_OPTIONS: readonly ChipOption<DeliveryStatusF
 export const HTTP_CLASS_FILTER_OPTIONS: readonly ChipOption<HttpClassFilter>[] =
 	[
 		{ value: ALL, label: 'All responses' },
-		...HTTP_CLASSES.map((httpClass) => ({
+		...WEBHOOK_RESPONSE_CLASSES.map((httpClass) => ({
 			value: httpClass,
 			label: HTTP_CLASS_LABEL[httpClass],
 		})),
@@ -105,31 +105,18 @@ export function eventFilterOptions(
 	];
 }
 
-export function deliveryStatusFilterValue(
-	filter: DeliveryStatusFilter
-): WebhookDeliveryStatusValue | undefined {
-	return filter === ALL ? undefined : filter;
-}
+export type DeliveryFilters = z.output<typeof webhookDeliveriesSearchSchema>;
 
-export function httpClassOf(status: number | null): HttpClass {
-	if (status === null) return 'none';
-	const statusClass = Math.floor(status / STATUS_CLASS_DIVISOR);
-	return (
-		HTTP_CLASSES.find((httpClass) =>
-			httpClass.startsWith(String(statusClass))
-		) ?? 'none'
-	);
-}
-
-export function matchesDeliveryFilters(
-	delivery: WebhookDelivery,
-	http: HttpClassFilter,
-	event: EventFilter
-): boolean {
-	return (
-		(http === ALL || httpClassOf(delivery.lastResponseStatus) === http) &&
-		(event === ALL || delivery.eventType === event)
-	);
+export function deliveryFilterQuery({
+	status,
+	http,
+	event,
+}: DeliveryFilters): WebhookDeliveryFilters {
+	return {
+		status: status === ALL ? undefined : status,
+		responseClass: http === ALL ? undefined : http,
+		eventType: event === ALL ? undefined : event,
+	};
 }
 
 export function deliveriesFiltered(

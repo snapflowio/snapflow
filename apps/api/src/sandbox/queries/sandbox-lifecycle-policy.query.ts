@@ -72,3 +72,10 @@ export const AUTO_DELETE_CANDIDATES_SQL = `SELECT sandbox.id FROM sandbox
 		AND NOT (sandbox."stopReason" IS NOT NULL AND sandbox."autoDeleteInterval" = ?)
 		AND activity."lastActivityAt" < NOW() - INTERVAL '1 minute' * sandbox."autoDeleteInterval"
 	ORDER BY activity."lastActivityAt" ASC, sandbox.id ASC LIMIT ?`;
+
+export const ORPHANED_LINKED_FOLLOWER_CANDIDATES_SQL = `SELECT follower.id FROM sandbox follower
+	LEFT JOIN sandbox linked_owner ON linked_owner.id = follower."linkedSandboxId"
+	WHERE follower."linkedSandboxId" IS NOT NULL
+		AND follower."desiredState" <> ? AND follower.pending = false
+		AND (linked_owner.id IS NULL OR linked_owner."desiredState" = ?)
+	ORDER BY follower.id ASC LIMIT ?`;

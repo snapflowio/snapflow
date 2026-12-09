@@ -11,7 +11,10 @@ import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field'
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import * as z from 'zod';
-import { nonnegativeInteger } from '../../common/dto/fields/number.field';
+import {
+	int32,
+	nonnegativeInteger,
+} from '../../common/dto/fields/number.field';
 import { boundedRecord } from '../../common/dto/fields/record.field';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import { secretBindingSchema } from '../../secrets/dto/secret.dto';
@@ -130,7 +133,7 @@ export const createSandboxSchema = contract(
 			description: `Disk space allocated to the sandbox in GiB; the snapshot's, ${DEFAULT_SANDBOX_DISK_GIB} by default`,
 			example: DEFAULT_SANDBOX_DISK_GIB,
 		}),
-		autoStopInterval: z.int().optional().meta({
+		autoStopInterval: int32.optional().meta({
 			description: 'Auto-stop interval in minutes (0 means disabled)',
 			example: EXAMPLE_SANDBOX_AUTO_INTERVAL_MINUTES,
 		}),
@@ -144,7 +147,7 @@ export const createSandboxSchema = contract(
 					"Minutes the sandbox stays stopped on its machine before it is archived; 0 uses the organization's archiveAfterStoppedDays",
 				example: EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES,
 			}),
-		autoDeleteInterval: z.int().optional().meta({
+		autoDeleteInterval: int32.optional().meta({
 			description:
 				'Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)',
 			example: EXAMPLE_SANDBOX_AUTO_INTERVAL_MINUTES,

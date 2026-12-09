@@ -18,14 +18,15 @@ import {
 	VolumeState,
 } from '@snapflow/api-client';
 import { MAXIMUM_SANDBOX_GPUS } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
+import {
+	filledRows,
+	type KeyValueEntry,
+	keyValueRecord,
+} from '#lib/components/form/key-value-rows.ts';
 import { normalizeAllowList } from '#lib/features/sandboxes/lib/sandbox-network-policy.ts';
 import { toOptionalNumber } from '#lib/utils/format.ts';
 import { usdInputToMicroUsd } from '#lib/utils/usd.ts';
-import {
-	type CreateSandboxValues,
-	nonEmptyLines,
-	SOURCE,
-} from './create-sandbox-schema.ts';
+import { type CreateSandboxValues, SOURCE } from './create-sandbox-schema.ts';
 
 export function toCreateSandbox(
 	value: CreateSandboxValues,
@@ -143,45 +144,43 @@ export function withAcceptedPrice(
 }
 
 function toVolumeMounts(
-	value: string,
+	rows: readonly KeyValueEntry[],
 	volumes: readonly Volume[]
 ): CreateSandbox['volumes'] {
-	if (!value.trim()) return undefined;
+	const mounts = filledRows(rows);
+	if (mounts.length === 0) return undefined;
 	const volumesByName = new Map(volumes.map((volume) => [volume.name, volume]));
-	return nonEmptyLines(value).map((line) => {
-		const separator = line.indexOf('=');
-		const volumeName = line.slice(0, separator).trim();
+	return mounts.map((row) => {
+		const volumeName = row.key.trim();
 		const volume = volumesByName.get(volumeName);
 		if (!volume || volume.state !== VolumeState.Ready) {
 			throw new Error(`Volume ${volumeName} is not ready`);
 		}
 		return {
 			volumeId: volume.id,
-			mountPath: line.slice(separator + 1).trim(),
+			mountPath: row.value.trim(),
 		};
 	});
 }
 
 function toSecretBindings(
-	value: string,
+	rows: readonly KeyValueEntry[],
 	secrets: readonly Secret[]
 ): CreateSandbox['secretEnv'] {
-	if (!value.trim()) return undefined;
+	const bindings = filledRows(rows);
+	if (bindings.length === 0) return undefined;
 	const secretsByName = new Map(secrets.map((secret) => [secret.name, secret]));
-	return nonEmptyLines(value).map((line) => {
-		const separator = line.indexOf('=');
-		const name = line.slice(0, separator).trim();
-		const secretName = line.slice(separator + 1).trim();
+	return bindings.map((row) => {
+		const name = row.key.trim();
+		const secretName = row.value.trim();
 		const secret = secretsByName.get(secretName);
 		if (!secret) throw new Error(`Secret ${secretName} was not found`);
 		return { name, secretId: secret.id, version: secret.currentVersion };
 	});
 }
 
-function toKeyValueRecord(value: string): Record<string, string> | undefined {
-	const entries = nonEmptyLines(value).map((line) => {
-		const separator = line.indexOf('=');
-		return [line.slice(0, separator).trim(), line.slice(separator + 1).trim()];
-	});
-	return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+function toKeyValueRecord(
+	rows: readonly KeyValueEntry[]
+): Record<string, string> | undefined {
+	return filledRows(rows).length > 0 ? keyValueRecord(rows) : undefined;
 }

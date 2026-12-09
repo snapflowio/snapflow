@@ -9,6 +9,7 @@ package console
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -29,6 +30,7 @@ type escrowAcceptOptions struct {
 	profile cli.ProfileFlags
 	yes     bool
 	json    bool
+	discard bool
 }
 
 func newEscrowCommand(application *App) *cobra.Command {
@@ -55,6 +57,7 @@ func newEscrowAcceptCommand(application *App) *cobra.Command {
 	options.profile.Register(command)
 	command.Flags().BoolVarP(&options.yes, yesFlag, "y", false, text.FlagYes)
 	command.Flags().BoolVar(&options.json, jsonFlag, false, text.FlagJSON)
+	command.Flags().BoolVar(&options.discard, discardFlag, false, text.FlagDiscardEscrow)
 	return command
 }
 
@@ -71,7 +74,12 @@ func runEscrowAccept(ctx context.Context, console *cli.Console, options escrowAc
 	if err := confirm(console, options.yes, text.EscrowAcceptConfirm(domain.ChainID, contractHex)); err != nil {
 		return err
 	}
-	result, err := local.AcceptEscrowDomain(ctx, configuration, domain)
+	result, err := local.AcceptEscrowDomain(ctx, configuration, local.EscrowAcceptConfig{
+		Domain: domain, DiscardUnclaimed: options.discard,
+	})
+	if errors.Is(err, local.ErrUnclaimedVouchers) {
+		return cli.Fail(cli.ExitConfigurationError, err, text.EnrollUnclaimedVouchersHint)
+	}
 	if err != nil {
 		return err
 	}

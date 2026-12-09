@@ -10,12 +10,18 @@
 import { RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { addMinutes } from '../../../common/utils/time.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { SettingsService } from '../../../settings/services/settings.service';
-import { SPOT_CHECK } from '../../constants/spot-check.constants';
+import {
+	SPOT_CHECK,
+	SPOT_CHECK_ABORT,
+} from '../../constants/spot-check.constants';
 import { MachineSpotCheck } from '../../entities/machine-spot-check.entity';
 import { SpotCheckState } from '../../enums/spot-check-state.enum';
+import { abortedSpotCheck } from '../../utils/spot-check/spot-check-outcome.util';
+import { SpotCheckCompletionService } from './spot-check-completion.service';
 import { SpotCheckLaunchService } from './spot-check-launch.service';
 import { SpotCheckRunService } from './spot-check-run.service';
 import { SpotCheckSchedulerService } from './spot-check-scheduler.service';
@@ -30,6 +36,7 @@ export class SpotCheckExecutorService {
 		private readonly scheduler: SpotCheckSchedulerService,
 		private readonly launches: SpotCheckLaunchService,
 		private readonly runs: SpotCheckRunService,
+		private readonly completion: SpotCheckCompletionService,
 		private readonly locks: RedisLockProvider
 	) {}
 
@@ -50,14 +57,52 @@ export class SpotCheckExecutorService {
 			for (const check of running) {
 				try {
 					await this.locks.runExclusive(
-						`${SPOT_CHECK.LOCK_KEY_PREFIX}${check.id}`,
+						lockKey(check),
 						SPOT_CHECK.LOCK_TTL_SECONDS,
 						() => this.runs.progress(check.id, settings)
 					);
 				} catch (error) {
 					this.logger.error(`Spot check ${check.id} could not progress`, error);
+					await this.abortExpired(check, now);
 				}
+			}
+			if (settings.spotCheckOrganizationId) {
+				await this.completion.destroyOrphanedSandboxes(
+					settings.spotCheckOrganizationId
+				);
 			}
 		});
 	}
+
+	private async abortExpired(
+		check: MachineSpotCheck,
+		now: Date
+	): Promise<void> {
+		if (
+			!check.startedAt ||
+			addMinutes(check.startedAt, SPOT_CHECK.CHALLENGE_TTL_MINUTES) > now
+		) {
+			return;
+		}
+		try {
+			await this.locks.runExclusive(
+				lockKey(check),
+				SPOT_CHECK.LOCK_TTL_SECONDS,
+				() =>
+					this.completion.finish(
+						check,
+						abortedSpotCheck(SPOT_CHECK_ABORT.PROGRESS_FAILED)
+					)
+			);
+		} catch (error) {
+			this.logger.error(
+				`Spot check ${check.id} could not be aborted after its challenge expired`,
+				error
+			);
+		}
+	}
+}
+
+function lockKey(check: MachineSpotCheck): string {
+	return `${SPOT_CHECK.LOCK_KEY_PREFIX}${check.id}`;
 }

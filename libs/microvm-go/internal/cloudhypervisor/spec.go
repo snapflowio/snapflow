@@ -33,27 +33,21 @@ type GuestMemoryConfig struct {
 	EnableBalloon        bool
 	FreePageReporting    bool
 	DeflateOnOOM         bool
-	FreePageHinting      bool
 	TransparentHugePages bool
 }
 
 type Disk struct {
-	Path       string
-	Readonly   bool
-	Direct     bool
-	Persistent bool
-	Private    bool
-	IOBps      int64
-	IOBurstBps int64
+	Path     string
+	Readonly bool
+	Direct   bool
+	Private  bool
 }
 
 type NetworkDevice struct {
-	TAPDevice   string
-	IP          string
-	MAC         string
-	Netmask     string
-	DownloadBps int64
-	UploadBps   int64
+	TAPDevice string
+	IP        string
+	MAC       string
+	Netmask   string
 }
 
 type Config struct {
@@ -93,8 +87,4 @@ type ForkPrepareRequest struct {
 	SourceDataDir string
 	TargetDataDir string
 	Target        Config
-}
-
-type ForkPrepareResult struct {
-	Prepared bool
 }

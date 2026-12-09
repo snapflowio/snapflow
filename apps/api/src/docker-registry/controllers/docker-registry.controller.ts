@@ -211,6 +211,11 @@ export class DockerRegistryController {
 		description: 'The docker registry has been successfully updated.',
 		schema: dockerRegistrySchema,
 	})
+	@ApiResponse({
+		status: HttpStatus.BAD_REQUEST,
+		description:
+			'The registry URL changed to another origin without the password',
+	})
 	@UseGuards(DockerRegistryAccessGuard)
 	@RequiredOrganizationPermissions({ registries: ['write'] })
 	@Audit({

@@ -10,13 +10,10 @@
 import {
 	MICRO_USD_DECIMALS,
 	MICRO_USD_PER_CENT,
-	MICRO_USD_PER_USD,
 } from '../constants/money.constants';
-import { ceilDivide, floorDivide } from '../utils/fixed-point.util';
+import { ceilDivide, fixed, floorDivide } from '../utils/fixed-point.util';
 
 const WHOLE_AMOUNT_PATTERN = /^-?\d+$/;
-const FRACTION_PAD = '0';
-const TRAILING_ZEROS = /0+$/;
 const NEGATIVE_SIGN = '-';
 
 export class MicroUsd {
@@ -140,14 +137,7 @@ export class MicroUsd {
 	toUsd(): string {
 		const sign = this.amount < 0n ? NEGATIVE_SIGN : '';
 		const magnitude = this.amount < 0n ? -this.amount : this.amount;
-		const fraction = (magnitude % MICRO_USD_PER_USD)
-			.toString()
-			.padStart(MICRO_USD_DECIMALS, FRACTION_PAD)
-			.replace(TRAILING_ZEROS, '');
-		const whole = magnitude / MICRO_USD_PER_USD;
-		return fraction.length > 0
-			? `${sign}${whole}.${fraction}`
-			: `${sign}${whole}`;
+		return `${sign}${fixed(magnitude, MICRO_USD_DECIMALS, { trimTrailingZeros: true })}`;
 	}
 
 	toString(): string {

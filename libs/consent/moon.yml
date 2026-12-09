@@ -4,6 +4,6 @@ tags: ["scope-frontend", "consent"]
 
 tasks:
   typecheck:
-    command: "tsc"
-    args: ["-p", "tsconfig.json"]
-    inputs: ["src/**/*", "package.json", "tsconfig.json"]
+    script: "tsc -p tsconfig.json && tsc -p tsconfig.scripts.json"
+    inputs:
+      ["src/**/*", "scripts/**/*", "package.json", "tsconfig*.json"]

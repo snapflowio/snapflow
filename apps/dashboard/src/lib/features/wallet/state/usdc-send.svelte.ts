@@ -8,12 +8,16 @@
  */
 
 import type { PreparedWalletCall } from '@snapflow/sdk';
-import { createMutation } from '@tanstack/svelte-query';
-import { getAddress, isAddress, isAddressEqual } from 'viem';
+import { createMutation, createQuery } from '@tanstack/svelte-query';
+import { type Address, getAddress, isAddress, isAddressEqual } from 'viem';
 import {
 	prepareUsdcSendMutationOptions,
 	sendUsdcMutationOptions,
 } from '#lib/api/settlement/user-wallet.ts';
+import { walletTransactionsQueryOptions } from '#lib/api/settlement/user-wallet-queries.ts';
+import { paymentWalletsQueryOptions } from '#lib/api/settlement/wallets.ts';
+import { lookalikeAddress } from '#lib/features/earnings/lib/similar-address.ts';
+import { walletTransferRecipients } from '#lib/features/wallet/lib/wallet-call.ts';
 import type { UserWalletState } from '#lib/features/wallet/state/user-wallet.svelte.ts';
 import { usdcAmountError, usdcInputUnits } from '#lib/utils/usd.ts';
 
@@ -30,6 +34,8 @@ export class UsdcSend {
 	readonly preparation = createMutation(() => prepareUsdcSendMutationOptions());
 	readonly mutation = createMutation(() => sendUsdcMutationOptions());
 	readonly #wallet = $derived.by(() => this.#walletOf());
+	readonly #transactions = createQuery(() => walletTransactionsQueryOptions());
+	readonly #paymentWallets = createQuery(() => paymentWalletsQueryOptions());
 
 	readonly #trimmedRecipient = $derived(this.recipient.trim());
 	readonly recipientError = $derived.by(() => {
@@ -39,6 +45,22 @@ export class UsdcSend {
 		return own && isAddressEqual(own, this.#trimmedRecipient)
 			? OWN_ADDRESS_MESSAGE
 			: null;
+	});
+	readonly checksummedRecipient: Address | null = $derived(
+		this.recipientError === null && isAddress(this.#trimmedRecipient)
+			? getAddress(this.#trimmedRecipient)
+			: null
+	);
+	readonly lookalike: string | null = $derived.by(() => {
+		if (this.checksummedRecipient === null) return null;
+		const anchors = [
+			...walletTransferRecipients(
+				this.#transactions.data ?? [],
+				this.#wallet.settlement
+			),
+			...(this.#paymentWallets.data ?? []).map((wallet) => wallet.address),
+		];
+		return lookalikeAddress(this.checksummedRecipient, anchors);
 	});
 	readonly units = $derived(usdcInputUnits(this.amount));
 	readonly amountError = $derived(

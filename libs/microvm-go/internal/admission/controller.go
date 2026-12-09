@@ -34,7 +34,7 @@ type preemptibleClaim struct {
 type Controller struct {
 	mu             sync.Mutex
 	logger         *slog.Logger
-	probe          func() (Resources, error)
+	probe          func(claimedDiskBytes uint64) (Resources, error)
 	records        Records
 	samples        chan struct{}
 	cpuGranularity int64
@@ -53,7 +53,7 @@ type Controller struct {
 }
 
 type Config struct {
-	Probe          func() (Resources, error)
+	Probe          func(claimedDiskBytes uint64) (Resources, error)
 	CPUGranularity int64
 	Records        Records
 	Logger         *slog.Logger
@@ -63,7 +63,11 @@ func NewController(config Config) (*Controller, error) {
 	if config.Probe == nil || config.Records == nil {
 		return nil, errors.New("admission capacity probe and instance records are required")
 	}
-	capacity, err := config.Probe()
+	sample, err := config.Records.SampleDisk()
+	if err != nil {
+		return nil, fmt.Errorf("sample machine disk usage: %w", err)
+	}
+	capacity, err := config.Probe(sample.ClaimedBytes)
 	if err != nil {
 		return nil, err
 	}

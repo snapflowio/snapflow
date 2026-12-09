@@ -7,15 +7,21 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import * as z from 'zod';
 import { parseEnvFile } from './env-file.ts';
 
-export interface KeyValueRow {
+export const keyValueEntrySchema = z.object({
+	key: z.string(),
+	value: z.string(),
+});
+
+export type KeyValueEntry = z.infer<typeof keyValueEntrySchema>;
+
+export interface KeyValueRow extends KeyValueEntry {
 	id: string;
-	key: string;
-	value: string;
 }
 
-export type KeyValueRowProperty = 'key' | 'value';
+export type KeyValueRowProperty = keyof KeyValueEntry;
 
 type CreateRowId = () => string;
 
@@ -26,16 +32,18 @@ export function emptyRow(createId: CreateRowId): KeyValueRow {
 	return { id: createId(), key: '', value: '' };
 }
 
-function isFilled(row: KeyValueRow): boolean {
+function isFilled(row: KeyValueEntry): boolean {
 	return Boolean(row.key.trim() || row.value);
 }
 
-export function filledRows(rows: readonly KeyValueRow[]): KeyValueRow[] {
+export function filledRows<TRow extends KeyValueEntry>(
+	rows: readonly TRow[]
+): TRow[] {
 	return rows.filter(isFilled);
 }
 
 export function parseRows(value: string, createId: CreateRowId): KeyValueRow[] {
-	const rows = value
+	return value
 		.split(LINE_BREAK)
 		.filter((line) => line.trim())
 		.map((line) => {
@@ -46,7 +54,6 @@ export function parseRows(value: string, createId: CreateRowId): KeyValueRow[] {
 				value: separatorIndex < 0 ? '' : line.slice(separatorIndex + 1),
 			};
 		});
-	return rows.length > 0 ? rows : [emptyRow(createId)];
 }
 
 export function parseEnvRows(
@@ -60,8 +67,39 @@ export function parseEnvRows(
 	}));
 }
 
-export function serializeRows(rows: readonly KeyValueRow[]): string {
-	return filledRows(rows)
-		.map((row) => `${row.key.trim()}${SEPARATOR}${row.value}`)
-		.join('\n');
+export function keyValueEntries(
+	record: Readonly<Record<string, string>>
+): KeyValueEntry[] {
+	return Object.entries(record).map(([key, value]) => ({ key, value }));
+}
+
+export function keyValueRecord(
+	rows: readonly KeyValueEntry[]
+): Record<string, string> {
+	return Object.fromEntries(
+		filledRows(rows).map(({ key, value }) => [key.trim(), value])
+	);
+}
+
+export function keyValueRowsSchema(duplicateLabel: string) {
+	return z.array(keyValueEntrySchema).superRefine((rows, context) => {
+		const keys = new Set<string>();
+		for (const [index, row] of filledRows(rows).entries()) {
+			const key = row.key.trim();
+			if (!key) {
+				context.addIssue({
+					code: 'custom',
+					message: `Row ${index + 1} needs a ${duplicateLabel}`,
+				});
+				continue;
+			}
+			if (keys.has(key)) {
+				context.addIssue({
+					code: 'custom',
+					message: `Duplicate ${duplicateLabel}: ${key}`,
+				});
+			}
+			keys.add(key);
+		}
+	});
 }

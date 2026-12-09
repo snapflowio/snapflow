@@ -168,6 +168,7 @@ const columns = [
 		rowDimmed={(abuseCase) => !isOpenCase(abuseCase)}
 		sort={list.controls.sort}
 		sortConfig={list.controls.sortConfig}
+		sortedByServer
 		selectedRowId={list.panel.openId}
 		isLoading={list.casesQuery.isLoading}
 		isFetching={list.casesQuery.isRefetching}

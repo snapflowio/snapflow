@@ -22,7 +22,15 @@ type schemaMigration struct {
 }
 
 func schemaMigrations() []schemaMigration {
-	return []schemaMigration{}
+	return []schemaMigration{
+		{statements: []string{
+			`CREATE TABLE machine_self_settlement (
+				singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
+				transaction_binary BLOB NOT NULL CHECK (length(transaction_binary) > 0),
+				updated_at INTEGER NOT NULL
+			) STRICT`,
+		}},
+	}
 }
 
 func minimumReaderVersion() int {

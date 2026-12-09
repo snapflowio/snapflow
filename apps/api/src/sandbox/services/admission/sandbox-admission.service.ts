@@ -28,17 +28,17 @@ import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { isEphemeral } from '../../utils/runtime/ephemeral.util';
-import {
-	requireValidDomainAllowList,
-	requireValidNetworkAllowList,
-} from '../../utils/runtime/network-allow-list.util';
 import { normalizeSandboxCapabilities } from '../../utils/runtime/sandbox-capabilities.util';
 import {
 	resolveAutoArchiveInterval,
 	resolveAutoStopInterval,
 	resolveModeAutoDeleteInterval,
 } from '../../utils/runtime/sandbox-interval.util';
-import { assertOrganizationEgressBandwidth } from '../../utils/runtime/sandbox-network-settings.util';
+import {
+	assertBlockAllWithoutAllowLists,
+	assertOrganizationEgressBandwidth,
+	networkSettingsUpdate,
+} from '../../utils/runtime/sandbox-network-settings.util';
 import {
 	validateMountPaths,
 	validateSubpaths,
@@ -232,19 +232,22 @@ function applyNetworkPolicy(
 		organizationLimits.sandboxLimitedNetworkEgress,
 		createSandboxDto.egressBandwidthBps
 	);
-	if (createSandboxDto.networkBlockAll !== undefined) {
-		sandbox.networkBlockAll = createSandboxDto.networkBlockAll;
-	}
-	if (createSandboxDto.networkAllowList !== undefined) {
-		sandbox.networkAllowList = requireValidNetworkAllowList(
-			createSandboxDto.networkAllowList
-		);
-	}
-	if (createSandboxDto.domainAllowList !== undefined) {
-		sandbox.domainAllowList = requireValidDomainAllowList(
-			createSandboxDto.domainAllowList
-		);
-	}
+	const { networkBlockAll, networkAllowList, domainAllowList } =
+		createSandboxDto;
+	assertBlockAllWithoutAllowLists(
+		networkBlockAll,
+		networkAllowList,
+		domainAllowList
+	);
+	Object.assign(
+		sandbox,
+		networkSettingsUpdate(
+			networkBlockAll,
+			networkAllowList,
+			domainAllowList,
+			undefined
+		)
+	);
 	sandbox.egressBandwidthBps =
 		createSandboxDto.egressBandwidthBps ??
 		(organizationLimits.sandboxLimitedNetworkEgress

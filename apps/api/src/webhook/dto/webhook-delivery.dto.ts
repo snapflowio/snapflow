@@ -9,6 +9,7 @@
 
 import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { WEBHOOK_RESPONSE_CLASSES } from '@snapflow/schemas/webhook/constants/webhook.constants';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { nullableInteger } from '../../common/dto/fields/number.field';
@@ -21,9 +22,18 @@ import { webhookAttemptTriggerSchema } from '../enums/webhook-attempt-trigger.en
 import { webhookDeliveryStatusSchema } from '../enums/webhook-delivery-status.enum';
 import { webhookEventTypeSchema } from '../enums/webhook-event-type.enum';
 
+const webhookResponseClassSchema = contract(
+	'WebhookResponseClass',
+	z.enum(WEBHOOK_RESPONSE_CLASSES)
+);
+
 export const webhookDeliveryQuerySchema = z.strictObject({
 	...cursorPageQueryShape,
 	status: webhookDeliveryStatusSchema.optional(),
+	eventType: webhookEventTypeSchema.optional(),
+	responseClass: webhookResponseClassSchema
+		.optional()
+		.meta({ description: 'HTTP status class of the last response' }),
 });
 
 export type WebhookDeliveryQueryDto = z.output<

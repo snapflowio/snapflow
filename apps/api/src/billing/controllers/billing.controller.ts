@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { Readable } from 'node:stream';
 import {
 	Controller,
 	Get,
@@ -15,6 +16,7 @@ import {
 	ParseUUIDPipe,
 	Query,
 	Res,
+	StreamableFile,
 } from '@nestjs/common';
 import {
 	ApiOperation,
@@ -22,8 +24,8 @@ import {
 	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
-import { csvDocument } from '@snapflow/schemas/common/utils/csv.util';
 import type { Response } from 'express';
+import { JsonStreamStringify } from 'json-stream-stringify';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
@@ -64,7 +66,10 @@ import {
 import { BillingConfigService } from '../services/billing-config.service';
 import { BillingOverviewService } from '../services/billing-overview.service';
 import { BillingLineQueryService } from '../services/line-item/billing-line-query.service';
-import { billingExportRow } from '../utils/reporting/billing-export.util';
+import {
+	billingExportCsv,
+	billingExportRows,
+} from '../utils/reporting/billing-export.util';
 
 @Controller('billing')
 @ApiTags(OpenApiTag.BILLING)
@@ -186,20 +191,25 @@ export class BillingController {
 	@ApiProduces('text/csv', 'application/json')
 	@ApiResponse({ status: HttpStatus.OK, schema: { type: 'string' } })
 	@RequiredOrganizationPermissions({ billing: ['read'] })
-	async exportUsage(
+	exportUsage(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Query({ schema: exportBillingQuerySchema }) query: ExportBillingQueryDto,
 		@Res({ passthrough: true }) response: Response
-	): Promise<string> {
-		const lines = await this.lineQueries.exportUsage(
+	): StreamableFile {
+		const pages = this.lineQueries.exportUsage(
 			authContext.organizationId,
 			query
 		);
-		const rows = lines.map(billingExportRow);
 		const json = query.format === BillingExportFormat.JSON;
 		response.type(json ? 'application/json' : 'text/csv');
 		response.attachment(`snapflow-billing-usage.${query.format}`);
-		return json ? JSON.stringify({ items: rows }) : csvDocument(rows);
+		return new StreamableFile(
+			json
+				? new JsonStreamStringify({
+						items: Readable.from(billingExportRows(pages)),
+					})
+				: Readable.from(billingExportCsv(pages))
+		);
 	}
 
 	@Get('usage/:lineItemId')

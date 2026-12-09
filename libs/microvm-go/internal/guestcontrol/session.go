@@ -21,7 +21,9 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -35,6 +37,7 @@ import (
 const (
 	guestSessionLifetime = 15 * time.Minute
 	maximumGuestSessions = 32
+	selfExecutablePath   = "/proc/self/exe"
 )
 
 type guestSession struct {
@@ -165,12 +168,16 @@ func readGuestBootID() (string, error) {
 }
 
 func executableDigest() (string, error) {
-	data, err := os.ReadFile("/proc/self/exe")
+	executable, err := os.Open(selfExecutablePath)
 	if err != nil {
+		return "", fmt.Errorf("open guest init executable: %w", err)
+	}
+	hash := sha256.New()
+	_, copyErr := io.Copy(hash, executable)
+	if err := errors.Join(copyErr, executable.Close()); err != nil {
 		return "", fmt.Errorf("read guest init executable: %w", err)
 	}
-	digest := sha256.Sum256(data)
-	return "sha256:" + hex.EncodeToString(digest[:]), nil
+	return "sha256:" + hex.EncodeToString(hash.Sum(nil)), nil
 }
 
 func guestKeyID(publicKey ed25519.PublicKey) string {

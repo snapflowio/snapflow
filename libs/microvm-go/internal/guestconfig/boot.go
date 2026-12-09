@@ -16,13 +16,13 @@ package guestconfig
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/snapflowio/microvm-go/guest"
 )
 
 const (
 	NetworkModeStatic = NetworkMode("static")
-	NetworkModeDHCP   = NetworkMode("dhcp")
 
 	InitModeExec                  = "exec"
 	InitModeImageExport           = "image-export"
@@ -201,20 +201,10 @@ func clonePlatformBundles(source []PlatformBundle) []PlatformBundle {
 	result := make([]PlatformBundle, len(source))
 	for bundleIndex, bundle := range source {
 		result[bundleIndex] = bundle
-		result[bundleIndex].Capabilities = append([]guest.SandboxCapability(nil), bundle.Capabilities...)
+		result[bundleIndex].Capabilities = slices.Clone(bundle.Capabilities)
 		result[bundleIndex].Components = make([]guest.Manifest, len(bundle.Components))
 		for componentIndex, component := range bundle.Components {
-			result[bundleIndex].Components[componentIndex] = component
-			result[bundleIndex].Components[componentIndex].Args = append([]string(nil), component.Args...)
-			result[bundleIndex].Components[componentIndex].Services = append([]guest.Service(nil), component.Services...)
-			result[bundleIndex].Components[componentIndex].RequiredCapabilities = append([]guest.Capability(nil), component.RequiredCapabilities...)
-			result[bundleIndex].Components[componentIndex].Capabilities = append([]guest.Capability(nil), component.Capabilities...)
-			if component.Env != nil {
-				result[bundleIndex].Components[componentIndex].Env = make(map[string]string, len(component.Env))
-				for key, value := range component.Env {
-					result[bundleIndex].Components[componentIndex].Env[key] = value
-				}
-			}
+			result[bundleIndex].Components[componentIndex] = guest.CloneManifest(component)
 		}
 	}
 	return result

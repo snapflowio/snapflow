@@ -15,7 +15,6 @@ import type {
 	SandboxPrice,
 } from '@snapflow/api-client';
 import { BPS_DENOMINATOR } from '@snapflow/contracts/escrow';
-import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { INTERRUPTIBLE_PRICE } from '@snapflow/schemas/marketplace/constants/pricing.constants';
 import { BASIS_POINTS_PER_PERCENT } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
@@ -177,17 +176,6 @@ export function parseRateInputs(
 		gpuHourMicroUsd,
 		diskGibMonthMicroUsd,
 	};
-}
-
-export function parseWholeNumber(
-	text: string,
-	minimum: number,
-	maximum: number
-): number | null {
-	const trimmed = text.trim();
-	if (!DECIMAL_STRING_PATTERN.test(trimmed)) return null;
-	const value = Number(trimmed);
-	return value >= minimum && value <= maximum ? value : null;
 }
 
 export function initialInterruptiblePercent(card: PriceCard | null): string {

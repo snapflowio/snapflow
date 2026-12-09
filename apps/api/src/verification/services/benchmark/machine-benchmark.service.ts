@@ -92,7 +92,9 @@ export class MachineBenchmarkService {
 		manager: EntityManager,
 		machine: Machine
 	): Promise<BenchmarkBlocker | null> {
-		return (await this.readiness(manager, machine)).blocker;
+		return (
+			await this.readiness(manager, machine, BenchmarkTrigger.HOST_REQUEST)
+		).blocker;
 	}
 
 	private async create(
@@ -105,7 +107,7 @@ export class MachineBenchmarkService {
 			{ id: machineId },
 			{ lockMode: LockMode.PESSIMISTIC_WRITE }
 		);
-		const readiness = await this.readiness(manager, machine);
+		const readiness = await this.readiness(manager, machine, trigger);
 		if (readiness.blocker) {
 			const deferral = AUTOMATIC_BENCHMARK_TRIGGERS.has(trigger)
 				? BENCHMARK_BLOCKER_DEFERRAL[readiness.blocker]
@@ -200,7 +202,8 @@ export class MachineBenchmarkService {
 
 	private async readiness(
 		manager: EntityManager,
-		machine: Machine
+		machine: Machine,
+		trigger: BenchmarkTrigger
 	): Promise<BenchmarkReadiness> {
 		if (machine.state !== MachineState.READY) {
 			return { blocker: BenchmarkBlocker.MACHINE_NOT_READY };
@@ -208,22 +211,33 @@ export class MachineBenchmarkService {
 		if (!machine.identityKeyId) {
 			return { blocker: BenchmarkBlocker.MACHINE_KEY_MISSING };
 		}
-		const [pending, placements, qualifications] = await Promise.all([
-			manager.count(MachineBenchmark, {
-				machineId: machine.id,
-				state: BenchmarkState.PENDING,
-			}),
-			manager.count(SandboxPlacement, {
-				machineId: machine.id,
-				releasedAt: null,
-			}),
-			manager.count(Job, {
-				machineId: machine.id,
-				type: JobType.QUALIFY_MACHINE,
-				status: { $in: UNFINISHED_JOB_STATUSES },
-			}),
-		]);
-		if (pending > 0) return { blocker: BenchmarkBlocker.BENCHMARK_PENDING };
+		const now = await databaseNow(manager);
+		const [pending, liveChallenges, placements, qualifications] =
+			await Promise.all([
+				manager.count(MachineBenchmark, {
+					machineId: machine.id,
+					state: BenchmarkState.PENDING,
+				}),
+				trigger === BenchmarkTrigger.HOST_REQUEST
+					? manager.count(MachineBenchmark, {
+							machineId: machine.id,
+							jobId: { $ne: null },
+							challengeExpiresAt: { $gt: now },
+						})
+					: 0,
+				manager.count(SandboxPlacement, {
+					machineId: machine.id,
+					releasedAt: null,
+				}),
+				manager.count(Job, {
+					machineId: machine.id,
+					type: JobType.QUALIFY_MACHINE,
+					status: { $in: UNFINISHED_JOB_STATUSES },
+				}),
+			]);
+		if (pending > 0 || liveChallenges > 0) {
+			return { blocker: BenchmarkBlocker.BENCHMARK_PENDING };
+		}
 		if (placements > 0 || qualifications > 0) {
 			return { blocker: BenchmarkBlocker.MACHINE_BUSY };
 		}

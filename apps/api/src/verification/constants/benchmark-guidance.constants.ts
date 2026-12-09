@@ -14,6 +14,7 @@ import {
 	type BenchmarkFailure,
 } from '../enums/benchmark-failure-code.enum';
 import type { BenchmarkGuidance } from '../types/benchmark.types';
+import { BENCHMARK_POLICY } from './benchmark-policy.constants';
 
 const REINSTALL_FIX =
 	'Reinstall Snapflow with `sudo snapflow enroll` so the verified release runs the benchmark, then run it again. Contact support if it keeps failing.';
@@ -36,6 +37,11 @@ export const BENCHMARK_FAILURE_GUIDANCE: Readonly<
 	[BENCHMARK_FAILURE.BENCHMARK_IMAGE_UNTRUSTED]: {
 		summary: 'The benchmark ran from an image Snapflow does not trust',
 		fix: REINSTALL_FIX,
+	},
+	[BENCHMARK_FAILURE.BENCHMARK_RELEASE_UNRESOLVED]: {
+		summary:
+			'Snapflow could not look up the trusted benchmark image of this release',
+		fix: 'No action is needed. Snapflow retries the benchmark automatically.',
 	},
 	[BENCHMARK_FAILURE.WRONG_SESSION]: {
 		summary: 'The benchmark result came from an unknown machine session',
@@ -173,8 +179,7 @@ export const BENCHMARK_BLOCKER_MESSAGE: Readonly<
 	[BenchmarkBlocker.MACHINE_NOT_READY]: 'The machine must be online and ready',
 	[BenchmarkBlocker.MACHINE_KEY_MISSING]:
 		'The machine has no enrolled identity key',
-	[BenchmarkBlocker.BENCHMARK_PENDING]:
-		'A benchmark is already running on this machine',
+	[BenchmarkBlocker.BENCHMARK_PENDING]: `A benchmark is already running on this machine, or one started within the last ${BENCHMARK_POLICY.CHALLENGE_TTL_MINUTES} minutes`,
 	[BenchmarkBlocker.MACHINE_BUSY]:
 		'Benchmarks run only while the machine runs no sandboxes or qualification',
 	[BenchmarkBlocker.DISK_UNAVAILABLE]:

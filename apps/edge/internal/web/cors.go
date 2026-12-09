@@ -156,7 +156,7 @@ func applyAllowHeaders(header http.Header, origin string, credentials bool) {
 }
 
 func addVary(header http.Header, value string) {
-	if ContainsToken(header.Values(Vary), value) {
+	if httpguts.HeaderValuesContainsToken(header.Values(Vary), value) {
 		return
 	}
 	header.Add(Vary, value)

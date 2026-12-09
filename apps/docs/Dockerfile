@@ -55,7 +55,7 @@ RUN ../../node_modules/.bin/astro build \
 	&& printf '{"application":"docs","release":"%s","revision":"%s"}\n' \
 		"$SNAPFLOW_RELEASE_VERSION" "$SNAPFLOW_SOURCE_REVISION" \
 		> ../../dist/apps/docs/version.json \
-	&& node scripts/render-nginx-config.ts \
+	&& node ../../libs/consent/scripts/render-nginx-config.ts \
 		../../dist/apps/docs \
 		nginx.conf \
 		/build/nginx.conf \

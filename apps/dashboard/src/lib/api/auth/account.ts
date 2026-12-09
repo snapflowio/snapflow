@@ -8,15 +8,12 @@
  */
 
 import { authClient } from './client.ts';
+import { unwrapAuthResult } from './result.ts';
 
-type DeleteUserResult = Awaited<ReturnType<typeof authClient.deleteUser>>;
-
-export function updateProfileName(
-	name: string
-): ReturnType<typeof authClient.updateUser> {
-	return authClient.updateUser({ name });
+export async function updateProfileName(name: string): Promise<void> {
+	unwrapAuthResult(await authClient.updateUser({ name }));
 }
 
-export function deleteUserAccount(): Promise<DeleteUserResult> {
-	return authClient.deleteUser();
+export async function deleteUserAccount(): Promise<void> {
+	unwrapAuthResult(await authClient.deleteUser());
 }

@@ -7,12 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { RequestContext, TransactionPropagation } from '@mikro-orm/core';
+import {
+	QueryOrder,
+	RequestContext,
+	TransactionPropagation,
+} from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { CoalescingRunner } from '../../../common/utils/concurrency/coalescing-runner.util';
+import { fullJitterBackoffMilliseconds } from '../../../common/utils/concurrency/full-jitter-backoff.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
+import { addMilliseconds } from '../../../common/utils/time.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { ACTIVE_BACKEND_STATES } from '../../constants/exposure.constants';
 import { NETWORKING_RECONCILIATION } from '../../constants/networking.constants';
@@ -23,7 +29,11 @@ import { ExposureBackend } from '../../entities/exposure-backend.entity';
 import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
 import { EXPOSURE_DESIRED_STATE } from '../../enums/exposure-desired-state.enum';
 import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
-import { deletingExposureIdsWithDns } from '../../queries/exposure-dns.query';
+import {
+	deletingExposureIdsWithDns,
+	dnsRetryDue,
+	dnsRetryOrder,
+} from '../../queries/exposure-dns.query';
 import { requiresExposureCutover } from '../../utils/exposure/exposure-cutover.util';
 import {
 	findLiveBackends,
@@ -77,9 +87,10 @@ export class ExposureDnsReconcilerService {
 				machineAcknowledgedAt: { $ne: null },
 				dnsActivatedAt: null,
 				leaseExpiresAt: { $gt: now },
+				...dnsRetryDue(now),
 			},
 			{
-				orderBy: { createdAt: 'ASC' },
+				orderBy: [dnsRetryOrder(), { id: QueryOrder.ASC }],
 				limit: NETWORKING_RECONCILIATION.claimBatchSize,
 			}
 		);
@@ -90,13 +101,15 @@ export class ExposureDnsReconcilerService {
 				this.logger.warn(
 					`Exposure backend ${backend.id} DNS reconciliation failed: ${errorMessage(error)}`
 				);
+				await this.deferDns(ExposureBackend, backend, now);
 			}
 		}
 	}
 
 	private async reconcileDeleting(): Promise<void> {
+		const now = await databaseNow(this.entityManager);
 		const exposures = await this.entityManager.find(Exposure, {
-			id: { $in: await deletingExposureIdsWithDns(this.entityManager) },
+			id: { $in: await deletingExposureIdsWithDns(this.entityManager, now) },
 		});
 		for (const exposure of exposures) {
 			try {
@@ -105,8 +118,34 @@ export class ExposureDnsReconcilerService {
 				this.logger.warn(
 					`Exposure ${exposure.id} DNS deletion failed: ${errorMessage(error)}`
 				);
+				await this.deferDns(Exposure, exposure, now);
 			}
 		}
+	}
+
+	private async deferDns(
+		entity: typeof Exposure | typeof ExposureBackend,
+		row: Pick<Exposure | ExposureBackend, 'id' | 'dnsAttempt'>,
+		now: Date
+	): Promise<void> {
+		const delay = fullJitterBackoffMilliseconds(row.dnsAttempt, {
+			baseMilliseconds: NETWORKING_RECONCILIATION.baseRetryDelayMilliseconds,
+			capMilliseconds: NETWORKING_RECONCILIATION.maximumRetryDelayMilliseconds,
+		});
+		const where = { id: row.id, dnsAttempt: row.dnsAttempt };
+		const retry = {
+			dnsAttempt: row.dnsAttempt + 1,
+			dnsRetryAt: addMilliseconds(now, delay),
+		};
+		const deferred =
+			entity === Exposure
+				? this.entityManager.nativeUpdate(Exposure, where, retry)
+				: this.entityManager.nativeUpdate(ExposureBackend, where, retry);
+		await deferred.catch((error: unknown) => {
+			this.logger.warn(
+				`DNS retry for ${row.id} could not be deferred; it retries on the next pass: ${errorMessage(error)}`
+			);
+		});
 	}
 
 	private async removeManagedDns(exposure: Exposure): Promise<void> {
@@ -131,6 +170,8 @@ export class ExposureDnsReconcilerService {
 				);
 				if (liveBackend) return;
 				current.managedDnsDeletedAt = await databaseNow(manager);
+				current.dnsAttempt = 0;
+				current.dnsRetryAt = null;
 				await this.exposureQueue.enqueue(
 					manager,
 					current.id,
@@ -181,6 +222,8 @@ export class ExposureDnsReconcilerService {
 				)
 					return;
 				backend.dnsActivatedAt = current.observedAt;
+				backend.dnsAttempt = 0;
+				backend.dnsRetryAt = null;
 				if (backend.state === EXPOSURE_BACKEND_STATE.PENDING) {
 					await manager.flush();
 					await this.activation.activateReadyBackend(manager, backend.id);

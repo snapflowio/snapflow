@@ -45,15 +45,17 @@ COPY libs/toolbox-api-client libs/toolbox-api-client
 
 ARG SNAPFLOW_RELEASE_VERSION=development
 ARG SNAPFLOW_SOURCE_REVISION=unknown
+ARG PUBLIC_POSTHOG_HOST=
 
 RUN pnpm --filter @snapflow/dashboard exec vite build \
 	&& printf '{"application":"dashboard","release":"%s","revision":"%s"}\n' \
 		"$SNAPFLOW_RELEASE_VERSION" "$SNAPFLOW_SOURCE_REVISION" \
 		> dist/apps/dashboard/version.json \
-	&& node apps/dashboard/scripts/render-nginx-config.ts \
-		dist/apps/dashboard/200.html \
+	&& node libs/consent/scripts/render-nginx-config.ts \
+		dist/apps/dashboard \
 		apps/dashboard/nginx.conf \
-		/build/nginx.conf
+		/build/nginx.conf \
+		"$PUBLIC_POSTHOG_HOST"
 
 FROM cgr.dev/chainguard/nginx:latest@sha256:4d55e189f7a719394e102b83d5037f95461d13b90eddb46a7a9e16653d10b4dc AS runtime
 

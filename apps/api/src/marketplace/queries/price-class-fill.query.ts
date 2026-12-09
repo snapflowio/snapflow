@@ -14,13 +14,12 @@ import { ListingVisibility } from '../enums/listing-visibility.enum';
 import { MachineCategory } from '../enums/machine-category.enum';
 import type { MachinePriceClassFacts } from '../types/machine.types';
 import {
+	CAPACITY_CPU_SQL,
 	MACHINE_LOAD_BINDINGS,
 	MACHINE_LOAD_SQL,
 } from './machine-eligibility.query';
 
 interface PriceClassFillSql {
-	load: string;
-	loadBindings: readonly unknown[];
 	allocated: string;
 	capacity: string;
 	classFilter: string;
@@ -33,8 +32,6 @@ function priceClassFillSql(
 ): PriceClassFillSql {
 	if (category === MachineCategory.GPU) {
 		return {
-			load: `CROSS JOIN LATERAL (${MACHINE_LOAD_SQL}) load`,
-			loadBindings: MACHINE_LOAD_BINDINGS,
 			allocated: 'load.gpu::float8',
 			capacity: 'machine."gpuCount"::float8',
 			classFilter: 'machine.category = ? AND machine."gpuType" = ?',
@@ -42,10 +39,8 @@ function priceClassFillSql(
 		};
 	}
 	return {
-		load: '',
-		loadBindings: [],
-		allocated: 'machine."currentAllocatedCpu"',
-		capacity: 'machine.cpu',
+		allocated: 'load.cpu::float8',
+		capacity: `${CAPACITY_CPU_SQL}::float8`,
 		classFilter: 'machine.category = ?',
 		bindings: [category],
 	};
@@ -58,14 +53,15 @@ export async function priceClassFillBasisPoints(
 ): Promise<number> {
 	const fill = priceClassFillSql(category, gpuType);
 	const [row] = await manager.execute<{ fillBasisPoints: number | null }[]>(
-		`SELECT floor(? * sum(${fill.allocated}) / nullif(sum(${fill.capacity}), 0))::integer AS "fillBasisPoints"
+		`SELECT LEAST(?, GREATEST(0, floor(? * sum(${fill.allocated}) / nullif(sum(${fill.capacity}), 0))))::integer AS "fillBasisPoints"
 		 FROM machine
 		 JOIN machine_listing listing ON listing."machineId" = machine.id
-		 ${fill.load}
+		 CROSS JOIN LATERAL (${MACHINE_LOAD_SQL}) load
 		 WHERE listing.state = ? AND listing.visibility = ? AND ${fill.classFilter}`,
 		[
 			BASIS_POINTS_SCALE,
-			...fill.loadBindings,
+			BASIS_POINTS_SCALE,
+			...MACHINE_LOAD_BINDINGS,
 			ListingState.LISTED,
 			ListingVisibility.PUBLIC,
 			...fill.bindings,

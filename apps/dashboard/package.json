@@ -40,6 +40,7 @@
 		"remark-parse": "catalog:",
 		"remark-rehype": "catalog:",
 		"runed": "catalog:",
+		"shell-quote": "catalog:",
 		"shiki": "catalog:",
 		"socket.io-client": "catalog:",
 		"svelte-sonner": "catalog:",

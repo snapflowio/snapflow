@@ -30,7 +30,7 @@ func (router *Router) forward(ctx context.Context, client net.Conn, serverName s
 		router.counters.rejected.Add(1)
 		return
 	}
-	permit, result := router.admission.AdmitHTTPConnection(source.Addr())
+	permit, result := router.admission.AdmitHTTPConnection(source.Addr(), router.trustsProxy(source.Addr()))
 	if result != admit.ResultAllowed {
 		router.counters.rejected.Add(1)
 		return

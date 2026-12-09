@@ -8,20 +8,14 @@
 package certs
 
 import (
-	"bytes"
-	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
 	"fmt"
-	"log/slog"
 	"path/filepath"
-	"sync"
 	"sync/atomic"
 	"time"
 )
-
-const reloadInterval = time.Minute
 
 type Config struct {
 	CertificateFile    string
@@ -32,10 +26,8 @@ type Config struct {
 
 type Reloader struct {
 	config    Config
-	logger    *slog.Logger
 	current   atomic.Pointer[tls.Certificate]
 	expiresAt atomic.Int64
-	reloadMu  sync.Mutex
 }
 
 func Open(config Config) (*Reloader, error) {
@@ -44,11 +36,8 @@ func Open(config Config) (*Reloader, error) {
 			"TLS certificate and private-key files are required",
 		)
 	}
-	reloader := &Reloader{
-		config: config,
-		logger: slog.Default(),
-	}
-	if _, err := reloader.reload(); err != nil {
+	reloader := &Reloader{config: config}
+	if err := reloader.load(); err != nil {
 		return nil, err
 	}
 	return reloader, nil
@@ -66,70 +55,35 @@ func (reloader *Reloader) TLSConfig() *tls.Config {
 	}
 }
 
-func (reloader *Reloader) Run(ctx context.Context) error {
-	ticker := time.NewTicker(reloadInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-			changed, err := reloader.reload()
-			if err != nil {
-				reloader.logger.Warn(
-					"could not reload edge TLS certificate; retained last-known-good certificate",
-					"error",
-					err,
-				)
-				continue
-			}
-			if changed {
-				reloader.logger.Info("reloaded edge TLS certificate")
-			}
-		}
-	}
-}
-
 func (reloader *Reloader) ExpiresAt() time.Time {
 	return time.Unix(reloader.expiresAt.Load(), 0)
 }
 
-func (reloader *Reloader) reload() (bool, error) {
-	reloader.reloadMu.Lock()
-	defer reloader.reloadMu.Unlock()
+func (reloader *Reloader) Store(certificate tls.Certificate) error {
+	if len(certificate.Certificate) == 0 {
+		return errors.New("edge TLS identity holds no certificate")
+	}
+	if certificate.Leaf == nil {
+		leaf, err := x509.ParseCertificate(certificate.Certificate[0])
+		if err != nil {
+			return fmt.Errorf("parse edge TLS leaf certificate: %w", err)
+		}
+		certificate.Leaf = leaf
+	}
+	reloader.current.Store(&certificate)
+	reloader.expiresAt.Store(certificate.Leaf.NotAfter.Unix())
+	return nil
+}
+
+func (reloader *Reloader) load() error {
 	certificate, err := tls.LoadX509KeyPair(
 		reloader.config.CertificateFile,
 		reloader.config.PrivateKeyFile,
 	)
 	if err != nil {
-		return false, fmt.Errorf("load edge TLS identity: %w", err)
+		return fmt.Errorf("load edge TLS identity: %w", err)
 	}
-	leaf, err := x509.ParseCertificate(certificate.Certificate[0])
-	if err != nil {
-		return false, fmt.Errorf("parse edge TLS leaf certificate: %w", err)
-	}
-	certificate.Leaf = leaf
-	current := reloader.current.Load()
-	if sameCertificateChain(current, &certificate) {
-		return false, nil
-	}
-	reloader.current.Store(&certificate)
-	reloader.expiresAt.Store(leaf.NotAfter.Unix())
-	return true, nil
-}
-
-func sameCertificateChain(left, right *tls.Certificate) bool {
-	if left == nil ||
-		right == nil ||
-		len(left.Certificate) != len(right.Certificate) {
-		return false
-	}
-	for index := range left.Certificate {
-		if !bytes.Equal(left.Certificate[index], right.Certificate[index]) {
-			return false
-		}
-	}
-	return len(left.Certificate) > 0
+	return reloader.Store(certificate)
 }
 
 const (

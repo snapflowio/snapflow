@@ -10,6 +10,9 @@
 export const MISSING_RUNTIME_ERROR_REASON =
 	'Sandbox runtime is missing on its machine';
 
+export const SYNC_INTERNAL_ERROR_REASON =
+	'Sandbox state change failed because of an internal error';
+
 export const CONVERGENCE_TIMEOUT_REASON = {
 	CREATING: 'Timeout while creating sandbox',
 	STARTING: 'Timeout while starting sandbox',

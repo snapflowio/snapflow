@@ -11,6 +11,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import {
 	MILLISECONDS_PER_HOUR,
 	MILLISECONDS_PER_MINUTE,
+	MILLISECONDS_PER_SECOND,
 } from '@snapflow/schemas/common/constants/time.constants';
 import { NotFoundError } from 'cloudflare';
 import type {
@@ -27,10 +28,17 @@ import type {
 	ManagedCustomHostname,
 } from '../../networking/types/networking.types';
 import { CloudflareErrorCode } from '../enums/cloudflare-error-code.enum';
+import {
+	CLOUDFLARE_PERMISSION,
+	cloudflareRequest,
+} from '../utils/cloudflare-request.util';
 import { ingressUnavailable } from '../utils/ingress-unavailable.util';
 import { isServingOriginPullCertificate } from '../utils/origin-pull-certificate.util';
 import { RefreshingValue } from '../utils/refreshing-value.util';
-import { CloudflareZoneService } from './cloudflare-zone.service';
+import {
+	type CloudflareZoneConnection,
+	CloudflareZoneService,
+} from './cloudflare-zone.service';
 
 const CLOUDFLARE_PAGE_SIZE = 50;
 const MANAGED_DNS_COMMENT = 'snapflow-managed-edge-ingress';
@@ -39,6 +47,9 @@ const PROXY_CIDR_CACHE_MILLISECONDS = MILLISECONDS_PER_HOUR;
 const INGRESS_SECURITY_CACHE_MINUTES = 5;
 const INGRESS_SECURITY_CACHE_MILLISECONDS =
 	INGRESS_SECURITY_CACHE_MINUTES * MILLISECONDS_PER_MINUTE;
+const INGRESS_SECURITY_RETRY_SECONDS = 30;
+const INGRESS_SECURITY_RETRY_MILLISECONDS =
+	INGRESS_SECURITY_RETRY_SECONDS * MILLISECONDS_PER_SECOND;
 
 type CloudflareCustomHostname =
 	| CustomHostnameCreateResponse
@@ -54,6 +65,8 @@ export class CloudflareDomainProvider {
 		PROXY_CIDR_CACHE_MILLISECONDS
 	);
 	private ingressSecurityExpiresAt = 0;
+	private ingressSecurityFailure: { error: unknown; retryAt: number } | null =
+		null;
 	private ingressSecurityRefresh: Promise<void> | null = null;
 
 	constructor(private readonly zone: CloudflareZoneService) {}
@@ -73,8 +86,8 @@ export class CloudflareDomainProvider {
 		proxied: boolean
 	): Promise<void> {
 		await this.assertIngressSecurityReady();
-		const { client, zoneId } = await this.zone.connection();
-		const existing = await this.findRecord(name);
+		const connection = await this.zone.connection();
+		const existing = await this.findRecord(connection, name);
 		if (
 			existing &&
 			(existing.type !== 'CNAME' || existing.comment !== MANAGED_DNS_COMMENT)
@@ -86,6 +99,7 @@ export class CloudflareDomainProvider {
 				)
 			);
 		}
+		const { client, zoneId, zoneName } = connection;
 		const input = {
 			zone_id: zoneId,
 			type: 'CNAME' as const,
@@ -102,15 +116,25 @@ export class CloudflareDomainProvider {
 				existing.ttl === AUTOMATIC_DNS_TTL
 			)
 				return;
-			await client.dns.records.update(existing.id, input);
+			await cloudflareRequest(
+				CLOUDFLARE_PERMISSION.DNS_EDIT,
+				`update the DNS record for ${name}`,
+				() => client.dns.records.update(existing.id, input),
+				zoneName
+			);
 			return;
 		}
-		await client.dns.records.create(input);
+		await cloudflareRequest(
+			CLOUDFLARE_PERMISSION.DNS_EDIT,
+			`create the DNS record for ${name}`,
+			() => client.dns.records.create(input),
+			zoneName
+		);
 	}
 
 	async removeManagedCname(name: string): Promise<void> {
-		const { client, zoneId } = await this.zone.connection();
-		const existing = await this.findRecord(name);
+		const connection = await this.zone.connection();
+		const existing = await this.findRecord(connection, name);
 		if (existing?.type !== 'CNAME') return;
 		if (existing.comment !== MANAGED_DNS_COMMENT) {
 			throw new ConflictException(
@@ -120,8 +144,14 @@ export class CloudflareDomainProvider {
 				)
 			);
 		}
+		const { client, zoneId, zoneName } = connection;
 		try {
-			await client.dns.records.delete(existing.id, { zone_id: zoneId });
+			await cloudflareRequest(
+				CLOUDFLARE_PERMISSION.DNS_EDIT,
+				`delete the DNS record for ${name}`,
+				() => client.dns.records.delete(existing.id, { zone_id: zoneId }),
+				zoneName
+			);
 		} catch (error) {
 			if (!(error instanceof NotFoundError)) throw error;
 		}
@@ -134,12 +164,13 @@ export class CloudflareDomainProvider {
 		exposureId: string
 	): Promise<ManagedCustomHostname> {
 		await this.assertIngressSecurityReady();
-		const { client, zoneId } = await this.zone.connection();
+		const connection = await this.zone.connection();
+		const { client, zoneId, zoneName } = connection;
 		const metadata = {
 			snapflow_domain_id: domainId,
 			snapflow_exposure_id: exposureId,
 		};
-		const existing = await this.find(hostname);
+		const existing = await this.find(connection, hostname);
 		if (existing && !this.isOwned(existing, metadata)) {
 			throw new ConflictException(
 				apiError(
@@ -150,30 +181,42 @@ export class CloudflareDomainProvider {
 		}
 		const created =
 			existing ??
-			(await client.customHostnames.create({
-				zone_id: zoneId,
-				hostname,
-				custom_metadata: metadata,
-				ssl: {
-					type: 'dv',
-					method: 'txt',
-					bundle_method: 'ubiquitous',
-					settings: {
-						min_tls_version: '1.2',
-						tls_1_3: 'on',
-						http2: 'on',
-					},
-				},
-			}));
+			(await cloudflareRequest(
+				CLOUDFLARE_PERMISSION.SSL_EDIT,
+				`create the custom hostname ${hostname}`,
+				() =>
+					client.customHostnames.create({
+						zone_id: zoneId,
+						hostname,
+						custom_metadata: metadata,
+						ssl: {
+							type: 'dv',
+							method: 'txt',
+							bundle_method: 'ubiquitous',
+							settings: {
+								min_tls_version: '1.2',
+								tls_1_3: 'on',
+								http2: 'on',
+							},
+						},
+					}),
+				zoneName
+			));
 		if (
 			normalizeDnsName(created.custom_origin_server ?? '') !==
 			normalizeDnsName(originHostname)
 		) {
-			const updated = await client.customHostnames.edit(created.id, {
-				zone_id: zoneId,
-				custom_metadata: metadata,
-				custom_origin_server: originHostname,
-			});
+			const updated = await cloudflareRequest(
+				CLOUDFLARE_PERMISSION.SSL_EDIT,
+				`update the custom hostname ${hostname}`,
+				() =>
+					client.customHostnames.edit(created.id, {
+						zone_id: zoneId,
+						custom_metadata: metadata,
+						custom_origin_server: originHostname,
+					}),
+				zoneName
+			);
 			return managedHostname(updated);
 		}
 		return managedHostname(created);
@@ -185,18 +228,22 @@ export class CloudflareDomainProvider {
 		domainId: string,
 		exposureId: string
 	): Promise<void> {
-		const { client, zoneId } = await this.zone.connection();
+		const connection = await this.zone.connection();
+		const { client, zoneId, zoneName } = connection;
 		let existing: CloudflareCustomHostname | null = null;
 		if (providerId) {
 			try {
-				existing = await client.customHostnames.get(providerId, {
-					zone_id: zoneId,
-				});
+				existing = await cloudflareRequest(
+					CLOUDFLARE_PERMISSION.SSL_EDIT,
+					`read the custom hostname ${hostname}`,
+					() => client.customHostnames.get(providerId, { zone_id: zoneId }),
+					zoneName
+				);
 			} catch (error) {
 				if (!(error instanceof NotFoundError)) throw error;
 			}
 		}
-		existing ??= await this.find(hostname);
+		existing ??= await this.find(connection, hostname);
 		if (!existing) return;
 		if (
 			!this.isOwned(existing, {
@@ -211,40 +258,64 @@ export class CloudflareDomainProvider {
 				)
 			);
 		}
+		const { id } = existing;
 		try {
-			await client.customHostnames.delete(existing.id, { zone_id: zoneId });
+			await cloudflareRequest(
+				CLOUDFLARE_PERMISSION.SSL_EDIT,
+				`delete the custom hostname ${hostname}`,
+				() => client.customHostnames.delete(id, { zone_id: zoneId }),
+				zoneName
+			);
 		} catch (error) {
 			if (!(error instanceof NotFoundError)) throw error;
 		}
 	}
 
-	private async find(
+	private find(
+		{ client, zoneId, zoneName }: CloudflareZoneConnection,
 		hostname: string
 	): Promise<CustomHostnameListResponse | null> {
-		const { client, zoneId } = await this.zone.connection();
-		for await (const candidate of client.customHostnames.list({
-			zone_id: zoneId,
-			hostname: { exact: hostname },
-			per_page: CLOUDFLARE_PAGE_SIZE,
-		})) {
-			if (normalizeDnsName(candidate.hostname) === normalizeDnsName(hostname)) {
-				return candidate;
-			}
-		}
-		return null;
+		return cloudflareRequest(
+			CLOUDFLARE_PERMISSION.SSL_EDIT,
+			`list the custom hostnames named ${hostname}`,
+			async () => {
+				for await (const candidate of client.customHostnames.list({
+					zone_id: zoneId,
+					hostname: { exact: hostname },
+					per_page: CLOUDFLARE_PAGE_SIZE,
+				})) {
+					if (
+						normalizeDnsName(candidate.hostname) === normalizeDnsName(hostname)
+					) {
+						return candidate;
+					}
+				}
+				return null;
+			},
+			zoneName
+		);
 	}
 
-	private async findRecord(name: string): Promise<RecordResponse | null> {
-		const { client, zoneId } = await this.zone.connection();
-		for await (const record of client.dns.records.list({
-			zone_id: zoneId,
-			name: { exact: name },
-			per_page: CLOUDFLARE_PAGE_SIZE,
-		})) {
-			if (normalizeDnsName(record.name) === normalizeDnsName(name))
-				return record;
-		}
-		return null;
+	private findRecord(
+		{ client, zoneId, zoneName }: CloudflareZoneConnection,
+		name: string
+	): Promise<RecordResponse | null> {
+		return cloudflareRequest(
+			CLOUDFLARE_PERMISSION.DNS_EDIT,
+			`list the DNS records named ${name}`,
+			async () => {
+				for await (const record of client.dns.records.list({
+					zone_id: zoneId,
+					name: { exact: name },
+					per_page: CLOUDFLARE_PAGE_SIZE,
+				})) {
+					if (normalizeDnsName(record.name) === normalizeDnsName(name))
+						return record;
+				}
+				return null;
+			},
+			zoneName
+		);
 	}
 
 	private async loadTrustedProxyCidrs(): Promise<string[]> {
@@ -268,25 +339,49 @@ export class CloudflareDomainProvider {
 
 	private async assertIngressSecurityReady(): Promise<void> {
 		if (Date.now() < this.ingressSecurityExpiresAt) return;
-		this.ingressSecurityRefresh ??= this.refreshIngressSecurity().finally(
-			() => {
+		const failure = this.ingressSecurityFailure;
+		if (failure && Date.now() < failure.retryAt) throw failure.error;
+		this.ingressSecurityRefresh ??= this.refreshIngressSecurity()
+			.then(
+				() => {
+					this.ingressSecurityFailure = null;
+				},
+				(error: unknown) => {
+					this.ingressSecurityFailure = {
+						error,
+						retryAt: Date.now() + INGRESS_SECURITY_RETRY_MILLISECONDS,
+					};
+					throw error;
+				}
+			)
+			.finally(() => {
 				this.ingressSecurityRefresh = null;
-			}
-		);
+			});
 		await this.ingressSecurityRefresh;
 	}
 
 	private async refreshIngressSecurity(): Promise<void> {
-		const { client, zoneId } = await this.zone.connection();
-		const settings = await client.originTLSClientAuth.settings.get({
-			zone_id: zoneId,
-		});
-		const certificates: ZoneCertificateListResponse[] = [];
-		for await (const certificate of client.originTLSClientAuth.zoneCertificates.list(
-			{ zone_id: zoneId }
-		)) {
-			certificates.push(certificate);
-		}
+		const { client, zoneId, zoneName } = await this.zone.connection();
+		const settings = await cloudflareRequest(
+			CLOUDFLARE_PERMISSION.SSL_READ,
+			'read the authenticated origin pull setting',
+			() => client.originTLSClientAuth.settings.get({ zone_id: zoneId }),
+			zoneName
+		);
+		const certificates = await cloudflareRequest(
+			CLOUDFLARE_PERMISSION.SSL_READ,
+			'list the authenticated origin pull certificates',
+			async () => {
+				const listed: ZoneCertificateListResponse[] = [];
+				for await (const certificate of client.originTLSClientAuth.zoneCertificates.list(
+					{ zone_id: zoneId }
+				)) {
+					listed.push(certificate);
+				}
+				return listed;
+			},
+			zoneName
+		);
 		const now = new Date();
 		if (
 			!settings.enabled ||

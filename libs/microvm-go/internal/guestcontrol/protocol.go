@@ -185,23 +185,7 @@ type InitializeWorkloadRequest struct {
 }
 
 func (r ApplySecretsRequest) Validate() error {
-	if len(r.Values) == 0 {
-		return fmt.Errorf("at least one secret environment value is required")
-	}
-	if len(r.Values) > maxSecretEnvironmentEntries {
-		return fmt.Errorf("secret environment exceeds %d entries", maxSecretEnvironmentEntries)
-	}
-	total := 0
-	for name, value := range r.Values {
-		if !environmentNamePattern.MatchString(name) {
-			return fmt.Errorf("secret environment contains an invalid variable name")
-		}
-		total += len(name) + len(value)
-		if total > maxSecretEnvironmentBytes {
-			return fmt.Errorf("secret environment exceeds %d bytes", maxSecretEnvironmentBytes)
-		}
-	}
-	return nil
+	return validateEnvironment(r.Values, true)
 }
 
 func (r InitializeWorkloadRequest) Validate() error {

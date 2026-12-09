@@ -12,15 +12,16 @@ import {
 	ListingState,
 	ListingVisibility,
 } from '@snapflow/api-client';
-import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import type { ChipSwitchOption } from '#lib/components/ui/chip/chip-switch.svelte';
 import { monthKey } from '#lib/features/billing/lib/billing-usage-period.ts';
+import { parseWholeNumber } from '#lib/utils/format.ts';
 import { DECIMAL_BASE } from '#lib/utils/usd.ts';
 
 const BYTES_PER_GIGABYTE = 1_000_000_000n;
 const TRAFFIC_FRACTION_DIGITS = 2;
 const TRAFFIC_FRACTION_SCALE = DECIMAL_BASE ** BigInt(TRAFFIC_FRACTION_DIGITS);
 const NO_TRAFFIC_BYTES = '0';
+const MINIMUM_TRAFFIC_CAP_GB = 1;
 
 export function trafficThisMonth(
 	listing: Pick<HostMachineListing, 'trafficBytes' | 'trafficMonth'>,
@@ -50,9 +51,7 @@ export function trafficCapInput(capGb: number | null): string {
 export function parseTrafficCap(input: string): number | null | undefined {
 	const trimmed = input.trim();
 	if (trimmed === '') return null;
-	if (!DECIMAL_STRING_PATTERN.test(trimmed)) return undefined;
-	const capGb = Number(trimmed);
-	return capGb > 0 && Number.isSafeInteger(capGb) ? capGb : undefined;
+	return parseWholeNumber(trimmed, MINIMUM_TRAFFIC_CAP_GB) ?? undefined;
 }
 
 export type ListedState =

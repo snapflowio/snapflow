@@ -15,6 +15,7 @@ import {
 	HttpCode,
 	HttpStatus,
 	Param,
+	ParseUUIDPipe,
 	Patch,
 	Post,
 } from '@nestjs/common';
@@ -90,7 +91,7 @@ export class AdminOrganizationQuotaController {
 		schema: organizationLimitsSchema,
 	})
 	async getLimits(
-		@Param('organizationId') organizationId: string
+		@Param('organizationId', ParseUUIDPipe) organizationId: string
 	): Promise<OrganizationLimitsDto> {
 		return toOrganizationLimitsDto(await this.limits.get(organizationId));
 	}
@@ -115,7 +116,7 @@ export class AdminOrganizationQuotaController {
 		},
 	})
 	async updateLimits(
-		@Param('organizationId') organizationId: string,
+		@Param('organizationId', ParseUUIDPipe) organizationId: string,
 		@Body({ schema: updateOrganizationLimitsSchema })
 		changes: UpdateOrganizationLimitsDto
 	): Promise<OrganizationLimitsDto> {
@@ -136,7 +137,7 @@ export class AdminOrganizationQuotaController {
 		isArray: true,
 	})
 	listQuotas(
-		@Param('organizationId') organizationId: string
+		@Param('organizationId', ParseUUIDPipe) organizationId: string
 	): Promise<OrganizationQuotaDto[]> {
 		return this.quotas.listCustom(organizationId);
 	}
@@ -161,7 +162,7 @@ export class AdminOrganizationQuotaController {
 		},
 	})
 	createQuota(
-		@Param('organizationId') organizationId: string,
+		@Param('organizationId', ParseUUIDPipe) organizationId: string,
 		@Body({ schema: createOrganizationQuotaSchema })
 		createDto: CreateOrganizationQuotaDto
 	): Promise<OrganizationQuotaDto> {
@@ -182,7 +183,7 @@ export class AdminOrganizationQuotaController {
 		requestMetadata: { body: quotaAuditBody },
 	})
 	async updateQuota(
-		@Param('organizationId') organizationId: string,
+		@Param('organizationId', ParseUUIDPipe) organizationId: string,
 		@Body({ schema: updateOrganizationQuotaSchema })
 		updateDto: UpdateOrganizationQuotaDto
 	): Promise<void> {
@@ -202,7 +203,7 @@ export class AdminOrganizationQuotaController {
 		...ORGANIZATION_TARGET,
 	})
 	async deleteQuota(
-		@Param('organizationId') organizationId: string
+		@Param('organizationId', ParseUUIDPipe) organizationId: string
 	): Promise<void> {
 		await this.quotas.delete(organizationId);
 	}

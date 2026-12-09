@@ -86,13 +86,5 @@ func putBuildLog(ctx context.Context, client *http.Client, target *url.URL, cont
 	if response.StatusCode >= http.StatusOK && response.StatusCode < http.StatusMultipleChoices {
 		return nil
 	}
-	failure := fmt.Errorf("build log upload returned %s", response.Status)
-	if retryableUploadStatus(response.StatusCode) {
-		return failure
-	}
-	return reconnect.Permanent(failure)
-}
-
-func retryableUploadStatus(status int) bool {
-	return status >= http.StatusInternalServerError || status == http.StatusRequestTimeout || status == http.StatusTooManyRequests
+	return transfer.ClassifyStatus(response, fmt.Errorf("build log upload returned %s", response.Status))
 }

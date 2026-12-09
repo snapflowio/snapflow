@@ -17,29 +17,24 @@
 package main
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"syscall"
 
+	"github.com/moby/sys/user"
 	"github.com/snapflowio/common-go/pkg/deployment"
-
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"golang.org/x/sys/unix"
 )
 
 const (
 	passwdPath              = "/etc/passwd"
-	passwdNameIndex         = 0
-	passwdUserIDIndex       = 2
-	passwdGroupIDIndex      = 3
-	passwdHomeIndex         = 5
-	passwdShellIndex        = 6
-	passwdRequiredParts     = 7
+	groupPath               = "/etc/group"
+	rootHome                = "/root"
+	userSpecSeparator       = ":"
 	pluginEnvironmentPrefix = "PLUGIN_"
 	magicCookieMarker       = "MAGIC_COOKIE"
 	executableBits          = 0o111
@@ -49,11 +44,8 @@ func candidateShells() []string {
 	return []string{"/bin/bash", "/bin/sh"}
 }
 
-type workloadIdentity struct {
+type workloadAccount struct {
 	name  string
-	uid   int
-	gid   int
-	home  string
 	shell string
 }
 
@@ -66,8 +58,18 @@ func runWorkloadShell() error {
 	if err := requireDirectory(projectOnHost); err != nil {
 		return fmt.Errorf("inspect workload project directory: %w", err)
 	}
-	userName := deployment.EnvironmentOr(desktopSandboxUserEnvironment, defaultDesktopUser)
-	identity, err := loadWorkloadIdentity(filepath.Join(guestspec.DesktopSandboxRoot, passwdPath), userName)
+	userSpec := deployment.EnvironmentOr(guestspec.SandboxUserEnvironment, defaultDesktopUser)
+	sandboxPasswd := filepath.Join(guestspec.DesktopSandboxRoot, passwdPath)
+	identity, err := user.GetExecUserPath(
+		userSpec,
+		&user.ExecUser{Uid: 0, Gid: 0, Home: rootHome},
+		sandboxPasswd,
+		filepath.Join(guestspec.DesktopSandboxRoot, groupPath),
+	)
+	if err != nil {
+		return fmt.Errorf("resolve workload user %q: %w", userSpec, err)
+	}
+	account, err := lookupWorkloadAccount(sandboxPasswd, userSpec, identity.Uid)
 	if err != nil {
 		return err
 	}
@@ -77,24 +79,24 @@ func runWorkloadShell() error {
 	if err := os.Chdir(projectDirectory); err != nil {
 		return fmt.Errorf("enter workload project directory: %w", err)
 	}
-	shell, err := resolveWorkloadShell(identity.shell)
+	shell, err := resolveWorkloadShell(account.shell)
 	if err != nil {
 		return err
 	}
-	if err := unix.Setgroups([]int{identity.gid}); err != nil {
+	if err := unix.Setgroups(append([]int{identity.Gid}, identity.Sgids...)); err != nil {
 		return fmt.Errorf("set workload supplementary groups: %w", err)
 	}
-	if err := unix.Setgid(identity.gid); err != nil {
+	if err := unix.Setgid(identity.Gid); err != nil {
 		return fmt.Errorf("set workload group: %w", err)
 	}
-	if err := unix.Setuid(identity.uid); err != nil {
+	if err := unix.Setuid(identity.Uid); err != nil {
 		return fmt.Errorf("set workload user: %w", err)
 	}
 
 	environment := sanitizeWorkloadEnvironment(os.Environ())
-	environment = setEnvironment(environment, "HOME", identity.home)
-	environment = setEnvironment(environment, "USER", identity.name)
-	environment = setEnvironment(environment, "LOGNAME", identity.name)
+	environment = setEnvironment(environment, "HOME", identity.Home)
+	environment = setEnvironment(environment, "USER", account.name)
+	environment = setEnvironment(environment, "LOGNAME", account.name)
 	environment = setEnvironment(environment, "SHELL", shell)
 	environment = setEnvironment(environment, "PWD", projectDirectory)
 	return syscall.Exec(shell, []string{shell, "-l"}, environment)
@@ -106,52 +108,21 @@ func sanitizeWorkloadEnvironment(environment []string) []string {
 	})
 }
 
-func loadWorkloadIdentity(path, name string) (workloadIdentity, error) {
-	if name == defaultDesktopUser {
-		fallback := workloadIdentity{name: name, home: "/root"}
-		identity, err := findWorkloadIdentity(path, name)
-		if errors.Is(err, os.ErrNotExist) {
-			return fallback, nil
-		}
-		return identity, err
+func lookupWorkloadAccount(passwd, userSpec string, uid int) (workloadAccount, error) {
+	name, _, _ := strings.Cut(userSpec, userSpecSeparator)
+	entries, err := user.ParsePasswdFileFilter(passwd, func(entry user.User) bool {
+		return entry.Uid == uid
+	})
+	if errors.Is(err, os.ErrNotExist) {
+		return workloadAccount{name: name}, nil
 	}
-	return findWorkloadIdentity(path, name)
-}
-
-func findWorkloadIdentity(path, name string) (result workloadIdentity, resultErr error) {
-	file, err := os.Open(path)
 	if err != nil {
-		return workloadIdentity{}, fmt.Errorf("open workload user database: %w", err)
+		return workloadAccount{}, fmt.Errorf("read workload user database: %w", err)
 	}
-	defer func() {
-		if err := file.Close(); err != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close workload user database: %w", err))
-		}
-	}()
-
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		parts := strings.Split(scanner.Text(), ":")
-		if len(parts) < passwdRequiredParts || parts[passwdNameIndex] != name {
-			continue
-		}
-		uid, err := strconv.Atoi(parts[passwdUserIDIndex])
-		if err != nil {
-			return workloadIdentity{}, fmt.Errorf("parse workload user ID: %w", err)
-		}
-		gid, err := strconv.Atoi(parts[passwdGroupIDIndex])
-		if err != nil {
-			return workloadIdentity{}, fmt.Errorf("parse workload group ID: %w", err)
-		}
-		return workloadIdentity{
-			name: name, uid: uid, gid: gid,
-			home: parts[passwdHomeIndex], shell: parts[passwdShellIndex],
-		}, nil
+	if len(entries) == 0 {
+		return workloadAccount{name: name}, nil
 	}
-	if err := scanner.Err(); err != nil {
-		return workloadIdentity{}, fmt.Errorf("read workload user database: %w", err)
-	}
-	return workloadIdentity{}, fmt.Errorf("workload user %q does not exist", name)
+	return workloadAccount{name: entries[0].Name, shell: entries[0].Shell}, nil
 }
 
 func resolveWorkloadShell(configured string) (string, error) {

@@ -21,12 +21,9 @@ import (
 	"strings"
 )
 
-func PrepareFork(ctx context.Context, request ForkPrepareRequest) (ForkPrepareResult, error) {
+func PrepareFork(ctx context.Context, request ForkPrepareRequest) error {
 	if err := ctx.Err(); err != nil {
-		return ForkPrepareResult{}, err
-	}
-	if request.SnapshotPath == "" {
-		return ForkPrepareResult{Prepared: true}, nil
+		return err
 	}
 	err := editSnapshotConfig(request.SnapshotPath, func(config map[string]any) map[string]any {
 		rewritten := rewriteForkConfig(config, request.SourceDataDir, request.TargetDataDir)
@@ -34,9 +31,9 @@ func PrepareFork(ctx context.Context, request ForkPrepareRequest) (ForkPrepareRe
 		return rewritten
 	})
 	if err != nil {
-		return ForkPrepareResult{}, fmt.Errorf("prepare Cloud Hypervisor fork: %w", err)
+		return fmt.Errorf("prepare Cloud Hypervisor fork: %w", err)
 	}
-	return ForkPrepareResult{Prepared: true}, nil
+	return nil
 }
 
 func rewriteForkConfig(config map[string]any, sourceDir, targetDir string) map[string]any {

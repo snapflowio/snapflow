@@ -188,8 +188,7 @@ export class SandboxBuildAction extends SandboxAction {
 			);
 		}
 		const sourceRegistries =
-			await this.registrySources.getSourceRegistriesForDockerfile(
-				buildInfo.dockerfileContent,
+			await this.registrySources.getBuildSourceRegistries(
 				sandbox.organizationId
 			);
 		const cacheRegistry = this.registrySources.getBuildCacheRegistry(

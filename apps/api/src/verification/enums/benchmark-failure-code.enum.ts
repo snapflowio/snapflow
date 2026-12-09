@@ -15,6 +15,7 @@ export const BENCHMARK_FAILURE = {
 	MALFORMED_RESULT: 'malformed_result',
 	WRONG_BENCHMARK: 'wrong_benchmark',
 	BENCHMARK_IMAGE_UNTRUSTED: 'benchmark_image_untrusted',
+	BENCHMARK_RELEASE_UNRESOLVED: 'benchmark_release_unresolved',
 	WRONG_SESSION: 'wrong_session',
 	WRONG_KEY: 'wrong_machine_key',
 	SIGNATURE_INVALID: 'signature_invalid',

@@ -15,11 +15,8 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
+import { MACHINE_HOST_SIGNATURE_PATTERN } from '../../machine/constants/machine-registration.constants';
 import { FIRST_VOUCHER_SEQUENCE } from '../constants/payment-channel.constants';
-import {
-	PAYMENT_WALLET_LIMITS,
-	SIGNATURE_PATTERN,
-} from '../constants/payment-wallet.constants';
 import type { PaymentVoucher } from '../entities/payment-voucher.entity';
 import { voucherMessage } from '../utils/vouchers/voucher-message.util';
 import { bytes32Hex, evmAddress } from './fields/evm.field';
@@ -101,9 +98,9 @@ export const submitVoucherSignatureSchema = contract(
 			description:
 				'The funding wallet itself or one of the signer keys it authorized in the escrow',
 		}),
-		signature: hexString(SIGNATURE_PATTERN)
-			.max(PAYMENT_WALLET_LIMITS.SIGNATURE_MAX_LENGTH)
-			.meta({ description: 'EIP-712 signature of the voucher message' }),
+		signature: hexString(MACHINE_HOST_SIGNATURE_PATTERN).meta({
+			description: 'EIP-712 signature of the voucher message',
+		}),
 	})
 );
 

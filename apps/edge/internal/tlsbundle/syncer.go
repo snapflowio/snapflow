@@ -31,21 +31,30 @@ func Install(ctx context.Context, config certs.Config, fetcher Fetcher) error {
 	if err != nil {
 		return fmt.Errorf("fetch the edge TLS bundle: %w", err)
 	}
+	if _, err := validate(bundle); err != nil {
+		return err
+	}
 	return write(config, bundle)
 }
 
 type Syncer struct {
-	config  certs.Config
-	fetcher Fetcher
-	logger  *slog.Logger
-	digest  string
+	config       certs.Config
+	fetcher      Fetcher
+	certificates *certs.Reloader
+	logger       *slog.Logger
+	digest       string
 }
 
-func NewSyncer(config certs.Config, fetcher Fetcher, logger *slog.Logger) (*Syncer, error) {
-	if fetcher == nil || logger == nil {
-		return nil, errors.New("TLS bundle syncer requires a fetcher and a logger")
+func NewSyncer(
+	config certs.Config,
+	fetcher Fetcher,
+	certificates *certs.Reloader,
+	logger *slog.Logger,
+) (*Syncer, error) {
+	if fetcher == nil || certificates == nil || logger == nil {
+		return nil, errors.New("TLS bundle syncer requires a fetcher, a certificate store and a logger")
 	}
-	return &Syncer{config: config, fetcher: fetcher, logger: logger}, nil
+	return &Syncer{config: config, fetcher: fetcher, certificates: certificates, logger: logger}, nil
 }
 
 func (syncer *Syncer) Run(ctx context.Context) error {
@@ -74,12 +83,16 @@ func (syncer *Syncer) sync(ctx context.Context) error {
 	if bundle != nil && bundle.Digest == syncer.digest {
 		return nil
 	}
-	if err := validate(bundle); err != nil {
+	certificate, err := validate(bundle)
+	if err != nil {
 		return err
 	}
 	trustChanged := anchorsChanged(syncer.config, bundle)
 	if err := write(syncer.config, bundle); err != nil {
 		return err
+	}
+	if err := syncer.certificates.Store(certificate); err != nil {
+		return fmt.Errorf("serve the refreshed edge TLS certificate: %w", err)
 	}
 	syncer.digest = bundle.Digest
 	if trustChanged {

@@ -52,11 +52,7 @@ func exchangeHeartbeat(stream transport.Stream, sequence uint64) (protocol.Heart
 	}); err != nil {
 		return heartbeat, fmt.Errorf("write Machine heartbeat request: %w", err)
 	}
-	if err := protocol.ReadFrameLimit(
-		stream,
-		&heartbeat,
-		protocol.MaxHeartbeatFrameBytes,
-	); err != nil {
+	if err := protocol.ReadFrame(stream, &heartbeat); err != nil {
 		return heartbeat, fmt.Errorf("read Machine heartbeat response: %w", err)
 	}
 	if err := heartbeat.Validate(); err != nil {

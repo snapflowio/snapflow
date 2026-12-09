@@ -46,5 +46,6 @@ export const CUSTOM_DOMAIN_RECONCILER = {
 	lockKey: 'reconcile-cloudflare-custom-domains',
 	lockTtlSeconds: 5 * SECONDS_PER_MINUTE,
 	batchSize: 50,
+	validatingRefreshMilliseconds: MILLISECONDS_PER_MINUTE,
 	refreshMilliseconds: 5 * MILLISECONDS_PER_MINUTE,
 } as const;

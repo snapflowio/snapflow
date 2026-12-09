@@ -175,10 +175,15 @@ func (service *Service) submitExit(
 	if err != nil {
 		return err
 	}
-	service.settling.selfSettlement = transaction
+	recordErr := service.recordSelfSettlement(ctx, transaction)
 	service.log.InfoContext(ctx, "Submitted the vouchers near their claim deadline on-chain from the host key",
 		"transaction", transaction.Hash().Hex(), "claims", len(due), "withdraws", withdraws, "replaces_pending", opts.Nonce != nil)
-	return service.confirmExit(ctx, chain, transaction)
+	return errors.Join(recordErr, service.confirmExit(ctx, chain, transaction))
+}
+
+func (service *Service) recordSelfSettlement(ctx context.Context, transaction *types.Transaction) error {
+	service.settling.selfSettlement = transaction
+	return service.store.SaveSelfSettlement(context.WithoutCancel(ctx), transaction)
 }
 
 func (service *Service) confirmExit(ctx context.Context, chain *escrowChain, transaction *types.Transaction) error {
@@ -191,12 +196,12 @@ func (service *Service) confirmExit(ctx context.Context, chain *escrowChain, tra
 	if err != nil {
 		return err
 	}
-	service.settling.selfSettlement = nil
+	clearErr := service.recordSelfSettlement(ctx, nil)
 	if receipt.Status != types.ReceiptStatusSuccessful {
-		return fmt.Errorf("the self-settlement transaction %s reverted", transaction.Hash().Hex())
+		return errors.Join(clearErr, fmt.Errorf("the self-settlement transaction %s reverted", transaction.Hash().Hex()))
 	}
 	service.log.InfoContext(ctx, "The self-settlement transaction was mined", "transaction", transaction.Hash().Hex(), "block", receipt.BlockNumber)
-	return nil
+	return clearErr
 }
 
 func checkClaimRoom(ctx context.Context, chain *escrowChain, host common.Address, due []exitClaim) error {

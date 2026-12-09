@@ -21,6 +21,7 @@ import {
 	safeCallBatch,
 } from '@snapflow/contracts/safe';
 import {
+	type Address,
 	type DecodeFunctionDataReturnType,
 	decodeFunctionData,
 	erc20Abi,
@@ -170,7 +171,11 @@ function tokenAction(
 	switch (call.functionName) {
 		case 'transfer': {
 			const [recipient, amount] = call.args;
-			return action(`Send USDC to ${shortAddress(recipient)}`, usd(amount));
+			return action(
+				`Send ${usd(amount)} USDC`,
+				getAddress(recipient),
+				WalletCallDetail.Address
+			);
 		}
 		case 'approve': {
 			const [spender, amount] = call.args;
@@ -241,17 +246,51 @@ function userCalls(
 		: calls;
 }
 
+function batchedUserCalls(
+	call: SafeCall,
+	contracts: WalletCallContracts
+): readonly SafeOperationCall[] {
+	try {
+		return userCalls(safeCallBatch(call), contracts);
+	} catch {
+		return [];
+	}
+}
+
 export function walletCallActions(
 	call: SafeCall,
 	contracts: WalletCallContracts
 ): WalletCallAction[] {
-	let calls: SafeOperationCall[];
+	return batchedUserCalls(call, contracts).map((each) =>
+		callAction(each, contracts)
+	);
+}
+
+function transferRecipient(
+	call: SafeOperationCall,
+	contracts: WalletCallContracts
+): Address[] {
+	if (!sameAddress(call.to, contracts.usdcAddress)) return [];
 	try {
-		calls = safeCallBatch(call);
+		const decoded = decodeFunctionData({ abi: erc20Abi, data: call.data });
+		return decoded.functionName === 'transfer' ? [decoded.args[0]] : [];
 	} catch {
 		return [];
 	}
-	return userCalls(calls, contracts).map((each) => callAction(each, contracts));
+}
+
+export function walletTransferRecipients(
+	transactions: readonly WalletTransaction[],
+	contracts: WalletCallContracts
+): Address[] {
+	return transactions.flatMap((transaction) => {
+		const call = walletTransactionCall(transaction);
+		return call
+			? batchedUserCalls(call, contracts).flatMap((each) =>
+					transferRecipient(each, contracts)
+				)
+			: [];
+	});
 }
 
 export function walletTransactionCall(

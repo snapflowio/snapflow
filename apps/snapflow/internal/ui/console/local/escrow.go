@@ -32,10 +32,22 @@ func (result *StatusResult) inspectEscrowDomain(ctx context.Context, cfg *config
 	result.EscrowDomain = domains
 }
 
-func AcceptEscrowDomain(ctx context.Context, cfg *config.Config, domain state.EscrowDomain) (EscrowAcceptResult, error) {
+type EscrowAcceptConfig struct {
+	Domain           state.EscrowDomain
+	DiscardUnclaimed bool
+}
+
+func AcceptEscrowDomain(ctx context.Context, cfg *config.Config, accept EscrowAcceptConfig) (EscrowAcceptResult, error) {
+	domain := accept.Domain
 	result := EscrowAcceptResult{Pinned: domain}
-	err := state.PinEscrowDomain(ctx, cfg.Machine.StateDirectory, func(current *state.EscrowDomainPin) (*state.EscrowDomainPin, error) {
+	stateDirectory := cfg.Machine.StateDirectory
+	err := state.PinEscrowDomain(ctx, stateDirectory, func(current *state.EscrowDomainPin) (*state.EscrowDomainPin, error) {
 		if current != nil && current.Pinned != domain {
+			if !accept.DiscardUnclaimed {
+				if err := requireNoVouchers(ctx, stateDirectory); err != nil {
+					return nil, err
+				}
+			}
 			previous := current.Pinned
 			result.Previous = &previous
 		}

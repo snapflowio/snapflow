@@ -978,6 +978,9 @@ importers:
       runed:
         specifier: 'catalog:'
         version: 0.38.0(@sveltejs/kit@3.2.0(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.57.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(svelte@5.57.3)(zod@4.6.7)
+      shell-quote:
+        specifier: 'catalog:'
+        version: 1.12.0
       shiki:
         specifier: 'catalog:'
         version: 4.6.0

@@ -28,6 +28,7 @@ export const BILLING_USAGE_PERIOD_OPTIONS = [
 
 const MONTH_KEY_PATTERN = /^\d{4}-\d{2}$/;
 const MONTH_DIGITS = 2;
+const LAST_MILLISECOND = 1;
 
 const MONTH_LABEL_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 	month: 'short',
@@ -49,7 +50,7 @@ export function monthKey(date: Date): string {
 	return `${date.getUTCFullYear()}-${month}`;
 }
 
-function monthStart(key: string): Date {
+export function monthStart(key: string): Date {
 	const [year = '', month = ''] = key.split('-');
 	return new Date(Date.UTC(Number(year), Number(month) - 1, 1));
 }
@@ -72,6 +73,14 @@ export function formatMonthKey(key: string): string {
 	return MONTH_LABEL_FORMAT.format(monthStart(key));
 }
 
+export function monthRange(key: string): Required<UsageWindow> {
+	const next = monthStart(shiftMonth(key, 1));
+	return {
+		from: monthStart(key).toISOString(),
+		to: new Date(next.getTime() - LAST_MILLISECOND).toISOString(),
+	};
+}
+
 export function billingUsageWindow(
 	selection: BillingUsageSelection,
 	now = new Date()
@@ -79,9 +88,5 @@ export function billingUsageWindow(
 	if (selection.period !== CALENDAR_MONTH_PERIOD) {
 		return usageWindow({ ...selection, period: selection.period }, now);
 	}
-	const key = selectedMonth(selection, now);
-	return {
-		from: monthStart(key).toISOString(),
-		to: monthStart(shiftMonth(key, 1)).toISOString(),
-	};
+	return monthRange(selectedMonth(selection, now));
 }

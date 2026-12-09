@@ -63,7 +63,7 @@ func rewriteUpstreamRequest(
 		out.Header.Set(
 			web.Forwarded,
 			fmt.Sprintf(
-				"for=%s;proto=%s;host=%q",
+				"for=%q;proto=%s;host=%q",
 				forwardedFor(clientIP),
 				metadata.scheme,
 				originalHost,

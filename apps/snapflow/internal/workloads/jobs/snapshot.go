@@ -110,7 +110,7 @@ func (e *Executor) snapshotSandbox(ctx context.Context, job assignedJob) (*apicl
 	assignment := sandboxruntime.Assignment{SandboxID: job.ResourceId, Generation: payload.AssignmentGeneration}
 	info, err := e.runtime.CreateSnapshot(ctx, assignment, payload.Reference, &payload.Registry)
 	if err != nil {
-		return nil, workload.FormatRecoverableError(err)
+		return nil, err
 	}
 	e.adoptExported(ctx, info.Reference)
 	return &apiclient.JobResult{SnapshotSandbox: snapshotSandboxResult(info)}, nil

@@ -76,6 +76,9 @@ target "dashboard" {
   labels = {
     "service" = "snapflow-dashboard"
   }
+  args = {
+    PUBLIC_POSTHOG_HOST = POSTHOG_HOST
+  }
 }
 
 target "api" {

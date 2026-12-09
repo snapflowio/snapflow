@@ -25,6 +25,7 @@ export enum JobErrorCode {
 	GUEST_AUTHENTICATION_FAILED = 'guest_authentication_failed',
 	RUNTIME_UNAVAILABLE = 'runtime_unavailable',
 	GUEST_NOT_READY = 'guest_not_ready',
+	GUEST_STORAGE_EXHAUSTED = 'guest_storage_exhausted',
 	HOST_IO_FAILED = 'host_io_failed',
 	RUNTIME_MISSING = 'runtime_missing',
 	INSUFFICIENT_CAPACITY = 'insufficient_capacity',

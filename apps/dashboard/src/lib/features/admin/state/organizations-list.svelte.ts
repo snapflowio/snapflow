@@ -10,16 +10,18 @@
 import type { AdminOrganization } from '@snapflow/api-client';
 import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
 import { adminOrganizationsInfiniteQueryOptions } from '#lib/api/admin/organizations.ts';
+import {
+	CURSOR_PAGE_SIZE,
+	cursorPageItems,
+	cursorPages,
+} from '#lib/api/client/cursor-pagination.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import {
 	adminFilter,
 	adminFilterOptions,
 } from '#lib/features/admin/lib/admin-filters.ts';
 import {
-	ADMIN_PAGE_SIZE,
 	ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
-	adminCursorPages,
-	adminPageItems,
 	adminServerSort,
 } from '#lib/features/admin/lib/admin-list.ts';
 import {
@@ -62,7 +64,7 @@ export class OrganizationsList {
 	});
 	readonly organizationsQuery = createInfiniteQuery(() => ({
 		...adminOrganizationsInfiniteQueryOptions({
-			limit: ADMIN_PAGE_SIZE,
+			limit: CURSOR_PAGE_SIZE,
 			query: this.#params.current.q.trim() || undefined,
 			types: this.#params.current.type,
 			statuses: this.#params.current.status,
@@ -72,13 +74,13 @@ export class OrganizationsList {
 				this.#params.current.dir
 			),
 		}),
-		...adminCursorPages,
+		...cursorPages,
 		placeholderData: keepPreviousData,
 	}));
 	readonly actions = new AdminOrganizationActions();
 
 	readonly organizations: readonly AdminOrganization[] = $derived.by(() =>
-		adminPageItems(this.organizationsQuery.data)
+		cursorPageItems(this.organizationsQuery.data)
 	);
 	readonly #organizationsById = $derived.by(
 		() =>

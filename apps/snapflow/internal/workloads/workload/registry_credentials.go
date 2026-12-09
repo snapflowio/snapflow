@@ -78,8 +78,8 @@ func TrackRegistryCredentials(ctx context.Context, payload *apiclient.JobPayload
 	return context.WithValue(ctx, registryCredentialsKey{}, credentials), credentials
 }
 
-func (c *RegistryCredentials) Rotate(payload *apiclient.JobPayload) {
-	for slot, registry := range registrySlots(payload) {
+func (c *RegistryCredentials) Rotate(registries *apiclient.JobRegistries) {
+	for slot, registry := range rotatedSlots(registries) {
 		if credential, found := c.bySlot[slot]; found {
 			credential.rotate(identityOf(registry))
 		}
@@ -106,6 +106,22 @@ func identityOf(registry *apiclient.Registry) registryIdentity {
 		identity.password = *registry.Password
 	}
 	return identity
+}
+
+func rotatedSlots(registries *apiclient.JobRegistries) map[registrySlot]*apiclient.Registry {
+	slots := make(map[registrySlot]*apiclient.Registry)
+	if registries == nil {
+		return slots
+	}
+	for slot, registry := range map[registrySlot]*apiclient.Registry{
+		registrySlotTarget: registries.Target, registrySlotCache: registries.Cache,
+		registrySlotSource: registries.Source, registrySlotDestination: registries.Destination,
+	} {
+		if registry != nil {
+			slots[slot] = registry
+		}
+	}
+	return slots
 }
 
 func registrySlots(payload *apiclient.JobPayload) map[registrySlot]*apiclient.Registry {
