@@ -1791,6 +1791,10 @@ export type BuildSnapshotPayload = {
     cacheRegistry: Registry;
 };
 
+export const CapacityUnit = { Gpu: 'gpu', Vcpu: 'vcpu' } as const;
+
+export type CapacityUnit = typeof CapacityUnit[keyof typeof CapacityUnit];
+
 export type CompleteEdgeEnrollment = {
     issuedAt: string;
     /**
@@ -5258,9 +5262,13 @@ export type MachineMarket = {
      */
     comparableListings: number;
     /**
-     * Share of the class's capacity rented right now, basis points
+     * Share of the class's capacity rented right now (GPUs for GPU classes, vCPUs otherwise), basis points
      */
     fillBasisPoints: number;
+    /**
+     * Sandbox requests for the class, in the machine's continent or anywhere, that no machine could take in the last 7 days
+     */
+    unmetRequests: number;
     /**
      * Snapflow's markup on the host's rates that customers pay, basis points
      */
@@ -5269,6 +5277,14 @@ export type MachineMarket = {
      * What comparable listings ask for each rate; facts, not Snapflow's recommendation
      */
     rates: MachineMarketRates;
+    /**
+     * How far suggestedRates sit from the comparable median, signed basis points: up when the class is busy or requests went unserved, down when it is mostly idle
+     */
+    suggestionAdjustmentBasisPoints: number;
+    /**
+     * Suggested micro-USD rates: the comparable median adjusted for demand; null when no comparable listing asks the rate. Prices never change automatically
+     */
+    suggestedRates: SuggestedRates;
 };
 
 export type MachineMarketRates = {
@@ -6204,13 +6220,17 @@ export type MachineUsageRuntimeState = typeof MachineUsageRuntimeState[keyof typ
 
 export type MachineUtilization = {
     /**
-     * Share of listed capacity rented in the last 7 days (GPUs for GPU machines, vCPUs otherwise), basis points; null when not listed
+     * What utilization counts: GPUs for GPU machines, vCPUs otherwise
      */
-    lastWeekBasisPoints: number | null;
+    unit: CapacityUnit;
     /**
-     * Share of listed capacity rented in the last 30 days, basis points; null when not listed
+     * Rented in the last 7 days; null when not listed
      */
-    lastMonthBasisPoints: number | null;
+    lastWeek: RentedCapacity | null;
+    /**
+     * Rented in the last 30 days; null when not listed
+     */
+    lastMonth: RentedCapacity | null;
 };
 
 export type MachineVerification = {
@@ -7214,6 +7234,17 @@ export type RenewJobLease = {
 
 export type RenewMachineSession = {
     expiresAt: string;
+};
+
+export type RentedCapacity = {
+    /**
+     * Share of listed capacity rented in the window, basis points
+     */
+    basisPoints: number;
+    /**
+     * Capacity rented in the window, in unit-hours: GPU-hours for GPU machines, vCPU-hours otherwise
+     */
+    unitHours: number;
 };
 
 export type ReplaceSandboxSecretBindings = {
@@ -8676,6 +8707,13 @@ export type SubmitWalletTransaction = {
      * The passkey that signed; defaults to the passkey the wallet was created with. Its signer must own the Safe
      */
     signingPasskeyId?: string;
+};
+
+export type SuggestedRates = {
+    vcpuHourMicroUsd: string | null;
+    memoryGibHourMicroUsd: string | null;
+    gpuHourMicroUsd: string | null;
+    diskGibMonthMicroUsd: string | null;
 };
 
 export const SystemExposureService = {

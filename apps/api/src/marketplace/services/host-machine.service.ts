@@ -111,7 +111,7 @@ export class HostMachineService {
 				listing,
 				currentPriceCard: card ? toPriceCardDto(card) : null,
 				latestBenchmarkState: benchmarksById.get(machine.id) ?? null,
-				utilization: utilizationOf(utilizationById, machine.id),
+				utilization: utilizationOf(utilizationById, machine),
 			});
 		});
 	}

@@ -8,18 +8,28 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
+import type { Machine } from '../../machine/entities/machine.entity';
 import { UsageMode } from '../../usage/constants/usage-lifecycle.constants';
+import { CapacityUnit } from '../enums/capacity-unit.enum';
 import { CAPACITY_CPU_SQL } from './machine-eligibility.query';
 
 export const UTILIZATION_WINDOW_DAYS = {
-	lastWeekBasisPoints: 7,
-	lastMonthBasisPoints: 30,
+	lastWeek: 7,
+	lastMonth: 30,
 } as const;
 
 type UtilizationWindow = keyof typeof UTILIZATION_WINDOW_DAYS;
 
-export type MachineUtilization = Record<UtilizationWindow, number | null>;
+export interface RentedCapacity {
+	basisPoints: number;
+	unitHours: number;
+}
+
+type WindowUtilization = Record<UtilizationWindow, RentedCapacity | null>;
+
+export type MachineUtilization = WindowUtilization & { unit: CapacityUnit };
 
 const WINDOWS = Object.entries(UTILIZATION_WINDOW_DAYS) as [
 	UtilizationWindow,
@@ -27,11 +37,6 @@ const WINDOWS = Object.entries(UTILIZATION_WINDOW_DAYS) as [
 ][];
 
 const LONGEST_WINDOW_DAYS = Math.max(...Object.values(UTILIZATION_WINDOW_DAYS));
-
-const NO_UTILIZATION: MachineUtilization = {
-	lastWeekBasisPoints: null,
-	lastMonthBasisPoints: null,
-};
 
 const MACHINE_UTILIZATION_SQL = `WITH rented AS (
 		SELECT usage."machineId" AS machine_id, usage.cpu, usage.gpu,
@@ -57,47 +62,75 @@ const MACHINE_UTILIZATION_SQL = `WITH rented AS (
 		WHERE machine.id = ANY(ARRAY[?]::uuid[]) AND machine."listedSince" IS NOT NULL
 	)
 	SELECT windows.id AS "machineId", windows.days,
-		floor(? * COALESCE(sum(
+		COALESCE(sum(
 			(CASE WHEN windows.gpus > 0 THEN rented.gpu ELSE rented.cpu END)
 			* GREATEST(extract(epoch FROM LEAST(rented.ended, now()) - GREATEST(rented.started, windows.since)), 0)
-		), 0) / NULLIF(
-			(CASE WHEN windows.gpus > 0 THEN windows.gpus ELSE windows.vcpus END)
-			* extract(epoch FROM now() - windows.since), 0))::int AS "basisPoints"
+		), 0)::float8 AS "rentedSeconds",
+		((CASE WHEN windows.gpus > 0 THEN windows.gpus ELSE windows.vcpus END)
+			* extract(epoch FROM now() - windows.since))::float8 AS "capacitySeconds"
 	FROM windows
 	LEFT JOIN rented ON rented.machine_id = windows.id
 	GROUP BY windows.id, windows.days, windows.gpus, windows.vcpus, windows.since`;
 
+interface UtilizationRow {
+	machineId: string;
+	days: number;
+	rentedSeconds: number;
+	capacitySeconds: number | null;
+}
+
+function rentedCapacity(row: UtilizationRow): RentedCapacity | null {
+	if (!row.capacitySeconds) return null;
+	return {
+		basisPoints: Math.min(
+			Math.floor(
+				(BASIS_POINTS_SCALE * row.rentedSeconds) / row.capacitySeconds
+			),
+			BASIS_POINTS_SCALE
+		),
+		unitHours: row.rentedSeconds / SECONDS_PER_HOUR,
+	};
+}
+
+const NO_RENTED_CAPACITY: WindowUtilization = {
+	lastWeek: null,
+	lastMonth: null,
+};
+
 export async function machineUtilization(
 	manager: EntityManager,
 	machineIds: readonly string[]
-): Promise<Map<string, MachineUtilization>> {
-	const utilization = new Map<string, MachineUtilization>();
+): Promise<Map<string, WindowUtilization>> {
+	const utilization = new Map<string, WindowUtilization>();
 	if (machineIds.length === 0) return utilization;
-	const rows = await manager.execute<
-		{ machineId: string; days: number; basisPoints: number | null }[]
-	>(MACHINE_UTILIZATION_SQL, [
-		machineIds,
-		LONGEST_WINDOW_DAYS,
-		machineIds,
-		UsageMode.FULL,
-		WINDOWS.map(([, days]) => days),
-		machineIds,
-		BASIS_POINTS_SCALE,
-	]);
-	for (const { machineId, days, basisPoints } of rows) {
-		const window = WINDOWS.find(([, windowDays]) => windowDays === days)?.[0];
-		if (!window || basisPoints === null) continue;
-		utilization.set(machineId, {
-			...(utilization.get(machineId) ?? NO_UTILIZATION),
-			[window]: Math.min(basisPoints, BASIS_POINTS_SCALE),
+	const rows = await manager.execute<UtilizationRow[]>(
+		MACHINE_UTILIZATION_SQL,
+		[
+			machineIds,
+			LONGEST_WINDOW_DAYS,
+			machineIds,
+			UsageMode.FULL,
+			WINDOWS.map(([, days]) => days),
+			machineIds,
+		]
+	);
+	for (const row of rows) {
+		const window = WINDOWS.find(([, days]) => days === row.days)?.[0];
+		if (!window) continue;
+		utilization.set(row.machineId, {
+			...(utilization.get(row.machineId) ?? NO_RENTED_CAPACITY),
+			[window]: rentedCapacity(row),
 		});
 	}
 	return utilization;
 }
 
 export function utilizationOf(
-	utilization: ReadonlyMap<string, MachineUtilization>,
-	machineId: string
+	utilization: ReadonlyMap<string, WindowUtilization>,
+	machine: Pick<Machine, 'id' | 'gpuCount'>
 ): MachineUtilization {
-	return utilization.get(machineId) ?? NO_UTILIZATION;
+	return {
+		...(utilization.get(machine.id) ?? NO_RENTED_CAPACITY),
+		unit: machine.gpuCount > 0 ? CapacityUnit.GPU : CapacityUnit.VCPU,
+	};
 }

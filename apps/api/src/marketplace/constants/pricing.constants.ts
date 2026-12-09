@@ -40,3 +40,10 @@ export const PRIMARY_RATE = {
 	GPU: { field: 'gpuHourMicroUsd', unit: 'GPU-hour' },
 	CPU: { field: 'vcpuHourMicroUsd', unit: 'vCPU-hour' },
 } as const;
+
+export const DEMAND_PRICE_HINT = {
+	HIGH_FILL_BASIS_POINTS: 8_000,
+	LOW_FILL_BASIS_POINTS: 3_000,
+	MINIMUM_UNMET_REQUESTS: 1,
+	STEP_BASIS_POINTS: 1_000,
+} as const;

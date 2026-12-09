@@ -184,7 +184,7 @@ export class MachineTierService {
 			machines.map(({ id }) => id)
 		);
 		return machines.map((machine) =>
-			toAdminListingDto(machine, utilizationOf(utilization, machine.id))
+			toAdminListingDto(machine, utilizationOf(utilization, machine))
 		);
 	}
 

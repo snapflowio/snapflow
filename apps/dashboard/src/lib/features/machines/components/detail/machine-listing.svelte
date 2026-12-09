@@ -69,6 +69,11 @@ import {
 	listsPublicly,
 	machineListingStatusCopy,
 } from '#lib/features/machines/lib/machine-listing-status.ts';
+import {
+	rentedCapacityLabel,
+	UTILIZATION_WINDOWS,
+	utilizationInfo,
+} from '#lib/features/machines/lib/machine-utilization.ts';
 import { verificationSummary } from '#lib/features/machines/lib/machine-verification.ts';
 import { getMachineDetail } from '#lib/features/machines/state/machine-detail.svelte.ts';
 import {
@@ -290,6 +295,21 @@ const payoutStatus = $derived(
 						{/snippet}
 					</SettingsRow>
 				</SettingsSection>
+			</DetailSection>
+
+			<DetailSection
+				title="Utilization"
+				info={utilizationInfo(host.utilization)}
+				separated
+			>
+				<DetailColumn>
+					{#each UTILIZATION_WINDOWS as window (window.key)}
+						<DetailItem
+							label={window.label}
+							value={rentedCapacityLabel(host.utilization, window.key)}
+						/>
+					{/each}
+				</DetailColumn>
 			</DetailSection>
 
 			<DetailSection

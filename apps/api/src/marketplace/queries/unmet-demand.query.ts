@@ -8,6 +8,7 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import type { Continent } from '../../location/enums/continent.enum';
 import type { UnmetDemandDto } from '../dto/unmet-demand.dto';
 
 const UNMET_DEMAND_SUMMARY_SQL = `SELECT demand."priceClass", demand.continent,
@@ -20,10 +21,11 @@ const UNMET_DEMAND_SUMMARY_SQL = `SELECT demand."priceClass", demand.continent,
 	ORDER BY requests DESC, demand."priceClass", demand.continent
 	LIMIT ?`;
 
-const UNMET_PRICE_CLASS_SQL = `SELECT count(*)::int AS requests,
-		coalesce(sum(CASE WHEN demand.gpu > 0 THEN demand.gpu ELSE demand.cpu END), 0)::float8 AS units
+const UNMET_MACHINE_DEMAND_SQL = `SELECT count(*)::int AS requests
 	FROM unmet_demand demand
-	WHERE demand."createdAt" > now() - (? * interval '1 day') AND demand."priceClass" = ?`;
+	WHERE demand."createdAt" > now() - (? * interval '1 day')
+	  AND demand."priceClass" = ANY(ARRAY[?]::varchar[])
+	  AND (demand.continent IS NULL OR demand.continent = ?)`;
 
 export function unmetDemandSummary(
 	manager: EntityManager,
@@ -36,14 +38,15 @@ export function unmetDemandSummary(
 	]);
 }
 
-export async function unmetPriceClassDemand(
+export async function unmetMachineDemandRequests(
 	manager: EntityManager,
-	priceClass: string,
+	priceClasses: readonly string[],
+	continent: Continent | null,
 	days: number
-): Promise<{ requests: number; units: number }> {
-	const [row] = await manager.execute<{ requests: number; units: number }[]>(
-		UNMET_PRICE_CLASS_SQL,
-		[days, priceClass]
+): Promise<number> {
+	const [row] = await manager.execute<{ requests: number }[]>(
+		UNMET_MACHINE_DEMAND_SQL,
+		[days, priceClasses, continent]
 	);
-	return row ?? { requests: 0, units: 0 };
+	return row?.requests ?? 0;
 }
