@@ -70,6 +70,7 @@ export const ABUSE_CATEGORY_LABEL = {
 
 export const ABUSE_ACTION_LABEL = {
 	[AbuseCaseAction.DisablePreview]: 'Preview disabled',
+	[AbuseCaseAction.TightenCaps]: 'Network bandwidth tightly limited',
 	[AbuseCaseAction.BlockEgress]: 'Outbound traffic blocked',
 	[AbuseCaseAction.PauseSandbox]: 'Sandbox paused',
 	[AbuseCaseAction.TerminateSandbox]: 'Sandbox terminated',

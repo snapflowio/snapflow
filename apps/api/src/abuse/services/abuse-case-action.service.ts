@@ -25,8 +25,16 @@ import { OrganizationSuspensionService } from '../../organization/services/organ
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import { SandboxLifecycleService } from '../../sandbox/services/lifecycle/sandbox-lifecycle.service';
-import { SandboxNetworkControlService } from '../../sandbox/services/sandbox/sandbox-network-control.service';
-import { ABUSE_LADDER, AbuseErrorCode } from '../constants/abuse.constants';
+import {
+	type SandboxAbuseControls,
+	SandboxNetworkControlService,
+	throttleControls,
+} from '../../sandbox/services/sandbox/sandbox-network-control.service';
+import {
+	ABUSE_LADDER,
+	ABUSE_TIGHT_CAPS,
+	AbuseErrorCode,
+} from '../constants/abuse.constants';
 import { AbuseReportErrorCode } from '../constants/abuse-report.constants';
 import { AbuseCase } from '../entities/abuse-case.entity';
 import { AbuseCaseActionRecord } from '../entities/abuse-case-action.entity';
@@ -46,6 +54,7 @@ const ACTION_NOTICE: Readonly<
 	Partial<Record<AbuseCaseAction, AbuseNoticeKind>>
 > = {
 	[AbuseCaseAction.DISABLE_PREVIEW]: AbuseNoticeKind.PREVIEW_DISABLED,
+	[AbuseCaseAction.TIGHTEN_CAPS]: AbuseNoticeKind.CAPS_TIGHTENED,
 	[AbuseCaseAction.BLOCK_EGRESS]: AbuseNoticeKind.EGRESS_BLOCKED,
 	[AbuseCaseAction.PAUSE_SANDBOX]: AbuseNoticeKind.PAUSED,
 	[AbuseCaseAction.TERMINATE_SANDBOX]: AbuseNoticeKind.TERMINATED,
@@ -58,6 +67,11 @@ const DESTRUCTIVE_ACTIONS: ReadonlySet<AbuseCaseAction> = new Set([
 ]);
 
 type ActedCase = { abuseCase: AbuseCase; sandboxName: string };
+
+type NetworkRestrictionStamp = keyof Pick<
+	AbuseCase,
+	'capsTightenedAt' | 'egressBlockedAt'
+>;
 
 @Injectable()
 export class AbuseCaseActionService {
@@ -181,6 +195,7 @@ export class AbuseCaseActionService {
 			case AbuseCaseAction.DISABLE_PREVIEW:
 				abuseCase.previewDisabledAt ??= now;
 				break;
+			case AbuseCaseAction.TIGHTEN_CAPS:
 			case AbuseCaseAction.BLOCK_EGRESS:
 				break;
 			case AbuseCaseAction.PAUSE_SANDBOX:
@@ -219,8 +234,18 @@ export class AbuseCaseActionService {
 			case AbuseCaseAction.DISABLE_PREVIEW:
 				await this.refreshEdges(abuseCase.sandboxId);
 				return abuseCase;
+			case AbuseCaseAction.TIGHTEN_CAPS:
+				return this.restrictNetwork(
+					abuseCase,
+					throttleControls(ABUSE_TIGHT_CAPS),
+					'capsTightenedAt'
+				);
 			case AbuseCaseAction.BLOCK_EGRESS:
-				return this.blockEgress(abuseCase);
+				return this.restrictNetwork(
+					abuseCase,
+					{ abuseEgressBlock: true },
+					'egressBlockedAt'
+				);
 			case AbuseCaseAction.PAUSE_SANDBOX:
 				await this.hold(abuseCase);
 				return abuseCase;
@@ -254,20 +279,25 @@ export class AbuseCaseActionService {
 		}
 	}
 
-	private async blockEgress(abuseCase: AbuseCase): Promise<AbuseCase> {
+	private async restrictNetwork(
+		abuseCase: AbuseCase,
+		controls: SandboxAbuseControls,
+		appliedAt: NetworkRestrictionStamp
+	): Promise<AbuseCase> {
 		if (!(await this.exists(abuseCase.sandboxId))) return abuseCase;
 		return this.entityManager.fork().transactional(async (manager) => {
-			await this.networkControls.applyAbuseControls(abuseCase.sandboxId, {
-				abuseEgressBlock: true,
-			});
-			const blocked = await this.openCase(
+			await this.networkControls.applyAbuseControls(
+				abuseCase.sandboxId,
+				controls
+			);
+			const restricted = await this.openCase(
 				manager,
 				abuseCase.id,
 				LockMode.PESSIMISTIC_WRITE
 			);
-			blocked.egressBlockedAt ??= await databaseNow(manager);
+			restricted[appliedAt] ??= await databaseNow(manager);
 			await manager.flush();
-			return blocked;
+			return restricted;
 		});
 	}
 

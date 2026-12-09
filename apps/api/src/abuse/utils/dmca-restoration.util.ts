@@ -14,48 +14,37 @@ import {
 import {
 	addBusinessDays,
 	calendarDateIn,
+	endOfBusinessDaysAfter,
+	endOfDay,
 } from '../../common/utils/business-day.util';
 import { DMCA_RESTORATION } from '../constants/abuse-report.constants';
 import type { AbuseReport } from '../entities/abuse-report.entity';
 
 const NEXT_DAY = 1;
-const LAST_MILLISECOND = 1;
 const RESTORATION_WINDOW_BUSINESS_DAYS =
 	DMCA_RESTORATION.maximumBusinessDays - DMCA_RESTORATION.minimumBusinessDays;
-
-function businessDate(instant: Date): Temporal.PlainDate {
-	return calendarDateIn(instant, BUSINESS_DAY_TIME_ZONE);
-}
 
 function toDate(instant: Temporal.Instant): Date {
 	return new Date(instant.epochMilliseconds);
 }
 
-function endOfDay(day: Temporal.PlainDate): Date {
-	return toDate(
-		day
-			.add({ days: NEXT_DAY })
-			.toZonedDateTime(BUSINESS_DAY_TIME_ZONE)
-			.toInstant()
-			.subtract({ milliseconds: LAST_MILLISECOND })
-	);
-}
-
-function endOfBusinessDaysAfter(instant: Date, count: number): Date {
-	return endOfDay(addBusinessDays(businessDate(instant), count));
+function businessDate(instant: Date): Temporal.PlainDate {
+	return calendarDateIn(instant, BUSINESS_DAY_TIME_ZONE);
 }
 
 export function counterNoticeForwardDueAt(receivedAt: Date): Date {
 	return endOfBusinessDaysAfter(
 		receivedAt,
-		DMCA_RESTORATION.forwardWithinBusinessDays
+		DMCA_RESTORATION.forwardWithinBusinessDays,
+		BUSINESS_DAY_TIME_ZONE
 	);
 }
 
 export function statutoryRestoreBy(receivedAt: Date): Date {
 	return endOfBusinessDaysAfter(
 		receivedAt,
-		DMCA_RESTORATION.maximumBusinessDays
+		DMCA_RESTORATION.maximumBusinessDays,
+		BUSINESS_DAY_TIME_ZONE
 	);
 }
 
@@ -93,6 +82,9 @@ export function forwardedCounterNotice(receivedAt: Date, forwardedAt: Date) {
 		restoreBy:
 			restoreAfter <= statutory
 				? statutory
-				: endOfDay(addBusinessDays(earliest, RESTORATION_WINDOW_BUSINESS_DAYS)),
+				: endOfDay(
+						addBusinessDays(earliest, RESTORATION_WINDOW_BUSINESS_DAYS),
+						BUSINESS_DAY_TIME_ZONE
+					),
 	};
 }

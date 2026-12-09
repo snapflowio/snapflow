@@ -37,6 +37,7 @@ const SANDBOX_REFERENCES = [
 	'machine_spot_check',
 	'placement_price',
 	'sandbox_billable_usage',
+	'abuse_case',
 ] as const;
 
 const UNREFERENCED_SQL = SANDBOX_REFERENCES.map(

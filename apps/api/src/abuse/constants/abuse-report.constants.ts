@@ -14,6 +14,7 @@ import {
 } from '@snapflow/schemas/common/constants/time.constants';
 import { AbuseReportCategory } from '../enums/abuse-report-category.enum';
 import { AbuseReportStatus } from '../enums/abuse-report-status.enum';
+import type { AbuseResponseTarget } from '../types/abuse-response-target.types';
 
 export const ABUSE_REPORT_DECISIONS = [
 	AbuseReportStatus.ACTIONED,
@@ -39,23 +40,24 @@ export const ANONYMOUS_REPORT_CATEGORIES: ReadonlySet<AbuseReportCategory> =
 export const RESTRICTED_REPORT_CATEGORIES: ReadonlySet<AbuseReportCategory> =
 	new Set([AbuseReportCategory.CSAM]);
 
-const BUSINESS_DAY_HOURS = 24;
-
 export const ISP_COMPLAINT_TARGET = 'isp_complaint';
 
-export const ABUSE_RESPONSE_TARGET_HOURS: Readonly<
-	Record<AbuseReportCategory | typeof ISP_COMPLAINT_TARGET, number>
+const SAME_BUSINESS_DAY = { businessDays: 0 } as const;
+const STANDARD_TARGET = { businessDays: 3 } as const;
+
+export const ABUSE_RESPONSE_TARGETS: Readonly<
+	Record<AbuseReportCategory | typeof ISP_COMPLAINT_TARGET, AbuseResponseTarget>
 > = {
-	[AbuseReportCategory.CSAM]: 1,
-	[AbuseReportCategory.THREAT_TO_LIFE]: 1,
-	[AbuseReportCategory.PHISHING]: BUSINESS_DAY_HOURS,
-	[AbuseReportCategory.MALWARE]: BUSINESS_DAY_HOURS,
-	[ISP_COMPLAINT_TARGET]: BUSINESS_DAY_HOURS,
-	[AbuseReportCategory.COPYRIGHT]: 2 * BUSINESS_DAY_HOURS,
-	[AbuseReportCategory.TRADEMARK]: 3 * BUSINESS_DAY_HOURS,
-	[AbuseReportCategory.NON_CONSENSUAL_IMAGERY]: 3 * BUSINESS_DAY_HOURS,
-	[AbuseReportCategory.NETWORK_ABUSE]: 3 * BUSINESS_DAY_HOURS,
-	[AbuseReportCategory.OTHER]: 3 * BUSINESS_DAY_HOURS,
+	[AbuseReportCategory.CSAM]: { hours: 1 },
+	[AbuseReportCategory.THREAT_TO_LIFE]: { hours: 1 },
+	[AbuseReportCategory.PHISHING]: SAME_BUSINESS_DAY,
+	[AbuseReportCategory.MALWARE]: SAME_BUSINESS_DAY,
+	[ISP_COMPLAINT_TARGET]: { businessDays: 1 },
+	[AbuseReportCategory.COPYRIGHT]: { businessDays: 2 },
+	[AbuseReportCategory.TRADEMARK]: STANDARD_TARGET,
+	[AbuseReportCategory.NON_CONSENSUAL_IMAGERY]: STANDARD_TARGET,
+	[AbuseReportCategory.NETWORK_ABUSE]: STANDARD_TARGET,
+	[AbuseReportCategory.OTHER]: STANDARD_TARGET,
 };
 
 export const AbuseHostnameKind = {

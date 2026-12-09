@@ -14,10 +14,7 @@ import {
 	NotFoundException,
 	ServiceUnavailableException,
 } from '@nestjs/common';
-import {
-	MILLISECONDS_PER_SECOND,
-	SECONDS_PER_HOUR,
-} from '@snapflow/schemas/common/constants/time.constants';
+import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { BillingReceiptErrorCode } from '../../billing/constants/billing-receipt.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { addSeconds } from '../../common/utils/time.util';
@@ -26,7 +23,7 @@ import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { MachineNotFoundException } from '../../machine/exceptions/machine-not-found.exception';
 import {
-	ABUSE_RESPONSE_TARGET_HOURS,
+	ABUSE_RESPONSE_TARGETS,
 	AbuseReportErrorCode,
 	ISP_COMPLAINT_TARGET,
 } from '../constants/abuse-report.constants';
@@ -60,6 +57,7 @@ import {
 } from '../queries/connection-record.query';
 import { machineAddressCovered } from '../queries/machine-public-address.query';
 import { renderIspStatementPdf } from '../templates/isp-statement-document';
+import { abuseResponseDueAt } from '../utils/abuse-response-target.util';
 import { ispStatementContent } from '../utils/isp-statement.util';
 import { AbuseCaseActionService } from './abuse-case-action.service';
 import { AbuseEvidenceService } from './abuse-evidence.service';
@@ -208,9 +206,9 @@ export class IspComplaintService {
 					status: OUTCOME_STATUS[outcome],
 					acknowledgedAt: now,
 					machineId,
-					dueAt: addSeconds(
-						now,
-						ABUSE_RESPONSE_TARGET_HOURS[ISP_COMPLAINT_TARGET] * SECONDS_PER_HOUR
+					dueAt: abuseResponseDueAt(
+						ABUSE_RESPONSE_TARGETS[ISP_COMPLAINT_TARGET],
+						now
 					),
 				});
 				const [match] = matches;

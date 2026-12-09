@@ -28,6 +28,8 @@ const CUSTOMER_ACTION_SUMMARY = {
 	[AbuseNoticeKind.THROTTLED]: 'was slowed down',
 	[AbuseNoticeKind.SUSPENDED]: 'was stopped and your organization suspended',
 	[AbuseNoticeKind.PREVIEW_DISABLED]: 'has its previews disabled',
+	[AbuseNoticeKind.CAPS_TIGHTENED]:
+		'has its network bandwidth and new connections tightly limited',
 	[AbuseNoticeKind.EGRESS_BLOCKED]: 'has its outbound network blocked',
 	[AbuseNoticeKind.PAUSED]: 'was stopped',
 	[AbuseNoticeKind.TERMINATED]: 'was deleted',
@@ -39,6 +41,8 @@ const HOST_ACTION_SUMMARY = {
 	[AbuseNoticeKind.THROTTLED]: 'limited its bandwidth and new connections',
 	[AbuseNoticeKind.SUSPENDED]: 'stopped it',
 	[AbuseNoticeKind.PREVIEW_DISABLED]: 'disabled its public previews',
+	[AbuseNoticeKind.CAPS_TIGHTENED]:
+		'tightly limited its bandwidth and new connections',
 	[AbuseNoticeKind.EGRESS_BLOCKED]: 'blocked all its outbound network traffic',
 	[AbuseNoticeKind.PAUSED]: 'stopped it',
 	[AbuseNoticeKind.TERMINATED]: 'deleted it',
@@ -77,28 +81,56 @@ function viewMachine(notice: AbuseNotice): NoticeAction {
 		: { label: 'View machines', path: DASHBOARD_NOTICE_PATH.MACHINES };
 }
 
+function resolvedCustomerCopy(notice: AbuseNotice): NoticeCopy {
+	const summary = `${notice.sandboxName} ${CUSTOMER_ACTION_SUMMARY[notice.kind]}`;
+	return {
+		subject: summary,
+		heading: summary,
+		paragraphs: [
+			`The abuse case on ${notice.sandboxName} is closed and the restrictions we placed on it are lifted.`,
+		],
+		note: `Case ${notice.caseId}.`,
+		action: viewSandbox(notice),
+	};
+}
+
 function detectorCustomerCopy(notice: AbuseNotice): NoticeCopy {
 	const signals = signalList(notice);
-	if (notice.kind === AbuseNoticeKind.THROTTLED) {
-		return {
-			subject: `${notice.sandboxName} was slowed down`,
-			heading: `${notice.sandboxName} was slowed down`,
-			paragraphs: [
-				`The machine running ${notice.sandboxName} saw network activity that looks like abuse: ${signals}.`,
-				'Its bandwidth and new connections are limited until the activity stops. If it continues, the sandbox is stopped and your organization is suspended for review.',
-			],
-			note: 'If this is legitimate work, reply to this email so we can review it.',
-			action: viewSandbox(notice),
-		};
+	switch (notice.kind) {
+		case AbuseNoticeKind.THROTTLED:
+			return {
+				subject: `${notice.sandboxName} was slowed down`,
+				heading: `${notice.sandboxName} was slowed down`,
+				paragraphs: [
+					`The machine running ${notice.sandboxName} saw network activity that looks like abuse: ${signals}.`,
+					'Its bandwidth and new connections are limited until the activity stops. If it continues, the sandbox is stopped and your organization is suspended for review.',
+				],
+				note: 'If this is legitimate work, reply to this email so we can review it.',
+				action: viewSandbox(notice),
+			};
+		case AbuseNoticeKind.SUSPENDED:
+			return {
+				subject: `${notice.sandboxName} was stopped`,
+				heading: `${notice.sandboxName} was stopped`,
+				paragraphs: [
+					`The machine running ${notice.sandboxName} saw network activity that breaks the acceptable use policy: ${signals}.`,
+					'The sandbox was stopped and its data kept. Your organization is suspended until we review the case.',
+				],
+				note: 'Reply to this email if you believe this is a mistake.',
+				action: viewSandbox(notice),
+			};
+		case AbuseNoticeKind.RESOLVED:
+			return resolvedCustomerCopy(notice);
 	}
+	const summary = `${notice.sandboxName} ${CUSTOMER_ACTION_SUMMARY[notice.kind]}`;
 	return {
-		subject: `${notice.sandboxName} was stopped`,
-		heading: `${notice.sandboxName} was stopped`,
+		subject: summary,
+		heading: summary,
 		paragraphs: [
-			`The machine running ${notice.sandboxName} saw network activity that breaks the acceptable use policy: ${signals}.`,
-			'The sandbox was stopped and its data kept. Your organization is suspended until we review the case.',
+			`The machine running ${notice.sandboxName} saw network activity that looks like abuse: ${signals}.`,
+			`After review, ${summary}.`,
 		],
-		note: 'Reply to this email if you believe this is a mistake.',
+		note: `Case ${notice.caseId}. Reply to this email if you believe this is a mistake.`,
 		action: viewSandbox(notice),
 	};
 }
@@ -116,15 +148,7 @@ function reportCustomerCopy(
 ): NoticeCopy {
 	const summary = `${notice.sandboxName} ${CUSTOMER_ACTION_SUMMARY[notice.kind]}`;
 	if (notice.kind === AbuseNoticeKind.RESOLVED) {
-		return {
-			subject: summary,
-			heading: summary,
-			paragraphs: [
-				`The abuse case on ${notice.sandboxName} is closed and the restrictions we placed on it are lifted.`,
-			],
-			note: `Case ${notice.caseId}.`,
-			action: viewSandbox(notice),
-		};
+		return resolvedCustomerCopy(notice);
 	}
 	return {
 		subject: summary,

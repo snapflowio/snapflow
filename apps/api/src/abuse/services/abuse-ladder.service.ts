@@ -33,6 +33,7 @@ import type { AbuseEnforcementMode } from '../../settings/enums/abuse-enforcemen
 import {
 	ABUSE_LADDER,
 	ABUSE_THROTTLE,
+	ABUSE_TIGHT_CAPS,
 	AbuseErrorCode,
 } from '../constants/abuse.constants';
 import type { MachineAbuseFindingDto } from '../dto/machine-abuse-report.dto';
@@ -186,7 +187,11 @@ export class AbuseLadderService {
 			await this.networkControls
 				.applyAbuseControls(
 					abuseCase.sandboxId,
-					throttleControls(ABUSE_THROTTLE)
+					throttleControls(
+						abuseCase.capsTightenedAt === null
+							? ABUSE_THROTTLE
+							: ABUSE_TIGHT_CAPS
+					)
 				)
 				.catch((error: unknown) =>
 					this.logger.warn(

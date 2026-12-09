@@ -8,6 +8,23 @@
       "name": "abuse_case",
       "schema": "public",
       "columns": {
+        "capsTightenedAt": {
+          "name": "capsTightenedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "egressBlockedAt": {
           "name": "egressBlockedAt",
           "type": "timestamptz(3)",
@@ -573,8 +590,8 @@
       "checks": [
         {
           "name": "CHK_abuse_case_action_action",
-          "expression": "\"action\" in ('disable_preview', 'block_egress', 'pause_sandbox', 'terminate_sandbox', 'suspend_organization', 'refer')",
-          "definition": "check (\"action\" in ('disable_preview', 'block_egress', 'pause_sandbox', 'terminate_sandbox', 'suspend_organization', 'refer'))"
+          "expression": "\"action\" in ('disable_preview', 'tighten_caps', 'block_egress', 'pause_sandbox', 'terminate_sandbox', 'suspend_organization', 'refer')",
+          "definition": "check (\"action\" in ('disable_preview', 'tighten_caps', 'block_egress', 'pause_sandbox', 'terminate_sandbox', 'suspend_organization', 'refer'))"
         }
       ],
       "triggers": [],
