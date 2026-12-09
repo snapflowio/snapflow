@@ -83,7 +83,7 @@ export const FEATURES_COPY = {
 				],
 				[
 					'Paid in USDC',
-					'Set one hourly price for the whole machine and keep 100% of it, paid on Base.',
+					'Set one hourly price for the whole machine and keep everything you charge, paid on Base less a network fee per payout.',
 				],
 			],
 		},
@@ -213,7 +213,7 @@ export const HOSTS_COPY = {
 		},
 		{
 			title: 'List it at your rates',
-			body: 'List each machine and set your own CPU, memory and disk rates. You keep 100% of them; renters pay the fee on top.',
+			body: 'List each machine and set your own CPU, memory and disk rates. You keep everything you charge, less a network fee per payout; renters pay the fee on top.',
 		},
 		{
 			title: 'Paid in USDC',

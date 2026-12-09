@@ -55,7 +55,7 @@ export const priceCardSchema = contract(
 			.meta({ description: RATE_DESCRIPTIONS.disk }),
 		machineHourMicroUsd: z.string().meta({
 			description:
-				'Host price of the whole machine for an hour at these rates, micro-USD; the host keeps all of it',
+				'Host price of the whole machine for an hour at these rates, micro-USD; the markup is charged on top',
 		}),
 		vcpu: integer('Benchmarked vCPUs the card prices'),
 		memoryGib: integer('Benchmarked GiB of memory the card prices'),

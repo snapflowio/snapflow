@@ -15,6 +15,11 @@ export const PRICING = {
 	HOST_PAYOUT_MINIMUM_USD: 10,
 } as const;
 
+export const ESCROW_HOLDS = {
+	MAX_BLOCK_DAYS: 90,
+	MAX_CLAIMS_FREEZE_DAYS: 3,
+} as const;
+
 const USD = new Intl.NumberFormat('en-US', {
 	style: 'currency',
 	currency: 'USD',

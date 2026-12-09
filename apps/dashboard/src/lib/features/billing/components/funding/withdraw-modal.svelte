@@ -29,6 +29,7 @@ import {
 	WalletTab,
 	walletTabHref,
 } from '#lib/features/billing/lib/billing-wallet.ts';
+import { ESCROW_HOLDS_NOTE } from '#lib/features/billing/lib/escrow-terms.ts';
 import { EscrowWithdrawal } from '#lib/features/billing/state/escrow-withdrawal.svelte.ts';
 import type { FundingSource } from '#lib/features/billing/state/funding-source.svelte.ts';
 import {
@@ -175,7 +176,7 @@ function submit(event: SubmitEvent): void {
 				/>
 			</ChipModalReviewSection>
 			<p class="text-(--text-muted) text-sm">
-				{`Hosts can still claim what you owe them for ${delay}. After that you complete the withdrawal to send it to your funding wallet.`}
+				{`Hosts can still claim what you owe them for ${delay}. After that you complete the withdrawal to send it to your funding wallet. ${ESCROW_HOLDS_NOTE}`}
 			</p>
 			<ChipModalError message={withdrawal.error ?? failure} />
 		{/if}

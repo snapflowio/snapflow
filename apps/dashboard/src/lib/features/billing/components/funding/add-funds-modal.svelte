@@ -52,6 +52,7 @@ import {
 	DEPOSIT_PRESETS_MICRO_USD,
 	presetDisabledReason,
 } from '#lib/features/billing/lib/escrow-amount.ts';
+import { ESCROW_HOLDS_NOTE } from '#lib/features/billing/lib/escrow-terms.ts';
 import { PendingDepositState } from '#lib/features/billing/lib/pending-escrow.ts';
 import type { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import { EscrowDeposit } from '#lib/features/billing/state/escrow-deposit.svelte.ts';
@@ -208,7 +209,7 @@ function submit(event: SubmitEvent): void {
 			{/if}
 		{:else}
 			<ModalIntro
-				description={`Deposit USDC on ${networkName} into the escrow that pays your hosts.`}
+				description={`Deposit USDC on ${networkName} into the escrow that pays your hosts. ${ESCROW_HOLDS_NOTE}`}
 			/>
 			<ChipModalField label="From">
 				<ChipRadioCards

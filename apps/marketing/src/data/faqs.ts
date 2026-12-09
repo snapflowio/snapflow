@@ -6,7 +6,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0
  */
-import { formatUsd, PRICING } from '@/data/pricing';
+import { ESCROW_HOLDS, formatUsd, PRICING } from '@/data/pricing';
 
 export const FAQS = [
 	[
@@ -19,7 +19,7 @@ export const FAQS = [
 	],
 	[
 		'Do I need crypto?',
-		'You pay in USDC, a dollar-backed stablecoin. Send it on Base from an exchange or a wallet you already have.',
+		`You pay in USDC, a dollar-backed stablecoin. Send it on Base from an exchange or a wallet you already have. Snapflow can block an account's escrow funds for up to ${ESCROW_HOLDS.MAX_BLOCK_DAYS} days at a time over sanctions or fraud, and delay withdrawals and payouts by up to ${ESCROW_HOLDS.MAX_CLAIMS_FREEZE_DAYS} days.`,
 	],
 	[
 		"Is my code safe on someone else's machine?",

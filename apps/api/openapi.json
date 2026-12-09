@@ -30026,7 +30026,7 @@
           },
           "machineHourMicroUsd": {
             "type": "string",
-            "description": "Host price of the whole machine for an hour at these rates, micro-USD; the host keeps all of it"
+            "description": "Host price of the whole machine for an hour at these rates, micro-USD; the markup is charged on top"
           },
           "vcpu": {
             "type": "integer",
