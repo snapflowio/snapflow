@@ -85,7 +85,7 @@ tasks:
       runInCI: false
 
   cloudflare:
-    description: "Plans and applies the R2 buckets, zone settings, rules, mail records, standalone edge DNS records, the custom hostname fallback origin, the MTA-STS policy Worker and the uptime Worker in deploy/tofu/cloudflare; reads the R2 keys, state passphrase and Cloudflare token from OpenBao unless exported; pass -- plan to preview"
+    description: "Plans and applies the R2 buckets, backup bucket locks and per-workload backup R2 tokens, zone settings, rules, mail records, standalone edge DNS records, the custom hostname fallback origin, the MTA-STS policy Worker and the uptime Worker in deploy/tofu/cloudflare; reads the state R2 key, state passphrase and Cloudflare token from OpenBao unless exported and stores each backup R2 token under snapflow/backups/ in OpenBao after an apply; pass -- plan to preview"
     command: "bash"
     args: ["scripts/tofu.sh", "cloudflare"]
     options:
@@ -94,7 +94,7 @@ tasks:
       runInCI: false
 
   github:
-    description: "Plans and applies the repository settings, rulesets, environments and Actions settings in deploy/tofu/github; reads the R2 keys and state passphrase from OpenBao and the token from gh auth token unless exported; pass -- plan to preview"
+    description: "Plans and applies the repository settings, rulesets, environments and Actions settings in deploy/tofu/github; reads the state R2 key and passphrase from OpenBao and the token from gh auth token unless exported; pass -- plan to preview"
     command: "bash"
     args: ["scripts/tofu.sh", "github"]
     options:
@@ -170,7 +170,7 @@ tasks:
       runInCI: false
 
   recovery-kit:
-    description: "Exports the k3s token, encryption config, OpenBao seal key, R2 credentials and OpenTofu state passphrase into one encrypted file to keep offline"
+    description: "Exports the k3s token, encryption config, OpenBao seal key, read-only backup R2 key, OpenTofu state R2 key and state passphrase into one encrypted file to keep offline"
     command: "uv"
     args: ["run", "--project", "ansible", "--locked", "ansible-playbook", "ansible/recovery-kit.yml", "--ask-become-pass"]
     env:

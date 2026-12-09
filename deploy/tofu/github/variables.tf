@@ -7,5 +7,5 @@ variable "state_passphrase" {
 variable "cluster_settings_file" {
   type        = string
   default     = "../../clusters/production/cluster-settings.env"
-  description = "Flux's cluster settings, the single source of the backup bucket and the public domain"
+  description = "Flux's cluster settings, the single source of the state bucket and the public domain"
 }

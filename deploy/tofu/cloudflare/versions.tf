@@ -9,8 +9,8 @@ terraform {
   }
 
   backend "s3" {
-    bucket                      = local.settings.BACKUP_S3_BUCKET
-    key                         = "tofu/cloudflare.tfstate"
+    bucket                      = local.settings.TOFU_STATE_BUCKET
+    key                         = "cloudflare.tfstate"
     region                      = "auto"
     endpoints                   = { s3 = local.settings.BACKUP_S3_ENDPOINT }
     use_lockfile                = true

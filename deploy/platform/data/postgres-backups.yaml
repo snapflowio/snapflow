@@ -1,7 +1,7 @@
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: snapflow-backups
+  name: snapflow-postgres-backups
   namespace: snapflow
 spec:
   refreshInterval: 1h
@@ -9,11 +9,28 @@ spec:
     kind: ClusterSecretStore
     name: openbao
   target:
-    name: snapflow-backups
+    name: snapflow-postgres-backups
     creationPolicy: Owner
   dataFrom:
     - extract:
-        key: snapflow/backups
+        key: snapflow/backups/postgres
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: snapflow-postgres-vault
+  namespace: snapflow
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: snapflow-postgres-vault
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: snapflow/backups/postgres-vault
 ---
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
@@ -23,19 +40,36 @@ metadata:
 spec:
   retentionPolicy: 30d
   configuration:
-    destinationPath: s3://${BACKUP_S3_BUCKET}/postgres
+    destinationPath: s3://${BACKUP_S3_POSTGRES_BUCKET}/
     endpointURL: ${BACKUP_S3_ENDPOINT}
     s3Credentials:
       accessKeyId:
-        name: snapflow-backups
+        name: snapflow-postgres-backups
         key: access-key-id
       secretAccessKey:
-        name: snapflow-backups
+        name: snapflow-postgres-backups
         key: secret-access-key
     wal:
       compression: gzip
     data:
       compression: gzip
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: snapflow-postgres-vault
+  namespace: snapflow
+spec:
+  configuration:
+    destinationPath: s3://${BACKUP_S3_POSTGRES_VAULT_BUCKET}/
+    endpointURL: ${BACKUP_S3_ENDPOINT}
+    s3Credentials:
+      accessKeyId:
+        name: snapflow-postgres-vault
+        key: access-key-id
+      secretAccessKey:
+        name: snapflow-postgres-vault
+        key: secret-access-key
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
@@ -51,3 +85,90 @@ spec:
   method: plugin
   pluginConfiguration:
     name: barman-cloud.cloudnative-pg.io
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-backup-mirror
+  namespace: snapflow
+data:
+  HOME: /tmp
+  MIRROR_SOURCE: r2:${BACKUP_S3_POSTGRES_BUCKET}
+  MIRROR_DESTINATION: r2:${BACKUP_S3_POSTGRES_VAULT_BUCKET}
+  RCLONE_CONFIG_R2_TYPE: s3
+  RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+  RCLONE_CONFIG_R2_ENDPOINT: ${BACKUP_S3_ENDPOINT}
+  RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+  RCLONE_IGNORE_EXISTING: "true"
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup-mirror
+  namespace: snapflow
+spec:
+  schedule: "15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: mirror
+              image: docker.io/rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  for info in $$(rclone lsf --recursive --files-only --include '/*/base/*/backup.info' "$${MIRROR_SOURCE}"); do
+                    if rclone cat "$${MIRROR_SOURCE}/$${info}" | grep -qx 'status=DONE'; then
+                      backup="$${info%/backup.info}"
+                      rclone copy --exclude '/backup.info' "$${MIRROR_SOURCE}/$${backup}" "$${MIRROR_DESTINATION}/$${backup}"
+                      rclone copyto "$${MIRROR_SOURCE}/$${info}" "$${MIRROR_DESTINATION}/$${info}"
+                    fi
+                  done
+                  rclone copy --exclude '/*/base/**' "$${MIRROR_SOURCE}" "$${MIRROR_DESTINATION}"
+              envFrom:
+                - configMapRef:
+                    name: postgres-backup-mirror
+              env:
+                - name: RCLONE_CONFIG_R2_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: snapflow-postgres-vault
+                      key: access-key-id
+                - name: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: snapflow-postgres-vault
+                      key: secret-access-key
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}

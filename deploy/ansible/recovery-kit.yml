@@ -15,8 +15,10 @@
       k3s-config.yaml: /etc/rancher/k3s/config.yaml
     recovery_kit_secret_fields:
       - { namespace: openbao, secret: openbao-seal, key: key, file: openbao-seal-key }
-      - { namespace: snapflow, secret: snapflow-backups, key: access-key-id, file: r2-access-key-id }
-      - { namespace: snapflow, secret: snapflow-backups, key: secret-access-key, file: r2-secret-access-key }
+      - { namespace: openbao, secret: snapflow-deploy-recovery, key: r2-recovery-access-key-id, file: r2-recovery-access-key-id }
+      - { namespace: openbao, secret: snapflow-deploy-recovery, key: r2-recovery-secret-access-key, file: r2-recovery-secret-access-key }
+      - { namespace: openbao, secret: snapflow-deploy-recovery, key: r2-tofu-state-access-key-id, file: r2-tofu-state-access-key-id }
+      - { namespace: openbao, secret: snapflow-deploy-recovery, key: r2-tofu-state-secret-access-key, file: r2-tofu-state-secret-access-key }
       - { namespace: openbao, secret: snapflow-deploy-recovery, key: tofu-state-passphrase, file: tofu-state-passphrase }
   pre_tasks:
     - name: Refuse a passphrase shorter than 16 characters
@@ -50,7 +52,7 @@
           register: recovery_kit_server_contents
           no_log: true
 
-        - name: Read the OpenBao seal key, the R2 backup credentials and the OpenTofu state passphrase
+        - name: Read the OpenBao seal key, the R2 recovery and state keys and the OpenTofu state passphrase
           ansible.builtin.command:
             argv:
               - k3s
@@ -140,7 +142,8 @@
         msg:
           - "Wrote {{ recovery_kit_file }}, encrypted with the passphrase you entered."
           - Keep it off this network, one copy in your password manager and one offline.
-          - It holds the k3s token, its secrets-encryption config, the OpenBao seal key, the R2 backup credentials and the OpenTofu state passphrase.
+          - It holds the k3s token, its secrets-encryption config and the OpenBao seal key.
+          - It also holds a read-only R2 key for every backup bucket, the OpenTofu state R2 key and the state passphrase.
           - None of these can be recovered from the R2 backups.
           - Make a new kit after rotating any of them.
           - "Open it with: gpg --decrypt {{ recovery_kit_file | basename }} | tar --extract --directory <empty directory>"

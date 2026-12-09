@@ -18,7 +18,9 @@ readonly operator_audience="openbao"
 readonly operator_jwt_duration="10m"
 readonly kv_mount="secret"
 readonly deploy_secret="snapflow/deploy"
-readonly backups_secret="snapflow/backups"
+readonly backups_secret_prefix="snapflow/backups"
+readonly state_secret="${backups_secret_prefix}/tofu"
+readonly backup_credentials_output="backup_credentials"
 
 openbao_token=""
 
@@ -66,6 +68,26 @@ from_openbao() {
 	export "${variable}=${value}"
 }
 
+openbao_put_json() {
+	# shellcheck disable=SC2016
+	printf '%s\n%s\n' "${openbao_token}" "$2" | openbao_exec sh -c \
+		'read -r BAO_TOKEN && export BAO_TOKEN && exec bao kv put -address="$1" -mount="$2" "$3" - >/dev/null' \
+		sh "${openbao_address}" "${kv_mount}" "$1"
+}
+
+publish_backup_credentials() {
+	local credentials workload
+	credentials="$(tofu -chdir="${directory}" output -json "${backup_credentials_output}")" ||
+		fail "cannot read the ${backup_credentials_output} output"
+	openbao_login
+	for workload in $(yq --input-format json '. | keys | .[]' <<<"${credentials}"); do
+		openbao_put_json "${backups_secret_prefix}/${workload}" \
+			"$(yq --input-format json --output-format json --indent 0 ".[\"${workload}\"]" <<<"${credentials}")" ||
+			fail "cannot store the ${workload} backup credentials at ${kv_mount}/${backups_secret_prefix}/${workload}"
+		echo "Stored the ${workload} backup credentials at ${kv_mount}/${backups_secret_prefix}/${workload}"
+	done
+}
+
 github_token() {
 	[[ -z "${GITHUB_TOKEN:-}" ]] || return 0
 	GITHUB_TOKEN="$(gh auth token)" || fail "no GitHub token; run gh auth login or export GITHUB_TOKEN"
@@ -86,8 +108,8 @@ cloudflare | github | cluster) ;;
 *) usage ;;
 esac
 
-from_openbao AWS_ACCESS_KEY_ID "${backups_secret}" access-key-id
-from_openbao AWS_SECRET_ACCESS_KEY "${backups_secret}" secret-access-key
+from_openbao AWS_ACCESS_KEY_ID "${state_secret}" access-key-id
+from_openbao AWS_SECRET_ACCESS_KEY "${state_secret}" secret-access-key
 from_openbao TF_VAR_state_passphrase "${deploy_secret}" tofu-state-passphrase
 case "${root}" in
 cloudflare) from_openbao CLOUDFLARE_API_TOKEN "${deploy_secret}" cloudflare-api-token ;;
@@ -97,4 +119,7 @@ esac
 
 directory="$(dirname "${BASH_SOURCE[0]}")/../tofu/${root}"
 tofu -chdir="${directory}" init -input=false
-exec tofu -chdir="${directory}" "${action}" "$@"
+tofu -chdir="${directory}" "${action}" "$@"
+if [[ "${root}" == cloudflare && "${action}" == apply ]]; then
+	publish_backup_credentials
+fi

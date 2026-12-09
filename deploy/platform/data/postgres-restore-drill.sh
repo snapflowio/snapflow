@@ -11,7 +11,7 @@ set -euo pipefail
 readonly namespace="${DRILL_NAMESPACE:?}"
 readonly source_cluster="snapflow-postgres"
 readonly drill_cluster="snapflow-postgres-drill"
-readonly object_store="snapflow-postgres-backups"
+readonly object_store="snapflow-postgres-vault"
 readonly database="snapflow"
 readonly plugin="barman-cloud.cloudnative-pg.io"
 readonly storage_size="20Gi"
@@ -87,7 +87,7 @@ ${recovery_target}
 MANIFEST
 
 started="$(date +%s)"
-echo "Restoring ${source_cluster} from R2 into ${drill_cluster}; this waits up to ${ready_timeout}"
+echo "Restoring ${source_cluster} from the locked R2 copy into ${drill_cluster}; this waits up to ${ready_timeout}"
 kubectl --namespace "${namespace}" wait "cluster/${drill_cluster}" --for=condition=Ready --timeout="${ready_timeout}"
 echo "Restore finished in $(($(date +%s) - started)) seconds"
 

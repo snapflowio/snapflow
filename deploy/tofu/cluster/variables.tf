@@ -25,5 +25,5 @@ variable "kubeconfig_context" {
 variable "cluster_settings_file" {
   type        = string
   default     = "../../clusters/production/cluster-settings.env"
-  description = "Flux's cluster settings, the single source of the backup bucket and endpoint"
+  description = "Flux's cluster settings, the single source of the state bucket and endpoint"
 }

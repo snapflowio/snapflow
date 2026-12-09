@@ -5,8 +5,29 @@ import {
 }
 
 import {
-  to = cloudflare_r2_bucket.backups
-  id = "${local.account_id}/${local.backup_bucket}/${local.jurisdiction}"
+  to = cloudflare_r2_bucket.backup["tofu-state"]
+  id = "${local.account_id}/${local.backup_buckets.tofu-state}/${local.jurisdiction}"
+}
+
+removed {
+  from = cloudflare_r2_bucket.backups
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = cloudflare_r2_bucket_lifecycle.backups
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = cloudflare_r2_bucket_lock.backups
+  lifecycle {
+    destroy = false
+  }
 }
 
 import {
