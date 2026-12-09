@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { snapflowEscrowAbi } from '@snapflow/contracts';
+import { snapflowEscrowAbi } from '@snapflow/contracts/escrow';
 import {
 	AbiDecodingDataSizeTooSmallError,
 	AbiErrorSignatureNotFoundError,

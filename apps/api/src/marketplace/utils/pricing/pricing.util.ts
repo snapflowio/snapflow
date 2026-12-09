@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { platformFeeOn } from '@snapflow/contracts';
+import { platformFeeOn } from '@snapflow/contracts/escrow';
 import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { BASIS_POINTS_DENOMINATOR } from '../../../common/constants/money.constants';
 import {

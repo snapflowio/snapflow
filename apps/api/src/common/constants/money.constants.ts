@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { USDC_UNIT } from '@snapflow/contracts';
+import { USDC_UNIT } from '@snapflow/contracts/escrow';
 
 export const MICRO_USD_DECIMALS = 6;
 export const MICRO_USD_PER_USD = USDC_UNIT;

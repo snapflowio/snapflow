@@ -1112,9 +1112,9 @@ importers:
       '@snapflow/consent':
         specifier: workspace:*
         version: link:../../libs/consent
-      '@snapflow/contracts':
+      '@snapflow/schemas':
         specifier: workspace:*
-        version: link:../../libs/contracts
+        version: link:../../libs/schemas
       '@snapflow/theme':
         specifier: workspace:*
         version: link:../../libs/theme

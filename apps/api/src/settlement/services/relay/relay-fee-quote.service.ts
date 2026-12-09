@@ -8,7 +8,7 @@
  */
 
 import { Inject, Injectable } from '@nestjs/common';
-import { MAX_RELAY_FEE } from '@snapflow/contracts';
+import { MAX_RELAY_FEE } from '@snapflow/contracts/escrow';
 import type { Address, Hex, PublicClient } from 'viem';
 import { estimateL1Fee } from 'viem/op-stack';
 import { ceilDivide } from '../../../common/utils/fixed-point.util';

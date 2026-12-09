@@ -10,7 +10,7 @@
 import {
 	MAX_AUTO_TOP_UPS_PER_DAY,
 	MIN_AUTO_TOP_UPS_PER_DAY,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';

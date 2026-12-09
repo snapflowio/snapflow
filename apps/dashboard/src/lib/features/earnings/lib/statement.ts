@@ -8,7 +8,10 @@
  */
 
 import type { HostPayout } from '@snapflow/api-client';
-import { type CsvRow, csvDocument } from '@snapflow/contracts';
+import {
+	type CsvRow,
+	csvDocument,
+} from '@snapflow/schemas/common/utils/csv.util';
 import { monthKey } from '#lib/features/billing/lib/billing-usage-period.ts';
 import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount } from '#lib/utils/usd.ts';

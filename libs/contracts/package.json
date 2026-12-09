@@ -8,13 +8,15 @@
 	},
 	"license": "Apache-2.0",
 	"type": "module",
+	"sideEffects": false,
 	"publishConfig": {
 		"directory": "../../dist/libs/contracts",
 		"linkDirectory": false
 	},
 	"exports": {
-		".": "./src/index.js",
-		"./turnstile": "./src/turnstile.js"
+		"./escrow": "./src/escrow/index.js",
+		"./escrow/limits": "./src/escrow/limits.js",
+		"./safe": "./src/safe/index.js"
 	},
 	"dependencies": {
 		"@noble/curves": "catalog:",

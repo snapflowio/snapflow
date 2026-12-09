@@ -18,7 +18,7 @@ import type {
 	Volume,
 	VolumeState,
 } from '@snapflow/api-client';
-import { REALTIME_TOPIC } from '@snapflow/contracts';
+import { REALTIME_TOPIC } from '@snapflow/schemas/notification/constants/realtime.constants';
 
 interface StateUpdate<State> {
 	oldState: State;

@@ -17,7 +17,7 @@ import {
 	type OnApplicationBootstrap,
 } from '@nestjs/common';
 import type { ObservableCallback } from '@opentelemetry/api';
-import { snapflowEscrowAbi } from '@snapflow/contracts';
+import { snapflowEscrowAbi } from '@snapflow/contracts/escrow';
 import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import type { GetCodeReturnType, PublicClient } from 'viem';
 import { fullJitterBackoffMilliseconds } from '../../../common/utils/concurrency/full-jitter-backoff.util';

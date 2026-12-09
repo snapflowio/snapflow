@@ -9,7 +9,7 @@
 
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
-import { TURNSTILE_SCRIPT_URL } from '@snapflow/contracts/turnstile';
+import { TURNSTILE_SCRIPT_URL } from '@snapflow/schemas/auth/constants/turnstile.constants';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, envField } from 'astro/config';
 import { Path } from './src/constants/paths.ts';

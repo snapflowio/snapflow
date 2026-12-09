@@ -11,7 +11,7 @@ import {
 	type HostWithdrawal,
 	MAX_RELAY_FEE,
 	snapflowEscrowAbi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import {
 	type Address,
 	bytesToHex,

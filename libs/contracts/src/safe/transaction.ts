@@ -15,21 +15,7 @@
  */
 
 import type { TypedDataToPrimitiveTypes } from 'abitype';
-import {
-	type Address,
-	concat,
-	encodeFunctionData,
-	encodePacked,
-	getAddress,
-	type Hex,
-	hashTypedData,
-	hexToBigInt,
-	hexToNumber,
-	size,
-	slice,
-	zeroAddress,
-} from 'viem';
-import { multiSendCallOnlyAbi } from './generated/safe.abi.js';
+import { type Address, type Hex, hashTypedData, zeroAddress } from 'viem';
 
 export const SafeOperation = {
 	CALL: 0,
@@ -73,6 +59,8 @@ export type SafeOperationCall = Omit<SafeCall, 'operation'> & {
 	operation: SafeOperation;
 };
 
+export type BatchedCall = Omit<SafeCall, 'operation'>;
+
 export function relayedSafeTransaction(
 	call: SafeCall,
 	nonce: bigint
@@ -107,80 +95,4 @@ export function hashSafeTransaction(
 	transaction: SafeTransaction
 ): Hex {
 	return hashTypedData(safeTransactionTypedData(chainId, safe, transaction));
-}
-
-export interface MultiSendCall {
-	operation: SafeOperation;
-	to: Address;
-	value: bigint;
-	data: Hex;
-}
-
-const OPERATION_BYTES = 1;
-const ADDRESS_BYTES = 20;
-const WORD_BYTES = 32;
-const CALL_HEADER_BYTES = OPERATION_BYTES + ADDRESS_BYTES + 2 * WORD_BYTES;
-
-export function encodeMultiSend(
-	calls: readonly Omit<MultiSendCall, 'operation'>[]
-): Hex {
-	return encodeFunctionData({
-		abi: multiSendCallOnlyAbi,
-		functionName: 'multiSend',
-		args: [
-			concat(
-				calls.map(({ to, value, data }) =>
-					encodePacked(
-						['uint8', 'address', 'uint256', 'uint256', 'bytes'],
-						[SafeOperation.CALL, to, value, BigInt(size(data)), data]
-					)
-				)
-			),
-		],
-	});
-}
-
-export function decodeMultiSendTransactions(
-	transactions: Hex
-): MultiSendCall[] {
-	const calls: MultiSendCall[] = [];
-	const total = size(transactions);
-	let offset = 0;
-	while (offset < total) {
-		if (offset + CALL_HEADER_BYTES > total) {
-			throw new Error('MultiSend transactions end inside a call header');
-		}
-		const operation = hexToNumber(
-			slice(transactions, offset, offset + OPERATION_BYTES, { strict: true })
-		);
-		if (!isSafeOperation(operation)) {
-			throw new Error(`MultiSend call has unknown operation ${operation}`);
-		}
-		const toStart = offset + OPERATION_BYTES;
-		const valueStart = toStart + ADDRESS_BYTES;
-		const lengthStart = valueStart + WORD_BYTES;
-		const dataStart = lengthStart + WORD_BYTES;
-		const dataLength = Number(
-			hexToBigInt(slice(transactions, lengthStart, dataStart, { strict: true }))
-		);
-		const dataEnd = dataStart + dataLength;
-		if (dataEnd > total) {
-			throw new Error('MultiSend call data runs past the transactions');
-		}
-		calls.push({
-			operation,
-			to: getAddress(
-				slice(transactions, toStart, valueStart, { strict: true })
-			),
-			value: hexToBigInt(
-				slice(transactions, valueStart, lengthStart, { strict: true })
-			),
-			data:
-				dataLength === 0
-					? '0x'
-					: slice(transactions, dataStart, dataEnd, { strict: true }),
-		});
-		offset = dataEnd;
-	}
-	return calls;
 }

@@ -33,7 +33,7 @@ import {
 	WalletTransactionStatus,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import type { SafeCall } from '@snapflow/contracts';
+import type { SafeCall } from '@snapflow/contracts/safe';
 import { getAddress, type Hash, isAddressEqual, isHash } from 'viem';
 import {
 	EscrowTransactionOutcome,

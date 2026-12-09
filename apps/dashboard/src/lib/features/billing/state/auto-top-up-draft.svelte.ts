@@ -11,7 +11,7 @@ import type { AutoTopUp, AutoTopUpTerms } from '@snapflow/api-client';
 import {
 	MAX_AUTO_TOP_UPS_PER_DAY,
 	MIN_AUTO_TOP_UPS_PER_DAY,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import type { AutoTopUpSetup } from '@snapflow/sdk';
 import {

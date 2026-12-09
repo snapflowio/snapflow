@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { refillSignerBudget, signerBudgetCapacity } from '@snapflow/contracts';
+import {
+	refillSignerBudget,
+	signerBudgetCapacity,
+} from '@snapflow/contracts/escrow';
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';

@@ -10,7 +10,7 @@
 import { LockMode, QueryOrder } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { escrowDomain, hashVoucher } from '@snapflow/contracts';
+import { escrowDomain, hashVoucher } from '@snapflow/contracts/escrow';
 import type { Hex } from 'viem';
 import { BillingBudget } from '../../../billing/entities/billing-budget.entity';
 import { monthSpend } from '../../../billing/queries/billing-admission.query';

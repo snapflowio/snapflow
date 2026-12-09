@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { batchItemsGas } from '@snapflow/contracts';
+import { batchItemsGas } from '@snapflow/contracts/escrow';
 import type { Hex } from 'viem';
 import { WALLET_GAS } from '../../constants/user-wallet.constants';
 import { calldataGas } from '../wallets/wallet-gas.util';

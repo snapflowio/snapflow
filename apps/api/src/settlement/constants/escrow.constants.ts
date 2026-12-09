@@ -10,7 +10,7 @@
 import {
 	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import {
 	MILLISECONDS_PER_HOUR,
 	MILLISECONDS_PER_MINUTE,

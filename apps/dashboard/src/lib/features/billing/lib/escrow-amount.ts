@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { SECONDS_PER_HOUR } from '@snapflow/contracts';
+import { SECONDS_PER_HOUR } from '@snapflow/contracts/escrow';
 import { formatUsd, MICRO_USD_PER_USD } from '#lib/utils/usd.ts';
 
 const SMALL_DEPOSIT_USD = 20n;

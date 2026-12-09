@@ -8,7 +8,7 @@
  */
 
 import { AbuseReportCategory } from '@snapflow/api-client';
-import { TURNSTILE_UNAVAILABLE_MESSAGE } from '@snapflow/contracts/turnstile';
+import { TURNSTILE_UNAVAILABLE_MESSAGE } from '@snapflow/schemas/auth/constants/turnstile.constants';
 
 export const ABUSE_CATEGORY_LABEL = {
 	[AbuseReportCategory.Phishing]: 'Phishing',

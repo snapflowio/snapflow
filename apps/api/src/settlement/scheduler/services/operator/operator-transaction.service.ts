@@ -10,7 +10,7 @@
 import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { snapflowEscrowAbi } from '@snapflow/contracts';
+import { snapflowEscrowAbi } from '@snapflow/contracts/escrow';
 import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	type Hash,

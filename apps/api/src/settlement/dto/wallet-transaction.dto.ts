@@ -11,7 +11,7 @@ import {
 	SAFE_OPERATIONS,
 	type SafeTransaction,
 	type WalletFeePayee,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/safe';
 import {
 	decimalString,
 	hexString,

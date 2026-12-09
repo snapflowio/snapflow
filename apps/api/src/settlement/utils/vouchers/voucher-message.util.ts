@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { ChannelTerms, Voucher } from '@snapflow/contracts';
+import type { ChannelTerms, Voucher } from '@snapflow/contracts/escrow';
 import type { PaymentChannel } from '../../entities/payment-channel.entity';
 import type { PaymentVoucher } from '../../entities/payment-voucher.entity';
 import { chainSeconds, microUsd } from '../escrow/escrow-amount.util';

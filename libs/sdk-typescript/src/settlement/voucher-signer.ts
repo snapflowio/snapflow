@@ -25,7 +25,7 @@ import {
 	VoucherSigningMode,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { voucherTypedData } from '@snapflow/contracts';
+import { voucherTypedData } from '@snapflow/contracts/escrow';
 import { type Address, getAddress, type LocalAccount } from 'viem';
 import { SnapflowVoucherRejectedError } from '../errors/settlement-error.js';
 import {

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MAX_MARKUP_BPS } from '@snapflow/contracts';
+import { MAX_MARKUP_BPS } from '@snapflow/contracts/escrow';
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';

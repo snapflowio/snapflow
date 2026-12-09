@@ -10,7 +10,7 @@
 import { IsolationLevel } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { type PayoutPin, snapflowEscrowAbi } from '@snapflow/contracts';
+import { type PayoutPin, snapflowEscrowAbi } from '@snapflow/contracts/escrow';
 import {
 	type Address,
 	isAddressEqual,

@@ -9,7 +9,7 @@
 
 <script lang="ts">
 import type { EscrowSignerGrant, EscrowWindows } from '@snapflow/api-client';
-import { SIGNER_BURST_HOURS } from '@snapflow/contracts';
+import { SIGNER_BURST_HOURS } from '@snapflow/contracts/escrow';
 import { createMutation } from '@tanstack/svelte-query';
 import { watch } from 'runed';
 import { getAddress } from 'viem';

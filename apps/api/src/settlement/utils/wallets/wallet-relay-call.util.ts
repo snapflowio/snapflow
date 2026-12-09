@@ -8,8 +8,8 @@
  */
 
 import {
+	type BatchedCall,
 	encodeMultiSend,
-	type MultiSendCall,
 	multiSendCallOnlyAddress,
 	type P256PublicKey,
 	type SafeTransaction,
@@ -20,7 +20,7 @@ import {
 	safeSetupInitializer,
 	safeWebAuthnSignerFactoryAbi,
 	safeWebAuthnSignerFactoryAddress,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/safe';
 import {
 	type Address,
 	encodeFunctionData,
@@ -134,9 +134,7 @@ function execTransaction({ transaction, signatures }: WalletRelay): Hex {
 	});
 }
 
-export function walletDeploymentCalls(
-	relay: WalletDeployment
-): Omit<MultiSendCall, 'operation'>[] {
+export function walletDeploymentCalls(relay: WalletDeployment): BatchedCall[] {
 	const { publicKey, verifiers } = relay.signer;
 	return [
 		...(relay.deploySigner

@@ -29,7 +29,7 @@ import {
 	type WalletFeeBatch,
 	type WalletFeePayee,
 	walletFeeBatch,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/safe';
 import {
 	type Address,
 	encodeFunctionData,
@@ -45,7 +45,7 @@ import { hexOfSize, unsigned } from '../settlement/delegation.js';
 
 export type ContractCall = Pick<SafeCall, 'to' | 'data'>;
 
-export type { SafeOperationCall } from '@snapflow/contracts';
+export type { SafeOperationCall } from '@snapflow/contracts/safe';
 
 const RELAYED_VALUE = 0n;
 

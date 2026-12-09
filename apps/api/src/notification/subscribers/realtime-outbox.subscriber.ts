@@ -14,7 +14,7 @@ import {
 } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { REALTIME_TOPIC } from '@snapflow/contracts';
+import { REALTIME_TOPIC } from '@snapflow/schemas/notification/constants/realtime.constants';
 import { toMachineDto } from '../../machine/dto/machine.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { MachineState } from '../../machine/enums/machine-state.enum';

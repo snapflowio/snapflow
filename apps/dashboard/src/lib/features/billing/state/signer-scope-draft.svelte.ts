@@ -8,7 +8,10 @@
  */
 
 import type { SignerScope as SuggestedScope } from '@snapflow/api-client';
-import { MAX_SIGNER_LIFETIME, type SignerScope } from '@snapflow/contracts';
+import {
+	MAX_SIGNER_LIFETIME,
+	type SignerScope,
+} from '@snapflow/contracts/escrow';
 import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { type Address, getAddress } from 'viem';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';

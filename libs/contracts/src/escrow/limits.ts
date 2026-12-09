@@ -62,6 +62,8 @@ export const MAX_AUTO_TOP_UPS_PER_DAY = Math.floor(
 
 export const MAX_BLOCK_DURATION = 7_776_000;
 
+export const MAX_CLAIMS_FREEZE = 259_200;
+
 export const MAX_BATCH_SIZE = 20;
 
 export const BATCH_ITEM_GAS = 500_000n;
@@ -77,19 +79,4 @@ export const BATCH_ITEM_GAS_REQUIRED =
 
 export function batchItemsGas(items: number): bigint {
 	return BATCH_ITEM_GAS_REQUIRED * BigInt(items);
-}
-
-export function platformFeeOn(cumulative: bigint, markupBps: number): bigint {
-	return (cumulative * BigInt(markupBps)) / BigInt(BPS_DENOMINATOR + markupBps);
-}
-
-export function platformFeeBetween(
-	claimedBefore: bigint,
-	claimedAfter: bigint,
-	markupBps: number
-): bigint {
-	return (
-		platformFeeOn(claimedAfter, markupBps) -
-		platformFeeOn(claimedBefore, markupBps)
-	);
 }

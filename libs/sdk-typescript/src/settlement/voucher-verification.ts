@@ -27,7 +27,7 @@ import {
 	type EscrowDomain,
 	escrowDomain,
 	type Voucher,
-} from '@snapflow/contracts';
+} from '@snapflow/contracts/escrow';
 import {
 	type Address,
 	getAddress,

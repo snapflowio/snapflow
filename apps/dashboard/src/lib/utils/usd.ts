@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { USDC_UNIT } from '@snapflow/contracts';
+import { USDC_UNIT } from '@snapflow/contracts/escrow';
 import { DISPLAY_LOCALE, formatBasisPointsPercent } from './format.ts';
 
 export const DECIMAL_BASE = 10n;

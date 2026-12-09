@@ -8,7 +8,7 @@
  */
 
 import type { Machine, Sandbox, Snapshot } from '@snapflow/api-client';
-import { REALTIME_TOPIC } from '@snapflow/contracts';
+import { REALTIME_TOPIC } from '@snapflow/schemas/notification/constants/realtime.constants';
 import type { QueryClient, QueryKey } from '@tanstack/svelte-query';
 import { isOrganizationContextChanged } from '#lib/api/client/organization-context.ts';
 import { notificationQueryKeys } from '#lib/api/notifications.ts';

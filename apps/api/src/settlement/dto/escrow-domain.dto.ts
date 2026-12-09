@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { EscrowDomain } from '@snapflow/contracts';
+import type { EscrowDomain } from '@snapflow/contracts/escrow';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { evmAddress } from './fields/evm.field';

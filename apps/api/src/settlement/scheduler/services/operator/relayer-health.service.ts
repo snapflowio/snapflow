@@ -9,7 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable } from '@nestjs/common';
-import { batchItemsGas, MAX_BATCH_SIZE } from '@snapflow/contracts';
+import { batchItemsGas, MAX_BATCH_SIZE } from '@snapflow/contracts/escrow';
 import { formatEther, formatGwei, type PublicClient } from 'viem';
 import { addSeconds } from '../../../../common/utils/time.util';
 import { MicroUsd } from '../../../../common/values/micro-usd.value';

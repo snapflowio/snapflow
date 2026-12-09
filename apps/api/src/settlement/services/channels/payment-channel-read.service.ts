@@ -10,7 +10,7 @@
 import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { escrowDomain } from '@snapflow/contracts';
+import { escrowDomain } from '@snapflow/contracts/escrow';
 import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import {
