@@ -26,9 +26,10 @@ var (
 	ErrNotPrepared = errors.New("runtime template is not prepared")
 	errDeferred    = errors.New("runtime template preparation is deferred until the machine has idle capacity")
 
-	errSeedPreempted  = errors.New("a workload needed the capacity held by the template seed")
-	errMachineBusy    = errors.New("the machine is admitting workloads")
-	errNoSeedCapacity = errors.New("the machine lacks free capacity for the seed")
+	errSeedPreempted   = errors.New("a workload needed the capacity held by the template seed")
+	errMemberPreempted = errors.New("a workload needed the capacity held by the template pool member")
+	errMachineBusy     = errors.New("the machine is admitting workloads")
+	errNoSeedCapacity  = errors.New("the machine lacks free capacity for the seed")
 )
 
 type UnavailableError struct {

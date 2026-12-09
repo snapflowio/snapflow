@@ -132,6 +132,9 @@ export const START_RETRY_ERROR_CODES: ReadonlySet<JobErrorCode> = new Set([
 	JobErrorCode.DEADLINE_EXCEEDED,
 ]);
 
+export const MACHINE_EXCLUDING_START_ERROR_CODES: ReadonlySet<JobErrorCode> =
+	new Set([JobErrorCode.DEADLINE_EXCEEDED]);
+
 export const TIMED_OUT_START_ATTEMPTS = 3;
 
 export const RELOCATABLE_CREATE_SOURCES: ReadonlySet<SandboxSourceKind> =

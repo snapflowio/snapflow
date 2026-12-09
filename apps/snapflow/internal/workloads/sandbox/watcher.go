@@ -73,23 +73,30 @@ func (manager *Manager) dispatch(ctx context.Context) {
 	revision, expiresAt := current.Revision, current.ExpiresAt
 	listed := make(map[string]bool, len(current.Sandboxes)+len(current.WithheldSandboxes))
 	for index := range current.WithheldSandboxes {
-		sandboxID := current.WithheldSandboxes[index].SandboxId.String()
-		listed[sandboxID] = true
-		manager.workers.update(work{sandboxID: sandboxID, withheld: true, revision: revision, expiresAt: expiresAt})
+		listed[current.WithheldSandboxes[index].SandboxId.String()] = true
 	}
 	for index := range current.Sandboxes {
-		desired := &current.Sandboxes[index]
-		sandboxID := desired.SandboxId.String()
-		listed[sandboxID] = true
-		manager.workers.update(work{sandboxID: sandboxID, desired: desired, revision: revision, expiresAt: expiresAt})
+		listed[current.Sandboxes[index].SandboxId.String()] = true
 	}
 	unlisted, err := manager.unlisted(ctx, listed)
 	if err != nil {
 		manager.log.WarnContext(ctx, "Failed to inspect runtime inventory for unlisted sandboxes", "error", err)
-		return
+		for sandboxID := range listed {
+			manager.releases.end(sandboxID)
+		}
+	} else {
+		manager.releases.retain(unlisted)
+		for _, sandboxID := range unlisted {
+			manager.workers.update(work{sandboxID: sandboxID, revision: revision, expiresAt: expiresAt})
+		}
 	}
-	for _, sandboxID := range unlisted {
-		manager.workers.update(work{sandboxID: sandboxID, revision: revision, expiresAt: expiresAt})
+	for index := range current.WithheldSandboxes {
+		sandboxID := current.WithheldSandboxes[index].SandboxId.String()
+		manager.workers.update(work{sandboxID: sandboxID, withheld: true, revision: revision, expiresAt: expiresAt})
+	}
+	for index := range current.Sandboxes {
+		desired := &current.Sandboxes[index]
+		manager.workers.update(work{sandboxID: desired.SandboxId.String(), desired: desired, revision: revision, expiresAt: expiresAt})
 	}
 }
 

@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
@@ -30,6 +31,12 @@ import (
 )
 
 const operationDestroyVolumes = "destroy"
+
+func (m *Manager) MarkReleasing(instanceID string) func() {
+	m.admission.BeginRelease(instanceID)
+	var unmark sync.Once
+	return func() { unmark.Do(func() { m.admission.EndRelease(instanceID) }) }
+}
 
 func (m *Manager) Destroy(ctx context.Context, instanceID string) error {
 	guard, err := m.lockInstanceMutation(ctx, instanceID)

@@ -34,4 +34,5 @@ type Runtime interface {
 	Recover(context.Context, sandboxruntime.Assignment, *apiclient.SandboxSpec) error
 	DaemonVersion(context.Context, string) (string, error)
 	Destroy(context.Context, string) error
+	MarkReleasing(string) func()
 }

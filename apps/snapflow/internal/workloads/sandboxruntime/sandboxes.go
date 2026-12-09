@@ -194,6 +194,10 @@ func (runtime *Runtime) Destroy(ctx context.Context, id string) error {
 	return runtime.engine.Instances().Destroy(ctx, id)
 }
 
+func (runtime *Runtime) MarkReleasing(id string) func() {
+	return runtime.engine.Instances().MarkReleasing(id)
+}
+
 func (runtime *Runtime) readyResult(ctx context.Context, id string) (StartResult, error) {
 	version, err := runtime.DaemonVersion(ctx, id)
 	if err != nil {

@@ -30,6 +30,7 @@ import {
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { SandboxEvents } from '../../constants/sandbox-events.constants';
 import {
+	MACHINE_EXCLUDING_START_ERROR_CODES,
 	OBSERVED_TRANSITION,
 	type ObservedTransition,
 	TIMED_OUT_START_ATTEMPTS,
@@ -64,6 +65,12 @@ interface ProjectionContext {
 }
 
 type TransitionHandler = (context: ProjectionContext) => Promise<Sandbox>;
+
+function machineFailedStart({ result }: SandboxObservedStatus): boolean {
+	return result
+		? MACHINE_EXCLUDING_START_ERROR_CODES.has(result.errorCode)
+		: false;
+}
 
 @Injectable()
 export class SandboxObservedStatusProjector {
@@ -233,7 +240,7 @@ export class SandboxObservedStatusProjector {
 					: OBSERVED_TRANSITION.FAILED
 			](context);
 		}
-		return this.returnToStartOrigin(context.sandbox);
+		return this.returnToStartOrigin(context);
 	}
 
 	private async startAttemptsExhausted({
@@ -250,7 +257,10 @@ export class SandboxObservedStatusProjector {
 		);
 	}
 
-	private async returnToStartOrigin(sandbox: Sandbox): Promise<Sandbox> {
+	private async returnToStartOrigin({
+		sandbox,
+		status,
+	}: ProjectionContext): Promise<Sandbox> {
 		const startWaitUntil =
 			sandbox.startWaitUntil ?? (await this.startWaits.deadline());
 		if (sandbox.state === SandboxState.STARTING) {
@@ -267,7 +277,9 @@ export class SandboxObservedStatusProjector {
 				: {
 						state: SandboxState.PENDING_PLACEMENT,
 						machineId: null,
-						prevMachineId: sandbox.machineId,
+						...(machineFailedStart(status) && {
+							prevMachineId: sandbox.machineId,
+						}),
 						startWaitUntil,
 					}
 		);

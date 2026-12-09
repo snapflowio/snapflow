@@ -66,7 +66,7 @@ func (service *Service) selfSettleWhenDue(ctx context.Context) {
 	defer cancel()
 	err := service.selfSettle(exitContext)
 	switch {
-	case err == nil:
+	case err == nil, ctx.Err() != nil:
 	case errors.Is(err, errClaimRoomEmpty):
 		service.log.WarnContext(ctx, "Holding the self-settlement until the escrow's claim limit refills", "error", err)
 	default:

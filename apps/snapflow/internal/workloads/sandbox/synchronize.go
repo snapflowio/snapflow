@@ -85,7 +85,9 @@ func (manager *Manager) remove(ctx context.Context, sandboxID string) outcome {
 	if record, found := manager.records.get(sandboxID); found {
 		manager.meter.Flush(ctx, sandboxruntime.Assignment{SandboxID: sandboxID, Generation: record.AssignmentGeneration})
 	}
-	if err := manager.runtime.Destroy(ctx, sandboxID); err != nil {
+	err := manager.runtime.Destroy(ctx, sandboxID)
+	manager.releases.end(sandboxID)
+	if err != nil {
 		if ctx.Err() == nil {
 			manager.log.WarnContext(ctx, "Failed to remove an unlisted sandbox runtime", "sandbox_id", sandboxID, "error", err)
 		}

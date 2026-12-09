@@ -48,6 +48,7 @@ type Manager struct {
 	current   atomic.Pointer[apiclient.MachineSandboxDesiredState]
 	desired   *control.Section[json.RawMessage]
 	workers   *workerPool
+	releases  *releases
 }
 
 func NewManager(deps ManagerDependencies) (*Manager, error) {
@@ -59,6 +60,7 @@ func NewManager(deps ManagerDependencies) (*Manager, error) {
 	service := &Manager{
 		log: logger, client: deps.Client, desired: deps.DesiredState, runtime: deps.Runtime, converger: deps.Converger, snapshots: deps.Snapshots, meter: deps.Meter,
 		records: newRecords(deps.Records), activity: newActivity(), local: deps.LocalRuntimes, holds: deps.PaymentHolds,
+		releases: newReleases(deps.Runtime.MarkReleasing),
 	}
 	service.reporter = &statusReporter{
 		log: logger, client: deps.Client, runtime: deps.Runtime, records: service.records,
@@ -95,6 +97,7 @@ func (manager *Manager) Run(ctx context.Context) error {
 	stopLifecycle()
 	<-holdsDone
 	manager.workers.stop()
+	manager.releases.endAll()
 	stopReporter()
 	<-reporterDone
 	manager.reporter.reportLogged(context.WithoutCancel(ctx))
