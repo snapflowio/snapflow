@@ -11,6 +11,10 @@ import { LockMode, RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
+import {
+	NULLS_LAST_QUERY_ORDERS,
+	QUERY_ORDERS,
+} from '../../common/constants/sort.constants';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import {
 	addDays,
@@ -53,6 +57,7 @@ import {
 } from '../dto/machine-verification.dto';
 import { MachineBenchmark } from '../entities/machine-benchmark.entity';
 import { MachineSpotCheck } from '../entities/machine-spot-check.entity';
+import { AdminListingSortField } from '../enums/admin-listing-sort-field.enum';
 import { BenchmarkState } from '../enums/benchmark-state.enum';
 import { SpotCheckState } from '../enums/spot-check-state.enum';
 import { adminListingFilter } from '../queries/admin-verification.query';
@@ -67,6 +72,11 @@ import {
 	tierCheckFailures,
 } from '../utils/tier-evaluation.util';
 import { MachineBenchmarkService } from './benchmark/machine-benchmark.service';
+
+const SORT_PROPERTIES = {
+	[AdminListingSortField.TIER]: 'tierRank',
+	[AdminListingSortField.MEASURED_AT]: 'measuredAt',
+} as const satisfies Record<AdminListingSortField, keyof Machine>;
 
 interface TierFacts {
 	input: TierEvaluationInput;
@@ -169,7 +179,10 @@ export class MachineTierService {
 	): Promise<AdminListingPageDto> {
 		const page = await findCursorPage(this.entityManager, Machine, {
 			where: adminListingFilter(query),
-			orderBy: { id: 'ASC' },
+			orderBy: {
+				[SORT_PROPERTIES[query.sort]]: NULLS_LAST_QUERY_ORDERS[query.order],
+				id: QUERY_ORDERS[query.order],
+			},
 			limit: query.limit,
 			cursor: query.cursor,
 		});

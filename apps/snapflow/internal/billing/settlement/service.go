@@ -27,6 +27,7 @@ const componentName = "settlement"
 type Store interface {
 	LoadSettlement(context.Context) (*state.SettlementEscrow, []state.SettlementChannel, error)
 	ReplaceSettlement(context.Context, state.SettlementEscrow, []state.SettlementChannel) error
+	ForgetUnlistedChannels(ctx context.Context, paymentChannelIDs []string) error
 	LoadPaymentHolds(context.Context) ([]state.SandboxPaymentHold, error)
 	SetPaymentHold(ctx context.Context, sandboxID string, hold state.PaymentHold) error
 	LoadPayoutAddress(context.Context) (*state.PayoutAddress, error)
@@ -68,7 +69,7 @@ type Service struct {
 	host          *state.HostKey
 	maxFloat      *big.Int
 	chainEndpoint string
-	chain         *escrowChain
+	rpc           *chainRPC
 	accepted      chan struct{}
 	watchdog      *watchdog
 	desired       *control.DesiredState

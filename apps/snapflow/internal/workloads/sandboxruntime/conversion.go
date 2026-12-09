@@ -28,7 +28,7 @@ const (
 	sandboxRestartMaxAttempts = 5
 )
 
-func toMicroVMCreateRequest(request MaterializeRequest) (microvm.CreateRequest, error) {
+func toMicroVMCreateRequest(request MaterializeRequest, entrypoint []string) (microvm.CreateRequest, error) {
 	if request.Assignment.Generation == 0 {
 		return microvm.CreateRequest{}, errors.New("assignment generation must be positive")
 	}
@@ -42,7 +42,7 @@ func toMicroVMCreateRequest(request MaterializeRequest) (microvm.CreateRequest, 
 	if err != nil {
 		return microvm.CreateRequest{}, err
 	}
-	image, entrypoint, err := sourceImage(spec)
+	image, err := sourceImage(spec)
 	if err != nil {
 		return microvm.CreateRequest{}, err
 	}
@@ -59,7 +59,7 @@ func toMicroVMCreateRequest(request MaterializeRequest) (microvm.CreateRequest, 
 		IngressBandwidthBPS:     unsignedPointer[uint64](network.IngressBandwidthBps),
 		NewConnectionsPerSecond: unsignedPointer[uint32](network.NewConnectionsPerSecond),
 		TrafficExempt:           request.MachineCanary,
-		NetworkName:             sandboxName(spec), Entrypoint: entrypoint,
+		NetworkName:             sandboxName(spec), Entrypoint: slices.Clone(entrypoint),
 		ImagePullPolicy: microvm.PullNever,
 		ManagedWorkload: true,
 		RestartPolicy:   sandboxRestartPolicy(), Capabilities: capabilities, DirectIO: directIO,
@@ -81,14 +81,14 @@ func toMicroVMCreateRequest(request MaterializeRequest) (microvm.CreateRequest, 
 	return createRequest, nil
 }
 
-func sourceImage(spec *apiclient.SandboxSpec) (string, []string, error) {
+func sourceImage(spec *apiclient.SandboxSpec) (string, error) {
 	switch {
 	case spec.Image != nil:
-		return spec.Image.Ref, slices.Clone(spec.Image.Entrypoint), nil
+		return spec.Image.Ref, nil
 	case spec.Backup != nil:
-		return spec.Backup.Ref, nil, nil
+		return spec.Backup.Ref, nil
 	default:
-		return "", nil, errors.New("the sandbox source is not an image")
+		return "", errors.New("the sandbox source is not an image")
 	}
 }
 

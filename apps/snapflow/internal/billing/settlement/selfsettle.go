@@ -20,7 +20,6 @@ import (
 	"github.com/ethereum/go-ethereum/core/types"
 	"github.com/snapflowio/contracts-go/escrow"
 	"github.com/snapflowio/contracts-go/escrowhash"
-	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
@@ -47,6 +46,11 @@ type exitClaim struct {
 type claimSigners struct {
 	customer common.Address
 	signer   common.Address
+}
+
+type claimParties struct {
+	customer common.Address
+	host     common.Address
 }
 
 func (service *Service) selfSettleWhenDue(ctx context.Context) {
@@ -80,26 +84,44 @@ func (service *Service) selfSettle(ctx context.Context) error {
 	if err != nil {
 		service.log.WarnContext(ctx, "Some payment channels cannot be settled on-chain", "error", err)
 	}
-	if len(claims) == 0 {
-		return nil
-	}
-	domain, err := decodeDomain(stored.Domain)
+	pinned, err := decodeDomain(stored.Domain)
 	if err != nil {
 		return err
 	}
-	chain, err := service.escrowChain(ctx, domain)
+	var failures []error
+	for _, group := range exitGroups(escrowPin(pinned), service.pendingExitEscrow(), claims) {
+		submitted, err := service.selfSettleEscrow(ctx, group)
+		failures = append(failures, err)
+		if submitted {
+			break
+		}
+	}
+	return errors.Join(failures...)
+}
+
+func (service *Service) selfSettleEscrow(ctx context.Context, group exitGroup) (bool, error) {
+	chain, err := service.escrowChain(ctx, escrowDomainOf(group.escrow))
+	if errors.Is(err, errOtherChain) && !group.pinned {
+		service.log.DebugContext(ctx, "Leaving the kept vouchers of an escrow on another chain to `sudo snapflow payout export`",
+			"chain_id", group.escrow.ChainID, "escrow", group.escrow.VerifyingContract.Hex(), "claims", len(group.claims))
+		return false, nil
+	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	head, err := chain.headTime(ctx)
 	if err != nil {
-		return err
+		return false, err
+	}
+	claims, err := service.forgetSettled(ctx, chain, group.claims)
+	if err != nil {
+		return false, err
 	}
 	due, err := dueExits(ctx, chain, claims, head)
 	if err != nil || len(due) == 0 {
-		return err
+		return false, err
 	}
-	return service.submitExit(ctx, chain, stored.Windows, due, head)
+	return true, service.submitExit(ctx, chain, due, head)
 }
 
 func dueExits(ctx context.Context, chain *escrowChain, claims []acceptedClaim, head uint64) ([]exitClaim, error) {
@@ -146,12 +168,11 @@ func cachedDeadline(
 func (service *Service) submitExit(
 	ctx context.Context,
 	chain *escrowChain,
-	windows apiclient.EscrowWindows,
 	due []exitClaim,
 	head uint64,
 ) error {
 	host := service.host.Address()
-	if err := checkClaimRoom(ctx, chain, host, due); err != nil {
+	if err := checkClaimRoom(ctx, chain, due); err != nil {
 		return err
 	}
 	balance, err := chain.balanceOf(ctx, host)
@@ -162,7 +183,7 @@ func (service *Service) submitExit(
 		return fmt.Errorf("%w: fund %s on chain %s, or submit the calls `sudo snapflow payout export` writes from any wallet",
 			errHostKeyUnfunded, host.Hex(), chain.domain.ChainID)
 	}
-	calldata, withdraws, err := service.exitCalldata(ctx, chain, windows, due, head)
+	calldata, withdraws, err := service.exitCalldata(ctx, chain, due, head)
 	if err != nil {
 		return err
 	}
@@ -204,15 +225,15 @@ func (service *Service) confirmExit(ctx context.Context, chain *escrowChain, tra
 	return clearErr
 }
 
-func checkClaimRoom(ctx context.Context, chain *escrowChain, host common.Address, due []exitClaim) error {
-	checked := make(map[common.Address]bool, len(due))
+func checkClaimRoom(ctx context.Context, chain *escrowChain, due []exitClaim) error {
+	checked := make(map[claimParties]bool, len(due))
 	for _, claim := range due {
-		customer := claim.voucher.voucher.Customer
-		if checked[customer] {
+		parties := claimParties{customer: claim.voucher.voucher.Customer, host: claim.voucher.voucher.Host}
+		if checked[parties] {
 			continue
 		}
-		checked[customer] = true
-		room, err := chain.claimRoomOf(ctx, customer, host)
+		checked[parties] = true
+		room, err := chain.claimRoomOf(ctx, parties.customer, parties.host)
 		if err != nil {
 			return err
 		}
@@ -226,7 +247,6 @@ func checkClaimRoom(ctx context.Context, chain *escrowChain, host common.Address
 func (service *Service) exitCalldata(
 	ctx context.Context,
 	chain *escrowChain,
-	windows apiclient.EscrowWindows,
 	due []exitClaim,
 	head uint64,
 ) ([]byte, bool, error) {
@@ -243,8 +263,11 @@ func (service *Service) exitCalldata(
 	if withdrawal.Nonce, err = chain.hostWithdrawalNonceOf(ctx, withdrawal.Host); err != nil {
 		return nil, false, err
 	}
-	withdrawal.Deadline, err = signatureDeadline(time.Unix(int64(head), 0), selfSettleSignatureLifetime,
-		seconds(windows.PayoutChangeDelaySeconds))
+	payoutChangeDelay, err := chain.payoutChangeDelay(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	withdrawal.Deadline, err = signatureDeadline(time.Unix(int64(head), 0), selfSettleSignatureLifetime, payoutChangeDelay)
 	if err != nil {
 		return nil, false, err
 	}

@@ -9,6 +9,7 @@ package settlement
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/ethereum/go-ethereum/common"
@@ -25,15 +26,14 @@ const (
 
 type ExitCall struct {
 	Description string `json:"description"`
+	ChainID     int64  `json:"chainId"`
 	To          string `json:"to"`
 	Data        string `json:"data"`
 }
 
 type ExitCalls struct {
-	ChainID int64      `json:"chainId"`
-	Escrow  string     `json:"escrow"`
-	Host    string     `json:"host"`
-	Calls   []ExitCall `json:"calls"`
+	Host  string     `json:"host"`
+	Calls []ExitCall `json:"calls"`
 }
 
 func UnclaimedChannels(channels []state.SettlementChannel) (int, error) {
@@ -50,25 +50,45 @@ func ExportExit(stored state.SettlementEscrow, channels []state.SettlementChanne
 	if err != nil {
 		return ExitCalls{}, err
 	}
-	contract := escrow.NewSnapflowEscrow()
-	exit := ExitCalls{
-		ChainID: domain.ChainID.Int64(), Escrow: domain.VerifyingContract.Hex(), Host: host.Hex(), Calls: []ExitCall{},
+	exit := ExitCalls{Host: host.Hex(), Calls: []ExitCall{}}
+	groups := exitGroups(escrowPin(domain), nil, claims)
+	if !slices.ContainsFunc(groups, func(group exitGroup) bool { return group.pinned }) {
+		groups = append(groups, exitGroup{escrow: escrowPin(domain), pinned: true})
 	}
-	for batch := range slices.Chunk(claims, escrowhash.MaxBatchSize) {
-		calldata, err := contract.TryPackClaimBatch(claimItems(batch))
-		if err != nil {
-			return ExitCalls{}, fmt.Errorf("encode the claim batch: %w", err)
+	for _, group := range groups {
+		if err := exit.add(group, host); err != nil {
+			return ExitCalls{}, err
 		}
-		exit.Calls = append(exit.Calls, exit.call(exitClaimDescription, calldata))
 	}
-	calldata, err := contract.TryPackWithdrawHost(host)
-	if err != nil {
-		return ExitCalls{}, fmt.Errorf("encode the host withdrawal: %w", err)
-	}
-	exit.Calls = append(exit.Calls, exit.call(exitWithdrawDescription, calldata))
 	return exit, nil
 }
 
-func (exit ExitCalls) call(description string, calldata []byte) ExitCall {
-	return ExitCall{Description: description, To: exit.Escrow, Data: hexutil.Encode(calldata)}
+func (exit *ExitCalls) add(group exitGroup, host common.Address) error {
+	contract := escrow.NewSnapflowEscrow()
+	for batch := range slices.Chunk(group.claims, escrowhash.MaxBatchSize) {
+		calldata, err := contract.TryPackClaimBatch(claimItems(batch))
+		if err != nil {
+			return fmt.Errorf("encode the claim batch: %w", err)
+		}
+		exit.Calls = append(exit.Calls, exitCall(group.escrow, exitClaimDescription, calldata))
+	}
+	withdrawn := map[common.Address]bool{}
+	for _, claim := range group.claims {
+		withdrawn[claim.voucher.voucher.Host] = true
+	}
+	withdrawn[host] = true
+	for _, payee := range slices.SortedFunc(maps.Keys(withdrawn), common.Address.Cmp) {
+		calldata, err := contract.TryPackWithdrawHost(payee)
+		if err != nil {
+			return fmt.Errorf("encode the host withdrawal: %w", err)
+		}
+		exit.Calls = append(exit.Calls, exitCall(group.escrow, exitWithdrawDescription, calldata))
+	}
+	return nil
+}
+
+func exitCall(pin state.EscrowDomain, description string, calldata []byte) ExitCall {
+	return ExitCall{
+		Description: description, ChainID: pin.ChainID, To: pin.VerifyingContract.Hex(), Data: hexutil.Encode(calldata),
+	}
 }

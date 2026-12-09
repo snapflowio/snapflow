@@ -1074,6 +1074,36 @@
                 "$ref": "#/components/schemas/AdminListingFlag"
               }
             }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Field to sort by",
+            "schema": {
+              "default": "tier",
+              "description": "Field to sort by",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/AdminListingSortField"
+                }
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "Direction to sort by",
+            "schema": {
+              "default": "desc",
+              "description": "Direction to sort by",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SortDirection"
+                }
+              ]
+            }
           }
         ],
         "responses": {
@@ -14465,6 +14495,13 @@
           "nextCursor"
         ],
         "additionalProperties": false
+      },
+      "AdminListingSortField": {
+        "type": "string",
+        "enum": [
+          "tier",
+          "measured_at"
+        ]
       },
       "AdminOrganization": {
         "type": "object",

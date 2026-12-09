@@ -30,6 +30,26 @@ func schemaMigrations() []schemaMigration {
 				updated_at INTEGER NOT NULL
 			) STRICT`,
 		}},
+		{statements: []string{
+			`CREATE TABLE machine_settlement_channel_next (
+				payment_channel_id TEXT PRIMARY KEY CHECK (length(payment_channel_id) = 36),
+				escrow_chain_id INTEGER NOT NULL CHECK (escrow_chain_id > 0),
+				escrow_contract TEXT NOT NULL CHECK (length(escrow_contract) = 42),
+				channel TEXT NOT NULL,
+				accepted_at INTEGER,
+				unlisted_at INTEGER,
+				updated_at INTEGER NOT NULL
+			) STRICT`,
+			`INSERT INTO machine_settlement_channel_next (
+				payment_channel_id, escrow_chain_id, escrow_contract, channel, accepted_at, updated_at
+			)
+			SELECT channel.payment_channel_id, json_extract(escrow.domain, '$.chainId'),
+				json_extract(escrow.domain, '$.verifyingContract'), channel.channel, channel.accepted_at, channel.updated_at
+			FROM machine_settlement_channel AS channel
+			JOIN machine_settlement_escrow AS escrow ON escrow.singleton_id = 1`,
+			`DROP TABLE machine_settlement_channel`,
+			`ALTER TABLE machine_settlement_channel_next RENAME TO machine_settlement_channel`,
+		}, breaksOlderReaders: true},
 	}
 }
 

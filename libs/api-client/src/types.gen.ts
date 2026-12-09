@@ -366,6 +366,10 @@ export type AdminListingPage = {
     nextCursor: string | null;
 };
 
+export const AdminListingSortField = { Tier: 'tier', MeasuredAt: 'measured_at' } as const;
+
+export type AdminListingSortField = typeof AdminListingSortField[keyof typeof AdminListingSortField];
+
 export type AdminOrganization = {
     id: string;
     name: string;
@@ -10332,6 +10336,14 @@ export type ListAdminListingsData = {
          * Include listings raising any of these flags
          */
         flags?: Array<AdminListingFlag>;
+        /**
+         * Field to sort by
+         */
+        sort?: AdminListingSortField;
+        /**
+         * Direction to sort by
+         */
+        order?: SortDirection;
     };
     url: '/admin/listings';
 };

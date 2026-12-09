@@ -10,12 +10,14 @@
 import {
 	type AdminListing,
 	AdminListingFlag,
+	AdminListingSortField,
 	MachineTier,
 } from '@snapflow/api-client';
 import * as z from 'zod';
 import {
 	adminSearchField,
 	adminSortFields,
+	type SortColumn,
 } from '#lib/features/admin/lib/admin-list.ts';
 import {
 	MACHINE_CATEGORY_LABELS,
@@ -34,6 +36,14 @@ export const LISTING_SORT_OPTIONS = [
 	{ id: 'tier', label: 'Tier' },
 	{ id: 'measured', label: 'Measured' },
 ] as const;
+
+export const LISTING_SORT_FIELDS = {
+	tier: AdminListingSortField.Tier,
+	measured: AdminListingSortField.MeasuredAt,
+} as const satisfies Record<
+	SortColumn<typeof LISTING_SORT_OPTIONS>,
+	AdminListingSortField
+>;
 
 export const LISTING_TIER_OPTIONS = MACHINE_TIER_ORDER.map((tier) => ({
 	label: MACHINE_TIER_LABELS[tier],

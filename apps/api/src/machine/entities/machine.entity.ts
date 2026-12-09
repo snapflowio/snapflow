@@ -14,6 +14,7 @@ import {
 	Embedded,
 	Entity,
 	Enum,
+	Formula,
 	Index,
 	ManyToOne,
 	PrimaryKey,
@@ -47,6 +48,7 @@ import type { MachineRuntimeCapabilitiesDto } from '../dto/machine-runtime-capab
 import type { MachineUpdateStatusDto } from '../dto/machine-update-status.dto';
 import { GpuType } from '../enums/gpu-type.enum';
 import { MachineState } from '../enums/machine-state.enum';
+import { machineTierRankSql } from '../queries/machine-formula.query';
 import {
 	MACHINE_COUNTER_COLUMN,
 	MACHINE_MEASUREMENT_COLUMN,
@@ -440,6 +442,9 @@ export class Machine {
 		default: MachineTier.PRIVATE,
 	})
 	tier: MachineTier = MachineTier.PRIVATE;
+
+	@Formula<Machine>(machineTierRankSql, { type: 'integer', nullable: true })
+	tierRank: number | null = null;
 
 	@Property({
 		type: 'string[]',

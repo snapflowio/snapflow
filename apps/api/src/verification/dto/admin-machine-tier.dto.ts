@@ -8,6 +8,10 @@
  */
 
 import {
+	SortDirection,
+	sortDirectionSchema,
+} from '@snapflow/schemas/common/enums/sort-direction.enum';
+import {
 	queryArray,
 	searchQuery,
 } from '@snapflow/schemas/common/fields/query.field';
@@ -25,6 +29,10 @@ import { machineTierSchema } from '../../marketplace/enums/machine-tier.enum';
 import type { MachineUtilization } from '../../marketplace/queries/machine-utilization.query';
 import { TIER_REASON_MAXIMUM_LENGTH } from '../constants/machine-tier.constants';
 import { adminListingFlagSchema } from '../enums/admin-listing-flag.enum';
+import {
+	AdminListingSortField,
+	adminListingSortFieldSchema,
+} from '../enums/admin-listing-sort-field.enum';
 
 export const adminListingSchema = contract(
 	'AdminListing',
@@ -84,6 +92,12 @@ export const listAdminListingsQuerySchema = z.strictObject({
 	flags: queryArray(adminListingFlagSchema).meta({
 		description: 'Include listings raising any of these flags',
 	}),
+	sort: adminListingSortFieldSchema
+		.default(AdminListingSortField.TIER)
+		.meta({ description: 'Field to sort by' }),
+	order: sortDirectionSchema
+		.default(SortDirection.DESC)
+		.meta({ description: 'Direction to sort by' }),
 });
 
 export type ListAdminListingsQueryDto = z.output<

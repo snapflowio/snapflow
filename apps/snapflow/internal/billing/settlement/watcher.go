@@ -132,17 +132,19 @@ func (service *Service) accept(
 	}
 	now := service.chainNow()
 	claimWindow := time.Duration(document.Windows.ClaimWindowSeconds) * time.Second
+	escrow := escrowPin(domain)
 	channels := make([]state.SettlementChannel, 0, len(document.Channels))
 	accepted := 0
 	for _, listed := range document.Channels {
 		record, known := previous[listed.PaymentChannelId.String()]
+		delete(previous, listed.PaymentChannelId.String())
 		if known && !sameChannel(record.Channel, listed) {
 			service.log.WarnContext(ctx, "Rejected a payment channel that changed its escrow channel or host",
 				"payment_channel_id", listed.PaymentChannelId, "channel_id", listed.ChannelId)
 			channels = append(channels, record)
 			continue
 		}
-		next := state.SettlementChannel{Channel: listed, AcceptedAt: record.AcceptedAt}
+		next := state.SettlementChannel{Channel: listed, Escrow: escrow, AcceptedAt: record.AcceptedAt}
 		next.Channel.Voucher, next.Channel.Signer = record.Channel.Voucher, record.Channel.Signer
 		if listed.Voucher != nil {
 			switch _, err := verify(verification{
@@ -162,7 +164,27 @@ func (service *Service) accept(
 		}
 		channels = append(channels, next)
 	}
+	for _, record := range stored {
+		if unlisted, kept := previous[record.ID()]; kept && service.retain(ctx, &unlisted) {
+			channels = append(channels, unlisted)
+		}
+	}
 	return channels, accepted
+}
+
+func (service *Service) retain(ctx context.Context, record *state.SettlementChannel) bool {
+	_, unclaimed, err := acceptedClaimOf(*record)
+	if err == nil && !unclaimed {
+		return false
+	}
+	if record.Listed() {
+		record.UnlistedAt = time.Now()
+		service.log.WarnContext(ctx, "The settlement document no longer lists a payment channel holding an unclaimed voucher; "+
+			"keeping it until the escrow shows it claimed or past its claim deadline",
+			"payment_channel_id", record.ID(), "chain_id", record.Escrow.ChainID,
+			"escrow", record.Escrow.VerifyingContract.Hex())
+	}
+	return true
 }
 
 func (service *Service) validateDocument(

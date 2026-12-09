@@ -63,12 +63,14 @@ import {
 } from '#lib/features/admin/lib/admin-filters.ts';
 import {
 	ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
+	adminServerSort,
 	copyId,
 } from '#lib/features/admin/lib/admin-list.ts';
 import { adminTableError } from '#lib/features/admin/lib/admin-load-error.ts';
 import {
 	LISTING_FILTER_KEYS,
 	LISTING_FLAG_LABELS,
+	LISTING_SORT_FIELDS,
 	LISTING_SORT_OPTIONS,
 	LISTING_TIER_OPTIONS,
 	listingApprovalLabel,
@@ -84,7 +86,6 @@ import { AdminListControls } from '#lib/features/admin/state/admin-list-controls
 import type { AdminViewSwitch } from '#lib/features/admin/state/admin-view-param.svelte.ts';
 import {
 	MACHINE_TIER_LABELS,
-	MACHINE_TIER_ORDER,
 	tierBadgeVariant,
 } from '#lib/features/listings/lib/listing-format.ts';
 import {
@@ -132,6 +133,11 @@ const listingsQuery = createInfiniteQuery(() => ({
 		query: params.current.q.trim() || undefined,
 		tiers: params.current.tier,
 		flags: params.current.flags,
+		...adminServerSort(
+			LISTING_SORT_FIELDS,
+			params.current.sort,
+			params.current.dir
+		),
 	}),
 	...cursorPages,
 	placeholderData: keepPreviousData,
@@ -156,7 +162,7 @@ const columns = [
 		meta: NAME_COLUMN,
 		cell: ({ row }) => renderSnippet(machineCell, row.original),
 	}),
-	column.accessor((listing) => MACHINE_TIER_ORDER.indexOf(listing.tier), {
+	column.accessor('tier', {
 		id: 'tier',
 		header: 'Tier',
 		meta: TAG_COLUMN,
@@ -193,7 +199,7 @@ const columns = [
 				label: rentedPercentLabel(row.original.utilization.lastWeek),
 			}),
 	}),
-	column.accessor((listing) => listing.measuredAt ?? '', {
+	column.accessor('measuredAt', {
 		id: 'measured',
 		header: 'Measured',
 		meta: { ...TIME_COLUMN, visibleFrom: 'xl' },
@@ -395,6 +401,7 @@ function listingRowActions(machineId: string): ResourceRowAction[] {
 		rowLabel={(listing) => listing.machineId}
 		sort={controls.sort}
 		sortConfig={controls.sortConfig}
+		sortedByServer
 		selectedRowId={panel.openId}
 		isLoading={listingsQuery.isLoading}
 		isFetching={listingsQuery.isRefetching}

@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/big"
 
 	"github.com/snapflowio/contracts-go/escrowhash"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -19,7 +20,7 @@ import (
 var errEscrowUnapproved = errors.New("the settlement document names another escrow than the one pinned on this machine")
 
 func (service *Service) approveDomain(ctx context.Context, domain escrowhash.Domain) error {
-	offered := state.EscrowDomain{ChainID: domain.ChainID.Int64(), VerifyingContract: domain.VerifyingContract}
+	offered := escrowPin(domain)
 	var pinned state.EscrowDomain
 	firstPin := false
 	err := service.store.UpdateEscrowDomain(ctx, func(current *state.EscrowDomainPin) (*state.EscrowDomainPin, error) {
@@ -49,6 +50,10 @@ func (service *Service) approveDomain(ctx context.Context, domain escrowhash.Dom
 	return nil
 }
 
-func sameDomain(left, right escrowhash.Domain) bool {
-	return left.ChainID.Cmp(right.ChainID) == 0 && left.VerifyingContract == right.VerifyingContract
+func escrowPin(domain escrowhash.Domain) state.EscrowDomain {
+	return state.EscrowDomain{ChainID: domain.ChainID.Int64(), VerifyingContract: domain.VerifyingContract}
+}
+
+func escrowDomainOf(pin state.EscrowDomain) escrowhash.Domain {
+	return escrowhash.Domain{ChainID: big.NewInt(pin.ChainID), VerifyingContract: pin.VerifyingContract}
 }

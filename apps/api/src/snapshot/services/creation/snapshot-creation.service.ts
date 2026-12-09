@@ -11,7 +11,6 @@ import { randomUUID } from 'node:crypto';
 import type { EntityData } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { entrypointFromDockerfile } from '../../../common/utils/docker/dockerfile.util';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { DockerRegistrySourceService } from '../../../docker-registry/services/docker-registry-source.service';
 import { GpuType } from '../../../machine/enums/gpu-type.enum';
@@ -131,9 +130,6 @@ export class SnapshotCreationService {
 					gpu: dto.gpu ?? DEFAULT_SANDBOX_GPU,
 					disk: dto.disk ?? DEFAULT_SANDBOX_DISK_GIB,
 					gpuType: plan.gpuType,
-					entrypoint: normalizeEntrypoint(
-						entrypointFromDockerfile(buildInfo.dockerfileContent)
-					),
 					mem: dto.memory ?? DEFAULT_SANDBOX_MEMORY_GIB,
 					state: SnapshotState.PENDING,
 					general,

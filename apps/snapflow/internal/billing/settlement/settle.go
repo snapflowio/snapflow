@@ -97,12 +97,20 @@ func (service *Service) reportSettleFailure(ctx context.Context, plan settlePlan
 }
 
 func (service *Service) reportUnsettledOnRemoval(ctx context.Context) {
-	_, candidates := service.loadCandidates(ctx)
-	if len(candidates) == 0 {
+	_, channels, err := service.store.LoadSettlement(ctx)
+	if err != nil {
+		service.log.WarnContext(ctx, "Failed to load settlement channels", "error", err)
+		return
+	}
+	unsettled, err := UnclaimedChannels(channels)
+	if err != nil {
+		service.log.WarnContext(ctx, "Some payment channels cannot be settled", "error", err)
+	}
+	if unsettled == 0 {
 		return
 	}
 	service.log.WarnContext(ctx, "This machine was removed with unsettled vouchers; run `sudo snapflow payout export` to claim them from any wallet",
-		"channels", len(candidates))
+		"channels", unsettled)
 }
 
 func (service *Service) settleThroughAPI(ctx context.Context, everything settleReason) error {
@@ -195,7 +203,7 @@ func (service *Service) loadCandidates(ctx context.Context) (*state.SettlementEs
 	if escrow == nil {
 		return nil, nil
 	}
-	candidates, err := claimableChannels(channels, service.settling.markupBps)
+	candidates, err := claimableChannels(listedChannels(channels), service.settling.markupBps)
 	if err != nil {
 		service.log.WarnContext(ctx, "Some payment channels cannot be settled", "error", err)
 	}

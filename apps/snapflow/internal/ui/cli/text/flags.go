@@ -20,7 +20,6 @@ const (
 	FlagPurge          = "also erase the machine's identity, keys and workloads"
 	FlagDiscard        = "with --purge, erase even when signed vouchers may still hold unclaimed earnings"
 	FlagDiscardEnroll  = "replace a revoked or unreadable identity even when signed vouchers may still hold unclaimed earnings for its host key"
-	FlagDiscardEscrow  = "pin the new escrow even when signed vouchers of the old one may still hold unclaimed earnings"
 	FlagSamples        = "benchmark sample count from 5 through 100"
 	FlagBenchmark      = "also measure release verification, storage and API latency"
 	FlagBundle         = "local release bundle to install; development profile only"
