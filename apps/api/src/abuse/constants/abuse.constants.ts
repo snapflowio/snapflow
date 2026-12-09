@@ -25,6 +25,11 @@ export const ABUSE_THROTTLE = {
 	connectionsPerSecond: 5,
 } as const;
 
+export const ABUSE_TIGHT_CAPS = {
+	bandwidthBps: 256_000,
+	connectionsPerSecond: 1,
+} as const;
+
 const SUSPEND_AFTER_THROTTLED_MINUTES = 10;
 const RELEASE_AFTER_QUIET_MINUTES = 30;
 

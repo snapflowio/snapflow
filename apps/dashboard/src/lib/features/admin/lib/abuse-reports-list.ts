@@ -11,6 +11,7 @@ import Ban from '@lucide/svelte/icons/ban';
 import CirclePause from '@lucide/svelte/icons/circle-pause';
 import EyeOff from '@lucide/svelte/icons/eye-off';
 import Landmark from '@lucide/svelte/icons/landmark';
+import WifiLow from '@lucide/svelte/icons/wifi-low';
 import WifiOff from '@lucide/svelte/icons/wifi-off';
 import {
 	type AbuseCase,
@@ -77,6 +78,7 @@ export const ABUSE_EVIDENCE_KIND_LABEL = {
 
 export const ABUSE_CASE_ACTION_LABEL = {
 	[AbuseCaseAction.DisablePreview]: 'Disable preview',
+	[AbuseCaseAction.TightenCaps]: 'Tighten network caps',
 	[AbuseCaseAction.BlockEgress]: 'Block egress',
 	[AbuseCaseAction.PauseSandbox]: 'Pause sandbox',
 	[AbuseCaseAction.TerminateSandbox]: 'Terminate sandbox',
@@ -86,6 +88,7 @@ export const ABUSE_CASE_ACTION_LABEL = {
 
 export const ABUSE_CASE_ACTION_ICON = {
 	[AbuseCaseAction.DisablePreview]: EyeOff,
+	[AbuseCaseAction.TightenCaps]: WifiLow,
 	[AbuseCaseAction.BlockEgress]: WifiOff,
 	[AbuseCaseAction.PauseSandbox]: CirclePause,
 	[AbuseCaseAction.TerminateSandbox]: Trash,
@@ -96,6 +99,8 @@ export const ABUSE_CASE_ACTION_ICON = {
 export const ABUSE_CASE_ACTION_DESCRIPTION = {
 	[AbuseCaseAction.DisablePreview]:
 		'Every preview, custom domain and port route of the sandbox serves the abuse takedown page.',
+	[AbuseCaseAction.TightenCaps]:
+		'Bandwidth and new connections of the sandbox are held well below the automatic throttle, on every start, until the case is resolved.',
 	[AbuseCaseAction.BlockEgress]:
 		'All outbound traffic of the sandbox is blocked, on every start, until the case is resolved.',
 	[AbuseCaseAction.PauseSandbox]:
@@ -110,6 +115,7 @@ export const ABUSE_CASE_ACTION_DESCRIPTION = {
 
 export const ABUSE_CASE_ACTION_APPLIED_AT = {
 	[AbuseCaseAction.DisablePreview]: 'previewDisabledAt',
+	[AbuseCaseAction.TightenCaps]: 'capsTightenedAt',
 	[AbuseCaseAction.BlockEgress]: 'egressBlockedAt',
 	[AbuseCaseAction.PauseSandbox]: 'pausedAt',
 	[AbuseCaseAction.TerminateSandbox]: 'terminatedAt',

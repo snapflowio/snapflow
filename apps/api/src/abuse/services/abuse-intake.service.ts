@@ -14,7 +14,6 @@ import {
 	Injectable,
 	Logger,
 } from '@nestjs/common';
-import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { ABUSE_REPORT_VERIFICATION_ACTION } from '../../auth/constants/human-verification.constants';
 import { HumanVerificationService } from '../../auth/services/human-verification.service';
 import { apiError } from '../../common/utils/error/api-error.util';
@@ -25,7 +24,7 @@ import { EmailService } from '../../infra/email/services/email.service';
 import { User } from '../../user/entities/user.entity';
 import {
 	ABUSE_REPORT_MATCH_LOOKBACK_SECONDS,
-	ABUSE_RESPONSE_TARGET_HOURS,
+	ABUSE_RESPONSE_TARGETS,
 	AbuseReportErrorCode,
 	ANONYMOUS_REPORT_CATEGORIES,
 	AUTOMATIC_TAKEDOWN_NOTE,
@@ -54,6 +53,7 @@ import {
 	ReporterEmailStage,
 	reporterAcknowledgementCopy,
 } from '../utils/abuse-reporter-copy.util';
+import { abuseResponseDueAt } from '../utils/abuse-response-target.util';
 import { AbuseCaseActionService } from './abuse-case-action.service';
 import { AbuseEvidenceService } from './abuse-evidence.service';
 
@@ -166,10 +166,7 @@ export class AbuseIntakeService {
 			restricted: RESTRICTED_REPORT_CATEGORIES.has(dto.category),
 			status: owner ? AbuseReportStatus.MATCHED : AbuseReportStatus.UNMATCHED,
 			acknowledgedAt: now,
-			dueAt: addSeconds(
-				now,
-				ABUSE_RESPONSE_TARGET_HOURS[dto.category] * SECONDS_PER_HOUR
-			),
+			dueAt: abuseResponseDueAt(ABUSE_RESPONSE_TARGETS[dto.category], now),
 		});
 		if (owner) {
 			const abuseCase = await this.actions.openForReport(

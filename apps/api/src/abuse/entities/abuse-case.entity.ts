@@ -117,6 +117,9 @@ export class AbuseCase {
 	@Property({ ...OPTIONAL_TIMESTAMP_COLUMN, fieldName: 'previewDisabledAt' })
 	previewDisabledAt: Date | null = null;
 
+	@Property({ ...OPTIONAL_TIMESTAMP_COLUMN, fieldName: 'capsTightenedAt' })
+	capsTightenedAt: Date | null = null;
+
 	@Property({ ...OPTIONAL_TIMESTAMP_COLUMN, fieldName: 'egressBlockedAt' })
 	egressBlockedAt: Date | null = null;
 

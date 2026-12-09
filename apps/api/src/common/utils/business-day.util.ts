@@ -19,6 +19,7 @@ type Holiday = (typeof US_FEDERAL_HOLIDAYS)[number];
 const FIRST_DAY_OF_MONTH = 1;
 const FIRST_OCCURRENCE = 1;
 const DAY_STEP = 1;
+const LAST_MILLISECOND = 1;
 
 function weekdayInMonth(
 	year: number,
@@ -98,4 +99,26 @@ export function calendarDateIn(
 	return Temporal.Instant.fromEpochMilliseconds(instant.getTime())
 		.toZonedDateTimeISO(timeZone)
 		.toPlainDate();
+}
+
+export function endOfDay(day: Temporal.PlainDate, timeZone: string): Date {
+	return new Date(
+		day
+			.add({ days: DAY_STEP })
+			.toZonedDateTime(timeZone)
+			.toInstant()
+			.subtract({ milliseconds: LAST_MILLISECOND }).epochMilliseconds
+	);
+}
+
+export function endOfBusinessDaysAfter(
+	instant: Date,
+	count: number,
+	timeZone: string
+): Date {
+	const counted = addBusinessDays(calendarDateIn(instant, timeZone), count);
+	return endOfDay(
+		isBusinessDay(counted) ? counted : addBusinessDays(counted, DAY_STEP),
+		timeZone
+	);
 }

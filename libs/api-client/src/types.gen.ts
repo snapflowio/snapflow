@@ -48,6 +48,7 @@ export type AbuseCase = {
      */
     manual: boolean;
     previewDisabledAt: string | null;
+    capsTightenedAt: string | null;
     egressBlockedAt: string | null;
     pausedAt: string | null;
     terminatedAt: string | null;
@@ -57,6 +58,7 @@ export type AbuseCase = {
 
 export const AbuseCaseAction = {
     DisablePreview: 'disable_preview',
+    TightenCaps: 'tighten_caps',
     BlockEgress: 'block_egress',
     PauseSandbox: 'pause_sandbox',
     TerminateSandbox: 'terminate_sandbox',

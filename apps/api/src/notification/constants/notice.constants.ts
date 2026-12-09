@@ -63,6 +63,7 @@ export const AbuseNoticeKind = {
 	THROTTLED: 'throttled',
 	SUSPENDED: 'suspended',
 	PREVIEW_DISABLED: 'preview_disabled',
+	CAPS_TIGHTENED: 'caps_tightened',
 	EGRESS_BLOCKED: 'egress_blocked',
 	PAUSED: 'paused',
 	TERMINATED: 'terminated',

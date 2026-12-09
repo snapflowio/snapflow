@@ -58,6 +58,7 @@ function hasOtherBasis(abuseCase: AbuseCase): boolean {
 		AUTOMATED_RESTRICTION_STATUSES.has(abuseCase.status) ||
 		Object.keys(abuseCase.findings).length > 0 ||
 		[
+			abuseCase.capsTightenedAt,
 			abuseCase.egressBlockedAt,
 			abuseCase.pausedAt,
 			abuseCase.terminatedAt,

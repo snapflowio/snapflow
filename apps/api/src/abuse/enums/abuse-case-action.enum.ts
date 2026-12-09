@@ -12,6 +12,7 @@ import * as z from 'zod';
 
 export const AbuseCaseAction = {
 	DISABLE_PREVIEW: 'disable_preview',
+	TIGHTEN_CAPS: 'tighten_caps',
 	BLOCK_EGRESS: 'block_egress',
 	PAUSE_SANDBOX: 'pause_sandbox',
 	TERMINATE_SANDBOX: 'terminate_sandbox',

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { QueryOrder } from '@mikro-orm/core';
+import { LockMode, QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
@@ -25,8 +25,11 @@ import {
 	CONNECTION_RECORDS,
 	ConnectionWorkloadKind,
 } from '../constants/isp-complaint.constants';
+import { AbuseCase } from '../entities/abuse-case.entity';
 import { AbuseEvidence } from '../entities/abuse-evidence.entity';
+import { AbuseReport } from '../entities/abuse-report.entity';
 import { SandboxConnectionRecord } from '../entities/sandbox-connection-record.entity';
+import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
 import {
 	type AbuseEvidencePayload,
 	connectionRecordsPayload,
@@ -36,6 +39,8 @@ import {
 
 const CONNECTION_EVIDENCE_LOOKBACK_SECONDS = SECONDS_PER_DAY;
 
+type EvidenceOptions = { previewUrl: string | null; restricted: boolean };
+
 @Injectable()
 export class AbuseEvidenceService {
 	constructor(private readonly entityManager: EntityManager) {}
@@ -43,9 +48,41 @@ export class AbuseEvidenceService {
 	async capture(
 		caseId: string,
 		sandboxId: string,
-		options: { previewUrl: string | null; restricted: boolean }
+		options: EvidenceOptions
 	): Promise<void> {
 		const manager = this.entityManager.fork();
+		await this.record(manager, caseId, sandboxId, options);
+		await manager.flush();
+	}
+
+	async captureBeforeDestruction(sandboxId: string): Promise<void> {
+		await this.entityManager.fork().transactional(async (manager) => {
+			const abuseCase = await manager.findOne(
+				AbuseCase,
+				{ sandboxId, status: { $ne: AbuseCaseStatus.RESOLVED } },
+				{ fields: ['id'], lockMode: LockMode.PESSIMISTIC_WRITE }
+			);
+			if (!abuseCase) return;
+			const reported = await manager.count(AbuseReport, {
+				abuseCaseId: abuseCase.id,
+			});
+			const preserved = await manager.count(AbuseEvidence, {
+				abuseCaseId: abuseCase.id,
+			});
+			if (reported > 0 || preserved > 0) return;
+			await this.record(manager, abuseCase.id, sandboxId, {
+				previewUrl: null,
+				restricted: false,
+			});
+		});
+	}
+
+	private async record(
+		manager: EntityManager,
+		caseId: string,
+		sandboxId: string,
+		options: EvidenceOptions
+	): Promise<void> {
 		const now = await databaseNow(manager);
 		const retainUntil = addSeconds(
 			now,
@@ -69,7 +106,6 @@ export class AbuseEvidenceService {
 				retainUntil,
 			});
 		}
-		await manager.flush();
 	}
 
 	private async sandboxSnapshot(manager: EntityManager, sandboxId: string) {
