@@ -19,7 +19,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/labstack/echo/v5"
@@ -164,8 +163,7 @@ func openDownloadFile(ctx *echo.Context, path string) (*os.File, os.FileInfo, *h
 }
 
 func multipartContentDisposition(formName, path string) string {
-	return fmt.Sprintf(`form-data; name="%s"; filename="%s"; filename*=utf-8''%s`,
-		formName, toLatin1(path), encodeRFC5987(path))
+	return mime.FormatMediaType("form-data", map[string]string{"name": formName, "filename": path})
 }
 
 func classifyPathStatError(path string, err error) (int, string, string) {
@@ -207,49 +205,4 @@ func newFileDownloadErrorResponse(
 		Path:       path,
 		Method:     ctx.Request().Method,
 	}
-}
-
-const maxLatin1 = 0xFF
-
-func toLatin1(s string) string {
-	escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\r", "", "\n", "", "\x00", "").Replace(s)
-	var buf []byte
-	for _, r := range escaped {
-		if r > maxLatin1 {
-			buf = append(buf, '_')
-		} else if r < 0x20 || r == 0x7F {
-			buf = append(buf, '_')
-		} else {
-			buf = append(buf, byte(r))
-		}
-	}
-	return string(buf)
-}
-
-func encodeRFC5987(s string) string {
-	var buf []byte
-	for _, b := range []byte(s) {
-		if isAttrChar(b) {
-			buf = append(buf, b)
-		} else {
-			buf = append(buf, fmt.Sprintf("%%%02X", b)...)
-		}
-	}
-	return string(buf)
-}
-
-func isAttrChar(b byte) bool {
-	switch {
-	case b >= 'a' && b <= 'z':
-		return true
-	case b >= 'A' && b <= 'Z':
-		return true
-	case b >= '0' && b <= '9':
-		return true
-	}
-	switch b {
-	case '!', '#', '$', '&', '+', '-', '.', '^', '_', '`', '|', '~':
-		return true
-	}
-	return false
 }

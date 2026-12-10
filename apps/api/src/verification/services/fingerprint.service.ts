@@ -38,7 +38,8 @@ export class FingerprintService {
 			{ id: machineId },
 			{ lockMode: LockMode.PESSIMISTIC_WRITE }
 		);
-		machine.fingerprintConflict = conflicting.length > 0;
+		const cleared = new Set(machine.fingerprintClearedMachineIds);
+		machine.fingerprintConflict = conflicting.some((id) => !cleared.has(id));
 		if (machine.fingerprintConflict) {
 			await this.reviews.open(
 				manager,

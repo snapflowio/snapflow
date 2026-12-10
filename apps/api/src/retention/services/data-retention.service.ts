@@ -13,6 +13,7 @@ import { AuditLog } from '../../audit/entities/audit-log.entity';
 import { Session } from '../../auth/entities/session.entity';
 import { BillingProfile } from '../../billing/entities/billing-profile.entity';
 import { RETENTION_POLICY } from '../../common/constants/retention-policy.constants';
+import { errorMessage } from '../../common/utils/error/error.util';
 import {
 	type BatchedPruneTarget,
 	type BatchedUpdateTarget,
@@ -128,6 +129,8 @@ const RETENTION_TARGETS: readonly RetentionTarget[] = [
 	},
 ];
 
+const DESTROYED_SANDBOX_SCRUB_LABEL = 'destroyed sandbox secrets';
+
 const DESTROYED_SANDBOX_SCRUB: Pick<
 	BatchedUpdateTarget<Sandbox>,
 	'entity' | 'where' | 'bindings' | 'assignments'
@@ -145,21 +148,41 @@ export class DataRetentionService {
 	constructor(private readonly entityManager: EntityManager) {}
 
 	async prune(): Promise<void> {
-		for (const { label, ...target } of RETENTION_TARGETS) {
-			const deleted = await pruneInBatches(this.entityManager.fork(), {
-				...target,
+		const failures: Error[] = [];
+		const attempt = async (label: string, work: () => Promise<number>) => {
+			try {
+				const affected = await work();
+				if (affected > 0)
+					this.logger.log(`Retention processed ${affected} ${label}`);
+			} catch (error) {
+				failures.push(
+					new Error(`Retention failed for ${label}: ${errorMessage(error)}`, {
+						cause: error,
+					})
+				);
+			}
+		};
+		await attempt(DESTROYED_SANDBOX_SCRUB_LABEL, () =>
+			updateInBatches(this.entityManager.fork(), {
+				...DESTROYED_SANDBOX_SCRUB,
 				batchSize: DATA_RETENTION.BATCH_SIZE,
 				maximumBatches: DATA_RETENTION.MAXIMUM_BATCHES,
-			});
-			if (deleted > 0) this.logger.log(`Pruned ${deleted} ${label}`);
+			})
+		);
+		for (const { label, ...target } of RETENTION_TARGETS) {
+			await attempt(label, () =>
+				pruneInBatches(this.entityManager.fork(), {
+					...target,
+					batchSize: DATA_RETENTION.BATCH_SIZE,
+					maximumBatches: DATA_RETENTION.MAXIMUM_BATCHES,
+				})
+			);
 		}
-		const scrubbed = await updateInBatches(this.entityManager.fork(), {
-			...DESTROYED_SANDBOX_SCRUB,
-			batchSize: DATA_RETENTION.BATCH_SIZE,
-			maximumBatches: DATA_RETENTION.MAXIMUM_BATCHES,
-		});
-		if (scrubbed > 0) {
-			this.logger.log(`Scrubbed ${scrubbed} destroyed sandboxes`);
+		if (failures.length > 0) {
+			throw new AggregateError(
+				failures,
+				`Data retention failed for ${failures.length} targets`
+			);
 		}
 	}
 }

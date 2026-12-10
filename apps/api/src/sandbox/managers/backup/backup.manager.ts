@@ -19,7 +19,6 @@ import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import {
 	BACKUP_MAX_WORKER_ERRORS,
-	BACKUP_PROGRESS_CURSOR_KEY,
 	BACKUP_WORKER_ERROR_WINDOW_SECONDS,
 	BACKUP_WORKER_LOCK_TTL_SECONDS,
 	BackupJobName,
@@ -43,6 +42,7 @@ import { SandboxBackupExecutionService } from '../../services/backup/sandbox-bac
 import { SandboxBackupRequestService } from '../../services/backup/sandbox-backup-request.service';
 import { SandboxBackupStateService } from '../../services/backup/sandbox-backup-state.service';
 import { hydrateSandboxes } from '../../utils/hydrate-sandboxes.util';
+import { pageAfterCursor } from '../../utils/keyset-batch.util';
 
 const PENDING_ONLY: ReadonlySet<BackupState> = new Set([BackupState.PENDING]);
 const IN_PROGRESS_ONLY: ReadonlySet<BackupState> = new Set([
@@ -103,25 +103,25 @@ export class BackupManager {
 	@CreateRequestContext()
 	async checkBackupStatesInProgress(): Promise<void> {
 		await this.runWorker(BackupJobName.CHECK_IN_PROGRESS, async () => {
-			const cursor = await this.redis.get(BACKUP_PROGRESS_CURSOR_KEY);
-			const rows = await this.entityManager.execute<IdRow[]>(
-				IN_PROGRESS_BACKUP_CANDIDATES_SQL,
-				[
-					BACKUP_WORKER_STATES,
-					BackupState.IN_PROGRESS,
-					SandboxDesiredState.DESTROYED,
-					MachineState.READY,
-					cursor,
-					cursor,
-					SANDBOX_WORKER_LIMITS.backupInProgressBatchSize,
-				]
+			const { backupInProgressBatchSize } = SANDBOX_WORKER_LIMITS;
+			const rows = await pageAfterCursor(
+				this.redis,
+				BackupJobName.CHECK_IN_PROGRESS,
+				backupInProgressBatchSize,
+				(after) =>
+					this.entityManager.execute<IdRow[]>(
+						IN_PROGRESS_BACKUP_CANDIDATES_SQL,
+						[
+							BACKUP_WORKER_STATES,
+							BackupState.IN_PROGRESS,
+							SandboxDesiredState.DESTROYED,
+							MachineState.READY,
+							after,
+							after,
+							backupInProgressBatchSize,
+						]
+					)
 			);
-			const nextCursor = rows.at(-1)?.id;
-			if (nextCursor) {
-				await this.redis.set(BACKUP_PROGRESS_CURSOR_KEY, nextCursor);
-			} else {
-				await this.redis.del(BACKUP_PROGRESS_CURSOR_KEY);
-			}
 			await this.advanceBackups(rows, IN_PROGRESS_ONLY, SANDBOX_CONTEXT);
 		});
 	}

@@ -17,6 +17,7 @@ import {
 	Property,
 	Trigger,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import {
 	BillingLedgerSide,
 	type BillingLedgerSide as LedgerSide,
@@ -28,9 +29,7 @@ import {
 import { BillingLedgerAccount } from './billing-ledger-account.entity';
 import { BillingLedgerTransaction } from './billing-ledger-transaction.entity';
 
-const billingLedgerSides = Object.values(BillingLedgerSide)
-	.map((side) => `'${side}'`)
-	.join(', ');
+const billingLedgerSides = sqlValueList(BillingLedgerSide);
 
 @Entity({ tableName: 'billing_ledger_entry' })
 @Trigger(BILLING_LEDGER_IMMUTABLE_TRIGGER)

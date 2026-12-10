@@ -15,6 +15,11 @@ import {
 } from '@snapflow/api-client';
 import { MINIMUM_SANDBOX_RESOURCE_FILTER } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import * as z from 'zod';
+import {
+	filledRows,
+	keyValueRowsSchema,
+	parseRows,
+} from '#lib/components/form/key-value-rows.ts';
 import type { ResourceSegment } from '#lib/components/resource/resource-options.ts';
 import { locationCodeLabel } from '#lib/features/locations/lib/location-format.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
@@ -135,23 +140,50 @@ function dateFilter(value: string): string | undefined {
 	return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
 }
 
-function labelFilterJson(value: string): string | undefined {
-	const lines = value
-		.split('\n')
-		.map((line) => line.trim())
-		.filter(Boolean);
-	if (lines.length === 0) return undefined;
+const LABEL_FIELD = 'label';
+const UNNUMBERED_ROW_ID = '';
+const INVALID_FILTER_VALUE = 'Invalid';
 
-	const labels: Record<string, string> = {};
-	for (const line of lines) {
-		const separator = line.indexOf('=');
-		if (separator <= 0) return undefined;
-		const key = line.slice(0, separator).trim();
-		const labelValue = line.slice(separator + 1).trim();
-		if (!key || !labelValue) return undefined;
-		labels[key] = labelValue;
+const labelFilterRowsSchema = keyValueRowsSchema(LABEL_FIELD).superRefine(
+	(rows, context) => {
+		for (const row of filledRows(rows)) {
+			const key = row.key.trim();
+			if (key && !row.value.trim()) {
+				context.addIssue({
+					code: 'custom',
+					message: `Label ${key} needs a value`,
+				});
+			}
+		}
 	}
-	return JSON.stringify(labels);
+);
+
+export interface LabelFilter {
+	labels: Record<string, string> | undefined;
+	error: string | null;
+}
+
+export function parseLabelFilter(value: string): LabelFilter {
+	const rows = parseRows(value, () => UNNUMBERED_ROW_ID);
+	if (rows.length === 0) return { labels: undefined, error: null };
+	const parsed = labelFilterRowsSchema.safeParse(rows);
+	if (!parsed.success) {
+		return {
+			labels: undefined,
+			error: parsed.error.issues[0]?.message ?? INVALID_FILTER_VALUE,
+		};
+	}
+	return {
+		labels: Object.fromEntries(
+			rows.map(({ key, value: labelValue }) => [key, labelValue.trim()])
+		),
+		error: null,
+	};
+}
+
+function labelFilterJson(value: string): string | undefined {
+	const { labels } = parseLabelFilter(value);
+	return labels && JSON.stringify(labels);
 }
 
 type SandboxFilterKey = Exclude<
@@ -236,12 +268,13 @@ function booleanValue(value: boolean | undefined): string | null {
 	return value ? 'Yes' : 'No';
 }
 
-function rangeValue(min: string, max: string): string | null {
-	const low = min.trim();
-	const high = max.trim();
-	if (low && high) return `${low}–${high}`;
-	if (low) return `≥ ${low}`;
-	if (high) return `≤ ${high}`;
+function rangeValue(
+	low: number | undefined,
+	high: number | undefined
+): string | null {
+	if (low !== undefined && high !== undefined) return `${low}–${high}`;
+	if (low !== undefined) return `≥ ${low}`;
+	if (high !== undefined) return `≤ ${high}`;
 	return null;
 }
 
@@ -257,23 +290,25 @@ function dateValue(after: string, before: string): string | null {
 export function sandboxFilterTags(
 	values: SandboxListValues
 ): SandboxFilterTag[] {
-	const labelCount = values.labels
-		.split('\n')
-		.filter((line) => line.trim()).length;
+	const query = listSandboxesQuery(values);
+	const labelFilter = parseLabelFilter(values.labels);
+	const labelValue = labelFilter.error
+		? INVALID_FILTER_VALUE
+		: labelFilter.labels && String(Object.keys(labelFilter.labels).length);
 	const candidates: [string, string | null, readonly SandboxFilterKey[]][] = [
 		['State', multiValue(values.state, sandboxStateLabel), ['state']],
 		['Snapshot', multiValue(values.snapshot), ['snapshot']],
 		['Location', multiValue(values.location, locationCodeLabel), ['location']],
 		['Recoverable', booleanValue(values.recoverable), ['recoverable']],
-		['CPU', rangeValue(values.minCpu, values.maxCpu), ['minCpu', 'maxCpu']],
+		['CPU', rangeValue(query.minCpu, query.maxCpu), ['minCpu', 'maxCpu']],
 		[
 			'Memory',
-			rangeValue(values.minMemory, values.maxMemory),
+			rangeValue(query.minMemoryGiB, query.maxMemoryGiB),
 			['minMemory', 'maxMemory'],
 		],
 		[
 			'Disk',
-			rangeValue(values.minDisk, values.maxDisk),
+			rangeValue(query.minDiskGiB, query.maxDiskGiB),
 			['minDisk', 'maxDisk'],
 		],
 		[
@@ -286,7 +321,7 @@ export function sandboxFilterTags(
 			dateValue(values.lastEventAfter, values.lastEventBefore),
 			['lastEventAfter', 'lastEventBefore'],
 		],
-		['Labels', labelCount > 0 ? String(labelCount) : null, ['labels']],
+		['Labels', labelValue ?? null, ['labels']],
 		[
 			'Deleted',
 			values.includeErroredDeleted ? 'Errored included' : null,

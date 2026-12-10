@@ -14,7 +14,7 @@ import {
 	Injectable,
 	Logger,
 } from '@nestjs/common';
-import { ABUSE_REPORT_VERIFICATION_ACTION } from '../../auth/constants/human-verification.constants';
+import { ABUSE_REPORT_VERIFICATION_ACTION } from '@snapflow/schemas/auth/constants/turnstile.constants';
 import { HumanVerificationService } from '../../auth/services/human-verification.service';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { errorMessage } from '../../common/utils/error/error.util';

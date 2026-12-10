@@ -16,9 +16,12 @@ package images
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 
 	v1 "github.com/google/go-containerregistry/pkg/v1"
@@ -33,6 +36,7 @@ import (
 const (
 	layoutReferenceAnnotation = "org.opencontainers.image.ref.name"
 	ingestDirectory           = "ingest"
+	layoutIndexFile           = "index.json"
 )
 
 type OCILayoutCache struct {
@@ -42,7 +46,7 @@ type OCILayoutCache struct {
 	pending   map[v1.Hash]int
 }
 
-func NewOCILayoutCache(dir string) (*OCILayoutCache, error) {
+func NewOCILayoutCache(dir string, logger *slog.Logger) (*OCILayoutCache, error) {
 	if err := os.MkdirAll(filepath.Join(dir, blobDirectory, digest.SHA256.String()), fileio.SharedDirectory); err != nil {
 		return nil, fmt.Errorf("create OCI cache directory: %w", err)
 	}
@@ -60,7 +64,49 @@ func NewOCILayoutCache(dir string) (*OCILayoutCache, error) {
 			return nil, fmt.Errorf("create OCI layout: %w", err)
 		}
 	}
-	return &OCILayoutCache{path: path, pending: make(map[v1.Hash]int)}, nil
+	cache := &OCILayoutCache{path: path, pending: make(map[v1.Hash]int)}
+	if _, err := cache.indexManifest(); err != nil {
+		logger.Warn("resetting the unreadable OCI layout index; the image cache is rebuilt on demand", "path", dir, "error", err)
+		if err := cache.resetIndex(); err != nil {
+			return nil, err
+		}
+	}
+	return cache, nil
+}
+
+func (c *OCILayoutCache) indexManifest() (*v1.IndexManifest, error) {
+	index, err := c.path.ImageIndex()
+	if err != nil {
+		return nil, fmt.Errorf("read OCI index: %w", err)
+	}
+	manifest, err := index.IndexManifest()
+	if err != nil {
+		return nil, fmt.Errorf("read OCI index manifest: %w", err)
+	}
+	return manifest, nil
+}
+
+func (c *OCILayoutCache) resetIndex() error {
+	manifest, err := empty.Index.IndexManifest()
+	if err != nil {
+		return fmt.Errorf("build empty OCI index: %w", err)
+	}
+	return c.writeIndex(manifest)
+}
+
+func (c *OCILayoutCache) writeIndex(manifest *v1.IndexManifest) error {
+	data, err := json.Marshal(manifest)
+	if err != nil {
+		return fmt.Errorf("encode OCI index: %w", err)
+	}
+	path := filepath.Join(string(c.path), layoutIndexFile)
+	if err := fileio.WriteAtomic(path, data, fileio.SharedFile); err != nil {
+		return fmt.Errorf("write OCI index: %w", err)
+	}
+	if err := fileio.SyncParent(path); err != nil {
+		return fmt.Errorf("sync OCI index: %w", err)
+	}
+	return nil
 }
 
 func (c *OCILayoutCache) PullImage(ctx context.Context, image v1.Image, layoutTag string) error {
@@ -86,7 +132,12 @@ func (c *OCILayoutCache) PullImage(ctx context.Context, image v1.Image, layoutTa
 	if _, err := c.imageByTag(layoutTag); err == nil {
 		return nil
 	}
-	if err := c.path.AppendDescriptor(*descriptor); err != nil {
+	manifest, err := c.indexManifest()
+	if err != nil {
+		return err
+	}
+	manifest.Manifests = append(manifest.Manifests, *descriptor)
+	if err := c.writeIndex(manifest); err != nil {
 		return fmt.Errorf("append image to OCI layout: %w", err)
 	}
 	return nil
@@ -123,8 +174,16 @@ func (c *OCILayoutCache) Retain(keep func(layoutTag string) bool) error {
 func (c *OCILayoutCache) removeEntries(matcher match.Matcher) error {
 	c.index.Lock()
 	defer c.index.Unlock()
-	if err := c.path.RemoveDescriptors(matcher); err != nil {
-		return fmt.Errorf("remove OCI layout entries: %w", err)
+	manifest, err := c.indexManifest()
+	if err != nil {
+		return err
+	}
+	remaining := len(manifest.Manifests)
+	manifest.Manifests = slices.DeleteFunc(manifest.Manifests, matcher)
+	if len(manifest.Manifests) != remaining {
+		if err := c.writeIndex(manifest); err != nil {
+			return fmt.Errorf("remove OCI layout entries: %w", err)
+		}
 	}
 	referenced, err := c.referencedBlobs()
 	if err != nil {
@@ -134,13 +193,9 @@ func (c *OCILayoutCache) removeEntries(matcher match.Matcher) error {
 }
 
 func (c *OCILayoutCache) referencedBlobs() (map[v1.Hash]struct{}, error) {
-	index, err := c.path.ImageIndex()
+	manifest, err := c.indexManifest()
 	if err != nil {
-		return nil, fmt.Errorf("read OCI index: %w", err)
-	}
-	manifest, err := index.IndexManifest()
-	if err != nil {
-		return nil, fmt.Errorf("read OCI index manifest: %w", err)
+		return nil, err
 	}
 	referenced := make(map[v1.Hash]struct{})
 	for _, descriptor := range manifest.Manifests {
@@ -211,13 +266,9 @@ func (c *OCILayoutCache) Image(layoutTag string) (v1.Image, error) {
 }
 
 func (c *OCILayoutCache) imageByTag(layoutTag string) (v1.Image, error) {
-	index, err := c.path.ImageIndex()
+	manifest, err := c.indexManifest()
 	if err != nil {
-		return nil, fmt.Errorf("read OCI index: %w", err)
-	}
-	manifest, err := index.IndexManifest()
-	if err != nil {
-		return nil, fmt.Errorf("read OCI index manifest: %w", err)
+		return nil, err
 	}
 	for _, descriptor := range manifest.Manifests {
 		if descriptor.Annotations[layoutReferenceAnnotation] == layoutTag {

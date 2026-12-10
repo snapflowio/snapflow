@@ -45,6 +45,7 @@ import { SandboxStoppedEvent } from '../events/sandbox-stopped.event';
 import { SandboxConflictException } from '../exceptions/sandbox-conflict.exception';
 import { CHANGED_PRICES_SQL } from '../queries/sandbox-price-change.query';
 import { SandboxRepository } from '../repositories/sandbox.repository';
+import { pageAfterCursor } from '../utils/keyset-batch.util';
 import {
 	hasNewerCard,
 	PriceChangeAction,
@@ -53,7 +54,6 @@ import {
 } from '../utils/price-change.util';
 
 const PRICE_CHANGE_LOCK_TTL_SECONDS = 300;
-const PRICE_CHANGE_CURSOR_KEY = 'apply-sandbox-price-changes-cursor';
 
 const UNFIT_STOP_REASON =
 	"the machine was re-benchmarked with less capacity than the sandbox's shape; it keeps its disk and moves to a machine that fits on its next start";
@@ -92,24 +92,23 @@ export class SandboxPriceChangeManager {
 			SANDBOX_PRICE_JOB.PRICE_CHANGE,
 			PRICE_CHANGE_LOCK_TTL_SECONDS,
 			async () => {
-				const cursor = await this.redis.get(PRICE_CHANGE_CURSOR_KEY);
-				const changed = await this.entityManager.execute<{ id: string }[]>(
-					CHANGED_PRICES_SQL,
-					[
-						SandboxState.STARTED,
-						SandboxState.STARTED,
-						SandboxDesiredState.STARTED,
-						cursor,
-						cursor,
-						SANDBOX_PRICE_BATCH_SIZE,
-					]
+				const changed = await pageAfterCursor(
+					this.redis,
+					SANDBOX_PRICE_JOB.PRICE_CHANGE,
+					SANDBOX_PRICE_BATCH_SIZE,
+					(after) =>
+						this.entityManager.execute<Pick<Sandbox, 'id'>[]>(
+							CHANGED_PRICES_SQL,
+							[
+								SandboxState.STARTED,
+								SandboxState.STARTED,
+								SandboxDesiredState.STARTED,
+								after,
+								after,
+								SANDBOX_PRICE_BATCH_SIZE,
+							]
+						)
 				);
-				const nextCursor = changed.at(-1)?.id;
-				if (changed.length === SANDBOX_PRICE_BATCH_SIZE && nextCursor) {
-					await this.redis.set(PRICE_CHANGE_CURSOR_KEY, nextCursor);
-				} else {
-					await this.redis.del(PRICE_CHANGE_CURSOR_KEY);
-				}
 				await settleSequentially(changed, ({ id }) =>
 					this.review(id).catch((error: unknown) => this.failed(id, error))
 				);

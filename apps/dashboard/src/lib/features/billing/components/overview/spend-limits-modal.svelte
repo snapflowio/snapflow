@@ -9,7 +9,10 @@
 
 <script lang="ts" module>
 import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
-import type { BudgetMode } from '#lib/features/billing/state/budget-draft.svelte.ts';
+import {
+	BUDGET_WARNING_ERROR,
+	type BudgetMode,
+} from '#lib/features/billing/state/budget-draft.svelte.ts';
 
 const BUDGET_MODE_OPTIONS = [
 	{ label: 'Warn only', value: 'alert' },
@@ -53,6 +56,7 @@ const ids = {
 const draft = new BudgetDraft(() => budget);
 const save = createMutation(() => updateBillingBudgetMutationOptions());
 let failure = $state<string | null>(null);
+let warningError = $state<string | null>(null);
 
 watch(
 	() => open,
@@ -60,6 +64,7 @@ watch(
 		if (!isOpen) return;
 		draft.discard();
 		failure = null;
+		warningError = null;
 	}
 );
 
@@ -71,9 +76,11 @@ function close(): void {
 function submit(event: SubmitEvent): void {
 	event.preventDefault();
 	if (!draft.dirty || save.isPending) return;
+	warningError =
+		draft.warningBasisPoints() === null ? BUDGET_WARNING_ERROR : null;
 	const body = draft.body();
 	if (!body) {
-		failure = INVALID_AMOUNT_MESSAGE;
+		failure = warningError ? null : INVALID_AMOUNT_MESSAGE;
 		return;
 	}
 	save.mutate(
@@ -129,14 +136,12 @@ function submit(event: SubmitEvent): void {
 			label="Warn at"
 			for={ids.warning}
 			hint="Share of a limit that triggers a warning."
+			error={warningError}
 		>
 			<ChipInput
 				id={ids.warning}
 				required
-				type="number"
-				min="1"
-				max="100"
-				step="1"
+				inputmode="decimal"
 				bind:value={draft.warning}
 				endAdornment={percentSuffix}
 			/>

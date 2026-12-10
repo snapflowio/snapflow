@@ -14,6 +14,7 @@ import {
 	addMilliseconds,
 	millisecondsBetween,
 } from '../../common/utils/time.util';
+import { ControlWakeService } from '../../infra/control-wake/services/control-wake.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MachineMarketplaceService } from '../../marketplace/services/machine-marketplace.service';
@@ -31,6 +32,10 @@ import { Machine } from '../entities/machine.entity';
 import { MachineHealthGap } from '../entities/machine-health-gap.entity';
 import type { MachineSession } from '../entities/machine-session.entity';
 import { MachineState } from '../enums/machine-state.enum';
+import {
+	isMachineDraining,
+	wakeSettlementOnDrainingChange,
+} from '../utils/machine-draining.util';
 import { recoveredHealthGap } from '../utils/machine-health-gap.util';
 import {
 	machineHealthUpdate,
@@ -49,7 +54,8 @@ export class MachineHealthService {
 		private readonly redisLockProvider: RedisLockProvider,
 		private readonly machines: MachineMarketplaceService,
 		private readonly settings: SettingsService,
-		private readonly machineSessions: MachineSessionService
+		private readonly machineSessions: MachineSessionService,
+		private readonly wakes: ControlWakeService
 	) {}
 
 	async updateMachineHealth(
@@ -97,7 +103,9 @@ export class MachineHealthService {
 			if (gap) {
 				manager.create(MachineHealthGap, { machineId, ...gap });
 			}
+			const wasDraining = isMachineDraining(machine);
 			Object.assign(machine, update);
+			wakeSettlementOnDrainingChange(this.wakes, manager, machine, wasDraining);
 			if (healthcheck.inventoryDigest) {
 				await this.machines.recordInventoryDigest(
 					manager,

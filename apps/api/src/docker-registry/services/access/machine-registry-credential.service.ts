@@ -11,6 +11,7 @@ import { Injectable } from '@nestjs/common';
 import type { Registry } from '../../../machine/dto/contract/registry.dto';
 import { RegistrySubjectKind } from '../../constants/registry-token.constants';
 import type { DockerRegistry } from '../../entities/docker-registry.entity';
+import { ecrRoleOf } from '../../utils/ecr-role.util';
 import {
 	machineRegistry,
 	type RegistryCredentials,
@@ -37,7 +38,11 @@ export class MachineRegistryCredentialService {
 		credentials: RegistryCredentials;
 		registryId: string | null;
 	} {
-		if (!this.snapshotManager.manages(registry) && !registry.password) {
+		if (
+			!this.snapshotManager.manages(registry) &&
+			!registry.password &&
+			!ecrRoleOf(registry)
+		) {
 			return { credentials: registry, registryId: null };
 		}
 		return {

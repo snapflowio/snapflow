@@ -61,11 +61,7 @@ import {
 	adminFilter,
 	adminFilterOptions,
 } from '#lib/features/admin/lib/admin-filters.ts';
-import {
-	ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
-	adminServerSort,
-	copyId,
-} from '#lib/features/admin/lib/admin-list.ts';
+import { adminServerSort, copyId } from '#lib/features/admin/lib/admin-list.ts';
 import { adminTableError } from '#lib/features/admin/lib/admin-load-error.ts';
 import {
 	LISTING_FILTER_KEYS,
@@ -109,7 +105,6 @@ const params = new SearchParams(listingsSearchSchema);
 const controls = new AdminListControls(params, {
 	sortOptions: LISTING_SORT_OPTIONS,
 	filterKeys: LISTING_FILTER_KEYS,
-	searchWait: ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
 	filterFields: () => [
 		adminFilter({
 			id: 'tier',

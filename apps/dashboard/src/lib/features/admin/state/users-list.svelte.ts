@@ -28,10 +28,7 @@ import {
 	adminFilter,
 	adminFilterOptions,
 } from '#lib/features/admin/lib/admin-filters.ts';
-import {
-	ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
-	adminServerSort,
-} from '#lib/features/admin/lib/admin-list.ts';
+import { adminServerSort } from '#lib/features/admin/lib/admin-list.ts';
 import {
 	USER_ACCESS_LABELS,
 	USER_FILTER_KEYS,
@@ -53,7 +50,6 @@ export class UsersList {
 	readonly controls = new AdminListControls(this.#params, {
 		sortOptions: USER_SORT_OPTIONS,
 		filterKeys: USER_FILTER_KEYS,
-		searchWait: ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
 		filterFields: () => [
 			adminFilter({
 				id: 'role',

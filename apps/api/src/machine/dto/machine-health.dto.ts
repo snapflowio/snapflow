@@ -10,13 +10,12 @@
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { MACHINE_OFFER_LIMITS } from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
 import * as z from 'zod';
-import {
-	nonnegativeInteger,
-	positiveInteger,
-} from '../../common/dto/fields/number.field';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
+import { int32 } from '../../common/dto/fields/number.field';
 import { sha256Hex } from '../../usage/schemas/machine-usage-envelope.schema';
 import {
 	MACHINE_READINESS_REASON_MAX_LENGTH,
+	MACHINE_SERVICE_HEALTH_MAX_ITEMS,
 	MACHINE_SSH_HOST_PUBLIC_KEY_MAX_LENGTH,
 } from '../constants/machine.constants';
 import {
@@ -24,7 +23,9 @@ import {
 	MACHINE_DESCRIPTIONS,
 	MACHINE_EXAMPLES,
 } from '../constants/machine-fields.constants';
+import { MACHINE_REGISTRATION_APP_VERSION_MAX_LENGTH } from '../constants/machine-registration.constants';
 import { machineReadinessStateSchema } from '../enums/machine-readiness-state.enum';
+import { MEBIBYTES_PER_GIBIBYTE } from '../utils/machine-memory.util';
 import { machineRuntimeCapabilitiesSchema } from './machine-runtime-capabilities.dto';
 
 const machineReadinessSchema = contract(
@@ -49,6 +50,12 @@ const diskGiB = z
 	.number()
 	.nonnegative()
 	.max(MACHINE_OFFER_LIMITS.MAXIMUM_DISK_GIB);
+const memoryMiB = int32
+	.nonnegative()
+	.max(MACHINE_OFFER_LIMITS.MAXIMUM_MEMORY_GIB * MEBIBYTES_PER_GIBIBYTE);
+const counter = int32.nonnegative();
+const positiveCounter = int32.min(MINIMUM_POSITIVE_INTEGER);
+const serviceHealthText = z.string().max(MACHINE_READINESS_REASON_MAX_LENGTH);
 
 const machineHealthMetricsSchema = contract(
 	'MachineHealthMetrics',
@@ -69,7 +76,7 @@ const machineHealthMetricsSchema = contract(
 			description: 'Currently allocated CPU cores',
 			example: 8,
 		}),
-		currentAllocatedMemoryMiB: nonnegativeInteger.meta({
+		currentAllocatedMemoryMiB: memoryMiB.meta({
 			description: MACHINE_DESCRIPTIONS.allocatedMemoryMiB,
 			example: MACHINE_EXAMPLES.allocatedMemoryMiB,
 		}),
@@ -82,7 +89,7 @@ const machineHealthMetricsSchema = contract(
 				'CPU cores the machine holds outside sandboxes, such as for image builders',
 			example: 2,
 		}),
-		currentSupportMemoryMiB: nonnegativeInteger.meta({
+		currentSupportMemoryMiB: memoryMiB.meta({
 			description:
 				'Memory in MiB the machine holds outside sandboxes, such as for image builders',
 			example: 4352,
@@ -92,11 +99,11 @@ const machineHealthMetricsSchema = contract(
 				'Disk in GiB the machine holds outside sandboxes: image builders and their build disks, image caches and volumes',
 			example: 40,
 		}),
-		currentSnapshotCount: nonnegativeInteger.meta({
+		currentSnapshotCount: counter.meta({
 			description: 'Number of snapshots currently stored',
 			example: 5,
 		}),
-		currentStartedSandboxes: nonnegativeInteger.meta({
+		currentStartedSandboxes: counter.meta({
 			description: 'Number of started sandboxes',
 			example: 10,
 		}),
@@ -104,15 +111,15 @@ const machineHealthMetricsSchema = contract(
 			description: 'Total CPU cores on the machine',
 			example: MACHINE_EXAMPLES.cpu,
 		}),
-		allocatableMemoryMiB: nonnegativeInteger.meta({
+		allocatableMemoryMiB: memoryMiB.meta({
 			description: MACHINE_DESCRIPTIONS.allocatableMemoryMiB,
 			example: MACHINE_EXAMPLES.allocatableMemoryMiB,
 		}),
-		vmMemoryOverheadMiB: nonnegativeInteger.meta({
+		vmMemoryOverheadMiB: memoryMiB.meta({
 			description: MACHINE_DESCRIPTIONS.vmMemoryOverheadMiB,
 			example: MACHINE_EXAMPLES.vmMemoryOverheadMiB,
 		}),
-		vcpuGranularity: positiveInteger.meta({
+		vcpuGranularity: positiveCounter.meta({
 			description: MACHINE_DESCRIPTIONS.vcpuGranularity,
 			example: MACHINE_EXAMPLES.vcpuGranularity,
 		}),
@@ -121,7 +128,7 @@ const machineHealthMetricsSchema = contract(
 				'Disk capacity in GiB the machine offers and admits workloads against',
 			example: MACHINE_EXAMPLES.diskGiB,
 		}),
-		passthroughGpuCount: nonnegativeInteger.meta({
+		passthroughGpuCount: counter.meta({
 			description:
 				'GPUs the machine can pass through to sandboxes and admits workloads against',
 			example: 1,
@@ -132,7 +139,7 @@ const machineHealthMetricsSchema = contract(
 export const machineServiceHealthSchema = contract(
 	'MachineServiceHealth',
 	z.strictObject({
-		serviceName: z.string().meta({
+		serviceName: serviceHealthText.meta({
 			description: 'Name of the service being checked',
 			example: 'machine',
 		}),
@@ -140,7 +147,7 @@ export const machineServiceHealthSchema = contract(
 			description: 'Whether the service is healthy',
 			example: false,
 		}),
-		errorReason: z.string().optional().meta({
+		errorReason: serviceHealthText.optional().meta({
 			description: 'Error reason if the service is unhealthy',
 			example: 'Cannot connect to the machine',
 		}),
@@ -165,9 +172,13 @@ export const machineHealthcheckSchema = contract(
 		metrics: machineHealthMetricsSchema
 			.optional()
 			.meta({ description: 'Machine metrics' }),
-		serviceHealth: z.array(machineServiceHealthSchema).optional().meta({
-			description: 'Health status of individual services on the machine',
-		}),
+		serviceHealth: z
+			.array(machineServiceHealthSchema)
+			.max(MACHINE_SERVICE_HEALTH_MAX_ITEMS)
+			.optional()
+			.meta({
+				description: 'Health status of individual services on the machine',
+			}),
 		sshHostPublicKey: z
 			.string()
 			.max(MACHINE_SSH_HOST_PUBLIC_KEY_MAX_LENGTH)
@@ -176,10 +187,13 @@ export const machineHealthcheckSchema = contract(
 				description:
 					'Authorized-key representation of the SSH relay key on the machine',
 			}),
-		appVersion: z.string().meta({
-			description: 'Snapflow version',
-			example: MACHINE_APP_VERSION_EXAMPLE,
-		}),
+		appVersion: z
+			.string()
+			.max(MACHINE_REGISTRATION_APP_VERSION_MAX_LENGTH)
+			.meta({
+				description: 'Snapflow version',
+				example: MACHINE_APP_VERSION_EXAMPLE,
+			}),
 	})
 );
 

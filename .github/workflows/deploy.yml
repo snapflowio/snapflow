@@ -10,6 +10,10 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   publish:
     name: Publish the release
@@ -40,17 +44,25 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Package, sign and publish the chart and the deploy manifests
+      - id: publish
+        name: Package, sign and publish the chart and the deploy manifests
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash deploy/scripts/publish-release.sh 2>&1 | tee "${RUNNER_TEMP}/release.txt"
 
       - name: Summarize the release
+        if: always() && (steps.publish.outcome == 'success' || steps.publish.outcome == 'failure')
+        env:
+          OUTCOME: ${{ steps.publish.outcome }}
         run: |
           {
             echo "### Release ${GITHUB_SHA}"
             echo '```'
             cat "${RUNNER_TEMP}/release.txt"
             echo '```'
-            echo "Flux applies a release tagged latest within a few minutes. To deploy another release, run the Roll back workflow with its commit."
+            if [[ "$OUTCOME" == success ]]; then
+              echo "Flux applies a release tagged latest within a few minutes. To deploy another release, run the Roll back workflow with its commit."
+            else
+              echo "Publishing failed, so latest still points at the previous release. Fix the error above and re-run this job."
+            fi
           } >>"$GITHUB_STEP_SUMMARY"

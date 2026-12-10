@@ -16,6 +16,7 @@ import {
 } from '@mikro-orm/decorators/legacy';
 import { ARCHIVE_AFTER_STOPPED_DAYS } from '@snapflow/schemas/settings/constants/settings.constants';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import type { QuotaTier } from '../../organization/types/quota-tier.types';
 import {
@@ -32,9 +33,6 @@ import {
 import { AbuseEnforcementMode } from '../enums/abuse-enforcement-mode.enum';
 import { DrainingMode } from '../enums/draining-mode.enum';
 import { SignupMode } from '../enums/signup-mode.enum';
-
-const sqlList = (values: readonly string[]) =>
-	values.map((value) => `'${value}'`).join(', ');
 
 const NON_NEGATIVE_COLUMNS = [
 	'maxCpuPerSandbox',
@@ -135,15 +133,15 @@ const booleanColumn = (fieldName: string) =>
 })
 @Check({
 	name: 'CHK_settings_abuse_enforcement_mode',
-	expression: `"abuseEnforcementMode" in (${sqlList(Object.values(AbuseEnforcementMode))})`,
+	expression: `"abuseEnforcementMode" in (${sqlValueList(AbuseEnforcementMode)})`,
 })
 @Check({
 	name: 'CHK_settings_draining_mode',
-	expression: `"drainingMode" in (${sqlList(Object.values(DrainingMode))})`,
+	expression: `"drainingMode" in (${sqlValueList(DrainingMode)})`,
 })
 @Check({
 	name: 'CHK_settings_signup_mode',
-	expression: `"signupMode" in (${sqlList(Object.values(SignupMode))})`,
+	expression: `"signupMode" in (${sqlValueList(SignupMode)})`,
 })
 @Check({
 	name: 'CHK_settings_version',

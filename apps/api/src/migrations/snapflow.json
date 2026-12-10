@@ -11474,6 +11474,23 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
+        "fingerprintClearedMachineIds": {
+          "name": "fingerprintClearedMachineIds",
+          "type": "uuid[]",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'{}'",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "array"
+        },
         "fingerprintConflict": {
           "name": "fingerprintConflict",
           "type": "boolean",
@@ -26028,6 +26045,17 @@
         },
         {
           "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_sandbox_destroyed_backup",
+          "primary": false,
+          "unique": false,
+          "where": "\"state\" = 'destroyed' and \"backupRegistryId\" is not null"
+        },
+        {
+          "columnNames": [
             "state",
             "desiredState",
             "id"
@@ -26074,6 +26102,17 @@
           "keyName": "IDX_sandbox_preempted",
           "primary": false,
           "unique": false
+        },
+        {
+          "columnNames": [
+            "startWaitUntil"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_sandbox_start_wait",
+          "primary": false,
+          "unique": false,
+          "where": "\"startWaitUntil\" is not null"
         },
         {
           "columnNames": [],

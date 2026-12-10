@@ -15,12 +15,11 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { WebhookAttemptTrigger } from '../enums/webhook-attempt-trigger.enum';
 import { WebhookDelivery } from './webhook-delivery.entity';
 
-const attemptTriggers = Object.values(WebhookAttemptTrigger)
-	.map((trigger) => `'${trigger}'`)
-	.join(', ');
+const attemptTriggers = sqlValueList(WebhookAttemptTrigger);
 
 @Entity({ tableName: 'webhook_delivery_attempt' })
 @Index({

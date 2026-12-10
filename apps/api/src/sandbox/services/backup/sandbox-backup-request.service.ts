@@ -35,7 +35,6 @@ import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxArchivedEvent } from '../../events/sandbox-archived.event';
 import { SandboxBackupCompletedEvent } from '../../events/sandbox-backup-completed.event';
-import { SandboxDestroyedEvent } from '../../events/sandbox-destroyed.event';
 import {
 	backupRepository,
 	backupSnapshotName,
@@ -127,16 +126,6 @@ export class SandboxBackupRequestService extends TrackedJobs {
 		);
 	}
 
-	@OnEvent(SandboxEvents.DESTROYED)
-	@TrackJobExecution()
-	@IsolatedEntityManagerContext()
-	async handleSandboxDestroyedEvent(
-		event: SandboxDestroyedEvent
-	): Promise<void> {
-		const sandbox = await this.currentSandbox(event.sandbox.id);
-		if (sandbox) await this.deleteBackupRepository(sandbox);
-	}
-
 	private async backupRegistryFor(
 		sandbox: Sandbox
 	): Promise<DockerRegistry | null> {
@@ -144,33 +133,6 @@ export class SandboxBackupRequestService extends TrackedJobs {
 			return this.snapshotManagerRegistry.backup();
 		}
 		return this.dockerRegistryService.findOne(sandbox.backupRegistryId);
-	}
-
-	private async deleteBackupRepository(sandbox: Sandbox): Promise<void> {
-		if (!sandbox.backupRegistryId) {
-			return;
-		}
-		const registry = await this.dockerRegistryService.findOne(
-			sandbox.backupRegistryId
-		);
-		if (!registry) {
-			this.logger.warn(
-				`Backup registry ${sandbox.backupRegistryId} no longer exists; skipping repository cleanup`
-			);
-			return;
-		}
-
-		try {
-			await this.registryImages.deleteRepository(
-				backupRepository(registry, sandbox.id),
-				registry
-			);
-		} catch (error) {
-			this.logger.error(
-				`Failed to delete backup repository ${sandbox.id} from registry ${registry.id}:`,
-				error
-			);
-		}
 	}
 
 	private async pruneSupersededBackups(sandboxId: string): Promise<void> {

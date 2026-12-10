@@ -20,6 +20,7 @@ import {
 import { apiError } from '../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../common/utils/error/database-error.util';
 import { errorConstraint } from '../../common/utils/error/error.util';
+import { ControlWakeService } from '../../infra/control-wake/services/control-wake.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Job } from '../../machine-job/entities/job.entity';
 import { JobProjectionStatus } from '../../machine-job/enums/job-projection-status.enum';
@@ -51,6 +52,10 @@ import { MachineUpdatePhase } from '../enums/machine-update-phase.enum';
 import { MachineNotFoundException } from '../exceptions/machine-not-found.exception';
 import { activeSandboxCounts } from '../queries/machine-active-sandbox-count.query';
 import type { CreateMachineInput } from '../types/machine.types';
+import {
+	isMachineDraining,
+	wakeSettlementOnDrainingChange,
+} from '../utils/machine-draining.util';
 import { lockMachineForUpdate } from '../utils/machine-lock.util';
 import { releasesUpdateSlot } from '../utils/updates/machine-update-slot.util';
 import { MachineEdgeFenceService } from './connection/machine-edge-fence.service';
@@ -59,7 +64,8 @@ import { MachineEdgeFenceService } from './connection/machine-edge-fence.service
 export class MachineAdministrationService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly edgeFence: MachineEdgeFenceService
+		private readonly edgeFence: MachineEdgeFenceService,
+		private readonly wakes: ControlWakeService
 	) {}
 
 	async create(
@@ -151,7 +157,9 @@ export class MachineAdministrationService {
 		return this.entityManager.transactional(async (manager) => {
 			const machine = await lockMachineForUpdate(manager, id);
 			if (!machine) throw new MachineNotFoundException(id);
+			const wasDraining = isMachineDraining(machine);
 			update(machine);
+			wakeSettlementOnDrainingChange(this.wakes, manager, machine, wasDraining);
 			return machine;
 		});
 	}
@@ -229,8 +237,10 @@ export class MachineAdministrationService {
 		return this.entityManager.transactional(async (manager) => {
 			const machine = await lockMachineForUpdate(manager, id);
 			if (!machine) throw new MachineNotFoundException();
+			const wasDraining = isMachineDraining(machine);
 			machine.unschedulable = true;
 			machine.draining = true;
+			wakeSettlementOnDrainingChange(this.wakes, manager, machine, wasDraining);
 			machine.withdrawnAt ??= await databaseNow(manager);
 			machine.listedSince = null;
 			const listing = await manager.findOne(

@@ -9,6 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { LEGAL_DOCUMENT_VERSION } from '../../legal/constants/legal-documents.constants';
 import { assertCurrentVersion } from '../../legal/utils/legal-version.util';
 import { HostProfileErrorCode } from '../constants/host-profile.constants';
@@ -63,11 +64,12 @@ export class HostProfileService {
 		organizationId: string,
 		input: UpdateHostProfileDto
 	): Promise<HostProfileDto> {
-		await this.entityManager.fork().upsert(HostProfile, {
+		const manager = this.entityManager.fork();
+		await manager.upsert(HostProfile, {
 			organizationId,
-			displayName: input.displayName.trim(),
-			description: input.description?.trim() || null,
-			updatedAt: new Date(),
+			displayName: input.displayName,
+			description: input.description || null,
+			updatedAt: await databaseNow(manager),
 		});
 		return this.get(organizationId);
 	}

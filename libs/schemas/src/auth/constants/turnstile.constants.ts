@@ -22,3 +22,5 @@ export const TURNSTILE_SCRIPT_LOAD_ERROR =
 
 export const TURNSTILE_UNAVAILABLE_MESSAGE =
 	'Bot protection could not load. Allow challenges.cloudflare.com and refresh the page.';
+
+export const ABUSE_REPORT_VERIFICATION_ACTION = 'abuse-report';

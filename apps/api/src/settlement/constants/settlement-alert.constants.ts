@@ -21,6 +21,7 @@ export const SETTLEMENT_ALERT = {
 	ALERTMANAGER_ALERTS_PATH: '/api/v2/alerts',
 	ALERT_NAME: 'SettlementAlert',
 	ALERT_ID_LABEL: 'alert_id',
+	SUBJECT_SEPARATOR: ':',
 	SEVERITY: 'critical',
 } as const;
 

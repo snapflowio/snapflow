@@ -15,6 +15,7 @@ import {
 	Property,
 	Trigger,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import {
 	BILLING_LEDGER_CURRENCY,
 	BillingLedgerAccountCode,
@@ -22,13 +23,9 @@ import {
 } from '../constants/billing.constants';
 import { BILLING_LEDGER_IMMUTABLE_TRIGGER } from './billing-ledger.triggers';
 
-const billingLedgerOwnerKinds = Object.values(BillingLedgerOwnerKind)
-	.map((ownerKind) => `'${ownerKind}'`)
-	.join(', ');
+const billingLedgerOwnerKinds = sqlValueList(BillingLedgerOwnerKind);
 
-const billingLedgerAccountCodes = Object.values(BillingLedgerAccountCode)
-	.map((accountCode) => `'${accountCode}'`)
-	.join(', ');
+const billingLedgerAccountCodes = sqlValueList(BillingLedgerAccountCode);
 
 @Entity({ tableName: 'billing_ledger_account' })
 @Trigger(BILLING_LEDGER_IMMUTABLE_TRIGGER)

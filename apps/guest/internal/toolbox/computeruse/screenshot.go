@@ -9,6 +9,7 @@ package computeruse
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 
@@ -94,7 +95,7 @@ func parseCompressionQuery(c *echo.Context) (compression, error) {
 		if err != nil {
 			return compression{}, fmt.Errorf("invalid query parameter %s: must be a number", scaleParameter)
 		}
-		if scale < minimumScreenshotScale || scale > maximumScreenshotScale {
+		if math.IsNaN(scale) || scale < minimumScreenshotScale || scale > maximumScreenshotScale {
 			return compression{}, fmt.Errorf("invalid query parameter %s: must be between %.1f and %.1f", scaleParameter, minimumScreenshotScale, maximumScreenshotScale)
 		}
 		result.scale = scale

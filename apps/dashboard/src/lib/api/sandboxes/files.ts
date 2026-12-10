@@ -288,6 +288,10 @@ export function filePreviewQueryOptions(
 	});
 }
 
+const GLOB_WILDCARD = '*';
+const GLOB_METACHARACTERS = /[*?[\\]/g;
+const GLOB_ESCAPED_MATCH = '\\$&';
+
 export function fileSearchQueryOptions(
 	client: SandboxToolboxClient,
 	search: string
@@ -301,7 +305,10 @@ export function fileSearchQueryOptions(
 				: async ({ signal }) => {
 						const response = await searchFiles({
 							client: client.client,
-							query: { path: ROOT_PATH, pattern: `*${normalizedSearch}*` },
+							query: {
+								path: ROOT_PATH,
+								pattern: `${GLOB_WILDCARD}${normalizedSearch.replace(GLOB_METACHARACTERS, GLOB_ESCAPED_MATCH)}${GLOB_WILDCARD}`,
+							},
 							signal,
 						});
 						return response.data.files;

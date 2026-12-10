@@ -18,6 +18,7 @@ import {
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import type { Address, Hash, Hex } from 'viem';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import { ESCROW_EVENT_KINDS } from '../enums/escrow-event-kind.enum';
 import type {
@@ -70,7 +71,7 @@ const organizationColumn = (joinColumn: string, foreignKeyName: string) =>
 })
 @Check({
 	name: 'CHK_escrow_event_kind',
-	expression: `"kind" in (${ESCROW_EVENT_KINDS.map((kind) => `'${kind}'`).join(', ')})`,
+	expression: `"kind" in (${sqlValueList(ESCROW_EVENT_KINDS)})`,
 })
 export class EscrowEvent {
 	[OptionalProps]?: 'id' | 'createdAt';

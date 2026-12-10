@@ -43,7 +43,7 @@ func parseRegistryReference(imageRef string, registry *microvm.Registry) (name.R
 		default:
 			return nil, fmt.Errorf("registry URL must use http or https")
 		}
-		registryHost, err = canonicalRegistryHost(endpoint.Host, options...)
+		registryHost, err = CanonicalRegistryHost(endpoint.Host, options...)
 		if err != nil {
 			return nil, fmt.Errorf("parse registry URL host: %w", err)
 		}
@@ -63,7 +63,7 @@ func parseRegistryReference(imageRef string, registry *microvm.Registry) (name.R
 	return reference, nil
 }
 
-func canonicalRegistryHost(host string, options ...name.Option) (string, error) {
+func CanonicalRegistryHost(host string, options ...name.Option) (string, error) {
 	host = strings.ToLower(strings.TrimSpace(host))
 	if host == dockerHubRegistryAPIHost {
 		host = name.DefaultRegistry

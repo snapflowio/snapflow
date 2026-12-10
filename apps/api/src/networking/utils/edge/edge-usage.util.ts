@@ -7,8 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import { EDGE_IDENTITY } from '../../constants/edge.constants';
 import type { EdgeUsageCheckpointDto } from '../../dto/edge-usage.dto';
 import { sortByBackendId } from '../exposure/backend-order.util';
@@ -20,15 +19,11 @@ export function edgeUsageDigest(
 		'digest' | 'signature' | 'previousDigest'
 	> & { previousDigest: string | null }
 ): string {
-	return createHash(EDGE_IDENTITY.hashAlgorithm)
-		.update(
-			canonicalJson({
-				edgeId,
-				...checkpoint,
-				samples: sortByBackendId(checkpoint.samples),
-			})
-		)
-		.digest('hex');
+	return canonicalJsonDigest({
+		edgeId,
+		...checkpoint,
+		samples: sortByBackendId(checkpoint.samples),
+	});
 }
 
 export function edgeUsageSignaturePayload(

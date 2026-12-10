@@ -106,9 +106,12 @@ export class WalletTransactionOutcomeService {
 		reason: string,
 		walletState: SafeWalletState | null
 	): Promise<void> {
-		const transaction = await manager.findOneOrFail(WalletTransaction, {
-			id: walletTransactionId,
-		});
+		const transaction = await manager.findOne(
+			WalletTransaction,
+			{ id: walletTransactionId, status: WalletTransactionStatus.QUEUED },
+			{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
+		if (!transaction) return;
 		await this.conclude(
 			manager,
 			transaction,

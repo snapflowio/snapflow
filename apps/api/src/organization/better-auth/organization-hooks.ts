@@ -13,8 +13,13 @@ import {
 	parseOrganizationRoles,
 	RESERVED_ORGANIZATION_SLUG_PREFIXES,
 } from '@snapflow/organization-access';
+import {
+	organizationNameSchema,
+	organizationSlugSchema,
+} from '@snapflow/schemas/auth/constants/identity.constants';
 import { APIError } from 'better-auth/api';
 import type { OrganizationOptions } from 'better-auth/plugins/organization';
+import { parseIdentityField } from '../../auth/utils/identity-field.util';
 import { ORGANIZATION_ERROR } from '../constants/organization-errors.constants';
 import { OrganizationEvents } from '../constants/organization-events.constants';
 import type { Organization } from '../entities/organization.entity';
@@ -81,6 +86,32 @@ function assertSlugNotReserved(slug: string | undefined): void {
 	);
 }
 
+function validIdentity({ name, slug }: { name?: unknown; slug?: unknown }): {
+	name?: string;
+	slug?: string;
+} {
+	return {
+		...(name === undefined
+			? {}
+			: {
+					name: parseIdentityField(
+						organizationNameSchema,
+						name,
+						ORGANIZATION_ERROR.ORGANIZATION_NAME_INVALID
+					),
+				}),
+		...(slug === undefined
+			? {}
+			: {
+					slug: parseIdentityField(
+						organizationSlugSchema,
+						slug,
+						ORGANIZATION_ERROR.ORGANIZATION_SLUG_INVALID
+					),
+				}),
+	};
+}
+
 export function createOrganizationHooks(
 	dependencies: OrganizationHookDependencies
 ): OrganizationHooks {
@@ -97,8 +128,9 @@ export function createOrganizationHooks(
 
 	return {
 		beforeCreateOrganization: async ({ organization, user }) => {
-			assertSlugNotReserved(organization.slug);
-			return { data: { ...organization, createdBy: user.id } };
+			const identity = validIdentity(organization);
+			assertSlugNotReserved(identity.slug);
+			return { data: { ...organization, ...identity, createdBy: user.id } };
 		},
 		afterCreateOrganization: async ({ organization, user }) => {
 			const released = await organizations.releaseOverCreationLimit(
@@ -119,7 +151,9 @@ export function createOrganizationHooks(
 			await quotaTiers.initializeById(organization.id);
 		},
 		beforeUpdateOrganization: async ({ organization }) => {
-			assertSlugNotReserved(organization.slug);
+			const identity = validIdentity(organization);
+			assertSlugNotReserved(identity.slug);
+			return { data: identity };
 		},
 		beforeAddMember: async ({ organization }) => {
 			assertNotPersonal(

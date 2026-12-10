@@ -17,7 +17,9 @@ import {
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
+import { isRetryableWorkerError } from '../../common/utils/error/classify-exception.util';
 import { errorMessage } from '../../common/utils/error/error.util';
+import { sanitizeWorkerError } from '../../common/utils/error/sanitize-worker-error.util';
 import { millisecondsBetween } from '../../common/utils/time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { Machine } from '../../machine/entities/machine.entity';
@@ -50,6 +52,8 @@ const PLACEMENT_TIMEOUT_MS = PLACEMENT_TIMEOUT_HOURS * MILLISECONDS_PER_HOUR;
 const PLACEMENT_TIMEOUT_REASON =
 	'No machine became available to create the snapshot';
 const SNAPSHOT_BUILDER_SHAPE = { cpu: 2, memoryGiB: 4, diskGiB: 20 } as const;
+const SNAPSHOT_INTERNAL_ERROR_REASON =
+	'Snapshot creation failed because of an internal error';
 
 @Injectable()
 export class SnapshotLifecycleManager {
@@ -117,12 +121,36 @@ export class SnapshotLifecycleManager {
 					{ populate: ['buildInfo'] }
 				);
 				if (!snapshot) return;
+				const pending = snapshot.state === SnapshotState.PENDING;
 				try {
 					await this.advance(snapshot);
 				} catch (error) {
-					await this.fail(snapshot, SnapshotState.ERROR, errorMessage(error));
+					if (pending && this.retriesPending(snapshot, error)) {
+						this.logger.warn(
+							`Transient error starting snapshot ${snapshot.id}, retrying on the next sweep: ${errorMessage(error)}`
+						);
+						return;
+					}
+					this.logger.error(
+						`Snapshot ${snapshot.id} failed: ${errorMessage(error)}`
+					);
+					await this.fail(
+						snapshot,
+						pending && snapshot.buildInfo
+							? SnapshotState.BUILD_FAILED
+							: SnapshotState.ERROR,
+						sanitizeWorkerError(error, SNAPSHOT_INTERNAL_ERROR_REASON)
+					);
 				}
 			}
+		);
+	}
+
+	private retriesPending(snapshot: Snapshot, error: unknown): boolean {
+		return (
+			isRetryableWorkerError(error) &&
+			millisecondsBetween(snapshot.createdAt, new Date()) <=
+				PLACEMENT_TIMEOUT_MS
 		);
 	}
 
@@ -152,25 +180,13 @@ export class SnapshotLifecycleManager {
 			await this.awaitPlacement(snapshot);
 			return;
 		}
-		if (snapshot.buildInfo) {
-			if (!(await this.leavePending(snapshot, SnapshotState.BUILDING))) return;
-			try {
-				await this.publication.build(snapshot, machine);
-			} catch (error) {
-				await this.fail(
-					snapshot,
-					SnapshotState.BUILD_FAILED,
-					errorMessage(error)
-				);
-			}
-			return;
-		}
-		if (!(await this.leavePending(snapshot, SnapshotState.PULLING))) return;
-		if (snapshot.ref) {
-			await this.publication.publish(snapshot, machine);
-			return;
-		}
-		await this.publication.inspect(snapshot, machine);
+		const { state, dispatch } = await this.publication.prepareStart(
+			snapshot,
+			machine
+		);
+		await this.entityManager.transactional(async () => {
+			if (await this.leavePending(snapshot, state)) await dispatch();
+		});
 	}
 
 	private async awaitPlacement(snapshot: Snapshot): Promise<void> {

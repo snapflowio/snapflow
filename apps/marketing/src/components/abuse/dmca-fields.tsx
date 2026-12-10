@@ -8,7 +8,7 @@
  */
 
 import type { DmcaNotice } from '@snapflow/api-client';
-import { ABUSE_FORM_LIMITS } from '@/constants/abuse';
+import { ABUSE_INTAKE_LIMITS } from '@snapflow/schemas/abuse/constants/abuse-intake.constants';
 import {
 	CheckboxField,
 	FieldGroup,
@@ -46,21 +46,21 @@ export function DmcaFields() {
 				label="Copyrighted work"
 				name={DMCA_FIELD.copyrightedWork}
 				hint="Identify the work you own, or a representative list if there are several."
-				maxLength={ABUSE_FORM_LIMITS.TEXT}
+				maxLength={ABUSE_INTAKE_LIMITS.maximumTextLength}
 				required
 			/>
 			<TextAreaField
 				label="Infringing material"
 				name={DMCA_FIELD.infringingMaterial}
 				hint="Describe the material at the URL above so we can locate it."
-				maxLength={ABUSE_FORM_LIMITS.TEXT}
+				maxLength={ABUSE_INTAKE_LIMITS.maximumTextLength}
 				required
 			/>
 			<TextAreaField
 				label="Postal address"
 				name={DMCA_FIELD.address}
 				autoComplete="street-address"
-				maxLength={ABUSE_FORM_LIMITS.TEXT}
+				maxLength={ABUSE_INTAKE_LIMITS.maximumTextLength}
 				required
 			/>
 			<TextField
@@ -68,7 +68,7 @@ export function DmcaFields() {
 				name={DMCA_FIELD.phone}
 				type="tel"
 				autoComplete="tel"
-				maxLength={ABUSE_FORM_LIMITS.SHORT_TEXT}
+				maxLength={ABUSE_INTAKE_LIMITS.maximumNameLength}
 				required
 			/>
 			<CheckboxField name={DMCA_FIELD.goodFaithBelief} required>
@@ -86,7 +86,7 @@ export function DmcaFields() {
 				name={DMCA_FIELD.signature}
 				hint="Type your full legal name as your electronic signature."
 				autoComplete="name"
-				maxLength={ABUSE_FORM_LIMITS.SHORT_TEXT}
+				maxLength={ABUSE_INTAKE_LIMITS.maximumSignatureLength}
 				required
 			/>
 		</FieldGroup>

@@ -26,7 +26,10 @@ import {
 	SETTLEMENT_PUBLIC_CLIENT,
 	SETTLEMENT_RELAYER_WALLET,
 } from '../../../constants/settlement.constants';
-import { SettlementAlertKind } from '../../../constants/settlement-alert.constants';
+import {
+	SETTLEMENT_ALERT,
+	SettlementAlertKind,
+} from '../../../constants/settlement-alert.constants';
 import { SettlementTransaction } from '../../../entities/settlement-transaction.entity';
 import { SettlementTransactionStatus } from '../../../enums/settlement-transaction-status.enum';
 import type { RelayerWallet } from '../../../providers/relayer-wallet.provider';
@@ -36,6 +39,13 @@ import {
 	replacementFees,
 } from '../../../utils/escrow/relayer-fee-bump.util';
 import { pointSettlementTransactionAt } from '../../../utils/escrow/settlement-transaction-hash.util';
+
+function relayerNonceSubject({
+	relayerAddress,
+	nonce,
+}: Pick<SettlementTransaction, 'relayerAddress' | 'nonce'>): string {
+	return `${relayerAddress}${SETTLEMENT_ALERT.SUBJECT_SEPARATOR}${nonce}`;
+}
 
 @Injectable()
 export class RelayerRepricingService {
@@ -62,7 +72,8 @@ export class RelayerRepricingService {
 		) {
 			await this.alerts.raise(
 				SettlementAlertKind.RELAYER_ROTATED_TRANSACTION_STUCK,
-				`Relayer ${transaction.kind} transaction ${transaction.transactionHash} with nonce ${transaction.nonce} was signed by the previous relayer ${transaction.relayerAddress} and is stuck. Replace or cancel nonce ${transaction.nonce} with that key.`
+				`Relayer ${transaction.kind} transaction ${transaction.transactionHash} with nonce ${transaction.nonce} was signed by the previous relayer ${transaction.relayerAddress} and is stuck. Replace or cancel nonce ${transaction.nonce} with that key.`,
+				relayerNonceSubject(transaction)
 			);
 			return null;
 		}
@@ -131,7 +142,8 @@ export class RelayerRepricingService {
 		if (fees.maxFeePerGas <= cap) return false;
 		await this.alerts.raise(
 			SettlementAlertKind.RELAYER_FEE_CAP_REACHED,
-			`Relayer ${transaction.kind} transaction ${transaction.transactionHash} with nonce ${transaction.nonce} is stuck and repricing it needs ${formatGwei(fees.maxFeePerGas)} gwei, above the ${formatGwei(cap)} gwei cap. Replace or cancel nonce ${transaction.nonce} by hand.`
+			`Relayer ${transaction.kind} transaction ${transaction.transactionHash} with nonce ${transaction.nonce} is stuck and repricing it needs ${formatGwei(fees.maxFeePerGas)} gwei, above the ${formatGwei(cap)} gwei cap. Replace or cancel nonce ${transaction.nonce} by hand.`,
+			relayerNonceSubject(transaction)
 		);
 		return true;
 	}

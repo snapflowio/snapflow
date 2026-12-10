@@ -52,7 +52,10 @@ import {
 	presetDisabledReason,
 } from '#lib/features/billing/lib/escrow-amount.ts';
 import { ESCROW_HOLDS_NOTE } from '#lib/features/billing/lib/escrow-terms.ts';
-import { PendingDepositState } from '#lib/features/billing/lib/pending-escrow.ts';
+import {
+	PendingDepositState,
+	sameHash,
+} from '#lib/features/billing/lib/pending-escrow.ts';
 import type { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import { EscrowDeposit } from '#lib/features/billing/state/escrow-deposit.svelte.ts';
 import { FundingSigner } from '#lib/features/billing/state/funding-source.svelte.ts';
@@ -88,7 +91,7 @@ const deposit = new EscrowDeposit({
 			(row) =>
 				row.kind === 'deposit' &&
 				row.state !== PendingDepositState.Sent &&
-				row.transactionHash.toLowerCase() === hash.toLowerCase()
+				sameHash(row.transactionHash, hash)
 		),
 });
 let from = $state<FundingFrom>(FundingFrom.Exchange);

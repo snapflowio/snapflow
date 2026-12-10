@@ -51,6 +51,12 @@ type ReservationRejection =
 
 type ReservationRejectionLogLevel = Extract<LogLevel, 'debug' | 'warn'>;
 
+interface ReservationAttemptOptions {
+	expectedPriceCardId?: string;
+	rejectionLogLevel?: ReservationRejectionLogLevel;
+	rejectPriceAboveMaximum?: boolean;
+}
+
 export interface ReservedMachine {
 	machine: Machine;
 	locality: PlacementLocality;
@@ -150,27 +156,16 @@ export class MachineReservationService {
 		coLockedMachineIds: readonly string[] = [],
 		rejectionLogLevel: ReservationRejectionLogLevel = 'debug'
 	): Promise<ReservedMachine | null> {
-		try {
-			const outcome = await this.attempt(
-				manager,
-				machineId,
-				params,
-				coLockedMachineIds,
-				undefined,
-				rejectionLogLevel
-			);
-			if (!(outcome instanceof ReservationRejectedError)) return outcome;
-			if (outcome.restriction) throw outcome.restriction;
-			return null;
-		} catch (error) {
-			if (!(error instanceof PriceAboveMaximumError)) throw error;
-			this.logRejection(
-				rejectionLogLevel,
-				machineId,
-				RESERVATION_REJECTION.PRICE_ABOVE_MAXIMUM
-			);
-			return null;
-		}
+		const outcome = await this.attempt(
+			manager,
+			machineId,
+			params,
+			coLockedMachineIds,
+			{ rejectionLogLevel }
+		);
+		if (!(outcome instanceof ReservationRejectedError)) return outcome;
+		if (outcome.restriction) throw outcome.restriction;
+		return null;
 	}
 
 	private logRejection(
@@ -196,7 +191,7 @@ export class MachineReservationService {
 				machineId,
 				params,
 				coLockedMachineIds,
-				expectedPriceCardId
+				{ expectedPriceCardId, rejectPriceAboveMaximum: false }
 			);
 			if (!(outcome instanceof ReservationRejectedError)) return outcome;
 			if (outcome.restriction) throw outcome.restriction;
@@ -229,8 +224,11 @@ export class MachineReservationService {
 		machineId: string,
 		params: CustomerMachineParams,
 		coLockedMachineIds: readonly string[],
-		expectedPriceCardId?: string,
-		rejectionLogLevel: ReservationRejectionLogLevel = 'debug'
+		{
+			expectedPriceCardId,
+			rejectionLogLevel = 'debug',
+			rejectPriceAboveMaximum = true,
+		}: ReservationAttemptOptions = {}
 	): Promise<ReservedMachine | ReservationRejectedError> {
 		if (!manager.isInTransaction()) {
 			throw new Error(
@@ -250,9 +248,15 @@ export class MachineReservationService {
 				{ propagation: TransactionPropagation.NESTED, clear: true }
 			);
 		} catch (error) {
-			if (!(error instanceof ReservationRejectedError)) throw error;
-			this.logRejection(rejectionLogLevel, machineId, error.reason);
-			return error;
+			const rejection =
+				rejectPriceAboveMaximum && error instanceof PriceAboveMaximumError
+					? new ReservationRejectedError(
+							RESERVATION_REJECTION.PRICE_ABOVE_MAXIMUM
+						)
+					: error;
+			if (!(rejection instanceof ReservationRejectedError)) throw rejection;
+			this.logRejection(rejectionLogLevel, machineId, rejection.reason);
+			return rejection;
 		}
 	}
 

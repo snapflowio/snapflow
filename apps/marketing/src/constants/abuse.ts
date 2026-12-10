@@ -29,16 +29,7 @@ export const ANONYMOUS_CATEGORIES: ReadonlySet<AbuseReportCategory> = new Set([
 
 export const API_BASE_PATH = '/api';
 
-export const ABUSE_REPORT_VERIFICATION_ACTION = 'abuse-report';
-
 export const ABUSE_URL_QUERY_PARAMETER = 'url';
-
-export const ABUSE_FORM_LIMITS = {
-	URL: 2_048,
-	TEXT: 10_000,
-	SHORT_TEXT: 200,
-	EMAIL: 320,
-} as const;
 
 export const ABUSE_FORM_MESSAGE = {
 	VERIFICATION_PENDING:

@@ -22,15 +22,23 @@ import { SandboxRepository } from '../../repositories/sandbox.repository';
 const NO_CAPACITY_REASON =
 	'No machine matching the request became available; create the sandbox again or relax its placement';
 
-export function startOriginDesiredState(
-	sandbox: Pick<
-		Sandbox,
-		'pending' | 'desiredState' | 'state' | 'pausedForPayment'
-	>
-): SandboxDesiredState | undefined {
-	return sandbox.pending &&
+type StartIntent = Pick<
+	Sandbox,
+	'pending' | 'desiredState' | 'state' | 'pausedForPayment'
+>;
+
+function startRequested(sandbox: StartIntent): boolean {
+	return (
+		sandbox.pending === true &&
 		!sandbox.pausedForPayment &&
 		sandbox.desiredState === SandboxDesiredState.STARTED
+	);
+}
+
+export function startOriginDesiredState(
+	sandbox: StartIntent
+): SandboxDesiredState | undefined {
+	return startRequested(sandbox)
 		? START_ORIGIN_DESIRED_STATES.get(sandbox.state)
 		: undefined;
 }
@@ -57,13 +65,7 @@ export class SandboxStartWaitService {
 			return;
 		}
 		if (!startOriginDesiredState(sandbox)) {
-			await this.sandboxRepository.updateWhere(sandbox.id, {
-				updateData: { startWaitUntil: null },
-				whereCondition: {
-					state: sandbox.state,
-					startWaitUntil: sandbox.startWaitUntil,
-				},
-			});
+			if (!startRequested(sandbox)) await this.clear(sandbox);
 			return;
 		}
 		if (sandbox.startWaitUntil && sandbox.startWaitUntil > now) return;
@@ -71,6 +73,21 @@ export class SandboxStartWaitService {
 			this.logger.log(
 				`Withdrew the start of sandbox ${sandbox.id}: it did not leave ${sandbox.state} before its wait ended`
 			);
+		}
+	}
+
+	private async clear(sandbox: Sandbox): Promise<void> {
+		try {
+			await this.sandboxRepository.updateWhere(sandbox.id, {
+				updateData: { startWaitUntil: null },
+				whereCondition: {
+					state: sandbox.state,
+					startWaitUntil: sandbox.startWaitUntil,
+				},
+			});
+		} catch (error) {
+			if (error instanceof SandboxConflictException) return;
+			throw error;
 		}
 	}
 

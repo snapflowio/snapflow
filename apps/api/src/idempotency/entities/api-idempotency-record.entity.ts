@@ -18,6 +18,7 @@ import {
 	PLATFORM_PRINCIPAL_TYPE,
 	type PlatformPrincipalType,
 } from '../../common/types/platform-principal.types';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import {
 	IDEMPOTENCY_LIMITS,
 	IDEMPOTENCY_STATE,
@@ -30,12 +31,8 @@ export interface IdempotencyTerminalProblem {
 	status: number;
 }
 
-const idempotencyPrincipalTypes = Object.values(PLATFORM_PRINCIPAL_TYPE)
-	.map((principalType) => `'${principalType}'`)
-	.join(', ');
-const idempotencyStates = Object.values(IDEMPOTENCY_STATE)
-	.map((state) => `'${state}'`)
-	.join(', ');
+const idempotencyPrincipalTypes = sqlValueList(PLATFORM_PRINCIPAL_TYPE);
+const idempotencyStates = sqlValueList(IDEMPOTENCY_STATE);
 
 @Entity({ tableName: 'api_idempotency_record' })
 @Index({

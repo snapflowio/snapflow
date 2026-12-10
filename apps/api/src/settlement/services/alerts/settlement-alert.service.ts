@@ -27,15 +27,26 @@ export class SettlementAlertService {
 		private readonly locks: RedisLockProvider
 	) {}
 
-	async raise(kind: SettlementAlertKind, message: string): Promise<void> {
+	async raise(
+		kind: SettlementAlertKind,
+		message: string,
+		subject?: string
+	): Promise<void> {
 		this.logger.error(message);
 		const alertmanagerUrl = this.config.get('settlement.alertmanagerUrl');
 		if (!alertmanagerUrl) return;
-		const key = `${SETTLEMENT_ALERT.CLAIM_KEY_PREFIX}${kind}`;
+		const key =
+			subject === undefined
+				? `${SETTLEMENT_ALERT.CLAIM_KEY_PREFIX}${kind}`
+				: `${SETTLEMENT_ALERT.CLAIM_KEY_PREFIX}${kind}${SETTLEMENT_ALERT.SUBJECT_SEPARATOR}${subject}`;
 		if (!(await this.locks.claim(key, SETTLEMENT_ALERT.REPEAT_SECONDS))) {
 			return;
 		}
-		if (!(await this.posted(alertmanagerUrl, kind, message))) {
+		const labels: Readonly<Record<string, string>> =
+			subject === undefined
+				? {}
+				: { [SETTLEMENT_ALERT.ALERT_ID_LABEL]: subject };
+		if (!(await this.posted(alertmanagerUrl, kind, message, labels))) {
 			await this.locks.releaseClaim(key);
 		}
 	}

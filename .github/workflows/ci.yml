@@ -18,6 +18,10 @@ env:
   CI: true
   MOON_TOOLCHAIN_FORCE_GLOBALS: true
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   changes:
     name: Select suites

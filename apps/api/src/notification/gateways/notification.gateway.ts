@@ -32,12 +32,14 @@ import {
 	Socket,
 } from 'socket.io';
 import { AuthAddonService } from '../../auth/services/auth-addon.service';
+import { OrganizationAccessService } from '../../auth/services/organization-access.service';
 import { assertOrganizationContext } from '../../auth/utils/organization-context.util';
 import { COMMON_ERROR_MESSAGES } from '../../common/constants/api-error-code.constants';
 import { CommonErrorCode } from '../../common/enums/common-error-code.enum';
 import {
 	AUTH_CREDENTIAL_TYPES,
 	isOrganizationAuthContext,
+	type OrganizationAuthContext,
 } from '../../common/types/organization-auth-context.types';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import {
@@ -50,7 +52,11 @@ import {
 } from '../../infra/rate-limit/services/failed-authentication-limiter.service';
 import { OrganizationEvents } from '../../organization/constants/organization-events.constants';
 import type { OrganizationActiveChangedEvent } from '../../organization/events/organization-active-changed.event';
-import { NOTIFICATION_LIMITS } from '../constants/notification.constants';
+import { permissionPairs } from '../../organization/utils/organization-permissions.util';
+import {
+	NOTIFICATION_LIMITS,
+	REALTIME_RESOURCE_READ_PERMISSIONS,
+} from '../constants/notification.constants';
 import {
 	NotificationConnectionLimitError,
 	NotificationConnectionsService,
@@ -64,28 +70,36 @@ import {
 	type NotificationCredential,
 	NotificationEmitter,
 	organizationRoom,
+	resourceRoom,
 	userRoom,
 } from './notification-emitter.abstract';
 
-interface NotificationAuthorization {
+interface NotificationSocketData {
 	userId: string;
-	organizationId: string;
 	credential: NotificationCredential;
-}
-
-interface NotificationSocketData
-	extends Omit<NotificationAuthorization, 'organizationId'> {
 	releaseConnection: () => void;
 	stopRevalidation: () => void;
 }
 
+interface NotificationAuthorization {
+	context: OrganizationAuthContext;
+	organizationRooms: string[];
+}
+
 const ENGINE_OPEN_STATE = 'open';
+const REALTIME_READ_PERMISSIONS = permissionPairs(
+	REALTIME_RESOURCE_READ_PERMISSIONS
+);
 
 type NotificationSocket = Socket<never, never, never, NotificationSocketData>;
-type OrganizationRoomMember = Pick<
-	RemoteSocket<never, NotificationSocketData>,
-	'rooms' | 'join' | 'leave'
->;
+type NotificationHandshake = NotificationSocket['handshake'];
+interface AuthorizedSocket
+	extends Pick<
+		RemoteSocket<never, NotificationSocketData>,
+		'rooms' | 'join' | 'leave' | 'handshake' | 'data'
+	> {
+	disconnect(close: boolean): unknown;
+}
 
 @WebSocketGateway({
 	path: '/api/realtime/',
@@ -106,6 +120,7 @@ export class NotificationGateway
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly authAddonService: AuthAddonService,
+		private readonly organizationAccess: OrganizationAccessService,
 		private readonly configService: TypedConfigService,
 		private readonly connections: NotificationConnectionsService,
 		private readonly notificationRedis: NotificationRedisService,
@@ -140,34 +155,40 @@ export class NotificationGateway
 		let releaseConnection: (() => void) | undefined;
 		let stopRevalidation: (() => void) | undefined;
 		try {
-			const authorization = await this.withRequestContext(() =>
-				this.failedAuthentication.guardAddress(
-					proxyAddr(socket.request, this.trustedProxy),
-					() => this.authorize(socket),
-					presentedCredential(socket.request.headers, handshakeToken(socket))
+			const { context, organizationRooms } = await this.withRequestContext(() =>
+				this.authorizeRooms(() =>
+					this.failedAuthentication.guardAddress(
+						proxyAddr(socket.request, this.trustedProxy),
+						() => this.authorize(socket.handshake),
+						presentedCredential(
+							socket.request.headers,
+							handshakeToken(socket.handshake)
+						)
+					)
 				)
 			);
 			if (socket.conn.readyState !== ENGINE_OPEN_STATE) return;
-			if (authorization.credential.type === AUTH_CREDENTIAL_TYPES.SESSION) {
+			if (context.credential.type === AUTH_CREDENTIAL_TYPES.SESSION) {
 				assertOrganizationContext(
 					socket.handshake.auth[ORGANIZATION_CONTEXT_HEADER],
-					authorization.organizationId
+					context.organizationId
 				);
 			}
-			releaseConnection = this.connections.acquire(authorization.userId);
-			stopRevalidation = this.startRevalidation(socket, authorization);
+			releaseConnection = this.connections.acquire(context.userId);
+			stopRevalidation = this.startRevalidation(socket);
+			const credential = notificationCredential(context);
 			socket.data = {
-				userId: authorization.userId,
-				credential: authorization.credential,
+				userId: context.userId,
+				credential,
 				releaseConnection,
 				stopRevalidation,
 			};
 			socket.conn.once('close', releaseConnection);
 			socket.conn.once('close', stopRevalidation);
 			await socket.join([
-				userRoom(authorization.userId),
-				credentialRoom(authorization.credential),
-				...organizationRooms(authorization),
+				userRoom(context.userId),
+				credentialRoom(credential),
+				...organizationRooms,
 			]);
 		} catch (error) {
 			stopRevalidation?.();
@@ -193,31 +214,52 @@ export class NotificationGateway
 			)
 			.fetchSockets();
 		for (const socket of sockets) {
-			moveToOrganization(socket, event);
+			await this.reauthorize(socket);
 		}
 	}
 
-	private async authorize(
-		socket: NotificationSocket
+	private async authorizeRooms(
+		authorize: () => Promise<OrganizationAuthContext>
 	): Promise<NotificationAuthorization> {
-		const token = handshakeToken(socket);
+		const context = await authorize();
+		const granted = await this.organizationAccess.grantedToContext(
+			context,
+			REALTIME_READ_PERMISSIONS
+		);
+		const resources = new Set(granted.map(({ resource }) => resource));
+		return {
+			context,
+			organizationRooms: [
+				organizationRoom(context.organizationId),
+				memberRoom(context.organizationId, context.userId),
+				...[...resources].map((resource) =>
+					resourceRoom(context.organizationId, resource)
+				),
+			],
+		};
+	}
+
+	private async authorize(
+		handshake: NotificationHandshake
+	): Promise<OrganizationAuthContext> {
+		const token = handshakeToken(handshake);
 
 		if (token) {
 			const user = await this.authAddonService.authenticateApiKeyToken(token);
 			if (!isOrganizationAuthContext(user)) throw new UnauthorizedException();
-			return toAuthorization(user);
+			return user;
 		}
 
-		this.assertTrustedOrigin(socket);
+		this.assertTrustedOrigin(handshake);
 		const session = await this.authAddonService.getSessionAuthContext(
-			socket.request.headers
+			handshake.headers
 		);
 		if (!session) throw new UnauthorizedException();
-		return toAuthorization(session.user);
+		return session.user;
 	}
 
-	private assertTrustedOrigin(socket: NotificationSocket): void {
-		const origin = socket.handshake.headers.origin;
+	private assertTrustedOrigin(handshake: NotificationHandshake): void {
+		const origin = handshake.headers.origin;
 		const trustedOrigins = new Set(
 			this.configService.get('trustedBrowserOrigins')
 		);
@@ -225,10 +267,7 @@ export class NotificationGateway
 			throw new UnauthorizedException();
 	}
 
-	private startRevalidation(
-		socket: NotificationSocket,
-		authorization: NotificationAuthorization
-	): () => void {
+	private startRevalidation(socket: NotificationSocket): () => void {
 		let revalidating = false;
 		const timer = setInterval(() => {
 			if (!socket.connected) {
@@ -237,31 +276,39 @@ export class NotificationGateway
 			}
 			if (revalidating) return;
 			revalidating = true;
-			void this.withRequestContext(() => this.authorize(socket))
-				.then((current) => {
-					if (
-						current.userId !== authorization.userId ||
-						current.credential.type !== authorization.credential.type ||
-						current.credential.id !== authorization.credential.id
-					) {
-						socket.disconnect(true);
-						return;
-					}
-					moveToOrganization(socket, current);
-				})
-				.catch((error: unknown) => {
-					this.logger.warn(
-						`WebSocket authorization revalidation failed for ${socket.id}`,
-						error
-					);
-					socket.disconnect(true);
-				})
-				.finally(() => {
-					revalidating = false;
-				});
+			void this.reauthorize(socket).finally(() => {
+				revalidating = false;
+			});
 		}, NOTIFICATION_LIMITS.authorizationRevalidationMilliseconds);
 		timer.unref();
 		return () => clearInterval(timer);
+	}
+
+	private async reauthorize(socket: AuthorizedSocket): Promise<void> {
+		try {
+			const { context, organizationRooms } = await this.withRequestContext(() =>
+				this.authorizeRooms(() => this.authorize(socket.handshake))
+			);
+			if (!sameIdentity(context, socket.data)) {
+				socket.disconnect(true);
+				return;
+			}
+			for (const room of [...socket.rooms]) {
+				if (
+					isOrganizationScopedRoom(room) &&
+					!organizationRooms.includes(room)
+				) {
+					socket.leave(room);
+				}
+			}
+			socket.join(organizationRooms);
+		} catch (error) {
+			this.logger.warn(
+				`WebSocket authorization revalidation failed for ${socket.data.userId}`,
+				error
+			);
+			socket.disconnect(true);
+		}
 	}
 
 	private withRequestContext<T>(work: () => Promise<T>): Promise<T> {
@@ -269,41 +316,26 @@ export class NotificationGateway
 	}
 }
 
-function toAuthorization({
-	userId,
-	organizationId,
+function notificationCredential({
 	credential,
-}: NotificationAuthorization): NotificationAuthorization {
-	return {
-		userId,
-		organizationId,
-		credential: { type: credential.type, id: credential.id },
-	};
+}: OrganizationAuthContext): NotificationCredential {
+	return { type: credential.type, id: credential.id };
 }
 
-function moveToOrganization(
-	socket: OrganizationRoomMember,
-	target: Pick<NotificationAuthorization, 'organizationId' | 'userId'>
-): void {
-	const rooms = organizationRooms(target);
-	for (const room of [...socket.rooms]) {
-		if (isOrganizationScopedRoom(room) && !rooms.includes(room)) {
-			socket.leave(room);
-		}
-	}
-	socket.join(rooms);
+function sameIdentity(
+	context: OrganizationAuthContext,
+	data: Pick<NotificationSocketData, 'userId' | 'credential'>
+): boolean {
+	return (
+		context.userId === data.userId &&
+		context.credential.type === data.credential.type &&
+		context.credential.id === data.credential.id
+	);
 }
 
-function organizationRooms({
-	organizationId,
-	userId,
-}: Pick<NotificationAuthorization, 'organizationId' | 'userId'>): string[] {
-	return [organizationRoom(organizationId), memberRoom(organizationId, userId)];
-}
-
-function handshakeToken(socket: NotificationSocket): string {
-	return typeof socket.handshake.auth.token === 'string'
-		? socket.handshake.auth.token.trim()
+function handshakeToken(handshake: NotificationHandshake): string {
+	return typeof handshake.auth.token === 'string'
+		? handshake.auth.token.trim()
 		: '';
 }
 

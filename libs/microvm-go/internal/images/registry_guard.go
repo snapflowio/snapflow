@@ -42,6 +42,8 @@ type RegistryGuard struct {
 	trusted []string
 	mu      sync.RWMutex
 	denied  []netip.Addr
+	pool    *http.Transport
+	watched http.RoundTripper
 }
 
 func NewRegistryGuard(trustedHosts ...string) *RegistryGuard {
@@ -51,13 +53,17 @@ func NewRegistryGuard(trustedHosts ...string) *RegistryGuard {
 			trusted = append(trusted, host)
 		}
 	}
-	return &RegistryGuard{trusted: trusted}
+	guard := &RegistryGuard{trusted: trusted}
+	guard.pool = guard.newPool()
+	guard.watched = stallwatch.Transport(guard.pool)
+	return guard
 }
 
 func (g *RegistryGuard) Deny(addresses []netip.Addr) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.denied = slices.Clone(addresses)
+	g.pool.CloseIdleConnections()
 }
 
 func (g *RegistryGuard) trusts(address string) bool {
@@ -102,6 +108,10 @@ func (g *RegistryGuard) control(_, address string, _ syscall.RawConn) error {
 }
 
 func (g *RegistryGuard) transport() http.RoundTripper {
+	return g.watched
+}
+
+func (g *RegistryGuard) newPool() *http.Transport {
 	transport := &http.Transport{Proxy: http.ProxyFromEnvironment}
 	if base, ok := remote.DefaultTransport.(*http.Transport); ok {
 		transport = base.Clone()
@@ -114,5 +124,5 @@ func (g *RegistryGuard) transport() http.RoundTripper {
 		}
 		return guarded.DialContext(ctx, network, address)
 	}
-	return stallwatch.Transport(transport)
+	return transport
 }

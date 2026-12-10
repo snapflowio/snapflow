@@ -84,7 +84,24 @@ export function previewCapturePayload(
 	return { kind: AbuseEvidenceKind.PREVIEW_CAPTURE, url, ...capture };
 }
 
+export type SandboxSnapshotPayload = ReturnType<typeof sandboxSnapshotPayload>;
+
 export type AbuseEvidencePayload =
-	| ReturnType<typeof sandboxSnapshotPayload>
+	| SandboxSnapshotPayload
 	| ReturnType<typeof connectionRecordsPayload>
 	| ReturnType<typeof previewCapturePayload>;
+
+export function evidenceIdsWithPayload(
+	evidence: readonly { id: string; kind: AbuseEvidenceKind }[]
+): string[] {
+	const latest = new Map<AbuseEvidenceKind, string>();
+	const shown: string[] = [];
+	for (const item of evidence) {
+		if (item.kind === AbuseEvidenceKind.CONNECTION_RECORDS) {
+			shown.push(item.id);
+		} else {
+			latest.set(item.kind, item.id);
+		}
+	}
+	return [...shown, ...latest.values()];
+}

@@ -19,6 +19,7 @@ import {
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import type { TraceContext } from '../../common/types/trace-context.types';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import type { JobResult } from '../../machine/dto/contract/job-result.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { JOB_DEFAULT_MAX_ATTEMPTS } from '../constants/job-execution.constants';
@@ -29,10 +30,6 @@ import { BACKUP_JOB_TYPES, JobType } from '../enums/job-type.enum';
 import { ResourceType } from '../enums/resource-type.enum';
 import type { JobRegistrySources } from '../schemas/job-registry-sources.schema';
 import type { StoredJobPayload } from '../types/stored-job-payload.types';
-
-const BACKUP_JOB_TYPE_LIST = BACKUP_JOB_TYPES.map((type) => `'${type}'`).join(
-	', '
-);
 
 @Entity({ tableName: 'job' })
 @Index({
@@ -56,12 +53,12 @@ const BACKUP_JOB_TYPE_LIST = BACKUP_JOB_TYPES.map((type) => `'${type}'`).join(
 @Unique({
 	name: 'IDX_UNIQUE_INCOMPLETE_JOB',
 	properties: ['resourceType', 'resourceId', 'machineId'],
-	where: `"completedAt" is null and "type" not in (${BACKUP_JOB_TYPE_LIST})`,
+	where: `"completedAt" is null and "type" not in (${sqlValueList(BACKUP_JOB_TYPES)})`,
 })
 @Unique({
 	name: 'IDX_UNIQUE_INCOMPLETE_BACKUP_JOB',
 	properties: ['resourceType', 'resourceId', 'machineId'],
-	where: `"completedAt" is null and "type" in (${BACKUP_JOB_TYPE_LIST})`,
+	where: `"completedAt" is null and "type" in (${sqlValueList(BACKUP_JOB_TYPES)})`,
 })
 @Check({
 	name: 'CHK_job_attempt_bounds',

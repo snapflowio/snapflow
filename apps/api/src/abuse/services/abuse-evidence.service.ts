@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { LockMode, QueryOrder } from '@mikro-orm/core';
+import { type FilterQuery, LockMode, QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
@@ -30,10 +30,12 @@ import { AbuseEvidence } from '../entities/abuse-evidence.entity';
 import { AbuseReport } from '../entities/abuse-report.entity';
 import { SandboxConnectionRecord } from '../entities/sandbox-connection-record.entity';
 import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
+import { AbuseEvidenceKind } from '../enums/abuse-evidence-kind.enum';
 import {
 	type AbuseEvidencePayload,
 	connectionRecordsPayload,
 	previewCapturePayload,
+	type SandboxSnapshotPayload,
 	sandboxSnapshotPayload,
 } from '../utils/abuse-evidence.util';
 
@@ -90,10 +92,51 @@ export class AbuseEvidenceService {
 				? ABUSE_EVIDENCE_RETENTION.restrictedSeconds
 				: ABUSE_EVIDENCE_RETENTION.standardSeconds
 		);
-		const payloads: AbuseEvidencePayload[] = [
-			await this.sandboxSnapshot(manager, sandboxId),
-			await this.connectionRecords(manager, sandboxId, now),
-		].filter((payload) => payload !== null);
+		const sameCase = { abuseCaseId: caseId, restricted: options.restricted };
+		const newestFirst = { orderBy: { createdAt: QueryOrder.DESC } } as const;
+		const [previousSnapshot, previousConnections] = await Promise.all([
+			manager.findOne(
+				AbuseEvidence,
+				{ ...sameCase, kind: AbuseEvidenceKind.SANDBOX_SNAPSHOT },
+				{ ...newestFirst, fields: ['id', 'payload'] }
+			),
+			manager.findOne(
+				AbuseEvidence,
+				{ ...sameCase, kind: AbuseEvidenceKind.CONNECTION_RECORDS },
+				{ ...newestFirst, fields: ['createdAt'] }
+			),
+		]);
+		const snapshot = await this.sandboxSnapshot(manager, sandboxId);
+		const connections = await this.connectionRecords(
+			manager,
+			sandboxId,
+			now,
+			previousConnections?.createdAt ?? null
+		);
+		const payloads: AbuseEvidencePayload[] = [];
+		if (
+			snapshot &&
+			previousSnapshot &&
+			sameSandboxSnapshot(previousSnapshot.payload, snapshot)
+		) {
+			await this.extendRetention(
+				manager,
+				{ id: previousSnapshot.id },
+				retainUntil
+			);
+		} else if (snapshot) {
+			payloads.push(snapshot);
+		}
+		if (previousConnections) {
+			await this.extendRetention(
+				manager,
+				{ ...sameCase, kind: AbuseEvidenceKind.CONNECTION_RECORDS },
+				retainUntil
+			);
+		}
+		if (connections.records.length > 0 || !previousConnections) {
+			payloads.push(connections);
+		}
 		if (options.previewUrl && !options.restricted) {
 			payloads.push(await capturePreview(options.previewUrl));
 		}
@@ -142,18 +185,35 @@ export class AbuseEvidenceService {
 		return sandboxSnapshotPayload(sandbox, organization, machine);
 	}
 
+	private async extendRetention(
+		manager: EntityManager,
+		where: FilterQuery<AbuseEvidence>,
+		retainUntil: Date
+	): Promise<void> {
+		await manager.nativeUpdate(
+			AbuseEvidence,
+			{ $and: [where, { retainUntil: { $lt: retainUntil } }] },
+			{ retainUntil }
+		);
+	}
+
 	private async connectionRecords(
 		manager: EntityManager,
 		sandboxId: string,
-		now: Date
+		now: Date,
+		capturedAt: Date | null
 	) {
+		const lookback = addSeconds(now, -CONNECTION_EVIDENCE_LOOKBACK_SECONDS);
+		const uncaptured = capturedAt
+			? addSeconds(capturedAt, -CONNECTION_RECORDS.bucketSeconds)
+			: lookback;
 		const records = await manager.find(
 			SandboxConnectionRecord,
 			{
 				workloadId: sandboxId,
 				workloadKind: ConnectionWorkloadKind.SANDBOX,
 				lastSeenAt: {
-					$gte: addSeconds(now, -CONNECTION_EVIDENCE_LOOKBACK_SECONDS),
+					$gte: new Date(Math.max(uncaptured.getTime(), lookback.getTime())),
 				},
 			},
 			{
@@ -167,6 +227,18 @@ export class AbuseEvidenceService {
 			truncated
 		);
 	}
+}
+
+function sameSandboxSnapshot(
+	previous: AbuseEvidencePayload,
+	current: SandboxSnapshotPayload
+): boolean {
+	return (
+		previous.kind === AbuseEvidenceKind.SANDBOX_SNAPSHOT &&
+		previous.sandbox.state === current.sandbox.state &&
+		previous.sandbox.snapshot === current.sandbox.snapshot &&
+		(previous.machine?.id ?? null) === (current.machine?.id ?? null)
+	);
 }
 
 async function capturePreview(url: string) {

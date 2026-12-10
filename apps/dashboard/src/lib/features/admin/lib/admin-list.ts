@@ -19,8 +19,6 @@ import type {
 import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
 
-export const ADMIN_SEARCH_DEBOUNCE_MILLISECONDS = 300;
-
 const SORT_DIRECTIONS = ['asc', 'desc'] as const;
 const DEFAULT_SORT_DIRECTION = 'desc';
 

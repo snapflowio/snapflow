@@ -29,12 +29,31 @@ export function parseWholeNumber(
 
 export const PERCENT_SCALE = 100;
 export const BASIS_POINTS_PER_PERCENT = 100;
+export const MAXIMUM_PERCENT_FRACTION_DIGITS = 2;
+export const MAXIMUM_PERCENT_BASIS_POINTS =
+	PERCENT_SCALE * BASIS_POINTS_PER_PERCENT;
+
+const PERCENT_INPUT_PATTERN = new RegExp(
+	`^\\d+(\\.\\d{1,${MAXIMUM_PERCENT_FRACTION_DIGITS}})?$`
+);
+
+export function parsePercentBasisPoints(
+	text: string,
+	minimumBasisPoints = 0,
+	maximumBasisPoints = MAXIMUM_PERCENT_BASIS_POINTS
+): number | null {
+	const trimmed = text.trim();
+	if (!PERCENT_INPUT_PATTERN.test(trimmed)) return null;
+	const basisPoints = Math.round(Number(trimmed) * BASIS_POINTS_PER_PERCENT);
+	return basisPoints >= minimumBasisPoints && basisPoints <= maximumBasisPoints
+		? basisPoints
+		: null;
+}
 
 const BYTES_PER_KIBIBYTE = 1024;
 export const BYTES_PER_MEBIBYTE = BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
 export const BYTES_PER_GIBIBYTE = BYTES_PER_MEBIBYTE * BYTES_PER_KIBIBYTE;
 
-const MAXIMUM_PERCENT_FRACTION_DIGITS = 2;
 const BYTE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB'] as const;
 const WHOLE_BYTE_VALUE_THRESHOLD = 10;
 const SMALL_BYTE_VALUE_FRACTION_DIGITS = 1;

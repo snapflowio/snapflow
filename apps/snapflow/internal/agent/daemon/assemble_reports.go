@@ -13,9 +13,13 @@ import (
 )
 
 func (daemon *Daemon) prepareMachineReports(ready *foundation, prepared *services) error {
-	prepared.machineReports = machinereport.New(machinereport.Dependencies{
+	machineReports, err := machinereport.New(machinereport.Dependencies{
 		Client: daemon.client, Store: ready.database, Config: daemon.cfg,
 	})
+	if err != nil {
+		return err
+	}
+	prepared.machineReports = machineReports
 	monitor, err := abuse.NewMonitor(prepared.runtime, prepared.localRuntimes, daemon.client)
 	if err != nil {
 		return err

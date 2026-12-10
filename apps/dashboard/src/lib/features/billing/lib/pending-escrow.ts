@@ -145,7 +145,7 @@ const DEPOSIT_STAGE_STATES = {
 	[PendingDepositStage.Finalizing]: PendingDepositState.Finalizing,
 } as const satisfies Record<PendingDepositStage, PendingDepositState>;
 
-function sameHash(left: string, right: string): boolean {
+export function sameHash(left: string, right: string): boolean {
 	return left.toLowerCase() === right.toLowerCase();
 }
 

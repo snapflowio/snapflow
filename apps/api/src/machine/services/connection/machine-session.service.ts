@@ -61,13 +61,22 @@ export class MachineSessionService {
 		machineId: string,
 		request: Request
 	): Promise<MachineSessionDto> {
+		const verifiedKeyId = await this.machineProofService.verify(
+			request,
+			await this.entityManager.findOne(
+				Machine,
+				{ id: machineId },
+				{ disableIdentityMap: true }
+			)
+		);
 		return this.entityManager.transactional(
 			async (manager) => {
 				const machine = await lockMachineForUpdate(manager, machineId);
-				if (!machine) throw machineRemoved('The machine was removed');
+				if (machine?.identityKeyId !== verifiedKeyId) {
+					throw machineRemoved('The machine was removed');
+				}
 
 				const now = await databaseNow(manager);
-				await this.machineProofService.verify(request, machine);
 				this.machineLocation.locate(machine, request.ip);
 				await manager.nativeUpdate(
 					MachineSession,

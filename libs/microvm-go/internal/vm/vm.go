@@ -29,8 +29,8 @@ type VM struct {
 	spec     Spec
 }
 
-func (l *Launcher) Terminate(process cloudhypervisor.Process) error {
-	return cloudhypervisor.Terminate(l.logger, process, cloudhypervisor.TerminationGracePeriod)
+func (l *Launcher) Terminate(ctx context.Context, process cloudhypervisor.Process) error {
+	return cloudhypervisor.Terminate(ctx, l.logger, process, cloudhypervisor.TerminationGracePeriod)
 }
 
 func (v *VM) Stop(ctx context.Context, request microvm.StopRequest) error {
@@ -44,7 +44,7 @@ func (v *VM) Stop(ctx context.Context, request microvm.StopRequest) error {
 	if gracePeriod == 0 {
 		gracePeriod = cloudhypervisor.TerminationGracePeriod
 	}
-	if err := cloudhypervisor.Terminate(v.launcher.logger, process, gracePeriod); err != nil {
+	if err := cloudhypervisor.Terminate(ctx, v.launcher.logger, process, gracePeriod); err != nil {
 		return fmt.Errorf("terminate microvm process: %w", err)
 	}
 	v.removeProcessArtifacts(ctx)
@@ -74,7 +74,7 @@ func (v *VM) Process(ctx context.Context) cloudhypervisor.Process {
 }
 
 func (v *VM) Kill(ctx context.Context, process cloudhypervisor.Process) error {
-	if err := cloudhypervisor.Kill(v.launcher.logger, process); err != nil {
+	if err := cloudhypervisor.Kill(ctx, v.launcher.logger, process); err != nil {
 		return fmt.Errorf("kill microvm process: %w", err)
 	}
 	v.removeProcessArtifacts(ctx)

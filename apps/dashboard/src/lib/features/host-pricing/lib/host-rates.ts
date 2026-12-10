@@ -16,7 +16,11 @@ import type {
 } from '@snapflow/api-client';
 import { BPS_DENOMINATOR } from '@snapflow/contracts/escrow';
 import { INTERRUPTIBLE_PRICE } from '@snapflow/schemas/marketplace/constants/pricing.constants';
-import { BASIS_POINTS_PER_PERCENT } from '#lib/utils/format.ts';
+import {
+	BASIS_POINTS_PER_PERCENT,
+	MAXIMUM_PERCENT_FRACTION_DIGITS,
+	parsePercentBasisPoints,
+} from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 const BASIS_POINTS = BigInt(BPS_DENOMINATOR);
@@ -40,16 +44,11 @@ export const NO_GPU_RATE = '0';
 
 export const FAT_FINGER_MULTIPLIER = 3n;
 
-const PERCENT_FRACTION_DIGITS = 2;
-const PERCENT_INPUT_PATTERN = new RegExp(
-	`^\\d+(\\.\\d{1,${PERCENT_FRACTION_DIGITS}})?$`
-);
-
 export const DEFAULT_INTERRUPTIBLE_PERCENT = String(
 	INTERRUPTIBLE_PRICE.DEFAULT_BASIS_POINTS / BASIS_POINTS_PER_PERCENT
 );
 
-export const INTERRUPTIBLE_PERCENT_ERROR = `Use a percent from ${INTERRUPTIBLE_PRICE.MINIMUM_BASIS_POINTS / BASIS_POINTS_PER_PERCENT} to ${BPS_DENOMINATOR / BASIS_POINTS_PER_PERCENT}, with at most ${PERCENT_FRACTION_DIGITS} decimals.`;
+export const INTERRUPTIBLE_PERCENT_ERROR = `Use a percent from ${INTERRUPTIBLE_PRICE.MINIMUM_BASIS_POINTS / BASIS_POINTS_PER_PERCENT} to ${BPS_DENOMINATOR / BASIS_POINTS_PER_PERCENT}, with at most ${MAXIMUM_PERCENT_FRACTION_DIGITS} decimals.`;
 
 export const RATE_INPUT_ERROR = 'Enter a dollar amount above zero, like 0.012.';
 
@@ -185,13 +184,11 @@ export function initialInterruptiblePercent(card: PriceCard | null): string {
 }
 
 export function parseInterruptibleBasisPoints(text: string): number | null {
-	const trimmed = text.trim();
-	if (!PERCENT_INPUT_PATTERN.test(trimmed)) return null;
-	const basisPoints = Math.round(Number(trimmed) * BASIS_POINTS_PER_PERCENT);
-	return basisPoints >= INTERRUPTIBLE_PRICE.MINIMUM_BASIS_POINTS &&
-		basisPoints <= BPS_DENOMINATOR
-		? basisPoints
-		: null;
+	return parsePercentBasisPoints(
+		text,
+		INTERRUPTIBLE_PRICE.MINIMUM_BASIS_POINTS,
+		BPS_DENOMINATOR
+	);
 }
 
 export function priceCardBody(

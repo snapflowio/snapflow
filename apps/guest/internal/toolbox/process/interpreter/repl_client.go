@@ -74,8 +74,8 @@ func (c *Context) run(job execJob) {
 		return
 	default:
 	}
-	c.attachWebSocket(job.ws, job.inbound)
-	result, err := c.executeCode(job.code, job.envs, job.timeout)
+	client := c.attachWebSocket(job.ws, job.inbound)
+	result, err := c.executeCode(job.code, job.envs, job.timeout, client.done)
 	if httperror.IsRequestTimeout(err) || result.Status == CommandStatusTimeout {
 		c.closeClient(WebSocketCloseTimeout, "")
 		return
@@ -93,7 +93,7 @@ func (c *Context) closeClient(code int, message string) {
 	}
 }
 
-func (c *Context) executeCode(code string, envs map[string]string, timeout time.Duration) (*CommandExecution, error) {
+func (c *Context) executeCode(code string, envs map[string]string, timeout time.Duration, abandoned <-chan struct{}) (*CommandExecution, error) {
 	execution := &CommandExecution{
 		ID:        uuid.NewString(),
 		Code:      code,
@@ -108,11 +108,11 @@ func (c *Context) executeCode(code string, envs map[string]string, timeout time.
 		c.finishActiveCommand(CommandStatusError, &Error{Name: "CommunicationError", Value: err.Error()})
 		return execution, err
 	}
-	if awaitExecution(execution, timeout) {
+	if awaitExecution(execution, timeout, abandoned) {
 		return execution, nil
 	}
 	c.signalWorker(syscall.SIGINT)
-	if awaitExecution(execution, gracePeriod) {
+	if awaitExecution(execution, gracePeriod, nil) {
 		return execution, nil
 	}
 	c.signalWorker(syscall.SIGKILL)
@@ -123,17 +123,19 @@ func (c *Context) executeCode(code string, envs map[string]string, timeout time.
 	return execution, httperror.NewRequestTimeout(errors.New("execution timeout"))
 }
 
-func awaitExecution(execution *CommandExecution, timeout time.Duration) bool {
-	if timeout <= 0 {
-		<-execution.finished
-		return true
+func awaitExecution(execution *CommandExecution, timeout time.Duration, abandoned <-chan struct{}) bool {
+	var expired <-chan time.Time
+	if timeout > 0 {
+		timer := time.NewTimer(timeout)
+		defer timer.Stop()
+		expired = timer.C
 	}
-	timer := time.NewTimer(timeout)
-	defer timer.Stop()
 	select {
 	case <-execution.finished:
 		return true
-	case <-timer.C:
+	case <-expired:
+		return false
+	case <-abandoned:
 		return false
 	}
 }

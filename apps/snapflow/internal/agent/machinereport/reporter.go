@@ -50,6 +50,7 @@ func (last sent) due(fingerprint string, now time.Time, refresh bool) bool {
 type Reporter struct {
 	log         *slog.Logger
 	deps        Dependencies
+	limits      reportLimits
 	diagnosedAt time.Time
 	diagnosis   doctor.Diagnosis
 	diagnostics sent
@@ -58,8 +59,12 @@ type Reporter struct {
 	traffic     sent
 }
 
-func New(deps Dependencies) *Reporter {
-	return &Reporter{log: slog.Default(), deps: deps}
+func New(deps Dependencies) (*Reporter, error) {
+	limits, err := resolveReportLimits()
+	if err != nil {
+		return nil, err
+	}
+	return &Reporter{log: slog.Default(), deps: deps, limits: limits}, nil
 }
 
 func (reporter *Reporter) Run(ctx context.Context) error {
@@ -102,10 +107,11 @@ func (reporter *Reporter) reportHolds(ctx context.Context, now time.Time) error 
 	if err != nil || !reporter.holds.due(fingerprint, now, true) {
 		return err
 	}
-	payload, err := paymentHoldsReport(holds, now)
+	payload, omitted, err := paymentHoldsReport(holds, now, reporter.limits)
 	if err != nil {
 		return err
 	}
+	reporter.omitted(ctx, "payment holds", omitted)
 	if err := reportPaymentHolds(ctx, reporter.deps.Client, payload); err != nil {
 		return err
 	}
@@ -134,15 +140,22 @@ func (reporter *Reporter) reportDiagnostics(ctx context.Context, now time.Time) 
 	if err != nil || !reporter.diagnostics.due(fingerprint, now, true) {
 		return err
 	}
-	payload, err := diagnosticsReport(reporter.diagnosis, reporter.diagnosedAt)
+	payload, omitted, err := diagnosticsReport(reporter.diagnosis, reporter.diagnosedAt, reporter.limits)
 	if err != nil {
 		return err
 	}
+	reporter.omitted(ctx, "diagnostic checks", omitted)
 	if err := reportDiagnostics(ctx, reporter.deps.Client, payload); err != nil {
 		return err
 	}
 	reporter.diagnostics = sent{fingerprint: fingerprint, at: now}
 	return nil
+}
+
+func (reporter *Reporter) omitted(ctx context.Context, report string, count int) {
+	if count > 0 {
+		reporter.log.WarnContext(ctx, "Left machine "+report+" that exceed the API report limits out of the report", "omitted", count)
+	}
 }
 
 func (reporter *Reporter) warn(ctx context.Context, report string, err error) {

@@ -8,6 +8,7 @@
  */
 
 import { HttpStatus, Logger } from '@nestjs/common';
+import { passkeyNameSchema } from '@snapflow/schemas/auth/constants/identity.constants';
 import type { BetterAuthOptions } from 'better-auth';
 import {
 	APIError,
@@ -42,6 +43,7 @@ import {
 	SECOND_FACTOR_STEP_UP_PATHS,
 } from '../../constants/auth-paths.constants';
 import { ApiKeyRevokedEvent } from '../../events/api-key-revoked.event';
+import { parseIdentityField } from '../../utils/identity-field.util';
 import { hasVerifiedSecondFactor } from '../../utils/second-factor.util';
 import {
 	type AccountDeletionDependencies,
@@ -60,6 +62,10 @@ import {
 } from './request-session';
 
 const PASSKEY_MODEL = 'passkey';
+const PASSKEY_NAMING_PATHS: ReadonlySet<string> = new Set([
+	AUTH_PATH.PASSKEY_UPDATE,
+	AUTH_PATH.PASSKEY_VERIFY_REGISTRATION,
+]);
 
 const authRequestLogger = new Logger('AuthRequest');
 
@@ -135,12 +141,21 @@ async function guardRequestPath(
 	if (context.path === AUTH_PATH.PASSKEY_DELETE) {
 		await guardPasskeyRemoval(context, dependencies);
 	}
+	if (PASSKEY_NAMING_PATHS.has(context.path)) {
+		assertPasskeyNameValid(context);
+	}
 	if (context.path === AUTH_PATH.API_KEY_UPDATE) {
 		assertApiKeyUpdateAllowed(context);
 	}
 	if (context.path.startsWith(AUTH_PATH.ORGANIZATION_PREFIX)) {
 		await guardOrganizationRequest(context, dependencies);
 	}
+}
+
+function assertPasskeyNameValid(context: AuthMiddlewareContext): void {
+	const name: unknown = context.body?.name;
+	if (name === undefined) return;
+	parseIdentityField(passkeyNameSchema, name, AUTH_ERROR.PASSKEY_NAME_INVALID);
 }
 
 async function assertImpersonationAllowed(

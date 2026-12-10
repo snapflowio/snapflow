@@ -69,6 +69,7 @@ type connectionLedger struct {
 	windowStart  time.Time
 	degraded     bool
 	flowLimit    int
+	flows        int
 }
 
 func newConnectionLedger(now time.Time, flowLimit int) *connectionLedger {
@@ -143,6 +144,12 @@ func (ledger *connectionLedger) record(subject subject, connections []microvm.Co
 			entry.overflowed = true
 			continue
 		}
+		if ledger.flows >= maximumQueuedFlows {
+			entry.overflowed = true
+			ledger.degraded = true
+			continue
+		}
+		ledger.flows++
 		entry.flows[record] = &flowWindow{firstSeen: sampledAt.Add(-microvm.ConnectionRecordWindow), lastSeen: sampledAt}
 	}
 }
@@ -184,6 +191,7 @@ func (ledger *connectionLedger) drain(now time.Time) []apiclient.MachineConnecti
 	}
 	reports[len(reports)-1].Complete = !ledger.degraded
 	ledger.workloads = make(map[uuid.UUID]*workloadFlows)
+	ledger.flows = 0
 	ledger.windowStart = now
 	ledger.degraded = false
 	return reports

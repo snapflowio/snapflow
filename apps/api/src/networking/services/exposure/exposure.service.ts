@@ -237,6 +237,7 @@ export class ExposureService {
 						desiredGeneration: raw('"desiredGeneration" + 1'),
 						deletionRequestedAt: now,
 						lastError: null,
+						lastSynchronizedAt: null,
 						updatedAt: now,
 					}
 				);

@@ -25,6 +25,7 @@ import { OrganizationEvents } from '../../organization/constants/organization-ev
 import type { OrganizationAuthorizationChangedEvent } from '../../organization/events/organization-authorization-changed.event';
 import type { OrganizationDeletedEvent } from '../../organization/events/organization-deleted.event';
 import type { OrganizationMembershipChangedEvent } from '../../organization/events/organization-membership-changed.event';
+import type { OrganizationRolesChangedEvent } from '../../organization/events/organization-roles-changed.event';
 import { SandboxEvents } from '../../sandbox/constants/sandbox-events.constants';
 import { type SandboxDto, toSandboxDto } from '../../sandbox/dto/sandbox.dto';
 import { SandboxCreatedEvent } from '../../sandbox/events/sandbox-create.event';
@@ -75,6 +76,11 @@ export class NotificationService {
 	handleOrganizationAuthorizationChanged(
 		event: OrganizationAuthorizationChangedEvent
 	): void {
+		this.notificationEmitter.evictOrganization(event.organizationId);
+	}
+
+	@OnEvent(OrganizationEvents.ROLES_CHANGED)
+	handleOrganizationRolesChanged(event: OrganizationRolesChangedEvent): void {
 		this.notificationEmitter.evictOrganization(event.organizationId);
 	}
 

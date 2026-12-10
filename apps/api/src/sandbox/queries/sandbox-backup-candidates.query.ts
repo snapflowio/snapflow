@@ -47,6 +47,16 @@ export const STALE_BACKUP_CANDIDATES_SQL = `SELECT sandbox.id FROM sandbox
 		)
 	ORDER BY sandbox."updatedAt" ASC, sandbox.id ASC LIMIT ?`;
 
+export const DESTROYED_BACKUP_REPOSITORY_CANDIDATES_SQL = `SELECT sandbox.id, sandbox."backupRegistryId" FROM sandbox
+	WHERE sandbox.state = ? AND sandbox."backupRegistryId" IS NOT NULL
+		AND (?::varchar IS NULL OR sandbox.id > ?)
+		AND NOT EXISTS (
+			SELECT 1 FROM job
+			WHERE job."resourceType" = ? AND job."resourceId" = sandbox.id
+			  AND job.type = ? AND ${LIVE_JOB_SQL}
+		)
+	ORDER BY sandbox.id ASC LIMIT ?`;
+
 export const RETRYABLE_BACKUP_CANDIDATES_SQL = `SELECT id FROM sandbox
 	WHERE "backupState" = ? AND "desiredState" <> ? AND "updatedAt" < ?
 		AND "backupErrorCode" = ANY(ARRAY[?]::text[])

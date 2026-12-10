@@ -23,15 +23,9 @@ import {
 	type MachineTrustStage as TrustStage,
 } from '../../billing/enums/machine-trust-stage.enum';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { SLOW_START_INITIAL_WINDOW } from '../constants/machine-placement.constants';
 import { Machine } from './machine.entity';
-
-const machineTrustStages = Object.values(MachineTrustStage)
-	.map((stage) => `'${stage}'`)
-	.join(', ');
-const machineRestrictionReasons = Object.values(MachineRestrictionReason)
-	.map((reason) => `'${reason}'`)
-	.join(', ');
 
 @Entity({ tableName: 'machine_assessment' })
 @Check({
@@ -40,7 +34,7 @@ const machineRestrictionReasons = Object.values(MachineRestrictionReason)
 })
 @Check({
 	name: 'CHK_machine_assessment_trust_stage',
-	expression: `"trustStage" in (${machineTrustStages})`,
+	expression: `"trustStage" in (${sqlValueList(MachineTrustStage)})`,
 })
 @Check({
 	name: 'CHK_machine_assessment_sample_counts',
@@ -65,7 +59,7 @@ const machineRestrictionReasons = Object.values(MachineRestrictionReason)
 })
 @Check({
 	name: 'CHK_machine_assessment_restriction_reason',
-	expression: `"restrictionReason" is null or "restrictionReason" in (${machineRestrictionReasons})`,
+	expression: `"restrictionReason" is null or "restrictionReason" in (${sqlValueList(MachineRestrictionReason)})`,
 })
 export class MachineAssessment {
 	@ManyToOne({

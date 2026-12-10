@@ -26,6 +26,8 @@ export const AUTH_PATH = {
 	PASSKEY_REGISTRATION_OPTIONS: '/passkey/generate-register-options',
 	PASSKEY_VERIFY_AUTHENTICATION: '/passkey/verify-authentication',
 	PASSKEY_DELETE: '/passkey/delete-passkey',
+	PASSKEY_UPDATE: '/passkey/update-passkey',
+	PASSKEY_VERIFY_REGISTRATION: '/passkey/verify-registration',
 	TWO_FACTOR_VERIFY_TOTP: '/two-factor/verify-totp',
 	TWO_FACTOR_VERIFY_BACKUP_CODE: '/two-factor/verify-backup-code',
 } as const;

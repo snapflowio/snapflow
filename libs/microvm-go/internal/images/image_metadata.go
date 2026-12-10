@@ -217,11 +217,11 @@ func writeReferenceLink(link, digestHexValue string) error {
 	if err := os.MkdirAll(filepath.Dir(link), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create image reference directory: %w", err)
 	}
-	if err := fileio.Remove(link, "existing image reference link"); err != nil {
-		return err
-	}
-	if err := os.Symlink(digestHexValue, link); err != nil {
+	if err := fileio.ReplaceSymlink(digestHexValue, link); err != nil {
 		return fmt.Errorf("write image reference link: %w", err)
+	}
+	if err := fileio.SyncParent(link); err != nil {
+		return fmt.Errorf("commit image reference link: %w", err)
 	}
 	return nil
 }

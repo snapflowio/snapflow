@@ -15,14 +15,13 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import { WEBHOOK_LIMITS } from '../constants/webhook.constants';
 import { WebhookEndpointDisabledReason } from '../enums/webhook-endpoint-disabled-reason.enum';
 import type { SubscribableWebhookEventType } from '../enums/webhook-event-type.enum';
 
-const disabledReasons = Object.values(WebhookEndpointDisabledReason)
-	.map((reason) => `'${reason}'`)
-	.join(', ');
+const disabledReasons = sqlValueList(WebhookEndpointDisabledReason);
 
 @Entity({ tableName: 'webhook_endpoint' })
 @Index({

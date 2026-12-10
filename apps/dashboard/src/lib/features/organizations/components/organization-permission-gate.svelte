@@ -9,6 +9,7 @@
 
 <script lang="ts">
 import type { Snippet } from 'svelte';
+import FeedbackState from '#lib/components/feedback-state.svelte';
 import PageColumn from '#lib/components/page/page-column.svelte';
 import ResourceNoAccess from '#lib/components/resource/resource-no-access.svelte';
 import Skeleton, {
@@ -34,6 +35,16 @@ const organizationPermission = getOrganizationPermission();
 	<div class="px-4 pt-8 md:px-8">
 		<Skeleton class="h-10" repeat={SKELETON_BLOCK_ROWS} fade />
 	</div>
+{:else if organizationPermission.error}
+	<PageColumn {title}>
+		<FeedbackState
+			tone="error"
+			resource={label}
+			error={organizationPermission.error}
+			retrying={organizationPermission.isRetrying}
+			onRetry={organizationPermission.retry}
+		/>
+	</PageColumn>
 {:else if organizationPermission.can(permission)}
 	{@render children()}
 {:else}

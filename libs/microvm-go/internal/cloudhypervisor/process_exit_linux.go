@@ -17,6 +17,7 @@
 package cloudhypervisor
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"os"
@@ -25,8 +26,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func awaitProcessExit(logger *slog.Logger, process Process, timeout time.Duration) bool {
-	descriptor, err := unix.PidfdOpen(process.PID, 0)
+func awaitProcessExit(ctx context.Context, logger *slog.Logger, process Process) bool {
+	descriptor, err := unix.PidfdOpen(process.PID, unix.PIDFD_NONBLOCK)
 	if err != nil {
 		return !process.Running()
 	}
@@ -39,25 +40,25 @@ func awaitProcessExit(logger *slog.Logger, process Process, timeout time.Duratio
 	if !process.Running() {
 		return true
 	}
-	deadline := time.Now().Add(timeout)
-	for {
-		remaining := time.Until(deadline)
-		if remaining <= 0 {
-			return !process.Running()
-		}
-		ready, err := unix.Poll([]unix.PollFd{{Fd: int32(descriptor), Events: unix.POLLIN}}, pollMilliseconds(remaining))
-		switch {
-		case errors.Is(err, unix.EINTR):
-			continue
-		case err != nil:
-			logger.Warn("could not wait for the VMM process to exit", "pid", process.PID, "error", err)
-			return !process.Running()
-		case ready > 0:
-			return true
-		}
+	connection, err := pidfd.SyscallConn()
+	if err != nil {
+		logger.Warn("could not wait for the VMM process to exit", "pid", process.PID, "error", err)
+		return !process.Running()
 	}
-}
-
-func pollMilliseconds(remaining time.Duration) int {
-	return int((remaining + time.Millisecond - 1) / time.Millisecond)
+	stop := context.AfterFunc(ctx, func() {
+		if err := pidfd.SetReadDeadline(time.Now()); err != nil && !errors.Is(err, os.ErrClosed) {
+			logger.Warn("could not interrupt the wait for the VMM process", "pid", process.PID, "error", err)
+		}
+	})
+	defer stop()
+	var exited bool
+	err = connection.Read(func(descriptor uintptr) bool {
+		ready, pollErr := unix.Poll([]unix.PollFd{{Fd: int32(descriptor), Events: unix.POLLIN}}, 0)
+		exited = pollErr == nil && ready > 0
+		return exited || pollErr != nil
+	})
+	if err != nil && ctx.Err() == nil {
+		logger.Warn("could not wait for the VMM process to exit", "pid", process.PID, "error", err)
+	}
+	return exited || !process.Running()
 }

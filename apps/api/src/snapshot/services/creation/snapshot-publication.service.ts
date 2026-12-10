@@ -7,6 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { TransactionPropagation } from '@mikro-orm/core';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { ImageReference } from '../../../common/values/image-reference.value';
 import { MachineRegistryCredentialService } from '../../../docker-registry/services/access/machine-registry-credential.service';
@@ -46,11 +48,19 @@ function digestMismatch(ref: Snapshot['ref'], hash: string): boolean {
 type PublishedImage = Pick<SnapshotInfoResult, 'hash' | 'sizeGB'> &
 	Partial<Pick<SnapshotInfoResult, 'entrypoint'>>;
 
+type PreparedDispatch = () => Promise<void>;
+
+export interface PreparedSnapshotStart {
+	state: SnapshotState;
+	dispatch: PreparedDispatch;
+}
+
 @Injectable()
 export class SnapshotPublicationService {
 	private readonly logger = new Logger(SnapshotPublicationService.name);
 
 	constructor(
+		private readonly entityManager: EntityManager,
 		private readonly snapshotRepository: SnapshotRepository,
 		private readonly registrySources: DockerRegistrySourceService,
 		private readonly snapshotManagerRegistry: SnapshotManagerRegistryService,
@@ -61,19 +71,41 @@ export class SnapshotPublicationService {
 		private readonly quotas: OrganizationQuotaService
 	) {}
 
-	async inspect(snapshot: Snapshot, machine: Machine): Promise<void> {
+	async prepareStart(
+		snapshot: Snapshot,
+		machine: Machine
+	): Promise<PreparedSnapshotStart> {
+		if (snapshot.buildInfo) {
+			return {
+				state: SnapshotState.BUILDING,
+				dispatch: await this.prepareBuild(snapshot, machine),
+			};
+		}
+		return {
+			state: SnapshotState.PULLING,
+			dispatch: snapshot.ref
+				? await this.preparePublish(snapshot, machine)
+				: await this.prepareInspect(snapshot, machine),
+		};
+	}
+
+	private async prepareInspect(
+		snapshot: Snapshot,
+		machine: Machine
+	): Promise<PreparedDispatch> {
 		const registry = await this.registrySources.findRegistryByImageName(
 			snapshot.imageName,
 			snapshot.organizationId ?? undefined
 		);
-		await this.unlessInProgress(() =>
-			this.machineJobDispatch.inspectSnapshotInRegistry(
-				machine,
-				snapshot,
-				ImageReference.parse(snapshot.imageName).toString(),
-				registry ?? undefined
-			)
-		);
+		return () =>
+			this.unlessInProgress(() =>
+				this.machineJobDispatch.inspectSnapshotInRegistry(
+					machine,
+					snapshot,
+					ImageReference.parse(snapshot.imageName).toString(),
+					registry ?? undefined
+				)
+			);
 	}
 
 	async recordInspection(
@@ -90,17 +122,26 @@ export class SnapshotPublicationService {
 		snapshot: Snapshot,
 		machine: Pick<Machine, 'id'>
 	): Promise<void> {
+		const dispatch = await this.preparePublish(snapshot, machine);
+		await dispatch();
+	}
+
+	private async preparePublish(
+		snapshot: Snapshot,
+		machine: Pick<Machine, 'id'>
+	): Promise<PreparedDispatch> {
 		const { ref, sourceRef, sourceRegistry } =
 			await this.publicationSource(snapshot);
-		await this.unlessInProgress(() =>
-			this.machineJobDispatch.publishSnapshot(
-				machine,
-				sourceRef,
-				sourceRegistry ?? undefined,
-				ref,
-				this.snapshotManagerRegistry.internal()
-			)
-		);
+		return () =>
+			this.unlessInProgress(() =>
+				this.machineJobDispatch.publishSnapshot(
+					machine,
+					sourceRef,
+					sourceRegistry ?? undefined,
+					ref,
+					this.snapshotManagerRegistry.internal()
+				)
+			);
 	}
 
 	async publishesFromSourceOf(
@@ -134,31 +175,38 @@ export class SnapshotPublicationService {
 		return { ref, sourceRef, sourceRegistry };
 	}
 
-	async build(snapshot: Snapshot, machine: Machine): Promise<void> {
+	private async prepareBuild(
+		snapshot: Snapshot,
+		machine: Machine
+	): Promise<PreparedDispatch> {
 		const organizationId = snapshot.organizationId;
-		const dockerfileContent = snapshot.buildInfo?.dockerfileContent;
-		if (!organizationId || !snapshot.buildInfo || !dockerfileContent) {
+		const buildInfo = snapshot.buildInfo;
+		if (!organizationId || !buildInfo?.dockerfileContent) {
 			throw new Error(`Snapshot ${snapshot.id} has no build definition`);
 		}
 		const sourceRegistries =
 			await this.registrySources.getBuildSourceRegistries(organizationId);
-		const buildInfo = snapshot.buildInfo;
-		await this.unlessInProgress(() =>
-			this.machineJobDispatch.buildSnapshot(
-				machine,
-				buildInfo,
-				organizationId,
-				this.registrySources.getBuildCacheRegistry(organizationId),
-				sourceRegistries.length > 0 ? sourceRegistries : undefined,
-				this.snapshotManagerRegistry.internal(),
-				true
-			)
-		);
+		const cacheRegistry =
+			this.registrySources.getBuildCacheRegistry(organizationId);
+		return () =>
+			this.unlessInProgress(() =>
+				this.machineJobDispatch.buildSnapshot(
+					machine,
+					buildInfo,
+					organizationId,
+					cacheRegistry,
+					sourceRegistries.length > 0 ? sourceRegistries : undefined,
+					this.snapshotManagerRegistry.internal(),
+					true
+				)
+			);
 	}
 
 	private async unlessInProgress(dispatch: () => Promise<void>): Promise<void> {
 		try {
-			await dispatch();
+			await this.entityManager.transactional(() => dispatch(), {
+				propagation: TransactionPropagation.NESTED,
+			});
 		} catch (error) {
 			if (!(error instanceof JobConflictException)) throw error;
 		}

@@ -8,10 +8,19 @@
  */
 
 import type { BillingBudget, UpdateBillingBudget } from '@snapflow/api-client';
-import { BASIS_POINTS_PER_PERCENT } from '#lib/utils/format.ts';
+import {
+	BASIS_POINTS_PER_PERCENT,
+	MAXIMUM_PERCENT_FRACTION_DIGITS,
+	PERCENT_SCALE,
+	parsePercentBasisPoints,
+} from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 export type BudgetMode = UpdateBillingBudget['mode'];
+
+const MINIMUM_WARNING_BASIS_POINTS = BASIS_POINTS_PER_PERCENT;
+
+export const BUDGET_WARNING_ERROR = `Enter a percent from ${MINIMUM_WARNING_BASIS_POINTS / BASIS_POINTS_PER_PERCENT} to ${PERCENT_SCALE}, with at most ${MAXIMUM_PERCENT_FRACTION_DIGITS} decimals.`;
 
 interface BudgetValues {
 	monthly: string;
@@ -64,15 +73,19 @@ export class BudgetDraft {
 		this.warning = this.baseline.warning;
 	};
 
+	warningBasisPoints(): number | null {
+		return parsePercentBasisPoints(this.warning, MINIMUM_WARNING_BASIS_POINTS);
+	}
+
 	body(): UpdateBillingBudget | null {
 		const monthlyLimitMicroUsd = usdInputToMicroUsd(this.monthly);
-		if (!monthlyLimitMicroUsd) return null;
+		const warningThresholdBasisPoints = this.warningBasisPoints();
+		if (!monthlyLimitMicroUsd || warningThresholdBasisPoints === null)
+			return null;
 		return {
 			monthlyLimitMicroUsd,
 			mode: this.mode,
-			warningThresholdBasisPoints: Math.round(
-				Number(this.warning) * BASIS_POINTS_PER_PERCENT
-			),
+			warningThresholdBasisPoints,
 		};
 	}
 }

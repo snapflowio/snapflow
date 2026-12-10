@@ -7,8 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import type { BillingLineItem } from '../../entities/billing-line-item.entity';
 
 export type BillingLineContentSource = Omit<
@@ -51,7 +50,5 @@ function billingLineContent(source: BillingLineContentSource) {
 export function billingLineContentDigest(
 	source: BillingLineContentSource
 ): string {
-	return createHash('sha256')
-		.update(canonicalJson(billingLineContent(source)))
-		.digest('hex');
+	return canonicalJsonDigest(billingLineContent(source));
 }

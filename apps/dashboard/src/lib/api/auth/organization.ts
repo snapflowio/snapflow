@@ -8,6 +8,7 @@
  */
 
 import { mutationOptions } from '@tanstack/svelte-query';
+import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import { authClient } from './client.ts';
 import { unwrapAuthResult } from './result.ts';
 
@@ -41,12 +42,16 @@ export function activeMemberStore(): ReturnType<
 }
 
 export function activeMemberRole(): Promise<string> {
-	return new Promise((resolve) => {
+	return new Promise((resolve, reject) => {
 		let settled = false;
 		const unsubscribe = activeMemberStore().subscribe((state) => {
 			if (settled || state.isPending) return;
 			settled = true;
-			resolve(state.data?.role ?? '');
+			if (state.data === null && state.error) {
+				reject(SnapflowError.fromUnknown(state.error));
+			} else {
+				resolve(state.data?.role ?? '');
+			}
 			queueMicrotask(() => unsubscribe());
 		});
 	});

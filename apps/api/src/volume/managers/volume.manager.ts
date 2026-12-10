@@ -14,7 +14,9 @@ import {
 } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { isRetryableWorkerError } from '../../common/utils/error/classify-exception.util';
 import { errorMessage } from '../../common/utils/error/error.util';
+import { sanitizeWorkerError } from '../../common/utils/error/sanitize-worker-error.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { machineRetired } from '../../machine/utils/machine-lock.util';
 import { JobType } from '../../machine-job/enums/job-type.enum';
@@ -27,6 +29,8 @@ import { markVolumeDeleted } from '../utils/volume-deletion.util';
 
 const volumeDeletionLock = 'process-pending-volume-deletions';
 const volumeDeletionLockSeconds = 30;
+const DELETION_SCHEDULE_FAILURE_REASON =
+	'The volume deletion could not be scheduled because of an internal error';
 
 @Injectable()
 export class VolumeManager {
@@ -102,9 +106,14 @@ export class VolumeManager {
 				{ propagation: TransactionPropagation.REQUIRED }
 			);
 		} catch (error) {
-			const message = errorMessage(error);
+			if (isRetryableWorkerError(error)) {
+				this.logger.warn(
+					`Transient error scheduling the deletion of volume ${volumeId}, retrying on the next tick: ${errorMessage(error)}`
+				);
+				return;
+			}
 			this.logger.error(
-				`Failed to schedule deletion for ${volumeId}: ${message}`
+				`Failed to schedule deletion for ${volumeId}: ${errorMessage(error)}`
 			);
 			await this.entityManager.transactional(
 				async (manager) => {
@@ -116,7 +125,10 @@ export class VolumeManager {
 					if (!volume) return;
 
 					volume.state = VolumeState.ERROR;
-					volume.errorReason = message;
+					volume.errorReason = sanitizeWorkerError(
+						error,
+						DELETION_SCHEDULE_FAILURE_REASON
+					);
 				},
 				{ propagation: TransactionPropagation.REQUIRED }
 			);

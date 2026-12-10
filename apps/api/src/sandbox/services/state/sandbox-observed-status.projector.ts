@@ -176,6 +176,7 @@ export class SandboxObservedStatusProjector {
 			stopReason: null,
 			recoverable: false,
 			prevMachineId: null,
+			startWaitUntil: null,
 			...(status.daemonVersion && { daemonVersion: status.daemonVersion }),
 			...this.backupReset(sandbox),
 		});
@@ -255,7 +256,19 @@ export class SandboxObservedStatusProjector {
 		);
 	}
 
-	private async returnToStartOrigin({
+	private async returnToStartOrigin(
+		context: ProjectionContext
+	): Promise<Sandbox> {
+		const returned = await this.returnedToStartOrigin(context);
+		const { startWaitUntil } = context.sandbox;
+		if (startWaitUntil) {
+			const now = await databaseNow(this.entityManager);
+			if (startWaitUntil <= now) await this.startWaits.settle(returned, now);
+		}
+		return returned;
+	}
+
+	private async returnedToStartOrigin({
 		sandbox,
 		status,
 	}: ProjectionContext): Promise<Sandbox> {

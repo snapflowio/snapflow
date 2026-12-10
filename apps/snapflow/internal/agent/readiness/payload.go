@@ -10,6 +10,7 @@ package readiness
 import (
 	"context"
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
@@ -68,7 +69,7 @@ func BuildPayload(ctx context.Context, cfg PayloadConfig) (apiclient.MachineHeal
 	for _, service := range serviceHealth {
 		item := apiclient.MachineServiceHealth{ServiceName: service.Name, Healthy: service.Healthy}
 		if service.Error != nil {
-			reason := service.Error.Error()
+			reason := boundedReason(service.Error.Error())
 			item.ErrorReason = &reason
 		}
 		health = append(health, item)
@@ -94,19 +95,19 @@ func BuildPayload(ctx context.Context, cfg PayloadConfig) (apiclient.MachineHeal
 		CurrentMemoryUsagePercentage: measurement.MemoryUsagePercentage,
 		CurrentDiskUsagePercentage:   measurement.DiskUsagePercentage,
 		CurrentAllocatedCpu:          measurement.AllocatedCPU,
-		CurrentAllocatedMemoryMiB:    int(measurement.AllocatedMemoryMiB),
+		CurrentAllocatedMemoryMiB:    metricInt32(measurement.AllocatedMemoryMiB),
 		CurrentAllocatedDiskGiB:      measurement.AllocatedDiskGiB,
 		CurrentSupportCpu:            measurement.SupportCPU,
-		CurrentSupportMemoryMiB:      int(measurement.SupportMemoryMiB),
+		CurrentSupportMemoryMiB:      metricInt32(measurement.SupportMemoryMiB),
 		CurrentSupportDiskGiB:        measurement.SupportDiskGiB,
-		CurrentSnapshotCount:         measurement.SnapshotCount,
-		CurrentStartedSandboxes:      measurement.StartedSandboxCount,
+		CurrentSnapshotCount:         metricInt32(measurement.SnapshotCount),
+		CurrentStartedSandboxes:      metricInt32(measurement.StartedSandboxCount),
 		Cpu:                          measurement.CPUCapacity,
-		AllocatableMemoryMiB:         int(measurement.AllocatableMemoryMiB),
-		VmMemoryOverheadMiB:          int(measurement.VMMemoryOverheadMiB),
-		VcpuGranularity:              int(measurement.VCPUGranularity),
+		AllocatableMemoryMiB:         metricInt32(measurement.AllocatableMemoryMiB),
+		VmMemoryOverheadMiB:          metricInt32(measurement.VMMemoryOverheadMiB),
+		VcpuGranularity:              metricInt32(measurement.VCPUGranularity),
 		DiskGiB:                      measurement.DiskCapacityGiB,
-		PassthroughGpuCount:          measurement.GPUCapacity,
+		PassthroughGpuCount:          metricInt32(measurement.GPUCapacity),
 	}
 	return payload, nil
 }
@@ -131,4 +132,8 @@ func boundedReason(reason string) string {
 		return string(runes)
 	}
 	return string(runes[:maximumReasonLength])
+}
+
+func metricInt32[T ~int | ~int64](value T) int32 {
+	return int32(max(min(value, math.MaxInt32), 0))
 }

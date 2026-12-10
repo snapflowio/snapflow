@@ -9,13 +9,14 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { sanitizeWorkerError } from '../../../common/utils/error/sanitize-worker-error.util';
 import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { hasTransientNetworkCode } from '../../../machine-job/utils/transient-error.util';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
+import { SYNC_INTERNAL_ERROR_REASON } from '../../constants/errors-for-recovery.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxConflictException } from '../../exceptions/sandbox-conflict.exception';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
-import { sanitizeSandboxError } from '../../utils/sanitize-error.util';
 
 function apiBackupErrorCode(error: unknown): JobErrorCode {
 	return hasTransientNetworkCode(error)
@@ -68,7 +69,7 @@ export class SandboxBackupStateService {
 
 	async recordFailure(sandbox: Sandbox, error: unknown): Promise<void> {
 		await this.update(sandbox.id, BackupState.ERROR, {
-			backupErrorReason: sanitizeSandboxError(error),
+			backupErrorReason: sanitizeWorkerError(error, SYNC_INTERNAL_ERROR_REASON),
 			backupErrorCode: apiBackupErrorCode(error),
 			recoverable: false,
 		});

@@ -223,7 +223,7 @@ func (m *Manager) resumeRestored(
 	committed.SnapshotIdentityQuiesced = false
 	committed.SnapshotControlAuthToken = ""
 	committed.SnapshotVMMVersion = ""
-	if err := m.commitStarted(&committed, attempt.process); err != nil {
+	if err := m.commitStarted(ctx, &committed, attempt.process); err != nil {
 		return err
 	}
 	attempt.metadata = committed
@@ -232,7 +232,7 @@ func (m *Manager) resumeRestored(
 
 func (m *Manager) failRestore(ctx context.Context, attempt *restoreAttempt, cause error) error {
 	cleanupCtx := context.WithoutCancel(ctx)
-	if cleanupErr := m.snapshots.CleanupFailedRestore(ctx, &attempt.metadata, attempt.process); cleanupErr != nil {
+	if cleanupErr := m.snapshots.CleanupFailedRestore(cleanupCtx, &attempt.metadata, attempt.process); cleanupErr != nil {
 		attempt.metadata.PID = 0
 		if attempt.process.Running() {
 			attempt.metadata.PID = attempt.process.PID

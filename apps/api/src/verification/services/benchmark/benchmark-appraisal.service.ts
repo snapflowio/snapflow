@@ -36,6 +36,7 @@ import { BenchmarkState } from '../../enums/benchmark-state.enum';
 import { VerificationReviewKind } from '../../enums/verification-review-kind.enum';
 import { BenchmarkPassedEvent } from '../../events/benchmark-passed.event';
 import { settledBenchmarkIds } from '../../queries/benchmark-appraisal.query';
+import type { BenchmarkImageTrust } from '../../types/benchmark.types';
 import { appraiseBenchmarkResult } from '../../utils/benchmark/benchmark-appraisal.util';
 import { hasIntegrityFailure } from '../../utils/benchmark/benchmark-integrity.util';
 import {
@@ -79,6 +80,7 @@ export class BenchmarkAppraisalService {
 	}
 
 	async appraise(benchmarkId: string): Promise<void> {
+		const imageTrust = await this.benchmarkImageTrust(benchmarkId);
 		const settled = await this.entityManager.transactional(async (manager) => {
 			const benchmark = await manager.findOne(
 				MachineBenchmark,
@@ -108,12 +110,14 @@ export class BenchmarkAppraisalService {
 				await manager.flush();
 				return benchmark;
 			}
-			benchmark.completedAt = job.completedAt;
 			if (job.status !== JobStatus.COMPLETED) {
+				benchmark.completedAt = job.completedAt;
 				await this.fail(manager, benchmark, [BENCHMARK_FAILURE.JOB_FAILED]);
 				return benchmark;
 			}
-			await this.settle(manager, benchmark, job, job.completedAt);
+			if (!imageTrust) return benchmark;
+			benchmark.completedAt = job.completedAt;
+			await this.settle(manager, benchmark, job, job.completedAt, imageTrust);
 			return benchmark;
 		});
 		if (settled?.state === BenchmarkState.PASSED) {
@@ -124,11 +128,38 @@ export class BenchmarkAppraisalService {
 		}
 	}
 
+	private async benchmarkImageTrust(
+		benchmarkId: string
+	): Promise<BenchmarkImageTrust | null> {
+		const benchmark = await this.entityManager.findOne(
+			MachineBenchmark,
+			{ id: benchmarkId, state: BenchmarkState.PENDING },
+			{ fields: ['machineId', 'jobId'], disableIdentityMap: true }
+		);
+		const job = benchmark?.jobId
+			? await this.entityManager.findOne(
+					Job,
+					{ id: benchmark.jobId, status: JobStatus.COMPLETED },
+					{ fields: ['id'], disableIdentityMap: true }
+				)
+			: null;
+		if (!benchmark || !job) return null;
+		const machine = await this.entityManager.findOne(
+			Machine,
+			{ id: benchmark.machineId },
+			{ fields: ['runtimeCapabilities'], disableIdentityMap: true }
+		);
+		return this.benchmarkReleases.trustedBenchmarkImage(
+			machine?.runtimeCapabilities ?? null
+		);
+	}
+
 	private async settle(
 		manager: EntityManager,
 		benchmark: MachineBenchmark,
 		job: Job,
-		completedAt: Date
+		completedAt: Date,
+		trustedBenchmarkImage: BenchmarkImageTrust
 	): Promise<void> {
 		const result = job.resultMetadata?.benchmarkMachine;
 		if (!result) {
@@ -149,9 +180,7 @@ export class BenchmarkAppraisalService {
 				expiresAt: benchmark.challengeExpiresAt,
 			}),
 			result,
-			trustedBenchmarkImage: await this.benchmarkReleases.trustedBenchmarkImage(
-				machine.runtimeCapabilities
-			),
+			trustedBenchmarkImage,
 			edgeKeys: await this.speedtests.edgeKeys(manager),
 			parameters: BENCHMARK_PARAMETERS,
 		});

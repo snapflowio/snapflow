@@ -23,20 +23,20 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/ext4"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
+	"golang.org/x/mod/semver"
 )
 
 const (
-	MinimumUtilsVersion    = "1.9.4"
-	erofsVersionTimeout    = 10 * time.Second
-	erofsVersionComponents = 3
-	temporaryDirectoryEnv  = "TMPDIR="
+	MinimumUtilsVersion   = "1.9.4"
+	erofsVersionTimeout   = 10 * time.Second
+	semverPrefix          = "v"
+	temporaryDirectoryEnv = "TMPDIR="
 )
 
 var erofsVersionPattern = regexp.MustCompile(`\(erofs-utils\)\s+(\d+)\.(\d+)(?:\.(\d+))?`)
@@ -76,11 +76,10 @@ func NewFormatter(ctx context.Context, cfg Config) (*Formatter, error) {
 	if err != nil {
 		return nil, err
 	}
-	supported, err := versionAtLeast(version, MinimumUtilsVersion)
-	if err != nil {
-		return nil, err
+	if !semver.IsValid(semverPrefix + version) {
+		return nil, fmt.Errorf("mkfs.erofs %s reported an invalid erofs-utils version %q", path, version)
 	}
-	if !supported {
+	if semver.Compare(semverPrefix+version, semverPrefix+MinimumUtilsVersion) < 0 {
 		return nil, fmt.Errorf("mkfs.erofs %s is erofs-utils %s; at least %s is required", path, version, MinimumUtilsVersion)
 	}
 	return &Formatter{builder: machineBuilder{path: path}}, nil
@@ -140,37 +139,4 @@ func probeErofsUtilsVersion(ctx context.Context, path string) (string, error) {
 		match[3] = "0"
 	}
 	return strings.Join(match[1:], "."), nil
-}
-
-func versionAtLeast(version, minimum string) (bool, error) {
-	actual, err := parseVersion(version)
-	if err != nil {
-		return false, err
-	}
-	required, err := parseVersion(minimum)
-	if err != nil {
-		return false, err
-	}
-	for index := range actual {
-		if actual[index] != required[index] {
-			return actual[index] > required[index], nil
-		}
-	}
-	return true, nil
-}
-
-func parseVersion(value string) ([erofsVersionComponents]int, error) {
-	var parsed [erofsVersionComponents]int
-	parts := strings.Split(value, ".")
-	if len(parts) != erofsVersionComponents {
-		return parsed, fmt.Errorf("version %q is not major.minor.patch", value)
-	}
-	for index, part := range parts {
-		number, err := strconv.Atoi(part)
-		if err != nil || number < 0 {
-			return parsed, errors.Join(fmt.Errorf("version %q has an invalid component %q", value, part), err)
-		}
-		parsed[index] = number
-	}
-	return parsed, nil
 }

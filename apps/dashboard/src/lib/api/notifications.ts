@@ -19,12 +19,14 @@ import {
 	listVolumesQueryKey,
 } from '@snapflow/api-client/svelte-query';
 import type { QueryKey } from '@tanstack/svelte-query';
+import { sandboxForksScopeKey } from '#lib/api/sandboxes/sandboxes.ts';
 import { escrowQueryKeys } from '#lib/api/settlement/escrow.ts';
 
 export const notificationQueryKeys = {
 	sandbox: (sandbox: Sandbox): readonly QueryKey[] => [
 		listSandboxesQueryKey(),
 		getSandboxQueryKey({ path: { sandboxIdOrName: sandbox.id } }),
+		sandboxForksScopeKey,
 	],
 	sandboxPrice: (sandbox: Sandbox): readonly QueryKey[] => [
 		getSandboxPriceQueryKey({ path: { sandboxIdOrName: sandbox.id } }),

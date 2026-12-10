@@ -71,7 +71,7 @@ func (installer *Installer) Install(ctx context.Context, settings Settings) erro
 		return fmt.Errorf("start the edge update timer: %w", err)
 	}
 	if !waitHealthy(ctx) {
-		return errors.New("the edge did not start serving HTTPS; check journalctl -u " + ServiceUnit)
+		return errors.New("the edge did not become ready; check journalctl -u " + ServiceUnit)
 	}
 	if err := writeState(installedRelease{Active: record}); err != nil {
 		return err
@@ -167,7 +167,7 @@ func (installer *Installer) rollback(ctx context.Context, identity string) error
 func waitHealthy(ctx context.Context) bool {
 	deadline := time.Now().Add(healthTimeout)
 	for time.Now().Before(deadline) && serviceRunning(ctx) {
-		if healthy(ctx, healthAddress, healthPollInterval) {
+		if healthy(ctx) {
 			return true
 		}
 		select {

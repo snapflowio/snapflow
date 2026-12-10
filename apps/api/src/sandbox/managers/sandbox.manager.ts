@@ -13,12 +13,12 @@ import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-e
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
+import { isRetryableWorkerError } from '../../common/utils/error/classify-exception.util';
+import { sanitizeWorkerError } from '../../common/utils/error/sanitize-worker-error.util';
 import { millisecondsBetween } from '../../common/utils/time.util';
-import { isTransientDatabaseError } from '../../infra/database/utils/serializable-transaction.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
-import { isRedisUnavailableError } from '../../infra/redis/utils/redis-unavailable.util';
 import { JobConflictException } from '../../machine-job/exceptions/job-conflict.exception';
-import { isTransientPlatformError } from '../../machine-job/utils/transient-error.util';
+import { SYNC_INTERNAL_ERROR_REASON } from '../constants/errors-for-recovery.constants';
 import { SandboxEvents } from '../constants/sandbox-events.constants';
 import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
@@ -34,7 +34,6 @@ import { SandboxRepository } from '../repositories/sandbox.repository';
 import { SandboxCaptureService } from '../services/lifecycle/sandbox-capture.service';
 import { SandboxLifecycleService } from '../services/lifecycle/sandbox-lifecycle.service';
 import { getStateChangeLockKey } from '../utils/lock-key.util';
-import { sanitizeSandboxError } from '../utils/sanitize-error.util';
 import {
 	DONT_SYNC_AGAIN,
 	SYNC_AGAIN,
@@ -172,11 +171,7 @@ export class SandboxManager extends TrackedJobs {
 			return;
 		}
 
-		if (
-			isTransientDatabaseError(error) ||
-			isRedisUnavailableError(error) ||
-			isTransientPlatformError(error)
-		) {
+		if (isRetryableWorkerError(error)) {
 			this.logger.warn(
 				`Transient error processing desired state for sandbox ${sandbox.id}, retrying on the next sync`,
 				error
@@ -193,7 +188,7 @@ export class SandboxManager extends TrackedJobs {
 			await this.sandboxRepository.updateWhere(sandbox.id, {
 				updateData: {
 					state: SandboxState.ERROR,
-					errorReason: sanitizeSandboxError(error),
+					errorReason: sanitizeWorkerError(error, SYNC_INTERNAL_ERROR_REASON),
 					recoverable: false,
 				},
 				whereCondition: {

@@ -15,6 +15,7 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import {
 	LIVE_BINDING_STATES,
@@ -30,9 +31,7 @@ import {
 import { type TunnelCarrier } from '../enums/tunnel-carrier.enum';
 import { Edge } from './edge.entity';
 
-const liveBindingStates = LIVE_BINDING_STATES.map((state) => `'${state}'`).join(
-	', '
-);
+const liveBindingStates = sqlValueList(LIVE_BINDING_STATES);
 
 @Entity({ tableName: 'machine_edge_binding' })
 @Check({

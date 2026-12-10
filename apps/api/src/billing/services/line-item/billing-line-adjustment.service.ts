@@ -7,14 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import {
 	BadRequestException,
 	ConflictException,
 	Injectable,
 } from '@nestjs/common';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { BUILD_PROVENANCE } from '../../../config/constants/build-provenance.constants';
@@ -58,16 +58,12 @@ export class BillingLineAdjustmentService {
 	): Promise<MicroUsd> {
 		const evidenceStatus = await lockedEvidenceStatus(manager, line.id);
 		const currentEffective = await this.effectiveCharge(manager, line);
-		const evidenceDigest = createHash('sha256')
-			.update(
-				canonicalJson({
-					lineItemId: line.id,
-					reasonCode: input.reasonCode,
-					amountMicroUsd: input.amountMicroUsd.toString(),
-					actorId: input.actorId,
-				})
-			)
-			.digest('hex');
+		const evidenceDigest = canonicalJsonDigest({
+			lineItemId: line.id,
+			reasonCode: input.reasonCode,
+			amountMicroUsd: input.amountMicroUsd.toString(),
+			actorId: input.actorId,
+		});
 		const existing = await manager.findOne(BillingLineAdjustment, {
 			evidenceDigest,
 		});

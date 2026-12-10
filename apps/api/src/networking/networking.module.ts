@@ -171,6 +171,7 @@ const NETWORKING_ENTITIES = [
 		ExposureDnsReconcilerService,
 		ExposureReconciliationQueueService,
 		ExposureReconciliationWorkerService,
+		SandboxNetworkLifecycleService,
 		SystemExposureProvisionerService,
 	],
 })

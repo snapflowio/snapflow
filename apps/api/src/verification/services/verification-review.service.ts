@@ -33,6 +33,7 @@ import { VerificationReviewKind } from '../enums/verification-review-kind.enum';
 import { VerificationReviewSortField } from '../enums/verification-review-sort-field.enum';
 import { VerificationReviewState } from '../enums/verification-review-state.enum';
 import { verificationReviewFilter } from '../queries/admin-verification.query';
+import { machinesSharingStoredFingerprints } from '../queries/fingerprint.query';
 import {
 	lastVerifiedPassAt,
 	machineChargesSince,
@@ -135,6 +136,8 @@ export class VerificationReviewService {
 		const machine = await this.lockMachine(manager, review.machineId);
 		if (review.kind === VerificationReviewKind.FINGERPRINT_CONFLICT) {
 			machine.fingerprintConflict = false;
+			machine.fingerprintClearedMachineIds =
+				await machinesSharingStoredFingerprints(manager, review.machineId);
 		}
 		const otherOpen = await manager.count(VerificationReview, {
 			machineId: review.machineId,

@@ -10,6 +10,8 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ConnectionException, IsolationLevel } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { scopedAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
+import { fullJitterBackoffMilliseconds } from '../../../common/utils/concurrency/full-jitter-backoff.util';
 import {
 	DATABASE_CONNECTION_LOST_MESSAGES,
 	DATABASE_SOCKET_ERROR_CODES,
@@ -53,12 +55,14 @@ export async function runRetriedTransaction<Result>(
 			) {
 				throw error;
 			}
-			const exponentialDelay =
-				TRANSACTION_RETRY_POLICY.baseDelayMilliseconds * 2 ** (attempt - 1);
-			const jitter = Math.floor(
-				Math.random() * TRANSACTION_RETRY_POLICY.baseDelayMilliseconds
+			await sleep(
+				fullJitterBackoffMilliseconds(
+					attempt - 1,
+					TRANSACTION_RETRY_POLICY.backoff
+				),
+				undefined,
+				{ signal: scopedAbortSignal() }
 			);
-			await sleep(exponentialDelay + jitter);
 		}
 	}
 	throw new Error('Transaction retry loop was exhausted');

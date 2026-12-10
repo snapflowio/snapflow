@@ -13,7 +13,11 @@ import { ORGANIZATION_CONTEXT_HEADER } from '@snapflow/organization-access';
 import { createRetryingFetch } from '@snapflow/sdk/retrying-fetch';
 import { type Fetcher, withAdminMfaStepUp } from '#lib/api/admin/mfa-fetch.ts';
 import { reauthentication } from '#lib/api/auth/reauthentication.svelte.ts';
-import { ClientErrorCode, HttpStatus } from '#lib/api/errors/error-catalog.ts';
+import {
+	ClientErrorCode,
+	HttpStatus,
+	isRetryableStatus,
+} from '#lib/api/errors/error-catalog.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import { API_BASE_PATH } from '#lib/config/service-paths.ts';
 import {
@@ -97,10 +101,6 @@ export const fetchWithTimeout: Fetcher = (input, init) => {
 		]),
 	});
 };
-
-export function isRetryableStatus(status: number | undefined): boolean {
-	return status === undefined || status >= HttpStatus.INTERNAL_SERVER_ERROR;
-}
 
 export function toSnapflowError(
 	error: unknown,

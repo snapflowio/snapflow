@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import { errorMessage } from '../../../common/utils/error/error.util';
@@ -29,7 +30,7 @@ import {
 } from '../../constants/machine-desired-state.constants';
 import { MACHINE_HOST_SETTINGS_WAKE_TOPIC } from '../../constants/machine-host-settings.constants';
 import type { MachineDesiredStateDto } from '../../dto/machine-desired-state.dto';
-import type { Machine } from '../../entities/machine.entity';
+import { Machine } from '../../entities/machine.entity';
 import type { MachineSession } from '../../entities/machine-session.entity';
 import { MachineHostSettingsService } from '../host-settings/machine-host-settings.service';
 import { MachineDesiredStateService } from './machine-desired-state.service';
@@ -71,6 +72,7 @@ export class MachineDesiredStateLongPollService {
 	private readonly logger = new Logger(MachineDesiredStateLongPollService.name);
 
 	constructor(
+		private readonly entityManager: EntityManager,
 		private readonly wakes: ControlWakeService,
 		private readonly desiredState: MachineDesiredStateService,
 		private readonly settlement: MachineSettlementService,
@@ -148,11 +150,26 @@ export class MachineDesiredStateLongPollService {
 	private builders(read: MachineDesiredStateRead): SectionBuilders {
 		return {
 			sandboxes: () => this.desiredState.build(read.machine.id, read.session),
-			settlement: () => this.settlement.document(read.machine),
+			settlement: async () =>
+				this.settlement.document(await this.settlementMachine(read.machine)),
 			tunnelPlan: () => this.tunnelPlans.build(read.machine.id, read.session),
 			hostSettings: () =>
 				this.hostSettings.document(read.machine.id, read.clientIp),
 		};
+	}
+
+	private async settlementMachine(
+		machine: Machine
+	): Promise<Pick<Machine, 'id' | 'organizationId' | 'draining' | 'state'>> {
+		return (
+			(await this.entityManager
+				.fork()
+				.findOne(
+					Machine,
+					{ id: machine.id },
+					{ fields: ['id', 'organizationId', 'draining', 'state'] }
+				)) ?? machine
+		);
 	}
 
 	private capture(machineId: string): WakeVersions {

@@ -14,12 +14,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/atomicfile"
@@ -33,7 +31,6 @@ const (
 	minimumSamples              = 5
 	maximumSamples              = 100
 	storageSampleBytes          = 8 * 1024 * 1024
-	benchmarkHTTPTimeout        = 10 * time.Second
 	benchmarkDirectoryMode      = 0o700
 	benchmarkReportMode         = 0o600
 	benchmarkDirectory          = "benchmarks"
@@ -219,22 +216,9 @@ func storageSample(root string, payload []byte) (writeRate, readRate int64, resu
 }
 
 func healthSample(ctx context.Context, apiURL string) (int64, error) {
-	endpoint := strings.TrimRight(apiURL, "/") + "/health"
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return 0, err
-	}
 	started := time.Now()
-	response, err := (&http.Client{Timeout: benchmarkHTTPTimeout}).Do(request)
-	if err != nil {
-		return 0, err
-	}
-	closeErr := response.Body.Close()
-	if closeErr != nil {
-		return 0, closeErr
-	}
-	if response.StatusCode != http.StatusOK {
-		return 0, fmt.Errorf("the Snapflow API health benchmark returned HTTP %d", response.StatusCode)
+	if err := endpointStatus(ctx, apiURL, healthEndpoint); err != nil {
+		return 0, fmt.Errorf("the Snapflow API health benchmark failed: %w", err)
 	}
 	return time.Since(started).Nanoseconds(), nil
 }

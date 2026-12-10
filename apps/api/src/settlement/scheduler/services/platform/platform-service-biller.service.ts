@@ -11,6 +11,7 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { StorageBillingService } from '../../../../billing/services/storage-billing.service';
+import { scopedAbortSignal } from '../../../../common/utils/concurrency/abort-scope.util';
 import { databaseNow } from '../../../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../../../infra/redis/providers/redis-lock.provider';
 import { PLATFORM_SERVICE_BILLER } from '../../../constants/payment-channel.constants';
@@ -41,11 +42,16 @@ export class PlatformServiceBillerService {
 			PLATFORM_SERVICE_BILLER.JOB,
 			PLATFORM_SERVICE_BILLER.LOCK_TTL_SECONDS,
 			async () => {
-				await this.entityManager
-					.fork()
-					.transactional((manager) => this.storage.chargeDueHours(manager));
+				const storageFailure = await this.storage.chargeDueHours().then(
+					() => null,
+					(error: unknown) => error
+				);
 				const charges = await platformServiceCharges(this.entityManager.fork());
-				for (const owed of charges) await this.record(owed);
+				for (const owed of charges) {
+					scopedAbortSignal()?.throwIfAborted();
+					await this.record(owed);
+				}
+				if (storageFailure !== null) throw storageFailure;
 			}
 		);
 	}

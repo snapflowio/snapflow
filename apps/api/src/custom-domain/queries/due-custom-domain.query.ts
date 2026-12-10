@@ -13,8 +13,7 @@ import { CUSTOM_DOMAIN_STATE } from '../../networking/enums/custom-domain-state.
 
 const DUE_CUSTOM_DOMAINS_SQL = `SELECT id, "desiredGeneration"
 	FROM sandbox_custom_domain
-	WHERE state IN (?, ?)
-	   OR (state = ?
+	WHERE (state IN (?, ?, ?)
 	       AND ("lastSynchronizedAt" IS NULL OR "lastSynchronizedAt" < ?))
 	   OR (state IN (?, ?)
 	       AND ("lastSynchronizedAt" IS NULL OR "lastSynchronizedAt" < ?))

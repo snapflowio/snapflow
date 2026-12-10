@@ -14,6 +14,7 @@ import { NetworkingModule } from '../networking.module';
 import { CloudflareOriginPullJob } from './jobs/cloudflare-origin-pull.job';
 import { ControlSnapshotRefreshJob } from './jobs/control-snapshot-refresh.job';
 import { CustomDomainReconcilerJob } from './jobs/custom-domain-reconciler.job';
+import { DestroyedSandboxNetworkJob } from './jobs/destroyed-sandbox-network.job';
 import { EdgeReachabilityJob } from './jobs/edge-reachability.job';
 import { ExposureDnsReconcilerJob } from './jobs/exposure-dns-reconciler.job';
 import { ExposureReconciliationWorkerJob } from './jobs/exposure-reconciliation-worker.job';
@@ -26,6 +27,7 @@ import { SystemExposureProvisionerJob } from './jobs/system-exposure-provisioner
 		CloudflareOriginPullJob,
 		ControlSnapshotRefreshJob,
 		CustomDomainReconcilerJob,
+		DestroyedSandboxNetworkJob,
 		EdgeReachabilityJob,
 		ExposureDnsReconcilerJob,
 		ExposureReconciliationWorkerJob,

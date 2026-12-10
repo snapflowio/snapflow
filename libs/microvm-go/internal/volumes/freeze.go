@@ -18,13 +18,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
 const freezeRenewalsPerLease = 3
@@ -57,7 +57,7 @@ func (m *Manager) freeze(ctx context.Context, instance Instance, mountPaths []st
 	if err != nil {
 		return nil, nil, err
 	}
-	frozenAt, err := m.FreezeUntilStalled(ctx, instance, client, mountPaths)
+	frozenAt, err := m.RetryWhileWriteback(ctx, instance, func() error { return client.FreezeVolumes(ctx, mountPaths) })
 	if err != nil {
 		defer client.Close()
 		thawErr := thaw(ctx, client)
@@ -183,11 +183,11 @@ func (m *Manager) flush(ctx context.Context, instance Instance, state microvm.St
 		return err
 	}
 	defer client.Close()
-	_, err = m.FreezeUntilStalled(ctx, instance, client, mountPaths)
+	_, err = m.RetryWhileWriteback(ctx, instance, func() error { return client.FreezeVolumes(ctx, mountPaths) })
 	return err
 }
 
-func (m *Manager) FreezeUntilStalled(ctx context.Context, instance Instance, client *guestcontrol.Client, mountPaths []string) (time.Time, error) {
+func (m *Manager) RetryWhileWriteback(ctx context.Context, instance Instance, operation func() error) (time.Time, error) {
 	process := instance.VM.Process(ctx)
 	writeback := m.observeWriteback(ctx, process, instance.MemoryBytes)
 	var sentAt time.Time
@@ -195,18 +195,13 @@ func (m *Manager) FreezeUntilStalled(ctx context.Context, instance Instance, cli
 		ctx,
 		func() error {
 			sentAt = time.Now()
-			return client.FreezeVolumes(ctx, mountPaths)
+			return operation()
 		},
 		func(err error) bool {
-			return guestRequestTimedOut(err) && writeback.advanced(ctx)
+			return vmsocket.RequestTimedOut(err) && writeback.advanced(ctx)
 		},
 	)
 	return sentAt, err
-}
-
-func guestRequestTimedOut(err error) bool {
-	var netErr net.Error
-	return errors.As(err, &netErr) && netErr.Timeout()
 }
 
 func WritableMountPaths(attachments []MountedVolume) []string {

@@ -8,8 +8,25 @@
 -->
 
 <script lang="ts" module>
+import type { PendingReportRecord } from '#lib/features/admin/state/abuse-report-actions.svelte.ts';
+
 const ABUSE_ROUTE_ID = '/(app)/(dashboard)/admin/abuse';
 const NOT_YET = 'Not yet';
+const RECORD_CONFIRM: Record<
+	PendingReportRecord,
+	{ title: string; text: string; confirm: string }
+> = {
+	court: {
+		title: 'Record court action',
+		text: 'The material will stay down and the restore clock stops. This cannot be undone.',
+		confirm: 'Record court action',
+	},
+	forwarded: {
+		title: 'Record complainant copy sent',
+		text: 'This starts the counter-notice restore clock. This cannot be undone.',
+		confirm: 'Record copy sent',
+	},
+};
 </script>
 
 <script lang="ts">
@@ -30,6 +47,8 @@ import ResourceDetailShell from '#lib/components/resource/resource-detail-shell.
 import ResourceHeader from '#lib/components/resource/resource-header.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import ResourceStateBadge from '#lib/components/resource/resource-state-badge.svelte';
+import Chip from '#lib/components/ui/chip/chip.svelte';
+import ChipModalConfirm from '#lib/components/ui/chip-modal/chip-modal-confirm.svelte';
 import AdminMoreMenu from '#lib/features/admin/components/shared/admin-more-menu.svelte';
 import {
 	abuseReportDetailSearchSchema,
@@ -212,3 +231,24 @@ function moreActions(detail: AbuseReportDetail): ResourceRowAction[] {
 	onApply={actions.applyAction}
 	onClose={actions.closeAction}
 />
+{#if actions.pendingRecord}
+	{const record = $derived(RECORD_CONFIRM[actions.pendingRecord])}
+	<ChipModalConfirm
+		bind:open={() => actions.pendingRecord !== null, actions.closeRecord}
+		title={record.title}
+		text={record.text}
+		pending={actions.recordPending}
+		onsubmit={actions.confirmRecord}
+	>
+		{#snippet confirm()}
+			<Chip
+				type="submit"
+				variant="destructive"
+				loading={actions.recordPending}
+				disabled={actions.recordPending}
+			>
+				{record.confirm}
+			</Chip>
+		{/snippet}
+	</ChipModalConfirm>
+{/if}

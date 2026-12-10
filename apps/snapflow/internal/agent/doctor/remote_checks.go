@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	"github.com/google/go-containerregistry/pkg/authn"
@@ -27,11 +26,11 @@ import (
 const diagnosticHTTPTimeout = 10 * time.Second
 
 func endpointStatus(ctx context.Context, baseURL, endpoint string) (resultErr error) {
-	parsed, err := url.Parse(strings.TrimRight(baseURL, "/"))
+	base, err := url.Parse(baseURL)
 	if err != nil {
 		return fmt.Errorf("parse API URL %q: %w", baseURL, err)
 	}
-	parsed.Path = strings.TrimRight(parsed.Path, "/") + "/" + endpoint
+	parsed := base.JoinPath(endpoint)
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, parsed.String(), nil)
 	if err != nil {
 		return fmt.Errorf("create request for %s: %w", parsed.Redacted(), err)

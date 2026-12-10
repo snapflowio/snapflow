@@ -7,8 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
+import { errorMessage } from '../../../common/utils/error/error.util';
 import { registryEndpoint } from '../../../docker-registry/utils/docker-registry-url.util';
 import type { MachineRuntimeCapabilitiesDto } from '../../../machine/dto/machine-runtime-capabilities.dto';
 import { SettingsService } from '../../../settings/services/settings.service';
@@ -50,6 +51,9 @@ function requestSignal(): AbortSignal {
 
 @Injectable()
 export class BenchmarkReleaseService {
+	private readonly logger = new Logger(BenchmarkReleaseService.name);
+	private readonly indexes = new Map<string, OciIndex>();
+
 	constructor(private readonly settings: SettingsService) {}
 
 	async trustedBenchmarkImage(
@@ -62,11 +66,19 @@ export class BenchmarkReleaseService {
 		}
 		const { machineGuestRegistryUrl: registryUrl } = await this.settings.get();
 		if (!registryUrl) return UNRESOLVED;
-		const release = await this.index(registryUrl, releaseDigest);
-		const benchmarkDigest = release ? benchmarkIndexDigest(release) : null;
-		const benchmark = benchmarkDigest
-			? await this.index(registryUrl, benchmarkDigest)
-			: null;
+		let benchmark: OciIndex | null;
+		try {
+			const release = await this.index(registryUrl, releaseDigest);
+			const benchmarkDigest = release ? benchmarkIndexDigest(release) : null;
+			benchmark = benchmarkDigest
+				? await this.index(registryUrl, benchmarkDigest)
+				: null;
+		} catch (error: unknown) {
+			this.logger.warn(
+				`Could not resolve guest release ${releaseDigest}: ${errorMessage(error)}`
+			);
+			return UNRESOLVED;
+		}
 		if (!benchmark) return UNRESOLVED;
 		const digest = benchmarkPlatformDigest(benchmark, platform);
 		return digest ? { state: 'trusted', digest } : UNTRUSTED;
@@ -79,6 +91,17 @@ export class BenchmarkReleaseService {
 		if (!isSha256Digest(digest)) {
 			return null;
 		}
+		const cached = this.indexes.get(digest);
+		if (cached) return cached;
+		const index = await this.fetchVerifiedIndex(registryUrl, digest);
+		if (index) this.indexes.set(digest, index);
+		return index;
+	}
+
+	private async fetchVerifiedIndex(
+		registryUrl: string,
+		digest: string
+	): Promise<OciIndex | null> {
 		const response = await this.pull(
 			`${registryEndpoint(registryUrl)}/v2/${GUEST_RELEASE.REPOSITORY}/manifests/${digest}`
 		);

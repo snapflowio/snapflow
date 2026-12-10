@@ -47,11 +47,7 @@ import { Sandbox } from './sandbox.entity';
 })
 @Check({
 	name: 'CHK_sandbox_placement_locality',
-	expression: `"locality" is null or "locality" in (${Object.values(
-		PlacementLocality
-	)
-		.map((locality) => `'${locality}'`)
-		.join(', ')})`,
+	expression: `"locality" is null or "locality" in (${sqlValueList(PlacementLocality)})`,
 })
 @Check({
 	name: 'CHK_sandbox_placement_generation',

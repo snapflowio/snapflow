@@ -74,20 +74,25 @@ export class MachineProofService {
 
 	async verify(
 		request: Request,
-		machine: Machine,
+		machine: Machine | null,
 		accessToken?: string
-	): Promise<void> {
-		if (!machine.identityKeyId || !machine.identityPublicKey) {
+	): Promise<string> {
+		if (machine && (!machine.identityKeyId || !machine.identityPublicKey)) {
 			throw machineRemoved(
 				'Machine identity is revoked; the machine was removed'
 			);
 		}
 		const { claims, key } = await this.verifyProof(this.readProof(request));
 		const identifier = this.validateBinding(claims, request, accessToken);
-		if (!secretsEqual(this.keyId(key), machine.identityKeyId)) {
+		const keyId = this.keyId(key);
+		if (
+			!machine?.identityKeyId ||
+			!secretsEqual(keyId, machine.identityKeyId)
+		) {
 			throw machineProofRejected(PROOF_KEY_MISMATCH);
 		}
 		await this.claimReplayIdentifier(machine.id, identifier);
+		return keyId;
 	}
 
 	private readProof(request: Request): string {

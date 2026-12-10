@@ -10,6 +10,7 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { isRetryableWorkerError } from '../../common/utils/error/classify-exception.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { isValidUuid } from '../../common/utils/uuid.util';
 import { Machine } from '../../machine/entities/machine.entity';
@@ -126,6 +127,7 @@ export class SnapshotJobProjector implements JobTypeProjector {
 			}
 			await this.publication.publish(snapshot, { id: job.machineId });
 		} catch (error) {
+			if (isRetryableWorkerError(error)) throw error;
 			this.logger.error(
 				`Could not publish snapshot ${snapshot.id} from its own source: ${errorMessage(error)}`
 			);

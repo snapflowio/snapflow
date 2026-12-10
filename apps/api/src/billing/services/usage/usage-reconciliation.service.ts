@@ -13,10 +13,16 @@ import {
 	TransactionPropagation,
 } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+	MILLISECONDS_PER_HOUR,
+	SECONDS_PER_HOUR,
+} from '@snapflow/schemas/common/constants/time.constants';
 import { scopedAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
+import { apiError } from '../../../common/utils/error/api-error.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { MACHINE_USAGE_RECONCILIATION_DEADLINE_MILLISECONDS } from '../../../machine/constants/machine-usage.constants';
 import { MachineUsageReceipt } from '../../../machine/entities/machine-usage-receipt.entity';
 import { MachineUsageEvidenceError } from '../../../machine/exceptions/machine-usage-evidence.exception';
@@ -29,17 +35,35 @@ import {
 	deferFailedReconciliation,
 	scheduleNextReconciliation,
 } from '../../../usage/utils/reconciliation-schedule.util';
-import { BillingEvidenceStatus } from '../../constants/billing.constants';
-import { pricedPlacement } from '../../queries/placement-price.query';
+import {
+	BILLING_EVIDENCE_HOLD_REALERT,
+	BillingEvidenceStatus,
+} from '../../constants/billing.constants';
+import type { BillingLineItem } from '../../entities/billing-line-item.entity';
+import { BillingErrorCode } from '../../enums/billing-error-code.enum';
+import {
+	type PricedPlacement,
+	pricedPlacement,
+} from '../../queries/placement-price.query';
 import {
 	computeEvidenceBundle,
 	type StoredVerifiedReceipt,
 } from '../../utils/evidence/compute-evidence.util';
-import { attestUsageWindow } from '../../utils/evidence/usage-attestation.util';
+import {
+	attestUsageWindow,
+	type UsageAttestation,
+} from '../../utils/evidence/usage-attestation.util';
 import { BillingEvidenceBundleService } from '../evidence/billing-evidence-bundle.service';
 import { UsageBillingService } from './usage-billing.service';
 
 type ReconcileCursor = Pick<SandboxBillableUsage, 'id' | 'nextReconcileAt'>;
+
+interface UsageEvidence {
+	line: BillingLineItem;
+	receipts: StoredVerifiedReceipt[];
+	priced: PricedPlacement;
+	attestation: UsageAttestation;
+}
 
 @Injectable()
 export class UsageReconciliationService {
@@ -49,7 +73,8 @@ export class UsageReconciliationService {
 		private readonly entityManager: EntityManager,
 		private readonly billing: UsageBillingService,
 		private readonly evidenceBundles: BillingEvidenceBundleService,
-		private readonly alerts: SettlementAlertService
+		private readonly alerts: SettlementAlertService,
+		private readonly locks: RedisLockProvider
 	) {}
 
 	async reconcilePending(): Promise<void> {
@@ -97,10 +122,11 @@ export class UsageReconciliationService {
 					}
 				}
 				if (!next || candidates.length < USAGE_RECONCILIATION.BATCH_SIZE) {
-					return;
+					break;
 				}
 				after = next;
 			}
+			await this.raiseHeldReminders(observedAt);
 		});
 	}
 
@@ -117,17 +143,8 @@ export class UsageReconciliationService {
 				if (billable.evidenceStatus !== BillingEvidenceStatus.PENDING) {
 					return billable;
 				}
-				const line = await this.billing.lockLine(manager, billable);
-				const receipts = await this.verifiedReceipts(manager, billable);
-				const { placementPrice, terms } = await pricedPlacement(
-					manager,
-					billable.placementPriceId
-				);
-				const attestation = attestUsageWindow(
-					billable,
-					terms,
-					receipts.map(({ verified }) => verified)
-				);
+				const evidence = await this.evidence(manager, billable);
+				const { attestation } = evidence;
 				const observedAt = await databaseNow(manager);
 				const deadline = addMilliseconds(
 					billable.endAt,
@@ -145,36 +162,132 @@ export class UsageReconciliationService {
 					held = attestation.mismatchedReceiptCount;
 					return billable;
 				}
-				const bundle = await this.evidenceBundles.record(
-					manager,
-					computeEvidenceBundle(
-						billable,
-						line,
-						receipts,
-						attestation,
-						observedAt,
-						placementPrice
-					)
-				);
-				return this.billing.corroborate(
-					manager,
-					billable,
-					line,
-					bundle,
-					attestation,
-					observedAt,
-					{ placementPrice, terms }
-				);
+				return this.settle(manager, billable, evidence, observedAt);
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
-		if (held > 0) {
+		if (held > 0) await this.raiseHeld(reconciled, held);
+		return reconciled;
+	}
+
+	async resolveHeld(billableId: string, actorId: string): Promise<void> {
+		await this.entityManager.fork().transactional(async (manager) => {
+			const billable = await manager.findOne(
+				SandboxBillableUsage,
+				{
+					id: billableId,
+					evidenceStatus: BillingEvidenceStatus.PENDING,
+					evidenceHeldAt: { $ne: null },
+				},
+				{ lockMode: LockMode.PESSIMISTIC_WRITE }
+			);
+			if (!billable) {
+				throw new NotFoundException(
+					apiError(
+						BillingErrorCode.USAGE_NOT_FOUND,
+						'No billable usage with this id is held for review. Check the id from the alert.'
+					)
+				);
+			}
+			await this.settle(
+				manager,
+				billable,
+				await this.evidence(manager, billable),
+				await databaseNow(manager)
+			);
+		});
+		this.logger.warn(
+			`Operator ${actorId} resolved held billable usage ${billableId}: the attested charge is posted and the shortfall credited`
+		);
+	}
+
+	private async raiseHeldReminders(observedAt: Date): Promise<void> {
+		if (
+			!(await this.locks.claim(
+				BILLING_EVIDENCE_HOLD_REALERT.CLAIM_KEY,
+				BILLING_EVIDENCE_HOLD_REALERT.HOURS * SECONDS_PER_HOUR
+			))
+		) {
+			return;
+		}
+		const held = await this.entityManager.find(
+			SandboxBillableUsage,
+			{
+				evidenceStatus: BillingEvidenceStatus.PENDING,
+				evidenceHeldAt: {
+					$lte: addMilliseconds(
+						observedAt,
+						-BILLING_EVIDENCE_HOLD_REALERT.HOURS * MILLISECONDS_PER_HOUR
+					),
+				},
+			},
+			{
+				fields: ['id', 'machineId', 'evidenceHeldAt'],
+				orderBy: { evidenceHeldAt: 'ASC', id: 'ASC' },
+				limit: USAGE_RECONCILIATION.BATCH_SIZE,
+			}
+		);
+		for (const billable of held) {
 			await this.alerts.raise(
 				SettlementAlertKind.BILLING_EVIDENCE_HELD,
-				`Billable usage ${reconciled.id} of machine ${reconciled.machineId} is held for review: ${held} signed usage receipts do not meter the allocated resources, so the charge stands instead of being credited`
+				`Billable usage ${billable.id} of machine ${billable.machineId} is still held uncharged since ${billable.evidenceHeldAt?.toISOString()}; resolve it from the admin billing API`,
+				billable.id
 			);
 		}
-		return reconciled;
+	}
+
+	private async raiseHeld(
+		billable: SandboxBillableUsage,
+		mismatchedReceiptCount: number
+	): Promise<void> {
+		await this.alerts.raise(
+			SettlementAlertKind.BILLING_EVIDENCE_HELD,
+			`Billable usage ${billable.id} of machine ${billable.machineId} is held for review: ${mismatchedReceiptCount} signed usage receipts do not meter the allocated resources, so the line is held uncharged until an operator resolves it`,
+			billable.id
+		);
+	}
+
+	private async evidence(
+		manager: EntityManager,
+		billable: SandboxBillableUsage
+	): Promise<UsageEvidence> {
+		const line = await this.billing.lockLine(manager, billable);
+		const receipts = await this.verifiedReceipts(manager, billable);
+		const priced = await pricedPlacement(manager, billable.placementPriceId);
+		const attestation = attestUsageWindow(
+			billable,
+			priced.terms,
+			receipts.map(({ verified }) => verified)
+		);
+		return { line, receipts, priced, attestation };
+	}
+
+	private async settle(
+		manager: EntityManager,
+		billable: SandboxBillableUsage,
+		{ line, receipts, priced, attestation }: UsageEvidence,
+		observedAt: Date
+	): Promise<SandboxBillableUsage> {
+		const bundle = await this.evidenceBundles.record(
+			manager,
+			computeEvidenceBundle(
+				billable,
+				line,
+				receipts,
+				attestation,
+				observedAt,
+				priced.placementPrice
+			)
+		);
+		return this.billing.corroborate(
+			manager,
+			billable,
+			line,
+			bundle,
+			attestation,
+			observedAt,
+			priced
+		);
 	}
 
 	private async verifiedReceipts(

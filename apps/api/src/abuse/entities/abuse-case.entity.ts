@@ -21,6 +21,7 @@ import {
 	uuidColumn,
 	varcharColumn,
 } from '../../infra/database/utils/entity-columns.util';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { User } from '../../user/entities/user.entity';
 import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
@@ -55,9 +56,7 @@ const OPTIONAL_TIMESTAMP_COLUMN = {
 })
 @Check({
 	name: 'CHK_abuse_case_status',
-	expression: `"status" in (${Object.values(AbuseCaseStatus)
-		.map((status) => `'${status}'`)
-		.join(', ')})`,
+	expression: `"status" in (${sqlValueList(AbuseCaseStatus)})`,
 })
 export class AbuseCase {
 	[OptionalProps]?: 'manual';

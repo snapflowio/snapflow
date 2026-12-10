@@ -54,7 +54,7 @@ func (service *Service) settleDue(ctx context.Context, now time.Time) {
 	if escrow == nil {
 		return
 	}
-	everything := service.drainReason(ctx)
+	everything := service.drainReason()
 	plan, due := service.plan(ctx, candidates, everything)
 	if !due {
 		return
@@ -228,13 +228,8 @@ func (service *Service) plan(ctx context.Context, candidates []claimable, everyt
 	return planSettlement(candidates, terms, service.chainNow())
 }
 
-func (service *Service) drainReason(ctx context.Context) settleReason {
-	draining, err := machineDraining(ctx, service.client)
-	if err != nil {
-		service.log.WarnContext(ctx, "Failed to check whether the machine is draining", "error", err)
-		return ""
-	}
-	if draining {
+func (service *Service) drainReason() settleReason {
+	if document := service.settling.document; document != nil && document.Draining {
 		return reasonDraining
 	}
 	return ""

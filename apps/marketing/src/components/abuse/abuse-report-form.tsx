@@ -14,13 +14,13 @@ import {
 	getPublicConfig,
 	submitAbuseReport,
 } from '@snapflow/api-client';
+import { ABUSE_INTAKE_LIMITS } from '@snapflow/schemas/abuse/constants/abuse-intake.constants';
+import { ABUSE_REPORT_VERIFICATION_ACTION } from '@snapflow/schemas/auth/constants/turnstile.constants';
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { buttonClass } from '@/components/ui/button';
 import {
 	ABUSE_CATEGORY_LABEL,
-	ABUSE_FORM_LIMITS,
 	ABUSE_FORM_MESSAGE,
-	ABUSE_REPORT_VERIFICATION_ACTION,
 	ABUSE_URL_QUERY_PARAMETER,
 	ANONYMOUS_CATEGORIES,
 	API_BASE_PATH,
@@ -149,13 +149,13 @@ export function AbuseReportForm() {
 				defaultValue={prefilledUrl}
 				placeholder="https://"
 				hint="Link to the content. Never upload or attach files, including for CSAM reports."
-				maxLength={ABUSE_FORM_LIMITS.URL}
+				maxLength={ABUSE_INTAKE_LIMITS.maximumUrlLength}
 				required
 			/>
 			<TextAreaField
 				label="What is wrong with it?"
 				name={FIELD.description}
-				maxLength={ABUSE_FORM_LIMITS.TEXT}
+				maxLength={ABUSE_INTAKE_LIMITS.maximumTextLength}
 				required
 			/>
 			<div className="grid grid-cols-2 gap-6 max-md:grid-cols-1">
@@ -163,7 +163,7 @@ export function AbuseReportForm() {
 					label={contactOptional ? 'Name (optional)' : 'Name'}
 					name={FIELD.reporterName}
 					autoComplete="name"
-					maxLength={ABUSE_FORM_LIMITS.SHORT_TEXT}
+					maxLength={ABUSE_INTAKE_LIMITS.maximumNameLength}
 					required={!contactOptional}
 				/>
 				<TextField
@@ -171,7 +171,7 @@ export function AbuseReportForm() {
 					name={FIELD.reporterEmail}
 					type="email"
 					autoComplete="email"
-					maxLength={ABUSE_FORM_LIMITS.EMAIL}
+					maxLength={ABUSE_INTAKE_LIMITS.maximumEmailLength}
 					required={!contactOptional}
 				/>
 			</div>

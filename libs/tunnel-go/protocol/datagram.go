@@ -85,7 +85,7 @@ func FragmentDatagram(
 			AssignmentGeneration: assignmentGeneration,
 			DatagramID:           datagramID, FragmentOffset: uint32(offset),
 			TotalLength: uint32(len(payload)),
-			Payload:     append([]byte(nil), payload[offset:end]...),
+			Payload:     payload[offset:end:end],
 		})
 	}
 	return fragments, nil

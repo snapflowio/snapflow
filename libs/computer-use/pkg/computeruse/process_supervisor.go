@@ -31,17 +31,18 @@ import (
 
 	"github.com/go-vgo/robotgo"
 	"github.com/snapflowio/computer-use/plugin"
+	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const (
-	processOutputMode       = 0o644
-	processOutputTailBytes  = 1 << 20
-	processesAutoRestart    = true
-	statusActive            = "active"
-	statusPartial           = "partial"
-	statusInactive          = "inactive"
-	processOutputAppendMode = os.O_CREATE | os.O_WRONLY | os.O_APPEND
-	processOutputResetMode  = os.O_CREATE | os.O_WRONLY | os.O_TRUNC
+	bytesPerMegabyte          = 1 << 20
+	processOutputMaxMegabytes = 1
+	processOutputTailBytes    = processOutputMaxMegabytes * bytesPerMegabyte
+	processOutputBackups      = 1
+	processesAutoRestart      = true
+	statusActive              = "active"
+	statusPartial             = "partial"
+	statusInactive            = "inactive"
 )
 
 var (
@@ -99,15 +100,19 @@ func (c *ComputerUse) supervise(process *Process) {
 		return
 	}
 	defer endGeneration(process, generation, done)
-	outputMode := processOutputResetMode
+	backoff := reconnect.DefaultBackoff()
 	for {
-		runProcessOnce(ctx, process, generation, outputMode)
-		outputMode = processOutputAppendMode
+		startedAt := time.Now()
+		runProcessOnce(ctx, process, generation)
 		if !processShouldRestart(process, generation) {
 			return
 		}
-		slog.Warn("Restarting computer-use process", "process", process.Name, "delay", computerProcessRestartDelay)
-		if !waitForProcessRestart(ctx) {
+		if time.Since(startedAt) >= computerProcessStableUptime {
+			backoff.Reset()
+		}
+		delay := backoff.Next()
+		slog.Warn("Restarting computer-use process", "process", process.Name, "delay", delay)
+		if !reconnect.Wait(ctx, delay) {
 			return
 		}
 	}
@@ -139,7 +144,7 @@ func endGeneration(process *Process, generation uint64, done chan struct{}) {
 	close(done)
 }
 
-func runProcessOnce(ctx context.Context, process *Process, generation uint64, outputMode int) {
+func runProcessOnce(ctx context.Context, process *Process, generation uint64) {
 	slog.Info("Starting computer-use process", "process", process.Name)
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -147,8 +152,9 @@ func runProcessOnce(ctx context.Context, process *Process, generation uint64, ou
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
 	command.Env = processEnvironment(process.Env)
 	command.Cancel = func() error { return signalProcessGroup(command, syscall.SIGTERM) }
-	outputs := attachProcessOutput(command, process, outputMode)
-	defer closeProcessOutput(process.Name, outputs...)
+	command.Stdout = process.Output
+	command.Stderr = process.Errors
+	command.WaitDelay = computerProcessStopTimeout
 	if err := command.Start(); err != nil {
 		slog.Error("Failed to start computer-use process", "process", process.Name, "error", err)
 		return
@@ -163,23 +169,6 @@ func runProcessOnce(ctx context.Context, process *Process, generation uint64, ou
 	waitErr := command.Wait()
 	clearProcessCommand(process, generation, command)
 	slog.Info("Computer-use process exited", "process", process.Name, "error", waitErr)
-}
-
-func attachProcessOutput(command *exec.Cmd, process *Process, mode int) []*os.File {
-	var files []*os.File
-	if logFile, err := os.OpenFile(process.LogFile, mode, processOutputMode); err != nil {
-		slog.Error("Failed to open process log", "process", process.Name, "error", err)
-	} else {
-		command.Stdout = logFile
-		files = append(files, logFile)
-	}
-	if errorFile, err := os.OpenFile(process.ErrFile, mode, processOutputMode); err != nil {
-		slog.Error("Failed to open process error log", "process", process.Name, "error", err)
-	} else {
-		command.Stderr = errorFile
-		files = append(files, errorFile)
-	}
-	return files
 }
 
 func processEnvironment(values map[string]string) []string {
@@ -198,17 +187,6 @@ func processEnvironment(values map[string]string) []string {
 	}
 	slices.Sort(environment)
 	return environment
-}
-
-func waitForProcessRestart(ctx context.Context) bool {
-	timer := time.NewTimer(computerProcessRestartDelay)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return true
-	case <-ctx.Done():
-		return false
-	}
 }
 
 func setProcessCommand(process *Process, generation uint64, command *exec.Cmd) bool {
@@ -233,14 +211,6 @@ func processShouldRestart(process *Process, generation uint64) bool {
 	process.mu.Lock()
 	defer process.mu.Unlock()
 	return process.running && process.generation == generation
-}
-
-func closeProcessOutput(processName string, files ...*os.File) {
-	for _, file := range files {
-		if err := file.Close(); err != nil {
-			slog.Error("Failed to close process output", "process", processName, "path", file.Name(), "error", err)
-		}
-	}
 }
 
 func (c *ComputerUse) stop() error {
@@ -398,9 +368,9 @@ func (c *ComputerUse) readProcessOutput(name string, stderr bool) (string, error
 	if err != nil {
 		return "", err
 	}
-	path := process.LogFile
+	path := process.Output.Filename
 	if stderr {
-		path = process.ErrFile
+		path = process.Errors.Filename
 	}
 	content, err := readOutputTail(path)
 	if err != nil {

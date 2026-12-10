@@ -45,6 +45,14 @@ export const ORGANIZATION_ERROR = {
 		code: 'YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS',
 		message: 'You have reached the maximum number of organizations',
 	},
+	ORGANIZATION_NAME_INVALID: {
+		code: 'ORGANIZATION_NAME_INVALID',
+		message: 'The organization name is not valid',
+	},
+	ORGANIZATION_SLUG_INVALID: {
+		code: 'ORGANIZATION_SLUG_INVALID',
+		message: 'The organization slug is not valid',
+	},
 	CONTEXT_CHANGED: {
 		code: 'ORGANIZATION_CONTEXT_CHANGED',
 		message:

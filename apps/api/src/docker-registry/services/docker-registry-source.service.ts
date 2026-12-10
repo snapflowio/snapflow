@@ -8,8 +8,7 @@
  */
 
 import { EntityManager } from '@mikro-orm/postgresql';
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import { errorMessage } from '../../common/utils/error/error.util';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { ImageReference } from '../../common/values/image-reference.value';
 import { DOCKER_HUB_URL } from '../constants/docker-registry-persistence.constants';
 import { PLATFORM_REGISTRY_IMAGE_FORBIDDEN } from '../constants/platform-registry-image.constants';
@@ -25,19 +24,15 @@ import {
 	registryBuildCacheNamespace,
 	registryPushNamespace,
 } from '../utils/registry-token-scope.util';
-import { EcrCredentialsService } from './access/ecr-credentials.service';
 import { DockerRegistryLookupService } from './docker-registry-lookup.service';
 import { SnapshotManagerRegistryService } from './snapshot-manager-registry.service';
 
 @Injectable()
 export class DockerRegistrySourceService {
-	private readonly logger = new Logger(DockerRegistrySourceService.name);
-
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly lookup: DockerRegistryLookupService,
-		private readonly snapshotManager: SnapshotManagerRegistryService,
-		private readonly ecrCredentials: EcrCredentialsService
+		private readonly snapshotManager: SnapshotManagerRegistryService
 	) {}
 
 	async findSourceRegistryBySnapshotImageName(
@@ -47,13 +42,10 @@ export class DockerRegistrySourceService {
 		const organizationRegistries = organizationId
 			? await this.organizationRegistries(organizationId)
 			: [];
-		const matched = findRegistryByUrlMatch(
+		return findRegistryByUrlMatch(
 			[...organizationRegistries, ...(await this.lookup.internalRegistries())],
 			imageName
 		);
-		return matched
-			? this.ecrCredentials.resolveRegistryCredentials(matched)
-			: null;
 	}
 
 	async assertSnapshotSourceAllowed(
@@ -131,27 +123,10 @@ export class DockerRegistrySourceService {
 	private async organizationSourceRegistries(
 		organizationId: string
 	): Promise<DockerRegistry[]> {
-		const sourceRegistries: DockerRegistry[] = [
+		return [
 			this.organizationPushSourceRegistry(organizationId),
+			...(await this.organizationRegistries(organizationId)),
 		];
-		const organizationRegistries =
-			await this.organizationRegistries(organizationId);
-		const settled = await Promise.allSettled(
-			organizationRegistries.map((registry) =>
-				this.ecrCredentials.resolveRegistryCredentials(registry)
-			)
-		);
-		settled.forEach((result, index) => {
-			if (result.status === 'fulfilled') {
-				sourceRegistries.push(result.value);
-				return;
-			}
-			const registry = organizationRegistries[index];
-			this.logger.warn(
-				`Skipping registry ${registry.url} (id=${registry.id}) for Dockerfile build: failed to resolve credentials: ${errorMessage(result.reason)}`
-			);
-		});
-		return sourceRegistries;
 	}
 
 	private async organizationRegistries(

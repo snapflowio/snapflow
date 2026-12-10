@@ -9,14 +9,14 @@
 
 import { join } from 'node:path';
 import { type EntityClass, MetadataStorage } from '@mikro-orm/core';
-import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 import { Migrator } from '@mikro-orm/migrations';
 import { defineConfig } from '@mikro-orm/postgresql';
 import { ONE_OFF_DATABASE_POOL_MAX } from '../config/constants/process-role.constants';
 import { databaseEnvironment } from '../config/environment/namespaces/database.environment';
 import { readEnvironment } from '../config/environment/utils/read-environment.util';
 import { createDatabaseConfig } from '../config/factories/infrastructure-config.factory';
-import { MikroOrmNamingStrategy } from '../infra/database/config/mikro-orm-naming-strategy.config';
+import { postgresSessionOptions } from '../config/utils/postgres-session-options.util';
+import { ENTITY_MAPPING_OPTIONS } from '../infra/database/config/entity-mapping.config';
 import { MIGRATIONS } from './migration-list';
 
 const entityModules = import.meta.glob<Record<string, unknown>>(
@@ -32,20 +32,19 @@ const entities = Object.values(entityModules).flatMap((entityModule) =>
 );
 const environment = readEnvironment(process.env, [databaseEnvironment]);
 const database = createDatabaseConfig(environment, ONE_OFF_DATABASE_POOL_MAX);
-const sessionOptions = [
-	`-c lock_timeout=${environment.values.DATABASE_MIGRATION_LOCK_TIMEOUT_MS}`,
-	`-c statement_timeout=${environment.values.DATABASE_MIGRATION_STATEMENT_TIMEOUT_MS}`,
-].join(' ');
+const sessionOptions = postgresSessionOptions({
+	lock_timeout: environment.values.DATABASE_MIGRATION_LOCK_TIMEOUT_MS,
+	statement_timeout: environment.values.DATABASE_MIGRATION_STATEMENT_TIMEOUT_MS,
+});
 
 export default defineConfig({
+	...ENTITY_MAPPING_OPTIONS,
 	clientUrl: database.url,
 	debug: database.logging,
 	discovery: { warnWhenNoEntities: false },
 	driverOptions: { ...database.driverOptions, options: sessionOptions },
 	entities,
 	extensions: [Migrator],
-	metadataProvider: ReflectMetadataProvider,
-	namingStrategy: MikroOrmNamingStrategy,
 	pool: {
 		idleTimeoutMillis: database.pool.idleTimeoutMillis,
 		max: database.pool.max,

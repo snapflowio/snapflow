@@ -13,15 +13,13 @@ const UNVERIFIED_DESCRIPTION =
 </script>
 
 <script lang="ts">
+import { USER_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/identity.constants';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import SettingsSection from '#lib/components/settings/settings-section.svelte';
 import IdentityTile from '#lib/components/ui/avatar/identity-tile.svelte';
 import Badge from '#lib/components/ui/badge.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
-import {
-	PROFILE_NAME_MAX_LENGTH,
-	type ProfileNameDraft,
-} from '#lib/features/account/state/profile-name-draft.svelte.ts';
+import type { ProfileNameDraft } from '#lib/features/account/state/profile-name-draft.svelte.ts';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 
 let { draft }: { draft: ProfileNameDraft } = $props();
@@ -47,7 +45,7 @@ function handleNameKeydown(event: KeyboardEvent): void {
 				{id}
 				bind:value={draft.name}
 				onkeydown={handleNameKeydown}
-				maxlength={PROFILE_NAME_MAX_LENGTH}
+				maxlength={USER_NAME_MAX_LENGTH}
 				autocomplete="name"
 				spellcheck={false}
 				error={Boolean(draft.error)}

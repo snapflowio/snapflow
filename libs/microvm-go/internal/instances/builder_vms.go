@@ -174,8 +174,8 @@ func (m *Manager) launchBuilder(ctx context.Context, metadata instancestore.Reco
 	if err != nil {
 		return err
 	}
-	if err := transaction.Defer("builder VMM process", func(context.Context) error {
-		return m.launcher.Terminate(process)
+	if err := transaction.Defer("builder VMM process", func(rollbackCtx context.Context) error {
+		return m.launcher.Terminate(rollbackCtx, process)
 	}); err != nil {
 		return err
 	}

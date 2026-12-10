@@ -28,6 +28,7 @@ const pooledHolder = ""
 
 func (m *Manager) Run(ctx context.Context) {
 	defer m.drainPool()
+	defer m.stopResolver(context.WithoutCancel(ctx))
 	for {
 		m.fillPool(ctx)
 		select {

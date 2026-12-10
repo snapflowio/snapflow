@@ -18,6 +18,7 @@ import { isTransientDatabaseError } from '../../../infra/database/utils/serializ
 import { FailedAuthenticationBlockedException } from '../../../infra/rate-limit/exceptions/failed-authentication-blocked.exception';
 import { REDIS_UNAVAILABLE_RETRY_AFTER_SECONDS } from '../../../infra/redis/constants/redis.constants';
 import { isRedisUnavailableError } from '../../../infra/redis/utils/redis-unavailable.util';
+import { isTransientPlatformError } from '../../../machine-job/utils/transient-error.util';
 import { COMMON_ERROR_MESSAGES } from '../../constants/api-error-code.constants';
 import { CommonErrorCode } from '../../enums/common-error-code.enum';
 import { RetryAfterHttpException } from '../../exceptions/retry-after-http.exception';
@@ -48,6 +49,12 @@ export function commonErrorResponse(
 
 export function isTransientInfrastructureError(cause: unknown): boolean {
 	return isTransientDatabaseError(cause) || isRedisUnavailableError(cause);
+}
+
+export function isRetryableWorkerError(error: unknown): boolean {
+	return (
+		isTransientInfrastructureError(error) || isTransientPlatformError(error)
+	);
 }
 
 export function unwrapTransientAuthError(exception: unknown): unknown {

@@ -44,9 +44,8 @@ import {
 } from '../utils/keyset-batch.util';
 import { SandboxManager } from './sandbox.manager';
 
-const STATE_SYNC_MACHINE_CURSOR_KEY = 'sync-states-machine-cursor';
-const RESTORING_STATE_SYNC_MACHINE_CURSOR_KEY =
-	'sync-restoring-states-machine-cursor';
+const STATE_SYNC_MACHINE_BUCKET = 'sync-states-machines';
+const RESTORING_STATE_SYNC_MACHINE_BUCKET = 'sync-restoring-states-machines';
 const STATE_SYNC_MACHINE_LOCK_TTL_MINUTES = 5;
 const STATE_SYNC_MACHINE_LOCK_TTL_SECONDS =
 	STATE_SYNC_MACHINE_LOCK_TTL_MINUTES * SECONDS_PER_MINUTE;
@@ -84,7 +83,7 @@ export class SandboxSyncScheduler {
 	async syncStates(): Promise<void> {
 		const machineIds: (string | null)[] = [
 			null,
-			...(await this.readyMachineIdsPage(STATE_SYNC_MACHINE_CURSOR_KEY)),
+			...(await this.readyMachineIdsPage(STATE_SYNC_MACHINE_BUCKET)),
 		];
 
 		await this.settleEach(
@@ -109,7 +108,7 @@ export class SandboxSyncScheduler {
 	@CreateRequestContext()
 	async syncRestoringStates(): Promise<void> {
 		const machineIds = await this.readyMachineIdsPage(
-			RESTORING_STATE_SYNC_MACHINE_CURSOR_KEY
+			RESTORING_STATE_SYNC_MACHINE_BUCKET
 		);
 
 		await this.settleEach(
@@ -193,22 +192,21 @@ export class SandboxSyncScheduler {
 		);
 	}
 
-	private async readyMachineIdsPage(cursorKey: string): Promise<string[]> {
-		const cursor = await this.redis.get(cursorKey);
-		let machineIds = await this.machineService.findReadyIdsPage(
-			cursor,
-			SANDBOX_WORKER_LIMITS.readyMachineBatchSize
+	private async readyMachineIdsPage(bucketKey: string): Promise<string[]> {
+		const { readyMachineBatchSize } = SANDBOX_WORKER_LIMITS;
+		const machines = await pageAfterCursor(
+			this.redis,
+			bucketKey,
+			readyMachineBatchSize,
+			async (after) =>
+				(
+					await this.machineService.findReadyIdsPage(
+						after,
+						readyMachineBatchSize
+					)
+				).map((id) => ({ id }))
 		);
-		if (machineIds.length === 0 && cursor) {
-			machineIds = await this.machineService.findReadyIdsPage(
-				null,
-				SANDBOX_WORKER_LIMITS.readyMachineBatchSize
-			);
-		}
-		const nextCursor = machineIds.at(-1);
-		if (nextCursor) await this.redis.set(cursorKey, nextCursor);
-		else await this.redis.del(cursorKey);
-		return machineIds;
+		return machines.map(({ id }) => id);
 	}
 
 	private async syncMachineSandboxes(

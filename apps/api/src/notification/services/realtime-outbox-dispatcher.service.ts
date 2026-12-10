@@ -17,8 +17,9 @@ import { FundingEvents } from '../../billing/constants/funding.constants';
 import { ApiKeyBudgetExhaustedEvent } from '../../billing/events/api-key-budget-exhausted.event';
 import { FundingNoticeEvent } from '../../billing/events/funding-notice.event';
 import { runWithAbortSignal } from '../../common/utils/concurrency/abort-scope.util';
+import { fullJitterBackoffMilliseconds } from '../../common/utils/concurrency/full-jitter-backoff.util';
 import { errorMessage, errorStack } from '../../common/utils/error/error.util';
-import { addSeconds } from '../../common/utils/time.util';
+import { addMilliseconds, addSeconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { MachineEvents } from '../../machine/constants/machine-events.constants';
 import { MachineCheckFailedEvent } from '../../machine/events/machine-check-failed.event';
@@ -62,7 +63,10 @@ import type { RealtimeOutboxPayload } from '../types/realtime-outbox.types';
 const ABANDONED_EVENT_ERROR =
 	'The worker stopped during the last delivery attempt';
 
-type StartedOutboxEvent = Pick<RealtimeOutboxEvent, 'attempts' | 'payload'>;
+type StartedOutboxEvent = Pick<
+	RealtimeOutboxEvent,
+	'attempts' | 'payload' | 'createdAt'
+>;
 
 @Injectable()
 export class RealtimeOutboxDispatcherService {
@@ -85,21 +89,26 @@ export class RealtimeOutboxDispatcherService {
 	}
 
 	private async failAbandoned(): Promise<void> {
-		const now = await databaseNow(this.entityManager);
-		await this.entityManager.nativeUpdate(
-			RealtimeOutboxEvent,
-			{
-				status: RealtimeOutboxStatus.PROCESSING,
-				attempts: { $gte: REALTIME_OUTBOX.maximumAttempts },
-				lockedUntil: { $lte: now },
-			},
-			{
-				status: RealtimeOutboxStatus.FAILED,
-				lockId: null,
-				lockedUntil: null,
-				lastError: ABANDONED_EVENT_ERROR,
-				updatedAt: now,
-			}
+		await this.entityManager.execute(
+			`UPDATE realtime_outbox_event
+			SET status = ?,
+				"lockId" = NULL,
+				"lockedUntil" = NULL,
+				"lastError" = CASE WHEN status = ? THEN ? ELSE "lastError" END,
+				"updatedAt" = transaction_timestamp()
+			WHERE "createdAt" <= transaction_timestamp() - make_interval(secs => ?)
+			  AND (
+				status = ?
+				OR (status = ? AND "lockedUntil" <= transaction_timestamp())
+			  )`,
+			[
+				RealtimeOutboxStatus.FAILED,
+				RealtimeOutboxStatus.PROCESSING,
+				ABANDONED_EVENT_ERROR,
+				REALTIME_OUTBOX.retryWindowSeconds,
+				RealtimeOutboxStatus.PENDING,
+				RealtimeOutboxStatus.PROCESSING,
+			]
 		);
 	}
 
@@ -108,7 +117,7 @@ export class RealtimeOutboxDispatcherService {
 			`WITH candidates AS (
 				SELECT id
 				FROM realtime_outbox_event
-				WHERE attempts < ?
+				WHERE "createdAt" > transaction_timestamp() - make_interval(secs => ?)
 				  AND "availableAt" <= transaction_timestamp()
 				  AND (
 					status = ?
@@ -130,7 +139,7 @@ export class RealtimeOutboxDispatcherService {
 			WHERE event.id = candidates.id
 			RETURNING event.id`,
 			[
-				REALTIME_OUTBOX.maximumAttempts,
+				REALTIME_OUTBOX.retryWindowSeconds,
 				RealtimeOutboxStatus.PENDING,
 				RealtimeOutboxStatus.PROCESSING,
 				REALTIME_OUTBOX.batchSize,
@@ -151,7 +160,7 @@ export class RealtimeOutboxDispatcherService {
 				"lockedUntil" = transaction_timestamp() + make_interval(secs => ?),
 				"updatedAt" = transaction_timestamp()
 			WHERE id = ? AND "lockId" = ? AND status = ?
-			RETURNING attempts, payload`,
+			RETURNING attempts, payload, "createdAt"`,
 			[
 				REALTIME_OUTBOX.claimSeconds,
 				eventId,
@@ -173,7 +182,7 @@ export class RealtimeOutboxDispatcherService {
 			}
 		);
 		if (!started) return;
-		const { attempts, payload } = started;
+		const { payload } = started;
 		try {
 			await runWithAbortSignal(
 				AbortSignal.timeout(
@@ -203,7 +212,7 @@ export class RealtimeOutboxDispatcherService {
 				`Realtime outbox event ${eventId} failed: ${errorMessage(error)}`,
 				errorStack(error)
 			);
-			await this.releaseAfterFailure(eventId, lockId, attempts, error).catch(
+			await this.releaseAfterFailure(eventId, lockId, started, error).catch(
 				(releaseError: unknown) => {
 					this.logger.error(
 						`Realtime outbox event ${eventId} could not be released; it retries after its lease: ${errorMessage(releaseError)}`,
@@ -420,16 +429,17 @@ export class RealtimeOutboxDispatcherService {
 	private async releaseAfterFailure(
 		eventId: string,
 		lockId: string,
-		attempts: number,
+		{ attempts, createdAt }: StartedOutboxEvent,
 		error: unknown
 	): Promise<void> {
-		const exhausted = attempts >= REALTIME_OUTBOX.maximumAttempts;
-		const backoffSeconds = Math.min(
-			REALTIME_OUTBOX.maximumBackoffSeconds,
-			REALTIME_OUTBOX.backoffBaseSeconds ** attempts
-		);
 		const now = await databaseNow(this.entityManager);
-		const availableAt = addSeconds(now, backoffSeconds);
+		const exhausted =
+			addSeconds(new Date(createdAt), REALTIME_OUTBOX.retryWindowSeconds) <=
+			now;
+		const availableAt = addMilliseconds(
+			now,
+			fullJitterBackoffMilliseconds(attempts - 1, REALTIME_OUTBOX.backoff)
+		);
 
 		await this.entityManager.nativeUpdate(
 			RealtimeOutboxEvent,

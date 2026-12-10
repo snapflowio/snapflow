@@ -42,7 +42,7 @@ func (m *Manager) reconcileLiveProcess(
 		}
 	}
 	if metadata.RestoreIdentityPending {
-		if err := m.launcher.Terminate(process); err != nil {
+		if err := m.launcher.Terminate(ctx, process); err != nil {
 			return process, nextState, fmt.Errorf("terminate restore with uncommitted guest identity: %w", err)
 		}
 		metadata.PID = 0
@@ -54,7 +54,7 @@ func (m *Manager) reconcileLiveProcess(
 		}
 		nextState = metadata.State
 	}
-	return m.settleLiveState(metadata, process, nextState)
+	return m.settleLiveState(ctx, metadata, process, nextState)
 }
 
 func (m *Manager) terminateInterruptedSeed(
@@ -63,7 +63,7 @@ func (m *Manager) terminateInterruptedSeed(
 	process cloudhypervisor.Process,
 ) (cloudhypervisor.Process, microvm.State, error) {
 	m.logger.WarnContext(ctx, "terminating interrupted runtime template seed", "instance_id", metadata.ID, "state", metadata.State)
-	if err := m.launcher.Terminate(process); err != nil {
+	if err := m.launcher.Terminate(ctx, process); err != nil {
 		return process, metadata.State, fmt.Errorf("terminate interrupted runtime template seed: %w", err)
 	}
 	return cloudhypervisor.Process{}, metadata.State, nil
@@ -75,7 +75,7 @@ func (m *Manager) reconcileInFlightStartup(ctx context.Context, metadata instanc
 		return process, nil
 	}
 	m.logger.WarnContext(ctx, "terminating incomplete runtime startup", "instance_id", metadata.ID, "error", readinessErr)
-	if err := m.launcher.Terminate(process); err != nil {
+	if err := m.launcher.Terminate(ctx, process); err != nil {
 		return process, errors.Join(readinessErr, fmt.Errorf("terminate incomplete runtime startup: %w", err))
 	}
 	return cloudhypervisor.Process{}, nil
@@ -107,13 +107,13 @@ func (m *Manager) reconcileQuiescedSource(ctx context.Context, metadata *instanc
 		"instance_id", metadata.ID,
 		"error", recoverErr,
 	)
-	if err := m.launcher.Terminate(process); err != nil {
+	if err := m.launcher.Terminate(ctx, process); err != nil {
 		return process, errors.Join(recoverErr, fmt.Errorf("terminate unrecoverable snapshot source: %w", err))
 	}
 	return cloudhypervisor.Process{}, nil
 }
 
-func (m *Manager) settleLiveState(metadata *instancestore.Record, process cloudhypervisor.Process, nextState microvm.State) (cloudhypervisor.Process, microvm.State, error) {
+func (m *Manager) settleLiveState(ctx context.Context, metadata *instancestore.Record, process cloudhypervisor.Process, nextState microvm.State) (cloudhypervisor.Process, microvm.State, error) {
 	switch nextState {
 	case microvm.StateCreating, microvm.StateStarting, microvm.StateRestoring:
 		metadata.StartedAt = timePointer(time.Now().UTC())
@@ -122,7 +122,7 @@ func (m *Manager) settleLiveState(metadata *instancestore.Record, process cloudh
 	case microvm.StateStarted, microvm.StatePaused:
 		return process, nextState, nil
 	default:
-		if err := m.launcher.Terminate(process); err != nil {
+		if err := m.launcher.Terminate(ctx, process); err != nil {
 			return process, nextState, fmt.Errorf("terminate VMM inconsistent with persisted state %s: %w", nextState, err)
 		}
 		return cloudhypervisor.Process{}, nextState, nil

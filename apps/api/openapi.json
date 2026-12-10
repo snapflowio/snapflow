@@ -523,6 +523,35 @@
         ]
       }
     },
+    "/admin/billing/usage/{billableUsageId}/resolve-held": {
+      "post": {
+        "operationId": "resolveHeldBillableUsage",
+        "parameters": [
+          {
+            "name": "billableUsageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Settle billable usage held for review on its attested receipts, crediting the shortfall",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/admin/docker-registry": {
       "get": {
         "operationId": "adminListPlatformRegistries",
@@ -6092,6 +6121,9 @@
         "responses": {
           "204": {
             "description": ""
+          },
+          "503": {
+            "description": "Some sandboxes could not be recorded; keep the report and send it again"
           }
         },
         "security": [],
@@ -13823,13 +13855,17 @@
           },
           "payload": {
             "nullable": true,
-            "description": "The preserved record; null when it is restricted and the viewer lacks restricted-evidence access",
+            "description": "The preserved record; null when it is withheld from this viewer or superseded by a newer record of the same kind",
             "type": "object",
             "additionalProperties": {}
           },
           "withheld": {
             "type": "boolean",
             "description": "The record is restricted and withheld from this viewer, who can see only that it exists"
+          },
+          "superseded": {
+            "type": "boolean",
+            "description": "A newer record of the same kind holds the current state, so this one is listed without its payload"
           },
           "retainUntil": {
             "type": "string",
@@ -13848,6 +13884,7 @@
           "restricted",
           "payload",
           "withheld",
+          "superseded",
           "retainUntil",
           "createdAt"
         ],
@@ -15048,7 +15085,6 @@
           "billing_authorization_required",
           "machine_exposure_limited",
           "host_exposure_limited",
-          "billing_budget_if_match_required",
           "billing_budget_version_conflict",
           "organization_not_found",
           "statement_month_invalid",
@@ -15184,6 +15220,8 @@
           "ORGANIZATION_SUSPENDED",
           "ORGANIZATION_BASE_ROLE_REQUIRED",
           "YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS",
+          "ORGANIZATION_NAME_INVALID",
+          "ORGANIZATION_SLUG_INVALID",
           "ORGANIZATION_CONTEXT_CHANGED",
           "API_KEY_METADATA_SERVER_ONLY",
           "MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED",
@@ -15196,6 +15234,8 @@
           "SIGNUP_CLOSED",
           "ACCOUNT_PENDING_APPROVAL",
           "ACCOUNT_NOT_APPROVED",
+          "USER_NAME_INVALID",
+          "PASSKEY_NAME_INVALID",
           "machine_removed",
           "ADMIN_MFA_REQUIRED",
           "ACCOUNT_HAS_LIVE_RESOURCES",
@@ -25244,7 +25284,8 @@
           "currentAllocatedMemoryMiB": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
+            "maximum": 16777216,
+            "format": "int32",
             "description": "Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead",
             "example": 5376
           },
@@ -25265,7 +25306,8 @@
           "currentSupportMemoryMiB": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
+            "maximum": 16777216,
+            "format": "int32",
             "description": "Memory in MiB the machine holds outside sandboxes, such as for image builders",
             "example": 4352
           },
@@ -25279,14 +25321,16 @@
           "currentSnapshotCount": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
+            "maximum": 2147483647,
+            "format": "int32",
             "description": "Number of snapshots currently stored",
             "example": 5
           },
           "currentStartedSandboxes": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
+            "maximum": 2147483647,
+            "format": "int32",
             "description": "Number of started sandboxes",
             "example": 10
           },
@@ -25300,21 +25344,24 @@
           "allocatableMemoryMiB": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
+            "maximum": 16777216,
+            "format": "int32",
             "description": "Memory in MiB the machine admits sandboxes against: its RAM, less the host reserve, capped by the offer",
             "example": 15360
           },
           "vmMemoryOverheadMiB": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
+            "maximum": 16777216,
+            "format": "int32",
             "description": "Memory in MiB each sandbox VM consumes beyond its guest memory",
             "example": 256
           },
           "vcpuGranularity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991,
+            "maximum": 2147483647,
+            "format": "int32",
             "description": "vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this",
             "example": 2
           },
@@ -25328,7 +25375,8 @@
           "passthroughGpuCount": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991,
+            "maximum": 2147483647,
+            "format": "int32",
             "description": "GPUs the machine can pass through to sandboxes and admits workloads against",
             "example": 1
           }
@@ -25383,6 +25431,7 @@
           },
           "serviceHealth": {
             "description": "Health status of individual services on the machine",
+            "maxItems": 32,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MachineServiceHealth"
@@ -25395,6 +25444,7 @@
           },
           "appVersion": {
             "type": "string",
+            "maxLength": 128,
             "description": "Snapflow version",
             "example": "v0.0.0-dev"
           }
@@ -27319,6 +27369,7 @@
         "properties": {
           "serviceName": {
             "type": "string",
+            "maxLength": 1024,
             "description": "Name of the service being checked",
             "example": "machine"
           },
@@ -27330,7 +27381,8 @@
           "errorReason": {
             "description": "Error reason if the service is unhealthy",
             "example": "Cannot connect to the machine",
-            "type": "string"
+            "type": "string",
+            "maxLength": 1024
           }
         },
         "required": [
@@ -27515,6 +27567,10 @@
             "type": "string",
             "pattern": "^0x[0-9a-fA-F]{40}$"
           },
+          "draining": {
+            "type": "boolean",
+            "description": "True while the machine drains; the agent then settles every channel instead of only the due ones"
+          },
           "payoutWalletAddress": {
             "nullable": true,
             "description": "The organization's sanctions-screened payout wallet: the only payout address the host key may register, and the one settlements require the escrow to pay",
@@ -27600,6 +27656,7 @@
           "voucherIntervalSeconds",
           "voucherGraceIntervals",
           "hostAddress",
+          "draining",
           "payoutWalletAddress",
           "payout",
           "payoutState",

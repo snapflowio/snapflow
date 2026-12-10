@@ -11,8 +11,10 @@ require (
 	github.com/moby/sys/user v0.5.0
 	github.com/snapflowio/common-go v0.0.0-00010101000000-000000000000
 	github.com/snapflowio/microvm-go v0.0.0-00010101000000-000000000000
+	github.com/snapflowio/tunnel-go v0.0.0-00010101000000-000000000000
 	golang.org/x/image v0.48.0
 	golang.org/x/sys v0.50.0
+	gopkg.in/natefinch/lumberjack.v2 v2.2.1
 )
 
 require (
@@ -56,3 +58,5 @@ require (
 replace github.com/snapflowio/common-go => ../common-go
 
 replace github.com/snapflowio/microvm-go => ../microvm-go
+
+replace github.com/snapflowio/tunnel-go => ../tunnel-go

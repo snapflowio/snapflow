@@ -11,9 +11,11 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/snapflowio/computer-use/plugin"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse/manager"
+	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 type Loader func() (*manager.Plugin, error)
@@ -28,6 +30,8 @@ type LazyComputerUse struct {
 	settleOnce     sync.Once
 	reloads        sync.WaitGroup
 	stopped        bool
+	retry          reconnect.Backoff
+	nextAttempt    time.Time
 }
 
 func NewLazyComputerUse() *LazyComputerUse {
@@ -35,6 +39,7 @@ func NewLazyComputerUse() *LazyComputerUse {
 		availability:   AvailabilityLoading,
 		unavailableErr: errNotLoaded,
 		settled:        make(chan struct{}),
+		retry:          reconnect.DefaultBackoff(),
 	}
 }
 
@@ -72,9 +77,11 @@ func (l *LazyComputerUse) install(loaded *manager.Plugin, loadErr error) {
 	}
 	defer l.mu.Unlock()
 	if loadErr != nil {
+		l.nextAttempt = time.Now().Add(l.retry.Next())
 		l.setLocked(nil, AvailabilityFailed, fmt.Errorf("%w: %w", errLoadFailed, loadErr))
 		return
 	}
+	l.retry.Reset()
 	l.setLocked(loaded, AvailabilityReady, nil)
 }
 
@@ -94,26 +101,44 @@ type snapshot struct {
 func (l *LazyComputerUse) current() snapshot {
 	l.mu.RLock()
 	current := snapshot{loaded: l.loaded, availability: l.availability, unavailableErr: l.unavailableErr}
+	retryDue := l.retryDueLocked()
 	l.mu.RUnlock()
-	if current.loaded == nil || !current.loaded.Exited() {
-		return current
+	if current.loaded != nil && current.loaded.Exited() {
+		l.reload(current.loaded)
+		return snapshot{availability: AvailabilityLoading, unavailableErr: errPluginExited}
 	}
-	l.reload(current.loaded)
-	return snapshot{availability: AvailabilityLoading, unavailableErr: errPluginExited}
+	if retryDue && l.reload(nil) {
+		return snapshot{availability: AvailabilityLoading, unavailableErr: errRetryingLoad}
+	}
+	return current
 }
 
-func (l *LazyComputerUse) reload(exited *manager.Plugin) {
+func (l *LazyComputerUse) retryDueLocked() bool {
+	return l.availability == AvailabilityFailed && l.load != nil && !time.Now().Before(l.nextAttempt)
+}
+
+func (l *LazyComputerUse) reload(previous *manager.Plugin) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.stopped || l.loaded != exited {
-		return
+	if l.stopped || l.loaded != previous {
+		return false
 	}
-	l.setLocked(nil, AvailabilityLoading, errPluginExited)
+	if previous == nil {
+		if !l.retryDueLocked() {
+			return false
+		}
+		l.setLocked(nil, AvailabilityLoading, errRetryingLoad)
+	} else {
+		l.setLocked(nil, AvailabilityLoading, errPluginExited)
+	}
 	load := l.load
 	l.reloads.Go(func() {
-		exited.Close()
+		if previous != nil {
+			previous.Close()
+		}
 		l.install(load())
 	})
+	return true
 }
 
 func (l *LazyComputerUse) state() (Availability, error) {

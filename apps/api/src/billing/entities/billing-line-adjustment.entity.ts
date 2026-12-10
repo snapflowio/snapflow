@@ -17,6 +17,7 @@ import {
 	Property,
 } from '@mikro-orm/decorators/legacy';
 import { computedRevisionColumn } from '../../infra/database/utils/entity-columns.util';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import {
 	BILLING_COLUMN_LENGTH,
 	BILLING_NUMERIC_PRECISION,
@@ -26,9 +27,7 @@ import {
 } from '../constants/billing.constants';
 import { BillingLineItem } from './billing-line-item.entity';
 
-const billingAdjustmentKinds = Object.values(BillingAdjustmentKind)
-	.map((value) => `'${value}'`)
-	.join(', ');
+const billingAdjustmentKinds = sqlValueList(BillingAdjustmentKind);
 
 @Entity({ tableName: 'billing_line_adjustment' })
 @Index({

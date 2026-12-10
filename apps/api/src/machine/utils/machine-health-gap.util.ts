@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { millisecondsBetween } from '../../common/utils/time.util';
 import { MACHINE_HEALTH_STALE_THRESHOLD_MS } from '../constants/machine.constants';
 
 export interface HealthGap {
@@ -19,7 +20,7 @@ export function recoveredHealthGap(
 	healthyAt: Date | undefined
 ): HealthGap | null {
 	if (previousHealthyAt === null || healthyAt === undefined) return null;
-	return healthyAt.getTime() - previousHealthyAt.getTime() >
+	return millisecondsBetween(previousHealthyAt, healthyAt) >
 		MACHINE_HEALTH_STALE_THRESHOLD_MS
 		? { startAt: previousHealthyAt, endAt: healthyAt }
 		: null;

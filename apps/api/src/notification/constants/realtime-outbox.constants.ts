@@ -7,6 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import {
+	MILLISECONDS_PER_MINUTE,
+	MILLISECONDS_PER_SECOND,
+	SECONDS_PER_HOUR,
+} from '@snapflow/schemas/common/constants/time.constants';
+
 export const RealtimeOutboxStatus = {
 	PENDING: 'pending',
 	PROCESSING: 'processing',
@@ -18,11 +24,13 @@ export type RealtimeOutboxStatus =
 	(typeof RealtimeOutboxStatus)[keyof typeof RealtimeOutboxStatus];
 
 export const REALTIME_OUTBOX = {
-	backoffBaseSeconds: 2,
+	backoff: {
+		baseMilliseconds: 2 * MILLISECONDS_PER_SECOND,
+		capMilliseconds: 5 * MILLISECONDS_PER_MINUTE,
+	},
 	batchSize: 100,
 	claimSeconds: 30,
-	maximumAttempts: 10,
-	maximumBackoffSeconds: 300,
+	retryWindowSeconds: 23 * SECONDS_PER_HOUR,
 	maximumStoredErrorLength: 2_000,
 	pollExpression: '*/1 * * * * *',
 } as const;

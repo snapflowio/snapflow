@@ -12,6 +12,7 @@ import {
 	catalogEntry,
 	type ErrorCatalogAction,
 	HttpStatus,
+	isRetryableStatus,
 	statusFallbackMessage,
 } from './error-catalog.ts';
 
@@ -111,10 +112,13 @@ export class SnapflowError extends Error {
 			if (NETWORK_ERROR_MESSAGE_PATTERN.test(message)) {
 				return SnapflowError.unreachable({ cause: error });
 			}
+			const status =
+				readStatus(error, 'status') ?? readStatus(error, 'statusCode');
 			return new SnapflowError(message, {
 				code: readCode(error),
 				details: error,
-				status: readStatus(error, 'statusCode'),
+				status,
+				retryable: status !== null && isRetryableStatus(status),
 			});
 		}
 

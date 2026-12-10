@@ -9,6 +9,7 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Logger } from '@nestjs/common';
+import { scopedAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
 import { RelayRefusedException } from '../../exceptions/relay-refused.exception';
 import { isChainUnreachable, isDefinitiveRevert } from '../chain-error.util';
 
@@ -45,6 +46,7 @@ export async function relayEach<T>(
 	{ relay, fail, retried }: QueuedRelay<T>
 ): Promise<void> {
 	for (const item of queued) {
+		scopedAbortSignal()?.throwIfAborted();
 		try {
 			await relay(item);
 		} catch (error) {
@@ -75,6 +77,7 @@ export async function failQueued(
 	failure: { id: string; description: string; reason: string }
 ): Promise<void> {
 	logger.warn(`${failure.description} was not relayed: ${failure.reason}`);
+	scopedAbortSignal()?.throwIfAborted();
 	await entityManager
 		.fork()
 		.transactional((manager) =>

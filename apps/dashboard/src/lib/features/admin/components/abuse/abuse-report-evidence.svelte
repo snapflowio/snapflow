@@ -21,6 +21,7 @@ import Notice from '#lib/components/ui/notice.svelte';
 import Timestamp from '#lib/components/ui/timestamp.svelte';
 import {
 	ABUSE_EVIDENCE_KIND_LABEL,
+	SUPERSEDED_DESCRIPTION,
 	WITHHELD_DESCRIPTION,
 } from '#lib/features/admin/lib/abuse-reports-list.ts';
 import { formatDate } from '#lib/utils/format.ts';
@@ -70,6 +71,10 @@ const hasRestricted = $derived(evidence.some((item) => item.restricted));
 					{#if item.withheld}
 						<p class="text-(--text-muted) text-sm">
 							{WITHHELD_DESCRIPTION}
+						</p>
+					{:else if item.superseded}
+						<p class="text-(--text-muted) text-sm">
+							{SUPERSEDED_DESCRIPTION}
 						</p>
 					{:else}
 						<pre

@@ -13,7 +13,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { Redis } from 'ioredis';
-import { runWithAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
+import {
+	runWithAbortSignal,
+	scopedAbortSignal,
+} from '../../../common/utils/concurrency/abort-scope.util';
+import { fullJitterBackoffMilliseconds } from '../../../common/utils/concurrency/full-jitter-backoff.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import {
 	REDIS_LOCK,
@@ -34,12 +38,12 @@ export class RedisLockProvider {
 	async acquire(
 		key: string,
 		ttlSeconds: number,
-		timeoutMilliseconds?: number
+		timeoutMilliseconds: number
 	): Promise<RedisLease> {
 		const lease = await this.acquireWithin(
 			key,
 			ttlSeconds,
-			timeoutMilliseconds ?? Number.POSITIVE_INFINITY
+			timeoutMilliseconds
 		);
 		if (!lease) {
 			throw new Error(
@@ -55,11 +59,19 @@ export class RedisLockProvider {
 		timeoutMilliseconds: number
 	): Promise<RedisLease | null> {
 		const deadline = Date.now() + timeoutMilliseconds;
-		for (;;) {
+		for (let attempt = 0; ; attempt += 1) {
 			const lease = await this.tryAcquire(key, ttlSeconds);
 			if (lease) return lease;
-			if (Date.now() >= deadline) return null;
-			await sleep(REDIS_LOCK.pollIntervalMilliseconds);
+			const remaining = deadline - Date.now();
+			if (remaining <= 0) return null;
+			await sleep(
+				Math.min(
+					remaining,
+					fullJitterBackoffMilliseconds(attempt, REDIS_LOCK.pollBackoff)
+				),
+				undefined,
+				{ signal: scopedAbortSignal() }
+			);
 		}
 	}
 

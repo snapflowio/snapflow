@@ -21,8 +21,8 @@ import { SettingsService } from '../../../settings/services/settings.service';
 import { SANDBOX_WORKER_LIMITS } from '../../constants/sandbox.constants';
 import { DrainingMachineEvictionService } from '../../services/draining-machine/draining-machine-eviction.service';
 import { DrainingMachineRecoveryService } from '../../services/draining-machine/draining-machine-recovery.service';
+import { pageAfterCursor } from '../../utils/keyset-batch.util';
 
-const DRAINING_MACHINE_CURSOR_KEY = 'draining-machine-sandboxes-cursor';
 const DRAINING_MACHINE_LOCK_KEY = 'draining-machine-sandboxes-check';
 const DRAINING_MACHINE_LOCK_TTL_SECONDS = 10 * 60;
 
@@ -78,24 +78,14 @@ export class DrainingMachineManager {
 		);
 	}
 
-	private async nextDrainingMachines(): Promise<Machine[]> {
-		const cursor = await this.redis.get(DRAINING_MACHINE_CURSOR_KEY);
-		let drainingMachines = await this.machineService.findDrainingPage(
-			cursor,
-			SANDBOX_WORKER_LIMITS.drainingMachineBatchSize
+	private nextDrainingMachines(): Promise<Machine[]> {
+		const { drainingMachineBatchSize } = SANDBOX_WORKER_LIMITS;
+		return pageAfterCursor(
+			this.redis,
+			DRAINING_MACHINE_LOCK_KEY,
+			drainingMachineBatchSize,
+			(after) =>
+				this.machineService.findDrainingPage(after, drainingMachineBatchSize)
 		);
-		if (drainingMachines.length === 0 && cursor) {
-			drainingMachines = await this.machineService.findDrainingPage(
-				null,
-				SANDBOX_WORKER_LIMITS.drainingMachineBatchSize
-			);
-		}
-		const nextCursor = drainingMachines.at(-1)?.id;
-		if (nextCursor) {
-			await this.redis.set(DRAINING_MACHINE_CURSOR_KEY, nextCursor);
-		} else {
-			await this.redis.del(DRAINING_MACHINE_CURSOR_KEY);
-		}
-		return drainingMachines;
 	}
 }

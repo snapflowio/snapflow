@@ -45,6 +45,7 @@ import {
 	isSandboxSortField,
 	isSandboxView,
 	listSandboxesQuery,
+	parseLabelFilter,
 	SANDBOX_FILTER_KEYS,
 	SANDBOX_SORT_OPTIONS,
 	SANDBOX_VIEW_SEGMENTS,
@@ -79,9 +80,13 @@ export class SandboxesList {
 	#reportedLimitsError = 0;
 
 	readonly search = this.#params.text('search', { clears: ['cursor'] });
-	readonly sandboxesQuery = createQuery(() =>
-		sandboxListQueryOptions(this.#listQuery)
+	readonly labelFilterError = $derived(
+		parseLabelFilter(this.#params.current.labels).error
 	);
+	readonly sandboxesQuery = createQuery(() => ({
+		...sandboxListQueryOptions(this.#listQuery),
+		enabled: this.labelFilterError === null,
+	}));
 	readonly snapshotsQuery = createQuery(() => allSnapshotsQueryOptions());
 	readonly locationsQuery = createQuery(() => machineLocationsQueryOptions());
 	readonly usageQuery = createQuery(() => organizationUsageQueryOptions());
@@ -99,7 +104,11 @@ export class SandboxesList {
 		void this.#listKey;
 		return null;
 	});
-	readonly #items = $derived(this.sandboxesQuery.data?.items ?? []);
+	readonly #items = $derived(
+		this.labelFilterError === null
+			? (this.sandboxesQuery.data?.items ?? [])
+			: []
+	);
 	readonly sandboxes: readonly SandboxListItem[] = $derived.by(() => {
 		const known = this.acknowledgedIds;
 		return known

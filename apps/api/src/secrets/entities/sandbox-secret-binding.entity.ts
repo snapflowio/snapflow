@@ -19,14 +19,13 @@ import {
 	PLATFORM_PRINCIPAL_TYPE,
 	type PlatformPrincipalType,
 } from '../../common/types/platform-principal.types';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SECRET_LIMITS } from '../constants/secret.constants';
 import { Secret } from './secret.entity';
 import { SecretVersion } from './secret-version.entity';
 
-const platformPrincipalTypes = Object.values(PLATFORM_PRINCIPAL_TYPE)
-	.map((value) => `'${value}'`)
-	.join(', ');
+const platformPrincipalTypes = sqlValueList(PLATFORM_PRINCIPAL_TYPE);
 
 @Entity({ tableName: 'sandbox_secret_binding' })
 @Index({

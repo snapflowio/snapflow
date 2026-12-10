@@ -38,6 +38,7 @@ var (
 	errNotLoaded    = errors.New("computer-use plugin is not loaded yet")
 	errLoadFailed   = errors.New("computer-use plugin failed to initialize")
 	errPluginExited = errors.New("computer-use plugin exited and is reloading")
+	errRetryingLoad = errors.New("computer-use plugin failed to load and is retrying")
 	errStopping     = errors.New("computer use is stopping")
 )
 
@@ -65,7 +66,7 @@ func unavailableReplies() map[Availability]unavailableReply {
 		},
 		AvailabilityFailed: {
 			status: http.StatusServiceUnavailable, code: CodeComputerUseFailed,
-			solution: "Recreate the sandbox. If the cause in the message persists, republish the machine's desktop-extension release.",
+			solution: "Retry later. If the cause in the message persists, recreate the sandbox or republish the machine's desktop-extension release.",
 		},
 	}
 }

@@ -9,17 +9,20 @@
 
 import type { BillingDailyCost } from '@snapflow/api-client';
 import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
-import { formatUsd, MICRO_USD_DECIMALS } from '#lib/utils/usd.ts';
+import {
+	formatUsd,
+	MICRO_USD_DECIMALS,
+	MICRO_USD_PER_USD,
+} from '#lib/utils/usd.ts';
 
 export type DailySpendPoint = {
 	date: string;
 	total: number;
 };
 
-const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
+export const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
 const FIRST_DAY_OF_MONTH = 1;
 const LAST_DAY_OF_PREVIOUS_MONTH = 0;
-const MICRO_USD_PER_USD = 10 ** MICRO_USD_DECIMALS;
 const SPEND_TICK_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
 	currency: 'USD',
 	maximumFractionDigits: MICRO_USD_DECIMALS + 1,
@@ -74,7 +77,7 @@ export function formatSpendValue(microUsd: number): string {
 }
 
 export function formatSpendTick(microUsd: number): string {
-	return SPEND_TICK_FORMAT.format(microUsd / MICRO_USD_PER_USD);
+	return SPEND_TICK_FORMAT.format(microUsd / Number(MICRO_USD_PER_USD));
 }
 
 function toWholeMicroUsd(value: number): bigint {

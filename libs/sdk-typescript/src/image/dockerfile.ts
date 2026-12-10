@@ -32,10 +32,10 @@ import { isWithinDirectory } from './local-path.js';
 const LOCAL_SOURCE_INSTRUCTION = /^\s*(?:COPY|ADD)\s+(?!.*--from=)/i;
 const INSTRUCTION_KEYWORD = /^\s*\S+\s*/;
 const LEADING_FLAGS = /^(?:--\S+\s+)*/;
-const LINE_CONTINUATION = /\\\r?\n/g;
+const LINE_CONTINUATION = /\\\s*$/;
 const LINE_SEPARATOR = /\r?\n/;
+const COMMENT_OR_BLANK_LINE = /^\s*(?:#.*)?$/;
 const HEREDOC_MARKER = '<<';
-const COMMENT_MARKER = '#';
 const EXEC_FORM_START = '[';
 const REMOTE_SOURCE = /^(?:[a-z][a-z\d+.-]*:\/\/|git@)/i;
 const LEADING_SEPARATORS = /^[/\\]+/;
@@ -97,11 +97,25 @@ interface BuildContextRoot {
 }
 
 function isLocalCopyInstruction(line: string): boolean {
-	const trimmed = line.trim();
-	if (!trimmed || trimmed.startsWith(COMMENT_MARKER)) {
-		return false;
-	}
 	return LOCAL_SOURCE_INSTRUCTION.test(line) && !line.includes(HEREDOC_MARKER);
+}
+
+function instructionLines(dockerfileContent: string): string[] {
+	const instructions: string[] = [];
+	let continued: string | undefined;
+	for (const line of dockerfileContent.split(LINE_SEPARATOR)) {
+		if (COMMENT_OR_BLANK_LINE.test(line)) {
+			continue;
+		}
+		const joined = continued === undefined ? line : `${continued} ${line}`;
+		if (LINE_CONTINUATION.test(joined)) {
+			continued = joined.replace(LINE_CONTINUATION, '');
+		} else {
+			continued = undefined;
+			instructions.push(joined);
+		}
+	}
+	return continued === undefined ? instructions : [...instructions, continued];
 }
 
 function extractCopySources(
@@ -109,12 +123,9 @@ function extractCopySources(
 	pathPrefix: string
 ): [string, string][] {
 	const sources: [string, string][] = [];
-	const lines = dockerfileContent
-		.replace(LINE_CONTINUATION, ' ')
-		.split(LINE_SEPARATOR);
 	let root: BuildContextRoot | undefined;
 
-	for (const line of lines) {
+	for (const line of instructionLines(dockerfileContent)) {
 		if (!isLocalCopyInstruction(line)) {
 			continue;
 		}

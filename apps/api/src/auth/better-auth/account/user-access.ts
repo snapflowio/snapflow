@@ -56,6 +56,7 @@ export async function assertSessionAccess(
 		context ? await authUserAccessStore(context) : undefined
 	);
 	if (status === UserAccessStatus.PENDING) {
+		await userAccess.notifyWaitlisted({ id: userId });
 		throw APIError.from('FORBIDDEN', AUTH_ERROR.ACCOUNT_PENDING_APPROVAL);
 	}
 	if (status === UserAccessStatus.REJECTED) {

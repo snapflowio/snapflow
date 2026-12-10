@@ -10,6 +10,8 @@
 import { RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { InjectRedis } from '@nestjs-modules/ioredis';
+import { Redis } from 'ioredis';
 import { BillingRestrictedException } from '../../../billing/exceptions/billing-restricted.exception';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
@@ -33,10 +35,13 @@ import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { UNOBSERVED_CREATE_CANDIDATES_SQL } from '../../queries/unobserved-create.query';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
+import { pageAfterCursor } from '../../utils/keyset-batch.util';
 import { createRelocatable } from '../../utils/runtime/create-relocation.util';
 
 const FIXED_MACHINE_CREATE_UNOBSERVED_REASON =
 	'The machine this sandbox must run on did not report the sandbox create';
+
+const UNOBSERVED_CREATE_CURSOR_BUCKET = 'unobserved-create-reassignment';
 
 function machineIsLive(machine: Machine | null, now: Date): boolean {
 	return (
@@ -54,6 +59,7 @@ export class UnobservedCreateReassignmentService {
 
 	constructor(
 		private readonly entityManager: EntityManager,
+		@InjectRedis() private readonly redis: Redis,
 		private readonly sandboxRepository: SandboxRepository,
 		private readonly machines: MachineSchedulingService,
 		private readonly reservations: MachineReservationService,
@@ -68,16 +74,25 @@ export class UnobservedCreateReassignmentService {
 
 	private async reassignDueInContext(): Promise<void> {
 		const now = await databaseNow(this.entityManager);
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			UNOBSERVED_CREATE_CANDIDATES_SQL,
-			[
-				SandboxState.CREATING,
-				SandboxDesiredState.STARTED,
-				addMilliseconds(now, -UNOBSERVED_CREATE_REASSIGNMENT.graceMilliseconds),
-				MachineState.READY,
-				now,
-				UNOBSERVED_CREATE_REASSIGNMENT.batchSize,
-			]
+		const { batchSize, graceMilliseconds } = UNOBSERVED_CREATE_REASSIGNMENT;
+		const rows = await pageAfterCursor(
+			this.redis,
+			UNOBSERVED_CREATE_CURSOR_BUCKET,
+			batchSize,
+			(after) =>
+				this.entityManager.execute<Pick<Sandbox, 'id'>[]>(
+					UNOBSERVED_CREATE_CANDIDATES_SQL,
+					[
+						SandboxState.CREATING,
+						SandboxDesiredState.STARTED,
+						addMilliseconds(now, -graceMilliseconds),
+						MachineState.READY,
+						now,
+						after,
+						after,
+						batchSize,
+					]
+				)
 		);
 		for (const { id } of rows) {
 			try {

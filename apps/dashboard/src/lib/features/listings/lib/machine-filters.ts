@@ -23,8 +23,7 @@ import {
 import type { ResourceSortOption } from '#lib/components/resource/resource-options.ts';
 import type { ResourceSortDirection } from '#lib/components/resource/table/resource-table-sort.ts';
 import {
-	BASIS_POINTS_PER_PERCENT,
-	PERCENT_SCALE,
+	parsePercentBasisPoints,
 	parseWholeNumber,
 } from '#lib/utils/format.ts';
 import { usdInputToMicroUsd } from '#lib/utils/usd.ts';
@@ -126,11 +125,7 @@ export function isMachineBrowseSort(value: string): value is MachineBrowseSort {
 export function reliabilityPercentToBasisPoints(
 	value: string
 ): number | undefined {
-	if (!value.trim()) return undefined;
-	const percent = Number(value);
-	if (!Number.isFinite(percent) || percent < 0 || percent > PERCENT_SCALE)
-		return undefined;
-	return Math.round(percent * BASIS_POINTS_PER_PERCENT);
+	return parsePercentBasisPoints(value) ?? undefined;
 }
 
 interface MachineListQueryInput {

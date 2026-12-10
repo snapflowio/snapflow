@@ -8,15 +8,13 @@
 -->
 
 <script lang="ts" module>
+import { userNameSchema } from '@snapflow/schemas/auth/constants/identity.constants';
 import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import type { Snippet } from 'svelte';
 import * as z from 'zod';
 import type { HumanVerification } from '#lib/features/auth/state/human-verification.svelte.ts';
 
-const NAME_MAX_LENGTH = 100;
 const RESEND_COOLDOWN_SECONDS = 30;
-const NAME_CHARACTERS_PATTERN = /^[\p{L}\s\-']+$/u;
-const CONSECUTIVE_SPACES_PATTERN = /\s\s/;
 const emailSchema = z.email();
 
 export type EmailOtpStage = 'email' | 'code' | 'verified' | 'waitlisted';
@@ -33,23 +31,10 @@ interface AuthEmailOtpFormProps {
 }
 
 function validateName(value: string): string[] {
-	const trimmed = value.trim();
-	if (!trimmed) return ['Name is required.'];
-	const errors: string[] = [];
-	if (!NAME_CHARACTERS_PATTERN.test(trimmed)) {
-		errors.push(
-			'Name can only contain letters, spaces, hyphens, and apostrophes.'
-		);
-	}
-	if (CONSECUTIVE_SPACES_PATTERN.test(value)) {
-		errors.push('Name cannot contain consecutive spaces.');
-	}
-	if (trimmed.length > NAME_MAX_LENGTH) {
-		errors.push(
-			`Name must be ${NAME_MAX_LENGTH} characters or fewer. Please shorten your name.`
-		);
-	}
-	return errors;
+	const result = userNameSchema.safeParse(value);
+	return result.success
+		? []
+		: result.error.issues.map((issue) => issue.message);
 }
 
 function validateEmail(value: string): string[] {
@@ -201,7 +186,6 @@ function useDifferentEmail() {
 						autocapitalize="words"
 						autocomplete="name"
 						placeholder="Enter your name"
-						title="Name can only contain letters, spaces, hyphens, and apostrophes"
 						error={nameErrors.length > 0}
 						oninput={() => (showFieldErrors = false)}
 						bind:value={name}

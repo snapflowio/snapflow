@@ -15,6 +15,7 @@ import {
 	Property,
 } from '@mikro-orm/decorators/legacy';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import {
 	BillingBudgetMode,
@@ -22,9 +23,7 @@ import {
 	DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS,
 } from '../constants/billing.constants';
 
-const billingBudgetModes = Object.values(BillingBudgetMode)
-	.map((mode) => `'${mode}'`)
-	.join(', ');
+const billingBudgetModes = sqlValueList(BillingBudgetMode);
 
 @Entity({ tableName: 'billing_budget' })
 @Check({

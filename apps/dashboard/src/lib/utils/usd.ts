@@ -8,6 +8,7 @@
  */
 
 import { USDC_UNIT } from '@snapflow/contracts/escrow';
+import { formatUnits } from 'viem';
 import { DISPLAY_LOCALE, formatBasisPointsPercent } from './format.ts';
 
 export const DECIMAL_BASE = 10n;
@@ -16,15 +17,11 @@ export const MICRO_USD_PER_USD = USDC_UNIT;
 const CENT_DECIMALS = 2;
 const CENTS_PER_USD = DECIMAL_BASE ** BigInt(CENT_DECIMALS);
 const MICRO_USD_PER_CENT = MICRO_USD_PER_USD / CENTS_PER_USD;
-const HALF_CENT_MICRO_USD = MICRO_USD_PER_CENT / 2n;
 const SUB_DOLLAR_RATE_DECIMALS = 4;
 
 const GROUP_SEPARATOR = ',';
 const GROUPED_WHOLE_PATTERN = /^\d{1,3}(?:,\d{3})+(?:\.\d*)?$/;
 const TRAILING_ZEROS = /0+$/;
-const WHOLE_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
-	maximumFractionDigits: 0,
-});
 
 export function centsToMicroUsd(cents: number): string {
 	return (BigInt(cents) * MICRO_USD_PER_CENT).toString();
@@ -77,34 +74,57 @@ export function usdInputToMicroUsd(value: string): string | null {
 	return usdcInputUnits(value)?.toString() ?? null;
 }
 
-function unsignedFraction(amount: bigint): string {
-	return (amount % MICRO_USD_PER_USD)
-		.toString()
-		.padStart(MICRO_USD_DECIMALS, '0')
-		.replace(TRAILING_ZEROS, '')
-		.padEnd(CENT_DECIMALS, '0');
+const CURRENCY_FORMAT = {
+	style: 'currency',
+	currency: 'USD',
+	minimumFractionDigits: CENT_DECIMALS,
+	roundingMode: 'halfExpand',
+	signDisplay: 'negative',
+} as const satisfies Intl.NumberFormatOptions;
+const MICRO_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
+	...CURRENCY_FORMAT,
+	maximumFractionDigits: MICRO_USD_DECIMALS,
+});
+const CENT_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
+	...CURRENCY_FORMAT,
+	maximumFractionDigits: CENT_DECIMALS,
+});
+const RATE_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
+	...CURRENCY_FORMAT,
+	maximumFractionDigits: SUB_DOLLAR_RATE_DECIMALS,
+});
+const AMOUNT_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
+	minimumFractionDigits: CENT_DECIMALS,
+	maximumFractionDigits: MICRO_USD_DECIMALS,
+	useGrouping: false,
+});
+const ZERO_DIGITS = /^0+$/;
+
+function usdText(amount: bigint): Intl.StringNumericLiteral {
+	return formatUnits(amount, MICRO_USD_DECIMALS) as Intl.StringNumericLiteral;
 }
 
-function formatUnsignedMicroUsd(amount: bigint, grouped: boolean): string {
-	const whole = amount / MICRO_USD_PER_USD;
-	const wholeText = grouped ? WHOLE_FORMAT.format(whole) : whole.toString();
-	return `${wholeText}.${unsignedFraction(amount)}`;
+function roundsToZero(format: Intl.NumberFormat, amount: bigint): boolean {
+	return format
+		.formatToParts(usdText(amount))
+		.every(
+			(part) =>
+				(part.type !== 'integer' && part.type !== 'fraction') ||
+				ZERO_DIGITS.test(part.value)
+		);
 }
 
-export function roundedToCents(amount: bigint): bigint {
-	const magnitude = amount < 0n ? -amount : amount;
-	const cents = (magnitude + HALF_CENT_MICRO_USD) / MICRO_USD_PER_CENT;
-	const rounded = cents * MICRO_USD_PER_CENT;
-	return amount < 0n ? -rounded : rounded;
-}
-
-export function microUsdParts(amount: bigint): MicroUsdParts {
-	const negative = amount < 0n;
-	const magnitude = negative ? -amount : amount;
+export function microUsdParts(amount: bigint, precise: boolean): MicroUsdParts {
+	const parts = (precise ? MICRO_FORMAT : CENT_FORMAT).formatToParts(
+		usdText(amount)
+	);
 	return {
-		negative,
-		whole: WHOLE_FORMAT.format(magnitude / MICRO_USD_PER_USD),
-		fraction: unsignedFraction(magnitude),
+		negative: parts.some((part) => part.type === 'minusSign'),
+		whole: parts
+			.filter((part) => part.type === 'integer' || part.type === 'group')
+			.map((part) => part.value)
+			.join(''),
+		fraction: parts.find((part) => part.type === 'fraction')?.value ?? '',
 	};
 }
 
@@ -113,38 +133,28 @@ export function isSubCent(amount: bigint): boolean {
 }
 
 export function formatMicroUsdAmount(value: string): string {
-	const amount = BigInt(value);
-	const sign = amount < 0n ? '-' : '';
-	return `${sign}${formatUnsignedMicroUsd(amount < 0n ? -amount : amount, false)}`;
+	return AMOUNT_FORMAT.format(usdText(BigInt(value)));
 }
 
 export function formatMicroUsd(value: string): string {
-	const amount = BigInt(value);
-	const sign = amount < 0n ? '-' : '';
-	return `${sign}$${formatUnsignedMicroUsd(amount < 0n ? -amount : amount, true)}`;
+	return MICRO_FORMAT.format(usdText(BigInt(value)));
 }
 
 export function formatUsd(value: string): string {
 	const amount = BigInt(value);
 	const magnitude = amount < 0n ? -amount : amount;
-	if (magnitude < MICRO_USD_PER_CENT) return formatMicroUsd(value);
-	return formatMicroUsd(roundedToCents(amount).toString());
-}
-
-function roundedMicroUsd(amount: bigint, decimals: number): bigint {
-	const step = DECIMAL_BASE ** BigInt(MICRO_USD_DECIMALS - decimals);
-	const magnitude = amount < 0n ? -amount : amount;
-	const rounded = ((magnitude + step / 2n) / step) * step;
-	return amount < 0n ? -rounded : rounded;
+	return (magnitude < MICRO_USD_PER_CENT ? MICRO_FORMAT : CENT_FORMAT).format(
+		usdText(amount)
+	);
 }
 
 export function formatRate(microUsd: string): string {
 	const amount = BigInt(microUsd);
 	const magnitude = amount < 0n ? -amount : amount;
-	const decimals =
-		magnitude < MICRO_USD_PER_USD ? SUB_DOLLAR_RATE_DECIMALS : CENT_DECIMALS;
-	const rounded = roundedMicroUsd(amount, decimals);
-	return formatMicroUsd((rounded === 0n ? amount : rounded).toString());
+	const format = magnitude < MICRO_USD_PER_USD ? RATE_FORMAT : CENT_FORMAT;
+	return (roundsToZero(format, amount) ? MICRO_FORMAT : format).format(
+		usdText(amount)
+	);
 }
 
 export function formatHourlyPrice(microUsd: string): string {

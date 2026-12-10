@@ -7,11 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { BILLING_LEDGER_SOURCE_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import { moneyToScaledInteger } from '../../../common/utils/fixed-point.util';
 import { BUILD_PROVENANCE } from '../../../config/constants/build-provenance.constants';
 import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
@@ -177,14 +177,7 @@ export class BillingLedgerService {
 	}
 
 	private hash(posting: BillingLedgerPosting): string {
-		return createHash('sha256')
-			.update(
-				canonicalJson({
-					...posting,
-					effectiveAt: posting.effectiveAt.toISOString(),
-				})
-			)
-			.digest('hex');
+		return canonicalJsonDigest(posting);
 	}
 
 	private async lockSource(

@@ -30,6 +30,8 @@ const (
 	defaultReassemblyBytes           = 32 << 20
 	defaultReassemblyTTL             = 5 * time.Second
 	reassemblyPruneDivisor           = 4
+	reassemblyFragmentOverheadBytes  = 128
+	maxReassemblyChargeBytes         = MaxUDPMessageBytes + maxDatagramFragments*reassemblyFragmentOverheadBytes
 )
 
 var (
@@ -56,7 +58,7 @@ type ReassemblyBudget struct {
 }
 
 func NewReassemblyBudget(limit int64) (*ReassemblyBudget, error) {
-	if limit < MaxUDPMessageBytes {
+	if limit < maxReassemblyChargeBytes {
 		return nil, errReassemblyBudget
 	}
 	return &ReassemblyBudget{limit: limit}, nil
@@ -118,10 +120,11 @@ func newReassemblyKey(fragment Datagram) reassemblyKey {
 }
 
 type partialMessage struct {
-	createdAt time.Time
-	fragments map[uint32]uint32
-	payload   []byte
-	received  int
+	createdAt   time.Time
+	totalLength int
+	fragments   map[uint32][]byte
+	received    int
+	charged     int
 }
 
 type Reassembler struct {
@@ -137,7 +140,7 @@ func NewReassembler(config ReassemblerConfig) (*Reassembler, error) {
 	if config.MaxMessages < 1 ||
 		config.MaxMessagesPerFlow < 1 ||
 		config.MaxMessagesPerFlow > config.MaxMessages ||
-		config.MaxBytes < MaxUDPMessageBytes ||
+		config.MaxBytes < maxReassemblyChargeBytes ||
 		config.TTL <= 0 {
 		return nil, errors.New("invalid reassembler limits")
 	}
@@ -167,52 +170,49 @@ func (r *Reassembler) Add(fragment Datagram, now time.Time) ([]byte, bool, error
 	if err != nil {
 		return nil, false, err
 	}
-	accepted, err := message.place(fragment)
+	accepted, err := r.placeLocked(message, fragment)
 	if err != nil {
 		r.removeLocked(key, message)
 		return nil, false, err
 	}
-	if !accepted || message.received != len(message.payload) {
+	if !accepted || message.received != message.totalLength {
 		return nil, false, nil
 	}
 	r.removeLocked(key, message)
-	if !contiguous(message.fragments, len(message.payload)) {
+	payload, contiguous := message.assemble()
+	if !contiguous {
 		return nil, false, errInconsistentFragments
 	}
-	return message.payload, true, nil
+	return payload, true, nil
 }
 
 func (r *Reassembler) messageLocked(key reassemblyKey, totalLength int, now time.Time) (*partialMessage, error) {
 	if message := r.messages[key]; message != nil {
-		if len(message.payload) == totalLength {
+		if message.totalLength == totalLength {
 			return message, nil
 		}
 		r.removeLocked(key, message)
 		return nil, errReassemblyLength
 	}
 	if len(r.messages) >= r.config.MaxMessages ||
-		r.flowCounts[key.reassemblyFlowKey] >= r.config.MaxMessagesPerFlow ||
-		r.bytes+totalLength > r.config.MaxBytes ||
-		!r.config.Budget.reserve(totalLength) {
+		r.flowCounts[key.reassemblyFlowKey] >= r.config.MaxMessagesPerFlow {
 		return nil, errReassemblyCapacity
 	}
 	message := &partialMessage{
-		createdAt: now,
-		fragments: make(map[uint32]uint32),
-		payload:   make([]byte, totalLength),
+		createdAt:   now,
+		totalLength: totalLength,
+		fragments:   make(map[uint32][]byte),
 	}
 	r.messages[key] = message
 	r.flowCounts[key.reassemblyFlowKey]++
-	r.bytes += totalLength
 	return message, nil
 }
 
-func (message *partialMessage) place(fragment Datagram) (bool, error) {
+func (r *Reassembler) placeLocked(message *partialMessage, fragment Datagram) (bool, error) {
 	start := int(fragment.FragmentOffset)
 	end := start + len(fragment.Payload)
-	if previousLength, exists := message.fragments[fragment.FragmentOffset]; exists {
-		if int(previousLength) == len(fragment.Payload) &&
-			bytes.Equal(message.payload[start:end], fragment.Payload) {
+	if previous, exists := message.fragments[fragment.FragmentOffset]; exists {
+		if bytes.Equal(previous, fragment.Payload) {
 			return false, nil
 		}
 		return false, errConflictingDuplicate
@@ -220,27 +220,33 @@ func (message *partialMessage) place(fragment Datagram) (bool, error) {
 	if len(message.fragments) >= maxDatagramFragments {
 		return false, errTooManyFragments
 	}
-	for offset, length := range message.fragments {
-		if start < int(offset)+int(length) && int(offset) < end {
+	for offset, stored := range message.fragments {
+		if start < int(offset)+len(stored) && int(offset) < end {
 			return false, errOverlappingFragments
 		}
 	}
-	copy(message.payload[start:end], fragment.Payload)
-	message.fragments[fragment.FragmentOffset] = uint32(len(fragment.Payload))
+	charge := cap(fragment.Payload) + reassemblyFragmentOverheadBytes
+	if r.bytes+charge > r.config.MaxBytes || !r.config.Budget.reserve(charge) {
+		return false, errReassemblyCapacity
+	}
+	r.bytes += charge
+	message.charged += charge
+	message.fragments[fragment.FragmentOffset] = fragment.Payload
 	message.received += len(fragment.Payload)
 	return true, nil
 }
 
-func contiguous(fragments map[uint32]uint32, total int) bool {
+func (message *partialMessage) assemble() ([]byte, bool) {
+	payload := make([]byte, message.totalLength)
 	offset := 0
-	for offset < total {
-		length, exists := fragments[uint32(offset)]
-		if !exists || length == 0 {
-			return false
+	for offset < message.totalLength {
+		fragment, exists := message.fragments[uint32(offset)]
+		if !exists {
+			return nil, false
 		}
-		offset += int(length)
+		offset += copy(payload[offset:], fragment)
 	}
-	return offset == total
+	return payload, offset == message.totalLength
 }
 
 func (r *Reassembler) Prune(now time.Time) int {
@@ -270,8 +276,8 @@ func (r *Reassembler) pruneLocked(now time.Time) int {
 
 func (r *Reassembler) removeLocked(key reassemblyKey, message *partialMessage) {
 	delete(r.messages, key)
-	r.bytes -= len(message.payload)
-	r.config.Budget.release(len(message.payload))
+	r.bytes -= message.charged
+	r.config.Budget.release(message.charged)
 	if remaining := r.flowCounts[key.reassemblyFlowKey] - 1; remaining > 0 {
 		r.flowCounts[key.reassemblyFlowKey] = remaining
 	} else {

@@ -58,6 +58,8 @@ func (c *Controller) Refresh(id string) {
 }
 
 func (c *Controller) SampleDisk() error {
+	c.sampling.Lock()
+	defer c.sampling.Unlock()
 	sample, err := c.records.SampleDisk()
 	if err != nil {
 		return err

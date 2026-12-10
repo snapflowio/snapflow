@@ -65,6 +65,7 @@ import { createQuery } from '@tanstack/svelte-query';
 import { Collapsible } from 'bits-ui';
 import { machineLocationsQueryOptions } from '#lib/api/locations.ts';
 import { allSnapshotsQueryOptions } from '#lib/api/snapshots.ts';
+import { FIELD_ERROR_CLASS } from '#lib/components/form/field-layout.ts';
 import ResourceFilterField from '#lib/components/resource/filter/resource-filter-field.svelte';
 import ResourceFilterPanel, {
 	type ResourceQuickFilterField,
@@ -82,6 +83,7 @@ import {
 	clearedSandboxParams,
 	hasActiveMoreFilters,
 	hasActiveSandboxFilters,
+	parseLabelFilter,
 	SANDBOX_FILTER_KEYS,
 	type SandboxListValues,
 	type SandboxTextFilterKey,
@@ -95,6 +97,7 @@ import {
 import { cn } from '#lib/utils/utils.ts';
 
 const params = new SearchParams(sandboxListSchema);
+const labelError = $derived(parseLabelFilter(params.current.labels).error);
 const text = (key: SandboxTextFilterKey): SearchParamText =>
 	params.text(key, { clears: ['cursor'] });
 const texts = {
@@ -233,7 +236,11 @@ function filter(patch: Partial<SandboxListValues>): void {
 					aria-label="Filter by labels"
 					placeholder={LABELS_PLACEHOLDER}
 					bind:value={texts.labels.value}
+					error={labelError !== null}
 				/>
+				{#if labelError}
+					<p class={FIELD_ERROR_CLASS} role="alert">{labelError}</p>
+				{/if}
 			</ResourceFilterField>
 			<ResourceFilterToggle
 				label="Include errored deletions"

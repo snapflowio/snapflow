@@ -17,6 +17,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { AbuseHostnameKind } from '../../abuse/constants/abuse-report.constants';
 import { recordAbuseHostnames } from '../../abuse/queries/abuse-hostname.query';
 import { CloudflareDomainProvider } from '../../cloudflare/services/cloudflare-domain-provider.service';
+import { scopedAbortSignal } from '../../common/utils/concurrency/abort-scope.util';
 import { isUniqueViolation } from '../../common/utils/error/database-error.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { addDays, addMilliseconds } from '../../common/utils/time.util';
@@ -132,9 +133,11 @@ export class CustomDomainReconcilerService {
 			limit: CUSTOM_DOMAIN_RECONCILER.batchSize,
 		});
 		for (const domain of domains) {
+			scopedAbortSignal()?.throwIfAborted();
 			try {
 				await this.reconcile(domain.id);
 			} catch (error) {
+				scopedAbortSignal()?.throwIfAborted();
 				await this.recordFailure(domain.id, domain.desiredGeneration, error);
 			}
 		}

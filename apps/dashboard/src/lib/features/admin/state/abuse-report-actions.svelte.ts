@@ -41,6 +41,8 @@ export interface PendingCaseAction {
 	action: AbuseCaseAction;
 }
 
+export type PendingReportRecord = 'court' | 'forwarded';
+
 function createDecideMutation(reportId: () => string) {
 	return createMutation(() => decideAbuseReportMutationOptions(reportId()));
 }
@@ -69,6 +71,12 @@ export class AbuseReportActions {
 
 	deciding = $state(false);
 	pendingAction = $state.raw<PendingCaseAction | null>(null);
+	pendingRecord = $state<PendingReportRecord | null>(null);
+	get recordPending(): boolean {
+		return this.pendingRecord === 'court'
+			? this.courtActionMutation.isPending
+			: this.forwardedMutation.isPending;
+	}
 
 	constructor(reportId: () => string) {
 		this.decideMutation = createDecideMutation(reportId);
@@ -107,8 +115,9 @@ export class AbuseReportActions {
 			label: 'Record complainant copy sent',
 			kind: 'secondary',
 			icon: MailCheck,
+			pending: this.forwardedMutation.isPending,
 			onSelect: () => {
-				this.forwardedMutation.mutate();
+				this.pendingRecord = 'forwarded';
 			},
 			visible: canRecordCounterNoticeForwarded(detail.report),
 		},
@@ -117,12 +126,29 @@ export class AbuseReportActions {
 			label: 'Record court action',
 			kind: 'secondary',
 			icon: Scale,
+			pending: this.courtActionMutation.isPending,
 			onSelect: () => {
-				this.courtActionMutation.mutate();
+				this.pendingRecord = 'court';
 			},
 			visible: canRecordCourtAction(detail.report),
 		},
 	];
+
+	confirmRecord = (): void => {
+		if (this.recordPending) return;
+		const onSuccess = (): void => {
+			this.pendingRecord = null;
+		};
+		if (this.pendingRecord === 'court') {
+			this.courtActionMutation.mutate(undefined, { onSuccess });
+		} else if (this.pendingRecord === 'forwarded') {
+			this.forwardedMutation.mutate(undefined, { onSuccess });
+		}
+	};
+
+	closeRecord = (open: boolean): void => {
+		if (!open && !this.recordPending) this.pendingRecord = null;
+	};
 
 	decide = (body: AbuseReportDecisionInput['body']): void => {
 		this.decideMutation.mutate(body, {

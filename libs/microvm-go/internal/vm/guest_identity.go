@@ -24,18 +24,23 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
 type GuestVolumeHook func(ctx context.Context, client *guestcontrol.Client) error
 
-func (v *VM) QuiesceForSnapshot(ctx context.Context, quiesceVolumes GuestVolumeHook) error {
+func (v *VM) QuiesceForSnapshot(ctx context.Context, quiesceRoot, quiesceVolumes GuestVolumeHook) error {
 	client, err := guestcontrol.NewClient(v.spec.VsockSocket, v.spec.ControlAuthToken)
 	if err != nil {
 		return err
 	}
 	defer client.Close()
-	if err := client.PrepareFork(ctx); err != nil {
-		return fmt.Errorf("quiesce instance identity before snapshot: %w", err)
+	if err := quiesceRoot(ctx, client); err != nil {
+		quiesceErr := fmt.Errorf("quiesce instance identity before snapshot: %w", err)
+		if resumeErr := client.ResumeAfterFork(context.WithoutCancel(ctx)); resumeErr != nil {
+			return errors.Join(quiesceErr, fmt.Errorf("resume instance identity after root quiesce failure: %w", resumeErr))
+		}
+		return quiesceErr
 	}
 	if quiesceVolumes == nil {
 		return nil
@@ -97,10 +102,23 @@ func (v *VM) RestoreGuest(
 	if err != nil {
 		return nil, err
 	}
+	rotated, err := guestcontrol.NewClient(v.spec.VsockSocket, identity.AuthToken)
+	if err != nil {
+		return nil, err
+	}
+	defer rotated.Close()
 	var restored *guestcontrol.Client
+	mayHaveRotated := false
 	if err := retryVsockHandshake(ctx, process, func(requestCtx context.Context) error {
 		var restoreErr error
+		if mayHaveRotated {
+			restored, restoreErr = rotated.Restore(requestCtx, identity, workload)
+			if !controlCredentialRejected(restoreErr) {
+				return restoreErr
+			}
+		}
 		restored, restoreErr = client.Restore(requestCtx, identity, workload)
+		mayHaveRotated = mayHaveRotated || (authToken != identity.AuthToken && vmsocket.RequestTimedOut(restoreErr))
 		return restoreErr
 	}); err != nil {
 		return nil, fmt.Errorf("restore guest: %w", err)

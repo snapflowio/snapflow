@@ -47,8 +47,9 @@ export const API_KEY_BUDGET_MESSAGES = {
 		`This API key has $${remaining.toUsd()} left of its ${FUNDING_POLICY.apiKeyBudgetWindowDays}-day compute spending limit, but its running sandboxes and this one would cost $${projected.toUsd()} over the next ${horizonMinutes} minutes. Raise the limit on the API keys page, stop some of the key's running sandboxes, or use another key.`,
 } as const;
 
+export const UNSAVED_BUDGET_VERSION = 0;
+
 export const BillingBudgetErrorCode = {
-	IF_MATCH_REQUIRED: 'billing_budget_if_match_required',
 	VERSION_CONFLICT: 'billing_budget_version_conflict',
 	ORGANIZATION_NOT_FOUND: 'organization_not_found',
 } as const;

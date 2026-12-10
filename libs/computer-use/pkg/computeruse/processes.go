@@ -26,13 +26,14 @@ import (
 	"github.com/snapflowio/common-go/pkg/deployment"
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
+	"gopkg.in/natefinch/lumberjack.v2"
 )
 
 const (
 	computerProcessReadyTimeout = 30 * time.Second
 	computerProcessPollInterval = 100 * time.Millisecond
 	computerProbeDialTimeout    = 250 * time.Millisecond
-	computerProcessRestartDelay = 5 * time.Second
+	computerProcessStableUptime = 30 * time.Second
 	computerProcessStopTimeout  = 5 * time.Second
 	computerProcessKillTimeout  = 2 * time.Second
 	kasmWebRoot                 = "/usr/share/kasmvnc/www"
@@ -85,8 +86,8 @@ func desktopProcesses(homeDir, configDir string) (map[string]*Process, error) {
 			homeEnvironment: homeDir,
 			userEnvironment: user,
 		},
-		LogFile: filepath.Join(configDir, dbusProcessName+logSuffix),
-		ErrFile: filepath.Join(configDir, dbusProcessName+errorSuffix),
+		Output: processOutput(filepath.Join(configDir, dbusProcessName+logSuffix)),
+		Errors: processOutput(filepath.Join(configDir, dbusProcessName+errorSuffix)),
 	}
 	processes[kasmProcessName] = &Process{
 		Name:    kasmProcessName,
@@ -109,8 +110,8 @@ func desktopProcesses(homeDir, configDir string) (map[string]*Process, error) {
 			homeEnvironment:    homeDir,
 			userEnvironment:    user,
 		},
-		LogFile: filepath.Join(configDir, kasmProcessName+logSuffix),
-		ErrFile: filepath.Join(configDir, kasmProcessName+errorSuffix),
+		Output: processOutput(filepath.Join(configDir, kasmProcessName+logSuffix)),
+		Errors: processOutput(filepath.Join(configDir, kasmProcessName+errorSuffix)),
 	}
 	processes[desktopProcessName] = &Process{
 		Name:     desktopProcessName,
@@ -122,11 +123,15 @@ func desktopProcesses(homeDir, configDir string) (map[string]*Process, error) {
 			homeEnvironment:    homeDir,
 			userEnvironment:    user,
 		},
-		LogFile: filepath.Join(configDir, desktopProcessName+logSuffix),
-		ErrFile: filepath.Join(configDir, desktopProcessName+errorSuffix),
+		Output: processOutput(filepath.Join(configDir, desktopProcessName+logSuffix)),
+		Errors: processOutput(filepath.Join(configDir, desktopProcessName+errorSuffix)),
 	}
 	slog.Info("Using KasmVNC browser desktop", "command", kasmVNCPath, "websocket_port", desktopWebPort)
 	return processes, nil
+}
+
+func processOutput(path string) *lumberjack.Logger {
+	return &lumberjack.Logger{Filename: path, MaxSize: processOutputMaxMegabytes, MaxBackups: processOutputBackups}
 }
 
 func dbusSessionAddress(configDir string) string {

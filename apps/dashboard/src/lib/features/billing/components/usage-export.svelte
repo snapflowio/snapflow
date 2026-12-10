@@ -9,6 +9,7 @@
 
 <script lang="ts" module>
 import type { ExportBillingUsageData } from '@snapflow/api-client';
+import { ISO_DATE_LENGTH } from '#lib/features/billing/lib/daily-spend.ts';
 
 type ExportFormat = NonNullable<
 	NonNullable<ExportBillingUsageData['query']>['format']
@@ -20,7 +21,6 @@ const EXPORT_FORMATS = [
 	{ format: 'json', label: 'JSON' },
 ] as const satisfies readonly { format: ExportFormat; label: string }[];
 const BILLING_EXPORT_FILENAME_PREFIX = 'snapflow';
-const ISO_DATE_LENGTH = 10;
 </script>
 
 <script lang="ts">

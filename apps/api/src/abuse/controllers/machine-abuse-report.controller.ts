@@ -45,6 +45,11 @@ export class MachineAbuseReportController {
 		operationId: 'reportMachineAbuseSignals',
 	})
 	@ApiResponse({ status: HttpStatus.NO_CONTENT })
+	@ApiResponse({
+		status: HttpStatus.SERVICE_UNAVAILABLE,
+		description:
+			'Some sandboxes could not be recorded; keep the report and send it again',
+	})
 	reportAbuseSignals(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@Body({ schema: machineAbuseReportSchema }) report: MachineAbuseReportDto

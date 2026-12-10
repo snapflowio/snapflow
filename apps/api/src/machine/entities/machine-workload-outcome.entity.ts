@@ -14,6 +14,7 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import {
 	MACHINE_ATTRIBUTION_SUBJECT,
 	MACHINE_RELIABILITY_LIMITS,
@@ -22,12 +23,6 @@ import {
 	type MachineWorkloadOutcomeClass,
 } from '../constants/machine-reliability.constants';
 
-function sqlValues(values: Record<string, string>): string {
-	return Object.values(values)
-		.map((value) => `'${value}'`)
-		.join(', ');
-}
-
 @Entity({ tableName: 'machine_workload_outcome' })
 @Index({
 	name: 'IDX_machine_workload_outcome_observed',
@@ -35,11 +30,11 @@ function sqlValues(values: Record<string, string>): string {
 })
 @Check({
 	name: 'CHK_machine_workload_outcome_class',
-	expression: `"outcomeClass" in (${sqlValues(MACHINE_WORKLOAD_OUTCOME_CLASS)})`,
+	expression: `"outcomeClass" in (${sqlValueList(MACHINE_WORKLOAD_OUTCOME_CLASS)})`,
 })
 @Check({
 	name: 'CHK_machine_workload_outcome_subject',
-	expression: `"subjectKind" in (${sqlValues(MACHINE_ATTRIBUTION_SUBJECT)})`,
+	expression: `"subjectKind" in (${sqlValueList(MACHINE_ATTRIBUTION_SUBJECT)})`,
 })
 export class MachineWorkloadOutcome {
 	@PrimaryKey({
