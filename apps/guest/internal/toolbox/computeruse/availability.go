@@ -76,6 +76,7 @@ func AvailabilityMiddleware(lazy *LazyComputerUse) echo.MiddlewareFunc {
 		return func(c *echo.Context) error {
 			waitContext, cancel := context.WithTimeout(c.Request().Context(), pluginLoadWaitTimeout)
 			defer cancel()
+			lazy.refresh()
 			lazy.waitSettled(waitContext)
 			availability, err := lazy.state()
 			reply, unavailable := unavailableReplies()[availability]

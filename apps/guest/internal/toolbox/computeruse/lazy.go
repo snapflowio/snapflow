@@ -27,7 +27,7 @@ type LazyComputerUse struct {
 	availability   Availability
 	unavailableErr error
 	settled        chan struct{}
-	settleOnce     sync.Once
+	pending        bool
 	reloads        sync.WaitGroup
 	stopped        bool
 	retry          reconnect.Backoff
@@ -39,6 +39,7 @@ func NewLazyComputerUse() *LazyComputerUse {
 		availability:   AvailabilityLoading,
 		unavailableErr: errNotLoaded,
 		settled:        make(chan struct{}),
+		pending:        true,
 		retry:          reconnect.DefaultBackoff(),
 	}
 }
@@ -54,6 +55,7 @@ func (l *LazyComputerUse) MarkUnavailable() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.setLocked(nil, AvailabilityUnavailable, ErrUnavailable)
+	l.settleLocked()
 }
 
 func (l *LazyComputerUse) Shutdown() *manager.Plugin {
@@ -61,6 +63,7 @@ func (l *LazyComputerUse) Shutdown() *manager.Plugin {
 	l.stopped = true
 	loaded := l.loaded
 	l.setLocked(nil, AvailabilityLoading, errStopping)
+	l.settleLocked()
 	l.mu.Unlock()
 	l.reloads.Wait()
 	return loaded
@@ -76,6 +79,7 @@ func (l *LazyComputerUse) install(loaded *manager.Plugin, loadErr error) {
 		return
 	}
 	defer l.mu.Unlock()
+	defer l.settleLocked()
 	if loadErr != nil {
 		l.nextAttempt = time.Now().Add(l.retry.Next())
 		l.setLocked(nil, AvailabilityFailed, fmt.Errorf("%w: %w", errLoadFailed, loadErr))
@@ -89,7 +93,22 @@ func (l *LazyComputerUse) setLocked(loaded *manager.Plugin, availability Availab
 	l.loaded = loaded
 	l.availability = availability
 	l.unavailableErr = unavailableErr
-	l.settleOnce.Do(func() { close(l.settled) })
+}
+
+func (l *LazyComputerUse) beginLoadLocked() {
+	if l.pending {
+		return
+	}
+	l.settled = make(chan struct{})
+	l.pending = true
+}
+
+func (l *LazyComputerUse) settleLocked() {
+	if !l.pending {
+		return
+	}
+	close(l.settled)
+	l.pending = false
 }
 
 type snapshot struct {
@@ -131,6 +150,7 @@ func (l *LazyComputerUse) reload(previous *manager.Plugin) bool {
 	} else {
 		l.setLocked(nil, AvailabilityLoading, errPluginExited)
 	}
+	l.beginLoadLocked()
 	load := l.load
 	l.reloads.Go(func() {
 		if previous != nil {
@@ -141,14 +161,21 @@ func (l *LazyComputerUse) reload(previous *manager.Plugin) bool {
 	return true
 }
 
+func (l *LazyComputerUse) refresh() {
+	l.current()
+}
+
 func (l *LazyComputerUse) state() (Availability, error) {
 	current := l.current()
 	return current.availability, current.unavailableErr
 }
 
 func (l *LazyComputerUse) waitSettled(ctx context.Context) {
+	l.mu.RLock()
+	settled := l.settled
+	l.mu.RUnlock()
 	select {
-	case <-l.settled:
+	case <-settled:
 	case <-ctx.Done():
 	}
 }
