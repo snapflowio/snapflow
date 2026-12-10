@@ -9133,6 +9133,9 @@
               }
             }
           },
+          "409": {
+            "description": "MACHINE_UNAVAILABLE: the machine of the sandbox has no room for the requested resources"
+          },
           "default": {
             "description": "Error with a stable code and a message that says what to do next",
             "content": {
@@ -9806,6 +9809,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The preview hostname is held by another exposure (code exposure_name_taken) or the preview is being deleted (code exposure_deleting)"
           }
         },
         "summary": "Idempotently ensure the canonical HTTP preview exposure",
@@ -14391,9 +14397,8 @@
             "description": "Registry name"
           },
           "url": {
-            "type": "string",
-            "format": "uri",
-            "description": "Registry URL"
+            "description": "Registry URL; a bare host such as docker.io or ghcr.io:5000/team is read as https (http for localhost)",
+            "type": "string"
           },
           "username": {
             "type": "string",
@@ -14797,9 +14802,8 @@
             "description": "Registry name"
           },
           "url": {
-            "type": "string",
-            "format": "uri",
-            "description": "Registry URL"
+            "description": "Registry URL; a bare host such as docker.io or ghcr.io:5000/team is read as https (http for localhost)",
+            "type": "string"
           },
           "username": {
             "type": "string",
@@ -17902,9 +17906,8 @@
             "description": "Registry name"
           },
           "url": {
-            "type": "string",
-            "format": "uri",
-            "description": "Registry URL"
+            "description": "Registry URL; a bare host such as docker.io or ghcr.io:5000/team is read as https (http for localhost)",
+            "type": "string"
           },
           "username": {
             "type": "string",
@@ -22214,11 +22217,11 @@
           },
           "offered": {
             "type": "boolean",
-            "description": "Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn"
+            "description": "Whether renters can place sandboxes on this machine: the listing is public, the machine holds a renter tier and no restriction, and it is neither paused, withdrawn nor retired"
           },
           "listedSince": {
             "nullable": true,
-            "description": "When the machine was last offered to renters; null while it is not offered",
+            "description": "Since when renters have been able to place sandboxes on this machine; null while they cannot",
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -26275,7 +26278,7 @@
           },
           "offered": {
             "type": "boolean",
-            "description": "Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn"
+            "description": "Whether renters can place sandboxes on this machine: the listing is public, the machine holds a renter tier and no restriction, and it is neither paused, withdrawn nor retired"
           },
           "visibility": {
             "$ref": "#/components/schemas/ListingVisibility"
@@ -35072,9 +35075,8 @@
             "description": "Registry name"
           },
           "url": {
-            "type": "string",
-            "format": "uri",
-            "description": "Registry URL"
+            "description": "Registry URL; a bare host such as docker.io or ghcr.io:5000/team is read as https (http for localhost)",
+            "type": "string"
           },
           "username": {
             "type": "string",

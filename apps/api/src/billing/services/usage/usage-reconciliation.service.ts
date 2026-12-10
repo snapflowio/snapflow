@@ -7,11 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	LockMode,
-	RequestContext,
-	TransactionPropagation,
-} from '@mikro-orm/core';
+import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
@@ -78,62 +74,63 @@ export class UsageReconciliationService {
 	) {}
 
 	async reconcilePending(): Promise<void> {
-		await RequestContext.create(this.entityManager, async () => {
-			const observedAt = await databaseNow(this.entityManager);
-			let after: ReconcileCursor | null = null;
-			for (;;) {
-				scopedAbortSignal()?.throwIfAborted();
-				const candidates: ReconcileCursor[] = await this.entityManager.find(
-					SandboxBillableUsage,
-					{
-						evidenceStatus: BillingEvidenceStatus.PENDING,
-						evidenceHeldAt: null,
-						nextReconcileAt: { $lte: observedAt },
-						...(after && {
-							$or: [
-								{ nextReconcileAt: { $gt: after.nextReconcileAt } },
-								{
-									nextReconcileAt: after.nextReconcileAt,
-									id: { $gt: after.id },
-								},
-							],
-						}),
-					},
-					{
-						fields: ['id', 'nextReconcileAt'],
-						orderBy: { nextReconcileAt: 'ASC', id: 'ASC' },
-						limit: USAGE_RECONCILIATION.BATCH_SIZE,
-					}
-				);
-				const last = candidates.at(-1);
-				const next: ReconcileCursor | undefined = last && {
-					id: last.id,
-					nextReconcileAt: last.nextReconcileAt,
-				};
-				for (const candidate of candidates) {
-					try {
-						await this.reconcile(candidate.id);
-					} catch (error) {
-						this.logger.error(
-							`Failed to reconcile billable usage ${candidate.id}`,
-							error
-						);
-						await this.deferAfterFailure(candidate.id);
-					}
+		const pages = this.entityManager.fork();
+		const observedAt = await databaseNow(pages);
+		let after: ReconcileCursor | null = null;
+		for (;;) {
+			scopedAbortSignal()?.throwIfAborted();
+			const candidates: ReconcileCursor[] = await pages.find(
+				SandboxBillableUsage,
+				{
+					evidenceStatus: BillingEvidenceStatus.PENDING,
+					evidenceHeldAt: null,
+					nextReconcileAt: { $lte: observedAt },
+					...(after && {
+						$or: [
+							{ nextReconcileAt: { $gt: after.nextReconcileAt } },
+							{
+								nextReconcileAt: after.nextReconcileAt,
+								id: { $gt: after.id },
+							},
+						],
+					}),
+				},
+				{
+					fields: ['id', 'nextReconcileAt'],
+					orderBy: { nextReconcileAt: 'ASC', id: 'ASC' },
+					limit: USAGE_RECONCILIATION.BATCH_SIZE,
 				}
-				if (!next || candidates.length < USAGE_RECONCILIATION.BATCH_SIZE) {
-					break;
+			);
+			const last = candidates.at(-1);
+			const next: ReconcileCursor | undefined = last && {
+				id: last.id,
+				nextReconcileAt: last.nextReconcileAt,
+			};
+			for (const candidate of candidates) {
+				try {
+					await this.reconcile(candidate.id);
+				} catch (error) {
+					this.logger.error(
+						`Failed to reconcile billable usage ${candidate.id}`,
+						error
+					);
+					await this.deferAfterFailure(candidate.id);
 				}
-				after = next;
 			}
-			await this.raiseHeldReminders(observedAt);
-		});
+			pages.clear();
+			if (!next || candidates.length < USAGE_RECONCILIATION.BATCH_SIZE) {
+				break;
+			}
+			after = next;
+		}
+		await this.raiseHeldReminders(pages, observedAt);
 	}
 
-	async reconcile(billableId: string): Promise<SandboxBillableUsage> {
+	private async reconcile(billableId: string): Promise<SandboxBillableUsage> {
 		let held = 0;
-		const reconciled = await this.entityManager.transactional(
-			async (manager) => {
+		const reconciled = await this.entityManager
+			.fork()
+			.transactional(async (manager) => {
 				const billable = await manager.findOne(
 					SandboxBillableUsage,
 					{ id: billableId },
@@ -163,9 +160,7 @@ export class UsageReconciliationService {
 					return billable;
 				}
 				return this.settle(manager, billable, evidence, observedAt);
-			},
-			{ propagation: TransactionPropagation.REQUIRED }
-		);
+			});
 		if (held > 0) await this.raiseHeld(reconciled, held);
 		return reconciled;
 	}
@@ -201,7 +196,10 @@ export class UsageReconciliationService {
 		);
 	}
 
-	private async raiseHeldReminders(observedAt: Date): Promise<void> {
+	private async raiseHeldReminders(
+		manager: EntityManager,
+		observedAt: Date
+	): Promise<void> {
 		if (
 			!(await this.locks.claim(
 				BILLING_EVIDENCE_HOLD_REALERT.CLAIM_KEY,
@@ -210,7 +208,7 @@ export class UsageReconciliationService {
 		) {
 			return;
 		}
-		const held = await this.entityManager.find(
+		const held = await manager.find(
 			SandboxBillableUsage,
 			{
 				evidenceStatus: BillingEvidenceStatus.PENDING,

@@ -69,6 +69,16 @@ type NewUserExposure = Pick<
 	| 'policy'
 >;
 
+function exposureConflict(error: unknown): unknown {
+	if (!isUniqueViolation(error)) return error;
+	return new ConflictException(
+		apiError(
+			NetworkingErrorCode.EXPOSURE_NAME_TAKEN,
+			'An exposure with this name or hostname already exists. Choose another name.'
+		)
+	);
+}
+
 @Injectable()
 export class ExposureProvisioningService {
 	private readonly forceHttps: boolean;
@@ -127,15 +137,7 @@ export class ExposureProvisioningService {
 						propagation: TransactionPropagation.REQUIRED,
 					}));
 		} catch (error: unknown) {
-			if (isUniqueViolation(error)) {
-				throw new ConflictException(
-					apiError(
-						NetworkingErrorCode.EXPOSURE_NAME_TAKEN,
-						'An exposure with this name or hostname already exists. Choose another name.'
-					)
-				);
-			}
-			throw error;
+			throw exposureConflict(error);
 		}
 	}
 
@@ -149,61 +151,65 @@ export class ExposureProvisioningService {
 			sandboxId,
 			organizationId
 		);
-		return this.entityManager.transactional(
-			async (manager) => {
-				await lockAdvisoryKey(
-					manager,
-					sandbox.id,
-					EXPOSURE_PROVISIONING_LOCK_NAMESPACE
-				);
-				const [existing] = await lockExposuresWhere(manager, {
-					organizationId,
-					sandboxId: sandbox.id,
-					protocol: NETWORK_PROTOCOL.HTTP,
-					targetPort,
-					systemService: null,
-					desiredState: { $ne: EXPOSURE_DESIRED_STATE.DELETED },
-				});
-				if (existing) {
-					if (existing.desiredState === EXPOSURE_DESIRED_STATE.DELETING) {
-						throw new ConflictException(
-							apiError(
-								NetworkingErrorCode.EXPOSURE_DELETING,
-								'The preview exposure of this sandbox is being deleted. Try again in a few seconds.'
-							)
-						);
+		return this.entityManager
+			.transactional(
+				async (manager) => {
+					await lockAdvisoryKey(
+						manager,
+						sandbox.id,
+						EXPOSURE_PROVISIONING_LOCK_NAMESPACE
+					);
+					const [existing] = await lockExposuresWhere(manager, {
+						organizationId,
+						sandboxId: sandbox.id,
+						protocol: NETWORK_PROTOCOL.HTTP,
+						targetPort,
+						systemService: null,
+						desiredState: { $ne: EXPOSURE_DESIRED_STATE.DELETED },
+					});
+					if (existing) {
+						if (existing.desiredState === EXPOSURE_DESIRED_STATE.DELETING) {
+							throw new ConflictException(
+								apiError(
+									NetworkingErrorCode.EXPOSURE_DELETING,
+									'The preview exposure of this sandbox is being deleted. Try again in a few seconds.'
+								)
+							);
+						}
+						return toExposureDto(existing);
 					}
-					return toExposureDto(existing);
-				}
 
-				const visibility = EXPOSURE_VISIBILITY.PROTECTED;
-				const exposure = await this.insert(manager, sandbox.id, {
-					organizationId,
-					name: `${PREVIEW_EXPOSURE.namePrefix}-${targetPort}`,
-					protocol: NETWORK_PROTOCOL.HTTP,
-					visibility,
-					targetPort,
-					policy: {
+					const visibility = EXPOSURE_VISIBILITY.PROTECTED;
+					const exposure = await this.insert(manager, sandbox.id, {
+						organizationId,
+						name: `${PREVIEW_EXPOSURE.namePrefix}-${targetPort}`,
 						protocol: NETWORK_PROTOCOL.HTTP,
 						visibility,
-						path: PREVIEW_EXPOSURE.path,
-						stripPath: false,
-						forceHttps: this.forceHttps,
-						maxBodyBytes: NETWORKING_LIMITS.maximumHttpBodyBytes,
-						readTimeoutSeconds: NETWORKING_LIMITS.maximumTimeoutSeconds,
-						sendTimeoutSeconds: NETWORKING_LIMITS.maximumTimeoutSeconds,
-						retries: 0,
-						streaming: true,
-						upstreamProtocol: HTTP_UPSTREAM_PROTOCOL.HTTP,
-						allowedOrigins: [],
-						allowCredentials: false,
-						showBrowserWarning: true,
-					},
-				});
-				return toExposureDto(exposure);
-			},
-			{ propagation: TransactionPropagation.REQUIRED }
-		);
+						targetPort,
+						policy: {
+							protocol: NETWORK_PROTOCOL.HTTP,
+							visibility,
+							path: PREVIEW_EXPOSURE.path,
+							stripPath: false,
+							forceHttps: this.forceHttps,
+							maxBodyBytes: NETWORKING_LIMITS.maximumHttpBodyBytes,
+							readTimeoutSeconds: NETWORKING_LIMITS.maximumTimeoutSeconds,
+							sendTimeoutSeconds: NETWORKING_LIMITS.maximumTimeoutSeconds,
+							retries: 0,
+							streaming: true,
+							upstreamProtocol: HTTP_UPSTREAM_PROTOCOL.HTTP,
+							allowedOrigins: [],
+							allowCredentials: false,
+							showBrowserWarning: true,
+						},
+					});
+					return toExposureDto(exposure);
+				},
+				{ propagation: TransactionPropagation.REQUIRED }
+			)
+			.catch((error: unknown) => {
+				throw exposureConflict(error);
+			});
 	}
 
 	private async insert(

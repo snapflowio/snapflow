@@ -170,7 +170,7 @@ const form = createAppForm(() => ({
 		if (saved) form.reset(value);
 	},
 }));
-const status = form.useStore((state) => ({
+const status = form.useSelector((state) => ({
 	values: state.values,
 	submitting: state.isSubmitting,
 }));

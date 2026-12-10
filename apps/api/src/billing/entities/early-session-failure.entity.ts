@@ -16,12 +16,10 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import { timestampColumn } from '../../infra/database/utils/entity-columns.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { Organization } from '../../organization/entities/organization.entity';
 import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
-
-const timestampColumn = (fieldName: string) =>
-	({ type: 'datetime', columnType: 'timestamptz(3)', fieldName }) as const;
 
 @Entity({ tableName: 'early_session_failure' })
 @Unique({

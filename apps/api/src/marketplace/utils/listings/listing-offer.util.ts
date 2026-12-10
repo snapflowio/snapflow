@@ -13,25 +13,43 @@ import type { Machine } from '../../../machine/entities/machine.entity';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { MachineListing } from '../../entities/machine-listing.entity';
 import { ListingVisibility } from '../../enums/listing-visibility.enum';
+import { MachineTier } from '../../enums/machine-tier.enum';
+import type { SqlFragment } from '../../queries/machine-eligibility.query';
 
 const RETIRED_MACHINE_STATES: ReadonlySet<MachineState> = new Set([
 	MachineState.DISABLED,
 	MachineState.DECOMMISSIONED,
 ]);
 
-export type OfferMachine = Pick<
-	Machine,
-	'unschedulable' | 'withdrawnAt' | 'state'
->;
+export const RENTER_LISTING_SQL: SqlFragment = {
+	sql: `listing.visibility = ? AND machine.tier <> ? AND machine."restrictedAt" IS NULL`,
+	bindings: [ListingVisibility.PUBLIC, MachineTier.PRIVATE],
+};
+
+export type RenterListingMachine = Pick<Machine, 'tier' | 'restrictedAt'>;
+
+export type OfferMachine = RenterListingMachine &
+	Pick<Machine, 'unschedulable' | 'withdrawnAt' | 'state'>;
 
 export type OfferListing = Pick<MachineListing, 'visibility'>;
+
+export function listedToRenters(
+	machine: RenterListingMachine,
+	listing: OfferListing | null
+): boolean {
+	return (
+		listing?.visibility === ListingVisibility.PUBLIC &&
+		machine.tier !== MachineTier.PRIVATE &&
+		machine.restrictedAt === null
+	);
+}
 
 export function offeredToRenters(
 	machine: OfferMachine,
 	listing: OfferListing | null
 ): boolean {
 	return (
-		listing?.visibility === ListingVisibility.PUBLIC &&
+		listedToRenters(machine, listing) &&
 		!machine.unschedulable &&
 		machine.withdrawnAt === null &&
 		!RETIRED_MACHINE_STATES.has(machine.state)

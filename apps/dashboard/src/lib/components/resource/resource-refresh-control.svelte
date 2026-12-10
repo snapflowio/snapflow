@@ -22,6 +22,7 @@ interface ResourceRefreshControlProps {
 	isRefreshing: boolean;
 	onIntervalChange: (interval: ResourceRefreshInterval) => void;
 	onRefresh: () => void;
+	pausedReason?: string;
 	value: ResourceRefreshInterval;
 }
 </script>
@@ -35,8 +36,11 @@ let {
 	isRefreshing,
 	onIntervalChange,
 	onRefresh,
+	pausedReason,
 	value,
 }: ResourceRefreshControlProps = $props();
+
+const pausedId = $props.id();
 
 const selectedValue = $derived(
 	REFRESH_INTERVALS.find((option) => option.milliseconds === value)?.value ??
@@ -68,5 +72,11 @@ function selectInterval(nextValue: string) {
 		value={selectedValue}
 		onChange={selectInterval}
 		size="compact"
+		aria-describedby={pausedReason ? pausedId : undefined}
 	/>
+	{#if pausedReason}
+		<span id={pausedId} class="text-(--text-muted) text-xs"
+			>{pausedReason}</span
+		>
+	{/if}
 </div>

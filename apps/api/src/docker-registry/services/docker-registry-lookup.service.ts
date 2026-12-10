@@ -9,7 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { DOCKER_HUB_URL } from '../constants/docker-registry-persistence.constants';
+import { DOCKER_HUB_URL } from '@snapflow/schemas/docker-registry/constants/docker-hub.constants';
 import { DockerRegistry } from '../entities/docker-registry.entity';
 import { RegistryType } from '../enums/registry-type.enum';
 import { findRegistryByUrlMatch } from '../utils/registry-match.util';

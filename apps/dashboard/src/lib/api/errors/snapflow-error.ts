@@ -18,7 +18,8 @@ import {
 
 export const UNREACHABLE_ERROR_CODE = ClientErrorCode.UNREACHABLE;
 const NETWORK_ERROR_MESSAGE_PATTERN =
-	/failed to fetch|load failed|networkerror|network request failed|internet connection appears to be offline/i;
+	/failed to fetch|load failed|networkerror|network request failed|internet connection appears to be offline|^network error$/i;
+export const TIMEOUT_ERROR_NAME = 'TimeoutError';
 const RAW_MESSAGE_PATTERN =
 	/^(?:[<{[]|(?:HTTP\s*)?\d{3}(?:\s+[A-Za-z]+){0,4}$|[A-Za-z]+(?:Exception|Error)\b:)/;
 const MESSAGE_SEPARATOR = ', ';
@@ -79,7 +80,17 @@ export class SnapflowError extends Error {
 	}
 
 	public static fromError(error: Error): SnapflowError {
-		if (NETWORK_ERROR_MESSAGE_PATTERN.test(error.message)) {
+		if (error.name === TIMEOUT_ERROR_NAME) {
+			return new SnapflowError('', {
+				code: ClientErrorCode.TIMEOUT,
+				cause: error,
+				retryable: true,
+			});
+		}
+		if (
+			error instanceof TypeError &&
+			NETWORK_ERROR_MESSAGE_PATTERN.test(error.message)
+		) {
 			return SnapflowError.unreachable({ cause: error });
 		}
 
@@ -91,6 +102,9 @@ export class SnapflowError extends Error {
 	}
 
 	public static fromString(error: string): SnapflowError {
+		if (NETWORK_ERROR_MESSAGE_PATTERN.test(error)) {
+			return SnapflowError.unreachable();
+		}
 		return SnapflowError.fromError(new Error(error));
 	}
 

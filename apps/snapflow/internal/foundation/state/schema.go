@@ -50,6 +50,10 @@ func schemaMigrations() []schemaMigration {
 			`DROP TABLE machine_settlement_channel`,
 			`ALTER TABLE machine_settlement_channel_next RENAME TO machine_settlement_channel`,
 		}, breaksOlderReaders: true},
+		{statements: []string{
+			`ALTER TABLE machine_usage_reading
+				ADD COLUMN periodic INTEGER NOT NULL DEFAULT 0 CHECK (periodic IN (0, 1))`,
+		}},
 	}
 }
 

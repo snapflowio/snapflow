@@ -42,6 +42,8 @@ func SpawnTTY(ctx context.Context, opts SpawnTTYOptions) (int, error) {
 
 	loginShell := Login(opts.User)
 	cmd := exec.CommandContext(ctx, loginShell)
+	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGHUP) }
+	cmd.WaitDelay = PipeDrainTimeout
 	cmd.Dir = opts.Dir
 	cmd.Env = append(os.Environ(), "TERM="+opts.Term, "SHELL="+loginShell)
 	opts.User.Configure(cmd)

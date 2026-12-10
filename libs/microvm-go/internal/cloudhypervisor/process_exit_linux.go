@@ -28,8 +28,12 @@ import (
 
 func awaitProcessExit(ctx context.Context, logger *slog.Logger, process Process) bool {
 	descriptor, err := unix.PidfdOpen(process.PID, unix.PIDFD_NONBLOCK)
-	if err != nil {
+	if errors.Is(err, unix.ESRCH) {
 		return !process.Running()
+	}
+	if err != nil {
+		logger.Warn("could not open the VMM process descriptor; polling for its exit", "pid", process.PID, "error", err)
+		return pollProcessExit(ctx, process)
 	}
 	pidfd := os.NewFile(uintptr(descriptor), "pidfd")
 	defer func() {
@@ -42,8 +46,8 @@ func awaitProcessExit(ctx context.Context, logger *slog.Logger, process Process)
 	}
 	connection, err := pidfd.SyscallConn()
 	if err != nil {
-		logger.Warn("could not wait for the VMM process to exit", "pid", process.PID, "error", err)
-		return !process.Running()
+		logger.Warn("could not wait on the VMM process descriptor; polling for its exit", "pid", process.PID, "error", err)
+		return pollProcessExit(ctx, process)
 	}
 	stop := context.AfterFunc(ctx, func() {
 		if err := pidfd.SetReadDeadline(time.Now()); err != nil && !errors.Is(err, os.ErrClosed) {

@@ -19,7 +19,13 @@ import {
 	Post,
 	Res,
 } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import {
+	ApiHeader,
+	ApiOperation,
+	ApiParam,
+	ApiResponse,
+	ApiTags,
+} from '@nestjs/swagger';
 import type { Response } from 'express';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
@@ -35,6 +41,7 @@ import {
 	type RequestSystemExposureDto,
 	requestSystemExposureSchema,
 } from '../dto/exposure.dto';
+import { NetworkingErrorCode } from '../enums/networking-error-code.enum';
 import {
 	SYSTEM_EXPOSURE_SERVICE,
 	type SystemExposureService,
@@ -66,6 +73,10 @@ export class SystemExposureController {
 		},
 	})
 	@ApiContractResponse({ status: HttpStatus.CREATED, schema: exposureSchema })
+	@ApiResponse({
+		status: HttpStatus.CONFLICT,
+		description: `The preview hostname is held by another exposure (code ${NetworkingErrorCode.EXPOSURE_NAME_TAKEN}) or the preview is being deleted (code ${NetworkingErrorCode.EXPOSURE_DELETING})`,
+	})
 	ensurePreviewExposure(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxId') sandboxId: string,

@@ -180,7 +180,7 @@ func startGuestServices(bootStarted time.Time, cfg *guestconfig.Boot, store *gue
 		return nil, errors.Join(err, services.components.Stop(), controlService.Close())
 	}
 	services.watch(services.relays.Errors())
-	if err := services.components.WaitForLifecycleSockets(platformComponentSocketTimeout); err != nil {
+	if err := services.components.WaitForLifecycleSockets(services.ctx); err != nil {
 		return nil, services.shutdown(err)
 	}
 	return services, nil

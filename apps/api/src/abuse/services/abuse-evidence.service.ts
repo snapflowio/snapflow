@@ -10,11 +10,14 @@
 import { type FilterQuery, LockMode, QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
+import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
+import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { addSeconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Machine } from '../../machine/entities/machine.entity';
+import { AbuseNoticeEvents } from '../../notification/constants/notice.constants';
+import type { AbuseDestructionEvidenceEvent } from '../../notification/events/abuse-destruction-evidence.event';
 import { Organization } from '../../organization/entities/organization.entity';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import {
@@ -29,7 +32,6 @@ import { AbuseCase } from '../entities/abuse-case.entity';
 import { AbuseEvidence } from '../entities/abuse-evidence.entity';
 import { AbuseReport } from '../entities/abuse-report.entity';
 import { SandboxConnectionRecord } from '../entities/sandbox-connection-record.entity';
-import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
 import { AbuseEvidenceKind } from '../enums/abuse-evidence-kind.enum';
 import {
 	type AbuseEvidencePayload,
@@ -39,7 +41,7 @@ import {
 	sandboxSnapshotPayload,
 } from '../utils/abuse-evidence.util';
 
-const CONNECTION_EVIDENCE_LOOKBACK_SECONDS = SECONDS_PER_DAY;
+type CaseOrigin = Pick<AbuseCase, 'id' | 'firstSeenAt'>;
 
 type EvidenceOptions = { previewUrl: string | null; restricted: boolean };
 
@@ -53,16 +55,29 @@ export class AbuseEvidenceService {
 		options: EvidenceOptions
 	): Promise<void> {
 		const manager = this.entityManager.fork();
-		await this.record(manager, caseId, sandboxId, options);
+		const abuseCase = await manager.findOneOrFail(
+			AbuseCase,
+			{ id: caseId },
+			{ fields: ['id', 'firstSeenAt'] }
+		);
+		await this.record(manager, abuseCase, sandboxId, options);
 		await manager.flush();
 	}
 
-	async captureBeforeDestruction(sandboxId: string): Promise<void> {
+	@OnAsyncEvent({ event: AbuseNoticeEvents.CAPTURE_DESTRUCTION_EVIDENCE })
+	@IsolatedEntityManagerContext()
+	async captureBeforeDestruction({
+		sandboxId,
+	}: AbuseDestructionEvidenceEvent): Promise<void> {
 		await this.entityManager.fork().transactional(async (manager) => {
 			const abuseCase = await manager.findOne(
 				AbuseCase,
-				{ sandboxId, status: { $ne: AbuseCaseStatus.RESOLVED } },
-				{ fields: ['id'], lockMode: LockMode.PESSIMISTIC_WRITE }
+				{ sandboxId },
+				{
+					fields: ['id', 'firstSeenAt'],
+					orderBy: { firstSeenAt: QueryOrder.DESC },
+					lockMode: LockMode.PESSIMISTIC_WRITE,
+				}
 			);
 			if (!abuseCase) return;
 			const reported = await manager.count(AbuseReport, {
@@ -72,7 +87,7 @@ export class AbuseEvidenceService {
 				abuseCaseId: abuseCase.id,
 			});
 			if (reported > 0 || preserved > 0) return;
-			await this.record(manager, abuseCase.id, sandboxId, {
+			await this.record(manager, abuseCase, sandboxId, {
 				previewUrl: null,
 				restricted: false,
 			});
@@ -81,10 +96,11 @@ export class AbuseEvidenceService {
 
 	private async record(
 		manager: EntityManager,
-		caseId: string,
+		abuseCase: CaseOrigin,
 		sandboxId: string,
 		options: EvidenceOptions
 	): Promise<void> {
+		const caseId = abuseCase.id;
 		const now = await databaseNow(manager);
 		const retainUntil = addSeconds(
 			now,
@@ -111,7 +127,7 @@ export class AbuseEvidenceService {
 			manager,
 			sandboxId,
 			now,
-			previousConnections?.createdAt ?? null
+			previousConnections?.createdAt ?? abuseCase.firstSeenAt
 		);
 		const payloads: AbuseEvidencePayload[] = [];
 		if (
@@ -201,12 +217,13 @@ export class AbuseEvidenceService {
 		manager: EntityManager,
 		sandboxId: string,
 		now: Date,
-		capturedAt: Date | null
+		capturedSince: Date
 	) {
-		const lookback = addSeconds(now, -CONNECTION_EVIDENCE_LOOKBACK_SECONDS);
-		const uncaptured = capturedAt
-			? addSeconds(capturedAt, -CONNECTION_RECORDS.bucketSeconds)
-			: lookback;
+		const lookback = addSeconds(now, -CONNECTION_RECORDS.retentionSeconds);
+		const uncaptured = addSeconds(
+			capturedSince,
+			-CONNECTION_RECORDS.bucketSeconds
+		);
 		const records = await manager.find(
 			SandboxConnectionRecord,
 			{

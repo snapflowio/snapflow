@@ -12,8 +12,8 @@ import { EFFECTIVE_BILLING_LINE_AMOUNT_SQL } from '../../billing/utils/line-item
 import { MicroUsd } from '../../common/values/micro-usd.value';
 import type { Machine } from '../../machine/entities/machine.entity';
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import { ListingVisibility } from '../../marketplace/enums/listing-visibility.enum';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
+import { RENTER_LISTING_SQL } from '../../marketplace/utils/listings/listing-offer.util';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import { MachineBenchmark } from '../entities/machine-benchmark.entity';
@@ -205,9 +205,7 @@ export function findSpotCheckCandidates(
 		`SELECT machine.id AS "machineId", machine.tier AS "tier"
 		   FROM "machine" machine
 		   JOIN "machine_listing" listing ON listing."machineId" = machine.id
-		  WHERE machine.tier <> ?
-		    AND machine."restrictedAt" IS NULL
-		    AND listing.visibility = ?
+		  WHERE ${RENTER_LISTING_SQL.sql}
 		    AND NOT EXISTS (
 		      SELECT 1 FROM "machine_spot_check" check_row
 		       WHERE check_row."machineId" = machine.id
@@ -216,8 +214,7 @@ export function findSpotCheckCandidates(
 		  ORDER BY machine.id
 		  LIMIT ?`,
 		[
-			MachineTier.PRIVATE,
-			ListingVisibility.PUBLIC,
+			...RENTER_LISTING_SQL.bindings,
 			SpotCheckState.SCHEDULED,
 			SpotCheckState.RUNNING,
 			limit,

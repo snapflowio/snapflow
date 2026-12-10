@@ -14,17 +14,13 @@ import {
 	ManyToOne,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { timestampColumn } from '../../infra/database/utils/entity-columns.util';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import { RunwayWarning } from '../constants/funding.constants';
 
-const timestampColumn = (fieldName: string) =>
-	({
-		type: 'datetime',
-		columnType: 'timestamptz(3)',
-		fieldName,
-		nullable: true,
-	}) as const;
+const nullableTimestampColumn = (fieldName: string) =>
+	({ ...timestampColumn(fieldName), nullable: true }) as const;
 
 const runwayWarnings = sqlValueList(RunwayWarning);
 
@@ -62,16 +58,16 @@ export class OrganizationFunding {
 	})
 	runwayWarning: RunwayWarning | null = null;
 
-	@Property(timestampColumn('runwayWarnedAt'))
+	@Property(nullableTimestampColumn('runwayWarnedAt'))
 	runwayWarnedAt: Date | null = null;
 
-	@Property(timestampColumn('computeStoppedAt'))
+	@Property(nullableTimestampColumn('computeStoppedAt'))
 	computeStoppedAt: Date | null = null;
 
-	@Property(timestampColumn('archiveDeletionNoticeAt'))
+	@Property(nullableTimestampColumn('archiveDeletionNoticeAt'))
 	archiveDeletionNoticeAt: Date | null = null;
 
-	@Property(timestampColumn('archivesDeletedAt'))
+	@Property(nullableTimestampColumn('archivesDeletedAt'))
 	archivesDeletedAt: Date | null = null;
 
 	@Property({

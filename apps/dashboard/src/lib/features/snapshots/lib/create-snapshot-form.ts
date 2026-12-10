@@ -14,7 +14,7 @@ import {
 } from '@snapflow/api-client';
 import { parse as parseShellWords } from 'shell-quote';
 import * as z from 'zod';
-import { toOptionalNumber } from '#lib/utils/format.ts';
+import { toOptionalNumber, wholeNumberText } from '#lib/utils/format.ts';
 import { containerImageReferenceSchema } from './container-image-reference.ts';
 
 const SNAPSHOT_NAME_PATTERN = /^[a-zA-Z0-9_.\-:/]+$/;
@@ -41,17 +41,15 @@ export function parseEntrypoint(command: string): string[] | null {
 		: null;
 }
 
+const MINIMUM_RESOURCE = 1;
+
 const optionalResource = (label: string, maximum: number) =>
-	z
-		.string()
-		.refine(
-			(value) =>
-				value.trim() === '' ||
-				(Number.isInteger(Number(value)) &&
-					Number(value) >= 1 &&
-					Number(value) <= maximum),
-			`${label} must be between 1 and ${maximum}`
-		);
+	wholeNumberText({
+		minimum: MINIMUM_RESOURCE,
+		maximum,
+		optional: true,
+		message: `${label} must be between ${MINIMUM_RESOURCE} and ${maximum}`,
+	});
 
 export const createSnapshotSchema = (
 	limits: Pick<

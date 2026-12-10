@@ -8,7 +8,10 @@
  */
 
 import * as z from 'zod';
-import type { ResourceSortConfig } from '#lib/components/resource/resource-options.ts';
+import type {
+	ResourceSegment,
+	ResourceSortConfig,
+} from '#lib/components/resource/resource-options.ts';
 import {
 	compareValues,
 	type ResourceSortDirection,
@@ -84,4 +87,41 @@ export function clearNarrowingLabel(
 ): string {
 	if (search && filterCount > 0) return 'Clear search and filters';
 	return search ? 'Clear search' : 'Clear filters';
+}
+
+export interface StateViews<
+	TRow extends { state: string },
+	TView extends string,
+> {
+	isView: (value: string) => value is TView;
+	matchesView: (row: TRow, view: TView) => boolean;
+	segments: (rows: readonly TRow[]) => ResourceSegment<TView>[];
+}
+
+export function stateViews<
+	TRow extends { state: string },
+	TView extends string,
+>(
+	labels: Readonly<Record<TView, string>>,
+	states: Readonly<Partial<Record<TView, ReadonlySet<TRow['state']>>>>
+): StateViews<TRow, TView> {
+	const views = Object.keys(labels).filter(
+		(view): view is TView => view in labels
+	);
+	const viewValues: ReadonlySet<string> = new Set(views);
+	const matchesView = (row: TRow, view: TView): boolean =>
+		states[view]?.has(row.state) ?? true;
+	return {
+		isView: (value): value is TView => viewValues.has(value),
+		matchesView,
+		segments: (rows) =>
+			views.map((view) => ({
+				value: view,
+				label: labels[view],
+				count:
+					states[view] === undefined
+						? undefined
+						: rows.filter((row) => matchesView(row, view)).length,
+			})),
+	};
 }

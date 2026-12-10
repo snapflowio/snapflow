@@ -122,7 +122,7 @@ func openPipe(path string) (*os.File, *os.File, error) {
 	return reader, holder, nil
 }
 
-func (r *relay) finish(ended <-chan struct{}) {
+func (r *relay) finish(ended <-chan struct{}) error {
 	finished := make(chan struct{})
 	go func() {
 		select {
@@ -136,9 +136,10 @@ func (r *relay) finish(ended <-chan struct{}) {
 	if err == nil {
 		err = r.publish(exitCode)
 	}
-	if err = errors.Join(err, r.release()); err != nil {
-		r.logger.Debug("Failed to finish command", "commandId", r.command.id, "error", err)
+	if releaseErr := r.release(); releaseErr != nil {
+		r.logger.Debug("Failed to release command output", "commandId", r.command.id, "error", releaseErr)
 	}
+	return err
 }
 
 func (r *relay) publish(exitCode int) error {

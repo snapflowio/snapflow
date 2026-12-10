@@ -14,16 +14,19 @@ import { REDIS_RECONNECT_BACKOFF } from '../../../config/constants/redis-connect
 export const THROTTLER_REDIS_CONNECTION = 'throttler';
 export const THROTTLER_REDIS_DATABASE = 1;
 
-export const REDIS_LOCK = {
-	pollBackoff: { baseMilliseconds: 50, capMilliseconds: 1_000 },
-	claimValue: '1',
-	renewalsPerTtl: 3,
-	releaseOwnedScript: `
+export const REDIS_SCRIPT = {
+	deleteIfEquals: `
 if redis.call("get", KEYS[1]) == ARGV[1] then
 	return redis.call("del", KEYS[1])
 end
 return 0
 `,
+} as const;
+
+export const REDIS_LOCK = {
+	pollBackoff: { baseMilliseconds: 50, capMilliseconds: 1_000 },
+	claimValue: '1',
+	renewalsPerTtl: 3,
 	renewOwnedScript: `
 if redis.call("get", KEYS[1]) == ARGV[1] then
 	return redis.call("pexpire", KEYS[1], ARGV[2])

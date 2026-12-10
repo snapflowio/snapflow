@@ -29,6 +29,8 @@ import (
 
 const TerminationGracePeriod = 2 * time.Second
 
+var ErrExitPending = errors.New("SIGKILL delivered; VMM exit not yet observed")
+
 const (
 	pidRecordMode     = 0o600
 	minimumProcessPID = 2
@@ -166,9 +168,9 @@ func Kill(ctx context.Context, logger *slog.Logger, process Process) error {
 	}
 	if !process.waitForExit(ctx, logger) {
 		if cause := context.Cause(ctx); cause != nil {
-			return fmt.Errorf("VMM process %d is still running after SIGKILL: %w", process.PID, cause)
+			return fmt.Errorf("VMM process %d: %w: %w", process.PID, ErrExitPending, cause)
 		}
-		return fmt.Errorf("VMM process %d is still running after SIGKILL", process.PID)
+		return fmt.Errorf("VMM process %d: %w", process.PID, ErrExitPending)
 	}
 	return nil
 }

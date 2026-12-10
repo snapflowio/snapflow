@@ -81,50 +81,25 @@ func (m *Manager) persistSnapshotPause(metadata *instancestore.Record) error {
 	return nil
 }
 
+func liveSnapshotSource(metadata instancestore.Record) bool {
+	return metadata.SnapshotIdentityQuiesced && !metadata.RestoreIdentityPending &&
+		(metadata.State == microvm.StateStarted || metadata.State == microvm.StatePaused)
+}
+
 func (m *Manager) resumeSnapshotSource(ctx context.Context, metadata *instancestore.Record) error {
 	if metadata == nil {
 		return fmt.Errorf("instance metadata is required")
 	}
-	instance := m.launcher.VM(vmSpec(*metadata))
-	paused, err := instance.Paused(ctx)
-	if err != nil {
-		return fmt.Errorf("inspect snapshot source VM state: %w", err)
-	}
-	if paused {
-		err = instance.Resume(ctx)
-	}
-	if err != nil {
+	if _, err := m.launcher.VM(vmSpec(*metadata)).ResumeIfPaused(ctx); err != nil {
 		return fmt.Errorf("resume snapshot source VM: %w", err)
 	}
-	if err := m.resumeGuestAfterSnapshot(ctx, *metadata); err != nil {
-		return err
+	guestErr := m.resumeGuestAfterSnapshot(ctx, *metadata)
+	if guestErr == nil {
+		metadata.SnapshotIdentityQuiesced = false
+		metadata.SnapshotControlAuthToken = ""
 	}
-	metadata.SnapshotIdentityQuiesced = false
-	metadata.SnapshotControlAuthToken = ""
 	if err := m.PersistState(metadata, microvm.StateStarted); err != nil {
-		return fmt.Errorf("persist resumed snapshot source: %w", err)
+		return errors.Join(guestErr, fmt.Errorf("persist resumed snapshot source: %w", err))
 	}
-	return nil
-}
-
-func (m *Manager) recoverQuiescedSnapshotSource(ctx context.Context, metadata *instancestore.Record) error {
-	if metadata == nil {
-		return fmt.Errorf("instance metadata is required")
-	}
-	paused, err := m.launcher.VM(vmSpec(*metadata)).Paused(ctx)
-	if err != nil {
-		return fmt.Errorf("inspect quiesced snapshot source: %w", err)
-	}
-	if paused {
-		return m.resumeSnapshotSource(ctx, metadata)
-	}
-	if err := m.resumeGuestAfterSnapshot(ctx, *metadata); err != nil {
-		return err
-	}
-	metadata.SnapshotIdentityQuiesced = false
-	metadata.SnapshotControlAuthToken = ""
-	if err := m.PersistState(metadata, microvm.StateStarted); err != nil {
-		return fmt.Errorf("persist recovered snapshot source: %w", err)
-	}
-	return nil
+	return guestErr
 }

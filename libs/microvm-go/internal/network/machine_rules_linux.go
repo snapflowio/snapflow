@@ -117,7 +117,6 @@ func (m *Manager) applyMachine(force bool) error {
 		}
 	}
 	traffic := m.traffic
-	resolverPort := m.resolverPort()
 	m.mu.Unlock()
 	slices.SortFunc(peers, comparePeerLinks)
 	uplinks, err := defaultRouteInterfaces()
@@ -130,7 +129,7 @@ func (m *Manager) applyMachine(force bool) error {
 	}
 	machine := nftrules.Machine{
 		VethPrefix: VethPrefix, Transit: m.transit, Peers: peers,
-		ServicePorts: m.config.MachineServicePorts, ResolverPort: resolverPort, Uplinks: uplinks,
+		ServicePorts: m.config.MachineServicePorts, ResolverPort: ResolverGuardPort, Uplinks: uplinks,
 		Denied: denied,
 	}
 	return errors.Join(m.applyMachineRulesLocked(machine, force), m.applyMachineUploadCapLocked(traffic, force))

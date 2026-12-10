@@ -36,10 +36,27 @@ export const SANDBOX_ACCESS_SESSION_DURATION_MILLISECONDS =
 
 type SandboxAccessTarget = Pick<Sandbox, 'id'>;
 
+const DATE_HEADER = 'date';
+
+export interface SandboxAccessGrant extends ProtectedAccessGrant {
+	sessionLifetimeMilliseconds: number;
+}
+
+function sessionLifetimeMilliseconds(
+	grant: ProtectedAccessGrant,
+	response: Response
+): number {
+	const serverNow = Date.parse(response.headers.get(DATE_HEADER) ?? '');
+	const lifetime = Date.parse(grant.sessionExpiresAt) - serverNow;
+	return Number.isFinite(lifetime)
+		? Math.min(lifetime, SANDBOX_ACCESS_SESSION_DURATION_MILLISECONDS)
+		: SANDBOX_ACCESS_SESSION_DURATION_MILLISECONDS;
+}
+
 export async function requestSandboxSystemAccess(
 	sandbox: SandboxAccessTarget,
 	service: SystemExposureService
-): Promise<ProtectedAccessGrant> {
+): Promise<SandboxAccessGrant> {
 	const exposure = await requestSystemExposure({
 		path: { sandboxId: sandbox.id, service },
 		body: { durationSeconds: SANDBOX_ACCESS_SESSION_DURATION_SECONDS },
@@ -51,7 +68,7 @@ export async function requestSandboxSystemAccess(
 export async function requestSandboxPortAccess(
 	sandbox: SandboxAccessTarget,
 	port: number
-): Promise<ProtectedAccessGrant> {
+): Promise<SandboxAccessGrant> {
 	const exposure = await ensurePreviewExposure({
 		path: { sandboxId: sandbox.id, port },
 	});
@@ -61,14 +78,16 @@ export async function requestSandboxPortAccess(
 async function grantSandboxExposureAccess(
 	sandbox: SandboxAccessTarget,
 	exposureId: string
-): Promise<ProtectedAccessGrant> {
-	return (
-		await createProtectedAccessGrant({
-			path: { sandboxId: sandbox.id, exposureId },
-			body: { sessionLifetimeSeconds: SANDBOX_ACCESS_SESSION_DURATION_SECONDS },
-			headers: idempotencyHeaders(),
-		})
-	).data;
+): Promise<SandboxAccessGrant> {
+	const { data, response } = await createProtectedAccessGrant({
+		path: { sandboxId: sandbox.id, exposureId },
+		body: { sessionLifetimeSeconds: SANDBOX_ACCESS_SESSION_DURATION_SECONDS },
+		headers: idempotencyHeaders(),
+	});
+	return {
+		...data,
+		sessionLifetimeMilliseconds: sessionLifetimeMilliseconds(data, response),
+	};
 }
 
 export async function redeemSandboxAccess(accessUrl: string): Promise<string> {

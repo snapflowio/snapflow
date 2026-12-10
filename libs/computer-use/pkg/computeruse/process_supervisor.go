@@ -25,7 +25,6 @@ import (
 	"os/exec"
 	"runtime"
 	"slices"
-	"strings"
 	"syscall"
 	"time"
 
@@ -172,20 +171,10 @@ func runProcessOnce(ctx context.Context, process *Process, generation uint64) {
 }
 
 func processEnvironment(values map[string]string) []string {
-	environmentByName := make(map[string]string, len(os.Environ())+len(values))
-	for _, entry := range os.Environ() {
-		if name, _, found := strings.Cut(entry, environmentSeparator); found && name != "" {
-			environmentByName[name] = entry
-		}
-	}
+	environment := os.Environ()
 	for key, value := range values {
-		environmentByName[key] = key + environmentSeparator + value
+		environment = append(environment, key+environmentSeparator+value)
 	}
-	environment := make([]string, 0, len(environmentByName))
-	for _, entry := range environmentByName {
-		environment = append(environment, entry)
-	}
-	slices.Sort(environment)
 	return environment
 }
 

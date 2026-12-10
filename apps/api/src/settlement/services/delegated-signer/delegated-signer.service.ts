@@ -8,7 +8,7 @@
  */
 
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
 	escrowDomain,
 	hashSignerProof,
@@ -40,7 +40,6 @@ import { SignatureAuditKind } from '../../enums/signature-audit-kind.enum';
 import { activeDelegatedSigner } from '../../queries/delegated-signer.query';
 import { escrowUnfrozenSeconds } from '../../queries/escrow-unfrozen-time.query';
 import type { VoucherEvidence } from '../../types/payment-channel.types';
-import { withSettlementChain } from '../../utils/chain-error.util';
 import { delegatedSignerSpent } from '../../utils/delegated-signer/delegated-signer.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
@@ -62,8 +61,6 @@ export interface SignedVoucherRecord {
 
 @Injectable()
 export class DelegatedSignerService {
-	private readonly logger = new Logger(DelegatedSignerService.name);
-
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly keys: DelegatedSignerKeyService,
@@ -110,14 +107,12 @@ export class DelegatedSignerService {
 	}
 
 	private async boundOnChain(signer: DelegatedSigner): Promise<boolean> {
-		const grant = await withSettlementChain(this.logger, () =>
-			this.client.readContract({
-				address: signer.contractAddress,
-				abi: snapflowEscrowAbi,
-				functionName: 'signerOf',
-				args: [signer.signerAddress],
-			})
-		);
+		const grant = await this.client.readContract({
+			address: signer.contractAddress,
+			abi: snapflowEscrowAbi,
+			functionName: 'signerOf',
+			args: [signer.signerAddress],
+		});
 		return !isAddressEqual(grant.customer, zeroAddress);
 	}
 

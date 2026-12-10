@@ -10,6 +10,7 @@
 import { QueryOrder, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
+import { isRetryableWorkerError } from '../../../common/utils/error/classify-exception.util';
 import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { MachineService } from '../../../machine/services/machine.service';
@@ -120,6 +121,7 @@ export class SandboxBackupExecutionService {
 					await this.backupState.markInProgressIfPending(sandbox.id);
 					return;
 				}
+				if (isRetryableWorkerError(error)) throw error;
 				await this.backupState.recordFailure(sandbox, error);
 				throw error;
 			}
@@ -140,6 +142,7 @@ export class SandboxBackupExecutionService {
 		try {
 			await this.reconcileBackupFromJob(sandbox);
 		} catch (error) {
+			if (isRetryableWorkerError(error)) throw error;
 			await this.backupState.recordFailure(sandbox, error);
 			throw error;
 		}

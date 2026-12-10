@@ -29,7 +29,20 @@ const (
 	pollSlowInterval = 25 * time.Millisecond
 )
 
-var ErrProcessExited = errors.New("the microVM process exited")
+var (
+	ErrProcessExited       = errors.New("the microVM process exited")
+	errProcessStillRunning = errors.New("the microVM process is still running")
+)
+
+func pollProcessExit(ctx context.Context, process Process) bool {
+	_, err := reconnect.Retry(ctx, reconnect.UnlimitedAttempts, pollSchedule(), func() (struct{}, error) {
+		if process.Running() {
+			return struct{}{}, errProcessStillRunning
+		}
+		return struct{}{}, nil
+	})
+	return err == nil || !process.Running()
+}
 
 func pollSchedule() func() time.Duration {
 	startedAt := time.Now()

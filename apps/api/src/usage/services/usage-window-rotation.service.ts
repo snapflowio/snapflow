@@ -7,11 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	LockMode,
-	RequestContext,
-	TransactionPropagation,
-} from '@mikro-orm/core';
+import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
@@ -46,17 +42,16 @@ export class UsageWindowRotationService {
 	) {}
 
 	async closeAndReopenUsagePeriods(): Promise<void> {
-		await RequestContext.create(this.entityManager, () =>
-			this.locks.tryWithJobLock(USAGE_JOB.WINDOW_ROTATION, () =>
-				this.rotateExpiredPeriods()
-			)
+		await this.locks.tryWithJobLock(USAGE_JOB.WINDOW_ROTATION, () =>
+			this.rotateExpiredPeriods()
 		);
 	}
 
 	private async rotateExpiredPeriods(): Promise<void> {
 		const windowMilliseconds =
 			BILLING_POLICY.accountingWindowMinutes * MILLISECONDS_PER_MINUTE;
-		const observedAt = await databaseNow(this.entityManager);
+		const pages = this.entityManager.fork();
+		const observedAt = await databaseNow(pages);
 		const currentWindowStartedAt = new Date(
 			Math.floor(observedAt.getTime() / windowMilliseconds) * windowMilliseconds
 		);
@@ -65,7 +60,7 @@ export class UsageWindowRotationService {
 		for (;;) {
 			scopedAbortSignal()?.throwIfAborted();
 			const usagePeriods = await expiredUsagePeriods(
-				this.entityManager,
+				pages,
 				currentWindowStartedAt,
 				after,
 				USAGE_WINDOW_BATCH_SIZE
@@ -83,6 +78,7 @@ export class UsageWindowRotationService {
 					);
 				}
 			}
+			pages.clear();
 			const last = usagePeriods.at(-1);
 			if (!last || usagePeriods.length < USAGE_WINDOW_BATCH_SIZE) break;
 			after = { startAt: last.startAt, id: last.id };
@@ -98,46 +94,43 @@ export class UsageWindowRotationService {
 		usagePeriodId: string,
 		windowMilliseconds: number
 	): Promise<void> {
-		await this.entityManager.transactional(
-			async (manager) => {
-				const current = await manager.findOne(
-					SandboxUsagePeriod,
-					{ id: usagePeriodId, endAt: null },
-					{ lockMode: LockMode.PESSIMISTIC_WRITE }
-				);
-				if (!current) return;
-				const sandbox = await manager.findOne(
-					Sandbox,
-					{ id: current.sandboxId },
-					{ lockMode: LockMode.PESSIMISTIC_READ }
-				);
-				const placementPrice = await manager.findOneOrFail(PlacementPrice, {
-					id: current.placementPriceId,
+		await this.entityManager.fork().transactional(async (manager) => {
+			const current = await manager.findOne(
+				SandboxUsagePeriod,
+				{ id: usagePeriodId, endAt: null },
+				{ lockMode: LockMode.PESSIMISTIC_WRITE }
+			);
+			if (!current) return;
+			const sandbox = await manager.findOne(
+				Sandbox,
+				{ id: current.sandboxId },
+				{ lockMode: LockMode.PESSIMISTIC_READ }
+			);
+			const placementPrice = await manager.findOneOrFail(PlacementPrice, {
+				id: current.placementPriceId,
+			});
+			const windowEnd = rotationBoundary(
+				current.startAt,
+				placementPrice.endedAt,
+				windowMilliseconds
+			);
+			const usageMode = sandboxUsageMode(sandbox);
+			const continues = sandbox !== null && usageMode === current.mode;
+			const carried = continues
+				? remainingMinimum(
+						current.minimumMillis,
+						millisecondsBetween(current.startAt, windowEnd)
+					)
+				: 0;
+			current.minimumMillis -= carried;
+			await this.periods.close(manager, current, windowEnd);
+			if (sandbox && continues) {
+				await this.periods.open(manager, sandbox, current.mode, windowEnd, {
+					runningSince: current.runningSince,
+					minimumMillis: carried,
 				});
-				const windowEnd = rotationBoundary(
-					current.startAt,
-					placementPrice.endedAt,
-					windowMilliseconds
-				);
-				const usageMode = sandboxUsageMode(sandbox);
-				const continues = sandbox !== null && usageMode === current.mode;
-				const carried = continues
-					? remainingMinimum(
-							current.minimumMillis,
-							millisecondsBetween(current.startAt, windowEnd)
-						)
-					: 0;
-				current.minimumMillis -= carried;
-				await this.periods.close(manager, current, windowEnd);
-				if (sandbox && continues) {
-					await this.periods.open(manager, sandbox, current.mode, windowEnd, {
-						runningSince: current.runningSince,
-						minimumMillis: carried,
-					});
-				}
-			},
-			{ propagation: TransactionPropagation.REQUIRED }
-		);
+			}
+		});
 	}
 }
 

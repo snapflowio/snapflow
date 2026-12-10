@@ -18,9 +18,8 @@ import {
 	listIspComplaintsQueryKey,
 } from '@snapflow/api-client/svelte-query';
 import { mutationOptions } from '@tanstack/svelte-query';
+import { attachmentFilename } from '#lib/utils/download-file.ts';
 
-const CONTENT_DISPOSITION_HEADER = 'content-disposition';
-const ATTACHMENT_FILENAME = /filename="([^"]+)"/;
 const STATEMENT_FILENAME_PREFIX = 'snapflow-isp-statement-';
 const STATEMENT_EXTENSION = '.pdf';
 
@@ -47,11 +46,10 @@ export function ispStatementMutationOptions(machineId: string) {
 				path: { machineId, reportId: complaint.id },
 				parseAs: 'blob',
 			});
-			const filename =
-				ATTACHMENT_FILENAME.exec(
-					response.headers.get(CONTENT_DISPOSITION_HEADER) ?? ''
-				)?.[1] ??
-				`${STATEMENT_FILENAME_PREFIX}${complaint.id}${STATEMENT_EXTENSION}`;
+			const filename = attachmentFilename(
+				response,
+				`${STATEMENT_FILENAME_PREFIX}${complaint.id}${STATEMENT_EXTENSION}`
+			);
 			return { data, filename };
 		},
 		meta: { failure: 'Failed to download the ISP statement' },

@@ -25,14 +25,19 @@ func (s *Service) Delete(ctx context.Context, sessionID string) error {
 	if err != nil {
 		return err
 	}
+	if !found.deleting.CompareAndSwap(false, true) {
+		return nil
+	}
 	if err := s.terminate(ctx, found); err != nil {
 		s.logger.ErrorContext(ctx, "Failed to terminate session", "sessionId", found.id, "error", err)
 	}
 	found.cancel()
 	if err := os.RemoveAll(found.dir); err != nil {
+		found.deleting.Store(false)
 		return httperror.NewInternal(fmt.Errorf("remove session directory: %w", err))
 	}
-	s.sessions.Pop(found.id)
+	s.retained.release(found)
+	s.sessions.CompareAndDelete(found.id, found)
 	return nil
 }
 

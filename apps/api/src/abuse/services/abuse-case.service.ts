@@ -37,7 +37,7 @@ interface IdentifierRow {
 const UNENFORCED_SUSPENSIONS_SQL = `SELECT abuse_case.id
 	FROM abuse_case
 	LEFT JOIN sandbox ON sandbox.id = abuse_case."sandboxId"
-	WHERE abuse_case.status = ? AND abuse_case.manual = false
+	WHERE abuse_case.status = ?
 	  AND (abuse_case."organizationSuspendedAt" IS NULL
 	    OR (abuse_case."pausedAt" IS NULL AND sandbox.state IS NOT NULL AND sandbox.state <> ?))
 	ORDER BY abuse_case."lastSeenAt" ASC

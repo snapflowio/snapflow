@@ -100,8 +100,8 @@ const create = $derived<ResourceCreateAction>({
 	</ResourceRowContextMenu>
 	<RegistryDetailsPanel
 		open={list.panel.row !== null}
-		registry={list.panelRegistry}
-		actions={list.panelRegistry ? list.rowActions(list.panelRegistry) : []}
+		registry={list.panel.lastRow}
+		actions={list.panel.lastRow ? list.rowActions(list.panel.lastRow) : []}
 		onClose={list.panel.close}
 		onPrevious={list.panel.previous}
 		onNext={list.panel.next}

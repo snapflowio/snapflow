@@ -36,10 +36,7 @@ export function defaultsFromSettings(
 
 interface OrganizationDefaultsFormProps {
 	canManage: boolean;
-	onSave: (
-		values: OrganizationDefaultsValues,
-		initial: OrganizationDefaultsValues
-	) => Promise<unknown>;
+	onSave: (patch: Partial<OrganizationDefaultsValues>) => Promise<unknown>;
 	saving: boolean;
 	settings: OrganizationSettings;
 }
@@ -62,7 +59,7 @@ function update(patch: Partial<OrganizationDefaultsValues>): void {
 	const previous = values;
 	const next = { ...values, ...patch };
 	values = next;
-	onSave(next, previous).catch(() => {
+	onSave(patch).catch(() => {
 		values = previous;
 	});
 }

@@ -163,7 +163,6 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (nftru
 	traffic := sandboxTrafficFor(m.traffic, binding.Policy)
 	pool := slices.Clone(m.pool)
 	resolvers := slices.Clone(m.resolvers)
-	resolverPort := m.resolverPort()
 	m.mu.Unlock()
 	return nftrules.Instance{
 		Limits: nftrules.Limits{
@@ -174,7 +173,7 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (nftru
 		},
 		PoolAddresses: pool,
 		Resolvers:     resolvers,
-		ResolverPort:  resolverPort,
+		ResolverPort:  ResolverGuardPort,
 		StratumQueue:  m.stratumQueue(binding.Namespace),
 		TAP:           TAPName, Uplink: namespaceUplink, GuestMAC: mac,
 		GuestIP: netip.MustParseAddr(GuestIP), TransitIP: transit,

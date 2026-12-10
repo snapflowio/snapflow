@@ -43,8 +43,8 @@ import {
 	statusLabelProps,
 } from '#lib/features/earnings/lib/earnings-status.ts';
 import {
+	PAYOUT_CHANGE_PENDING_STATES,
 	PAYOUT_STATE_STATUS,
-	payoutChangePending,
 	payoutChangeRemainingSeconds,
 } from '#lib/features/earnings/lib/payout-state.ts';
 import type { PayoutChangeCancel } from '#lib/features/earnings/state/payout-change-cancel.svelte.ts';
@@ -101,11 +101,15 @@ const actions = $derived.by((): ResourceRowAction[] => {
 	];
 });
 const changePending = $derived(
-	machine ? payoutChangePending(machine, changes.now) : false
+	machine ? PAYOUT_CHANGE_PENDING_STATES.has(machine.payoutState) : false
 );
 const deadlineSoon = $derived(
 	machine && balance
-		? claimDeadlineSoon(machine, balance.claimDeadlineNoticeSeconds, Date.now())
+		? claimDeadlineSoon(
+				machine,
+				balance.claimDeadlineNoticeSeconds,
+				changes.now
+			)
 		: false
 );
 </script>

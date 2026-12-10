@@ -11,6 +11,12 @@ import type { Machine } from '../entities/machine.entity';
 
 export const MEBIBYTES_PER_GIBIBYTE = 1024;
 
+const GUEST_MEBIBYTES_PER_PAGE_TABLE_MEBIBYTE = 512;
+
+export const FOOTPRINT_MEBIBYTES_PER_GUEST_GIBIBYTE =
+	MEBIBYTES_PER_GIBIBYTE +
+	MEBIBYTES_PER_GIBIBYTE / GUEST_MEBIBYTES_PER_PAGE_TABLE_MEBIBYTE;
+
 export type MachineMemoryCapacity = Pick<
 	Machine,
 	'allocatableMemoryMiB' | 'vmMemoryOverheadMiB'
@@ -21,7 +27,7 @@ export function largestGuestMemoryGiB(machine: MachineMemoryCapacity): number {
 		0,
 		Math.floor(
 			(machine.allocatableMemoryMiB - machine.vmMemoryOverheadMiB) /
-				MEBIBYTES_PER_GIBIBYTE
+				FOOTPRINT_MEBIBYTES_PER_GUEST_GIBIBYTE
 		)
 	);
 }

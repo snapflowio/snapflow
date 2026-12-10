@@ -7,8 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { type QueryClient, useQueryClient } from '@tanstack/svelte-query';
-import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import {
+	createQueries,
+	type QueryClient,
+	type QueryObserverResult,
+	useQueryClient,
+} from '@tanstack/svelte-query';
+import { SvelteSet } from 'svelte/reactivity';
 import {
 	directoryQueryOptions,
 	type FilesystemNode,
@@ -37,13 +42,17 @@ export interface FilesystemTreeOptions {
 	scrollToIndex: (index: number) => void;
 }
 
+type DirectoryResult = QueryObserverResult<FilesystemNode[]>;
+
+interface DirectoryResults {
+	readonly byPath: ReadonlyMap<string, DirectoryResult>;
+}
+
 export class FilesystemTree {
 	readonly #options: () => FilesystemTreeOptions;
 	readonly #queryClient: QueryClient;
-	readonly #children = new SvelteMap<string, readonly FilesystemNode[]>();
 	readonly #expanded = new SvelteSet<string>([ROOT_PATH]);
-	readonly #loads = new SvelteMap<string, Promise<void>>();
-	#failedDirectoryPath = $state<string | null>(null);
+	readonly #directories: DirectoryResults;
 
 	readonly rows: readonly FilesystemTreeEntry[] = $derived.by(() =>
 		this.#flatten()
@@ -51,6 +60,12 @@ export class FilesystemTree {
 	readonly #entries = $derived(
 		new Map(this.rows.map((entry) => [entry.node.path, entry]))
 	);
+	readonly failedDirectoryPath: string | null = $derived.by(() => {
+		for (const [path, directory] of this.#directories.byPath) {
+			if (directory.isError) return path;
+		}
+		return null;
+	});
 	readonly keyboard: FilesystemTreeKeyboard;
 	readonly drag: FilesystemTreeDrag;
 
@@ -60,6 +75,22 @@ export class FilesystemTree {
 	) {
 		this.#options = options;
 		this.#queryClient = queryClient;
+		this.#directories = createQueries(() => {
+			const paths = [...this.#expanded];
+			return {
+				queries: paths.map((path) =>
+					directoryQueryOptions(this.#options().client, path)
+				),
+				combine: (results): DirectoryResults => ({
+					byPath: new Map(
+						paths.flatMap((path, index) => {
+							const result = results[index];
+							return result ? [[path, result] as const] : [];
+						})
+					),
+				}),
+			};
+		});
 		const tree = this;
 		this.keyboard = new FilesystemTreeKeyboard({
 			get rows() {
@@ -92,18 +123,13 @@ export class FilesystemTree {
 			isFolder: this.#isFolder,
 			isExpanded: this.isExpanded,
 			expandItem: this.expandItem,
-			load: this.#load,
+			refreshPath: this.refreshPath,
 			focusPath: (path) => this.keyboard.focusPath(path),
 			setFocusedPath: (path) => this.keyboard.setFocusedPath(path),
 			scrollToIndex: (index) => this.#options().scrollToIndex(index),
 			move: (source, destination) =>
 				this.#options().onMove(source, destination),
 		});
-		void this.#load(ROOT_PATH);
-	}
-
-	get failedDirectoryPath(): string | null {
-		return this.#failedDirectoryPath;
 	}
 
 	get rootLoading(): boolean {
@@ -113,12 +139,10 @@ export class FilesystemTree {
 	isExpanded = (path: string): boolean => this.#expanded.has(path);
 
 	isLoading = (path: string): boolean =>
-		this.#loads.has(path) && !this.#children.has(path);
+		this.#directories.byPath.get(path)?.isPending ?? false;
 
 	expandItem = (path: string): void => {
-		if (!this.#isFolder(path) || this.isLoading(path)) return;
-		this.#expanded.add(path);
-		if (!this.#children.has(path)) void this.#load(path);
+		if (this.#isFolder(path)) this.#expanded.add(path);
 	};
 
 	collapseItem = (path: string): void => {
@@ -141,23 +165,20 @@ export class FilesystemTree {
 		this.expandItem(path);
 	};
 
-	refreshPath = async (path: string): Promise<void> => {
-		await this.#queryClient.invalidateQueries({
+	refreshPath = (path: string): Promise<void> =>
+		this.#queryClient.invalidateQueries({
 			queryKey: filesystemQueryKeys.directory(
 				this.#options().client.sandboxId,
 				path
 			),
 		});
-		await this.#load(path);
-	};
 
 	expandPathAncestors = async (path: string): Promise<void> => {
 		for (const ancestorPath of getFilesystemAncestorPaths(
 			getFilesystemParentPath(path)
 		)) {
-			this.expandItem(ancestorPath);
-			this.#children.delete(ancestorPath);
-			await this.#load(ancestorPath);
+			this.#expanded.add(ancestorPath);
+			await this.#fetchDirectory(ancestorPath);
 		}
 	};
 
@@ -171,20 +192,28 @@ export class FilesystemTree {
 			).every((ancestorPath) => restored.has(ancestorPath));
 			if (path === ROOT_PATH || !reachable) continue;
 			this.#expanded.add(path);
-			void this.#load(path).then(() => this.#dropFailedRestore(path));
+			void this.#fetchDirectory(path).then((loaded) => {
+				if (!loaded) this.#expanded.delete(path);
+			});
 		}
 	};
 
-	#dropFailedRestore(path: string): void {
-		if (this.#failedDirectoryPath !== path) return;
-		this.#failedDirectoryPath = null;
-		this.#expanded.delete(path);
+	#fetchDirectory(path: string): Promise<boolean> {
+		return this.#queryClient
+			.query({
+				...directoryQueryOptions(this.#options().client, path),
+				staleTime: 0,
+			})
+			.then(
+				() => true,
+				() => false
+			);
 	}
 
 	#flatten(): FilesystemTreeEntry[] {
 		const rows: FilesystemTreeEntry[] = [];
 		const visit = (parentPath: string, level: number) => {
-			const children = this.#children.get(parentPath) ?? [];
+			const children = this.#directories.byPath.get(parentPath)?.data ?? [];
 			children.forEach((node, posInSet) => {
 				rows.push({
 					index: rows.length,
@@ -208,26 +237,4 @@ export class FilesystemTree {
 		path === ROOT_PATH ? ROOT_ENTRY : this.#entries.get(path);
 
 	#isFolder = (path: string): boolean => this.#entry(path)?.node.isDir ?? false;
-
-	#load = (path: string): Promise<void> => {
-		const pending = this.#loads.get(path);
-		if (pending) return pending;
-		const load = this.#fetchChildren(path).finally(() => {
-			this.#loads.delete(path);
-		});
-		this.#loads.set(path, load);
-		return load;
-	};
-
-	async #fetchChildren(path: string): Promise<void> {
-		try {
-			const children = await this.#queryClient.query(
-				directoryQueryOptions(this.#options().client, path)
-			);
-			this.#children.set(path, children);
-			if (this.#failedDirectoryPath === path) this.#failedDirectoryPath = null;
-		} catch {
-			this.#failedDirectoryPath = path;
-		}
-	}
 }

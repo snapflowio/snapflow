@@ -10,6 +10,7 @@
 import Plus from '@lucide/svelte/icons/plus';
 import { ORGANIZATION_ROLE } from '@snapflow/organization-access';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
+import { quietMutation } from '#lib/api/client/mutation-meta.ts';
 import {
 	cancelInvitationMutationOptions,
 	inviteMemberMutationOptions,
@@ -61,13 +62,9 @@ export class MembersPage {
 	readonly #auth = getAuth();
 	readonly #permission = getOrganizationPermission();
 	readonly #organizationId = $derived(this.#auth.activeOrganizationId ?? '');
-	readonly #invite = createMutation(() => {
-		const options = inviteMemberMutationOptions(this.#organizationId);
-		return {
-			...options,
-			meta: { ...options.meta, success: undefined, failure: undefined },
-		};
-	});
+	readonly #invite = createMutation(() =>
+		quietMutation(inviteMemberMutationOptions(this.#organizationId))
+	);
 
 	readonly search = new SearchParams(membersSearchSchema).text('search');
 	readonly membersQuery = createQuery(() =>

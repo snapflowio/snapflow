@@ -8,9 +8,5 @@
  */
 
 export class OrganizationActiveChangedEvent {
-	constructor(
-		public readonly userId: string,
-		public readonly sessionId: string,
-		public readonly organizationId: string
-	) {}
+	constructor(public readonly sessionId: string) {}
 }

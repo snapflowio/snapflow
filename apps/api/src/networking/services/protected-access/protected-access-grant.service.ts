@@ -23,6 +23,7 @@ import { addSeconds } from '../../../common/utils/time.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import { REDIS_SCRIPT } from '../../../infra/redis/constants/redis.constants';
 import { PROTECTED_ACCESS } from '../../constants/protected-access.constants';
 import {
 	CreateProtectedAccessGrantDto,
@@ -82,14 +83,6 @@ redis.call('SET', KEYS[3], ARGV[4], 'PX', ARGV[5])
 return 1
 `;
 
-const revokeGrantScript = `
-local current = redis.call('GET', KEYS[1])
-if not current or current ~= ARGV[1] then
-  return 0
-end
-redis.call('DEL', KEYS[1])
-return 1
-`;
 const SCRIPT_APPLIED = 1;
 
 @Injectable()
@@ -229,7 +222,7 @@ export class ProtectedAccessGrantService {
 		if (!isOwnedBy(grant, owner)) {
 			throw new ForbiddenException(ACCESS_GRANT_INVALID);
 		}
-		await this.redis.eval(revokeGrantScript, 1, key, serialized);
+		await this.redis.eval(REDIS_SCRIPT.deleteIfEquals, 1, key, serialized);
 	}
 
 	async redeem(

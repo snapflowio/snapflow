@@ -92,19 +92,11 @@ func (m *Manager) pauseForStandby(ctx context.Context, metadata *instancestore.R
 	if err := m.quiesceGuestForSnapshot(ctx, metadata); err != nil {
 		return err
 	}
-	instance := m.launcher.VM(vmSpec(*metadata))
-	if err := instance.Pause(ctx); err != nil {
-		resumeGuestErr := m.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), *metadata)
-		return errors.Join(err, annotate("resume guest identity after pause failure", resumeGuestErr))
+	if err := m.launcher.VM(vmSpec(*metadata)).Pause(ctx); err != nil {
+		return errors.Join(err, annotate("resume instance after standby pause failure", m.resumeSnapshotSource(context.WithoutCancel(ctx), metadata)))
 	}
 	if err := m.persistSnapshotPause(metadata); err != nil {
-		resumeVMErr := instance.Resume(context.WithoutCancel(ctx))
-		resumeGuestErr := m.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), *metadata)
-		return errors.Join(
-			err,
-			annotate("resume VM after standby pause persistence failure", resumeVMErr),
-			annotate("resume guest after standby pause persistence failure", resumeGuestErr),
-		)
+		return errors.Join(err, annotate("resume instance after standby pause persistence failure", m.resumeSnapshotSource(context.WithoutCancel(ctx), metadata)))
 	}
 	return nil
 }

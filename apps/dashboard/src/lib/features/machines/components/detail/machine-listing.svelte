@@ -77,6 +77,7 @@ import {
 import { verificationSummary } from '#lib/features/machines/lib/machine-verification.ts';
 import { getMachineDetail } from '#lib/features/machines/state/machine-detail.svelte.ts';
 import {
+	LISTING_BLOCKER_REASON,
 	ListingBlocker,
 	MachineListingState,
 } from '#lib/features/machines/state/machine-listing.svelte.ts';
@@ -204,19 +205,19 @@ const payoutStatus = $derived(
 			{#if listing.blocker === ListingBlocker.Rates}
 				<Notice
 					tone="warning"
-					title="Set rates to list publicly"
+					title={LISTING_BLOCKER_REASON[ListingBlocker.Rates]}
 					action={setRatesNoticeAction}
 				/>
 			{:else if listing.blocker === ListingBlocker.PayoutWallet}
 				<Notice
 					tone="warning"
-					title="Set a screened payout wallet to list publicly"
+					title={LISTING_BLOCKER_REASON[ListingBlocker.PayoutWallet]}
 					action={setWalletNoticeAction}
 				/>
 			{:else if listing.blocker === ListingBlocker.HostTerms}
 				<Notice
 					tone="warning"
-					title="A member who manages listings must accept the host terms"
+					title={LISTING_BLOCKER_REASON[ListingBlocker.HostTerms]}
 					action={termsNoticeAction}
 				/>
 			{/if}
@@ -265,7 +266,9 @@ const payoutStatus = $derived(
 					<SettingsRow
 						label="Availability"
 						description="A paused machine takes no new sandboxes, not even this organization’s. Running sandboxes keep running."
-						disabledReason={listing.canPause ? undefined : MACHINE_WRITE_REASON}
+						disabledReason={listing.canPause
+							? listing.availabilityReason
+							: MACHINE_WRITE_REASON}
 					>
 						{#snippet control()}
 							<ChipSwitch
@@ -273,7 +276,9 @@ const payoutStatus = $derived(
 								size="compact"
 								options={MACHINE_SCHEDULING_OPTIONS}
 								value={listing.availability}
-								disabled={!listing.canPause || listing.pausePending}
+								disabled={!listing.canPause ||
+									listing.pausePending ||
+									listing.availabilityReason !== undefined}
 								onChange={listing.setAvailability}
 							/>
 						{/snippet}
@@ -281,16 +286,20 @@ const payoutStatus = $derived(
 					<SettingsRow
 						label="Visibility"
 						description="Private machines run only this organization’s sandboxes and are never billed."
-						disabledReason={writeReason}
+						disabledReason={writeReason ?? listing.publicReason}
 					>
 						{#snippet control()}
 							<ChipSwitch
 								aria-label="Listing visibility"
 								size="compact"
 								options={LISTING_VISIBILITY_SWITCH}
-								value={host.listing.visibility}
-								disabled={!listing.canWrite || listing.saving}
-								onChange={listing.setVisibility}
+								bind:value={
+									() => host.listing.visibility,
+									listing.setVisibility
+								}
+								disabled={!listing.canWrite ||
+									listing.saving ||
+									listing.publicReason !== undefined}
 							/>
 						{/snippet}
 					</SettingsRow>

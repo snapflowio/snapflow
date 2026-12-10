@@ -96,7 +96,11 @@ export class SnapshotBuildRegistrationService {
 	): Promise<void> {
 		const existing = await manager.findOne(
 			Snapshot,
-			{ ref: snapshot.ref, size: { $ne: null } },
+			{
+				ref: snapshot.ref,
+				size: { $ne: null },
+				state: { $ne: SnapshotState.REMOVING },
+			},
 			{ fields: ['id', 'size'] }
 		);
 		if (existing?.size == null) return;

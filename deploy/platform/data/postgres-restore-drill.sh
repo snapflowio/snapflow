@@ -35,7 +35,7 @@ cleanup() {
 }
 
 secret_field() {
-	kubectl --namespace "${namespace}" get secret "$1" --output "jsonpath={.data.$2}" | base64 --decode
+	kubectl --namespace "${namespace}" get secret "$1" --output "jsonpath={.data.$2}" --allow-missing-template-keys=false | base64 --decode
 }
 
 source_query() {

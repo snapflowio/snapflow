@@ -128,7 +128,7 @@ func (reporter *Reporter) readQueued(ctx context.Context) {
 }
 
 func (reporter *Reporter) readLifecycle(ctx context.Context, sandboxID string, generation uint32) bool {
-	err := reporter.read(ctx, sandboxID, generation)
+	err := reporter.read(ctx, sandboxID, generation, false)
 	if err != nil && ctx.Err() == nil && !errors.Is(err, microvm.ErrNotFound) {
 		reporter.log.WarnContext(
 			ctx,
@@ -192,14 +192,14 @@ func (reporter *Reporter) readPlacement(ctx context.Context, placement apiclient
 	if err != nil {
 		return err
 	}
-	err = reporter.read(ctx, placement.SandboxId, generation)
+	err = reporter.read(ctx, placement.SandboxId, generation, true)
 	if placement.ReleasedAt != nil && errors.Is(err, microvm.ErrNotFound) {
 		return nil
 	}
 	return err
 }
 
-func (reporter *Reporter) read(ctx context.Context, sandboxID string, generation uint32) error {
+func (reporter *Reporter) read(ctx context.Context, sandboxID string, generation uint32, periodic bool) error {
 	sample, err := reporter.runtime.UsageSample(ctx, sandboxID)
 	if err != nil {
 		return fmt.Errorf("sample runtime: %w", err)
@@ -208,7 +208,7 @@ func (reporter *Reporter) read(ctx context.Context, sandboxID string, generation
 		return nil
 	}
 	return reporter.store.SaveUsageReading(ctx, state.UsageReading{
-		SandboxID: sandboxID, AssignmentGeneration: generation, Sample: sample,
+		SandboxID: sandboxID, AssignmentGeneration: generation, Periodic: periodic, Sample: sample,
 	})
 }
 

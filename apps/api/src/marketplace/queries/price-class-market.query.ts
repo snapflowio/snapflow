@@ -13,8 +13,8 @@ import {
 	HOST_RATE_FIELDS,
 	MARKET_PERCENTILES,
 } from '../constants/pricing.constants';
-import { ListingVisibility } from '../enums/listing-visibility.enum';
 import { MachineCategory } from '../enums/machine-category.enum';
+import { RENTER_LISTING_SQL } from '../utils/listings/listing-offer.util';
 
 const PRICE_CLASS_SQL = `CASE WHEN machine.category = ? THEN ? || machine."gpuType" ELSE machine.category END`;
 
@@ -45,10 +45,10 @@ export async function priceClassRatePercentiles(
 		 FROM machine
 		 JOIN machine_listing listing ON listing."machineId" = machine.id
 		 JOIN machine_price_card card ON card.id = listing."currentPriceCardId"
-		 WHERE listing.visibility = ? AND machine."listedSince" IS NOT NULL AND machine.id <> ?
+		 WHERE ${RENTER_LISTING_SQL.sql} AND machine."listedSince" IS NOT NULL AND machine.id <> ?
 			AND ${PRICE_CLASS_SQL} = ?`,
 		[
-			ListingVisibility.PUBLIC,
+			...RENTER_LISTING_SQL.bindings,
 			excludedMachineId,
 			...PRICE_CLASS_BINDINGS,
 			priceClass,

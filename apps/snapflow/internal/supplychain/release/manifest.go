@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"github.com/distribution/reference"
-	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/tunnel-go/canonicaljson"
 	"golang.org/x/mod/semver"
 )
@@ -270,12 +269,8 @@ func ImmutableReferenceHost(value string) (string, error) {
 	if !ok {
 		return "", errors.New("reference must be digest-pinned")
 	}
-	parsed := digest.Digest(digested.Digest().String())
-	if err := parsed.Validate(); err != nil {
-		return "", err
-	}
-	if parsed.Algorithm() != digest.SHA256 {
-		return "", fmt.Errorf("reference digest algorithm must be %s", digest.SHA256)
+	if _, err := ParseSHA256(digested.Digest().String()); err != nil {
+		return "", fmt.Errorf("reference digest: %w", err)
 	}
 	return reference.Domain(named), nil
 }

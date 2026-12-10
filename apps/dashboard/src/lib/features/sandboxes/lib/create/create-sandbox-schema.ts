@@ -26,6 +26,7 @@ import {
 	filledRows,
 	keyValueRowsSchema,
 } from '#lib/components/form/key-value-rows.ts';
+import { intervalText } from '#lib/features/sandboxes/lib/create/create-sandbox-options.ts';
 import {
 	domainAllowListSchema,
 	NETWORK_BLOCK_ALL_CONFLICT_MESSAGE,
@@ -38,6 +39,7 @@ import {
 	DEFAULT_MEMORY_GIB,
 	DEFAULT_STORAGE_GIB,
 } from '#lib/features/snapshots/lib/create-snapshot-form.ts';
+import { wholeNumberText } from '#lib/utils/format.ts';
 import { usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 const ABSOLUTE_PATH_PREFIX = '/';
@@ -48,29 +50,31 @@ export const SOURCE = {
 	SNAPSHOT: 'snapshot',
 } as const;
 
-const optionalInteger = (label: string, minimum: number, maximum?: number) =>
-	z
-		.string()
-		.refine(
-			(value) =>
-				value.trim() === '' ||
-				(Number.isInteger(Number(value)) &&
-					Number(value) >= minimum &&
-					(maximum === undefined || Number(value) <= maximum)),
-			maximum === undefined
-				? `${label} must be a whole number of at least ${minimum}`
-				: `${label} must be between ${minimum} and ${maximum}`
-		);
+const MINIMUM_SANDBOX_RESOURCE = 1;
 
-const optionalDuration = (label: string, minimum: number) =>
-	z
-		.string()
-		.refine(
-			(value) =>
-				value.trim() === '' ||
-				(Number.isInteger(Number(value)) && Number(value) >= minimum),
-			`Choose a listed ${label} duration or enter a whole number of minutes`
-		);
+export type SandboxResourceLimits = Pick<
+	OrganizationLimits,
+	'maxCpuPerSandbox' | 'maxDiskPerSandbox' | 'maxMemoryPerSandbox'
+>;
+
+const boundedInteger = (
+	label: string,
+	minimum: number,
+	maximum: number,
+	optional: boolean
+) =>
+	wholeNumberText({
+		minimum,
+		maximum,
+		optional,
+		message: `${label} must be a whole number from ${minimum} to ${maximum}`,
+	});
+
+export const sandboxResourceText = (
+	label: string,
+	maximum = Number.MAX_SAFE_INTEGER,
+	optional = false
+) => boundedInteger(label, MINIMUM_SANDBOX_RESOURCE, maximum, optional);
 
 const variableRows = keyValueRowsSchema('variable');
 const labelRows = keyValueRowsSchema('label');
@@ -98,24 +102,24 @@ const volumeMountRows = keyValueRowsSchema('volume').superRefine(
 	}
 );
 
-const createSandboxFieldsSchema = (
-	limits: Pick<
-		OrganizationLimits,
-		'maxCpuPerSandbox' | 'maxDiskPerSandbox' | 'maxMemoryPerSandbox'
-	>
-) =>
+const createSandboxFieldsSchema = (limits: SandboxResourceLimits) =>
 	z.object({
-		autoArchiveInterval: optionalDuration('archive', 0),
-		autoDeleteInterval: optionalDuration('deletion', -1),
-		autoStopInterval: optionalDuration('stop', 0),
+		autoArchiveInterval: intervalText({ label: 'archive', optional: true }),
+		autoDeleteInterval: intervalText({
+			label: 'deletion',
+			optional: true,
+			allowUnset: true,
+		}),
+		autoStopInterval: intervalText({ label: 'stop', optional: true }),
 		capabilities: z.array(z.enum(SandboxCapability)),
-		cpu: optionalInteger('CPU', 1, limits.maxCpuPerSandbox),
-		disk: optionalInteger('Storage', 1, limits.maxDiskPerSandbox),
+		cpu: sandboxResourceText('CPU', limits.maxCpuPerSandbox, true),
+		disk: sandboxResourceText('Storage', limits.maxDiskPerSandbox, true),
 		domainAllowList: domainAllowListSchema,
-		egressBandwidthBps: optionalInteger(
+		egressBandwidthBps: boundedInteger(
 			'Egress bandwidth',
 			MINIMUM_EGRESS_BANDWIDTH_BPS,
-			MAXIMUM_EGRESS_BANDWIDTH_BPS
+			MAXIMUM_EGRESS_BANDWIDTH_BPS,
+			true
 		),
 		environment: variableRows,
 		gpu: z.boolean(),
@@ -129,7 +133,7 @@ const createSandboxFieldsSchema = (
 				(value) => value.trim() === '' || usdInputToMicroUsd(value) !== null,
 				'Enter a USD amount with at most six decimal places'
 			),
-		memory: optionalInteger('Memory', 1, limits.maxMemoryPerSandbox),
+		memory: sandboxResourceText('Memory', limits.maxMemoryPerSandbox, true),
 		minimumTier: z.union([z.literal(''), z.enum(MachineTier)]),
 		mode: z.enum([SandboxMode.Ephemeral, SandboxMode.Standard]),
 		name: z

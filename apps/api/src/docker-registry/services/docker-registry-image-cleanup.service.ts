@@ -8,6 +8,7 @@
  */
 
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { registryEndpoint } from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import { z } from 'zod';
 import { LATEST_IMAGE_TAG } from '../../common/constants/image-reference.constants';
 import { errorMessage } from '../../common/utils/error/error.util';
@@ -19,7 +20,6 @@ import {
 	RegistrySubjectKind,
 } from '../constants/registry-token.constants';
 import type { DockerRegistry } from '../entities/docker-registry.entity';
-import { registryEndpoint } from '../utils/docker-registry-url.util';
 import { registrySubject } from '../utils/registry-token-scope.util';
 import { RegistryTokenService } from './access/registry-token.service';
 

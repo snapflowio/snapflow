@@ -30,7 +30,10 @@ import type {
 	MachineInventory,
 	MachineMeasurements,
 } from '../types/machine.types';
-import { offeredToRenters } from '../utils/listings/listing-offer.util';
+import {
+	offeredToRenters,
+	syncListedSince,
+} from '../utils/listings/listing-offer.util';
 import { machineCategory } from '../utils/listings/machine-category.util';
 
 function latestBenchmarkDto(
@@ -177,6 +180,7 @@ export class MachineMarketplaceService {
 		const machine = await this.lock(manager, machineId);
 		machine.tier = tier;
 		machine.tierReasons = reasons;
+		await syncListedSince(manager, machine);
 		await manager.flush();
 		return machine;
 	}
@@ -189,6 +193,7 @@ export class MachineMarketplaceService {
 		const machine = await this.lock(manager, machineId);
 		machine.restrictedAt ??= await databaseNow(manager);
 		machine.restrictionReason = reason;
+		await syncListedSince(manager, machine);
 		await manager.flush();
 		return machine;
 	}

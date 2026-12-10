@@ -38,10 +38,7 @@ const ACTIVE_ORGANIZATION_FIELD = 'activeOrganizationId';
 export interface OrganizationAuthHookDependencies
 	extends OrganizationHookDependencies {
 	organizations: OrganizationHookDependencies['organizations'] &
-		Pick<
-			OrganizationService,
-			'recordLastActiveOrganization' | 'resolveMembership'
-		>;
+		Pick<OrganizationService, 'recordLastActiveOrganization'>;
 }
 
 export async function guardOrganizationRequest(
@@ -72,22 +69,13 @@ export async function handleOrganizationResponse(
 	if (!session) return;
 
 	if (context.path === ORGANIZATION_AUTH_PATH.SET_ACTIVE) {
-		const selectedOrganizationId = stringField(context.context.returned, 'id');
 		await organizations.recordLastActiveOrganization(
 			session.user.id,
-			selectedOrganizationId
+			stringField(context.context.returned, 'id')
 		);
-		const { organizationId } = await organizations.resolveMembership(
-			session.user.id,
-			selectedOrganizationId
-		);
-		await eventEmitter.emitAsync(
+		eventEmitter.emit(
 			OrganizationEvents.ACTIVE_CHANGED,
-			new OrganizationActiveChangedEvent(
-				session.user.id,
-				session.session.id,
-				organizationId
-			)
+			new OrganizationActiveChangedEvent(session.session.id)
 		);
 		return;
 	}

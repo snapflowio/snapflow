@@ -11,6 +11,7 @@ import Copy from '@lucide/svelte/icons/copy';
 import Plus from '@lucide/svelte/icons/plus';
 import type { Volume } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
+import { inlineFailureMutation } from '#lib/api/client/mutation-meta.ts';
 import { toastSettled } from '#lib/api/errors/show-api-error.ts';
 import {
 	allVolumesQueryOptions,
@@ -54,14 +55,12 @@ const VOLUME_PANEL_PARAM = 'id';
 export class VolumesList {
 	readonly #permission = getOrganizationPermission();
 	readonly #params = new SearchParams(volumesSearchSchema);
-	#lastOpened: Volume | null = null;
 
 	readonly search = this.#params.text('search');
 	readonly volumesQuery = createQuery(() => allVolumesQueryOptions());
-	readonly deleteMutation = createMutation(() => {
-		const options = deleteVolumeMutationOptions();
-		return { ...options, meta: { ...options.meta, failure: undefined } };
-	});
+	readonly deleteMutation = createMutation(() =>
+		inlineFailureMutation(deleteVolumeMutationOptions())
+	);
 	readonly bulkDeleteMutation = createMutation(() =>
 		bulkDeleteVolumesMutationOptions()
 	);
@@ -102,10 +101,6 @@ export class VolumesList {
 		(volume) => volume.id,
 		{ param: VOLUME_PANEL_PARAM, pushOnSwitch: true }
 	);
-	readonly panelVolume: Volume | null = $derived.by(() => {
-		if (this.panel.row) this.#lastOpened = this.panel.row;
-		return this.panel.row ?? this.#lastOpened;
-	});
 	readonly bulkDeleteTarget: readonly Volume[] | null = $derived(
 		this.bulkDeleteOpen ? this.selection.selected : null
 	);

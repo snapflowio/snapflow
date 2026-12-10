@@ -13,6 +13,7 @@ import {
 	SECONDS_PER_HOUR,
 	SECONDS_PER_MINUTE,
 } from '@snapflow/schemas/common/constants/time.constants';
+import * as z from 'zod';
 
 export const DISPLAY_LOCALE = 'en-US';
 
@@ -25,6 +26,32 @@ export function parseWholeNumber(
 	if (!DECIMAL_STRING_PATTERN.test(trimmed)) return null;
 	const value = Number(trimmed);
 	return value >= minimum && value <= maximum ? value : null;
+}
+
+export const WHOLE_NUMBER_MESSAGE = 'Enter a whole number';
+
+interface WholeNumberTextOptions {
+	minimum?: number;
+	maximum?: number;
+	optional?: boolean;
+	message?: string;
+}
+
+export function wholeNumberText({
+	minimum = 0,
+	maximum = Number.MAX_SAFE_INTEGER,
+	optional = false,
+	message = WHOLE_NUMBER_MESSAGE,
+}: WholeNumberTextOptions = {}) {
+	return z
+		.string()
+		.trim()
+		.refine(
+			(text) =>
+				(optional && text === '') ||
+				parseWholeNumber(text, minimum, maximum) !== null,
+			message
+		);
 }
 
 export const PERCENT_SCALE = 100;

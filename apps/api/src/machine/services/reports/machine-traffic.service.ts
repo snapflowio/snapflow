@@ -7,20 +7,88 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { BYTES_PER_GIGABYTE } from '../../../billing/constants/billing.constants';
 import { formatStatementMonth } from '../../../billing/utils/reporting/billing-statement.util';
 import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import { MachineListing } from '../../../marketplace/entities/machine-listing.entity';
 import type { MachineTrafficReportDto } from '../../dto/machine-report.dto';
 import {
 	clearPreviousMonthTrafficCaps,
-	platformObservedTrafficBytes,
+	lockMachineTraffic,
+	type MachineTrafficState,
+	type MachineTrafficUpdate,
+	type PlatformObservedTraffic,
+	platformObservedTraffic,
+	updateMachineTraffic,
 } from '../../queries/machine-traffic.query';
 import { assertTrafficReportPlausible } from '../../utils/reports/machine-report.util';
+
+function supersededReport(
+	listing: MachineTrafficState,
+	report: MachineTrafficReportDto,
+	currentMonth: string
+): boolean {
+	return (
+		report.month > currentMonth ||
+		(listing.trafficMonth !== null &&
+			listing.trafficMonth <= currentMonth &&
+			report.month < listing.trafficMonth)
+	);
+}
+
+function storedBytes(value: string | null): bigint {
+	return value === null ? 0n : BigInt(value);
+}
+
+function capReachedAt(
+	listing: MachineTrafficState,
+	bytes: bigint,
+	now: Date
+): MachineTrafficUpdate['trafficCapReachedAt'] {
+	if (listing.monthlyTrafficCapGb === null) return null;
+	const cap = BigInt(listing.monthlyTrafficCapGb) * BigInt(BYTES_PER_GIGABYTE);
+	return bytes >= cap ? (listing.trafficCapReachedAt ?? now) : null;
+}
+
+function nextTraffic(
+	listing: MachineTrafficState,
+	report: MachineTrafficReportDto,
+	observed: PlatformObservedTraffic,
+	current: { month: string; now: Date }
+): MachineTrafficUpdate {
+	const incremental =
+		listing.trafficMonth === report.month &&
+		listing.trafficObservedThrough !== null;
+	const edgeBytes =
+		observed.edgeBytes +
+		(incremental ? storedBytes(listing.trafficEdgeObservedBytes) : 0n);
+	const receiptBytes =
+		observed.receiptBytes +
+		(incremental ? storedBytes(listing.trafficReceiptObservedBytes) : 0n);
+	const recorded =
+		listing.trafficMonth === report.month
+			? storedBytes(listing.trafficBytes)
+			: 0n;
+	const bytes = maxBigInt(
+		BigInt(report.bytes),
+		recorded,
+		edgeBytes,
+		receiptBytes
+	);
+	return {
+		trafficMonth: report.month,
+		trafficBytes: bytes,
+		trafficCapReachedAt:
+			report.month === current.month
+				? capReachedAt(listing, bytes, current.now)
+				: listing.trafficCapReachedAt,
+		trafficObservedThrough: observed.observedThrough,
+		trafficEdgeObservedBytes: edgeBytes,
+		trafficReceiptObservedBytes: receiptBytes,
+	};
+}
 
 @Injectable()
 export class MachineTrafficService {
@@ -31,55 +99,26 @@ export class MachineTrafficService {
 		report: MachineTrafficReportDto
 	): Promise<void> {
 		await this.entityManager.fork().transactional(async (manager) => {
-			const listing = await manager.findOne(
-				MachineListing,
-				{ machineId },
-				{ lockMode: LockMode.PESSIMISTIC_WRITE }
-			);
+			const listing = await lockMachineTraffic(manager, machineId);
 			if (!listing) return;
 			const now = await databaseNow(manager);
 			assertTrafficReportPlausible(report, now);
-			const currentMonth = formatStatementMonth(now);
-			if (report.month > currentMonth) return;
-			if (
-				listing.trafficMonth !== null &&
-				listing.trafficMonth <= currentMonth &&
-				report.month < listing.trafficMonth
-			) {
-				return;
-			}
-			const bytes = await this.monthBytes(manager, listing, report);
-			listing.trafficMonth = report.month;
-			listing.trafficBytes = bytes.toString();
-			if (report.month !== currentMonth) return;
-			const capReached =
-				listing.monthlyTrafficCapGb !== null &&
-				bytes >=
-					BigInt(listing.monthlyTrafficCapGb) * BigInt(BYTES_PER_GIGABYTE);
-			listing.trafficCapReachedAt = capReached
-				? (listing.trafficCapReachedAt ?? now)
-				: null;
-		});
-	}
-
-	private async monthBytes(
-		manager: EntityManager,
-		listing: MachineListing,
-		report: MachineTrafficReportDto
-	): Promise<bigint> {
-		const recorded =
-			listing.trafficMonth === report.month && listing.trafficBytes !== null
-				? [BigInt(listing.trafficBytes)]
-				: [];
-		return maxBigInt(
-			BigInt(report.bytes),
-			...recorded,
-			...(await platformObservedTrafficBytes(
+			const month = formatStatementMonth(now);
+			if (supersededReport(listing, report, month)) return;
+			const observed = await platformObservedTraffic(
 				manager,
-				listing.machineId,
-				report.month
-			))
-		);
+				machineId,
+				report.month,
+				listing.trafficMonth === report.month
+					? listing.trafficObservedThrough
+					: null
+			);
+			await updateMachineTraffic(
+				manager,
+				machineId,
+				nextTraffic(listing, report, observed, { month, now })
+			);
+		});
 	}
 
 	async resetMonthly(): Promise<void> {

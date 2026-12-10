@@ -50,6 +50,8 @@ import {
 	deletesImmediatelyOnStop,
 } from '../utils/runtime/ephemeral.util';
 import {
+	BULK_STOPPABLE_SANDBOXES,
+	bulkStopGuard,
 	deletePolicy,
 	type LifecyclePolicyChange,
 	stopOrDeletePolicy,
@@ -204,9 +206,14 @@ export class SandboxIdlePolicyManager {
 			Sandbox,
 			{
 				organizationId,
-				pending: false,
-				state: { $in: [SandboxState.STARTED, SandboxState.STOPPED] },
-				desiredState: { $ne: SandboxDesiredState.DESTROYED },
+				$or: [
+					...BULK_STOPPABLE_SANDBOXES,
+					{
+						state: SandboxState.STOPPED,
+						pending: false,
+						desiredState: { $ne: SandboxDesiredState.DESTROYED },
+					},
+				],
 			},
 			{ orderBy: SANDBOX_ID_ORDER }
 		);
@@ -214,14 +221,14 @@ export class SandboxIdlePolicyManager {
 		await this.applyToAll(
 			sandboxes.filter(
 				(sandbox) =>
-					sandbox.state === SandboxState.STARTED ||
+					sandbox.state !== SandboxState.STOPPED ||
 					sandbox.backupState === BackupState.COMPLETED ||
 					(sandbox.machineId !== null && readyMachineIds.has(sandbox.machineId))
 			),
 			(sandbox) =>
-				sandbox.state === SandboxState.STARTED
-					? fundsStopPolicy(sandbox)
-					: archivePolicy()
+				sandbox.state === SandboxState.STOPPED
+					? archivePolicy()
+					: fundsStopPolicy(sandbox)
 		);
 	}
 
@@ -354,7 +361,8 @@ export class SandboxIdlePolicyManager {
 				() =>
 					this.sandboxRepository.updateWhere(sandbox.id, {
 						updateData: policy.updateData,
-						whereCondition: { pending: false, state: sandbox.state },
+						whereCondition: bulkStopGuard(sandbox),
+						assertLocked: policy.persistRelated,
 					})
 			);
 			if (!updated) return false;

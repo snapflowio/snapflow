@@ -19,6 +19,7 @@ interface CreateRegistryModalProps {
 </script>
 
 <script lang="ts">
+import { DOCKER_HUB_URL } from '@snapflow/schemas/docker-registry/constants/docker-hub.constants';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation } from '@tanstack/svelte-query';
 import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
@@ -33,7 +34,6 @@ import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.sve
 import ChipModalTabs from '#lib/components/ui/chip-modal/chip-modal-tabs.svelte';
 import {
 	DEFAULT_REGISTRY_PROVIDER,
-	DEFAULT_REGISTRY_URL,
 	isRegistryProvider,
 	REGISTRY_PROVIDER_SPECS,
 	REGISTRY_PROVIDER_TABS,
@@ -57,7 +57,7 @@ const form = createAppForm(() => ({
 	onSubmit: async ({ value }) => {
 		const body = {
 			name: value.name.trim(),
-			url: value.url.trim() || DEFAULT_REGISTRY_URL,
+			url: value.url.trim() || DOCKER_HUB_URL,
 			username: value.username.trim(),
 			password: value.password.trim(),
 			project: value.project.trim() || undefined,

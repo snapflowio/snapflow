@@ -18,6 +18,7 @@ import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
 import {
+	MACHINE_DELETE_REQUIRES_PAUSE,
 	MACHINE_ID_LABEL,
 	machineDeletable,
 	machineSchedulingActionLabel,
@@ -30,6 +31,7 @@ export interface MachineActionHandlers {
 	onDrainingChange?: (machine: Machine) => void;
 	onRevokeIdentity?: (machine: Machine) => void;
 	onDelete?: (machine: Machine) => void;
+	pending?: boolean;
 }
 
 export function machineRowActions(
@@ -43,7 +45,9 @@ export function machineRowActions(
 		onDrainingChange,
 		onRevokeIdentity,
 		onDelete,
+		pending = false,
 	} = handlers;
+	const deletable = machineDeletable(machine);
 	return [
 		{
 			icon: ArrowUpRight,
@@ -55,18 +59,22 @@ export function machineRowActions(
 			icon: machine.unschedulable ? Play : Pause,
 			label: machineSchedulingActionLabel(machine),
 			onSelect: () => onToggleScheduling?.(machine),
+			disabled: pending,
 			visible: lifecycle && Boolean(onToggleScheduling),
 		},
 		{
 			icon: PowerOff,
 			label: machineWithdrawalActionLabel(machine),
 			onSelect: () => onDrainingChange?.(machine),
+			destructive: !machine.draining,
+			disabled: pending,
 			visible: lifecycle && Boolean(onDrainingChange),
 		},
 		{
 			icon: Ban,
 			label: 'Revoke identity',
 			onSelect: () => onRevokeIdentity?.(machine),
+			disabled: pending,
 			visible: Boolean(onRevokeIdentity),
 		},
 		{
@@ -77,8 +85,10 @@ export function machineRowActions(
 		{
 			icon: Trash,
 			label: 'Delete',
+			destructive: true,
 			onSelect: () => onDelete?.(machine),
-			disabled: !machineDeletable(machine),
+			disabled: pending || !deletable,
+			disabledReason: deletable ? undefined : MACHINE_DELETE_REQUIRES_PAUSE,
 			separated: true,
 			visible: Boolean(onDelete),
 		},

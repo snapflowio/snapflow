@@ -28,7 +28,11 @@ import {
 } from '@snapflow/schemas/machine/utils/maintenance-window.util';
 import { formatTimeLabel } from '#lib/components/ui/chip/chip-time-picker.svelte';
 import { formatCount, parseWholeNumber } from '#lib/utils/format.ts';
-import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
+import {
+	formatMicroUsdAmount,
+	usdcAmountError,
+	usdInputToMicroUsd,
+} from '#lib/utils/usd.ts';
 
 export interface HostSettingsDraft {
 	customWindow: boolean;
@@ -135,15 +139,6 @@ export function hostSettingsDraft(
 	};
 }
 
-function floatError(value: string): string | undefined {
-	if (value.trim() === '') return undefined;
-	const baseUnits = usdInputToMicroUsd(value);
-	if (baseUnits === null) return 'Enter a USDC amount, like 25 or 12.50.';
-	return BigInt(baseUnits) > MACHINE_UNCLAIMED_FLOAT_LIMITS.MAXIMUM
-		? `Use at most ${formatMicroUsdAmount(MACHINE_UNCLAIMED_FLOAT_LIMITS.MAXIMUM.toString())} USDC.`
-		: undefined;
-}
-
 export function hostSettingsErrors(
 	draft: HostSettingsDraft
 ): HostSettingsErrors {
@@ -173,7 +168,11 @@ export function hostSettingsErrors(
 				`Use ${MACHINE_OFFER_LIMITS.MINIMUM} to ${formatCount(maximum)} ${unit}.`;
 		}
 	}
-	const float = floatError(draft.maxUnclaimedFloat);
+	const float = usdcAmountError(
+		draft.maxUnclaimedFloat,
+		MACHINE_UNCLAIMED_FLOAT_LIMITS.MAXIMUM,
+		`Use at most ${formatMicroUsdAmount(MACHINE_UNCLAIMED_FLOAT_LIMITS.MAXIMUM.toString())} USDC.`
+	);
 	if (float) errors.maxUnclaimedFloat = float;
 	return errors;
 }

@@ -8,6 +8,19 @@
  */
 
 const OBJECT_URL_REVOKE_DELAY_MILLISECONDS = 0;
+const CONTENT_DISPOSITION_HEADER = 'content-disposition';
+const ATTACHMENT_FILENAME = /filename="([^"]+)"/;
+
+export function attachmentFilename(
+	response: Response,
+	fallback: string
+): string {
+	return (
+		ATTACHMENT_FILENAME.exec(
+			response.headers.get(CONTENT_DISPOSITION_HEADER) ?? ''
+		)?.[1] ?? fallback
+	);
+}
 
 export function downloadFile(data: BlobPart, filename: string): void {
 	const url = URL.createObjectURL(

@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
@@ -105,9 +106,11 @@ export class RelayerRepricingService {
 		const signedTransaction = await this.wallet.signTransaction(request);
 		const transactionHash = keccak256(signedTransaction);
 		const replaced = await manager.transactional(async (transactional) => {
-			const current = await transactional.findOneOrFail(SettlementTransaction, {
-				id: transaction.id,
-			});
+			const current = await transactional.findOneOrFail(
+				SettlementTransaction,
+				{ id: transaction.id },
+				{ lockMode: LockMode.PESSIMISTIC_WRITE }
+			);
 			if (
 				current.status !== SettlementTransactionStatus.PENDING ||
 				current.transactionHash !== transaction.transactionHash

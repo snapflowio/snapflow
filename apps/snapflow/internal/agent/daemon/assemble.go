@@ -76,10 +76,7 @@ func (daemon *Daemon) assemble(
 		{PhasePrepareSnapshots, func() error { return daemon.prepareSnapshots(ready, prepared) }},
 		{PhasePrepareConvergence, func() error { return daemon.prepareConvergence(ready, prepared) }},
 		{PhasePrepareSettlement, func() error { return daemon.prepareSettlement(preparationContext, ready, prepared) }},
-		{PhasePrepareHealth, func() error {
-			daemon.prepareHealth(prepared)
-			return nil
-		}},
+		{PhasePrepareHealth, func() error { return daemon.prepareHealth(prepared) }},
 		{PhasePrepareMachineReports, func() error { return daemon.prepareMachineReports(ready, prepared) }},
 		{PhasePrepareExecutor, func() error { return daemon.prepareJobs(ready, prepared) }},
 		{PhasePrepareAPI, func() error { return daemon.prepareAPI(preparationContext, ready, prepared) }},

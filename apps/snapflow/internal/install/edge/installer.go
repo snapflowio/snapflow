@@ -89,6 +89,13 @@ func (installer *Installer) Update(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	latest, err := client.LatestVersion(ctx, active.Channel)
+	if err != nil {
+		return false, err
+	}
+	if updates.CompareVersions(latest, active.Version) <= 0 {
+		return false, nil
+	}
 	selected, err := client.Resolve(ctx, updates.ProductEdge, active.Channel)
 	if err != nil {
 		return false, err

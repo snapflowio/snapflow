@@ -24,10 +24,10 @@ import { MachineRuntimeFeature } from '../../machine/enums/machine-runtime-featu
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { MINIMUM_VALUE_PRICE_MICRO_USD } from '../constants/marketplace.constants';
 import { HOURS_PER_BILLING_MONTH } from '../constants/pricing.constants';
-import { ListingVisibility } from '../enums/listing-visibility.enum';
 import { MachineBrowseSort } from '../enums/machine-browse-sort.enum';
 import type { MachineCategory } from '../enums/machine-category.enum';
-import { MachineTier } from '../enums/machine-tier.enum';
+import type { MachineTier } from '../enums/machine-tier.enum';
+import { RENTER_LISTING_SQL } from '../utils/listings/listing-offer.util';
 import {
 	countedCompute,
 	hostGateSql,
@@ -123,8 +123,8 @@ const UNORDERED: Condition = { sql: '', bindings: [] };
 
 export function publicListingCondition(): Condition {
 	return {
-		sql: `(listing.visibility = ? AND machine.tier <> ? AND machine."restrictedAt" IS NULL AND card.id IS NOT NULL)`,
-		bindings: [ListingVisibility.PUBLIC, MachineTier.PRIVATE],
+		sql: `(${RENTER_LISTING_SQL.sql} AND card.id IS NOT NULL)`,
+		bindings: [...RENTER_LISTING_SQL.bindings],
 	};
 }
 

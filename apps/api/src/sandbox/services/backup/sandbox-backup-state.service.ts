@@ -9,9 +9,9 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { isRetryableWorkerError } from '../../../common/utils/error/classify-exception.util';
 import { sanitizeWorkerError } from '../../../common/utils/error/sanitize-worker-error.util';
 import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
-import { hasTransientNetworkCode } from '../../../machine-job/utils/transient-error.util';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { SYNC_INTERNAL_ERROR_REASON } from '../../constants/errors-for-recovery.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
@@ -19,7 +19,7 @@ import { SandboxConflictException } from '../../exceptions/sandbox-conflict.exce
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 
 function apiBackupErrorCode(error: unknown): JobErrorCode {
-	return hasTransientNetworkCode(error)
+	return isRetryableWorkerError(error)
 		? JobErrorCode.RUNTIME_UNAVAILABLE
 		: JobErrorCode.UNKNOWN;
 }

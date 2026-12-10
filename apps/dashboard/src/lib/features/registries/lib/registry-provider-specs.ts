@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DOCKER_HUB_URL } from '@snapflow/schemas/docker-registry/constants/docker-hub.constants';
 import * as z from 'zod';
 import { registryUrlSchema } from './registry-validation.ts';
 
@@ -39,7 +40,7 @@ export const REGISTRY_PROVIDER_SPECS: Record<
 > = {
 	dockerhub: {
 		label: 'Docker Hub',
-		url: 'docker.io',
+		url: DOCKER_HUB_URL,
 		urlHidden: true,
 		username: '',
 		usernameLabel: 'Username',
@@ -90,8 +91,6 @@ export const REGISTRY_PROVIDER_TABS = REGISTRY_PROVIDERS.map((provider) => ({
 }));
 
 export const DEFAULT_REGISTRY_PROVIDER: RegistryProvider = 'generic';
-export const DEFAULT_REGISTRY_URL = 'docker.io';
-
 export function registrySchema(provider: RegistryProvider) {
 	const spec = REGISTRY_PROVIDER_SPECS[provider];
 	return z.object({
@@ -121,7 +120,7 @@ export function registryDefaults(provider: RegistryProvider): RegistryValues {
 }
 
 export function isRegistryProvider(value: string): value is RegistryProvider {
-	return value in REGISTRY_PROVIDER_SPECS;
+	return Object.hasOwn(REGISTRY_PROVIDER_SPECS, value);
 }
 
 export function registryUrlPlaceholder(provider: RegistryProvider): string {

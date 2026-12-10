@@ -7,10 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DOCKER_HUB_URL } from '../constants/docker-registry-persistence.constants';
+import { DOCKER_HUB_URL } from '@snapflow/schemas/docker-registry/constants/docker-hub.constants';
+import {
+	registryEndpoint,
+	registryHost,
+} from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import { DockerRegistry } from '../entities/docker-registry.entity';
 import { RegistryType } from '../enums/registry-type.enum';
-import { registryEndpoint, registryHost } from './docker-registry-url.util';
 
 const ORGANIZATION_REGISTRY_RANK = 0;
 const SHARED_REGISTRY_RANK = 1;

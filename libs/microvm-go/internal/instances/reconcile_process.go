@@ -98,7 +98,7 @@ func (m *Manager) awaitInFlightStartup(ctx context.Context, metadata instancesto
 }
 
 func (m *Manager) reconcileQuiescedSource(ctx context.Context, metadata *instancestore.Record, process cloudhypervisor.Process) (cloudhypervisor.Process, error) {
-	recoverErr := m.recoverQuiescedSnapshotSource(ctx, metadata)
+	recoverErr := m.resumeSnapshotSource(ctx, metadata)
 	if recoverErr == nil {
 		return m.launcher.VM(vmSpec(*metadata)).Process(ctx), nil
 	}
@@ -116,7 +116,7 @@ func (m *Manager) reconcileQuiescedSource(ctx context.Context, metadata *instanc
 func (m *Manager) settleLiveState(ctx context.Context, metadata *instancestore.Record, process cloudhypervisor.Process, nextState microvm.State) (cloudhypervisor.Process, microvm.State, error) {
 	switch nextState {
 	case microvm.StateCreating, microvm.StateStarting, microvm.StateRestoring:
-		metadata.StartedAt = timePointer(time.Now().UTC())
+		metadata.StartedAt = new(time.Now().UTC())
 		metadata.StoppedAt = nil
 		return process, microvm.StateStarted, nil
 	case microvm.StateStarted, microvm.StatePaused:

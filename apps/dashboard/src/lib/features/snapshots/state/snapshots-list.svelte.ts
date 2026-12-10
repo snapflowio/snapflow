@@ -86,7 +86,6 @@ export class SnapshotsList {
 	readonly #bulkStateMutation = createMutation(() =>
 		bulkSnapshotStateMutationOptions()
 	);
-	#lastOpened: Snapshot | null = null;
 
 	readonly search = this.#params.text('search');
 	readonly snapshotsQuery = createQuery(() => allSnapshotsQueryOptions());
@@ -151,10 +150,6 @@ export class SnapshotsList {
 			(snapshot) => snapshot.state === SnapshotState.Inactive
 		)
 	);
-	readonly panelSnapshot: Snapshot | null = $derived.by(() => {
-		if (this.panel.row) this.#lastOpened = this.panel.row;
-		return this.panel.row ?? this.#lastOpened;
-	});
 	readonly bulkDeleteTarget: readonly Snapshot[] | null = $derived(
 		this.bulkDeleteOpen ? this.selection.selected : null
 	);

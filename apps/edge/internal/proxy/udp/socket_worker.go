@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -45,7 +46,8 @@ type socketWorker struct {
 	health      proxy.Health
 	queuedBytes atomic.Int64
 	mu          sync.Mutex
-	flows       map[string]*peerFlow
+	flows       map[netip.AddrPort]*peerFlow
+	writerDone  chan struct{}
 }
 
 func (frontend *Frontend) startWorker(
@@ -64,18 +66,19 @@ func (frontend *Frontend) startWorker(
 	}
 	workerContext, cancel := context.WithCancel(ctx)
 	worker := &socketWorker{
-		parent:    frontend,
-		group:     group,
-		backendID: route.BackendID,
-		port:      route.PublicPort,
-		index:     index,
-		socket:    socket,
-		socketID:  frontend.sockets.Register(socket),
-		batch:     batch,
-		responses: make(chan outboundResponse, responseQueueDepth),
-		closed:    make(chan struct{}),
-		cancel:    cancel,
-		flows:     make(map[string]*peerFlow),
+		parent:     frontend,
+		group:      group,
+		backendID:  route.BackendID,
+		port:       route.PublicPort,
+		index:      index,
+		socket:     socket,
+		socketID:   frontend.sockets.Register(socket),
+		batch:      batch,
+		responses:  make(chan outboundResponse, responseQueueDepth),
+		closed:     make(chan struct{}),
+		cancel:     cancel,
+		flows:      make(map[netip.AddrPort]*peerFlow),
+		writerDone: make(chan struct{}),
 	}
 	worker.done.Add(workerGoroutines)
 	go worker.serve()
@@ -159,7 +162,7 @@ func (worker *socketWorker) close() {
 		for _, owned := range worker.flows {
 			flows = append(flows, owned)
 		}
-		worker.flows = make(map[string]*peerFlow)
+		worker.flows = make(map[netip.AddrPort]*peerFlow)
 		worker.mu.Unlock()
 		for _, owned := range flows {
 			worker.parent.removeFlow(owned)

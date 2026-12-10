@@ -32,6 +32,7 @@ import { machineCategorySchema } from '../enums/machine-category.enum';
 import { machineTierSchema } from '../enums/machine-tier.enum';
 import type { MachineUtilization } from '../queries/machine-utilization.query';
 import { offeredToRenters } from '../utils/listings/listing-offer.util';
+import { OFFERED_TO_RENTERS_DESCRIPTION } from './machine-marketplace-status.dto';
 import { type PriceCardDto, priceCardSchema } from './price-card.dto';
 
 const INTERRUPTIBLE_ENABLED_DESCRIPTION =
@@ -131,12 +132,10 @@ export const hostMachineSchema = contract(
 		measuredAt: nullableTimestamp,
 		latestBenchmarkState: benchmarkStateSchema.nullable(),
 		fingerprintConflict: z.boolean(),
-		offered: flag(
-			'Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn'
-		),
+		offered: flag(OFFERED_TO_RENTERS_DESCRIPTION),
 		listedSince: nullableTimestamp.meta({
 			description:
-				'When the machine was last offered to renters; null while it is not offered',
+				'Since when renters have been able to place sandboxes on this machine; null while they cannot',
 		}),
 		restrictedAt: nullableTimestamp,
 		restrictionReason: z.string().nullable(),

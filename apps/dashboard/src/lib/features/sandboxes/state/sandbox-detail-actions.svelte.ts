@@ -28,6 +28,7 @@ import {
 import { createMutation } from '@tanstack/svelte-query';
 import { createContext } from 'svelte';
 import { MediaQuery } from 'svelte/reactivity';
+import { inlineFailureMutation } from '#lib/api/client/mutation-meta.ts';
 import { showApiError } from '#lib/api/errors/show-api-error.ts';
 import { requestSandboxSystemAccess } from '#lib/api/sandboxes/exposure.ts';
 import {
@@ -130,10 +131,9 @@ export class SandboxDetailActions {
 			);
 		},
 	}));
-	readonly removeMutation = createMutation(() => {
-		const options = deleteSandboxMutationOptions();
-		return { ...options, meta: { ...options.meta, failure: undefined } };
-	});
+	readonly removeMutation = createMutation(() =>
+		inlineFailureMutation(deleteSandboxMutationOptions())
+	);
 
 	moveOpen = $state(false);
 	deleteOpen = $state(false);

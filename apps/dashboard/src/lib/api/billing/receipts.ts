@@ -20,6 +20,7 @@ import {
 import { getBillingProfileQueryKey } from '@snapflow/api-client/svelte-query';
 import { mutationOptions, queryOptions } from '@tanstack/svelte-query';
 import { hasErrorCode } from '#lib/api/errors/api-error-details.ts';
+import { attachmentFilename } from '#lib/utils/download-file.ts';
 
 export type ReceiptFormat = DownloadBillingReceiptData['path']['format'];
 
@@ -27,9 +28,6 @@ interface ReceiptRequest {
 	month: string;
 	format: ReceiptFormat;
 }
-
-const CONTENT_DISPOSITION_HEADER = 'content-disposition';
-const ATTACHMENT_FILENAME = /filename="([^"]+)"/;
 
 export function billingProfileQueryOptions() {
 	return queryOptions({
@@ -67,10 +65,10 @@ export function receiptDocumentMutationOptions() {
 				path: { receiptId: receipt.id, format },
 				parseAs: 'blob',
 			});
-			const filename =
-				ATTACHMENT_FILENAME.exec(
-					response.headers.get(CONTENT_DISPOSITION_HEADER) ?? ''
-				)?.[1] ?? `${receipt.number}.${format}`;
+			const filename = attachmentFilename(
+				response,
+				`${receipt.number}.${format}`
+			);
 			return { data, filename };
 		},
 		meta: { failure: 'Failed to download the receipt' },

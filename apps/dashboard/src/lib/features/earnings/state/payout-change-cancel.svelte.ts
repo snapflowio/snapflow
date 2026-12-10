@@ -15,8 +15,8 @@ import {
 	type EscrowFunderSource,
 } from '#lib/api/settlement/escrow-writes.ts';
 import {
+	PAYOUT_CHANGE_PENDING_STATES,
 	type PayoutChange,
-	payoutChangePending,
 } from '#lib/features/earnings/lib/payout-state.ts';
 import {
 	sameAddress,
@@ -24,21 +24,22 @@ import {
 } from '#lib/features/wallet/lib/payment-wallet.ts';
 import { ConnectedWallet } from '#lib/features/wallet/state/connected-wallet.svelte.ts';
 import { UserWalletState } from '#lib/features/wallet/state/user-wallet.svelte.ts';
-import { Clock } from '#lib/utils/clock.svelte.ts';
-
-const CLOCK_TICK_MILLISECONDS = 60_000;
+import { minuteClock } from '#lib/utils/clock.svelte.ts';
 
 export class PayoutChangeCancel {
 	readonly #machines: () => readonly HostMachineEarnings[];
-	readonly #clock = new Clock(CLOCK_TICK_MILLISECONDS);
 	readonly own = new UserWalletState();
 	readonly connected = new ConnectedWallet();
 	readonly #cancel = createMutation(() => cancelPayoutChangesMutationOptions());
 
-	readonly now = $derived(this.#clock.now);
+	get now(): number {
+		return minuteClock.now;
+	}
 	readonly cancelling = $derived(this.#cancel.isPending);
 	readonly pending: readonly HostMachineEarnings[] = $derived.by(() =>
-		this.#machines().filter((machine) => payoutChangePending(machine, this.now))
+		this.#machines().filter((machine) =>
+			PAYOUT_CHANGE_PENDING_STATES.has(machine.payoutState)
+		)
 	);
 	readonly cancellable: readonly HostMachineEarnings[] = $derived(
 		this.pending.filter((machine) => this.canCancel(machine))
@@ -58,7 +59,7 @@ export class PayoutChangeCancel {
 	};
 
 	canCancel = (change: PayoutChange): boolean =>
-		payoutChangePending(change, this.now) &&
+		PAYOUT_CHANGE_PENDING_STATES.has(change.payoutState) &&
 		this.funderFor(change.payoutAddress) !== null;
 
 	cancelReason = (change: PayoutChange): string | undefined => {

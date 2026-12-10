@@ -23,6 +23,7 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apivalidation"
 )
 
@@ -114,8 +115,8 @@ func newRuntime(cfg runtimeConfig) (*Runtime, error) {
 		cfg.InitrdIdentity,
 	}
 	for _, identity := range identities {
-		if parsed, err := digest.Parse(strings.TrimSpace(identity)); err != nil || parsed.Algorithm() != digest.SHA256 {
-			return nil, errors.New("the Snapflow release and asset identities must be SHA-256 digests")
+		if _, err := release.ParseSHA256(identity); err != nil {
+			return nil, fmt.Errorf("the Snapflow release and asset identities must be SHA-256 digests: %w", err)
 		}
 	}
 	supportedCapabilities, err := guest.NormalizeSandboxCapabilities(cfg.SupportedCapabilities)

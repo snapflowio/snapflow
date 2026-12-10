@@ -62,6 +62,17 @@ export const ListingBlocker = {
 export type ListingBlocker =
 	(typeof ListingBlocker)[keyof typeof ListingBlocker];
 
+export const LISTING_BLOCKER_REASON = {
+	[ListingBlocker.Rates]: 'Set rates to list publicly',
+	[ListingBlocker.PayoutWallet]:
+		'Set a screened payout wallet to list publicly',
+	[ListingBlocker.HostTerms]:
+		'A member who manages listings must accept the host terms',
+} as const satisfies Record<ListingBlocker, string>;
+
+const WITHDRAWN_AVAILABILITY_REASON =
+	'Withdrawn. Return it to service from the menu.';
+
 type ListingPatch = Partial<UpdateMachineListing>;
 
 export class MachineListingState {
@@ -124,6 +135,15 @@ export class MachineListingState {
 		if (this.needsTerms && !this.canWrite) return ListingBlocker.HostTerms;
 		return null;
 	});
+	readonly publicReason: string | undefined = $derived(
+		this.host?.listing.visibility === ListingVisibility.Private &&
+			this.blocker !== null
+			? LISTING_BLOCKER_REASON[this.blocker]
+			: undefined
+	);
+	readonly availabilityReason: string | undefined = $derived(
+		this.#detail.machine.draining ? WITHDRAWN_AVAILABILITY_REASON : undefined
+	);
 	readonly canListPublicly = $derived(
 		this.host !== undefined &&
 			!listsPublicly(this.host) &&
@@ -203,6 +223,10 @@ export class MachineListingState {
 	};
 
 	setVisibility = (visibility: ListingVisibility): void => {
+		if (visibility === ListingVisibility.Public) {
+			this.openPublish();
+			return;
+		}
 		this.save({ visibility });
 	};
 

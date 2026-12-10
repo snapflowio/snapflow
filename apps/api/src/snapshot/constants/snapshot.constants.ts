@@ -7,7 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
 import { SnapshotState } from '../enums/snapshot-state.enum';
+
+const PLACEMENT_TIMEOUT_HOURS = 6;
+export const PLACEMENT_TIMEOUT_MS =
+	PLACEMENT_TIMEOUT_HOURS * MILLISECONDS_PER_HOUR;
 
 export const SNAPSHOT_GPU_LIMITS = {
 	MAXIMUM_GPUS: 1,

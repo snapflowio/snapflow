@@ -12,7 +12,7 @@ import { TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { MACHINE_QUALIFICATION_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import { addSeconds } from '../../../common/utils/time.util';
 import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
@@ -23,6 +23,7 @@ import { JobStatus } from '../../../machine-job/enums/job-status.enum';
 import { JobType } from '../../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../../machine-job/enums/resource-type.enum';
 import { findCurrentMachineAssessment } from '../../../marketplace/queries/machine-assessment.query';
+import { hexDigest } from '../../../verification/utils/inventory-digest.util';
 import {
 	MACHINE_QUALIFICATION_CANARY_SNAPSHOT,
 	MACHINE_QUALIFICATION_CHECK,
@@ -42,7 +43,6 @@ import { machineTrustCoolingDown } from '../../utils/qualification/machine-asses
 import {
 	machineQualificationInputFingerprint,
 	machineQualificationRenewalDue,
-	sha256,
 } from '../../utils/qualification/machine-qualification.util';
 import { MachineSessionService } from '../connection/machine-session.service';
 import { MachineJobNotificationService } from '../machine-job-notification.service';
@@ -304,8 +304,8 @@ export class MachineQualificationService {
 			requestedCheckIds: payload.requestedCheckIds,
 			workLimits: payload.workLimits,
 			canarySnapshot: payload.canary.snapshot,
-			nonceDigest: sha256(nonce),
-			requestDigest: sha256(canonicalJson(payload)),
+			nonceDigest: hexDigest(nonce),
+			requestDigest: canonicalJsonDigest(payload),
 			inputFingerprint,
 			releaseDigest,
 			state: MACHINE_QUALIFICATION_STATE.PENDING,

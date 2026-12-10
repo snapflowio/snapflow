@@ -31,7 +31,14 @@ func ProtocolPath(route string) string {
 	return fmt.Sprintf("/v%d/%s", ProtocolVersion, route)
 }
 
-const ServiceCredentialRoot = "/run/snapflow/credentials/services"
+const (
+	ServiceCredentialRoot   = "/run/snapflow/credentials/services"
+	MinimumCredentialLength = 32
+)
+
+func ValidServiceName(name string) bool {
+	return componentNamePattern.MatchString(name)
+}
 
 func ServiceCredentialPath(serviceName string) string {
 	return filepath.Join(ServiceCredentialRoot, serviceName)
@@ -202,6 +209,11 @@ func validateManifestLifecycle(manifest Manifest) error {
 }
 
 func validateManifestEnvironment(manifest Manifest) error {
+	for name := range manifest.Env {
+		if !environmentNamePattern.MatchString(name) {
+			return fmt.Errorf("guest component %q has invalid environment variable %q", manifest.Name, name)
+		}
+	}
 	for name, source := range manifest.EnvSources {
 		if !environmentNamePattern.MatchString(name) {
 			return fmt.Errorf("guest component %q has invalid sourced environment variable %q", manifest.Name, name)
@@ -253,7 +265,7 @@ func validateManifestServices(manifest Manifest) error {
 }
 
 func validateService(componentName string, service Service) error {
-	if !componentNamePattern.MatchString(service.Name) || service.Port == 0 || service.Port > maximumServicePort {
+	if !ValidServiceName(service.Name) || service.Port == 0 || service.Port > maximumServicePort {
 		return fmt.Errorf("guest component %q has invalid service %q:%d", componentName, service.Name, service.Port)
 	}
 	if service.AuthHeader != "" && !headerNamePattern.MatchString(service.AuthHeader) {

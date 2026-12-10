@@ -34,6 +34,14 @@ func Resolve(ctx context.Context, profile config.Profile, channel updates.Channe
 	return client.Resolve(ctx, updates.ProductRuntime, channel)
 }
 
+func LatestVersion(ctx context.Context, profile config.Profile, channel updates.Channel) (string, error) {
+	client, err := releaseClient(profile)
+	if err != nil {
+		return "", err
+	}
+	return client.LatestVersion(ctx, channel)
+}
+
 func Download(ctx context.Context, profile config.Profile, selected updates.ChannelRelease) (Candidate, error) {
 	if selected.Product != updates.ProductRuntime {
 		return Candidate{}, fmt.Errorf("the selected %s release is not a Snapflow runtime release", selected.Product)

@@ -32,6 +32,7 @@ import type {
 	VolumeNoticeEvents,
 	WebhookNoticeEvents,
 } from '../constants/notice.constants';
+import type { AbuseDestructionEvidenceEvent } from '../events/abuse-destruction-evidence.event';
 import type { AbuseNotice } from '../events/abuse-notice.event';
 import type { CounterNoticeForwardEvent } from '../events/counter-notice-forward.event';
 import type { HostNotice } from '../events/host-notice.event';
@@ -94,6 +95,10 @@ interface VolumeMachineRetiredOutboxPayload {
 export type CounterNoticeForwardOutboxPayload = {
 	topic: typeof AbuseNoticeEvents.FORWARD_COUNTER_NOTICE;
 } & CounterNoticeForwardEvent;
+
+export type AbuseDestructionEvidenceOutboxPayload = {
+	topic: typeof AbuseNoticeEvents.CAPTURE_DESTRUCTION_EVIDENCE;
+} & AbuseDestructionEvidenceEvent;
 
 type UserAccessNoticeOutboxPayload = {
 	topic: typeof UserAccessNoticeEvents.NOTICE;
@@ -167,5 +172,6 @@ export type RealtimeOutboxPayload =
 	| ApiKeyBudgetExhaustedOutboxPayload
 	| MachineCheckFailedOutboxPayload
 	| CounterNoticeForwardOutboxPayload
+	| AbuseDestructionEvidenceOutboxPayload
 	| WebhookEndpointDisabledNoticeOutboxPayload
 	| UserAccessNoticeOutboxPayload;

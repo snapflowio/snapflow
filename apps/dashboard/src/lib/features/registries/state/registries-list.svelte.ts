@@ -15,6 +15,7 @@ import type {
 	UpdateDockerRegistry,
 } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
+import { inlineFailureMutation } from '#lib/api/client/mutation-meta.ts';
 import {
 	allRegistriesQueryOptions,
 	deleteRegistryMutationOptions,
@@ -50,14 +51,12 @@ import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 export class RegistriesList {
 	readonly #permission = getOrganizationPermission();
 	readonly #params = new SearchParams(registriesSearchSchema);
-	#lastOpened: DockerRegistry | null = null;
 
 	readonly search = this.#params.text('search');
 	readonly registriesQuery = createQuery(() => allRegistriesQueryOptions());
-	readonly deleteMutation = createMutation(() => {
-		const options = deleteRegistryMutationOptions();
-		return { ...options, meta: { ...options.meta, failure: undefined } };
-	});
+	readonly deleteMutation = createMutation(() =>
+		inlineFailureMutation(deleteRegistryMutationOptions())
+	);
 	readonly updateMutation = createMutation(() =>
 		updateRegistryMutationOptions()
 	);
@@ -90,10 +89,6 @@ export class RegistriesList {
 		(registry) => registry.id,
 		{ param: REGISTRY_PANEL_PARAM, pushOnSwitch: true }
 	);
-	readonly panelRegistry: DockerRegistry | null = $derived.by(() => {
-		if (this.panel.row) this.#lastOpened = this.panel.row;
-		return this.panel.row ?? this.#lastOpened;
-	});
 	readonly sortConfig: ResourceSortConfig = $derived(
 		resourceListSortConfig(
 			REGISTRY_SORT_OPTIONS,

@@ -65,14 +65,26 @@ func applyMode(path, mode string) error {
 	if mode == "" {
 		return nil
 	}
+	parsed, err := parseMode(mode)
+	if err != nil {
+		return err
+	}
+	return changeMode(path, parsed)
+}
+
+func parseMode(mode string) (uint32, error) {
 	parsed, err := strconv.ParseUint(mode, octalBase, modeBits)
 	if err != nil {
-		return badRequest("invalid mode format")
+		return 0, badRequest("invalid mode format")
 	}
 	if parsed > maximumModeBits {
-		return badRequest(fmt.Sprintf("mode must be an octal value up to %o", maximumModeBits))
+		return 0, badRequest(fmt.Sprintf("mode must be an octal value up to %o", maximumModeBits))
 	}
-	if err := unix.Chmod(path, uint32(parsed)); err != nil {
+	return uint32(parsed), nil
+}
+
+func changeMode(path string, mode uint32) error {
+	if err := unix.Chmod(path, mode); err != nil {
 		return badRequest(fmt.Sprintf("failed to change mode: %v", err))
 	}
 	return nil

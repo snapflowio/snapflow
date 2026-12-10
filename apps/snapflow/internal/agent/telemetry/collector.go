@@ -22,17 +22,14 @@ import (
 	"github.com/shirou/gopsutil/v4/mem"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/agent/readiness"
-	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const (
-	metricsCollectionTimeout = 30 * time.Second
-	metricsRetryInterval     = time.Second
-	bytesPerMiB              = 1 << 20
-	bytesPerGiB              = 1 << 30
-	fullPercentage           = 100
-	cpuWindowSize            = 60
-	sampleInterval           = 5 * time.Second
+	bytesPerMiB    = 1 << 20
+	bytesPerGiB    = 1 << 30
+	fullPercentage = 100
+	cpuWindowSize  = 60
+	sampleInterval = 5 * time.Second
 )
 
 func offerUsagePercentage(offered int64, unitBytes, availableBytes uint64) float64 {
@@ -93,22 +90,6 @@ func (c *Collector) Run(ctx context.Context) error {
 }
 
 func (c *Collector) Collect(ctx context.Context) (*readiness.HostMetrics, error) {
-	timeoutCtx, cancel := context.WithTimeout(ctx, metricsCollectionTimeout)
-	defer cancel()
-
-	for {
-		metrics, err := c.collect(timeoutCtx)
-		if err == nil {
-			return metrics, nil
-		}
-		c.log.DebugContext(ctx, "Failed to collect metrics", "error", err)
-		if !reconnect.Wait(timeoutCtx, metricsRetryInterval) {
-			return nil, fmt.Errorf("collect host metrics: %w", errors.Join(timeoutCtx.Err(), err))
-		}
-	}
-}
-
-func (c *Collector) collect(ctx context.Context) (*readiness.HostMetrics, error) {
 	metrics := &readiness.HostMetrics{}
 
 	cpuCount, err := cpu.CountsWithContext(ctx, true)

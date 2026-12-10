@@ -54,12 +54,25 @@ func (e *Executor) publishSnapshot(ctx context.Context, job assignedJob) (*apicl
 	if err != nil {
 		return nil, err
 	}
-	destination := payload.DestinationRef
+	source, destination := payload.SourceRef, payload.DestinationRef
+	releaseSource, err := e.snapshots.Hold(ctx, source)
+	if err != nil {
+		return nil, fmt.Errorf("hold snapshot source %s: %w", source, err)
+	}
+	defer releaseSource()
 	release, err := e.snapshots.Hold(ctx, destination)
 	if err != nil {
 		return nil, fmt.Errorf("hold snapshot %s: %w", destination, err)
 	}
 	defer release()
+	published := false
+	defer func() {
+		cleanup := context.WithoutCancel(ctx)
+		e.adoptExported(cleanup, source)
+		if !published {
+			e.adoptExported(cleanup, destination)
+		}
+	}()
 	if err := e.runtime.PublishImage(ctx, payload); err != nil {
 		return nil, err
 	}
@@ -67,6 +80,7 @@ func (e *Executor) publishSnapshot(ctx context.Context, job assignedJob) (*apicl
 	if err != nil {
 		return nil, err
 	}
+	published = true
 	return &apiclient.JobResult{PublishSnapshot: info}, nil
 }
 

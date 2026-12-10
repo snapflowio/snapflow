@@ -14,7 +14,8 @@ import type { ResourceBulkAction } from '#lib/components/resource/resource-bulk-
 import type { ResourceSortConfig } from '#lib/components/resource/resource-options.ts';
 import type { MachineActionHandlers } from '#lib/features/machines/lib/machine-row-actions.ts';
 
-interface MachinesTableProps extends Omit<MachineActionHandlers, 'onOpen'> {
+interface MachinesTableProps
+	extends Omit<MachineActionHandlers, 'onOpen' | 'pending'> {
 	machines: readonly Machine[];
 	hosts: ReadonlyMap<string, HostMachine>;
 	earned: ReadonlyMap<string, string>;
@@ -26,6 +27,7 @@ interface MachinesTableProps extends Omit<MachineActionHandlers, 'onOpen'> {
 	onRetry: () => void;
 	onSelect?: (machine: Machine) => void;
 	onOpenHealth: (machine: Machine) => void;
+	isPending?: (machine: Machine) => boolean;
 	onRowContextMenu?: (event: MouseEvent, machineId: string) => void;
 	sortConfig?: ResourceSortConfig;
 	selectable?: boolean;
@@ -82,6 +84,7 @@ let {
 	onDrainingChange,
 	onRevokeIdentity,
 	onDelete,
+	isPending,
 }: MachinesTableProps = $props();
 
 const SHORT_ID_LENGTH = 8;
@@ -142,6 +145,7 @@ function selectRow(machineId: string): void {
 			onDrainingChange,
 			onRevokeIdentity,
 			onDelete,
+			pending: isPending?.(machine),
 		})}
 	/>
 {/snippet}

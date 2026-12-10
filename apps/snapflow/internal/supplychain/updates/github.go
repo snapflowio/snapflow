@@ -8,6 +8,7 @@
 package updates
 
 import (
+	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -23,6 +24,7 @@ const (
 	releaseListPageSize     = 100
 	maximumReleaseListBytes = 8 * 1024 * 1024
 	releaseTagPrefix        = "v"
+	releasesPathSegment     = "releases"
 )
 
 type githubRelease struct {
@@ -47,7 +49,27 @@ func releaseListURL() string {
 }
 
 func releaseAssetURL(version, name string) (string, error) {
-	return url.JoinPath(githubOrigin, ReleaseRepository, "releases", "download", releaseTagPrefix+version, name)
+	return url.JoinPath(githubOrigin, ReleaseRepository, releasesPathSegment, "download", releaseTagPrefix+version, name)
+}
+
+func latestReleaseURL() (string, error) {
+	return url.JoinPath(githubOrigin, ReleaseRepository, releasesPathSegment, "latest")
+}
+
+func latestReleaseVersion(location *url.URL) (string, error) {
+	tagPath, err := url.JoinPath("/", ReleaseRepository, releasesPathSegment, "tag")
+	if err != nil {
+		return "", fmt.Errorf("create the Snapflow release tag path: %w", err)
+	}
+	if location.Scheme+"://"+location.Host != githubOrigin {
+		return "", fmt.Errorf("the latest Snapflow release redirected to %s", location.Redacted())
+	}
+	tag, found := strings.CutPrefix(location.Path, tagPath+"/")
+	version, tagged := strings.CutPrefix(tag, releaseTagPrefix)
+	if !found || !tagged || !releaseVersion(version) {
+		return "", fmt.Errorf("the latest Snapflow release redirect %s names no release version", location.Redacted())
+	}
+	return version, nil
 }
 
 func selectRelease(releases []githubRelease, channel Channel) (githubRelease, string, bool) {

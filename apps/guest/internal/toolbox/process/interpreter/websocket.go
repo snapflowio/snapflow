@@ -63,14 +63,6 @@ func (c *Context) emitOutput(message *OutputMessage) {
 	select {
 	case client.send <- wsFrame{output: message}:
 	case <-client.done:
-	default:
-		c.logger.Debug("Client send channel full - closing slow consumer")
-		c.mu.Lock()
-		if c.client == client {
-			c.client = nil
-		}
-		c.mu.Unlock()
-		client.requestClose(websocket.ClosePolicyViolation, "slow consumer")
 	}
 }
 
@@ -119,8 +111,5 @@ func (cl *wsClient) requestClose(code int, message string) {
 	select {
 	case cl.send <- wsFrame{close: &closeRequest{code: code, message: message}}:
 	case <-cl.done:
-	default:
-		cl.logger.Debug("Couldn't send close frame to client - closing connection")
-		cl.close()
 	}
 }

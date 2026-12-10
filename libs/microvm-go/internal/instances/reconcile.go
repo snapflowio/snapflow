@@ -242,7 +242,3 @@ func (m *Manager) removeOrphanInstanceState(ctx context.Context, instanceID stri
 	}
 	return nil
 }
-
-func timePointer(value time.Time) *time.Time {
-	return &value
-}

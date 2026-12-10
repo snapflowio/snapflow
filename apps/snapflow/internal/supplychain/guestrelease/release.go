@@ -17,6 +17,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 )
 
 const (
@@ -56,7 +57,7 @@ func newRelease(cfg releaseConfig) (*Release, error) {
 	if version == "" {
 		return nil, errors.New("guest release version is required")
 	}
-	releaseDigest, err := parseSHA256Digest(cfg.Digest)
+	releaseDigest, err := release.ParseSHA256(cfg.Digest)
 	if err != nil {
 		return nil, fmt.Errorf("guest release digest: %w", err)
 	}
@@ -185,19 +186,5 @@ func immutableImageDigest(image string) (digest.Digest, error) {
 	if !ok {
 		return "", errors.New("image OCI reference must be digest-pinned")
 	}
-	return parseSHA256Digest(digested.Digest().String())
-}
-
-func parseSHA256Digest(value string) (digest.Digest, error) {
-	parsed, err := digest.Parse(strings.TrimSpace(value))
-	if err != nil {
-		return "", err
-	}
-	if parsed.Algorithm() != digest.SHA256 {
-		return "", fmt.Errorf("digest algorithm must be %s", digest.SHA256)
-	}
-	if err := parsed.Validate(); err != nil {
-		return "", err
-	}
-	return parsed, nil
+	return release.ParseSHA256(digested.Digest().String())
 }

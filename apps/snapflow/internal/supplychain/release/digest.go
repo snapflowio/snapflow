@@ -19,9 +19,20 @@ import (
 
 var errFileChanged = errors.New("the file changed while it was being hashed")
 
-func ValidSHA256(value string) bool {
+func ParseSHA256(value string) (digest.Digest, error) {
 	parsed, err := digest.Parse(value)
-	return err == nil && parsed.Algorithm() == digest.SHA256
+	if err != nil {
+		return "", err
+	}
+	if parsed.Algorithm() != digest.SHA256 {
+		return "", fmt.Errorf("digest algorithm must be %s", digest.SHA256)
+	}
+	return parsed, nil
+}
+
+func ValidSHA256(value string) bool {
+	_, err := ParseSHA256(value)
+	return err == nil
 }
 
 func fileDigest(filePath string, size int64) (identity string, resultErr error) {

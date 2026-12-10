@@ -37,6 +37,11 @@ export class OpenRowParam<TRow> {
 	readonly row: TRow | null = $derived.by(
 		() => this.#rows()[this.index] ?? null
 	);
+	#lastRow: TRow | null = null;
+	readonly lastRow: TRow | null = $derived.by(() => {
+		if (this.row) this.#lastRow = this.row;
+		return this.row ?? this.#lastRow;
+	});
 	readonly previous: (() => void) | undefined = $derived.by(() =>
 		this.#stepper(-1)
 	);

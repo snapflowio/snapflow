@@ -8,14 +8,15 @@
  */
 
 import type { LookupAddress, LookupOptions } from 'node:dns';
-import { lookup } from 'node:dns/promises';
+import { Resolver } from 'node:dns/promises';
 import http, { type IncomingMessage } from 'node:http';
 import https from 'node:https';
-import type { LookupFunction } from 'node:net';
+import { isIP, type LookupFunction } from 'node:net';
 import { Injectable } from '@nestjs/common';
 import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import {
+	WEBHOOK_DNS,
 	WEBHOOK_HTTP_METHOD,
 	WEBHOOK_LIMITS,
 	WEBHOOK_PROTOCOL,
@@ -32,6 +33,19 @@ import {
 const BLOCKED_DESTINATION_MESSAGE =
 	'The webhook URL resolves to a private or reserved address';
 const UNRESOLVED_DESTINATION_MESSAGE = 'The webhook URL host did not resolve';
+
+const DNS_FAMILY = { V4: 4, V6: 6 } as const;
+type DnsFamily = (typeof DNS_FAMILY)[keyof typeof DNS_FAMILY];
+
+const LOOKUP_FAMILY: ReadonlyMap<
+	NonNullable<LookupOptions['family']>,
+	DnsFamily
+> = new Map<NonNullable<LookupOptions['family']>, DnsFamily>([
+	[DNS_FAMILY.V4, DNS_FAMILY.V4],
+	[DNS_FAMILY.V6, DNS_FAMILY.V6],
+	['IPv4', DNS_FAMILY.V4],
+	['IPv6', DNS_FAMILY.V6],
+]);
 
 export interface WebhookHttpResponse {
 	status: number;
@@ -57,6 +71,10 @@ async function readLimited(
 export class WebhookHttpClientService {
 	readonly policy: WebhookDestinationPolicy;
 	private readonly timeoutMilliseconds: number;
+	private readonly resolver = new Resolver({
+		timeout: WEBHOOK_DNS.timeoutMilliseconds,
+		tries: WEBHOOK_DNS.tries,
+	});
 
 	constructor(config: TypedConfigService) {
 		const webhooks = config.get('webhooks');
@@ -115,19 +133,47 @@ export class WebhookHttpClientService {
 		return url;
 	}
 
+	private async resolveAddresses(
+		hostname: string,
+		family: LookupOptions['family']
+	): Promise<LookupAddress[]> {
+		const literalFamily = isIP(hostname);
+		if (literalFamily) return [{ address: hostname, family: literalFamily }];
+		const requested =
+			family === undefined ? undefined : LOOKUP_FAMILY.get(family);
+		const queries: Promise<LookupAddress[]>[] = [];
+		if (requested !== DNS_FAMILY.V6) {
+			queries.push(this.resolveFamily(hostname, DNS_FAMILY.V4));
+		}
+		if (requested !== DNS_FAMILY.V4) {
+			queries.push(this.resolveFamily(hostname, DNS_FAMILY.V6));
+		}
+		const settled = await Promise.allSettled(queries);
+		const addresses = settled.flatMap((result) =>
+			result.status === 'fulfilled' ? result.value : []
+		);
+		if (addresses.length > 0) return addresses;
+		throw new WebhookDestinationError(UNRESOLVED_DESTINATION_MESSAGE, {
+			cause: settled.find((result) => result.status === 'rejected')?.reason,
+		});
+	}
+
+	private async resolveFamily(
+		hostname: string,
+		family: DnsFamily
+	): Promise<LookupAddress[]> {
+		const addresses =
+			family === DNS_FAMILY.V4
+				? await this.resolver.resolve4(hostname)
+				: await this.resolver.resolve6(hostname);
+		return addresses.map((address) => ({ address, family }));
+	}
+
 	private async allowedAddresses(
 		hostname: string,
 		options: LookupOptions = {}
 	): Promise<[LookupAddress, ...LookupAddress[]]> {
-		const addresses = await lookup(hostname, {
-			family: options.family,
-			hints: options.hints,
-			all: true,
-		}).catch((error: unknown) => {
-			throw new WebhookDestinationError(UNRESOLVED_DESTINATION_MESSAGE, {
-				cause: error,
-			});
-		});
+		const addresses = await this.resolveAddresses(hostname, options.family);
 		const [first, ...rest] = addresses;
 		if (!first) {
 			throw new WebhookDestinationError(UNRESOLVED_DESTINATION_MESSAGE);

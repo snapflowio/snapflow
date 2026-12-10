@@ -22,28 +22,34 @@ import { nodeBuiltin } from '../utils/import.js';
 import { isRecord } from '../utils/record.js';
 import { isStringList } from './dockerfile.js';
 
-const LATEST_PYTHON_VERSIONS = {
-	'3.9': '3.9.22',
-	'3.10': '3.10.17',
-	'3.11': '3.11.12',
-	'3.12': '3.12.10',
-	'3.13': '3.13.3',
-} as const;
-export type SupportedPythonSeries = keyof typeof LATEST_PYTHON_VERSIONS;
-const DEFAULT_PYTHON_SERIES: SupportedPythonSeries = '3.13';
+const SUPPORTED_PYTHON_SERIES = [
+	'3.10',
+	'3.11',
+	'3.12',
+	'3.13',
+	'3.14',
+] as const;
+export type SupportedPythonSeries = (typeof SUPPORTED_PYTHON_SERIES)[number];
+const DEFAULT_PYTHON_SERIES: SupportedPythonSeries = '3.14';
 const PYPROJECT_FORMAT_GUIDE_URL =
 	'https://packaging.python.org/en/latest/guides/writing-pyproject-toml';
 
-export function resolvePythonVersion(
-	series: SupportedPythonSeries = DEFAULT_PYTHON_SERIES
-): string {
-	if (!Object.hasOwn(LATEST_PYTHON_VERSIONS, series)) {
+function isSupportedPythonSeries(
+	series: string
+): series is SupportedPythonSeries {
+	return SUPPORTED_PYTHON_SERIES.some((supported) => supported === series);
+}
+
+export function resolvePythonSeries(
+	series: string = DEFAULT_PYTHON_SERIES
+): SupportedPythonSeries {
+	if (!isSupportedPythonSeries(series)) {
 		throw new SnapflowValidationError(
 			`Unsupported Python version: ${series}. ` +
-				`Snapflow supports the following series: ${Object.keys(LATEST_PYTHON_VERSIONS).join(', ')}`
+				`Snapflow supports the following series: ${SUPPORTED_PYTHON_SERIES.join(', ')}`
 		);
 	}
-	return LATEST_PYTHON_VERSIONS[series];
+	return series;
 }
 
 export function formatPipInstallArgs(options?: PipInstallOptions): string {

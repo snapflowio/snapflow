@@ -21,16 +21,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 
+	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const serviceCredentialMode = 0o400
-
-var serviceCredentialNamePattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}$`)
 
 func replaceServiceCredentials(root string, previous, next map[string]string) (func() error, error) {
 	if strings.TrimSpace(root) == "" || filepath.Clean(root) != root {
@@ -41,11 +39,11 @@ func replaceServiceCredentials(root string, previous, next map[string]string) (f
 	}
 	names := serviceCredentialNames(previous, next)
 	for _, name := range names {
-		if !serviceCredentialNamePattern.MatchString(name) {
+		if !guest.ValidServiceName(name) {
 			return nil, fmt.Errorf("invalid service credential name %q", name)
 		}
-		if token, exists := next[name]; exists && len(strings.TrimSpace(token)) < minimumTokenLength {
-			return nil, fmt.Errorf("service credential %q must contain at least %d characters", name, minimumTokenLength)
+		if token, exists := next[name]; exists && len(strings.TrimSpace(token)) < guest.MinimumCredentialLength {
+			return nil, fmt.Errorf("service credential %q must contain at least %d characters", name, guest.MinimumCredentialLength)
 		}
 	}
 
@@ -89,7 +87,7 @@ func serviceCredentialNames(values ...map[string]string) []string {
 }
 
 func WriteServiceCredential(root, name, token string) error {
-	if !serviceCredentialNamePattern.MatchString(name) {
+	if !guest.ValidServiceName(name) {
 		return fmt.Errorf("invalid service credential name %q", name)
 	}
 	path := filepath.Join(root, name)

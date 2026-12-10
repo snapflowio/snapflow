@@ -133,19 +133,11 @@ func (m *Manager) snapshotRunningForkSource(ctx context.Context, source instance
 	if err := m.quiesceGuestForSnapshot(ctx, &source); err != nil {
 		return false, nil, err
 	}
-	instance := m.launcher.VM(vmSpec(source))
-	if err := instance.Pause(ctx); err != nil {
-		resumeErr := m.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), source)
-		return false, nil, errors.Join(err, annotate("resume guest identity after pause failure", resumeErr))
+	if err := m.launcher.VM(vmSpec(source)).Pause(ctx); err != nil {
+		return false, nil, errors.Join(err, annotate("resume source after fork pause failure", m.resumeSnapshotSource(context.WithoutCancel(ctx), &source)))
 	}
 	if err := m.persistSnapshotPause(&source); err != nil {
-		resumeVMErr := instance.Resume(context.WithoutCancel(ctx))
-		resumeGuestErr := m.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), source)
-		return false, nil, errors.Join(
-			err,
-			annotate("resume VM after fork pause persistence failure", resumeVMErr),
-			annotate("resume guest after fork pause persistence failure", resumeGuestErr),
-		)
+		return false, nil, errors.Join(err, annotate("resume source after fork pause persistence failure", m.resumeSnapshotSource(context.WithoutCancel(ctx), &source)))
 	}
 	stagedDir, err := m.stageSnapshot(ctx, &source)
 	if err != nil {

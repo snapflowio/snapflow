@@ -10,11 +10,13 @@
 import { OptionalProps } from '@mikro-orm/core';
 import {
 	Entity,
+	Enum,
 	Index,
 	PrimaryKey,
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import { CONTINENT_COLUMN } from '../../location/entities/location.columns';
 import type { Continent } from '../../location/enums/continent.enum';
 
 @Entity({ tableName: 'unmet_demand' })
@@ -49,12 +51,7 @@ export class UnmetDemand {
 	@Property({ type: 'string', columnType: 'varchar', fieldName: 'priceClass' })
 	priceClass: string;
 
-	@Property({
-		type: 'string',
-		columnType: 'varchar',
-		fieldName: 'continent',
-		nullable: true,
-	})
+	@Enum({ ...CONTINENT_COLUMN, fieldName: 'continent' })
 	continent: Continent | null;
 
 	@Property({ type: 'double', columnType: 'double precision' })

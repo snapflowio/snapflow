@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
-	"github.com/labstack/echo/v5/middleware"
 	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/computer-use/plugin"
@@ -53,7 +52,7 @@ func (s *Server) newRouter(deps routerDeps) *echo.Echo {
 		Validator: newRequestValidator(),
 	})
 	r.Use(httperror.Recovery())
-	r.Use(middleware.RequestLogger())
+	r.Use(requestLogger())
 	r.Use(newCredentialMiddleware(s.cfg.AuthHeader, s.cfg.AuthTokenFile))
 
 	registerSwagger(r)

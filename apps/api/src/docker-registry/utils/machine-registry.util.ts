@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { registryEndpoint } from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import type { Registry } from '../../machine/dto/contract/registry.dto';
 import type { DockerRegistry } from '../entities/docker-registry.entity';
-import { registryEndpoint } from './docker-registry-url.util';
 
 export type RegistryCredentials = Pick<
 	DockerRegistry,

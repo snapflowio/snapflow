@@ -8,6 +8,7 @@
  */
 
 import { APIError } from 'better-auth/api';
+import { isChainUnreachable } from '../../../common/utils/error/chain-unreachable.util';
 import {
 	ACCOUNT_HAS_LIVE_RESOURCES_CODE,
 	ACCOUNT_OWNS_SHARED_ORGANIZATIONS_CODE,
@@ -20,7 +21,6 @@ import {
 	HeldFundsErrorCode,
 } from '../../../settlement/constants/held-funds.constants';
 import type { HeldFundsService } from '../../../settlement/services/funds/held-funds.service';
-import { isChainUnreachable } from '../../../settlement/utils/chain-error.util';
 import type { AccountDeletionBlockersDto } from '../../dto/deletion-blockers.dto';
 
 export const ACCOUNT_FUNDS_UNREADABLE_MESSAGE =

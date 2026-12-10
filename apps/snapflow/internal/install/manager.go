@@ -58,9 +58,9 @@ func (manager *Manager) stageBundle(request InstallationRequest) (ReleaseRecord,
 	if err != nil {
 		return ReleaseRecord{}, err
 	}
-	bundleDigest, err := digest.Parse(strings.TrimSpace(request.Digest))
-	if err != nil || bundleDigest.Algorithm() != digest.SHA256 {
-		return ReleaseRecord{}, errors.New("bundle digest must be a valid SHA-256 identity")
+	bundleDigest, err := release.ParseSHA256(strings.TrimSpace(request.Digest))
+	if err != nil {
+		return ReleaseRecord{}, fmt.Errorf("bundle digest must be a valid SHA-256 identity: %w", err)
 	}
 	if recorded(current.Active, bundleDigest.String()) {
 		return *current.Active, nil

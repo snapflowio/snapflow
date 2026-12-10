@@ -13,6 +13,10 @@ import {
 	BILLING_PROFILE_LIMITS,
 	COUNTRY_CODE_LENGTH,
 } from '@snapflow/schemas/billing/constants/billing-profile.constants';
+import {
+	createdAtColumn,
+	updatedAtColumn,
+} from '../../infra/database/utils/entity-columns.util';
 import { Organization } from '../../organization/entities/organization.entity';
 
 const textColumn = (fieldName: string, maxLength: number) =>
@@ -24,15 +28,6 @@ const textColumn = (fieldName: string, maxLength: number) =>
 
 const optionalTextColumn = (fieldName: string, maxLength: number) =>
 	({ ...textColumn(fieldName, maxLength), nullable: true }) as const;
-
-const timestampColumn = (fieldName: string) =>
-	({
-		type: 'datetime',
-		columnType: 'timestamptz(3)',
-		fieldName,
-		defaultRaw: 'now()',
-		onCreate: () => new Date(),
-	}) as const;
 
 @Entity({ tableName: 'billing_profile' })
 export class BillingProfile {
@@ -88,12 +83,9 @@ export class BillingProfile {
 	@Property(optionalTextColumn('taxId', BILLING_PROFILE_LIMITS.TAX_ID))
 	taxId: string | null = null;
 
-	@Property(timestampColumn('createdAt'))
+	@Property(createdAtColumn)
 	createdAt: Date;
 
-	@Property({
-		...timestampColumn('updatedAt'),
-		onUpdate: () => new Date(),
-	})
+	@Property(updatedAtColumn)
 	updatedAt: Date;
 }

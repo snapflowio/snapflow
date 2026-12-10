@@ -8,135 +8,38 @@
  */
 
 import type { Element, ElementContent, Root, RootContent } from 'hast';
-import type { HighlighterCore, LanguageInput } from 'shiki/core';
+import type { HighlighterCore } from 'shiki/core';
+import {
+	type BundledLanguage,
+	bundledLanguages,
+	bundledLanguagesInfo,
+} from 'shiki/langs';
 
 const THEME = 'one-dark-pro';
 const LINE_BREAK = /\r\n?/g;
 const NEWLINE = '\n';
+const PATH_SEPARATOR = '/';
+const EXTENSION_SEPARATOR = '.';
 
 const PLAIN_TEXT_LANGUAGE = 'text';
 
-const CODE_LANGUAGES: ReadonlyMap<string, string> = new Map(
+const LANGUAGE_IDS: ReadonlyMap<string, string> = new Map(
+	bundledLanguagesInfo.flatMap((info) =>
+		[info.id, ...(info.aliases ?? [])].map((name) => [name, info.id] as const)
+	)
+);
+
+const UNALIASED_LANGUAGES: ReadonlyMap<string, string> = new Map(
 	Object.entries({
-		bash: 'bash',
-		c: 'c',
 		cc: 'cpp',
-		cjs: 'javascript',
-		cpp: 'cpp',
-		cs: 'csharp',
-		css: 'css',
 		cxx: 'cpp',
-		go: 'go',
 		h: 'c',
-		htm: 'markup',
-		html: 'markup',
 		hpp: 'cpp',
 		hxx: 'cpp',
-		java: 'java',
-		js: 'javascript',
-		json: 'json',
-		jsx: 'jsx',
-		kt: 'kotlin',
-		kts: 'kotlin',
-		md: 'markdown',
-		mjs: 'javascript',
-		php: 'php',
-		py: 'python',
-		rb: 'ruby',
-		rs: 'rust',
-		sh: 'bash',
-		sql: 'sql',
-		swift: 'swift',
-		toml: 'toml',
-		ts: 'typescript',
-		tsx: 'tsx',
-		xml: 'markup',
-		yaml: 'yaml',
-		yml: 'yaml',
-		zsh: 'bash',
-	})
-);
-
-const EXTENSIONLESS_CODE_LANGUAGES: ReadonlyMap<string, string> = new Map(
-	Object.entries({
-		dockerfile: 'docker',
-		makefile: 'makefile',
-	})
-);
-
-const SHIKI_LANGUAGES = {
-	'actionscript-3': () => import('@shikijs/langs/actionscript-3'),
-	c: () => import('@shikijs/langs/c'),
-	coffee: () => import('@shikijs/langs/coffee'),
-	cpp: () => import('@shikijs/langs/cpp'),
-	css: () => import('@shikijs/langs/css'),
-	go: () => import('@shikijs/langs/go'),
-	graphql: () => import('@shikijs/langs/graphql'),
-	html: () => import('@shikijs/langs/html'),
-	javascript: () => import('@shikijs/langs/javascript'),
-	json: () => import('@shikijs/langs/json'),
-	jsx: () => import('@shikijs/langs/jsx'),
-	kotlin: () => import('@shikijs/langs/kotlin'),
-	markdown: () => import('@shikijs/langs/markdown'),
-	'objective-c': () => import('@shikijs/langs/objective-c'),
-	python: () => import('@shikijs/langs/python'),
-	regexp: () => import('@shikijs/langs/regexp'),
-	rust: () => import('@shikijs/langs/rust'),
-	sql: () => import('@shikijs/langs/sql'),
-	swift: () => import('@shikijs/langs/swift'),
-	tsx: () => import('@shikijs/langs/tsx'),
-	typescript: () => import('@shikijs/langs/typescript'),
-	xml: () => import('@shikijs/langs/xml'),
-	yaml: () => import('@shikijs/langs/yaml'),
-} satisfies Record<string, LanguageInput>;
-
-type ShikiLanguage = keyof typeof SHIKI_LANGUAGES;
-
-const PREVIEW_LANGUAGES: ReadonlyMap<string, ShikiLanguage> = new Map(
-	Object.entries({
-		actionscript: 'actionscript-3',
-		atom: 'xml',
-		c: 'c',
-		coffee: 'coffee',
-		coffeescript: 'coffee',
-		cpp: 'cpp',
-		css: 'css',
-		flow: 'javascript',
-		go: 'go',
-		graphql: 'graphql',
-		html: 'html',
-		javascript: 'javascript',
-		js: 'javascript',
-		json: 'json',
-		jsx: 'jsx',
-		kotlin: 'kotlin',
-		kt: 'kotlin',
-		kts: 'kotlin',
-		markdown: 'markdown',
+		htm: 'html',
 		markup: 'html',
-		mathml: 'xml',
-		md: 'markdown',
-		n4js: 'javascript',
-		n4jsd: 'javascript',
-		objc: 'objective-c',
-		objectivec: 'objective-c',
-		py: 'python',
-		python: 'python',
-		regex: 'regexp',
-		rss: 'xml',
-		rust: 'rust',
-		sql: 'sql',
-		ssml: 'xml',
 		svg: 'xml',
-		swift: 'swift',
-		ts: 'typescript',
-		tsx: 'tsx',
-		typescript: 'typescript',
-		webmanifest: 'json',
-		xml: 'xml',
-		yaml: 'yaml',
-		yml: 'yaml',
-	} satisfies Record<string, ShikiLanguage>)
+	} satisfies Record<string, BundledLanguage>)
 );
 
 export interface HighlightedCode {
@@ -165,10 +68,14 @@ function loadHighlighter(): Promise<HighlighterCore> {
 	return highlighter;
 }
 
-function resolveLanguage(
-	language: string
-): ShikiLanguage | typeof PLAIN_TEXT_LANGUAGE {
-	return PREVIEW_LANGUAGES.get(language.toLowerCase()) ?? PLAIN_TEXT_LANGUAGE;
+function isBundledLanguage(name: string): name is BundledLanguage {
+	return Object.hasOwn(bundledLanguages, name);
+}
+
+function languageId(name: string): BundledLanguage | undefined {
+	const key = name.toLowerCase();
+	const id = LANGUAGE_IDS.get(key) ?? UNALIASED_LANGUAGES.get(key);
+	return id !== undefined && isBundledLanguage(id) ? id : undefined;
 }
 
 function normalizeLineBreaks(code: string): string {
@@ -193,13 +100,13 @@ async function shikiCode(
 	code: string,
 	language: string
 ): Promise<HighlightedCode> {
-	const lang = resolveLanguage(language);
+	const lang = languageId(language) ?? PLAIN_TEXT_LANGUAGE;
 	const instance = await loadHighlighter();
 	if (
 		lang !== PLAIN_TEXT_LANGUAGE &&
 		!instance.getLoadedLanguages().includes(lang)
 	) {
-		await instance.loadLanguage(SHIKI_LANGUAGES[lang]);
+		await instance.loadLanguage(bundledLanguages[lang]);
 	}
 	const root = instance.codeToHast(normalizeLineBreaks(code), {
 		lang,
@@ -222,9 +129,9 @@ export function highlightCode(
 }
 
 export function getCodeLanguage(path: string): string | null {
-	const filename = path.split('/').at(-1)?.toLowerCase() ?? '';
-	const extensionless = EXTENSIONLESS_CODE_LANGUAGES.get(filename);
-	if (extensionless) return extensionless;
-	const extension = filename.includes('.') ? filename.split('.').at(-1) : null;
-	return extension ? (CODE_LANGUAGES.get(extension) ?? null) : null;
+	const filename = path.split(PATH_SEPARATOR).at(-1) ?? '';
+	const extension = filename.includes(EXTENSION_SEPARATOR)
+		? filename.split(EXTENSION_SEPARATOR).at(-1)
+		: filename;
+	return (extension && languageId(extension)) ?? null;
 }

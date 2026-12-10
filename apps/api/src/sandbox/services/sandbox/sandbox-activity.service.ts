@@ -15,6 +15,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
+import { REDIS_LOCK } from '../../../infra/redis/constants/redis.constants';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { SandboxLastActivity } from '../../entities/sandbox-last-activity.entity';
 import {
@@ -31,6 +32,11 @@ const FLUSH_LOCK_KEY = 'flush-activity-to-db-lock';
 const SANDBOX_ACTIVITY_THROTTLE_SECONDS = 5;
 const SANDBOX_ACTIVITY_FLUSH_BATCH_SIZE = 1_000;
 const WITH_SCORES_STRIDE = 2;
+const REDIS_SET_OK = 'OK';
+
+function activityThrottleKey(sandboxId: string): string {
+	return `sandbox:update-last-activity:${sandboxId}`;
+}
 
 @Injectable()
 export class SandboxActivityService {
@@ -42,13 +48,49 @@ export class SandboxActivityService {
 		private readonly redisLockProvider: RedisLockProvider
 	) {}
 
+	async updateLastActivityAtMany(
+		sandboxIds: readonly string[],
+		lastActivityAt: Date
+	): Promise<void> {
+		if (sandboxIds.length === 0) {
+			return;
+		}
+		const claims = await this.redis
+			.pipeline(
+				sandboxIds.map((sandboxId) => [
+					'set',
+					activityThrottleKey(sandboxId),
+					REDIS_LOCK.claimValue,
+					'EX',
+					SANDBOX_ACTIVITY_THROTTLE_SECONDS,
+					'NX',
+				])
+			)
+			.exec();
+		if (!claims) {
+			throw new Error('Activity claim pipeline was aborted');
+		}
+		const claimed = sandboxIds.filter((_, index) => {
+			const [error, reply] = claims[index] ?? [];
+			if (error) throw error;
+			return reply === REDIS_SET_OK;
+		});
+		if (claimed.length === 0) {
+			return;
+		}
+		await this.redis.zadd(
+			REDIS_ACTIVITY_KEY,
+			REDIS_SCORE_GREATER_THAN,
+			...claimed.flatMap((sandboxId) => [lastActivityAt.getTime(), sandboxId])
+		);
+	}
+
 	async updateLastActivityAt(
 		sandboxId: string,
 		lastActivityAt: Date
 	): Promise<void> {
-		const lockKey = `sandbox:update-last-activity:${sandboxId}`;
 		const acquired = await this.redisLockProvider.claim(
-			lockKey,
+			activityThrottleKey(sandboxId),
 			SANDBOX_ACTIVITY_THROTTLE_SECONDS
 		);
 		if (!acquired) {

@@ -33,7 +33,7 @@ const (
 	proxyBalanceHigh                = 2.0
 	proxyMaximumMachineIngressShare = 0.1
 	proxyHistoryWindows             = int(time.Hour / Window)
-	secondsPerMinute                = 60
+	unobservedGapWindows            = 2
 	percentScale                    = 100
 	unsentAbuseWindows              = 10
 	abuseSampleTimeout              = 10 * time.Second

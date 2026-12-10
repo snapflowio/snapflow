@@ -13,7 +13,12 @@ import {
 	MINUTES_PER_HOUR,
 	SECONDS_PER_MINUTE,
 } from '@snapflow/schemas/common/constants/time.constants';
-import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
+import * as z from 'zod';
+import {
+	DurationStyle,
+	formatDuration,
+	wholeNumberText,
+} from '#lib/utils/format.ts';
 
 const DISABLED_AUTO_STOP_INTERVAL = 0;
 const HALF_HOUR_MINUTES = 30;
@@ -24,6 +29,7 @@ const SEVEN_DAYS_IN_MINUTES = 10_080;
 const FOURTEEN_DAYS_IN_MINUTES = 20_160;
 const THIRTY_DAYS_IN_MINUTES = 43_200;
 export const DEFAULT_AUTO_STOP_MINUTES = 15;
+export const UNSET_INTERVAL_MINUTES = -1;
 export const CREATE_SANDBOX_STEPS = [
 	{ key: 'workload', label: 'New sandbox' },
 	{ key: 'runtime', label: 'Lifecycle and network' },
@@ -93,4 +99,24 @@ export function formatSandboxCapabilities(
 				.map((capability) => SANDBOX_CAPABILITY_LABELS[capability])
 				.join(', ')
 		: undefined;
+}
+
+interface IntervalTextOptions {
+	label: string;
+	optional?: boolean;
+	allowUnset?: boolean;
+}
+
+export function intervalText({
+	label,
+	optional = false,
+	allowUnset = false,
+}: IntervalTextOptions): z.ZodType<string, string> {
+	const minutes = wholeNumberText({
+		optional,
+		message: `Choose a listed ${label} duration or enter a whole number of minutes`,
+	});
+	return allowUnset
+		? minutes.or(z.literal(String(UNSET_INTERVAL_MINUTES)))
+		: minutes;
 }

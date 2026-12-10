@@ -57,7 +57,7 @@ export class DrainingMachineManager {
 					const withdrawn = machine.withdrawnAt !== null;
 					try {
 						if (drainingForce || withdrawn) {
-							await this.eviction.forceStopStartedSandboxes(machine.id);
+							await this.eviction.forceStopRunningSandboxes(machine.id);
 						}
 						if (drainingMode === DrainingMode.ARCHIVE || withdrawn) {
 							await this.eviction.archiveStoppedSandboxes(machine.id);

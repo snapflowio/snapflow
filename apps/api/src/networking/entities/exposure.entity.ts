@@ -102,8 +102,7 @@ import type { ExposurePolicy } from '../types/networking.types';
 })
 @Index({
 	name: 'UQ_sandbox_exposure_platform_hostname',
-	expression:
-		'create unique index "UQ_sandbox_exposure_platform_hostname" on "sandbox_exposure" ("platformHostname") where "platformHostname" is not null',
+	expression: `create unique index "UQ_sandbox_exposure_platform_hostname" on "sandbox_exposure" ("platformHostname") where "platformHostname" is not null and "desiredState" <> '${EXPOSURE_DESIRED_STATE.DELETED}'`,
 })
 @Index({
 	name: 'UQ_sandbox_exposure_origin_hostname',

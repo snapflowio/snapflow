@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { EntityManager } from '@mikro-orm/postgresql';
 import { SetMetadata } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuditAction } from '../enums/audit-action.enum';
@@ -18,9 +19,15 @@ export const MASKED_AUDIT_VALUE = '********';
 
 type AuditTargetIdentifier = string | readonly string[] | null | undefined;
 
+export type AuditOrganizationResolver = (
+	request: Request,
+	manager: EntityManager
+) => Promise<string | null> | AuditTargetIdentifier;
+
 export interface AuditContext<Result = unknown> {
 	action: AuditAction;
 	targetType?: AuditTarget;
+	organizationIdFromRequest?: AuditOrganizationResolver;
 	targetIdFromRequest?: (req: Request) => AuditTargetIdentifier;
 	targetIdFromResult?: (result: Result) => AuditTargetIdentifier;
 	requestMetadata?: Record<string, (req: Request) => unknown>;

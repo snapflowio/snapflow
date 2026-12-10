@@ -34,6 +34,7 @@ type queuedSeed struct {
 	request  microvm.CreateRequest
 	reason   string
 	demanded bool
+	queuedAt time.Time
 }
 
 type seedCandidate struct {
@@ -93,6 +94,7 @@ func (c *Cache) prepareLocked(ctx context.Context, keyID string, seed queuedSeed
 	if c.preparedLocked(ctx, keyID, seed.key) {
 		return
 	}
+	seed.queuedAt = time.Now()
 	if queued, found := c.queue[keyID]; found {
 		seed.reason = queued.reason
 		seed.demanded = seed.demanded || queued.demanded
@@ -126,8 +128,10 @@ func (c *Cache) nextReady(ctx context.Context) (string, queuedSeed, bool) {
 }
 
 func (c *Cache) queuedCandidates() []seedCandidate {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := time.Now()
+	maps.DeleteFunc(c.queue, func(_ string, seed queuedSeed) bool { return now.Sub(seed.queuedAt) > c.maxUnusedAge })
 	candidates := make([]seedCandidate, 0, len(c.queue))
 	for keyID, seed := range c.queue {
 		candidates = append(candidates, seedCandidate{keyID: keyID, request: seed.request, demanded: seed.demanded})

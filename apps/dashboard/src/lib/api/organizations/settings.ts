@@ -9,13 +9,14 @@
 
 import {
 	deleteActiveOrganization,
+	type UpdateOrganizationSettings,
 	updateOrganizationSettings,
 } from '@snapflow/api-client';
 import {
 	getOrganizationSettingsOptions,
 	getOrganizationSettingsQueryKey,
 } from '@snapflow/api-client/svelte-query';
-import { mutationOptions, type QueryClient } from '@tanstack/svelte-query';
+import { mutationOptions } from '@tanstack/svelte-query';
 import { authClient } from '#lib/api/auth/client.ts';
 import { unwrapAuthResult } from '#lib/api/auth/result.ts';
 
@@ -24,37 +25,11 @@ export interface OrganizationIdentityValues {
 	slug: string;
 }
 
-export interface OrganizationDefaultsValues {
-	archiveAfterStoppedDays: number;
-	sandboxLimitedNetworkEgress: boolean;
-	telemetryEnabled: boolean;
-}
+export type OrganizationDefaultsValues = Required<UpdateOrganizationSettings>;
 
 export interface IdentityChange {
 	data: OrganizationIdentityValues;
 	organizationId: string;
-}
-
-export interface DefaultsChange {
-	initial: OrganizationDefaultsValues;
-	values: OrganizationDefaultsValues;
-}
-
-async function saveDefaults({ initial, values }: DefaultsChange) {
-	if (
-		values.telemetryEnabled !== initial.telemetryEnabled ||
-		values.sandboxLimitedNetworkEgress !==
-			initial.sandboxLimitedNetworkEgress ||
-		values.archiveAfterStoppedDays !== initial.archiveAfterStoppedDays
-	) {
-		await updateOrganizationSettings({
-			body: {
-				telemetryEnabled: values.telemetryEnabled,
-				sandboxLimitedNetworkEgress: values.sandboxLimitedNetworkEgress,
-				archiveAfterStoppedDays: values.archiveAfterStoppedDays,
-			},
-		});
-	}
 }
 
 export function organizationSettingsQueryOptions() {
@@ -74,16 +49,13 @@ export function organizationIdentityMutationOptions() {
 	});
 }
 
-export function organizationDefaultsMutationOptions(queryClient: QueryClient) {
+export function organizationDefaultsMutationOptions() {
 	return mutationOptions({
-		mutationFn: saveDefaults,
-		onSettled: () =>
-			queryClient.invalidateQueries({
-				queryKey: getOrganizationSettingsQueryKey(),
-			}),
+		mutationFn: (body: UpdateOrganizationSettings) =>
+			updateOrganizationSettings({ body }),
 		meta: {
-			success: 'Organization defaults updated',
 			failure: 'Failed to update organization defaults',
+			invalidates: [getOrganizationSettingsQueryKey()],
 		},
 	});
 }

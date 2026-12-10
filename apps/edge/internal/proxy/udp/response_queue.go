@@ -48,7 +48,13 @@ func (worker *socketWorker) enqueueResponse(
 		return errors.New("machine UDP response queue is saturated")
 	}
 
-	return <-result
+	select {
+	case err := <-result:
+		return err
+	case <-worker.writerDone:
+		worker.failQueuedResponses()
+		return <-result
+	}
 }
 
 type outboundResponse struct {
@@ -58,6 +64,7 @@ type outboundResponse struct {
 
 func (worker *socketWorker) writeResponses(ctx context.Context) {
 	defer worker.done.Done()
+	defer close(worker.writerDone)
 	defer worker.failQueuedResponses()
 	batch := make([]outboundResponse, 0, sockets.BatchSize)
 	packets := make([]sockets.Packet, 0, sockets.BatchSize)

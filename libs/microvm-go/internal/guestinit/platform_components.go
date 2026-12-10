@@ -25,7 +25,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/pelletier/go-toml/v2"
 	"github.com/snapflowio/microvm-go/guest"
@@ -33,8 +32,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
-
-const platformComponentSocketTimeout = 5 * time.Second
 
 func installInjectedFile(cfg *guestconfig.Boot, content []byte) error {
 	if cfg.InjectedFilePath == "" {
@@ -103,16 +100,12 @@ func startPlatformComponents(cfg *guestconfig.Boot, children *childReaper) (*run
 				running.Stop(),
 			)
 		}
-		environment := buildGuestEnv(nil)
-		for key, value := range manifest.Env {
-			environment = append(environment, key+"="+value)
-		}
 		component := &runningPlatformComponent{manifest: manifest}
 		process, err := startProcessSupervisor(processSpec{
 			name:         "platform component " + manifest.Name,
 			path:         manifest.GuestPath,
 			args:         manifest.Args,
-			env:          environment,
+			env:          buildGuestEnv(manifest.Env),
 			socket:       manifest.LifecycleSocket,
 			afterRestart: component.redeliverWorkload,
 		}, children)
@@ -128,9 +121,9 @@ func startPlatformComponents(cfg *guestconfig.Boot, children *childReaper) (*run
 	return running, nil
 }
 
-func (r *runningPlatformComponents) WaitForLifecycleSockets(timeout time.Duration) error {
+func (r *runningPlatformComponents) WaitForLifecycleSockets(ctx context.Context) error {
 	for _, component := range r.components {
-		if err := waitForPath(component.manifest.LifecycleSocket, timeout); err != nil {
+		if err := fileio.WaitExists(ctx, component.manifest.LifecycleSocket); err != nil {
 			return fmt.Errorf("wait for platform component %q lifecycle socket: %w", component.manifest.Name, err)
 		}
 	}
@@ -169,9 +162,7 @@ func (c *runningPlatformComponent) deliverWorkload(ctx context.Context, workload
 }
 
 func (c *runningPlatformComponent) redeliverWorkload(ctx context.Context) error {
-	waitContext, cancel := context.WithTimeout(ctx, platformComponentSocketTimeout)
-	defer cancel()
-	if err := fileio.WaitExists(waitContext, c.manifest.LifecycleSocket); err != nil {
+	if err := fileio.WaitExists(ctx, c.manifest.LifecycleSocket); err != nil {
 		return fmt.Errorf("wait for restarted platform component %q lifecycle socket: %w", c.manifest.Name, err)
 	}
 	c.mu.Lock()

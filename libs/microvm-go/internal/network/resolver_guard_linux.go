@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/netip"
@@ -134,10 +135,27 @@ func (guard *resolverGuard) stop(ctx context.Context) {
 		close(guard.shutdown)
 		for _, server := range guard.servers {
 			if err := server.ShutdownContext(ctx); err != nil {
-				guard.logger.Warn("could not shut down the sandbox DNS guard server", "error", err)
+				guard.logger.Warn("could not shut down the sandbox DNS guard server; closed its socket", "error", errors.Join(err, closeServerSocket(server)))
 			}
 		}
 	})
+}
+
+func closeServerSocket(server *dns.Server) error {
+	var closers []io.Closer
+	if server.PacketConn != nil {
+		closers = append(closers, server.PacketConn)
+	}
+	if server.Listener != nil {
+		closers = append(closers, server.Listener)
+	}
+	var failures []error
+	for _, closer := range closers {
+		if err := closer.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			failures = append(failures, err)
+		}
+	}
+	return errors.Join(failures...)
 }
 
 func (guard *resolverGuard) ServeDNS(writer dns.ResponseWriter, request *dns.Msg) {

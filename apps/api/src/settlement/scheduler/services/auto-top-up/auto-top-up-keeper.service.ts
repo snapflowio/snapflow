@@ -12,6 +12,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { type Address, erc20Abi, type PublicClient } from 'viem';
 import { FundingNoticeKind } from '../../../../billing/constants/funding.constants';
 import { FundingNoticeEvent } from '../../../../billing/events/funding-notice.event';
+import { isChainUnreachable } from '../../../../common/utils/error/chain-unreachable.util';
 import { addSeconds } from '../../../../common/utils/time.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
 import { databaseNow } from '../../../../infra/database/utils/database-time.util';
@@ -42,7 +43,6 @@ import {
 } from '../../../utils/auto-top-up/auto-top-up.util';
 import {
 	contractRevertReason,
-	isChainUnreachable,
 	isDefinitiveRevert,
 } from '../../../utils/chain-error.util';
 import { accountBlocked } from '../../../utils/escrow/account-block.util';

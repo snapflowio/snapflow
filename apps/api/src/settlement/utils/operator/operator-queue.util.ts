@@ -10,8 +10,9 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Logger } from '@nestjs/common';
 import { scopedAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
+import { isChainUnreachable } from '../../../common/utils/error/chain-unreachable.util';
 import { RelayRefusedException } from '../../exceptions/relay-refused.exception';
-import { isChainUnreachable, isDefinitiveRevert } from '../chain-error.util';
+import { isDefinitiveRevert } from '../chain-error.util';
 
 export interface QueuedRelay<T> {
 	relay(item: T): Promise<void>;

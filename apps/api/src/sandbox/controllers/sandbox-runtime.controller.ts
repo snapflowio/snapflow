@@ -115,6 +115,11 @@ export class SandboxRuntimeController {
 		description: 'Sandbox has been resized',
 		schema: sandboxSchema,
 	})
+	@ApiResponse({
+		status: HttpStatus.CONFLICT,
+		description:
+			'MACHINE_UNAVAILABLE: the machine of the sandbox has no room for the requested resources',
+	})
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
 	@Audit({

@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	CallHandler,
 	ExecutionContext,
@@ -28,6 +29,7 @@ import { isOrganizationAuthContext } from '../../common/types/organization-auth-
 import { getAuthContext } from '../../common/utils/auth-context.util';
 import { classifyException } from '../../common/utils/error/classify-exception.util';
 import { truncateErrorMessage } from '../../common/utils/error/truncate-error-message.util';
+import { isValidUuid } from '../../common/utils/uuid.util';
 import { AUDIT_CONTEXT_KEY, AuditContext } from '../decorators/audit.decorator';
 import { AuditLog, AuditLogMetadata } from '../entities/audit-log.entity';
 import { AuditService } from '../services/audit.service';
@@ -50,7 +52,8 @@ export class AuditInterceptor implements NestInterceptor {
 
 	constructor(
 		private readonly reflector: Reflector,
-		private readonly auditService: AuditService
+		private readonly auditService: AuditService,
+		private readonly entityManager: EntityManager
 	) {}
 
 	intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
@@ -76,14 +79,19 @@ export class AuditInterceptor implements NestInterceptor {
 		next: CallHandler
 	): Promise<unknown> {
 		const { auditContext, authContext, request, response } = audited;
-		const organizationId = auditOrganizationFromContext(authContext);
+		const targetOrganizationId = await this.targetOrganizationId(
+			auditContext,
+			request
+		);
+		const organizationId =
+			targetOrganizationId ?? auditOrganizationFromContext(authContext);
 		const auditLog = await this.createLog(audited, organizationId);
 
 		try {
 			const result: unknown = await firstValueFrom(next.handle());
 			await this.recordHandlerSuccess(
 				auditLog,
-				resolveOrganizationId(organizationId, result),
+				targetOrganizationId ?? resolveOrganizationId(organizationId, result),
 				this.resolveTargetId(auditContext, request, result),
 				response.statusCode || HttpStatus.NO_CONTENT,
 				this.resolveMetadata(auditContext.resultMetadata, result)
@@ -98,6 +106,21 @@ export class AuditInterceptor implements NestInterceptor {
 			);
 			throw handlerError;
 		}
+	}
+
+	private async targetOrganizationId(
+		auditContext: AuditContext,
+		request: Request
+	): Promise<string | undefined> {
+		if (!auditContext.organizationIdFromRequest) return undefined;
+		const organizationId = normalizeTargetId(
+			await Promise.resolve(
+				auditContext.organizationIdFromRequest(request, this.entityManager)
+			)
+		);
+		return organizationId && isValidUuid(organizationId)
+			? organizationId
+			: undefined;
 	}
 
 	private async createLog(

@@ -10,6 +10,7 @@
 <script lang="ts" module>
 import { SSH_ACCESS_LIFETIME_LIMITS } from '@snapflow/schemas/sandbox/constants/ssh-access.constants';
 import * as z from 'zod';
+import { wholeNumberText } from '#lib/utils/format.ts';
 
 const { minimumLifetimeMinutes, maximumLifetimeMinutes } =
 	SSH_ACCESS_LIFETIME_LIMITS;
@@ -21,14 +22,11 @@ const SSH_DISABLED_REASONS = {
 } as const;
 
 const sshAccessSchema = z.object({
-	expiryMinutes: z.string().refine((value) => {
-		const minutes = Number(value);
-		return (
-			Number.isInteger(minutes) &&
-			minutes >= minimumLifetimeMinutes &&
-			minutes <= maximumLifetimeMinutes
-		);
-	}, `Expiry must be between ${minimumLifetimeMinutes} and ${maximumLifetimeMinutes} minutes`),
+	expiryMinutes: wholeNumberText({
+		minimum: minimumLifetimeMinutes,
+		maximum: maximumLifetimeMinutes,
+		message: `Expiry must be between ${minimumLifetimeMinutes} and ${maximumLifetimeMinutes} minutes`,
+	}),
 });
 </script>
 

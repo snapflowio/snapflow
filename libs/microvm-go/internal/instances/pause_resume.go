@@ -87,6 +87,9 @@ func (m *Manager) resumeLocked(ctx context.Context, instanceID string) error {
 	if err := validateRequestedTransition(transitionResume, metadata.State); err != nil {
 		return err
 	}
+	if liveSnapshotSource(metadata) {
+		return m.resumeSnapshotSource(ctx, &metadata)
+	}
 	switch metadata.State {
 	case microvm.StateStarted:
 		return nil

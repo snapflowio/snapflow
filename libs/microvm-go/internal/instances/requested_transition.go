@@ -32,7 +32,13 @@ func requestedTransitionPolicies() map[transitionOperation]requestedTransitionPo
 			[]microvm.State{microvm.StateStarted},
 		),
 		transitionStop: newRequestedTransitionPolicy(
-			[]microvm.State{microvm.StateStarted, microvm.StatePaused, microvm.StateStandby, microvm.StateError},
+			[]microvm.State{
+				microvm.StateStarted,
+				microvm.StatePaused,
+				microvm.StateStandby,
+				microvm.StateStopping,
+				microvm.StateError,
+			},
 			[]microvm.State{microvm.StateStopped},
 		),
 		transitionDestroy: newRequestedTransitionPolicy(

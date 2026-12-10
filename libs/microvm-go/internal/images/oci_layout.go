@@ -41,6 +41,7 @@ const (
 
 type OCILayoutCache struct {
 	path      layout.Path
+	logger    *slog.Logger
 	index     sync.RWMutex
 	pendingMu sync.Mutex
 	pending   map[v1.Hash]int
@@ -64,7 +65,7 @@ func NewOCILayoutCache(dir string, logger *slog.Logger) (*OCILayoutCache, error)
 			return nil, fmt.Errorf("create OCI layout: %w", err)
 		}
 	}
-	cache := &OCILayoutCache{path: path, pending: make(map[v1.Hash]int)}
+	cache := &OCILayoutCache{path: path, logger: logger, pending: make(map[v1.Hash]int)}
 	if _, err := cache.indexManifest(); err != nil {
 		logger.Warn("resetting the unreadable OCI layout index; the image cache is rebuilt on demand", "path", dir, "error", err)
 		if err := cache.resetIndex(); err != nil {

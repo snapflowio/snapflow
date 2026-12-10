@@ -17,13 +17,11 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import { integerColumn } from '../../infra/database/utils/entity-columns.util';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { User } from '../../user/entities/user.entity';
 import { QuotaIncreaseRequestStatus } from '../enums/quota-increase-request-status.enum';
 import { Organization } from './organization.entity';
-
-const integerColumn = (fieldName: string) =>
-	({ type: 'integer', columnType: 'integer', fieldName }) as const;
 
 const userColumn = (joinColumn: string, foreignKeyName: string) =>
 	({

@@ -9,6 +9,7 @@
 
 import {
 	createFolder as createSandboxFolder,
+	type DownloadFileData,
 	deleteFile,
 	downloadFile,
 	type FileInfo,
@@ -36,6 +37,7 @@ import { BYTES_PER_MEBIBYTE } from '#lib/utils/format.ts';
 
 export const ROOT_PATH = '/';
 const DEFAULT_DIRECTORY_MODE = '0755';
+const DOWNLOAD_FILE_URL: DownloadFileData['url'] = '/files/download';
 export const FILE_SEARCH_MINIMUM_CHARACTERS = 3;
 export const FILE_PREVIEW_MAXIMUM_BYTES = 10 * BYTES_PER_MEBIBYTE;
 export const FILE_PREVIEW_VIRTUALIZATION_BYTES = 524_288;
@@ -226,7 +228,7 @@ interface SandboxFileDownloadOptions {
 	maximumBytes?: number;
 }
 
-export async function downloadSandboxFile(
+async function downloadSandboxFile(
 	client: SandboxToolboxClient,
 	path: string,
 	{ signal, maximumBytes }: SandboxFileDownloadOptions = {}
@@ -245,6 +247,19 @@ export async function downloadSandboxFile(
 		throw new SnapflowError('The sandbox returned an invalid file download.');
 	}
 	return response.data;
+}
+
+export async function saveSandboxFile(
+	client: SandboxToolboxClient,
+	path: string
+): Promise<void> {
+	await client.ensureAccess();
+	const anchor = document.createElement('a');
+	anchor.href = client.client.buildUrl({
+		url: DOWNLOAD_FILE_URL,
+		query: { path },
+	});
+	anchor.click();
 }
 
 async function fetchFilePreview(

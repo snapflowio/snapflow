@@ -7,11 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { registryHost } from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import type { DockerRegistry } from '../../docker-registry/entities/docker-registry.entity';
-import {
-	registryHost,
-	registryProject,
-} from '../../docker-registry/utils/docker-registry-url.util';
+import { registryProject } from '../../docker-registry/utils/docker-registry-url.util';
 import { BACKUP_REPOSITORY } from '../constants/backup.constants';
 
 export function backupRepository(

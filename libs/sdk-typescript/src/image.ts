@@ -29,7 +29,7 @@ import {
 	flattenStringArgs,
 	formatPipInstallArgs,
 	readPyprojectDependencies,
-	resolvePythonVersion,
+	resolvePythonSeries,
 	type SupportedPythonSeries,
 } from './image/python.js';
 import type {
@@ -38,6 +38,8 @@ import type {
 	PyprojectOptions,
 } from './image.types.js';
 import { nodeBuiltin } from './utils/import.js';
+
+const REQUIREMENTS_DESTINATION = '/.requirements.txt';
 
 export class Image {
 	private _dockerfile = '';
@@ -77,9 +79,8 @@ export class Image {
 
 		const extraArgs = formatPipInstallArgs(options);
 
-		this.addContext(expandedPath);
-		this._dockerfile += `COPY ${expandedPath} /.requirements.txt\n`;
-		this._dockerfile += `RUN python -m pip install -r /.requirements.txt${extraArgs}\n`;
+		this.copyInstruction(expandedPath, REQUIREMENTS_DESTINATION);
+		this._dockerfile += `RUN python -m pip install -r ${REQUIREMENTS_DESTINATION}${extraArgs}\n`;
 
 		return this;
 	}
@@ -118,8 +119,7 @@ export class Image {
 			? remotePath + pathe.basename(localPath)
 			: remotePath;
 
-		this.addContext(expandedPath);
-		this._dockerfile += `COPY ${expandedPath} ${destination}\n`;
+		this.copyInstruction(expandedPath, destination);
 
 		return this;
 	}
@@ -133,8 +133,7 @@ export class Image {
 			importErrorPrefix: '"addLocalDir" is not supported: ',
 		});
 
-		this.addContext(expandedPath);
-		this._dockerfile += `COPY ${expandedPath} ${remotePath}\n`;
+		this.copyInstruction(expandedPath, remotePath);
 
 		return this;
 	}
@@ -242,14 +241,15 @@ export class Image {
 
 	static debianSlim(pythonVersion?: SupportedPythonSeries): Image {
 		const img = new Image();
-		img._dockerfile = debianSlimDockerfile(resolvePythonVersion(pythonVersion));
+		img._dockerfile = debianSlimDockerfile(resolvePythonSeries(pythonVersion));
 		return img;
 	}
 
-	private addContext(expandedPath: string): void {
+	private copyInstruction(expandedPath: string, destination: string): void {
 		this._contextList.push({
 			sourcePath: expandedPath,
 			archivePath: expandedPath,
 		});
+		this._dockerfile += `COPY [${toExecForm([expandedPath, destination])}]\n`;
 	}
 }

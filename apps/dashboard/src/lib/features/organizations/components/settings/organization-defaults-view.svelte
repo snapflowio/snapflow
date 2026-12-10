@@ -8,11 +8,7 @@
 -->
 
 <script lang="ts">
-import {
-	createMutation,
-	createQuery,
-	useQueryClient,
-} from '@tanstack/svelte-query';
+import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	type OrganizationDefaultsValues,
 	organizationDefaultsMutationOptions,
@@ -27,20 +23,17 @@ import OrganizationDefaultsForm from '#lib/features/organizations/components/set
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 
 const permission = getOrganizationPermission();
-const queryClient = useQueryClient();
 const settingsQuery = createQuery(() => organizationSettingsQueryOptions());
-const defaultsMutation = createMutation(() => {
-	const options = organizationDefaultsMutationOptions(queryClient);
-	return { ...options, meta: { ...options.meta, success: undefined } };
-});
+const defaultsMutation = createMutation(() =>
+	organizationDefaultsMutationOptions()
+);
 
 const canManage = $derived(permission.can({ organization: ['update'] }));
 
 function saveDefaults(
-	values: OrganizationDefaultsValues,
-	initial: OrganizationDefaultsValues
+	patch: Partial<OrganizationDefaultsValues>
 ): Promise<unknown> {
-	return defaultsMutation.mutateAsync({ values, initial });
+	return defaultsMutation.mutateAsync(patch);
 }
 </script>
 

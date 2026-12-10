@@ -10,7 +10,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { MachineSnapshotTargetReason } from '../../machine/enums/machine-snapshot-target-reason.enum';
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
+import { RENTER_LISTING_SQL } from '../../marketplace/utils/listings/listing-offer.util';
 import type { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 
@@ -36,7 +36,10 @@ function machinePredicate(
 		pool === MachinePool.OWNER
 			? 'machine."organizationId" IS NOT DISTINCT FROM ?'
 			: `machine."organizationId" IS DISTINCT FROM ?
-			AND machine.tier <> ? AND machine."restrictedAt" IS NULL`;
+			AND EXISTS (
+			  SELECT 1 FROM machine_listing listing
+			  WHERE listing."machineId" = machine.id AND ${RENTER_LISTING_SQL.sql}
+			)`;
 	return {
 		sql: `machine.state = ?
 		  AND machine.unschedulable = false AND machine.draining = false
@@ -48,7 +51,7 @@ function machinePredicate(
 			...(snapshot.gpu > 0 ? [snapshot.gpu] : []),
 			snapshot.gpuType,
 			snapshot.organizationId ?? null,
-			...(pool === MachinePool.MARKETPLACE ? [MachineTier.PRIVATE] : []),
+			...(pool === MachinePool.MARKETPLACE ? RENTER_LISTING_SQL.bindings : []),
 		],
 	};
 }

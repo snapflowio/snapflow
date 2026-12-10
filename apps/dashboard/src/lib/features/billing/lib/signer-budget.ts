@@ -8,10 +8,10 @@
  */
 
 import type { EscrowSignerGrant } from '@snapflow/api-client';
+import { PERCENT_SCALE } from '#lib/utils/format.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
 
 const SIGNER_BUDGET_WARNING_PERCENT = 80n;
-const PERCENT_SCALE = 100n;
 
 type SignerSpend = Pick<EscrowSignerGrant, 'spent' | 'spendCap'>;
 
@@ -21,7 +21,7 @@ export function signerSpentLabel(grant: SignerSpend): string {
 
 export function signerBudgetLow(grant: SignerSpend): boolean {
 	return (
-		BigInt(grant.spent) * PERCENT_SCALE >=
+		BigInt(grant.spent) * BigInt(PERCENT_SCALE) >=
 		BigInt(grant.spendCap) * SIGNER_BUDGET_WARNING_PERCENT
 	);
 }

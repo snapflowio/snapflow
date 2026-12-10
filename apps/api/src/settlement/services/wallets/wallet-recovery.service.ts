@@ -25,6 +25,7 @@ import type { UserWallet } from '../../entities/user-wallet.entity';
 import type { WalletTransaction } from '../../entities/wallet-transaction.entity';
 import { RecoveryOwnerKind } from '../../enums/recovery-owner-kind.enum';
 import { RecoveryStatus } from '../../enums/recovery-status.enum';
+import { walletOwnerId } from '../../utils/wallets/user-wallet-owner.util';
 import type { RecoveryOwner } from '../../utils/wallets/wallet-recovery.util';
 import { SiweLinkService } from './siwe-link.service';
 import { UserWalletService } from './user-wallet.service';
@@ -36,8 +37,6 @@ function invalidOwner(message: string): BadRequestException {
 		message,
 	});
 }
-
-import { walletOwnerId } from '../../utils/wallets/user-wallet-owner.util';
 
 @Injectable()
 export class WalletRecoveryService {

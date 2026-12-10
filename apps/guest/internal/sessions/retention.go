@@ -9,6 +9,7 @@ package sessions
 
 import (
 	"os"
+	"slices"
 	"sync"
 
 	"github.com/snapflowio/guest/internal/shell"
@@ -17,6 +18,7 @@ import (
 const maximumRetainedLogBytes = 4 * shell.MaxCapturedOutputBytes
 
 type retainedCommand struct {
+	session *session
 	command *command
 	bytes   int64
 }
@@ -27,19 +29,35 @@ type retention struct {
 	bytes    int64
 }
 
-func (r *retention) add(finished *command, size int64) []*command {
+func (r *retention) add(entry retainedCommand) []retainedCommand {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.finished = append(r.finished, retainedCommand{command: finished, bytes: size})
-	r.bytes += size
-	var evicted []*command
+	if entry.session.logsReleased {
+		return nil
+	}
+	r.finished = append(r.finished, entry)
+	r.bytes += entry.bytes
+	var evicted []retainedCommand
 	for r.bytes > maximumRetainedLogBytes && len(r.finished) > 1 {
 		oldest := r.finished[0]
 		r.finished = r.finished[1:]
 		r.bytes -= oldest.bytes
-		evicted = append(evicted, oldest.command)
+		evicted = append(evicted, oldest)
 	}
 	return evicted
+}
+
+func (r *retention) release(owner *session) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	owner.logsReleased = true
+	r.finished = slices.DeleteFunc(r.finished, func(entry retainedCommand) bool {
+		if entry.session != owner {
+			return false
+		}
+		r.bytes -= entry.bytes
+		return true
+	})
 }
 
 func (s *Service) retain(found *session, finished *command) {
@@ -48,11 +66,11 @@ func (s *Service) retain(found *session, finished *command) {
 		s.logger.Debug("Failed to measure a finished command log", "sessionId", found.id, "commandId", finished.id, "error", err)
 		return
 	}
-	for _, evicted := range found.retained.add(finished, info.Size()) {
-		if err := os.RemoveAll(evicted.dir); err != nil {
-			s.logger.Debug("Failed to evict a finished command log", "sessionId", found.id, "commandId", evicted.id, "error", err)
+	for _, evicted := range s.retained.add(retainedCommand{session: found, command: finished, bytes: info.Size()}) {
+		if err := os.RemoveAll(evicted.command.dir); err != nil {
+			s.logger.Debug("Failed to evict a finished command log", "sessionId", evicted.session.id, "commandId", evicted.command.id, "error", err)
 			continue
 		}
-		found.commands.Pop(evicted.id)
+		evicted.session.commands.CompareAndDelete(evicted.command.id, evicted.command)
 	}
 }

@@ -33,14 +33,18 @@ const SCROLL_ALIGNMENT = 'auto';
 
 const estimateRowSize = () => FILE_TREE_ROW_HEIGHT;
 
-type SearchNodeDetails = ReadonlyMap<string, FilesystemNode>;
+interface SearchNodeDetails {
+	readonly byPath: ReadonlyMap<string, FilesystemNode>;
+}
 
 function combineNodeDetails(
 	results: readonly { data: FilesystemNode | undefined }[]
 ): SearchNodeDetails {
-	return new Map(
-		results.flatMap(({ data }) => (data ? [[data.path, data] as const] : []))
-	);
+	return {
+		byPath: new Map(
+			results.flatMap(({ data }) => (data ? [[data.path, data] as const] : []))
+		),
+	};
 }
 
 export class FilesystemSearch {
@@ -62,7 +66,8 @@ export class FilesystemSearch {
 	readonly #nodeDetails: SearchNodeDetails;
 	readonly nodes: readonly FilesystemNode[] = $derived.by(() =>
 		this.#paths.map(
-			(path) => this.#nodeDetails.get(path) ?? toFallbackFilesystemNode(path)
+			(path) =>
+				this.#nodeDetails.byPath.get(path) ?? toFallbackFilesystemNode(path)
 		)
 	);
 

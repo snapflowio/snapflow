@@ -33,9 +33,9 @@ func NewReleaseTree(root string) ReleaseTree {
 }
 
 func (tree ReleaseTree) Directory(identity string) (string, error) {
-	parsed, err := digest.Parse(strings.TrimSpace(identity))
-	if err != nil || parsed.Algorithm() != digest.SHA256 {
-		return "", errors.New("release identity is not a SHA-256 digest")
+	parsed, err := release.ParseSHA256(strings.TrimSpace(identity))
+	if err != nil {
+		return "", fmt.Errorf("release identity is not a SHA-256 digest: %w", err)
 	}
 	return filepath.Join(tree.releasesRoot(), parsed.Encoded()), nil
 }

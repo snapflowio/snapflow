@@ -8,19 +8,16 @@
 -->
 
 <script lang="ts" module>
-import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { USER_ACCESS_DECISION_MAXIMUM } from '@snapflow/schemas/user/constants/user-access.constants';
 import * as z from 'zod';
+import { wholeNumberText } from '#lib/utils/format.ts';
 
 const DEFAULT_APPROVAL_COUNT = 10;
 
 function approvalSchema(pending: number) {
 	const maximum = Math.max(1, Math.min(pending, USER_ACCESS_DECISION_MAXIMUM));
 	return z.object({
-		count: z
-			.string()
-			.trim()
-			.regex(DECIMAL_STRING_PATTERN, 'Enter a whole number')
+		count: wholeNumberText()
 			.refine((value) => Number(value) >= 1, 'Approve at least one person')
 			.refine(
 				(value) => Number(value) <= maximum,

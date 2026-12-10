@@ -23,26 +23,18 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
 	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/tunnel-go/reconnect"
-	"github.com/snapflowio/tunnel-go/stallwatch"
 )
 
 const (
 	buildLogContentType       = "text/plain; charset=utf-8"
 	contentTypeHeader         = "Content-Type"
 	maximumUploadResponseSize = 64 << 10
-
-	buildLogUploadAttempts     = 6
-	buildLogUploadRetryInitial = time.Second
-	buildLogUploadRetryMaximum = 30 * time.Second
-	buildLogUploadRetryFactor  = 2
-	buildLogUploadRetryJitter  = 0.5
 )
 
-func uploadBuildLog(ctx context.Context, transfers transfer.Policy, value string, content []byte) error {
+func uploadBuildLog(ctx context.Context, client *http.Client, transfers transfer.Policy, value string, content []byte) error {
 	if strings.TrimSpace(value) == "" {
 		return nil
 	}
@@ -50,16 +42,7 @@ func uploadBuildLog(ctx context.Context, transfers transfer.Policy, value string
 	if err != nil {
 		return fmt.Errorf("build log upload URL: %w", err)
 	}
-	transport := stallwatch.DefaultTransport()
-	transport.DisableKeepAlives = true
-	client := &http.Client{
-		Transport: stallwatch.Transport(transport),
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return errors.New("build log upload redirects are not allowed")
-		},
-	}
-	schedule := reconnect.Backoff{Minimum: buildLogUploadRetryInitial, Maximum: buildLogUploadRetryMaximum, Factor: buildLogUploadRetryFactor, Jitter: buildLogUploadRetryJitter}
-	_, err = reconnect.Retry(ctx, buildLogUploadAttempts, schedule.Next, func() (struct{}, error) {
+	_, err = transfer.Retry(ctx, func() (struct{}, error) {
 		return struct{}{}, putBuildLog(ctx, client, target, content)
 	})
 	return err

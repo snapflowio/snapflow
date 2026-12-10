@@ -10,6 +10,8 @@ package abuse
 import (
 	"fmt"
 	"math"
+	"math/bits"
+	"time"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
@@ -86,10 +88,15 @@ func (h *history) evaluate(sample microvm.AbuseSample) []apiclient.MachineAbuseF
 		counters:         counters,
 		throttledQueries: delta(sample.Guard.Resolver.ThrottledQueries, previous.Guard.Resolver.ThrottledQueries),
 	}
+	elapsed := observedSpan(sample, previous)
+	if elapsed > unobservedGapWindows*Window {
+		clear(h.streaks)
+	}
 	var findings []apiclient.MachineAbuseFinding
 	for _, rule := range counterRules() {
 		count := rule.count(window)
-		if count < rule.minimum {
+		rate := scaleCount(count, Window, elapsed)
+		if rate < rule.minimum {
 			delete(h.streaks, rule.kind)
 			continue
 		}
@@ -98,7 +105,7 @@ func (h *history) evaluate(sample microvm.AbuseSample) []apiclient.MachineAbuseF
 			continue
 		}
 		severity := apiclient.AbuseSignalSeveritySoft
-		if rule.hard > 0 && count >= rule.hard {
+		if rule.hard > 0 && rate >= rule.hard {
 			severity = apiclient.AbuseSignalSeverityHard
 		}
 		findings = append(findings, finding(rule.kind, severity, count, fmt.Sprintf(rule.detail, count)))
@@ -111,12 +118,37 @@ func (h *history) evaluate(sample microvm.AbuseSample) []apiclient.MachineAbuseF
 		findings = append(findings, finding(apiclient.AbuseSignalKindMiningPoolDns, apiclient.AbuseSignalSeveritySoft,
 			queries, fmt.Sprintf("%d lookups of mining pool domains were refused", queries)))
 	}
-	findings = append(findings, scanFindings(sample.Guard.Endpoints, counters)...)
+	findings = append(findings, scanFindings(sample.Guard.Endpoints, counters, elapsed)...)
 	findings = append(findings, h.profileFindings(sample, previous)...)
 	return findings
 }
 
-func scanFindings(endpoints microvm.EndpointSummary, counters microvm.GuardCounters) []apiclient.MachineAbuseFinding {
+func observedSpan(sample, previous microvm.AbuseSample) time.Duration {
+	if previous.SampledAt.IsZero() {
+		return Window
+	}
+	return max(sample.SampledAt.Sub(previous.SampledAt), Window)
+}
+
+func scaleCount(count uint64, target, elapsed time.Duration) uint64 {
+	if target == elapsed {
+		return count
+	}
+	high, low := bits.Mul64(count, uint64(target))
+	low, carry := bits.Add64(low, uint64(elapsed)-1, 0)
+	high += carry
+	if high >= uint64(elapsed) {
+		return math.MaxUint64
+	}
+	quotient, _ := bits.Div64(high, low, uint64(elapsed))
+	return quotient
+}
+
+func scanFindings(
+	endpoints microvm.EndpointSummary,
+	counters microvm.GuardCounters,
+	elapsed time.Duration,
+) []apiclient.MachineAbuseFinding {
 	var findings []apiclient.MachineAbuseFinding
 	switch {
 	case endpoints.Saturated:
@@ -132,7 +164,7 @@ func scanFindings(endpoints microvm.EndpointSummary, counters microvm.GuardCount
 			uint64(endpoints.MaxPortsPerDestination),
 			fmt.Sprintf("the sandbox probed %d ports on one host in one minute", endpoints.MaxPortsPerDestination)))
 	}
-	attemptsPerMinute := counters.TCPAttempts * secondsPerMinute / uint64(Window.Seconds())
+	attemptsPerMinute := scaleCount(counters.TCPAttempts, time.Minute, elapsed)
 	if attemptsPerMinute > failedConnectionsPerMinute &&
 		float64(counters.TCPRefused) > failedConnectionRatio*float64(counters.TCPAttempts) {
 		findings = append(findings, finding(apiclient.AbuseSignalKindFailedConnections, apiclient.AbuseSignalSeveritySoft,

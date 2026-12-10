@@ -23,6 +23,7 @@ import {
 	REDIS_LOCK,
 	REDIS_READY_EVENT,
 	REDIS_READY_STATUS,
+	REDIS_SCRIPT,
 } from '../constants/redis.constants';
 import { RedisLeaseLostError } from '../exceptions/redis-lease-lost.exception';
 import type { RedisLease } from '../types/redis-lease.types';
@@ -173,7 +174,7 @@ export class RedisLockProvider {
 				released = true;
 				clearInterval(renewal);
 				try {
-					await this.redis.eval(REDIS_LOCK.releaseOwnedScript, 1, key, owner);
+					await this.redis.eval(REDIS_SCRIPT.deleteIfEquals, 1, key, owner);
 				} catch (error: unknown) {
 					this.logger.warn(
 						`Releasing lock '${key}' failed: ${errorMessage(error)}`
@@ -197,7 +198,7 @@ export class RedisLockProvider {
 	): Promise<void> {
 		while (Date.now() < expiresAt) {
 			try {
-				await this.redis.eval(REDIS_LOCK.releaseOwnedScript, 1, key, owner);
+				await this.redis.eval(REDIS_SCRIPT.deleteIfEquals, 1, key, owner);
 				return;
 			} catch (error: unknown) {
 				this.logger.warn(

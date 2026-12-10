@@ -63,33 +63,25 @@ func (m *Manager) SetTrafficPolicy(ctx context.Context, policy microvm.TrafficPo
 }
 
 func (m *Manager) ensureResolver(ctx context.Context) error {
-	started, err := m.startResolver(ctx)
-	if err != nil || !started {
-		return err
-	}
-	return m.applyMachine(false)
-}
-
-func (m *Manager) startResolver(ctx context.Context) (bool, error) {
 	m.resolverMu.Lock()
 	defer m.resolverMu.Unlock()
 	m.mu.Lock()
 	running := m.resolver != nil
 	m.mu.Unlock()
 	if running {
-		return false, nil
+		return nil
 	}
 	resolver, err := newResolverGuard(upstreamResolverAddresses(), m.identify, m.allowResolved, m.resolverStopped, m.config.Logger)
 	if err != nil {
-		return false, err
+		return err
 	}
 	if err := resolver.start(ctx); err != nil {
-		return false, err
+		return err
 	}
 	m.mu.Lock()
 	m.resolver = resolver
 	m.mu.Unlock()
-	return true, nil
+	return nil
 }
 
 func (m *Manager) resolverStopped(resolver *resolverGuard) {
@@ -110,13 +102,6 @@ func (m *Manager) stopResolver(ctx context.Context) {
 	if resolver != nil {
 		resolver.stop(ctx)
 	}
-}
-
-func (m *Manager) resolverPort() uint16 {
-	if m.resolver == nil {
-		return 0
-	}
-	return ResolverGuardPort
 }
 
 func (m *Manager) identify(source netip.Addr) (string, bool) {

@@ -33,9 +33,9 @@ func toVMConfig(cfg Config) vmmapi.VmConfig {
 	disks := diskConfigs(cfg.Disks)
 	return vmmapi.VmConfig{
 		Payload: vmmapi.PayloadConfig{
-			Kernel:    ptr(cfg.KernelPath),
-			Cmdline:   ptr(cfg.KernelArgs),
-			Initramfs: ptr(cfg.InitrdPath),
+			Kernel:    new(cfg.KernelPath),
+			Cmdline:   new(cfg.KernelArgs),
+			Initramfs: new(cfg.InitrdPath),
 		},
 		Cpus: &vmmapi.CpusConfig{
 			BootVcpus: vcpus,
@@ -43,8 +43,8 @@ func toVMConfig(cfg Config) vmmapi.VmConfig {
 		},
 		Memory: &vmmapi.MemoryConfig{
 			Size:   bytesToMemoryBytes(cfg.MemoryBytes),
-			Shared: ptr(false),
-			Thp:    ptr(cfg.GuestMemory.TransparentHugePages),
+			Shared: new(false),
+			Thp:    new(cfg.GuestMemory.TransparentHugePages),
 		},
 		Disks:          &disks,
 		Net:            netConfigs(cfg.Networks),
@@ -53,7 +53,7 @@ func toVMConfig(cfg Config) vmmapi.VmConfig {
 		Serial:         serialConfiguration(cfg.SerialLogPath),
 		Console:        &vmmapi.ConsoleConfig{Mode: vmmapi.ConsoleModeOff},
 		Balloon:        balloonConfiguration(cfg.GuestMemory),
-		LandlockEnable: ptr(true),
+		LandlockEnable: new(true),
 		LandlockRules:  landlockRules(cfg),
 	}
 }
@@ -62,12 +62,12 @@ func diskConfigs(disks []Disk) []vmmapi.DiskConfig {
 	configs := make([]vmmapi.DiskConfig, 0, len(disks))
 	for _, disk := range disks {
 		config := vmmapi.DiskConfig{
-			Path:      ptr(disk.Path),
-			Readonly:  ptr(disk.Readonly),
-			ImageType: ptr(vmmapi.ImageTypeRaw),
+			Path:      new(disk.Path),
+			Readonly:  new(disk.Readonly),
+			ImageType: new(vmmapi.ImageTypeRaw),
 		}
 		if disk.Direct {
-			config.Direct = ptr(true)
+			config.Direct = new(true)
 		}
 		configs = append(configs, config)
 	}
@@ -81,10 +81,10 @@ func netConfigs(networks []NetworkDevice) *[]vmmapi.NetConfig {
 	values := make([]vmmapi.NetConfig, 0, len(networks))
 	for _, network := range networks {
 		values = append(values, vmmapi.NetConfig{
-			Tap:  ptr(network.TAPDevice),
-			Ip:   ptr(network.IP),
-			Mac:  ptr(network.MAC),
-			Mask: ptr(network.Netmask),
+			Tap:  new(network.TAPDevice),
+			Ip:   new(network.IP),
+			Mac:  new(network.MAC),
+			Mask: new(network.Netmask),
 		})
 	}
 	return &values
@@ -103,7 +103,7 @@ func deviceConfigs(paths []string) *[]vmmapi.DeviceConfig {
 	}
 	values := make([]vmmapi.DeviceConfig, 0, len(paths))
 	for _, path := range paths {
-		values = append(values, vmmapi.DeviceConfig{Path: ptr(path)})
+		values = append(values, vmmapi.DeviceConfig{Path: new(path)})
 	}
 	return &values
 }
@@ -114,10 +114,10 @@ func balloonConfiguration(memory GuestMemoryConfig) *vmmapi.BalloonConfig {
 	}
 	balloon := &vmmapi.BalloonConfig{Size: 0}
 	if memory.DeflateOnOOM {
-		balloon.DeflateOnOom = ptr(true)
+		balloon.DeflateOnOom = new(true)
 	}
 	if memory.FreePageReporting {
-		balloon.FreePageReporting = ptr(true)
+		balloon.FreePageReporting = new(true)
 	}
 	return balloon
 }
@@ -126,7 +126,7 @@ func serialConfiguration(serialLogPath string) *vmmapi.SerialConfig {
 	if strings.TrimSpace(serialLogPath) == "" {
 		return &vmmapi.SerialConfig{Mode: vmmapi.ConsoleModeOff}
 	}
-	return &vmmapi.SerialConfig{Mode: vmmapi.ConsoleModeFile, File: ptr(serialLogPath)}
+	return &vmmapi.SerialConfig{Mode: vmmapi.ConsoleModeFile, File: new(serialLogPath)}
 }
 
 func landlockRules(cfg Config) *[]vmmapi.LandlockConfig {
@@ -156,8 +156,4 @@ func bytesToMemoryBytes(bytes int64) int64 {
 		return defaultMemoryBytes
 	}
 	return bytes
-}
-
-func ptr[T any](value T) *T {
-	return &value
 }

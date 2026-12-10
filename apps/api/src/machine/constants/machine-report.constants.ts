@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
+import {
+	MILLISECONDS_PER_MINUTE,
+	SECONDS_PER_MINUTE,
+} from '@snapflow/schemas/common/constants/time.constants';
 
 export const MACHINE_REPORT_LIMITS = {
 	maximumClockSkewMilliseconds: 5 * MILLISECONDS_PER_MINUTE,
@@ -22,5 +25,7 @@ export const MACHINE_REPORT_LIMITS = {
 export const MACHINE_DIAGNOSTIC_CHECK_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export const TRAFFIC_MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export const TRAFFIC_OBSERVATION_SETTLE_SECONDS = 5 * SECONDS_PER_MINUTE;
 
 export const BYTE_COUNT_PATTERN = /^\d{1,20}$/;

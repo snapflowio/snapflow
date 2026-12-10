@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { apiError } from '../../common/utils/error/api-error.util';
+import { isChainUnreachable } from '../../common/utils/error/chain-unreachable.util';
 import { softDeleteOrganizationLocked } from '../../organization/better-auth/organization-deletion';
 import {
 	type LiveOrganizationResource,
@@ -30,7 +31,6 @@ import {
 	HeldFundsErrorCode,
 } from '../../settlement/constants/held-funds.constants';
 import { HeldFundsService } from '../../settlement/services/funds/held-funds.service';
-import { isChainUnreachable } from '../../settlement/utils/chain-error.util';
 import type { Auth } from '../better-auth/better-auth.config';
 import { InjectBetterAuth } from '../better-auth/better-auth.provider';
 import type { OrganizationDeletionBlockersDto } from '../dto/deletion-blockers.dto';

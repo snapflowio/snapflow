@@ -13,7 +13,6 @@ import {
 	ConflictException,
 	Inject,
 	Injectable,
-	Logger,
 	ServiceUnavailableException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
@@ -55,7 +54,6 @@ import { readyPayoutWallet } from '../../queries/payout-wallet.query';
 import {
 	callRevertReason,
 	isDefinitiveRevert,
-	withSettlementChain,
 } from '../../utils/chain-error.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
@@ -77,8 +75,6 @@ type RegistrationFields = Omit<
 
 @Injectable()
 export class HostPayoutRegistrationService {
-	private readonly logger = new Logger(HostPayoutRegistrationService.name);
-
 	constructor(
 		private readonly entityManager: EntityManager,
 		@Inject(SETTLEMENT_PUBLIC_CLIENT) private readonly client: PublicClient,
@@ -120,9 +116,7 @@ export class HostPayoutRegistrationService {
 			settledAt: null,
 		};
 		await this.assertSigned(fields);
-		await withSettlementChain(this.logger, () =>
-			this.assertRegistrable(fields)
-		);
+		await this.assertRegistrable(fields);
 		return toHostPayoutRegistrationDto(await this.queue(manager, fields));
 	}
 

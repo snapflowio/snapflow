@@ -103,25 +103,3 @@ export function listingApprovalLabel(listing: AdminListing): string {
 export function listingRestrictionLabel(listing: AdminListing): string {
 	return formatOptionalDateTime(listing.restrictedAt, NOT_RESTRICTED_LABEL);
 }
-
-const TIER_REASON_LABELS: Readonly<Record<string, string>> = {
-	listing_not_public: 'Listing not public',
-	payout_wallet_required: 'Payout wallet required',
-	benchmark_missing: 'Benchmark missing',
-	benchmark_expired: 'Benchmark expired',
-	inventory_changed: 'Inventory changed',
-	fingerprint_conflict: 'Fingerprint conflict',
-	network_below_minimum: 'Network below minimum',
-	disk_below_minimum: 'Disk below minimum',
-	restricted: 'Restricted',
-	listed_days_below_minimum: 'Listed too few days',
-	uptime_below_minimum: 'Uptime below minimum',
-	spot_checks_below_minimum: 'Too few spot checks',
-	spot_check_failed: 'Spot check failed',
-	datacenter_not_approved: 'Datacenter not approved',
-	admin_tier_cap: 'Admin tier cap',
-};
-
-export function tierReasonLabel(reason: string): string {
-	return TIER_REASON_LABELS[reason] ?? reason.replaceAll('_', ' ');
-}

@@ -33,6 +33,7 @@ import {
 	escrowEventSignedMicroUsd,
 	escrowEventStatus,
 } from '#lib/features/billing/lib/escrow-event.ts';
+import { sameHash } from '#lib/features/billing/lib/pending-escrow.ts';
 
 interface EscrowEventDetailsProps {
 	escrowEvent: EscrowEvent;
@@ -55,8 +56,8 @@ const channels = createInfiniteQuery(() => ({
 }));
 const channel = $derived(
 	channelId
-		? cursorPageItems(channels.data).find(
-				(each) => each.channelId.toLowerCase() === channelId.toLowerCase()
+		? cursorPageItems(channels.data).find((each) =>
+				sameHash(each.channelId, channelId)
 			)
 		: undefined
 );

@@ -7,16 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	BadRequestException,
-	Inject,
-	Injectable,
-	Logger,
-} from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import type Redis from 'ioredis';
 import { type Address, getAddress, type PublicClient } from 'viem';
 import { generateSiweNonce, parseSiweMessage } from 'viem/siwe';
+import { isChainUnreachable } from '../../../common/utils/error/chain-unreachable.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import {
@@ -35,10 +31,6 @@ import type {
 	SiweProofDto,
 } from '../../dto/payment-wallet.dto';
 import type { PaymentWalletPurpose } from '../../enums/payment-wallet-purpose.enum';
-import {
-	isChainUnreachable,
-	withSettlementChain,
-} from '../../utils/chain-error.util';
 
 const REDIS_EXPIRY_MILLISECONDS = 'PX';
 const NONCE_ISSUED = '1';
@@ -78,8 +70,6 @@ function messageInvalid(message: string): BadRequestException {
 
 @Injectable()
 export class SiweLinkService {
-	private readonly logger = new Logger(SiweLinkService.name);
-
 	constructor(
 		@InjectRedis() private readonly redis: Redis,
 		@Inject(SETTLEMENT_PUBLIC_CLIENT) private readonly client: PublicClient,
@@ -179,23 +169,21 @@ export class SiweLinkService {
 		return new URL(this.config.getOrThrow('dashboardUrl'));
 	}
 
-	private signed(
+	private async signed(
 		proof: SiweProofDto,
 		domain: string,
 		nonce: string
 	): Promise<boolean> {
-		return withSettlementChain(this.logger, async () => {
-			try {
-				return await this.client.verifySiweMessage({
-					message: proof.message,
-					signature: proof.signature,
-					domain,
-					nonce,
-				});
-			} catch (error) {
-				if (isChainUnreachable(error)) throw error;
-				return false;
-			}
-		});
+		try {
+			return await this.client.verifySiweMessage({
+				message: proof.message,
+				signature: proof.signature,
+				domain,
+				nonce,
+			});
+		} catch (error) {
+			if (isChainUnreachable(error)) throw error;
+			return false;
+		}
 	}
 }

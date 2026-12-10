@@ -57,3 +57,18 @@ export async function machinesSharingStoredFingerprints(
 	);
 	return rows.map((row) => row.machineId);
 }
+
+export async function clearFingerprintPairing(
+	manager: EntityManager,
+	machineId: string,
+	partnerIds: readonly string[]
+): Promise<void> {
+	if (partnerIds.length === 0) return;
+	await manager.execute(
+		`UPDATE "machine"
+		    SET "fingerprintClearedMachineIds" = array_append("fingerprintClearedMachineIds", ?::uuid)
+		  WHERE id = ANY(ARRAY[?]::uuid[])
+		    AND NOT (?::uuid = ANY("fingerprintClearedMachineIds"))`,
+		[machineId, [...partnerIds], machineId]
+	);
+}

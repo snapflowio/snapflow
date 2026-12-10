@@ -10,10 +10,7 @@
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import {
-	MILLISECONDS_PER_HOUR,
-	MILLISECONDS_PER_MINUTE,
-} from '@snapflow/schemas/common/constants/time.constants';
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
@@ -23,7 +20,9 @@ import { sanitizeWorkerError } from '../../common/utils/error/sanitize-worker-er
 import { millisecondsBetween } from '../../common/utils/time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { Machine } from '../../machine/entities/machine.entity';
+import { MachineState } from '../../machine/enums/machine-state.enum';
 import { MachineService } from '../../machine/services/machine.service';
+import { machineRetired } from '../../machine/utils/machine-lock.util';
 import { MachineSchedulingService } from '../../placement/services/machine-scheduling.service';
 import { trustedPlatformPlacement } from '../../placement/utils/sandbox-placement.util';
 import { SANDBOX_WORKER_LIMITS } from '../../sandbox/constants/sandbox.constants';
@@ -40,6 +39,7 @@ import { hasLivePublicationJob } from '../queries/snapshot-maintenance.query';
 import { SnapshotRepository } from '../repositories/snapshot.repository';
 import { SnapshotPublicationService } from '../services/creation/snapshot-publication.service';
 import { SnapshotActivationService } from '../services/distribution/snapshot-activation.service';
+import { withinPlacementWindow } from '../utils/snapshot-placement-retry.util';
 
 const SNAPSHOT_STATE_LOCK_TTL_SECONDS = 60;
 const SNAPSHOT_STATE_WORKER_LOCK = 'check-snapshot-state-worker-lock';
@@ -47,8 +47,6 @@ const SNAPSHOT_STATE_WORKER_LOCK_TTL_SECONDS = 10 * 60;
 const PUBLICATION_TIMEOUT_MS = 60 * MILLISECONDS_PER_MINUTE;
 const PUBLICATION_TIMEOUT_REASON =
 	'Timeout publishing snapshot on its initial machine';
-const PLACEMENT_TIMEOUT_HOURS = 6;
-const PLACEMENT_TIMEOUT_MS = PLACEMENT_TIMEOUT_HOURS * MILLISECONDS_PER_HOUR;
 const PLACEMENT_TIMEOUT_REASON =
 	'No machine became available to create the snapshot';
 const SNAPSHOT_BUILDER_SHAPE = { cpu: 2, memoryGiB: 4, diskGiB: 20 } as const;
@@ -125,9 +123,9 @@ export class SnapshotLifecycleManager {
 				try {
 					await this.advance(snapshot);
 				} catch (error) {
-					if (pending && this.retriesPending(snapshot, error)) {
+					if (this.retries(snapshot, pending, error)) {
 						this.logger.warn(
-							`Transient error starting snapshot ${snapshot.id}, retrying on the next sweep: ${errorMessage(error)}`
+							`Transient error advancing snapshot ${snapshot.id}, retrying on the next sweep: ${errorMessage(error)}`
 						);
 						return;
 					}
@@ -146,11 +144,14 @@ export class SnapshotLifecycleManager {
 		);
 	}
 
-	private retriesPending(snapshot: Snapshot, error: unknown): boolean {
+	private retries(
+		snapshot: Snapshot,
+		pending: boolean,
+		error: unknown
+	): boolean {
 		return (
 			isRetryableWorkerError(error) &&
-			millisecondsBetween(snapshot.createdAt, new Date()) <=
-				PLACEMENT_TIMEOUT_MS
+			(!pending || withinPlacementWindow(snapshot))
 		);
 	}
 
@@ -164,14 +165,36 @@ export class SnapshotLifecycleManager {
 				PUBLICATION_TIMEOUT_MS &&
 			!(await hasLivePublicationJob(this.entityManager, snapshot))
 		) {
-			await this.fail(
-				snapshot,
-				SnapshotState.ERROR,
-				PUBLICATION_TIMEOUT_REASON
-			);
+			await this.settlePublicationTimeout(snapshot);
 			return;
 		}
 		await this.activation.activateIfHeld(snapshot);
+	}
+
+	private async settlePublicationTimeout(snapshot: Snapshot): Promise<void> {
+		if (
+			withinPlacementWindow(snapshot) &&
+			!(await this.initialMachineReady(snapshot))
+		) {
+			this.logger.warn(
+				`Initial machine ${snapshot.initialMachineId} of snapshot ${snapshot.id} is not ready; placing the snapshot again`
+			);
+			await this.snapshotRepository.releaseInitialMachine(snapshot.id, [
+				snapshot.state,
+			]);
+			return;
+		}
+		await this.fail(snapshot, SnapshotState.ERROR, PUBLICATION_TIMEOUT_REASON);
+	}
+
+	private async initialMachineReady(snapshot: Snapshot): Promise<boolean> {
+		if (!snapshot.initialMachineId) return false;
+		const machine = await this.entityManager.findOne(
+			Machine,
+			{ id: snapshot.initialMachineId },
+			{ fields: ['state'] }
+		);
+		return machine?.state === MachineState.READY;
 	}
 
 	private async start(snapshot: Snapshot): Promise<void> {
@@ -190,9 +213,7 @@ export class SnapshotLifecycleManager {
 	}
 
 	private async awaitPlacement(snapshot: Snapshot): Promise<void> {
-		if (
-			millisecondsBetween(snapshot.createdAt, new Date()) > PLACEMENT_TIMEOUT_MS
-		) {
+		if (!withinPlacementWindow(snapshot)) {
 			await this.fail(snapshot, SnapshotState.ERROR, PLACEMENT_TIMEOUT_REASON);
 			return;
 		}
@@ -200,8 +221,15 @@ export class SnapshotLifecycleManager {
 	}
 
 	private async initialMachine(snapshot: Snapshot): Promise<Machine | null> {
-		if (snapshot.initialMachineId) {
-			return this.machineService.findOneOrFail(snapshot.initialMachineId);
+		const initialMachineId = snapshot.initialMachineId;
+		if (initialMachineId) {
+			const retired = await this.entityManager.transactional((manager) =>
+				machineRetired(manager, initialMachineId)
+			);
+			if (!retired) return this.machineService.findOneOrFail(initialMachineId);
+			await this.snapshotRepository.update(snapshot.id, {
+				updateData: { initialMachineId: null },
+			});
 		}
 		const machine = await this.machineScheduling
 			.findBestAvailableMachine({

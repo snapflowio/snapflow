@@ -20,6 +20,7 @@ import {
 } from '../../config/constants/settlement-chain.constants';
 import type { PermissionPair } from '../../organization/utils/organization-permissions.util';
 import { SettlementParty } from '../enums/settlement-party.enum';
+import { SettlementErrorCode } from './payment-channel.constants';
 
 export const SETTLEMENT_PUBLIC_CLIENT = Symbol('SETTLEMENT_PUBLIC_CLIENT');
 export const SETTLEMENT_RELAYER_WALLET = Symbol('SETTLEMENT_RELAYER_WALLET');
@@ -31,6 +32,14 @@ export const SETTLEMENT_CHAINS: Readonly<Record<SettlementChainId, Chain>> = {
 };
 
 export const SETTLEMENT_RPC_TIMEOUT_MILLISECONDS = 10 * MILLISECONDS_PER_SECOND;
+
+export const SETTLEMENT_CHAIN_RETRY_AFTER_SECONDS =
+	SETTLEMENT_RPC_TIMEOUT_MILLISECONDS / MILLISECONDS_PER_SECOND;
+
+export const SETTLEMENT_CHAIN_UNAVAILABLE_RESPONSE = {
+	code: SettlementErrorCode.CHAIN_UNAVAILABLE,
+	message: 'The settlement chain is unreachable; retry shortly',
+} as const;
 
 export const CHAIN_IDENTITY_RETRY_BACKOFF = {
 	baseMilliseconds: MILLISECONDS_PER_SECOND,

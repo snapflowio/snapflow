@@ -16,14 +16,12 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import { timestampColumn } from '../../infra/database/utils/entity-columns.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import {
 	BILLING_NUMERIC_PRECISION,
 	BILLING_NUMERIC_SCALE,
 } from '../constants/billing.constants';
-
-const timestampColumn = (fieldName: string) =>
-	({ type: 'datetime', columnType: 'timestamptz(3)', fieldName }) as const;
 
 @Entity({ tableName: 'storage_charge' })
 @Unique({

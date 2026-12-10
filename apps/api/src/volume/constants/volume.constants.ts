@@ -8,7 +8,7 @@
  */
 
 import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
-import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
+import { CAPACITY_RETRY_ERROR_CODES } from '../../machine-job/constants/placement-retry.constants';
 
 export const VOLUME_FILESYSTEM = 'ext4';
 
@@ -21,9 +21,6 @@ export const VOLUME_LIMITS = {
 } as const;
 
 export const VOLUME_RESTORE_CAPACITY_RETRY = {
-	ERROR_CODES: new Set<JobErrorCode>([
-		JobErrorCode.INSUFFICIENT_CAPACITY,
-		JobErrorCode.MACHINE_BUSY,
-	]),
+	ERROR_CODES: CAPACITY_RETRY_ERROR_CODES,
 	DELAY_MILLISECONDS: MILLISECONDS_PER_MINUTE,
 } as const;

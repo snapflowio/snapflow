@@ -16,6 +16,10 @@ import {
 } from '@mikro-orm/decorators/legacy';
 import { ARCHIVE_AFTER_STOPPED_DAYS } from '@snapflow/schemas/settings/constants/settings.constants';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
+import {
+	booleanColumn,
+	integerColumn,
+} from '../../infra/database/utils/entity-columns.util';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import type { QuotaTier } from '../../organization/types/quota-tier.types';
@@ -90,12 +94,6 @@ const BOUNDED_COLUMNS = [
 		SANDBOX_MACHINE_LINK_SHARE_BASIS_POINTS,
 	],
 ] as const;
-
-const integerColumn = (fieldName: string) =>
-	({ type: 'integer', columnType: 'integer', fieldName }) as const;
-
-const booleanColumn = (fieldName: string) =>
-	({ type: 'boolean', fieldName }) as const;
 
 @Entity({ tableName: 'settings' })
 @Check({

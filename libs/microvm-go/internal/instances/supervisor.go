@@ -137,6 +137,9 @@ func (m *Manager) superviseInstance(ctx context.Context, id string) error {
 			return err
 		}
 	}
+	if liveSnapshotSource(metadata) {
+		return m.resumeSnapshotSource(ctx, &metadata)
+	}
 	if metadata.State == microvm.StatePaused {
 		return nil
 	}

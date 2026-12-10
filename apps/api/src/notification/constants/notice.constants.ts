@@ -43,6 +43,7 @@ export type HostNoticeKind =
 export const AbuseNoticeEvents = {
 	NOTICE: 'abuse.notice',
 	FORWARD_COUNTER_NOTICE: 'abuse.counter-notice.forward',
+	CAPTURE_DESTRUCTION_EVIDENCE: 'abuse.destruction-evidence.capture',
 } as const;
 
 export const SandboxNoticeEvents = {

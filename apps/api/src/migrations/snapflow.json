@@ -7423,6 +7423,16 @@
       "indexes": [
         {
           "columnNames": [
+            "acceptedAt"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_edge_usage_checkpoint_accepted",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
             "intervalEndedAt"
           ],
           "composite": false,
@@ -7861,6 +7871,11 @@
           "name": "CHK_escrow_account_amounts",
           "expression": "\"freeMicroUsd\" >= 0 and \"pendingMicroUsd\" >= 0 and \"hostBalanceMicroUsd\" >= 0 and \"hostWithdrawnMicroUsd\" >= 0 and \"feesAccruedMicroUsd\" >= 0 and \"frozenMicroUsd\" >= 0",
           "definition": "check (\"freeMicroUsd\" >= 0 and \"pendingMicroUsd\" >= 0 and \"hostBalanceMicroUsd\" >= 0 and \"hostWithdrawnMicroUsd\" >= 0 and \"feesAccruedMicroUsd\" >= 0 and \"frozenMicroUsd\" >= 0)"
+        },
+        {
+          "name": "CHK_escrow_account_block_reason",
+          "expression": "\"blockReason\" is null or \"blockReason\" in ('sanctions', 'fraud')",
+          "definition": "check (\"blockReason\" is null or \"blockReason\" in ('sanctions', 'fraud'))"
         },
         {
           "name": "CHK_escrow_account_payout_change",
@@ -10814,6 +10829,11 @@
           "name": "CHK_job_attempt_bounds",
           "expression": "attempt >= 0 and \"maxAttempts\" > 0 and attempt <= \"maxAttempts\"",
           "definition": "check (attempt >= 0 and \"maxAttempts\" > 0 and attempt <= \"maxAttempts\")"
+        },
+        {
+          "name": "CHK_job_type",
+          "expression": "\"type\" in ('create_backup', 'backup_volumes', 'backup_detached_volume', 'build_snapshot', 'publish_snapshot', 'inspect_snapshot_in_registry', 'snapshot_sandbox', 'delete_volume', 'resize_volume', 'restore_volume', 'qualify_machine', 'benchmark_machine')",
+          "definition": "check (\"type\" in ('create_backup', 'backup_volumes', 'backup_detached_volume', 'build_snapshot', 'publish_snapshot', 'inspect_snapshot_in_registry', 'snapshot_sandbox', 'delete_volume', 'resize_volume', 'restore_volume', 'qualify_machine', 'benchmark_machine'))"
         }
       ],
       "triggers": [],
@@ -14942,6 +14962,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "trafficEdgeObservedBytes": {
+          "name": "trafficEdgeObservedBytes",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "bigint"
+        },
         "trafficMonth": {
           "name": "trafficMonth",
           "type": "varchar",
@@ -14958,6 +14995,40 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "trafficObservedThrough": {
+          "name": "trafficObservedThrough",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "trafficReceiptObservedBytes": {
+          "name": "trafficReceiptObservedBytes",
+          "type": "bigint",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "bigint"
         },
         "updatedAt": {
           "name": "updatedAt",
@@ -18551,6 +18622,17 @@
         },
         {
           "columnNames": [
+            "machineId",
+            "receivedAt"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_machine_usage_receipt_machine_received",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
             "placementId",
             "sampledAt"
           ],
@@ -18618,6 +18700,11 @@
           "definition": "check (\"sampledAt\" >= \"intervalStartAt\")"
         },
         {
+          "name": "CHK_machine_usage_receipt_interval_start_state",
+          "expression": "\"intervalStartState\" in ('creating', 'restoring', 'destroyed', 'destroying', 'started', 'paused', 'stopped', 'starting', 'stopping', 'resizing', 'error', 'unknown', 'pulling_image')",
+          "definition": "check (\"intervalStartState\" in ('creating', 'restoring', 'destroyed', 'destroying', 'started', 'paused', 'stopped', 'starting', 'stopping', 'resizing', 'error', 'unknown', 'pulling_image'))"
+        },
+        {
           "name": "CHK_machine_usage_receipt_network",
           "expression": "\"internetEgressBytes\" >= 0 and \"internetIngressBytes\" >= 0 and \"hostEgressBytes\" >= 0 and \"hostIngressBytes\" >= 0 and \"tapEgressBytes\" >= 0 and \"tapIngressBytes\" >= 0 and \"acceptedInternetEgressDeltaBytes\" >= 0 and \"acceptedInternetIngressDeltaBytes\" >= 0 and \"clampedInternetEgressBytes\" >= 0 and \"clampedInternetIngressBytes\" >= 0 and \"hostEgressDeltaBytes\" >= 0 and \"hostIngressDeltaBytes\" >= 0",
           "definition": "check (\"internetEgressBytes\" >= 0 and \"internetIngressBytes\" >= 0 and \"hostEgressBytes\" >= 0 and \"hostIngressBytes\" >= 0 and \"tapEgressBytes\" >= 0 and \"tapIngressBytes\" >= 0 and \"acceptedInternetEgressDeltaBytes\" >= 0 and \"acceptedInternetIngressDeltaBytes\" >= 0 and \"clampedInternetEgressBytes\" >= 0 and \"clampedInternetIngressBytes\" >= 0 and \"hostEgressDeltaBytes\" >= 0 and \"hostIngressDeltaBytes\" >= 0)"
@@ -18626,6 +18713,11 @@
           "name": "CHK_machine_usage_receipt_resources",
           "expression": "cpu >= 0 and \"memoryGiB\" >= 0 and \"diskGiB\" >= 0 and gpu >= 0",
           "definition": "check (cpu >= 0 and \"memoryGiB\" >= 0 and \"diskGiB\" >= 0 and gpu >= 0)"
+        },
+        {
+          "name": "CHK_machine_usage_receipt_state",
+          "expression": "\"state\" in ('creating', 'restoring', 'destroyed', 'destroying', 'started', 'paused', 'stopped', 'starting', 'stopping', 'resizing', 'error', 'unknown', 'pulling_image')",
+          "definition": "check (\"state\" in ('creating', 'restoring', 'destroyed', 'destroying', 'started', 'paused', 'stopped', 'starting', 'stopping', 'resizing', 'error', 'unknown', 'pulling_image'))"
         }
       ],
       "triggers": [],
@@ -23926,6 +24018,11 @@
           "definition": "check (\"markupBasisPoints\" >= 0 and \"markupBasisPoints\" <= 10000)"
         },
         {
+          "name": "CHK_placement_price_placement_kind",
+          "expression": "\"placementKind\" in ('pinned', 'flexible')",
+          "definition": "check (\"placementKind\" in ('pinned', 'flexible'))"
+        },
+        {
           "name": "CHK_placement_price_reprice_attempts",
           "expression": "\"repriceAttempts\" >= 0",
           "definition": "check (\"repriceAttempts\" >= 0)"
@@ -28471,7 +28568,7 @@
           "keyName": "UQ_sandbox_exposure_platform_hostname",
           "primary": false,
           "unique": false,
-          "expression": "create unique index \"UQ_sandbox_exposure_platform_hostname\" on \"sandbox_exposure\" (\"platformHostname\") where \"platformHostname\" is not null"
+          "expression": "create unique index \"UQ_sandbox_exposure_platform_hostname\" on \"sandbox_exposure\" (\"platformHostname\") where \"platformHostname\" is not null and \"desiredState\" <> 'deleted'"
         },
         {
           "columnNames": [
@@ -35774,20 +35871,28 @@
       "columns": {
         "continent": {
           "name": "continent",
-          "type": "varchar",
+          "type": "continent_enum",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": -1,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
+          "enumItems": [
+            "africa",
+            "asia",
+            "europe",
+            "north-america",
+            "oceania",
+            "south-america"
+          ],
+          "mappedType": "enum",
+          "nativeEnumName": "continent_enum"
         },
         "cpu": {
           "name": "cpu",

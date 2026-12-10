@@ -19,10 +19,10 @@ import { ApiContractResponse } from '../../common/decorators/api-contract-respon
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { apiError } from '../../common/utils/error/api-error.util';
+import { isChainUnreachable } from '../../common/utils/error/chain-unreachable.util';
 import { OrganizationOwnershipService } from '../../organization/services/organization-ownership.service';
 import { HeldFundsErrorCode } from '../../settlement/constants/held-funds.constants';
 import { HeldFundsService } from '../../settlement/services/funds/held-funds.service';
-import { isChainUnreachable } from '../../settlement/utils/chain-error.util';
 import {
 	ACCOUNT_FUNDS_UNREADABLE_MESSAGE,
 	accountDeletionBlockers,

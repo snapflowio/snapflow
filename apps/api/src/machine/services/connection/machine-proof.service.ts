@@ -20,7 +20,6 @@ import { EmbeddedJWK, errors, type JWTPayload, jwtVerify } from 'jose';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { secretsEqual } from '../../../common/utils/secret-comparison.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
-import { MACHINE_IDENTITY_KEY_PREFIX } from '../../constants/machine-registration.constants';
 import {
 	MACHINE_PROOF_ALGORITHM,
 	MACHINE_PROOF_FUTURE_SKEW_SECONDS,
@@ -35,6 +34,7 @@ import {
 import type { Machine } from '../../entities/machine.entity';
 import { MachineApiErrorCode } from '../../enums/machine-api-error-code.enum';
 import { machineProofRejected } from '../../utils/machine-error.util';
+import { machineIdentityKeyId } from '../../utils/machine-identity.util';
 import { machineRemoved } from '../../utils/machine-removed.util';
 
 const HTTP_HEADER_PAIR_SIZE = 2;
@@ -215,10 +215,9 @@ export class MachineProofService {
 	}
 
 	private keyId(key: CryptoKey): string {
-		const spki = KeyObject.from(key).export({ type: 'spki', format: 'der' });
-		return `${MACHINE_IDENTITY_KEY_PREFIX}${createHash(KEY_ID_DIGEST)
-			.update(spki)
-			.digest('hex')}`;
+		return machineIdentityKeyId(
+			KeyObject.from(key).export({ type: 'spki', format: 'der' })
+		);
 	}
 
 	private async claimReplayIdentifier(

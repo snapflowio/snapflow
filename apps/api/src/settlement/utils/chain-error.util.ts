@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { type Logger, ServiceUnavailableException } from '@nestjs/common';
 import {
 	type Abi,
 	BaseError,
@@ -15,27 +14,14 @@ import {
 	decodeErrorResult,
 	ExecutionRevertedError,
 	type Hex,
-	HttpRequestError,
 	InternalRpcError,
 	isHex,
 	LimitExceededRpcError,
 	RawContractError,
 	RpcRequestError,
-	TimeoutError,
 } from 'viem';
-import { SettlementErrorCode } from '../constants/payment-channel.constants';
 
 const SOLIDITY_REVERT_ERROR = 'Error';
-
-export function isChainUnreachable(error: unknown): boolean {
-	return (
-		error instanceof BaseError &&
-		error.walk(
-			(cause) =>
-				cause instanceof HttpRequestError || cause instanceof TimeoutError
-		) !== null
-	);
-}
 
 export function isDefinitiveRevert(error: unknown): error is BaseError {
 	return (
@@ -52,25 +38,6 @@ export function isDefinitiveRevert(error: unknown): error is BaseError {
 				cause instanceof LimitExceededRpcError
 		) === null
 	);
-}
-
-export async function withSettlementChain<T>(
-	logger: Logger,
-	work: () => Promise<T>
-): Promise<T> {
-	try {
-		return await work();
-	} catch (error) {
-		if (!isChainUnreachable(error)) throw error;
-		logger.error('Could not reach the settlement chain', error);
-		throw new ServiceUnavailableException(
-			{
-				code: SettlementErrorCode.CHAIN_UNAVAILABLE,
-				message: 'The settlement chain is unreachable; retry shortly',
-			},
-			{ cause: error }
-		);
-	}
 }
 
 export function contractRevertReason(error: unknown): string {

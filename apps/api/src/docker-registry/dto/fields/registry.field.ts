@@ -11,6 +11,7 @@ import {
 	httpProtocolUrl,
 	safeDisplayString,
 } from '@snapflow/schemas/common/fields/string.field';
+import { registryEndpoint } from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import * as z from 'zod';
 import { isPublicUrl } from '../../../common/utils/ip-address.util';
 
@@ -18,9 +19,15 @@ export const registryName = safeDisplayString.meta({
 	description: 'Registry name',
 });
 
-export const registryUrl = httpProtocolUrl.meta({
-	description: 'Registry URL',
-});
+export const registryUrl = z
+	.string()
+	.trim()
+	.transform(registryEndpoint)
+	.pipe(httpProtocolUrl)
+	.meta({
+		description:
+			'Registry URL; a bare host such as docker.io or ghcr.io:5000/team is read as https (http for localhost)',
+	});
 
 export const publicRegistryUrl = registryUrl.refine(isPublicUrl, {
 	error:

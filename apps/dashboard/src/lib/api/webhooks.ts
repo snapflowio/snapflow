@@ -19,6 +19,7 @@ import {
 	type UpdateWebhookEndpoint,
 	updateWebhookEndpoint,
 	type WebhookDelivery,
+	WebhookDeliveryStatus,
 	type WebhookEndpoint,
 } from '@snapflow/api-client';
 import {
@@ -32,6 +33,14 @@ import {
 	allPagesOptions,
 	CURSOR_PAGE_SIZE,
 } from '#lib/api/client/cursor-pagination.ts';
+
+export const WEBHOOK_PENDING_REFRESH_MILLISECONDS = 5_000;
+
+export function isPendingDelivery(
+	delivery: Pick<WebhookDelivery, 'status'>
+): boolean {
+	return delivery.status === WebhookDeliveryStatus.Pending;
+}
 
 export interface WebhookEndpointChange {
 	endpoint: WebhookEndpoint;
@@ -70,11 +79,17 @@ export function webhookDeliveriesInfiniteQueryOptions(
 }
 
 export function webhookDeliveryAttemptsQueryOptions(
-	delivery: Pick<WebhookDelivery, 'endpointId' | 'id'>
+	delivery: Pick<WebhookDelivery, 'endpointId' | 'id' | 'status'>
 ) {
-	return listWebhookDeliveryAttemptsOptions({
-		path: { endpointId: delivery.endpointId, deliveryId: delivery.id },
-	});
+	const refetchInterval: number | false = isPendingDelivery(delivery)
+		? WEBHOOK_PENDING_REFRESH_MILLISECONDS
+		: false;
+	return {
+		...listWebhookDeliveryAttemptsOptions({
+			path: { endpointId: delivery.endpointId, deliveryId: delivery.id },
+		}),
+		refetchInterval,
+	};
 }
 
 export function createWebhookEndpointMutationOptions() {

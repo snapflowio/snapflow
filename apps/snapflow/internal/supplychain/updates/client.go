@@ -97,6 +97,52 @@ func (client *Client) Resolve(ctx context.Context, product Product, channel Chan
 	return candidate, nil
 }
 
+func (client *Client) LatestVersion(ctx context.Context, channel Channel) (string, error) {
+	if _, err := ParseChannel(string(channel)); err != nil {
+		return "", err
+	}
+	var probeErr error
+	if channel == StableChannel {
+		version, err := client.latestStableVersion(ctx)
+		if err == nil {
+			return version, nil
+		}
+		probeErr = err
+	}
+	releases, err := client.listReleases(ctx)
+	if err != nil {
+		return "", errors.Join(probeErr, err)
+	}
+	_, version, found := selectRelease(releases, channel)
+	if !found {
+		return "", fmt.Errorf("no published Snapflow release is on the %s channel", channel)
+	}
+	return version, nil
+}
+
+func (client *Client) latestStableVersion(ctx context.Context) (version string, resultErr error) {
+	latestURL, err := latestReleaseURL()
+	if err != nil {
+		return "", fmt.Errorf("create the latest Snapflow release URL: %w", err)
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, latestURL, nil)
+	if err != nil {
+		return "", fmt.Errorf("create the latest Snapflow release request: %w", err)
+	}
+	probe := *client.http
+	probe.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	response, err := probe.Do(request)
+	if err != nil {
+		return "", fmt.Errorf("probe the latest Snapflow release: %w", err)
+	}
+	defer func() { resultErr = errors.Join(resultErr, response.Body.Close()) }()
+	location, err := response.Location()
+	if err != nil {
+		return "", fmt.Errorf("read the latest Snapflow release redirect (HTTP %d): %w", response.StatusCode, err)
+	}
+	return latestReleaseVersion(location)
+}
+
 func (client *Client) Download(ctx context.Context, selected ChannelRelease) (Download, error) {
 	if err := selected.validate(); err != nil {
 		return Download{}, err

@@ -51,9 +51,10 @@ const quantityForm = createQuantityForm({
 	requiredFields: QUOTA_TOTAL_FIELDS,
 	optionalFields: QUOTA_LIMIT_FIELDS,
 	initialValues: () => quota ?? {},
-	onSubmit: (values) => save.mutateAsync({ exists: quota !== null, values }),
+	onSubmit: ({ values, changed }) =>
+		save.mutateAsync(quota === null ? { create: values } : { update: changed }),
 });
-const status = quantityForm.form.useStore((state) => ({
+const status = quantityForm.form.useSelector((state) => ({
 	dirty: !state.isDefaultValue,
 	submitting: state.isSubmitting,
 }));

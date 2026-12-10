@@ -25,7 +25,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/tunnel-go/reconnect"
-	"github.com/snapflowio/tunnel-go/stallwatch"
 )
 
 const (
@@ -40,16 +39,7 @@ type backupRemote struct {
 }
 
 func newBackupRemote(policy transfer.Policy) backupRemote {
-	return backupRemote{policy: policy, client: transferClient(), uploader: transfer.NewUploader(policy)}
-}
-
-func transferClient() *http.Client {
-	return &http.Client{
-		Transport: stallwatch.Transport(stallwatch.DefaultTransport()),
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	return backupRemote{policy: policy, client: transfer.NewClient(), uploader: transfer.NewUploader(policy)}
 }
 
 func (r backupRemote) Put(ctx context.Context, rawURL string, body io.ReaderAt, sizeBytes int64) error {

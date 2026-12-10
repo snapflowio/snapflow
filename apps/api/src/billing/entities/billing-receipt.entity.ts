@@ -15,14 +15,12 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import { timestampColumn } from '../../infra/database/utils/entity-columns.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import type { BillingReceiptBillToDto } from '../dto/billing-profile.dto';
 import type { BillingReceiptContent } from '../types/billing-receipt.types';
 
 const MONTH_LENGTH = 7;
-
-const timestampColumn = (fieldName: string) =>
-	({ type: 'datetime', columnType: 'timestamptz(3)', fieldName }) as const;
 
 @Entity({ tableName: 'billing_receipt' })
 @Unique({

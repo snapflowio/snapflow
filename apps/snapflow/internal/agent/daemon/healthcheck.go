@@ -43,9 +43,14 @@ type healthReporter struct {
 	sshHostPublicKey string
 	version          string
 	inventory        MachineInventory
+	limits           readiness.Limits
 }
 
-func newHealthReporter(cfg healthReporterConfig) *healthReporter {
+func newHealthReporter(cfg healthReporterConfig) (*healthReporter, error) {
+	limits, err := readiness.ContractLimits()
+	if err != nil {
+		return nil, fmt.Errorf("resolve machine readiness limits: %w", err)
+	}
 	return &healthReporter{
 		log:              slog.Default().With(slog.String("component", "healthcheck")),
 		client:           cfg.Client,
@@ -54,7 +59,8 @@ func newHealthReporter(cfg healthReporterConfig) *healthReporter {
 		sshHostPublicKey: cfg.SSHHostPublicKey,
 		version:          cfg.Version,
 		inventory:        cfg.Inventory,
-	}
+		limits:           limits,
+	}, nil
 }
 
 func (s *healthReporter) Run(ctx context.Context) error {
@@ -74,12 +80,12 @@ func (s *healthReporter) Run(ctx context.Context) error {
 }
 
 func (s *healthReporter) ReportReady(ctx context.Context) error {
+	healthcheck, collectErr := s.collectWithin(ctx)
+	if collectErr != nil {
+		healthcheck = readiness.Unhealthy(s.version, agentServiceName, collectErr, s.limits)
+	}
 	requestContext, cancel := context.WithTimeout(ctx, control.ReportInterval)
 	defer cancel()
-	healthcheck, collectErr := s.collect(requestContext)
-	if collectErr != nil {
-		healthcheck = readiness.Unhealthy(s.version, agentServiceName, collectErr)
-	}
 	response, err := s.client.MachineHealthcheckWithResponse(requestContext, healthcheck)
 	if err := apierror.CheckResponse(healthcheckOperation, response, err); err != nil {
 		return errors.Join(collectErr, err)
@@ -91,6 +97,12 @@ func (s *healthReporter) ReportReady(ctx context.Context) error {
 	return nil
 }
 
+func (s *healthReporter) collectWithin(ctx context.Context) (apiclient.MachineHealthcheck, error) {
+	collectContext, cancel := context.WithTimeout(ctx, control.ReportInterval)
+	defer cancel()
+	return s.collect(collectContext)
+}
+
 func (s *healthReporter) collect(ctx context.Context) (apiclient.MachineHealthcheck, error) {
 	machineInventory, err := s.inventory(ctx)
 	if err != nil {
@@ -99,7 +111,7 @@ func (s *healthReporter) collect(ctx context.Context) (apiclient.MachineHealthch
 	return readiness.BuildPayload(ctx, readiness.PayloadConfig{
 		State: apiclient.MachineReadinessStateReady, Version: s.version,
 		Runtime: s.runtime, Collector: s.collector, SSHHostPublicKey: s.sshHostPublicKey,
-		InventoryDigest: machineInventory.InventoryDigest,
+		InventoryDigest: machineInventory.InventoryDigest, Limits: s.limits,
 	})
 }
 
@@ -110,6 +122,10 @@ func reportReadiness(
 	state apiclient.MachineReadinessState,
 	reason string,
 ) error {
-	response, err := client.MachineHealthcheckWithResponse(ctx, readiness.Healthcheck(version, state, reason))
+	limits, err := readiness.ContractLimits()
+	if err != nil {
+		return fmt.Errorf("resolve machine readiness limits: %w", err)
+	}
+	response, err := client.MachineHealthcheckWithResponse(ctx, readiness.Healthcheck(version, state, reason, limits))
 	return apierror.CheckResponse(readinessOperation, response, err)
 }

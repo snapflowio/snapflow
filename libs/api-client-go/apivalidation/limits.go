@@ -17,10 +17,13 @@ package apivalidation
 import (
 	"fmt"
 	"math"
+	"sync"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
+
+var contract = sync.OnceValues(apiclient.GetSpec) //nolint:gochecknoglobals // the embedded contract is immutable, so one parse serves every limit lookup in the process
 
 func MaximumLength(component, property string) (int, error) {
 	field, err := contractProperty(component, property)
@@ -45,7 +48,7 @@ func MaximumItems(component, property string) (int, error) {
 }
 
 func contractProperty(component, property string) (*openapi3.Schema, error) {
-	document, err := apiclient.GetSpec()
+	document, err := contract()
 	if err != nil {
 		return nil, fmt.Errorf("load the embedded API contract: %w", err)
 	}
