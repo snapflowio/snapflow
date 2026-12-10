@@ -29,6 +29,7 @@ overrides:
   'minimatch@>=11.0.0 <11.0.8': ^11.0.8
   'dompurify@<3.5.0': ^3.5.0
   'protobufjs@>=7.0.0 <7.6.6': ^7.6.6
+  'css-what@>=2.0.0 <8.1.0': ^8.1.0
 
 auditConfig:
   ignoreGhsas:

@@ -20,12 +20,12 @@ import (
 )
 
 const (
-	rootUserName = "root"
-	rootHome     = "/root"
-	fallbackHome = "/"
-	passwdPath   = "/etc/passwd"
-	groupPath    = "/etc/group"
-	userSpecSep  = ":"
+	rootUserName     = "root"
+	rootHome         = "/root"
+	fallbackHome     = "/"
+	userDatabasePath = "/etc/passwd"
+	groupPath        = "/etc/group"
+	userSpecSep      = ":"
 )
 
 func identityEnvironment() []string {
@@ -60,7 +60,7 @@ func LookupUser(spec string) (User, error) {
 	resolved, err := user.GetExecUserPath(
 		spec,
 		&user.ExecUser{Uid: 0, Gid: 0, Home: rootHome},
-		passwdPath,
+		userDatabasePath,
 		groupPath,
 	)
 	if err != nil {
@@ -82,7 +82,7 @@ func LookupUser(spec string) (User, error) {
 	if home == "" {
 		home = fallbackHome
 	}
-	name, shell := passwdAccount(spec, resolved.Uid)
+	name, shell := userDatabaseAccount(spec, resolved.Uid)
 	return User{
 		Name:   name,
 		UID:    uint32(resolved.Uid),
@@ -93,9 +93,9 @@ func LookupUser(spec string) (User, error) {
 	}, nil
 }
 
-func passwdAccount(spec string, uid int) (string, string) {
+func userDatabaseAccount(spec string, uid int) (string, string) {
 	name, _, _ := strings.Cut(spec, userSpecSep)
-	users, err := user.ParsePasswdFileFilter(passwdPath, func(entry user.User) bool {
+	users, err := user.ParsePasswdFileFilter(userDatabasePath, func(entry user.User) bool {
 		return entry.Uid == uid
 	})
 	if err != nil || len(users) == 0 {

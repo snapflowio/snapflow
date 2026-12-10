@@ -42,18 +42,18 @@ const (
 var accountNamePattern = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
 
 type accountFiles struct {
-	passwd string
-	group  string
-	home   string
-	chown  func(path string, uid, gid int) error
+	users string
+	group string
+	home  string
+	chown func(path string, uid, gid int) error
 }
 
 func systemAccountFiles() accountFiles {
 	return accountFiles{
-		passwd: "/etc/passwd",
-		group:  "/etc/group",
-		home:   homeRoot,
-		chown:  os.Chown,
+		users: "/etc/passwd",
+		group: "/etc/group",
+		home:  homeRoot,
+		chown: os.Chown,
 	}
 }
 
@@ -61,9 +61,9 @@ func ensureWorkloadUser(name string, files accountFiles) error {
 	if !accountNamePattern.MatchString(name) {
 		return nil
 	}
-	users, err := user.ParsePasswdFile(files.passwd)
+	users, err := user.ParsePasswdFile(files.users)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("read %s: %w", files.passwd, err)
+		return fmt.Errorf("read %s: %w", files.users, err)
 	}
 	for _, account := range users {
 		if account.Name == name {
@@ -93,15 +93,15 @@ func ensureWorkloadUser(name string, files accountFiles) error {
 }
 
 func writeAccount(files accountFiles, name string, uid, gid int, newGroup bool, home string) error {
-	written := []string{files.passwd}
+	written := []string{files.users}
 	if newGroup {
 		if err := appendAccountLine(files.group, fmt.Sprintf("%s:x:%d:", name, gid)); err != nil {
 			return err
 		}
 		written = append(written, files.group)
 	}
-	passwdLine := fmt.Sprintf("%s:x:%d:%d::%s:%s", name, uid, gid, home, loginShell())
-	if err := appendAccountLine(files.passwd, passwdLine); err != nil {
+	userLine := fmt.Sprintf("%s:x:%d:%d::%s:%s", name, uid, gid, home, loginShell())
+	if err := appendAccountLine(files.users, userLine); err != nil {
 		return err
 	}
 	if err := fileio.SyncPaths(written...); err != nil {
