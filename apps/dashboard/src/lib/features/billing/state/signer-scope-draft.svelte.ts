@@ -15,7 +15,7 @@ import {
 import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { type Address, getAddress } from 'viem';
 import { parseWholeNumber } from '#lib/utils/format.ts';
-import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
+import { formatMicroUsdAmount, usdcInputUnits } from '#lib/utils/usd.ts';
 
 const MINIMUM_DAYS = 1;
 const MAXIMUM_DAYS = Math.floor(Number(MAX_SIGNER_LIFETIME) / SECONDS_PER_DAY);
@@ -38,11 +38,6 @@ function suggestedDays(expiry: string, chainNow: string): number {
 	);
 }
 
-export function microUsdInput(value: string): bigint | null {
-	const microUsd = usdInputToMicroUsd(value);
-	return microUsd === null ? null : BigInt(microUsd);
-}
-
 export class SignerScopeDraft {
 	readonly #suggested: () => SuggestedScope;
 	readonly #chainNow: () => string;
@@ -61,8 +56,8 @@ export class SignerScopeDraft {
 	}
 
 	readonly error = $derived.by(() => {
-		if (microUsdInput(this.hourlyCap) === null) return INVALID_HOURLY_CAP;
-		if (microUsdInput(this.spendCap) === null) return INVALID_SPEND_CAP;
+		if (usdcInputUnits(this.hourlyCap) === null) return INVALID_HOURLY_CAP;
+		if (usdcInputUnits(this.spendCap) === null) return INVALID_SPEND_CAP;
 		return validDays(this.days) === null ? INVALID_DAYS : null;
 	});
 
@@ -74,8 +69,8 @@ export class SignerScopeDraft {
 	};
 
 	scope(): SignerScope | null {
-		const hourlyCap = microUsdInput(this.hourlyCap);
-		const spendCap = microUsdInput(this.spendCap);
+		const hourlyCap = usdcInputUnits(this.hourlyCap);
+		const spendCap = usdcInputUnits(this.spendCap);
 		const days = validDays(this.days);
 		if (hourlyCap === null || spendCap === null || days === null) return null;
 		return {

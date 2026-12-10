@@ -10,6 +10,7 @@ package fs
 import (
 	"errors"
 	"fmt"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -56,8 +57,7 @@ func DownloadFile(c *echo.Context) (returnErr error) {
 	header := c.Response().Header()
 	header.Set(echo.HeaderContentType, echo.MIMEOctetStream)
 	filename := filepath.Base(absPath)
-	header.Set(echo.HeaderContentDisposition, fmt.Sprintf(`attachment; filename="%s"; filename*=utf-8''%s`,
-		toLatin1(filename), encodeRFC5987(filename)))
+	header.Set(echo.HeaderContentDisposition, mime.FormatMediaType("attachment", map[string]string{"filename": filename}))
 	header.Set(echo.HeaderCacheControl, "must-revalidate")
 
 	http.ServeContent(c.Response(), c.Request(), filename, fileInfo.ModTime(), file)

@@ -7,12 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { organizationNameSchema } from '@snapflow/schemas/auth/constants/identity.constants';
 import type * as z from 'zod';
 import type { OrganizationIdentityValues } from '#lib/api/organizations/settings.ts';
-import {
-	organizationNameSchema,
-	organizationSlugSchema,
-} from '#lib/features/organizations/lib/organization-slug.ts';
+import { organizationSlugSchema } from '#lib/features/organizations/lib/organization-slug.ts';
 
 const EMPTY_IDENTITY: OrganizationIdentityValues = { name: '', slug: '' };
 

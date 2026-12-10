@@ -25,6 +25,7 @@ import {
 	hasDailySpend,
 } from '#lib/features/billing/lib/daily-spend.ts';
 import { escrowDepositedMicroUsd } from '#lib/features/billing/lib/escrow-balance.ts';
+import { PendingWithdrawalState } from '#lib/features/billing/lib/pending-escrow.ts';
 import { getBillingActions } from '#lib/features/billing/state/billing-actions.svelte.ts';
 import { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import { BillingDialogs } from '#lib/features/billing/state/funding-dialog-request.svelte.ts';
@@ -57,6 +58,13 @@ const showsChart = $derived(
 );
 const pendingDeposits = $derived(
 	funding.pending.rows.some((row) => row.kind === 'deposit')
+);
+const withdrawalRequesting = $derived(
+	funding.pending.rows.some(
+		(row) =>
+			row.kind === 'withdrawal' &&
+			row.state === PendingWithdrawalState.Requesting
+	)
 );
 const escrowHeld = $derived(
 	funding.account.data
@@ -188,6 +196,7 @@ function setSignerLimitOpen(open: boolean): void {
 			}
 			account={funding.account.data}
 			source={funding.source}
+			requesting={withdrawalRequesting}
 		/>
 	{/if}
 	<PaymentWalletModal

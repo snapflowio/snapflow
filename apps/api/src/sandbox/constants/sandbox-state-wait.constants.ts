@@ -8,3 +8,7 @@
  */
 
 export const SANDBOX_STATE_WAKE_TOPIC = 'sandbox-state';
+
+export const SANDBOX_START_WAIT_JOB = 'settle-sandbox-start-waits';
+
+export const START_WAIT_BATCH_SIZE = 100;

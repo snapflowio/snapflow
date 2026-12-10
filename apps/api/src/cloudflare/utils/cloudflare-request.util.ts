@@ -8,6 +8,7 @@
  */
 
 import { AuthenticationError, PermissionDeniedError } from 'cloudflare';
+import { scopedAbortSignal } from '../../common/utils/concurrency/abort-scope.util';
 import { ingressUnavailable } from './ingress-unavailable.util';
 
 export const CLOUDFLARE_TOKEN_VARIABLE = 'SNAPFLOW_CLOUDFLARE_API_TOKEN';
@@ -25,11 +26,11 @@ export type CloudflarePermission =
 export async function cloudflareRequest<Result>(
 	permission: CloudflarePermission,
 	action: string,
-	request: () => Promise<Result>,
+	request: (signal: AbortSignal | undefined) => Promise<Result>,
 	zone = "the platform domain's zone"
 ): Promise<Result> {
 	try {
-		return await request();
+		return await request(scopedAbortSignal());
 	} catch (error) {
 		if (error instanceof AuthenticationError) {
 			throw ingressUnavailable(

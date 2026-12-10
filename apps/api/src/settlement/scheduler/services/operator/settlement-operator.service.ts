@@ -10,6 +10,7 @@
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { scopedAbortSignal } from '../../../../common/utils/concurrency/abort-scope.util';
 import { RedisLockProvider } from '../../../../infra/redis/providers/redis-lock.provider';
 import { SETTLEMENT_OPERATOR } from '../../../constants/host-settlement.constants';
 import { MemberWalletRevocationService } from '../../../services/wallets/member-wallet-revocation.service';
@@ -79,6 +80,7 @@ export class SettlementOperatorService {
 			['settle platform channels', () => this.platformSettlement.settleDue()],
 		];
 		for (const [name, step] of steps) {
+			if (scopedAbortSignal()?.aborted) return;
 			try {
 				await step();
 			} catch (error) {

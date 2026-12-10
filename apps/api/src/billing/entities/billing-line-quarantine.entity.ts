@@ -15,6 +15,7 @@ import {
 	Property,
 } from '@mikro-orm/decorators/legacy';
 import { computedRevisionColumn } from '../../infra/database/utils/entity-columns.util';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { BILLING_COLUMN_LENGTH } from '../constants/billing.constants';
 import {
 	BILLING_AUDIT_LIMITS,
@@ -25,12 +26,8 @@ import {
 } from '../constants/billing-audit.constants';
 import { BillingLineItem } from './billing-line-item.entity';
 
-const failureCodes = Object.values(BillingAuditFailure)
-	.map((value) => `'${value}'`)
-	.join(', ');
-const faultDomains = Object.values(BillingAuditFaultDomain)
-	.map((value) => `'${value}'`)
-	.join(', ');
+const failureCodes = sqlValueList(BillingAuditFailure);
+const faultDomains = sqlValueList(BillingAuditFaultDomain);
 
 @Entity({ tableName: 'billing_line_quarantine' })
 @Index({

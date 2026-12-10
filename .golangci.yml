@@ -628,6 +628,7 @@ linters:
             - "**/libs/computer-use/**"
           allow:
             - "github.com/snapflowio/microvm-go/guest$"
+            - "github.com/snapflowio/tunnel-go/reconnect$"
           deny:
             - *lib-microvm
             - *lib-tunnel

@@ -10,7 +10,7 @@
 import { Injectable } from '@nestjs/common';
 import { CronExpression } from '@nestjs/schedule';
 import { ScheduledJob } from '../../../common/decorators/scheduled-job.decorator';
-import { SANDBOX_PRICE_JOB } from '../../constants/sandbox-placement.constants';
+import { SANDBOX_START_WAIT_JOB } from '../../constants/sandbox-state-wait.constants';
 import { SandboxStartWaitManager } from '../../managers/sandbox-start-wait.manager';
 
 @Injectable()
@@ -18,7 +18,7 @@ export class SandboxStartWaitJob {
 	constructor(private readonly startWaitManager: SandboxStartWaitManager) {}
 
 	@ScheduledJob(CronExpression.EVERY_MINUTE, {
-		name: SANDBOX_PRICE_JOB.START_WAIT,
+		name: SANDBOX_START_WAIT_JOB,
 	})
 	settleStartWaits(): Promise<void> {
 		return this.startWaitManager.settleStartWaits();

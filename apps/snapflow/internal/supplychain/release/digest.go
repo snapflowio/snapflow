@@ -9,7 +9,6 @@ package release
 
 import (
 	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -43,5 +42,5 @@ func fileDigest(filePath string, size int64) (identity string, resultErr error) 
 	if written != size {
 		return "", errFileChanged
 	}
-	return digestPrefix + hex.EncodeToString(hash.Sum(nil)), nil
+	return digest.NewDigestFromBytes(digest.SHA256, hash.Sum(nil)).String(), nil
 }

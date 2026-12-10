@@ -63,11 +63,3 @@ func registerPayout(
 	}
 	return registration, nil
 }
-
-func machineDraining(ctx context.Context, client *control.Client) (bool, error) {
-	machine, err := client.AuthenticatedMachine(ctx)
-	if err != nil {
-		return false, err
-	}
-	return machine.Draining || machine.State == apiclient.MachineStateDraining, nil
-}

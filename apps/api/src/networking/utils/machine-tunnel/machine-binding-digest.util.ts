@@ -7,8 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import type { MachineTunnelTargetDto } from '../../dto/machine-tunnel-plan.dto';
 import { sortByBackendId } from '../exposure/backend-order.util';
 
@@ -39,7 +38,7 @@ export function machineBindingDigest(
 		machineSessionGeneration,
 		revision,
 	};
-	return digest(document);
+	return canonicalJsonDigest(document);
 }
 
 export function machineTargetPlanDigest(
@@ -70,9 +69,5 @@ export function machineTargetPlanDigest(
 			targetPort: target.targetPort,
 		})),
 	};
-	return digest(document);
-}
-
-function digest(document: object): string {
-	return createHash('sha256').update(canonicalJson(document)).digest('hex');
+	return canonicalJsonDigest(document);
 }

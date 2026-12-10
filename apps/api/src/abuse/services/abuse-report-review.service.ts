@@ -36,6 +36,7 @@ import { AbuseEvidence } from '../entities/abuse-evidence.entity';
 import { AbuseReport } from '../entities/abuse-report.entity';
 import { AbuseCaseAction } from '../enums/abuse-case-action.enum';
 import { AbuseReportStatus } from '../enums/abuse-report-status.enum';
+import { evidenceIdsWithPayload } from '../utils/abuse-evidence.util';
 import {
 	ReporterEmailStage,
 	reporterDecisionCopy,
@@ -96,7 +97,11 @@ export class AbuseReportReviewService {
 			manager.find(
 				AbuseEvidence,
 				{ abuseCaseId: report.abuseCaseId },
-				{ orderBy: { createdAt: QueryOrder.ASC } }
+				{
+					fields: ['id', 'kind', 'restricted', 'retainUntil', 'createdAt'],
+					orderBy: { createdAt: QueryOrder.ASC },
+					disableIdentityMap: true,
+				}
 			),
 			manager.find(
 				AbuseCaseActionRecord,
@@ -104,11 +109,20 @@ export class AbuseReportReviewService {
 				{ orderBy: { createdAt: QueryOrder.ASC } }
 			),
 		]);
+		const payloads = new Map(
+			(
+				await manager.find(
+					AbuseEvidence,
+					{ id: { $in: evidenceIdsWithPayload(evidence) } },
+					{ fields: ['id', 'payload'], disableIdentityMap: true }
+				)
+			).map(({ id, payload }) => [id, payload])
+		);
 		return {
 			report: toAbuseReportDto(report, restrictedAccess),
 			abuseCase: abuseCase ? toAbuseCaseDto(abuseCase) : null,
 			evidence: evidence.map((item) =>
-				toAbuseEvidenceDto(item, restrictedAccess)
+				toAbuseEvidenceDto(item, payloads.get(item.id), restrictedAccess)
 			),
 			actions: actions.map(toAbuseCaseActionRecordDto),
 		};

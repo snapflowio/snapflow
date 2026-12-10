@@ -95,9 +95,12 @@ export class HostSettlementOutcomeService {
 		hostSettlementId: string,
 		reason: string
 	): Promise<void> {
-		const settlement = await manager.findOneOrFail(HostSettlement, {
-			id: hostSettlementId,
-		});
+		const settlement = await manager.findOne(
+			HostSettlement,
+			{ id: hostSettlementId, status: HostSettlementStatus.QUEUED },
+			{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
+		if (!settlement) return;
 		await this.conclude(manager, settlement, {
 			status: HostSettlementStatus.FAILED,
 			error: reason,

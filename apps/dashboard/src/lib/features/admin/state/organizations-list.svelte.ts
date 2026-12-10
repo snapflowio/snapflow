@@ -20,10 +20,7 @@ import {
 	adminFilter,
 	adminFilterOptions,
 } from '#lib/features/admin/lib/admin-filters.ts';
-import {
-	ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
-	adminServerSort,
-} from '#lib/features/admin/lib/admin-list.ts';
+import { adminServerSort } from '#lib/features/admin/lib/admin-list.ts';
 import {
 	ORGANIZATION_FILTER_KEYS,
 	ORGANIZATION_SORT_FIELDS,
@@ -44,7 +41,6 @@ export class OrganizationsList {
 	readonly controls = new AdminListControls(this.#params, {
 		sortOptions: ORGANIZATION_SORT_OPTIONS,
 		filterKeys: ORGANIZATION_FILTER_KEYS,
-		searchWait: ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
 		filterFields: () => [
 			adminFilter({
 				id: 'type',

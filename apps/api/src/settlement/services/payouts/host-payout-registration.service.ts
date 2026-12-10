@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
@@ -181,9 +182,12 @@ export class HostPayoutRegistrationService {
 		registrationId: string,
 		reason: string
 	): Promise<void> {
-		const registration = await manager.findOneOrFail(HostPayoutRegistration, {
-			id: registrationId,
-		});
+		const registration = await manager.findOne(
+			HostPayoutRegistration,
+			{ id: registrationId, status: HostPayoutRegistrationStatus.QUEUED },
+			{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
+		if (!registration) return;
 		await this.conclude(manager, registration, {
 			status: HostPayoutRegistrationStatus.FAILED,
 			error: reason,

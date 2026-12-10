@@ -25,7 +25,6 @@ import (
 )
 
 const (
-	pollRetryDelay       = 5 * time.Second
 	minimumIdlePollDelay = time.Second
 	pollOperation        = "poll jobs"
 	pollLimit            = 10
@@ -49,6 +48,7 @@ func (s *Poller) Run(ctx context.Context) error {
 	var workers sync.WaitGroup
 	defer workers.Wait()
 	slots := semaphore.NewWeighted(pollLimit)
+	failures := reconnect.DefaultBackoff()
 	dispatch := func(job polledJob) {
 		workers.Go(func() {
 			defer slots.Release(1)
@@ -66,7 +66,7 @@ func (s *Poller) Run(ctx context.Context) error {
 		for free < pollLimit && slots.TryAcquire(1) {
 			free++
 		}
-		jobs, next, err := s.pollOnce(ctx, free)
+		jobs, next, err := s.pollOnce(ctx, free, &failures)
 		jobs = jobs[:min(len(jobs), free)]
 		for _, job := range jobs {
 			dispatch(job)
@@ -78,18 +78,19 @@ func (s *Poller) Run(ctx context.Context) error {
 	}
 }
 
-func (s *Poller) pollOnce(ctx context.Context, limit int) ([]polledJob, bool, error) {
+func (s *Poller) pollOnce(ctx context.Context, limit int, failures *reconnect.Backoff) ([]polledJob, bool, error) {
 	pollStartedAt := time.Now()
 	jobs, err := s.pollJobs(ctx, limit)
 	switch {
 	case err == nil:
+		failures.Reset()
 	case ctx.Err() != nil:
 		return nil, false, nil
 	case errors.Is(err, control.ErrMachineRemoved):
 		return nil, false, err
 	default:
 		s.log.ErrorContext(ctx, "Failed to poll jobs", "error", err)
-		return nil, reconnect.Wait(ctx, pollRetryDelay), nil
+		return nil, reconnect.Wait(ctx, failures.Next()), nil
 	}
 	if len(jobs) > 0 {
 		s.log.DebugContext(ctx, "Received jobs", "count", len(jobs))

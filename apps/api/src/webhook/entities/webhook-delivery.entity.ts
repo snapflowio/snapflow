@@ -16,17 +16,14 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { WebhookAttemptTrigger } from '../enums/webhook-attempt-trigger.enum';
 import { WebhookDeliveryStatus } from '../enums/webhook-delivery-status.enum';
 import { WebhookEndpoint } from './webhook-endpoint.entity';
 import { WebhookMessage } from './webhook-message.entity';
 
-const deliveryStatuses = Object.values(WebhookDeliveryStatus)
-	.map((status) => `'${status}'`)
-	.join(', ');
-const attemptTriggers = Object.values(WebhookAttemptTrigger)
-	.map((trigger) => `'${trigger}'`)
-	.join(', ');
+const deliveryStatuses = sqlValueList(WebhookDeliveryStatus);
+const attemptTriggers = sqlValueList(WebhookAttemptTrigger);
 
 @Entity({ tableName: 'webhook_delivery' })
 @Unique({

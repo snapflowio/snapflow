@@ -38,3 +38,22 @@ export async function machinesSharingFingerprints(
 	);
 	return rows.map((row) => row.machineId);
 }
+
+export async function machinesSharingStoredFingerprints(
+	manager: EntityManager,
+	machineId: string
+): Promise<string[]> {
+	const rows = await manager.execute<{ machineId: string }[]>(
+		`SELECT DISTINCT other."machineId" AS "machineId"
+		   FROM "machine_fingerprint_component" own
+		   JOIN "machine_fingerprint_component" other
+		     ON other.kind = own.kind
+		    AND other."valueDigest" = own."valueDigest"
+		    AND other."machineId" <> own."machineId"
+		   JOIN "machine" machine ON machine.id = other."machineId"
+		  WHERE own."machineId" = ?
+		    AND machine.state <> ?`,
+		[machineId, MachineState.DECOMMISSIONED]
+	);
+	return rows.map((row) => row.machineId);
+}

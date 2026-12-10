@@ -252,6 +252,7 @@ export class CustomDomainService {
 				domain.desiredGeneration += 1;
 				domain.deletionRequestedAt = await databaseNow(manager);
 				domain.lastError = null;
+				domain.lastSynchronizedAt = null;
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);

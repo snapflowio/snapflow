@@ -158,7 +158,8 @@ export class DeadlineClaimService {
 			if (!isDefinitiveRevert(error)) throw error;
 			await this.alerts.raise(
 				SettlementAlertKind.DEADLINE_CLAIM_FAILED,
-				`Claiming ${batch.length} host channels whose deadline comes before ${cutoff.toISOString()} failed; retrying on the next run: ${contractRevertReason(error)}`
+				`Claiming ${batch.length} host channels whose deadline comes before ${cutoff.toISOString()} failed; retrying on the next run: ${contractRevertReason(error)}`,
+				batch[0]?.paymentChannelId
 			);
 			return;
 		}

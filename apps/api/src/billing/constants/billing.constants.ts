@@ -23,6 +23,11 @@ export const BillingEvidenceStatus = {
 export type BillingEvidenceStatus =
 	(typeof BillingEvidenceStatus)[keyof typeof BillingEvidenceStatus];
 
+export const BILLING_EVIDENCE_HOLD_REALERT = {
+	HOURS: 24,
+	CLAIM_KEY: 'billing-evidence-hold-realert',
+} as const;
+
 export const BillingAdjustmentKind = {
 	CREDIT: 'credit',
 	DEBIT: 'debit',

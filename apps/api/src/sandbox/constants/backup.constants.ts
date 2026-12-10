@@ -43,9 +43,6 @@ export const MACHINE_BACKUP_LOCK_TTL_SECONDS = 10;
 export const MACHINE_BACKUP_LOCK_WAIT_MILLISECONDS =
 	10 * MILLISECONDS_PER_SECOND;
 
-export const BACKUP_PROGRESS_CURSOR_KEY = 'check-backup-progress-cursor';
-export const BACKUP_RETRY_CURSOR_KEY = 'retry-errored-backups-cursor';
-
 export const BackupJobName = {
 	CHECK_PENDING: 'check-backup-states',
 	CHECK_IN_PROGRESS: 'check-backup-states-in-progress',
@@ -53,6 +50,7 @@ export const BackupJobName = {
 	SYNC_STOP_STATE: 'sync-stop-state-create-backups',
 	CHECK_STALE: 'check-stale-in-progress-backups',
 	RETRY_ERRORED: 'retry-errored-backups',
+	DELETE_DESTROYED_REPOSITORIES: 'delete-destroyed-backup-repositories',
 } as const;
 
 export function sandboxBackupLockKey(sandboxId: string): string {

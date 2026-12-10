@@ -9,6 +9,4 @@ package workload
 
 import "errors"
 
-const OCIDigestPrefix = "sha256:"
-
 var ErrLocalSnapshotNotHeld = errors.New("the locally built snapshot is not held yet")

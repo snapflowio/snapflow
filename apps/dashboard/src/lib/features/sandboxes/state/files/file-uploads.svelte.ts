@@ -85,7 +85,7 @@ export class FileUploads {
 		const { client, queryClient } = this.#options();
 		let existing: readonly { name: string }[];
 		try {
-			existing = await queryClient.fetchQuery({
+			existing = await queryClient.query({
 				...directoryQueryOptions(client, parentPath),
 				staleTime: 0,
 			});

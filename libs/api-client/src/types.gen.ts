@@ -104,7 +104,7 @@ export type AbuseEvidence = {
     kind: AbuseEvidenceKind;
     restricted: boolean;
     /**
-     * The preserved record; null when it is restricted and the viewer lacks restricted-evidence access
+     * The preserved record; null when it is withheld from this viewer or superseded by a newer record of the same kind
      */
     payload: {
         [key: string]: unknown;
@@ -113,6 +113,10 @@ export type AbuseEvidence = {
      * The record is restricted and withheld from this viewer, who can see only that it exists
      */
     withheld: boolean;
+    /**
+     * A newer record of the same kind holds the current state, so this one is listed without its payload
+     */
+    superseded: boolean;
     retainUntil: string;
     createdAt: string;
 };
@@ -635,7 +639,6 @@ export const ApiErrorCode = {
     BillingAuthorizationRequired: 'billing_authorization_required',
     MachineExposureLimited: 'machine_exposure_limited',
     HostExposureLimited: 'host_exposure_limited',
-    BillingBudgetIfMatchRequired: 'billing_budget_if_match_required',
     BillingBudgetVersionConflict: 'billing_budget_version_conflict',
     OrganizationNotFound: 'organization_not_found',
     StatementMonthInvalid: 'statement_month_invalid',
@@ -771,6 +774,8 @@ export const ApiErrorCode = {
     OrganizationSuspended: 'ORGANIZATION_SUSPENDED',
     OrganizationBaseRoleRequired: 'ORGANIZATION_BASE_ROLE_REQUIRED',
     YouHaveReachedTheMaximumNumberOfOrganizations: 'YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS',
+    OrganizationNameInvalid: 'ORGANIZATION_NAME_INVALID',
+    OrganizationSlugInvalid: 'ORGANIZATION_SLUG_INVALID',
     OrganizationContextChanged: 'ORGANIZATION_CONTEXT_CHANGED',
     ApiKeyMetadataServerOnly: 'API_KEY_METADATA_SERVER_ONLY',
     MachineEnrollmentKeyUpdateUnsupported: 'MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED',
@@ -783,6 +788,8 @@ export const ApiErrorCode = {
     SignupClosed: 'SIGNUP_CLOSED',
     AccountPendingApproval: 'ACCOUNT_PENDING_APPROVAL',
     AccountNotApproved: 'ACCOUNT_NOT_APPROVED',
+    UserNameInvalid: 'USER_NAME_INVALID',
+    PasskeyNameInvalid: 'PASSKEY_NAME_INVALID',
     MachineRemoved: 'machine_removed',
     AdminMfaRequired: 'ADMIN_MFA_REQUIRED',
     AccountHasLiveResources: 'ACCOUNT_HAS_LIVE_RESOURCES',
@@ -5776,6 +5783,10 @@ export type MachineSettlementDocument = {
      */
     hostAddress: string | null;
     /**
+     * True while the machine drains; the agent then settles every channel instead of only the due ones
+     */
+    draining: boolean;
+    /**
      * The organization's sanctions-screened payout wallet: the only payout address the host key may register, and the one settlements require the escrow to pay
      */
     payoutWalletAddress: string | null;
@@ -10106,6 +10117,21 @@ export type AdminDecideAbuseReportResponses = {
 
 export type AdminDecideAbuseReportResponse = AdminDecideAbuseReportResponses[keyof AdminDecideAbuseReportResponses];
 
+export type ResolveHeldBillableUsageData = {
+    body?: never;
+    path: {
+        billableUsageId: string;
+    };
+    query?: never;
+    url: '/admin/billing/usage/{billableUsageId}/resolve-held';
+};
+
+export type ResolveHeldBillableUsageResponses = {
+    204: void;
+};
+
+export type ResolveHeldBillableUsageResponse = ResolveHeldBillableUsageResponses[keyof ResolveHeldBillableUsageResponses];
+
 export type AdminListPlatformRegistriesData = {
     body?: never;
     path?: never;
@@ -12373,6 +12399,13 @@ export type ReportMachineAbuseSignalsData = {
     path?: never;
     query?: never;
     url: '/machines/reports/abuse-signals';
+};
+
+export type ReportMachineAbuseSignalsErrors = {
+    /**
+     * Some sandboxes could not be recorded; keep the report and send it again
+     */
+    503: unknown;
 };
 
 export type ReportMachineAbuseSignalsResponses = {

@@ -38,7 +38,7 @@ interface AdminListValues {
 export interface AdminListParams {
 	readonly current: AdminListValues;
 	update(patch: Readonly<Record<string, unknown>>): Promise<void>;
-	text(key: typeof SEARCH_KEY, options?: { wait?: number }): SearchParamText;
+	text(key: typeof SEARCH_KEY): SearchParamText;
 }
 
 export interface AdminListControlsOptions {
@@ -46,7 +46,6 @@ export interface AdminListControlsOptions {
 	readonly filterKeys: readonly string[];
 	readonly clearedFilterValues?: Readonly<Record<string, string>>;
 	readonly filterFields?: () => readonly AdminFilterField[];
-	readonly searchWait?: number;
 }
 
 function clearedKeys(keys: readonly string[]): Record<string, undefined> {
@@ -78,10 +77,7 @@ export class AdminListControls {
 	constructor(params: AdminListParams, options: AdminListControlsOptions) {
 		this.#params = params;
 		this.#options = options;
-		this.search =
-			options.searchWait === undefined
-				? params.text(SEARCH_KEY)
-				: params.text(SEARCH_KEY, { wait: options.searchWait });
+		this.search = params.text(SEARCH_KEY);
 	}
 
 	searchConfig = (placeholder: string): ResourceSearchConfig => ({

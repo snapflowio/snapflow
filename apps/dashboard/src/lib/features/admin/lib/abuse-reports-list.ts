@@ -45,6 +45,9 @@ export const WITHHELD_LABEL = 'Withheld';
 export const WITHHELD_DESCRIPTION =
 	'Withheld. Only admins with restricted evidence access can read it.';
 
+export const SUPERSEDED_DESCRIPTION =
+	'Superseded by a later capture of the same kind; its payload is not loaded.';
+
 export const ABUSE_REPORT_CATEGORY_LABEL = {
 	[AbuseReportCategory.Phishing]: 'Phishing',
 	[AbuseReportCategory.Malware]: 'Malware',

@@ -7,10 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import {
+	canonicalJson,
+	canonicalJsonDigest,
+} from '../../../common/utils/canonical-json.util';
 import { BUILD_PROVENANCE } from '../../../config/constants/build-provenance.constants';
 import { BillingEvidenceBundle } from '../../entities/billing-evidence-bundle.entity';
 import {
@@ -58,5 +61,5 @@ export function billingEvidenceRoot(
 	payloadInput: BillingEvidenceBundlePayload
 ): string {
 	const payload = BillingEvidenceBundlePayloadSchema.parse(payloadInput);
-	return createHash('sha256').update(canonicalJson(payload)).digest('hex');
+	return canonicalJsonDigest(payload);
 }

@@ -13,5 +13,3 @@ export const TURNSTILE_SITEVERIFY = {
 	url: 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
 	timeoutMilliseconds: 10 * MILLISECONDS_PER_SECOND,
 } as const;
-
-export const ABUSE_REPORT_VERIFICATION_ACTION = 'abuse-report';

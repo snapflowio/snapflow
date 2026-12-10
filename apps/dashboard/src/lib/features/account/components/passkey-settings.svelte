@@ -8,21 +8,16 @@
 -->
 
 <script lang="ts" module>
+import {
+	PASSKEY_NAME_MAX_LENGTH,
+	passkeyNameSchema,
+} from '@snapflow/schemas/auth/constants/identity.constants';
 import * as z from 'zod';
 
-const PASSKEY_NAME_MAXIMUM_LENGTH = 100;
 const META_SEPARATOR = ' · ';
 const SYNCED_LABEL = 'Synced';
 const UNSUPPORTED_REASON = "This browser doesn't support passkeys";
-const passkeySchema = z.object({
-	name: z
-		.string()
-		.trim()
-		.max(
-			PASSKEY_NAME_MAXIMUM_LENGTH,
-			`Name must be ${PASSKEY_NAME_MAXIMUM_LENGTH} characters or fewer`
-		),
-});
+const passkeySchema = z.object({ name: passkeyNameSchema });
 
 interface PasskeyRow {
 	id: string;
@@ -232,7 +227,7 @@ async function deletePendingPasskey(): Promise<void> {
 					label="Name"
 					placeholder="MacBook Touch ID"
 					autocomplete="off"
-					maxlength={PASSKEY_NAME_MAXIMUM_LENGTH}
+					maxlength={PASSKEY_NAME_MAX_LENGTH}
 				/>
 			{/snippet}
 		</form.AppField>
@@ -265,7 +260,7 @@ async function deletePendingPasskey(): Promise<void> {
 			<ChipInput
 				id={renameId}
 				bind:value={renameDraft}
-				maxlength={PASSKEY_NAME_MAXIMUM_LENGTH}
+				maxlength={PASSKEY_NAME_MAX_LENGTH}
 				autocomplete="off"
 			/>
 		</ChipModalField>

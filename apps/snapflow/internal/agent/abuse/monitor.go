@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -38,6 +39,8 @@ const (
 	reportConnectionsOperation   = "report the machine's sandbox connection records"
 	abuseReportSchema            = "MachineAbuseReport"
 	abuseReportSandboxesProperty = "sandboxes"
+	sandboxAbuseSchema           = "MachineSandboxAbuse"
+	sandboxFindingsProperty      = "findings"
 	sandboxConnectionsSchema     = "MachineSandboxConnections"
 	connectionFlowsProperty      = "flows"
 )
@@ -58,20 +61,25 @@ type abuseWindow struct {
 }
 
 type Monitor struct {
-	unsent      []abuseWindow
-	runtime     Runtime
-	local       LocalWorkloads
-	client      *control.Client
-	logger      *slog.Logger
-	histories   map[uuid.UUID]*history
-	connections *connectionLedger
-	outbox      *connectionQueue
-	primed      bool
-	reportLimit int
+	unsent       []abuseWindow
+	runtime      Runtime
+	local        LocalWorkloads
+	client       *control.Client
+	logger       *slog.Logger
+	histories    map[uuid.UUID]*history
+	connections  *connectionLedger
+	outbox       *connectionQueue
+	primed       bool
+	reportLimit  int
+	findingLimit int
 }
 
 func NewMonitor(runtime Runtime, local LocalWorkloads, client *control.Client) (*Monitor, error) {
 	reportLimit, err := apivalidation.MaximumItems(abuseReportSchema, abuseReportSandboxesProperty)
+	if err != nil {
+		return nil, err
+	}
+	findingLimit, err := apivalidation.MaximumItems(sandboxAbuseSchema, sandboxFindingsProperty)
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +89,7 @@ func NewMonitor(runtime Runtime, local LocalWorkloads, client *control.Client) (
 	}
 	logger := slog.Default()
 	return &Monitor{
-		runtime: runtime, local: local, client: client, logger: logger, reportLimit: reportLimit,
+		runtime: runtime, local: local, client: client, logger: logger, reportLimit: reportLimit, findingLimit: findingLimit,
 		histories: make(map[uuid.UUID]*history), connections: newConnectionLedger(time.Now(), flowLimit),
 		outbox: newConnectionQueue(logger),
 	}, nil
@@ -145,16 +153,84 @@ func (monitor *Monitor) flushFindings(ctx context.Context) error {
 	if len(monitor.unsent) == 0 {
 		return nil
 	}
-	report := apiclient.MachineAbuseReport{ObservedAt: monitor.unsent[0].observedAt, Sandboxes: []apiclient.MachineSandboxAbuse{}}
-	for _, window := range monitor.unsent {
-		report.Sandboxes = append(report.Sandboxes, window.sandboxes...)
+	chunks, oversized, err := control.ChunkByBudget(monitor.pendingFindings(), monitor.reportLimit)
+	if err != nil {
+		return fmt.Errorf("encode the sandbox abuse findings: %w", err)
 	}
-	report.Sandboxes = report.Sandboxes[max(0, len(report.Sandboxes)-monitor.reportLimit):]
-	err := reportAbuseSignals(ctx, monitor.client, report)
-	if err == nil || control.IsRefusal(err) {
-		monitor.unsent = nil
+	settled := make(map[uuid.UUID]bool)
+	for _, entry := range oversized {
+		monitor.logger.WarnContext(ctx, "Dropped sandbox abuse findings larger than one report allows",
+			"sandbox_id", entry.SandboxId, "budget", control.ReportBodyBudget)
+		settled[entry.SandboxId] = true
 	}
+	err = monitor.sendFindings(ctx, chunks, settled)
+	monitor.forget(settled)
 	return err
+}
+
+func (monitor *Monitor) sendFindings(
+	ctx context.Context,
+	chunks [][]apiclient.MachineSandboxAbuse,
+	settled map[uuid.UUID]bool,
+) error {
+	observedAt := monitor.unsent[0].observedAt
+	var refusals []error
+	for index, chunk := range chunks {
+		err := reportAbuseSignals(ctx, monitor.client, apiclient.MachineAbuseReport{ObservedAt: observedAt, Sandboxes: chunk})
+		if err != nil && !control.IsRefusal(err) {
+			for _, pending := range chunks[index:] {
+				markSettled(settled, pending, false)
+			}
+			return errors.Join(append(refusals, err)...)
+		}
+		if err != nil {
+			refusals = append(refusals, err)
+		}
+		markSettled(settled, chunk, true)
+	}
+	return errors.Join(refusals...)
+}
+
+func markSettled(settled map[uuid.UUID]bool, entries []apiclient.MachineSandboxAbuse, delivered bool) {
+	for _, entry := range entries {
+		if _, known := settled[entry.SandboxId]; !delivered || !known {
+			settled[entry.SandboxId] = delivered
+		}
+	}
+}
+
+func (monitor *Monitor) pendingFindings() []apiclient.MachineSandboxAbuse {
+	var order []uuid.UUID
+	merged := make(map[uuid.UUID][]apiclient.MachineAbuseFinding)
+	for _, window := range monitor.unsent {
+		for _, sandbox := range window.sandboxes {
+			if _, seen := merged[sandbox.SandboxId]; !seen {
+				order = append(order, sandbox.SandboxId)
+			}
+			merged[sandbox.SandboxId] = append(merged[sandbox.SandboxId], sandbox.Findings...)
+		}
+	}
+	entries := make([]apiclient.MachineSandboxAbuse, 0, len(order))
+	for _, sandboxID := range order {
+		for findings := range slices.Chunk(merged[sandboxID], monitor.findingLimit) {
+			entries = append(entries, apiclient.MachineSandboxAbuse{SandboxId: sandboxID, Findings: findings})
+		}
+	}
+	return entries
+}
+
+func (monitor *Monitor) forget(settled map[uuid.UUID]bool) {
+	kept := monitor.unsent[:0]
+	for _, window := range monitor.unsent {
+		window.sandboxes = slices.DeleteFunc(window.sandboxes, func(sandbox apiclient.MachineSandboxAbuse) bool {
+			return settled[sandbox.SandboxId]
+		})
+		if len(window.sandboxes) > 0 {
+			kept = append(kept, window)
+		}
+	}
+	clear(monitor.unsent[len(kept):])
+	monitor.unsent = kept
 }
 
 func (monitor *Monitor) sample(ctx context.Context, id string) (microvm.AbuseSample, error) {

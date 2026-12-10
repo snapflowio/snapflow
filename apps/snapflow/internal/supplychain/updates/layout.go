@@ -7,15 +7,9 @@
 
 package updates
 
-import (
-	"encoding/hex"
-	"slices"
-)
+import "slices"
 
-const (
-	releaseOS          = "linux"
-	sha256DigestPrefix = "sha256:"
-)
+const releaseOS = "linux"
 
 func architectures() []string {
 	return []string{"amd64", "arm64"}
@@ -23,8 +17,4 @@ func architectures() []string {
 
 func supportedArchitecture(architecture string) bool {
 	return slices.Contains(architectures(), architecture)
-}
-
-func sha256Digest(sum []byte) string {
-	return sha256DigestPrefix + hex.EncodeToString(sum)
 }

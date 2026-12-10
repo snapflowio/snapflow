@@ -60,3 +60,13 @@ export function isTransientPlatformError(error: unknown): boolean {
 		(shape, current) => hasNetworkCode(shape) || isServerFault(shape, current)
 	);
 }
+
+export function rejectTransient<T>(
+	settled: readonly PromiseSettledResult<T>[]
+): void {
+	const transient = settled.find(
+		(result): result is PromiseRejectedResult =>
+			result.status === 'rejected' && isTransientPlatformError(result.reason)
+	);
+	if (transient) throw transient.reason;
+}

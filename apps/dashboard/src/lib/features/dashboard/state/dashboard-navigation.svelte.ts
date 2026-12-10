@@ -254,12 +254,7 @@ const MODE_ROUTES: readonly ModeRoute[] = [
 ];
 
 export function routeMode(pathname: string): DashboardMode | null {
-	return (
-		MODE_ROUTES.filter((route) =>
-			isRoutePathActive(pathname, resolvePath(route.path))
-		).toSorted((left, right) => right.path.length - left.path.length)[0]
-			?.mode ?? null
-	);
+	return longestMatch(pathname, MODE_ROUTES)?.mode ?? null;
 }
 
 const EXACT_ACTIVE_PATHS: ReadonlySet<string> = new Set([
@@ -369,10 +364,13 @@ export const DASHBOARD_ITEM_ICONS = {
 
 function longestMatch<T extends { path: Path }>(
 	pathname: string,
-	entries: readonly T[]
+	entries: readonly T[],
+	exact: (path: Path) => boolean = () => false
 ): T | undefined {
 	return entries
-		.filter((entry) => isRoutePathActive(pathname, resolvePath(entry.path)))
+		.filter((entry) =>
+			isRoutePathActive(pathname, resolvePath(entry.path), exact(entry.path))
+		)
 		.toSorted((left, right) => right.path.length - left.path.length)[0];
 }
 
@@ -494,16 +492,13 @@ export class DashboardNavigation {
 	};
 
 	pageAt = (pathname: string): DashboardNavigationItemView | undefined =>
-		[...this.allPages, ...this.settings, ...this.admin]
-			.flatMap((group): readonly DashboardNavigationItemView[] => group.items)
-			.filter((item) =>
-				isRoutePathActive(
-					pathname,
-					resolvePath(item.path),
-					EXACT_ACTIVE_PATHS.has(item.path)
-				)
-			)
-			.toSorted((left, right) => right.path.length - left.path.length)[0];
+		longestMatch(
+			pathname,
+			[...this.allPages, ...this.settings, ...this.admin].flatMap(
+				(group): readonly DashboardNavigationItemView[] => group.items
+			),
+			(path) => EXACT_ACTIVE_PATHS.has(path)
+		);
 }
 
 export const [getDashboardNavigation, setDashboardNavigation] =

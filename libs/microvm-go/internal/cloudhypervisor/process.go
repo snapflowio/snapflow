@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net"
 	"os"
@@ -29,6 +28,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/guestlog"
 	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"golang.org/x/sys/unix"
@@ -160,21 +160,11 @@ func logVMMExit(logger *slog.Logger, name string, waitErr error) {
 }
 
 func WithLogTail(err error, path string) error {
-	file, readErr := os.Open(path)
-	if readErr != nil {
-		return err
-	}
-	defer file.Close()
-	info, readErr := file.Stat()
-	if readErr != nil {
-		return err
-	}
-	start := max(0, info.Size()-vmmLogTailBytes)
-	data, readErr := io.ReadAll(io.NewSectionReader(file, start, info.Size()-start))
+	data, readErr := guestlog.ReadTail(path, vmmLogTailBytes)
 	if readErr != nil || len(data) == 0 {
 		return err
 	}
-	return fmt.Errorf("%w; vmm.log: %s", err, string(data))
+	return fmt.Errorf("%w; vmm.log: %s", err, guestlog.Text(string(data), vmmLogTailBytes))
 }
 
 func IsSocketInUse(ctx context.Context, path string) bool {

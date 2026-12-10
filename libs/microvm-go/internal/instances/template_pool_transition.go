@@ -241,7 +241,7 @@ func (m *Manager) completeInterruptedPoolClaim(directoryID string, metadata inst
 }
 
 func (m *Manager) discardInterruptedPoolMember(ctx context.Context, metadata instancestore.Record) error {
-	if err := cloudhypervisor.Kill(m.logger, m.launcher.VM(vmSpec(metadata)).Process(ctx)); err != nil {
+	if err := cloudhypervisor.Kill(ctx, m.logger, m.launcher.VM(vmSpec(metadata)).Process(ctx)); err != nil {
 		return fmt.Errorf("stop template pool member VMM: %w", err)
 	}
 	return errors.Join(

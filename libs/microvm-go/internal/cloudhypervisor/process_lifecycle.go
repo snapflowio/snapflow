@@ -30,7 +30,6 @@ import (
 const TerminationGracePeriod = 2 * time.Second
 
 const (
-	processKillWait   = 2 * time.Second
 	pidRecordMode     = 0o600
 	minimumProcessPID = 2
 )
@@ -133,7 +132,7 @@ func ReadPID(path string) (Process, error) {
 	return record, nil
 }
 
-func Terminate(logger *slog.Logger, process Process, gracePeriod time.Duration) error {
+func Terminate(ctx context.Context, logger *slog.Logger, process Process, gracePeriod time.Duration) error {
 	if !process.Running() {
 		return nil
 	}
@@ -142,28 +141,33 @@ func Terminate(logger *slog.Logger, process Process, gracePeriod time.Duration) 
 		if !process.Running() {
 			return nil
 		}
-		return errors.Join(fmt.Errorf("inspect VMM process %d signal handlers: %w", process.PID, err), Kill(logger, process))
+		return errors.Join(fmt.Errorf("inspect VMM process %d signal handlers: %w", process.PID, err), Kill(ctx, logger, process))
 	}
 	if !handled {
-		return Kill(logger, process)
+		return Kill(ctx, logger, process)
 	}
 	if err := process.signal(syscall.SIGTERM); err != nil {
 		return fmt.Errorf("signal VMM process %d: %w", process.PID, err)
 	}
-	if !process.waitForExit(logger, gracePeriod) {
-		return Kill(logger, process)
+	graceCtx, cancel := context.WithTimeout(ctx, gracePeriod)
+	defer cancel()
+	if !process.waitForExit(graceCtx, logger) {
+		return Kill(ctx, logger, process)
 	}
 	return nil
 }
 
-func Kill(logger *slog.Logger, process Process) error {
+func Kill(ctx context.Context, logger *slog.Logger, process Process) error {
 	if !process.Running() {
 		return nil
 	}
 	if err := process.signal(syscall.SIGKILL); err != nil {
 		return fmt.Errorf("kill VMM process %d: %w", process.PID, err)
 	}
-	if !process.waitForExit(logger, processKillWait) {
+	if !process.waitForExit(ctx, logger) {
+		if cause := context.Cause(ctx); cause != nil {
+			return fmt.Errorf("VMM process %d is still running after SIGKILL: %w", process.PID, cause)
+		}
 		return fmt.Errorf("VMM process %d is still running after SIGKILL", process.PID)
 	}
 	return nil
@@ -179,16 +183,14 @@ func (process Process) signal(signal syscall.Signal) error {
 	return nil
 }
 
-func (process Process) waitForExit(logger *slog.Logger, timeout time.Duration) bool {
+func (process Process) waitForExit(ctx context.Context, logger *slog.Logger) bool {
 	if process.exited == nil {
-		return awaitProcessExit(logger, process, timeout)
+		return awaitProcessExit(ctx, logger, process)
 	}
-	deadline := time.NewTimer(timeout)
-	defer deadline.Stop()
 	select {
 	case <-process.exited:
 		return true
-	case <-deadline.C:
+	case <-ctx.Done():
 		return !process.Running()
 	}
 }

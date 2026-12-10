@@ -21,6 +21,7 @@ import {
 	BILLING_NUMERIC_SCALE,
 } from '../../billing/constants/billing.constants';
 import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Job } from '../../machine-job/entities/job.entity';
 import {
 	MACHINE_QUALIFICATION_LIMITS,
@@ -29,10 +30,6 @@ import {
 } from '../constants/machine-qualification.constants';
 import { Machine } from './machine.entity';
 import { MachineSession } from './machine-session.entity';
-
-const machineQualificationStates = Object.values(MACHINE_QUALIFICATION_STATE)
-	.map((state) => `'${state}'`)
-	.join(', ');
 
 @Entity({ tableName: 'machine_qualification_challenge' })
 @Index({
@@ -54,7 +51,7 @@ const machineQualificationStates = Object.values(MACHINE_QUALIFICATION_STATE)
 })
 @Check({
 	name: 'CHK_machine_qualification_challenge_state',
-	expression: `"state" in (${machineQualificationStates})`,
+	expression: `"state" in (${sqlValueList(MACHINE_QUALIFICATION_STATE)})`,
 })
 @Check({
 	name: 'CHK_machine_qualification_challenge_expiry',

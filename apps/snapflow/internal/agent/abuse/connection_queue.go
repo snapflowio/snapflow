@@ -10,11 +10,10 @@ package abuse
 import (
 	"context"
 	"log/slog"
-	"net/http"
+	"slices"
 	"sync"
 	"time"
 
-	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/reconnect"
@@ -69,7 +68,7 @@ func (queue *connectionQueue) enqueue(ctx context.Context, reports []apiclient.M
 	}
 	for len(queue.reports) > 0 && (queue.flows > maximumQueuedFlows || len(queue.reports) > maximumQueuedReports) {
 		dropped := queue.reports[0]
-		queue.reports = queue.reports[1:]
+		queue.reports = slices.Delete(queue.reports, 0, 1)
 		queue.flows -= dropped.flows
 		queue.markIncomplete(dropped.window)
 		queue.logger.WarnContext(ctx, "Dropped unsent connection records to bound the report queue",
@@ -109,7 +108,7 @@ func (queue *connectionQueue) settle(sent queuedReport, rejected bool) {
 	if len(queue.reports) == 0 || queue.reports[0].sequence != sent.sequence {
 		return
 	}
-	queue.reports = queue.reports[1:]
+	queue.reports = slices.Delete(queue.reports, 0, 1)
 	queue.flows -= sent.flows
 	if rejected {
 		queue.markIncomplete(sent.window)
@@ -146,7 +145,7 @@ func (queue *connectionQueue) flush(ctx context.Context, client *control.Client)
 		}
 		next.report.SentAt = time.Now().UTC()
 		err := reportConnections(ctx, client, next.report)
-		if err != nil && retryable(err) {
+		if err != nil && !control.IsRefusal(err) {
 			return queue.backoff.Next(), err
 		}
 		if err != nil {
@@ -154,12 +153,6 @@ func (queue *connectionQueue) flush(ctx context.Context, client *control.Client)
 		}
 		queue.settle(next, err != nil)
 	}
-}
-
-func retryable(err error) bool {
-	return !apierror.IsPermanent(err) ||
-		apierror.HasStatus(err, http.StatusUnauthorized) ||
-		apierror.HasStatus(err, http.StatusForbidden)
 }
 
 func reportFlows(report apiclient.MachineConnectionReport) int {

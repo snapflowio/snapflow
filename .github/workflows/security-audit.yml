@@ -26,6 +26,10 @@ concurrency:
   group: security-audit-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   govulncheck:
     name: Go dependencies

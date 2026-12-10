@@ -47,6 +47,18 @@ export class OrganizationPermission {
 	readonly isPending = $derived(
 		this.#activeMember.current.isPending || this.#customRoles.isLoading
 	);
+	readonly error = $derived(
+		(this.member === null ? this.#activeMember.current.error : null) ??
+			(this.#customRoles.isLoadingError ? this.#customRoles.error : null)
+	);
+	readonly isRetrying = $derived(
+		this.#activeMember.current.isRefetching || this.#customRoles.isFetching
+	);
+
+	retry = (): void => {
+		if (this.member === null) void this.#activeMember.current.refetch();
+		if (this.#customRoles.isLoadingError) void this.#customRoles.refetch();
+	};
 
 	can = (permission: OrganizationPermissionGrant): boolean =>
 		memberGrantsPermission(

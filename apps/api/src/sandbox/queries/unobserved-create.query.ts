@@ -26,5 +26,6 @@ WHERE sandbox.state = ?
 	AND observed."sandboxId" IS NULL
 	AND NOT EXISTS (SELECT 1 FROM sandbox_fork fork WHERE fork."childId" = sandbox.id)
 	AND (machine.state <> ? OR machine."sessionExpiresAt" IS NULL OR machine."sessionExpiresAt" <= ?)
-ORDER BY sandbox."updatedAt" ASC, sandbox.id ASC
+	AND (?::varchar IS NULL OR sandbox.id > ?)
+ORDER BY sandbox.id ASC
 LIMIT ?`;

@@ -27,15 +27,19 @@ import (
 )
 
 func (m *Manager) prepareGuestForSnapshot(ctx context.Context, metadata instancestore.Record) error {
+	instance := m.volumeInstance(metadata)
+	quiesceRoot := func(quiesceCtx context.Context, client *guestcontrol.Client) error {
+		_, err := m.volumes.RetryWhileWriteback(quiesceCtx, instance, func() error { return client.PrepareFork(quiesceCtx) })
+		return err
+	}
 	var quiesceVolumes vm.GuestVolumeHook
-	if mountPaths := volumes.WritableMountPaths(mountedVolumes(metadata.VolumeAttachments)); len(mountPaths) > 0 {
-		instance := m.volumeInstance(metadata)
+	if mountPaths := volumes.WritableMountPaths(instance.Attachments); len(mountPaths) > 0 {
 		quiesceVolumes = func(quiesceCtx context.Context, client *guestcontrol.Client) error {
-			_, err := m.volumes.FreezeUntilStalled(quiesceCtx, instance, client, mountPaths)
+			_, err := m.volumes.RetryWhileWriteback(quiesceCtx, instance, func() error { return client.FreezeVolumes(quiesceCtx, mountPaths) })
 			return err
 		}
 	}
-	return m.launcher.VM(vmSpec(metadata)).QuiesceForSnapshot(ctx, quiesceVolumes)
+	return m.launcher.VM(vmSpec(metadata)).QuiesceForSnapshot(ctx, quiesceRoot, quiesceVolumes)
 }
 
 func (m *Manager) resumeGuestAfterSnapshot(ctx context.Context, metadata instancestore.Record) error {

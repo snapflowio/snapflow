@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"math"
 	"net"
 	"sync"
@@ -42,6 +43,13 @@ const (
 	http2LocalAddress          = http2Address("local")
 	http2RemoteAddress         = http2Address("remote")
 	http2AddressNetwork        = "http2"
+	http2DatagramSendQueue     = 128
+)
+
+var (
+	ErrDatagramQueueFull      = errors.New("HTTP/2 tunnel datagram send queue is full")
+	errHTTP2DatagramFrameSize = errors.New("HTTP/2 datagram frame is too large")
+	errHTTP2CarrierStopped    = errors.New("HTTP/2 tunnel session is closed")
 )
 
 type http2StreamHeader struct {
@@ -57,7 +65,7 @@ type http2Carrier struct {
 	datagramOnce   sync.Once
 	datagram       Stream
 	datagramErr    error
-	datagramSend   sync.Mutex
+	datagramOut    chan []byte
 	closeOnce      sync.Once
 	closeErr       error
 	tls            tls.ConnectionState
@@ -140,7 +148,7 @@ func newHTTP2Carrier(
 	ctx, cancel := context.WithCancel(parent)
 	result := &http2Carrier{
 		mux: session, pipe: metered, sessionContext: ctx, cancel: cancel,
-		client: client, tls: tlsState,
+		client: client, tls: tlsState, datagramOut: make(chan []byte, http2DatagramSendQueue),
 	}
 	go func() {
 		select {
@@ -200,21 +208,47 @@ func (carrier *http2Carrier) acceptStream(ctx context.Context) (Stream, error) {
 }
 
 func (carrier *http2Carrier) sendDatagram(frame []byte) error {
-	stream, err := carrier.datagramStream()
-	if err != nil {
+	if len(frame) > math.MaxUint16 {
+		return errHTTP2DatagramFrameSize
+	}
+	if _, err := carrier.datagramStream(); err != nil {
 		return err
 	}
-	if len(frame) > math.MaxUint16 {
-		return errors.New("HTTP/2 datagram frame is too large")
+	if carrier.sessionContext.Err() != nil {
+		return errHTTP2CarrierStopped
 	}
+	select {
+	case carrier.datagramOut <- frame:
+		return nil
+	default:
+		return ErrDatagramQueueFull
+	}
+}
+
+func (carrier *http2Carrier) writeDatagrams(stream Stream) {
+	for {
+		select {
+		case <-carrier.sessionContext.Done():
+			return
+		case frame := <-carrier.datagramOut:
+			if err := writeDatagramFrame(stream, frame); err != nil {
+				slog.Debug("stop HTTP/2 tunnel datagram writer", "error", errors.Join(err, carrier.shutdown()))
+				return
+			}
+		}
+	}
+}
+
+func writeDatagramFrame(stream Stream, frame []byte) error {
 	var size [http2DatagramLengthBytes]byte
 	binary.BigEndian.PutUint16(size[:], uint16(len(frame)))
-	carrier.datagramSend.Lock()
-	defer carrier.datagramSend.Unlock()
 	if err := streamio.WriteAll(stream, size[:]); err != nil {
-		return err
+		return fmt.Errorf("write HTTP/2 datagram size: %w", err)
 	}
-	return streamio.WriteAll(stream, frame)
+	if err := streamio.WriteAll(stream, frame); err != nil {
+		return fmt.Errorf("write HTTP/2 datagram: %w", err)
+	}
+	return nil
 }
 
 func (carrier *http2Carrier) receiveDatagram(ctx context.Context) ([]byte, error) {
@@ -248,6 +282,9 @@ func (carrier *http2Carrier) datagramStream() (Stream, error) {
 			stream = nil
 		}
 		carrier.datagram, carrier.datagramErr = stream, err
+		if err == nil {
+			go carrier.writeDatagrams(stream)
+		}
 	})
 	return carrier.datagram, carrier.datagramErr
 }

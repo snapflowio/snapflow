@@ -16,6 +16,7 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
 import { ACTIVE_BACKEND_STATES } from '../constants/exposure.constants';
 import { NETWORKING_LIMITS } from '../constants/networking.constants';
@@ -29,9 +30,7 @@ import { Edge } from './edge.entity';
 import { Exposure } from './exposure.entity';
 import { MachineEdgeBinding } from './machine-edge-binding.entity';
 
-const activeBackendStates = ACTIVE_BACKEND_STATES.map(
-	(state) => `'${state}'`
-).join(', ');
+const activeBackendStates = sqlValueList(ACTIVE_BACKEND_STATES);
 
 @Entity({ tableName: 'sandbox_exposure_backend' })
 @Check({

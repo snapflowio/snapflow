@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/snapflowio/snapflow/internal/supplychain/release"
+	"github.com/opencontainers/go-digest"
 )
 
 const checksumSeparator = "  "
@@ -25,14 +25,13 @@ func parseChecksums(encoded []byte) (map[string]string, error) {
 	sums := map[string]string{}
 	for line := range strings.SplitSeq(text, "\n") {
 		encodedDigest, name, found := strings.Cut(line, checksumSeparator)
-		digest := sha256DigestPrefix + encodedDigest
-		if !found || !release.ValidSHA256(digest) || !validAssetName(name) {
+		if !found || digest.SHA256.Validate(encodedDigest) != nil || !validAssetName(name) {
 			return nil, fmt.Errorf("the signed checksums hold a malformed line %q", line)
 		}
 		if _, duplicate := sums[name]; duplicate {
 			return nil, fmt.Errorf("the signed checksums list %s twice", name)
 		}
-		sums[name] = digest
+		sums[name] = digest.NewDigestFromEncoded(digest.SHA256, encodedDigest).String()
 	}
 	return sums, nil
 }

@@ -7,19 +7,19 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
 import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { escrowDomain, MAX_BATCH_SIZE } from '@snapflow/contracts/escrow';
 import type { Address } from 'viem';
-import { canonicalJson } from '../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../common/utils/canonical-json.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { MicroUsd } from '../../common/values/micro-usd.value';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
-import type { Machine } from '../../machine/entities/machine.entity';
+import { Machine } from '../../machine/entities/machine.entity';
+import { MachineState } from '../../machine/enums/machine-state.enum';
 import {
 	HostNoticeKind,
 	NOTICE_COOLDOWN_SECONDS,
@@ -71,8 +71,6 @@ import { ChainClockService } from './escrow/chain-clock.service';
 import { RelayFeeQuoteService } from './relay/relay-fee-quote.service';
 import { HostSettlementChainService } from './settlements/host-settlement-chain.service';
 
-const DIGEST_ALGORITHM = 'sha256';
-const DIGEST_ENCODING = 'hex';
 const ZERO = '0';
 
 type StableDocument = Omit<
@@ -103,6 +101,11 @@ export class MachineSettlementService {
 		machine: Pick<Machine, 'id' | 'organizationId'>
 	): Promise<MachineSettlementDocumentDto> {
 		const manager = this.entityManager.fork();
+		const drain = await manager.findOneOrFail(
+			Machine,
+			{ id: machine.id },
+			{ fields: ['draining', 'state'] }
+		);
 		const escrow = configuredEscrow(this.config);
 		const settings = await this.settings.get();
 		const hostAddress = await currentHostKey(manager, machine.id);
@@ -137,6 +140,7 @@ export class MachineSettlementService {
 			voucherIntervalSeconds: settings.voucherIntervalSeconds,
 			voucherGraceIntervals: settings.voucherGraceIntervals,
 			hostAddress,
+			draining: drain.draining || drain.state === MachineState.DRAINING,
 			payoutWalletAddress,
 			payout: {
 				current: account?.payoutAddress ?? null,
@@ -184,9 +188,7 @@ export class MachineSettlementService {
 		if (document.payoutWalletAddress === null) {
 			await this.notifyPayoutWalletMissing(manager, machine, document.channels);
 		}
-		const digest = createHash(DIGEST_ALGORITHM)
-			.update(canonicalJson(document))
-			.digest(DIGEST_ENCODING);
+		const digest = canonicalJsonDigest(document);
 		const [quote, payoutNonce] = hostAddress
 			? await Promise.all([
 					this.quote(hostAddress),

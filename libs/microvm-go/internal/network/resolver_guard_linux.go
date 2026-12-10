@@ -56,19 +56,30 @@ type resolverStats struct {
 
 type resolvedAnswer func(instanceID string, request, response *dns.Msg) error
 
+type resolverStopped func(guard *resolverGuard)
+
 type resolverGuard struct {
 	logger    *slog.Logger
 	upstreams *upstreamResolvers
 	identify  func(netip.Addr) (string, bool)
 	resolved  resolvedAnswer
+	stopped   resolverStopped
 	inflight  chan struct{}
+	shutdown  chan struct{}
+	stopOnce  sync.Once
 
 	mu      sync.Mutex
 	stats   map[string]*resolverStats
 	servers []*dns.Server
 }
 
-func newResolverGuard(upstreams []string, identify func(netip.Addr) (string, bool), resolved resolvedAnswer, logger *slog.Logger) (*resolverGuard, error) {
+func newResolverGuard(
+	upstreams []string,
+	identify func(netip.Addr) (string, bool),
+	resolved resolvedAnswer,
+	stopped resolverStopped,
+	logger *slog.Logger,
+) (*resolverGuard, error) {
 	resolvers, err := newUpstreamResolvers(upstreams)
 	if err != nil {
 		return nil, err
@@ -78,7 +89,9 @@ func newResolverGuard(upstreams []string, identify func(netip.Addr) (string, boo
 		logger:    logger,
 		identify:  identify,
 		resolved:  resolved,
+		stopped:   stopped,
 		inflight:  make(chan struct{}, resolverGuardQueries),
+		shutdown:  make(chan struct{}),
 		stats:     make(map[string]*resolverStats),
 	}, nil
 }
@@ -99,13 +112,32 @@ func (guard *resolverGuard) start(ctx context.Context) error {
 		{Listener: netutil.LimitListener(listener, resolverGuardQueries), Handler: guard},
 	}
 	for _, server := range guard.servers {
-		go func() {
-			if err := server.ActivateAndServe(); err != nil {
-				guard.logger.Error("the sandbox DNS guard stopped", "error", err)
-			}
-		}()
+		go guard.serve(context.WithoutCancel(ctx), server)
 	}
 	return nil
+}
+
+func (guard *resolverGuard) serve(ctx context.Context, server *dns.Server) {
+	err := server.ActivateAndServe()
+	select {
+	case <-guard.shutdown:
+		return
+	default:
+	}
+	guard.logger.Error("the sandbox DNS guard stopped; network maintenance restarts it", "error", err)
+	guard.stop(ctx)
+	guard.stopped(guard)
+}
+
+func (guard *resolverGuard) stop(ctx context.Context) {
+	guard.stopOnce.Do(func() {
+		close(guard.shutdown)
+		for _, server := range guard.servers {
+			if err := server.ShutdownContext(ctx); err != nil {
+				guard.logger.Warn("could not shut down the sandbox DNS guard server", "error", err)
+			}
+		}
+	})
 }
 
 func (guard *resolverGuard) ServeDNS(writer dns.ResponseWriter, request *dns.Msg) {

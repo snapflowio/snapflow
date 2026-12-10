@@ -23,8 +23,10 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 
 	"github.com/moby/sys/user"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -40,18 +42,18 @@ const (
 var accountNamePattern = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
 
 type accountFiles struct {
-	passwd string
-	group  string
-	home   string
-	chown  func(path string, uid, gid int) error
+	users string
+	group string
+	home  string
+	chown func(path string, uid, gid int) error
 }
 
 func systemAccountFiles() accountFiles {
 	return accountFiles{
-		passwd: "/etc/passwd",
-		group:  "/etc/group",
-		home:   homeRoot,
-		chown:  os.Chown,
+		users: "/etc/passwd",
+		group: "/etc/group",
+		home:  homeRoot,
+		chown: os.Chown,
 	}
 }
 
@@ -59,9 +61,9 @@ func ensureWorkloadUser(name string, files accountFiles) error {
 	if !accountNamePattern.MatchString(name) {
 		return nil
 	}
-	users, err := user.ParsePasswdFile(files.passwd)
+	users, err := user.ParsePasswdFile(files.users)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("read %s: %w", files.passwd, err)
+		return fmt.Errorf("read %s: %w", files.users, err)
 	}
 	for _, account := range users {
 		if account.Name == name {
@@ -72,26 +74,54 @@ func ensureWorkloadUser(name string, files accountFiles) error {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("read %s: %w", files.group, err)
 	}
-	id, err := firstFreeID(users, groups)
+	uid, gid, newGroup, err := workloadIDs(name, users, groups)
 	if err != nil {
 		return err
 	}
 	home := filepath.Join(files.home, name)
-	if err := appendLine(files.group, fmt.Sprintf("%s:x:%d:", name, id)); err != nil {
-		return err
-	}
-	passwdLine := fmt.Sprintf("%s:x:%d:%d::%s:%s", name, id, id, home, loginShell())
-	if err := appendLine(files.passwd, passwdLine); err != nil {
+	if err := writeAccount(files, name, uid, gid, newGroup, home); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(home, homeMode); err != nil {
 		return fmt.Errorf("create home for %s: %w", name, err)
 	}
-	if err := files.chown(home, id, id); err != nil {
+	if err := files.chown(home, uid, gid); err != nil {
 		return fmt.Errorf("assign home of %s: %w", name, err)
 	}
-	Log("provisioned workload user %s uid=%d", name, id)
+	Log("provisioned workload user %s uid=%d gid=%d", name, uid, gid)
 	return nil
+}
+
+func writeAccount(files accountFiles, name string, uid, gid int, newGroup bool, home string) error {
+	written := []string{files.users}
+	if newGroup {
+		if err := appendAccountLine(files.group, fmt.Sprintf("%s:x:%d:", name, gid)); err != nil {
+			return err
+		}
+		written = append(written, files.group)
+	}
+	userLine := fmt.Sprintf("%s:x:%d:%d::%s:%s", name, uid, gid, home, loginShell())
+	if err := appendAccountLine(files.users, userLine); err != nil {
+		return err
+	}
+	if err := fileio.SyncPaths(written...); err != nil {
+		return fmt.Errorf("sync account files: %w", err)
+	}
+	return nil
+}
+
+func workloadIDs(name string, users []user.User, groups []user.Group) (int, int, bool, error) {
+	groupIndex := slices.IndexFunc(groups, func(group user.Group) bool { return group.Name == name })
+	if groupIndex < 0 {
+		id, err := firstFreeID(users, groups)
+		return id, id, true, err
+	}
+	gid := groups[groupIndex].Gid
+	if !slices.ContainsFunc(users, func(account user.User) bool { return account.Uid == gid }) {
+		return gid, gid, false, nil
+	}
+	uid, err := firstFreeID(users, groups)
+	return uid, gid, false, err
 }
 
 func firstFreeID(users []user.User, groups []user.Group) (int, error) {
@@ -117,25 +147,16 @@ func loginShell() string {
 	return posixShell
 }
 
-func appendLine(path, line string) (resultErr error) {
+func appendAccountLine(path, line string) error {
 	existing, err := os.ReadFile(path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("read %s: %w", path, err)
 	}
 	if len(existing) > 0 && existing[len(existing)-1] != '\n' {
-		line = "\n" + line
+		existing = append(existing, '\n')
 	}
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, accountFileMode)
-	if err != nil {
-		return fmt.Errorf("open %s: %w", path, err)
-	}
-	defer func() {
-		if closeErr := file.Close(); closeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close %s: %w", path, closeErr))
-		}
-	}()
-	if _, err := fmt.Fprintln(file, line); err != nil {
-		return fmt.Errorf("append to %s: %w", path, err)
+	if err := fileio.WriteAtomic(path, append(existing, line+"\n"...), accountFileMode); err != nil {
+		return fmt.Errorf("write %s: %w", path, err)
 	}
 	return nil
 }

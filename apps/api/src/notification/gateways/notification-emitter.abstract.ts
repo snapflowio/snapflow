@@ -23,7 +23,10 @@ import type { SnapshotDto } from '../../snapshot/dto/snapshot.dto';
 import { SnapshotState } from '../../snapshot/enums/snapshot-state.enum';
 import type { VolumeDto } from '../../volume/dto/volume.dto';
 import { VolumeState } from '../../volume/enums/volume-state.enum';
-import { NOTIFICATION_ROOM_PREFIXES } from '../constants/notification.constants';
+import {
+	NOTIFICATION_ROOM_PREFIXES,
+	REALTIME_TOPIC_RESOURCE,
+} from '../constants/notification.constants';
 
 export type NotificationCredential = Pick<
 	OrganizationAuthContext['credential'],
@@ -47,9 +50,14 @@ export function memberRoom(organizationId: string, userId: string): string {
 	return `${NOTIFICATION_ROOM_PREFIXES.MEMBER}:${organizationId}:${userId}`;
 }
 
+export function resourceRoom(organizationId: string, resource: string): string {
+	return `${NOTIFICATION_ROOM_PREFIXES.RESOURCE}:${organizationId}:${resource}`;
+}
+
 const ORGANIZATION_SCOPED_ROOM_PREFIXES = [
 	NOTIFICATION_ROOM_PREFIXES.ORGANIZATION,
 	NOTIFICATION_ROOM_PREFIXES.MEMBER,
+	NOTIFICATION_ROOM_PREFIXES.RESOURCE,
 ].map((prefix) => `${prefix}:`);
 
 export function isOrganizationScopedRoom(room: string): boolean {
@@ -252,6 +260,8 @@ export abstract class NotificationEmitter {
 		payload: unknown
 	): void {
 		if (!organizationId) return;
-		this.broadcast(organizationRoom(organizationId)).emit(event, payload);
+		this.broadcast(
+			resourceRoom(organizationId, REALTIME_TOPIC_RESOURCE[event])
+		).emit(event, payload);
 	}
 }

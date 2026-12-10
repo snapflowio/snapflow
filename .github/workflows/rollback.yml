@@ -15,6 +15,10 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   rollback:
     name: Deploy the release of ${{ inputs.commit }}

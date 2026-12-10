@@ -111,7 +111,11 @@ export class WebhookDeliveryService {
 				LockMode.PESSIMISTIC_WRITE
 			);
 			const now = await databaseNow(manager);
-			if (delivery.lockedUntil && delivery.lockedUntil > now) {
+			if (
+				delivery.lockId !== null &&
+				delivery.lockedUntil &&
+				delivery.lockedUntil > now
+			) {
 				throw new ConflictException({
 					code: WEBHOOK_PROBLEM_CODE.DELIVERY_IN_FLIGHT,
 					message: 'This delivery is being attempted right now',
@@ -121,6 +125,7 @@ export class WebhookDeliveryService {
 				status: WebhookDeliveryStatus.PENDING,
 				nextTrigger: WebhookAttemptTrigger.MANUAL,
 				nextAttemptAt: now,
+				lockedUntil: null,
 				updatedAt: now,
 			});
 			const message = await manager.findOneOrFail(WebhookMessage, {

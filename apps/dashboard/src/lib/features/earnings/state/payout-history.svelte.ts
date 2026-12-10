@@ -26,11 +26,12 @@ import {
 	payoutRows,
 	payoutRowTransaction,
 } from '#lib/features/earnings/lib/payout-rows.ts';
-import { explorerTransactionUrl } from '#lib/features/wallet/lib/explorer.ts';
+import {
+	explorerTransactionUrl,
+	openExplorer,
+} from '#lib/features/wallet/lib/explorer.ts';
 
 const TRANSACTION_HASH_LABEL = 'transaction hash';
-const NEW_TAB_TARGET = '_blank';
-const NEW_TAB_FEATURES = 'noopener,noreferrer';
 
 function createPayoutsQuery(machineId: () => string | null) {
 	return createInfiniteQuery(() => ({
@@ -92,7 +93,7 @@ export class PayoutHistory {
 				icon: ArrowUpRight,
 				label: 'View transaction',
 				onSelect: () => {
-					if (url) window.open(url, NEW_TAB_TARGET, NEW_TAB_FEATURES);
+					if (url) openExplorer(url);
 				},
 				visible: url !== null,
 			},

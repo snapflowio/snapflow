@@ -64,4 +64,12 @@ export const AUTH_ERROR = {
 		message:
 			'Your Snapflow account was not approved. Contact support@snapflow.io if you think this is a mistake.',
 	},
+	USER_NAME_INVALID: {
+		code: 'USER_NAME_INVALID',
+		message: 'The name is not valid',
+	},
+	PASSKEY_NAME_INVALID: {
+		code: 'PASSKEY_NAME_INVALID',
+		message: 'The passkey name is not valid',
+	},
 } as const;

@@ -53,20 +53,22 @@ image_digest() {
 }
 
 attested() {
-	gh attestation verify "oci://${registry}/${namespace}/$1@$2" --bundle-from-oci --owner "${namespace%%/*}" \
-		--cert-identity "${image_signer}" --predicate-type "${provenance_predicate}" >/dev/null 2>&1
+	{
+		gh attestation verify "oci://${registry}/${namespace}/$1@$2" --bundle-from-oci --owner "${namespace%%/*}" \
+			--cert-identity "${image_signer}" --predicate-type "${provenance_predicate}" >/dev/null
+	} 2>&1
 }
 
 deployable_build() {
-	local app="$1" tag digest
+	local app="$1" tag digest rejection
 	while read -r tag; do
 		[[ -n "${tag}" ]] || continue
 		digest="$(image_digest "${app}" "${tag}")"
-		if attested "${app}" "${digest}"; then
+		if rejection="$(attested "${app}" "${digest}")"; then
 			printf '%s %s\n' "${tag}" "${digest}"
 			return 0
 		fi
-		echo "Skipping ${app}:${tag}, which has no provenance attestation from ${image_signer}" >&2
+		echo "Skipping ${app}:${tag}, whose provenance attestation from ${image_signer} did not verify: ${rejection}" >&2
 	done < <(build_tags "${app}")
 	return 1
 }

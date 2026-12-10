@@ -232,23 +232,35 @@ func (flows *udpFlowSet) readResponses(flow *udpFlow) {
 			}
 			return
 		}
-		if _, exists := flows.tunnel.manager.target(
-			flows.tunnel.binding.Identity,
-			flow.key.backendID,
-			flow.key.assignmentGeneration,
-		); !exists {
+		if !flows.forwardResponse(flow, buffer[:read]) {
 			return
 		}
-		if err := flows.session.SendUDP(
-			protocol.DatagramToEdge,
-			flow.key.backendID,
-			flow.key.assignmentGeneration,
-			flow.key.flowID,
-			buffer[:read],
-		); err != nil {
-			return
-		}
+	}
+}
+
+func (flows *udpFlowSet) forwardResponse(flow *udpFlow, payload []byte) bool {
+	if _, exists := flows.tunnel.manager.target(
+		flows.tunnel.binding.Identity,
+		flow.key.backendID,
+		flow.key.assignmentGeneration,
+	); !exists {
+		return false
+	}
+	err := flows.session.SendUDP(
+		protocol.DatagramToEdge,
+		flow.key.backendID,
+		flow.key.assignmentGeneration,
+		flow.key.flowID,
+		payload,
+	)
+	switch {
+	case err == nil:
 		flow.lastSeen.Store(time.Now().UnixNano())
+		return true
+	case errors.Is(err, transport.ErrDatagramQueueFull):
+		return true
+	default:
+		return false
 	}
 }
 

@@ -238,6 +238,10 @@ export const machineSettlementDocumentSchema = contract(
 			description:
 				"The machine's current host key, null before it enrolled one",
 		}),
+		draining: z.boolean().meta({
+			description:
+				'True while the machine drains; the agent then settles every channel instead of only the due ones',
+		}),
 		payoutWalletAddress: evmAddress.nullable().meta({
 			description:
 				"The organization's sanctions-screened payout wallet: the only payout address the host key may register, and the one settlements require the escrow to pay",

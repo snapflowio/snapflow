@@ -16,15 +16,14 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import {
 	RealtimeOutboxStatus,
 	type RealtimeOutboxStatus as RealtimeOutboxStatusValue,
 } from '../constants/realtime-outbox.constants';
 import type { RealtimeOutboxPayload } from '../types/realtime-outbox.types';
 
-const realtimeOutboxStatuses = Object.values(RealtimeOutboxStatus)
-	.map((status) => `'${status}'`)
-	.join(', ');
+const realtimeOutboxStatuses = sqlValueList(RealtimeOutboxStatus);
 
 @Entity({ tableName: 'realtime_outbox_event' })
 @Unique({

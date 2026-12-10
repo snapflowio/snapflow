@@ -21,6 +21,7 @@ import {
 	escrowIndexingDelayed,
 	type PendingEscrowRow,
 	pendingEscrowRows,
+	sameHash,
 } from '#lib/features/billing/lib/pending-escrow.ts';
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
@@ -31,16 +32,17 @@ function creditedDeposits(
 	next: readonly PendingEscrowRow[]
 ): bigint[] {
 	const remaining = new Set(next.map((row) => row.id));
-	const nextHashes = new Set(
-		next.map((row) => row.transactionHash?.toLowerCase())
-	);
 	return previous
 		.filter(
 			(row) =>
 				row.kind === 'deposit' &&
 				row.source === PendingDepositKind.Escrow &&
 				!remaining.has(row.id) &&
-				!nextHashes.has(row.transactionHash.toLowerCase())
+				!next.some(
+					(nextRow) =>
+						nextRow.transactionHash !== null &&
+						sameHash(nextRow.transactionHash, row.transactionHash)
+				)
 		)
 		.map((row) => row.amountMicroUsd);
 }
@@ -72,7 +74,7 @@ export class EscrowPendingRows {
 
 	constructor(account: () => EscrowAccount | undefined) {
 		this.#account = account;
-		this.#local = new PendingEscrowChanges(account);
+		this.#local = new PendingEscrowChanges(account, () => this.#changes);
 		watch(
 			() => this.rows,
 			(next, previous) => {

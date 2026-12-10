@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"strings"
 
 	"github.com/hashicorp/go-hclog"
 	goplugin "github.com/hashicorp/go-plugin"
@@ -39,6 +40,17 @@ func (p *Plugin) Exited() bool {
 	return p.client.Exited()
 }
 
+type pluginOutput struct {
+	logger *slog.Logger
+}
+
+func (o pluginOutput) Write(line []byte) (int, error) {
+	if text := strings.TrimRight(string(line), "\r\n"); text != "" {
+		o.logger.Warn("Computer-use plugin output", "line", text)
+	}
+	return len(line), nil
+}
+
 func Load(ctx context.Context, logger *slog.Logger, path string) (*Plugin, error) {
 	if err := requirePluginFile(path); err != nil {
 		return nil, err
@@ -53,6 +65,7 @@ func Load(ctx context.Context, logger *slog.Logger, path string) (*Plugin, error
 		Plugins:         map[string]goplugin.Plugin{guestspec.ComputerUsePluginName: &plugin.Plugin{}},
 		Cmd:             pluginCommand,
 		Logger:          hclog.NewNullLogger(),
+		Stderr:          pluginOutput{logger: logger},
 	})
 	loaded := &Plugin{client: client, cancel: cancel}
 	impl, err := dispense(ctx, logger, client, path)

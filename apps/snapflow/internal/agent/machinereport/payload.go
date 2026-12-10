@@ -8,17 +8,52 @@
 package machinereport
 
 import (
+	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apivalidation"
 )
 
-const maximumTextRunes = 2048
+const (
+	diagnosticsSchema     = "MachineDiagnostics"
+	diagnosticCheckSchema = "MachineDiagnosticCheck"
+	paymentHoldsSchema    = "MachinePaymentHolds"
+	paymentHoldSchema     = "MachinePaymentHold"
+	checksProperty        = "checks"
+	holdsProperty         = "holds"
+	detailProperty        = "detail"
+	remediationProperty   = "remediation"
+)
+
+type reportLimits struct {
+	checks           int
+	checkDetail      int
+	checkRemediation int
+	holds            int
+	holdDetail       int
+}
+
+func resolveReportLimits() (reportLimits, error) {
+	checks, checksErr := apivalidation.MaximumItems(diagnosticsSchema, checksProperty)
+	checkDetail, checkDetailErr := apivalidation.MaximumLength(diagnosticCheckSchema, detailProperty)
+	checkRemediation, checkRemediationErr := apivalidation.MaximumLength(diagnosticCheckSchema, remediationProperty)
+	holds, holdsErr := apivalidation.MaximumItems(paymentHoldsSchema, holdsProperty)
+	holdDetail, holdDetailErr := apivalidation.MaximumLength(paymentHoldSchema, detailProperty)
+	if err := errors.Join(checksErr, checkDetailErr, checkRemediationErr, holdsErr, holdDetailErr); err != nil {
+		return reportLimits{}, err
+	}
+	return reportLimits{
+		checks: checks, checkDetail: checkDetail, checkRemediation: checkRemediation, holds: holds, holdDetail: holdDetail,
+	}, nil
+}
 
 func apiDiagnosticStatuses() map[doctor.CheckStatus]apiclient.MachineDiagnosticStatus {
 	return map[doctor.CheckStatus]apiclient.MachineDiagnosticStatus{
@@ -28,42 +63,62 @@ func apiDiagnosticStatuses() map[doctor.CheckStatus]apiclient.MachineDiagnosticS
 	}
 }
 
-func diagnosticsReport(diagnosis doctor.Diagnosis, checkedAt time.Time) (apiclient.MachineDiagnostics, error) {
+func diagnosticsReport(
+	diagnosis doctor.Diagnosis,
+	checkedAt time.Time,
+	limits reportLimits,
+) (apiclient.MachineDiagnostics, int, error) {
 	statuses := apiDiagnosticStatuses()
 	checks := make([]apiclient.MachineDiagnosticCheck, 0, len(diagnosis.Checks))
 	for _, check := range diagnosis.Checks {
 		status, found := statuses[check.Status]
 		if !found {
-			return apiclient.MachineDiagnostics{}, fmt.Errorf("unsupported doctor check status %q", check.Status)
+			return apiclient.MachineDiagnostics{}, 0, fmt.Errorf("unsupported doctor check status %q", check.Status)
 		}
 		reported := apiclient.MachineDiagnosticCheck{
-			Name: check.Name, Status: status, Required: check.Required, Detail: workload.BoundedReason(check.Detail, maximumTextRunes),
+			Name: check.Name, Status: status, Required: check.Required, Detail: workload.BoundedReason(check.Detail, limits.checkDetail),
 		}
 		if check.Remediation != "" {
-			remediation := workload.BoundedReason(check.Remediation, maximumTextRunes)
+			remediation := workload.BoundedReason(check.Remediation, limits.checkRemediation)
 			reported.Remediation = &remediation
 		}
 		checks = append(checks, reported)
 	}
-	return apiclient.MachineDiagnostics{Ready: diagnosis.Ready, Checks: checks, CheckedAt: checkedAt.UTC()}, nil
+	bounded, err := control.WithinBudget(checks, limits.checks)
+	if err != nil {
+		return apiclient.MachineDiagnostics{}, 0, fmt.Errorf("bound the diagnostic checks: %w", err)
+	}
+	report := apiclient.MachineDiagnostics{Ready: diagnosis.Ready, Checks: bounded, CheckedAt: checkedAt.UTC()}
+	return report, len(checks) - len(bounded), nil
 }
 
-func paymentHoldsReport(holds []state.SandboxPaymentHold, observedAt time.Time) (apiclient.MachinePaymentHolds, error) {
+func paymentHoldsReport(
+	holds []state.SandboxPaymentHold,
+	observedAt time.Time,
+	limits reportLimits,
+) (apiclient.MachinePaymentHolds, int, error) {
 	reported := make([]apiclient.MachinePaymentHold, 0, len(holds))
 	for _, hold := range holds {
 		reason := apiclient.MachinePaymentHoldReason(hold.Reason)
 		if !reason.Valid() {
-			return apiclient.MachinePaymentHolds{}, fmt.Errorf("sandbox %s is held for unknown reason %q", hold.SandboxID, hold.Reason)
+			return apiclient.MachinePaymentHolds{}, 0, fmt.Errorf("sandbox %s is held for unknown reason %q", hold.SandboxID, hold.Reason)
 		}
 		sandboxID, err := uuid.Parse(hold.SandboxID)
 		if err != nil {
-			return apiclient.MachinePaymentHolds{}, fmt.Errorf("held sandbox id %q: %w", hold.SandboxID, err)
+			return apiclient.MachinePaymentHolds{}, 0, fmt.Errorf("held sandbox id %q: %w", hold.SandboxID, err)
 		}
 		reported = append(reported, apiclient.MachinePaymentHold{
-			SandboxId: sandboxID, Reason: reason, Detail: workload.BoundedReason(hold.Detail, maximumTextRunes), HeldAt: hold.HeldAt.UTC(),
+			SandboxId: sandboxID, Reason: reason, Detail: workload.BoundedReason(hold.Detail, limits.holdDetail), HeldAt: hold.HeldAt.UTC(),
 		})
 	}
-	return apiclient.MachinePaymentHolds{Holds: reported, ObservedAt: observedAt.UTC()}, nil
+	slices.SortStableFunc(reported, func(left, right apiclient.MachinePaymentHold) int {
+		return left.HeldAt.Compare(right.HeldAt)
+	})
+	bounded, err := control.WithinBudget(reported, limits.holds)
+	if err != nil {
+		return apiclient.MachinePaymentHolds{}, 0, fmt.Errorf("bound the payment holds: %w", err)
+	}
+	return apiclient.MachinePaymentHolds{Holds: bounded, ObservedAt: observedAt.UTC()}, len(reported) - len(bounded), nil
 }
 
 func benchmarkReport(report doctor.BenchmarkReport) apiclient.MachineLocalBenchmark {

@@ -79,7 +79,7 @@ func (m *Manager) startResolver(ctx context.Context) (bool, error) {
 	if running {
 		return false, nil
 	}
-	resolver, err := newResolverGuard(upstreamResolverAddresses(), m.identify, m.allowResolved, m.config.Logger)
+	resolver, err := newResolverGuard(upstreamResolverAddresses(), m.identify, m.allowResolved, m.resolverStopped, m.config.Logger)
 	if err != nil {
 		return false, err
 	}
@@ -90,6 +90,26 @@ func (m *Manager) startResolver(ctx context.Context) (bool, error) {
 	m.resolver = resolver
 	m.mu.Unlock()
 	return true, nil
+}
+
+func (m *Manager) resolverStopped(resolver *resolverGuard) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.resolver == resolver {
+		m.resolver = nil
+	}
+}
+
+func (m *Manager) stopResolver(ctx context.Context) {
+	m.resolverMu.Lock()
+	defer m.resolverMu.Unlock()
+	m.mu.Lock()
+	resolver := m.resolver
+	m.resolver = nil
+	m.mu.Unlock()
+	if resolver != nil {
+		resolver.stop(ctx)
+	}
 }
 
 func (m *Manager) resolverPort() uint16 {

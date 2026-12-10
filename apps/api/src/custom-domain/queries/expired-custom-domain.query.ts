@@ -13,7 +13,7 @@ import { CUSTOM_DOMAIN_VERIFICATION_EXPIRED } from '../constants/custom-domain.c
 
 const RELEASE_UNVERIFIED_SQL = `UPDATE sandbox_custom_domain
 	SET state = ?, "desiredGeneration" = "desiredGeneration" + 1,
-		"deletionRequestedAt" = now(), "lastError" = ?, "updatedAt" = now()
+		"deletionRequestedAt" = now(), "lastError" = ?, "lastSynchronizedAt" = NULL, "updatedAt" = now()
 	WHERE "verificationExpiresAt" < now() AND state <> ?`;
 
 export async function releaseUnverifiedCustomDomains(

@@ -123,6 +123,16 @@ import { SandboxLastActivity } from './sandbox-last-activity.entity';
 	where: `"backupState" = '${BackupState.ERROR}' and "desiredState" <> '${SandboxDesiredState.DESTROYED}'`,
 })
 @Index({
+	name: 'IDX_sandbox_destroyed_backup',
+	properties: ['id'],
+	where: `"state" = '${SandboxState.DESTROYED}' and "backupRegistryId" is not null`,
+})
+@Index({
+	name: 'IDX_sandbox_start_wait',
+	properties: ['startWaitUntil'],
+	where: '"startWaitUntil" is not null',
+})
+@Index({
 	name: 'sandbox_active_only_idx',
 	properties: ['id'],
 	where:

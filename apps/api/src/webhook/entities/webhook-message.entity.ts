@@ -16,13 +16,12 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import { WebhookEventType } from '../enums/webhook-event-type.enum';
 import type { WebhookPayload } from '../types/webhook-payload.types';
 
-const eventTypes = Object.values(WebhookEventType)
-	.map((type) => `'${type}'`)
-	.join(', ');
+const eventTypes = sqlValueList(WebhookEventType);
 
 @Entity({ tableName: 'webhook_message' })
 @Unique({

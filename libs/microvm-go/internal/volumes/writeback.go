@@ -48,7 +48,7 @@ func (m *Manager) observeWriteback(ctx context.Context, process cloudhypervisor.
 	}
 	written, err := processWrittenBytes(process.PID)
 	if err != nil {
-		m.logger.WarnContext(ctx, "could not observe the VMM writeback; a timed-out volume freeze is not retried", "pid", process.PID, "error", err)
+		m.logger.WarnContext(ctx, "could not observe the VMM writeback; a timed-out guest quiesce is not retried", "pid", process.PID, "error", err)
 		return writeback
 	}
 	writeback.first, writeback.previous, writeback.observed = written, written, true

@@ -8,15 +8,15 @@
 -->
 
 <script lang="ts">
+import {
+	ORGANIZATION_NAME_MAX_LENGTH,
+	ORGANIZATION_SLUG_MAX_LENGTH,
+} from '@snapflow/schemas/auth/constants/identity.constants';
 import type { AuthOrganization } from '#lib/api/auth/organization.ts';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import SettingsSection from '#lib/components/settings/settings-section.svelte';
 import IdentityTile from '#lib/components/ui/avatar/identity-tile.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
-import {
-	ORGANIZATION_NAME_MAX_LENGTH,
-	ORGANIZATION_SLUG_MAX_LENGTH,
-} from '#lib/features/organizations/lib/organization-slug.ts';
 import type { OrganizationIdentityDraft } from '#lib/features/organizations/state/organization-identity-draft.svelte.ts';
 
 interface OrganizationIdentitySectionProps {

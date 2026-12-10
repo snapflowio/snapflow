@@ -7,12 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { EscrowAccount } from '@snapflow/api-client';
+import {
+	type EscrowAccount,
+	type EscrowPendingChanges,
+	PendingWithdrawalChangeKind,
+} from '@snapflow/api-client';
 import {
 	type Mutation,
 	type MutationStatus,
 	useMutationState,
 } from '@tanstack/svelte-query';
+import { watch } from 'runed';
+import { SvelteSet } from 'svelte/reactivity';
 import {
 	ESCROW_DEPOSIT_MUTATION_KEY,
 	ESCROW_WITHDRAWAL_CANCEL_MUTATION_KEY,
@@ -24,14 +30,18 @@ import type {
 	EscrowDepositFor,
 	EscrowSubmission,
 } from '#lib/api/settlement/escrow-writes.ts';
-import type {
-	LocalEscrowActivity,
-	LocalEscrowChange,
+import {
+	type LocalEscrowActivity,
+	type LocalEscrowChange,
+	sameHash,
 } from '#lib/features/billing/lib/pending-escrow.ts';
 
 type EscrowWrite<Data, Variables> = Mutation<Data, Error, Variables, unknown>;
 
-type IndexedAccount = Pick<EscrowAccount, 'indexedThroughBlock'>;
+type IndexedAccount = Pick<
+	EscrowAccount,
+	'indexedThroughBlock' | 'pendingMicroUsd'
+>;
 
 const SUCCESS: MutationStatus = 'success';
 const PENDING: MutationStatus = 'pending';
@@ -78,12 +88,26 @@ function unindexed(
 	);
 }
 
-function total(changes: readonly LocalEscrowChange[]): bigint {
-	return changes.reduce((sum, change) => sum + change.amount, 0n);
+function withdrawalObserved(
+	change: LocalEscrowChange,
+	account: IndexedAccount | undefined,
+	observed: EscrowPendingChanges | undefined
+): boolean {
+	if (account && BigInt(account.pendingMicroUsd) > 0n) return true;
+	return (
+		observed?.withdrawalChanges.some(
+			(observedChange) =>
+				observedChange.kind ===
+					PendingWithdrawalChangeKind.WithdrawalRequested &&
+				sameHash(observedChange.transactionHash, change.transactionHash)
+		) ?? false
+	);
 }
 
 export class PendingEscrowChanges implements LocalEscrowActivity {
 	readonly #account: () => IndexedAccount | undefined;
+	readonly #observed: () => EscrowPendingChanges | undefined;
+	readonly #settledWithdrawals = new SvelteSet<string>();
 	readonly #deposits = useMutationState<
 		LocalEscrowChange | null,
 		EscrowWrite<EscrowSubmission, EscrowDepositFor>
@@ -113,19 +137,46 @@ export class PendingEscrowChanges implements LocalEscrowActivity {
 			status: PENDING,
 		},
 	});
+	readonly #unindexedWithdrawals = $derived.by(() =>
+		unindexed(this.#withdrawals, this.#account())
+	);
 
 	readonly deposits = $derived.by(() =>
 		unindexed(this.#deposits, this.#account())
 	);
 	readonly withdrawals = $derived.by(() =>
-		unindexed(this.#withdrawals, this.#account())
+		this.#unindexedWithdrawals.filter(
+			(change) =>
+				change.blockNumber !== null ||
+				!this.#settledWithdrawals.has(change.transactionHash.toLowerCase())
+		)
 	);
 	readonly cancelling = $derived(this.#cancels.length > 0);
 	readonly completing = $derived(this.#completes.length > 0);
-	readonly depositMicroUsd = $derived(total(this.deposits));
-	readonly withdrawalMicroUsd = $derived(total(this.withdrawals));
 
-	constructor(account: () => IndexedAccount | undefined) {
+	constructor(
+		account: () => IndexedAccount | undefined,
+		observed: () => EscrowPendingChanges | undefined
+	) {
 		this.#account = account;
+		this.#observed = observed;
+		watch(
+			() =>
+				[
+					this.#unindexedWithdrawals,
+					this.#account(),
+					this.#observed(),
+				] as const,
+			([changes, current, seen]) => {
+				for (const change of changes) {
+					if (
+						change.blockNumber === null &&
+						withdrawalObserved(change, current, seen)
+					) {
+						this.#settledWithdrawals.add(change.transactionHash.toLowerCase());
+					}
+				}
+			}
+		);
 	}
 }

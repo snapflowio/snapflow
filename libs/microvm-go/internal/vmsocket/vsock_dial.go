@@ -39,6 +39,11 @@ var (
 	ErrHandshakeTimeout = errors.New("vsock proxy did not complete the handshake before its deadline")
 )
 
+func RequestTimedOut(err error) bool {
+	var networkError net.Error
+	return errors.As(err, &networkError) && networkError.Timeout()
+}
+
 func DialVSock(ctx context.Context, socketPath string, port int) (net.Conn, error) {
 	if strings.TrimSpace(socketPath) == "" {
 		return nil, fmt.Errorf("vsock proxy path is required")

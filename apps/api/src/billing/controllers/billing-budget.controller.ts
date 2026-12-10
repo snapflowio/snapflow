@@ -9,7 +9,6 @@
 
 import {
 	Body,
-	ConflictException,
 	Controller,
 	Get,
 	Headers,
@@ -29,8 +28,9 @@ import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
+import { parseRequiredResourceVersion } from '../../infra/database/utils/resource-version.util';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
-import { BillingBudgetErrorCode } from '../constants/billing-admission.constants';
+import { UNSAVED_BUDGET_VERSION } from '../constants/billing-admission.constants';
 import {
 	type BillingBudgetDto,
 	billingBudgetSchema,
@@ -79,19 +79,10 @@ export class BillingBudgetController {
 	): Promise<BillingBudgetDto> {
 		return this.budgets.update(
 			authContext,
-			parseResourceVersion(ifMatch),
+			parseRequiredResourceVersion(ifMatch, {
+				minimum: UNSAVED_BUDGET_VERSION,
+			}),
 			input
 		);
 	}
-}
-
-function parseResourceVersion(value: string | undefined): number {
-	const match = /^"?(\d+)"?$/.exec(value ?? '');
-	if (!match)
-		throw new ConflictException({
-			code: BillingBudgetErrorCode.IF_MATCH_REQUIRED,
-			message:
-				'Send the budget resourceVersion as the If-Match header; fetch the budget first, or send "0" to create it',
-		});
-	return Number.parseInt(match[1], 10);
 }

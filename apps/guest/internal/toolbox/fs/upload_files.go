@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/labstack/echo/v5"
+	"golang.org/x/sys/unix"
 )
 
 const (
@@ -89,9 +90,13 @@ func (u *bulkUpload) consume(reader *multipart.Reader) {
 }
 
 func (u *bulkUpload) readPathPart(index string, part io.Reader) {
-	data, err := io.ReadAll(part)
+	data, err := io.ReadAll(io.LimitReader(part, unix.PathMax+1))
 	if err != nil {
 		u.fail("path[%s]: %v", index, err)
+		return
+	}
+	if len(data) > unix.PathMax {
+		u.fail("path[%s]: path too long", index)
 		return
 	}
 	destination := strings.TrimSpace(string(data))

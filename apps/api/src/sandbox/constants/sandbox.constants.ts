@@ -52,6 +52,7 @@ export const SANDBOX_WORKER_LIMITS = {
 	backupPendingBatchSize: 250,
 	backupInProgressBatchSize: 200,
 	backupRetryBatchSize: 100,
+	destroyedBackupRepositoryBatchSize: 50,
 	erroredDrainingBackupBatchSize: 100,
 	stopStateBackupBatchSize: 100,
 	volumeDeletionBatchSize: 100,

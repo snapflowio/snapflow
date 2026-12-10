@@ -10,6 +10,7 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { MACHINE_UPDATE_ROLLOUT_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
+import { addMilliseconds } from '../../../common/utils/time.util';
 import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { SettingsService } from '../../../settings/services/settings.service';
@@ -78,7 +79,7 @@ export class MachineUpdateDecisionService {
 		const rollout = await machineUpdateRollout(
 			manager,
 			machineId,
-			new Date(now.getTime() - MACHINE_UPDATE_ROLLOUT.SLOT_LEASE_MS)
+			addMilliseconds(now, -MACHINE_UPDATE_ROLLOUT.SLOT_LEASE_MS)
 		);
 		const slots = Math.max(
 			MACHINE_UPDATE_ROLLOUT.MINIMUM_CONCURRENT,

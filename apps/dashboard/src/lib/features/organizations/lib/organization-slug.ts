@@ -8,12 +8,12 @@
  */
 
 import { RESERVED_ORGANIZATION_SLUG_PREFIXES } from '@snapflow/organization-access';
+import {
+	ORGANIZATION_SLUG_MAX_LENGTH,
+	organizationSlugSchema as sharedOrganizationSlugSchema,
+} from '@snapflow/schemas/auth/constants/identity.constants';
 import * as z from 'zod';
 
-export const ORGANIZATION_NAME_MAX_LENGTH = 100;
-export const ORGANIZATION_SLUG_MAX_LENGTH = 64;
-
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COMBINING_MARKS = /\p{M}/gu;
 const NON_SLUG_CHARACTERS = /[^a-z0-9]+/g;
 const EDGE_SEPARATORS = /^-+|-+$/g;
@@ -36,27 +36,10 @@ function hasReservedSlugPrefix(slug: string): boolean {
 	);
 }
 
-export const organizationNameSchema = z
-	.string()
-	.trim()
-	.min(1, 'Organization name is required')
-	.max(
-		ORGANIZATION_NAME_MAX_LENGTH,
-		`Name must be ${ORGANIZATION_NAME_MAX_LENGTH} characters or fewer`
-	);
-
 export const organizationSlugSchema = z
 	.string()
 	.trim()
-	.min(1, 'Slug is required')
-	.max(
-		ORGANIZATION_SLUG_MAX_LENGTH,
-		`Slug must be ${ORGANIZATION_SLUG_MAX_LENGTH} characters or fewer`
-	)
-	.regex(
-		SLUG_PATTERN,
-		'Use lowercase letters, numbers and single hyphens between them'
-	)
+	.pipe(sharedOrganizationSlugSchema)
 	.refine(
 		(slug) => !hasReservedSlugPrefix(slug),
 		`Slugs cannot start with ${RESERVED_ORGANIZATION_SLUG_PREFIXES.join(' or ')}`

@@ -16,7 +16,10 @@ import { Redis } from 'ioredis';
 import { TrackJobExecution } from '../../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
+import { errorMessage } from '../../../common/utils/error/error.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
+import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
+import { DockerRegistryImageCleanupService } from '../../../docker-registry/services/docker-registry-image-cleanup.service';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { JobType } from '../../../machine-job/enums/job-type.enum';
@@ -26,7 +29,6 @@ import { BackupState } from '../../../volume/enums/backup-state.enum';
 import {
 	BACKUP_MAINTENANCE_LOCK_TTL_SECONDS,
 	BACKUP_POLICY,
-	BACKUP_RETRY_CURSOR_KEY,
 	BACKUP_STALE_ERROR_MESSAGE,
 	BACKUP_STALE_TIMEOUT_MS,
 	BackupJobName,
@@ -37,11 +39,15 @@ import {
 import { SANDBOX_WORKER_LIMITS } from '../../constants/sandbox.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
+import { SandboxState } from '../../enums/sandbox-state.enum';
 import {
+	DESTROYED_BACKUP_REPOSITORY_CANDIDATES_SQL,
 	RETRYABLE_BACKUP_CANDIDATES_SQL,
 	STALE_BACKUP_CANDIDATES_SQL,
 } from '../../queries/sandbox-backup-candidates.query';
 import { SandboxBackupStateService } from '../../services/backup/sandbox-backup-state.service';
+import { backupRepository } from '../../utils/backup-repository.util';
+import { pageAfterCursor } from '../../utils/keyset-batch.util';
 
 @Injectable()
 export class BackupMaintenanceManager extends TrackedJobs {
@@ -51,7 +57,9 @@ export class BackupMaintenanceManager extends TrackedJobs {
 		private readonly entityManager: EntityManager,
 		@InjectRedis() private readonly redis: Redis,
 		private readonly redisLockProvider: RedisLockProvider,
-		private readonly backupState: SandboxBackupStateService
+		private readonly backupState: SandboxBackupStateService,
+		private readonly dockerRegistryService: DockerRegistryService,
+		private readonly registryImages: DockerRegistryImageCleanupService
 	) {
 		super();
 	}
@@ -135,23 +143,95 @@ export class BackupMaintenanceManager extends TrackedJobs {
 		);
 	}
 
-	private async resetRetryableBackups(cutoff: Date): Promise<void> {
-		const cursor = await this.redis.get(BACKUP_RETRY_CURSOR_KEY);
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			RETRYABLE_BACKUP_CANDIDATES_SQL,
-			[
-				BackupState.ERROR,
-				SandboxDesiredState.DESTROYED,
-				cutoff,
-				RETRYABLE_BACKUP_ERROR_CODES,
-				cursor,
-				cursor,
-				SANDBOX_WORKER_LIMITS.backupRetryBatchSize,
-			]
+	@TrackJobExecution()
+	@CreateRequestContext()
+	async deleteDestroyedBackupRepositories(): Promise<void> {
+		await this.redisLockProvider.runExclusive(
+			BackupJobName.DELETE_DESTROYED_REPOSITORIES,
+			BACKUP_MAINTENANCE_LOCK_TTL_SECONDS,
+			async () => {
+				try {
+					await this.deleteDestroyedRepositoryPage();
+				} catch (error) {
+					this.logger.error(
+						'Error deleting backup repositories of destroyed sandboxes:',
+						error
+					);
+				}
+			}
 		);
-		const nextCursor = rows.at(-1)?.id;
-		if (nextCursor) await this.redis.set(BACKUP_RETRY_CURSOR_KEY, nextCursor);
-		else await this.redis.del(BACKUP_RETRY_CURSOR_KEY);
+	}
+
+	private async deleteDestroyedRepositoryPage(): Promise<void> {
+		const { destroyedBackupRepositoryBatchSize } = SANDBOX_WORKER_LIMITS;
+		const rows = await pageAfterCursor(
+			this.redis,
+			BackupJobName.DELETE_DESTROYED_REPOSITORIES,
+			destroyedBackupRepositoryBatchSize,
+			(after) =>
+				this.entityManager.execute<
+					(Pick<Sandbox, 'id'> & { backupRegistryId: string })[]
+				>(DESTROYED_BACKUP_REPOSITORY_CANDIDATES_SQL, [
+					SandboxState.DESTROYED,
+					after,
+					after,
+					ResourceType.SANDBOX,
+					JobType.CREATE_BACKUP,
+					UNSETTLED_JOB_PROJECTIONS,
+					destroyedBackupRepositoryBatchSize,
+				])
+		);
+		await settleSequentially(rows, (row) =>
+			this.deleteDestroyedRepository(row).catch((error: unknown) =>
+				this.logger.warn(
+					`Could not delete the backup repository of destroyed sandbox ${row.id}; retrying on the next sweep: ${errorMessage(error)}`
+				)
+			)
+		);
+	}
+
+	private async deleteDestroyedRepository({
+		id,
+		backupRegistryId,
+	}: Pick<Sandbox, 'id'> & { backupRegistryId: string }): Promise<void> {
+		const registry = await this.dockerRegistryService.findOne(backupRegistryId);
+		if (registry) {
+			await this.registryImages.deleteRepository(
+				backupRepository(registry, id),
+				registry
+			);
+		} else {
+			this.logger.warn(
+				`Backup registry ${backupRegistryId} of destroyed sandbox ${id} no longer exists; dropping the reference`
+			);
+		}
+		await this.entityManager.nativeUpdate(
+			Sandbox,
+			{ id, state: SandboxState.DESTROYED, backupRegistryId },
+			{ backupRegistryId: null, backupSnapshot: null }
+		);
+	}
+
+	private async resetRetryableBackups(cutoff: Date): Promise<void> {
+		const { backupRetryBatchSize } = SANDBOX_WORKER_LIMITS;
+		const rows = await pageAfterCursor(
+			this.redis,
+			BackupJobName.RETRY_ERRORED,
+			backupRetryBatchSize,
+			(after) =>
+				this.entityManager.execute<Pick<Sandbox, 'id'>[]>(
+					RETRYABLE_BACKUP_CANDIDATES_SQL,
+					[
+						BackupState.ERROR,
+						SandboxDesiredState.DESTROYED,
+						cutoff,
+						RETRYABLE_BACKUP_ERROR_CODES,
+						after,
+						after,
+						backupRetryBatchSize,
+					]
+				)
+		);
 		const results = await settleSequentially(rows, ({ id }) =>
 			this.redisLockProvider.runExclusive(
 				sandboxBackupLockKey(id),

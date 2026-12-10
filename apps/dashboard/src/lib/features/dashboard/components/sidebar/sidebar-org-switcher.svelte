@@ -149,7 +149,19 @@ function openCreate(): void {
 					<span class={MENU_LABEL_CLASS}>{organization.name}</span>
 				</DropdownMenuRadioItem>
 			{:else}
-				{#if filter.trim()}
+				{#if auth.organizationsError}
+					<p class="px-2 py-1.5 text-(--text-error) text-sm" role="alert">
+						Couldn't load organizations
+					</p>
+					<DropdownMenuItem
+						size={MENU_ITEM_SIZE}
+						class={SIDEBAR_MENU_ITEM_CLASS}
+						closeOnSelect={false}
+						onSelect={() => void auth.refetchOrganizations()}
+					>
+						<span class={MENU_LABEL_CLASS}>Try again</span>
+					</DropdownMenuItem>
+				{:else if filter.trim()}
 					<p class="px-2 py-1.5 text-(--text-subtle) text-sm">
 						No organizations match "{filter.trim()}"
 					</p>

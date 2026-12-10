@@ -52,6 +52,11 @@ export class AuthState {
 		this.#activeOrganization.current.data ?? null
 	);
 	readonly organizations = $derived(this.#organizations.current.data ?? []);
+	readonly organizationsError = $derived(
+		this.#organizations.current.data === null
+			? this.#organizations.current.error
+			: null
+	);
 	readonly #userId = $derived(this.user?.id ?? null);
 
 	constructor(queryClient: QueryClient = useQueryClient()) {

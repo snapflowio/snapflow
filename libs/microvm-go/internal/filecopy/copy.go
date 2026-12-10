@@ -128,10 +128,7 @@ func copySymlink(path, dstPath string) error {
 	if err != nil {
 		return fmt.Errorf("read symlink %s: %w", path, err)
 	}
-	if err := fileio.Remove(dstPath, "existing symlink destination "+dstPath); err != nil {
-		return err
-	}
-	if err := os.Symlink(target, dstPath); err != nil {
+	if err := fileio.ReplaceSymlink(target, dstPath); err != nil {
 		return fmt.Errorf("create symlink %s: %w", dstPath, err)
 	}
 	return nil

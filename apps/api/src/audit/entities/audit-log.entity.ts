@@ -16,6 +16,7 @@ import {
 	Property,
 	Trigger,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import {
 	AUDIT_ACTOR_TYPE,
 	AUDIT_CREDENTIAL_TYPE,
@@ -25,13 +26,9 @@ import {
 
 export type AuditLogMetadata = Record<string, unknown>;
 
-const auditActorTypes = Object.values(AUDIT_ACTOR_TYPE)
-	.map((actorType) => `'${actorType}'`)
-	.join(', ');
+const auditActorTypes = sqlValueList(AUDIT_ACTOR_TYPE);
 
-const auditCredentialTypes = Object.values(AUDIT_CREDENTIAL_TYPE)
-	.map((credentialType) => `'${credentialType}'`)
-	.join(', ');
+const auditCredentialTypes = sqlValueList(AUDIT_CREDENTIAL_TYPE);
 
 @Trigger({
 	name: 'audit_log_immutable',

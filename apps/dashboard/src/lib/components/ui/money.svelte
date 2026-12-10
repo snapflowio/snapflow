@@ -36,12 +36,7 @@ const RATE_UNITS: ReadonlySet<MoneyUnit> = new Set(['/h', '/mo']);
 
 <script lang="ts">
 import Tooltip from '#lib/components/ui/tooltip/tooltip.svelte';
-import {
-	formatMicroUsd,
-	isSubCent,
-	microUsdParts,
-	roundedToCents,
-} from '#lib/utils/usd.ts';
+import { formatMicroUsd, isSubCent, microUsdParts } from '#lib/utils/usd.ts';
 import { cn } from '#lib/utils/utils.ts';
 
 let {
@@ -59,8 +54,7 @@ const amount = $derived(
 );
 const exact = $derived(precise ?? (unit !== undefined && RATE_UNITS.has(unit)));
 const subCent = $derived(isSubCent(amount));
-const shown = $derived(exact || !subCent ? amount : roundedToCents(amount));
-const parts = $derived(microUsdParts(shown));
+const parts = $derived(microUsdParts(amount, exact));
 const sign = $derived.by(() => {
 	if (parts.negative) return MINUS_SIGN;
 	return signed && amount > 0n ? PLUS_SIGN : '';

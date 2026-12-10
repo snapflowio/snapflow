@@ -27,6 +27,7 @@ import { abuseReportCategorySchema } from '../enums/abuse-report-category.enum';
 import { abuseReportStatusSchema } from '../enums/abuse-report-status.enum';
 import { abuseReporterTypeSchema } from '../enums/abuse-reporter-type.enum';
 import { ispComplaintOutcomeSchema } from '../enums/isp-complaint-outcome.enum';
+import type { AbuseEvidencePayload } from '../utils/abuse-evidence.util';
 import {
 	counterNoticeForwardDueAt,
 	counterNoticeForwardedLate,
@@ -170,11 +171,15 @@ const abuseEvidenceSchema = contract(
 		restricted: z.boolean(),
 		payload: z.record(z.string(), z.unknown()).nullable().meta({
 			description:
-				'The preserved record; null when it is restricted and the viewer lacks restricted-evidence access',
+				'The preserved record; null when it is withheld from this viewer or superseded by a newer record of the same kind',
 		}),
 		withheld: z.boolean().meta({
 			description:
 				'The record is restricted and withheld from this viewer, who can see only that it exists',
+		}),
+		superseded: z.boolean().meta({
+			description:
+				'A newer record of the same kind holds the current state, so this one is listed without its payload',
 		}),
 		retainUntil: z.iso.datetime(),
 		createdAt: z.iso.datetime(),
@@ -184,16 +189,22 @@ const abuseEvidenceSchema = contract(
 type AbuseEvidenceDto = z.input<typeof abuseEvidenceSchema>;
 
 export function toAbuseEvidenceDto(
-	evidence: AbuseEvidence,
+	evidence: Pick<
+		AbuseEvidence,
+		'id' | 'kind' | 'restricted' | 'retainUntil' | 'createdAt'
+	>,
+	payload: AbuseEvidencePayload | undefined,
 	restrictedAccess: boolean
 ): AbuseEvidenceDto {
 	const withheld = evidence.restricted && !restrictedAccess;
+	const superseded = !withheld && payload === undefined;
 	return {
 		id: evidence.id,
 		kind: evidence.kind,
 		restricted: evidence.restricted,
-		payload: withheld ? null : evidence.payload,
+		payload: withheld ? null : (payload ?? null),
 		withheld,
+		superseded,
 		retainUntil: evidence.retainUntil.toISOString(),
 		createdAt: evidence.createdAt.toISOString(),
 	};

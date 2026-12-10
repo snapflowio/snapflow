@@ -119,7 +119,7 @@ export class CloudflareDomainProvider {
 			await cloudflareRequest(
 				CLOUDFLARE_PERMISSION.DNS_EDIT,
 				`update the DNS record for ${name}`,
-				() => client.dns.records.update(existing.id, input),
+				(signal) => client.dns.records.update(existing.id, input, { signal }),
 				zoneName
 			);
 			return;
@@ -127,7 +127,7 @@ export class CloudflareDomainProvider {
 		await cloudflareRequest(
 			CLOUDFLARE_PERMISSION.DNS_EDIT,
 			`create the DNS record for ${name}`,
-			() => client.dns.records.create(input),
+			(signal) => client.dns.records.create(input, { signal }),
 			zoneName
 		);
 	}
@@ -149,7 +149,12 @@ export class CloudflareDomainProvider {
 			await cloudflareRequest(
 				CLOUDFLARE_PERMISSION.DNS_EDIT,
 				`delete the DNS record for ${name}`,
-				() => client.dns.records.delete(existing.id, { zone_id: zoneId }),
+				(signal) =>
+					client.dns.records.delete(
+						existing.id,
+						{ zone_id: zoneId },
+						{ signal }
+					),
 				zoneName
 			);
 		} catch (error) {
@@ -184,22 +189,25 @@ export class CloudflareDomainProvider {
 			(await cloudflareRequest(
 				CLOUDFLARE_PERMISSION.SSL_EDIT,
 				`create the custom hostname ${hostname}`,
-				() =>
-					client.customHostnames.create({
-						zone_id: zoneId,
-						hostname,
-						custom_metadata: metadata,
-						ssl: {
-							type: 'dv',
-							method: 'txt',
-							bundle_method: 'ubiquitous',
-							settings: {
-								min_tls_version: '1.2',
-								tls_1_3: 'on',
-								http2: 'on',
+				(signal) =>
+					client.customHostnames.create(
+						{
+							zone_id: zoneId,
+							hostname,
+							custom_metadata: metadata,
+							ssl: {
+								type: 'dv',
+								method: 'txt',
+								bundle_method: 'ubiquitous',
+								settings: {
+									min_tls_version: '1.2',
+									tls_1_3: 'on',
+									http2: 'on',
+								},
 							},
 						},
-					}),
+						{ signal }
+					),
 				zoneName
 			));
 		if (
@@ -209,12 +217,16 @@ export class CloudflareDomainProvider {
 			const updated = await cloudflareRequest(
 				CLOUDFLARE_PERMISSION.SSL_EDIT,
 				`update the custom hostname ${hostname}`,
-				() =>
-					client.customHostnames.edit(created.id, {
-						zone_id: zoneId,
-						custom_metadata: metadata,
-						custom_origin_server: originHostname,
-					}),
+				(signal) =>
+					client.customHostnames.edit(
+						created.id,
+						{
+							zone_id: zoneId,
+							custom_metadata: metadata,
+							custom_origin_server: originHostname,
+						},
+						{ signal }
+					),
 				zoneName
 			);
 			return managedHostname(updated);
@@ -236,7 +248,12 @@ export class CloudflareDomainProvider {
 				existing = await cloudflareRequest(
 					CLOUDFLARE_PERMISSION.SSL_EDIT,
 					`read the custom hostname ${hostname}`,
-					() => client.customHostnames.get(providerId, { zone_id: zoneId }),
+					(signal) =>
+						client.customHostnames.get(
+							providerId,
+							{ zone_id: zoneId },
+							{ signal }
+						),
 					zoneName
 				);
 			} catch (error) {
@@ -263,7 +280,8 @@ export class CloudflareDomainProvider {
 			await cloudflareRequest(
 				CLOUDFLARE_PERMISSION.SSL_EDIT,
 				`delete the custom hostname ${hostname}`,
-				() => client.customHostnames.delete(id, { zone_id: zoneId }),
+				(signal) =>
+					client.customHostnames.delete(id, { zone_id: zoneId }, { signal }),
 				zoneName
 			);
 		} catch (error) {
@@ -278,12 +296,15 @@ export class CloudflareDomainProvider {
 		return cloudflareRequest(
 			CLOUDFLARE_PERMISSION.SSL_EDIT,
 			`list the custom hostnames named ${hostname}`,
-			async () => {
-				for await (const candidate of client.customHostnames.list({
-					zone_id: zoneId,
-					hostname: { exact: hostname },
-					per_page: CLOUDFLARE_PAGE_SIZE,
-				})) {
+			async (signal) => {
+				for await (const candidate of client.customHostnames.list(
+					{
+						zone_id: zoneId,
+						hostname: { exact: hostname },
+						per_page: CLOUDFLARE_PAGE_SIZE,
+					},
+					{ signal }
+				)) {
 					if (
 						normalizeDnsName(candidate.hostname) === normalizeDnsName(hostname)
 					) {
@@ -303,12 +324,15 @@ export class CloudflareDomainProvider {
 		return cloudflareRequest(
 			CLOUDFLARE_PERMISSION.DNS_EDIT,
 			`list the DNS records named ${name}`,
-			async () => {
-				for await (const record of client.dns.records.list({
-					zone_id: zoneId,
-					name: { exact: name },
-					per_page: CLOUDFLARE_PAGE_SIZE,
-				})) {
+			async (signal) => {
+				for await (const record of client.dns.records.list(
+					{
+						zone_id: zoneId,
+						name: { exact: name },
+						per_page: CLOUDFLARE_PAGE_SIZE,
+					},
+					{ signal }
+				)) {
 					if (normalizeDnsName(record.name) === normalizeDnsName(name))
 						return record;
 				}

@@ -31,7 +31,6 @@ const (
 	ManifestFileName     = "manifest.json"
 
 	maximumManifestBytes = 1024 * 1024
-	digestPrefix         = "sha256:"
 	readOnlyFileMode     = 0o444
 	executableFileMode   = 0o555
 

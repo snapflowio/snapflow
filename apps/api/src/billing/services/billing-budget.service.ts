@@ -19,7 +19,10 @@ import {
 	DEFAULT_BUDGET_MODE,
 	DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS,
 } from '../constants/billing.constants';
-import { BillingBudgetErrorCode } from '../constants/billing-admission.constants';
+import {
+	BillingBudgetErrorCode,
+	UNSAVED_BUDGET_VERSION,
+} from '../constants/billing-admission.constants';
 import {
 	type BillingBudgetDto,
 	toBillingBudgetDto,
@@ -28,8 +31,6 @@ import {
 import { BillingBudget } from '../entities/billing-budget.entity';
 import { BillingBudgetVersion } from '../entities/billing-budget-version.entity';
 import { BillingErrorCode } from '../enums/billing-error-code.enum';
-
-const UNSAVED_BUDGET_VERSION = 0;
 
 type BudgetEditor = Pick<OrganizationAuthContext, 'organizationId' | 'userId'>;
 

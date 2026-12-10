@@ -15,6 +15,7 @@
 package fileio
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -22,7 +23,10 @@ import (
 	"path/filepath"
 )
 
-const temporaryPattern = ".snapflow-atomic-*"
+const (
+	temporaryPattern    = ".snapflow-atomic-*"
+	temporaryLinkPrefix = ".snapflow-link-"
+)
 
 func WriteAtomic(path string, data []byte, mode os.FileMode) (returnErr error) {
 	directory := filepath.Dir(path)
@@ -61,6 +65,20 @@ func WriteAtomic(path string, data []byte, mode os.FileMode) (returnErr error) {
 		return fmt.Errorf("replace destination file: %w", err)
 	}
 	installed = true
+	return nil
+}
+
+func ReplaceSymlink(target, link string) error {
+	if current, err := os.Readlink(link); err == nil && current == target {
+		return nil
+	}
+	temporary := filepath.Join(filepath.Dir(link), temporaryLinkPrefix+rand.Text())
+	if err := os.Symlink(target, temporary); err != nil {
+		return fmt.Errorf("create temporary symlink: %w", err)
+	}
+	if err := os.Rename(temporary, link); err != nil {
+		return errors.Join(fmt.Errorf("replace symlink %s: %w", link, err), Remove(temporary, "temporary symlink"))
+	}
 	return nil
 }
 

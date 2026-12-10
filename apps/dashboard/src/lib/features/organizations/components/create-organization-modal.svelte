@@ -8,11 +8,13 @@
 -->
 
 <script lang="ts" module>
-import * as z from 'zod';
 import {
 	ORGANIZATION_NAME_MAX_LENGTH,
 	ORGANIZATION_SLUG_MAX_LENGTH,
 	organizationNameSchema,
+} from '@snapflow/schemas/auth/constants/identity.constants';
+import * as z from 'zod';
+import {
 	organizationSlugSchema,
 	slugifyOrganizationName,
 } from '#lib/features/organizations/lib/organization-slug.ts';

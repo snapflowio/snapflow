@@ -147,7 +147,7 @@ func (m *Manager) reconcileMachineResources(ctx context.Context, recovered *reco
 func (m *Manager) reconcileEntry(ctx context.Context, instanceID string, recovered *reconciledInstances) error {
 	metadata, err := instancestore.Read(m.paths, instanceID)
 	if errors.Is(err, os.ErrNotExist) {
-		return m.removeOrphanInstanceState(instanceID)
+		return m.removeOrphanInstanceState(ctx, instanceID)
 	}
 	if err != nil {
 		recovered.quarantine(instanceID)
@@ -187,7 +187,7 @@ func (m *Manager) reconcileEntry(ctx context.Context, instanceID string, recover
 
 func (m *Manager) reconcileInternalBuilder(ctx context.Context, metadata instancestore.Record) error {
 	if process := m.launcher.VM(vmSpec(metadata)).Process(ctx); process.Running() {
-		if err := m.launcher.Terminate(process); err != nil {
+		if err := m.launcher.Terminate(ctx, process); err != nil {
 			return fmt.Errorf("terminate orphaned builder VMM: %w", err)
 		}
 	}
@@ -231,9 +231,9 @@ func removeStaleRuntimeArtifact(path string) error {
 	return fileio.Remove(path, "stale runtime artifact")
 }
 
-func (m *Manager) removeOrphanInstanceState(instanceID string) error {
+func (m *Manager) removeOrphanInstanceState(ctx context.Context, instanceID string) error {
 	if process, err := cloudhypervisor.ReadPID(m.paths.InstancePID(instanceID)); err == nil {
-		if err := m.launcher.Terminate(process); err != nil {
+		if err := m.launcher.Terminate(ctx, process); err != nil {
 			return fmt.Errorf("terminate orphan VMM: %w", err)
 		}
 	}

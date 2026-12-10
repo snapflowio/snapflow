@@ -18,6 +18,7 @@ import {
 	deleteSandboxById,
 	sandboxChangeQueryKeys,
 	sandboxForkChildrenQueryOptions,
+	sandboxForksScopeKey,
 } from '#lib/api/sandboxes/sandboxes.ts';
 import { sandboxCountLabel } from '#lib/features/sandboxes/lib/sandbox-list-actions.ts';
 import { liveForks } from '#lib/features/sandboxes/lib/sandbox-recovery.ts';
@@ -68,9 +69,10 @@ export class RecursiveSandboxDelete {
 			{ sandbox: root, parentId: null, depth: 0 },
 		];
 		for (const entry of entries) {
-			const forks = await this.#queryClient.query(
-				sandboxForkChildrenQueryOptions(entry.sandbox.id)
-			);
+			const forks = await this.#queryClient.query({
+				...sandboxForkChildrenQueryOptions(entry.sandbox.id),
+				staleTime: 0,
+			});
 			entries.push(
 				...liveForks(forks).map((fork) => ({
 					sandbox: fork,
@@ -142,7 +144,10 @@ export class RecursiveSandboxDelete {
 		}
 		this.deleting = false;
 		const root = this.#args().sandbox;
-		for (const queryKey of sandboxChangeQueryKeys(root.id)) {
+		for (const queryKey of [
+			...sandboxChangeQueryKeys(root.id),
+			sandboxForksScopeKey,
+		]) {
 			void this.#queryClient.invalidateQueries({ queryKey });
 		}
 		const skippedNote = skipped > 0 ? `, ${skipped} skipped` : '';

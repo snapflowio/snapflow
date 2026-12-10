@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { millisecondsBetween } from '../../../common/utils/time.util';
 import type { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
 import type { MachineUsageReading } from '../../../usage/utils/evidence/machine-usage-meter.util';
 import {
@@ -23,7 +24,7 @@ export function assertMachineUsageClock(
 	observedAt: Date
 ): void {
 	const sampledAt = reading.sampledAt.getTime();
-	const leadMillis = sampledAt - observedAt.getTime();
+	const leadMillis = millisecondsBetween(observedAt, reading.sampledAt);
 	if (
 		leadMillis > MACHINE_USAGE_MAX_CLOCK_SKEW_MILLISECONDS ||
 		-leadMillis >
@@ -47,7 +48,7 @@ export function assertMachineUsageClock(
 		);
 	}
 	const maximumRunningMillis = BigInt(
-		Math.max(0, observedAt.getTime() - placedAt) +
+		Math.max(0, millisecondsBetween(placement.placedAt, observedAt)) +
 			MACHINE_USAGE_COUNTER_GRACE_MILLISECONDS
 	);
 	if (reading.runningMillis > maximumRunningMillis) {

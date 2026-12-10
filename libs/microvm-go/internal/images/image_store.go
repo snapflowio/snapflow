@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"strings"
 	"sync"
 
@@ -85,7 +86,7 @@ func NewStore(cfg StoreConfig) (*Store, error) {
 	if cfg.Protected == nil {
 		return nil, errors.New("image store protected directory source is required")
 	}
-	layoutCache, err := NewOCILayoutCache(cfg.Paths.SystemOCICache())
+	layoutCache, err := NewOCILayoutCache(cfg.Paths.SystemOCICache(), cfg.Logger)
 	if err != nil {
 		return nil, err
 	}
@@ -145,10 +146,14 @@ func (s *Store) resolve(ctx context.Context, imageRef string, registry *microvm.
 	if err != nil {
 		return Record{}, err
 	}
-	record := recordFromMetadata(metadata, StatusResolved, metadata.SizeBytes)
 	s.releases.RLock()
 	defer s.releases.RUnlock()
-	if err := s.Write(record); err != nil {
+	record, err := s.Read(metadata.Repository, metadata.Digest)
+	if errors.Is(err, os.ErrNotExist) || errors.Is(err, errCorruptMetadata) {
+		record = recordFromMetadata(metadata, StatusResolved, metadata.SizeBytes)
+		err = s.Write(record)
+	}
+	if err != nil {
 		return Record{}, err
 	}
 	if err := s.linkReference(metadata.Reference, record); err != nil {

@@ -33,6 +33,7 @@ type preemptibleClaim struct {
 
 type Controller struct {
 	mu             sync.Mutex
+	sampling       sync.Mutex
 	logger         *slog.Logger
 	probe          func(claimedDiskBytes uint64) (Resources, error)
 	records        Records

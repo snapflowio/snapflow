@@ -7,14 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { userNameSchema } from '@snapflow/schemas/auth/constants/identity.constants';
 import { watch } from 'runed';
 import { updateProfileName } from '#lib/api/auth/account.ts';
 import { showApiError } from '#lib/api/errors/show-api-error.ts';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 
-export const PROFILE_NAME_MAX_LENGTH = 100;
-
-const NAME_REQUIRED_MESSAGE = 'Name is required';
 const UPDATE_FAILED_MESSAGE = 'Failed to update profile';
 
 export class ProfileNameDraft {
@@ -25,8 +23,11 @@ export class ProfileNameDraft {
 	readonly #initial = $derived(this.#auth.user?.name ?? '');
 
 	readonly dirty = $derived(this.name.trim() !== this.#initial);
+	readonly #parsed = $derived(userNameSchema.safeParse(this.name));
 	readonly error = $derived(
-		this.#validated && !this.name.trim() ? NAME_REQUIRED_MESSAGE : null
+		this.#validated && !this.#parsed.success
+			? (this.#parsed.error.issues[0]?.message ?? null)
+			: null
 	);
 
 	constructor() {
@@ -47,11 +48,10 @@ export class ProfileNameDraft {
 	save = async (): Promise<void> => {
 		if (this.saving || !this.dirty) return;
 		this.#validated = true;
-		const name = this.name.trim();
-		if (!name) return;
+		if (!this.#parsed.success) return;
 		this.saving = true;
 		try {
-			await updateProfileName(name);
+			await updateProfileName(this.#parsed.data);
 			await this.#auth.refetch();
 		} catch (error) {
 			showApiError(error, UPDATE_FAILED_MESSAGE);

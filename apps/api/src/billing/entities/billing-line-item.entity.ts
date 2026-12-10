@@ -17,6 +17,7 @@ import {
 	Property,
 } from '@mikro-orm/decorators/legacy';
 import { computedRevisionColumn } from '../../infra/database/utils/entity-columns.util';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { PlacementPrice } from '../../marketplace/entities/placement-price.entity';
 import { Organization } from '../../organization/entities/organization.entity';
 import {
@@ -32,9 +33,7 @@ import {
 import type { BillingLineQuantities } from '../schemas/billing-line-quantities.schema';
 import type { BillingLineConsumedQuantities } from '../types/billing-line.types';
 
-const billingBeneficiaryKinds = Object.values(BillingBeneficiaryKind)
-	.map((value) => `'${value}'`)
-	.join(', ');
+const billingBeneficiaryKinds = sqlValueList(BillingBeneficiaryKind);
 
 @Entity({ tableName: 'billing_line_item' })
 @Index({

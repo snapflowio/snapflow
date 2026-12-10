@@ -8,11 +8,20 @@
  */
 
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, Logger } from '@nestjs/common';
+import {
+	Injectable,
+	Logger,
+	ServiceUnavailableException,
+} from '@nestjs/common';
+import { CommonErrorCode } from '../../common/enums/common-error-code.enum';
+import { apiError } from '../../common/utils/error/api-error.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SettingsService } from '../../settings/services/settings.service';
-import type { MachineAbuseReportDto } from '../dto/machine-abuse-report.dto';
+import type {
+	MachineAbuseFindingDto,
+	MachineAbuseReportDto,
+} from '../dto/machine-abuse-report.dto';
 import { AbuseLadderService } from './abuse-ladder.service';
 
 @Injectable()
@@ -30,9 +39,13 @@ export class AbuseReportService {
 		report: MachineAbuseReportDto
 	): Promise<void> {
 		if (report.sandboxes.length === 0) return;
-		const reported = new Map(
-			report.sandboxes.map(({ sandboxId, findings }) => [sandboxId, findings])
-		);
+		const reported = new Map<string, MachineAbuseFindingDto[]>();
+		for (const { sandboxId, findings } of report.sandboxes) {
+			reported.set(sandboxId, [
+				...(reported.get(sandboxId) ?? []),
+				...findings,
+			]);
+		}
 		const [sandboxes, { abuseEnforcementMode }] = await Promise.all([
 			this.entityManager
 				.fork()
@@ -43,16 +56,31 @@ export class AbuseReportService {
 				),
 			this.settings.get(),
 		]);
+		const failed: string[] = [];
 		for (const sandbox of sandboxes) {
 			const findings = reported.get(sandbox.id);
 			if (!findings) continue;
-			await this.ladder
-				.escalate(sandbox, machineId, findings, abuseEnforcementMode)
-				.catch((error: unknown) =>
-					this.logger.error(
-						`Could not record abuse signals of sandbox ${sandbox.id}: ${errorMessage(error)}`
-					)
+			try {
+				await this.ladder.escalate(
+					sandbox,
+					machineId,
+					findings,
+					abuseEnforcementMode
 				);
+			} catch (error: unknown) {
+				failed.push(sandbox.id);
+				this.logger.error(
+					`Could not record abuse signals of sandbox ${sandbox.id}: ${errorMessage(error)}`
+				);
+			}
+		}
+		if (failed.length > 0) {
+			throw new ServiceUnavailableException(
+				apiError(
+					CommonErrorCode.SERVICE_UNAVAILABLE,
+					`Could not record abuse signals for ${failed.length} of ${sandboxes.length} sandboxes. Send the report again.`
+				)
+			);
 		}
 	}
 }

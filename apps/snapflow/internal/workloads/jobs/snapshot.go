@@ -12,8 +12,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 
+	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
@@ -92,13 +92,13 @@ func (e *Executor) inspectSnapshotInRegistry(ctx context.Context, job assignedJo
 	if err != nil {
 		return nil, err
 	}
-	digest, err := e.runtime.InspectImageInRegistry(ctx, payload.Snapshot, payload.Registry)
+	inspected, err := e.runtime.InspectImageInRegistry(ctx, payload.Snapshot, payload.Registry)
 	if err != nil {
 		return nil, err
 	}
 	return &apiclient.JobResult{InspectSnapshot: &apiclient.SnapshotDigestResult{
-		Hash:   hashWithoutPrefix(digest.Digest),
-		SizeGB: bytesToGiB(digest.SizeBytes),
+		Hash:   hashWithoutPrefix(inspected.Digest),
+		SizeGB: bytesToGiB(inspected.SizeBytes),
 	}}, nil
 }
 
@@ -136,7 +136,7 @@ func snapshotSandboxResult(info sandboxruntime.ImageInfo) *apiclient.SnapshotSan
 }
 
 func hashWithoutPrefix(hash string) string {
-	return strings.TrimPrefix(hash, workload.OCIDigestPrefix)
+	return digest.Digest(hash).Encoded()
 }
 
 func bytesToGiB(size int64) float64 {

@@ -15,6 +15,7 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Job } from '../../machine-job/entities/job.entity';
 import { Organization } from '../../organization/entities/organization.entity';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
@@ -36,12 +37,6 @@ import {
 import type { ReliabilityEvidence } from '../schemas/machine-reliability-evidence.schema';
 import { Machine } from './machine.entity';
 import { MachineSession } from './machine-session.entity';
-
-function sqlValues(values: Record<string, string>): string {
-	return Object.values(values)
-		.map((value) => `'${value}'`)
-		.join(', ');
-}
 
 @Entity({ tableName: 'machine_reliability_event' })
 @Index({
@@ -84,19 +79,19 @@ function sqlValues(values: Record<string, string>): string {
 })
 @Check({
 	name: 'CHK_machine_reliability_event_outcome',
-	expression: `"outcome" in (${sqlValues(MACHINE_RELIABILITY_OUTCOME)})`,
+	expression: `"outcome" in (${sqlValueList(MACHINE_RELIABILITY_OUTCOME)})`,
 })
 @Check({
 	name: 'CHK_machine_reliability_event_severity',
-	expression: `"severity" in (${sqlValues(MACHINE_RELIABILITY_SEVERITY)})`,
+	expression: `"severity" in (${sqlValueList(MACHINE_RELIABILITY_SEVERITY)})`,
 })
 @Check({
 	name: 'CHK_machine_reliability_event_fault_domain',
-	expression: `"faultDomain" in (${sqlValues(MACHINE_FAULT_DOMAIN)})`,
+	expression: `"faultDomain" in (${sqlValueList(MACHINE_FAULT_DOMAIN)})`,
 })
 @Check({
 	name: 'CHK_machine_reliability_event_source',
-	expression: `"source" in (${sqlValues(MACHINE_RELIABILITY_SOURCE)})`,
+	expression: `"source" in (${sqlValueList(MACHINE_RELIABILITY_SOURCE)})`,
 })
 export class MachineReliabilityEvent {
 	@PrimaryKey({

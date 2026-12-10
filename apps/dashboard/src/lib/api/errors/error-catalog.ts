@@ -77,6 +77,10 @@ export const HttpStatus = {
 	GATEWAY_TIMEOUT: 504,
 } as const;
 
+export function isRetryableStatus(status: number | undefined): boolean {
+	return status === undefined || status >= HttpStatus.INTERNAL_SERVER_ERROR;
+}
+
 const REQUEST_FAILED_MESSAGE = 'The request failed. Try again.';
 
 const ErrorAction = {

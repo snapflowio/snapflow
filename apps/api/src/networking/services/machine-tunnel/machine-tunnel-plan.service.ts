@@ -7,10 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ConflictException, Injectable } from '@nestjs/common';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { runSerializableTransaction } from '../../../infra/database/utils/serializable-transaction.util';
@@ -111,7 +110,7 @@ export class MachineTunnelPlanService {
 			};
 			return {
 				...plan,
-				digest: createHash('sha256').update(canonicalJson(plan)).digest('hex'),
+				digest: canonicalJsonDigest(plan),
 			};
 		});
 	}

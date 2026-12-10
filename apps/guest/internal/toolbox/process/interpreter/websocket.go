@@ -16,7 +16,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func (c *Context) attachWebSocket(ws *websocket.Conn, inbound <-chan error) {
+func (c *Context) attachWebSocket(ws *websocket.Conn, inbound <-chan error) *wsClient {
 	clientID := uuid.NewString()
 	client := &wsClient{
 		id:     clientID,
@@ -50,6 +50,7 @@ func (c *Context) attachWebSocket(ws *websocket.Conn, inbound <-chan error) {
 		c.mu.Unlock()
 		c.logger.Debug("Client detached from interpreter context", "clientId", client.id, "contextId", c.info.ID)
 	}()
+	return client
 }
 
 func (c *Context) emitOutput(message *OutputMessage) {

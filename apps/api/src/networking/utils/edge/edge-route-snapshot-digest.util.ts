@@ -7,9 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
-import { EDGE_IDENTITY } from '../../constants/edge.constants';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import type { EdgeRouteSnapshotDto } from '../../dto/edge-route-snapshot.dto';
 
 export type EdgeRouteSnapshotContent = Omit<EdgeRouteSnapshotDto, 'digest'>;
@@ -17,7 +15,5 @@ export type EdgeRouteSnapshotContent = Omit<EdgeRouteSnapshotDto, 'digest'>;
 export function edgeRouteSnapshotDigest(
 	snapshot: EdgeRouteSnapshotContent
 ): string {
-	return createHash(EDGE_IDENTITY.hashAlgorithm)
-		.update(canonicalJson(snapshot))
-		.digest('hex');
+	return canonicalJsonDigest(snapshot);
 }

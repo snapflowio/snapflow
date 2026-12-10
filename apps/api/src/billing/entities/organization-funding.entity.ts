@@ -14,6 +14,7 @@ import {
 	ManyToOne,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import { RunwayWarning } from '../constants/funding.constants';
 
@@ -25,9 +26,7 @@ const timestampColumn = (fieldName: string) =>
 		nullable: true,
 	}) as const;
 
-const runwayWarnings = Object.values(RunwayWarning)
-	.map((warning) => `'${warning}'`)
-	.join(', ');
+const runwayWarnings = sqlValueList(RunwayWarning);
 
 @Entity({ tableName: 'organization_funding' })
 @Check({

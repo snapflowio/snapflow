@@ -9,7 +9,6 @@ package sandbox
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -26,8 +25,6 @@ import (
 const (
 	statusReportSchema         = "SandboxObservedStatusReport"
 	statusReportStatusProperty = "statuses"
-	reportEnvelopeAllowance    = 256
-	statusSeparatorAllowance   = 2
 )
 
 type statusReporter struct {
@@ -168,29 +165,17 @@ func (reporter *statusReporter) chunk(
 	revision int64,
 	statuses []apiclient.SandboxObservedStatus,
 ) ([]apiclient.SandboxObservedStatusReport, error) {
-	var reports []apiclient.SandboxObservedStatusReport
-	var current []apiclient.SandboxObservedStatus
-	size := reportEnvelopeAllowance
-	for _, status := range statuses {
-		encoded, err := json.Marshal(status)
-		if err != nil {
-			return nil, fmt.Errorf("encode sandbox %s observed status: %w", status.SandboxId, err)
-		}
-		statusSize := len(encoded) + statusSeparatorAllowance
-		if reportEnvelopeAllowance+statusSize > control.ReportBodyBudget {
-			reporter.log.WarnContext(ctx, "Skipped a sandbox status larger than one report allows",
-				"sandbox_id", status.SandboxId, "bytes", statusSize, "budget", control.ReportBodyBudget)
-			continue
-		}
-		if len(current) == reporter.limit || (len(current) > 0 && size+statusSize > control.ReportBodyBudget) {
-			reports = append(reports, apiclient.SandboxObservedStatusReport{DesiredStateRevision: revision, Statuses: current})
-			current, size = nil, reportEnvelopeAllowance
-		}
-		current = append(current, status)
-		size += statusSize
+	chunks, oversized, err := control.ChunkByBudget(statuses, reporter.limit)
+	if err != nil {
+		return nil, fmt.Errorf("encode the sandbox observed statuses: %w", err)
 	}
-	if len(current) > 0 {
-		reports = append(reports, apiclient.SandboxObservedStatusReport{DesiredStateRevision: revision, Statuses: current})
+	for _, status := range oversized {
+		reporter.log.WarnContext(ctx, "Skipped a sandbox status larger than one report allows",
+			"sandbox_id", status.SandboxId, "budget", control.ReportBodyBudget)
+	}
+	reports := make([]apiclient.SandboxObservedStatusReport, 0, len(chunks))
+	for _, chunk := range chunks {
+		reports = append(reports, apiclient.SandboxObservedStatusReport{DesiredStateRevision: revision, Statuses: chunk})
 	}
 	return reports, nil
 }

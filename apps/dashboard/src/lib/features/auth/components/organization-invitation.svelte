@@ -13,7 +13,7 @@ import { hasErrorCode } from '#lib/api/errors/api-error-details.ts';
 import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 
-const INVALID_INVITATION_STATUSES: ReadonlySet<unknown> = new Set([
+const INVALID_INVITATION_STATUSES: ReadonlySet<number | null> = new Set([
 	HttpStatus.BAD_REQUEST,
 	HttpStatus.NOT_FOUND,
 ]);
@@ -32,13 +32,11 @@ function invitationErrorKind(error: unknown): InvitationErrorKind {
 	) {
 		return 'wrong-account';
 	}
-	const invitationError = SnapflowError.fromUnknown(error);
-	const details = invitationError.details;
-	const status =
-		details && typeof details === 'object'
-			? Reflect.get(details, 'status')
-			: null;
-	return INVALID_INVITATION_STATUSES.has(status) ? 'invalid' : 'other';
+	return INVALID_INVITATION_STATUSES.has(
+		SnapflowError.fromUnknown(error).status
+	)
+		? 'invalid'
+		: 'other';
 }
 
 interface OrganizationInvitationProps {

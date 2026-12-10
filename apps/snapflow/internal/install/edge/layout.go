@@ -13,12 +13,15 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"net"
 	"net/url"
+	"os/exec"
+	"path"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/common-go/pkg/deployment"
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
@@ -38,11 +41,10 @@ const (
 	unitMode            = fs.FileMode(0o644)
 	stateFileMode       = fs.FileMode(0o644)
 	secretMode          = fs.FileMode(0o600)
-	healthAddress       = "127.0.0.1:443"
+	healthCheckFlag     = "check-health"
 	healthTimeout       = 90 * time.Second
 	healthPollInterval  = 2 * time.Second
 	requiredAPIBasePath = "/api"
-	tcpNetwork          = "tcp"
 )
 
 //go:embed files
@@ -97,11 +99,12 @@ func (settings Settings) environment() string {
 	return strings.Join(lines, "\n") + "\n"
 }
 
-func healthy(ctx context.Context, address string, timeout time.Duration) bool {
-	dialer := net.Dialer{Timeout: timeout}
-	connection, err := dialer.DialContext(ctx, tcpNetwork, address)
-	if err != nil {
-		return false
-	}
-	return connection.Close() == nil
+func activeBinary() string {
+	return path.Join(installationRoot, release.CurrentLinkName, updates.EdgeBinaryName)
+}
+
+func healthy(ctx context.Context) bool {
+	check := exec.CommandContext(ctx, activeBinary(),
+		"--"+healthCheckFlag, "--"+deployment.ProfileFlag, string(deployment.Production))
+	return check.Run() == nil
 }

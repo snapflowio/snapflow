@@ -7,9 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable } from '@nestjs/common';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
+import { scopedAbortSignal } from '../../common/utils/concurrency/abort-scope.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { SettingsService } from '../../settings/services/settings.service';
 import {
@@ -19,7 +20,7 @@ import {
 import { OrganizationFunding } from '../entities/organization-funding.entity';
 import { StorageCharge } from '../entities/storage-charge.entity';
 import { lastStorageChargeHours } from '../queries/storage-charge.query';
-import { storedBytes } from '../queries/stored-bytes.query';
+import { type StoredBytes, storedBytes } from '../queries/stored-bytes.query';
 import { storagePosting } from '../utils/ledger/billing-storage-posting.util';
 import { storageHourFee, utcHourStart } from '../utils/storage-fee.util';
 import { BillingLedgerService } from './ledger/billing-ledger.service';
@@ -43,12 +44,16 @@ function dueHours(lastCharged: Date | undefined, currentHour: Date): Date[] {
 
 @Injectable()
 export class StorageBillingService {
+	private readonly logger = new Logger(StorageBillingService.name);
+
 	constructor(
+		private readonly entityManager: EntityManager,
 		private readonly settings: SettingsService,
 		private readonly ledger: BillingLedgerService
 	) {}
 
-	async chargeDueHours(manager: EntityManager): Promise<void> {
+	async chargeDueHours(): Promise<void> {
+		const manager = this.entityManager.fork();
 		const currentHour = utcHourStart(await databaseNow(manager));
 		const stopped = new Set(
 			(
@@ -66,26 +71,55 @@ export class StorageBillingService {
 			stored.map(({ organizationId }) => organizationId)
 		);
 		const rate = BigInt((await this.settings.get()).storageMicroUsdPerGibMonth);
-		const charges = stored.flatMap((organization) => {
+		let failed = 0;
+		for (const organization of stored) {
+			scopedAbortSignal()?.throwIfAborted();
+			const hours = dueHours(
+				lastCharged.get(organization.organizationId),
+				currentHour
+			);
+			if (hours.length === 0) continue;
 			const amountMicroUsd = stopped.has(organization.organizationId)
 				? STOPPED_STORAGE_HOUR_FEE.toString()
 				: storageHourFee(organization.storedBytes, rate).toString();
-			return dueHours(
-				lastCharged.get(organization.organizationId),
-				currentHour
-			).map((serviceHour) =>
-				manager.create(StorageCharge, {
-					organizationId: organization.organizationId,
-					serviceHour,
-					storedBytes: organization.storedBytes.toString(),
-					amountMicroUsd,
-				})
+			try {
+				await this.entityManager
+					.fork()
+					.transactional((transaction) =>
+						this.charge(transaction, organization, hours, amountMicroUsd)
+					);
+			} catch (error) {
+				failed += 1;
+				this.logger.error(
+					`Charging the storage hours of organization ${organization.organizationId} failed`,
+					error
+				);
+			}
+		}
+		if (failed > 0) {
+			throw new Error(
+				`${failed} organizations' storage hours could not be charged; they are retried on the next run`
 			);
-		});
-		if (charges.length === 0) return;
+		}
+	}
+
+	private async charge(
+		manager: EntityManager,
+		organization: StoredBytes,
+		hours: readonly Date[],
+		amountMicroUsd: string
+	): Promise<void> {
+		const charges = hours.map((serviceHour) =>
+			manager.create(StorageCharge, {
+				organizationId: organization.organizationId,
+				serviceHour,
+				storedBytes: organization.storedBytes.toString(),
+				amountMicroUsd,
+			})
+		);
 		await manager.flush();
+		if (BigInt(amountMicroUsd) === 0n) return;
 		for (const charge of charges) {
-			if (BigInt(charge.amountMicroUsd) === 0n) continue;
 			await this.ledger.post(manager, storagePosting(charge));
 		}
 	}

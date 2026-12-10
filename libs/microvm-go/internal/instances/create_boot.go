@@ -50,8 +50,8 @@ func (m *Manager) bootInstance(
 	}); err != nil {
 		return err
 	}
-	if err := transaction.Defer("instance VMM process", func(context.Context) error {
-		return m.launcher.Terminate(process)
+	if err := transaction.Defer("instance VMM process", func(rollbackCtx context.Context) error {
+		return m.launcher.Terminate(rollbackCtx, process)
 	}); err != nil {
 		return err
 	}
@@ -86,5 +86,5 @@ func (m *Manager) bootInstance(
 			instance.ExplainExit(ctx, process, err),
 		)
 	}
-	return m.commitStarted(metadata, process)
+	return m.commitStarted(ctx, metadata, process)
 }

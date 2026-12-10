@@ -9,7 +9,6 @@ package updates
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,6 +19,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/tunnel-go/stallwatch"
 )
 
@@ -82,7 +82,7 @@ func (client *Client) Resolve(ctx context.Context, product Product, channel Chan
 	}
 	candidate := ChannelRelease{Channel: channel, Product: product, Architecture: runtime.GOARCH, Version: version}
 	name := candidate.AssetName()
-	digest, signed := sums[name]
+	signedDigest, signed := sums[name]
 	if !signed {
 		return ChannelRelease{}, fmt.Errorf("the signed checksums of Snapflow %s do not include %s", version, name)
 	}
@@ -90,7 +90,7 @@ func (client *Client) Resolve(ctx context.Context, product Product, channel Chan
 	if !published {
 		return ChannelRelease{}, fmt.Errorf("release %s does not publish %s", version, name)
 	}
-	candidate.SHA256, candidate.Length = digest, length
+	candidate.SHA256, candidate.Length = signedDigest, length
 	if err := candidate.validate(); err != nil {
 		return ChannelRelease{}, err
 	}
@@ -209,15 +209,15 @@ func (client *Client) fetchAsset(ctx context.Context, remoteURL string, selected
 }
 
 func writeVerified(file *os.File, body io.Reader, length int64, expectedDigest string) error {
-	hash := sha256.New()
-	written, err := io.Copy(io.MultiWriter(file, hash), io.LimitReader(body, length+1))
+	verifier := digest.Digest(expectedDigest).Verifier()
+	written, err := io.Copy(io.MultiWriter(file, verifier), io.LimitReader(body, length+1))
 	if err != nil {
 		return fmt.Errorf("write Snapflow release download: %w", err)
 	}
 	if written != length {
 		return fmt.Errorf("the Snapflow release length %d does not match the published length %d", written, length)
 	}
-	if sha256Digest(hash.Sum(nil)) != expectedDigest {
+	if !verifier.Verified() {
 		return errors.New("the Snapflow release digest does not match its signed checksum")
 	}
 	if err := file.Sync(); err != nil {

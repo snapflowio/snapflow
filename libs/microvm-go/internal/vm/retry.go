@@ -17,7 +17,7 @@ package vm
 import (
 	"context"
 	"errors"
-	"net"
+	"net/http"
 	"os"
 
 	"github.com/snapflowio/microvm-go/guest"
@@ -46,6 +46,10 @@ func retryableVsockHandshakeError(err error) bool {
 		errors.Is(err, os.ErrDeadlineExceeded) {
 		return true
 	}
-	var networkError net.Error
-	return errors.As(err, &networkError) && networkError.Timeout()
+	return vmsocket.RequestTimedOut(err)
+}
+
+func controlCredentialRejected(err error) bool {
+	var problem *guest.ControlProblem
+	return errors.As(err, &problem) && problem.Status == http.StatusUnauthorized
 }

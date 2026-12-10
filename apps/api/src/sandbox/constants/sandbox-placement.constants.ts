@@ -16,7 +16,6 @@ export const MACHINE_ALTERNATIVE_LIMIT = 5;
 
 export const SANDBOX_PRICE_JOB = {
 	PRICE_CHANGE: 'apply-sandbox-price-changes',
-	START_WAIT: 'settle-sandbox-start-waits',
 } as const;
 
 export const SANDBOX_PRICE_BATCH_SIZE = 100;

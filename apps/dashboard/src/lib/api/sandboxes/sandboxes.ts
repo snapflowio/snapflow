@@ -116,6 +116,8 @@ export function sandboxQueryOptions(sandboxId: string) {
 
 const SANDBOX_FORKS_QUERY_SCOPE = 'sandbox-forks';
 
+export const sandboxForksScopeKey = [SANDBOX_FORKS_QUERY_SCOPE] as const;
+
 export function sandboxForksQueryOptions(sandboxId: string) {
 	return queryOptions({
 		queryKey: [SANDBOX_FORKS_QUERY_SCOPE, sandboxId] as const,
@@ -163,9 +165,9 @@ export const sandboxActionMutationFilters = {
 	mutationKey: SANDBOX_ACTION_MUTATION_SCOPE,
 };
 
-function sandboxActionOptions<TVariables>(
+function sandboxActionOptions<TVariables, TData>(
 	sandboxId: string,
-	mutationFn: (variables: TVariables) => Promise<unknown>,
+	mutationFn: (variables: TVariables) => Promise<TData>,
 	success?: string
 ) {
 	return mutationOptions({
@@ -194,22 +196,52 @@ export function resizeSandboxMutationOptions(sandboxId: string) {
 	);
 }
 
+type SandboxLifecycleInterval = keyof SandboxLifecyclePolicy;
+
+const LIFECYCLE_INTERVAL_REQUESTS = {
+	autoStop: (sandboxIdOrName, interval) =>
+		setAutostopInterval({ path: { sandboxIdOrName, interval } }),
+	autoArchive: (sandboxIdOrName, interval) =>
+		setAutoArchiveInterval({ path: { sandboxIdOrName, interval } }),
+	autoDelete: (sandboxIdOrName, interval) =>
+		setAutoDeleteInterval({ path: { sandboxIdOrName, interval } }),
+} as const satisfies Record<
+	SandboxLifecycleInterval,
+	(sandboxIdOrName: string, interval: number) => Promise<unknown>
+>;
+
+const INDEPENDENT_LIFECYCLE_INTERVALS = [
+	'autoStop',
+	'autoArchive',
+] as const satisfies readonly SandboxLifecycleInterval[];
+
+export interface SandboxLifecycleChange {
+	interval: SandboxLifecycleInterval;
+	minutes: number;
+}
+
 export function sandboxLifecyclePolicyMutationOptions(sandboxId: string) {
 	return sandboxActionOptions(
 		sandboxId,
-		({ autoArchive, autoDelete, autoStop }: SandboxLifecyclePolicy) =>
-			Promise.all([
-				setAutostopInterval({
-					path: { sandboxIdOrName: sandboxId, interval: autoStop },
-				}),
-				setAutoArchiveInterval({
-					path: { sandboxIdOrName: sandboxId, interval: autoArchive },
-				}),
-				setAutoDeleteInterval({
-					path: { sandboxIdOrName: sandboxId, interval: autoDelete },
-				}),
-			]),
-		'Lifecycle policy updated'
+		async (
+			changes: Partial<SandboxLifecyclePolicy>
+		): Promise<SettledEach<SandboxLifecycleChange>> => {
+			if (changes.autoDelete !== undefined) {
+				await LIFECYCLE_INTERVAL_REQUESTS.autoDelete(
+					sandboxId,
+					changes.autoDelete
+				);
+			}
+			const independent = INDEPENDENT_LIFECYCLE_INTERVALS.flatMap(
+				(interval) => {
+					const minutes = changes[interval];
+					return minutes === undefined ? [] : [{ interval, minutes }];
+				}
+			);
+			return settleEach(independent, ({ interval, minutes }) =>
+				LIFECYCLE_INTERVAL_REQUESTS[interval](sandboxId, minutes)
+			);
+		}
 	);
 }
 
@@ -421,7 +453,7 @@ export function sandboxBulkMutationOptions() {
 			return { action, ...settled };
 		},
 		meta: {
-			invalidates: [listSandboxesQueryKey()],
+			invalidates: [listSandboxesQueryKey(), sandboxForksScopeKey],
 			failure: 'Failed to update sandboxes',
 		},
 	});
@@ -434,7 +466,7 @@ export function deleteSandboxMutationOptions() {
 			return sandbox;
 		},
 		meta: {
-			invalidates: [listSandboxesQueryKey()],
+			invalidates: [listSandboxesQueryKey(), sandboxForksScopeKey],
 			failure: 'Failed to delete sandbox',
 		},
 	});

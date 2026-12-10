@@ -7,11 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { EntityManager } from '@mikro-orm/postgresql';
-
 export class UserDeletedEvent {
-	constructor(
-		public readonly entityManager: EntityManager,
-		public readonly userId: string
-	) {}
+	constructor(public readonly userId: string) {}
 }

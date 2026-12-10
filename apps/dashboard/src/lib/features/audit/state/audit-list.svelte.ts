@@ -139,7 +139,7 @@ export class AuditList {
 				values: this.categories,
 				onChange: (category: string[]) =>
 					void this.#params.update({
-						category: category.filter(isCategory),
+						category: auditSearchSchema.shape.category.parse(category),
 					}),
 			},
 			{
@@ -148,7 +148,9 @@ export class AuditList {
 				options: VIA_OPTIONS,
 				values: this.vias,
 				onChange: (via: string[]) =>
-					void this.#params.update({ via: via.filter(isVia) }),
+					void this.#params.update({
+						via: auditSearchSchema.shape.via.parse(via),
+					}),
 			},
 		]
 	);
@@ -233,12 +235,4 @@ export class AuditList {
 	loadMore = (): void => {
 		void this.auditQuery.fetchNextPage();
 	};
-}
-
-function isCategory(value: string): value is AuditCategory {
-	return AUDIT_CATEGORIES.some((category) => category === value);
-}
-
-function isVia(value: string): value is AuditVia {
-	return AUDIT_VIAS.some((via) => via === value);
 }

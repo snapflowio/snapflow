@@ -19,11 +19,10 @@ import {
 	PLATFORM_PRINCIPAL_TYPE,
 	type PlatformPrincipalType,
 } from '../../common/types/platform-principal.types';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Secret } from './secret.entity';
 
-const platformPrincipalTypes = Object.values(PLATFORM_PRINCIPAL_TYPE)
-	.map((principalType) => `'${principalType}'`)
-	.join(', ');
+const platformPrincipalTypes = sqlValueList(PLATFORM_PRINCIPAL_TYPE);
 
 @Entity({ tableName: 'secret_version' })
 @Index({

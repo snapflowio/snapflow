@@ -12,7 +12,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
-import { SANDBOX_PRICE_BATCH_SIZE } from '../constants/sandbox-placement.constants';
+import { START_WAIT_BATCH_SIZE } from '../constants/sandbox-state-wait.constants';
 import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxStartWaitService } from '../services/lifecycle/sandbox-start-wait.service';
 
@@ -35,7 +35,7 @@ export class SandboxStartWaitManager {
 		const waiting = await this.entityManager.find(
 			Sandbox,
 			{ startWaitUntil: { $ne: null } },
-			{ limit: SANDBOX_PRICE_BATCH_SIZE, orderBy: { startWaitUntil: 'ASC' } }
+			{ limit: START_WAIT_BATCH_SIZE, orderBy: { startWaitUntil: 'ASC' } }
 		);
 		await settleSequentially(waiting, (sandbox) =>
 			this.startWaits

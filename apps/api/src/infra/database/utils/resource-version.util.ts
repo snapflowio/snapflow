@@ -12,9 +12,15 @@ import { CommonErrorCode } from '../../../common/enums/common-error-code.enum';
 import { commonApiError } from '../../../common/utils/error/api-error.util';
 
 const ENTITY_TAG_PATTERN = /^(?:W\/)?"?(\d+)"?$/;
+const MINIMUM_RESOURCE_VERSION = 1;
+
+interface ResourceVersionOptions {
+	minimum?: number;
+}
 
 export function parseRequiredResourceVersion(
-	ifMatch: string | undefined
+	ifMatch: string | undefined,
+	{ minimum = MINIMUM_RESOURCE_VERSION }: ResourceVersionOptions = {}
 ): number {
 	const match = ifMatch?.trim().match(ENTITY_TAG_PATTERN);
 	if (!match) {
@@ -23,7 +29,7 @@ export function parseRequiredResourceVersion(
 		);
 	}
 	const version = Number(match[1]);
-	if (!Number.isSafeInteger(version) || version < 1) {
+	if (!Number.isSafeInteger(version) || version < minimum) {
 		throw new BadRequestException(
 			commonApiError(CommonErrorCode.RESOURCE_VERSION_INVALID)
 		);

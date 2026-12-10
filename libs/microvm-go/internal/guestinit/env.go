@@ -19,6 +19,7 @@ package guestinit
 import (
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 
@@ -72,22 +73,11 @@ func environmentEntries(env map[string]string) []string {
 }
 
 func commandArgs(cfg *guestconfig.Boot) []string {
-	args := append([]string(nil), cfg.Entrypoint...)
-	args = append(args, cfg.Cmd...)
-	for i := range args {
-		args[i] = strings.TrimSpace(args[i])
+	args := slices.Concat(cfg.Entrypoint, cfg.Cmd)
+	for len(args) > 0 && args[0] == "" {
+		args = args[1:]
 	}
-	return compact(args)
-}
-
-func compact(values []string) []string {
-	out := values[:0]
-	for _, value := range values {
-		if value != "" {
-			out = append(out, value)
-		}
-	}
-	return out
+	return args
 }
 
 func setProcessEnv(env []string) error {

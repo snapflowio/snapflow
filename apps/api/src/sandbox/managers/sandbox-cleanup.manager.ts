@@ -47,6 +47,7 @@ const UNREFERENCED_SQL = SANDBOX_REFERENCES.map(
 
 const STALE_SQL = `target.state = ? AND target."desiredState" = ?
 	AND target."updatedAt" < transaction_timestamp() - (? * interval '1 day')
+	AND target."backupRegistryId" IS NULL
 	AND ${UNREFERENCED_SQL}`;
 
 @Injectable()

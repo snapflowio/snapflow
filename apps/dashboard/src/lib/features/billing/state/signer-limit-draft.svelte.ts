@@ -11,9 +11,8 @@ import type { EscrowSignerGrant } from '@snapflow/api-client';
 import {
 	INVALID_HOURLY_CAP,
 	INVALID_SPEND_CAP,
-	microUsdInput,
 } from '#lib/features/billing/state/signer-scope-draft.svelte.ts';
-import { formatMicroUsdAmount } from '#lib/utils/usd.ts';
+import { formatMicroUsdAmount, usdcInputUnits } from '#lib/utils/usd.ts';
 
 export const SignerLimitChange = {
 	Raise: 'raise',
@@ -36,9 +35,11 @@ export class SignerLimitDraft {
 	spendCap = $state('');
 
 	readonly nextHourlyCap: bigint | null = $derived(
-		microUsdInput(this.hourlyCap)
+		usdcInputUnits(this.hourlyCap)
 	);
-	readonly nextSpendCap: bigint | null = $derived(microUsdInput(this.spendCap));
+	readonly nextSpendCap: bigint | null = $derived(
+		usdcInputUnits(this.spendCap)
+	);
 
 	readonly #hourlyDelta = $derived.by(() =>
 		this.nextHourlyCap === null

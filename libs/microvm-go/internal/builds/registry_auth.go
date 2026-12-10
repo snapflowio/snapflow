@@ -25,6 +25,7 @@ import (
 	"github.com/moby/buildkit/session"
 	"github.com/moby/buildkit/session/auth/authprovider"
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/images"
 )
 
 type registryCredentials map[string]clitypes.AuthConfig
@@ -39,10 +40,18 @@ func newRegistryCredentials(sourceRegistries []microvm.Registry, cache cacheRegi
 		if err != nil {
 			return nil, err
 		}
-		credentials[host] = clitypes.AuthConfig{Username: current.Username, Password: current.Password, ServerAddress: host}
+		key, err := images.CanonicalRegistryHost(host)
+		if err != nil {
+			return nil, fmt.Errorf("canonicalize builder registry host %s: %w", host, err)
+		}
+		credentials[key] = clitypes.AuthConfig{Username: current.Username, Password: current.Password, ServerAddress: host}
 	}
-	if _, exists := credentials[cache.host]; !exists {
-		credentials[cache.host] = clitypes.AuthConfig{Username: cache.username, Password: cache.password, ServerAddress: cache.host}
+	cacheKey, err := images.CanonicalRegistryHost(cache.host)
+	if err != nil {
+		return nil, fmt.Errorf("canonicalize builder cache registry host %s: %w", cache.host, err)
+	}
+	if _, exists := credentials[cacheKey]; !exists {
+		credentials[cacheKey] = clitypes.AuthConfig{Username: cache.username, Password: cache.password, ServerAddress: cache.host}
 	}
 	return credentials, nil
 }
@@ -53,7 +62,11 @@ func (credentials registryCredentials) lookup(
 	scope []string,
 	cacheCheck authprovider.ExpireCachedAuthCheck,
 ) (clitypes.AuthConfig, error) {
-	return credentials[host], nil
+	key, err := images.CanonicalRegistryHost(host)
+	if err != nil {
+		return clitypes.AuthConfig{}, fmt.Errorf("canonicalize registry host %s: %w", host, err)
+	}
+	return credentials[key], nil
 }
 
 func (credentials registryCredentials) attachable() session.Attachable {

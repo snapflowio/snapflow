@@ -28,6 +28,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 	"github.com/snapflowio/computer-use/plugin"
+	"gopkg.in/natefinch/lumberjack.v2"
 )
 
 const (
@@ -46,8 +47,8 @@ type Process struct {
 	Args       []string
 	Priority   int
 	Env        map[string]string
-	LogFile    string
-	ErrFile    string
+	Output     *lumberjack.Logger
+	Errors     *lumberjack.Logger
 	Ready      func() error
 	cmd        *exec.Cmd
 	done       chan struct{}

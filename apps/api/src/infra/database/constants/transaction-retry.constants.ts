@@ -74,7 +74,7 @@ export const DATABASE_CONNECTION_LOST_MESSAGES: ReadonlySet<string> = new Set([
 
 export const TRANSACTION_RETRY_POLICY = {
 	maximumAttempts: 5,
-	baseDelayMilliseconds: 10,
+	backoff: { baseMilliseconds: 10, capMilliseconds: 160 },
 } as const;
 
 export const TRANSIENT_DATABASE_RETRY_AFTER_SECONDS = 1;

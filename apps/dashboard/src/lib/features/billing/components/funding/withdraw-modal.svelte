@@ -9,6 +9,8 @@
 
 <script lang="ts" module>
 const NOTHING_TO_WITHDRAW = 'Nothing to withdraw.';
+const REQUEST_IN_FLIGHT =
+	'A withdrawal request is on its way. It shows here once Snapflow indexes the block.';
 </script>
 
 <script lang="ts">
@@ -45,9 +47,15 @@ interface WithdrawModalProps {
 	open?: boolean;
 	account: EscrowAccount;
 	source: FundingSource;
+	requesting: boolean;
 }
 
-let { open = $bindable(false), account, source }: WithdrawModalProps = $props();
+let {
+	open = $bindable(false),
+	account,
+	source,
+	requesting,
+}: WithdrawModalProps = $props();
 
 const amountId = $props.id();
 const withdrawal = new EscrowWithdrawal(
@@ -67,6 +75,7 @@ const blocker = $derived.by(() => {
 			? `This wallet is frozen until ${formatDate(account.blockedUntil)}.`
 			: 'This wallet is frozen.';
 	}
+	if (requesting) return REQUEST_IN_FLIGHT;
 	if (withdrawal.hasPending) {
 		const remaining = account.withdrawalUnlocksInSeconds;
 		const when =

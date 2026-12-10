@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	passwdPath              = "/etc/passwd"
+	userDatabasePath        = "/etc/passwd"
 	groupPath               = "/etc/group"
 	rootHome                = "/root"
 	userSpecSeparator       = ":"
@@ -59,7 +59,7 @@ func runWorkloadShell() error {
 		return fmt.Errorf("inspect workload project directory: %w", err)
 	}
 	userSpec := deployment.EnvironmentOr(guestspec.SandboxUserEnvironment, defaultDesktopUser)
-	sandboxPasswd := filepath.Join(guestspec.DesktopSandboxRoot, passwdPath)
+	sandboxPasswd := filepath.Join(guestspec.DesktopSandboxRoot, userDatabasePath)
 	identity, err := user.GetExecUserPath(
 		userSpec,
 		&user.ExecUser{Uid: 0, Gid: 0, Home: rootHome},
@@ -108,9 +108,9 @@ func sanitizeWorkloadEnvironment(environment []string) []string {
 	})
 }
 
-func lookupWorkloadAccount(passwd, userSpec string, uid int) (workloadAccount, error) {
+func lookupWorkloadAccount(usersPath, userSpec string, uid int) (workloadAccount, error) {
 	name, _, _ := strings.Cut(userSpec, userSpecSeparator)
-	entries, err := user.ParsePasswdFileFilter(passwd, func(entry user.User) bool {
+	entries, err := user.ParsePasswdFileFilter(usersPath, func(entry user.User) bool {
 		return entry.Uid == uid
 	})
 	if errors.Is(err, os.ErrNotExist) {

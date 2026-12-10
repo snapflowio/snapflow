@@ -52,11 +52,7 @@ import {
 	TIME_COLUMN,
 } from '#lib/features/admin/lib/admin-columns.ts';
 import { adminFilter } from '#lib/features/admin/lib/admin-filters.ts';
-import {
-	ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
-	adminServerSort,
-	copyId,
-} from '#lib/features/admin/lib/admin-list.ts';
+import { adminServerSort, copyId } from '#lib/features/admin/lib/admin-list.ts';
 import { adminTableError } from '#lib/features/admin/lib/admin-load-error.ts';
 import {
 	isOpenReview,
@@ -92,7 +88,6 @@ const controls = new AdminListControls(params, {
 	sortOptions: REVIEW_SORT_OPTIONS,
 	filterKeys: REVIEW_FILTER_KEYS,
 	clearedFilterValues: REVIEW_CLEARED_FILTERS,
-	searchWait: ADMIN_SEARCH_DEBOUNCE_MILLISECONDS,
 	filterFields: () => [
 		adminFilter({
 			id: 'kind',

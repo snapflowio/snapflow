@@ -21,6 +21,7 @@ import {
 	type BillingEvidenceStatus as BillingEvidenceStatusValue,
 } from '../../billing/constants/billing.constants';
 import { computedRevisionColumn } from '../../infra/database/utils/entity-columns.util';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { PlacementPrice } from '../../marketplace/entities/placement-price.entity';
 import { Organization } from '../../organization/entities/organization.entity';
@@ -44,9 +45,7 @@ const quantityColumn = (fieldName: string) =>
 		fieldName,
 	}) as const;
 
-const usageEvidenceStatuses = Object.values(BillingEvidenceStatus)
-	.map((value) => `'${value}'`)
-	.join(', ');
+const usageEvidenceStatuses = sqlValueList(BillingEvidenceStatus);
 
 @Entity({ tableName: 'sandbox_billable_usage' })
 @Index({

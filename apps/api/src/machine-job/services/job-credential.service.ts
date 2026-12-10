@@ -40,6 +40,7 @@ import {
 	jobRegistrySourcesSchema,
 } from '../schemas/job-registry-sources.schema';
 import type { StoredJobPayload } from '../types/stored-job-payload.types';
+import { rejectTransient } from '../utils/transient-error.util';
 
 type JobHydration = (
 	job: Job,
@@ -497,6 +498,7 @@ export class JobCredentialService {
 				)
 			)
 		);
+		rejectTransient(settled);
 		return settled.flatMap((result, index) => {
 			if (result.status === 'fulfilled') return [result.value];
 			this.logger.warn(

@@ -624,6 +624,14 @@ export class Machine {
 	})
 	fingerprintConflict = false;
 
+	@Property({
+		type: 'string[]',
+		columnType: 'uuid[]',
+		fieldName: 'fingerprintClearedMachineIds',
+		defaultRaw: `'{}'`,
+	})
+	fingerprintClearedMachineIds: string[] = [];
+
 	@Property({ ...MACHINE_OPTIONAL_TIMESTAMP_COLUMN, fieldName: 'listedSince' })
 	listedSince: Date | null = null;
 

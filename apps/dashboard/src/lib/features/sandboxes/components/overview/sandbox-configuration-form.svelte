@@ -8,10 +8,14 @@
 -->
 
 <script lang="ts">
+import { SandboxMode } from '@snapflow/api-client';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation } from '@tanstack/svelte-query';
+import type { SettledEach } from '#lib/api/client/settle-each.ts';
+import { toastSettled } from '#lib/api/errors/show-api-error.ts';
 import {
 	resizeSandboxMutationOptions,
+	type SandboxLifecycleChange,
 	sandboxLabelsMutationOptions,
 	sandboxLifecyclePolicyMutationOptions,
 } from '#lib/api/sandboxes/sandboxes.ts';
@@ -38,6 +42,7 @@ import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.s
 
 const DEFAULT_MODE: ConfigurationMode = 'resources';
 const MINIMUM_DELETE_MINUTES = 1;
+const LIFECYCLE_UPDATED_MESSAGE = 'Lifecycle policy updated';
 
 interface SandboxConfigurationFormProps {
 	mode: ConfigurationMode | null;
@@ -56,6 +61,45 @@ const lifecycle = createMutation(() =>
 const labels = createMutation(() =>
 	sandboxLabelsMutationOptions(detail.sandbox.id)
 );
+const ephemeral = $derived(detail.sandbox.mode === SandboxMode.Ephemeral);
+
+function changedInterval(
+	value: string,
+	baseline: string,
+	label: string
+): number | undefined {
+	return value === baseline ? undefined : integer(value, label);
+}
+
+async function submitLifecycle(value: ConfigurationValues): Promise<boolean> {
+	const baseline = configurationValues('lifecycle', detail.sandbox);
+	let settled: SettledEach<SandboxLifecycleChange>;
+	try {
+		settled = await lifecycle.mutateAsync({
+			autoStop: changedInterval(
+				value.autoStop,
+				baseline.autoStop,
+				'Auto-stop interval'
+			),
+			autoArchive: changedInterval(
+				value.autoArchive,
+				baseline.autoArchive,
+				'Auto-archive interval'
+			),
+			autoDelete: ephemeral
+				? undefined
+				: changedInterval(
+						value.autoDelete,
+						baseline.autoDelete,
+						'Auto-delete interval'
+					),
+		});
+	} catch {
+		return false;
+	}
+	toastSettled(settled, LIFECYCLE_UPDATED_MESSAGE);
+	return settled.failed.length === 0;
+}
 
 function submitConfiguration(value: ConfigurationValues): Promise<boolean> {
 	if (value.mode === 'resources') {
@@ -68,13 +112,7 @@ function submitConfiguration(value: ConfigurationValues): Promise<boolean> {
 		);
 	}
 	if (value.mode === 'lifecycle') {
-		return submitMutation(() =>
-			lifecycle.mutateAsync({
-				autoStop: integer(value.autoStop, 'Auto-stop interval'),
-				autoArchive: integer(value.autoArchive, 'Auto-archive interval'),
-				autoDelete: integer(value.autoDelete, 'Auto-delete interval'),
-			})
-		);
+		return submitLifecycle(value);
 	}
 	return submitMutation(() =>
 		labels.mutateAsync({ labels: keyValueRecord(value.labels) })
@@ -137,16 +175,22 @@ const form = createAppForm(() => ({
 					/>
 				{/snippet}
 			</form.AppField>
-			<form.AppField name="autoDelete">
-				{#snippet children(field)}
-					<field.DurationField
-						label="Delete after stopping"
-						options={EDIT_AUTO_DELETE_OPTIONS}
-						minimum={MINIMUM_DELETE_MINUTES}
-						hint="Deletion is permanent."
-					/>
-				{/snippet}
-			</form.AppField>
+			{#if ephemeral}
+				<p class="text-(--text-muted) text-sm">
+					Ephemeral sandboxes are deleted when they stop.
+				</p>
+			{:else}
+				<form.AppField name="autoDelete">
+					{#snippet children(field)}
+						<field.DurationField
+							label="Delete after stopping"
+							options={EDIT_AUTO_DELETE_OPTIONS}
+							minimum={MINIMUM_DELETE_MINUTES}
+							hint="Deletion is permanent."
+						/>
+					{/snippet}
+				</form.AppField>
+			{/if}
 		{/if}
 		{#if mode === 'labels'}
 			<form.AppField name="labels">

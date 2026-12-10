@@ -16,6 +16,7 @@ import {
 	Property,
 } from '@mikro-orm/decorators/legacy';
 import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import {
 	MACHINE_QUALIFICATION_LIMITS,
 	MACHINE_QUALIFICATION_VERDICT,
@@ -23,12 +24,6 @@ import {
 } from '../constants/machine-qualification.constants';
 import type { MachineQualificationEvidencePayload } from '../dto/contract/machine-qualification.dto';
 import { MachineQualificationChallenge } from './machine-qualification-challenge.entity';
-
-const machineQualificationVerdicts = Object.values(
-	MACHINE_QUALIFICATION_VERDICT
-)
-	.map((verdict) => `'${verdict}'`)
-	.join(', ');
 
 @Entity({ tableName: 'machine_qualification_evidence' })
 @Index({
@@ -43,7 +38,7 @@ const machineQualificationVerdicts = Object.values(
 })
 @Check({
 	name: 'CHK_machine_qualification_evidence_verdict',
-	expression: `"verdict" in (${machineQualificationVerdicts})`,
+	expression: `"verdict" in (${sqlValueList(MACHINE_QUALIFICATION_VERDICT)})`,
 })
 export class MachineQualificationEvidence {
 	@PrimaryKey({

@@ -9,8 +9,6 @@ package snapshot
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -21,8 +19,6 @@ import (
 const (
 	inventorySchema            = "MachineSnapshotInventory"
 	inventorySnapshotsProperty = "snapshots"
-	reportEnvelopeAllowance    = 256
-	snapshotSeparatorAllowance = 2
 )
 
 func (store *Store) reportLogged(ctx context.Context) {
@@ -50,7 +46,7 @@ func (store *Store) Inventory() (*apiclient.MachineSnapshotInventory, bool, erro
 		snapshots = append(snapshots, observedSnapshot(ref, current))
 	}
 	slices.SortFunc(snapshots, store.reportOrderLocked)
-	bounded, err := withinReportLimits(snapshots, store.reportedLimit)
+	bounded, err := control.WithinBudget(snapshots, store.reportedLimit)
 	if err != nil {
 		return nil, false, err
 	}
@@ -67,21 +63,6 @@ func (store *Store) reportOrderLocked(left, right apiclient.ObservedSnapshot) in
 	default:
 		return strings.Compare(left.Ref, right.Ref)
 	}
-}
-
-func withinReportLimits(snapshots []apiclient.ObservedSnapshot, limit int) ([]apiclient.ObservedSnapshot, error) {
-	size := reportEnvelopeAllowance
-	for index, snapshot := range snapshots {
-		encoded, err := json.Marshal(snapshot)
-		if err != nil {
-			return nil, fmt.Errorf("encode snapshot %s inventory: %w", snapshot.Ref, err)
-		}
-		size += len(encoded) + snapshotSeparatorAllowance
-		if index == limit || size > control.ReportBodyBudget {
-			return snapshots[:index], nil
-		}
-	}
-	return snapshots, nil
 }
 
 func observedSnapshot(ref string, current *entry) apiclient.ObservedSnapshot {

@@ -8,12 +8,13 @@
 package release
 
 import (
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/opencontainers/go-digest"
 )
 
 const (
@@ -49,7 +50,7 @@ func LoadActive(installationRoot string, requireRootOwnership bool) (VerifiedRel
 	if err != nil {
 		return VerifiedRelease{}, err
 	}
-	release.BundleDigest = digestPrefix + name
+	release.BundleDigest = digest.NewDigestFromEncoded(digest.SHA256, name).String()
 	return release, nil
 }
 
@@ -94,8 +95,5 @@ func verifyTrustedAncestors(path string) error {
 }
 
 func validReleaseDirectory(value string) bool {
-	if len(value) != 2*sha256.Size {
-		return false
-	}
-	return ValidSHA256(digestPrefix + value)
+	return digest.SHA256.Validate(value) == nil
 }

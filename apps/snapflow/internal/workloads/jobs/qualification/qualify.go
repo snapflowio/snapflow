@@ -22,7 +22,6 @@ import (
 )
 
 const (
-	digestPrefix = "sha256:"
 	reasonPassed = "passed"
 	reasonFailed = "failed"
 )

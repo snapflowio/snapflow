@@ -32,4 +32,11 @@ export class BackupMaintenanceJob {
 	retryErroredBackups(): Promise<void> {
 		return this.backupMaintenanceManager.retryErroredBackups();
 	}
+
+	@ScheduledJob(CronExpression.EVERY_10_MINUTES, {
+		name: BackupJobName.DELETE_DESTROYED_REPOSITORIES,
+	})
+	deleteDestroyedBackupRepositories(): Promise<void> {
+		return this.backupMaintenanceManager.deleteDestroyedBackupRepositories();
+	}
 }

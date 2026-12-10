@@ -119,15 +119,8 @@ export class UserService {
 		return user;
 	}
 
-	async notifyAuthenticationDeleted(userId: string): Promise<void> {
-		await this.entityManager.transactional(
-			(manager) =>
-				this.eventEmitter.emitAsync(
-					UserEvents.DELETED,
-					new UserDeletedEvent(manager, userId)
-				),
-			{ propagation: TransactionPropagation.REQUIRED }
-		);
+	notifyAuthenticationDeleted(userId: string): void {
+		this.eventEmitter.emit(UserEvents.DELETED, new UserDeletedEvent(userId));
 	}
 
 	private async findUserOrFail(id: string): Promise<User> {

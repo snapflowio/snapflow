@@ -15,7 +15,7 @@ export const THROTTLER_REDIS_CONNECTION = 'throttler';
 export const THROTTLER_REDIS_DATABASE = 1;
 
 export const REDIS_LOCK = {
-	pollIntervalMilliseconds: 50,
+	pollBackoff: { baseMilliseconds: 50, capMilliseconds: 1_000 },
 	claimValue: '1',
 	renewalsPerTtl: 3,
 	releaseOwnedScript: `

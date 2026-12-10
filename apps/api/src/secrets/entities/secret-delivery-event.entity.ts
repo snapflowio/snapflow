@@ -15,6 +15,7 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { MachineSession } from '../../machine/entities/machine-session.entity';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
@@ -25,9 +26,7 @@ import {
 	type SecretDeliveryOutcome,
 } from '../constants/secret.constants';
 
-const secretDeliveryOutcomes = Object.values(SECRET_DELIVERY_OUTCOME)
-	.map((value) => `'${value}'`)
-	.join(', ');
+const secretDeliveryOutcomes = sqlValueList(SECRET_DELIVERY_OUTCOME);
 
 @Entity({ tableName: 'secret_delivery_event' })
 @Index({

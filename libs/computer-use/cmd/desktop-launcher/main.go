@@ -22,7 +22,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 	"syscall"
 
@@ -102,13 +101,12 @@ func runDesktopDriver() error {
 	if err := requireDirectory(desktopExtensionRoot); err != nil {
 		return fmt.Errorf("inspect desktop extension: %w", err)
 	}
-	stateRoot := filepath.Join(desktopStateRoot, strconv.Itoa(os.Getpid()))
-	homeSource := filepath.Join(stateRoot, "home")
+	homeSource := filepath.Join(desktopStateRoot, "home")
 	if err := os.MkdirAll(homeSource, desktopStateMode); err != nil {
 		return fmt.Errorf("create desktop state directory: %w", err)
 	}
 	mounts := append([]desktopMount{
-		{source: stateRoot, target: desktopRuntimeRoot},
+		{source: desktopStateRoot, target: desktopRuntimeRoot},
 		{source: projectDir, target: desktopWorkspace, recursive: true},
 		{source: homeSource, target: desktopHome},
 	}, desktopSystemMounts()...)

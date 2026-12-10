@@ -34,7 +34,7 @@ import { SandboxPlacement } from '../../entities/sandbox-placement.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
-import { isRecoverableJobFailure } from '../../utils/sanitize-error.util';
+import { isRecoverableJobFailure } from '../../utils/recoverable-job-failure.util';
 
 function capturedSnapshotOutcome(
 	job: Job,

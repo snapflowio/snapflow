@@ -9,6 +9,7 @@
 
 import type { MikroORM } from '@mikro-orm/postgresql';
 import type { EventEmitter2 } from '@nestjs/event-emitter';
+import { userNameSchema } from '@snapflow/schemas/auth/constants/identity.constants';
 import type { BetterAuthOptions } from 'better-auth';
 import type { AuditService } from '../../../audit/services/audit.service';
 import { softDeleteOrganizationLocked } from '../../../organization/better-auth/organization-deletion';
@@ -20,9 +21,11 @@ import { UserAccessStatus } from '../../../user/enums/user-access-status.enum';
 import { UserBannedEvent } from '../../../user/events/user-banned.event';
 import type { UserService } from '../../../user/services/user.service';
 import { isBanActive } from '../../../user/utils/user-ban.util';
+import { AUTH_ERROR } from '../../constants/auth-errors.constants';
 import { AuthEvents } from '../../constants/auth-events.constants';
 import { AUTH_PATH } from '../../constants/auth-paths.constants';
 import { SessionRevokedEvent } from '../../events/session-revoked.event';
+import { parseIdentityField } from '../../utils/identity-field.util';
 import {
 	type AccountDeletionDependencies,
 	assertNoAccountLiveResources,
@@ -123,6 +126,9 @@ export function createAuthDatabaseHooks({
 					return {
 						data: {
 							...user,
+							...(context?.body?.name === undefined || user.name === ''
+								? {}
+								: { name: validUserName(user.name) }),
 							[ACCESS_STATUS_FIELD]: await signupAccessStatus(
 								{ userAccess },
 								user.email,
@@ -132,14 +138,14 @@ export function createAuthDatabaseHooks({
 					};
 				},
 				after: async (user, context) => {
+					if (user[ACCESS_STATUS_FIELD] === UserAccessStatus.PENDING) {
+						await userAccess.notifyWaitlisted(user);
+					}
 					await userService.completeAuthenticationProvisioning(
 						user.id,
 						isSelfServiceSignup(context?.path)
 					);
 					await personalOrganizations.ensure(user.id);
-					if (user[ACCESS_STATUS_FIELD] === UserAccessStatus.PENDING) {
-						await userAccess.notifyWaitlisted(user);
-					}
 				},
 			},
 			update: {
@@ -149,9 +155,17 @@ export function createAuthDatabaseHooks({
 						data.role,
 						context?.body?.userId
 					);
-					return typeof data.banned === 'boolean'
-						? { data: { ...data, bannedAt: data.banned ? new Date() : null } }
-						: undefined;
+					return {
+						data: {
+							...data,
+							...(data.name === undefined
+								? {}
+								: { name: validUserName(data.name) }),
+							...(typeof data.banned === 'boolean' && {
+								bannedAt: data.banned ? new Date() : null,
+							}),
+						},
+					};
 				},
 				after: async (user) => {
 					if (user.emailVerified) {
@@ -190,6 +204,10 @@ export function createAuthDatabaseHooks({
 			},
 		},
 	};
+}
+
+function validUserName(name: unknown): string {
+	return parseIdentityField(userNameSchema, name, AUTH_ERROR.USER_NAME_INVALID);
 }
 
 function isSelfServiceSignup(path: string | undefined): boolean {

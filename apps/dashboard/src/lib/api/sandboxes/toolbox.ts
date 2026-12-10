@@ -15,11 +15,13 @@ import {
 } from '@snapflow/toolbox-api-client/client';
 import type { Fetcher } from '#lib/api/admin/mfa-fetch.ts';
 import {
-	isRetryableStatus,
 	TIMEOUT_ERROR_NAME,
 	toSnapflowError,
 } from '#lib/api/client/api-client.ts';
-import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
+import {
+	HttpStatus,
+	isRetryableStatus,
+} from '#lib/api/errors/error-catalog.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 
 const TOOLBOX_QUERY_MAXIMUM_RETRIES = 3;
