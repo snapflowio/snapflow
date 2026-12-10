@@ -7,10 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Ban from '@lucide/svelte/icons/ban';
-import Copy from '@lucide/svelte/icons/copy';
 import Pause from '@lucide/svelte/icons/pause';
-import PowerOff from '@lucide/svelte/icons/power-off';
 import {
 	type HostMachine,
 	type Machine,
@@ -30,18 +27,14 @@ import {
 	updateMachineDrainingMutationOptions,
 } from '#lib/api/machines/machines.ts';
 import Play from '#lib/components/icons/play.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
-import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
 import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
 import {
-	MACHINE_DELETE_REQUIRES_PAUSE,
-	MACHINE_ID_LABEL,
-	machineDeletable,
 	machineSchedulingActionLabel,
 	machineWithdrawalMessage,
 } from '#lib/features/machines/lib/machine-format.ts';
+import { machineRowActions } from '#lib/features/machines/lib/machine-row-actions.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { goto } from '$app/navigation';
@@ -117,39 +110,14 @@ export class MachineDetail {
 	readonly menuActions: ResourceRowAction[] = $derived.by(() => {
 		const machine = this.query.data;
 		if (!machine) return [];
-		const lifecycle = machine.state !== MachineState.Decommissioned;
-		return [
-			{
-				icon: Copy,
-				label: 'Copy machine ID',
-				onSelect: () => void copyWithToast(machine.id, MACHINE_ID_LABEL),
-			},
-			{
-				icon: Ban,
-				label: 'Revoke identity',
-				onSelect: () => (this.confirming = 'revoke'),
-				visible: this.canDelete,
-			},
-			{
-				icon: PowerOff,
-				label: machine.draining ? 'Return to service' : 'Decommission',
-				onSelect: this.requestDrainingChange,
-				destructive: !machine.draining,
-				disabled: this.pending,
-				visible: this.canWrite && lifecycle,
-			},
-			{
-				icon: Trash,
-				label: 'Delete',
-				destructive: true,
-				onSelect: () => (this.confirming = 'delete'),
-				disabled: this.pending || !machineDeletable(machine),
-				disabledReason: machineDeletable(machine)
-					? undefined
-					: MACHINE_DELETE_REQUIRES_PAUSE,
-				visible: this.canDelete,
-			},
-		];
+		return machineRowActions(machine, {
+			onDrainingChange: this.canWrite ? this.requestDrainingChange : undefined,
+			onRevokeIdentity: this.canDelete
+				? () => (this.confirming = 'revoke')
+				: undefined,
+			onDelete: this.canDelete ? () => (this.confirming = 'delete') : undefined,
+			pending: this.pending,
+		});
 	});
 
 	constructor(machineId: () => string) {

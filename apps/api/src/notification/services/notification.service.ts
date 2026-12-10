@@ -22,6 +22,7 @@ import { MachineCreatedEvent } from '../../machine/events/machine-created.event'
 import { MachineStateUpdatedEvent } from '../../machine/events/machine-state-updated.event';
 import { MachineUnschedulableUpdatedEvent } from '../../machine/events/machine-unschedulable-updated.event';
 import { OrganizationEvents } from '../../organization/constants/organization-events.constants';
+import type { OrganizationActiveChangedEvent } from '../../organization/events/organization-active-changed.event';
 import type { OrganizationAuthorizationChangedEvent } from '../../organization/events/organization-authorization-changed.event';
 import type { OrganizationDeletedEvent } from '../../organization/events/organization-deleted.event';
 import type { OrganizationMembershipChangedEvent } from '../../organization/events/organization-membership-changed.event';
@@ -103,6 +104,14 @@ export class NotificationService {
 
 	@OnEvent(AuthEvents.SESSION_REVOKED)
 	handleSessionRevoked(event: SessionRevokedEvent): void {
+		this.notificationEmitter.evictCredential({
+			type: AUTH_CREDENTIAL_TYPES.SESSION,
+			id: event.sessionId,
+		});
+	}
+
+	@OnEvent(OrganizationEvents.ACTIVE_CHANGED)
+	handleActiveOrganizationChanged(event: OrganizationActiveChangedEvent): void {
 		this.notificationEmitter.evictCredential({
 			type: AUTH_CREDENTIAL_TYPES.SESSION,
 			id: event.sessionId,

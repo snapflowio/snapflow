@@ -15,7 +15,6 @@
 package builds
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -66,7 +65,7 @@ func solve(ctx context.Context, daemon *client.Client, job buildJob, live io.Wri
 	if err != nil {
 		return "", fmt.Errorf("open build context: %w", err)
 	}
-	var progress bytes.Buffer
+	var progress boundedLog
 	display, err := progressui.NewDisplay(io.MultiWriter(&progress, live), progressui.PlainMode)
 	if err != nil {
 		return "", fmt.Errorf("open build progress log: %w", err)

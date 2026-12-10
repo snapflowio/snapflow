@@ -10,7 +10,6 @@
 import type { Sandbox } from '@snapflow/api-client';
 import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import * as z from 'zod';
-import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import {
 	keyValueEntries,
 	keyValueEntrySchema,
@@ -21,12 +20,17 @@ import {
 	AUTO_DELETE_OPTIONS,
 	AUTO_STOP_OPTIONS,
 	DEFAULT_AUTO_STOP_MINUTES,
+	intervalText,
+	UNSET_INTERVAL_MINUTES,
 } from '#lib/features/sandboxes/lib/create/create-sandbox-options.ts';
+import {
+	type SandboxResourceLimits,
+	sandboxResourceText,
+} from '#lib/features/sandboxes/lib/create/create-sandbox-schema.ts';
 
 export type ConfigurationMode = 'labels' | 'lifecycle' | 'resources';
 
 const AUTO_STOP_DEFAULT_MINUTES = 0;
-const INTERVAL_DEFAULT_MINUTES = -1;
 const SEVEN_DAYS_IN_MINUTES = 10_080;
 const UNSET_OPTION_VALUE = '';
 
@@ -57,76 +61,77 @@ export const EDIT_AUTO_ARCHIVE_OPTIONS = [
 ].sort((left, right) => Number(left.value) - Number(right.value));
 export const EDIT_AUTO_DELETE_OPTIONS = withUnsetOption(AUTO_DELETE_OPTIONS, {
 	label: 'Never',
-	value: String(INTERVAL_DEFAULT_MINUTES),
+	value: String(UNSET_INTERVAL_MINUTES),
 });
 const labelRowsSchema = keyValueRowsSchema('label');
 
-const positiveNumberSchema = (label: string) =>
-	z.string().refine((value) => {
-		const parsed = Number(value);
-		return Number.isFinite(parsed) && parsed > 0;
-	}, `${label} must be greater than zero`);
-const integerSchema = (label: string) =>
-	z
-		.string()
-		.refine(
-			(value) => Number.isInteger(Number(value)),
-			`${label} must be a whole number`
-		);
+const lifecycleInterval = (label: string) =>
+	intervalText({ label, allowUnset: true });
 
-export const configurationSchema = z
-	.object({
-		mode: z.enum(['labels', 'lifecycle', 'resources']),
-		cpu: z.string(),
-		memory: z.string(),
-		disk: z.string(),
-		autoStop: z.string(),
-		autoArchive: z.string(),
-		autoDelete: z.string(),
-		labels: z.array(keyValueEntrySchema),
-	})
-	.superRefine((value, context) => {
-		const validate = (
-			field:
-				| 'autoArchive'
-				| 'autoDelete'
-				| 'autoStop'
-				| 'cpu'
-				| 'disk'
-				| 'memory',
-			schema: z.ZodType<string>
-		) => {
-			const result = schema.safeParse(value[field]);
-			if (!result.success) {
-				context.addIssue({
-					code: 'custom',
-					message: result.error.issues[0]?.message ?? 'Invalid value',
-					path: [field],
-				});
+export const configurationSchema = (
+	limits: SandboxResourceLimits | undefined
+) =>
+	z
+		.object({
+			mode: z.enum(['labels', 'lifecycle', 'resources']),
+			cpu: z.string(),
+			memory: z.string(),
+			disk: z.string(),
+			autoStop: z.string(),
+			autoArchive: z.string(),
+			autoDelete: z.string(),
+			labels: z.array(keyValueEntrySchema),
+		})
+		.superRefine((value, context) => {
+			const validate = (
+				field:
+					| 'autoArchive'
+					| 'autoDelete'
+					| 'autoStop'
+					| 'cpu'
+					| 'disk'
+					| 'memory',
+				schema: z.ZodType<string>
+			) => {
+				const result = schema.safeParse(value[field]);
+				if (!result.success) {
+					context.addIssue({
+						code: 'custom',
+						message: result.error.issues[0]?.message ?? 'Invalid value',
+						path: [field],
+					});
+				}
+			};
+			if (value.mode === 'resources') {
+				validate('cpu', sandboxResourceText('CPU', limits?.maxCpuPerSandbox));
+				validate(
+					'memory',
+					sandboxResourceText('Memory', limits?.maxMemoryPerSandbox)
+				);
+				validate(
+					'disk',
+					sandboxResourceText('Disk', limits?.maxDiskPerSandbox)
+				);
 			}
-		};
-		if (value.mode === 'resources') {
-			validate('cpu', positiveNumberSchema('CPU'));
-			validate('memory', positiveNumberSchema('Memory'));
-			validate('disk', positiveNumberSchema('Disk'));
-		}
-		if (value.mode === 'lifecycle') {
-			validate('autoStop', integerSchema('Auto-stop interval'));
-			validate('autoArchive', integerSchema('Auto-archive interval'));
-			validate('autoDelete', integerSchema('Auto-delete interval'));
-		}
-		if (value.mode === 'labels') {
-			for (const issue of labelRowsSchema.safeParse(value.labels).error
-				?.issues ?? []) {
-				context.addIssue({
-					code: 'custom',
-					message: issue.message,
-					path: ['labels'],
-				});
+			if (value.mode === 'lifecycle') {
+				validate('autoStop', lifecycleInterval('stop'));
+				validate('autoArchive', lifecycleInterval('archive'));
+				validate('autoDelete', lifecycleInterval('deletion'));
 			}
-		}
-	});
-export type ConfigurationValues = z.infer<typeof configurationSchema>;
+			if (value.mode === 'labels') {
+				for (const issue of labelRowsSchema.safeParse(value.labels).error
+					?.issues ?? []) {
+					context.addIssue({
+						code: 'custom',
+						message: issue.message,
+						path: ['labels'],
+					});
+				}
+			}
+		});
+export type ConfigurationValues = z.infer<
+	ReturnType<typeof configurationSchema>
+>;
 
 export function configurationValues(
 	mode: ConfigurationMode,
@@ -138,28 +143,10 @@ export function configurationValues(
 		memory: String(sandbox.memory),
 		disk: String(sandbox.disk),
 		autoStop: String(sandbox.autoStopInterval ?? AUTO_STOP_DEFAULT_MINUTES),
-		autoArchive: String(
-			sandbox.autoArchiveInterval ?? INTERVAL_DEFAULT_MINUTES
-		),
-		autoDelete: String(sandbox.autoDeleteInterval ?? INTERVAL_DEFAULT_MINUTES),
+		autoArchive: String(sandbox.autoArchiveInterval ?? UNSET_INTERVAL_MINUTES),
+		autoDelete: String(sandbox.autoDeleteInterval ?? UNSET_INTERVAL_MINUTES),
 		labels: keyValueEntries(sandbox.labels),
 	};
-}
-
-export function positiveNumber(value: string, label: string): number {
-	const parsed = Number(value);
-	if (!Number.isFinite(parsed) || parsed <= 0) {
-		throw new SnapflowError(`${label} must be greater than zero.`);
-	}
-	return parsed;
-}
-
-export function integer(value: string, label: string): number {
-	const parsed = Number(value);
-	if (!Number.isInteger(parsed)) {
-		throw new SnapflowError(`${label} must be a whole number.`);
-	}
-	return parsed;
 }
 
 export function configurationModalTitle(

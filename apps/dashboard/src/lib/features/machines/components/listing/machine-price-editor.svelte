@@ -88,7 +88,7 @@ const form = createAppForm(() => ({
 		reviewing = priceCardBody(parsed, hasGpus, interruptibleBasisPoints);
 	},
 }));
-const values = form.useStore((state) => state.values);
+const values = form.useSelector((state) => state.values);
 const rates = $derived(parseRateInputs(values.current, hasGpus));
 const interruptibleError = $derived(
 	interruptible &&

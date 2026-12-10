@@ -10,6 +10,10 @@
 import { randomUUID } from 'node:crypto';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+	normalizeRegistryUrl,
+	registryOrigin,
+} from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import { DOCKER_REGISTRY_CREATION_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
 import type { CursorPage } from '../../common/dto/cursor-page.dto';
 import { apiError } from '../../common/utils/error/api-error.util';
@@ -23,10 +27,6 @@ import { DockerRegistryErrorCode } from '../enums/docker-registry-error-code.enu
 import { RegistryType } from '../enums/registry-type.enum';
 import { DockerRegistryNotFoundException } from '../exceptions/docker-registry-not-found.exception';
 import type { CreateDockerRegistryInput } from '../types/docker-registry.types';
-import {
-	normalizeRegistryUrl,
-	registryOrigin,
-} from '../utils/docker-registry-url.util';
 import { EcrCredentialsService } from './access/ecr-credentials.service';
 import { RegistryPasswordCipher } from './access/registry-password-cipher.service';
 import { SnapshotManagerRegistryService } from './snapshot-manager-registry.service';

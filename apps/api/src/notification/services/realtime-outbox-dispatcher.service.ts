@@ -10,7 +10,7 @@
 import { randomUUID } from 'node:crypto';
 import { RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
 import { FundingEvents } from '../../billing/constants/funding.constants';
@@ -50,6 +50,7 @@ import {
 	RealtimeOutboxStatus,
 } from '../constants/realtime-outbox.constants';
 import { RealtimeOutboxEvent } from '../entities/realtime-outbox-event.entity';
+import { AbuseDestructionEvidenceEvent } from '../events/abuse-destruction-evidence.event';
 import { AbuseNoticeEvent } from '../events/abuse-notice.event';
 import { CounterNoticeForwardEvent } from '../events/counter-notice-forward.event';
 import { HostNoticeEvent } from '../events/host-notice.event';
@@ -69,8 +70,9 @@ type StartedOutboxEvent = Pick<
 >;
 
 @Injectable()
-export class RealtimeOutboxDispatcherService {
+export class RealtimeOutboxDispatcherService implements OnApplicationShutdown {
 	private readonly logger = new Logger(RealtimeOutboxDispatcherService.name);
+	private readonly inFlight = new Set<Promise<void>>();
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -78,14 +80,32 @@ export class RealtimeOutboxDispatcherService {
 	) {}
 
 	async dispatch(): Promise<void> {
-		await RequestContext.create(this.entityManager, async () => {
-			await this.failAbandoned();
-			const lockId = randomUUID();
-			const claimed = await this.claim(lockId);
-			for (const { id } of claimed) {
-				await this.dispatchOne(id, lockId);
+		const capacity = REALTIME_OUTBOX.maxInFlight - this.inFlight.size;
+		if (capacity <= 0) return;
+		const lockId = randomUUID();
+		const claimed = await RequestContext.create(
+			this.entityManager,
+			async () => {
+				await this.failAbandoned();
+				return this.claim(lockId, capacity);
 			}
-		});
+		);
+		for (const { id } of claimed) {
+			this.track(
+				RequestContext.create(this.entityManager, () =>
+					this.dispatchOne(id, lockId)
+				)
+			);
+		}
+	}
+
+	async onApplicationShutdown(): Promise<void> {
+		await Promise.all(this.inFlight);
+	}
+
+	private track(dispatch: Promise<void>): void {
+		this.inFlight.add(dispatch);
+		void dispatch.finally(() => this.inFlight.delete(dispatch));
 	}
 
 	private async failAbandoned(): Promise<void> {
@@ -112,7 +132,10 @@ export class RealtimeOutboxDispatcherService {
 		);
 	}
 
-	private claim(lockId: string): Promise<Pick<RealtimeOutboxEvent, 'id'>[]> {
+	private claim(
+		lockId: string,
+		limit: number
+	): Promise<Pick<RealtimeOutboxEvent, 'id'>[]> {
 		return this.entityManager.execute<Pick<RealtimeOutboxEvent, 'id'>[]>(
 			`WITH candidates AS (
 				SELECT id
@@ -126,7 +149,7 @@ export class RealtimeOutboxDispatcherService {
 						AND "lockedUntil" <= transaction_timestamp()
 					)
 				  )
-				ORDER BY "createdAt" ASC, id ASC
+				ORDER BY "availableAt" ASC, id ASC
 				FOR UPDATE SKIP LOCKED
 				LIMIT ?
 			)
@@ -142,7 +165,7 @@ export class RealtimeOutboxDispatcherService {
 				REALTIME_OUTBOX.retryWindowSeconds,
 				RealtimeOutboxStatus.PENDING,
 				RealtimeOutboxStatus.PROCESSING,
-				REALTIME_OUTBOX.batchSize,
+				limit,
 				RealtimeOutboxStatus.PROCESSING,
 				lockId,
 				REALTIME_OUTBOX.claimSeconds,
@@ -397,6 +420,12 @@ export class RealtimeOutboxDispatcherService {
 						payload.organizationId,
 						payload.reportId
 					)
+				);
+				return;
+			case AbuseNoticeEvents.CAPTURE_DESTRUCTION_EVIDENCE:
+				await this.eventEmitter.emitAsync(
+					payload.topic,
+					new AbuseDestructionEvidenceEvent(payload.sandboxId)
 				);
 				return;
 			case WebhookNoticeEvents.ENDPOINT_DISABLED:

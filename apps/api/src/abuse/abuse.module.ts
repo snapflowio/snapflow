@@ -32,7 +32,6 @@ import { AbuseReport } from './entities/abuse-report.entity';
 import { MachineConnectionCoverage } from './entities/machine-connection-coverage.entity';
 import { MachinePublicAddress } from './entities/machine-public-address.entity';
 import { SandboxConnectionRecord } from './entities/sandbox-connection-record.entity';
-import { AbuseDestructionEvidenceListener } from './managers/abuse-destruction-evidence.listener';
 import { AbuseAppealService } from './services/abuse-appeal.service';
 import { AbuseCaseService } from './services/abuse-case.service';
 import { AbuseCaseActionService } from './services/abuse-case-action.service';
@@ -79,7 +78,6 @@ import { IspComplaintService } from './services/isp-complaint.service';
 		AbuseCaseActionService,
 		AbuseCaseService,
 		AbuseCounterNoticeService,
-		AbuseDestructionEvidenceListener,
 		AbuseEvidenceService,
 		AbuseIntakeService,
 		AbuseLadderService,

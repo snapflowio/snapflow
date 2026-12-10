@@ -38,6 +38,7 @@ export class SandboxToolbox {
 						client: createToolboxClient(origin, this.refresh),
 						sandboxId,
 						renewAccess: this.refresh,
+						ensureAccess: this.#session.ensureFresh,
 					}
 		);
 	}

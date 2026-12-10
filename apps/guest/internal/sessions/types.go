@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/syncmap"
@@ -36,17 +37,18 @@ var (
 )
 
 type session struct {
-	id       string
-	dir      string
-	commands *syncmap.Map[string, *command]
-	ended    <-chan struct{}
-	cancel   context.CancelFunc
-	mu       sync.Mutex
-	shell    *exec.Cmd
-	stdin    io.Writer
-	user     sandbox.User
-	retained retention
-	exitCode *int
+	id           string
+	dir          string
+	commands     *syncmap.Map[string, *command]
+	ended        <-chan struct{}
+	cancel       context.CancelFunc
+	mu           sync.Mutex
+	shell        *exec.Cmd
+	stdin        io.Writer
+	user         sandbox.User
+	exitCode     *int
+	logsReleased bool
+	deleting     atomic.Bool
 }
 
 func (s *session) attach(shell *exec.Cmd, stdin io.Writer) {
@@ -104,6 +106,8 @@ type command struct {
 	mu                sync.Mutex
 	exitCode          *int
 	log               *guest.MarkedLog
+	finished          chan struct{}
+	finishErr         error
 }
 
 func (c *command) outputPath() string {
@@ -172,6 +176,11 @@ func (c *command) recordExitCode(code int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.exitCode = &code
+}
+
+func (c *command) complete(err error) {
+	c.finishErr = err
+	close(c.finished)
 }
 
 type Command struct {

@@ -12,7 +12,6 @@ import {
 	ConflictException,
 	HttpStatus,
 	Injectable,
-	Logger,
 	UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
@@ -65,7 +64,6 @@ import { readyPayoutWallet } from '../../queries/payout-wallet.query';
 import { settlementClaims } from '../../queries/settlement-claims.query';
 import type { EscrowClaimItem } from '../../types/escrow.types';
 import type { HostSettlementItem } from '../../types/host-settlement.types';
-import { withSettlementChain } from '../../utils/chain-error.util';
 import { chainSeconds, microUsd } from '../../utils/escrow/escrow-amount.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
@@ -97,8 +95,6 @@ interface RequestedPayout {
 
 @Injectable()
 export class HostSettlementService {
-	private readonly logger = new Logger(HostSettlementService.name);
-
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly config: TypedConfigService,
@@ -121,9 +117,7 @@ export class HostSettlementService {
 				message: 'The machine has not enrolled a host key',
 			});
 		}
-		const payout = await withSettlementChain(this.logger, () =>
-			this.pinnedPayout(manager, machine, host)
-		);
+		const payout = await this.pinnedPayout(manager, machine, host);
 		const deadline = await this.checkedDeadline(input.deadline);
 		const relayFee = BigInt(input.relayFee);
 		if (relayFee > MAX_RELAY_FEE) {
@@ -148,8 +142,11 @@ export class HostSettlementService {
 			deadline: BigInt(input.deadline),
 		};
 		await this.assertSigned(withdrawal, input.signature);
-		const withdrawableMicroUsd = await withSettlementChain(this.logger, () =>
-			this.assertSettleable(manager, withdrawal, input.signature, items)
+		const withdrawableMicroUsd = await this.assertSettleable(
+			manager,
+			withdrawal,
+			input.signature,
+			items
 		);
 		await this.assertPayoutDue(manager, {
 			machineId: machine.id,
@@ -413,12 +410,11 @@ export class HostSettlementService {
 				simulation.requiredFee
 			);
 		}
-		const hostShare =
-			claims.length > 0 ? await this.claimedHostShare(claims) : 0n;
 		if (withdrawsEarnings(withdrawal.relayFee)) {
 			return hostEarningsState(await this.chain.hostEarnings(withdrawal.host))
 				.availableMicroUsd;
 		}
+		const hostShare = await this.claimedHostShare(claims);
 		if (hostShare < simulation.requiredFee) {
 			throw new ConflictException({
 				code: HostSettlementErrorCode.CLAIMS_UNPAID,

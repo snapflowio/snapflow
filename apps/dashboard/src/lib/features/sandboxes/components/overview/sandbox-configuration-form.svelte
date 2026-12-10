@@ -10,9 +10,10 @@
 <script lang="ts">
 import { SandboxMode } from '@snapflow/api-client';
 import { revalidateLogic } from '@tanstack/svelte-form';
-import { createMutation } from '@tanstack/svelte-query';
+import { createMutation, createQuery } from '@tanstack/svelte-query';
 import type { SettledEach } from '#lib/api/client/settle-each.ts';
 import { toastSettled } from '#lib/api/errors/show-api-error.ts';
+import { organizationLimitsQueryOptions } from '#lib/api/organizations/limits.ts';
 import {
 	resizeSandboxMutationOptions,
 	type SandboxLifecycleChange,
@@ -35,8 +36,6 @@ import {
 	EDIT_AUTO_ARCHIVE_OPTIONS,
 	EDIT_AUTO_DELETE_OPTIONS,
 	EDIT_AUTO_STOP_OPTIONS,
-	integer,
-	positiveNumber,
 } from '#lib/features/sandboxes/lib/sandbox-configuration.ts';
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
 
@@ -52,6 +51,7 @@ interface SandboxConfigurationFormProps {
 let { mode, onSaved }: SandboxConfigurationFormProps = $props();
 
 const detail = getSandboxDetail();
+const limitsQuery = createQuery(() => organizationLimitsQueryOptions());
 const resize = createMutation(() =>
 	resizeSandboxMutationOptions(detail.sandbox.id)
 );
@@ -63,12 +63,8 @@ const labels = createMutation(() =>
 );
 const ephemeral = $derived(detail.sandbox.mode === SandboxMode.Ephemeral);
 
-function changedInterval(
-	value: string,
-	baseline: string,
-	label: string
-): number | undefined {
-	return value === baseline ? undefined : integer(value, label);
+function changedInterval(value: string, baseline: string): number | undefined {
+	return value === baseline ? undefined : Number(value);
 }
 
 async function submitLifecycle(value: ConfigurationValues): Promise<boolean> {
@@ -76,23 +72,11 @@ async function submitLifecycle(value: ConfigurationValues): Promise<boolean> {
 	let settled: SettledEach<SandboxLifecycleChange>;
 	try {
 		settled = await lifecycle.mutateAsync({
-			autoStop: changedInterval(
-				value.autoStop,
-				baseline.autoStop,
-				'Auto-stop interval'
-			),
-			autoArchive: changedInterval(
-				value.autoArchive,
-				baseline.autoArchive,
-				'Auto-archive interval'
-			),
+			autoStop: changedInterval(value.autoStop, baseline.autoStop),
+			autoArchive: changedInterval(value.autoArchive, baseline.autoArchive),
 			autoDelete: ephemeral
 				? undefined
-				: changedInterval(
-						value.autoDelete,
-						baseline.autoDelete,
-						'Auto-delete interval'
-					),
+				: changedInterval(value.autoDelete, baseline.autoDelete),
 		});
 	} catch {
 		return false;
@@ -105,9 +89,9 @@ function submitConfiguration(value: ConfigurationValues): Promise<boolean> {
 	if (value.mode === 'resources') {
 		return submitMutation(() =>
 			resize.mutateAsync({
-				cpu: positiveNumber(value.cpu, 'CPU'),
-				memory: positiveNumber(value.memory, 'Memory'),
-				disk: positiveNumber(value.disk, 'Disk'),
+				cpu: Number(value.cpu),
+				memory: Number(value.memory),
+				disk: Number(value.disk),
 			})
 		);
 	}
@@ -122,7 +106,7 @@ function submitConfiguration(value: ConfigurationValues): Promise<boolean> {
 const form = createAppForm(() => ({
 	defaultValues: configurationValues(mode ?? DEFAULT_MODE, detail.sandbox),
 	validationLogic: revalidateLogic(),
-	validators: { onDynamic: configurationSchema },
+	validators: { onDynamic: configurationSchema(limitsQuery.data) },
 	onSubmit: async ({ value }) => {
 		if (await submitConfiguration({ ...value, mode: mode ?? value.mode })) {
 			onSaved();

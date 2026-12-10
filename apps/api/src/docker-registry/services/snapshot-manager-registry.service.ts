@@ -8,6 +8,7 @@
  */
 
 import { Injectable } from '@nestjs/common';
+import { registryEndpoint } from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import {
 	SNAPSHOT_MANAGER_REGISTRIES,
@@ -16,7 +17,6 @@ import {
 } from '../constants/snapshot-manager-registry.constants';
 import { DockerRegistry } from '../entities/docker-registry.entity';
 import { RegistryType } from '../enums/registry-type.enum';
-import { registryEndpoint } from '../utils/docker-registry-url.util';
 
 @Injectable()
 export class SnapshotManagerRegistryService {

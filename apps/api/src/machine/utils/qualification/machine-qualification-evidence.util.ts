@@ -11,6 +11,7 @@ import { createPublicKey, verify } from 'node:crypto';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
 import { millisecondsBetween } from '../../../common/utils/time.util';
 import type { Job } from '../../../machine-job/entities/job.entity';
+import { hexDigest } from '../../../verification/utils/inventory-digest.util';
 import {
 	MACHINE_QUALIFICATION_POLICY,
 	MACHINE_QUALIFICATION_REASON,
@@ -19,10 +20,7 @@ import {
 import type { MachineQualificationEvidenceEnvelope } from '../../dto/contract/machine-qualification.dto';
 import type { Machine } from '../../entities/machine.entity';
 import type { MachineQualificationChallenge } from '../../entities/machine-qualification-challenge.entity';
-import {
-	machineQualificationInputFingerprint,
-	sha256,
-} from './machine-qualification.util';
+import { machineQualificationInputFingerprint } from './machine-qualification.util';
 
 type MachineQualificationReason =
 	(typeof MACHINE_QUALIFICATION_REASON)[keyof typeof MACHINE_QUALIFICATION_REASON];
@@ -152,7 +150,7 @@ function bindingReason(
 		return MACHINE_QUALIFICATION_REASON.WRONG_AUDIENCE;
 	}
 	if (
-		sha256(payload.nonce) !== challenge.nonceDigest ||
+		hexDigest(payload.nonce) !== challenge.nonceDigest ||
 		payload.inputFingerprint !== challenge.inputFingerprint ||
 		payload.environmentFingerprint !== challenge.inputFingerprint ||
 		machineQualificationInputFingerprint(machine) !==

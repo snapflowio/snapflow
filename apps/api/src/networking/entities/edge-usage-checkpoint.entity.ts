@@ -22,6 +22,10 @@ import type { EdgeUsageCheckpointPayload } from '../types/networking.types';
 import { Edge } from './edge.entity';
 
 @Entity({ tableName: 'edge_usage_checkpoint' })
+@Index({
+	name: 'IDX_edge_usage_checkpoint_accepted',
+	properties: ['acceptedAt'],
+})
 @Check({
 	name: 'CHK_edge_usage_checkpoint_sequence',
 	expression: '"sequence" > 0',

@@ -9,20 +9,18 @@
 
 <script lang="ts" module>
 import * as z from 'zod';
+import { wholeNumberText } from '#lib/utils/format.ts';
 
 const DEFAULT_VOLUME_SIZE_GIB = 10;
 const MIN_VOLUME_SIZE_GIB = 1;
 const MAX_VOLUME_SIZE_GIB = 2048;
 const createVolumeSchema = z.object({
 	name: z.string().trim().min(1, 'Name is required'),
-	sizeGiB: z.string().refine((value) => {
-		const size = Number(value);
-		return (
-			Number.isInteger(size) &&
-			size >= MIN_VOLUME_SIZE_GIB &&
-			size <= MAX_VOLUME_SIZE_GIB
-		);
-	}, `Size must be a whole number from ${MIN_VOLUME_SIZE_GIB} to ${MAX_VOLUME_SIZE_GIB} GiB`),
+	sizeGiB: wholeNumberText({
+		minimum: MIN_VOLUME_SIZE_GIB,
+		maximum: MAX_VOLUME_SIZE_GIB,
+		message: `Size must be a whole number from ${MIN_VOLUME_SIZE_GIB} to ${MAX_VOLUME_SIZE_GIB} GiB`,
+	}),
 });
 
 interface CreateVolumeModalProps {

@@ -21,6 +21,7 @@ import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
 import { MachineMarketplaceService } from '../../marketplace/services/machine-marketplace.service';
+import { syncListedSince } from '../../marketplace/utils/listings/listing-offer.util';
 import {
 	type ListVerificationReviewsQueryDto,
 	type ResolveVerificationReviewDto,
@@ -33,7 +34,10 @@ import { VerificationReviewKind } from '../enums/verification-review-kind.enum';
 import { VerificationReviewSortField } from '../enums/verification-review-sort-field.enum';
 import { VerificationReviewState } from '../enums/verification-review-state.enum';
 import { verificationReviewFilter } from '../queries/admin-verification.query';
-import { machinesSharingStoredFingerprints } from '../queries/fingerprint.query';
+import {
+	clearFingerprintPairing,
+	machinesSharingStoredFingerprints,
+} from '../queries/fingerprint.query';
 import {
 	lastVerifiedPassAt,
 	machineChargesSince,
@@ -135,9 +139,13 @@ export class VerificationReviewService {
 	): Promise<void> {
 		const machine = await this.lockMachine(manager, review.machineId);
 		if (review.kind === VerificationReviewKind.FINGERPRINT_CONFLICT) {
+			const partnerIds = await machinesSharingStoredFingerprints(
+				manager,
+				review.machineId
+			);
 			machine.fingerprintConflict = false;
-			machine.fingerprintClearedMachineIds =
-				await machinesSharingStoredFingerprints(manager, review.machineId);
+			machine.fingerprintClearedMachineIds = partnerIds;
+			await clearFingerprintPairing(manager, review.machineId, partnerIds);
 		}
 		const otherOpen = await manager.count(VerificationReview, {
 			machineId: review.machineId,
@@ -147,6 +155,7 @@ export class VerificationReviewService {
 		if (otherOpen === 0) {
 			machine.restrictedAt = null;
 			machine.restrictionReason = null;
+			await syncListedSince(manager, machine);
 		}
 	}
 

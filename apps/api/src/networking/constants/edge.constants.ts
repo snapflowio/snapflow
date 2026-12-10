@@ -90,7 +90,6 @@ export const EDGE_CONTROL_LIMITS = {
 	maximumListenerStatusesPerHeartbeat: 10_000,
 	maximumBindingAcknowledgementsPerHeartbeat: 20_000,
 	maximumAccessSessionsPerHeartbeat: 10_000,
-	activityUpdateConcurrency: 32,
 	maximumUsageSamplesPerCheckpoint: 10_000,
 	maximumUsageIntervalMilliseconds: 10 * 60 * 1_000,
 	maximumUsageLatenessMilliseconds: 24 * 60 * 60 * 1_000,

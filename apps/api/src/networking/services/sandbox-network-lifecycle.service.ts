@@ -90,7 +90,10 @@ export class SandboxNetworkLifecycleService {
 		sandboxId: string
 	): Promise<void> {
 		const generatedAt = await databaseNow(manager);
-		const planned = await lockExposuresWhere(manager, { sandboxId });
+		const planned = await lockExposuresWhere(manager, {
+			sandboxId,
+			desiredState: { $ne: EXPOSURE_DESIRED_STATE.DELETED },
+		});
 		const { exposures, backends } = await lockExposureNetwork(
 			manager,
 			planned.map(({ id }) => id)

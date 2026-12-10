@@ -42,15 +42,13 @@ const LEADING_SEPARATORS = /^[/\\]+/;
 const VARIABLE_REFERENCE = /\$(?:[A-Za-z_]|\{)/;
 const GLOB_OPERATOR = 'glob';
 const DEBIAN_SLIM_SETUP_COMMANDS = [
-	'RUN apt-get update',
-	'RUN apt-get install -y gcc gfortran build-essential',
+	'RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y gcc gfortran build-essential',
 	'RUN pip install --upgrade pip',
-	"RUN echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections",
 ];
 
-export function debianSlimDockerfile(pythonVersion: string): string {
+export function debianSlimDockerfile(pythonSeries: string): string {
 	const commands = [
-		`FROM python:${pythonVersion}-slim-bookworm`,
+		`FROM python:${pythonSeries}-slim-bookworm`,
 		...DEBIAN_SLIM_SETUP_COMMANDS,
 	];
 	return `${commands.join('\n')}\n`;

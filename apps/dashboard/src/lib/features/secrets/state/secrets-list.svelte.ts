@@ -13,6 +13,7 @@ import Plus from '@lucide/svelte/icons/plus';
 import RotateCw from '@lucide/svelte/icons/rotate-cw';
 import type { Secret } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
+import { inlineFailureMutation } from '#lib/api/client/mutation-meta.ts';
 import {
 	allSecretsQueryOptions,
 	deleteSecretMutationOptions,
@@ -41,14 +42,12 @@ import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 export class SecretsList {
 	readonly #permission = getOrganizationPermission();
 	readonly #params = new SearchParams(secretsSearchSchema);
-	#lastOpened: Secret | null = null;
 
 	readonly search = this.#params.text('search');
 	readonly secretsQuery = createQuery(() => allSecretsQueryOptions());
-	readonly deleteMutation = createMutation(() => {
-		const options = deleteSecretMutationOptions();
-		return { ...options, meta: { ...options.meta, failure: undefined } };
-	});
+	readonly deleteMutation = createMutation(() =>
+		inlineFailureMutation(deleteSecretMutationOptions())
+	);
 
 	createOpen = $state(false);
 	editing = $state.raw<Secret | null>(null);
@@ -75,10 +74,6 @@ export class SecretsList {
 		(secret) => secret.id,
 		{ param: SECRET_PANEL_PARAM, pushOnSwitch: true }
 	);
-	readonly panelSecret: Secret | null = $derived.by(() => {
-		if (this.panel.row) this.#lastOpened = this.panel.row;
-		return this.panel.row ?? this.#lastOpened;
-	});
 	readonly sortConfig: ResourceSortConfig = $derived(
 		resourceListSortConfig(
 			SECRET_SORT_OPTIONS,

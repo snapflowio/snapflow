@@ -110,7 +110,7 @@ func (s *Session) awaitExit(cmd *exec.Cmd) {
 	sessionID := s.info.ID
 	s.mu.Unlock()
 	s.closeClientsWithExitCode(exitCode)
-	s.registry.Delete(sessionID)
+	s.registry.Release(sessionID, s)
 	s.logger.Debug("PTY session process exited and cleaned up", "sessionId", sessionID, "exitCode", exitCode, "exitReason", exitReason(exitCode), "error", err)
 }
 
@@ -132,7 +132,7 @@ func (s *Session) kill() {
 	s.mu.Unlock()
 
 	s.closeClientsWithExitCode(exitSIGKILL)
-	s.registry.Delete(sessionID)
+	s.registry.Release(sessionID, s)
 }
 
 func (s *Session) ptyReadLoop(ptmx *os.File) {

@@ -19,6 +19,7 @@ import {
 	type CreateOrganizationQuota,
 	type OrganizationSuspension,
 	type UpdateOrganizationLimits,
+	type UpdateOrganizationQuota,
 } from '@snapflow/api-client';
 import {
 	adminGetOrganizationLimitsOptions,
@@ -41,10 +42,9 @@ export interface AdminOrganizationSuspension {
 	suspension: OrganizationSuspension;
 }
 
-interface OrganizationQuotaSave {
-	exists: boolean;
-	values: OrganizationQuotaValues;
-}
+type OrganizationQuotaSave =
+	| { create: OrganizationQuotaValues }
+	| { update: UpdateOrganizationQuota };
 
 const listInvalidates = () => [adminListOrganizationsQueryKey()];
 
@@ -122,11 +122,11 @@ export function updateOrganizationLimitsMutationOptions(
 
 export function saveOrganizationQuotaMutationOptions(organizationId: string) {
 	return mutationOptions({
-		mutationFn: async ({ exists, values }: OrganizationQuotaSave) => {
+		mutationFn: async (save: OrganizationQuotaSave) => {
 			const path = { organizationId };
-			await (exists
-				? adminUpdateOrganizationQuota({ path, body: values })
-				: adminCreateOrganizationQuota({ path, body: values }));
+			await ('create' in save
+				? adminCreateOrganizationQuota({ path, body: save.create })
+				: adminUpdateOrganizationQuota({ path, body: save.update }));
 		},
 		meta: {
 			success: 'Quota saved',

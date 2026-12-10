@@ -13,6 +13,7 @@ import { apiError } from '../../../common/utils/error/api-error.util';
 import { CommittedEventPublisher } from '../../../infra/database/services/committed-event-publisher.service';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { MachineService } from '../../../machine/services/machine.service';
+import { enqueueAbuseDestructionEvidence } from '../../../notification/utils/notice-outbox.util';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
 import { OrganizationStorageCapService } from '../../../organization/services/organization-storage-cap.service';
@@ -178,6 +179,7 @@ export class SandboxLifecycleService {
 							)
 						);
 					}
+					await enqueueAbuseDestructionEvidence(manager, sandbox.id);
 				},
 			}
 		);
@@ -342,6 +344,9 @@ export class SandboxLifecycleService {
 					desiredState: sandbox.desiredState,
 					state: sandbox.state,
 				},
+				assertLocked: deleteOnStop
+					? (manager) => enqueueAbuseDestructionEvidence(manager, sandbox.id)
+					: undefined,
 			}
 		);
 

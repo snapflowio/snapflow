@@ -7,8 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
-import { canonicalJson } from '../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../common/utils/canonical-json.util';
 import type { SandboxCapability } from '../../sandbox/enums/sandbox-capability.enum';
 import type { SandboxMode } from '../../sandbox/enums/sandbox-mode.enum';
 
@@ -29,7 +28,5 @@ export function machineWorkloadFingerprint(
 		...identity,
 		capabilities: [...new Set(identity.capabilities)].sort(),
 	};
-	return `sha256:${createHash('sha256')
-		.update(canonicalJson(canonicalIdentity))
-		.digest('hex')}`;
+	return `sha256:${canonicalJsonDigest(canonicalIdentity)}`;
 }

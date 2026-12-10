@@ -85,17 +85,28 @@ func CheckUpdate(ctx context.Context, profileName deployment.Profile, requested 
 	if err != nil {
 		return UpdateCheck{}, err
 	}
-	selected, err := install.Resolve(ctx, profile, channel)
-	if err != nil {
-		return UpdateCheck{}, fmt.Errorf("check the signed release channel: %w", err)
-	}
-	check := UpdateCheck{Channel: channel, AvailableVersion: selected.Version, UpdateAvailable: true, Release: selected}
 	current, err := install.InspectState(profile)
 	if err != nil {
 		return UpdateCheck{}, fmt.Errorf("inspect the installed release: %w", err)
 	}
+	check := UpdateCheck{Channel: channel, UpdateAvailable: true}
 	if current.Active != nil {
 		check.InstalledVersion = current.Active.Version
+		latest, err := install.LatestVersion(ctx, profile, channel)
+		if err != nil {
+			return UpdateCheck{}, fmt.Errorf("check the release channel: %w", err)
+		}
+		if updates.CompareVersions(latest, check.InstalledVersion) <= 0 {
+			check.AvailableVersion, check.UpdateAvailable = latest, false
+			return check, nil
+		}
+	}
+	selected, err := install.Resolve(ctx, profile, channel)
+	if err != nil {
+		return UpdateCheck{}, fmt.Errorf("check the signed release channel: %w", err)
+	}
+	check.AvailableVersion, check.Release = selected.Version, selected
+	if current.Active != nil {
 		check.UpdateAvailable = updates.CompareVersions(check.AvailableVersion, check.InstalledVersion) > 0
 	}
 	return check, nil

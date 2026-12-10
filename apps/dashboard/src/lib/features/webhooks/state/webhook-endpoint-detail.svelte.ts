@@ -23,7 +23,9 @@ import {
 } from '#lib/api/client/cursor-pagination.ts';
 import {
 	allWebhookEndpointsQueryOptions,
+	isPendingDelivery,
 	resendWebhookDeliveryMutationOptions,
+	WEBHOOK_PENDING_REFRESH_MILLISECONDS,
 	webhookDeliveriesInfiniteQueryOptions,
 } from '#lib/api/webhooks.ts';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
@@ -58,6 +60,10 @@ function createDeliveriesQuery(
 		initialPageParam: { path: { endpointId: endpointId() } },
 		getNextPageParam: nextCursorPage,
 		placeholderData: keepPreviousData,
+		refetchInterval: (query) =>
+			cursorPageItems(query.state.data).some(isPendingDelivery)
+				? WEBHOOK_PENDING_REFRESH_MILLISECONDS
+				: false,
 	}));
 }
 

@@ -26,8 +26,7 @@ import type {
 	WorkloadRequirements,
 } from '../../machine/types/machine-scheduling.types';
 import { MACHINE_TIER_ORDER } from '../../marketplace/constants/marketplace.constants';
-import { ListingVisibility } from '../../marketplace/enums/listing-visibility.enum';
-import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
+import type { MachineTier } from '../../marketplace/enums/machine-tier.enum';
 import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
 import { currentAssessmentSql } from '../../marketplace/queries/machine-assessment.query';
 import {
@@ -45,6 +44,7 @@ import {
 	OFFER_CARD_COLUMNS_SQL,
 	type OfferCardRow,
 } from '../../marketplace/queries/offer-card-columns.query';
+import { RENTER_LISTING_SQL } from '../../marketplace/utils/listings/listing-offer.util';
 import type { SandboxCapability } from '../../sandbox/enums/sandbox-capability.enum';
 import { SnapshotMachineState } from '../../snapshot/enums/snapshot-machine-state.enum';
 import { SystemRole } from '../../user/enums/system-role.enum';
@@ -210,13 +210,8 @@ function marketplaceGate(
 	}
 	const parts: SqlFragment[] = [
 		{
-			sql: `((listing.visibility = ? AND machine.tier <> ? AND machine."restrictedAt" IS NULL)
-				OR machine."organizationId" = ?)`,
-			bindings: [
-				ListingVisibility.PUBLIC,
-				MachineTier.PRIVATE,
-				customerOrganizationId,
-			],
+			sql: `((${RENTER_LISTING_SQL.sql}) OR machine."organizationId" = ?)`,
+			bindings: [...RENTER_LISTING_SQL.bindings, customerOrganizationId],
 		},
 	];
 	if (placement.kind === PlacementKind.PINNED) {

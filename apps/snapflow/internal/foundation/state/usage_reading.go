@@ -23,6 +23,7 @@ type UsageReading struct {
 	ID                   int64
 	SandboxID            string
 	AssignmentGeneration uint32
+	Periodic             bool
 	Sample               microvm.UsageSample
 }
 
@@ -39,7 +40,12 @@ func (reading UsageReading) validate() error {
 	return nil
 }
 
-const deleteUsageReadingStatement = "DELETE FROM machine_usage_reading WHERE reading_id = ?"
+const (
+	deleteUsageReadingStatement = "DELETE FROM machine_usage_reading WHERE reading_id = ?"
+	supersedePeriodicStatement  = `DELETE FROM machine_usage_reading
+		WHERE periodic = 1 AND sandbox_id = ? AND assignment_generation = ?
+			AND json_extract(sample, '$.GenerationID') = ? AND json_extract(sample, '$.State') = ?`
+)
 
 func (database *Database) SaveUsageReading(ctx context.Context, reading UsageReading) error {
 	if err := reading.validate(); err != nil {
@@ -50,10 +56,18 @@ func (database *Database) SaveUsageReading(ctx context.Context, reading UsageRea
 		return fmt.Errorf("encode usage reading of sandbox %s: %w", reading.SandboxID, err)
 	}
 	return database.inTransaction(ctx, "usage reading", func(transaction *sql.Tx) error {
+		if reading.Periodic {
+			if _, err := transaction.ExecContext(
+				ctx, supersedePeriodicStatement,
+				reading.SandboxID, int64(reading.AssignmentGeneration), reading.Sample.GenerationID, reading.Sample.State,
+			); err != nil {
+				return fmt.Errorf("supersede periodic usage readings of sandbox %s: %w", reading.SandboxID, err)
+			}
+		}
 		if _, err := transaction.ExecContext(
 			ctx,
-			"INSERT INTO machine_usage_reading (sandbox_id, assignment_generation, sample) VALUES (?, ?, ?)",
-			reading.SandboxID, int64(reading.AssignmentGeneration), string(encoded),
+			"INSERT INTO machine_usage_reading (sandbox_id, assignment_generation, periodic, sample) VALUES (?, ?, ?, ?)",
+			reading.SandboxID, int64(reading.AssignmentGeneration), reading.Periodic, string(encoded),
 		); err != nil {
 			return fmt.Errorf("save usage reading of sandbox %s: %w", reading.SandboxID, err)
 		}

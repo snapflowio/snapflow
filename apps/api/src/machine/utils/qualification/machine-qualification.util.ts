@@ -7,9 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
 import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { MACHINE_QUALIFICATION_POLICY } from '../../constants/machine-qualification.constants';
 import type { MachineRuntimeCapabilitiesDto } from '../../dto/machine-runtime-capabilities.dto';
@@ -32,13 +31,11 @@ export function machineQualificationInputFingerprint(machine: Machine): string {
 				])
 			)
 		: null;
-	return `sha256:${sha256(
-		canonicalJson({
-			machineId: machine.id,
-			machineKeyId: machine.identityKeyId,
-			environment,
-		})
-	)}`;
+	return `sha256:${canonicalJsonDigest({
+		machineId: machine.id,
+		machineKeyId: machine.identityKeyId,
+		environment,
+	})}`;
 }
 
 export function machineQualificationExpiresAt(completedAt: Date): Date {
@@ -58,8 +55,4 @@ export function machineQualificationRenewalDue(
 			-MACHINE_QUALIFICATION_POLICY.RENEWAL_LEAD_HOURS * MILLISECONDS_PER_HOUR
 		) <= now
 	);
-}
-
-export function sha256(value: string): string {
-	return createHash('sha256').update(value).digest('hex');
 }

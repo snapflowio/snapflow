@@ -8,32 +8,17 @@
  */
 
 import type { QuotaTier } from '@snapflow/api-client';
-import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
+import { hasEveryField } from '#lib/features/admin/lib/quantity-form.svelte.ts';
 import {
 	QUOTA_TIER_DEPOSIT_FIELDS,
 	QUOTA_TIER_LIMIT_FIELDS,
 	type QuotaTierDepositKey,
 	type QuotaTierLimitKey,
 } from '#lib/features/admin/lib/settings/quota-tier-fields.ts';
-
-const QUOTA_TIER_INPUT_ERROR = 'Enter a whole number';
+import { parseWholeNumber, WHOLE_NUMBER_MESSAGE } from '#lib/utils/format.ts';
 
 interface NamedField<TName extends string> {
 	name: TName;
-}
-
-function parseQuantity(text: string): number | null {
-	const trimmed = text.trim();
-	if (!DECIMAL_STRING_PATTERN.test(trimmed)) return null;
-	const value = Number(trimmed);
-	return Number.isSafeInteger(value) ? value : null;
-}
-
-function hasEveryField<TName extends string, TValue>(
-	values: Partial<Record<TName, TValue>>,
-	fields: readonly NamedField<TName>[]
-): values is Record<TName, TValue> {
-	return fields.every((field) => values[field.name] !== undefined);
 }
 
 function quantityInputs<TName extends string>(
@@ -51,7 +36,7 @@ function parsedQuantities<TName extends string>(
 ): Record<TName, number> | null {
 	const parsed: Partial<Record<TName, number>> = {};
 	for (const field of fields) {
-		const value = parseQuantity(inputs[field.name] ?? '');
+		const value = parseWholeNumber(inputs[field.name] ?? '');
 		if (value === null) return null;
 		parsed[field.name] = value;
 	}
@@ -59,7 +44,7 @@ function parsedQuantities<TName extends string>(
 }
 
 export function quotaTierInputError(text: string | undefined): string | null {
-	return parseQuantity(text ?? '') === null ? QUOTA_TIER_INPUT_ERROR : null;
+	return parseWholeNumber(text ?? '') === null ? WHOLE_NUMBER_MESSAGE : null;
 }
 
 export class QuotaTierDraft {

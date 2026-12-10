@@ -29,6 +29,10 @@ func (m *Manager) Delete(id string) (*Session, bool) {
 	return m.sessions.Pop(id)
 }
 
+func (m *Manager) Release(id string, s *Session) {
+	m.sessions.CompareAndDelete(id, s)
+}
+
 func (m *Manager) List() []SessionInfo {
 	sessions := m.sessions.Values()
 	out := make([]SessionInfo, 0, len(sessions))

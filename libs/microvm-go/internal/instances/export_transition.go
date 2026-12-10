@@ -21,7 +21,6 @@ import (
 	"io"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -38,7 +37,6 @@ const (
 	imageExportDiskPrefix    = "image-export-disk:"
 	exportSnapshotDiskPrefix = "image-export-snapshot:"
 	exportSnapshotName       = "portable-export"
-	exportResumeTimeout      = 30 * time.Second
 )
 
 type exportCapture struct {
@@ -181,7 +179,7 @@ func (m *Manager) captureQuiescedExportMetadata(
 		return instancestore.Record{}, nil, err
 	}
 	if err := m.launcher.VM(vmSpec(metadata)).Pause(ctx); err != nil {
-		recoveryErr := m.recoverQuiescedSnapshotSource(context.WithoutCancel(ctx), &metadata)
+		recoveryErr := m.resumeSnapshotSource(context.WithoutCancel(ctx), &metadata)
 		return instancestore.Record{}, nil, errors.Join(err, recoveryErr)
 	}
 	if err := m.persistSnapshotPause(&metadata); err != nil {
@@ -190,9 +188,7 @@ func (m *Manager) captureQuiescedExportMetadata(
 	}
 
 	snapshotErr := m.createExportSnapshot(ctx, snapshotID, metadata)
-	resumeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), exportResumeTimeout)
-	resumeErr := m.resumeSnapshotSource(resumeCtx, &metadata)
-	cancel()
+	resumeErr := m.resumeSnapshotSource(context.WithoutCancel(ctx), &metadata)
 	if snapshotErr != nil || resumeErr != nil {
 		cleanupErr := m.deleteTemporaryExportSnapshot(snapshotID)
 		return instancestore.Record{}, nil, errors.Join(snapshotErr, resumeErr, cleanupErr)

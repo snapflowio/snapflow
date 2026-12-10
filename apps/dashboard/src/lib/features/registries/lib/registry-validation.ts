@@ -7,27 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { httpProtocolUrl } from '@snapflow/schemas/common/fields/string.field';
+import { registryEndpoint } from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import { z } from 'zod';
-
-const REGISTRY_URL_PATTERN =
-	/^(?:https?:\/\/)?[a-zA-Z0-9.-]+(?::[0-9]+)?(?:\/[a-zA-Z0-9._/-]*)?$/;
 
 export const registryUrlSchema = z
 	.string()
 	.trim()
 	.min(1, 'Registry URL is required')
-	.regex(
-		REGISTRY_URL_PATTERN,
+	.refine(
+		(value) => httpProtocolUrl.safeParse(registryEndpoint(value)).success,
 		'Invalid URL format (e.g., docker.io or https://gcr.io)'
 	);
-
-const URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:\/\//i;
-const DEFAULT_REGISTRY_SCHEME = 'https://';
-
-export function registryOrigin(url: string): string | null {
-	const trimmed = url.trim();
-	const endpoint = URL_SCHEME_PATTERN.test(trimmed)
-		? trimmed
-		: `${DEFAULT_REGISTRY_SCHEME}${trimmed}`;
-	return URL.parse(endpoint)?.origin ?? null;
-}

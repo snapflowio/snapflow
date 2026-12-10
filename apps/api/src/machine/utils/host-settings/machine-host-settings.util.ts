@@ -7,8 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import type {
 	MachineHostSettingsDocumentDto,
 	MachineHostSettingsDto,
@@ -16,9 +15,6 @@ import type {
 	MachineTrafficPolicyDto,
 } from '../../dto/machine-host-settings.dto';
 import type { MachineHostSettings } from '../../entities/machine-host-settings.embeddable';
-
-const DIGEST_ALGORITHM = 'sha256';
-const DIGEST_ENCODING = 'hex';
 
 function maintenanceWindow(
 	columns: MachineHostSettings
@@ -70,9 +66,7 @@ export function machineHostSettingsDocument(
 		publicAddresses,
 	};
 	return {
-		digest: createHash(DIGEST_ALGORITHM)
-			.update(canonicalJson(document))
-			.digest(DIGEST_ENCODING),
+		digest: canonicalJsonDigest(document),
 		...document,
 	};
 }

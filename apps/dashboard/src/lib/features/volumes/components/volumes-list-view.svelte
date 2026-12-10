@@ -118,8 +118,8 @@ const create = $derived<ResourceCreateAction>({
 	</ResourceRowContextMenu>
 	<VolumeDetailsPanel
 		open={list.panel.row !== null}
-		volume={list.panelVolume}
-		actions={list.panelVolume ? list.rowActions(list.panelVolume) : []}
+		volume={list.panel.lastRow}
+		actions={list.panel.lastRow ? list.rowActions(list.panel.lastRow) : []}
 		onClose={list.panel.close}
 		onPrevious={list.panel.previous}
 		onNext={list.panel.next}

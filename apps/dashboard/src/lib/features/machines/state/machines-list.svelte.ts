@@ -86,6 +86,25 @@ export class MachinesList {
 		revokeMachineIdentityMutationOptions()
 	);
 
+	readonly #pendingIds: ReadonlySet<string> = $derived(
+		new Set(
+			[
+				this.#schedulingMutation.isPending
+					? this.#schedulingMutation.variables?.id
+					: undefined,
+				this.drainingMutation.isPending
+					? this.drainingMutation.variables?.machine.id
+					: undefined,
+				this.deleteMutation.isPending
+					? this.deleteMutation.variables?.id
+					: undefined,
+				this.revokeMutation.isPending
+					? this.revokeMutation.variables?.id
+					: undefined,
+			].filter((id) => id !== undefined)
+		)
+	);
+
 	refreshInterval = $state<ResourceRefreshInterval>(false);
 	selectedIds = $state<string[]>([]);
 	deleting = $state.raw<Machine | null>(null);
@@ -250,8 +269,13 @@ export class MachinesList {
 		void goto(resolve(Path.MACHINES_ADD));
 	};
 
+	isPending = (machine: Machine): boolean => this.#pendingIds.has(machine.id);
+
 	rowActions = (machine: Machine): ResourceRowAction[] =>
-		machineRowActions(machine, this.handlers);
+		machineRowActions(machine, {
+			...this.handlers,
+			pending: this.isPending(machine),
+		});
 
 	openMachine = (machineId: string): void => {
 		void goto(

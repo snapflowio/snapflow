@@ -20,10 +20,12 @@ const VERIFICATION_CANCELLED_MESSAGE =
 
 export class HumanVerification {
 	readonly #config: PublicConfig['humanVerification'];
+	#element: HTMLElement | null = null;
 	#widgetId: string | null = null;
 	#token: string | null = null;
 	readonly #waiters: PromiseWithResolvers<string>[] = [];
 	#failure: SnapflowError | null = null;
+	#retry: (() => void) | null = null;
 	interactive = $state(false);
 
 	constructor(config: PublicConfig['humanVerification']) {
@@ -31,10 +33,42 @@ export class HumanVerification {
 	}
 
 	readonly widget: Attachment<HTMLElement> = (element) => {
-		let detached = false;
+		this.#element = element;
+		this.#render(element);
+		return () => {
+			this.#element = null;
+			if (this.#widgetId) turnstile.remove(this.#widgetId);
+			this.#widgetId = null;
+			this.#token = null;
+			this.#retry = null;
+			this.interactive = false;
+			this.#rejectWaiters(new SnapflowError(VERIFICATION_CANCELLED_MESSAGE));
+		};
+	};
+
+	token(): Promise<string> {
+		if (this.#token) {
+			const token = this.#token;
+			this.#token = null;
+			if (this.#widgetId) turnstile.reset(this.#widgetId);
+			return Promise.resolve(token);
+		}
+		const retry = this.#retry;
+		if (this.#failure && !retry) return Promise.reject(this.#failure);
+		const waiter = Promise.withResolvers<string>();
+		this.#waiters.push(waiter);
+		if (retry) {
+			this.#failure = null;
+			this.#retry = null;
+			retry();
+		}
+		return waiter.promise;
+	}
+
+	#render(element: HTMLElement): void {
 		loadTurnstile().then(
 			() => {
-				if (detached) return;
+				if (this.#element !== element || this.#widgetId) return;
 				this.#widgetId =
 					turnstile.render(element, {
 						sitekey: this.#config.siteKey,
@@ -52,44 +86,30 @@ export class HumanVerification {
 							this.interactive = false;
 						},
 						'error-callback': () => {
-							this.#fail(new SnapflowError(VERIFICATION_FAILED_MESSAGE));
+							this.#fail(new SnapflowError(VERIFICATION_FAILED_MESSAGE), () => {
+								if (this.#widgetId) turnstile.reset(this.#widgetId);
+							});
 						},
 						'unsupported-callback': () => {
-							this.#fail(new SnapflowError(TURNSTILE_UNAVAILABLE_MESSAGE));
+							this.#fail(
+								new SnapflowError(TURNSTILE_UNAVAILABLE_MESSAGE),
+								null
+							);
 						},
 					}) ?? null;
 			},
-			() => this.#fail(new SnapflowError(TURNSTILE_UNAVAILABLE_MESSAGE))
+			() => {
+				if (this.#element !== element) return;
+				this.#fail(new SnapflowError(TURNSTILE_UNAVAILABLE_MESSAGE), () => {
+					this.#render(element);
+				});
+			}
 		);
-		return () => {
-			detached = true;
-			if (this.#widgetId) turnstile.remove(this.#widgetId);
-			this.#widgetId = null;
-			this.#token = null;
-			this.interactive = false;
-			this.#rejectWaiters(new SnapflowError(VERIFICATION_CANCELLED_MESSAGE));
-		};
-	};
-
-	token(): Promise<string> {
-		if (this.#token) {
-			const token = this.#token;
-			this.#token = null;
-			if (this.#widgetId) turnstile.reset(this.#widgetId);
-			return Promise.resolve(token);
-		}
-		if (this.#failure) {
-			const failure = this.#failure;
-			this.#failure = null;
-			return Promise.reject(failure);
-		}
-		const waiter = Promise.withResolvers<string>();
-		this.#waiters.push(waiter);
-		return waiter.promise;
 	}
 
 	#accept(token: string): void {
 		this.#failure = null;
+		this.#retry = null;
 		const waiter = this.#waiters.shift();
 		if (!waiter) {
 			this.#token = token;
@@ -99,12 +119,10 @@ export class HumanVerification {
 		waiter.resolve(token);
 	}
 
-	#fail(failure: SnapflowError): void {
-		if (this.#waiters.length > 0) {
-			this.#rejectWaiters(failure);
-			return;
-		}
+	#fail(failure: SnapflowError, retry: (() => void) | null): void {
 		this.#failure = failure;
+		this.#retry = retry;
+		this.#rejectWaiters(failure);
 	}
 
 	#rejectWaiters(failure: SnapflowError): void {

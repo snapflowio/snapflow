@@ -46,9 +46,9 @@ const quantityForm = createQuantityForm({
 		...ORGANIZATION_RATE_LIMIT_FIELDS,
 	],
 	initialValues: () => limits,
-	onSubmit: (values) => updateLimits.mutateAsync(values),
+	onSubmit: ({ changed }) => updateLimits.mutateAsync(changed),
 });
-const status = quantityForm.form.useStore((state) => ({
+const status = quantityForm.form.useSelector((state) => ({
 	dirty: !state.isDefaultValue,
 	submitting: state.isSubmitting,
 }));

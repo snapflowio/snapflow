@@ -11,6 +11,7 @@ import { ApiErrorCode } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { watch } from 'runed';
 import { passkeysQueryOptions } from '#lib/api/account/passkeys.ts';
+import { inlineFailureMutation } from '#lib/api/client/mutation-meta.ts';
 import { hasErrorCode } from '#lib/api/errors/api-error-details.ts';
 import { showApiError } from '#lib/api/errors/show-api-error.ts';
 import {
@@ -23,10 +24,9 @@ const CREATE_FAILURE = 'Failed to create your wallet';
 export class WalletProvisioning {
 	readonly #wallet = createQuery(() => userWalletQueryOptions());
 	readonly #passkeys = createQuery(() => passkeysQueryOptions());
-	readonly #create = createMutation(() => {
-		const options = createUserWalletMutationOptions();
-		return { ...options, meta: { ...options.meta, failure: undefined } };
-	});
+	readonly #create = createMutation(() =>
+		inlineFailureMutation(createUserWalletMutationOptions())
+	);
 	#attemptedPasskeys = 0;
 
 	constructor() {

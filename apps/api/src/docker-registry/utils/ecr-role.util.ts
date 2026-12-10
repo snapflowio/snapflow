@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { registryHost } from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import { ECR_CREDENTIALS } from '../constants/ecr-credentials.constants';
 import type { DockerRegistry } from '../entities/docker-registry.entity';
-import { registryHost } from './docker-registry-url.util';
 
 export interface EcrRole {
 	region: string;

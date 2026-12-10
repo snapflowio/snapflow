@@ -91,9 +91,11 @@ func (supervisor *processSupervisor) start(ctx context.Context) (*exec.Cmd, erro
 func (supervisor *processSupervisor) run(ctx context.Context, command *exec.Cmd) {
 	defer close(supervisor.done)
 	retryDelay := processRestartMinimum
+	ended := context.CancelFunc(func() {})
 	for {
 		startedAt := time.Now()
 		exitCode, err := supervisor.children.wait(command)
+		ended()
 		supervisor.release(command)
 		if ctx.Err() != nil {
 			return
@@ -107,6 +109,9 @@ func (supervisor *processSupervisor) run(ctx context.Context, command *exec.Cmd)
 		if !restarted {
 			return
 		}
+		lifetime, cancel := context.WithCancel(ctx)
+		ended = cancel
+		go supervisor.reconfigure(lifetime, command)
 	}
 }
 
@@ -126,7 +131,6 @@ func (supervisor *processSupervisor) restart(ctx context.Context, retryDelay tim
 		retryDelay = nextProcessRestartDelay(retryDelay)
 		command, err := supervisor.respawn(ctx)
 		if err == nil {
-			supervisor.reconfigure(ctx, command)
 			return command, retryDelay, true
 		}
 		if ctx.Err() != nil {
@@ -155,7 +159,7 @@ func (supervisor *processSupervisor) reconfigure(ctx context.Context, command *e
 		return
 	}
 	restartErr := supervisor.spec.afterRestart(ctx)
-	if restartErr == nil {
+	if restartErr == nil || ctx.Err() != nil {
 		return
 	}
 	Log("%s restart configuration failed; restarting again: %v", supervisor.spec.name, restartErr)

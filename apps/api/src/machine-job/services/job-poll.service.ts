@@ -31,10 +31,10 @@ export class JobPollService {
 		machineSessionId: string,
 		limit: number,
 		timeoutSeconds: number,
-		abortSignal: AbortSignal
+		abortSignal: AbortSignal | undefined
 	): Promise<JobDto[]> {
 		this.assertAvailable();
-		if (abortSignal.aborted) return [];
+		if (abortSignal?.aborted) return [];
 		const wakeVersion = this.wakes.capture(MACHINE_JOB_WAKE_TOPIC, machineId);
 		const claimed = await this.jobLeaseService.claimPendingJobs(
 			machineId,
@@ -51,7 +51,7 @@ export class JobPollService {
 			timeoutSeconds * MILLISECONDS_PER_SECOND,
 			abortSignal
 		);
-		if (abortSignal.aborted) return [];
+		if (abortSignal?.aborted) return [];
 		this.assertAvailable();
 		return this.deliverable(
 			machineSessionId,
@@ -67,9 +67,9 @@ export class JobPollService {
 	private async deliverable(
 		machineSessionId: string,
 		claimed: ClaimedJobs,
-		abortSignal: AbortSignal
+		abortSignal: AbortSignal | undefined
 	): Promise<JobDto[]> {
-		if (!abortSignal.aborted) return claimed.jobs;
+		if (!abortSignal?.aborted) return claimed.jobs;
 		await this.jobLeaseService.returnUndelivered(machineSessionId, claimed);
 		return [];
 	}

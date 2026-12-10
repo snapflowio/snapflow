@@ -11,12 +11,14 @@ import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import type { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
+import { EDGE_CONTROL_LIMITS } from '../../constants/edge.constants';
 import { ACTIVE_BACKEND_STATES } from '../../constants/exposure.constants';
 import { LIVE_BINDING_STATES } from '../../constants/machine-tunnel.constants';
 import type { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
 import { MachineEdgeBinding } from '../../entities/machine-edge-binding.entity';
 import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
+import { countOtherLiveEdgeRoutes } from '../../queries/edge-placement.query';
 import { findServingPlacement } from '../../utils/exposure/exposure-serving-placement.util';
 import {
 	findLiveBackends,
@@ -82,6 +84,16 @@ export class ExposureMaterializationLockService {
 		}
 		const edge = edges.find(({ id }) => id === selected.id);
 		if (!edge) throw new Error('Selected Edge is no longer available');
+		if (
+			(await countOtherLiveEdgeRoutes(
+				manager,
+				edge.id,
+				exposure.id,
+				observedAt
+			)) >= EDGE_CONTROL_LIMITS.maximumRoutesPerSnapshot
+		) {
+			throw new Error('Selected Edge reached its route limit');
+		}
 
 		const liveBinding = await manager.findOne(MachineEdgeBinding, {
 			machineId: machine.id,

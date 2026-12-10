@@ -7,12 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import {
 	httpProtocolUrl,
 	semver,
 } from '@snapflow/schemas/common/fields/string.field';
 import * as z from 'zod';
+import { wholeNumberText } from '#lib/utils/format.ts';
 import {
 	listEntries,
 	type SettingField,
@@ -50,10 +50,7 @@ function fieldSchema(field: SettingField): SettingSchema {
 		case 'switch':
 			return z.boolean();
 		case 'quantity':
-			return z
-				.string()
-				.trim()
-				.regex(DECIMAL_STRING_PATTERN, 'Enter a whole number');
+			return wholeNumberText();
 		case 'choice':
 			return z.string().min(1, `Select a ${field.label.toLowerCase()}`);
 		case 'list': {

@@ -19,7 +19,7 @@ import {
 import { publishWebhook } from '../../webhook/utils/webhook-publish.util';
 import { SnapshotEvents } from '../constants/snapshot-events.constants';
 import { Snapshot } from '../entities/snapshot.entity';
-import type { SnapshotState } from '../enums/snapshot-state.enum';
+import { SnapshotState } from '../enums/snapshot-state.enum';
 import { SnapshotCreatedEvent } from '../events/snapshot-created.event';
 import { SnapshotRemovedEvent } from '../events/snapshot-removed.event';
 import { SnapshotStateUpdatedEvent } from '../events/snapshot-state-updated.event';
@@ -105,6 +105,20 @@ export class SnapshotRepository {
 		this.emitUpdateEvents(updated.snapshot, updated.previousState);
 
 		return updated.snapshot;
+	}
+
+	releaseInitialMachine(
+		id: string,
+		from: readonly SnapshotState[]
+	): Promise<Snapshot | null> {
+		return this.update(id, {
+			updateData: {
+				state: SnapshotState.PENDING,
+				initialMachineId: null,
+				errorReason: null,
+			},
+			from,
+		});
 	}
 
 	async removeManyAndFlush(snapshots: readonly Snapshot[]): Promise<void> {

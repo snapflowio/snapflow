@@ -15,13 +15,14 @@ import { machineBenchmarkSchema } from '../../verification/dto/machine-verificat
 import { listingVisibilitySchema } from '../enums/listing-visibility.enum';
 import { machineTierSchema } from '../enums/machine-tier.enum';
 
+export const OFFERED_TO_RENTERS_DESCRIPTION =
+	'Whether renters can place sandboxes on this machine: the listing is public, the machine holds a renter tier and no restriction, and it is neither paused, withdrawn nor retired';
+
 export const machineMarketplaceStatusSchema = contract(
 	'MachineMarketplaceStatus',
 	z.object({
 		tier: machineTierSchema,
-		offered: flag(
-			'Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn'
-		),
+		offered: flag(OFFERED_TO_RENTERS_DESCRIPTION),
 		visibility: listingVisibilitySchema,
 		reasons: z.array(z.string()),
 		latestBenchmark: machineBenchmarkSchema.nullable(),

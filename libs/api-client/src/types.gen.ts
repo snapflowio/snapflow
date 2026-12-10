@@ -324,7 +324,7 @@ export type AdminCreateDockerRegistry = {
      */
     name: string;
     /**
-     * Registry URL
+     * Registry URL; a bare host such as docker.io or ghcr.io:5000/team is read as https (http for localhost)
      */
     url: string;
     /**
@@ -459,7 +459,7 @@ export type AdminUpdateDockerRegistry = {
      */
     name: string;
     /**
-     * Registry URL
+     * Registry URL; a bare host such as docker.io or ghcr.io:5000/team is read as https (http for localhost)
      */
     url: string;
     /**
@@ -1979,7 +1979,7 @@ export type CreateDockerRegistry = {
      */
     name: string;
     /**
-     * Registry URL
+     * Registry URL; a bare host such as docker.io or ghcr.io:5000/team is read as https (http for localhost)
      */
     url: string;
     /**
@@ -3549,11 +3549,11 @@ export type HostMachine = {
     latestBenchmarkState: BenchmarkState | null;
     fingerprintConflict: boolean;
     /**
-     * Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn
+     * Whether renters can place sandboxes on this machine: the listing is public, the machine holds a renter tier and no restriction, and it is neither paused, withdrawn nor retired
      */
     offered: boolean;
     /**
-     * When the machine was last offered to renters; null while it is not offered
+     * Since when renters have been able to place sandboxes on this machine; null while they cannot
      */
     listedSince: string | null;
     restrictedAt: string | null;
@@ -5322,7 +5322,7 @@ export type MachineMarketRates = {
 export type MachineMarketplaceStatus = {
     tier: MachineTier;
     /**
-     * Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn
+     * Whether renters can place sandboxes on this machine: the listing is public, the machine holds a renter tier and no restriction, and it is neither paused, withdrawn nor retired
      */
     offered: boolean;
     visibility: ListingVisibility;
@@ -8890,7 +8890,7 @@ export type UpdateDockerRegistry = {
      */
     name: string;
     /**
-     * Registry URL
+     * Registry URL; a bare host such as docker.io or ghcr.io:5000/team is read as https (http for localhost)
      */
     url: string;
     /**
@@ -13858,6 +13858,10 @@ export type ResizeSandboxData = {
 
 export type ResizeSandboxErrors = {
     /**
+     * MACHINE_UNAVAILABLE: the machine of the sandbox has no room for the requested resources
+     */
+    409: unknown;
+    /**
      * Error with a stable code and a message that says what to do next
      */
     default: ApiError;
@@ -14157,6 +14161,13 @@ export type EnsurePreviewExposureData = {
     };
     query?: never;
     url: '/sandbox/{sandboxId}/exposures/preview/{port}';
+};
+
+export type EnsurePreviewExposureErrors = {
+    /**
+     * The preview hostname is held by another exposure (code exposure_name_taken) or the preview is being deleted (code exposure_deleting)
+     */
+    409: unknown;
 };
 
 export type EnsurePreviewExposureResponses = {

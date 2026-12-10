@@ -36,6 +36,7 @@ import {
 	MACHINE_EXCLUDING_START_ERROR_CODES,
 	OBSERVED_TRANSITION,
 	type ObservedTransition,
+	RESIZE_FAILED_DEFAULT_REASON,
 	TIMED_OUT_START_ATTEMPTS,
 	UNEXPECTED_STOP_DEFAULT_REASON,
 } from '../../constants/sandbox-state-machine.constants';
@@ -127,8 +128,14 @@ export class SandboxObservedStatusProjector {
 				machineId: null,
 				prevMachineId: null,
 			}),
-		[OBSERVED_TRANSITION.RESIZE_FAILED]: ({ sandbox }) =>
-			this.apply(sandbox, { state: SandboxState.STOPPED }),
+		[OBSERVED_TRANSITION.RESIZE_FAILED]: ({ sandbox, status }) =>
+			this.apply(sandbox, {
+				state: SandboxState.STOPPED,
+				stopReason: truncateErrorMessage(
+					status.errorReason ?? RESIZE_FAILED_DEFAULT_REASON,
+					MACHINE_OBSERVED_STATUS_LIMITS.maximumStopReasonLength
+				),
+			}),
 		[OBSERVED_TRANSITION.RECOVERY_FAILED]: (context) =>
 			this.apply(context.sandbox, this.failure(context)),
 	};

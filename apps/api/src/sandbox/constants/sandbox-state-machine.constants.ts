@@ -90,6 +90,9 @@ export const UNEXPECTED_STOP_IGNORED_STATES: ReadonlySet<SandboxState> =
 export const UNEXPECTED_STOP_DEFAULT_REASON =
 	'The sandbox stopped unexpectedly';
 
+export const RESIZE_FAILED_DEFAULT_REASON =
+	'The machine refused the resize, so the sandbox kept its previous resources';
+
 export const PAYMENT_RESUMABLE_STATES: ReadonlySet<SandboxState> = new Set([
 	SandboxState.ERROR,
 	SandboxState.MACHINE_UNAVAILABLE,

@@ -11,14 +11,19 @@ import {
 	type HostMachineListing,
 	ListingVisibility,
 } from '@snapflow/api-client';
+import { formatUnits } from 'viem';
 import type { ChipSwitchOption } from '#lib/components/ui/chip/chip-switch.svelte';
 import { monthKey } from '#lib/features/billing/lib/billing-usage-period.ts';
-import { parseWholeNumber } from '#lib/utils/format.ts';
-import { DECIMAL_BASE } from '#lib/utils/usd.ts';
+import { DISPLAY_LOCALE, parseWholeNumber } from '#lib/utils/format.ts';
 
-const BYTES_PER_GIGABYTE = 1_000_000_000n;
+const GIGABYTE_DECIMALS = 9;
 const TRAFFIC_FRACTION_DIGITS = 2;
-const TRAFFIC_FRACTION_SCALE = DECIMAL_BASE ** BigInt(TRAFFIC_FRACTION_DIGITS);
+const TRAFFIC_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
+	minimumFractionDigits: TRAFFIC_FRACTION_DIGITS,
+	maximumFractionDigits: TRAFFIC_FRACTION_DIGITS,
+	roundingMode: 'trunc',
+	useGrouping: false,
+});
 const NO_TRAFFIC_BYTES = '0';
 const MINIMUM_TRAFFIC_CAP_GB = 1;
 
@@ -32,12 +37,7 @@ export function trafficThisMonth(
 }
 
 export function formatTrafficBytes(bytes: string): string {
-	const scaled = (BigInt(bytes) * TRAFFIC_FRACTION_SCALE) / BYTES_PER_GIGABYTE;
-	const whole = scaled / TRAFFIC_FRACTION_SCALE;
-	const fraction = (scaled % TRAFFIC_FRACTION_SCALE)
-		.toString()
-		.padStart(TRAFFIC_FRACTION_DIGITS, '0');
-	return `${whole}.${fraction} GB`;
+	return `${TRAFFIC_FORMAT.format(formatUnits(BigInt(bytes), GIGABYTE_DECIMALS) as Intl.StringNumericLiteral)} GB`;
 }
 
 export const TRAFFIC_CAP_ERROR =

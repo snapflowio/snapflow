@@ -119,6 +119,7 @@ const columns: ResourceColumnDefs<AuditLog> = [
 		isRefreshing={list.auditQuery.isFetching}
 		onIntervalChange={list.setRefreshInterval}
 		onRefresh={list.refetch}
+		pausedReason={list.autoRefreshPausedReason}
 		value={list.refreshInterval}
 	/>
 {/snippet}

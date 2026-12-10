@@ -64,6 +64,7 @@ export class Migration20261206080121 extends Migration {
 
     this.addSql(`create table "edge_usage_checkpoint" ("id" uuid not null default gen_random_uuid(), "edgeId" uuid not null, "usageEpoch" integer not null, "sequence" bigint not null, "previousDigest" char(64) null, "digest" char(64) not null, "edgeSessionGeneration" integer not null, "intervalStartedAt" timestamptz(3) not null, "intervalEndedAt" timestamptz(3) not null, "payload" jsonb not null, "signature" text not null, "signerPublicKey" text not null, "acceptedAt" timestamptz(3) not null default now(), constraint "edge_usage_checkpoint_id_pk" primary key ("id"));`);
     this.addSql(`create index "IDX_edge_usage_checkpoint_interval" on "edge_usage_checkpoint" ("intervalEndedAt");`);
+    this.addSql(`create index "IDX_edge_usage_checkpoint_accepted" on "edge_usage_checkpoint" ("acceptedAt");`);
     this.addSql(`alter table "edge_usage_checkpoint" add constraint "UQ_edge_usage_checkpoint_digest" unique ("edgeId", "digest");`);
     this.addSql(`alter table "edge_usage_checkpoint" add constraint "UQ_edge_usage_checkpoint_epoch_sequence" unique ("edgeId", "usageEpoch", "sequence");`);
 
@@ -101,7 +102,7 @@ export class Migration20261206080121 extends Migration {
 
     this.addSql(`create table "settlement_chain_cursor" ("chainId" integer not null, "contractAddress" varchar(42) not null, "lastIndexedBlock" bigint not null, "updatedAt" timestamptz(3) not null default now(), constraint "settlement_chain_cursor_chainId_contractAddress_pk" primary key ("chainId", "contractAddress"));`);
 
-    this.addSql(`create table "unmet_demand" ("id" uuid not null default gen_random_uuid(), "deduplicationKey" varchar not null, "organizationId" uuid not null, "priceClass" varchar not null, "continent" varchar null, "cpu" double precision not null, "memoryGiB" double precision not null, "gpu" integer not null, "wholeMachine" boolean not null, "createdAt" timestamptz(3) not null default now(), constraint "unmet_demand_id_pk" primary key ("id"));`);
+    this.addSql(`create table "unmet_demand" ("id" uuid not null default gen_random_uuid(), "deduplicationKey" varchar not null, "organizationId" uuid not null, "priceClass" varchar not null, "continent" "continent_enum" null, "cpu" double precision not null, "memoryGiB" double precision not null, "gpu" integer not null, "wholeMachine" boolean not null, "createdAt" timestamptz(3) not null default now(), constraint "unmet_demand_id_pk" primary key ("id"));`);
     this.addSql(`create index "IDX_unmet_demand_recent" on "unmet_demand" ("createdAt", "priceClass");`);
     this.addSql(`alter table "unmet_demand" add constraint "UQ_unmet_demand_deduplication" unique ("deduplicationKey");`);
 
@@ -369,6 +370,7 @@ export class Migration20261206080121 extends Migration {
     this.addSql(`create unique index "IDX_machine_usage_receipt_chain" on "machine_usage_receipt" ("placementId", "generationId", "previousDigest");`);
     this.addSql(`create unique index "IDX_machine_usage_receipt_sequence" on "machine_usage_receipt" ("machineId", "placementId", "generationId", "sequence");`);
     this.addSql(`create unique index "IDX_machine_usage_receipt_digest" on "machine_usage_receipt" ("payloadDigest");`);
+    this.addSql(`create index "IDX_machine_usage_receipt_machine_received" on "machine_usage_receipt" ("machineId", "receivedAt");`);
 
     this.addSql(`create table "early_session_failure" ("id" uuid not null default gen_random_uuid(), "placementId" uuid not null, "sandboxId" varchar not null, "assignmentGeneration" integer not null, "machineId" uuid not null, "customerOrganizationId" uuid not null, "sessionStartedAt" timestamptz(3) not null, "lastHealthyAt" timestamptz(3) not null, "detectedAt" timestamptz(3) not null default now(), constraint "early_session_failure_id_pk" primary key ("id"));`);
     this.addSql(`create index "IDX_early_session_failure_machine" on "early_session_failure" ("machineId", "detectedAt");`);
@@ -402,7 +404,7 @@ export class Migration20261206080121 extends Migration {
     this.addSql(`create unique index "UQ_sandbox_exposure_system_service" on "sandbox_exposure" ("sandboxId", "systemService") where "systemService" is not null and "desiredState" <> 'deleted';`);
     this.addSql(`create index "IDX_sandbox_exposure_organization_state" on "sandbox_exposure" ("organizationId", "observedState");`);
     this.addSql(`create unique index "UQ_sandbox_exposure_origin_hostname" on "sandbox_exposure" ("originHostname") where "originHostname" is not null;`);
-    this.addSql(`create unique index "UQ_sandbox_exposure_platform_hostname" on "sandbox_exposure" ("platformHostname") where "platformHostname" is not null;`);
+    this.addSql(`create unique index "UQ_sandbox_exposure_platform_hostname" on "sandbox_exposure" ("platformHostname") where "platformHostname" is not null and "desiredState" <> 'deleted';`);
     this.addSql(`create unique index "UQ_sandbox_exposure_backend_fence" on "sandbox_exposure" ("id", "sandboxId", "generation", "protocol", "targetPort");`);
     this.addSql(`create unique index "UQ_sandbox_exposure_name" on "sandbox_exposure" ("sandboxId", "name") where "desiredState" <> 'deleted';`);
     this.addSql(`alter table "sandbox_exposure" add constraint "UQ_sandbox_exposure_routing_key" unique ("routingKey");`);
@@ -488,7 +490,7 @@ export class Migration20261206080121 extends Migration {
     this.addSql(`create unique index "UQ_billing_evidence_bundle_root" on "billing_evidence_bundle" (root);`);
     this.addSql(`create unique index "UQ_billing_evidence_bundle_line" on "billing_evidence_bundle" ("lineItemId");`);
 
-    this.addSql(`create table "machine_listing" ("machineId" uuid not null, "visibility" varchar not null default 'private', "currentPriceCardId" uuid null, "gpuOnly" boolean not null default false, "interruptibleEnabled" boolean not null default true, "monthlyTrafficCapGb" integer null, "trafficCapReachedAt" timestamptz(3) null, "trafficMonth" varchar null, "trafficBytes" bigint null, "version" integer not null default 1, "updatedAt" timestamptz(3) not null default now(), constraint "machine_listing_machineId_pk" primary key ("machineId"));`);
+    this.addSql(`create table "machine_listing" ("machineId" uuid not null, "visibility" varchar not null default 'private', "currentPriceCardId" uuid null, "gpuOnly" boolean not null default false, "interruptibleEnabled" boolean not null default true, "monthlyTrafficCapGb" integer null, "trafficCapReachedAt" timestamptz(3) null, "trafficMonth" varchar null, "trafficBytes" bigint null, "trafficObservedThrough" timestamptz(3) null, "trafficEdgeObservedBytes" bigint null, "trafficReceiptObservedBytes" bigint null, "version" integer not null default 1, "updatedAt" timestamptz(3) not null default now(), constraint "machine_listing_machineId_pk" primary key ("machineId"));`);
 
     this.addSql(`create table "invitation" ("id" uuid not null, "organizationId" uuid not null, "email" varchar not null, "role" varchar null, "status" varchar not null default 'pending', "expiresAt" timestamptz(3) not null, "inviterId" uuid not null, "createdAt" timestamptz(3) not null default now(), constraint "invitation_id_pk" primary key ("id"));`);
     this.addSql(`create index "invitation_organizationId_index" on "invitation" ("organizationId");`);
@@ -653,6 +655,7 @@ export class Migration20261206080121 extends Migration {
 
     this.addSql(`alter table "escrow_account" add constraint "CHK_escrow_account_payout_change" check (("pendingPayoutAddress" is null) = ("payoutEffectiveAt" is null));`);
     this.addSql(`alter table "escrow_account" add constraint "CHK_escrow_account_amounts" check ("freeMicroUsd" >= 0 and "pendingMicroUsd" >= 0 and "hostBalanceMicroUsd" >= 0 and "hostWithdrawnMicroUsd" >= 0 and "feesAccruedMicroUsd" >= 0 and "frozenMicroUsd" >= 0);`);
+    this.addSql(`alter table "escrow_account" add constraint "CHK_escrow_account_block_reason" check ("blockReason" is null or "blockReason" in ('sanctions', 'fraud'));`);
 
     this.addSql(`alter table "escrow_auto_top_up" add constraint "CHK_escrow_auto_top_up_amounts" check ("amountMicroUsd" > 0 and "thresholdMicroUsd" > 0 and "maxRelayFeeMicroUsd" >= 0 and "minIntervalSeconds" > 0);`);
 
@@ -815,6 +818,7 @@ export class Migration20261206080121 extends Migration {
     this.addSql(`alter table "job" add constraint "CHK_job_assignment_generation" check ("assignmentGeneration" is null or "assignmentGeneration" > 0);`);
     this.addSql(`alter table "job" add constraint "CHK_job_active_lease" check (status <> 'in_progress' or ("leaseToken" is not null and "leaseExpiresAt" is not null and "leasedBySessionId" is not null and attempt > 0));`);
     this.addSql(`alter table "job" add constraint "CHK_job_attempt_bounds" check (attempt >= 0 and "maxAttempts" > 0 and attempt <= "maxAttempts");`);
+    this.addSql(`alter table "job" add constraint "CHK_job_type" check ("type" in ('create_backup', 'backup_volumes', 'backup_detached_volume', 'build_snapshot', 'publish_snapshot', 'inspect_snapshot_in_registry', 'snapshot_sandbox', 'delete_volume', 'resize_volume', 'restore_volume', 'qualify_machine', 'benchmark_machine'));`);
 
     this.addSql(`alter table "machine_qualification_challenge" add constraint "FK_machine_qualification_challenge_machine" foreign key ("machineId") references "machine" ("id") on update no action on delete cascade;`);
     this.addSql(`alter table "machine_qualification_challenge" add constraint "FK_machine_qualification_challenge_session" foreign key ("machineSessionId") references "machine_session" ("id") on update no action on delete cascade;`);
@@ -912,6 +916,8 @@ export class Migration20261206080121 extends Migration {
     this.addSql(`alter table "machine_usage_receipt" add constraint "CHK_machine_usage_receipt_counters" check ("sequence" > 0 and "runningMillis" >= 0 and "acceptedComputeDeltaMillis" >= 0 and "acceptedStorageDeltaMillis" >= 0);`);
     this.addSql(`alter table "machine_usage_receipt" add constraint "CHK_machine_usage_receipt_resources" check (cpu >= 0 and "memoryGiB" >= 0 and "diskGiB" >= 0 and gpu >= 0);`);
     this.addSql(`alter table "machine_usage_receipt" add constraint "CHK_machine_usage_receipt_generation" check ("assignmentGeneration" > 0);`);
+    this.addSql(`alter table "machine_usage_receipt" add constraint "CHK_machine_usage_receipt_state" check ("state" in ('creating', 'restoring', 'destroyed', 'destroying', 'started', 'paused', 'stopped', 'starting', 'stopping', 'resizing', 'error', 'unknown', 'pulling_image'));`);
+    this.addSql(`alter table "machine_usage_receipt" add constraint "CHK_machine_usage_receipt_interval_start_state" check ("intervalStartState" in ('creating', 'restoring', 'destroyed', 'destroying', 'started', 'paused', 'stopped', 'starting', 'stopping', 'resizing', 'error', 'unknown', 'pulling_image'));`);
 
     this.addSql(`alter table "early_session_failure" add constraint "FK_early_session_failure_placement" foreign key ("placementId") references "sandbox_placement" ("id") on update no action on delete cascade;`);
     this.addSql(`alter table "early_session_failure" add constraint "FK_early_session_failure_machine" foreign key ("machineId") references "machine" ("id") on update no action on delete cascade;`);
@@ -1035,6 +1041,7 @@ export class Migration20261206080121 extends Migration {
     this.addSql(`alter table "placement_price" add constraint "CHK_placement_price_end" check (("endedAt" is null) = ("endReason" is null));`);
     this.addSql(`alter table "placement_price" add constraint "CHK_placement_price_markup" check ("markupBasisPoints" >= 0 and "markupBasisPoints" <= 10000);`);
     this.addSql(`alter table "placement_price" add constraint "CHK_placement_price_self_use" check (("priceCardId" is null) = ("customerOrganizationId" = "hostOrganizationId"));`);
+    this.addSql(`alter table "placement_price" add constraint "CHK_placement_price_placement_kind" check ("placementKind" in ('pinned', 'flexible'));`);
 
     this.addSql(`alter table "sandbox_usage_periods_archive" add constraint "FK_sandbox_usage_periods_archive_customer_organization" foreign key ("customerOrganizationId") references "organization" ("id") on update no action on delete restrict;`);
     this.addSql(`alter table "sandbox_usage_periods_archive" add constraint "FK_sandbox_usage_periods_archive_host_organization" foreign key ("hostOrganizationId") references "organization" ("id") on update no action on delete restrict;`);

@@ -12,7 +12,6 @@ import {
 	ConflictException,
 	Inject,
 	Injectable,
-	Logger,
 	NotFoundException,
 	ServiceUnavailableException,
 } from '@nestjs/common';
@@ -26,7 +25,6 @@ import {
 	SETTLEMENT_PUBLIC_CLIENT,
 } from '../../settlement/constants/settlement.constants';
 import { SettlementChainCursor } from '../../settlement/entities/settlement-chain-cursor.entity';
-import { withSettlementChain } from '../../settlement/utils/chain-error.util';
 import { chainTimestamp } from '../../settlement/utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../settlement/utils/escrow/escrow-identity.util';
 import {
@@ -66,8 +64,6 @@ import { BillingStatementService } from './billing-statement.service';
 
 @Injectable()
 export class BillingReceiptService {
-	private readonly logger = new Logger(BillingReceiptService.name);
-
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly statements: BillingStatementService,
@@ -232,9 +228,9 @@ export class BillingReceiptService {
 			configuredEscrow(this.config)
 		);
 		if (!cursor) return false;
-		const block = await withSettlementChain(this.logger, () =>
-			this.client.getBlock({ blockNumber: BigInt(cursor.lastIndexedBlock) })
-		);
+		const block = await this.client.getBlock({
+			blockNumber: BigInt(cursor.lastIndexedBlock),
+		});
 		return chainTimestamp(block.timestamp) >= periodEnd;
 	}
 

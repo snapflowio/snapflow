@@ -64,8 +64,7 @@ func (worker *socketWorker) flowForLocked(
 	payloadSize int,
 	now time.Time,
 ) (routes.UDP, *peerFlow, error) {
-	key := peer.String()
-	existing := worker.flows[key]
+	existing := worker.flows[source]
 	if worker.parent.admission.AllowUDP(source.Addr(), existing == nil) != admit.ResultAllowed {
 		return routes.UDP{}, nil, errSourceAdmission
 	}
@@ -83,7 +82,7 @@ func (worker *socketWorker) flowForLocked(
 	if err != nil {
 		return routes.UDP{}, nil, err
 	}
-	worker.flows[key] = created
+	worker.flows[source] = created
 	return route, created, nil
 }
 

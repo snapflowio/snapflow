@@ -8,14 +8,13 @@
 package fs
 
 import (
-	"errors"
 	"net/http"
-	"os"
-	"strconv"
 
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
+
+const defaultFolderMode = 0o755
 
 // @Summary		Create a folder
 // @Description	Create a folder with the specified path and optional permissions
@@ -29,25 +28,31 @@ import (
 func CreateFolder(c *echo.Context) error {
 	path := c.QueryParam("path")
 	if path == "" {
-		return echo.NewHTTPError(http.StatusBadRequest, errors.New("path is required").Error())
+		return badRequest("path is required")
 	}
 
 	mode := c.QueryParam("mode")
-	var perm os.FileMode = 0o755
+	var requested uint32
 	if mode != "" {
-		modeNum, err := strconv.ParseUint(mode, 8, 32)
+		parsed, err := parseMode(mode)
 		if err != nil {
-			return echo.NewHTTPError(http.StatusBadRequest, errors.New("invalid mode format").Error())
+			return err
 		}
-		perm = os.FileMode(modeNum)
+		requested = parsed
 	}
 
 	user, err := sandbox.DefaultUser()
 	if err != nil {
 		return err
 	}
-	if err := user.MkdirAll(path, perm); err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
+	if err := user.MkdirAll(path, defaultFolderMode); err != nil {
+		return badRequest(err.Error())
+	}
+	if mode == "" {
+		return c.NoContent(http.StatusCreated)
+	}
+	if err := changeMode(path, requested); err != nil {
+		return err
 	}
 
 	return c.NoContent(http.StatusCreated)

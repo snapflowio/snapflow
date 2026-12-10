@@ -7,12 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { SECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
 import {
 	DurationStyle,
 	formatBasisPointsPercent,
 	formatDuration,
+	parseWholeNumber,
 } from '#lib/utils/format.ts';
 import { centsToMicroUsd, formatMicroUsd, formatUsd } from '#lib/utils/usd.ts';
 
@@ -86,7 +86,6 @@ export function settingUnitPreview(
 	unit: SettingUnit,
 	value: string
 ): string | undefined {
-	const trimmed = value.trim();
-	if (!(unit.format && DECIMAL_STRING_PATTERN.test(trimmed))) return undefined;
-	return unit.format(Number(trimmed));
+	const parsed = parseWholeNumber(value);
+	return parsed === null ? undefined : unit.format?.(parsed);
 }

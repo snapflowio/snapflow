@@ -84,11 +84,13 @@ func (daemon *Daemon) prepareSettlement(ctx context.Context, ready *foundation, 
 	return prepared.settlement.Restore(ctx)
 }
 
-func (daemon *Daemon) prepareHealth(prepared *services) {
-	prepared.health = newHealthReporter(healthReporterConfig{
+func (daemon *Daemon) prepareHealth(prepared *services) error {
+	health, err := newHealthReporter(healthReporterConfig{
 		Version: daemon.version, SSHHostPublicKey: prepared.sshGateway.PublicHostKey(),
 		Client: daemon.client, Collector: prepared.metrics, Runtime: prepared.runtime, Inventory: prepared.machineInventory,
 	})
+	prepared.health = health
+	return err
 }
 
 func (daemon *Daemon) prepareJobs(ready *foundation, prepared *services) error {

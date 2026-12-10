@@ -72,6 +72,15 @@ export function wantsGpu(shape: MachineShapeInput): boolean {
 	);
 }
 
+export function minimumGpuMemoryQuery(
+	shape: MachineShapeInput,
+	minimumGpuMemoryGiB: string
+): number | undefined {
+	return wantsGpu(shape)
+		? wholeNumber(minimumGpuMemoryGiB, MINIMUM_SHAPE_RESOURCE)
+		: undefined;
+}
+
 function machineShapeListQuery(
 	shape: MachineShapeInput
 ): Pick<MachineListQuery, 'cpu' | 'diskGiB' | 'gpu' | 'gpuType' | 'memoryGiB'> {
@@ -147,9 +156,10 @@ export function machineListQuery({
 	return {
 		...machineShapeListQuery(shape),
 		search: text || undefined,
-		minimumGpuMemoryGiB: wantsGpu(shape)
-			? wholeNumber(filters.minimumGpuMemoryGiB, MINIMUM_SHAPE_RESOURCE)
-			: undefined,
+		minimumGpuMemoryGiB: minimumGpuMemoryQuery(
+			shape,
+			filters.minimumGpuMemoryGiB
+		),
 		category: filters.category ?? undefined,
 		locations: filters.locations.length > 0 ? filters.locations : undefined,
 		minimumTier: filters.minimumTier ?? undefined,

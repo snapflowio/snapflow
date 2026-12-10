@@ -18,18 +18,16 @@ import {
 } from '@mikro-orm/decorators/legacy';
 import { BILLING_COLUMN_LENGTH } from '../../billing/constants/billing.constants';
 import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
+import {
+	integerColumn,
+	timestampColumn,
+} from '../../infra/database/utils/entity-columns.util';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import type { BenchmarkMeasurements } from '../../machine/dto/contract/benchmark-result.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { BenchmarkDeferralReason } from '../enums/benchmark-deferral-reason.enum';
 import { BenchmarkState } from '../enums/benchmark-state.enum';
 import { BenchmarkTrigger } from '../enums/benchmark-trigger.enum';
-
-const integerColumn = (fieldName: string) =>
-	({ type: 'integer', columnType: 'integer', fieldName }) as const;
-
-const timestampColumn = (fieldName: string) =>
-	({ type: 'datetime', columnType: 'timestamptz(3)', fieldName }) as const;
 
 const digestColumn = (fieldName: string) =>
 	({

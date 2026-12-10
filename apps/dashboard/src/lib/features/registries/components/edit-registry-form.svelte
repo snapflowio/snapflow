@@ -12,11 +12,9 @@ import type {
 	DockerRegistry,
 	UpdateDockerRegistry,
 } from '@snapflow/api-client';
+import { registryOrigin } from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import * as z from 'zod';
-import {
-	registryOrigin,
-	registryUrlSchema,
-} from '#lib/features/registries/lib/registry-validation.ts';
+import { registryUrlSchema } from '#lib/features/registries/lib/registry-validation.ts';
 
 const PASSWORD_REQUIRED_MESSAGE =
 	'Enter the registry password again when you change its URL.';

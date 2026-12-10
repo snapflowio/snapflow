@@ -15,7 +15,6 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/common-go/pkg/httperror"
@@ -24,11 +23,10 @@ import (
 )
 
 const (
-	exitPollInterval = 50 * time.Millisecond
-	scriptFileMode   = 0o600
-	cancelledExit    = 1
-	syncInputOpen    = `cat /dev/null > "$ip" & ip_pid=$!`
-	syncInputClose   = `kill "$ip_pid" 2>/dev/null; wait "$ip_pid" 2>/dev/null`
+	scriptFileMode = 0o600
+	cancelledExit  = 1
+	syncInputOpen  = `cat /dev/null > "$ip" & ip_pid=$!`
+	syncInputClose = `kill "$ip_pid" 2>/dev/null; wait "$ip_pid" 2>/dev/null`
 )
 
 const wrapperFormat = `
@@ -64,7 +62,7 @@ func (s *Service) Execute(ctx context.Context, sessionID, commandID, script stri
 	if err != nil {
 		return nil, err
 	}
-	created := &command{id: commandID, text: script, suppressInputEcho: suppressInputEcho, dir: dir}
+	created := &command{id: commandID, text: script, suppressInputEcho: suppressInputEcho, dir: dir, finished: make(chan struct{})}
 	if !found.commands.SetIfAbsent(commandID, created) {
 		return nil, httperror.NewConflict(errors.New("command with the given ID already exists"))
 	}
@@ -81,17 +79,23 @@ func (s *Service) Execute(ctx context.Context, sessionID, commandID, script stri
 		}
 		return nil, httperror.NewBadRequest(cause)
 	}
-	go func() {
-		output.finish(found.ended)
-		if found.hasEnded() && created.recordedExitCode() == nil {
-			created.recordExitCode(found.shellExitCode())
-		}
-		s.retain(found, created)
-	}()
+	go s.settle(found, created, output)
 	if async {
 		return &Execution{CommandID: commandID}, nil
 	}
 	return s.awaitExecution(ctx, found, created)
+}
+
+func (s *Service) settle(found *session, created *command, output *relay) {
+	finishErr := output.finish(found.ended)
+	if finishErr != nil {
+		s.logger.Debug("Failed to finish command", "sessionId", found.id, "commandId", created.id, "error", finishErr)
+	}
+	if found.hasEnded() && created.recordedExitCode() == nil {
+		created.recordExitCode(found.shellExitCode())
+	}
+	created.complete(finishErr)
+	s.retain(found, created)
 }
 
 func prepareCommand(created *command, user sandbox.User) error {
@@ -134,26 +138,18 @@ func wrapCommand(created *command, async bool) string {
 }
 
 func (s *Service) awaitExecution(ctx context.Context, found *session, created *command) (*Execution, error) {
-	ticker := time.NewTicker(exitPollInterval)
-	defer ticker.Stop()
-	for {
-		exitCode, exited, err := readExitCode(created.exitCodePath())
-		if err != nil {
-			return nil, httperror.NewBadRequest(err)
-		}
-		if exited {
-			created.recordExitCode(exitCode)
-			return collectExecution(created, exitCode)
-		}
-		select {
-		case <-found.ended:
-			created.recordExitCode(found.shellExitCode())
-			return nil, httperror.NewGone(errSessionEnded)
-		case <-ctx.Done():
-			return nil, httperror.NewRequestTimeout(fmt.Errorf("wait for command %s: %w", created.id, ctx.Err()))
-		case <-ticker.C:
-		}
+	select {
+	case <-created.finished:
+	case <-ctx.Done():
+		return nil, httperror.NewRequestTimeout(fmt.Errorf("wait for command %s: %w", created.id, ctx.Err()))
 	}
+	if created.finishErr == nil {
+		return collectExecution(created, *created.recordedExitCode())
+	}
+	if found.hasEnded() {
+		return nil, httperror.NewGone(errSessionEnded)
+	}
+	return nil, httperror.NewBadRequest(created.finishErr)
 }
 
 func collectExecution(created *command, exitCode int) (*Execution, error) {

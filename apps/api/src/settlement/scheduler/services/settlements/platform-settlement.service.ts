@@ -10,6 +10,7 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MAX_BATCH_SIZE } from '@snapflow/contracts/escrow';
+import { chunks } from '../../../../common/utils/array-chunks.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
 import { RedisLockProvider } from '../../../../infra/redis/providers/redis-lock.provider';
 import { PLATFORM_SETTLEMENT } from '../../../constants/host-settlement.constants';
@@ -77,8 +78,7 @@ export class PlatformSettlementService {
 			);
 		}
 		const claims = await this.claims(manager);
-		for (let start = 0; start < claims.length; start += MAX_BATCH_SIZE) {
-			const batch = claims.slice(start, start + MAX_BATCH_SIZE);
+		for (const batch of chunks(claims, MAX_BATCH_SIZE)) {
 			const items = await settlementClaims(manager, batch);
 			await this.send(
 				SettlementTransactionKind.CLAIM_BATCH,

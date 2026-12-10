@@ -61,6 +61,10 @@ import type { StoredJobPayload } from '../types/stored-job-payload.types';
 	where: `"completedAt" is null and "type" in (${sqlValueList(BACKUP_JOB_TYPES)})`,
 })
 @Check({
+	name: 'CHK_job_type',
+	expression: `"type" in (${sqlValueList(JobType)})`,
+})
+@Check({
 	name: 'CHK_job_attempt_bounds',
 	expression: 'attempt >= 0 and "maxAttempts" > 0 and attempt <= "maxAttempts"',
 })

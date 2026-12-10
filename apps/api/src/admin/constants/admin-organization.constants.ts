@@ -18,4 +18,6 @@ export const ORGANIZATION_ID_PARAM = {
 export const ORGANIZATION_TARGET = {
 	targetType: AuditTarget.ORGANIZATION,
 	targetIdFromRequest: (request: Request) => request.params.organizationId,
+	organizationIdFromRequest: (request: Request) =>
+		request.params.organizationId,
 } as const;

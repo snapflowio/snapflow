@@ -20,11 +20,15 @@ import (
 )
 
 const (
-	VMMemoryOverheadBytes = 256 * units.MiB
-	VMMemoryOverheadMiB   = VMMemoryOverheadBytes / units.MiB
-	mebibytesPerGiB       = units.GiB / units.MiB
-	networkSlot           = 1
+	vmMemoryBaseOverheadBytes  = 256 * units.MiB
+	VMMemoryOverheadMiB        = vmMemoryBaseOverheadBytes / units.MiB
+	guestBytesPerPageTableByte = 512
+	networkSlot                = 1
 )
+
+func VMMemoryOverhead(guestBytes int64) int64 {
+	return vmMemoryBaseOverheadBytes + max(guestBytes, 0)/guestBytesPerPageTableByte
+}
 
 type Instance struct {
 	State          microvm.State
@@ -65,7 +69,8 @@ func MemoryFootprintMiB(guestGiB int64) int64 {
 	if guestGiB <= 0 {
 		return 0
 	}
-	return guestGiB*mebibytesPerGiB + VMMemoryOverheadMiB
+	guestBytes := guestGiB * units.GiB
+	return (guestBytes + VMMemoryOverhead(guestBytes)) / units.MiB
 }
 
 func (r Resources) WithNetwork(enabled bool) Resources {

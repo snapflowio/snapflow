@@ -13,7 +13,7 @@ import {
 	SANDBOX_STATES_CONVERGING,
 } from '../../machine/constants/machine-placement.constants';
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import { MEBIBYTES_PER_GIBIBYTE } from '../../machine/utils/machine-memory.util';
+import { FOOTPRINT_MEBIBYTES_PER_GUEST_GIBIBYTE } from '../../machine/utils/machine-memory.util';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 import { CAPACITY_HOLD } from '../../sandbox/values/sandbox-hold-policy.value';
 
@@ -61,7 +61,7 @@ export function computeExcluding(sandboxIds: readonly string[]): SqlFragment {
 }
 
 function memoryFootprintSql(guestGiB: string): string {
-	return `(${guestGiB} * ${MEBIBYTES_PER_GIBIBYTE} + machine."vmMemoryOverheadMiB")`;
+	return `(${guestGiB} * ${FOOTPRINT_MEBIBYTES_PER_GUEST_GIBIBYTE} + machine."vmMemoryOverheadMiB")`;
 }
 
 function cpuFootprintSql(vcpus: string): string {

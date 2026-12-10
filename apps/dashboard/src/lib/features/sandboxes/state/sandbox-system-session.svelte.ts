@@ -38,20 +38,18 @@ const sandboxSystemSessionKey = (
 	] as const;
 
 interface SandboxSystemSessionData {
+	lifetime: number;
 	expiresAt: number;
 	url: string;
 }
 
-function sessionStaleTime(
-	{ expiresAt }: SandboxSystemSessionData,
-	fetchedAt: number
-): number {
-	return Math.max(expiresAt - SESSION_REFRESH_LEAD_MILLISECONDS - fetchedAt, 0);
+function sessionStaleTime({ lifetime }: SandboxSystemSessionData): number {
+	return Math.max(lifetime - SESSION_REFRESH_LEAD_MILLISECONDS, 0);
 }
 
 function sessionRefreshDelay({ expiresAt }: SandboxSystemSessionData): number {
 	const remaining = Math.min(
-		expiresAt - Date.now(),
+		expiresAt - performance.now(),
 		SANDBOX_ACCESS_SESSION_DURATION_MILLISECONDS
 	);
 	return Math.max(
@@ -65,11 +63,12 @@ async function openSandboxSystemSession(
 	service: SystemExposureService
 ): Promise<SandboxSystemSessionData> {
 	const access = await requestSandboxSystemAccess(sandbox, service);
-	const expiresAt = new Date(access.sessionExpiresAt).getTime();
-	if (!Number.isFinite(expiresAt)) {
-		throw new Error('Sandbox access session returned an invalid expiry');
-	}
-	return { expiresAt, url: await redeemSandboxAccess(access.url) };
+	const lifetime = access.sessionLifetimeMilliseconds;
+	return {
+		lifetime,
+		expiresAt: performance.now() + lifetime,
+		url: await redeemSandboxAccess(access.url),
+	};
 }
 
 export class SandboxSystemSession {
@@ -88,7 +87,7 @@ export class SandboxSystemSession {
 				queryFn: () => openSandboxSystemSession(sandbox, service),
 				enabled,
 				staleTime: ({ state }) =>
-					state.data ? sessionStaleTime(state.data, state.dataUpdatedAt) : 0,
+					state.data ? sessionStaleTime(state.data) : 0,
 				retry: shouldRetryToolboxRequest,
 				refetchInterval: ({ state }) =>
 					state.data ? sessionRefreshDelay(state.data) : false,
@@ -100,6 +99,12 @@ export class SandboxSystemSession {
 	refresh = (): Promise<void> =>
 		this.#queryClient.invalidateQueries(
 			{ queryKey: this.#queryKey },
+			{ cancelRefetch: false }
+		);
+
+	ensureFresh = (): Promise<void> =>
+		this.#queryClient.refetchQueries(
+			{ queryKey: this.#queryKey, stale: true },
 			{ cancelRefetch: false }
 		);
 }

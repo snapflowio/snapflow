@@ -15,12 +15,12 @@
 package builds
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
 )
@@ -30,6 +30,8 @@ const (
 	builderVMMLogHeader = "[builder-vmm]"
 	logFilePermission   = 0o600
 	logDirPermission    = 0o700
+
+	liveBuildLogTruncatedNotice = "\n[snapflow] live build output truncated; the log keeps its head and tail when the build finishes\n"
 )
 
 type buildLog struct {
@@ -37,8 +39,8 @@ type buildLog struct {
 	builder  Logs
 }
 
-func (log buildLog) content() string {
-	content := log.progress
+func (log buildLog) content() []byte {
+	content := []byte(log.progress)
 	for _, section := range []struct {
 		header string
 		body   string
@@ -49,10 +51,10 @@ func (log buildLog) content() string {
 		if section.body == "" {
 			continue
 		}
-		if content != "" && !strings.HasSuffix(content, "\n") {
-			content += "\n"
+		if len(content) > 0 && !bytes.HasSuffix(content, []byte("\n")) {
+			content = append(content, '\n')
 		}
-		content += "\n" + section.header + "\n" + section.body
+		content = append(content, "\n"+section.header+"\n"+section.body...)
 	}
 	return content
 }
@@ -69,11 +71,11 @@ func (m *Manager) writeBuildLogs(
 		path, err := m.publicBuildLogPath(imageRef)
 		if err != nil {
 			writeErrors = append(writeErrors, err)
-		} else if err := fileio.WriteAtomic(path, []byte(content), logFilePermission); err != nil {
+		} else if err := fileio.WriteAtomic(path, content, logFilePermission); err != nil {
 			writeErrors = append(writeErrors, fmt.Errorf("write public build log: %w", err))
 		}
 	}
-	if err := uploadBuildLog(ctx, m.config.Transfers, uploadURL, []byte(content)); err != nil {
+	if err := uploadBuildLog(ctx, m.uploads, m.config.Transfers, uploadURL, content); err != nil {
 		writeErrors = append(writeErrors, err)
 	}
 	return errors.Join(writeErrors...)
@@ -91,8 +93,9 @@ func (m *Manager) publicBuildLogPath(imageRef string) (string, error) {
 }
 
 type liveBuildLog struct {
-	file *os.File
-	err  error
+	file      *os.File
+	err       error
+	remaining int
 }
 
 func (m *Manager) openLiveBuildLog(imageRef string) *liveBuildLog {
@@ -107,12 +110,21 @@ func (m *Manager) openLiveBuildLog(imageRef string) *liveBuildLog {
 	if err != nil {
 		return &liveBuildLog{err: fmt.Errorf("open live build log: %w", err)}
 	}
-	return &liveBuildLog{file: file}
+	return &liveBuildLog{file: file, remaining: buildLogBudgetBytes}
 }
 
 func (log *liveBuildLog) Write(data []byte) (int, error) {
-	if log.file != nil && log.err == nil {
-		if _, err := log.file.Write(data); err != nil {
+	if log.file == nil || log.err != nil || log.remaining < 0 {
+		return len(data), nil
+	}
+	allowed := data[:min(len(data), log.remaining)]
+	log.remaining -= len(data)
+	if _, err := log.file.Write(allowed); err != nil {
+		log.err = fmt.Errorf("write live build log: %w", err)
+		return len(data), nil
+	}
+	if log.remaining < 0 {
+		if _, err := log.file.WriteString(liveBuildLogTruncatedNotice); err != nil {
 			log.err = fmt.Errorf("write live build log: %w", err)
 		}
 	}

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { LockMode, RequestContext } from '@mikro-orm/core';
+import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
@@ -97,26 +97,27 @@ export class MachineTierService {
 	) {}
 
 	async evaluateAll(): Promise<void> {
-		await RequestContext.create(this.entityManager, async () => {
-			const settings = await this.settings.get();
-			let cursor: string | null = null;
-			for (;;) {
-				const batch: Pick<Machine, 'id'>[] = await this.entityManager
-					.fork()
-					.find(Machine, cursor ? { id: { $gt: cursor } } : {}, {
-						fields: ['id'],
-						orderBy: { id: 'ASC' },
-						limit: MACHINE_TIER_POLICY.BATCH_SIZE,
-					});
-				await this.evaluateBatch(
-					batch.map(({ id }) => id),
-					settings
-				);
-				this.entityManager.clear();
-				if (batch.length < MACHINE_TIER_POLICY.BATCH_SIZE) return;
-				cursor = batch[batch.length - 1].id;
-			}
-		});
+		const settings = await this.settings.get();
+		const manager = this.entityManager.fork();
+		let cursor: string | null = null;
+		for (;;) {
+			const batch: Pick<Machine, 'id'>[] = await manager.find(
+				Machine,
+				cursor ? { id: { $gt: cursor } } : {},
+				{
+					fields: ['id'],
+					orderBy: { id: 'ASC' },
+					limit: MACHINE_TIER_POLICY.BATCH_SIZE,
+				}
+			);
+			await this.evaluateBatch(
+				batch.map(({ id }) => id),
+				settings
+			);
+			manager.clear();
+			if (batch.length < MACHINE_TIER_POLICY.BATCH_SIZE) return;
+			cursor = batch[batch.length - 1].id;
+		}
 	}
 
 	private async evaluateBatch(
@@ -233,7 +234,7 @@ export class MachineTierService {
 		machineId: string,
 		settings: SettingsSnapshot
 	): Promise<TierEvaluation> {
-		return this.entityManager.transactional(async (manager) => {
+		return this.entityManager.fork().transactional(async (manager) => {
 			const machine = await manager.findOneOrFail(
 				Machine,
 				{ id: machineId },

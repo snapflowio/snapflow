@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { registryHost } from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import { ImageReference } from '../../common/values/image-reference.value';
 import {
 	REGISTRY_REPOSITORY,
 	type RegistryAction,
 	type RegistrySubjectKind,
 } from '../constants/registry-token.constants';
-import { registryHost } from './docker-registry-url.util';
 
 export type RegistryAccess = Readonly<{
 	name: string;

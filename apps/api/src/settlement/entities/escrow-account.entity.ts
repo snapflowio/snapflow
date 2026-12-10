@@ -16,7 +16,8 @@ import {
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import type { Address } from 'viem';
-import type { AccountBlockReason } from '../enums/account-block-reason.enum';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
+import { AccountBlockReason } from '../enums/account-block-reason.enum';
 import {
 	addressColumn,
 	amountColumn,
@@ -45,6 +46,10 @@ const AMOUNT_COLUMNS = [
 	name: 'CHK_escrow_account_payout_change',
 	expression:
 		'("pendingPayoutAddress" is null) = ("payoutEffectiveAt" is null)',
+})
+@Check({
+	name: 'CHK_escrow_account_block_reason',
+	expression: `"blockReason" is null or "blockReason" in (${sqlValueList(AccountBlockReason)})`,
 })
 export class EscrowAccount {
 	[OptionalProps]?: 'id' | 'createdAt' | 'updatedAt';

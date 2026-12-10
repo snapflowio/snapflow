@@ -24,6 +24,8 @@ import { settlementClaims } from '../../../queries/settlement-claims.query';
 import { ChainClockService } from '../../../services/escrow/chain-clock.service';
 import { HostSettlementChainService } from '../../../services/settlements/host-settlement-chain.service';
 import { HostSettlementOutcomeService } from '../../../services/settlements/host-settlement-outcome.service';
+import type { EscrowClaimItem } from '../../../types/escrow.types';
+import type { HostSettlementItem } from '../../../types/host-settlement.types';
 import { microUsd } from '../../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 import {
@@ -37,6 +39,15 @@ import {
 	withdrawsEarnings,
 } from '../../../utils/settlements/host-settlement-call.util';
 import { OperatorTransactionService } from '../operator/operator-transaction.service';
+
+type ClaimableItems =
+	| {
+			items: HostSettlementItem[];
+			claims: EscrowClaimItem[];
+			hostShare: bigint;
+			failure: null;
+	  }
+	| { failure: string };
 
 @Injectable()
 export class HostSettlementRelayerService {
@@ -81,38 +92,31 @@ export class HostSettlementRelayerService {
 		) {
 			return this.fail(settlement, HOST_SETTLEMENT_FAILURE.EXPIRED);
 		}
-		const claims = await settlementClaims(manager, settlement.items);
+		const relayFee = microUsd(settlement.relayFeeMicroUsd);
+		const withdraws = withdrawsEarnings(relayFee);
+		const claimable = await this.claimable(manager, settlement, withdraws);
+		if (claimable.failure !== null) {
+			return this.fail(settlement, claimable.failure);
+		}
 		const data = hostSettlementCalldata(
 			hostWithdrawalOf(
 				settlement,
 				this.config.get('settlement.relayerAddress')
 			),
 			settlement.signature,
-			claims
+			claimable.claims
 		);
-		const simulation = await this.chain.simulate(data, settlement.items.length);
+		const simulation = await this.chain.simulate(data, claimable.items.length);
 		if (simulation.failure !== null) {
 			return this.fail(settlement, simulation.failure);
 		}
-		const relayFee = microUsd(settlement.relayFeeMicroUsd);
-		if (withdrawsEarnings(relayFee) && relayFee < simulation.requiredFee) {
+		if (withdraws && relayFee < simulation.requiredFee) {
 			return this.fail(settlement, HOST_SETTLEMENT_FAILURE.UNDERPAID);
 		}
-		if (claims.length > 0) {
-			const claimed = await this.chain.simulateClaimBatch(claims);
-			if (claimed.failure !== null)
-				return this.fail(settlement, claimed.failure);
-			if (claimed.paid === 0n) {
-				return this.fail(settlement, HOST_SETTLEMENT_FAILURE.UNPAID);
-			}
-			if (
-				!withdrawsEarnings(relayFee) &&
-				claimed.hostShare < simulation.requiredFee
-			) {
-				return this.fail(settlement, HOST_SETTLEMENT_FAILURE.BELOW_GAS);
-			}
+		if (!withdraws && claimable.hostShare < simulation.requiredFee) {
+			return this.fail(settlement, HOST_SETTLEMENT_FAILURE.BELOW_GAS);
 		}
-		if (withdrawsEarnings(relayFee)) {
+		if (withdraws) {
 			const { availableMicroUsd } = hostEarningsState(
 				await this.chain.hostEarnings(settlement.hostAddress)
 			);
@@ -133,7 +137,7 @@ export class HostSettlementRelayerService {
 			{
 				hostAddress: settlement.hostAddress,
 				hostSettlementId: settlement.id,
-				claims: settlement.items,
+				claims: claimable.items,
 			},
 			async (manager, hash) => {
 				const current = await manager.findOneOrFail(
@@ -148,6 +152,37 @@ export class HostSettlementRelayerService {
 				});
 			}
 		);
+	}
+
+	private async claimable(
+		manager: EntityManager,
+		settlement: HostSettlement,
+		withdraws: boolean
+	): Promise<ClaimableItems> {
+		const claiming = await this.transactions.claimingChannels(
+			manager,
+			settlement.id
+		);
+		const items = settlement.items.filter(
+			({ paymentChannelId }) => !claiming.has(paymentChannelId)
+		);
+		const claims = await settlementClaims(manager, items);
+		const withdrawalOnly: ClaimableItems = {
+			items: [],
+			claims: [],
+			hostShare: 0n,
+			failure: null,
+		};
+		const unpaid: ClaimableItems = {
+			failure: HOST_SETTLEMENT_FAILURE.UNPAID,
+		};
+		if (claims.length === 0) return withdraws ? withdrawalOnly : unpaid;
+		const claimed = await this.chain.simulateClaimBatch(claims);
+		if (claimed.failure !== null) return { failure: claimed.failure };
+		if (claimed.paid > 0n) {
+			return { items, claims, hostShare: claimed.hostShare, failure: null };
+		}
+		return withdraws ? withdrawalOnly : unpaid;
 	}
 
 	private fail(

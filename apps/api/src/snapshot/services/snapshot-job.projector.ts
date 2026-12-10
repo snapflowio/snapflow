@@ -30,6 +30,10 @@ import {
 	SnapshotBuildSettledEvent,
 } from '../events/snapshot-build-settled.event';
 import { SnapshotRepository } from '../repositories/snapshot.repository';
+import {
+	failedOnHost,
+	withinPlacementWindow,
+} from '../utils/snapshot-placement-retry.util';
 import { SnapshotPublicationService } from './creation/snapshot-publication.service';
 import { SnapshotActivationService } from './distribution/snapshot-activation.service';
 
@@ -69,13 +73,11 @@ export class SnapshotJobProjector implements JobTypeProjector {
 		});
 		if (!snapshot) return;
 		if (job.status !== JobStatus.COMPLETED) {
-			this.logger.error(
-				`${job.type} job ${job.id} failed for snapshot ${snapshot.id}: ${job.errorMessage}`
-			);
-			await this.fail(
+			await this.settleFailure(
+				job,
 				snapshot,
 				SnapshotState.ERROR,
-				job.errorMessage || INSPECT_FAILURE_REASON
+				INSPECT_FAILURE_REASON
 			);
 			return;
 		}
@@ -170,10 +172,7 @@ export class SnapshotJobProjector implements JobTypeProjector {
 		failureReason: string
 	): Promise<void> {
 		if (job.status !== JobStatus.COMPLETED) {
-			this.logger.error(
-				`${job.type} job ${job.id} failed for snapshot ${snapshot.id}: ${job.errorMessage}`
-			);
-			await this.fail(snapshot, failedState, job.errorMessage || failureReason);
+			await this.settleFailure(job, snapshot, failedState, failureReason);
 			return;
 		}
 		const result =
@@ -189,6 +188,27 @@ export class SnapshotJobProjector implements JobTypeProjector {
 		if (accepted) {
 			await this.activation.activateIfHeld(snapshot);
 		}
+	}
+
+	private async settleFailure(
+		job: Job,
+		snapshot: Snapshot,
+		failedState: SnapshotState,
+		failureReason: string
+	): Promise<void> {
+		if (failedOnHost(job) && withinPlacementWindow(snapshot)) {
+			this.logger.warn(
+				`${job.type} job ${job.id} failed on machine ${job.machineId} for snapshot ${snapshot.id}; placing it again: ${job.errorMessage}`
+			);
+			await this.snapshotRepository.releaseInitialMachine(snapshot.id, [
+				snapshot.state,
+			]);
+			return;
+		}
+		this.logger.error(
+			`${job.type} job ${job.id} failed for snapshot ${snapshot.id}: ${job.errorMessage}`
+		);
+		await this.fail(snapshot, failedState, job.errorMessage || failureReason);
 	}
 
 	private async fail(

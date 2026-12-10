@@ -22,7 +22,6 @@ import type { HumanPrincipal } from '../../../common/types/platform-principal.ty
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
 import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';
-import { ResourceShape } from '../../../common/values/resource-shape.value';
 import { MachineService } from '../../../machine/services/machine.service';
 import { runtimeIntentUpdate } from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
 import { OrganizationService } from '../../../organization/services/organization.service';
@@ -32,7 +31,7 @@ import {
 	MachineReservationService,
 	type ReservedMachine,
 } from '../../../placement/services/machine-reservation.service';
-import { placementRequest } from '../../../placement/utils/sandbox-placement.util';
+import { sandboxSchedulingParameters } from '../../../placement/utils/sandbox-scheduling.util';
 import { SecretService } from '../../../secrets/services/secret.service';
 import type { ForkSandboxDto } from '../../dto/fork-sandbox.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
@@ -275,16 +274,8 @@ export class SandboxForkService {
 			manager,
 			machineId,
 			{
-				customerOrganizationId: forkedSandbox.organizationId,
-				placement: placementRequest(forkedSandbox),
-				...ResourceShape.fromSandbox(forkedSandbox),
+				...sandboxSchedulingParameters(forkedSandbox),
 				transientDiskGiB: forkDiskGib,
-				gpuType: forkedSandbox.gpuType ?? null,
-				mode: forkedSandbox.mode,
-				capabilities: forkedSandbox.capabilities,
-				volumeIds: (forkedSandbox.volumes ?? []).map(
-					({ volumeId }) => volumeId
-				),
 			},
 			[],
 			FORK_RESERVATION_REJECTION_LOG_LEVEL

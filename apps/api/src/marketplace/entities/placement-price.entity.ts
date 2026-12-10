@@ -18,6 +18,10 @@ import {
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
+import {
+	integerColumn,
+	timestampColumn,
+} from '../../infra/database/utils/entity-columns.util';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { Organization } from '../../organization/entities/organization.entity';
@@ -29,12 +33,6 @@ import { PriceEndReason } from '../enums/price-end-reason.enum';
 import { MachinePriceCard } from './machine-price-card.entity';
 
 const OPEN_PRICE = '"endedAt" is null';
-
-const integerColumn = (fieldName: string) =>
-	({ type: 'integer', columnType: 'integer', fieldName }) as const;
-
-const timestampColumn = (fieldName: string) =>
-	({ type: 'datetime', columnType: 'timestamptz(3)', fieldName }) as const;
 
 const nullableTimestampColumn = (fieldName: string) =>
 	({ ...timestampColumn(fieldName), nullable: true }) as const;
@@ -83,6 +81,10 @@ const nullableTimestampColumn = (fieldName: string) =>
 @Check({
 	name: 'CHK_placement_price_reprice_attempts',
 	expression: '"repriceAttempts" >= 0',
+})
+@Check({
+	name: 'CHK_placement_price_placement_kind',
+	expression: `"placementKind" in (${sqlValueList(PlacementKind)})`,
 })
 @Check({
 	name: 'CHK_placement_price_shape',

@@ -15,7 +15,6 @@ import { Redis } from 'ioredis';
 import { BillingRestrictedException } from '../../../billing/exceptions/billing-restricted.exception';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
-import { ResourceShape } from '../../../common/values/resource-shape.value';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { UNOBSERVED_CREATE_REASSIGNMENT } from '../../../machine/constants/machine-desired-state.constants';
 import { MACHINE_RELIABILITY_EVENT_KIND } from '../../../machine/constants/machine-reliability.constants';
@@ -24,11 +23,10 @@ import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { MachinePlatformObservationService } from '../../../machine/services/machine-platform-observation.service';
 import type { CustomerMachineParams } from '../../../machine/types/machine-scheduling.types';
 import { lockMachinesForUpdate } from '../../../machine/utils/machine-lock.util';
-import { machineWorkloadFingerprint } from '../../../machine/utils/machine-workload-fingerprint.util';
 import { NoAvailableMachineError } from '../../../placement/exceptions/no-available-machine.exception';
 import { MachineReservationService } from '../../../placement/services/machine-reservation.service';
 import { MachineSchedulingService } from '../../../placement/services/machine-scheduling.service';
-import { placementRequest } from '../../../placement/utils/sandbox-placement.util';
+import { sandboxSchedulingParameters } from '../../../placement/utils/sandbox-scheduling.util';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxPlacement } from '../../entities/sandbox-placement.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
@@ -37,6 +35,7 @@ import { UNOBSERVED_CREATE_CANDIDATES_SQL } from '../../queries/unobserved-creat
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { pageAfterCursor } from '../../utils/keyset-batch.util';
 import { createRelocatable } from '../../utils/runtime/create-relocation.util';
+import { SandboxRuntimeSpecService } from '../sandbox/sandbox-runtime-spec.service';
 
 const FIXED_MACHINE_CREATE_UNOBSERVED_REASON =
 	'The machine this sandbox must run on did not report the sandbox create';
@@ -63,7 +62,8 @@ export class UnobservedCreateReassignmentService {
 		private readonly sandboxRepository: SandboxRepository,
 		private readonly machines: MachineSchedulingService,
 		private readonly reservations: MachineReservationService,
-		private readonly platformObservations: MachinePlatformObservationService
+		private readonly platformObservations: MachinePlatformObservationService,
+		private readonly runtimeSpecs: SandboxRuntimeSpecService
 	) {}
 
 	async reassignDue(): Promise<void> {
@@ -127,11 +127,11 @@ export class UnobservedCreateReassignmentService {
 			return;
 		}
 
-		const parameters = this.schedulingParameters(
-			sandbox,
-			image.ref,
-			oldMachineId
-		);
+		const parameters: CustomerMachineParams = {
+			...sandboxSchedulingParameters(sandbox),
+			snapshotRef: image.ref,
+			excludedMachineIds: [oldMachineId],
+		};
 		const newMachine = await this.machines.findBestMachine(parameters);
 		if (!newMachine) return;
 		const abandoned = await this.entityManager.findOne(
@@ -144,6 +144,8 @@ export class UnobservedCreateReassignmentService {
 			await this.sandboxRepository.update(sandbox.id, {
 				entity: sandbox,
 				updateData: { prevMachineId: null },
+				runtimeIntent: (machineId) =>
+					this.runtimeSpecs.imageIntent(sandbox, machineId),
 				reserveMachine: async (manager) => {
 					const machines = await lockMachinesForUpdate(manager, [
 						oldMachineId,
@@ -181,31 +183,5 @@ export class UnobservedCreateReassignmentService {
 		this.logger.warn(
 			`Reassigned the unobserved create of sandbox ${sandbox.id} from machine ${oldMachineId} to machine ${newMachine.id}`
 		);
-	}
-
-	private schedulingParameters(
-		sandbox: Sandbox,
-		snapshotRef: string,
-		excludedMachineId: string
-	): CustomerMachineParams {
-		return {
-			customerOrganizationId: sandbox.organizationId,
-			placement: placementRequest(sandbox),
-			snapshotRef,
-			excludedMachineIds: [excludedMachineId],
-			gpu: 0,
-			cpu: sandbox.cpu,
-			memoryGiB: sandbox.mem,
-			diskGiB: sandbox.disk,
-			gpuType: null,
-			mode: sandbox.mode,
-			capabilities: sandbox.capabilities,
-			workloadFingerprint: machineWorkloadFingerprint({
-				snapshot: sandbox.snapshot ?? null,
-				mode: sandbox.mode,
-				capabilities: sandbox.capabilities,
-				...ResourceShape.fromSandbox(sandbox),
-			}),
-		};
 	}
 }

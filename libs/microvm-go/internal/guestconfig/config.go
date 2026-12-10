@@ -37,8 +37,6 @@ const (
 	DefaultOSUser      = "root"
 	DefaultLogLevel    = "info"
 	DefaultLogFilePath = "/tmp/snapflow-guest-init.log"
-
-	minimumAuthTokenLength = 32
 )
 
 type Config struct {
@@ -190,12 +188,12 @@ func (c Config) validateIdentity() error {
 	if strings.TrimSpace(c.GenerationID) == "" {
 		return errors.New("guest init generation_id is required")
 	}
-	if len(c.ControlAuthToken) < minimumAuthTokenLength {
-		return errors.New("guest init control authentication token must contain at least 32 characters")
+	if len(c.ControlAuthToken) < guest.MinimumCredentialLength {
+		return fmt.Errorf("guest init control authentication token must contain at least %d characters", guest.MinimumCredentialLength)
 	}
 	for name, token := range c.GuestServiceTokens {
-		if strings.TrimSpace(name) == "" || len(token) < minimumAuthTokenLength {
-			return errors.New("guest init guest service tokens require a name and at least 32 characters")
+		if strings.TrimSpace(name) == "" || len(token) < guest.MinimumCredentialLength {
+			return fmt.Errorf("guest init guest service tokens require a name and at least %d characters", guest.MinimumCredentialLength)
 		}
 	}
 	return nil

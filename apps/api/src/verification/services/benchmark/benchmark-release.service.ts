@@ -8,9 +8,9 @@
  */
 
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { registryEndpoint } from '@snapflow/schemas/docker-registry/utils/registry-url.util';
 import { z } from 'zod';
 import { errorMessage } from '../../../common/utils/error/error.util';
-import { registryEndpoint } from '../../../docker-registry/utils/docker-registry-url.util';
 import type { MachineRuntimeCapabilitiesDto } from '../../../machine/dto/machine-runtime-capabilities.dto';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { GUEST_RELEASE } from '../../constants/benchmark-policy.constants';

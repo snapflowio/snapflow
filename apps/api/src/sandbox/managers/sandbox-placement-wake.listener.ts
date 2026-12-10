@@ -12,6 +12,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
+import { CoalescingRunner } from '../../common/utils/concurrency/coalescing-runner.util';
 import { mapSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { SANDBOX_WORKER_LIMITS } from '../constants/sandbox.constants';
@@ -31,10 +32,18 @@ export class SandboxPlacementWakeListener extends TrackedJobs {
 		super();
 	}
 
+	private readonly wake = new CoalescingRunner(() =>
+		this.syncWaitingSandboxes()
+	);
+
 	@OnAsyncEvent({ event: SandboxEvents.CAPACITY_RELEASED })
 	@TrackJobExecution()
+	handleCapacityReleased(): Promise<void> {
+		return this.wake.run();
+	}
+
 	@IsolatedEntityManagerContext()
-	async handleCapacityReleased(): Promise<void> {
+	private async syncWaitingSandboxes(): Promise<void> {
 		const sandboxes = await this.entityManager.find(
 			Sandbox,
 			{

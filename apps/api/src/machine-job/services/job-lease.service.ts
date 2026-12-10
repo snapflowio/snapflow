@@ -227,40 +227,37 @@ export class JobLeaseService {
 		jobs: readonly Job[],
 		failures: ReadonlyMap<string, CredentialFailure>
 	): Promise<void> {
-		await this.entityManager.transactional(
-			async (manager) => {
-				const now = await databaseNow(manager);
-				const locked = await manager.find(
-					Job,
-					{
-						$or: jobs.map(({ id, leaseToken }) => ({ id, leaseToken })),
-						status: JobStatus.IN_PROGRESS,
-					},
-					{ lockMode: LockMode.PESSIMISTIC_WRITE }
-				);
-				for (const job of locked) {
-					const failure = failures.get(job.id);
-					const message = `${JOB_CREDENTIALS_UNAVAILABLE_MESSAGE}: ${failure?.reason}`;
-					if (failure?.transient) {
-						job.attempt -= 1;
-						abandonJobLease(
-							job,
-							now,
-							message,
-							transientCredentialRetryAt(job, now)
-						);
-						continue;
-					}
+		await this.detached().transactional(async (manager) => {
+			const now = await databaseNow(manager);
+			const locked = await manager.find(
+				Job,
+				{
+					$or: jobs.map(({ id, leaseToken }) => ({ id, leaseToken })),
+					status: JobStatus.IN_PROGRESS,
+				},
+				{ lockMode: LockMode.PESSIMISTIC_WRITE }
+			);
+			for (const job of locked) {
+				const failure = failures.get(job.id);
+				const message = `${JOB_CREDENTIALS_UNAVAILABLE_MESSAGE}: ${failure?.reason}`;
+				if (failure?.transient) {
+					job.attempt -= 1;
 					abandonJobLease(
 						job,
 						now,
 						message,
-						addMilliseconds(now, JOB_CREDENTIAL_RETRY_DELAY_MILLISECONDS)
+						transientCredentialRetryAt(job, now)
 					);
+					continue;
 				}
-			},
-			{ propagation: TransactionPropagation.REQUIRED }
-		);
+				abandonJobLease(
+					job,
+					now,
+					message,
+					addMilliseconds(now, JOB_CREDENTIAL_RETRY_DELAY_MILLISECONDS)
+				);
+			}
+		});
 	}
 
 	private async releaseUndelivered(
@@ -268,7 +265,7 @@ export class JobLeaseService {
 		jobs: readonly JobDto[]
 	): Promise<number> {
 		if (jobs.length === 0) return 0;
-		const released = await this.entityManager.fork().nativeUpdate(
+		const released = await this.detached().nativeUpdate(
 			Job,
 			{
 				$or: jobs.map(({ id, leaseToken }) => ({ id, leaseToken })),
@@ -294,7 +291,7 @@ export class JobLeaseService {
 		leases: readonly HandedOverLease[]
 	): Promise<void> {
 		if (leases.length === 0) return;
-		await this.entityManager.fork().transactional(async (manager) => {
+		await this.detached().transactional(async (manager) => {
 			for (const { id, leaseToken, previousSessionId } of leases) {
 				await manager.nativeUpdate(
 					Job,
@@ -464,6 +461,10 @@ export class JobLeaseService {
 			);
 			return undefined;
 		}
+	}
+
+	private detached(): EntityManager {
+		return this.entityManager.fork({ disableContextResolution: true });
 	}
 
 	private leaseExpiry(now: Date): Date {

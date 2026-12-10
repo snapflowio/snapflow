@@ -11,6 +11,8 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MAX_BATCH_SIZE } from '@snapflow/contracts/escrow';
 import type { Address } from 'viem';
+import { chunks } from '../../../../common/utils/array-chunks.util';
+import { isChainUnreachable } from '../../../../common/utils/error/chain-unreachable.util';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { addSeconds } from '../../../../common/utils/time.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
@@ -30,7 +32,6 @@ import type { HostSettlementItem } from '../../../types/host-settlement.types';
 import type { ClaimBatchCall } from '../../../types/operator-transaction.types';
 import {
 	contractRevertReason,
-	isChainUnreachable,
 	isDefinitiveRevert,
 } from '../../../utils/chain-error.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
@@ -87,12 +88,8 @@ export class DeadlineClaimService {
 			await hostClaimsDueBy(manager, configuredEscrow(this.config), cutoff)
 		).filter(({ paymentChannelId }) => !claiming.has(paymentChannelId));
 		const claims = await this.withClaimRoom(manager, due, cutoff);
-		for (let start = 0; start < claims.length; start += MAX_BATCH_SIZE) {
-			await this.claimBatch(
-				manager,
-				claims.slice(start, start + MAX_BATCH_SIZE),
-				cutoff
-			);
+		for (const batch of chunks(claims, MAX_BATCH_SIZE)) {
+			await this.claimBatch(manager, batch, cutoff);
 		}
 	}
 

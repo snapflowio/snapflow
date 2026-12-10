@@ -19,9 +19,14 @@ import { FailedAuthenticationBlockedException } from '../../../infra/rate-limit/
 import { REDIS_UNAVAILABLE_RETRY_AFTER_SECONDS } from '../../../infra/redis/constants/redis.constants';
 import { isRedisUnavailableError } from '../../../infra/redis/utils/redis-unavailable.util';
 import { isTransientPlatformError } from '../../../machine-job/utils/transient-error.util';
+import {
+	SETTLEMENT_CHAIN_RETRY_AFTER_SECONDS,
+	SETTLEMENT_CHAIN_UNAVAILABLE_RESPONSE,
+} from '../../../settlement/constants/settlement.constants';
 import { COMMON_ERROR_MESSAGES } from '../../constants/api-error-code.constants';
 import { CommonErrorCode } from '../../enums/common-error-code.enum';
 import { RetryAfterHttpException } from '../../exceptions/retry-after-http.exception';
+import { isChainUnreachable } from './chain-unreachable.util';
 import { errorMessage } from './error.util';
 import {
 	type NormalizedErrorResponse,
@@ -124,6 +129,19 @@ export function classifyException(thrown: unknown): ClassifiedException {
 			statusCode: HttpStatus.SERVICE_UNAVAILABLE,
 			body: commonErrorResponse(CommonErrorCode.SERVICE_UNAVAILABLE),
 			retryAfterSeconds: REDIS_UNAVAILABLE_RETRY_AFTER_SECONDS,
+			log: { level: 'warn', payload: errorMessage(exception) },
+		};
+	}
+	if (isChainUnreachable(exception)) {
+		return {
+			exception,
+			statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+			body: normalizeErrorResponse(
+				SETTLEMENT_CHAIN_UNAVAILABLE_RESPONSE,
+				SETTLEMENT_CHAIN_UNAVAILABLE_RESPONSE.message,
+				HttpStatus.SERVICE_UNAVAILABLE
+			),
+			retryAfterSeconds: SETTLEMENT_CHAIN_RETRY_AFTER_SECONDS,
 			log: { level: 'warn', payload: errorMessage(exception) },
 		};
 	}

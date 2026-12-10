@@ -30,6 +30,9 @@ import {
 	DEFAULT_MACHINE_SORT,
 	type MachineFilters,
 	type MachineShapeInput,
+	type MachineShapeQuery,
+	machineShapeQuery,
+	minimumGpuMemoryQuery,
 	reliabilityPercentToBasisPoints,
 	wantsGpu,
 } from './machine-filters.ts';
@@ -139,39 +142,50 @@ function machineTags(params: MachineBrowseParams): TagCandidate[] {
 	];
 }
 
+const DEFAULT_SHAPE_QUERY = machineShapeQuery(DEFAULT_MACHINE_SHAPE);
+
+type ShapeKey = 'cpu' | 'memoryGiB' | 'diskGiB' | 'gpu';
+
 function shapeTag(
-	key: 'cpu' | 'memoryGiB' | 'diskGiB',
-	params: MachineBrowseParams,
-	label: string
+	key: ShapeKey,
+	query: MachineShapeQuery,
+	label: (value: number) => string,
+	keys: readonly MachineBrowseKey[] = [key]
 ): TagCandidate {
-	return params[key] === DEFAULT_MACHINE_SHAPE[key]
+	const value = query[key];
+	return value === undefined || value === DEFAULT_SHAPE_QUERY[key]
 		? null
-		: { label, keys: [key] };
+		: { label: label(value), keys };
 }
 
 function resourceTags(params: MachineBrowseParams): TagCandidate[] {
+	const shape = browseShape(params);
+	const query = machineShapeQuery(shape);
+	const minimumGpuMemoryGiB = minimumGpuMemoryQuery(
+		shape,
+		params.minimumGpuMemoryGiB
+	);
 	return [
-		shapeTag('cpu', params, `Min vCPU: ${params.cpu}`),
-		shapeTag('memoryGiB', params, `Min memory: ${params.memoryGiB} GiB`),
-		shapeTag('diskGiB', params, `Min disk: ${params.diskGiB} GiB`),
-		params.gpu === DEFAULT_MACHINE_SHAPE.gpu
-			? null
-			: {
-					label: `Min GPUs: ${params.gpu}`,
-					keys: ['gpu', 'gpuType', 'minimumGpuMemoryGiB'],
-				},
+		shapeTag('cpu', query, (value) => `Min vCPU: ${value}`),
+		shapeTag('memoryGiB', query, (value) => `Min memory: ${value} GiB`),
+		shapeTag('diskGiB', query, (value) => `Min disk: ${value} GiB`),
+		shapeTag('gpu', query, (value) => `Min GPUs: ${value}`, [
+			'gpu',
+			'gpuType',
+			'minimumGpuMemoryGiB',
+		]),
 		wantsGpu(params) && params.gpuType.length > 0
 			? {
 					label: listLabel('GPU type', params.gpuType.map(gpuTypeLabel)),
 					keys: ['gpuType'],
 				}
 			: null,
-		wantsGpu(params) && params.minimumGpuMemoryGiB
-			? {
-					label: `Min VRAM: ${params.minimumGpuMemoryGiB} GiB`,
+		minimumGpuMemoryGiB === undefined
+			? null
+			: {
+					label: `Min VRAM: ${minimumGpuMemoryGiB} GiB`,
 					keys: ['minimumGpuMemoryGiB'],
-				}
-			: null,
+				},
 	];
 }
 

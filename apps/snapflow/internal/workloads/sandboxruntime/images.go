@@ -99,9 +99,6 @@ func (runtime *Runtime) PublishImage(ctx context.Context, request *apiclient.Pub
 	if err := runtime.engine.Images().Push(ctx, destination, toMicroVMRegistry(ctx, &request.DestinationRegistry)); err != nil {
 		return fmt.Errorf("push snapshot %s: %w", destination, err)
 	}
-	if err := runtime.engine.Images().Remove(ctx, source); err != nil {
-		return fmt.Errorf("remove snapshot source %s: %w", source, err)
-	}
 	return nil
 }
 

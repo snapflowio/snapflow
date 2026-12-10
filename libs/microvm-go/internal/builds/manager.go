@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -29,6 +30,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 )
 
 const (
@@ -46,6 +48,7 @@ type Manager struct {
 	slots     chan struct{}
 	diskMu    sync.Mutex
 	diskHolds map[string]int
+	uploads   *http.Client
 }
 
 func NewManager(config Config) (*Manager, error) {
@@ -58,6 +61,7 @@ func NewManager(config Config) (*Manager, error) {
 		builders:  newBuilderPool(config),
 		slots:     make(chan struct{}, config.MaxConcurrent),
 		diskHolds: make(map[string]int),
+		uploads:   transfer.NewClient(),
 	}, nil
 }
 

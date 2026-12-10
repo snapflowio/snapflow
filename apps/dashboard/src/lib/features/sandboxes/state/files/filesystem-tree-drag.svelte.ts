@@ -36,7 +36,7 @@ export interface FilesystemTreeDragHost {
 	isFolder: (path: string) => boolean;
 	isExpanded: (path: string) => boolean;
 	expandItem: (path: string) => void;
-	load: (path: string) => Promise<void>;
+	refreshPath: (path: string) => Promise<void>;
 	focusPath: (path: string) => void;
 	setFocusedPath: (path: string) => void;
 	scrollToIndex: (index: number) => void;
@@ -256,7 +256,7 @@ export class FilesystemTreeDrag {
 		}
 		const sourceParents = new Set(draggedPaths.map(getFilesystemParentPath));
 		await Promise.all(
-			[destinationDirectory, ...sourceParents].map(this.#host.load)
+			[destinationDirectory, ...sourceParents].map(this.#host.refreshPath)
 		);
 		return failed.length === 0;
 	}

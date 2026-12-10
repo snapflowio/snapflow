@@ -51,9 +51,13 @@ func MeasureNetwork(ctx context.Context, cfg SpeedtestConfig) ([]apiclient.Speed
 	if cfg.Client == nil || cfg.URL == "" || cfg.Token == "" || cfg.Streams <= 0 || cfg.Duration <= 0 {
 		return nil, errors.New("the network benchmark needs an Edge speedtest URL, token, client, streams and duration")
 	}
+	base, err := url.Parse(cfg.URL)
+	if err != nil {
+		return nil, fmt.Errorf("parse the Edge speedtest URL: %w", err)
+	}
 	receipts := make([]apiclient.SpeedtestReceipt, 0, speedtestDirectionsCount*cfg.Streams)
-	for _, transfer := range []func(context.Context, SpeedtestConfig) (*apiclient.SpeedtestReceipt, error){download, upload} {
-		batch, err := parallelTransfers(ctx, cfg, transfer)
+	for _, transfer := range []speedtestTransfer{download, upload} {
+		batch, err := parallelTransfers(ctx, cfg, base, transfer)
 		if err != nil {
 			return nil, err
 		}
@@ -62,16 +66,19 @@ func MeasureNetwork(ctx context.Context, cfg SpeedtestConfig) ([]apiclient.Speed
 	return receipts, nil
 }
 
+type speedtestTransfer func(context.Context, SpeedtestConfig, *url.URL) (*apiclient.SpeedtestReceipt, error)
+
 func parallelTransfers(
 	ctx context.Context,
 	cfg SpeedtestConfig,
-	transfer func(context.Context, SpeedtestConfig) (*apiclient.SpeedtestReceipt, error),
+	base *url.URL,
+	transfer speedtestTransfer,
 ) ([]apiclient.SpeedtestReceipt, error) {
 	receipts := make([]apiclient.SpeedtestReceipt, cfg.Streams)
 	group, groupContext := errgroup.WithContext(ctx)
 	for stream := range cfg.Streams {
 		group.Go(func() error {
-			receipt, err := transfer(groupContext, cfg)
+			receipt, err := transfer(groupContext, cfg, base)
 			if err != nil {
 				return err
 			}
@@ -85,11 +92,12 @@ func parallelTransfers(
 	return receipts, nil
 }
 
-func download(ctx context.Context, cfg SpeedtestConfig) (receipt *apiclient.SpeedtestReceipt, resultErr error) {
-	target, err := url.Parse(cfg.URL + SpeedtestDownloadPath)
-	if err != nil {
-		return nil, fmt.Errorf("parse the Edge speedtest URL: %w", err)
-	}
+func download(
+	ctx context.Context,
+	cfg SpeedtestConfig,
+	base *url.URL,
+) (receipt *apiclient.SpeedtestReceipt, resultErr error) {
+	target := base.JoinPath(SpeedtestDownloadPath)
 	target.RawQuery = url.Values{SpeedtestSecondsQuery: {strconv.Itoa(int(cfg.Duration.Seconds()))}}.Encode()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), http.NoBody)
 	if err != nil {
@@ -112,12 +120,16 @@ func download(ctx context.Context, cfg SpeedtestConfig) (receipt *apiclient.Spee
 	return decodeReceipt(encoded)
 }
 
-func upload(ctx context.Context, cfg SpeedtestConfig) (receipt *apiclient.SpeedtestReceipt, resultErr error) {
+func upload(
+	ctx context.Context,
+	cfg SpeedtestConfig,
+	base *url.URL,
+) (receipt *apiclient.SpeedtestReceipt, resultErr error) {
 	body, err := newTimedRandomReader(time.Now().Add(cfg.Duration))
 	if err != nil {
 		return nil, err
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, cfg.URL+SpeedtestUploadPath, body)
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, base.JoinPath(SpeedtestUploadPath).String(), body)
 	if err != nil {
 		return nil, fmt.Errorf("create the speedtest upload request: %w", err)
 	}

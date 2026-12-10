@@ -25,6 +25,7 @@ import {
 } from 'viem';
 import { RELAYER_NONCE_LOCK_NAMESPACE } from '../../../../common/constants/advisory-lock.constants';
 import { scopedAbortSignal } from '../../../../common/utils/concurrency/abort-scope.util';
+import { isChainUnreachable } from '../../../../common/utils/error/chain-unreachable.util';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { minBigInt } from '../../../../common/utils/fixed-point.util';
 import { addSeconds } from '../../../../common/utils/time.util';
@@ -41,7 +42,9 @@ import {
 	SETTLEMENT_RELAYER_WALLET,
 } from '../../../constants/settlement.constants';
 import { ClaimAttempt } from '../../../entities/claim-attempt.entity';
+import { HostSettlement } from '../../../entities/host-settlement.entity';
 import { SettlementTransaction } from '../../../entities/settlement-transaction.entity';
+import { HostSettlementStatus } from '../../../enums/host-settlement-status.enum';
 import { SettlementTransactionKind } from '../../../enums/settlement-transaction-kind.enum';
 import { SettlementTransactionStatus } from '../../../enums/settlement-transaction-status.enum';
 import { RelayRefusedException } from '../../../exceptions/relay-refused.exception';
@@ -58,7 +61,6 @@ import type {
 	OperatorCall,
 	OperatorTransactionSubject,
 } from '../../../types/operator-transaction.types';
-import { isChainUnreachable } from '../../../utils/chain-error.util';
 import { claimFailureOf } from '../../../utils/escrow/claim-failure.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 import { pointSettlementTransactionAt } from '../../../utils/escrow/settlement-transaction-hash.util';
@@ -216,23 +218,45 @@ export class OperatorTransactionService {
 		return Math.max(chainPending, latestRecorded.nonce + 1);
 	}
 
-	async claimingChannels(manager: EntityManager): Promise<Set<string>> {
+	async claimingChannels(
+		manager: EntityManager,
+		exceptHostSettlementId?: string
+	): Promise<Set<string>> {
+		const escrow = configuredEscrow(this.config);
 		const pending = await manager.find(
 			SettlementTransaction,
 			{
-				...configuredEscrow(this.config),
+				...escrow,
 				kind: { $in: [...CLAIMING_KINDS] },
 				status: SettlementTransactionStatus.PENDING,
 			},
 			{ fields: ['id'] }
 		);
-		if (pending.length === 0) return new Set();
-		const claims = await manager.find(
-			ClaimAttempt,
-			{ transactionId: { $in: pending.map(({ id }) => id) } },
-			{ fields: ['paymentChannelId'] }
+		const claims =
+			pending.length === 0
+				? []
+				: await manager.find(
+						ClaimAttempt,
+						{ transactionId: { $in: pending.map(({ id }) => id) } },
+						{ fields: ['paymentChannelId'] }
+					);
+		const queued = await manager.find(
+			HostSettlement,
+			{
+				...escrow,
+				status: HostSettlementStatus.QUEUED,
+				...(exceptHostSettlementId && {
+					id: { $ne: exceptHostSettlementId },
+				}),
+			},
+			{ fields: ['items'] }
 		);
-		return new Set(claims.map(({ paymentChannelId }) => paymentChannelId));
+		return new Set([
+			...claims.map(({ paymentChannelId }) => paymentChannelId),
+			...queued.flatMap(({ items }) =>
+				items.map(({ paymentChannelId }) => paymentChannelId)
+			),
+		]);
 	}
 
 	async settlePending(): Promise<void> {

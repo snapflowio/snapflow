@@ -33,6 +33,8 @@ import { MachineApiErrorCode } from '../enums/machine-api-error-code.enum';
 
 const PROOF_LINE_SEPARATOR = '\n';
 const BASE64URL = 'base64url';
+const KEY_ID_DIGEST = 'sha256';
+const KEY_ID_ENCODING = 'hex';
 
 export interface MachineIdentity {
 	publicKeyPem: string;
@@ -71,13 +73,14 @@ export function parseMachineIdentity(publicKeyPem: string): MachineIdentity {
 			)
 		);
 	}
-	const digest = createHash('sha256')
-		.update(key.export({ type: 'spki', format: 'der' }))
-		.digest('hex');
 	return {
 		publicKeyPem: key.export({ type: 'spki', format: 'pem' }).toString(),
-		keyId: `${MACHINE_IDENTITY_KEY_PREFIX}${digest}`,
+		keyId: machineIdentityKeyId(key.export({ type: 'spki', format: 'der' })),
 	};
+}
+
+export function machineIdentityKeyId(spkiDer: Buffer): string {
+	return `${MACHINE_IDENTITY_KEY_PREFIX}${createHash(KEY_ID_DIGEST).update(spkiDer).digest(KEY_ID_ENCODING)}`;
 }
 
 function machineEnrollmentProofMessage(

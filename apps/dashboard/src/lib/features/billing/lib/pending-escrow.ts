@@ -145,8 +145,12 @@ const DEPOSIT_STAGE_STATES = {
 	[PendingDepositStage.Finalizing]: PendingDepositState.Finalizing,
 } as const satisfies Record<PendingDepositStage, PendingDepositState>;
 
+export function hashKey(hash: string): string {
+	return hash.toLowerCase();
+}
+
 export function sameHash(left: string, right: string): boolean {
-	return left.toLowerCase() === right.toLowerCase();
+	return hashKey(left) === hashKey(right);
 }
 
 function remainingSeconds(

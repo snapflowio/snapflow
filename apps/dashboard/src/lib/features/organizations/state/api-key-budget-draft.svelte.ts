@@ -9,20 +9,16 @@
 
 import type { ApiKeyBudget, UpdateApiKeyBudget } from '@snapflow/api-client';
 import { MINIMUM_CONCURRENT_SANDBOXES } from '@snapflow/schemas/billing/constants/api-key-budget.constants';
+import { parseWholeNumber } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
-
-const COUNT_PATTERN = /^\d+$/;
 
 const INVALID_SPEND_LIMIT =
 	'Enter the compute spend limit as a dollar amount, like 50, or leave it empty.';
 const INVALID_CONCURRENCY = `Enter a whole number of sandboxes, at least ${MINIMUM_CONCURRENT_SANDBOXES}, or leave it empty.`;
 
 function concurrencyOf(value: string): number | null | undefined {
-	const trimmed = value.trim();
-	if (trimmed === '') return null;
-	if (!COUNT_PATTERN.test(trimmed)) return undefined;
-	const count = Number(trimmed);
-	return count >= MINIMUM_CONCURRENT_SANDBOXES ? count : undefined;
+	if (value.trim() === '') return null;
+	return parseWholeNumber(value, MINIMUM_CONCURRENT_SANDBOXES) ?? undefined;
 }
 
 function spendLimitOf(value: string): string | null | undefined {

@@ -14,8 +14,8 @@ import {
 	type ResourceListSortOption,
 	sortColumnSchema,
 	sortDirectionSchema,
+	stateViews,
 } from '#lib/components/resource/resource-list.ts';
-import type { ResourceSegment } from '#lib/components/resource/resource-options.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
 import { BYTES_PER_GIBIBYTE, formatBytes } from '#lib/utils/format.ts';
 import { sentenceCase } from '#lib/utils/text.ts';
@@ -90,10 +90,7 @@ const VIEW_LABELS: Record<SnapshotView, string> = {
 	[SnapshotView.Failed]: 'Failed',
 };
 
-const VIEW_STATES: Record<
-	Exclude<SnapshotView, typeof SnapshotView.All>,
-	ReadonlySet<SnapshotState>
-> = {
+const SNAPSHOT_VIEWS = stateViews<Snapshot, SnapshotView>(VIEW_LABELS, {
 	[SnapshotView.Ready]: new Set([SnapshotState.Active]),
 	[SnapshotView.Building]: new Set([
 		SnapshotState.Pending,
@@ -105,36 +102,13 @@ const VIEW_STATES: Record<
 		SnapshotState.Error,
 		SnapshotState.BuildFailed,
 	]),
-};
+});
 
-const SNAPSHOT_VIEW_VALUES: ReadonlySet<string> = new Set(
-	Object.values(SnapshotView)
-);
-
-export function isSnapshotView(value: string): value is SnapshotView {
-	return SNAPSHOT_VIEW_VALUES.has(value);
-}
-
-export function matchesSnapshotView(
-	snapshot: Snapshot,
-	view: SnapshotView
-): boolean {
-	return view === SnapshotView.All || VIEW_STATES[view].has(snapshot.state);
-}
-
-export function snapshotViewSegments(
-	snapshots: readonly Snapshot[]
-): ResourceSegment<SnapshotView>[] {
-	return Object.values(SnapshotView).map((view) => ({
-		value: view,
-		label: VIEW_LABELS[view],
-		count:
-			view === SnapshotView.All
-				? undefined
-				: snapshots.filter((snapshot) => matchesSnapshotView(snapshot, view))
-						.length,
-	}));
-}
+export const {
+	isView: isSnapshotView,
+	matchesView: matchesSnapshotView,
+	segments: snapshotViewSegments,
+} = SNAPSHOT_VIEWS;
 
 export function formatSnapshotSize(sizeGibibytes: number): string {
 	return formatBytes(Math.round(sizeGibibytes * BYTES_PER_GIBIBYTE));

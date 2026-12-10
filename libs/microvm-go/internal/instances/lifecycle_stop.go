@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
 )
@@ -138,7 +139,7 @@ func (m *Manager) haltInstanceVMM(
 	if err := timer.Time(stopQuiescePhase, func() error {
 		return m.quiesceBeforeStop(ctx, *metadata, runtimeState, options, quiesced)
 	}); err != nil {
-		return false, nil, err
+		return false, nil, m.revertFailedStop(ctx, instance, metadata, runtimeState, err)
 	}
 	stopErr := timer.Time(stopVMMPhase, func() error {
 		if quiesced {
@@ -149,17 +150,38 @@ func (m *Manager) haltInstanceVMM(
 	if stopErr == nil || !instance.Running(ctx) {
 		return quiesced, stopErr, nil
 	}
-	if !quiesced {
+	if errors.Is(stopErr, cloudhypervisor.ErrExitPending) {
 		return quiesced, nil, stopErr
 	}
+	if !quiesced {
+		return quiesced, nil, m.revertFailedStop(ctx, instance, metadata, runtimeState, stopErr)
+	}
 	resumeErr := m.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), *metadata)
-	if resumeErr == nil {
-		resumeErr = m.PersistState(metadata, microvm.StateStarted)
+	revertErr := m.PersistState(metadata, microvm.StateStarted)
+	if resumeErr == nil && revertErr == nil && runtimeState == microvm.StatePaused {
+		revertErr = m.pauseLocked(context.WithoutCancel(ctx), metadata.ID)
 	}
-	if resumeErr == nil && runtimeState == microvm.StatePaused {
-		resumeErr = m.pauseLocked(context.WithoutCancel(ctx), metadata.ID)
+	return quiesced, nil, errors.Join(
+		stopErr,
+		annotate("resume guest after failed stop", resumeErr),
+		annotate("restore the instance state after a failed stop", revertErr),
+	)
+}
+
+func (m *Manager) revertFailedStop(
+	ctx context.Context,
+	instance *vm.VM,
+	metadata *instancestore.Record,
+	runtimeState microvm.State,
+	cause error,
+) error {
+	if !instance.Running(ctx) {
+		return cause
 	}
-	return quiesced, nil, errors.Join(stopErr, annotate("resume guest after failed stop", resumeErr))
+	return errors.Join(cause, annotate(
+		"restore the instance state after a failed stop",
+		m.PersistState(metadata, runtimeState),
+	))
 }
 
 func (m *Manager) quiesceBeforeStop(

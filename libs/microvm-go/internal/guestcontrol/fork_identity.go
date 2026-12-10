@@ -132,12 +132,12 @@ func (r RestoredIdentity) Validate() error {
 	if strings.TrimSpace(r.GenerationID) == "" {
 		return fmt.Errorf("generationId is required")
 	}
-	if len(r.AuthToken) < minimumTokenLength {
-		return fmt.Errorf("control authentication token must contain at least %d characters", minimumTokenLength)
+	if len(r.AuthToken) < guest.MinimumCredentialLength {
+		return fmt.Errorf("control authentication token must contain at least %d characters", guest.MinimumCredentialLength)
 	}
 	for name, token := range r.GuestServiceTokens {
-		if strings.TrimSpace(name) == "" || len(token) < minimumTokenLength {
-			return fmt.Errorf("guest service tokens require a name and at least %d characters", minimumTokenLength)
+		if strings.TrimSpace(name) == "" || len(token) < guest.MinimumCredentialLength {
+			return fmt.Errorf("guest service tokens require a name and at least %d characters", guest.MinimumCredentialLength)
 		}
 	}
 	if strings.TrimSpace(r.Hostname) == "" || len(r.Hostname) > maximumHostnameLength {

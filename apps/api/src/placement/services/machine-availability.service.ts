@@ -19,12 +19,12 @@ import { MachineState } from '../../machine/enums/machine-state.enum';
 import type { CustomerMachineParams } from '../../machine/types/machine-scheduling.types';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
 import { MachinePriceCard } from '../../marketplace/entities/machine-price-card.entity';
-import { ListingVisibility } from '../../marketplace/enums/listing-visibility.enum';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
 import { MachineUnavailableReason } from '../../marketplace/enums/machine-unavailable-reason.enum';
 import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
 import type { PriceTermsUnavailableError } from '../../marketplace/exceptions/price-terms-unavailable.exception';
 import type { PriceTerms } from '../../marketplace/types/pricing.types';
+import { listedToRenters } from '../../marketplace/utils/listings/listing-offer.util';
 import { runningHourlyPrice } from '../../marketplace/utils/pricing/pricing.util';
 import { MACHINE_ALTERNATIVE_LIMIT } from '../../sandbox/constants/sandbox-placement.constants';
 import type { SandboxPlacementAlternativeDto } from '../../sandbox/dto/sandbox-quote.dto';
@@ -95,12 +95,8 @@ export class MachineAvailabilityService {
 			machineId,
 		});
 		const own = machine.organizationId === params.customerOrganizationId;
-		const offered =
-			own ||
-			(listing.visibility === ListingVisibility.PUBLIC &&
-				machine.tier !== MachineTier.PRIVATE &&
-				machine.restrictedAt === null);
-		if (!offered) return MachineUnavailableReason.NOT_OFFERED;
+		if (!own && !listedToRenters(machine, listing))
+			return MachineUnavailableReason.NOT_OFFERED;
 		if (machine.unschedulable || machine.withdrawnAt !== null) {
 			return MachineUnavailableReason.PAUSED;
 		}

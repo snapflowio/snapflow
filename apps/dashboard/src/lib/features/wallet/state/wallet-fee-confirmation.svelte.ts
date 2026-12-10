@@ -19,6 +19,10 @@ export class WalletFeeConfirmation {
 		this.prepared?.transaction.feeMicroUsd ?? null
 	);
 
+	constructor() {
+		$effect(() => () => this.#settle(false));
+	}
+
 	request = (prepared: PreparedWalletCall): Promise<boolean> => {
 		this.#settle(false);
 		this.prepared = prepared;

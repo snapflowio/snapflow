@@ -10,11 +10,14 @@ package fs
 import (
 	"errors"
 	"fmt"
+	"io"
 	"mime/multipart"
 	"net/http"
 
 	"github.com/labstack/echo/v5"
 )
+
+const uploadFileField = "file"
 
 // @Summary		Upload a file
 // @Description	Upload a file to the specified path
@@ -35,35 +38,35 @@ func UploadFile(c *echo.Context) (handlerErr error) {
 
 	path := c.QueryParam("path")
 	if path == "" {
-		return echo.NewHTTPError(http.StatusBadRequest, errors.New("path is required").Error())
+		return badRequest("path is required")
 	}
 
-	file, err := c.FormFile("file")
+	reader, err := c.Request().MultipartReader()
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
+		return badRequest(err.Error())
 	}
-
-	if err := saveUploadedFile(file, path); err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
+	part, err := filePart(reader)
+	if err != nil {
+		return err
+	}
+	if _, err := writeFile(path, part); err != nil {
+		return badRequest(fmt.Sprintf("save uploaded file: %v", err))
 	}
 
 	return c.NoContent(http.StatusOK)
 }
 
-func saveUploadedFile(header *multipart.FileHeader, destination string) (resultErr error) {
-	source, err := header.Open()
-	if err != nil {
-		return fmt.Errorf("open uploaded file: %w", err)
+func filePart(reader *multipart.Reader) (*multipart.Part, error) {
+	for {
+		part, err := reader.NextPart()
+		if errors.Is(err, io.EOF) {
+			return nil, badRequest("file is required")
+		}
+		if err != nil {
+			return nil, badRequest(fmt.Sprintf("read multipart part: %v", err))
+		}
+		if part.FormName() == uploadFileField {
+			return part, nil
+		}
 	}
-	defer func() {
-		resultErr = errors.Join(resultErr, source.Close())
-	}()
-	written, err := writeFile(destination, source)
-	if err != nil {
-		return fmt.Errorf("save uploaded file: %w", err)
-	}
-	if written != header.Size {
-		return fmt.Errorf("save uploaded file: copied %d bytes, expected %d", written, header.Size)
-	}
-	return nil
 }

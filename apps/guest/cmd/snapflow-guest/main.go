@@ -27,7 +27,6 @@ import (
 	"github.com/snapflowio/guest/internal/toolbox"
 	"github.com/snapflowio/microvm-go/guest"
 	"golang.org/x/sync/errgroup"
-	"gopkg.in/natefinch/lumberjack.v2"
 )
 
 var version = "v0.0.0-dev"
@@ -39,14 +38,6 @@ const (
 	stateDirectoryMode     = 0o755
 	entrypointCommand      = "entrypoint"
 	entrypointLogsCommand  = "logs"
-)
-
-const (
-	logFilePath   = "/tmp/snapflow-guest.log"
-	logMaxSizeMB  = 100
-	logMaxBackups = 5
-	logMaxAgeDays = 14
-	logCompress   = true
 )
 
 const terminationGracePeriod = 5 * time.Second
@@ -95,22 +86,6 @@ func run() int {
 		logger.Error("Failed to get config", "error", err)
 		return exitConfigurationError
 	}
-	logWriter := &lumberjack.Logger{
-		Filename:   logFilePath,
-		MaxSize:    logMaxSizeMB,
-		MaxAge:     logMaxAgeDays,
-		MaxBackups: logMaxBackups,
-		LocalTime:  true,
-		Compress:   logCompress,
-	}
-	defer func() {
-		if err := logWriter.Close(); err != nil {
-			logger.Error("Failed to close daemon log file", "path", logFilePath, "error", err)
-		}
-	}()
-	fileHandler := logging.NewHandler(logging.Options{Writer: logWriter, Level: logging.BuildLevel, NoColor: true})
-	logger = slog.New(slog.NewMultiHandler(consoleHandler, fileHandler))
-	slog.SetDefault(logger)
 	gitrepo.ConfigureTransport()
 	if err := sandbox.ProtectAgentFromOOM(); err != nil {
 		logger.Warn("Failed to protect the guest daemon from the OOM killer", "error", err)

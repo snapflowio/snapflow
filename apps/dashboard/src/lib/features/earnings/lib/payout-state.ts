@@ -16,7 +16,11 @@ import type { EarningsStatus } from './earnings-status.ts';
 
 export type PayoutChange = Pick<
 	HostMachineEarnings,
-	'hostAddress' | 'payoutAddress' | 'pendingPayoutAddress' | 'payoutEffectiveAt'
+	| 'hostAddress'
+	| 'payoutAddress'
+	| 'pendingPayoutAddress'
+	| 'payoutEffectiveAt'
+	| 'payoutState'
 >;
 
 export const PAYOUT_STATE_STATUS = {
@@ -64,20 +68,15 @@ export const PAYOUT_REGISTERED_STATES: ReadonlySet<MachinePayoutState> =
 		MachinePayoutState.UnapprovedChange,
 	]);
 
-export function payoutChangePending(
-	change: PayoutChange,
-	now: number
-): boolean {
-	return (
-		change.pendingPayoutAddress !== null &&
-		change.payoutEffectiveAt !== null &&
-		Date.parse(change.payoutEffectiveAt) > now
-	);
-}
+export const PAYOUT_CHANGE_PENDING_STATES: ReadonlySet<MachinePayoutState> =
+	new Set([
+		MachinePayoutState.ChangePending,
+		MachinePayoutState.UnapprovedChange,
+	]);
 
 export function payoutChangeRemainingSeconds(
 	effectiveAt: string,
 	now: number
 ): number {
-	return (Date.parse(effectiveAt) - now) / MILLISECONDS_PER_SECOND;
+	return Math.max(0, (Date.parse(effectiveAt) - now) / MILLISECONDS_PER_SECOND);
 }

@@ -34,7 +34,6 @@ const AMBIGUOUS_FAILURE_STATUSES: ReadonlySet<number | null> = new Set([
 	...GATEWAY_FAILURE_STATUSES,
 	HttpStatus.SERVICE_UNAVAILABLE,
 ]);
-export const TIMEOUT_ERROR_NAME = 'TimeoutError';
 const IF_MATCH_HEADER = 'If-Match';
 const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
 
@@ -107,14 +106,6 @@ export function toSnapflowError(
 	response: Response | undefined,
 	retryableStatus: (status: number | undefined) => boolean = () => false
 ): SnapflowError {
-	if (error instanceof DOMException && error.name === TIMEOUT_ERROR_NAME) {
-		return new SnapflowError('', {
-			code: ClientErrorCode.TIMEOUT,
-			cause: error,
-			retryable: true,
-		});
-	}
-
 	const normalized = SnapflowError.fromUnknown(error);
 	return new SnapflowError(normalized.message, {
 		cause: error,

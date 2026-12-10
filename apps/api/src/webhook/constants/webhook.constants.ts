@@ -9,6 +9,7 @@
 
 import { CronExpression } from '@nestjs/schedule';
 import {
+	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
 	SECONDS_PER_MINUTE,
@@ -62,6 +63,11 @@ export const WEBHOOK_SUCCESS_STATUS = { MINIMUM: 200, MAXIMUM: 299 } as const;
 export const WEBHOOK_PROTOCOL = {
 	HTTPS: 'https:',
 	HTTP: 'http:',
+} as const;
+
+export const WEBHOOK_DNS = {
+	timeoutMilliseconds: 2 * MILLISECONDS_PER_SECOND,
+	tries: 2,
 } as const;
 
 export const WEBHOOK_DISPATCH = {

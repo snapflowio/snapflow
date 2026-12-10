@@ -62,8 +62,9 @@ func startJailed(ctx context.Context, cfg Config, spec launchSpec, output, apiSo
 	}
 	limits := vmmDiskLimits(cfg)
 	limits.CPUs = cfg.VCPUs
-	limits.MemoryBytes = uint64(cfg.MemoryBytes) + admission.VMMemoryOverheadBytes + PageCacheHeadroomBytes
-	limits.MemoryThrottleBytes = uint64(cfg.MemoryBytes) + admission.VMMemoryOverheadBytes
+	memoryThrottleBytes := uint64(cfg.MemoryBytes + admission.VMMemoryOverhead(cfg.MemoryBytes))
+	limits.MemoryBytes = memoryThrottleBytes + PageCacheHeadroomBytes
+	limits.MemoryThrottleBytes = memoryThrottleBytes
 	limits.Tasks = uint64(vmmTasksBase + cfg.VCPUs*vmmTasksPerVCPU)
 	if cfg.Background {
 		limits.CPUWeight = backgroundCPUWeight

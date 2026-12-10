@@ -16,7 +16,6 @@ import {
 	OnModuleInit,
 	UnauthorizedException,
 } from '@nestjs/common';
-import { OnEvent } from '@nestjs/event-emitter';
 import { ThrottlerException } from '@nestjs/throttler';
 import {
 	OnGatewayInit,
@@ -25,12 +24,7 @@ import {
 } from '@nestjs/websockets';
 import { ORGANIZATION_CONTEXT_HEADER } from '@snapflow/organization-access';
 import proxyAddr from 'proxy-addr';
-import {
-	type ExtendedError,
-	type RemoteSocket,
-	Server,
-	Socket,
-} from 'socket.io';
+import { type ExtendedError, Server, Socket } from 'socket.io';
 import { AuthAddonService } from '../../auth/services/auth-addon.service';
 import { OrganizationAccessService } from '../../auth/services/organization-access.service';
 import { assertOrganizationContext } from '../../auth/utils/organization-context.util';
@@ -50,8 +44,6 @@ import {
 	FailedAuthenticationLimiter,
 	presentedCredential,
 } from '../../infra/rate-limit/services/failed-authentication-limiter.service';
-import { OrganizationEvents } from '../../organization/constants/organization-events.constants';
-import type { OrganizationActiveChangedEvent } from '../../organization/events/organization-active-changed.event';
 import { permissionPairs } from '../../organization/utils/organization-permissions.util';
 import {
 	NOTIFICATION_LIMITS,
@@ -93,13 +85,6 @@ const REALTIME_READ_PERMISSIONS = permissionPairs(
 
 type NotificationSocket = Socket<never, never, never, NotificationSocketData>;
 type NotificationHandshake = NotificationSocket['handshake'];
-interface AuthorizedSocket
-	extends Pick<
-		RemoteSocket<never, NotificationSocketData>,
-		'rooms' | 'join' | 'leave' | 'handshake' | 'data'
-	> {
-	disconnect(close: boolean): unknown;
-}
 
 @WebSocketGateway({
 	path: '/api/realtime/',
@@ -201,23 +186,6 @@ export class NotificationGateway
 		return this.server.to(room);
 	}
 
-	@OnEvent(OrganizationEvents.ACTIVE_CHANGED)
-	async handleActiveOrganizationChanged(
-		event: OrganizationActiveChangedEvent
-	): Promise<void> {
-		const sockets = await this.server
-			.in(
-				credentialRoom({
-					type: AUTH_CREDENTIAL_TYPES.SESSION,
-					id: event.sessionId,
-				})
-			)
-			.fetchSockets();
-		for (const socket of sockets) {
-			await this.reauthorize(socket);
-		}
-	}
-
 	private async authorizeRooms(
 		authorize: () => Promise<OrganizationAuthContext>
 	): Promise<NotificationAuthorization> {
@@ -284,7 +252,7 @@ export class NotificationGateway
 		return () => clearInterval(timer);
 	}
 
-	private async reauthorize(socket: AuthorizedSocket): Promise<void> {
+	private async reauthorize(socket: NotificationSocket): Promise<void> {
 		try {
 			const { context, organizationRooms } = await this.withRequestContext(() =>
 				this.authorizeRooms(() => this.authorize(socket.handshake))
@@ -298,10 +266,10 @@ export class NotificationGateway
 					isOrganizationScopedRoom(room) &&
 					!organizationRooms.includes(room)
 				) {
-					socket.leave(room);
+					await socket.leave(room);
 				}
 			}
-			socket.join(organizationRooms);
+			await socket.join(organizationRooms);
 		} catch (error) {
 			this.logger.warn(
 				`WebSocket authorization revalidation failed for ${socket.data.userId}`,

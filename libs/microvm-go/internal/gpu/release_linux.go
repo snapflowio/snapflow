@@ -41,6 +41,10 @@ func (m Manager) Release(ctx context.Context, assignments []Assignment) error {
 		if cleanseErr == nil {
 			continue
 		}
+		if ctx.Err() != nil {
+			releaseErrors = append(releaseErrors, errors.Join(cleanseErr, context.Cause(ctx)))
+			continue
+		}
 		if err := m.quarantine.Add(assignment.PCIAddress, cleanseErr); err != nil {
 			releaseErrors = append(releaseErrors, errors.Join(cleanseErr, err))
 		}

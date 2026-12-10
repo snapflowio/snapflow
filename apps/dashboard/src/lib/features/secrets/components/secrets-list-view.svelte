@@ -72,8 +72,8 @@ const create = $derived<ResourceCreateAction>({
 	</ResourceRowContextMenu>
 	<SecretDetailsPanel
 		open={list.panel.row !== null}
-		secret={list.panelSecret}
-		actions={list.panelSecret ? list.rowActions(list.panelSecret) : []}
+		secret={list.panel.lastRow}
+		actions={list.panel.lastRow ? list.rowActions(list.panel.lastRow) : []}
 		onClose={list.panel.close}
 		onPrevious={list.panel.previous}
 		onNext={list.panel.next}

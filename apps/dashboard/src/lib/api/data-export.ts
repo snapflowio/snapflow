@@ -12,16 +12,18 @@ import {
 	exportOrganizationData,
 } from '@snapflow/api-client';
 import { mutationOptions } from '@tanstack/svelte-query';
-import { downloadFile } from '#lib/utils/download-file.ts';
+import { attachmentFilename, downloadFile } from '#lib/utils/download-file.ts';
 
-const ACCOUNT_EXPORT_FILENAME = 'snapflow-account.json';
-const ORGANIZATION_EXPORT_FILENAME = 'snapflow-organization.json';
+const EXPORT_FALLBACK_FILENAME = 'snapflow-export.json';
 
 export function accountExportMutationOptions() {
 	return mutationOptions({
 		mutationFn: async () => {
-			const { data } = await exportAccountData({ parseAs: 'blob' });
-			downloadFile(data, ACCOUNT_EXPORT_FILENAME);
+			const { data, response } = await exportAccountData({ parseAs: 'blob' });
+			downloadFile(
+				data,
+				attachmentFilename(response, EXPORT_FALLBACK_FILENAME)
+			);
 		},
 		meta: { failure: 'Failed to download your data' },
 	});
@@ -30,8 +32,13 @@ export function accountExportMutationOptions() {
 export function organizationExportMutationOptions() {
 	return mutationOptions({
 		mutationFn: async () => {
-			const { data } = await exportOrganizationData({ parseAs: 'blob' });
-			downloadFile(data, ORGANIZATION_EXPORT_FILENAME);
+			const { data, response } = await exportOrganizationData({
+				parseAs: 'blob',
+			});
+			downloadFile(
+				data,
+				attachmentFilename(response, EXPORT_FALLBACK_FILENAME)
+			);
 		},
 		meta: { failure: 'Failed to download the organization data' },
 	});

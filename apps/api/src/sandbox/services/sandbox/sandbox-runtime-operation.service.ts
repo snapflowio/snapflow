@@ -10,6 +10,7 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	BadRequestException,
+	ConflictException,
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
@@ -23,7 +24,9 @@ import { OrganizationService } from '../../../organization/services/organization
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
 import { OrganizationQuotaService } from '../../../organization/services/organization-quota.service';
 import { getEffectivePerSandboxLimits } from '../../../organization/utils/sandbox-limits.util';
+import { MachineSchedulingService } from '../../../placement/services/machine-scheduling.service';
 import { SandboxPlacementResolverService } from '../../../placement/services/sandbox-placement-resolver.service';
+import { sandboxSchedulingParameters } from '../../../placement/utils/sandbox-scheduling.util';
 import { SecretService } from '../../../secrets/services/secret.service';
 import { PAUSE_WITH_MANAGED_SECRETS_UNSUPPORTED } from '../../constants/sandbox.constants';
 import type { ResizeSandboxDto } from '../../dto/resize-sandbox.dto';
@@ -31,6 +34,7 @@ import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
+import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { StateChangeInProgressException } from '../../exceptions/state-change-in-progress.exception';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
@@ -64,7 +68,8 @@ export class SandboxRuntimeOperationService {
 		private readonly placements: SandboxPlacementResolverService,
 		private readonly secretService: SecretService,
 		private readonly quota: SandboxQuotaService,
-		private readonly runtimeSpecs: SandboxRuntimeSpecService
+		private readonly runtimeSpecs: SandboxRuntimeSpecService,
+		private readonly machineScheduling: MachineSchedulingService
 	) {}
 
 	async pause(
@@ -148,6 +153,20 @@ export class SandboxRuntimeOperationService {
 				apiError(
 					SandboxErrorCode.NOT_PLACED,
 					'The sandbox is not placed on a machine. Start the sandbox once, then resize it.'
+				)
+			);
+		}
+		if (
+			!(await this.machineScheduling.machineAccepts(sandbox.machineId, {
+				...sandboxSchedulingParameters({ ...sandbox, ...resources }),
+				diskGiB: resources.disk - sandbox.disk,
+				resident: true,
+			}))
+		) {
+			throw new ConflictException(
+				apiError(
+					SandboxPlacementErrorCode.MACHINE_UNAVAILABLE,
+					'The machine of the sandbox has no room for these resources. Choose smaller resources, or move the sandbox to another machine and resize it there.'
 				)
 			);
 		}

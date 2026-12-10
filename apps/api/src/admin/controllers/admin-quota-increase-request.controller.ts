@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { EntityManager } from '@mikro-orm/postgresql';
 import {
 	Body,
 	Controller,
@@ -34,6 +35,7 @@ import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
+import { isValidUuid } from '../../common/utils/uuid.util';
 import {
 	type AdminQuotaIncreaseRequestPageDto,
 	type ApproveQuotaIncreaseRequestDto,
@@ -46,6 +48,7 @@ import {
 	type QuotaIncreaseRequestDto,
 	quotaIncreaseRequestSchema,
 } from '../../organization/dto/quota-increase-request.dto';
+import { OrganizationQuotaIncreaseRequest } from '../../organization/entities/organization-quota-increase-request.entity';
 import { OrganizationQuotaIncreaseRequestService } from '../../organization/services/organization-quota-increase-request.service';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
@@ -55,9 +58,25 @@ const REQUEST_ID_PARAM = {
 	description: 'Quota increase request ID',
 } as const;
 
+const requestIdOf = (request: Request) => request.params.requestId;
+
 const REQUEST_TARGET = {
 	targetType: AuditTarget.ORGANIZATION,
-	targetIdFromRequest: (request: Request) => request.params.requestId,
+	targetIdFromResult: (result: QuotaIncreaseRequestDto) =>
+		result.organizationId,
+	organizationIdFromRequest: async (
+		request: Request,
+		manager: EntityManager
+	) => {
+		const requestId = requestIdOf(request);
+		if (typeof requestId !== 'string' || !isValidUuid(requestId)) return null;
+		const found = await manager.findOne(
+			OrganizationQuotaIncreaseRequest,
+			{ id: requestId },
+			{ fields: ['organizationId'] }
+		);
+		return found?.organizationId ?? null;
+	},
 } as const;
 
 @Controller('admin/quota-increase-requests')
@@ -101,6 +120,7 @@ export class AdminQuotaIncreaseRequestController {
 		action: AuditAction.APPROVE_QUOTA_INCREASE,
 		...REQUEST_TARGET,
 		requestMetadata: {
+			requestId: requestIdOf,
 			body: (request: TypedRequest<ApproveQuotaIncreaseRequestDto>) => ({
 				...request.body,
 			}),
@@ -130,6 +150,7 @@ export class AdminQuotaIncreaseRequestController {
 		action: AuditAction.DENY_QUOTA_INCREASE,
 		...REQUEST_TARGET,
 		requestMetadata: {
+			requestId: requestIdOf,
 			body: (request: TypedRequest<DenyQuotaIncreaseRequestDto>) => ({
 				...request.body,
 			}),

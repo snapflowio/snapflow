@@ -76,13 +76,13 @@ import {
 	listingsSearchSchema,
 	listingTierCapLabel,
 	NOT_APPROVED_LABEL,
-	tierReasonLabel,
 } from '#lib/features/admin/lib/listings-list.ts';
 import { AdminListControls } from '#lib/features/admin/state/admin-list-controls.svelte.ts';
 import type { AdminViewSwitch } from '#lib/features/admin/state/admin-view-param.svelte.ts';
 import {
 	MACHINE_TIER_LABELS,
 	tierBadgeVariant,
+	tierReasonLabel,
 } from '#lib/features/listings/lib/listing-format.ts';
 import {
 	rentedCapacityLabel,

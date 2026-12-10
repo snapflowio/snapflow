@@ -14,6 +14,7 @@ import {
 	isSafeOperation,
 	relayedSafeTransaction,
 } from '@snapflow/contracts/safe';
+import { isChainUnreachable } from '../../../../common/utils/error/chain-unreachable.util';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { databaseNow } from '../../../../infra/database/utils/database-time.util';
 import { WALLET_RELAYER } from '../../../constants/user-wallet.constants';
@@ -29,7 +30,6 @@ import {
 import { WalletFeeService } from '../../../services/wallets/wallet-fee.service';
 import { WalletTransactionService } from '../../../services/wallets/wallet-transaction.service';
 import { WalletTransactionOutcomeService } from '../../../services/wallets/wallet-transaction-outcome.service';
-import { isChainUnreachable } from '../../../utils/chain-error.util';
 import {
 	failQueued,
 	relayEach,

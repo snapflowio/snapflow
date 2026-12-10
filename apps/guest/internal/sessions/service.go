@@ -42,6 +42,7 @@ type Service struct {
 	logger   *slog.Logger
 	root     string
 	sessions *syncmap.Map[string, *session]
+	retained retention
 }
 
 func New(cfg Config, deps Dependencies) *Service {

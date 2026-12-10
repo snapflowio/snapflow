@@ -36,7 +36,7 @@ func prepareRestore(snapshotPath string, options RestoreOptions) (vmmapi.Restore
 	}
 	return vmmapi.RestoreConfig{
 		SourceUrl:         fileURLScheme + snapshotPath,
-		MemoryRestoreMode: ptr(vmmapi.MemoryRestoreModeCopyOnWrite),
+		MemoryRestoreMode: new(vmmapi.MemoryRestoreModeCopyOnWrite),
 		Serial:            restoredSerial(snapshotSerialMode(config), options.SerialLogPath),
 	}, nil
 }
@@ -48,9 +48,9 @@ func restoredSerial(snapshotMode vmmapi.ConsoleMode, serialLogPath string) *vmma
 	}
 	switch snapshotMode {
 	case vmmapi.ConsoleModeFile:
-		return &vmmapi.SerialConfig{Mode: vmmapi.ConsoleModeFile, File: ptr(serialLogPath)}
+		return &vmmapi.SerialConfig{Mode: vmmapi.ConsoleModeFile, File: new(serialLogPath)}
 	case vmmapi.ConsoleModeSocket:
-		return &vmmapi.SerialConfig{Mode: vmmapi.ConsoleModeSocket, Socket: ptr(serialLogPath + serialSocketSuffix)}
+		return &vmmapi.SerialConfig{Mode: vmmapi.ConsoleModeSocket, Socket: new(serialLogPath + serialSocketSuffix)}
 	default:
 		return nil
 	}

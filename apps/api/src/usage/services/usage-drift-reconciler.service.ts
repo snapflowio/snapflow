@@ -7,11 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	LockMode,
-	RequestContext,
-	TransactionPropagation,
-} from '@mikro-orm/core';
+import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
@@ -48,24 +44,23 @@ export class UsageDriftReconcilerService {
 	) {}
 
 	async reconcileUsageLifecycle(): Promise<void> {
-		await RequestContext.create(this.entityManager, async () => {
-			const visited = new Set<string>();
-			for (
-				let batch = 0;
-				batch < USAGE_LIFECYCLE_RECONCILIATION.MAXIMUM_BATCHES;
-				batch += 1
-			) {
-				const sandboxIds = await this.findDriftedSandboxes(visited);
-				for (const sandboxId of sandboxIds) visited.add(sandboxId);
-				await this.reconcileBatch(sandboxIds);
-				if (sandboxIds.length < USAGE_LIFECYCLE_RECONCILIATION.BATCH_SIZE) {
-					return;
-				}
+		const pages = this.entityManager.fork();
+		const visited = new Set<string>();
+		for (
+			let batch = 0;
+			batch < USAGE_LIFECYCLE_RECONCILIATION.MAXIMUM_BATCHES;
+			batch += 1
+		) {
+			const sandboxIds = await this.findDriftedSandboxes(pages, visited);
+			for (const sandboxId of sandboxIds) visited.add(sandboxId);
+			await this.reconcileBatch(sandboxIds);
+			if (sandboxIds.length < USAGE_LIFECYCLE_RECONCILIATION.BATCH_SIZE) {
+				return;
 			}
-			this.logger.warn(
-				'Usage lifecycle reconciliation reached its per-run batch limit'
-			);
-		});
+		}
+		this.logger.warn(
+			'Usage lifecycle reconciliation reached its per-run batch limit'
+		);
 	}
 
 	private async reconcileBatch(sandboxIds: readonly string[]): Promise<void> {
@@ -84,13 +79,12 @@ export class UsageDriftReconcilerService {
 	}
 
 	private async findDriftedSandboxes(
+		manager: EntityManager,
 		visited: ReadonlySet<string>
 	): Promise<string[]> {
 		const missingMode = usageModeSql('sandbox');
 		const missingNotVisited = notVisited('sandbox.id', visited);
-		const missingPeriods = await this.entityManager.execute<
-			DriftedSandboxRow[]
-		>(
+		const missingPeriods = await manager.execute<DriftedSandboxRow[]>(
 			`SELECT sandbox.id AS "sandboxId"
 			 FROM "sandbox" sandbox
 			 LEFT JOIN "sandbox_usage_periods" period
@@ -112,9 +106,7 @@ export class UsageDriftReconcilerService {
 		}
 		const currentMode = usageModeSql('sandbox');
 		const driftedNotVisited = notVisited('period."sandboxId"', visited);
-		const driftedPeriods = await this.entityManager.execute<
-			DriftedSandboxRow[]
-		>(
+		const driftedPeriods = await manager.execute<DriftedSandboxRow[]>(
 			`SELECT period."sandboxId" AS "sandboxId"
 			 FROM "sandbox_usage_periods" period
 			 LEFT JOIN "sandbox" sandbox ON sandbox.id = period."sandboxId"
@@ -155,10 +147,9 @@ export class UsageDriftReconcilerService {
 	}
 
 	private async reconcileSandbox(sandboxId: string): Promise<void> {
-		await this.entityManager.transactional(
-			(manager) => this.reconcileLocked(manager, sandboxId),
-			{ propagation: TransactionPropagation.REQUIRED }
-		);
+		await this.entityManager
+			.fork()
+			.transactional((manager) => this.reconcileLocked(manager, sandboxId));
 	}
 
 	private async reconcileLocked(

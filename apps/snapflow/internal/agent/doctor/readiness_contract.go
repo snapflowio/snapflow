@@ -38,11 +38,16 @@ func (diagnosticMetrics) Collect(context.Context) (*readiness.HostMetrics, error
 }
 
 func validateReadinessPayload(ctx context.Context, verified release.VerifiedRelease) error {
+	limits, err := readiness.ContractLimits()
+	if err != nil {
+		return fmt.Errorf("resolve machine readiness limits: %w", err)
+	}
 	payload, err := readiness.BuildPayload(ctx, readiness.PayloadConfig{
 		State:     apiclient.MachineReadinessStateReady,
 		Version:   verified.Manifest.Version,
 		Runtime:   diagnosticRuntime{capabilities: releaseCapabilities(verified)},
 		Collector: diagnosticMetrics{},
+		Limits:    limits,
 	})
 	if err != nil {
 		return err

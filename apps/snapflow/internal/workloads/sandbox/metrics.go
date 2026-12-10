@@ -28,19 +28,11 @@ const (
 )
 
 type Metrics struct {
-	operations *prometheus.CounterVec
-	durations  *prometheus.HistogramVec
+	durations *prometheus.HistogramVec
 }
 
 func NewMetrics(registerer prometheus.Registerer) (*Metrics, error) {
 	metrics := &Metrics{
-		operations: prometheus.NewCounterVec(
-			prometheus.CounterOpts{
-				Name: "snapflow_runtime_operation_total",
-				Help: "Total number of sandbox runtime operations.",
-			},
-			[]string{operationLabel, statusLabel},
-		),
 		durations: prometheus.NewHistogramVec(
 			prometheus.HistogramOpts{
 				Name:    "snapflow_runtime_operation_duration_seconds",
@@ -50,10 +42,8 @@ func NewMetrics(registerer prometheus.Registerer) (*Metrics, error) {
 			[]string{operationLabel, statusLabel, modeLabel},
 		),
 	}
-	for _, collector := range []prometheus.Collector{metrics.operations, metrics.durations} {
-		if err := registerer.Register(collector); err != nil {
-			return nil, fmt.Errorf("register sandbox runtime metrics: %w", err)
-		}
+	if err := registerer.Register(metrics.durations); err != nil {
+		return nil, fmt.Errorf("register sandbox runtime metrics: %w", err)
 	}
 	return metrics, nil
 }
@@ -63,6 +53,5 @@ func (metrics *Metrics) observe(operation, mode string, elapsed time.Duration, e
 	if err != nil {
 		status = operationFailed
 	}
-	metrics.operations.WithLabelValues(operation, status).Inc()
 	metrics.durations.WithLabelValues(operation, status, mode).Observe(elapsed.Seconds())
 }

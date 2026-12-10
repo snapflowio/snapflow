@@ -9,8 +9,8 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import { DOCKER_HUB_URL } from '@snapflow/schemas/docker-registry/constants/docker-hub.constants';
 import { ImageReference } from '../../common/values/image-reference.value';
-import { DOCKER_HUB_URL } from '../constants/docker-registry-persistence.constants';
 import { PLATFORM_REGISTRY_IMAGE_FORBIDDEN } from '../constants/platform-registry-image.constants';
 import { DockerRegistry } from '../entities/docker-registry.entity';
 import { RegistryType } from '../enums/registry-type.enum';

@@ -8,10 +8,8 @@
  */
 
 import { Injectable, Logger } from '@nestjs/common';
-import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { SandboxActivityService } from '../../../sandbox/services/sandbox/sandbox-activity.service';
-import { EDGE_CONTROL_LIMITS } from '../../constants/edge.constants';
 import {
 	type AccessSessionObservation,
 	ProtectedAccessSessionService,
@@ -44,27 +42,15 @@ export class EdgeActivityService {
 		sandboxIds: string[],
 		observedAt: Date
 	): Promise<void> {
-		const uniqueSandboxIds = [...new Set(sandboxIds)];
-		for (
-			let offset = 0;
-			offset < uniqueSandboxIds.length;
-			offset += EDGE_CONTROL_LIMITS.activityUpdateConcurrency
-		) {
-			const results = await settleSequentially(
-				uniqueSandboxIds.slice(
-					offset,
-					offset + EDGE_CONTROL_LIMITS.activityUpdateConcurrency
-				),
-				(sandboxId) =>
-					this.sandboxActivity.updateLastActivityAt(sandboxId, observedAt)
+		try {
+			await this.sandboxActivity.updateLastActivityAtMany(
+				[...new Set(sandboxIds)],
+				observedAt
 			);
-			for (const result of results) {
-				if (result.status === 'rejected') {
-					this.logger.warn(
-						`Could not record sandbox activity from Edge traffic: ${errorMessage(result.reason)}`
-					);
-				}
-			}
+		} catch (error) {
+			this.logger.warn(
+				`Could not record sandbox activity from Edge traffic: ${errorMessage(error)}`
+			);
 		}
 	}
 }

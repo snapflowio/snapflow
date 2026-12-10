@@ -27,7 +27,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/tunnel-go/stallwatch"
 )
 
 const (
@@ -40,15 +39,7 @@ type Uploader struct {
 }
 
 func NewUploader(policy Policy) Uploader {
-	return Uploader{
-		policy: policy,
-		client: &http.Client{
-			Transport: stallwatch.Transport(stallwatch.DefaultTransport()),
-			CheckRedirect: func(*http.Request, []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		},
-	}
+	return Uploader{policy: policy, client: NewClient()}
 }
 
 func (u Uploader) Upload(ctx context.Context, target UploadTarget, path string) (returnErr error) {

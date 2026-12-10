@@ -16,6 +16,7 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
 import type { MachineUsageReceiptEnvelope } from '../../usage/schemas/machine-usage-envelope.schema';
 import {
@@ -72,6 +73,10 @@ const networkBytesColumn = (
 	properties: ['placementId', 'sampledAt'],
 })
 @Index({
+	name: 'IDX_machine_usage_receipt_machine_received',
+	properties: ['machineId', 'receivedAt'],
+})
+@Index({
 	name: 'IDX_machine_usage_receipt_session',
 	properties: ['sessionId'],
 })
@@ -101,6 +106,14 @@ const networkBytesColumn = (
 @Check({
 	name: 'CHK_machine_usage_receipt_interval',
 	expression: '"sampledAt" >= "intervalStartAt"',
+})
+@Check({
+	name: 'CHK_machine_usage_receipt_interval_start_state',
+	expression: `"intervalStartState" in (${sqlValueList(MachineUsageRuntimeState)})`,
+})
+@Check({
+	name: 'CHK_machine_usage_receipt_state',
+	expression: `"state" in (${sqlValueList(MachineUsageRuntimeState)})`,
 })
 export class MachineUsageReceipt {
 	@PrimaryKey({

@@ -9,6 +9,7 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
+import { CONNECTION_RECORDS } from '../../abuse/constants/isp-complaint.constants';
 import { FundingEvents } from '../../billing/constants/funding.constants';
 import type { ApiKeyBudgetExhaustedEvent } from '../../billing/events/api-key-budget-exhausted.event';
 import type { FundingNoticeEvent } from '../../billing/events/funding-notice.event';
@@ -148,6 +149,18 @@ export function enqueueCounterNoticeForward(
 		manager,
 		{ ...event, topic: AbuseNoticeEvents.FORWARD_COUNTER_NOTICE },
 		noticeKey(AbuseNoticeEvents.FORWARD_COUNTER_NOTICE, event.reportId)
+	);
+}
+
+export function enqueueAbuseDestructionEvidence(
+	manager: EntityManager,
+	sandboxId: string
+): Promise<void> {
+	return enqueue(
+		manager,
+		{ topic: AbuseNoticeEvents.CAPTURE_DESTRUCTION_EVIDENCE, sandboxId },
+		noticeKey(AbuseNoticeEvents.CAPTURE_DESTRUCTION_EVIDENCE, sandboxId),
+		CONNECTION_RECORDS.releaseGraceSeconds
 	);
 }
 

@@ -34,6 +34,8 @@ const (
 	anonymousEntitlement  = "anonymous"
 	entitlementKeyBytes   = 32
 	entitlementFieldBreak = "\x00"
+
+	maximumImageEntitlements = 32
 )
 
 var ErrAccessDenied = errors.New("the registry did not authorize these credentials for the cached image")
@@ -77,10 +79,14 @@ func (s *Store) entitle(registry *microvm.Registry, repository, digest string) e
 	if err != nil {
 		return err
 	}
-	if slices.Contains(record.Entitlements, identity) {
-		return nil
+	if index := slices.Index(record.Entitlements, identity); index >= 0 {
+		if index == len(record.Entitlements)-1 {
+			return nil
+		}
+		record.Entitlements = slices.Delete(record.Entitlements, index, index+1)
 	}
 	record.Entitlements = append(record.Entitlements, identity)
+	record.Entitlements = record.Entitlements[max(0, len(record.Entitlements)-maximumImageEntitlements):]
 	return s.Write(record)
 }
 

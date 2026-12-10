@@ -19,10 +19,8 @@ import type { HumanPrincipal } from '../../../common/types/platform-principal.ty
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
 import { errorConstraint } from '../../../common/utils/error/error.util';
-import { ResourceShape } from '../../../common/values/resource-shape.value';
 import { observeOperation } from '../../../infra/logging/utils/operation-observability.util';
 import type { CustomerMachineParams } from '../../../machine/types/machine-scheduling.types';
-import { machineWorkloadFingerprint } from '../../../machine/utils/machine-workload-fingerprint.util';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
 import { OrganizationQuotaService } from '../../../organization/services/organization-quota.service';
@@ -38,6 +36,7 @@ import {
 	placementRequest,
 	type ResolvedPlacement,
 } from '../../../placement/utils/sandbox-placement.util';
+import { sandboxSchedulingParameters } from '../../../placement/utils/sandbox-scheduling.util';
 import { SecretService } from '../../../secrets/services/secret.service';
 import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
 import { SnapshotErrorCode } from '../../../snapshot/enums/snapshot-error-code.enum';
@@ -54,7 +53,6 @@ import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-c
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { isEphemeral } from '../../utils/runtime/ephemeral.util';
-import { normalizeSandboxCapabilities } from '../../utils/runtime/sandbox-capabilities.util';
 import { SandboxAdmissionService } from '../admission/sandbox-admission.service';
 import { SandboxQuotaService } from '../sandbox/sandbox-quota.service';
 import { SandboxRuntimeSpecService } from '../sandbox/sandbox-runtime-spec.service';
@@ -213,16 +211,16 @@ export class SandboxSnapshotCreateService {
 				resolvedVolumes
 			);
 			sandbox.gpuType = shape.gpuType;
+			sandbox.snapshot = activeSnapshot.name;
 			await this.admission.assertPaymentsSignable(
 				sandbox,
 				placement.ownMachinesOnly
 			);
-			const schedulingParameters = snapshotSchedulingParameters(
-				createSandboxDto,
-				active,
-				sandbox,
-				gpuTypePreferences
-			);
+			const schedulingParameters: CustomerMachineParams = {
+				...sandboxSchedulingParameters(sandbox),
+				snapshotRef: active.ref,
+				gpuType: gpuTypePreferences ?? null,
+			};
 			const reserveMachine = (reservationManager: EntityManager) =>
 				this.reserveMachine(
 					reservationManager,
@@ -230,7 +228,6 @@ export class SandboxSnapshotCreateService {
 					schedulingParameters,
 					placement.expectedPriceCardId
 				);
-			sandbox.snapshot = activeSnapshot.name;
 			sandbox.linkedSandboxId = linkedSandbox?.id ?? null;
 			sandbox.pending = true;
 			sandbox.state = SandboxState.CREATING;
@@ -376,51 +373,6 @@ export class SandboxSnapshotCreateService {
 			expectedPriceCardId
 		);
 	}
-}
-
-function snapshotSchedulingParameters(
-	createSandboxDto: CreateSandboxDto,
-	{ snapshot, ref }: ActiveSnapshot,
-	sandbox: Pick<
-		Sandbox,
-		| 'organizationId'
-		| 'placementKind'
-		| 'pinnedMachineId'
-		| 'placementCategory'
-		| 'placementLocations'
-		| 'placementOwnMachinesOnly'
-		| 'placementWholeMachine'
-		| 'placementInterruptible'
-		| 'originLatitude'
-		| 'originLongitude'
-		| 'placementMinimumTier'
-		| 'maxHourlyPriceMicroUsd'
-		| 'cpu'
-		| 'mem'
-		| 'disk'
-		| 'gpu'
-	>,
-	gpuTypePreferences: ReturnType<typeof resolveGpuTypePreferences>
-): CustomerMachineParams {
-	const capabilities = normalizeSandboxCapabilities(
-		createSandboxDto.capabilities
-	);
-	return {
-		customerOrganizationId: sandbox.organizationId,
-		placement: placementRequest(sandbox),
-		snapshotRef: ref,
-		...ResourceShape.fromSandbox(sandbox),
-		gpuType: gpuTypePreferences ?? null,
-		mode: createSandboxDto.mode,
-		capabilities,
-		volumeIds: (createSandboxDto.volumes ?? []).map(({ volumeId }) => volumeId),
-		workloadFingerprint: machineWorkloadFingerprint({
-			snapshot: snapshot.name,
-			mode: createSandboxDto.mode,
-			capabilities,
-			...ResourceShape.fromSandbox(sandbox),
-		}),
-	};
 }
 
 function rentedSnapshotShape(

@@ -79,7 +79,6 @@ interface PendingEscrowTableProps {
 import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 import X from '@lucide/svelte/icons/x';
 import { MILLISECONDS_PER_SECOND } from '@snapflow/schemas/common/constants/time.constants';
-import { useInterval } from 'runed';
 import { getPublicConfig } from '#lib/api/public-config.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
@@ -89,6 +88,7 @@ import StatusRing from '#lib/components/ui/status/status-ring.svelte';
 import Tooltip from '#lib/components/ui/tooltip/tooltip.svelte';
 import { pendingRowStatus } from '#lib/features/billing/lib/pending-escrow.ts';
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
+import { Clock } from '#lib/utils/clock.svelte.ts';
 import {
 	DurationStyle,
 	formatDateTime,
@@ -104,19 +104,14 @@ let {
 }: PendingEscrowTableProps = $props();
 
 const networkName = settlementChain(getPublicConfig().settlement.chainId).name;
-let now = $state(Date.now());
-useInterval(COUNTDOWN_REFRESH_MILLISECONDS, {
-	callback: () => {
-		now = Date.now();
-	},
-});
+const clock = new Clock(COUNTDOWN_REFRESH_MILLISECONDS);
 
 function countdown(row: PendingEscrowRow): string | null {
 	if (row.kind !== 'withdrawal' || row.state !== PendingWithdrawalState.Locked)
 		return null;
 	if (!row.availableAt) return null;
 	const seconds =
-		(new Date(row.availableAt).getTime() - now) / MILLISECONDS_PER_SECOND;
+		(new Date(row.availableAt).getTime() - clock.now) / MILLISECONDS_PER_SECOND;
 	return `unlocks in ${formatDuration(seconds, DurationStyle.Compact)}`;
 }
 

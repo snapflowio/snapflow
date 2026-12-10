@@ -13,12 +13,12 @@ import (
 	"sync"
 )
 
-type Map[K comparable, V any] struct {
+type Map[K, V comparable] struct {
 	mu    sync.RWMutex
 	items map[K]V
 }
 
-func New[K comparable, V any]() *Map[K, V] {
+func New[K, V comparable]() *Map[K, V] {
 	return &Map[K, V]{items: make(map[K]V)}
 }
 
@@ -51,4 +51,15 @@ func (m *Map[K, V]) Values() []V {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return slices.Collect(maps.Values(m.items))
+}
+
+func (m *Map[K, V]) CompareAndDelete(key K, value V) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	current, ok := m.items[key]
+	if !ok || current != value {
+		return false
+	}
+	delete(m.items, key)
+	return true
 }

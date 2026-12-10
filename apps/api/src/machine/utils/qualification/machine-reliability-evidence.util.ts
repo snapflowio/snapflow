@@ -7,8 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import { ResourceShape } from '../../../common/values/resource-shape.value';
 import type { JobExecutionResultDto } from '../../../machine-job/dto/job-execution-result.dto';
 import type { Sandbox } from '../../../sandbox/entities/sandbox.entity';
@@ -114,22 +113,18 @@ export function reliabilityEvidenceDigest(
 	result: JobExecutionResultDto | null,
 	evidence: ReliabilityEvidence
 ): string {
-	return createHash('sha256')
-		.update(
-			canonicalJson({
-				...identity,
-				...(result
-					? {
-							phase: result.phase,
-							errorCode: result.errorCode,
-							retryable: result.retryable,
-							runtimeIdentity: result.runtimeIdentity,
-							releaseIdentity: result.releaseIdentity,
-							timingsMs: sanitizeTimings(result.timingsMs),
-						}
-					: {}),
-				evidence,
-			})
-		)
-		.digest('hex');
+	return canonicalJsonDigest({
+		...identity,
+		...(result
+			? {
+					phase: result.phase,
+					errorCode: result.errorCode,
+					retryable: result.retryable,
+					runtimeIdentity: result.runtimeIdentity,
+					releaseIdentity: result.releaseIdentity,
+					timingsMs: sanitizeTimings(result.timingsMs),
+				}
+			: {}),
+		evidence,
+	});
 }

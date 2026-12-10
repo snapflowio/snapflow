@@ -184,20 +184,12 @@ export class AbuseLadderService {
 
 	private async enforce(abuseCase: AbuseCase): Promise<void> {
 		if (abuseCase.status === AbuseCaseStatus.THROTTLED) {
-			await this.networkControls
-				.applyAbuseControls(
-					abuseCase.sandboxId,
-					throttleControls(
-						abuseCase.capsTightenedAt === null
-							? ABUSE_THROTTLE
-							: ABUSE_TIGHT_CAPS
-					)
+			await this.networkControls.applyAbuseControls(
+				abuseCase.sandboxId,
+				throttleControls(
+					abuseCase.capsTightenedAt === null ? ABUSE_THROTTLE : ABUSE_TIGHT_CAPS
 				)
-				.catch((error: unknown) =>
-					this.logger.warn(
-						`Could not throttle sandbox ${abuseCase.sandboxId}: ${errorMessage(error)}`
-					)
-				);
+			);
 			return;
 		}
 		if (abuseCase.status !== AbuseCaseStatus.SUSPENDED) return;
@@ -205,14 +197,8 @@ export class AbuseLadderService {
 			await this.suspendOrganization(abuseCase.id);
 		}
 		if (abuseCase.pausedAt === null) {
-			try {
-				await this.lifecycle.holdForAbuse(abuseCase.sandboxId);
-				await this.stampPaused(abuseCase.id);
-			} catch (error) {
-				this.logger.error(
-					`Could not hold abusive sandbox ${abuseCase.sandboxId}: ${errorMessage(error)}`
-				);
-			}
+			await this.lifecycle.holdForAbuse(abuseCase.sandboxId);
+			await this.stampPaused(abuseCase.id);
 		}
 	}
 

@@ -130,6 +130,7 @@ linters:
             - "github.com/snapflowio/snapflow/internal/agent/readiness"
             - "github.com/snapflowio/snapflow/internal/supplychain/guestrelease$"
             - "github.com/snapflowio/snapflow/internal/workloads/sandboxruntime$"
+            - "github.com/snapflowio/snapflow/internal/workloads/workload$"
           deny:
             - pkg: "github.com/snapflowio/snapflow/internal"
               desc: "readiness metrics depend only on the runtime contracts"

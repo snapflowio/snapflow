@@ -14,8 +14,8 @@ import {
 	type ResourceListSortOption,
 	sortColumnSchema,
 	sortDirectionSchema,
+	stateViews,
 } from '#lib/components/resource/resource-list.ts';
-import type { ResourceSegment } from '#lib/components/resource/resource-options.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
 import { sentenceCase } from '#lib/utils/text.ts';
 
@@ -35,10 +35,7 @@ const VIEW_LABELS: Record<VolumeView, string> = {
 	[VolumeView.Failed]: 'Failed',
 };
 
-const VIEW_STATES: Record<
-	Exclude<VolumeView, typeof VolumeView.All>,
-	ReadonlySet<VolumeState>
-> = {
+const VOLUME_VIEWS = stateViews<Volume, VolumeView>(VIEW_LABELS, {
 	[VolumeView.Ready]: new Set([VolumeState.Ready]),
 	[VolumeView.Changing]: new Set([
 		VolumeState.Resizing,
@@ -47,32 +44,13 @@ const VIEW_STATES: Record<
 		VolumeState.Deleting,
 	]),
 	[VolumeView.Failed]: new Set([VolumeState.Error]),
-};
+});
 
-const VOLUME_VIEW_VALUES: ReadonlySet<string> = new Set(
-	Object.values(VolumeView)
-);
-
-export function isVolumeView(value: string): value is VolumeView {
-	return VOLUME_VIEW_VALUES.has(value);
-}
-
-export function matchesVolumeView(volume: Volume, view: VolumeView): boolean {
-	return view === VolumeView.All || VIEW_STATES[view].has(volume.state);
-}
-
-export function volumeViewSegments(
-	volumes: readonly Volume[]
-): ResourceSegment<VolumeView>[] {
-	return Object.values(VolumeView).map((view) => ({
-		value: view,
-		label: VIEW_LABELS[view],
-		count:
-			view === VolumeView.All
-				? undefined
-				: volumes.filter((volume) => matchesVolumeView(volume, view)).length,
-	}));
-}
+export const {
+	isView: isVolumeView,
+	matchesView: matchesVolumeView,
+	segments: volumeViewSegments,
+} = VOLUME_VIEWS;
 
 export const VOLUME_SEARCH_PLACEHOLDER = 'Search volumes...';
 

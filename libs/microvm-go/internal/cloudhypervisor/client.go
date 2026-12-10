@@ -19,10 +19,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor/vmmapi"
-	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
@@ -117,9 +115,6 @@ func (c Client) Resume(ctx context.Context) error {
 }
 
 func (c Client) Snapshot(ctx context.Context, destination string) error {
-	if err := os.MkdirAll(destination, fileio.SharedDirectory); err != nil {
-		return fmt.Errorf("create cloud-hypervisor snapshot directory: %w", err)
-	}
 	api, err := c.api()
 	if err != nil {
 		return err

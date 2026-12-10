@@ -40,7 +40,11 @@ import {
 	sandboxesAfterCursor,
 } from '../../utils/keyset-batch.util';
 import { getStateChangeLockKey } from '../../utils/lock-key.util';
-import { stopOrDeletePolicy } from '../../utils/state/sandbox-stop-policy.util';
+import {
+	BULK_STOPPABLE_SANDBOXES,
+	bulkStopGuard,
+	stopOrDeletePolicy,
+} from '../../utils/state/sandbox-stop-policy.util';
 import { SandboxRuntimeSpecService } from '../sandbox/sandbox-runtime-spec.service';
 
 @Injectable()
@@ -149,15 +153,10 @@ export class DrainingMachineEvictionService {
 		);
 	}
 
-	async forceStopStartedSandboxes(machineId: string): Promise<void> {
+	async forceStopRunningSandboxes(machineId: string): Promise<void> {
 		const sandboxes = await this.entityManager.find(
 			Sandbox,
-			{
-				machineId,
-				state: SandboxState.STARTED,
-				desiredState: SandboxDesiredState.STARTED,
-				pending: false,
-			},
+			{ machineId, $or: [...BULK_STOPPABLE_SANDBOXES] },
 			{ limit: SANDBOX_WORKER_LIMITS.drainingSandboxBatchSize }
 		);
 
@@ -181,7 +180,8 @@ export class DrainingMachineEvictionService {
 		const policy = stopOrDeletePolicy(sandbox);
 		const updated = await this.sandboxRepository.updateWhere(sandbox.id, {
 			updateData: policy.updateData,
-			whereCondition: { pending: false, state: SandboxState.STARTED },
+			whereCondition: bulkStopGuard(sandbox),
+			assertLocked: policy.persistRelated,
 		});
 		policy.publish?.(this.committedEvents, updated);
 	}

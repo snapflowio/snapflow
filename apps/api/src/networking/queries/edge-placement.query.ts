@@ -17,6 +17,9 @@ import {
 	type NetworkProtocol,
 } from '../enums/network-protocol.enum';
 
+const LIVE_ROUTE_SQL = `backend.state = ANY(ARRAY[?]::varchar[])
+    AND backend."leaseExpiresAt" > ?`;
+
 const SELECT_EDGE_SQL = `SELECT edge.id
 FROM network_edge edge
 LEFT JOIN LATERAL (
@@ -33,8 +36,7 @@ LEFT JOIN LATERAL (
   SELECT COUNT(*) AS total
   FROM sandbox_exposure_backend backend
   WHERE backend."edgeId" = edge.id
-    AND backend.state = ANY(ARRAY[?]::varchar[])
-    AND backend."leaseExpiresAt" > ?
+    AND ${LIVE_ROUTE_SQL}
 ) routes ON true
 WHERE edge.status = ?
   AND edge."sessionExpiresAt" > ?
@@ -93,6 +95,25 @@ export async function selectEdgeId(
 		criteria.preferredEdgeId,
 	]);
 	return selected?.id ?? null;
+}
+
+const COUNT_OTHER_EDGE_ROUTES_SQL = `SELECT COUNT(*)::integer AS total
+FROM sandbox_exposure_backend backend
+WHERE backend."edgeId" = ?
+  AND backend."exposureId" <> ?
+  AND ${LIVE_ROUTE_SQL}`;
+
+export async function countOtherLiveEdgeRoutes(
+	manager: EntityManager,
+	edgeId: string,
+	exposureId: string,
+	observedAt: Date
+): Promise<number> {
+	const [row] = await manager.execute<{ total: number }[]>(
+		COUNT_OTHER_EDGE_ROUTES_SQL,
+		[edgeId, exposureId, ACTIVE_BACKEND_STATES, observedAt]
+	);
+	return row?.total ?? 0;
 }
 
 const REPORTED_EDGE_VERSIONS_SQL = `SELECT id, "lastReportedVersion" AS version

@@ -14,15 +14,15 @@ import {
 	createConfig,
 } from '@snapflow/toolbox-api-client/client';
 import type { Fetcher } from '#lib/api/admin/mfa-fetch.ts';
-import {
-	TIMEOUT_ERROR_NAME,
-	toSnapflowError,
-} from '#lib/api/client/api-client.ts';
+import { toSnapflowError } from '#lib/api/client/api-client.ts';
 import {
 	HttpStatus,
 	isRetryableStatus,
 } from '#lib/api/errors/error-catalog.ts';
-import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
+import {
+	SnapflowError,
+	TIMEOUT_ERROR_NAME,
+} from '#lib/api/errors/snapflow-error.ts';
 
 const TOOLBOX_QUERY_MAXIMUM_RETRIES = 3;
 const TOOLBOX_STALL_MILLISECONDS = 60_000;
@@ -33,6 +33,7 @@ export interface SandboxToolboxClient {
 	client: Client;
 	sandboxId: string;
 	renewAccess: () => Promise<void>;
+	ensureAccess: () => Promise<void>;
 }
 
 export interface SandboxToolboxClientArgs {

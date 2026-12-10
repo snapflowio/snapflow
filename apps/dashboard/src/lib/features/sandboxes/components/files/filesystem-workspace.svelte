@@ -31,7 +31,6 @@ import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import {
 	createFolderMutationOptions,
 	deleteNodeMutationOptions,
-	downloadSandboxFile,
 	type FilesystemNode,
 	fileDetailsQueryOptions,
 	filesystemQueryKeys,
@@ -40,6 +39,7 @@ import {
 	joinFilesystemPath,
 	moveNodeMutationOptions,
 	renameNodeMutationOptions,
+	saveSandboxFile,
 } from '#lib/api/sandboxes/files.ts';
 import type { SandboxToolboxClient } from '#lib/api/sandboxes/toolbox.ts';
 import PaneConnecting from '#lib/components/pane-connecting.svelte';
@@ -50,7 +50,6 @@ import SandboxPaneError from '#lib/features/sandboxes/components/sandbox-pane-er
 import { FileUploads } from '#lib/features/sandboxes/state/files/file-uploads.svelte.ts';
 import { FilesystemExplorer } from '#lib/features/sandboxes/state/files/filesystem-explorer.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
-import { downloadFile } from '#lib/utils/download-file.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import FilePreviewPane from './file-preview-pane.svelte';
 import FilesystemPromptModal from './filesystem-prompt-modal.svelte';
@@ -184,20 +183,15 @@ const uploadFiles = (files: readonly File[]) =>
 	uploads.request(files, targetDirectory);
 const downloadNode = async (node: FilesystemNode) => {
 	try {
-		downloadFile(await downloadSandboxFile(client, node.path), node.name);
-		toast.success(`Downloaded ${node.name}`);
+		await saveSandboxFile(client, node.path);
 	} catch (error) {
 		showApiError(error, 'Failed to download file');
 	}
 };
-const refresh = async () => {
-	await Promise.all([
-		queryClient.invalidateQueries({
-			queryKey: filesystemQueryKeys.all(client.sandboxId),
-		}),
-		explorer.refreshPath(ROOT_PATH),
-	]);
-};
+const refresh = () =>
+	queryClient.invalidateQueries({
+		queryKey: filesystemQueryKeys.all(client.sandboxId),
+	});
 
 onMount(() => {
 	if (selectedPath === null) return;

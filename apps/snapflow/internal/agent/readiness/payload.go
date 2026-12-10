@@ -9,15 +9,36 @@ package readiness
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
-	"strings"
 
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apivalidation"
 )
 
-const maximumReasonLength = 1024
+const (
+	readinessSchema     = "MachineReadiness"
+	serviceHealthSchema = "MachineServiceHealth"
+	reasonProperty      = "reason"
+	errorReasonProperty = "errorReason"
+)
+
+type Limits struct {
+	reason             int
+	serviceErrorReason int
+}
+
+func ContractLimits() (Limits, error) {
+	reason, reasonErr := apivalidation.MaximumLength(readinessSchema, reasonProperty)
+	serviceErrorReason, serviceErr := apivalidation.MaximumLength(serviceHealthSchema, errorReasonProperty)
+	if err := errors.Join(reasonErr, serviceErr); err != nil {
+		return Limits{}, err
+	}
+	return Limits{reason: reason, serviceErrorReason: serviceErrorReason}, nil
+}
 
 type Runtime interface {
 	Health(context.Context) []sandboxruntime.ServiceHealth
@@ -32,6 +53,7 @@ type PayloadConfig struct {
 	Collector        Collector
 	SSHHostPublicKey string
 	InventoryDigest  string
+	Limits           Limits
 }
 
 type HostMetrics struct {
@@ -60,7 +82,7 @@ type Collector interface {
 }
 
 func BuildPayload(ctx context.Context, cfg PayloadConfig) (apiclient.MachineHealthcheck, error) {
-	payload := Healthcheck(cfg.Version, cfg.State, cfg.Reason)
+	payload := Healthcheck(cfg.Version, cfg.State, cfg.Reason, cfg.Limits)
 	payload.SshHostPublicKey = optional(cfg.SSHHostPublicKey)
 	payload.InventoryDigest = optional(cfg.InventoryDigest)
 
@@ -69,7 +91,7 @@ func BuildPayload(ctx context.Context, cfg PayloadConfig) (apiclient.MachineHeal
 	for _, service := range serviceHealth {
 		item := apiclient.MachineServiceHealth{ServiceName: service.Name, Healthy: service.Healthy}
 		if service.Error != nil {
-			reason := boundedReason(service.Error.Error())
+			reason := workload.BoundedReason(service.Error.Error(), cfg.Limits.serviceErrorReason)
 			item.ErrorReason = &reason
 		}
 		health = append(health, item)
@@ -112,26 +134,26 @@ func BuildPayload(ctx context.Context, cfg PayloadConfig) (apiclient.MachineHeal
 	return payload, nil
 }
 
-func Healthcheck(version string, state apiclient.MachineReadinessState, reason string) apiclient.MachineHealthcheck {
+func Healthcheck(
+	version string,
+	state apiclient.MachineReadinessState,
+	reason string,
+	limits Limits,
+) apiclient.MachineHealthcheck {
 	return apiclient.MachineHealthcheck{
 		AppVersion: version,
-		Readiness:  apiclient.MachineReadiness{State: state, Reason: optional(boundedReason(reason))},
+		Readiness: apiclient.MachineReadiness{
+			State:  state,
+			Reason: optional(workload.BoundedReason(reason, limits.reason)),
+		},
 	}
 }
 
-func Unhealthy(version, service string, cause error) apiclient.MachineHealthcheck {
-	payload := Healthcheck(version, apiclient.MachineReadinessStateReady, "")
-	reason := boundedReason(cause.Error())
+func Unhealthy(version, service string, cause error, limits Limits) apiclient.MachineHealthcheck {
+	payload := Healthcheck(version, apiclient.MachineReadinessStateReady, "", limits)
+	reason := workload.BoundedReason(cause.Error(), limits.serviceErrorReason)
 	payload.ServiceHealth = &[]apiclient.MachineServiceHealth{{ServiceName: service, Healthy: false, ErrorReason: &reason}}
 	return payload
-}
-
-func boundedReason(reason string) string {
-	runes := []rune(strings.TrimSpace(reason))
-	if len(runes) <= maximumReasonLength {
-		return string(runes)
-	}
-	return string(runes[:maximumReasonLength])
 }
 
 func metricInt32[T ~int | ~int64](value T) int32 {

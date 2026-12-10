@@ -45,6 +45,7 @@ const attemptsQuery = createQuery(() =>
 	webhookDeliveryAttemptsQueryOptions({
 		endpointId: delivery.endpointId,
 		id: delivery.id,
+		status: delivery.status,
 	})
 );
 const attempts = $derived(attemptsQuery.data ?? []);

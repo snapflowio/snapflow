@@ -17,18 +17,18 @@ import {
 	ParseUUIDPipe,
 	Post,
 	Query,
-	Req,
 	Res,
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsMachineAuthContext } from '../../common/decorators/auth-context.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
+import { scopedAbortSignal } from '../../common/utils/concurrency/abort-scope.util';
 import { errorMessage, errorStack } from '../../common/utils/error/error.util';
 import { ActiveMachineSession } from '../../machine/decorators/machine-session.decorator';
 import type { MachineSession } from '../../machine/entities/machine-session.entity';
@@ -82,7 +82,6 @@ export class JobController {
 		schema: pollJobsResponseSchema,
 	})
 	async pollJobs(
-		@Req() req: Request,
 		@Res({ passthrough: true }) response: Response,
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() machineSession: MachineSession,
@@ -92,29 +91,21 @@ export class JobController {
 			`Machine ${machineContext.machineId} polling for jobs (timeout: ${query.timeout}s, limit: ${query.limit})`
 		);
 
-		const abortController = new AbortController();
-		const onClose = () => {
-			this.logger.debug(
-				`Machine ${machineContext.machineId} disconnected during polling, aborting`
-			);
-			abortController.abort();
-		};
-		req.on('close', onClose);
-
+		const signal = scopedAbortSignal();
 		try {
 			const jobs = await this.jobPolls.pollJobs(
 				machineContext.machineId,
 				machineSession.id,
 				query.limit,
 				query.timeout,
-				abortController.signal
+				signal
 			);
 			this.logger.debug(
 				`Returning ${jobs.length} jobs to machine ${machineContext.machineId}`
 			);
 			return { jobs };
 		} catch (error: unknown) {
-			if (abortController.signal.aborted) {
+			if (signal?.aborted) {
 				this.logger.debug(
 					`Polling aborted for disconnected machine ${machineContext.machineId}`
 				);
@@ -129,8 +120,6 @@ export class JobController {
 				errorStack(error)
 			);
 			throw error;
-		} finally {
-			req.off('close', onClose);
 		}
 	}
 

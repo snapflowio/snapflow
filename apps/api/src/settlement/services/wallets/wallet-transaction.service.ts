@@ -16,7 +16,6 @@ import {
 	HttpException,
 	HttpStatus,
 	Injectable,
-	Logger,
 	NotFoundException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
@@ -62,8 +61,8 @@ import { RecoveryStatus } from '../../enums/recovery-status.enum';
 import { SanctionsStatus } from '../../enums/sanctions-status.enum';
 import { WalletTransactionStatus } from '../../enums/wallet-transaction-status.enum';
 import { snapflowControlledAmong } from '../../queries/snapflow-controlled-addresses.query';
-import { withSettlementChain } from '../../utils/chain-error.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
+import { walletOwnerId } from '../../utils/wallets/user-wallet-owner.util';
 import {
 	type WalletCallContext,
 	type WalletCallRefusal,
@@ -109,12 +108,8 @@ interface WalletSubmission {
 	signingPasskeyId?: string;
 }
 
-import { walletOwnerId } from '../../utils/wallets/user-wallet-owner.util';
-
 @Injectable()
 export class WalletTransactionService {
-	private readonly logger = new Logger(WalletTransactionService.name);
-
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly wallets: UserWalletService,
@@ -267,40 +262,38 @@ export class WalletTransactionService {
 		);
 	}
 
-	prepare(
+	async prepare(
 		wallet: UserWallet,
 		call: SafeCall,
 		actor: TermsActor
 	): Promise<PreparedWalletTransactionDto> {
-		return withSettlementChain(this.logger, async () => {
-			this.assertTermsAllow(wallet, call, actor);
-			const state = await this.chain.state(
-				wallet.safeAddress,
-				wallet.signerAddress,
-				wallet.signerAddress
-			);
-			const refusal = await this.callRefusal(wallet, call, state.owners);
-			if (refusal) throw new ForbiddenException(refusal);
-			const nonce = nextSafeNonce(
-				state.nonce,
-				await this.openNonces(this.entityManager.fork(), wallet.id)
-			);
-			const { quote, refusal: unpaid } = await this.fees.quote(
-				wallet,
-				call,
-				state,
-				nonce
-			);
-			if (unpaid) throw new UnprocessableEntityException(unpaid);
-			const transaction = relayedSafeTransaction(quote.call, nonce);
-			return toPreparedWalletTransactionDto(
-				wallet.chainId,
-				wallet.safeAddress,
-				transaction,
-				this.safeTxHash(wallet, transaction),
-				{ feeMicroUsd: quote.feeMicroUsd, payee: this.fees.payee() }
-			);
-		});
+		this.assertTermsAllow(wallet, call, actor);
+		const state = await this.chain.state(
+			wallet.safeAddress,
+			wallet.signerAddress,
+			wallet.signerAddress
+		);
+		const refusal = await this.callRefusal(wallet, call, state.owners);
+		if (refusal) throw new ForbiddenException(refusal);
+		const nonce = nextSafeNonce(
+			state.nonce,
+			await this.openNonces(this.entityManager.fork(), wallet.id)
+		);
+		const { quote, refusal: unpaid } = await this.fees.quote(
+			wallet,
+			call,
+			state,
+			nonce
+		);
+		if (unpaid) throw new UnprocessableEntityException(unpaid);
+		const transaction = relayedSafeTransaction(quote.call, nonce);
+		return toPreparedWalletTransactionDto(
+			wallet.chainId,
+			wallet.safeAddress,
+			transaction,
+			this.safeTxHash(wallet, transaction),
+			{ feeMicroUsd: quote.feeMicroUsd, payee: this.fees.payee() }
+		);
 	}
 
 	async submit(
@@ -317,40 +310,35 @@ export class WalletTransactionService {
 		const transaction = relayedSafeTransaction(call, submission.nonce);
 		const safeTxHash = this.safeTxHash(wallet, transaction);
 		assertSignatureEncoding(submission.signature);
-		const state = await withSettlementChain(this.logger, async () => {
-			const current = await this.chain.state(
-				wallet.safeAddress,
-				wallet.signerAddress,
-				signer.address
-			);
-			if (
-				!current.owners.some((owner) => isAddressEqual(owner, signer.address))
-			) {
-				throw new ForbiddenException({
-					code: UserWalletErrorCode.SIGNER_NOT_OWNER,
-					message: "The signing passkey's signer does not own this wallet",
-				});
-			}
-			const refusal = await this.callRefusal(
-				wallet,
-				batchedSafeCall(batch.calls),
-				current.owners
-			);
-			if (refusal) throw new ForbiddenException(refusal);
-			if (
-				!(await this.chain.signatureValid(
-					safeTxHash,
-					submission.signature,
-					signer
-				))
-			) {
-				throw new BadRequestException({
-					code: UserWalletErrorCode.SIGNATURE_INVALID,
-					message: 'The passkey signature does not sign this transaction',
-				});
-			}
-			return current;
-		});
+		const state = await this.chain.state(
+			wallet.safeAddress,
+			wallet.signerAddress,
+			signer.address
+		);
+		if (!state.owners.some((owner) => isAddressEqual(owner, signer.address))) {
+			throw new ForbiddenException({
+				code: UserWalletErrorCode.SIGNER_NOT_OWNER,
+				message: "The signing passkey's signer does not own this wallet",
+			});
+		}
+		const refusal = await this.callRefusal(
+			wallet,
+			batchedSafeCall(batch.calls),
+			state.owners
+		);
+		if (refusal) throw new ForbiddenException(refusal);
+		if (
+			!(await this.chain.signatureValid(
+				safeTxHash,
+				submission.signature,
+				signer
+			))
+		) {
+			throw new BadRequestException({
+				code: UserWalletErrorCode.SIGNATURE_INVALID,
+				message: 'The passkey signature does not sign this transaction',
+			});
+		}
 		const signatures = safeContractSignature(
 			signer.address,
 			submission.signature
@@ -480,9 +468,7 @@ export class WalletTransactionService {
 		call: SafeCall,
 		relay: RelayCall
 	): Promise<void> {
-		const refusal = await withSettlementChain(this.logger, () =>
-			this.fees.refusal(wallet, call, relay)
-		);
+		const refusal = await this.fees.refusal(wallet, call, relay);
 		if (refusal) throw new UnprocessableEntityException(refusal);
 	}
 }

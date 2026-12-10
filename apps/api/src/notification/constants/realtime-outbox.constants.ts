@@ -28,7 +28,7 @@ export const REALTIME_OUTBOX = {
 		baseMilliseconds: 2 * MILLISECONDS_PER_SECOND,
 		capMilliseconds: 5 * MILLISECONDS_PER_MINUTE,
 	},
-	batchSize: 100,
+	maxInFlight: 10,
 	claimSeconds: 30,
 	retryWindowSeconds: 23 * SECONDS_PER_HOUR,
 	maximumStoredErrorLength: 2_000,

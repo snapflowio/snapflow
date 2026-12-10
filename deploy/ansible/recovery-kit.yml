@@ -64,11 +64,13 @@
               - "{{ item.secret }}"
               - --output
               - "jsonpath={.data.{{ item.key }}}"
+              - --allow-missing-template-keys=false
           loop: "{{ recovery_kit_secret_fields }}"
           loop_control:
             label: "{{ item.file }}"
           register: recovery_kit_secret_contents
           changed_when: false
+          failed_when: recovery_kit_secret_contents.rc != 0 or recovery_kit_secret_contents.stdout | length == 0
           no_log: true
 
         - name: Write the server files into the working directory

@@ -142,6 +142,7 @@ const footer = $derived(
 			onDrainingChange={list.handlers.onDrainingChange}
 			onRevokeIdentity={list.handlers.onRevokeIdentity}
 			onDelete={list.handlers.onDelete}
+			isPending={list.isPending}
 			sortConfig={list.sortConfig}
 			{empty}
 			isLoading={list.machinesQuery.isLoading}

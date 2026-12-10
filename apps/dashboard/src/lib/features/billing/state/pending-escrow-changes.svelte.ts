@@ -31,6 +31,7 @@ import type {
 	EscrowSubmission,
 } from '#lib/api/settlement/escrow-writes.ts';
 import {
+	hashKey,
 	type LocalEscrowActivity,
 	type LocalEscrowChange,
 	sameHash,
@@ -148,7 +149,7 @@ export class PendingEscrowChanges implements LocalEscrowActivity {
 		this.#unindexedWithdrawals.filter(
 			(change) =>
 				change.blockNumber !== null ||
-				!this.#settledWithdrawals.has(change.transactionHash.toLowerCase())
+				!this.#settledWithdrawals.has(hashKey(change.transactionHash))
 		)
 	);
 	readonly cancelling = $derived(this.#cancels.length > 0);
@@ -173,7 +174,7 @@ export class PendingEscrowChanges implements LocalEscrowActivity {
 						change.blockNumber === null &&
 						withdrawalObserved(change, current, seen)
 					) {
-						this.#settledWithdrawals.add(change.transactionHash.toLowerCase());
+						this.#settledWithdrawals.add(hashKey(change.transactionHash));
 					}
 				}
 			}

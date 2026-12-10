@@ -119,8 +119,8 @@ const create = $derived<ResourceCreateAction>({
 	</ResourceRowContextMenu>
 	<SnapshotDetailsPanel
 		open={list.panel.row !== null}
-		snapshot={list.panelSnapshot}
-		actions={list.panelSnapshot ? list.rowActions(list.panelSnapshot) : []}
+		snapshot={list.panel.lastRow}
+		actions={list.panel.lastRow ? list.rowActions(list.panel.lastRow) : []}
 		onClose={list.panel.close}
 		onPrevious={list.panel.previous}
 		onNext={list.panel.next}

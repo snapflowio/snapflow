@@ -226,29 +226,23 @@ func (carrier *http2Carrier) sendDatagram(frame []byte) error {
 }
 
 func (carrier *http2Carrier) writeDatagrams(stream Stream) {
+	buffer := make([]byte, 0, http2DatagramLengthBytes+maxDatagramFrameBytes)
 	for {
 		select {
 		case <-carrier.sessionContext.Done():
 			return
 		case frame := <-carrier.datagramOut:
-			if err := writeDatagramFrame(stream, frame); err != nil {
-				slog.Debug("stop HTTP/2 tunnel datagram writer", "error", errors.Join(err, carrier.shutdown()))
+			buffer = binary.BigEndian.AppendUint16(buffer[:0], uint16(len(frame)))
+			buffer = append(buffer, frame...)
+			if err := streamio.WriteAll(stream, buffer); err != nil {
+				slog.Debug(
+					"stop HTTP/2 tunnel datagram writer",
+					"error", errors.Join(fmt.Errorf("write HTTP/2 datagram: %w", err), carrier.shutdown()),
+				)
 				return
 			}
 		}
 	}
-}
-
-func writeDatagramFrame(stream Stream, frame []byte) error {
-	var size [http2DatagramLengthBytes]byte
-	binary.BigEndian.PutUint16(size[:], uint16(len(frame)))
-	if err := streamio.WriteAll(stream, size[:]); err != nil {
-		return fmt.Errorf("write HTTP/2 datagram size: %w", err)
-	}
-	if err := streamio.WriteAll(stream, frame); err != nil {
-		return fmt.Errorf("write HTTP/2 datagram: %w", err)
-	}
-	return nil
 }
 
 func (carrier *http2Carrier) receiveDatagram(ctx context.Context) ([]byte, error) {

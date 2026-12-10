@@ -47,6 +47,9 @@ const FILTER_FIELD = {
 } as const;
 const DATE_RANGE_SEPARATOR = ' – ';
 const OPEN_RANGE = '…';
+const SINGLE_PAGE = 1;
+const AUTO_REFRESH_PAUSED_REASON =
+	'Auto-refresh is paused while older events are loaded. Reload to resume.';
 
 const CATEGORY_OPTIONS: readonly ChipOption<AuditCategory>[] =
 	AUDIT_CATEGORIES.map((category) => ({
@@ -80,8 +83,18 @@ export class AuditList {
 		...auditLogsInfiniteQueryOptions({ from: this.from, to: this.to }),
 		...cursorPages,
 		placeholderData: keepPreviousData,
-		refetchInterval: this.refreshInterval,
+		refetchInterval: (query) =>
+			(query.state.data?.pages.length ?? 0) > SINGLE_PAGE
+				? false
+				: this.refreshInterval,
 	}));
+
+	readonly autoRefreshPausedReason: string | undefined = $derived.by(() =>
+		this.refreshInterval !== false &&
+		(this.auditQuery.data?.pages.length ?? 0) > SINGLE_PAGE
+			? AUTO_REFRESH_PAUSED_REASON
+			: undefined
+	);
 
 	readonly #loadedEvents: AuditLog[] = $derived.by(() =>
 		cursorPageItems(this.auditQuery.data)

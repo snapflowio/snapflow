@@ -12,7 +12,6 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
 	Injectable,
-	Logger,
 	NotFoundException,
 } from '@nestjs/common';
 import { Passkey } from '../../../auth/entities/passkey.entity';
@@ -22,7 +21,6 @@ import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { UserWalletErrorCode } from '../../constants/user-wallet.constants';
 import { UserWallet } from '../../entities/user-wallet.entity';
 import { RecoveryStatus } from '../../enums/recovery-status.enum';
-import { withSettlementChain } from '../../utils/chain-error.util';
 import { storedPasskeyPublicKey } from '../../utils/wallets/passkey-public-key.util';
 import {
 	passkeyNotWalletCapable,
@@ -36,8 +34,6 @@ import { SafeWalletChainService } from './safe-wallet-chain.service';
 
 @Injectable()
 export class UserWalletService {
-	private readonly logger = new Logger(UserWalletService.name);
-
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly chain: SafeWalletChainService,
@@ -66,13 +62,8 @@ export class UserWalletService {
 			? await this.passkeyOf(manager, userId, passkeyId)
 			: await this.firstWalletPasskey(manager, userId);
 		const signer = await this.signer(passkey);
-		const { safeAddress, deployed } = await withSettlementChain(
-			this.logger,
-			async () => {
-				const safe = await this.chain.safeAddress(signer.address);
-				return { safeAddress: safe, deployed: await this.chain.deployed(safe) };
-			}
-		);
+		const safeAddress = await this.chain.safeAddress(signer.address);
+		const deployed = await this.chain.deployed(safeAddress);
 		const wallet = manager.create(UserWallet, {
 			userId,
 			passkeyId: passkey.id,
@@ -106,9 +97,7 @@ export class UserWalletService {
 	}
 
 	private async signer(passkey: Passkey): Promise<PasskeySigner> {
-		const signer = await withSettlementChain(this.logger, () =>
-			this.chain.passkeySigner(passkey)
-		);
+		const signer = await this.chain.passkeySigner(passkey);
 		if (!signer) throw passkeyNotWalletCapable();
 		return signer;
 	}

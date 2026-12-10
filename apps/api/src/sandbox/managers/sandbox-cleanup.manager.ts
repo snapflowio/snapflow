@@ -16,6 +16,7 @@ import { errorMessage } from '../../common/utils/error/error.util';
 import { addMilliseconds } from '../../common/utils/time.util';
 import { CommittedEventPublisher } from '../../infra/database/services/committed-event-publisher.service';
 import { pruneInBatches } from '../../infra/database/utils/batched-prune.util';
+import { enqueueAbuseDestructionEvidence } from '../../notification/utils/notice-outbox.util';
 import { SandboxEvents } from '../constants/sandbox-events.constants';
 import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
@@ -131,6 +132,7 @@ export class SandboxCleanupManager {
 					desiredState: SandboxDesiredState.DESTROYED,
 				},
 				whereCondition: { state, desiredState },
+				assertLocked: (manager) => enqueueAbuseDestructionEvidence(manager, id),
 			})
 		);
 		let retired = 0;

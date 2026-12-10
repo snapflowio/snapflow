@@ -66,7 +66,7 @@ export class SnapshotStateService {
 					gpu: snapshot.gpu,
 				});
 				return this.snapshotRepository.update(snapshotId, {
-					updateData: { state: SnapshotState.PENDING },
+					updateData: { state: SnapshotState.PENDING, initialMachineId: null },
 				});
 			}
 		);

@@ -14,8 +14,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
+	"github.com/shirou/gopsutil/v4/cpu"
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"golang.org/x/sys/unix"
@@ -35,9 +35,6 @@ const (
 
 const (
 	kvmDevicePath           = "/dev/kvm"
-	cpuInfoPath             = "/proc/cpuinfo"
-	cpuInfoSeparator        = ":"
-	cpuFlagsField           = "flags"
 	intelVirtualizationFlag = "vmx"
 	amdVirtualizationFlag   = "svm"
 	minimumStorageBytes     = 10 * bytesPerGiB
@@ -79,7 +76,7 @@ func CheckMachine(ctx context.Context, cfg DiagnoseConfig) Diagnosis {
 
 func (report *Diagnosis) checkMachine(ctx context.Context, cfg *config.Config) {
 	dataDirectory := cfg.Runtime.DataDirectory
-	report.add(CheckKVM, true, kvmAccess(), kvmDetail, kvmRemediation)
+	report.add(CheckKVM, true, kvmAccess(ctx), kvmDetail, kvmRemediation)
 	report.add(CheckNetworkPolicy, true, preflight.CheckNftables(), networkPolicyDetail, networkPolicyRemediation)
 	report.add(CheckIPv4Forwarding, true, preflight.CheckIPv4Forwarding(), ipv4Detail, ipv4Remediation)
 	report.add(CheckExt4Tools, true, preflight.CheckExt4Tools(), ext4ToolsDetail, ext4ToolsRemediation)
@@ -92,7 +89,7 @@ func (report *Diagnosis) checkMachine(ctx context.Context, cfg *config.Config) {
 	report.checkMachineIsolation(ctx)
 }
 
-func kvmAccess() error {
+func kvmAccess(ctx context.Context) error {
 	err := unix.Access(kvmDevicePath, unix.R_OK|unix.W_OK)
 	switch {
 	case err == nil:
@@ -102,11 +99,15 @@ func kvmAccess() error {
 	case !errors.Is(err, unix.ENOENT):
 		return fmt.Errorf("check %s: %w", kvmDevicePath, err)
 	}
-	flags, found, readErr := cpuFlags()
+	infos, readErr := cpu.InfoWithContext(ctx)
+	var flags []string
+	if len(infos) > 0 {
+		flags = infos[0].Flags
+	}
 	switch {
 	case readErr != nil:
 		return fmt.Errorf("%s is missing, and the CPU's virtualization support is unknown: %w", kvmDevicePath, readErr)
-	case !found:
+	case len(flags) == 0:
 		return fmt.Errorf("%s is missing; the kvm module is not loaded or virtualization is disabled", kvmDevicePath)
 	case slices.Contains(flags, intelVirtualizationFlag) || slices.Contains(flags, amdVirtualizationFlag):
 		return fmt.Errorf("%s is missing although the CPU supports virtualization; the kvm module is not loaded", kvmDevicePath)
@@ -114,20 +115,6 @@ func kvmAccess() error {
 		return fmt.Errorf("%s is missing and the CPU reports no %s or %s flag, so virtualization is off in the firmware "+
 			"or not passed through to this VM", kvmDevicePath, intelVirtualizationFlag, amdVirtualizationFlag)
 	}
-}
-
-func cpuFlags() ([]string, bool, error) {
-	contents, err := os.ReadFile(cpuInfoPath)
-	if err != nil {
-		return nil, false, fmt.Errorf("read %s: %w", cpuInfoPath, err)
-	}
-	for line := range strings.Lines(string(contents)) {
-		key, value, found := strings.Cut(line, cpuInfoSeparator)
-		if found && strings.TrimSpace(key) == cpuFlagsField {
-			return strings.Fields(value), true, nil
-		}
-	}
-	return nil, false, nil
 }
 
 func reflink(dataDirectory string) error {

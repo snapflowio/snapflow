@@ -16,10 +16,8 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { timestampColumn } from '../../infra/database/utils/entity-columns.util';
 import { Machine } from './machine.entity';
-
-const timestampColumn = (fieldName: string) =>
-	({ type: 'datetime', columnType: 'timestamptz(3)', fieldName }) as const;
 
 @Entity({ tableName: 'machine_health_gap' })
 @Index({

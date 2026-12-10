@@ -10,11 +10,11 @@
 import type { EntityManager, MikroORM } from '@mikro-orm/postgresql';
 import { APIError } from 'better-auth/api';
 import { type Address, isAddressEqual } from 'viem';
+import { isChainUnreachable } from '../../../common/utils/error/chain-unreachable.util';
 import { UserWallet } from '../../../settlement/entities/user-wallet.entity';
 import { WalletTransaction } from '../../../settlement/entities/wallet-transaction.entity';
 import { RecoveryOwnerKind } from '../../../settlement/enums/recovery-owner-kind.enum';
 import type { SafeWalletChainService } from '../../../settlement/services/wallets/safe-wallet-chain.service';
-import { isChainUnreachable } from '../../../settlement/utils/chain-error.util';
 import { ownersStillSigning } from '../../../settlement/utils/wallets/wallet-recovery.util';
 import { Passkey } from '../../entities/passkey.entity';
 

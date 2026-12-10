@@ -22,6 +22,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/microvm-go/erofs"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 )
 
 const (
@@ -190,7 +191,7 @@ func parseComponentDescriptor(descriptor v1.Descriptor) (string, error) {
 	if descriptor.ArtifactType != kind.indexType {
 		return "", fmt.Errorf("guest artifact %q has unsupported artifact type %q", artifactName, descriptor.ArtifactType)
 	}
-	if _, err := parseSHA256Digest(descriptor.Digest.String()); err != nil {
+	if _, err := release.ParseSHA256(descriptor.Digest.String()); err != nil {
 		return "", fmt.Errorf("guest artifact %q digest: %w", artifactName, err)
 	}
 	return artifactName, nil
@@ -211,9 +212,9 @@ func resolveGuestComponent(
 	platform string,
 	artifactName string,
 	descriptor v1.Descriptor,
-	release parsedIndex,
+	releaseIndex parsedIndex,
 ) (string, error) {
-	componentDigest, err := parseSHA256Digest(descriptor.Digest.String())
+	componentDigest, err := release.ParseSHA256(descriptor.Digest.String())
 	if err != nil {
 		return "", fmt.Errorf("guest artifact %q digest: %w", artifactName, err)
 	}
@@ -244,7 +245,7 @@ func resolveGuestComponent(
 	if err != nil {
 		return "", fmt.Errorf("decode guest artifact %q index: %w", artifactName, err)
 	}
-	imageDigest, err := selectGuestComponentPlatform(artifactName, platform, release, manifest)
+	imageDigest, err := selectGuestComponentPlatform(artifactName, platform, releaseIndex, manifest)
 	if err != nil {
 		return "", err
 	}
@@ -254,14 +255,14 @@ func resolveGuestComponent(
 func selectGuestComponentPlatform(
 	artifactName string,
 	platform string,
-	release parsedIndex,
+	releaseIndex parsedIndex,
 	manifest *v1.IndexManifest,
 ) (string, error) {
 	kind, known := releaseArtifactKind(artifactName)
 	if !known {
 		return "", fmt.Errorf("guest release contains unknown artifact %q", artifactName)
 	}
-	if err := validateComponentIndex(artifactName, kind, release, manifest); err != nil {
+	if err := validateComponentIndex(artifactName, kind, releaseIndex, manifest); err != nil {
 		return "", err
 	}
 	selected, err := platformDescriptor(artifactName, platform, manifest)
@@ -274,7 +275,7 @@ func selectGuestComponentPlatform(
 			artifactName, platform, selected.MediaType, selected.ArtifactType, kind.platformType,
 		)
 	}
-	imageDigest, err := parseSHA256Digest(selected.Digest.String())
+	imageDigest, err := release.ParseSHA256(selected.Digest.String())
 	if err != nil {
 		return "", fmt.Errorf("guest artifact %q platform %q digest: %w", artifactName, platform, err)
 	}
@@ -361,7 +362,7 @@ func immutableReference(value string) (string, string, error) {
 	if !ok {
 		return "", "", errors.New("reference must be digest-pinned")
 	}
-	parsed, err := parseSHA256Digest(digest.DigestStr())
+	parsed, err := release.ParseSHA256(digest.DigestStr())
 	if err != nil {
 		return "", "", err
 	}

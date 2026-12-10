@@ -110,6 +110,32 @@ export class MachineListing {
 	trafficBytes: string | null = null;
 
 	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'trafficObservedThrough',
+		nullable: true,
+	})
+	trafficObservedThrough: Date | null = null;
+
+	@Property({
+		type: BigIntType,
+		columnType: 'bigint',
+		runtimeType: 'string',
+		fieldName: 'trafficEdgeObservedBytes',
+		nullable: true,
+	})
+	trafficEdgeObservedBytes: string | null = null;
+
+	@Property({
+		type: BigIntType,
+		columnType: 'bigint',
+		runtimeType: 'string',
+		fieldName: 'trafficReceiptObservedBytes',
+		nullable: true,
+	})
+	trafficReceiptObservedBytes: string | null = null;
+
+	@Property({
 		type: 'integer',
 		columnType: 'integer',
 		fieldName: 'version',

@@ -17,10 +17,8 @@ import { AccessDeniedException } from '../../../common/exceptions/access-denied.
 import type { HumanPrincipal } from '../../../common/types/platform-principal.types';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
-import { ResourceShape } from '../../../common/values/resource-shape.value';
 import { Machine } from '../../../machine/entities/machine.entity';
 import type { CustomerMachineParams } from '../../../machine/types/machine-scheduling.types';
-import { machineWorkloadFingerprint } from '../../../machine/utils/machine-workload-fingerprint.util';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
 import { OrganizationQuotaService } from '../../../organization/services/organization-quota.service';
@@ -29,7 +27,7 @@ import { MachineReservationService } from '../../../placement/services/machine-r
 import { MachineSchedulingService } from '../../../placement/services/machine-scheduling.service';
 import { SandboxPlacementResolverService } from '../../../placement/services/sandbox-placement-resolver.service';
 import { resolveGpuTypePreferences } from '../../../placement/utils/gpu-type-preferences.util';
-import { placementRequest } from '../../../placement/utils/sandbox-placement.util';
+import { sandboxSchedulingParameters } from '../../../placement/utils/sandbox-scheduling.util';
 import { SecretService } from '../../../secrets/services/secret.service';
 import type { CreateBuildInfoDto } from '../../../snapshot/dto/create-build-info.dto';
 import {
@@ -152,11 +150,12 @@ export class SandboxBuildCreateService {
 				buildInfo.dockerfileContent,
 				buildInfo.contextHashes
 			);
-			const schedulingParameters = buildSchedulingParameters(
-				sandbox,
-				buildInfoSnapshotRef,
-				gpuTypePreferences
-			);
+			const schedulingParameters: CustomerMachineParams = {
+				...sandboxSchedulingParameters(sandbox),
+				snapshotRef: buildInfoSnapshotRef,
+				snapshotRequired: true,
+				gpuType: gpuTypePreferences ?? null,
+			};
 			sandbox.buildInfo = await this.useBuildInfo(
 				buildInfo,
 				buildInfoSnapshotRef,
@@ -268,28 +267,4 @@ export class SandboxBuildCreateService {
 			}
 		);
 	}
-}
-
-function buildSchedulingParameters(
-	sandbox: Sandbox,
-	buildInfoSnapshotRef: string,
-	gpuTypePreferences: ReturnType<typeof resolveGpuTypePreferences>
-): CustomerMachineParams {
-	return {
-		customerOrganizationId: sandbox.organizationId,
-		placement: placementRequest(sandbox),
-		snapshotRef: buildInfoSnapshotRef,
-		snapshotRequired: true,
-		...ResourceShape.fromSandbox(sandbox),
-		gpuType: gpuTypePreferences ?? null,
-		mode: sandbox.mode,
-		capabilities: sandbox.capabilities,
-		volumeIds: (sandbox.volumes ?? []).map(({ volumeId }) => volumeId),
-		workloadFingerprint: machineWorkloadFingerprint({
-			snapshot: null,
-			mode: sandbox.mode,
-			capabilities: sandbox.capabilities,
-			...ResourceShape.fromSandbox(sandbox),
-		}),
-	};
 }

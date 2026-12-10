@@ -26,8 +26,11 @@ import (
 	"path/filepath"
 
 	v1 "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/transfer"
+	"github.com/snapflowio/tunnel-go/reconnect"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -87,14 +90,34 @@ func (c *OCILayoutCache) writeLayerBlob(ctx context.Context, layer v1.Layer) err
 	if c.hasBlob(blob) {
 		return nil
 	}
+	var previous error
+	_, err = transfer.Retry(ctx, func() (struct{}, error) {
+		if previous != nil {
+			c.logger.Warn("retrying interrupted image layer download", "digest", blob.String(), "error", previous)
+		}
+		previous = c.fetchLayerBlob(blob, layer)
+		return struct{}{}, previous
+	})
+	return err
+}
+
+func (c *OCILayoutCache) fetchLayerBlob(blob v1.Hash, layer v1.Layer) error {
 	compressed, err := layer.Compressed()
 	if err != nil {
-		return fmt.Errorf("fetch layer %s: %w", blob, err)
+		return registryRetryable(fmt.Errorf("fetch layer %s: %w", blob, err))
 	}
 	if err := c.writeBlob(blob, compressed); err != nil {
 		return fmt.Errorf("store layer %s: %w", blob, err)
 	}
 	return nil
+}
+
+func registryRetryable(err error) error {
+	var registryErr *transport.Error
+	if errors.As(err, &registryErr) && !registryErr.Temporary() {
+		return reconnect.Permanent(err)
+	}
+	return err
 }
 
 func (c *OCILayoutCache) blobPath(blob v1.Hash) string {
@@ -113,7 +136,7 @@ func (c *OCILayoutCache) writeBlob(blob v1.Hash, content io.ReadCloser) (resultE
 		}
 	}()
 	if blob.Algorithm != digest.SHA256.String() {
-		return fmt.Errorf("unsupported blob digest algorithm %q", blob.Algorithm)
+		return reconnect.Permanent(fmt.Errorf("unsupported blob digest algorithm %q", blob.Algorithm))
 	}
 	target := c.blobPath(blob)
 	if err := os.MkdirAll(filepath.Dir(target), fileio.SharedDirectory); err != nil {
@@ -138,7 +161,7 @@ func (c *OCILayoutCache) writeBlob(blob v1.Hash, content io.ReadCloser) (resultE
 		return fmt.Errorf("close temporary blob: %w", err)
 	}
 	if actual := hex.EncodeToString(hash.Sum(nil)); actual != blob.Hex {
-		return fmt.Errorf("blob digest is %s:%s, expected %s", digest.SHA256.String(), actual, blob)
+		return reconnect.Permanent(fmt.Errorf("blob digest is %s:%s, expected %s", digest.SHA256.String(), actual, blob))
 	}
 	if err := os.Rename(temporaryPath, target); err != nil {
 		return fmt.Errorf("install blob: %w", err)

@@ -7,11 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import * as z from 'zod';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
 import { submitMutation } from '#lib/components/form/submit.ts';
+import { parseWholeNumber, wholeNumberText } from '#lib/utils/format.ts';
 
 export interface QuantityField<TName extends string> {
 	label: string;
@@ -20,23 +20,21 @@ export interface QuantityField<TName extends string> {
 	unit: string;
 }
 
-const NOT_A_WHOLE_NUMBER = 'Enter a whole number';
-const requiredQuantity = z
-	.string()
-	.trim()
-	.regex(DECIMAL_STRING_PATTERN, NOT_A_WHOLE_NUMBER);
-const optionalQuantity = z
-	.string()
-	.trim()
-	.refine(
-		(value) => value === '' || DECIMAL_STRING_PATTERN.test(value),
-		NOT_A_WHOLE_NUMBER
-	);
+const requiredQuantity = wholeNumberText();
+const optionalQuantity = wholeNumberText({ optional: true });
 
 type QuantityValues<
 	TRequired extends string,
 	TOptional extends string,
 > = Record<TRequired, number> & Record<TOptional, number | null>;
+
+export interface QuantitySubmission<
+	TRequired extends string,
+	TOptional extends string,
+> {
+	values: QuantityValues<TRequired, TOptional>;
+	changed: Partial<QuantityValues<TRequired, TOptional>>;
+}
 
 interface QuantityFormOptions<
 	TRequired extends string,
@@ -47,12 +45,14 @@ interface QuantityFormOptions<
 	initialValues: () => Partial<
 		Record<NoInfer<TRequired | TOptional>, number | null>
 	>;
-	onSubmit: (values: QuantityValues<TRequired, TOptional>) => Promise<unknown>;
+	onSubmit: (
+		submission: QuantitySubmission<TRequired, TOptional>
+	) => Promise<unknown>;
 }
 
-function hasEveryField<TName extends string, TValue>(
+export function hasEveryField<TName extends string, TValue>(
 	values: Partial<Record<TName, TValue>>,
-	fields: readonly QuantityField<TName>[]
+	fields: readonly { name: TName }[]
 ): values is Record<TName, TValue> {
 	return fields.every((field) => values[field.name] !== undefined);
 }
@@ -62,16 +62,17 @@ function parseQuantities<TRequired extends string, TOptional extends string>(
 	requiredFields: readonly QuantityField<TRequired>[],
 	optionalFields: readonly QuantityField<TOptional>[]
 ): QuantityValues<TRequired, TOptional> | null {
-	const entered = (name: string) => value[name]?.trim() ?? '';
+	const entered = (name: string) => value[name] ?? '';
 	const required: Partial<Record<TRequired, number>> = {};
 	for (const field of requiredFields) {
-		const text = entered(field.name);
-		if (text) required[field.name] = Number(text);
+		const parsed = parseWholeNumber(entered(field.name));
+		if (parsed !== null) required[field.name] = parsed;
 	}
 	const optional: Partial<Record<TOptional, number | null>> = {};
 	for (const field of optionalFields) {
-		const text = entered(field.name);
-		optional[field.name] = text ? Number(text) : null;
+		const text = entered(field.name).trim();
+		const parsed = parseWholeNumber(text);
+		if (text === '' || parsed !== null) optional[field.name] = parsed;
 	}
 	if (
 		!(
@@ -121,7 +122,13 @@ export function createQuantityForm<
 		onSubmit: async ({ value }) => {
 			const values = parseQuantities(value, requiredFields, optionalFields);
 			if (!values) return;
-			if (await submitMutation(() => onSubmit(values))) {
+			const changed: Partial<QuantityValues<TRequired, TOptional>> = {};
+			for (const field of fields) {
+				if (form.getFieldMeta(field.name)?.isDirty) {
+					Object.assign(changed, { [field.name]: values[field.name] });
+				}
+			}
+			if (await submitMutation(() => onSubmit({ values, changed }))) {
 				form.reset(value);
 			}
 		},

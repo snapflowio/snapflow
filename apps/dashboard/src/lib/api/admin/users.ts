@@ -36,6 +36,7 @@ import { authClient } from '#lib/api/auth/client.ts';
 import { unwrapAuthResult } from '#lib/api/auth/result.ts';
 import { AUTH_ROLE, type AuthRole } from '#lib/api/auth/role.ts';
 import { appMutationOptions } from '#lib/api/client/mutation-meta.ts';
+import { pluralize } from '#lib/utils/text.ts';
 
 export interface AdminUserBan {
 	banExpiresIn?: number;
@@ -73,7 +74,7 @@ function accessChangeMessage(
 	status: UserAccessDecision
 ): string {
 	if (result.changed === 0) return 'Nobody was waiting';
-	const people = result.changed === 1 ? '1 person' : `${result.changed} people`;
+	const people = pluralize(result.changed, 'person', 'people');
 	return `${people} ${DECISION_VERB[status]}`;
 }
 

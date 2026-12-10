@@ -26,7 +26,7 @@ import {
 	platformAccount,
 } from '../../../billing/utils/ledger/billing-ledger-accounts.util';
 import { LedgerPostingBuilder } from '../../../billing/utils/ledger/ledger-posting-builder.util';
-import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { canonicalJsonDigest } from '../../../common/utils/canonical-json.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import type { Job } from '../../../machine-job/entities/job.entity';
@@ -57,7 +57,6 @@ import { Machine } from '../../entities/machine.entity';
 import { MachineQualificationChallenge } from '../../entities/machine-qualification-challenge.entity';
 import { MachineQualificationEvidence } from '../../entities/machine-qualification-evidence.entity';
 import { MachineCheckFailedEvent } from '../../events/machine-check-failed.event';
-import { sha256 } from '../../utils/qualification/machine-qualification.util';
 import {
 	qualificationFailures,
 	validateQualificationEvidence,
@@ -228,7 +227,7 @@ function evidenceRecord(
 	evidence.id = randomUUID();
 	evidence.challengeId = challenge.id;
 	evidence.canonicalPayload = payload;
-	evidence.payloadDigest = sha256(canonicalJson(payload));
+	evidence.payloadDigest = canonicalJsonDigest(payload);
 	evidence.signature = signature;
 	evidence.signingKeyId = payload.machineKeyId;
 	evidence.releaseDigest = payload.releaseDigest;
