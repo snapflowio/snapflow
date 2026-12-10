@@ -9,7 +9,6 @@
 
 import type { Continent } from '../../location/enums/continent.enum';
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import { ListingState } from '../enums/listing-state.enum';
 import {
 	type MachineBrowseQuery,
 	visibleListingCondition,
@@ -31,7 +30,7 @@ export function machineLocationQuery(
 			JOIN machine_listing listing ON listing."machineId" = machine.id
 			JOIN organization ON organization.id = machine."organizationId"
 			LEFT JOIN machine_price_card card ON card.id = listing."currentPriceCardId"
-			WHERE listing.state = ?
+			WHERE machine.unschedulable = false AND machine.draining = false
 				AND machine.state <> ?
 				AND organization."deletedAt" IS NULL
 				AND machine.country IS NOT NULL
@@ -39,10 +38,6 @@ export function machineLocationQuery(
 				AND ${visible.sql}
 			GROUP BY machine.continent, machine.country
 			ORDER BY machine.continent, machine.country`,
-		bindings: [
-			ListingState.LISTED,
-			MachineState.DECOMMISSIONED,
-			...visible.bindings,
-		],
+		bindings: [MachineState.DECOMMISSIONED, ...visible.bindings],
 	};
 }

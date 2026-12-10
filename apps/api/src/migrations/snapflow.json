@@ -14908,23 +14908,6 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "state": {
-          "name": "state",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": "'draft'",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "trafficBytes": {
           "name": "trafficBytes",
           "type": "bigint",
@@ -15043,13 +15026,8 @@
       "checks": [
         {
           "name": "CHK_machine_listing_priced",
-          "expression": "\"state\" <> 'listed' or \"visibility\" = 'private' or \"currentPriceCardId\" is not null",
-          "definition": "check (\"state\" <> 'listed' or \"visibility\" = 'private' or \"currentPriceCardId\" is not null)"
-        },
-        {
-          "name": "CHK_machine_listing_state",
-          "expression": "\"state\" in ('draft', 'listed', 'paused')",
-          "definition": "check (\"state\" in ('draft', 'listed', 'paused'))"
+          "expression": "\"visibility\" = 'private' or \"currentPriceCardId\" is not null",
+          "definition": "check (\"visibility\" = 'private' or \"currentPriceCardId\" is not null)"
         },
         {
           "name": "CHK_machine_listing_traffic_cap",

@@ -19,7 +19,6 @@ import { MachineState } from '../../machine/enums/machine-state.enum';
 import type { CustomerMachineParams } from '../../machine/types/machine-scheduling.types';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
 import { MachinePriceCard } from '../../marketplace/entities/machine-price-card.entity';
-import { ListingState } from '../../marketplace/enums/listing-state.enum';
 import { ListingVisibility } from '../../marketplace/enums/listing-visibility.enum';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
 import { MachineUnavailableReason } from '../../marketplace/enums/machine-unavailable-reason.enum';
@@ -97,16 +96,17 @@ export class MachineAvailabilityService {
 		});
 		const own = machine.organizationId === params.customerOrganizationId;
 		const offered =
-			listing.state === ListingState.LISTED &&
-			(own ||
-				(listing.visibility === ListingVisibility.PUBLIC &&
-					machine.tier !== MachineTier.PRIVATE &&
-					machine.restrictedAt === null));
-		if (!offered) return MachineUnavailableReason.PAUSED;
+			own ||
+			(listing.visibility === ListingVisibility.PUBLIC &&
+				machine.tier !== MachineTier.PRIVATE &&
+				machine.restrictedAt === null);
+		if (!offered) return MachineUnavailableReason.NOT_OFFERED;
+		if (machine.unschedulable || machine.withdrawnAt !== null) {
+			return MachineUnavailableReason.PAUSED;
+		}
 		const now = await databaseNow(manager);
 		if (
 			machine.state !== MachineState.READY ||
-			machine.unschedulable ||
 			machine.draining ||
 			!machine.sessionExpiresAt ||
 			machine.sessionExpiresAt <= now

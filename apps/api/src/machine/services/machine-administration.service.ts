@@ -7,10 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	ForeignKeyConstraintViolationException,
-	LockMode,
-} from '@mikro-orm/core';
+import { ForeignKeyConstraintViolationException } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	BadRequestException,
@@ -25,8 +22,7 @@ import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Job } from '../../machine-job/entities/job.entity';
 import { JobProjectionStatus } from '../../machine-job/enums/job-projection-status.enum';
 import { JobStatus } from '../../machine-job/enums/job-status.enum';
-import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
-import { ListingState } from '../../marketplace/enums/listing-state.enum';
+import { syncListedSince } from '../../marketplace/utils/listings/listing-offer.util';
 import { enqueueVolumeMachineRetiredNotice } from '../../notification/utils/notice-outbox.util';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
@@ -131,9 +127,9 @@ export class MachineAdministrationService {
 		machine.identityPublicKey = null;
 		machine.identityKeyId = null;
 		machine.identityKeyRegisteredAt = null;
-		machine.unschedulable = true;
 		machine.draining = true;
 		machine.state = finalState;
+		await syncListedSince(manager, machine);
 		machine.readinessReason = MACHINE_IDENTITY_REVOKED_REASON;
 		machine.sshHostPublicKey = null;
 		machine.serviceHealth = null;
@@ -152,13 +148,13 @@ export class MachineAdministrationService {
 
 	private updateLocked(
 		id: string,
-		update: (machine: Machine) => void
+		update: (machine: Machine, manager: EntityManager) => void | Promise<void>
 	): Promise<Machine> {
 		return this.entityManager.transactional(async (manager) => {
 			const machine = await lockMachineForUpdate(manager, id);
 			if (!machine) throw new MachineNotFoundException(id);
 			const wasDraining = isMachineDraining(machine);
-			update(machine);
+			await update(machine, manager);
 			wakeSettlementOnDrainingChange(this.wakes, manager, machine, wasDraining);
 			return machine;
 		});
@@ -169,11 +165,11 @@ export class MachineAdministrationService {
 			await this.entityManager.transactional(async (manager) => {
 				const machine = await lockMachineForUpdate(manager, id);
 				if (!machine) throw new MachineNotFoundException();
-				if (!machine.unschedulable) {
+				if (!machine.unschedulable && !machine.draining) {
 					throw new BadRequestException(
 						apiError(
 							MachineApiErrorCode.DELETE_BLOCKED,
-							'The machine still accepts sandboxes. Mark it unschedulable, then delete it.'
+							'The machine still accepts sandboxes. Pause or withdraw it, then delete it.'
 						)
 					);
 				}
@@ -221,15 +217,17 @@ export class MachineAdministrationService {
 	}
 
 	updateSchedulingStatus(id: string, unschedulable: boolean): Promise<Machine> {
-		return this.updateLocked(id, (machine) => {
+		return this.updateLocked(id, (machine, manager) => {
 			machine.unschedulable = unschedulable;
+			return syncListedSince(manager, machine);
 		});
 	}
 
 	updateDrainingStatus(id: string, draining: boolean): Promise<Machine> {
-		return this.updateLocked(id, (machine) => {
+		return this.updateLocked(id, (machine, manager) => {
 			machine.draining = draining;
 			if (!draining) machine.withdrawnAt = null;
+			return syncListedSince(manager, machine);
 		});
 	}
 
@@ -238,24 +236,16 @@ export class MachineAdministrationService {
 			const machine = await lockMachineForUpdate(manager, id);
 			if (!machine) throw new MachineNotFoundException();
 			const wasDraining = isMachineDraining(machine);
-			machine.unschedulable = true;
 			machine.draining = true;
 			wakeSettlementOnDrainingChange(this.wakes, manager, machine, wasDraining);
 			machine.withdrawnAt ??= await databaseNow(manager);
-			machine.listedSince = null;
-			const listing = await manager.findOne(
-				MachineListing,
-				{ machineId: id, state: ListingState.LISTED },
-				{ lockMode: LockMode.PESSIMISTIC_WRITE }
-			);
-			if (listing) listing.state = ListingState.PAUSED;
+			await syncListedSince(manager, machine);
 			return machine;
 		});
 	}
 
 	requestUpdateDrain(id: string): Promise<Machine> {
 		return this.updateLocked(id, (machine) => {
-			machine.unschedulable = true;
 			machine.draining = true;
 		});
 	}
@@ -271,10 +261,7 @@ export class MachineAdministrationService {
 				machine.withdrawnAt === null;
 			machine.updateStatus = status;
 			if (releasesUpdateSlot(status.phase)) machine.updateSlotGrantedAt = null;
-			if (abandonedDrain) {
-				machine.unschedulable = false;
-				machine.draining = false;
-			}
+			if (abandonedDrain) machine.draining = false;
 		});
 	}
 

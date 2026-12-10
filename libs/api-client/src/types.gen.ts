@@ -656,7 +656,6 @@ export const ApiErrorCode = {
     PayoutWalletRequired: 'payout_wallet_required',
     HostTermsRequired: 'host_terms_required',
     PriceClassInvalid: 'price_class_invalid',
-    ListingTransitionInvalid: 'listing_transition_invalid',
     VersionConflict: 'version_conflict',
     PriceNotFound: 'price_not_found',
     PriceNotOpen: 'price_not_open',
@@ -3549,6 +3548,13 @@ export type HostMachine = {
     measuredAt: string | null;
     latestBenchmarkState: BenchmarkState | null;
     fingerprintConflict: boolean;
+    /**
+     * Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn
+     */
+    offered: boolean;
+    /**
+     * When the machine was last offered to renters; null while it is not offered
+     */
     listedSince: string | null;
     restrictedAt: string | null;
     restrictionReason: string | null;
@@ -3644,7 +3650,6 @@ export type HostMachineEarnings = {
 };
 
 export type HostMachineListing = {
-    state: ListingState;
     visibility: ListingVisibility;
     /**
      * Send as If-Match to change the listing
@@ -4144,14 +4149,6 @@ export type ListingPage = {
     total: number;
 };
 
-export const ListingState = {
-    Draft: 'draft',
-    Listed: 'listed',
-    Paused: 'paused'
-} as const;
-
-export type ListingState = typeof ListingState[keyof typeof ListingState];
-
 export const ListingVisibility = { Private: 'private', Public: 'public' } as const;
 
 export type ListingVisibility = typeof ListingVisibility[keyof typeof ListingVisibility];
@@ -4266,7 +4263,7 @@ export type Machine = {
      */
     lastChecked?: string;
     /**
-     * Whether the machine is unschedulable
+     * Whether the host or an administrator paused the machine; a paused machine takes no new sandboxes, not even from its own organization
      */
     unschedulable: boolean;
     /**
@@ -4807,7 +4804,7 @@ export type MachineFull = {
      */
     lastChecked?: string;
     /**
-     * Whether the machine is unschedulable
+     * Whether the host or an administrator paused the machine; a paused machine takes no new sandboxes, not even from its own organization
      */
     unschedulable: boolean;
     /**
@@ -5112,7 +5109,7 @@ export type MachineIdentityStatus = {
      */
     lastChecked?: string;
     /**
-     * Whether the machine is unschedulable
+     * Whether the host or an administrator paused the machine; a paused machine takes no new sandboxes, not even from its own organization
      */
     unschedulable: boolean;
     /**
@@ -5324,7 +5321,10 @@ export type MachineMarketRates = {
 
 export type MachineMarketplaceStatus = {
     tier: MachineTier;
-    listingState: ListingState;
+    /**
+     * Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn
+     */
+    offered: boolean;
     visibility: ListingVisibility;
     reasons: Array<string>;
     latestBenchmark: MachineBenchmark | null;
@@ -6127,6 +6127,7 @@ export type MachineUnavailableError = {
 export const MachineUnavailableReason = {
     Full: 'full',
     Offline: 'offline',
+    NotOffered: 'not_offered',
     Paused: 'paused',
     ExposureLimited: 'exposure_limited'
 } as const;
@@ -8661,7 +8662,7 @@ export type SshAccessGrant = {
 
 export type StartSandbox = {
     /**
-     * What a pinned sandbox does when its machine is full, offline, draining or unlisted
+     * What a pinned sandbox does when its machine is full, offline, paused, draining or no longer offered
      */
     whenMachineUnavailable?: WhenMachineUnavailable;
     /**
@@ -8958,7 +8959,6 @@ export type UpdateMachineDraining = {
 };
 
 export type UpdateMachineListing = {
-    state: ListingState;
     visibility: ListingVisibility;
     /**
      * Rent the machine only to sandboxes that use its GPUs
@@ -8976,7 +8976,7 @@ export type UpdateMachineListing = {
 
 export type UpdateMachineScheduling = {
     /**
-     * Whether the machine must be excluded from new placements
+     * Whether the machine is paused: it takes no new sandboxes, not even from its own organization
      */
     unschedulable: boolean;
 };

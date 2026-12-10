@@ -15,7 +15,7 @@ export const updateMachineSchedulingSchema = contract(
 	'UpdateMachineScheduling',
 	z.strictObject({
 		unschedulable: flag(
-			'Whether the machine must be excluded from new placements'
+			'Whether the machine is paused: it takes no new sandboxes, not even from its own organization'
 		),
 	})
 );

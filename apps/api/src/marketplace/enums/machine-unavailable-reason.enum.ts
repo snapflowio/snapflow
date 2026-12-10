@@ -13,6 +13,7 @@ import * as z from 'zod';
 export enum MachineUnavailableReason {
 	FULL = 'full',
 	OFFLINE = 'offline',
+	NOT_OFFERED = 'not_offered',
 	PAUSED = 'paused',
 	EXPOSURE_LIMITED = 'exposure_limited',
 }

@@ -9,9 +9,9 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { flag } from '../../common/dto/fields/boolean.field';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { machineBenchmarkSchema } from '../../verification/dto/machine-verification.dto';
-import { listingStateSchema } from '../enums/listing-state.enum';
 import { listingVisibilitySchema } from '../enums/listing-visibility.enum';
 import { machineTierSchema } from '../enums/machine-tier.enum';
 
@@ -19,7 +19,9 @@ export const machineMarketplaceStatusSchema = contract(
 	'MachineMarketplaceStatus',
 	z.object({
 		tier: machineTierSchema,
-		listingState: listingStateSchema,
+		offered: flag(
+			'Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn'
+		),
 		visibility: listingVisibilitySchema,
 		reasons: z.array(z.string()),
 		latestBenchmark: machineBenchmarkSchema.nullable(),

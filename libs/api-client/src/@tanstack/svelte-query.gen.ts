@@ -783,7 +783,7 @@ export const adminListMachineReliabilityEventsInfiniteOptions = (options: Option
 };
 
 /**
- * Update machine scheduling status
+ * Pause or resume the machine
  */
 export const adminUpdateMachineSchedulingMutation = (options?: Partial<Options<AdminUpdateMachineSchedulingData>>): MutationOptions<AdminUpdateMachineSchedulingResponse, DefaultError, Options<AdminUpdateMachineSchedulingData>> => {
     const mutationOptions: MutationOptions<AdminUpdateMachineSchedulingResponse, DefaultError, Options<AdminUpdateMachineSchedulingData>> = {
@@ -2295,7 +2295,7 @@ export const requestMachineBenchmarkMutation = (options?: Partial<Options<Reques
 };
 
 /**
- * Change the listing state and visibility of a machine
+ * Change the listing visibility and rental settings of a machine
  */
 export const updateMachineListingMutation = (options?: Partial<Options<UpdateMachineListingData>>): MutationOptions<UpdateMachineListingResponse, DefaultError, Options<UpdateMachineListingData>> => {
     const mutationOptions: MutationOptions<UpdateMachineListingResponse, DefaultError, Options<UpdateMachineListingData>> = {
@@ -3190,7 +3190,7 @@ export const getMachineByIdOptions = (options: Options<GetMachineByIdData>) => q
 /**
  * Withdraw the machine or return it to service
  *
- * Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
+ * Draining withdraws the machine: it stops being offered to renters and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the machine resumes with the listing visibility and pause setting the host last chose.
  */
 export const updateMachineDrainingMutation = (options?: Partial<Options<UpdateMachineDrainingData>>): MutationOptions<UpdateMachineDrainingResponse, DefaultError, Options<UpdateMachineDrainingData>> => {
     const mutationOptions: MutationOptions<UpdateMachineDrainingResponse, DefaultError, Options<UpdateMachineDrainingData>> = {
@@ -3241,7 +3241,9 @@ export const revokeMachineIdentityMutation = (options?: Partial<Options<RevokeMa
 };
 
 /**
- * Update machine scheduling status
+ * Pause or resume the machine
+ *
+ * A paused machine takes no new sandboxes, not even from its own organization, and is not offered to renters; running sandboxes keep running. Resuming restores the listing visibility the host chose.
  */
 export const updateMachineSchedulingMutation = (options?: Partial<Options<UpdateMachineSchedulingData>>): MutationOptions<UpdateMachineSchedulingResponse, DefaultError, Options<UpdateMachineSchedulingData>> => {
     const mutationOptions: MutationOptions<UpdateMachineSchedulingResponse, DefaultError, Options<UpdateMachineSchedulingData>> = {

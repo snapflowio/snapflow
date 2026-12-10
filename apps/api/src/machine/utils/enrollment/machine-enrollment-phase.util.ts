@@ -8,7 +8,7 @@
  */
 
 import type { MachineMarketplaceStatusDto } from '../../../marketplace/dto/machine-marketplace-status.dto';
-import { ListingState } from '../../../marketplace/enums/listing-state.enum';
+import { ListingVisibility } from '../../../marketplace/enums/listing-visibility.enum';
 import { BenchmarkState } from '../../../verification/enums/benchmark-state.enum';
 import type { Machine } from '../../entities/machine.entity';
 import { MachineEnrollmentPhase } from '../../enums/machine-enrollment-phase.enum';
@@ -21,7 +21,7 @@ export type MachineEnrollmentMachine = Pick<
 
 export type MachineEnrollmentMarketplace = Pick<
 	MachineMarketplaceStatusDto,
-	'listingState' | 'latestBenchmark' | 'benchmarkExpiresAt'
+	'visibility' | 'latestBenchmark' | 'benchmarkExpiresAt'
 >;
 
 const FAILED_MACHINE_STATES: ReadonlySet<MachineState> = new Set([
@@ -73,7 +73,7 @@ export function machineEnrollmentPhase(
 	if (!ADMITTED_MACHINE_STATES.has(machine.state)) {
 		return MachineEnrollmentPhase.AWAITING_APPROVAL;
 	}
-	return marketplace?.listingState === ListingState.LISTED
+	return marketplace?.visibility === ListingVisibility.PUBLIC
 		? MachineEnrollmentPhase.LISTED
 		: MachineEnrollmentPhase.READY_TO_LIST;
 }

@@ -16,7 +16,6 @@ export enum MarketplaceErrorCode {
 	PAYOUT_WALLET_REQUIRED = 'payout_wallet_required',
 	HOST_TERMS_REQUIRED = 'host_terms_required',
 	PRICE_CLASS_INVALID = 'price_class_invalid',
-	LISTING_TRANSITION_INVALID = 'listing_transition_invalid',
 	VERSION_CONFLICT = 'version_conflict',
 	PRICE_NOT_FOUND = 'price_not_found',
 	PRICE_NOT_OPEN = 'price_not_open',

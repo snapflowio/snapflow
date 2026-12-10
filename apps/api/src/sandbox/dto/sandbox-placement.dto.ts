@@ -183,7 +183,7 @@ export const startSandboxSchema = contract(
 			.default(WhenMachineUnavailable.FAIL)
 			.meta({
 				description:
-					'What a pinned sandbox does when its machine is full, offline, draining or unlisted',
+					'What a pinned sandbox does when its machine is full, offline, paused, draining or no longer offered',
 			}),
 		maxHourlyPriceMicroUsd: maxHourlyPriceMicroUsd.meta({
 			description:

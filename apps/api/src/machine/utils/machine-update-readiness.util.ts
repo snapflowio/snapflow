@@ -27,10 +27,7 @@ export function completeMachineActivation(
 		return undefined;
 	}
 	return {
-		...(machine.withdrawnAt === null && {
-			unschedulable: false,
-			draining: false,
-		}),
+		...(machine.withdrawnAt === null && { draining: false }),
 		updateStatus: {
 			...status,
 			phase: MachineUpdatePhase.READY,

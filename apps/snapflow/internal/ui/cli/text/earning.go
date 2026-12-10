@@ -64,10 +64,10 @@ const (
 
 	ListingNotYet  = "available once the machine is benchmarked and approved"
 	ListingMissing = "no listing yet"
-	ListingDraft   = "the listing is a draft, so customers cannot rent this machine"
-	ListingPaused  = "the listing is paused, so customers cannot rent this machine"
-	ListingFix     = "set a price and publish the listing"
-	ListingResume  = "resume the listing"
+	ListingPrivate = "the listing is private, so only your organization uses this machine"
+	ListingPaused  = "the machine is paused or withdrawn, so customers cannot rent it"
+	ListingFix     = "set a price and list the machine publicly"
+	ListingResume  = "resume the machine"
 
 	PayoutsNotSetUp = "no payout wallet is set up, so earnings cannot be paid out"
 	PayoutsBlocked  = "the payout wallet cannot receive earnings"

@@ -120,7 +120,7 @@ export class HostMachineController {
 
 	@Put(':machineId/listing')
 	@ApiOperation({
-		summary: 'Change the listing state and visibility of a machine',
+		summary: 'Change the listing visibility and rental settings of a machine',
 		operationId: 'updateMachineListing',
 	})
 	@ApiHeader({
@@ -139,7 +139,6 @@ export class HostMachineController {
 		targetIdFromRequest: MACHINE_TARGET,
 		requestMetadata: {
 			body: (request: TypedRequest<UpdateMachineListingDto>) => ({
-				state: request.body.state,
 				visibility: request.body.visibility,
 			}),
 		},

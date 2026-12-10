@@ -120,7 +120,9 @@ export class MachineController {
 	@Patch(':id/scheduling')
 	@HttpCode(HttpStatus.OK)
 	@ApiOperation({
-		summary: 'Update machine scheduling status',
+		summary: 'Pause or resume the machine',
+		description:
+			'A paused machine takes no new sandboxes, not even from its own organization, and is not offered to renters; running sandboxes keep running. Resuming restores the listing visibility the host chose.',
 		operationId: 'updateMachineScheduling',
 	})
 	@ApiParam({ name: 'id', description: 'Machine ID', type: String })
@@ -159,7 +161,7 @@ export class MachineController {
 	@ApiOperation({
 		summary: 'Withdraw the machine or return it to service',
 		description:
-			'Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.',
+			'Draining withdraws the machine: it stops being offered to renters and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the machine resumes with the listing visibility and pause setting the host last chose.',
 		operationId: 'updateMachineDraining',
 	})
 	@ApiParam({ name: 'id', description: 'Machine ID', type: String })

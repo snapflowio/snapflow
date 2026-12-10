@@ -7,11 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	type HostMachine,
-	ListingState,
-	ListingVisibility,
-} from '@snapflow/api-client';
+import { type HostMachine, ListingVisibility } from '@snapflow/api-client';
 import type { EarningsStatus } from '#lib/features/earnings/lib/earnings-status.ts';
 
 export const MachineListingStatus = {
@@ -19,7 +15,6 @@ export const MachineListingStatus = {
 	Paused: 'paused',
 	Private: 'private',
 	UnderReview: 'under-review',
-	NotListed: 'not-listed',
 } as const;
 
 export type MachineListingStatus =
@@ -36,7 +31,8 @@ export const MACHINE_LISTING_STATUS = {
 		label: 'Paused',
 		shape: 'paused',
 		tone: 'neutral',
-		description: 'Running sandboxes keep running. No new rentals.',
+		description:
+			'Listed publicly, but the machine is paused or withdrawn. Running sandboxes keep running; renters see it again once it resumes.',
 	},
 	[MachineListingStatus.Private]: {
 		label: 'Private',
@@ -50,12 +46,6 @@ export const MACHINE_LISTING_STATUS = {
 		tone: 'warning',
 		description: null,
 	},
-	[MachineListingStatus.NotListed]: {
-		label: 'Not listed',
-		shape: 'empty',
-		tone: 'neutral',
-		description: null,
-	},
 } as const satisfies Record<MachineListingStatus, EarningsStatus>;
 
 export function machineListingStatus(host: HostMachine): MachineListingStatus {
@@ -63,13 +53,9 @@ export function machineListingStatus(host: HostMachine): MachineListingStatus {
 	if (host.listing.visibility === ListingVisibility.Private) {
 		return MachineListingStatus.Private;
 	}
-	if (host.listing.state === ListingState.Listed) {
-		return MachineListingStatus.Listed;
-	}
-	if (host.listing.state === ListingState.Paused) {
-		return MachineListingStatus.Paused;
-	}
-	return MachineListingStatus.NotListed;
+	return host.offered
+		? MachineListingStatus.Listed
+		: MachineListingStatus.Paused;
 }
 
 export function machineListingStatusCopy(host: HostMachine): EarningsStatus {
@@ -80,8 +66,5 @@ export function machineListingStatusCopy(host: HostMachine): EarningsStatus {
 }
 
 export function listsPublicly(host: HostMachine): boolean {
-	return (
-		host.listing.state === ListingState.Listed &&
-		host.listing.visibility === ListingVisibility.Public
-	);
+	return host.listing.visibility === ListingVisibility.Public;
 }

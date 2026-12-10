@@ -286,16 +286,16 @@ func (inputs earningInputs) listing() EarningCheck {
 	if marketplace == nil {
 		return blocked(EarningListing, text.ListingMissing, text.ListingFix, inputs.pages.listing())
 	}
-	switch marketplace.ListingState {
-	case apiclient.ListingStateListed:
+	switch {
+	case marketplace.Visibility == apiclient.ListingVisibilityPrivate:
+		return blocked(EarningListing, text.WithReasons(text.ListingPrivate, marketplace.Reasons), text.ListingFix,
+			inputs.pages.listing())
+	case marketplace.Offered:
 		return passed(EarningListing, text.WithReasons(
 			text.ListingSummary(string(marketplace.Visibility), string(marketplace.Tier)), marketplace.Reasons,
 		))
-	case apiclient.ListingStatePaused:
-		return blocked(EarningListing, text.WithReasons(text.ListingPaused, marketplace.Reasons), text.ListingResume,
-			inputs.pages.listing())
 	default:
-		return blocked(EarningListing, text.WithReasons(text.ListingDraft, marketplace.Reasons), text.ListingFix,
+		return blocked(EarningListing, text.WithReasons(text.ListingPaused, marketplace.Reasons), text.ListingResume,
 			inputs.pages.listing())
 	}
 }

@@ -9,13 +9,12 @@
 
 import { SELF_USE_MARKUP_BASIS_POINTS } from '../constants/marketplace.constants';
 import type { MachineListing } from '../entities/machine-listing.entity';
-import { ListingState } from '../enums/listing-state.enum';
 import { ListingVisibility } from '../enums/listing-visibility.enum';
 import { MachineUnavailableReason } from '../enums/machine-unavailable-reason.enum';
 
 export type PricedListing = Pick<
 	MachineListing,
-	'state' | 'visibility' | 'currentPriceCardId'
+	'visibility' | 'currentPriceCardId'
 >;
 
 export interface PriceParties {
@@ -37,10 +36,7 @@ function isSelfUse(parties: PriceParties): boolean {
 }
 
 function offered(listing: PricedListing): boolean {
-	return (
-		listing.state === ListingState.LISTED &&
-		listing.visibility === ListingVisibility.PUBLIC
-	);
+	return listing.visibility === ListingVisibility.PUBLIC;
 }
 
 function termsFor(
@@ -59,7 +55,10 @@ function termsFor(
 		};
 	}
 	if ((requireOffer && !offered(listing)) || !listing.currentPriceCardId) {
-		return { terms: null, unavailableReason: MachineUnavailableReason.PAUSED };
+		return {
+			terms: null,
+			unavailableReason: MachineUnavailableReason.NOT_OFFERED,
+		};
 	}
 	return {
 		terms: { priceCardId: listing.currentPriceCardId, markupBasisPoints },
