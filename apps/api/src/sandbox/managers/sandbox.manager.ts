@@ -33,7 +33,10 @@ import { SandboxConflictException } from '../exceptions/sandbox-conflict.excepti
 import { SandboxRepository } from '../repositories/sandbox.repository';
 import { SandboxCaptureService } from '../services/lifecycle/sandbox-capture.service';
 import { SandboxLifecycleService } from '../services/lifecycle/sandbox-lifecycle.service';
-import { getStateChangeLockKey } from '../utils/lock-key.util';
+import {
+	getStateChangeLockKey,
+	getStateSyncRequestKey,
+} from '../utils/lock-key.util';
 import {
 	DONT_SYNC_AGAIN,
 	SYNC_AGAIN,
@@ -68,25 +71,38 @@ export class SandboxManager extends TrackedJobs {
 	}
 
 	async syncInstanceState(sandboxId: string, force?: boolean): Promise<void> {
-		const startedAt = new Date();
-
-		await this.redisLockProvider.runExclusive(
-			getStateChangeLockKey(sandboxId),
-			SANDBOX_LOCK_TTL_SECONDS,
-			async () => {
-				const sandbox = await this.entityManager.findOneOrFail(Sandbox, {
-					id: sandboxId,
-				});
-
-				while (
-					millisecondsBetween(startedAt, new Date()) <= STATE_SYNC_BUDGET_MS
-				) {
-					if (!(await this.syncOnce(sandbox, force))) {
-						break;
-					}
+		const requestKey = getStateSyncRequestKey(sandboxId);
+		await this.redisLockProvider.mark(requestKey, SANDBOX_LOCK_TTL_SECONDS);
+		let forced = force;
+		for (;;) {
+			const served = await this.redisLockProvider.runExclusive(
+				getStateChangeLockKey(sandboxId),
+				SANDBOX_LOCK_TTL_SECONDS,
+				async () => {
+					await this.redisLockProvider.clearMark(requestKey);
+					await this.syncLocked(sandboxId, forced);
+					return true;
 				}
+			);
+			if (!served || !(await this.redisLockProvider.isMarked(requestKey))) {
+				return;
 			}
+			forced = undefined;
+		}
+	}
+
+	private async syncLocked(sandboxId: string, force?: boolean): Promise<void> {
+		const startedAt = new Date();
+		const sandbox = await this.entityManager.findOneOrFail(
+			Sandbox,
+			{ id: sandboxId },
+			{ refresh: true }
 		);
+		while (millisecondsBetween(startedAt, new Date()) <= STATE_SYNC_BUDGET_MS) {
+			if (!(await this.syncOnce(sandbox, force))) {
+				break;
+			}
+		}
 	}
 
 	private async syncOnce(sandbox: Sandbox, force?: boolean): Promise<boolean> {

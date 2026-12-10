@@ -111,6 +111,18 @@ export class RedisLockProvider {
 		await this.redis.del(key);
 	}
 
+	async mark(key: string, ttlSeconds: number): Promise<void> {
+		await this.redis.set(key, REDIS_LOCK.claimValue, 'EX', ttlSeconds);
+	}
+
+	async clearMark(key: string): Promise<void> {
+		await this.redis.del(key);
+	}
+
+	async isMarked(key: string): Promise<boolean> {
+		return (await this.redis.exists(key)) > 0;
+	}
+
 	private async tryAcquire(
 		key: string,
 		ttlSeconds: number

@@ -10,3 +10,7 @@
 export function getStateChangeLockKey(id: string): string {
 	return `sandbox:${id}:state-change`;
 }
+
+export function getStateSyncRequestKey(id: string): string {
+	return `sandbox:${id}:state-sync-requested`;
+}
