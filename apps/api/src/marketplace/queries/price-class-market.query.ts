@@ -13,7 +13,6 @@ import {
 	HOST_RATE_FIELDS,
 	MARKET_PERCENTILES,
 } from '../constants/pricing.constants';
-import { ListingState } from '../enums/listing-state.enum';
 import { ListingVisibility } from '../enums/listing-visibility.enum';
 import { MachineCategory } from '../enums/machine-category.enum';
 
@@ -46,10 +45,9 @@ export async function priceClassRatePercentiles(
 		 FROM machine
 		 JOIN machine_listing listing ON listing."machineId" = machine.id
 		 JOIN machine_price_card card ON card.id = listing."currentPriceCardId"
-		 WHERE listing.state = ? AND listing.visibility = ? AND machine.id <> ?
+		 WHERE listing.visibility = ? AND machine."listedSince" IS NOT NULL AND machine.id <> ?
 			AND ${PRICE_CLASS_SQL} = ?`,
 		[
-			ListingState.LISTED,
 			ListingVisibility.PUBLIC,
 			excludedMachineId,
 			...PRICE_CLASS_BINDINGS,

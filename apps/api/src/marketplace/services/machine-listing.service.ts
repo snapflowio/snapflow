@@ -18,10 +18,8 @@ import type { UpdateMachineListingDto } from '../dto/host-machine.dto';
 import { MachineListing } from '../entities/machine-listing.entity';
 import { MarketplaceErrorCode } from '../enums/marketplace-error-code.enum';
 import { acceptedHostTermsVersion } from '../queries/host-terms.query';
-import {
-	listingTransitionError,
-	nextListedSince,
-} from '../utils/listings/listing-transition.util';
+import { nextListedSince } from '../utils/listings/listing-offer.util';
+import { listingTransitionError } from '../utils/listings/listing-transition.util';
 import { MachineMarketplaceService } from './machine-marketplace.service';
 
 const LISTING_TRANSITION_MESSAGES: Partial<
@@ -75,7 +73,6 @@ export class MachineListingService {
 				manager
 			);
 			const error = listingTransitionError(input, {
-				currentState: locked.state,
 				hasPriceCard: locked.currentPriceCardId !== null,
 				payoutReady: payouts === PayoutReadiness.READY,
 				hostTermsAccepted:
@@ -88,16 +85,15 @@ export class MachineListingService {
 					code: error,
 					message:
 						LISTING_TRANSITION_MESSAGES[error] ??
-						'The listing cannot move to the requested state',
+						'The machine cannot be listed publicly',
 				});
 			}
+			locked.visibility = input.visibility;
 			machine.listedSince = nextListedSince(
-				input,
-				machine.listedSince,
+				machine,
+				locked,
 				await databaseNow(manager)
 			);
-			locked.state = input.state;
-			locked.visibility = input.visibility;
 			if (input.gpuOnly !== undefined) locked.gpuOnly = input.gpuOnly;
 			if (input.interruptibleEnabled !== undefined) {
 				locked.interruptibleEnabled = input.interruptibleEnabled;

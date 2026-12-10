@@ -9,7 +9,6 @@
 
 import {
 	type HostMachineListing,
-	ListingState,
 	ListingVisibility,
 } from '@snapflow/api-client';
 import type { ChipSwitchOption } from '#lib/components/ui/chip/chip-switch.svelte';
@@ -54,23 +53,8 @@ export function parseTrafficCap(input: string): number | null | undefined {
 	return parseWholeNumber(trimmed, MINIMUM_TRAFFIC_CAP_GB) ?? undefined;
 }
 
-export type ListedState =
-	| typeof ListingState.Listed
-	| typeof ListingState.Paused;
-
-export const LISTING_STATE_SWITCH: readonly ChipSwitchOption<ListedState>[] = [
-	{ value: ListingState.Listed, label: 'Listed' },
-	{ value: ListingState.Paused, label: 'Paused' },
-];
-
 export const LISTING_VISIBILITY_SWITCH: readonly ChipSwitchOption<ListingVisibility>[] =
 	[
 		{ value: ListingVisibility.Public, label: 'Public' },
 		{ value: ListingVisibility.Private, label: 'Private' },
 	];
-
-export function listedState(state: ListingState): ListedState {
-	return state === ListingState.Listed
-		? ListingState.Listed
-		: ListingState.Paused;
-}

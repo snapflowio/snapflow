@@ -292,7 +292,7 @@ func waitForReadiness(ctx context.Context, client *control.Client, machineID str
 		if machine.State == apiclient.MachineStateFailed {
 			return false, fmt.Errorf("machine readiness failed: %s", readinessReason(machine))
 		}
-		return machine.State == apiclient.MachineStateReady && !machine.Unschedulable && !machine.Draining, nil
+		return machine.State == apiclient.MachineStateReady && !machine.Draining, nil
 	}, readinessTimeoutMessage)
 }
 

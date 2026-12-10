@@ -18,7 +18,7 @@ const IMAGE_HELD_BY_READY_MACHINE_SQL = `SELECT EXISTS (
 	WHERE snapshot_machine."snapshotRef" = ?
 	  AND snapshot_machine.state = ?
 	  AND machine.state = ?
-	  AND machine.unschedulable = false
+	  AND machine.unschedulable = false AND machine.draining = false
 ) AS exists`;
 
 export async function imageHeldByReadyMachine(

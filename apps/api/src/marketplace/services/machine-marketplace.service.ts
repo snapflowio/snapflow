@@ -30,6 +30,7 @@ import type {
 	MachineInventory,
 	MachineMeasurements,
 } from '../types/machine.types';
+import { offeredToRenters } from '../utils/listings/listing-offer.util';
 import { machineCategory } from '../utils/listings/machine-category.util';
 
 function latestBenchmarkDto(
@@ -113,7 +114,7 @@ export class MachineMarketplaceService {
 					machine.id,
 					{
 						tier: machine.tier,
-						listingState: listing.state,
+						offered: offeredToRenters(machine, listing),
 						visibility: listing.visibility,
 						reasons: machine.restrictionReason
 							? [...machine.tierReasons, machine.restrictionReason]

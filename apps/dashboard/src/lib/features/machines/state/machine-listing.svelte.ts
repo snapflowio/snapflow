@@ -10,7 +10,6 @@
 import {
 	type HostMachine,
 	type HostMachineEarnings,
-	ListingState,
 	ListingVisibility,
 	type UpdateMachineListing,
 } from '@snapflow/api-client';
@@ -40,6 +39,10 @@ import {
 	trafficThisMonth,
 } from '#lib/features/machines/lib/host-listing.ts';
 import {
+	type MachineScheduling,
+	machineScheduling,
+} from '#lib/features/machines/lib/machine-list-params.ts';
+import {
 	ratesEditRequested,
 	withoutRatesEdit,
 } from '#lib/features/machines/lib/machine-listing-link.ts';
@@ -59,11 +62,7 @@ export const ListingBlocker = {
 export type ListingBlocker =
 	(typeof ListingBlocker)[keyof typeof ListingBlocker];
 
-type ListingPatch = Omit<
-	Partial<UpdateMachineListing>,
-	'state' | 'visibility'
-> &
-	Partial<Pick<UpdateMachineListing, 'state' | 'visibility'>>;
+type ListingPatch = Partial<UpdateMachineListing>;
 
 export class MachineListingState {
 	readonly #detail = getMachineDetail();
@@ -103,6 +102,11 @@ export class MachineListingState {
 	readonly loading = $derived(this.#detail.hostMachines.isPending);
 	readonly loadError = $derived(this.#detail.hostMachines.error);
 	readonly canWrite = $derived(this.#detail.canWriteListings);
+	readonly canPause = $derived(this.#detail.canWrite);
+	readonly pausePending = $derived(this.#detail.pending);
+	readonly availability: MachineScheduling = $derived(
+		machineScheduling(this.#detail.machine)
+	);
 	readonly canReadPayouts = $derived(this.payout.canRead);
 	readonly saving = $derived(this.#update.isPending);
 	readonly markupBasisPoints = $derived(
@@ -178,7 +182,6 @@ export class MachineListingState {
 
 	#listing(host: HostMachine, patch: ListingPatch): UpdateMachineListing {
 		return {
-			state: patch.state ?? host.listing.state,
 			visibility: patch.visibility ?? host.listing.visibility,
 			gpuOnly: patch.gpuOnly ?? host.listing.gpuOnly,
 			interruptibleEnabled:
@@ -199,12 +202,12 @@ export class MachineListingState {
 		);
 	};
 
-	setState = (state: ListingState): void => {
-		this.save({ state });
-	};
-
 	setVisibility = (visibility: ListingVisibility): void => {
 		this.save({ visibility });
+	};
+
+	setAvailability = (availability: MachineScheduling): void => {
+		if (availability !== this.availability) this.#detail.toggleScheduling();
 	};
 
 	commitTrafficCap = (): void => {
@@ -239,7 +242,6 @@ export class MachineListingState {
 			await this.#publish.mutateAsync({
 				machine: host,
 				listing: this.#listing(host, {
-					state: ListingState.Listed,
 					visibility: ListingVisibility.Public,
 				}),
 			});

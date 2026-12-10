@@ -82,6 +82,7 @@ export const MACHINE_UNAVAILABLE_REASON_LABELS: Record<
 > = {
 	[MachineUnavailableReason.Full]: 'Full',
 	[MachineUnavailableReason.Offline]: 'Offline',
+	[MachineUnavailableReason.NotOffered]: 'Not offered',
 	[MachineUnavailableReason.Paused]: 'Paused',
 	[MachineUnavailableReason.ExposureLimited]: 'At its exposure limit',
 };

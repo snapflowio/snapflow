@@ -27,6 +27,7 @@ import {
 	getMachineByIdQueryKey,
 	getMachineTrustOptions,
 	getMachineTrustQueryKey,
+	listHostMachinesQueryKey,
 	listMachinesQueryKey,
 } from '@snapflow/api-client/svelte-query';
 import {
@@ -142,9 +143,9 @@ export function toggleMachineSchedulingMutationOptions(
 		mutationFn: (machine: Machine) =>
 			operations.setUnschedulable(machine, !machine.unschedulable),
 		meta: {
-			invalidates: [operations.listQueryKey],
-			success: 'Machine scheduling updated',
-			failure: 'Failed to update machine scheduling',
+			invalidates: [operations.listQueryKey, listHostMachinesQueryKey()],
+			success: 'Machine pause setting saved',
+			failure: 'Failed to pause or resume the machine',
 		},
 	});
 }
@@ -158,7 +159,7 @@ export function updateMachineDrainingMutationOptions(
 			return draining;
 		},
 		meta: {
-			invalidates: [operations.listQueryKey],
+			invalidates: [operations.listQueryKey, listHostMachinesQueryKey()],
 			failure: 'Failed to update machine drain mode',
 		},
 	});

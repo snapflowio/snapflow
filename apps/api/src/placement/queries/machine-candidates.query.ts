@@ -26,7 +26,6 @@ import type {
 	WorkloadRequirements,
 } from '../../machine/types/machine-scheduling.types';
 import { MACHINE_TIER_ORDER } from '../../marketplace/constants/marketplace.constants';
-import { ListingState } from '../../marketplace/enums/listing-state.enum';
 import { ListingVisibility } from '../../marketplace/enums/listing-visibility.enum';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
 import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
@@ -54,7 +53,7 @@ import { isInterruptiblePlacement } from '../utils/sandbox-placement.util';
 const MINIMUM_TIER_SQL = `machine."organizationId" = ?
 	OR array_position(ARRAY[?]::varchar[], machine.tier) >= array_position(ARRAY[?]::varchar[], ?::varchar)`;
 
-const TRUSTED_MACHINE_SQL = `listing.state = ? AND machine."restrictedAt" IS NULL
+const TRUSTED_MACHINE_SQL = `machine."restrictedAt" IS NULL
 	AND machine."organizationId" IN (
 		SELECT member."organizationId" FROM member
 		JOIN "user" administrator ON administrator.id = member."userId"
@@ -203,7 +202,6 @@ function marketplaceGate(
 		return {
 			sql: TRUSTED_MACHINE_SQL,
 			bindings: [
-				ListingState.LISTED,
 				SystemRole.ADMIN,
 				ORGANIZATION_ROLE.OWNER,
 				ORGANIZATION_ROLE_SEPARATOR,
@@ -212,10 +210,9 @@ function marketplaceGate(
 	}
 	const parts: SqlFragment[] = [
 		{
-			sql: `listing.state = ? AND ((listing.visibility = ? AND machine.tier <> ? AND machine."restrictedAt" IS NULL)
+			sql: `((listing.visibility = ? AND machine.tier <> ? AND machine."restrictedAt" IS NULL)
 				OR machine."organizationId" = ?)`,
 			bindings: [
-				ListingState.LISTED,
 				ListingVisibility.PUBLIC,
 				MachineTier.PRIVATE,
 				customerOrganizationId,

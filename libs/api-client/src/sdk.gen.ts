@@ -454,7 +454,7 @@ export const adminListMachineReliabilityEvents = <ThrowOnError extends boolean =
 });
 
 /**
- * Update machine scheduling status
+ * Pause or resume the machine
  */
 export const adminUpdateMachineScheduling = <ThrowOnError extends boolean = true>(options: Options<AdminUpdateMachineSchedulingData, ThrowOnError>): RequestResult<AdminUpdateMachineSchedulingResponses, unknown, ThrowOnError> => (options.client ?? client).patch<AdminUpdateMachineSchedulingResponses, unknown, ThrowOnError>({
     security: [{
@@ -1405,7 +1405,7 @@ export const requestMachineBenchmark = <ThrowOnError extends boolean = true>(opt
 });
 
 /**
- * Change the listing state and visibility of a machine
+ * Change the listing visibility and rental settings of a machine
  */
 export const updateMachineListing = <ThrowOnError extends boolean = true>(options: Options<UpdateMachineListingData, ThrowOnError>): RequestResult<UpdateMachineListingResponses, unknown, ThrowOnError> => (options.client ?? client).put<UpdateMachineListingResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
@@ -1875,7 +1875,7 @@ export const getMachineById = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Withdraw the machine or return it to service
  *
- * Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
+ * Draining withdraws the machine: it stops being offered to renters and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the machine resumes with the listing visibility and pause setting the host last chose.
  */
 export const updateMachineDraining = <ThrowOnError extends boolean = true>(options: Options<UpdateMachineDrainingData, ThrowOnError>): RequestResult<UpdateMachineDrainingResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateMachineDrainingResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
@@ -1922,7 +1922,9 @@ export const revokeMachineIdentity = <ThrowOnError extends boolean = true>(optio
 });
 
 /**
- * Update machine scheduling status
+ * Pause or resume the machine
+ *
+ * A paused machine takes no new sandboxes, not even from its own organization, and is not offered to renters; running sandboxes keep running. Resuming restores the listing visibility the host chose.
  */
 export const updateMachineScheduling = <ThrowOnError extends boolean = true>(options: Options<UpdateMachineSchedulingData, ThrowOnError>): RequestResult<UpdateMachineSchedulingResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateMachineSchedulingResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {

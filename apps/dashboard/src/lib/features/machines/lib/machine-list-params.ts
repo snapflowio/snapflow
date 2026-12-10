@@ -34,12 +34,12 @@ import {
 	machineListingStatus,
 } from './machine-listing-status.ts';
 
-const MACHINE_SCHEDULING = {
+export const MACHINE_SCHEDULING = {
 	available: 'available',
 	paused: 'paused',
 } as const;
 
-type MachineScheduling =
+export type MachineScheduling =
 	(typeof MACHINE_SCHEDULING)[keyof typeof MACHINE_SCHEDULING];
 
 export const MachineListView = {
@@ -162,7 +162,9 @@ export function isMachineListView(value: string): value is MachineListView {
 	return Object.values<string>(MachineListView).includes(value);
 }
 
-function machineScheduling(machine: Machine): MachineScheduling {
+export function machineScheduling(
+	machine: Pick<Machine, 'unschedulable'>
+): MachineScheduling {
 	return machine.unschedulable
 		? MACHINE_SCHEDULING.paused
 		: MACHINE_SCHEDULING.available;

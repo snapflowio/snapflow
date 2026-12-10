@@ -39,7 +39,7 @@ function machinePredicate(
 			AND machine.tier <> ? AND machine."restrictedAt" IS NULL`;
 	return {
 		sql: `machine.state = ?
-		  AND machine.unschedulable <> true
+		  AND machine.unschedulable = false AND machine.draining = false
 		  AND ${gpuSql}
 		  AND machine."gpuType" IS NOT DISTINCT FROM ?
 		  AND ${poolSql}`,

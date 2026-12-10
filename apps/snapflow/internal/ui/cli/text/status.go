@@ -48,7 +48,7 @@ const (
 
 const (
 	SchedulingAccepting  = "accepting new sandboxes"
-	SchedulingQualifying = "not yet schedulable; qualification in progress"
+	SchedulingPaused     = "paused; not accepting new sandboxes"
 	SchedulingDraining   = "not accepting new sandboxes while draining"
 	DaemonUnreachable    = "not reachable"
 	ServiceActiveEnabled = "active, starts on boot"

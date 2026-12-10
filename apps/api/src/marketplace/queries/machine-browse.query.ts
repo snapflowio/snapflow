@@ -24,7 +24,6 @@ import { MachineRuntimeFeature } from '../../machine/enums/machine-runtime-featu
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { MINIMUM_VALUE_PRICE_MICRO_USD } from '../constants/marketplace.constants';
 import { HOURS_PER_BILLING_MONTH } from '../constants/pricing.constants';
-import { ListingState } from '../enums/listing-state.enum';
 import { ListingVisibility } from '../enums/listing-visibility.enum';
 import { MachineBrowseSort } from '../enums/machine-browse-sort.enum';
 import type { MachineCategory } from '../enums/machine-category.enum';
@@ -78,7 +77,7 @@ export interface MachineBrowseRow extends OfferCardRow {
 	created_at: Date | string;
 	reliability_basis_points: number;
 	uptime_basis_points: number;
-	listing_state: ListingState;
+	paused: boolean;
 	online: boolean;
 	fits: boolean;
 }
@@ -298,10 +297,6 @@ export function machineBrowseQuery(
 	const host = hostGateSql();
 	const workload = workloadGateSql(filter.shape, countedCompute(false));
 	const conditions: Condition[] = [
-		{
-			sql: 'listing.state = ANY(ARRAY[?]::varchar[])',
-			bindings: [[ListingState.LISTED, ListingState.PAUSED]],
-		},
 		{ sql: 'machine.state <> ?', bindings: [MachineState.DECOMMISSIONED] },
 		{ sql: 'organization."deletedAt" IS NULL', bindings: [] },
 		visibleListingCondition(filter.customerOrganizationId),
@@ -346,7 +341,8 @@ export function machineBrowseQuery(
 				machine."createdAt" AS created_at,
 				${RELIABILITY_SQL} AS reliability_basis_points,
 				COALESCE(assessment."uptimeBasisPoints", 0) AS uptime_basis_points,
-				listing.state AS listing_state, card.id AS price_card_id,
+				(machine.unschedulable OR machine."withdrawnAt" IS NOT NULL) AS paused,
+				card.id AS price_card_id,
 				${OFFER_CARD_COLUMNS_SQL},
 				COALESCE((${host.sql}), false) AS online,
 				COALESCE((${workload.sql}), false) AS fits

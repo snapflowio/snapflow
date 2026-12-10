@@ -9,7 +9,6 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
-import { ListingState } from '../enums/listing-state.enum';
 import { ListingVisibility } from '../enums/listing-visibility.enum';
 import { MachineCategory } from '../enums/machine-category.enum';
 import type { MachinePriceClassFacts } from '../types/machine.types';
@@ -57,12 +56,11 @@ export async function priceClassFillBasisPoints(
 		 FROM machine
 		 JOIN machine_listing listing ON listing."machineId" = machine.id
 		 CROSS JOIN LATERAL (${MACHINE_LOAD_SQL}) load
-		 WHERE listing.state = ? AND listing.visibility = ? AND ${fill.classFilter}`,
+		 WHERE listing.visibility = ? AND machine."listedSince" IS NOT NULL AND ${fill.classFilter}`,
 		[
 			BASIS_POINTS_SCALE,
 			BASIS_POINTS_SCALE,
 			...MACHINE_LOAD_BINDINGS,
-			ListingState.LISTED,
 			ListingVisibility.PUBLIC,
 			...fill.bindings,
 		]

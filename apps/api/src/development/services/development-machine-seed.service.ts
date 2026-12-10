@@ -16,7 +16,6 @@ import { TypedConfigService } from '../../config/services/typed-config.service';
 import { LEGAL_DOCUMENT_VERSION } from '../../legal/constants/legal-documents.constants';
 import { Machine } from '../../machine/entities/machine.entity';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
-import { ListingState } from '../../marketplace/enums/listing-state.enum';
 import { ListingVisibility } from '../../marketplace/enums/listing-visibility.enum';
 import { recordHostTermsAcceptance } from '../../marketplace/queries/host-terms.query';
 import { MachineListingService } from '../../marketplace/services/machine-listing.service';
@@ -136,20 +135,12 @@ export class DevelopmentMachineSeedService {
 
 	private async ensurePublicListing(machine: Machine): Promise<void> {
 		const listing = await this.listing(machine.id);
-		if (
-			listing.state === ListingState.LISTED &&
-			listing.visibility === ListingVisibility.PUBLIC
-		) {
-			return;
-		}
+		if (listing.visibility === ListingVisibility.PUBLIC) return;
 		await this.listings.update(
 			machine.organizationId,
 			machine.id,
 			listing.version,
-			{
-				state: ListingState.LISTED,
-				visibility: ListingVisibility.PUBLIC,
-			}
+			{ visibility: ListingVisibility.PUBLIC }
 		);
 	}
 

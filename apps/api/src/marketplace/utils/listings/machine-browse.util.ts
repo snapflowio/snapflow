@@ -30,7 +30,6 @@ import type {
 	ListListingsQueryDto,
 	MachineShapeQueryDto,
 } from '../../dto/machine-browse-query.dto';
-import { ListingState } from '../../enums/listing-state.enum';
 import { MachineBrowseSort } from '../../enums/machine-browse-sort.enum';
 import { MachineUnavailableReason } from '../../enums/machine-unavailable-reason.enum';
 import type {
@@ -223,9 +222,7 @@ export function machineOffer(
 export function hostUnavailableReason(
 	row: MachineBrowseRow
 ): MachineUnavailableReason | null {
-	if (row.listing_state !== ListingState.LISTED) {
-		return MachineUnavailableReason.PAUSED;
-	}
+	if (row.paused) return MachineUnavailableReason.PAUSED;
 	if (!row.online) return MachineUnavailableReason.OFFLINE;
 	return row.fits ? null : MachineUnavailableReason.FULL;
 }

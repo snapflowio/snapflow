@@ -15,6 +15,7 @@ import { apiError } from '../../../common/utils/error/api-error.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { MachineMarketplaceService } from '../../../marketplace/services/machine-marketplace.service';
+import { syncListedSince } from '../../../marketplace/utils/listings/listing-offer.util';
 import {
 	currentHostKey,
 	hostKeyHasUnsettledCharges,
@@ -133,6 +134,7 @@ export class MachineRegistrationService {
 		machine.identityKeyRegisteredAt = await databaseNow(manager);
 		this.machineLocation.locate(machine, request.address);
 		await this.marketplace.ensureListing(manager, machine.id);
+		await syncListedSince(manager, machine);
 		return machine;
 	}
 
@@ -212,7 +214,6 @@ function resetForRegistration(
 	appVersion: string | null
 ): Machine {
 	machine.state = MachineState.INITIALIZING;
-	machine.unschedulable = false;
 	machine.draining = false;
 	machine.withdrawnAt = null;
 	machine.updateSlotGrantedAt = null;

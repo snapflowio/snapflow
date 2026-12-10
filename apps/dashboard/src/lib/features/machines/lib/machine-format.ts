@@ -54,14 +54,14 @@ export function machineSchedulingLabel(machine: Machine): string {
 }
 
 export function machineSchedulingActionLabel(machine: Machine): string {
-	return machine.unschedulable ? 'Resume scheduling' : 'Pause scheduling';
+	return machine.unschedulable ? 'Resume machine' : 'Pause machine';
 }
 
 export const MACHINE_DELETE_REQUIRES_PAUSE =
-	'Pause scheduling on a machine before deleting it';
+	'Pause or withdraw a machine before deleting it';
 
 export function machineDeletable(machine: Machine): boolean {
-	return machine.unschedulable;
+	return machine.unschedulable || machine.draining;
 }
 
 export function machineDrainingMessage(draining: boolean): string {

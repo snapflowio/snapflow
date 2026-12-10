@@ -8,7 +8,6 @@
  */
 
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import { ListingState } from '../enums/listing-state.enum';
 import type { MachineTier } from '../enums/machine-tier.enum';
 import {
 	HOST_DISPLAY_NAME_SQL,
@@ -59,12 +58,11 @@ export function hostStatsQuery(organizationId: string): MachineBrowseQuery {
 			${LISTED_MACHINE_JOINS}
 			LEFT JOIN machine_assessment assessment ON assessment."machineId" = machine.id
 			WHERE machine."organizationId" = ?
-				AND listing.state = ?
+				AND machine."listedSince" IS NOT NULL
 				AND machine.state <> ?
 				AND ${publicListing.sql}`,
 		bindings: [
 			organizationId,
-			ListingState.LISTED,
 			MachineState.DECOMMISSIONED,
 			...publicListing.bindings,
 		],
@@ -80,15 +78,9 @@ export function listingHostQuery(
 		sql: `SELECT machine."organizationId" AS organization_id
 			${LISTED_MACHINE_JOINS}
 			WHERE machine.id = ?
-				AND listing.state = ANY(ARRAY[?]::varchar[])
 				AND machine.state <> ?
 				AND organization."deletedAt" IS NULL
 				AND ${visible.sql}`,
-		bindings: [
-			machineId,
-			[ListingState.LISTED, ListingState.PAUSED],
-			MachineState.DECOMMISSIONED,
-			...visible.bindings,
-		],
+		bindings: [machineId, MachineState.DECOMMISSIONED, ...visible.bindings],
 	};
 }

@@ -111,7 +111,7 @@ export class AdminMachineController {
 	@Patch(':id/scheduling')
 	@HttpCode(HttpStatus.NO_CONTENT)
 	@ApiOperation({
-		summary: 'Update machine scheduling status',
+		summary: 'Pause or resume the machine',
 		operationId: 'adminUpdateMachineScheduling',
 	})
 	@ApiResponse({

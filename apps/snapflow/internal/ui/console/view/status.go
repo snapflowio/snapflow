@@ -140,7 +140,7 @@ func scheduling(machine *apiclient.MachineIdentityStatus) string {
 	case machine.Draining:
 		return text.SchedulingDraining
 	case machine.Unschedulable:
-		return text.SchedulingQualifying
+		return text.SchedulingPaused
 	default:
 		return text.SchedulingAccepting
 	}

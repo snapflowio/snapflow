@@ -115,7 +115,8 @@ export const machineFields = z.object({
 		example: TIMESTAMP_EXAMPLE,
 	}),
 	unschedulable: z.boolean().meta({
-		description: 'Whether the machine is unschedulable',
+		description:
+			'Whether the host or an administrator paused the machine; a paused machine takes no new sandboxes, not even from its own organization',
 		example: false,
 	}),
 	draining: z.boolean().meta({

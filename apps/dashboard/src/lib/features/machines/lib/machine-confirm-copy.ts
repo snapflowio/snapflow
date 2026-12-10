@@ -16,7 +16,7 @@ export function drainMachineCopy(machine: Machine | null): ChipConfirmCopy {
 		title: 'Decommission machine',
 		text: [
 			{ text: machine?.name ?? '', bold: true },
-			' is unlisted and takes no new sandboxes. Its sandboxes are stopped and archived to Snapflow storage, and their owners can restore them on other machines. Volumes stored on it get a final backup first, so keep it online until decommissioning finishes. ',
+			' stops being offered to renters and takes no new sandboxes, and its listing settings are kept. Its sandboxes are stopped and archived to Snapflow storage, and their owners can restore them on other machines. Volumes stored on it get a final backup first, so keep it online until decommissioning finishes. ',
 			{
 				text: 'Once it is empty and its volumes are backed up, its identity is revoked and it must be enrolled again before it can reconnect.',
 				error: true,

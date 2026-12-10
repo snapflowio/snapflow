@@ -27,11 +27,11 @@ import {
 import { MONTHLY_TRAFFIC_CAP_MINIMUM_GB } from '../constants/marketplace.constants';
 import type { MachineListing } from '../entities/machine-listing.entity';
 import { capacityUnitSchema } from '../enums/capacity-unit.enum';
-import { listingStateSchema } from '../enums/listing-state.enum';
 import { listingVisibilitySchema } from '../enums/listing-visibility.enum';
 import { machineCategorySchema } from '../enums/machine-category.enum';
 import { machineTierSchema } from '../enums/machine-tier.enum';
 import type { MachineUtilization } from '../queries/machine-utilization.query';
+import { offeredToRenters } from '../utils/listings/listing-offer.util';
 import { type PriceCardDto, priceCardSchema } from './price-card.dto';
 
 const INTERRUPTIBLE_ENABLED_DESCRIPTION =
@@ -40,7 +40,6 @@ const INTERRUPTIBLE_ENABLED_DESCRIPTION =
 export const hostMachineListingSchema = contract(
 	'HostMachineListing',
 	z.object({
-		state: listingStateSchema,
 		visibility: listingVisibilitySchema,
 		version: z
 			.int()
@@ -71,7 +70,6 @@ export function toHostMachineListingDto(
 	listing: MachineListing
 ): HostMachineListingDto {
 	return {
-		state: listing.state,
 		visibility: listing.visibility,
 		version: listing.version,
 		currentPriceCardId: listing.currentPriceCardId,
@@ -133,7 +131,13 @@ export const hostMachineSchema = contract(
 		measuredAt: nullableTimestamp,
 		latestBenchmarkState: benchmarkStateSchema.nullable(),
 		fingerprintConflict: z.boolean(),
-		listedSince: nullableTimestamp,
+		offered: flag(
+			'Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn'
+		),
+		listedSince: nullableTimestamp.meta({
+			description:
+				'When the machine was last offered to renters; null while it is not offered',
+		}),
 		restrictedAt: nullableTimestamp,
 		restrictionReason: z.string().nullable(),
 		listing: hostMachineListingSchema,
@@ -171,6 +175,7 @@ export function toHostMachineDto(parts: HostMachineParts): HostMachineDto {
 		measuredAt: toIsoStringOrNull(machine.measuredAt),
 		latestBenchmarkState: parts.latestBenchmarkState,
 		fingerprintConflict: machine.fingerprintConflict,
+		offered: offeredToRenters(machine, parts.listing),
 		listedSince: toIsoStringOrNull(machine.listedSince),
 		restrictedAt: toIsoStringOrNull(machine.restrictedAt),
 		restrictionReason: machine.restrictionReason,
@@ -190,7 +195,6 @@ export type HostMachinePageDto = z.input<typeof hostMachinePageSchema>;
 export const updateMachineListingSchema = contract(
 	'UpdateMachineListing',
 	z.strictObject({
-		state: listingStateSchema,
 		visibility: listingVisibilitySchema,
 		gpuOnly: z.boolean().optional().meta({
 			description: 'Rent the machine only to sandboxes that use its GPUs',

@@ -9,12 +9,9 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import { ListingState } from '../enums/listing-state.enum';
-import { ListingVisibility } from '../enums/listing-visibility.enum';
 
 const IDLE_CANDIDATES_SQL = `SELECT machine.id FROM machine
-	JOIN machine_listing listing ON listing."machineId" = machine.id
-	WHERE listing.state = ? AND listing.visibility = ? AND machine.state = ?
+	WHERE machine.state = ?
 	  AND machine."listedSince" < now() - make_interval(days => ?)
 	  AND (?::uuid IS NULL OR machine.id > ?::uuid)
 	ORDER BY machine.id LIMIT ?`;
@@ -28,8 +25,6 @@ export async function publicListedMachineIds(
 	}>
 ): Promise<string[]> {
 	const rows = await manager.execute<{ id: string }[]>(IDLE_CANDIDATES_SQL, [
-		ListingState.LISTED,
-		ListingVisibility.PUBLIC,
 		MachineState.READY,
 		params.listedForDays,
 		params.after,

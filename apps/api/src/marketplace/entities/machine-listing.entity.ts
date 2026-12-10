@@ -17,18 +17,13 @@ import {
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { MARKETPLACE_INITIAL_VERSION } from '../constants/marketplace.constants';
-import { ListingState } from '../enums/listing-state.enum';
 import { ListingVisibility } from '../enums/listing-visibility.enum';
 import { MachinePriceCard } from './machine-price-card.entity';
 
 @Entity({ tableName: 'machine_listing' })
 @Check({
 	name: 'CHK_machine_listing_priced',
-	expression: `"state" <> '${ListingState.LISTED}' or "visibility" = '${ListingVisibility.PRIVATE}' or "currentPriceCardId" is not null`,
-})
-@Check({
-	name: 'CHK_machine_listing_state',
-	expression: `"state" in (${sqlValueList(ListingState)})`,
+	expression: `"visibility" = '${ListingVisibility.PRIVATE}' or "currentPriceCardId" is not null`,
 })
 @Check({
 	name: 'CHK_machine_listing_traffic_cap',
@@ -50,14 +45,6 @@ export class MachineListing {
 		foreignKeyName: 'FK_machine_listing_machine',
 	})
 	machineId: string;
-
-	@Property({
-		type: 'string',
-		columnType: 'varchar',
-		fieldName: 'state',
-		default: ListingState.DRAFT,
-	})
-	state: ListingState = ListingState.DRAFT;
 
 	@Property({
 		type: 'string',

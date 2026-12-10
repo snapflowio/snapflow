@@ -488,7 +488,7 @@ export class Migration20261206080121 extends Migration {
     this.addSql(`create unique index "UQ_billing_evidence_bundle_root" on "billing_evidence_bundle" (root);`);
     this.addSql(`create unique index "UQ_billing_evidence_bundle_line" on "billing_evidence_bundle" ("lineItemId");`);
 
-    this.addSql(`create table "machine_listing" ("machineId" uuid not null, "state" varchar not null default 'draft', "visibility" varchar not null default 'private', "currentPriceCardId" uuid null, "gpuOnly" boolean not null default false, "interruptibleEnabled" boolean not null default true, "monthlyTrafficCapGb" integer null, "trafficCapReachedAt" timestamptz(3) null, "trafficMonth" varchar null, "trafficBytes" bigint null, "version" integer not null default 1, "updatedAt" timestamptz(3) not null default now(), constraint "machine_listing_machineId_pk" primary key ("machineId"));`);
+    this.addSql(`create table "machine_listing" ("machineId" uuid not null, "visibility" varchar not null default 'private', "currentPriceCardId" uuid null, "gpuOnly" boolean not null default false, "interruptibleEnabled" boolean not null default true, "monthlyTrafficCapGb" integer null, "trafficCapReachedAt" timestamptz(3) null, "trafficMonth" varchar null, "trafficBytes" bigint null, "version" integer not null default 1, "updatedAt" timestamptz(3) not null default now(), constraint "machine_listing_machineId_pk" primary key ("machineId"));`);
 
     this.addSql(`create table "invitation" ("id" uuid not null, "organizationId" uuid not null, "email" varchar not null, "role" varchar null, "status" varchar not null default 'pending', "expiresAt" timestamptz(3) not null, "inviterId" uuid not null, "createdAt" timestamptz(3) not null default now(), constraint "invitation_id_pk" primary key ("id"));`);
     this.addSql(`create index "invitation_organizationId_index" on "invitation" ("organizationId");`);
@@ -1096,8 +1096,7 @@ export class Migration20261206080121 extends Migration {
     this.addSql(`alter table "machine_listing" add constraint "FK_machine_listing_current_price_card" foreign key ("currentPriceCardId") references "machine_price_card" ("id") on update no action on delete restrict;`);
     this.addSql(`alter table "machine_listing" add constraint "CHK_machine_listing_visibility" check ("visibility" in ('private', 'public'));`);
     this.addSql(`alter table "machine_listing" add constraint "CHK_machine_listing_traffic_cap" check ("monthlyTrafficCapGb" is null or "monthlyTrafficCapGb" > 0);`);
-    this.addSql(`alter table "machine_listing" add constraint "CHK_machine_listing_state" check ("state" in ('draft', 'listed', 'paused'));`);
-    this.addSql(`alter table "machine_listing" add constraint "CHK_machine_listing_priced" check ("state" <> 'listed' or "visibility" = 'private' or "currentPriceCardId" is not null);`);
+    this.addSql(`alter table "machine_listing" add constraint "CHK_machine_listing_priced" check ("visibility" = 'private' or "currentPriceCardId" is not null);`);
 
     this.addSql(`alter table "invitation" add constraint "invitation_organizationId_fk" foreign key ("organizationId") references "organization" ("id") on delete cascade;`);
     this.addSql(`alter table "invitation" add constraint "invitation_inviterId_fk" foreign key ("inviterId") references "user" ("id") on delete cascade;`);

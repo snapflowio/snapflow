@@ -1394,7 +1394,7 @@
             "session": []
           }
         ],
-        "summary": "Update machine scheduling status",
+        "summary": "Pause or resume the machine",
         "tags": [
           "Admin"
         ]
@@ -4846,7 +4846,7 @@
             }
           }
         },
-        "summary": "Change the listing state and visibility of a machine",
+        "summary": "Change the listing visibility and rental settings of a machine",
         "tags": [
           "Machines"
         ],
@@ -6877,7 +6877,7 @@
     },
     "/machines/{id}/draining": {
       "patch": {
-        "description": "Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.",
+        "description": "Draining withdraws the machine: it stops being offered to renters and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the machine resumes with the listing visibility and pause setting the host last chose.",
         "operationId": "updateMachineDraining",
         "parameters": [
           {
@@ -7011,6 +7011,7 @@
     },
     "/machines/{id}/scheduling": {
       "patch": {
+        "description": "A paused machine takes no new sandboxes, not even from its own organization, and is not offered to renters; running sandboxes keep running. Resuming restores the listing visibility the host chose.",
         "operationId": "updateMachineScheduling",
         "parameters": [
           {
@@ -7045,7 +7046,7 @@
             }
           }
         },
-        "summary": "Update machine scheduling status",
+        "summary": "Pause or resume the machine",
         "tags": [
           "Machines"
         ],
@@ -15102,7 +15103,6 @@
           "payout_wallet_required",
           "host_terms_required",
           "price_class_invalid",
-          "listing_transition_invalid",
           "version_conflict",
           "price_not_found",
           "price_not_open",
@@ -22212,8 +22212,13 @@
           "fingerprintConflict": {
             "type": "boolean"
           },
+          "offered": {
+            "type": "boolean",
+            "description": "Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn"
+          },
           "listedSince": {
             "nullable": true,
+            "description": "When the machine was last offered to renters; null while it is not offered",
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -22260,6 +22265,7 @@
           "measuredAt",
           "latestBenchmarkState",
           "fingerprintConflict",
+          "offered",
           "listedSince",
           "restrictedAt",
           "restrictionReason",
@@ -22433,9 +22439,6 @@
       "HostMachineListing": {
         "type": "object",
         "properties": {
-          "state": {
-            "$ref": "#/components/schemas/ListingState"
-          },
           "visibility": {
             "$ref": "#/components/schemas/ListingVisibility"
           },
@@ -22489,7 +22492,6 @@
           }
         },
         "required": [
-          "state",
           "visibility",
           "version",
           "currentPriceCardId",
@@ -23694,14 +23696,6 @@
         ],
         "additionalProperties": false
       },
-      "ListingState": {
-        "type": "string",
-        "enum": [
-          "draft",
-          "listed",
-          "paused"
-        ]
-      },
       "ListingVisibility": {
         "type": "string",
         "enum": [
@@ -23877,7 +23871,7 @@
           },
           "unschedulable": {
             "type": "boolean",
-            "description": "Whether the machine is unschedulable",
+            "description": "Whether the host or an administrator paused the machine; a paused machine takes no new sandboxes, not even from its own organization",
             "example": false
           },
           "draining": {
@@ -25089,7 +25083,7 @@
           },
           "unschedulable": {
             "type": "boolean",
-            "description": "Whether the machine is unschedulable",
+            "description": "Whether the host or an administrator paused the machine; a paused machine takes no new sandboxes, not even from its own organization",
             "example": false
           },
           "draining": {
@@ -25691,7 +25685,7 @@
           },
           "unschedulable": {
             "type": "boolean",
-            "description": "Whether the machine is unschedulable",
+            "description": "Whether the host or an administrator paused the machine; a paused machine takes no new sandboxes, not even from its own organization",
             "example": false
           },
           "draining": {
@@ -26279,8 +26273,9 @@
           "tier": {
             "$ref": "#/components/schemas/MachineTier"
           },
-          "listingState": {
-            "$ref": "#/components/schemas/ListingState"
+          "offered": {
+            "type": "boolean",
+            "description": "Whether the machine is offered to renters: the listing is public and the machine is neither paused nor withdrawn"
           },
           "visibility": {
             "$ref": "#/components/schemas/ListingVisibility"
@@ -26309,7 +26304,7 @@
         },
         "required": [
           "tier",
-          "listingState",
+          "offered",
           "visibility",
           "reasons",
           "latestBenchmark",
@@ -28540,6 +28535,7 @@
         "enum": [
           "full",
           "offline",
+          "not_offered",
           "paused",
           "exposure_limited"
         ]
@@ -34559,7 +34555,7 @@
         "properties": {
           "whenMachineUnavailable": {
             "default": "fail",
-            "description": "What a pinned sandbox does when its machine is full, offline, draining or unlisted",
+            "description": "What a pinned sandbox does when its machine is full, offline, paused, draining or no longer offered",
             "allOf": [
               {
                 "$ref": "#/components/schemas/WhenMachineUnavailable"
@@ -35235,9 +35231,6 @@
       "UpdateMachineListing": {
         "type": "object",
         "properties": {
-          "state": {
-            "$ref": "#/components/schemas/ListingState"
-          },
           "visibility": {
             "$ref": "#/components/schemas/ListingVisibility"
           },
@@ -35258,7 +35251,6 @@
           }
         },
         "required": [
-          "state",
           "visibility"
         ],
         "additionalProperties": false
@@ -35268,7 +35260,7 @@
         "properties": {
           "unschedulable": {
             "type": "boolean",
-            "description": "Whether the machine must be excluded from new placements"
+            "description": "Whether the machine is paused: it takes no new sandboxes, not even from its own organization"
           }
         },
         "required": [

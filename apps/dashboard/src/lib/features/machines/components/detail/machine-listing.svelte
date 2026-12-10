@@ -11,6 +11,7 @@
 const PERCENT_MAXIMUM = 100;
 const NO_RATES_REASON = 'Set rates first';
 const LISTING_WRITE_REASON = 'Ask a member who manages listings';
+const MACHINE_WRITE_REASON = 'Ask a member who manages machines';
 const PAYOUT_MANAGE_REASON = 'Ask a member who manages payouts';
 const MACHINE_HOUR_UNIT = 'hour';
 </script>
@@ -61,10 +62,9 @@ import MachineRatesModal from '#lib/features/machines/components/listing/machine
 import MachineVerificationSections from '#lib/features/machines/components/listing/machine-verification-sections.svelte';
 import {
 	formatTrafficBytes,
-	LISTING_STATE_SWITCH,
 	LISTING_VISIBILITY_SWITCH,
-	listedState,
 } from '#lib/features/machines/lib/host-listing.ts';
+import { MACHINE_SCHEDULING_OPTIONS } from '#lib/features/machines/lib/machine-list-params.ts';
 import {
 	listsPublicly,
 	machineListingStatusCopy,
@@ -264,17 +264,17 @@ const payoutStatus = $derived(
 				<SettingsSection>
 					<SettingsRow
 						label="Availability"
-						info={status?.description ?? undefined}
-						disabledReason={writeReason}
+						description="A paused machine takes no new sandboxes, not even this organization’s. Running sandboxes keep running."
+						disabledReason={listing.canPause ? undefined : MACHINE_WRITE_REASON}
 					>
 						{#snippet control()}
 							<ChipSwitch
-								aria-label="Listing state"
+								aria-label="Machine availability"
 								size="compact"
-								options={LISTING_STATE_SWITCH}
-								value={listedState(host.listing.state)}
-								disabled={!listing.canWrite || listing.saving}
-								onChange={listing.setState}
+								options={MACHINE_SCHEDULING_OPTIONS}
+								value={listing.availability}
+								disabled={!listing.canPause || listing.pausePending}
+								onChange={listing.setAvailability}
 							/>
 						{/snippet}
 					</SettingsRow>
