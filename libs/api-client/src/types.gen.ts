@@ -1497,6 +1497,19 @@ export type BillingMoneyBreakdown = {
     warningThresholdBasisPoints?: number;
 };
 
+export type BillingMonthlyCost = {
+    month: string;
+    totalMicroUsd: string;
+};
+
+export type BillingMonthlySpend = {
+    /**
+     * Effective usage per UTC calendar month, oldest first, ending with the current month; months without usage are zero
+     */
+    months: Array<BillingMonthlyCost>;
+    observedAt: string;
+};
+
 export type BillingOverview = {
     funding: BillingFunding;
     month: BillingMoneyBreakdown;
@@ -3521,6 +3534,27 @@ export const HeldFund = {
 } as const;
 
 export type HeldFund = typeof HeldFund[keyof typeof HeldFund];
+
+export type HostDailyEarning = {
+    date: string;
+    earnedMicroUsd: string;
+};
+
+export type HostDailyEarnings = {
+    /**
+     * The host's share of usage on the organization's machines per UTC day, oldest first, ending with today; days without usage are zero
+     */
+    days: Array<HostDailyEarning>;
+    /**
+     * Earned over the returned days, in micro-USD
+     */
+    totalMicroUsd: string;
+    /**
+     * Earned over the same number of days right before them, in micro-USD
+     */
+    previousTotalMicroUsd: string;
+    observedAt: string;
+};
 
 export type HostEscrowBalance = {
     /**
@@ -12007,6 +12041,24 @@ export type GetSandboxBillingSummaryResponses = {
 
 export type GetSandboxBillingSummaryResponse = GetSandboxBillingSummaryResponses[keyof GetSandboxBillingSummaryResponses];
 
+export type GetBillingMonthlySpendData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * UTC calendar months to return, ending with the current one
+         */
+        months?: number;
+    };
+    url: '/billing/spend/monthly';
+};
+
+export type GetBillingMonthlySpendResponses = {
+    200: BillingMonthlySpend;
+};
+
+export type GetBillingMonthlySpendResponse = GetBillingMonthlySpendResponses[keyof GetBillingMonthlySpendResponses];
+
 export type ListBillingStatementsData = {
     body?: never;
     path?: never;
@@ -15454,6 +15506,24 @@ export type GetHostEscrowBalanceResponses = {
 };
 
 export type GetHostEscrowBalanceResponse = GetHostEscrowBalanceResponses[keyof GetHostEscrowBalanceResponses];
+
+export type GetHostDailyEarningsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * UTC days to return, ending with today
+         */
+        days?: number;
+    };
+    url: '/settlement/host/earnings/daily';
+};
+
+export type GetHostDailyEarningsResponses = {
+    200: HostDailyEarnings;
+};
+
+export type GetHostDailyEarningsResponse = GetHostDailyEarningsResponses[keyof GetHostDailyEarningsResponses];
 
 export type ListHostPayoutsData = {
     body?: never;

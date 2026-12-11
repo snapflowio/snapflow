@@ -50,6 +50,12 @@ import {
 	listBillingUsageQuerySchema,
 } from '../dto/billing-line-item.dto';
 import {
+	type BillingMonthlySpendDto,
+	type BillingMonthlySpendQueryDto,
+	billingMonthlySpendQuerySchema,
+	billingMonthlySpendSchema,
+} from '../dto/billing-monthly-spend.dto';
+import {
 	type BillingOverviewDto,
 	billingOverviewSchema,
 } from '../dto/billing-overview.dto';
@@ -105,6 +111,28 @@ export class BillingController {
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
 	): Promise<BillingOverviewDto> {
 		return this.overviews.overview(authContext.organizationId);
+	}
+
+	@Get('spend/monthly')
+	@ApiOperation({
+		summary:
+			'Get the effective usage of the active organization per UTC calendar month',
+		operationId: 'getBillingMonthlySpend',
+	})
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: billingMonthlySpendSchema,
+	})
+	@RequiredOrganizationPermissions({ billing: ['read'] })
+	monthlySpend(
+		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
+		@Query({ schema: billingMonthlySpendQuerySchema })
+		query: BillingMonthlySpendQueryDto
+	): Promise<BillingMonthlySpendDto> {
+		return this.overviews.monthlySpend(
+			authContext.organizationId,
+			query.months
+		);
 	}
 
 	@Get('usage')

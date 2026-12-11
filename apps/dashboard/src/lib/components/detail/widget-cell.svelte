@@ -13,13 +13,15 @@ import type { Snippet } from 'svelte';
 
 interface WidgetCellProps {
 	title: string;
+	context?: string;
 	href?: string;
 	hrefLabel?: string;
 	headline?: Snippet;
 	children?: Snippet;
 }
 
-let { title, href, hrefLabel, headline, children }: WidgetCellProps = $props();
+let { title, context, href, hrefLabel, headline, children }: WidgetCellProps =
+	$props();
 
 const titleId = $props.id();
 </script>
@@ -32,6 +34,9 @@ const titleId = $props.id();
 		<div class="flex h-6 items-center justify-between gap-3">
 			<h3 id={titleId} class="truncate text-(--text-primary) text-sm">
 				{title}
+				{#if context}
+					<span class="ml-2 text-(--text-subtle)">{context}</span>
+				{/if}
 			</h3>
 			{#if href}
 				<a

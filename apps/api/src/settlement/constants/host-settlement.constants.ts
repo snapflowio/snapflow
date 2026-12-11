@@ -91,3 +91,9 @@ export const DEADLINE_CLAIMS = {
 } as const;
 
 export const HOST_PAYOUT_CHECK_SECONDS = SECONDS_PER_MINUTE;
+
+export const HOST_DAILY_EARNINGS_QUERY = {
+	minimumDays: 1,
+	defaultDays: 30,
+	maximumDays: 90,
+} as const;

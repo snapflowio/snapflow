@@ -201,6 +201,12 @@ export const BILLING_USAGE_QUERY = {
 	maximumLimit: 100,
 } as const;
 
+export const BILLING_MONTHLY_SPEND_QUERY = {
+	minimumMonths: 1,
+	defaultMonths: 6,
+	maximumMonths: 24,
+} as const;
+
 export const SANDBOX_RESOURCE_SKU = 'sandbox';
 export const BILLING_EXPORT_FOCUS_VERSION = '1.2';
 export const DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS = 8_000;

@@ -3465,6 +3465,50 @@
         ]
       }
     },
+    "/billing/spend/monthly": {
+      "get": {
+        "operationId": "getBillingMonthlySpend",
+        "parameters": [
+          {
+            "name": "months",
+            "required": false,
+            "in": "query",
+            "description": "UTC calendar months to return, ending with the current one",
+            "schema": {
+              "default": 6,
+              "description": "UTC calendar months to return, ending with the current one",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingMonthlySpend"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the effective usage of the active organization per UTC calendar month",
+        "tags": [
+          "Billing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/billing/statements": {
       "get": {
         "operationId": "listBillingStatements",
@@ -11315,6 +11359,50 @@
         ]
       }
     },
+    "/settlement/host/earnings/daily": {
+      "get": {
+        "operationId": "getHostDailyEarnings",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "description": "UTC days to return, ending with today",
+            "schema": {
+              "default": 30,
+              "description": "UTC days to return, ending with today",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostDailyEarnings"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the host share of usage on the active organization's machines per UTC day",
+        "tags": [
+          "Settlement"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/settlement/host/payouts": {
       "get": {
         "operationId": "listHostPayouts",
@@ -17399,6 +17487,46 @@
         ],
         "additionalProperties": false
       },
+      "BillingMonthlyCost": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-09"
+          },
+          "totalMicroUsd": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "month",
+          "totalMicroUsd"
+        ],
+        "additionalProperties": false
+      },
+      "BillingMonthlySpend": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingMonthlyCost"
+            },
+            "description": "Effective usage per UTC calendar month, oldest first, ending with the current month; months without usage are zero"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "months",
+          "observedAt"
+        ],
+        "additionalProperties": false
+      },
       "BillingOverview": {
         "type": "object",
         "properties": {
@@ -22875,6 +23003,58 @@
           "ledger_credit",
           "wallet_usdc"
         ]
+      },
+      "HostDailyEarning": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-09-04"
+          },
+          "earnedMicroUsd": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "date",
+          "earnedMicroUsd"
+        ],
+        "additionalProperties": false
+      },
+      "HostDailyEarnings": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostDailyEarning"
+            },
+            "description": "The host's share of usage on the organization's machines per UTC day, oldest first, ending with today; days without usage are zero"
+          },
+          "totalMicroUsd": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "description": "Earned over the returned days, in micro-USD"
+          },
+          "previousTotalMicroUsd": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "description": "Earned over the same number of days right before them, in micro-USD"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "days",
+          "totalMicroUsd",
+          "previousTotalMicroUsd",
+          "observedAt"
+        ],
+        "additionalProperties": false
       },
       "HostEscrowBalance": {
         "type": "object",

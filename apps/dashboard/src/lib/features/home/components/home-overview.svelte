@@ -8,71 +8,56 @@
 -->
 
 <script lang="ts" module>
-const NOTHING_RUNNING = 'Nothing running';
-const VIEW_LABEL = 'View';
+const OVERVIEW_TITLE = 'Overview';
+const DEPLOY_SUMMARY_LABEL = 'Account summary';
+const DEPLOY_USAGE_LABEL = 'Usage breakdown';
+const HOST_SUMMARY_LABEL = 'Hosting summary';
+const HOST_USAGE_LABEL = 'Machine usage';
 </script>
 
 <script lang="ts">
-import Well from '#lib/components/detail/well.svelte';
-import Chip from '#lib/components/ui/chip/chip.svelte';
-import Money from '#lib/components/ui/money.svelte';
-import { formatRunway } from '#lib/features/billing/lib/billing-overview.ts';
+import WidgetRow from '#lib/components/detail/widget-row.svelte';
 import { HomeOverview } from '#lib/features/home/state/home-overview.svelte.ts';
-import { Path, resolvePath } from '#lib/routing/paths.ts';
+import BalanceWidget from './cells/balance-widget.svelte';
+import EarningsWidget from './cells/earnings-widget.svelte';
+import MachineUtilizationWidget from './cells/machine-utilization-widget.svelte';
+import MachinesOnlineWidget from './cells/machines-online-widget.svelte';
+import MonthlySpendWidget from './cells/monthly-spend-widget.svelte';
+import PayoutWidget from './cells/payout-widget.svelte';
+import QuotaUsageWidget from './cells/quota-usage-widget.svelte';
+import RunningSandboxesWidget from './cells/running-sandboxes-widget.svelte';
+import SpendThisMonthWidget from './cells/spend-this-month-widget.svelte';
+import TopSandboxesWidget from './cells/top-sandboxes-widget.svelte';
 
 const overview = new HomeOverview();
-const account = $derived(overview.account.data);
-const runway = $derived(
-	account && BigInt(account.burnMicroUsdPerHour) > 0n
-		? formatRunway(account.runwaySeconds)
-		: null
-);
 const titleId = $props.id();
 </script>
 
-{#snippet viewLink(path: Path)}
-	<Chip variant="secondary" size="compact" href={resolvePath(path)}>
-		{VIEW_LABEL}
-	</Chip>
-{/snippet}
-
-<section aria-labelledby={titleId} class="flex flex-col gap-3">
-	<h2 id={titleId} class="heading-xxs">Overview</h2>
-	<div class="@container/wells">
-		<div class="grid gap-4 @min-[44rem]/wells:grid-cols-3">
-			{#if overview.canReadBilling}
-				<Well title="Available balance" loading={!account}>
-					{#snippet actions()}
-						{@render viewLink(Path.BILLING)}
-					{/snippet}
-					{#if account}
-						<Money size="heading-s" microUsd={account.availableMicroUsd} />
-					{/if}
-					{#snippet footer()}
-						<p>{runway ? `≈ ${runway} left` : NOTHING_RUNNING}</p>
-					{/snippet}
-				</Well>
-			{/if}
-			<Well
-				title="Running sandboxes"
-				loading={overview.runningLabel === undefined}
-			>
-				{#snippet actions()}
-					{@render viewLink(Path.SANDBOXES)}
-				{/snippet}
-				<p class="heading-s tabular-nums">{overview.runningLabel}</p>
-			</Well>
-			{#if overview.hosting}
-				<Well
-					title="Machines online"
-					loading={overview.machinesLabel === undefined}
-				>
-					{#snippet actions()}
-						{@render viewLink(Path.MACHINES)}
-					{/snippet}
-					<p class="heading-s tabular-nums">{overview.machinesLabel}</p>
-				</Well>
-			{/if}
-		</div>
+<section aria-labelledby={titleId} class="flex min-w-0 flex-col gap-3">
+	<h2 id={titleId} class="heading-xxs">{OVERVIEW_TITLE}</h2>
+	<div class="flex min-w-0 flex-col gap-y-10">
+		{#if overview.hosting}
+			<WidgetRow label={HOST_SUMMARY_LABEL}>
+				<EarningsWidget allowed={overview.canReadPayouts} />
+				<MachinesOnlineWidget allowed={overview.canReadMachines} />
+				<PayoutWidget allowed={overview.canReadPayouts} />
+			</WidgetRow>
+			<WidgetRow label={HOST_USAGE_LABEL}>
+				<MachineUtilizationWidget allowed={overview.canReadMachines} />
+				<BalanceWidget allowed={overview.canReadBilling} />
+				<RunningSandboxesWidget />
+			</WidgetRow>
+		{:else}
+			<WidgetRow label={DEPLOY_SUMMARY_LABEL}>
+				<BalanceWidget allowed={overview.canReadBilling} />
+				<RunningSandboxesWidget />
+				<SpendThisMonthWidget allowed={overview.canReadBilling} />
+			</WidgetRow>
+			<WidgetRow label={DEPLOY_USAGE_LABEL}>
+				<TopSandboxesWidget allowed={overview.canReadBilling} />
+				<QuotaUsageWidget />
+				<MonthlySpendWidget allowed={overview.canReadBilling} />
+			</WidgetRow>
+		{/if}
 	</div>
 </section>

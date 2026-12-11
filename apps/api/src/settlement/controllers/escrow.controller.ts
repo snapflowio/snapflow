@@ -47,6 +47,12 @@ import {
 	escrowPendingChangesSchema,
 } from '../dto/escrow-pending.dto';
 import {
+	type HostDailyEarningsDto,
+	type HostDailyEarningsQueryDto,
+	hostDailyEarningsQuerySchema,
+	hostDailyEarningsSchema,
+} from '../dto/host-daily-earnings.dto';
+import {
 	type HostEscrowBalanceDto,
 	hostEscrowBalanceSchema,
 } from '../dto/host-earnings.dto';
@@ -60,6 +66,7 @@ import { AutoTopUpService } from '../services/auto-top-up/auto-top-up.service';
 import { EscrowAccountService } from '../services/escrow/escrow-account.service';
 import { EscrowPendingService } from '../services/escrow/escrow-pending.service';
 import { HostEarningsService } from '../services/payouts/host-earnings.service';
+import { HostEarningsHistoryService } from '../services/payouts/host-earnings-history.service';
 import { HostPayoutHistoryService } from '../services/payouts/host-payout-history.service';
 import { SettlementPartyAccessService } from '../services/settlement-party-access.service';
 
@@ -72,7 +79,8 @@ export class EscrowController {
 		private readonly partyAccess: SettlementPartyAccessService,
 		private readonly autoTopUps: AutoTopUpService,
 		private readonly pendingChanges: EscrowPendingService,
-		private readonly payoutHistory: HostPayoutHistoryService
+		private readonly payoutHistory: HostPayoutHistoryService,
+		private readonly earningsHistory: HostEarningsHistoryService
 	) {}
 
 	@Get('escrow/auto-top-up')
@@ -171,6 +179,25 @@ export class EscrowController {
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
 	): Promise<HostEscrowBalanceDto> {
 		return this.hostEarnings.forOrganization(authContext.organizationId);
+	}
+
+	@Get('host/earnings/daily')
+	@ApiOperation({
+		summary:
+			"Get the host share of usage on the active organization's machines per UTC day",
+		operationId: 'getHostDailyEarnings',
+	})
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: hostDailyEarningsSchema,
+	})
+	@RequiredOrganizationPermissions({ payouts: ['read'] })
+	hostDailyEarnings(
+		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
+		@Query({ schema: hostDailyEarningsQuerySchema })
+		query: HostDailyEarningsQueryDto
+	): Promise<HostDailyEarningsDto> {
+		return this.earningsHistory.daily(authContext.organizationId, query.days);
 	}
 
 	@Get('events')

@@ -8,14 +8,24 @@
 -->
 
 <script lang="ts" module>
+import type { BarChartVariant } from './bar-chart-option.ts';
+import { CHART_COMPACT_HEIGHT_PX, CHART_HEIGHT_PX } from './chart-layout.ts';
+
 const BAR_TOKEN = 'var(--chart-primary)';
 const HIGHLIGHT_TOKEN = 'var(--chart-highlight)';
 const AXIS_TOKEN = 'var(--text-subtle)';
 const GRID_TOKEN = 'var(--chart-axis)';
+const CURSOR_TOKEN = 'var(--chart-cursor)';
+
+const VARIANT_HEIGHT_PX: Record<BarChartVariant, number> = {
+	default: CHART_HEIGHT_PX,
+	compact: CHART_COMPACT_HEIGHT_PX,
+};
 </script>
 
 <script lang="ts">
 import type { ClassValue } from 'svelte/elements';
+import { prefersReducedMotion } from 'svelte/motion';
 import {
 	type BarChartPalette,
 	type BarChartPoint,
@@ -23,7 +33,6 @@ import {
 } from './bar-chart-option.ts';
 import { readCssColor } from './chart-config.ts';
 import ChartGhostGrid from './chart-ghost-grid.svelte';
-import { CHART_HEIGHT_PX } from './chart-layout.ts';
 import EChart from './echart.svelte';
 
 interface BarChartProps {
@@ -31,6 +40,7 @@ interface BarChartProps {
 	highlightIndex?: number | null;
 	loading?: boolean;
 	label: string;
+	variant?: BarChartVariant;
 	xFormat?: (label: string, index: number) => string;
 	yFormat?: (value: number) => string;
 	valueFormat?: (value: number) => string;
@@ -43,6 +53,7 @@ let {
 	highlightIndex = null,
 	loading = false,
 	label,
+	variant = 'default',
 	xFormat,
 	yFormat,
 	valueFormat = yFormat ?? String,
@@ -59,6 +70,8 @@ const option = $derived(
 			data,
 			label,
 			palette,
+			variant,
+			animate: !prefersReducedMotion.current,
 			highlightIndex,
 			hoverIndex,
 			xFormat,
@@ -72,6 +85,7 @@ function resolvePalette(node: HTMLElement): void {
 		highlight: readCssColor(node, HIGHLIGHT_TOKEN),
 		axis: readCssColor(node, AXIS_TOKEN),
 		grid: readCssColor(node, GRID_TOKEN),
+		cursor: readCssColor(node, CURSOR_TOKEN),
 	};
 }
 
@@ -85,7 +99,7 @@ function handleHover(index: number | null): void {
 	{@attach resolvePalette}
 	aria-label={label}
 	class={['relative m-0 w-full', className]}
-	style:height={`${CHART_HEIGHT_PX}px`}
+	style:height={`${VARIANT_HEIGHT_PX[variant]}px`}
 >
 	{#if loading}
 		<ChartGhostGrid />

@@ -7,19 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MachineState, SandboxState } from '@snapflow/api-client';
-import { createQuery } from '@tanstack/svelte-query';
-import { allMachinesQueryOptions } from '#lib/api/machines/machines.ts';
-import { sandboxListQueryOptions } from '#lib/api/sandboxes/sandboxes.ts';
-import { escrowAccountQueryOptions } from '#lib/api/settlement/escrow.ts';
 import { DashboardMode } from '#lib/features/dashboard/lib/dashboard-mode.ts';
 import { getDashboardMode } from '#lib/features/dashboard/state/dashboard-mode.svelte.ts';
-import { machineOnline } from '#lib/features/machines/lib/machine-attention.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
-import { formatCount } from '#lib/utils/format.ts';
-
-const RUNNING_SANDBOX_LIMIT = 100;
-const MORE_SUFFIX = '+';
 
 export class HomeOverview {
 	readonly #permission = getOrganizationPermission();
@@ -28,40 +18,11 @@ export class HomeOverview {
 	readonly canReadBilling = $derived(
 		this.#permission.can({ billing: ['read'] })
 	);
-	readonly hosting = $derived(
-		this.#mode.current === DashboardMode.Host &&
-			this.#permission.can({ machines: ['read'] })
+	readonly canReadPayouts = $derived(
+		this.#permission.can({ payouts: ['read'] })
 	);
-
-	readonly account = createQuery(() => ({
-		...escrowAccountQueryOptions(),
-		enabled: this.canReadBilling,
-	}));
-	readonly #running = createQuery(() =>
-		sandboxListQueryOptions({
-			states: [SandboxState.Started],
-			limit: RUNNING_SANDBOX_LIMIT,
-		})
+	readonly canReadMachines = $derived(
+		this.#permission.can({ machines: ['read'] })
 	);
-	readonly #machines = createQuery(() => ({
-		...allMachinesQueryOptions(),
-		enabled: this.hosting,
-	}));
-
-	readonly runningLabel: string | undefined = $derived.by(() => {
-		const page = this.#running.data;
-		if (!page) return undefined;
-		const count = formatCount(page.items.length);
-		return page.nextCursor ? `${count}${MORE_SUFFIX}` : count;
-	});
-
-	readonly machinesLabel: string | undefined = $derived.by(() => {
-		const machines = this.#machines.data;
-		if (!machines) return undefined;
-		const fleet = machines.filter(
-			(machine) => machine.state !== MachineState.Decommissioned
-		);
-		const online = fleet.filter(machineOnline).length;
-		return `${formatCount(online)} of ${formatCount(fleet.length)}`;
-	});
+	readonly hosting = $derived(this.#mode.current === DashboardMode.Host);
 }

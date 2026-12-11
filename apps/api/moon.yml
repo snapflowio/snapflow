@@ -180,6 +180,8 @@ tasks:
       - "templates:catalog"
       - "organization-access:build"
       - "schemas:build"
+    env:
+      NODE_OPTIONS: "--max-old-space-size=4096"
     inputs:
       - "@group(production)"
     options:

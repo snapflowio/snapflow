@@ -20,7 +20,7 @@ let { label, children }: WidgetRowProps = $props();
 
 <section
 	aria-label={label}
-	class="@container/widgets overflow-hidden rounded-xl border border-border"
+	class="@container/widgets overflow-hidden rounded-2xl border border-border"
 >
 	<div
 		class="-mr-px -mb-px grid grid-cols-1 @3xl/widgets:grid-cols-3 [&>*]:border-border [&>*]:border-r [&>*]:border-b"
