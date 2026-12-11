@@ -92,7 +92,7 @@ export const TEMPLATE_RESERVED_ENV_PREFIX = 'SNAPFLOW_';
 export const TEMPLATE_EXPOSURE_NAME_PATTERN =
 	/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 
-export const TEMPLATE_MOUNT_PATH_PATTERN = /^\/(?:[A-Za-z0-9._-]+\/?)+$/;
+export const TEMPLATE_MOUNT_PATH_PATTERN = /^(?:\/[A-Za-z0-9._-]+)+\/?$/;
 
 export const TEMPLATE_RESERVED_MOUNT_PATHS = [
 	'/',
