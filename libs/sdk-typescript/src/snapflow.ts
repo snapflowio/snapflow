@@ -26,23 +26,23 @@ import {
 	SandboxState,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { BillingService } from './billing.js';
-import { BudgetService } from './budget.js';
-import { HostMachineService } from './host-machine.js';
-import { RegistryService } from './registry.js';
-import { Sandbox } from './sandbox.js';
+import { BillingService } from './billing';
+import { BudgetService } from './budget';
+import { HostMachineService } from './host-machine';
+import { RegistryService } from './registry';
+import { Sandbox } from './sandbox';
 import type {
 	ListSandboxesQuery,
 	StartSandboxOptions,
 	StopSandboxOptions,
-} from './sandbox.types.js';
-import { SecretService } from './secret.js';
-import { SettlementService } from './settlement.js';
+} from './sandbox.types';
+import { SecretService } from './secret';
+import { SettlementService } from './settlement';
 import {
 	createApiClient,
 	resolveClientConfig,
 	SDK_VERSION,
-} from './snapflow/client-config.js';
+} from './snapflow/client-config';
 import {
 	type CreateSandboxParams,
 	prepareCreateSandboxLabels,
@@ -50,31 +50,31 @@ import {
 	toCreateSandboxRequest,
 	toSandboxQuoteRequest,
 	withCreateDefaults,
-} from './snapflow/create-sandbox-request.js';
+} from './snapflow/create-sandbox-request';
 import {
 	forwardSandboxBuildLog,
 	isImageBuildState,
 	waitForImageBuild,
-} from './snapflow/image-build.js';
-import { listSandboxItems } from './snapflow/sandbox-pages.js';
+} from './snapflow/image-build';
+import { listSandboxItems } from './snapflow/sandbox-pages';
 import type {
 	CreateSandboxFromImageParams,
 	CreateSandboxFromSnapshotParams,
 	CreateSandboxOptions,
 	QuoteSandboxParams,
 	SnapflowConfig,
-} from './snapflow.types.js';
-import { SnapshotService } from './snapshot.js';
-import { TemplateService } from './template.js';
-import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http.js';
+} from './snapflow.types';
+import { SnapshotService } from './snapshot';
+import { TemplateService } from './template';
+import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
-} from './utils/idempotency.js';
-import { toResourceRequest } from './utils/resources.js';
-import { DEFAULT_SANDBOX_TIMEOUT_SECONDS, Deadline } from './utils/timeout.js';
-import { VolumeService } from './volume.js';
-import { WebhookService } from './webhook.js';
+} from './utils/idempotency';
+import { toResourceRequest } from './utils/resources';
+import { DEFAULT_SANDBOX_TIMEOUT_SECONDS, Deadline } from './utils/timeout';
+import { VolumeService } from './volume';
+import { WebhookService } from './webhook';
 
 export class Snapflow {
 	private readonly client: Client;

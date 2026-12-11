@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
 
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._~-]{16,128}$/;
 

@@ -18,8 +18,8 @@ import * as pathe from 'pathe';
 import {
 	SnapflowNotFoundError,
 	SnapflowValidationError,
-} from '../errors/snapflow-error.js';
-import { nodeBuiltin } from '../utils/import.js';
+} from '../errors/snapflow-error';
+import { nodeBuiltin } from '../utils/import';
 
 const HOME_DIRECTORY_PREFIX = '~';
 const WORKING_DIRECTORY_PREFIX = '~+';

@@ -20,7 +20,7 @@ import {
 	MAXIMUM_PAGE_LIMIT,
 	MAXIMUM_SEARCH_QUERY_LENGTH,
 	MINIMUM_PAGE_LIMIT,
-} from '../constants/query-limits.constants.js';
+} from '../constants/query-limits.constants';
 
 export function queryArray<Item extends z.ZodType>(item: Item) {
 	return z.preprocess((value) => {

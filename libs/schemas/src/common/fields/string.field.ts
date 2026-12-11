@@ -21,8 +21,8 @@ import {
 	HEX_PREFIX,
 	HTTP_PROTOCOL_PATTERN,
 	SEMVER_PATTERN,
-} from '../constants/string-patterns.constants.js';
-import { isSafeDisplayString } from '../utils/safe-display-string.util.js';
+} from '../constants/string-patterns.constants';
+import { isSafeDisplayString } from '../utils/safe-display-string.util';
 
 type HexString = `${typeof HEX_PREFIX}${string}`;
 

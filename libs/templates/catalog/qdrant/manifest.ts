@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { defineTemplate } from '../../src/define-template.js';
+import { defineTemplate } from '../../src/define-template';
 
 const HTTP_PORT = 6333;
 const GRPC_PORT = 6334;

@@ -16,8 +16,8 @@
 
 import * as pathe from 'pathe';
 import picomatch from 'picomatch/posix.js';
-import { nodeBuiltin } from '../utils/import.js';
-import { isWithinDirectory } from './local-path.js';
+import { nodeBuiltin } from '../utils/import';
+import { isWithinDirectory } from './local-path';
 
 const DOCKERIGNORE_FILE = '.dockerignore';
 const LINE_SEPARATOR = /\r?\n/;

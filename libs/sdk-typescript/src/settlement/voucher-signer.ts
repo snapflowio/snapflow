@@ -27,25 +27,25 @@ import {
 import type { Client } from '@snapflow/api-client/client';
 import { voucherTypedData } from '@snapflow/contracts/escrow';
 import { type Address, getAddress, type LocalAccount } from 'viem';
-import { SnapflowVoucherRejectedError } from '../errors/settlement-error.js';
+import { SnapflowVoucherRejectedError } from '../errors/settlement-error';
 import {
 	SnapflowError,
 	SnapflowValidationError,
-} from '../errors/snapflow-error.js';
-import { abortableDelay } from '../utils/async.js';
+} from '../errors/snapflow-error';
+import { abortableDelay } from '../utils/async';
 import {
 	MILLISECONDS_PER_HOUR,
 	MILLISECONDS_PER_MINUTE,
 	MILLISECONDS_PER_SECOND,
-} from '../utils/timeout.js';
-import { type SessionKeySource, toSessionKeyAccount } from './session-key.js';
+} from '../utils/timeout';
+import { type SessionKeySource, toSessionKeyAccount } from './session-key';
 import {
 	type ChannelFacts,
 	type SignedVoucherRecord,
 	type TrustedEscrow,
 	verifyChannel,
 	verifyPendingVoucher,
-} from './voucher-verification.js';
+} from './voucher-verification';
 
 const BACKOFF_MAXIMUM_MINUTES = 5;
 

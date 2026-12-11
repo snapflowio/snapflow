@@ -15,7 +15,7 @@
  */
 
 import * as z from 'zod';
-import { contract } from '../../common/utils/contract.util.js';
+import { contract } from '../../common/utils/contract.util';
 
 export const TEMPLATE_EXTERNAL_PROBE_KIND = {
 	ROUTE_ACTIVE: 'route-active',

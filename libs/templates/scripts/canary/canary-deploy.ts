@@ -30,12 +30,9 @@ import {
 	CANARY_SNAPSHOT_POLL_INTERVAL_MILLISECONDS,
 	IDEMPOTENCY_KEY_HEADER,
 	RETRY_AFTER_HEADER,
-} from './canary.constants.js';
-import type { CanaryContext, CanaryVersion } from './canary.types.js';
-import {
-	canaryInputValues,
-	canaryLicenceAcceptances,
-} from './canary-inputs.js';
+} from './canary.constants';
+import type { CanaryContext, CanaryVersion } from './canary.types';
+import { canaryInputValues, canaryLicenceAcceptances } from './canary-inputs';
 
 const RETRYABLE_DEPLOY_ERRORS = new Set<string>([
 	ApiErrorCode.SnapshotNotReady,

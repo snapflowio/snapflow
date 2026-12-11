@@ -22,7 +22,7 @@ import {
 	erc20Abi,
 	parseAbi,
 } from 'viem';
-import type { EscrowPublicClient } from './escrow-transaction.js';
+import type { EscrowPublicClient } from './escrow-transaction';
 
 const MISSING_EIP712_DOMAIN_ERROR = 'Eip712DomainNotFoundError';
 

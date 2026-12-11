@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { AbortOptions } from '../utils/async.js';
+import type { AbortOptions } from '../utils/async';
 
 export interface PtyCreateOptions {
 	id: string;

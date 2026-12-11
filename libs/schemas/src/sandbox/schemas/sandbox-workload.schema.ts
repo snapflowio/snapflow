@@ -15,13 +15,13 @@
  */
 
 import * as z from 'zod';
-import { contract } from '../../common/utils/contract.util.js';
-import { NETWORKING_INPUT_LIMITS } from '../../networking/constants/networking.constants.js';
+import { contract } from '../../common/utils/contract.util';
+import { NETWORKING_INPUT_LIMITS } from '../../networking/constants/networking.constants';
 import {
 	MAXIMUM_WORKLOAD_STOP_GRACE_SECONDS,
 	WORKLOAD_LIMITS,
 	WORKLOAD_STOP_SIGNALS,
-} from '../constants/workload.constants.js';
+} from '../constants/workload.constants';
 
 const MINIMUM_POSITIVE_SECONDS = 1;
 

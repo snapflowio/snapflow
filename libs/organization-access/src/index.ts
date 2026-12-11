@@ -14,8 +14,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export * from './organization-access-control.js';
-export * from './organization-context.js';
-export * from './organization-fields.js';
-export * from './organization-limits.js';
-export * from './organization-roles.js';
+export * from './organization-access-control';
+export * from './organization-context';
+export * from './organization-fields';
+export * from './organization-limits';
+export * from './organization-roles';

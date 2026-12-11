@@ -16,19 +16,19 @@
 
 import type { Readable } from 'node:stream';
 import busboy from 'busboy';
-import { SnapflowError } from '../errors/snapflow-error.js';
-import type { DownloadMetadata } from '../file-system.types.js';
+import { SnapflowError } from '../errors/snapflow-error';
+import type { DownloadMetadata } from '../file-system.types';
 import {
 	assignDownloadErrorPart,
 	CONTENT_TYPE_HEADER,
 	DOWNLOAD_ERROR_FIELD,
 	DOWNLOAD_FILE_FIELD,
 	normalizeDownloadStreamError,
-} from './download-response.js';
-import { nodeBuiltin } from './import.js';
-import { extractBoundary } from './multipart.js';
-import { MultipartHeaderObserver } from './multipart-header-observer.js';
-import { createChunkTap } from './stream-tap.js';
+} from './download-response';
+import { nodeBuiltin } from './import';
+import { extractBoundary } from './multipart';
+import { MultipartHeaderObserver } from './multipart-header-observer';
+import { createChunkTap } from './stream-tap';
 
 const BUSBOY_IMPORT_ERROR_PREFIX = '"downloadFiles" is not supported: ';
 const LOCAL_DOWNLOAD_IMPORT_ERROR_PREFIX =

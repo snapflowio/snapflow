@@ -15,7 +15,7 @@
  */
 
 import { pressHotkey, pressKey, typeText } from '@snapflow/toolbox-api-client';
-import type { ToolboxClientProvider } from '../edge-toolbox-session.js';
+import type { ToolboxClientProvider } from '../edge-toolbox-session';
 
 export class Keyboard {
 	constructor(private readonly toolbox: ToolboxClientProvider) {}

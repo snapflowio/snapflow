@@ -19,13 +19,13 @@ import {
 	codeRun,
 	executeCommand,
 } from '@snapflow/toolbox-api-client';
-import type { ToolboxAccess } from './edge-toolbox-session.js';
-import { SnapflowValidationError } from './errors/snapflow-error.js';
-import { ProcessSessions } from './process/process-sessions.js';
-import type { CodeRunParams } from './process.types.js';
-import { parseChart } from './types/charts.js';
-import type { ExecuteResponse } from './types/execute-response.js';
-import type { AbortOptions } from './utils/async.js';
+import type { ToolboxAccess } from './edge-toolbox-session';
+import { SnapflowValidationError } from './errors/snapflow-error';
+import { ProcessSessions } from './process/process-sessions';
+import type { CodeRunParams } from './process.types';
+import { parseChart } from './types/charts';
+import type { ExecuteResponse } from './types/execute-response';
+import type { AbortOptions } from './utils/async';
 
 export class Process extends ProcessSessions {
 	constructor(

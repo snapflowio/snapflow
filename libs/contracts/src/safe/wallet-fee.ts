@@ -21,13 +21,13 @@ import {
 	erc20Abi,
 	isAddressEqual,
 } from 'viem';
-import { batchedSafeCall, safeCallBatch } from './multi-send.js';
+import { batchedSafeCall, safeCallBatch } from './multi-send';
 import {
 	type BatchedCall,
 	type SafeCall,
 	SafeOperation,
 	type SafeOperationCall,
-} from './transaction.js';
+} from './transaction';
 
 export interface WalletFeePayee {
 	usdc: Address;

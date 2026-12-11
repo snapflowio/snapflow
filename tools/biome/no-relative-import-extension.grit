@@ -1,0 +1,13 @@
+language js
+
+or {
+	JsModuleSource() as $source,
+	`import($source)`
+} where {
+	$filename <: r".*\.(?:ts|tsx|mts|cts|svelte|astro)$",
+	$source <: r"^['\"]\.{1,2}/.*\.[cm]?jsx?['\"]$",
+	register_diagnostic(
+		span = $source,
+		message = "Relative TypeScript imports are extensionless: drop the JavaScript extension and let the bundler resolve the source file."
+	)
+}

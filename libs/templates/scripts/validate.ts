@@ -28,10 +28,10 @@ import {
 	readTemplateIcon,
 	templateDirectory,
 	templateImageDirectory,
-} from '../src/catalog-files.js';
-import { findTemplateIconProblems } from '../src/icon-safety.js';
-import { templateSources } from '../src/index.js';
-import { TEMPLATE_PACKAGE_LAYOUT } from '../src/templates.constants.js';
+} from '../src/catalog-files';
+import { findTemplateIconProblems } from '../src/icon-safety';
+import { templateSources } from '../src/index';
+import { TEMPLATE_PACKAGE_LAYOUT } from '../src/templates.constants';
 
 const FAILURE_EXIT_CODE = 1;
 

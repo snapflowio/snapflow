@@ -16,11 +16,6 @@ tasks:
       - "openapi-ts.config.ts"
     outputs: ["src"]
 
-  build:
-    script: "rm -rf ../../dist/libs/api-client && pnpm exec tsc -p tsconfig.json --outDir ../../dist/libs/api-client && cp package.json ../../dist/libs/api-client/package.json"
-    inputs: ["src/**/*", "package.json", "tsconfig*.json"]
-    outputs: ["/dist/libs/api-client"]
-
   typecheck:
     command: "tsc"
-    args: ["-p", "tsconfig.json", "--noEmit"]
+    args: ["-p", "tsconfig.json"]

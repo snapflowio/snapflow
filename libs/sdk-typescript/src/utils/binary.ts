@@ -14,8 +14,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { SnapflowError } from '../errors/snapflow-error.js';
-import { RUNTIME } from './runtime.js';
+import { SnapflowError } from '../errors/snapflow-error';
+import { RUNTIME } from './runtime';
 
 export function concatUint8Arrays(parts: Uint8Array[]): Uint8Array {
 	const size = parts.reduce((sum, part) => sum + part.byteLength, 0);

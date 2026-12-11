@@ -45,7 +45,7 @@ import {
 	TEXTURE_SEED_X,
 	TEXTURE_SEED_Y,
 	TEXTURE_STRENGTH,
-} from './dither-cookie.constants.js';
+} from './dither-cookie.constants';
 
 export const CookieOutcome = {
 	ACCEPT: 'accept',

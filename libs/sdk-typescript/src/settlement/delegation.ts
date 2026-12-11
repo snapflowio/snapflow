@@ -29,8 +29,8 @@ import {
 	isHex,
 	size,
 } from 'viem';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
-import type { SignerAuthorization } from './escrow-types.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
+import type { SignerAuthorization } from './escrow-types';
 
 const UNSIGNED_INTEGER_PATTERN = /^\d+$/;
 

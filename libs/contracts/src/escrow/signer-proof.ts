@@ -23,8 +23,8 @@ import {
 	recoverMessageAddress,
 	type SignableMessage,
 } from 'viem';
-import type { EscrowDomain } from './domain.js';
-import { assertEscrowSignature } from './signature.js';
+import type { EscrowDomain } from './domain';
+import { assertEscrowSignature } from './signature';
 
 export const SIGNER_PROOF_TAG = 'authorizeSignerProof';
 

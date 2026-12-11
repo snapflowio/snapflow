@@ -32,7 +32,7 @@ import {
 	CANARY_SECRET_LENGTH,
 	CANARY_TEXT_PADDING,
 	CANARY_TEXT_VALUE,
-} from './canary.constants.js';
+} from './canary.constants';
 
 const HEX_CHARACTERS_PER_BYTE = 2;
 

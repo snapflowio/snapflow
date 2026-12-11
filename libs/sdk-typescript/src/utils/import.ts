@@ -14,8 +14,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { SnapflowError } from '../errors/snapflow-error.js';
-import { RUNTIME } from './runtime.js';
+import { SnapflowError } from '../errors/snapflow-error';
+import { RUNTIME } from './runtime';
 
 type NodeBuiltinId =
 	| 'node:fs'

@@ -31,7 +31,7 @@ import {
 	REGISTRY_DIGEST_HEADER,
 	REGISTRY_MANIFEST_ACCEPT,
 	REGISTRY_REQUEST_TIMEOUT_MILLISECONDS,
-} from './images.constants.js';
+} from './images.constants';
 
 const CHALLENGE_PARAMETER_PATTERN = /(\w+)="([^"]*)"/g;
 const REPOSITORY_HOST_SEPARATOR = '/';

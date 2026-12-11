@@ -15,15 +15,15 @@
  */
 
 import { type Client, createClient } from '@snapflow/api-client/client';
-import { SdkErrorCode } from '../errors/error-catalog.js';
-import { toSnapflowError } from '../errors/error-mapping.js';
+import { SdkErrorCode } from '../errors/error-catalog';
+import { toSnapflowError } from '../errors/error-mapping';
 import {
 	SnapflowAuthenticationError,
 	SnapflowValidationError,
-} from '../errors/snapflow-error.js';
-import type { SnapflowConfig } from '../snapflow.types.js';
-import { retryingFetch } from '../utils/retrying-fetch.js';
-import { RUNTIME, Runtime, readEnvironmentVariable } from '../utils/runtime.js';
+} from '../errors/snapflow-error';
+import type { SnapflowConfig } from '../snapflow.types';
+import { retryingFetch } from '../utils/retrying-fetch';
+import { RUNTIME, Runtime, readEnvironmentVariable } from '../utils/runtime';
 
 const DEFAULT_API_URL = 'https://snapflow.io/api';
 const SDK_SOURCE_LABEL = 'sdk-typescript';

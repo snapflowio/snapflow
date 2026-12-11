@@ -15,13 +15,13 @@
  */
 
 import type WebSocket from 'isomorphic-ws';
-import { SnapflowConnectionError } from '../errors/snapflow-error.js';
+import { SnapflowConnectionError } from '../errors/snapflow-error';
 import {
 	MAX_PREFIX_LEN,
 	STDERR_PREFIX_BYTE,
 	STDOUT_PREFIX_BYTE,
-} from '../process.types.js';
-import { concatUint8Arrays } from './binary.js';
+} from '../process.types';
+import { concatUint8Arrays } from './binary';
 import {
 	closeWebSocket,
 	describeWebSocketClose,
@@ -29,7 +29,7 @@ import {
 	WEB_SOCKET_NORMAL_CLOSURE,
 	webSocketErrorMessage,
 	webSocketMessageBytes,
-} from './websocket.js';
+} from './websocket';
 
 type OutputStream = 'stdout' | 'stderr';
 

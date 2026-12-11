@@ -18,7 +18,7 @@ import {
 	CONTROL_CHARACTER_PATTERN,
 	EMBEDDED_URL_PATTERN,
 	HTML_TAG_PATTERN,
-} from '../constants/string-patterns.constants.js';
+} from '../constants/string-patterns.constants';
 
 export function isSafeDisplayString(value: string): boolean {
 	return (

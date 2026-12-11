@@ -19,7 +19,7 @@ import { defaultStatements } from 'better-auth/plugins/organization/access';
 import {
 	ORGANIZATION_PRESET_ROLE,
 	ORGANIZATION_ROLE,
-} from './organization-roles.js';
+} from './organization-roles';
 
 export const CREDENTIAL_ASSIGNABLE_STATEMENT = {
 	sandboxes: ['read', 'write', 'delete'],

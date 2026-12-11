@@ -29,8 +29,8 @@ import {
 	searchFiles,
 	setFilePermissions,
 } from '@snapflow/toolbox-api-client';
-import type { ToolboxAccess } from '../edge-toolbox-session.js';
-import type { FilePermissionsParams } from '../file-system.types.js';
+import type { ToolboxAccess } from '../edge-toolbox-session';
+import type { FilePermissionsParams } from '../file-system.types';
 
 export abstract class FileSystemOperations {
 	constructor(protected readonly toolbox: ToolboxAccess) {}

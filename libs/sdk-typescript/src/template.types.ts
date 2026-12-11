@@ -21,9 +21,9 @@ import type {
 	UpdateTemplateDeployment,
 	UpgradeTemplateDeployment,
 } from '@snapflow/api-client';
-import type { Placement } from './snapflow.types.js';
-import type { AbortOptions } from './utils/async.js';
-import type { IdempotentOperationOptions } from './utils/idempotency.js';
+import type { Placement } from './snapflow.types';
+import type { AbortOptions } from './utils/async';
+import type { IdempotentOperationOptions } from './utils/idempotency';
 
 export const TemplateDeployWaitFor = {
 	READY: 'ready',

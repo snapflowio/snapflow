@@ -18,19 +18,19 @@ import * as z from 'zod';
 import {
 	httpProtocolUrl,
 	safeDisplayString,
-} from '../../common/fields/string.field.js';
+} from '../../common/fields/string.field';
 import {
 	uniqueItems,
 	uniqueItemsBy,
-} from '../../common/refinements/unique-items.refinement.js';
-import { contract } from '../../common/utils/contract.util.js';
+} from '../../common/refinements/unique-items.refinement';
+import { contract } from '../../common/utils/contract.util';
 import {
 	TEMPLATE_LIMITS,
 	TEMPLATE_TAG_PATTERN,
-} from '../constants/template.constants.js';
-import { templateAvailabilitySchema } from '../enums/template-availability.enum.js';
-import { templateCategorySchema } from '../enums/template-category.enum.js';
-import { templateLabelSchema } from './template-fields.schema.js';
+} from '../constants/template.constants';
+import { templateAvailabilitySchema } from '../enums/template-availability.enum';
+import { templateCategorySchema } from '../enums/template-category.enum';
+import { templateLabelSchema } from './template-fields.schema';
 
 export const templateLinkSchema = contract(
 	'TemplateLink',

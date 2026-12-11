@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { defineTemplate } from '../../src/define-template.js';
+import { defineTemplate } from '../../src/define-template';
 
 const WEB_PORT = 8025;
 const SMTP_PORT = 1025;

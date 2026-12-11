@@ -24,22 +24,22 @@ import {
 	type TemplateQuote,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { toPlacementRequest } from './snapflow/create-sandbox-request.js';
+import { toPlacementRequest } from './snapflow/create-sandbox-request';
 import {
 	type DeployTemplateOptions,
 	type DeployTemplateParams,
 	type QuoteTemplateParams,
 	TemplateDeployWaitFor,
-} from './template.types.js';
+} from './template.types';
 import {
 	DEFAULT_TEMPLATE_TIMEOUT_SECONDS,
 	TemplateDeployment,
-} from './template-deployment.js';
-import { TemplateDeploymentService } from './template-deployments.js';
-import type { AbortOptions } from './utils/async.js';
-import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http.js';
-import { resolveIdempotencyKey } from './utils/idempotency.js';
-import { assertNonNegativeTimeout, Deadline } from './utils/timeout.js';
+} from './template-deployment';
+import { TemplateDeploymentService } from './template-deployments';
+import type { AbortOptions } from './utils/async';
+import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http';
+import { resolveIdempotencyKey } from './utils/idempotency';
+import { assertNonNegativeTimeout, Deadline } from './utils/timeout';
 
 export class TemplateService {
 	public readonly deployments: TemplateDeploymentService;

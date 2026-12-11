@@ -15,7 +15,7 @@
  */
 
 import type { PostHog } from 'posthog-js/dist/module.no-external.js';
-import type { ConsentState } from './consent-store.js';
+import type { ConsentState } from './consent-store';
 
 const POSTHOG_STORAGE_PREFIX = 'ph_';
 const AUTOCAPTURE_IGNORED_ATTRIBUTES = [

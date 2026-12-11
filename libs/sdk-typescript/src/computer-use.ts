@@ -31,17 +31,17 @@ import {
 	startComputerUse,
 	stopComputerUse,
 } from '@snapflow/toolbox-api-client';
-import { Accessibility } from './computer-use/accessibility.js';
-import { Display } from './computer-use/display.js';
-import { Keyboard } from './computer-use/keyboard.js';
-import { Mouse } from './computer-use/mouse.js';
-import { Screenshot } from './computer-use/screenshot.js';
+import { Accessibility } from './computer-use/accessibility';
+import { Display } from './computer-use/display';
+import { Keyboard } from './computer-use/keyboard';
+import { Mouse } from './computer-use/mouse';
+import { Screenshot } from './computer-use/screenshot';
 import type {
 	DesktopLink,
 	DesktopLinkOptions,
 	DesktopLinkProvider,
-} from './desktop-link.js';
-import type { ToolboxClientProvider } from './edge-toolbox-session.js';
+} from './desktop-link';
+import type { ToolboxClientProvider } from './edge-toolbox-session';
 
 export class ComputerUse {
 	public readonly mouse: Mouse;

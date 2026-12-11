@@ -29,18 +29,18 @@ import {
 	edgeFetch,
 	isProtectedAccessRequired,
 	retryEdgeRequest,
-} from './edge-access-session.js';
-import { toSnapflowError } from './errors/error-mapping.js';
+} from './edge-access-session';
+import { toSnapflowError } from './errors/error-mapping';
 import {
 	SnapflowConnectionError,
 	SnapflowError,
-} from './errors/snapflow-error.js';
-import { raceAbort } from './utils/async.js';
+} from './errors/snapflow-error';
+import { raceAbort } from './utils/async';
 import {
 	closeWebSocket,
 	createSandboxWebSocket,
 	createSandboxWebSocketUrl,
-} from './utils/websocket.js';
+} from './utils/websocket';
 
 const TOOLBOX_READINESS_PATH = '/version';
 const TOOLBOX_WEB_SOCKET_OPEN_ATTEMPTS = 2;

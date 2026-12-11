@@ -14,13 +14,13 @@ tasks:
     outputs: ["src/generated"]
 
   build:
-    script: "rm -rf ../../dist/libs/contracts && pnpm exec tsc -p tsconfig.json --outDir ../../dist/libs/contracts && cp package.json ../../dist/libs/contracts/"
-    inputs: ["src/**/*", "package.json", "tsconfig*.json"]
+    script: "pnpm exec tsdown && cp package.json ../../dist/libs/contracts/"
+    inputs: ["src/**/*", "package.json", "tsconfig*.json", "tsdown.config.ts"]
     outputs: ["/dist/libs/contracts"]
 
   typecheck:
     command: "tsc"
-    args: ["-p", "tsconfig.json", "--noEmit"]
+    args: ["-p", "tsconfig.json"]
 
   test:
     command: "vitest"

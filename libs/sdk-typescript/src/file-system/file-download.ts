@@ -16,27 +16,24 @@
 
 import { downloadFiles as requestFileDownloads } from '@snapflow/toolbox-api-client';
 import * as pathe from 'pathe';
-import type { ToolboxAccess } from '../edge-toolbox-session.js';
-import {
-	createSnapflowError,
-	SnapflowError,
-} from '../errors/snapflow-error.js';
+import type { ToolboxAccess } from '../edge-toolbox-session';
+import { createSnapflowError, SnapflowError } from '../errors/snapflow-error';
 import type {
 	DownloadMetadata,
 	FileDownloadErrorDetails,
 	FileDownloadRequest,
 	FileDownloadResponse,
-} from '../file-system.types.js';
-import { processDownloadFilesResponseWithBusboy } from '../utils/busboy-download.js';
+} from '../file-system.types';
+import { processDownloadFilesResponseWithBusboy } from '../utils/busboy-download';
 import {
 	CONTENT_TYPE_HEADER,
 	processDownloadFilesResponseWithBuffered,
-} from '../utils/download-response.js';
-import { requestSignal } from '../utils/http.js';
-import { nodeBuiltin } from '../utils/import.js';
-import { RUNTIME, Runtime } from '../utils/runtime.js';
-import { tapWebStream } from '../utils/stream-tap.js';
-import { fileTransferStallGuard, stalledOr } from '../utils/timeout.js';
+} from '../utils/download-response';
+import { requestSignal } from '../utils/http';
+import { nodeBuiltin } from '../utils/import';
+import { RUNTIME, Runtime } from '../utils/runtime';
+import { tapWebStream } from '../utils/stream-tap';
+import { fileTransferStallGuard, stalledOr } from '../utils/timeout';
 
 const MISSING_FILE_DATA_ERROR = 'No data received for this file';
 

@@ -25,7 +25,7 @@ import {
 	listBillingReceipts,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import type { ResponseBody } from './utils/http.js';
+import type { ResponseBody } from './utils/http';
 
 export type BillingReceiptSummary =
 	ResponseBody<ListBillingReceiptsResponses>[number];

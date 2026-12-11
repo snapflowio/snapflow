@@ -15,7 +15,7 @@
  */
 
 import * as z from 'zod';
-import { pageLimit } from '../fields/query.field.js';
+import { pageLimit } from '../fields/query.field';
 
 export const cursorPageQueryShape = {
 	cursor: z

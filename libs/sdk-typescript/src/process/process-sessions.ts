@@ -31,11 +31,11 @@ import {
 	sendInput,
 	sessionExecuteCommand,
 } from '@snapflow/toolbox-api-client';
-import { withToolboxWebSocket } from '../edge-toolbox-session.js';
-import type { AbortOptions } from '../utils/async.js';
-import { requestSignal } from '../utils/http.js';
-import { stdDemuxStream } from '../utils/stream.js';
-import { PtySessions } from './pty-sessions.js';
+import { withToolboxWebSocket } from '../edge-toolbox-session';
+import type { AbortOptions } from '../utils/async';
+import { requestSignal } from '../utils/http';
+import { stdDemuxStream } from '../utils/stream';
+import { PtySessions } from './pty-sessions';
 
 const ENTRYPOINT_LOGS_FOLLOW_PATH =
 	'/process/session/entrypoint/logs?follow=true';

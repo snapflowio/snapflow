@@ -19,7 +19,7 @@ import type {
 	ContractFunctionName,
 	ContractFunctionReturnType,
 } from 'viem';
-import type { snapflowEscrowAbi } from '../generated/snapflow-escrow.abi.js';
+import type { snapflowEscrowAbi } from '../generated/snapflow-escrow.abi';
 
 type EscrowAbi = typeof snapflowEscrowAbi;
 

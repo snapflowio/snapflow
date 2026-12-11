@@ -119,44 +119,44 @@ export type {
 	BillingReceipt,
 	BillingReceiptSummary,
 	SandboxBillingSummary,
-} from './billing.js';
-export { BillingService } from './billing.js';
-export { BudgetService } from './budget.js';
-export { CodeInterpreter } from './code-interpreter.js';
+} from './billing';
+export { BillingService } from './billing';
+export { BudgetService } from './budget';
+export { CodeInterpreter } from './code-interpreter';
+export { ComputerUse } from './computer-use';
 export type {
 	AccessibilityFindOptions,
 	AccessibilityTreeOptions,
-} from './computer-use/accessibility.js';
-export { Accessibility } from './computer-use/accessibility.js';
-export { Display } from './computer-use/display.js';
-export { Keyboard } from './computer-use/keyboard.js';
-export { Mouse } from './computer-use/mouse.js';
+} from './computer-use/accessibility';
+export { Accessibility } from './computer-use/accessibility';
+export { Display } from './computer-use/display';
+export { Keyboard } from './computer-use/keyboard';
+export { Mouse } from './computer-use/mouse';
 export type {
 	ScreenshotOptions,
 	ScreenshotRegion,
-} from './computer-use/screenshot.js';
-export { Screenshot } from './computer-use/screenshot.js';
-export { ComputerUse } from './computer-use.js';
-export type { DesktopLink, DesktopLinkOptions } from './desktop-link.js';
-export type { SnapflowErrorCode } from './errors/error-catalog.js';
-export { SdkErrorCode } from './errors/error-catalog.js';
+} from './computer-use/screenshot';
+export { Screenshot } from './computer-use/screenshot';
+export type { DesktopLink, DesktopLinkOptions } from './desktop-link';
+export type { SnapflowErrorCode } from './errors/error-catalog';
+export { SdkErrorCode } from './errors/error-catalog';
 export {
 	SnapflowMachineUnavailableError,
 	SnapflowPriceAboveMaximumError,
 	SnapflowPriceChangedError,
-} from './errors/sandbox-placement-error.js';
+} from './errors/sandbox-placement-error';
 export {
 	EscrowTransactionOutcome,
 	SnapflowEscrowError,
 	SnapflowVoucherRejectedError,
 	VoucherRejectionReason,
-} from './errors/settlement-error.js';
+} from './errors/settlement-error';
 export type {
 	ResponseHeaders,
 	SnapflowAbortError,
 	SnapflowErrorOptions,
 	SnapflowRequestError,
-} from './errors/snapflow-error.js';
+} from './errors/snapflow-error';
 export {
 	isAbortError,
 	SnapflowAuthenticationError,
@@ -169,12 +169,12 @@ export {
 	SnapflowSandboxTimeoutError,
 	SnapflowTimeoutError,
 	SnapflowValidationError,
-} from './errors/snapflow-error.js';
+} from './errors/snapflow-error';
 export {
 	SnapflowWalletCancelledError,
 	SnapflowWalletError,
-} from './errors/wallet-error.js';
-export { FileSystem } from './file-system.js';
+} from './errors/wallet-error';
+export { FileSystem } from './file-system';
 export type {
 	DownloadMetadata,
 	DownloadProgress,
@@ -187,43 +187,48 @@ export type {
 	UploadProgress,
 	UploadSource,
 	UploadStreamOptions,
-} from './file-system.types.js';
-export type { GitCommitResponse, GitHistoryPage } from './git.js';
-export { Git } from './git.js';
-export type { HostMachine } from './host-machine.js';
-export { HostMachineService } from './host-machine.js';
-export { Image } from './image.js';
+} from './file-system.types';
+export type { GitCommitResponse, GitHistoryPage } from './git';
+export { Git } from './git';
+export type { HostMachine } from './host-machine';
+export { HostMachineService } from './host-machine';
+export { Image } from './image';
 export type {
 	Context as ImageContext,
 	PipInstallOptions,
 	PyprojectOptions,
-} from './image.types.js';
-export type { Position as LspPosition } from './lsp-server.js';
-export { LspLanguageId, LspServer } from './lsp-server.js';
-export { Ports } from './ports.js';
-export { Process } from './process.js';
-export * from './process.types.js';
-export * from './pty-handle.js';
-export type { DockerRegistry } from './registry.js';
-export { RegistryService } from './registry.js';
+} from './image.types';
+export type { Position as LspPosition } from './lsp-server';
+export { LspLanguageId, LspServer } from './lsp-server';
+export { Ports } from './ports';
+export { Process } from './process';
+export * from './process.types';
+export * from './pty-handle';
+export type { DockerRegistry } from './registry';
+export { RegistryService } from './registry';
+export { Sandbox } from './sandbox';
 export type {
 	CreateExposureParams,
 	ExposurePolicy,
 	UpdateExposureParams,
-} from './sandbox/sandbox-exposures.js';
-export { SandboxExposures } from './sandbox/sandbox-exposures.js';
-export type { SandboxSecretBindingSet } from './sandbox/sandbox-secret-bindings.js';
-export { SandboxSecretBindings } from './sandbox/sandbox-secret-bindings.js';
-export { Sandbox } from './sandbox.js';
+} from './sandbox/sandbox-exposures';
+export { SandboxExposures } from './sandbox/sandbox-exposures';
+export type { SandboxSecretBindingSet } from './sandbox/sandbox-secret-bindings';
+export { SandboxSecretBindings } from './sandbox/sandbox-secret-bindings';
 export type {
 	ListSandboxesQuery,
 	StartSandboxOptions,
 	StopSandboxOptions,
-} from './sandbox.types.js';
-export type { SecretVersion, SecretVersionPage } from './secret.js';
-export { SecretService } from './secret.js';
-export type { SignedDepositAuthorization } from './settlement/deposit-authorization.js';
-export { DEPOSIT_AUTHORIZATION_LIFETIME_SECONDS } from './settlement/deposit-authorization.js';
+} from './sandbox.types';
+export type { SecretVersion, SecretVersionPage } from './secret';
+export { SecretService } from './secret';
+export type {
+	DelegatedPaymentsSetup,
+	PaymentChannelQuery,
+} from './settlement';
+export { SettlementService } from './settlement';
+export type { SignedDepositAuthorization } from './settlement/deposit-authorization';
+export { DEPOSIT_AUTHORIZATION_LIFETIME_SECONDS } from './settlement/deposit-authorization';
 export type {
 	AutoTopUpFrequency,
 	AutoTopUpSetup,
@@ -233,9 +238,9 @@ export type {
 	EscrowContracts,
 	EscrowOptions,
 	EscrowSetup,
-} from './settlement/escrow.js';
-export { autoTopUpInterval, Escrow } from './settlement/escrow.js';
-export { PERMIT_LIFETIME_SECONDS } from './settlement/escrow-permit.js';
+} from './settlement/escrow';
+export { autoTopUpInterval, Escrow } from './settlement/escrow';
+export { PERMIT_LIFETIME_SECONDS } from './settlement/escrow-permit';
 export type {
 	EscrowClients,
 	EscrowExecutor,
@@ -243,39 +248,34 @@ export type {
 	EscrowPublicClient,
 	EscrowStep,
 	EscrowWalletClient,
-} from './settlement/escrow-transaction.js';
-export { walletExecutor } from './settlement/escrow-transaction.js';
+} from './settlement/escrow-transaction';
+export { walletExecutor } from './settlement/escrow-transaction';
 export type {
 	AutoTopUpState,
 	EscrowAutoTopUpLimits,
 	SignerAuthorization,
 	SignerLimitRaise,
-} from './settlement/escrow-types.js';
+} from './settlement/escrow-types';
 export type {
 	GeneratedSessionKey,
 	SessionKeySource,
-} from './settlement/session-key.js';
+} from './settlement/session-key';
 export {
 	generateSessionKey,
 	SIGNER_PROOF_LIFETIME_SECONDS,
 	sessionKeyAuthorization,
 	toSessionKeyAccount,
-} from './settlement/session-key.js';
-export type { VoucherSignerOptions } from './settlement/voucher-signer.js';
+} from './settlement/session-key';
+export type { VoucherSignerOptions } from './settlement/voucher-signer';
 export {
 	CHANNEL_RETENTION_MILLISECONDS,
 	DEFAULT_VOUCHER_POLL_INTERVAL_MILLISECONDS,
 	VoucherSigner,
-} from './settlement/voucher-signer.js';
-export { VOUCHER_CLOCK_SKEW_SECONDS } from './settlement/voucher-verification.js';
-export type {
-	DelegatedPaymentsSetup,
-	PaymentChannelQuery,
-} from './settlement.js';
-export { SettlementService } from './settlement.js';
-export type { CreateSandboxParams } from './snapflow/create-sandbox-request.js';
-export { DEFAULT_SANDBOX_MODE } from './snapflow/create-sandbox-request.js';
-export { Snapflow } from './snapflow.js';
+} from './settlement/voucher-signer';
+export { VOUCHER_CLOCK_SKEW_SECONDS } from './settlement/voucher-verification';
+export { Snapflow } from './snapflow';
+export type { CreateSandboxParams } from './snapflow/create-sandbox-request';
+export { DEFAULT_SANDBOX_MODE } from './snapflow/create-sandbox-request';
 export type {
 	CountryCode,
 	CreateSandboxBaseParams,
@@ -292,16 +292,16 @@ export type {
 	SnapshotBuildResources,
 	SnapshotResources,
 	VolumeMount,
-} from './snapflow.types.js';
-export { CodeLanguage } from './snapflow.types.js';
+} from './snapflow.types';
+export { CodeLanguage } from './snapflow.types';
 export type {
 	CreateSnapshotOptions,
 	CreateSnapshotParams,
 	Snapshot,
 	SnapshotPage,
-} from './snapshot.js';
-export { SnapshotService } from './snapshot.js';
-export { TemplateService } from './template.js';
+} from './snapshot';
+export { SnapshotService } from './snapshot';
+export { TemplateService } from './template';
 export type {
 	DeleteTemplateDeploymentOptions,
 	DeployTemplateOptions,
@@ -311,15 +311,15 @@ export type {
 	TemplateWaitOptions,
 	UpdateTemplateDeploymentParams,
 	UpgradeTemplateDeploymentParams,
-} from './template.types.js';
-export { TemplateDeployWaitFor } from './template.types.js';
+} from './template.types';
+export { TemplateDeployWaitFor } from './template.types';
 export {
 	DEFAULT_TEMPLATE_TIMEOUT_SECONDS,
 	TemplateDeployment,
-} from './template-deployment.js';
-export type { TemplateDeploymentFailureDetails } from './template-deployment-error.js';
-export { SnapflowTemplateDeploymentError } from './template-deployment-error.js';
-export { TemplateDeploymentService } from './template-deployments.js';
+} from './template-deployment';
+export type { TemplateDeploymentFailureDetails } from './template-deployment-error';
+export { SnapflowTemplateDeploymentError } from './template-deployment-error';
+export { TemplateDeploymentService } from './template-deployments';
 export type {
 	BarChart,
 	BarData,
@@ -335,58 +335,58 @@ export type {
 	PointChart,
 	PointData,
 	ScatterChart,
-} from './types/charts.js';
-export { ChartType } from './types/charts.js';
+} from './types/charts';
+export { ChartType } from './types/charts';
 export type {
 	ExecutionError,
 	ExecutionResult,
 	OutputMessage,
 	RunCodeOptions,
-} from './types/code-interpreter.js';
-export type { ExecuteResponse } from './types/execute-response.js';
-export * from './types/pty.js';
-export type { AbortOptions } from './utils/async.js';
-export type { IdempotentOperationOptions } from './utils/idempotency.js';
-export { createRetryingFetch } from './utils/retrying-fetch.js';
-export { DEFAULT_SANDBOX_TIMEOUT_SECONDS } from './utils/timeout.js';
-export type { Volume, VolumePage } from './volume.js';
-export { VolumeService } from './volume.js';
+} from './types/code-interpreter';
+export type { ExecuteResponse } from './types/execute-response';
+export * from './types/pty';
+export type { AbortOptions } from './utils/async';
+export type { IdempotentOperationOptions } from './utils/idempotency';
+export { createRetryingFetch } from './utils/retrying-fetch';
+export { DEFAULT_SANDBOX_TIMEOUT_SECONDS } from './utils/timeout';
+export type { Volume, VolumePage } from './volume';
+export { VolumeService } from './volume';
 export type {
 	BrowserPasskeySignerOptions,
 	PasskeyAssertion,
 	PasskeyRequestOptions,
 	PasskeySignature,
 	PasskeySigner,
-} from './wallet/passkey-signer.js';
+} from './wallet/passkey-signer';
 export {
 	browserPasskeySigner,
 	passkeySignature,
 	signWithPasskey,
 	webAuthnAssertionOf,
-} from './wallet/passkey-signer.js';
-export type { SiweSigner } from './wallet/payment-wallet-service.js';
+} from './wallet/passkey-signer';
+export type { SiweSigner } from './wallet/payment-wallet-service';
 export {
 	PaymentWalletService,
 	siweLinkMessage,
-} from './wallet/payment-wallet-service.js';
-export type { RecoveryPhrase } from './wallet/recovery-phrase.js';
+} from './wallet/payment-wallet-service';
+export type { RecoveryPhrase } from './wallet/recovery-phrase';
 export {
 	generateRecoveryPhrase,
 	RECOVERY_PHRASE_WORDS,
 	recoveryPhraseAccount,
-} from './wallet/recovery-phrase.js';
+} from './wallet/recovery-phrase';
 export type {
 	SafeExecutorOptions,
 	SafeRelay,
-} from './wallet/safe-executor.js';
-export { safeExecutor } from './wallet/safe-executor.js';
+} from './wallet/safe-executor';
+export { safeExecutor } from './wallet/safe-executor';
 export type {
 	ContractCall,
 	SafeTarget,
 	VerifiedWalletTransaction,
 	WalletFeeLimits,
-} from './wallet/wallet-call.js';
-export { safeCallOf, usdcTransfer } from './wallet/wallet-call.js';
+} from './wallet/wallet-call';
+export { safeCallOf, usdcTransfer } from './wallet/wallet-call';
 export type {
 	EscrowExecutorOptions,
 	PreparedRecoveryOwner,
@@ -396,10 +396,10 @@ export type {
 	WalletFeeConfirmation,
 	WalletSubmitOptions,
 	WalletTransactionWaitOptions,
-} from './wallet/wallet-service.js';
+} from './wallet/wallet-service';
 export {
 	DEFAULT_WALLET_POLL_INTERVAL_MILLISECONDS,
 	WalletService,
-} from './wallet/wallet-service.js';
-export type { WebhookEndpoint } from './webhook.js';
-export { WebhookService } from './webhook.js';
+} from './wallet/wallet-service';
+export type { WebhookEndpoint } from './webhook';
+export { WebhookService } from './webhook';

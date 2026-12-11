@@ -25,7 +25,7 @@ import {
 	moveMouse,
 	scroll,
 } from '@snapflow/toolbox-api-client';
-import type { ToolboxClientProvider } from '../edge-toolbox-session.js';
+import type { ToolboxClientProvider } from '../edge-toolbox-session';
 
 const DEFAULT_MOUSE_BUTTON = 'left';
 

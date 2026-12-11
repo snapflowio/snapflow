@@ -19,18 +19,18 @@ import { fileURLToPath } from 'node:url';
 import { type Address, getAddress, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { describe, expect, it } from 'vitest';
-import { type DepositAuthorization, depositNonceOf } from './deposit.js';
+import { type DepositAuthorization, depositNonceOf } from './deposit';
 import {
 	ESCROW_DOMAIN_NAME,
 	ESCROW_DOMAIN_VERSION,
 	escrowDomain,
-} from './domain.js';
+} from './domain';
 import {
 	type HostWithdrawal,
 	hashHostWithdrawal,
 	hostWithdrawalTypedData,
 	recoverHostWithdrawalSigner,
-} from './host-withdrawal.js';
+} from './host-withdrawal';
 import {
 	BATCH_ITEM_GAS,
 	BATCH_ITEM_GAS_REQUIRED,
@@ -52,27 +52,27 @@ import {
 	MIN_WITHDRAWAL_DELAY,
 	RELAYER_SETTLE_WINDOW,
 	SIGNER_BURST_HOURS,
-} from './limits.js';
+} from './limits';
 import {
 	hashPayoutAddress,
 	type PayoutAddress,
 	payoutAddressTypedData,
 	recoverPayoutAddressSigner,
-} from './payout-address.js';
-import { platformFeeBetween } from './platform-fee.js';
-import { InvalidEscrowSignatureError } from './signature.js';
+} from './payout-address';
+import { platformFeeBetween } from './platform-fee';
+import { InvalidEscrowSignatureError } from './signature';
 import {
 	hashSignerProof,
 	recoverSignerProofSigner,
 	signerProofMessage,
-} from './signer-proof.js';
+} from './signer-proof';
 import {
 	channelIdOf,
 	hashVoucher,
 	recoverVoucherSigner,
 	type Voucher,
 	voucherTypedData,
-} from './voucher.js';
+} from './voucher';
 
 const VECTORS_PATH = '../../../../apps/contracts/test/vectors/vouchers.json';
 

@@ -15,17 +15,17 @@
  */
 
 import type * as z from 'zod';
-import { TEMPLATE_RESERVED_ENV_PREFIX } from '../constants/template.constants.js';
-import { isReservedTemplateEnvName } from '../schemas/template-fields.schema.js';
-import type { TemplateManifestFields } from '../schemas/template-manifest-fields.schema.js';
-import { normalizeMountPath } from '../schemas/template-volume.schema.js';
-import { checkTemplateExposures } from './check-template-exposures.util.js';
-import { checkTemplateInputs } from './check-template-inputs.util.js';
-import { checkTemplateValueSources } from './check-template-value-sources.util.js';
+import { TEMPLATE_RESERVED_ENV_PREFIX } from '../constants/template.constants';
+import { isReservedTemplateEnvName } from '../schemas/template-fields.schema';
+import type { TemplateManifestFields } from '../schemas/template-manifest-fields.schema';
+import { normalizeMountPath } from '../schemas/template-volume.schema';
+import { checkTemplateExposures } from './check-template-exposures.util';
+import { checkTemplateInputs } from './check-template-inputs.util';
+import { checkTemplateValueSources } from './check-template-value-sources.util';
 import {
 	reportDuplicates,
 	type TemplateIssueReporter,
-} from './template-issue.util.js';
+} from './template-issue.util';
 
 const PATH_SEPARATOR = '/';
 

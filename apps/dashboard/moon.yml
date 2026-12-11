@@ -25,11 +25,6 @@ tasks:
     command: "vite"
     args:
       - "dev"
-    deps:
-      - "api-client:build"
-      - "contracts-ts:build"
-      - "organization-access:build"
-      - "schemas:build"
     preset: "server"
     inputs:
       - "@group(production)"
@@ -38,11 +33,6 @@ tasks:
     command: "vite"
     args:
       - "build"
-    deps:
-      - "api-client:build"
-      - "contracts-ts:build"
-      - "organization-access:build"
-      - "schemas:build"
     env:
       NODE_ENV: "production"
     inputs:
@@ -52,10 +42,5 @@ tasks:
 
   typecheck:
     script: "svelte-kit sync && svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings && tsc -p tsconfig.node.json --noEmit"
-    deps:
-      - "api-client:build"
-      - "contracts-ts:build"
-      - "organization-access:build"
-      - "schemas:build"
     inputs:
       - "@group(production)"

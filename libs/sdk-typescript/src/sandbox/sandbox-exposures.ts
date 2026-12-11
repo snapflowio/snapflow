@@ -27,11 +27,11 @@ import {
 	updateSandboxExposure,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { IDEMPOTENCY_KEY_HEADER } from '../utils/http.js';
+import { IDEMPOTENCY_KEY_HEADER } from '../utils/http';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
-} from '../utils/idempotency.js';
+} from '../utils/idempotency';
 
 export type ExposurePolicy = CreateExposure['policy'];
 

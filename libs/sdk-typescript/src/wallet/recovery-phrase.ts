@@ -22,7 +22,7 @@ import {
 	type HDAccount,
 	mnemonicToAccount,
 } from 'viem/accounts';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
 
 const ENTROPY_BITS = 128;
 const ENTROPY_BITS_PER_CHECKSUM_BIT = 32;

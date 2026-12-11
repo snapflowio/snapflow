@@ -38,21 +38,21 @@ import { getAddress, type Hash, isAddressEqual, isHash } from 'viem';
 import {
 	EscrowTransactionOutcome,
 	SnapflowEscrowError,
-} from '../errors/settlement-error.js';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
+} from '../errors/settlement-error';
+import { SnapflowValidationError } from '../errors/snapflow-error';
 import {
 	SnapflowWalletCancelledError,
 	SnapflowWalletError,
-} from '../errors/wallet-error.js';
+} from '../errors/wallet-error';
 import type {
 	EscrowExecutor,
 	EscrowPublicClient,
-} from '../settlement/escrow-transaction.js';
-import { abortableDelay } from '../utils/async.js';
-import { type PasskeySigner, signWithPasskey } from './passkey-signer.js';
-import { type SiweSigner, siweProof } from './payment-wallet-service.js';
-import { recoveryOwnerCall } from './recovery-owner.js';
-import { safeExecutor } from './safe-executor.js';
+} from '../settlement/escrow-transaction';
+import { abortableDelay } from '../utils/async';
+import { type PasskeySigner, signWithPasskey } from './passkey-signer';
+import { type SiweSigner, siweProof } from './payment-wallet-service';
+import { recoveryOwnerCall } from './recovery-owner';
+import { safeExecutor } from './safe-executor';
 import {
 	assertPreparedFor,
 	type ContractCall,
@@ -61,7 +61,7 @@ import {
 	type VerifiedWalletTransaction,
 	verifiedWalletTransaction,
 	type WalletFeeLimits,
-} from './wallet-call.js';
+} from './wallet-call';
 
 export const DEFAULT_WALLET_POLL_INTERVAL_MILLISECONDS = 2_000;
 

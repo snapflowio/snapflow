@@ -14,14 +14,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { isRecord, optionalString } from '../utils/record.js';
-import { createSandboxPlacementError } from './sandbox-placement-error.js';
+import { isRecord, optionalString } from '../utils/record';
+import { createSandboxPlacementError } from './sandbox-placement-error';
 import {
 	createRequestSnapflowError,
 	createSnapflowError,
 	type SnapflowError,
 	type SnapflowRequestError,
-} from './snapflow-error.js';
+} from './snapflow-error';
 
 const MESSAGE_SEPARATOR = ', ';
 

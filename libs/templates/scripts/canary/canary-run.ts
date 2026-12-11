@@ -31,15 +31,15 @@ import {
 	CANARY_MARKER_FILE,
 	CANARY_PROVISIONING_ALLOWANCE_SECONDS,
 	CANARY_STOP_ALLOWANCE_SECONDS,
-} from './canary.constants.js';
-import type { CanaryContext, CanaryVersion } from './canary.types.js';
-import { deployCanaryVersion } from './canary-deploy.js';
+} from './canary.constants';
+import type { CanaryContext, CanaryVersion } from './canary.types';
+import { deployCanaryVersion } from './canary-deploy';
 import {
 	readinessTimeoutSeconds,
 	waitForDeletedDeployment,
 	waitForReadyDeployment,
 	waitForStoppedDeployment,
-} from './canary-wait.js';
+} from './canary-wait';
 
 const DELETE_DATA = 'true';
 

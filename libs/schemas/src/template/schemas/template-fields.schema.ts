@@ -15,8 +15,8 @@
  */
 
 import * as z from 'zod';
-import { safeDisplayString } from '../../common/fields/string.field.js';
-import { NETWORKING_INPUT_LIMITS } from '../../networking/constants/networking.constants.js';
+import { safeDisplayString } from '../../common/fields/string.field';
+import { NETWORKING_INPUT_LIMITS } from '../../networking/constants/networking.constants';
 import {
 	TEMPLATE_ENV_NAME_PATTERN,
 	TEMPLATE_EXPOSURE_NAME_PATTERN,
@@ -25,7 +25,7 @@ import {
 	TEMPLATE_LIMITS,
 	TEMPLATE_RESERVED_ENV_PREFIX,
 	TEMPLATE_VERSION_KEY_PATTERN,
-} from '../constants/template.constants.js';
+} from '../constants/template.constants';
 
 export const templateIdSchema = z.string().regex(TEMPLATE_ID_PATTERN);
 

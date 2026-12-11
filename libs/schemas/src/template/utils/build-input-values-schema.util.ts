@@ -15,18 +15,18 @@
  */
 
 import * as z from 'zod';
-import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum.js';
-import { TEMPLATE_INPUT_MUTABILITY } from '../enums/template-input-mutability.enum.js';
-import type { TemplateInput } from '../schemas/template-input.schema.js';
-import type { TemplateManifest } from '../schemas/template-manifest.schema.js';
+import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum';
+import { TEMPLATE_INPUT_MUTABILITY } from '../enums/template-input-mutability.enum';
+import type { TemplateInput } from '../schemas/template-input.schema';
+import type { TemplateManifest } from '../schemas/template-manifest.schema';
 import type {
 	TemplateInputValue,
 	TemplateInputValues,
-} from '../schemas/template-requests.schema.js';
+} from '../schemas/template-requests.schema';
 import {
 	isTemplateInputRequired,
 	templateTextPattern,
-} from './template-input.util.js';
+} from './template-input.util';
 
 export const TEMPLATE_INPUT_VALUES_MODE = {
 	DEPLOY: 'deploy',

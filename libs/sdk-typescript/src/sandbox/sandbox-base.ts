@@ -40,15 +40,15 @@ import type { Client } from '@snapflow/api-client/client';
 import {
 	SnapflowNotFoundError,
 	SnapflowValidationError,
-} from '../errors/snapflow-error.js';
-import { requestSignal } from '../utils/http.js';
+} from '../errors/snapflow-error';
+import { requestSignal } from '../utils/http';
 import {
 	assertNonNegativeTimeout,
 	DEFAULT_SANDBOX_TIMEOUT_SECONDS,
 	Deadline,
-} from '../utils/timeout.js';
-import { assertNonNegativeInteger } from '../utils/validation.js';
-import { waitForSandboxState } from './state-wait.js';
+} from '../utils/timeout';
+import { assertNonNegativeInteger } from '../utils/validation';
+import { waitForSandboxState } from './state-wait';
 export abstract class SandboxBase {
 	public id!: string;
 	public name!: string;

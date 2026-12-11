@@ -23,8 +23,8 @@ import {
 	keccak256,
 	recoverTypedDataAddress,
 } from 'viem';
-import type { EscrowDomain } from './domain.js';
-import { assertEscrowSignature } from './signature.js';
+import type { EscrowDomain } from './domain';
+import { assertEscrowSignature } from './signature';
 
 const channelFields = [
 	{ name: 'customer', type: 'address' },

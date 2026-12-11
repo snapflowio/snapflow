@@ -24,20 +24,20 @@ import type WebSocket from 'isomorphic-ws';
 import {
 	type ToolboxAccess,
 	withToolboxWebSocket,
-} from './edge-toolbox-session.js';
+} from './edge-toolbox-session';
 import {
 	SnapflowConnectionError,
 	SnapflowError,
 	SnapflowTimeoutError,
 	SnapflowValidationError,
-} from './errors/snapflow-error.js';
+} from './errors/snapflow-error';
 import type {
 	ExecutionError,
 	ExecutionResult,
 	RunCodeOptions,
-} from './types/code-interpreter.js';
-import { isRecord, optionalString } from './utils/record.js';
-import { assertNonNegativeTimeout } from './utils/timeout.js';
+} from './types/code-interpreter';
+import { isRecord, optionalString } from './utils/record';
+import { assertNonNegativeTimeout } from './utils/timeout';
 import {
 	closeWebSocket,
 	describeWebSocketClose,
@@ -46,7 +46,7 @@ import {
 	WEB_SOCKET_TIMEOUT_CLOSURE,
 	webSocketErrorMessage,
 	webSocketMessageText,
-} from './utils/websocket.js';
+} from './utils/websocket';
 
 const EXECUTE_PATH = '/process/interpreter/execute';
 const DEFAULT_RUN_CODE_TIMEOUT_SECONDS = 600;

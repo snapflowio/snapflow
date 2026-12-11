@@ -19,8 +19,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import { TEMPLATE_IMAGE_KIND } from '@snapflow/schemas/template/enums/template-image-kind.enum';
 import type { TemplateManifest } from '@snapflow/schemas/template/schemas/template-manifest.schema';
-import { TEMPLATE_PACKAGE_LAYOUT } from './templates.constants.js';
-import type { TemplateBuildContextFile } from './version-key.js';
+import { TEMPLATE_PACKAGE_LAYOUT } from './templates.constants';
+import type { TemplateBuildContextFile } from './version-key';
 
 const POSIX_SEPARATOR = '/';
 

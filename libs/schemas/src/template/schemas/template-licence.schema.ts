@@ -18,18 +18,18 @@ import * as z from 'zod';
 import {
 	httpProtocolUrl,
 	safeDisplayString,
-} from '../../common/fields/string.field.js';
-import { contract } from '../../common/utils/contract.util.js';
+} from '../../common/fields/string.field';
+import { contract } from '../../common/utils/contract.util';
 import {
 	TEMPLATE_LIMITS,
 	TEMPLATE_REVISION_PATTERN,
 	TEMPLATE_SPDX_PATTERN,
-} from '../constants/template.constants.js';
-import { templateLicenceSubjectSchema } from '../enums/template-licence-subject.enum.js';
+} from '../constants/template.constants';
+import { templateLicenceSubjectSchema } from '../enums/template-licence-subject.enum';
 import {
 	templateIdentifierSchema,
 	templateLabelSchema,
-} from './template-fields.schema.js';
+} from './template-fields.schema';
 
 export const templateLicenceRevisionSchema = z
 	.string()

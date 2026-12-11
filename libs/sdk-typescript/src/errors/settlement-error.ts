@@ -15,7 +15,7 @@
  */
 
 import { BaseError, ContractFunctionRevertedError, type Hash } from 'viem';
-import { SnapflowError } from './snapflow-error.js';
+import { SnapflowError } from './snapflow-error';
 
 export const VoucherRejectionReason = {
 	Malformed: 'voucher_malformed',

@@ -19,9 +19,9 @@ import {
 	listTemplateDeployments,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import type { ListTemplateDeploymentsQuery } from './template.types.js';
-import { TemplateDeployment } from './template-deployment.js';
-import type { AbortOptions } from './utils/async.js';
+import type { ListTemplateDeploymentsQuery } from './template.types';
+import { TemplateDeployment } from './template-deployment';
+import type { AbortOptions } from './utils/async';
 
 export class TemplateDeploymentService {
 	constructor(private readonly client: Client) {}

@@ -42,13 +42,13 @@ import {
 	type Hex,
 	type TransactionReceipt,
 } from 'viem';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
 import {
 	DEPOSIT_AUTHORIZATION_LIFETIME_SECONDS,
 	type SignedDepositAuthorization,
 	signDepositAuthorization,
-} from './deposit-authorization.js';
-import { signPermit } from './escrow-permit.js';
+} from './deposit-authorization';
+import { signPermit } from './escrow-permit';
 import {
 	type EscrowClients,
 	type EscrowExecutor,
@@ -59,18 +59,18 @@ import {
 	lastReceipt,
 	readChain,
 	walletExecutor,
-} from './escrow-transaction.js';
+} from './escrow-transaction';
 import type {
 	AutoTopUpState,
 	EscrowAutoTopUpLimits,
 	SignerAuthorization,
 	SignerLimitRaise,
-} from './escrow-types.js';
+} from './escrow-types';
 import {
 	type SessionKeySource,
 	SIGNER_PROOF_LIFETIME_SECONDS,
 	sessionKeyAuthorization,
-} from './session-key.js';
+} from './session-key';
 
 type EscrowAbi = typeof snapflowEscrowAbi;
 type EscrowWriteName = ContractFunctionName<EscrowAbi, 'nonpayable'>;

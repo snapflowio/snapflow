@@ -17,7 +17,7 @@
 export {
 	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
-} from '../generated/snapflow-escrow.abi.js';
+} from '../generated/snapflow-escrow.abi';
 export type {
 	ClaimLimits,
 	EscrowAccount,
@@ -25,18 +25,18 @@ export type {
 	PayoutPin,
 	SignerGrant,
 	SignerScope,
-} from './contract-types.js';
-export { type DepositAuthorization, depositNonceOf } from './deposit.js';
+} from './contract-types';
+export { type DepositAuthorization, depositNonceOf } from './deposit';
 export {
 	ESCROW_DOMAIN_NAME,
 	ESCROW_DOMAIN_VERSION,
 	type EscrowDomain,
 	escrowDomain,
-} from './domain.js';
+} from './domain';
 export {
 	type HostWithdrawal,
 	recoverHostWithdrawalSigner,
-} from './host-withdrawal.js';
+} from './host-withdrawal';
 export {
 	BPS_DENOMINATOR,
 	batchItemsGas,
@@ -56,13 +56,13 @@ export {
 	SECONDS_PER_HOUR,
 	SIGNER_BURST_HOURS,
 	USDC_UNIT,
-} from './limits.js';
+} from './limits';
 export {
 	type PayoutAddress,
 	recoverPayoutAddressSigner,
-} from './payout-address.js';
-export { effectivePayout, pendingPayoutChange } from './payout-pin.js';
-export { platformFeeBetween, platformFeeOn } from './platform-fee.js';
+} from './payout-address';
+export { effectivePayout, pendingPayoutChange } from './payout-pin';
+export { platformFeeBetween, platformFeeOn } from './platform-fee';
 export {
 	refillSignerBudget,
 	type SignerAllowance,
@@ -71,8 +71,8 @@ export {
 	signerBudgetCapacity,
 	signerRemainingAt,
 	signerSpendRemaining,
-} from './signer-budget.js';
-export { hashSignerProof, signerProofMessage } from './signer-proof.js';
+} from './signer-budget';
+export { hashSignerProof, signerProofMessage } from './signer-proof';
 export {
 	type ChannelTerms,
 	channelIdOf,
@@ -80,4 +80,4 @@ export {
 	recoverVoucherSigner,
 	type Voucher,
 	voucherTypedData,
-} from './voucher.js';
+} from './voucher';

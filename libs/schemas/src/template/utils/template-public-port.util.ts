@@ -14,10 +14,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { TEMPLATE_ADMIN_PORTS } from '../constants/template.constants.js';
-import { TEMPLATE_EXPOSURE_PUBLISH } from '../enums/template-exposure-publish.enum.js';
-import type { TemplateExposure } from '../schemas/template-exposure.schema.js';
-import { isTemplateLayer4Exposure } from './check-template-exposures.util.js';
+import { TEMPLATE_ADMIN_PORTS } from '../constants/template.constants';
+import { TEMPLATE_EXPOSURE_PUBLISH } from '../enums/template-exposure-publish.enum';
+import type { TemplateExposure } from '../schemas/template-exposure.schema';
+import { isTemplateLayer4Exposure } from './check-template-exposures.util';
 
 const adminPorts: readonly number[] = TEMPLATE_ADMIN_PORTS;
 

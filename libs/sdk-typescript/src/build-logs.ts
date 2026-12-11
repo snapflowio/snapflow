@@ -21,12 +21,12 @@ import {
 	EdgeAccessSession,
 	edgeFetch,
 	retryEdgeRequest,
-} from './edge-access-session.js';
-import { HttpStatus } from './errors/error-catalog.js';
+} from './edge-access-session';
+import { HttpStatus } from './errors/error-catalog';
 import {
 	createRequestSnapflowError,
 	SnapflowError,
-} from './errors/snapflow-error.js';
+} from './errors/snapflow-error';
 
 const SANDBOX_BUILD_LOG_PATH = '/';
 const LOG_LINE_SEPARATOR = /\r?\n/;

@@ -19,9 +19,9 @@ import {
 	type CreateSnapshot,
 	GpuType,
 } from '@snapflow/api-client';
-import { SdkErrorCode } from '../errors/error-catalog.js';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
-import type { Resources } from '../snapflow.types.js';
+import { SdkErrorCode } from '../errors/error-catalog';
+import { SnapflowValidationError } from '../errors/snapflow-error';
+import type { Resources } from '../snapflow.types';
 
 export type ResourceRequest = Pick<
 	CreateSandbox,

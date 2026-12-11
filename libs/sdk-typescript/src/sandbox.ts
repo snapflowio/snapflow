@@ -32,34 +32,34 @@ import {
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
 import { getUserHomeDir, getWorkDir } from '@snapflow/toolbox-api-client';
-import type { CodeInterpreter } from './code-interpreter.js';
-import type { ComputerUse } from './computer-use.js';
-import type { EdgeToolboxSession } from './edge-toolbox-session.js';
-import { SnapflowNotFoundError } from './errors/snapflow-error.js';
-import type { FileSystem } from './file-system.js';
-import type { Git } from './git.js';
-import { type LspLanguageId, LspServer } from './lsp-server.js';
-import type { Ports } from './ports.js';
-import type { Process } from './process.js';
-import type { SandboxExposures } from './sandbox/sandbox-exposures.js';
-import { SandboxLifecycle } from './sandbox/sandbox-lifecycle.js';
-import type { SandboxSecretBindings } from './sandbox/sandbox-secret-bindings.js';
-import { createSandboxServices } from './sandbox/sandbox-services.js';
-import { CODE_TOOLBOX_LANGUAGE_LABEL } from './snapflow.types.js';
+import type { CodeInterpreter } from './code-interpreter';
+import type { ComputerUse } from './computer-use';
+import type { EdgeToolboxSession } from './edge-toolbox-session';
+import { SnapflowNotFoundError } from './errors/snapflow-error';
+import type { FileSystem } from './file-system';
+import type { Git } from './git';
+import { type LspLanguageId, LspServer } from './lsp-server';
+import type { Ports } from './ports';
+import type { Process } from './process';
+import type { SandboxExposures } from './sandbox/sandbox-exposures';
+import { SandboxLifecycle } from './sandbox/sandbox-lifecycle';
+import type { SandboxSecretBindings } from './sandbox/sandbox-secret-bindings';
+import { createSandboxServices } from './sandbox/sandbox-services';
+import { CODE_TOOLBOX_LANGUAGE_LABEL } from './snapflow.types';
 import {
 	IDEMPOTENCY_KEY_HEADER,
 	requestSignal,
 	SSH_ACCESS_TOKEN_HEADER,
-} from './utils/http.js';
+} from './utils/http';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
-} from './utils/idempotency.js';
+} from './utils/idempotency';
 import {
 	assertNonNegativeTimeout,
 	DEFAULT_SANDBOX_TIMEOUT_SECONDS,
 	Deadline,
-} from './utils/timeout.js';
+} from './utils/timeout';
 
 export class Sandbox extends SandboxLifecycle {
 	public readonly fs: FileSystem;

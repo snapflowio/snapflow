@@ -14,22 +14,22 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { TEMPLATE_ADMIN_PORTS } from '../constants/template.constants.js';
+import { TEMPLATE_ADMIN_PORTS } from '../constants/template.constants';
 import {
 	TEMPLATE_EXPOSURE_PROTOCOL,
 	type TemplateExposureProtocol,
-} from '../enums/template-exposure-protocol.enum.js';
-import { TEMPLATE_EXPOSURE_PUBLISH } from '../enums/template-exposure-publish.enum.js';
-import { TEMPLATE_EXTERNAL_PROBE_KIND } from '../enums/template-external-probe-kind.enum.js';
-import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum.js';
-import type { TemplateExposure } from '../schemas/template-exposure.schema.js';
-import type { TemplateManifestFields } from '../schemas/template-manifest-fields.schema.js';
-import type { TemplateExternalProbe } from '../schemas/template-workload.schema.js';
-import { templateInputsByName } from './template-input.util.js';
+} from '../enums/template-exposure-protocol.enum';
+import { TEMPLATE_EXPOSURE_PUBLISH } from '../enums/template-exposure-publish.enum';
+import { TEMPLATE_EXTERNAL_PROBE_KIND } from '../enums/template-external-probe-kind.enum';
+import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum';
+import type { TemplateExposure } from '../schemas/template-exposure.schema';
+import type { TemplateManifestFields } from '../schemas/template-manifest-fields.schema';
+import type { TemplateExternalProbe } from '../schemas/template-workload.schema';
+import { templateInputsByName } from './template-input.util';
 import {
 	reportDuplicates,
 	type TemplateIssueReporter,
-} from './template-issue.util.js';
+} from './template-issue.util';
 
 type ExposureManifest = Pick<
 	TemplateManifestFields,

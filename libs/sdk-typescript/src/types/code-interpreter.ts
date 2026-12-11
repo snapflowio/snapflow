@@ -15,7 +15,7 @@
  */
 
 import type { InterpreterContext } from '@snapflow/toolbox-api-client';
-import type { AbortOptions } from '../utils/async.js';
+import type { AbortOptions } from '../utils/async';
 
 export interface OutputMessage {
 	output: string;

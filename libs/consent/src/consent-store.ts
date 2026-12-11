@@ -18,7 +18,7 @@ import {
 	CONSENT_COOKIE,
 	CONSENT_MAX_AGE_MILLISECONDS,
 	CONSENT_VERSION,
-} from './consent.constants.js';
+} from './consent.constants';
 
 const COOKIE_PATH = '/';
 const COOKIE_SAME_SITE = 'lax';

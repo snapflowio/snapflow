@@ -40,11 +40,8 @@ import {
 import {
 	SnapflowVoucherRejectedError,
 	VoucherRejectionReason,
-} from '../errors/settlement-error.js';
-import {
-	MILLISECONDS_PER_SECOND,
-	SECONDS_PER_MINUTE,
-} from '../utils/timeout.js';
+} from '../errors/settlement-error';
+import { MILLISECONDS_PER_SECOND, SECONDS_PER_MINUTE } from '../utils/timeout';
 
 const BYTES32_SIZE = 32;
 const UNSIGNED_INTEGER_PATTERN = /^\d+$/;

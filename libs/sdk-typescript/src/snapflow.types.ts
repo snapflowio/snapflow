@@ -22,7 +22,7 @@ import type {
 	SandboxPlacementRequest,
 	SandboxVolume,
 } from '@snapflow/api-client';
-import type { Image } from './image.js';
+import type { Image } from './image';
 
 export const CODE_TOOLBOX_LANGUAGE_LABEL = 'code-toolbox-language';
 

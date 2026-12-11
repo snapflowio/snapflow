@@ -15,7 +15,7 @@
  */
 
 import { TEMPLATE_CONSOLE_INPUT } from '@snapflow/schemas/template/constants/template.constants';
-import { defineTemplate } from '../../src/define-template.js';
+import { defineTemplate } from '../../src/define-template';
 
 const GAME_PORT = 7777;
 

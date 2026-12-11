@@ -19,7 +19,7 @@ import {
 	type WebAuthnAssertion,
 } from '@snapflow/contracts/safe';
 import { bytesToHex, type Hash, type Hex, hexToBytes } from 'viem';
-import { SnapflowWalletError } from '../errors/wallet-error.js';
+import { SnapflowWalletError } from '../errors/wallet-error';
 
 export interface PasskeySigner {
 	passkeyId?: string;

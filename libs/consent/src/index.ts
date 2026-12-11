@@ -14,17 +14,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { type AnalyticsConfig, syncAnalytics } from './analytics.js';
-import { CONSENT_BANNER_TAG, ConsentBanner } from './consent-banner.js';
+import { type AnalyticsConfig, syncAnalytics } from './analytics';
+import { CONSENT_BANNER_TAG, ConsentBanner } from './consent-banner';
 import {
 	CONSENT_OPEN_EVENT,
 	type ConsentState,
 	onConsentChange,
 	readConsent,
-} from './consent-store.js';
+} from './consent-store';
 
-export type { AnalyticsConfig } from './analytics.js';
-export { openConsentSettings } from './consent-store.js';
+export type { AnalyticsConfig } from './analytics';
+export { openConsentSettings } from './consent-store';
 
 interface ConsentOptions {
 	readonly analytics?: AnalyticsConfig | undefined;

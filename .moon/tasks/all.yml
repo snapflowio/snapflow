@@ -4,5 +4,6 @@ implicitInputs:
   - "/pnpm-workspace.yaml"
   - "/tsconfig.base.json"
   - "/biome.json"
+  - "/tools/biome/**/*"
   - "/go.work"
   - "/go.work.sum"

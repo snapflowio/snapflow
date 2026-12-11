@@ -15,7 +15,7 @@
  */
 
 import * as z from 'zod';
-import { contract } from '../utils/contract.util.js';
+import { contract } from '../utils/contract.util';
 
 export enum SortDirection {
 	ASC = 'asc',

@@ -15,33 +15,33 @@
  */
 
 import * as z from 'zod';
-import { httpProtocolUrl } from '../../common/fields/string.field.js';
-import { WORKLOAD_LIMITS } from '../../sandbox/constants/workload.constants.js';
+import { httpProtocolUrl } from '../../common/fields/string.field';
+import { WORKLOAD_LIMITS } from '../../sandbox/constants/workload.constants';
 import {
 	DIGEST_PINNED_IMAGE_PATTERN,
 	TEMPLATE_APP_VERSION_PATTERN,
 	TEMPLATE_LIMITS,
-} from '../constants/template.constants.js';
-import { templateDataCompatibilitySchema } from '../enums/template-data-compatibility.enum.js';
-import { templateHostAddressAdvertisingSchema } from '../enums/template-host-address-advertising.enum.js';
-import { TEMPLATE_IMAGE_KIND } from '../enums/template-image-kind.enum.js';
-import { templateExposureSchema } from './template-exposure.schema.js';
+} from '../constants/template.constants';
+import { templateDataCompatibilitySchema } from '../enums/template-data-compatibility.enum';
+import { templateHostAddressAdvertisingSchema } from '../enums/template-host-address-advertising.enum';
+import { TEMPLATE_IMAGE_KIND } from '../enums/template-image-kind.enum';
+import { templateExposureSchema } from './template-exposure.schema';
 import {
 	boundedPositiveInteger,
 	templateEnvNameSchema,
 	templateIdSchema,
-} from './template-fields.schema.js';
-import { templateInputSchema } from './template-input.schema.js';
-import { templateLicenceSchema } from './template-licence.schema.js';
-import { templateOutputSchema } from './template-output.schema.js';
-import { templatePresentationSchema } from './template-presentation.schema.js';
-import { templateResourcesSchema } from './template-resources.schema.js';
-import { templateValueSourceSchema } from './template-value-source.schema.js';
-import { templateVolumeSchema } from './template-volume.schema.js';
+} from './template-fields.schema';
+import { templateInputSchema } from './template-input.schema';
+import { templateLicenceSchema } from './template-licence.schema';
+import { templateOutputSchema } from './template-output.schema';
+import { templatePresentationSchema } from './template-presentation.schema';
+import { templateResourcesSchema } from './template-resources.schema';
+import { templateValueSourceSchema } from './template-value-source.schema';
+import { templateVolumeSchema } from './template-volume.schema';
 import {
 	templateExternalProbeSchema,
 	templateWorkloadSchema,
-} from './template-workload.schema.js';
+} from './template-workload.schema';
 
 export const templateImageSchema = z.discriminatedUnion('kind', [
 	z.strictObject({

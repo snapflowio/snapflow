@@ -11,12 +11,26 @@
 	"sideEffects": false,
 	"publishConfig": {
 		"directory": "../../dist/libs/contracts",
-		"linkDirectory": false
+		"linkDirectory": false,
+		"exports": {
+			"./escrow": {
+				"types": "./escrow/index.d.ts",
+				"default": "./escrow/index.js"
+			},
+			"./escrow/limits": {
+				"types": "./escrow/limits.d.ts",
+				"default": "./escrow/limits.js"
+			},
+			"./safe": {
+				"types": "./safe/index.d.ts",
+				"default": "./safe/index.js"
+			}
+		}
 	},
 	"exports": {
-		"./escrow": "./src/escrow/index.js",
-		"./escrow/limits": "./src/escrow/limits.js",
-		"./safe": "./src/safe/index.js"
+		"./escrow": "./src/escrow/index.ts",
+		"./escrow/limits": "./src/escrow/limits.ts",
+		"./safe": "./src/safe/index.ts"
 	},
 	"dependencies": {
 		"@noble/curves": "catalog:",
@@ -30,6 +44,7 @@
 		"@safe-global/safe-modules-deployments": "catalog:",
 		"@types/node": "catalog:",
 		"@wagmi/cli": "catalog:",
+		"tsdown": "catalog:",
 		"typescript": "catalog:",
 		"viem": "catalog:",
 		"vitest": "catalog:"

@@ -37,21 +37,21 @@ import {
 import type { Client } from '@snapflow/api-client/client';
 import type { SignerScope } from '@snapflow/contracts/escrow';
 import { getAddress, type Hash, type TransactionReceipt } from 'viem';
-import { SnapflowValidationError } from './errors/snapflow-error.js';
+import { SnapflowValidationError } from './errors/snapflow-error';
 import {
 	assertDelegationFor,
 	delegatedSignerAuthorizationFrom,
-} from './settlement/delegation.js';
-import { Escrow } from './settlement/escrow.js';
+} from './settlement/delegation';
+import { Escrow } from './settlement/escrow';
 import type {
 	EscrowClients,
 	EscrowExecutorClients,
-} from './settlement/escrow-transaction.js';
-import type { SignerAuthorization } from './settlement/escrow-types.js';
+} from './settlement/escrow-transaction';
+import type { SignerAuthorization } from './settlement/escrow-types';
 import {
 	VoucherSigner,
 	type VoucherSignerOptions,
-} from './settlement/voucher-signer.js';
+} from './settlement/voucher-signer';
 
 export type PaymentChannelQuery = NonNullable<ListPaymentChannelsData['query']>;
 

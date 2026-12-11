@@ -23,7 +23,7 @@ import {
 	type Secret,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { ifMatchHeaders, type ResponseBody } from './utils/http.js';
+import { ifMatchHeaders, type ResponseBody } from './utils/http';
 
 export type SecretVersionPage = ResponseBody<ListSecretVersionsResponses>;
 

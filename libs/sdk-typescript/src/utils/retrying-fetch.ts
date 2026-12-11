@@ -15,10 +15,10 @@
  */
 
 import { ApiErrorCode } from '@snapflow/api-client';
-import { HttpStatus } from '../errors/error-catalog.js';
-import { abortableDelay } from './async.js';
-import { IDEMPOTENCY_KEY_HEADER, retryDelayMilliseconds } from './http.js';
-import { parseJsonRecord } from './record.js';
+import { HttpStatus } from '../errors/error-catalog';
+import { abortableDelay } from './async';
+import { IDEMPOTENCY_KEY_HEADER, retryDelayMilliseconds } from './http';
+import { parseJsonRecord } from './record';
 
 const MAX_ATTEMPTS = 3;
 const INITIAL_BACKOFF_MILLISECONDS = 250;

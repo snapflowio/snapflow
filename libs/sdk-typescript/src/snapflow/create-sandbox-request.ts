@@ -23,8 +23,8 @@ import {
 	type SandboxQuoteRequest,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
-import { Image } from '../image.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
+import { Image } from '../image';
 import {
 	CODE_TOOLBOX_LANGUAGE_LABEL,
 	CodeLanguage,
@@ -34,11 +34,11 @@ import {
 	type PinnedPlacement,
 	type Placement,
 	type QuoteSandboxParams,
-} from '../snapflow.types.js';
-import { SnapshotService } from '../snapshot.js';
-import { type ResourceRequest, toResourceRequest } from '../utils/resources.js';
-import { assertNonNegativeTimeout } from '../utils/timeout.js';
-import { assertNonNegativeInteger } from '../utils/validation.js';
+} from '../snapflow.types';
+import { SnapshotService } from '../snapshot';
+import { type ResourceRequest, toResourceRequest } from '../utils/resources';
+import { assertNonNegativeTimeout } from '../utils/timeout';
+import { assertNonNegativeInteger } from '../utils/validation';
 
 export type CreateSandboxParams =
 	| CreateSandboxFromSnapshotParams

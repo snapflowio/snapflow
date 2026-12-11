@@ -15,19 +15,19 @@
  */
 
 import * as z from 'zod';
-import { contract } from '../../common/utils/contract.util.js';
-import { WORKLOAD_LIMITS } from '../../sandbox/constants/workload.constants.js';
-import { sandboxWorkloadSchema } from '../../sandbox/schemas/sandbox-workload.schema.js';
+import { contract } from '../../common/utils/contract.util';
+import { WORKLOAD_LIMITS } from '../../sandbox/constants/workload.constants';
+import { sandboxWorkloadSchema } from '../../sandbox/schemas/sandbox-workload.schema';
 import {
 	TEMPLATE_AUTO_STOP_NEVER,
 	TEMPLATE_CONSOLE_INPUT,
 	TEMPLATE_LIMITS,
-} from '../constants/template.constants.js';
-import { TEMPLATE_EXTERNAL_PROBE_KIND } from '../enums/template-external-probe-kind.enum.js';
+} from '../constants/template.constants';
+import { TEMPLATE_EXTERNAL_PROBE_KIND } from '../enums/template-external-probe-kind.enum';
 import {
 	boundedPositiveInteger,
 	templateExposureNameSchema,
-} from './template-fields.schema.js';
+} from './template-fields.schema';
 
 export const templateAutoStopSchema = contract(
 	'TemplateAutoStop',

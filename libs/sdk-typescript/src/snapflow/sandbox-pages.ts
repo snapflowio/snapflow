@@ -16,7 +16,7 @@
 
 import { listSandboxes, type SandboxListItem } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import type { ListSandboxesQuery } from '../sandbox.types.js';
+import type { ListSandboxesQuery } from '../sandbox.types';
 
 export async function* listSandboxItems(
 	client: Client,

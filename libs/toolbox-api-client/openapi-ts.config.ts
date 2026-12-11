@@ -18,7 +18,7 @@
 import { defineConfig } from '@hey-api/openapi-ts';
 
 export default defineConfig({
-	output: { path: 'src', module: { extension: '.js' } },
+	output: { path: 'src' },
 	plugins: [
 		{ name: '@hey-api/client-fetch', throwOnError: true },
 		{

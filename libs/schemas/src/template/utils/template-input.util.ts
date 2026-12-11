@@ -14,13 +14,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum.js';
+import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum';
 import type {
 	TemplateGeneratedInput,
 	TemplateInput,
 	TemplateSecretInput,
 	TemplateTextInput,
-} from '../schemas/template-input.schema.js';
+} from '../schemas/template-input.schema';
 
 const TEXT_PATTERN_FLAGS = 'u';
 

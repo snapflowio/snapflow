@@ -25,7 +25,7 @@ import {
 	invokeAccessibilityNode,
 	setAccessibilityNodeValue,
 } from '@snapflow/toolbox-api-client';
-import type { ToolboxClientProvider } from '../edge-toolbox-session.js';
+import type { ToolboxClientProvider } from '../edge-toolbox-session';
 
 export type AccessibilityTreeOptions = NonNullable<
 	GetAccessibilityTreeData['query']

@@ -39,9 +39,9 @@ import {
 	isAddressEqual,
 	isHash,
 } from 'viem';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
-import { SnapflowWalletError } from '../errors/wallet-error.js';
-import { hexOfSize, unsigned } from '../settlement/delegation.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
+import { SnapflowWalletError } from '../errors/wallet-error';
+import { hexOfSize, unsigned } from '../settlement/delegation';
 
 export type ContractCall = Pick<SafeCall, 'to' | 'data'>;
 

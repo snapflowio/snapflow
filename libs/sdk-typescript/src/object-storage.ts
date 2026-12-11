@@ -30,13 +30,13 @@ import {
 	SnapflowError,
 	SnapflowNotFoundError,
 	SnapflowValidationError,
-} from './errors/snapflow-error.js';
+} from './errors/snapflow-error';
 import {
 	type DockerignoreMatcher,
 	dockerignoreMatcher,
-} from './image/dockerignore.js';
-import type { Context } from './image.types.js';
-import { raceAbort } from './utils/async.js';
+} from './image/dockerignore';
+import type { Context } from './image.types';
+import { raceAbort } from './utils/async';
 
 const BUILD_CONTEXT_ARCHIVE_NAME = 'context.tar';
 const BUILD_CONTEXT_TEMPORARY_PREFIX = 'snapflow-context-';

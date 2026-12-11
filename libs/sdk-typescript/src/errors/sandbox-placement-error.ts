@@ -23,11 +23,8 @@ import {
 	type SandboxPlacementAlternative,
 	type SandboxQuote,
 } from '@snapflow/api-client';
-import { isRecord, optionalString } from '../utils/record.js';
-import {
-	type ResponseHeaders,
-	SnapflowConflictError,
-} from './snapflow-error.js';
+import { isRecord, optionalString } from '../utils/record';
+import { type ResponseHeaders, SnapflowConflictError } from './snapflow-error';
 
 export class SnapflowMachineUnavailableError extends SnapflowConflictError {
 	public readonly machineId?: string;

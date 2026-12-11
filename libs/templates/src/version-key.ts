@@ -16,7 +16,7 @@
 
 import { TEMPLATE_VERSION_HASH_LENGTH } from '@snapflow/schemas/template/constants/template.constants';
 import type { TemplateManifest } from '@snapflow/schemas/template/schemas/template-manifest.schema';
-import { TEMPLATE_VERSION_KEY_HASH } from './templates.constants.js';
+import { TEMPLATE_VERSION_KEY_HASH } from './templates.constants';
 
 const HEX_RADIX = 16;
 const HEX_BYTE_WIDTH = 2;

@@ -20,7 +20,7 @@ import {
 	getWindows,
 	type WindowsResponse,
 } from '@snapflow/toolbox-api-client';
-import type { ToolboxClientProvider } from '../edge-toolbox-session.js';
+import type { ToolboxClientProvider } from '../edge-toolbox-session';
 
 export class Display {
 	constructor(private readonly toolbox: ToolboxClientProvider) {}

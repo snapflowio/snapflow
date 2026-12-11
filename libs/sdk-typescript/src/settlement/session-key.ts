@@ -25,9 +25,9 @@ import {
 	type PrivateKeyAccount,
 	privateKeyToAccount,
 } from 'viem/accounts';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
-import { SECONDS_PER_MINUTE } from '../utils/timeout.js';
-import type { SignerAuthorization } from './escrow-types.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
+import { SECONDS_PER_MINUTE } from '../utils/timeout';
+import type { SignerAuthorization } from './escrow-types';
 
 const SIGNER_PROOF_LIFETIME_MINUTES = 30n;
 export const SIGNER_PROOF_LIFETIME_SECONDS =

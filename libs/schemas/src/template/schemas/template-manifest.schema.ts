@@ -15,9 +15,9 @@
  */
 
 import type * as z from 'zod';
-import { contract } from '../../common/utils/contract.util.js';
-import { checkTemplateReferences } from '../utils/check-template-references.util.js';
-import { templateManifestFieldsSchema } from './template-manifest-fields.schema.js';
+import { contract } from '../../common/utils/contract.util';
+import { checkTemplateReferences } from '../utils/check-template-references.util';
+import { templateManifestFieldsSchema } from './template-manifest-fields.schema';
 
 export const templateManifestSchema = contract(
 	'TemplateManifest',

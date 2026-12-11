@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { defineTemplate } from '../../src/define-template.js';
+import { defineTemplate } from '../../src/define-template';
 
 const DATABASE_PORT = 3306;
 const IDENTIFIER_MAX_LENGTH = 64;

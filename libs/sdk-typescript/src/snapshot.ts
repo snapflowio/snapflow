@@ -27,25 +27,22 @@ import {
 	SnapshotState,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { readPresignedBuildLog } from './build-logs.js';
-import {
-	SnapflowError,
-	SnapflowTimeoutError,
-} from './errors/snapflow-error.js';
-import type { Image } from './image.js';
-import type { SnapshotBuildResources } from './snapflow.types.js';
-import { type AbortOptions, abortableDelay } from './utils/async.js';
-import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http.js';
+import { readPresignedBuildLog } from './build-logs';
+import { SnapflowError, SnapflowTimeoutError } from './errors/snapflow-error';
+import type { Image } from './image';
+import type { SnapshotBuildResources } from './snapflow.types';
+import { type AbortOptions, abortableDelay } from './utils/async';
+import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
-} from './utils/idempotency.js';
-import { toSnapshotResourceRequest } from './utils/resources.js';
+} from './utils/idempotency';
+import { toSnapshotResourceRequest } from './utils/resources';
 import {
 	assertNonNegativeTimeout,
 	Deadline,
 	NO_TIMEOUT_SECONDS,
-} from './utils/timeout.js';
+} from './utils/timeout';
 
 export type Snapshot = SnapshotDto & { __brand: 'Snapshot' };
 
@@ -244,7 +241,7 @@ export class SnapshotService {
 			return [];
 		}
 
-		const { uploadBuildContexts } = await import('./object-storage.js');
+		const { uploadBuildContexts } = await import('./object-storage');
 		return uploadBuildContexts(client, image.contextList, signal);
 	}
 }

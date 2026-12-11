@@ -15,7 +15,7 @@
  */
 
 import * as z from 'zod';
-import { safeDisplayString } from '../../common/fields/string.field.js';
+import { safeDisplayString } from '../../common/fields/string.field';
 
 export const USER_NAME_MAX_LENGTH = 100;
 export const ORGANIZATION_NAME_MAX_LENGTH = 100;
