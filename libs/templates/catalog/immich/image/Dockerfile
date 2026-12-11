@@ -24,6 +24,9 @@ RUN install -d /etc/postgresql-common \
 	&& printf 'create_main_cluster = false\n' >/etc/postgresql-common/createcluster.conf \
 	&& apt-get update \
 	&& DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+		--target-release trixie ca-certificates \
+	&& apt-get update \
+	&& DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
 		"postgresql-$PG_MAJOR" \
 		"postgresql-$PG_MAJOR-pgvector" \
 		valkey-server \
