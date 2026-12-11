@@ -61,6 +61,8 @@ export class TemplateDeployment {
 	public phaseChangedAt!: string;
 	public address!: TemplateDeploymentDto['address'];
 	public inputs!: TemplateDeploymentDto['inputs'];
+	public env!: TemplateDeploymentDto['env'];
+	public publicPorts!: TemplateDeploymentDto['publicPorts'];
 	public outputs!: TemplateDeploymentDto['outputs'];
 	public externalProbeAt!: TemplateDeploymentDto['externalProbeAt'];
 	public externalProbeOk!: TemplateDeploymentDto['externalProbeOk'];
@@ -226,6 +228,8 @@ export class TemplateDeployment {
 		this.phaseChangedAt = deployment.phaseChangedAt;
 		this.address = deployment.address;
 		this.inputs = deployment.inputs;
+		this.env = deployment.env;
+		this.publicPorts = deployment.publicPorts;
 		this.outputs = deployment.outputs;
 		this.externalProbeAt = deployment.externalProbeAt;
 		this.externalProbeOk = deployment.externalProbeOk;

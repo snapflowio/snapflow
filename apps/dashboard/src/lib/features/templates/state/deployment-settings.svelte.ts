@@ -25,10 +25,12 @@ import {
 	deploymentSettingsSchema,
 	toUpdateTemplateDeployment,
 } from '#lib/features/templates/lib/template-deployment-settings.ts';
+import { templateInputValues } from '#lib/features/templates/lib/template-input-values.ts';
 import {
 	requiredTemplateLicences,
 	templateLicenceAcceptances,
 } from '#lib/features/templates/lib/template-licences.ts';
+import { templatePublicPortTargets } from '#lib/features/templates/lib/template-public-ports.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 
@@ -68,9 +70,11 @@ export class DeploymentSettings {
 	readonly #rollback;
 	readonly #delete;
 	readonly #isDirty: { readonly current: boolean };
+	readonly #inputs: { readonly current: DeploymentSettingsValues['inputs'] };
 	readonly acceptedLicences = new SvelteSet<string>();
 	confirming = $state<SettingsConfirm | null>(null);
 	deleteData = $state(false);
+	formRevision = $state(0);
 
 	readonly requiredLicences = $derived.by(() =>
 		requiredTemplateLicences(this.#template())
@@ -80,6 +84,13 @@ export class DeploymentSettings {
 			this.acceptedLicences.has(licence.id)
 		)
 	);
+	readonly publicPortTargets = $derived.by(() => {
+		const template = this.#template();
+		return templatePublicPortTargets(template, {
+			...this.#deployment().inputs,
+			...templateInputValues(template, this.#inputs.current),
+		});
+	});
 
 	constructor(template: () => Template, deployment: () => TemplateDeployment) {
 		this.#template = template;
@@ -99,6 +110,7 @@ export class DeploymentSettings {
 		);
 		this.form = createSettingsForm({ template, deployment, save: this.#save });
 		this.#isDirty = this.form.useSelector((state) => state.isDirty);
+		this.#inputs = this.form.useSelector((state) => state.values.inputs);
 	}
 
 	get dirty(): boolean {
@@ -121,6 +133,7 @@ export class DeploymentSettings {
 		this.form.reset(
 			defaultDeploymentSettingsValues(this.#template(), this.#deployment())
 		);
+		this.formRevision += 1;
 	};
 
 	confirm = (action: SettingsConfirm): void => {
@@ -181,6 +194,7 @@ export class DeploymentSettings {
 			this.form.reset(
 				defaultDeploymentSettingsValues(this.#template(), updated)
 			);
+			this.formRevision += 1;
 		});
 	};
 }

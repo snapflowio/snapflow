@@ -19,7 +19,9 @@ export class TemplateUnprocessableException extends UnprocessableEntityException
 			| TemplateErrorCode.VALUE_UNRESOLVED
 			| TemplateErrorCode.LICENCE_NOT_ACCEPTED
 			| TemplateErrorCode.VOLUMES_INVALID
-			| TemplateErrorCode.UPGRADE_INCOMPATIBLE,
+			| TemplateErrorCode.UPGRADE_INCOMPATIBLE
+			| TemplateErrorCode.ENV_INVALID
+			| TemplateErrorCode.PUBLIC_PORTS_INVALID,
 		message: string
 	) {
 		super(apiError(code, message));

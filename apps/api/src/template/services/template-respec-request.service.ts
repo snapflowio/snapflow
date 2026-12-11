@@ -12,8 +12,10 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import type { TemplateManifest } from '@snapflow/schemas/template/schemas/template-manifest.schema';
 import type {
+	TemplateEnvVariableRequest,
 	TemplateInputValues,
 	TemplateLicenceAcceptanceRequest,
+	TemplatePublicPorts,
 } from '@snapflow/schemas/template/schemas/template-requests.schema';
 import {
 	isTemplateConfidentialInput,
@@ -41,9 +43,13 @@ import { TemplateErrorCode } from '../enums/template-error-code.enum';
 import { TemplateConflictException } from '../exceptions/template-conflict.exception';
 import { TemplateUnprocessableException } from '../exceptions/template-unprocessable.exception';
 import { publishedTemplateExposures } from '../utils/template-exposure.util';
+import { applicableTemplatePublicPorts } from '../utils/template-public-port.util';
 import { respecifiedTemplateResources } from '../utils/template-resources.util';
 import { TemplateDeploymentProvisioningService } from './template-deployment-provisioning.service';
+import { TemplateEnvVariableService } from './template-env-variable.service';
+import { TemplateExposureProvisioningService } from './template-exposure-provisioning.service';
 import { TemplateLicenceService } from './template-licence.service';
+import { TemplatePublicPortService } from './template-public-port.service';
 
 export const CHANGEABLE_PHASES: ReadonlySet<TemplateDeploymentPhase> = new Set([
 	TEMPLATE_DEPLOYMENT_PHASE.READY,
@@ -59,6 +65,8 @@ export interface TemplateRespecRequest {
 	readonly previousVersionKey: string | null;
 	readonly inputs: TemplateInputValues;
 	readonly secretValues: TemplateInputValues;
+	readonly env?: readonly TemplateEnvVariableRequest[];
+	readonly publicPorts?: TemplatePublicPorts;
 	readonly acceptLicences?: readonly TemplateLicenceAcceptanceRequest[];
 	readonly reason: TemplateRespecReason;
 	readonly takeBackup: boolean;
@@ -107,7 +115,10 @@ export class TemplateRespecRequestService {
 		private readonly volumes: VolumeService,
 		private readonly volumeBackups: VolumeBackupScheduleManager,
 		private readonly licences: TemplateLicenceService,
-		private readonly provisioning: TemplateDeploymentProvisioningService
+		private readonly provisioning: TemplateDeploymentProvisioningService,
+		private readonly exposures: TemplateExposureProvisioningService,
+		private readonly envVariables: TemplateEnvVariableService,
+		private readonly publicPorts: TemplatePublicPortService
 	) {}
 
 	async request(request: TemplateRespecRequest): Promise<void> {
@@ -137,8 +148,29 @@ export class TemplateRespecRequestService {
 				'These inputs need a different GPU setup than the deployment has. Deploy the template again to change the GPU.'
 			);
 		}
-		await this.provisioning.assertPublicIngress(
+		await this.exposures.assertPublicIngress(
 			publishedTemplateExposures(manifest, request.inputs)
+		);
+		const envRows = await this.envVariables.find(deployment.id);
+		this.envVariables.assertAllowed(
+			manifest,
+			(request.env ?? envRows).map(({ name }) => name)
+		);
+		const publicPorts =
+			request.publicPorts ??
+			applicableTemplatePublicPorts(
+				manifest,
+				request.inputs,
+				deployment.publicPorts
+			);
+		await this.publicPorts.assertChoosable(
+			manifest,
+			request.inputs,
+			publicPorts,
+			{
+				organizationId: deployment.organizationId,
+				sandboxId: deployment.sandboxId,
+			}
 		);
 		const licences = this.licences.decide(
 			manifest,
@@ -155,19 +187,32 @@ export class TemplateRespecRequestService {
 				{ lockMode: LockMode.PESSIMISTIC_WRITE }
 			);
 			assertTemplateDeploymentChangeable(locked);
+			const owner = {
+				organizationId: deployment.organizationId,
+				deploymentId: deployment.id,
+				slug: deployment.slug,
+				principal: authContext.principal,
+			};
 			const created = await this.provisioning.provisionSecrets(
 				manager,
-				{
-					organizationId: deployment.organizationId,
-					deploymentId: deployment.id,
-					slug: deployment.slug,
-					principal: authContext.principal,
-				},
+				owner,
 				manifest,
 				request.secretValues,
 				existingSecrets
 			);
 			this.provisioning.persistSecretRows(manager, deployment.id, created);
+			if (request.env !== undefined) {
+				await this.envVariables.replaceRows(
+					manager,
+					deployment.id,
+					await this.envVariables.provision(
+						manager,
+						owner,
+						request.env,
+						envRows
+					)
+				);
+			}
 			this.licences.record(manager, {
 				organizationId: deployment.organizationId,
 				deploymentId: deployment.id,
@@ -189,6 +234,7 @@ export class TemplateRespecRequestService {
 							request.previousVersionKey,
 						]);
 			locked.inputs = request.inputs;
+			locked.publicPorts = publicPorts;
 			locked.phase = TEMPLATE_DEPLOYMENT_PHASE.RESPECIFYING;
 			locked.phaseChangedAt = new Date();
 			locked.errorCode = null;

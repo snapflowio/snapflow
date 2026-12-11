@@ -17,7 +17,10 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
-import type { TemplateInputValues } from '@snapflow/schemas/template/schemas/template-requests.schema';
+import type {
+	TemplateInputValues,
+	TemplatePublicPorts,
+} from '@snapflow/schemas/template/schemas/template-requests.schema';
 import { Organization } from '../../organization/entities/organization.entity';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { TEMPLATE_COLUMN_LENGTHS } from '../constants/template.constants';
@@ -86,6 +89,7 @@ export class TemplateDeployment {
 		| 'phase'
 		| 'phaseChangedAt'
 		| 'previousVersion'
+		| 'publicPorts'
 		| 'operation'
 		| 'externalProbeAt'
 		| 'externalProbeOk'
@@ -188,6 +192,14 @@ export class TemplateDeployment {
 		columnType: 'jsonb',
 	})
 	inputs: TemplateInputValues;
+
+	@Property({
+		type: 'json',
+		columnType: 'jsonb',
+		fieldName: 'publicPorts',
+		defaultRaw: "'{}'",
+	})
+	publicPorts: TemplatePublicPorts = {};
 
 	@Property({
 		type: 'json',

@@ -19,6 +19,12 @@ import { TEMPLATE_LIMITS } from '@snapflow/schemas/template/constants/template.c
 import { templateDeploymentNameSchema } from '@snapflow/schemas/template/schemas/template-requests.schema';
 import * as z from 'zod';
 import {
+	defaultTemplateEnvValues,
+	templateEnvFieldsSchema,
+	templateEnvIssues,
+	toTemplateEnvRequest,
+} from '#lib/features/templates/lib/template-env-variables.ts';
+import {
 	defaultTemplateFormInputs,
 	prefilledTemplateFormInputs,
 	type TemplateFormInputs,
@@ -30,6 +36,11 @@ import {
 	requiredTemplateLicences,
 	templateLicenceAcceptances,
 } from '#lib/features/templates/lib/template-licences.ts';
+import {
+	defaultTemplatePublicPortValues,
+	templatePublicPortIssues,
+	toTemplatePublicPorts,
+} from '#lib/features/templates/lib/template-public-ports.ts';
 import {
 	TEMPLATE_RESOURCE_KEYS,
 	TEMPLATE_RESOURCE_UNIT,
@@ -47,23 +58,31 @@ const RESOURCE_MAXIMUM = {
 	diskGiB: TEMPLATE_LIMITS.diskGiB,
 } as const satisfies Record<TemplateResourceKey, number>;
 
-const deployFieldsSchema = z.object({
-	name: z.string(),
-	inputs: z.record(z.string(), z.union([z.string(), z.boolean()])),
-	resources: z.object({
-		cpu: z.string(),
-		memoryGiB: z.string(),
-		diskGiB: z.string(),
-	}),
-	volumes: z.record(z.string(), z.string()),
-	licences: z.record(z.string(), z.boolean()),
-	locations: z.array(z.string()).max(PLACEMENT_LOCATION_LIMIT),
-	ownMachinesOnly: z.boolean(),
-});
+const deployFieldsSchema = z
+	.object({
+		name: z.string(),
+		inputs: z.record(z.string(), z.union([z.string(), z.boolean()])),
+		resources: z.object({
+			cpu: z.string(),
+			memoryGiB: z.string(),
+			diskGiB: z.string(),
+		}),
+		volumes: z.record(z.string(), z.string()),
+		licences: z.record(z.string(), z.boolean()),
+		locations: z.array(z.string()).max(PLACEMENT_LOCATION_LIMIT),
+		ownMachinesOnly: z.boolean(),
+		publicPorts: z.record(z.string(), z.string()),
+	})
+	.extend(templateEnvFieldsSchema.shape);
 
 export type TemplateDeployValues = z.output<typeof deployFieldsSchema>;
 
-type DeployField = 'inputs' | 'resources' | 'volumes' | 'licences';
+type DeployField =
+	| 'inputs'
+	| 'resources'
+	| 'volumes'
+	| 'licences'
+	| 'publicPorts';
 
 const QUOTE_FIELDS: ReadonlySet<PropertyKey> = new Set<DeployField>([
 	'inputs',
@@ -150,11 +169,33 @@ const refineLicences: DeployRefinement = (template, values, context) => {
 	}
 };
 
+const refinePublicPorts: DeployRefinement = (template, values, context) => {
+	for (const issue of templatePublicPortIssues(
+		template,
+		values.publicPorts,
+		templateInputValues(template, values.inputs)
+	)) {
+		addFieldIssue(context, ['publicPorts', issue.exposure], issue.message);
+	}
+};
+
+const refineEnv: DeployRefinement = (template, values, context) => {
+	for (const issue of templateEnvIssues(template, values)) {
+		context.addIssue({
+			code: 'custom',
+			path: [issue.field],
+			message: issue.message,
+		});
+	}
+};
+
 const DEPLOY_REFINEMENTS: readonly DeployRefinement[] = [
 	refineInputs,
 	refineResources,
 	refineVolumes,
 	refineLicences,
+	refinePublicPorts,
+	refineEnv,
 ];
 
 export function templateDeploySchema(template: Template) {
@@ -191,6 +232,8 @@ export function defaultTemplateDeployValues(
 		),
 		locations: [],
 		ownMachinesOnly: false,
+		publicPorts: defaultTemplatePublicPortValues(template),
+		...defaultTemplateEnvValues(),
 	};
 }
 
@@ -246,6 +289,12 @@ export function toDeployTemplate(
 				volume.name,
 				{ sizeGiB: Number(values.volumes[volume.name]) },
 			])
+		),
+		env: toTemplateEnvRequest(values),
+		publicPorts: toTemplatePublicPorts(
+			template,
+			values.publicPorts,
+			templateInputValues(template, values.inputs)
 		),
 		placement: toPlacement(values),
 	};

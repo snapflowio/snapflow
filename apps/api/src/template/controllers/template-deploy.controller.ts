@@ -55,7 +55,7 @@ export class TemplateDeployController {
 	@ApiOperation({
 		summary: 'Deploy a one-click template',
 		description:
-			'Creates the secrets, volumes, sandbox, exposures and address of the template in one step and returns the deployment before it has started. Poll getTemplateDeployment until its phase is ready. Errors carry a stable code: template_unavailable, template_licence_not_accepted, template_inputs_invalid, template_resources_invalid or template_volumes_invalid, plus the sandbox creation codes.',
+			'Creates the secrets, volumes, sandbox, exposures and address of the template in one step and returns the deployment before it has started. Poll getTemplateDeployment until its phase is ready. Errors carry a stable code: template_unavailable, template_licence_not_accepted, template_inputs_invalid, template_resources_invalid, template_volumes_invalid, template_env_invalid, template_public_ports_invalid or template_public_port_unavailable, plus the sandbox creation codes.',
 		operationId: 'deployTemplate',
 	})
 	@ApiParam({
@@ -86,6 +86,8 @@ export class TemplateDeployController {
 				acceptLicences: req.body?.acceptLicences,
 				resources: req.body?.resources,
 				volumes: req.body?.volumes,
+				env: req.body?.env?.map(({ name }) => name),
+				publicPorts: req.body?.publicPorts,
 				placement: req.body?.placement,
 			}),
 		},

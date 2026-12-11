@@ -23,4 +23,7 @@ export enum TemplateErrorCode {
 	DEPLOYMENT_VERSION_CHANGED = 'template_deployment_version_changed',
 	DEPLOYMENT_NO_PREVIOUS_VERSION = 'template_deployment_no_previous_version',
 	DEPLOYMENT_SLUG_UNAVAILABLE = 'template_deployment_slug_unavailable',
+	ENV_INVALID = 'template_env_invalid',
+	PUBLIC_PORTS_INVALID = 'template_public_ports_invalid',
+	PUBLIC_PORT_UNAVAILABLE = 'template_public_port_unavailable',
 }

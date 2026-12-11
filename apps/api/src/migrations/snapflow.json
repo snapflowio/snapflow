@@ -3179,6 +3179,23 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "publicPorts": {
+          "name": "publicPorts",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'{}'",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "sandboxId": {
           "name": "sandboxId",
           "type": "varchar",
@@ -3419,6 +3436,138 @@
             "versionKey"
           ],
           "referencedTableName": "public.template_version",
+          "deleteRule": "restrict"
+        }
+      },
+      "comment": null
+    },
+    {
+      "name": "template_deployment_env_variable",
+      "schema": "public",
+      "columns": {
+        "deploymentId": {
+          "name": "deploymentId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(128)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": 128,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "secretId": {
+          "name": "secretId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "value": {
+          "name": "value",
+          "type": "varchar(4096)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 4096,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "secretId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_template_deployment_env_variable_secret",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "deploymentId",
+            "name"
+          ],
+          "composite": true,
+          "constraint": true,
+          "keyName": "template_deployment_env_variable_deploymentId_name_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "CHK_template_deployment_env_variable_value",
+          "expression": "(\"value\" is null) <> (\"secretId\" is null)",
+          "definition": "check ((\"value\" is null) <> (\"secretId\" is null))"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {
+        "FK_template_deployment_env_variable_deployment": {
+          "columnNames": [
+            "deploymentId"
+          ],
+          "constraintName": "FK_template_deployment_env_variable_deployment",
+          "localTableName": "public.template_deployment_env_variable",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.template_deployment",
+          "deleteRule": "cascade"
+        },
+        "FK_template_deployment_env_variable_secret": {
+          "columnNames": [
+            "secretId"
+          ],
+          "constraintName": "FK_template_deployment_env_variable_secret",
+          "localTableName": "public.template_deployment_env_variable",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.secret",
           "deleteRule": "restrict"
         }
       },
@@ -7646,6 +7795,85 @@
           "deleteRule": "cascade"
         }
       },
+      "comment": null
+    },
+    {
+      "name": "control_plane_liveness",
+      "schema": "public",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "gen_random_uuid()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "lastSeenAt": {
+          "name": "lastSeenAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "startedAt": {
+          "name": "startedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "control_plane_liveness_id_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "CHK_control_plane_liveness_order",
+          "expression": "\"lastSeenAt\" >= \"startedAt\"",
+          "definition": "check (\"lastSeenAt\" >= \"startedAt\")"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {},
       "comment": null
     },
     {
@@ -14306,6 +14534,23 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "platformCausedEventCount": {
+          "name": "platformCausedEventCount",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
         "platformObservedEventCount": {
           "name": "platformObservedEventCount",
           "type": "int",
@@ -14653,8 +14898,8 @@
         },
         {
           "name": "CHK_machine_assessment_sample_counts",
-          "expression": "\"successfulSamples\" >= 0 and \"machineAttributableFailures\" >= 0 and \"unattributedFailureCount\" >= 0 and \"neutralEventCount\" >= 0 and \"quarantinedLineCount\" >= 0 and \"reconciledWindowCount\" >= 0 and \"relapseCount\" >= 0 and \"platformObservedEventCount\" >= 0",
-          "definition": "check (\"successfulSamples\" >= 0 and \"machineAttributableFailures\" >= 0 and \"unattributedFailureCount\" >= 0 and \"neutralEventCount\" >= 0 and \"quarantinedLineCount\" >= 0 and \"reconciledWindowCount\" >= 0 and \"relapseCount\" >= 0 and \"platformObservedEventCount\" >= 0)"
+          "expression": "\"successfulSamples\" >= 0 and \"machineAttributableFailures\" >= 0 and \"unattributedFailureCount\" >= 0 and \"neutralEventCount\" >= 0 and \"quarantinedLineCount\" >= 0 and \"reconciledWindowCount\" >= 0 and \"relapseCount\" >= 0 and \"platformObservedEventCount\" >= 0 and \"platformCausedEventCount\" >= 0",
+          "definition": "check (\"successfulSamples\" >= 0 and \"machineAttributableFailures\" >= 0 and \"unattributedFailureCount\" >= 0 and \"neutralEventCount\" >= 0 and \"quarantinedLineCount\" >= 0 and \"reconciledWindowCount\" >= 0 and \"relapseCount\" >= 0 and \"platformObservedEventCount\" >= 0 and \"platformCausedEventCount\" >= 0)"
         },
         {
           "name": "CHK_machine_assessment_trust_stage",

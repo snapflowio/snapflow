@@ -55,7 +55,8 @@ export function templateAddressExposure(
 
 export function templateExposurePolicy(
 	exposure: TemplateExposure,
-	forceHttps: boolean
+	forceHttps: boolean,
+	reservePublicPort = exposure.reservePort === true
 ): ExposurePolicy {
 	const { policy } = exposure;
 	switch (policy.protocol) {
@@ -96,7 +97,7 @@ export function templateExposurePolicy(
 					defaults.idleTimeoutSeconds
 				),
 				connectionLimit,
-				reservePublicPort: exposure.reservePort === true,
+				reservePublicPort,
 				connectionsPerSource: tightened(
 					policy.connectionsPerSource,
 					connectionLimit
@@ -122,7 +123,7 @@ export function templateExposurePolicy(
 					policy.maximumDatagramPayloadBytes,
 					defaults.maximumDatagramPayloadBytes
 				),
-				reservePublicPort: exposure.reservePort === true,
+				reservePublicPort,
 				flowsPerSource: tightened(policy.flowsPerSource, flowLimit),
 				packetsPerSecondPerSource: tightened(
 					policy.packetsPerSecondPerSource,
@@ -135,12 +136,17 @@ export function templateExposurePolicy(
 
 export function templateCreateExposure(
 	exposure: TemplateExposure,
-	forceHttps: boolean
+	forceHttps: boolean,
+	pinned: boolean
 ): CreateExposureDto {
 	return {
 		name: exposure.name,
 		targetPort: exposure.port,
-		policy: templateExposurePolicy(exposure, forceHttps),
+		policy: templateExposurePolicy(
+			exposure,
+			forceHttps,
+			pinned || exposure.reservePort === true
+		),
 	};
 }
 

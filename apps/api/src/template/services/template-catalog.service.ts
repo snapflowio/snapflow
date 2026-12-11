@@ -9,8 +9,10 @@
 
 import { Injectable } from '@nestjs/common';
 import type { TemplateManifest } from '@snapflow/schemas/template/schemas/template-manifest.schema';
+import { templateManifestEnvNames } from '@snapflow/schemas/template/utils/template-env-variable.util';
 import { API_GLOBAL_PREFIX } from '../../common/constants/api-path.constants';
 import { TypedConfigService } from '../../config/services/typed-config.service';
+import { PublicPortReservationService } from '../../networking/services/exposure/public-port-reservation.service';
 import { SettingsService } from '../../settings/services/settings.service';
 import { TEMPLATE_ICON } from '../constants/template.constants';
 import type { TemplateDto } from '../dto/template.dto';
@@ -25,6 +27,7 @@ import {
 	TEMPLATE_CATALOG,
 	type TemplateCatalogEntry,
 } from '../utils/template-catalog.util';
+import { templateExposureSummaries } from '../utils/template-exposure-summary.util';
 import { TemplateVersionService } from './template-version.service';
 
 export interface TemplateResolution {
@@ -42,6 +45,7 @@ export class TemplateCatalogService {
 	constructor(
 		private readonly versions: TemplateVersionService,
 		private readonly settings: SettingsService,
+		private readonly reservations: PublicPortReservationService,
 		config: TypedConfigService
 	) {
 		this.apiOrigin =
@@ -125,6 +129,12 @@ export class TemplateCatalogService {
 			resources: manifest.resources,
 			inputs: manifest.inputs,
 			volumes: manifest.volumes,
+			exposures: templateExposureSummaries(manifest),
+			envNames: templateManifestEnvNames(manifest),
+			publicPortRanges: {
+				tcp: [...this.reservations.reservedRanges.tcp],
+				udp: [...this.reservations.reservedRanges.udp],
+			},
 			console: manifest.workload.console ?? null,
 			availability: resolution.availability,
 			iconUrl: new URL(

@@ -10,6 +10,12 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { apiError } from '../../../common/utils/error/api-error.util';
+import { addMilliseconds } from '../../../common/utils/time.util';
+import {
+	type ControlPlaneWindow,
+	controlPlaneInterrupted,
+} from '../../../health/queries/control-plane-liveness.query';
+import { JOB_LEASE_DURATION_MILLISECONDS } from '../../../machine-job/constants/job-execution.constants';
 import type { JobExecutionResultDto } from '../../../machine-job/dto/job-execution-result.dto';
 import { Job } from '../../../machine-job/entities/job.entity';
 import { JobStatus } from '../../../machine-job/enums/job-status.enum';
@@ -39,6 +45,7 @@ import {
 	type MachineReliabilitySource,
 } from '../../enums/machine-reliability-source.enum';
 import { upsertWorkloadOutcome } from '../../queries/machine-workload-outcome.query';
+import { convergenceFailureReported } from '../../queries/sandbox-convergence-failure.query';
 import {
 	reliabilityEvidenceDigest,
 	reliabilitySeverity,
@@ -57,28 +64,68 @@ interface SandboxConvergenceRecord {
 	observedAt: Date;
 }
 
+const PLATFORM_ATTRIBUTION = {
+	MACHINE: {
+		outcome: MACHINE_RELIABILITY_OUTCOME.FAILURE,
+		faultDomain: MACHINE_FAULT_DOMAIN.MACHINE,
+	},
+	CONTROL_PLANE: {
+		outcome: MACHINE_RELIABILITY_OUTCOME.NEUTRAL,
+		faultDomain: MACHINE_FAULT_DOMAIN.CONTROL_PLANE,
+	},
+	SUCCESS: {
+		outcome: MACHINE_RELIABILITY_OUTCOME.SUCCESS,
+		faultDomain: MACHINE_FAULT_DOMAIN.UNKNOWN,
+	},
+} as const;
+
+type PlatformAttribution =
+	(typeof PLATFORM_ATTRIBUTION)[keyof typeof PLATFORM_ATTRIBUTION];
+
+type ObservationWindowStart = (
+	placement: SandboxPlacement,
+	sandbox: Sandbox
+) => Date;
+
+const sincePlacement: ObservationWindowStart = (placement) =>
+	placement.placedAt;
+
+const sinceStateChange: ObservationWindowStart = (_placement, sandbox) =>
+	sandbox.stateChangedAt;
+
+interface PlatformPlacementObservation {
+	reasonCode: string;
+	perGeneration: boolean;
+	failureSince: ObservationWindowStart | null;
+	supersededByReport: boolean;
+}
+
 const PLATFORM_PLACEMENT_OBSERVATION = {
 	[MACHINE_RELIABILITY_EVENT_KIND.CONVERGENCE_DEADLINE_MISSED]: {
 		reasonCode: PLATFORM_RELIABILITY_REASON.CONVERGENCE_DEADLINE_MISSED,
-		outcome: MACHINE_RELIABILITY_OUTCOME.FAILURE,
 		perGeneration: true,
+		failureSince: sinceStateChange,
+		supersededByReport: true,
 	},
 	[MACHINE_RELIABILITY_EVENT_KIND.CREATE_UNOBSERVED]: {
 		reasonCode: PLATFORM_RELIABILITY_REASON.CREATE_UNOBSERVED,
-		outcome: MACHINE_RELIABILITY_OUTCOME.FAILURE,
 		perGeneration: true,
+		failureSince: sincePlacement,
+		supersededByReport: false,
 	},
 	[MACHINE_RELIABILITY_EVENT_KIND.EDGE_SERVED]: {
 		reasonCode: PLATFORM_RELIABILITY_REASON.EDGE_SERVED,
-		outcome: MACHINE_RELIABILITY_OUTCOME.SUCCESS,
 		perGeneration: false,
+		failureSince: null,
+		supersededByReport: false,
 	},
 	[MACHINE_RELIABILITY_EVENT_KIND.EARLY_SESSION_FAILURE]: {
 		reasonCode: PLATFORM_RELIABILITY_REASON.EARLY_SESSION_FAILURE,
-		outcome: MACHINE_RELIABILITY_OUTCOME.FAILURE,
 		perGeneration: true,
+		failureSince: sincePlacement,
+		supersededByReport: false,
 	},
-} as const;
+} as const satisfies Record<string, PlatformPlacementObservation>;
 
 export type PlatformPlacementObservationKind =
 	keyof typeof PLATFORM_PLACEMENT_OBSERVATION;
@@ -191,8 +238,13 @@ export class MachineReliabilityService {
 		observedAt: Date
 	): Promise<boolean> {
 		const { placement, sandbox } = await this.jobSubject(manager, job);
+		const leaseExpiresAt = job.leaseExpiresAt ?? observedAt;
+		const attribution = await failureAttribution(manager, {
+			from: addMilliseconds(leaseExpiresAt, -JOB_LEASE_DURATION_MILLISECONDS),
+			to: leaseExpiresAt,
+		});
 		return this.record(manager, {
-			...platformObservation(placement, sandbox, observedAt),
+			...platformObservation(placement, sandbox, observedAt, attribution),
 			machineId: job.machineId,
 			machineSessionId: job.leasedBySessionId,
 			jobId: job.id,
@@ -212,15 +264,27 @@ export class MachineReliabilityService {
 		sandbox: Sandbox,
 		observedAt: Date
 	): Promise<boolean> {
-		const observation = PLATFORM_PLACEMENT_OBSERVATION[kind];
-		const base = platformObservation(placement, sandbox, observedAt);
+		const observation: PlatformPlacementObservation =
+			PLATFORM_PLACEMENT_OBSERVATION[kind];
+		if (
+			observation.supersededByReport &&
+			(await convergenceFailureReported(
+				manager,
+				placement.id,
+				sandbox.specGeneration
+			))
+		) {
+			return false;
+		}
+		const attribution =
+			observation.failureSince === null
+				? PLATFORM_ATTRIBUTION.SUCCESS
+				: await failureAttribution(manager, {
+						from: observation.failureSince(placement, sandbox),
+						to: observedAt,
+					});
 		return this.record(manager, {
-			...base,
-			outcome: observation.outcome,
-			faultDomain:
-				observation.outcome === MACHINE_RELIABILITY_OUTCOME.SUCCESS
-					? MACHINE_FAULT_DOMAIN.UNKNOWN
-					: base.faultDomain,
+			...platformObservation(placement, sandbox, observedAt, attribution),
 			machineId: placement.machineId,
 			machineSessionId: null,
 			jobId: null,
@@ -346,18 +410,28 @@ export class MachineReliabilityService {
 	}
 }
 
+async function failureAttribution(
+	manager: EntityManager,
+	window: ControlPlaneWindow
+): Promise<PlatformAttribution> {
+	return (await controlPlaneInterrupted(manager, window))
+		? PLATFORM_ATTRIBUTION.CONTROL_PLANE
+		: PLATFORM_ATTRIBUTION.MACHINE;
+}
+
 function platformObservation(
 	placement: SandboxPlacement | null,
 	sandbox: Sandbox | null,
-	observedAt: Date
+	observedAt: Date,
+	attribution: PlatformAttribution
 ) {
 	return {
 		placement,
 		sandbox,
 		source: MACHINE_RELIABILITY_SOURCE.PLATFORM,
 		phase: JOB_LIFECYCLE_PHASE.UNKNOWN,
-		outcome: MACHINE_RELIABILITY_OUTCOME.FAILURE,
-		faultDomain: MACHINE_FAULT_DOMAIN.MACHINE,
+		outcome: attribution.outcome,
+		faultDomain: attribution.faultDomain,
 		result: null,
 		observedAt,
 	} satisfies Partial<ReliabilityEvidence>;

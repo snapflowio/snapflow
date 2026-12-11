@@ -8,6 +8,8 @@
  */
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { templateExposureProtocolSchema } from '@snapflow/schemas/template/enums/template-exposure-protocol.enum';
+import { templateExposurePublishRuleSchema } from '@snapflow/schemas/template/schemas/template-exposure.schema';
 import { templateIdSchema } from '@snapflow/schemas/template/schemas/template-fields.schema';
 import { templateInputSchema } from '@snapflow/schemas/template/schemas/template-input.schema';
 import { templateLicenceSchema } from '@snapflow/schemas/template/schemas/template-licence.schema';
@@ -16,6 +18,7 @@ import { templateResourcesSchema } from '@snapflow/schemas/template/schemas/temp
 import { templateVolumeSchema } from '@snapflow/schemas/template/schemas/template-volume.schema';
 import { templateConsoleSchema } from '@snapflow/schemas/template/schemas/template-workload.schema';
 import * as z from 'zod';
+import { edgePortInventorySchema } from '../../networking/dto/edge.dto';
 import { templateUnavailableReasonSchema } from '../enums/template-unavailable-reason.enum';
 
 export const templateAvailabilityStatusSchema = contract(
@@ -24,6 +27,24 @@ export const templateAvailabilityStatusSchema = contract(
 		available: z.boolean(),
 		reasons: z.array(templateUnavailableReasonSchema).meta({
 			description: 'Why the template cannot be deployed now; empty when it can',
+		}),
+	})
+);
+
+export const templateExposureSummarySchema = contract(
+	'TemplateExposureSummary',
+	z.object({
+		name: z.string(),
+		label: z.string(),
+		protocol: templateExposureProtocolSchema,
+		publish: templateExposurePublishRuleSchema,
+		pinnable: z.boolean().meta({
+			description:
+				'Whether a deployment can choose the public port of this TCP or UDP exposure',
+		}),
+		follows: z.string().nullable().meta({
+			description:
+				'Exposure whose chosen public port this port block member follows at its offset',
 		}),
 	})
 );
@@ -46,6 +67,15 @@ export const templateSchema = contract(
 		resources: templateResourcesSchema,
 		inputs: z.array(templateInputSchema),
 		volumes: z.array(templateVolumeSchema),
+		exposures: z.array(templateExposureSummarySchema),
+		envNames: z.array(z.string()).meta({
+			description:
+				'Environment variables the template sets; extra variables cannot use these names',
+		}),
+		publicPortRanges: edgePortInventorySchema.meta({
+			description:
+				'Reserved public ports a TCP or UDP exposure can be pinned to',
+		}),
 		console: templateConsoleSchema.nullable().meta({
 			description:
 				'Admin console command of the template; the console input placeholder is replaced by the line the user types. Null when the template has no console',

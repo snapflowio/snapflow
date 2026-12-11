@@ -260,7 +260,10 @@ export class SandboxStartAction extends SandboxAction {
 		if (
 			machine.unschedulable ||
 			machine.state !== MachineState.READY ||
-			!(await this.machineScheduling.machineIsEligible(machine.id))
+			!(await this.machineScheduling.machineIsEligible(
+				machine.id,
+				sandbox.organizationId
+			))
 		) {
 			return false;
 		}

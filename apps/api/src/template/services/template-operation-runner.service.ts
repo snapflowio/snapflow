@@ -26,11 +26,13 @@ import {
 import { TEMPLATE_DEPLOYMENT_PHASE } from '../enums/template-deployment-phase.enum';
 import { updateTemplateDeployment } from '../queries/template-deployment.query';
 import type { TemplateRespecOperation } from '../types/template-deployment-operation.types';
+import { withTemplateEnvVariables } from '../utils/template-env-variable.util';
 import { publishedTemplateExposures } from '../utils/template-exposure.util';
 import { templateSandboxWorkload } from '../utils/template-sandbox.util';
 import { resolveTemplateRuntime } from '../utils/template-value-source.util';
 import { TemplateDeploymentContextService } from './template-deployment-context.service';
-import { TemplateDeploymentProvisioningService } from './template-deployment-provisioning.service';
+import { TemplateEnvVariableService } from './template-env-variable.service';
+import { TemplateExposureProvisioningService } from './template-exposure-provisioning.service';
 import {
 	isStoppedAtRest,
 	TemplateSandboxControlService,
@@ -45,7 +47,8 @@ export class TemplateOperationRunnerService {
 		private readonly entityManager: EntityManager,
 		private readonly versions: TemplateVersionService,
 		private readonly context: TemplateDeploymentContextService,
-		private readonly provisioning: TemplateDeploymentProvisioningService,
+		private readonly exposures: TemplateExposureProvisioningService,
+		private readonly envVariables: TemplateEnvVariableService,
 		private readonly sandboxes: TemplateSandboxControlService,
 		private readonly respecs: SandboxRespecService,
 		private readonly volumes: VolumeService
@@ -105,27 +108,38 @@ export class TemplateOperationRunnerService {
 			versionKey: deployment.version.versionKey,
 		});
 		const { manifest } = version;
-		const [state, secretRows, acceptedLicences] = await Promise.all([
+		await this.entityManager.transactional((manager) =>
+			this.exposures.reconcileExposures(manager, deployment, sandbox.id, {
+				manifest,
+				published: publishedTemplateExposures(manifest, deployment.inputs),
+				publicPorts: deployment.publicPorts,
+			})
+		);
+		const [state, secretRows, envRows, acceptedLicences] = await Promise.all([
 			this.context.load(deployment, manifest),
 			this.entityManager.find(TemplateDeploymentSecret, {
 				deploymentId: deployment.id,
 			}),
+			this.envVariables.find(deployment.id),
 			this.context.acceptedLicences(deployment.id),
 		]);
-		const runtime = resolveTemplateRuntime(
-			manifest,
-			this.context.valueContext({
-				deployment,
+		const runtime = withTemplateEnvVariables(
+			resolveTemplateRuntime(
 				manifest,
-				inputs: deployment.inputs,
-				sandboxId: sandbox.id,
-				resources: operation.resources,
-				reservedPorts: state.reservedPorts,
-				secretIds: new Map(
-					secretRows.map(({ inputName, secretId }) => [inputName, secretId])
-				),
-				acceptedLicences,
-			})
+				this.context.valueContext({
+					deployment,
+					manifest,
+					inputs: deployment.inputs,
+					sandboxId: sandbox.id,
+					resources: operation.resources,
+					reservedPorts: state.reservedPorts,
+					secretIds: new Map(
+						secretRows.map(({ inputName, secretId }) => [inputName, secretId])
+					),
+					acceptedLicences,
+				})
+			),
+			envRows
 		);
 		await this.respecs.respec(sandbox.id, deployment.organizationId, {
 			snapshot: version.snapshotName,
@@ -142,14 +156,6 @@ export class TemplateOperationRunnerService {
 				principal: operation.requestedBy,
 			},
 		});
-		await this.entityManager.transactional((manager) =>
-			this.provisioning.reconcileExposures(
-				manager,
-				deployment,
-				sandbox.id,
-				publishedTemplateExposures(manifest, deployment.inputs)
-			)
-		);
 	}
 
 	private async backupSettled(

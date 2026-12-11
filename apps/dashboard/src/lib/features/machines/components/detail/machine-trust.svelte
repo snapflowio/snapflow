@@ -12,6 +12,7 @@ import type { MachineTrust } from '@snapflow/api-client';
 import { formatDateTime } from '#lib/utils/format.ts';
 
 const NONE_LABEL = 'None';
+const OWN_PLACEMENT_NOTE = 'Your own sandboxes can still run on it.';
 
 type ScoreKey =
 	| 'reliabilityBasisPoints'
@@ -31,6 +32,7 @@ type EvidenceKey =
 	| 'machineAttributableFailures'
 	| 'unattributedFailureCount'
 	| 'platformObservedEventCount'
+	| 'platformCausedEventCount'
 	| 'quarantinedLineCount'
 	| 'excludedWorkloadCount'
 	| 'relapseCount';
@@ -40,6 +42,7 @@ const EVIDENCE: readonly { key: EvidenceKey; label: string }[] = [
 	{ key: 'machineAttributableFailures', label: 'Machine failures' },
 	{ key: 'unattributedFailureCount', label: 'Unattributed failures' },
 	{ key: 'platformObservedEventCount', label: 'Platform-observed events' },
+	{ key: 'platformCausedEventCount', label: 'Platform interruptions' },
 	{ key: 'quarantinedLineCount', label: 'Quarantined billing lines' },
 	{ key: 'excludedWorkloadCount', label: 'Excluded workloads' },
 	{ key: 'relapseCount', label: 'Relapses' },
@@ -111,6 +114,7 @@ const trust = $derived(detail.trust.data);
 			<Notice
 				tone="warning"
 				title={restrictionTitle(trust)}
+				description={OWN_PLACEMENT_NOTE}
 				info={sentenceCase(trust.restrictionReason)}
 			/>
 		{/if}

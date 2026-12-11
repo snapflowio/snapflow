@@ -5202,9 +5202,9 @@ export const getTemplateDeploymentOptions = (options: Options<GetTemplateDeploym
 });
 
 /**
- * Rename a template deployment or change its inputs
+ * Rename a template deployment or change its inputs, environment variables or public ports
  *
- * Changing inputs re-specifies the sandbox in place: it stops gracefully, keeps its volumes, address and ports, and starts again. Inputs that cannot change after deployment fail with template_inputs_invalid.
+ * Changing inputs, environment variables or public ports re-specifies the sandbox in place: it stops gracefully, keeps its volumes and address, and starts again. Errors carry a stable code: template_inputs_invalid, template_env_invalid, template_public_ports_invalid or template_public_port_unavailable.
  */
 export const updateTemplateDeploymentMutation = (options?: Partial<Options<UpdateTemplateDeploymentData>>): MutationOptions<UpdateTemplateDeploymentResponse, UpdateTemplateDeploymentError, Options<UpdateTemplateDeploymentData>> => {
     const mutationOptions: MutationOptions<UpdateTemplateDeploymentResponse, UpdateTemplateDeploymentError, Options<UpdateTemplateDeploymentData>> = {
@@ -5333,7 +5333,7 @@ export const getTemplateOptions = (options: Options<GetTemplateData>) => queryOp
 /**
  * Deploy a one-click template
  *
- * Creates the secrets, volumes, sandbox, exposures and address of the template in one step and returns the deployment before it has started. Poll getTemplateDeployment until its phase is ready. Errors carry a stable code: template_unavailable, template_licence_not_accepted, template_inputs_invalid, template_resources_invalid or template_volumes_invalid, plus the sandbox creation codes.
+ * Creates the secrets, volumes, sandbox, exposures and address of the template in one step and returns the deployment before it has started. Poll getTemplateDeployment until its phase is ready. Errors carry a stable code: template_unavailable, template_licence_not_accepted, template_inputs_invalid, template_resources_invalid, template_volumes_invalid, template_env_invalid, template_public_ports_invalid or template_public_port_unavailable, plus the sandbox creation codes.
  */
 export const deployTemplateMutation = (options?: Partial<Options<DeployTemplateData>>): MutationOptions<DeployTemplateResponse, DeployTemplateError, Options<DeployTemplateData>> => {
     const mutationOptions: MutationOptions<DeployTemplateResponse, DeployTemplateError, Options<DeployTemplateData>> = {

@@ -33,6 +33,11 @@ export const TEMPLATE_SLUG = {
 	fallbackBase: 'app',
 } as const;
 
+export const TEMPLATE_ENV_SECRET = {
+	nameSegment: 'env',
+	suffixLength: 8,
+} as const;
+
 const LOWERCASE_LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 const UPPERCASE_LETTERS = LOWERCASE_LETTERS.toUpperCase();
 const DIGITS = '0123456789';

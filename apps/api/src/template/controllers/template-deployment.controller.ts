@@ -143,9 +143,10 @@ export class TemplateDeploymentController {
 
 	@Patch(':deploymentId')
 	@ApiOperation({
-		summary: 'Rename a template deployment or change its inputs',
+		summary:
+			'Rename a template deployment or change its inputs, environment variables or public ports',
 		description:
-			'Changing inputs re-specifies the sandbox in place: it stops gracefully, keeps its volumes, address and ports, and starts again. Inputs that cannot change after deployment fail with template_inputs_invalid.',
+			'Changing inputs, environment variables or public ports re-specifies the sandbox in place: it stops gracefully, keeps its volumes and address, and starts again. Errors carry a stable code: template_inputs_invalid, template_env_invalid, template_public_ports_invalid or template_public_port_unavailable.',
 		operationId: 'updateTemplateDeployment',
 	})
 	@ApiParam(DEPLOYMENT_ID_PARAM)
@@ -162,6 +163,8 @@ export class TemplateDeploymentController {
 			body: (req: TypedRequest<UpdateTemplateDeploymentRequest>) => ({
 				name: req.body?.name,
 				inputs: req.body?.inputs ? Object.keys(req.body.inputs) : undefined,
+				env: req.body?.env?.map(({ name }) => name),
+				publicPorts: req.body?.publicPorts,
 			}),
 		},
 	})

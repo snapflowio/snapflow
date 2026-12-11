@@ -29,7 +29,12 @@ import {
 	type TemplateResolvedOutput,
 	templateCredentialOutputs,
 } from '../utils/template-deployment-values.util';
+import {
+	type TemplateEnvVariableRow,
+	templateEnvVariableDtos,
+} from '../utils/template-env-variable.util';
 import { TemplateDeploymentContextService } from './template-deployment-context.service';
+import { TemplateEnvVariableService } from './template-env-variable.service';
 import { TemplateVersionService } from './template-version.service';
 
 export interface TemplateDeploymentDetails {
@@ -37,9 +42,15 @@ export interface TemplateDeploymentDetails {
 	readonly address: string | null;
 	readonly outputs: readonly TemplateResolvedOutput[];
 	readonly termination: SandboxTermination | null;
+	readonly env: readonly TemplateEnvVariableRow[];
 }
 
-const NO_DETAILS = { address: null, outputs: [], termination: null } as const;
+const NO_DETAILS = {
+	address: null,
+	outputs: [],
+	termination: null,
+	env: [],
+} as const;
 
 @Injectable()
 export class TemplateDeploymentViewService {
@@ -47,7 +58,8 @@ export class TemplateDeploymentViewService {
 		private readonly entityManager: EntityManager,
 		private readonly versions: TemplateVersionService,
 		private readonly context: TemplateDeploymentContextService,
-		private readonly secrets: SecretResourceService
+		private readonly secrets: SecretResourceService,
+		private readonly envVariables: TemplateEnvVariableService
 	) {}
 
 	async find(
@@ -126,6 +138,7 @@ export class TemplateDeploymentViewService {
 			address: state.addressHostname,
 			outputs: resolvedTemplateOutputs(manifest, valueContext),
 			termination: sandboxTermination(state.sandbox) ?? null,
+			env: await this.envVariables.find(deployment.id),
 		});
 	}
 
@@ -147,6 +160,8 @@ export class TemplateDeploymentViewService {
 			phaseChangedAt: deployment.phaseChangedAt.toISOString(),
 			address: details.address,
 			inputs: deployment.inputs,
+			env: templateEnvVariableDtos(details.env),
+			publicPorts: deployment.publicPorts,
 			outputs: [...details.outputs],
 			externalProbeAt: toIsoStringOrNull(deployment.externalProbeAt),
 			externalProbeOk: deployment.externalProbeOk,

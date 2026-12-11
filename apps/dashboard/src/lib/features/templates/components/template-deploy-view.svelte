@@ -11,6 +11,10 @@
 import type { Template } from '@snapflow/api-client';
 
 const DEPLOY_FORM_ID = 'deploy-template';
+const NETWORK_NOTE =
+	'Players and clients connect on these ports. Pin one to a reserved port to keep the same number for good.';
+const ADVANCED_NOTE =
+	'Extra environment variables for the app. Names the template already sets cannot be changed.';
 
 interface TemplateDeployViewProps {
 	template: Template;
@@ -26,6 +30,7 @@ import Notice from '#lib/components/ui/notice.svelte';
 import DetailDisclosure from '#lib/features/machines/components/detail/detail-disclosure.svelte';
 import SandboxQuoteSummary from '#lib/features/sandboxes/components/create/sandbox-quote-summary.svelte';
 import TemplateAbout from '#lib/features/templates/components/template-about.svelte';
+import TemplateEnvControl from '#lib/features/templates/components/template-env-control.svelte';
 import TemplateFinePrint from '#lib/features/templates/components/template-fine-print.svelte';
 import TemplateFormCard from '#lib/features/templates/components/template-form-card.svelte';
 import TemplateFormSection from '#lib/features/templates/components/template-form-section.svelte';
@@ -34,6 +39,7 @@ import TemplateInputControl from '#lib/features/templates/components/template-in
 import TemplateLicenceField from '#lib/features/templates/components/template-licence-field.svelte';
 import TemplatePanelSection from '#lib/features/templates/components/template-panel-section.svelte';
 import TemplatePlacementFields from '#lib/features/templates/components/template-placement-fields.svelte';
+import TemplatePublicPortControl from '#lib/features/templates/components/template-public-port-control.svelte';
 import TemplateResourceFields from '#lib/features/templates/components/template-resource-fields.svelte';
 import {
 	TEMPLATE_OWNERS_NOTICE,
@@ -167,6 +173,31 @@ const disabled = $derived(!deploy.canWrite || unavailable !== null);
 							callerLocation={deploy.callerLocation}
 							{disabled}
 						/>
+					</TemplateFormSection>
+
+					{#if deploy.publicPortTargets.length > 0}
+						<TemplateFormSection title="Network" description={NETWORK_NOTE}>
+							{#each deploy.publicPortTargets as target (target.exposure.name)}
+								<form.AppField name={`publicPorts.${target.exposure.name}`}>
+									{#snippet children()}
+										<TemplatePublicPortControl {template} {target} {disabled} />
+									{/snippet}
+								</form.AppField>
+							{/each}
+						</TemplateFormSection>
+					{/if}
+
+					<TemplateFormSection title="Advanced" description={ADVANCED_NOTE}>
+						<form.AppField name="env">
+							{#snippet children()}
+								<TemplateEnvControl {disabled} />
+							{/snippet}
+						</form.AppField>
+						<form.AppField name="secretEnv">
+							{#snippet children()}
+								<TemplateEnvControl secret {disabled} />
+							{/snippet}
+						</form.AppField>
 					</TemplateFormSection>
 
 					{#if requiredLicences.length > 0}

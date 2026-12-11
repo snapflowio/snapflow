@@ -42,6 +42,7 @@ export type PublicPortBlockMember = Readonly<{
 export type ReservePublicPortBlock = Readonly<{
 	organizationId: string;
 	preferredPort: number;
+	exact?: boolean;
 	members: readonly PublicPortBlockMember[];
 }>;
 
@@ -50,6 +51,13 @@ export type ReservePublicPort = Readonly<{
 	exposureId: string;
 	protocol: PublicPortProtocol;
 	preferredPort: number;
+	exact?: boolean;
+}>;
+
+export type PublicPortHolder = Readonly<{
+	protocol: PublicPortProtocol;
+	port: number;
+	exposureId: string;
 }>;
 
 function portKey(protocol: PublicPortProtocol, port: number): string {
@@ -77,6 +85,7 @@ export class PublicPortReservationService {
 		const [reservation] = await this.reserveBlock(manager, {
 			organizationId: input.organizationId,
 			preferredPort: input.preferredPort,
+			exact: input.exact,
 			members: [
 				{ exposureId: input.exposureId, protocol: input.protocol, offset: 0 },
 			],
@@ -117,7 +126,9 @@ export class PublicPortReservationService {
 				portKey(protocol, port)
 			)
 		);
-		const base = this.findBase(input, used);
+		const base = input.exact
+			? this.exactBase(input, used)
+			: this.findBase(input, used);
 		if (base === null) {
 			throw new ConflictException(
 				apiError(
@@ -146,6 +157,31 @@ export class PublicPortReservationService {
 
 	async release(manager: EntityManager, exposureId: string): Promise<void> {
 		await manager.nativeDelete(PublicPortReservation, { exposureId });
+	}
+
+	async releaseAll(
+		manager: EntityManager,
+		exposureIds: readonly string[]
+	): Promise<void> {
+		await manager.nativeDelete(PublicPortReservation, {
+			exposureId: { $in: [...exposureIds] },
+		});
+	}
+
+	isReservable(protocol: PublicPortProtocol, port: number): boolean {
+		return portInRanges(port, this.reservedRanges[protocol]);
+	}
+
+	async findHolders(
+		manager: EntityManager,
+		ports: readonly Omit<PublicPortHolder, 'exposureId'>[]
+	): Promise<PublicPortHolder[]> {
+		if (ports.length === 0) return [];
+		return manager.find(
+			PublicPortReservation,
+			{ $or: ports.map(({ protocol, port }) => ({ protocol, port })) },
+			{ fields: ['protocol', 'port', 'exposureId'] }
+		);
 	}
 
 	findForExposure(
@@ -189,18 +225,37 @@ export class PublicPortReservationService {
 		}
 	}
 
+	private fits(
+		input: ReservePublicPortBlock,
+		used: ReadonlySet<string>,
+		base: number
+	): boolean {
+		return input.members.every(({ protocol, offset }) => {
+			const port = base + offset;
+			return (
+				this.isReservable(protocol, port) && !used.has(portKey(protocol, port))
+			);
+		});
+	}
+
+	private exactBase(
+		input: ReservePublicPortBlock,
+		used: ReadonlySet<string>
+	): number {
+		if (this.fits(input, used, input.preferredPort)) return input.preferredPort;
+		throw new ConflictException(
+			apiError(
+				NetworkingErrorCode.PUBLIC_PORT_UNAVAILABLE,
+				`Public port ${input.preferredPort} is taken or outside the reserved public ports. Choose another port.`
+			)
+		);
+	}
+
 	private findBase(
 		input: ReservePublicPortBlock,
 		used: ReadonlySet<string>
 	): number | null {
-		const fits = (base: number) =>
-			input.members.every(({ protocol, offset }) => {
-				const port = base + offset;
-				return (
-					portInRanges(port, this.reservedRanges[protocol]) &&
-					!used.has(portKey(protocol, port))
-				);
-			});
+		const fits = (base: number) => this.fits(input, used, base);
 		if (fits(input.preferredPort)) return input.preferredPort;
 		const anchor = input.members.find(({ offset }) => offset === 0);
 		if (!anchor) return null;

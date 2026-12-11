@@ -64,7 +64,10 @@ import {
 	platformExposureHostname,
 } from '../../utils/exposure/platform-exposure-url.util';
 import { assertUserExposureTargetPort } from '../../utils/exposure/user-exposure-target-port.util';
-import { lockExposuresWhere } from '../../utils/network-lock.util';
+import {
+	lockExposures,
+	lockExposuresWhere,
+} from '../../utils/network-lock.util';
 import { ExposureReconciliationQueueService } from './exposure-reconciliation-queue.service';
 import { PublicPortReservationService } from './public-port-reservation.service';
 
@@ -109,14 +112,16 @@ export class ExposureProvisioningService {
 		organizationId: string,
 		sandboxId: string,
 		input: CreateExposureDto,
-		manager?: EntityManager
+		manager?: EntityManager,
+		publicPort?: number
 	): Promise<ExposureDto> {
 		const [exposure] = await this.provision(
 			organizationId,
 			sandboxId,
 			[input],
 			false,
-			manager
+			manager,
+			publicPort
 		);
 		return exposure;
 	}
@@ -125,9 +130,17 @@ export class ExposureProvisioningService {
 		organizationId: string,
 		sandboxId: string,
 		inputs: readonly CreateExposureDto[],
-		manager?: EntityManager
+		manager?: EntityManager,
+		publicPort?: number
 	): Promise<ExposureDto[]> {
-		return this.provision(organizationId, sandboxId, inputs, true, manager);
+		return this.provision(
+			organizationId,
+			sandboxId,
+			inputs,
+			true,
+			manager,
+			publicPort
+		);
 	}
 
 	private async provision(
@@ -135,7 +148,8 @@ export class ExposureProvisioningService {
 		sandboxId: string,
 		inputs: readonly CreateExposureDto[],
 		portBlock: boolean,
-		manager?: EntityManager
+		manager?: EntityManager,
+		publicPort?: number
 	): Promise<ExposureDto[]> {
 		const { publicIngressEnabled } = await this.settings.get();
 		for (const input of inputs) {
@@ -175,7 +189,8 @@ export class ExposureProvisioningService {
 					entityManager,
 					organizationId,
 					exposures,
-					portBlock
+					portBlock,
+					publicPort
 				);
 				return exposures.map((exposure) => toExposureDto(exposure));
 			};
@@ -189,20 +204,54 @@ export class ExposureProvisioningService {
 		}
 	}
 
+	async repinPublicPort(
+		manager: EntityManager,
+		organizationId: string,
+		exposureIds: readonly string[],
+		publicPort: number
+	): Promise<void> {
+		const exposures = await lockExposures(manager, exposureIds, {
+			organizationId,
+			desiredState: EXPOSURE_DESIRED_STATE.ACTIVE,
+		});
+		await this.reservations.releaseAll(manager, exposureIds);
+		await this.reservePublicPorts(
+			manager,
+			organizationId,
+			exposures,
+			exposures.length > 1,
+			publicPort
+		);
+		for (const exposure of exposures) {
+			exposure.generation += 1;
+			exposure.observedState = EXPOSURE_OBSERVED_STATE.PENDING;
+			exposure.lastError = null;
+			await this.reconciliationQueue.enqueue(
+				manager,
+				exposure.id,
+				exposure.generation
+			);
+		}
+		await manager.flush();
+	}
+
 	private async reservePublicPorts(
 		manager: EntityManager,
 		organizationId: string,
 		exposures: readonly Exposure[],
-		portBlock: boolean
+		portBlock: boolean,
+		publicPort?: number
 	): Promise<void> {
 		const reserving = exposures.filter(reservesPublicPort);
+		const exact = publicPort !== undefined;
 		if (!portBlock) {
 			for (const exposure of reserving) {
 				await this.reservations.reserve(manager, {
 					organizationId,
 					exposureId: exposure.id,
 					protocol: exposure.policy.protocol,
-					preferredPort: exposure.targetPort,
+					preferredPort: publicPort ?? exposure.targetPort,
+					exact,
 				});
 			}
 			return;
@@ -215,16 +264,15 @@ export class ExposureProvisioningService {
 				)
 			);
 		}
-		const preferredPort = Math.min(
-			...reserving.map(({ targetPort }) => targetPort)
-		);
+		const basePort = Math.min(...reserving.map(({ targetPort }) => targetPort));
 		await this.reservations.reserveBlock(manager, {
 			organizationId,
-			preferredPort,
+			preferredPort: publicPort ?? basePort,
+			exact,
 			members: reserving.map((exposure) => ({
 				exposureId: exposure.id,
 				protocol: exposure.policy.protocol,
-				offset: exposure.targetPort - preferredPort,
+				offset: exposure.targetPort - basePort,
 			})),
 		});
 	}

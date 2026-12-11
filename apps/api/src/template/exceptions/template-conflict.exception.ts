@@ -19,7 +19,8 @@ export class TemplateConflictException extends ConflictException {
 			| TemplateErrorCode.DEPLOYMENT_UP_TO_DATE
 			| TemplateErrorCode.DEPLOYMENT_VERSION_CHANGED
 			| TemplateErrorCode.DEPLOYMENT_NO_PREVIOUS_VERSION
-			| TemplateErrorCode.DEPLOYMENT_SLUG_UNAVAILABLE,
+			| TemplateErrorCode.DEPLOYMENT_SLUG_UNAVAILABLE
+			| TemplateErrorCode.PUBLIC_PORT_UNAVAILABLE,
 		message: string
 	) {
 		super(apiError(code, message));

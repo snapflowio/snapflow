@@ -13,6 +13,7 @@ import { templateOutputKindSchema } from '@snapflow/schemas/template/enums/templ
 import {
 	createDeployTemplateRequestSchema,
 	templateInputValuesSchema,
+	templatePublicPortsSchema,
 } from '@snapflow/schemas/template/schemas/template-requests.schema';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
@@ -37,6 +38,17 @@ export const templateDeploymentOutputSchema = contract(
 		kind: templateOutputKindSchema,
 		value: z.string(),
 		copyable: z.boolean(),
+	})
+);
+
+export const templateDeploymentEnvVariableSchema = contract(
+	'TemplateDeploymentEnvVariable',
+	z.object({
+		name: z.string(),
+		secret: z.boolean(),
+		value: z.string().nullable().meta({
+			description: 'Value of a plain variable; null for secrets',
+		}),
 	})
 );
 
@@ -66,6 +78,11 @@ export const templateDeploymentSchema = contract(
 		inputs: templateInputValuesSchema.meta({
 			description: 'Input values without secrets',
 		}),
+		env: z.array(templateDeploymentEnvVariableSchema).meta({
+			description:
+				'Extra environment variables; secret values are never returned',
+		}),
+		publicPorts: templatePublicPortsSchema,
 		outputs: z.array(templateDeploymentOutputSchema).meta({
 			description:
 				'Connection details; credentials are served only by the credentials endpoint',
@@ -87,6 +104,10 @@ export const templateDeploymentSchema = contract(
 );
 
 export type TemplateDeploymentDto = z.input<typeof templateDeploymentSchema>;
+
+export type TemplateDeploymentEnvVariableDto = z.input<
+	typeof templateDeploymentEnvVariableSchema
+>;
 
 export const templateDeploymentPageSchema = cursorPage(
 	'TemplateDeploymentPage',

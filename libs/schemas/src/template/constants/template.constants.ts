@@ -42,6 +42,8 @@ export const TEMPLATE_LIMITS = {
 	minimumGeneratedLength: 16,
 	maximumGeneratedLength: 128,
 	envVariables: 64,
+	envNameLength: 128,
+	envValueLength: 4_096,
 	literalLength: 4_096,
 	concatParts: 16,
 	switchValueLength: 256,

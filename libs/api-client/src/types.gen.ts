@@ -935,7 +935,10 @@ export const ApiErrorCode = {
     TemplateDeploymentUpToDate: 'template_deployment_up_to_date',
     TemplateDeploymentVersionChanged: 'template_deployment_version_changed',
     TemplateDeploymentNoPreviousVersion: 'template_deployment_no_previous_version',
-    TemplateDeploymentSlugUnavailable: 'template_deployment_slug_unavailable'
+    TemplateDeploymentSlugUnavailable: 'template_deployment_slug_unavailable',
+    TemplateEnvInvalid: 'template_env_invalid',
+    TemplatePublicPortsInvalid: 'template_public_ports_invalid',
+    TemplatePublicPortUnavailable: 'template_public_port_unavailable'
 } as const;
 
 export type ApiErrorCode = typeof ApiErrorCode[keyof typeof ApiErrorCode];
@@ -2549,6 +2552,11 @@ export type DeployTemplate = {
     acceptLicences?: Array<TemplateLicenceAcceptanceRequest>;
     resources?: TemplateResourceOverrides;
     volumes?: TemplateVolumeOverrides;
+    /**
+     * Extra environment variables of the app; names the template sets cannot be overridden
+     */
+    env?: Array<TemplateEnvVariableRequest>;
+    publicPorts?: TemplatePublicPorts;
     placement?: SandboxPlacementRequest;
 };
 
@@ -6042,6 +6050,10 @@ export type MachineTrust = {
      * Window events the platform observed itself rather than the machine reported
      */
     platformObservedEventCount: number;
+    /**
+     * Window events caused by a platform interruption, such as a lease that expired while the control plane was unavailable; they never count against the machine
+     */
+    platformCausedEventCount: number;
     successfulSamples: number;
     machineAttributableFailures: number;
     unattributedFailureCount: number;
@@ -8898,6 +8910,15 @@ export type Template = {
     resources: TemplateResources;
     inputs: Array<TemplateInput>;
     volumes: Array<TemplateVolume>;
+    exposures: Array<TemplateExposureSummary>;
+    /**
+     * Environment variables the template sets; extra variables cannot use these names
+     */
+    envNames: Array<string>;
+    /**
+     * Reserved public ports a TCP or UDP exposure can be pinned to
+     */
+    publicPortRanges: EdgePortInventory;
     /**
      * Admin console command of the template; the console input placeholder is replaced by the line the user types. Null when the template has no console
      */
@@ -8979,6 +9000,11 @@ export type TemplateDeployment = {
      */
     inputs: TemplateInputValues;
     /**
+     * Extra environment variables; secret values are never returned
+     */
+    env: Array<TemplateDeploymentEnvVariable>;
+    publicPorts: TemplatePublicPorts;
+    /**
      * Connection details; credentials are served only by the credentials endpoint
      */
     outputs: Array<TemplateDeploymentOutput>;
@@ -9006,6 +9032,15 @@ export type TemplateDeploymentCredential = {
 
 export type TemplateDeploymentCredentials = {
     credentials: Array<TemplateDeploymentCredential>;
+};
+
+export type TemplateDeploymentEnvVariable = {
+    name: string;
+    secret: boolean;
+    /**
+     * Value of a plain variable; null for secrets
+     */
+    value: string | null;
 };
 
 export const TemplateDeploymentFailure = {
@@ -9070,6 +9105,49 @@ export type TemplateEnumOption = {
     label: string;
     description?: string;
     requires?: TemplateResourceRequirements;
+};
+
+export type TemplateEnvVariableRequest = {
+    name: string;
+    /**
+     * Stores the value as an organization secret and never returns it
+     */
+    secret: boolean;
+    /**
+     * Required for plain variables and new secrets; omit it to keep the current value of a secret
+     */
+    value?: string;
+};
+
+export const TemplateExposureProtocol = {
+    Http: 'http',
+    Tcp: 'tcp',
+    Udp: 'udp'
+} as const;
+
+export type TemplateExposureProtocol = typeof TemplateExposureProtocol[keyof typeof TemplateExposureProtocol];
+
+export const TemplateExposurePublish = { Always: 'always', Never: 'never' } as const;
+
+export type TemplateExposurePublish = typeof TemplateExposurePublish[keyof typeof TemplateExposurePublish];
+
+export type TemplateExposurePublishRule = TemplateExposurePublish | {
+    input: string;
+};
+
+export type TemplateExposureSummary = {
+    name: string;
+    label: string;
+    protocol: TemplateExposureProtocol;
+    publish: TemplateExposurePublishRule;
+    /**
+     * Whether a deployment can choose the public port of this TCP or UDP exposure
+     */
+    pinnable: boolean;
+    /**
+     * Exposure whose chosen public port this port block member follows at its offset
+     */
+    follows: string | null;
 };
 
 export const TemplateGeneratedAlphabet = {
@@ -9185,6 +9263,13 @@ export type TemplatePresentation = {
     instructions: Array<string>;
     legalNotice?: string;
     monochromeIcon?: boolean;
+};
+
+/**
+ * Chosen public port per TCP or UDP exposure, from the reserved public ports; other exposures get an assigned port
+ */
+export type TemplatePublicPorts = {
+    [key: string]: number;
 };
 
 export type TemplateQuote = {
@@ -9816,6 +9901,14 @@ export type UpdateSettings = {
 export type UpdateTemplateDeployment = {
     name?: string;
     inputs?: TemplateInputValues;
+    /**
+     * Replaces all extra environment variables; omit it to keep them
+     */
+    env?: Array<TemplateEnvVariableRequest>;
+    /**
+     * Replaces all chosen public ports; omit it to keep them, send {} to use assigned ports
+     */
+    publicPorts?: TemplatePublicPorts;
 };
 
 export type UpdateVolume = {

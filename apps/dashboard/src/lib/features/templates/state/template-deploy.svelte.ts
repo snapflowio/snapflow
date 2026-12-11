@@ -34,6 +34,7 @@ import {
 	type TemplateInputSearch,
 	templateInputValues,
 } from '#lib/features/templates/lib/template-input-values.ts';
+import { templatePublicPortTargets } from '#lib/features/templates/lib/template-public-ports.ts';
 import { templateResourceFloors } from '#lib/features/templates/lib/template-resources.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
@@ -86,6 +87,12 @@ export class TemplateDeploy {
 	readonly callerLocation = $derived(this.#locations.data?.caller ?? null);
 	readonly floors = $derived.by(() =>
 		templateResourceFloors(
+			this.#template(),
+			templateInputValues(this.#template(), this.values.inputs)
+		)
+	);
+	readonly publicPortTargets = $derived.by(() =>
+		templatePublicPortTargets(
 			this.#template(),
 			templateInputValues(this.#template(), this.values.inputs)
 		)

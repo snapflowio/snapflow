@@ -23,6 +23,7 @@ import { TemplateController } from './controllers/template.controller';
 import { TemplateDeployController } from './controllers/template-deploy.controller';
 import { TemplateDeploymentController } from './controllers/template-deployment.controller';
 import { TemplateDeployment } from './entities/template-deployment.entity';
+import { TemplateDeploymentEnvVariable } from './entities/template-deployment-env-variable.entity';
 import { TemplateDeploymentSecret } from './entities/template-deployment-secret.entity';
 import { TemplateDeploymentVolume } from './entities/template-deployment-volume.entity';
 import { TemplateLicenceAcceptance } from './entities/template-licence-acceptance.entity';
@@ -37,9 +38,12 @@ import { TemplateDeploymentOperationService } from './services/template-deployme
 import { TemplateDeploymentProvisioningService } from './services/template-deployment-provisioning.service';
 import { TemplateDeploymentReconcilerService } from './services/template-deployment-reconciler.service';
 import { TemplateDeploymentViewService } from './services/template-deployment-view.service';
+import { TemplateEnvVariableService } from './services/template-env-variable.service';
+import { TemplateExposureProvisioningService } from './services/template-exposure-provisioning.service';
 import { TemplateExternalProbeService } from './services/template-external-probe.service';
 import { TemplateLicenceService } from './services/template-licence.service';
 import { TemplateOperationRunnerService } from './services/template-operation-runner.service';
+import { TemplatePublicPortService } from './services/template-public-port.service';
 import { TemplateQuoteService } from './services/template-quote.service';
 import { TemplateRespecRequestService } from './services/template-respec-request.service';
 import { TemplateSandboxControlService } from './services/template-sandbox-control.service';
@@ -52,6 +56,7 @@ import { TemplateVersionService } from './services/template-version.service';
 			TemplateDeployment,
 			TemplateDeploymentVolume,
 			TemplateDeploymentSecret,
+			TemplateDeploymentEnvVariable,
 			TemplateLicenceAcceptance,
 		]),
 		AuditModule,
@@ -80,9 +85,12 @@ import { TemplateVersionService } from './services/template-version.service';
 		TemplateDeploymentProvisioningService,
 		TemplateDeploymentReconcilerService,
 		TemplateDeploymentViewService,
+		TemplateEnvVariableService,
+		TemplateExposureProvisioningService,
 		TemplateExternalProbeService,
 		TemplateLicenceService,
 		TemplateOperationRunnerService,
+		TemplatePublicPortService,
 		TemplateQuoteService,
 		TemplateRespecRequestService,
 		TemplateSandboxControlService,

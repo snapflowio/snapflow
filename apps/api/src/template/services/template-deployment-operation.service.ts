@@ -92,21 +92,30 @@ export class TemplateDeploymentOperationService {
 	): Promise<TemplateDeploymentDto> {
 		const { organizationId } = caller.authContext;
 		const deployment = await this.views.find(organizationId, deploymentId);
-		if (request.inputs !== undefined) {
+		if (
+			request.inputs !== undefined ||
+			request.env !== undefined ||
+			request.publicPorts !== undefined
+		) {
 			assertTemplateDeploymentChangeable(deployment);
 			const version = await this.currentVersion(deployment);
-			const updates = parseTemplateInputValues(
-				buildInputValuesSchema(version.manifest, {
-					mode: TEMPLATE_INPUT_VALUES_MODE.UPDATE,
-					current: deployment.inputs,
-				}),
-				request.inputs
-			);
+			const updates =
+				request.inputs === undefined
+					? {}
+					: parseTemplateInputValues(
+							buildInputValuesSchema(version.manifest, {
+								mode: TEMPLATE_INPUT_VALUES_MODE.UPDATE,
+								current: deployment.inputs,
+							}),
+							request.inputs
+						);
 			await this.respec(caller, deployment, {
 				target: version,
 				previousVersionKey: null,
 				updates,
 				carried: deployment.inputs,
+				env: request.env,
+				publicPorts: request.publicPorts,
 				reason: TEMPLATE_RESPEC_REASON.RECONFIGURE,
 				takeBackup: false,
 			});
@@ -269,6 +278,8 @@ export class TemplateDeploymentOperationService {
 			readonly updates: TemplateInputValues;
 			readonly carried: TemplateInputValues;
 			readonly acceptLicences?: UpgradeTemplateDeploymentRequest['acceptLicences'];
+			readonly env?: UpdateTemplateDeploymentRequest['env'];
+			readonly publicPorts?: UpdateTemplateDeploymentRequest['publicPorts'];
 			readonly reason: TemplateRespecReason;
 			readonly takeBackup: boolean;
 		}
@@ -286,6 +297,8 @@ export class TemplateDeploymentOperationService {
 				})
 			),
 			secretValues: change.updates,
+			env: change.env,
+			publicPorts: change.publicPorts,
 			acceptLicences: change.acceptLicences,
 			reason: change.reason,
 			takeBackup: change.takeBackup,

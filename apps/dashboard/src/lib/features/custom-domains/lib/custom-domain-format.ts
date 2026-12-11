@@ -25,7 +25,13 @@ export const CUSTOM_DOMAIN_STATE_BADGE = {
 	[CustomDomainState.Deleting]: { label: 'Removing', variant: 'neutral' },
 } as const satisfies Record<CustomDomainState, StatusBadge>;
 
+const hostnameSchema = z
+	.string()
+	.trim()
+	.min(MINIMUM_HOSTNAME_LENGTH, 'Enter a hostname such as app.example.com');
+
 export const addCustomDomainSchema = z.object({
+	exposureId: z.string(),
 	port: z.string().refine((value) => {
 		const port = Number(value);
 		return (
@@ -34,14 +40,20 @@ export const addCustomDomainSchema = z.object({
 			port <= NETWORKING_INPUT_LIMITS.maximumPort
 		);
 	}, `Port must be between ${NETWORKING_INPUT_LIMITS.minimumPort} and ${NETWORKING_INPUT_LIMITS.maximumPort}`),
-	hostname: z
-		.string()
-		.trim()
-		.min(MINIMUM_HOSTNAME_LENGTH, 'Enter a hostname such as app.example.com'),
+	hostname: hostnameSchema,
 });
 
-export function customDomainSummary(domain: SandboxCustomDomain): string {
-	const parts = [`Port ${domain.port}`];
+export const addExposureCustomDomainSchema = z.object({
+	exposureId: z.string().min(1, 'Choose what the domain serves'),
+	port: z.string(),
+	hostname: hostnameSchema,
+});
+
+export function customDomainSummary(
+	domain: SandboxCustomDomain,
+	target = `Port ${domain.port}`
+): string {
+	const parts = [target];
 	if (domain.verificationExpiresAt) {
 		parts.push(`Verify by ${formatDateTime(domain.verificationExpiresAt)}`);
 	}

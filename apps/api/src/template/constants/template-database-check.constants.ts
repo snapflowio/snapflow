@@ -21,4 +21,5 @@ export const TEMPLATE_DATABASE_CHECK = {
 	deploymentExternalProbe:
 		'("externalProbeAt" is null) = ("externalProbeOk" is null)',
 	secretOrigin: `"origin" IN (${sqlValueList(TEMPLATE_SECRET_ORIGIN)})`,
+	envVariableValue: '("value" is null) <> ("secretId" is null)',
 } as const;

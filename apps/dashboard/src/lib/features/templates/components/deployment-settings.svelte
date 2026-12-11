@@ -13,6 +13,10 @@ import type { Template, TemplateDeployment } from '@snapflow/api-client';
 const SETTINGS_FORM_ID = 'deployment-settings';
 const CHANGE_NOTE =
 	'Saving restarts the app with the new settings. Its data and address stay the same.';
+const NETWORK_NOTE =
+	'Pin a port to a reserved port to keep the same number for good. Changing a port restarts the app.';
+const ADVANCED_NOTE =
+	'Extra environment variables for the app. Names the template already sets cannot be changed.';
 const DELETE_TEXT =
 	'The app, its sandbox, ports and address are removed. Its volumes and generated secrets are kept unless you choose otherwise.';
 const DELETE_DATA_NOTE =
@@ -41,9 +45,12 @@ import SettingsSection from '#lib/components/settings/settings-section.svelte';
 import LabeledCheckbox from '#lib/components/ui/checkbox/labeled-checkbox.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipModalConfirm from '#lib/components/ui/chip-modal/chip-modal-confirm.svelte';
+import DeploymentCustomDomains from '#lib/features/templates/components/deployment-custom-domains.svelte';
+import TemplateEnvControl from '#lib/features/templates/components/template-env-control.svelte';
 import TemplateFormCard from '#lib/features/templates/components/template-form-card.svelte';
 import TemplateFormSection from '#lib/features/templates/components/template-form-section.svelte';
 import TemplateInputControl from '#lib/features/templates/components/template-input-control.svelte';
+import TemplatePublicPortControl from '#lib/features/templates/components/template-public-port-control.svelte';
 import {
 	canChangeDeployment,
 	deploymentUpgradeLabel,
@@ -101,6 +108,35 @@ const upgrade = $derived(deploymentUpgradeLabel(deployment));
 						</form.AppField>
 					{/each}
 				</TemplateFormSection>
+				{#if settings.publicPortTargets.length > 0}
+					<TemplateFormSection title="Network" description={NETWORK_NOTE}>
+						{#each settings.publicPortTargets as target (target.exposure.name)}
+							<form.AppField name={`publicPorts.${target.exposure.name}`}>
+								{#snippet children()}
+									<TemplatePublicPortControl
+										{template}
+										{target}
+										disabled={!changeable}
+									/>
+								{/snippet}
+							</form.AppField>
+						{/each}
+					</TemplateFormSection>
+				{/if}
+				<TemplateFormSection title="Advanced" description={ADVANCED_NOTE}>
+					{#key settings.formRevision}
+						<form.AppField name="env">
+							{#snippet children()}
+								<TemplateEnvControl disabled={!changeable} />
+							{/snippet}
+						</form.AppField>
+						<form.AppField name="secretEnv">
+							{#snippet children()}
+								<TemplateEnvControl secret updating disabled={!changeable} />
+							{/snippet}
+						</form.AppField>
+					{/key}
+				</TemplateFormSection>
 				{#snippet footer()}
 					{#if settings.dirty}
 						<Chip variant="secondary" onclick={settings.discard}>Discard</Chip>
@@ -115,6 +151,8 @@ const upgrade = $derived(deploymentUpgradeLabel(deployment));
 			</TemplateFormCard>
 		</form>
 	</form.AppForm>
+
+	<DeploymentCustomDomains {template} {deployment} {canWrite} />
 
 	<SettingsSection title="Version">
 		<SettingsRow

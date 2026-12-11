@@ -39,6 +39,7 @@ import { TemplateVersion } from '../entities/template-version.entity';
 import { TemplateErrorCode } from '../enums/template-error-code.enum';
 import { TemplateConflictException } from '../exceptions/template-conflict.exception';
 import { resolvedTemplateOutputs } from '../utils/template-deployment-values.util';
+import { withTemplateEnvVariables } from '../utils/template-env-variable.util';
 import { publishedTemplateExposures } from '../utils/template-exposure.util';
 import {
 	parseTemplateInputValues,
@@ -66,7 +67,10 @@ import { TemplateDeployVersionService } from './template-deploy-version.service'
 import { TemplateDeploymentContextService } from './template-deployment-context.service';
 import { TemplateDeploymentProvisioningService } from './template-deployment-provisioning.service';
 import { TemplateDeploymentViewService } from './template-deployment-view.service';
+import { TemplateEnvVariableService } from './template-env-variable.service';
+import { TemplateExposureProvisioningService } from './template-exposure-provisioning.service';
 import { TemplateLicenceService } from './template-licence.service';
+import { TemplatePublicPortService } from './template-public-port.service';
 
 const SLUG_UNIQUE_CONSTRAINT = 'UQ_template_deployment_slug';
 
@@ -97,6 +101,9 @@ export class TemplateDeployService {
 		private readonly versionSelection: TemplateDeployVersionService,
 		private readonly licences: TemplateLicenceService,
 		private readonly provisioning: TemplateDeploymentProvisioningService,
+		private readonly exposures: TemplateExposureProvisioningService,
+		private readonly envVariables: TemplateEnvVariableService,
+		private readonly publicPorts: TemplatePublicPortService,
 		private readonly context: TemplateDeploymentContextService,
 		private readonly views: TemplateDeploymentViewService,
 		private readonly snapshotCreates: SandboxSnapshotCreateService,
@@ -182,7 +189,14 @@ export class TemplateDeployService {
 		const volumeSizes = templateVolumeSizes(manifest, request.volumes);
 		const licences = this.licences.decide(manifest, request.acceptLicences);
 		const published = publishedTemplateExposures(manifest, inputs);
-		await this.provisioning.assertPublicIngress(published);
+		await this.exposures.assertPublicIngress(published);
+		const env = request.env ?? [];
+		this.envVariables.assertAllowed(
+			manifest,
+			env.map(({ name }) => name)
+		);
+		const publicPorts = request.publicPorts ?? {};
+		await this.publicPorts.assertChoosable(manifest, inputs, publicPorts);
 
 		await lockOrganizationAdmission(
 			manager,
@@ -204,6 +218,7 @@ export class TemplateDeployService {
 			values,
 			new Map()
 		);
+		const envRows = await this.envVariables.provision(manager, target, env, []);
 		const volumes = await this.provisioning.provisionVolumes(
 			manager,
 			target,
@@ -225,16 +240,19 @@ export class TemplateDeployService {
 			name: templateSandboxName(slug),
 			snapshotName: version.snapshotName,
 			manifest,
-			runtime: {
-				env: {},
-				secretEnv: resolveTemplateSecretEnv(
-					manifest,
-					this.context.valueContext({
-						...contextInput,
-						reservedPorts: new Map(),
-					})
-				),
-			},
+			runtime: withTemplateEnvVariables(
+				{
+					env: {},
+					secretEnv: resolveTemplateSecretEnv(
+						manifest,
+						this.context.valueContext({
+							...contextInput,
+							reservedPorts: new Map(),
+						})
+					),
+				},
+				envRows
+			),
 			resources,
 			volumes,
 			placement: templatePlacement(
@@ -247,19 +265,22 @@ export class TemplateDeployService {
 			sandboxManager,
 			sandbox
 		) => {
-			const exposures = await this.provisioning.provisionExposures(
+			const exposures = await this.exposures.provisionExposures(
 				sandboxManager,
 				target,
 				sandbox.id,
-				published
+				{ manifest, published, publicPorts }
 			);
 			reservedPorts = await this.context.reservedPorts(
 				sandboxManager,
 				exposures
 			);
-			const runtime = resolveTemplateRuntime(
-				manifest,
-				this.context.valueContext({ ...contextInput, reservedPorts })
+			const runtime = withTemplateEnvVariables(
+				resolveTemplateRuntime(
+					manifest,
+					this.context.valueContext({ ...contextInput, reservedPorts })
+				),
+				envRows
 			);
 			sandbox.env = runtime.env;
 			sandbox.entrypoint = runtime.command ?? null;
@@ -303,9 +324,11 @@ export class TemplateDeployService {
 			slug,
 			sandboxId: sandbox.id,
 			inputs,
+			publicPorts,
 		});
 		manager.persist(deployment);
 		this.provisioning.persistSecretRows(manager, deployment.id, secrets);
+		this.envVariables.persistRows(manager, deployment.id, envRows);
 		for (const volume of volumes) {
 			manager.persist(
 				manager.create(TemplateDeploymentVolume, {
@@ -334,6 +357,7 @@ export class TemplateDeployService {
 				this.context.valueContext({ ...contextInput, reservedPorts })
 			),
 			termination: null,
+			env: envRows,
 		});
 	}
 }

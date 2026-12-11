@@ -173,6 +173,7 @@ function assessmentFields(
 		unattributedFailureCount: tally.counts.unattributedFailures,
 		neutralEventCount: tally.counts.neutral,
 		platformObservedEventCount: tally.counts.platformObserved,
+		platformCausedEventCount: tally.counts.platformCaused,
 		quarantinedLineCount: tally.counts.fraudulentLines,
 		reconciledWindowCount: tally.counts.reconciledWindows,
 		trustStage: decision.trustStage,

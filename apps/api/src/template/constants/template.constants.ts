@@ -37,6 +37,8 @@ export const TEMPLATE_COLUMN_LENGTHS = {
 	deploymentName: TEMPLATE_LIMITS.deploymentNameLength,
 	slug: DEPLOYMENT_ADDRESS.maximumLabelLength,
 	identifier: TEMPLATE_LIMITS.identifierLength,
+	envName: TEMPLATE_LIMITS.envNameLength,
+	envValue: TEMPLATE_LIMITS.envValueLength,
 	revision: TEMPLATE_LIMITS.licenceRevisionLength,
 	licenceUrl: 2_048,
 	errorCode: 64,

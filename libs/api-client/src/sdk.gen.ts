@@ -3253,9 +3253,9 @@ export const getTemplateDeployment = <ThrowOnError extends boolean = true>(optio
 });
 
 /**
- * Rename a template deployment or change its inputs
+ * Rename a template deployment or change its inputs, environment variables or public ports
  *
- * Changing inputs re-specifies the sandbox in place: it stops gracefully, keeps its volumes, address and ports, and starts again. Inputs that cannot change after deployment fail with template_inputs_invalid.
+ * Changing inputs, environment variables or public ports re-specifies the sandbox in place: it stops gracefully, keeps its volumes and address, and starts again. Errors carry a stable code: template_inputs_invalid, template_env_invalid, template_public_ports_invalid or template_public_port_unavailable.
  */
 export const updateTemplateDeployment = <ThrowOnError extends boolean = true>(options: Options<UpdateTemplateDeploymentData, ThrowOnError>): RequestResult<UpdateTemplateDeploymentResponses, UpdateTemplateDeploymentErrors, ThrowOnError> => (options.client ?? client).patch<UpdateTemplateDeploymentResponses, UpdateTemplateDeploymentErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {
@@ -3345,7 +3345,7 @@ export const getTemplate = <ThrowOnError extends boolean = true>(options: Option
 /**
  * Deploy a one-click template
  *
- * Creates the secrets, volumes, sandbox, exposures and address of the template in one step and returns the deployment before it has started. Poll getTemplateDeployment until its phase is ready. Errors carry a stable code: template_unavailable, template_licence_not_accepted, template_inputs_invalid, template_resources_invalid or template_volumes_invalid, plus the sandbox creation codes.
+ * Creates the secrets, volumes, sandbox, exposures and address of the template in one step and returns the deployment before it has started. Poll getTemplateDeployment until its phase is ready. Errors carry a stable code: template_unavailable, template_licence_not_accepted, template_inputs_invalid, template_resources_invalid, template_volumes_invalid, template_env_invalid, template_public_ports_invalid or template_public_port_unavailable, plus the sandbox creation codes.
  */
 export const deployTemplate = <ThrowOnError extends boolean = true>(options: Options<DeployTemplateData, ThrowOnError>): RequestResult<DeployTemplateResponses, DeployTemplateErrors, ThrowOnError> => (options.client ?? client).post<DeployTemplateResponses, DeployTemplateErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }, {

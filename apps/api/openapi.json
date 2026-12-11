@@ -12018,7 +12018,7 @@
         ]
       },
       "patch": {
-        "description": "Changing inputs re-specifies the sandbox in place: it stops gracefully, keeps its volumes, address and ports, and starts again. Inputs that cannot change after deployment fail with template_inputs_invalid.",
+        "description": "Changing inputs, environment variables or public ports re-specifies the sandbox in place: it stops gracefully, keeps its volumes and address, and starts again. Errors carry a stable code: template_inputs_invalid, template_env_invalid, template_public_ports_invalid or template_public_port_unavailable.",
         "operationId": "updateTemplateDeployment",
         "parameters": [
           {
@@ -12065,7 +12065,7 @@
             }
           }
         },
-        "summary": "Rename a template deployment or change its inputs",
+        "summary": "Rename a template deployment or change its inputs, environment variables or public ports",
         "tags": [
           "Templates"
         ],
@@ -12445,7 +12445,7 @@
     },
     "/templates/{templateId}/deployments": {
       "post": {
-        "description": "Creates the secrets, volumes, sandbox, exposures and address of the template in one step and returns the deployment before it has started. Poll getTemplateDeployment until its phase is ready. Errors carry a stable code: template_unavailable, template_licence_not_accepted, template_inputs_invalid, template_resources_invalid or template_volumes_invalid, plus the sandbox creation codes.",
+        "description": "Creates the secrets, volumes, sandbox, exposures and address of the template in one step and returns the deployment before it has started. Poll getTemplateDeployment until its phase is ready. Errors carry a stable code: template_unavailable, template_licence_not_accepted, template_inputs_invalid, template_resources_invalid, template_volumes_invalid, template_env_invalid, template_public_ports_invalid or template_public_port_unavailable, plus the sandbox creation codes.",
         "operationId": "deployTemplate",
         "parameters": [
           {
@@ -16139,7 +16139,10 @@
           "template_deployment_up_to_date",
           "template_deployment_version_changed",
           "template_deployment_no_previous_version",
-          "template_deployment_slug_unavailable"
+          "template_deployment_slug_unavailable",
+          "template_env_invalid",
+          "template_public_ports_invalid",
+          "template_public_port_unavailable"
         ]
       },
       "ApiKeyBudget": {
@@ -20038,6 +20041,21 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/TemplateVolumeOverrides"
+              }
+            ]
+          },
+          "env": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateEnvVariableRequest"
+            },
+            "description": "Extra environment variables of the app; names the template sets cannot be overridden"
+          },
+          "publicPorts": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplatePublicPorts"
               }
             ]
           },
@@ -28851,6 +28869,12 @@
             "maximum": 9007199254740991,
             "description": "Window events the platform observed itself rather than the machine reported"
           },
+          "platformCausedEventCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Window events caused by a platform interruption, such as a lease that expired while the control plane was unavailable; they never count against the machine"
+          },
           "successfulSamples": {
             "type": "integer",
             "minimum": 0,
@@ -28967,6 +28991,7 @@
           "attestationBasisPoints",
           "uptimeBasisPoints",
           "platformObservedEventCount",
+          "platformCausedEventCount",
           "successfulSamples",
           "machineAttributableFailures",
           "unattributedFailureCount",
@@ -35839,6 +35864,27 @@
               "$ref": "#/components/schemas/TemplateVolume"
             }
           },
+          "exposures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateExposureSummary"
+            }
+          },
+          "envNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Environment variables the template sets; extra variables cannot use these names"
+          },
+          "publicPortRanges": {
+            "description": "Reserved public ports a TCP or UDP exposure can be pinned to",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EdgePortInventory"
+              }
+            ]
+          },
           "console": {
             "nullable": true,
             "description": "Admin console command of the template; the console input placeholder is replaced by the line the user types. Null when the template has no console",
@@ -35866,6 +35912,9 @@
           "resources",
           "inputs",
           "volumes",
+          "exposures",
+          "envNames",
+          "publicPortRanges",
           "console",
           "availability",
           "iconUrl"
@@ -36038,6 +36087,16 @@
               }
             ]
           },
+          "env": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDeploymentEnvVariable"
+            },
+            "description": "Extra environment variables; secret values are never returned"
+          },
+          "publicPorts": {
+            "$ref": "#/components/schemas/TemplatePublicPorts"
+          },
           "outputs": {
             "type": "array",
             "items": {
@@ -36102,6 +36161,8 @@
           "phaseChangedAt",
           "address",
           "inputs",
+          "env",
+          "publicPorts",
           "outputs",
           "externalProbeAt",
           "externalProbeOk",
@@ -36149,6 +36210,28 @@
         },
         "required": [
           "credentials"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateDeploymentEnvVariable": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "value": {
+            "nullable": true,
+            "description": "Value of a plain variable; null for secrets",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "secret",
+          "value"
         ],
         "additionalProperties": false
       },
@@ -36341,6 +36424,99 @@
         "required": [
           "value",
           "label"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateEnvVariableRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"
+          },
+          "secret": {
+            "type": "boolean",
+            "description": "Stores the value as an organization secret and never returns it"
+          },
+          "value": {
+            "description": "Required for plain variables and new secrets; omit it to keep the current value of a secret",
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "name",
+          "secret"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateExposureProtocol": {
+        "type": "string",
+        "enum": [
+          "http",
+          "tcp",
+          "udp"
+        ]
+      },
+      "TemplateExposurePublish": {
+        "type": "string",
+        "enum": [
+          "always",
+          "never"
+        ]
+      },
+      "TemplateExposurePublishRule": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/TemplateExposurePublish"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "input": {
+                "type": "string",
+                "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
+              }
+            },
+            "required": [
+              "input"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "TemplateExposureSummary": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/TemplateExposureProtocol"
+          },
+          "publish": {
+            "$ref": "#/components/schemas/TemplateExposurePublishRule"
+          },
+          "pinnable": {
+            "type": "boolean",
+            "description": "Whether a deployment can choose the public port of this TCP or UDP exposure"
+          },
+          "follows": {
+            "nullable": true,
+            "description": "Exposure whose chosen public port this port block member follows at its offset",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "protocol",
+          "publish",
+          "pinnable",
+          "follows"
         ],
         "additionalProperties": false
       },
@@ -36780,6 +36956,15 @@
           "instructions"
         ],
         "additionalProperties": false
+      },
+      "TemplatePublicPorts": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "description": "Chosen public port per TCP or UDP exposure, from the reserved public ports; other exposures get an assigned port"
       },
       "TemplateQuote": {
         "type": "object",
@@ -38194,6 +38379,22 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/TemplateInputValues"
+              }
+            ]
+          },
+          "env": {
+            "description": "Replaces all extra environment variables; omit it to keep them",
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateEnvVariableRequest"
+            }
+          },
+          "publicPorts": {
+            "description": "Replaces all chosen public ports; omit it to keep them, send {} to use assigned ports",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplatePublicPorts"
               }
             ]
           }

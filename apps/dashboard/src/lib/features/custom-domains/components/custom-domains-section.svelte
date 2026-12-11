@@ -11,6 +11,15 @@
 const WRITE_REQUIRED = 'You need sandbox write access to manage domains';
 const DOMAINS_INFO =
 	'Serve a preview port on your own domain. Point a CNAME at Snapflow, then add the TXT record to verify it.';
+const EMPTY_INFO = 'Add a domain to serve a preview port on it.';
+
+interface CustomDomainsSectionProps {
+	sandboxId: string;
+	canWrite: boolean;
+	description?: string;
+	emptyDescription?: string;
+	exposureLabels?: Readonly<Record<string, string>>;
+}
 </script>
 
 <script lang="ts">
@@ -21,6 +30,7 @@ import { createQuery } from '@tanstack/svelte-query';
 import {
 	type SandboxCustomDomain,
 	sandboxCustomDomainsQueryOptions,
+	sandboxWebExposuresQueryOptions,
 } from '#lib/api/sandboxes/custom-domains.ts';
 import EmptyState from '#lib/components/empty-state.svelte';
 import FeedbackState from '#lib/components/feedback-state.svelte';
@@ -35,16 +45,37 @@ import {
 	customDomainSummary,
 	needsDnsRecords,
 } from '#lib/features/custom-domains/lib/custom-domain-format.ts';
-import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
 import AddCustomDomainModal from './add-custom-domain-modal.svelte';
 import RemoveCustomDomainModal from './remove-custom-domain-modal.svelte';
 
-const detail = getSandboxDetail();
+let {
+	sandboxId,
+	canWrite,
+	description = DOMAINS_INFO,
+	emptyDescription = EMPTY_INFO,
+	exposureLabels,
+}: CustomDomainsSectionProps = $props();
+
 const domainsQuery = createQuery(() =>
-	sandboxCustomDomainsQueryOptions(detail.sandbox.id)
+	sandboxCustomDomainsQueryOptions(sandboxId)
 );
+const exposuresQuery = createQuery(() => ({
+	...sandboxWebExposuresQueryOptions(sandboxId),
+	enabled: exposureLabels !== undefined,
+}));
 const domains = $derived(domainsQuery.data ?? []);
-const canAdd = $derived(detail.canWrite && domainsQuery.isSuccess);
+const exposureOptions = $derived.by(() => {
+	if (!exposureLabels) return undefined;
+	return (exposuresQuery.data ?? []).flatMap((exposure) => {
+		const label = exposureLabels[exposure.name];
+		return label === undefined ? [] : [{ label, value: exposure.id }];
+	});
+});
+const canAdd = $derived(
+	canWrite &&
+		domainsQuery.isSuccess &&
+		(exposureOptions === undefined || exposureOptions.length > 0)
+);
 let addOpen = $state(false);
 let removeTarget = $state.raw<SandboxCustomDomain | null>(null);
 </script>
@@ -54,18 +85,14 @@ let removeTarget = $state.raw<SandboxCustomDomain | null>(null);
 		size="compact"
 		leftIcon={Plus}
 		disabled={!canAdd}
-		disabledReason={detail.canWrite ? undefined : WRITE_REQUIRED}
+		disabledReason={canWrite ? undefined : WRITE_REQUIRED}
 		onclick={() => (addOpen = true)}
 	>
 		Add domain
 	</Chip>
 {/snippet}
 
-<SettingsSection
-	title="Custom domains"
-	description={DOMAINS_INFO}
-	action={addAction}
->
+<SettingsSection title="Custom domains" {description} action={addAction}>
 	{#if domainsQuery.isError}
 		<FeedbackState
 			variant="inline"
@@ -78,14 +105,14 @@ let removeTarget = $state.raw<SandboxCustomDomain | null>(null);
 		<EmptyState
 			icon={Globe}
 			title="No custom domains yet"
-			description="Add a domain to serve a preview port on it."
+			description={emptyDescription}
 		/>
 	{/if}
 	{#each domains as domain (domain.id)}
 		{const stateBadge = $derived(CUSTOM_DOMAIN_STATE_BADGE[domain.state])}
 		<SettingsResourceRow
 			title={domain.hostname}
-			meta={customDomainSummary(domain)}
+			meta={customDomainSummary(domain, exposureLabels?.[domain.exposureName])}
 		>
 			{#snippet badge()}
 				<Badge variant={stateBadge.variant}>{stateBadge.label}</Badge>
@@ -93,8 +120,7 @@ let removeTarget = $state.raw<SandboxCustomDomain | null>(null);
 			{#snippet trailing()}
 				<Chip
 					size="compact"
-					disabled={!detail.canWrite ||
-						domain.state === CustomDomainState.Deleting}
+					disabled={!canWrite || domain.state === CustomDomainState.Deleting}
 					onclick={() => {
 						removeTarget = domain;
 					}}
@@ -128,9 +154,15 @@ let removeTarget = $state.raw<SandboxCustomDomain | null>(null);
 		{/if}
 	{/each}
 </SettingsSection>
-<AddCustomDomainModal bind:open={addOpen} sandboxId={detail.sandbox.id} />
+{#if canAdd}
+	<AddCustomDomainModal
+		bind:open={addOpen}
+		{sandboxId}
+		exposures={exposureOptions}
+	/>
+{/if}
 <RemoveCustomDomainModal
 	domain={removeTarget}
-	sandboxId={detail.sandbox.id}
+	{sandboxId}
 	onClose={() => (removeTarget = null)}
 />

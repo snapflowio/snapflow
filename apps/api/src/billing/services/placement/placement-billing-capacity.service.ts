@@ -226,6 +226,7 @@ export class PlacementBillingCapacityService {
 			assessment: await trustedAssessment(
 				manager,
 				machine,
+				admission.customerOrganizationId,
 				LockMode.PESSIMISTIC_READ
 			),
 			hourlyGrossMicroUsd: admission.hourlyGrossMicroUsd,
