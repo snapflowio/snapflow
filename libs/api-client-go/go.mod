@@ -1,6 +1,6 @@
 module github.com/snapflowio/snapflow/libs/api-client-go
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/getkin/kin-openapi v0.153.0

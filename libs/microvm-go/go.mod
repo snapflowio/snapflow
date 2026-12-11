@@ -1,6 +1,6 @@
 module github.com/snapflowio/microvm-go
 
-go 1.27.4
+go 1.27.5
 
 exclude google.golang.org/genproto v0.0.0-20200526211855-cb27e3aa2013
 
