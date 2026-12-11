@@ -7,9 +7,29 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import CircleAlert from '@lucide/svelte/icons/circle-alert';
+import CircleCheck from '@lucide/svelte/icons/circle-check';
+import Info from '@lucide/svelte/icons/info';
+import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import { getContext, setContext } from 'svelte';
+import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 
 export type NoticeTone = 'info' | 'warning' | 'error' | 'success';
+
+export interface NoticeToneStyle {
+	icon: IconComponent;
+	iconColor: string;
+}
+
+export const NOTICE_TONE_STYLES = {
+	info: { icon: Info, iconColor: 'text-(--text-muted)' },
+	success: { icon: CircleCheck, iconColor: 'text-(--success)' },
+	warning: { icon: TriangleAlert, iconColor: 'text-(--warning)' },
+	error: { icon: CircleAlert, iconColor: 'text-(--error)' },
+} as const satisfies Record<NoticeTone, NoticeToneStyle>;
+
+export const NOTICE_SURFACE_CLASS =
+	'border-border bg-surface-1 text-(--text-primary)';
 
 const NOTICE_TONE_KEY = Symbol('notice-tone');
 

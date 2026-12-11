@@ -60,7 +60,7 @@ const area = $derived(navigation.area);
 		class="flex shrink-0 flex-row items-center justify-between p-2 md:pt-3.5 in-data-[collapsible=icon]:flex-col in-data-[collapsible=icon]:items-start in-data-[collapsible=icon]:gap-2"
 	>
 		<a
-			href={resolve(Path.DASHBOARD)}
+			href={resolve(Path.HOME)}
 			aria-label="Snapflow"
 			class="ml-1 flex shrink-0 items-center outline-none transition-opacity focus-visible:opacity-70"
 		>

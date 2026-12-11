@@ -8,9 +8,7 @@
 -->
 
 <script lang="ts" module>
-import { type NoticeRole, noticeRole } from '#lib/components/ui/notice-tone.ts';
-
-export type PageBannerPlacement = 'page' | 'shell';
+import type { NoticeRole } from '#lib/components/ui/notice-tone.ts';
 
 const LIVE_REGION_ROLES = [
 	'status',
@@ -19,38 +17,48 @@ const LIVE_REGION_ROLES = [
 
 const MESSAGE_SEPARATOR = '·';
 
-interface PageBannerProps {
-	placement?: PageBannerPlacement;
-}
+const MORE_LINK_CLASS =
+	'shrink-0 rounded-md text-(--text-muted) text-xs tabular-nums outline-none transition-colors duration-(--motion-quick) hover-hover:text-(--text-primary) focus-visible:focus-ring';
 </script>
 
 <script lang="ts">
 import Chip from '#lib/components/ui/chip/chip.svelte';
-import Notice from '#lib/components/ui/notice.svelte';
+import { NOTICE_TONE_STYLES } from '#lib/components/ui/notice-tone.ts';
+import { Path, resolvePath } from '#lib/routing/paths.ts';
+import { cn } from '#lib/utils/utils.ts';
 import PageBannerCountdown from './page-banner-countdown.svelte';
 import { type PageBannerItem, pageBanner } from './page-banner-state.svelte.ts';
 
-let { placement = 'page' }: PageBannerProps = $props();
-
 const banner = $derived(pageBanner.current);
-
-$effect(() => {
-	if (placement !== 'page') return undefined;
-	return pageBanner.claim();
-});
+const role = $derived<NoticeRole>(banner?.urgent ? 'alert' : 'status');
 </script>
 
-{#snippet card(item: PageBannerItem)}
-	{#snippet description()}
-		{#if item.countdown}
-			<PageBannerCountdown countdown={item.countdown} />
-			{#if item.description}
-				<span aria-hidden="true">{MESSAGE_SEPARATOR}</span>
+{#snippet strip(item: PageBannerItem)}
+	{const toneStyle = $derived(NOTICE_TONE_STYLES[item.tone])}
+	<div
+		class="flex min-h-11 items-center gap-x-2.5 border-(--border-subtle) border-b px-4 py-1.5 text-sm leading-5 md:px-6"
+	>
+		<toneStyle.icon class={cn('size-4 shrink-0', toneStyle.iconColor)} />
+		<p class="min-w-0 flex-1 truncate">
+			<span class="font-medium text-(--text-primary)">{item.message}</span>
+			{#if item.countdown || item.description}
+				<span class="ml-1.5 text-(--text-muted) max-md:hidden">
+					{#if item.countdown}
+						<PageBannerCountdown countdown={item.countdown} />
+						{#if item.description}
+							<span aria-hidden="true">{MESSAGE_SEPARATOR}</span>
+						{/if}
+					{/if}
+					{item.description ?? ''}
+				</span>
 			{/if}
+		</p>
+		{#if pageBanner.moreCount > 0}
+			<a href={resolvePath(Path.HOME)} class={MORE_LINK_CLASS}>
+				+{pageBanner.moreCount}
+				more
+			</a>
 		{/if}
-		{item.description ?? ''}
-	{/snippet}
-	{#snippet action()}
 		{#if item.action && 'href' in item.action}
 			<Chip variant="secondary" size="compact" href={item.action.href}>
 				{item.action.label}
@@ -66,34 +74,13 @@ $effect(() => {
 				{item.action.label}
 			</Chip>
 		{/if}
-	{/snippet}
-	<Notice
-		tone={item.tone}
-		title={item.message}
-		description={item.countdown || item.description ? description : undefined}
-		action={item.action ? action : undefined}
-		announce={false}
-	/>
+	</div>
 {/snippet}
 
-{#if placement === 'page'}
-	{#if banner}
-		<div class="shrink-0">{@render card(banner)}</div>
-	{/if}
-{:else}
-	{#each LIVE_REGION_ROLES as role (role)}
-		<div {role} aria-atomic="true" class="shrink-0">
-			{#if banner && noticeRole(banner.tone) === role}
-				{#if pageBanner.claimed}
-					<span class="sr-only">
-						{[banner.message, banner.description].filter(Boolean).join(' ')}
-					</span>
-				{:else}
-					<div class="px-4 pt-4 md:px-8">
-						{@render card(banner)}
-					</div>
-				{/if}
-			{/if}
-		</div>
-	{/each}
-{/if}
+{#each LIVE_REGION_ROLES as liveRole (liveRole)}
+	<div role={liveRole} aria-atomic="true" class="shrink-0">
+		{#if banner && role === liveRole}
+			{@render strip(banner)}
+		{/if}
+	</div>
+{/each}

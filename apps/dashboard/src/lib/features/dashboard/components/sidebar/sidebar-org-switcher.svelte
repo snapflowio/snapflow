@@ -92,7 +92,7 @@ const switchOrganization = createMutation(() => ({
 	...setActiveOrganizationMutationOptions(),
 	onSuccess: async () => {
 		await auth.refetch();
-		await goto(resolve(Path.DASHBOARD));
+		await goto(resolve(Path.HOME));
 	},
 }));
 

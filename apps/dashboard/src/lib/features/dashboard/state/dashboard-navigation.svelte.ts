@@ -39,6 +39,7 @@ import { createContext } from 'svelte';
 import Connections from '#lib/components/icons/connections.svelte';
 import Credit from '#lib/components/icons/credit.svelte';
 import HexSimple from '#lib/components/icons/hex-simple.svelte';
+import Home from '#lib/components/icons/home.svelte';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
@@ -59,6 +60,12 @@ export const SidebarArea = {
 } as const;
 
 export type SidebarArea = (typeof SidebarArea)[keyof typeof SidebarArea];
+
+const homeGroup = {
+	id: 'home',
+	label: null,
+	items: [{ id: 'home', label: 'Home', path: Path.HOME }],
+} as const;
 
 const deployNavigationGroups = [
 	{
@@ -249,8 +256,8 @@ const MODE_LISTED_GROUPS: Record<
 	DashboardMode,
 	readonly DashboardNavigationGroup[]
 > = {
-	[DashboardMode.Deploy]: [...deployNavigationGroups, paymentsGroup],
-	[DashboardMode.Host]: hostNavigationGroups,
+	[DashboardMode.Deploy]: [homeGroup, ...deployNavigationGroups, paymentsGroup],
+	[DashboardMode.Host]: [homeGroup, ...hostNavigationGroups],
 };
 
 interface ModeRoute {
@@ -264,7 +271,7 @@ const MODE_ROUTES: readonly ModeRoute[] = [
 			(group) => group.items.map((item) => ({ path: item.path, mode }))
 		)
 	),
-	...sharedUnlistedGroups.flatMap((group) =>
+	...[homeGroup, ...sharedUnlistedGroups].flatMap((group) =>
 		group.items.map((item) => ({ path: item.path, mode: null }))
 	),
 ];
@@ -274,11 +281,13 @@ export function routeMode(pathname: string): DashboardMode | null {
 }
 
 const EXACT_ACTIVE_PATHS: ReadonlySet<string> = new Set([
+	Path.HOME,
 	Path.SETTINGS,
 	Path.ACCOUNT,
 ]);
 
 type DashboardNavigationGroup =
+	| typeof homeGroup
 	| (typeof deployNavigationGroups)[number]
 	| typeof paymentsGroup
 	| (typeof hostNavigationGroups)[number]
@@ -345,6 +354,7 @@ const NAVIGATION_READ_PERMISSIONS: Partial<
 };
 
 export const DASHBOARD_ITEM_ICONS = {
+	home: Home,
 	sandboxes: TerminalWindow,
 	templates: Blocks,
 	templatesGallery: LayoutGrid,
@@ -387,10 +397,14 @@ export const DASHBOARD_ITEM_ICONS = {
 	adminRefunds: ReceiptText,
 } satisfies Record<DashboardNavigationItemId, IconComponent>;
 
+function isHomePath(path: Path): boolean {
+	return path === Path.HOME;
+}
+
 function longestMatch<T extends { path: Path }>(
 	pathname: string,
 	entries: readonly T[],
-	exact: (path: Path) => boolean = () => false
+	exact: (path: Path) => boolean = isHomePath
 ): T | undefined {
 	return entries
 		.filter((entry) =>
@@ -428,6 +442,7 @@ export class DashboardNavigation {
 
 	readonly allPages: readonly DashboardNavigationGroupView[] = $derived(
 		this.#permitted([
+			homeGroup,
 			...deployNavigationGroups,
 			paymentsGroup,
 			...hostNavigationGroups,

@@ -14,7 +14,6 @@ import type {
 	HTMLAnchorAttributes,
 	HTMLButtonAttributes,
 } from 'svelte/elements';
-import type { NoticeTone } from '#lib/components/ui/notice-tone.ts';
 import {
 	chipActiveSurfaceClass,
 	chipContentIconClass,
@@ -116,13 +115,8 @@ const INVERSE_VARIANTS: ReadonlySet<ChipVariant> = new Set([
 	'destructive',
 ]);
 const NO_PROPS: Record<string, unknown> = {};
-const NOTICE_ACTION_GEOMETRY = 'h-7 px-3 text-xs border-0';
-const NOTICE_ACTION_CLASS = {
-	info: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-(--text-primary) hover-hover:bg-surface-5`,
-	success: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-(--text-primary) hover-hover:bg-surface-5`,
-	warning: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-warning-text hover-hover:bg-warning-soft`,
-	error: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-error-text hover-hover:bg-error-soft`,
-} as const satisfies Record<NoticeTone, string>;
+const NOTICE_ACTION_CLASS =
+	'h-7 px-3 text-xs border-0 bg-transparent text-(--text-primary) hover-hover:bg-surface-5';
 </script>
 
 <script lang="ts">
@@ -160,10 +154,9 @@ let {
 }: ChipProps = $props();
 
 const readNoticeTone = getNoticeTone();
-const noticeToneClass = $derived.by(() => {
-	const tone = readNoticeTone?.();
-	return tone ? NOTICE_ACTION_CLASS[tone] : undefined;
-});
+const noticeToneClass = $derived(
+	readNoticeTone?.() ? NOTICE_ACTION_CLASS : undefined
+);
 
 const isInverse = $derived(
 	variant !== undefined && INVERSE_VARIANTS.has(variant)

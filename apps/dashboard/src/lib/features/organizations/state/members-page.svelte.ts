@@ -212,7 +212,7 @@ export class MembersPage {
 				await this.#auth.refetchOrganizations();
 				this.leaving = false;
 				toast.success('You left the organization');
-				await goto(resolve(Path.DASHBOARD));
+				await goto(resolve(Path.HOME));
 			},
 		});
 	};

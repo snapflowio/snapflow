@@ -7,14 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MachineState } from '@snapflow/api-client';
-import { createQuery } from '@tanstack/svelte-query';
-import { allMachinesQueryOptions } from '#lib/api/machines/machines.ts';
-import { DashboardMode } from '#lib/features/dashboard/lib/dashboard-mode.ts';
+import type { DashboardNavigationItemView } from '#lib/features/dashboard/state/dashboard-navigation.svelte.ts';
 import {
-	type DashboardNavigationItemView,
-	getDashboardNavigation,
-} from '#lib/features/dashboard/state/dashboard-navigation.svelte.ts';
+	AttentionArea,
+	type AttentionSummary,
+} from '#lib/features/home/lib/attention-item.ts';
+import { getAttention } from '#lib/features/home/state/attention.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
 
 export type SidebarNavCountTone = 'default' | 'error';
@@ -25,32 +23,57 @@ export interface SidebarNavCount {
 	label: string;
 }
 
-const MACHINES_ITEM_ID = 'machines';
-const FAULTY_MACHINE_STATES: ReadonlySet<MachineState> = new Set([
-	MachineState.Failed,
-	MachineState.Unresponsive,
-]);
+type CountedItemId = Extract<
+	DashboardNavigationItemView['id'],
+	'home' | 'billing' | 'earnings' | 'machines'
+>;
+
+interface CountSource {
+	area?: AttentionArea;
+	noun: readonly [singular: string, plural: string];
+}
+
+const COUNT_SOURCES = {
+	home: { noun: ['item needs attention', 'items need attention'] },
+	billing: {
+		area: AttentionArea.Billing,
+		noun: ['billing issue', 'billing issues'],
+	},
+	earnings: {
+		area: AttentionArea.Payouts,
+		noun: ['payout issue', 'payout issues'],
+	},
+	machines: {
+		area: AttentionArea.Machines,
+		noun: ['machine needs attention', 'machines need attention'],
+	},
+} as const satisfies Record<CountedItemId, CountSource>;
+
+function isCountedItem(
+	id: DashboardNavigationItemView['id']
+): id is CountedItemId {
+	return Object.hasOwn(COUNT_SOURCES, id);
+}
+
+function toCount(
+	summary: AttentionSummary,
+	source: CountSource
+): SidebarNavCount | undefined {
+	if (summary.count === 0) return undefined;
+	const [singular, plural] = source.noun;
+	return {
+		value: summary.count,
+		tone: summary.blocking ? 'error' : 'default',
+		label: pluralize(summary.count, singular, plural),
+	};
+}
 
 export class SidebarNavCounts {
-	readonly #navigation = getDashboardNavigation();
-	readonly #machines = createQuery(() => ({
-		...allMachinesQueryOptions(),
-		enabled:
-			this.#navigation.mode.current === DashboardMode.Host &&
-			this.#navigation.permission.can({ machines: ['read'] }),
-	}));
-	readonly #faultyMachines = $derived(
-		(this.#machines.data ?? []).filter((machine) =>
-			FAULTY_MACHINE_STATES.has(machine.state)
-		).length
-	);
+	readonly #attention = getAttention();
 
 	of = (id: DashboardNavigationItemView['id']): SidebarNavCount | undefined => {
-		if (id !== MACHINES_ITEM_ID || this.#faultyMachines === 0) return undefined;
-		return {
-			value: this.#faultyMachines,
-			tone: 'error',
-			label: `${pluralize(this.#faultyMachines, 'machine')} offline or failed`,
-		};
+		if (!isCountedItem(id)) return undefined;
+		const source: CountSource = COUNT_SOURCES[id];
+		return toCount(this.#attention.summary(source.area), source);
 	};
 }

@@ -62,6 +62,10 @@ import {
 	SidebarState,
 	setSidebar,
 } from '#lib/features/dashboard/state/sidebar.svelte.ts';
+import {
+	Attention,
+	setAttention,
+} from '#lib/features/home/state/attention.svelte.ts';
 import TermsUpdateGate from '#lib/features/legal/components/terms-update-gate.svelte';
 import { WalletProvisioning } from '#lib/features/wallet/state/wallet-provisioning.svelte.ts';
 import { openNotificationSocket } from '#lib/integrations/notifications/notification-connection.ts';
@@ -84,6 +88,7 @@ const mode = setDashboardMode(new DashboardModeState());
 const navigation = setDashboardNavigation(new DashboardNavigation());
 const sidebar = setSidebar(new SidebarState());
 const commands = setGlobalCommands(new GlobalCommands());
+setAttention(new Attention());
 const paletteRecents = setPaletteRecents(new PaletteRecents());
 new WalletProvisioning();
 let sessionExpired = $state(false);
@@ -193,7 +198,7 @@ $effect(() => {
 				tabindex="-1"
 				class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface-1 outline-none md:rounded-2xl md:border md:border-(--border-subtle) md:shadow-xs"
 			>
-				<PageBanner placement="shell" />
+				<PageBanner />
 				<PageBannerSources />
 				<div class="page-content relative flex min-h-0 flex-1 flex-col">
 					{@render children()}

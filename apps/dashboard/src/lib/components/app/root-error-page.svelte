@@ -37,7 +37,7 @@ let { details, message, unreachable, onRetry }: RootErrorPageProps = $props();
 		description={unreachable ? UNREACHABLE_DESCRIPTION : message}
 	>
 		{#if !unreachable}
-			<Chip href={resolve(Path.DASHBOARD)}>Back to dashboard</Chip>
+			<Chip href={resolve(Path.HOME)}>Back to dashboard</Chip>
 		{/if}
 		<Chip variant="primary" onclick={onRetry}>Try again</Chip>
 	</ErrorShell>

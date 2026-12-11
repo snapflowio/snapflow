@@ -41,15 +41,13 @@ const notFound = $derived(page.status === HttpStatus.NOT_FOUND);
 			icon={compassIcon}
 		>
 			<Chip leftIcon={ArrowLeft} onclick={() => history.back()}>Go back</Chip>
-			<Chip href={resolve(Path.DASHBOARD)} variant="primary"
-				>Go to dashboard</Chip
-			>
+			<Chip href={resolve(Path.HOME)} variant="primary">Go to dashboard</Chip>
 		</ErrorShell>
 	{:else}
 		<SectionError
 			title={page.error?.message ?? ERROR_TITLE}
 			details={page.error?.details}
-			backHref={resolve(Path.DASHBOARD)}
+			backHref={resolve(Path.HOME)}
 			backLabel="Go to dashboard"
 			onRetry={refreshAll}
 		/>

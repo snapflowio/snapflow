@@ -343,6 +343,12 @@ export function hasActiveMoreFilters(values: SandboxListValues): boolean {
 	);
 }
 
+export function sandboxViewStates(
+	view: Exclude<SandboxView, typeof SandboxView.All>
+): SandboxState[] {
+	return VIEW_STATES[view];
+}
+
 function viewStates(values: SandboxListValues): SandboxState[] | undefined {
 	return values.view === SandboxView.All
 		? nonEmpty(values.state)

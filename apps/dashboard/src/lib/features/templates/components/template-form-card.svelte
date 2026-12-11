@@ -19,7 +19,7 @@ let { children, footer }: TemplateFormCardProps = $props();
 </script>
 
 <div
-	class="flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-3xl border border-border md:rounded-4xl"
+	class="flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border"
 >
 	{@render children()}
 	{#if footer}

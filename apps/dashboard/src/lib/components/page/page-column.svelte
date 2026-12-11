@@ -32,7 +32,6 @@ const NARROW_WIDTHS: ReadonlySet<PageWidth> = new Set(['settings', 'narrow']);
 </script>
 
 <script lang="ts">
-import PageBanner from '#lib/components/page-banner/page-banner.svelte';
 import { cn } from '#lib/utils/utils.ts';
 import PageHeaderBar from './page-header-bar.svelte';
 import {
@@ -80,7 +79,6 @@ const hasHeader = $derived(
 			/>
 		{/if}
 		<div class={cn(PAGE_BODY_CONTENT_CLASS, 'gap-8', className)}>
-			<PageBanner />
 			{@render children()}
 		</div>
 	</div>
