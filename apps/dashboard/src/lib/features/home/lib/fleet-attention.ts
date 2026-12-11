@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { Machine, Sandbox } from '@snapflow/api-client';
+import type { Machine } from '@snapflow/api-client';
 import {
 	machineAttention,
 	machineNeedsAttention,
@@ -65,22 +65,20 @@ export function machinesAttentionItem(
 	};
 }
 
-export function sandboxesAttentionItem(
-	sandboxes: readonly Sandbox[]
-): AttentionItem | null {
-	if (sandboxes.length === 0) return null;
+export function sandboxesAttentionItem(count: number): AttentionItem | null {
+	if (count === 0) return null;
 	return {
 		id: FleetAttentionId.Sandboxes,
 		area: AttentionArea.Sandboxes,
 		severity: AttentionSeverity.Action,
 		tone: 'warning',
-		title: needsAttentionTitle(sandboxes.length, 'sandbox', 'sandboxes'),
+		title: needsAttentionTitle(count, 'sandbox', 'sandboxes'),
 		description: 'Failed, waiting for an unavailable machine or recoverable.',
 		action: {
 			label: 'View sandboxes',
 			href: listViewHref(Path.SANDBOXES, SandboxView.Attention),
 		},
 		global: false,
-		count: sandboxes.length,
+		count,
 	};
 }

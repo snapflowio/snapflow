@@ -159,7 +159,7 @@ export class Attention {
 				hosting: this.#hosting,
 			}),
 			machinesAttentionItem(this.#machines.data ?? []),
-			sandboxesAttentionItem(this.#sandboxes.data?.items ?? []),
+			sandboxesAttentionItem(this.#sandboxes.data?.items.length ?? 0),
 			...this.#setup.items,
 		]
 			.filter((item) => item !== null)
