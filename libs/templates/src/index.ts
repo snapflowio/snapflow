@@ -24,7 +24,6 @@ import { factorio } from '../catalog/factorio/manifest.js';
 import { forgejo } from '../catalog/forgejo/manifest.js';
 import { grafana } from '../catalog/grafana/manifest.js';
 import { healthchecks } from '../catalog/healthchecks/manifest.js';
-import { immich } from '../catalog/immich/manifest.js';
 import { jellyfin } from '../catalog/jellyfin/manifest.js';
 import { jupyter } from '../catalog/jupyter/manifest.js';
 import { langflow } from '../catalog/langflow/manifest.js';
@@ -79,7 +78,6 @@ export const templateSources: readonly TemplateSource[] = [
 	forgejo,
 	grafana,
 	healthchecks,
-	immich,
 	jellyfin,
 	jupyter,
 	langflow,
