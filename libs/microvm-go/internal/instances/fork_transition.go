@@ -130,7 +130,7 @@ func (m *Manager) snapshotRunningForkSource(ctx context.Context, source instance
 	if source.GPUQuota > 0 {
 		return false, nil, microvm.Errorf(microvm.CodeUnsupported, forks.Operation, "live GPU instance forks are not supported")
 	}
-	if err := m.quiesceGuestForSnapshot(ctx, &source); err != nil {
+	if err := m.quiesceGuestForSnapshot(ctx, &source, forks.Operation); err != nil {
 		return false, nil, err
 	}
 	if err := m.launcher.VM(vmSpec(source)).Pause(ctx); err != nil {
@@ -219,7 +219,7 @@ func (m *Manager) writeForkConfigDrive(source, forked instancestore.Record) erro
 	if err != nil {
 		return err
 	}
-	if err := vm.WriteConfigDrive(vmSpec(forked), record.ConfigDriveImage()); err != nil {
+	if err := vm.WriteConfigDrive(vmSpec(forked), record.ConfigDriveImage(), record.StopSignal); err != nil {
 		return fmt.Errorf("write fork config drive: %w", err)
 	}
 	return nil

@@ -140,7 +140,7 @@ func benchmarkSpec(challenge *apiclient.BenchmarkMachinePayload, image, machineI
 	return &apiclient.SandboxSpec{
 		Mode:         apiclient.SandboxModeStandard,
 		Capabilities: []apiclient.SandboxCapability{apiclient.SandboxCapabilityDeveloperTools, workload.SandboxCapabilityDirectIO},
-		UserId:       machineID, OsUser: guestUser,
+		UserId:       machineID, OsUser: new(guestUser),
 		Resources: apiclient.SandboxResources{
 			CpuQuota: shape.Cpu, MemoryQuota: shape.MemoryGib, StorageQuota: shape.DiskGib, GpuQuota: shape.Gpu,
 		},

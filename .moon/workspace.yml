@@ -16,6 +16,7 @@ projects:
   platform-desktop-image: "images/platform/desktop-extension"
   platform-benchmark-image: "images/platform/benchmark"
   api-client: "libs/api-client"
+  templates: "libs/templates"
   consent: "libs/consent"
   contracts-ts: "libs/contracts"
   contracts-go: "libs/contracts-go"

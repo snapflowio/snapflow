@@ -1,0 +1,21 @@
+<svg
+	xmlns="http://www.w3.org/2000/svg"
+	viewBox="0 0 16 16"
+	shape-rendering="crispEdges"
+>
+	<title>Palworld</title>
+	<path
+		fill="#5bb550"
+		d="M4 2h3v1h-3zM9 2h3v1h-3zM2 3h5v1h-5zM9 3h5v1h-5zM1 4h2v1h-2zM6 4h4v1h-4zM13 4h2v1h-2zM5 5h1v1h-1zM10 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1z"
+	/>
+	<path fill="#2f7a3a" d="M1 5h1v1h-1zM14 5h1v1h-1zM3 7h1v1h-1zM12 7h1v1h-1z" />
+	<path fill="#5a3a1c" d="M7 5h1v1h-1zM9 5h1v1h-1z" />
+	<path fill="#a8733a" d="M8 5h1v3h-1zM7 8h1v3h-1z" />
+	<path fill="#7a4f25" d="M8 8h1v1h-1zM8 10h1v1h-1z" />
+	<path fill="#e8c873" d="M3 11h9v1h-9zM2 12h11v1h-11z" />
+	<path
+		fill="#3b8fd4"
+		d="M0 13h3v1h-3zM5 13h11v1h-11zM1 14h9v1h-9zM12 14h3v1h-3z"
+	/>
+	<path fill="#8cc6f0" d="M3 13h2v1h-2zM10 14h2v1h-2z" />
+</svg>

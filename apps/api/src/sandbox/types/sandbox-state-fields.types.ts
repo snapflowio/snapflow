@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { SandboxTerminationReason } from '@snapflow/schemas/sandbox/enums/sandbox-termination-reason.enum';
 import type { BackupState } from '../../volume/enums/backup-state.enum';
 import type { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import type { SandboxLifecycle } from '../enums/sandbox-lifecycle.enum';
@@ -23,7 +24,7 @@ export interface SandboxStateFields {
 	backupSnapshot: string | null;
 	backupRegistryId: string | null;
 	errorReason: string | null;
-	stopReason: string | null;
+	terminationReason: SandboxTerminationReason | null;
 }
 
 export interface SandboxInvariantChanges {

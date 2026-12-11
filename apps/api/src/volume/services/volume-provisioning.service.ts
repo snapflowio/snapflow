@@ -88,6 +88,7 @@ export class VolumeProvisioningService {
 
 		volume.organizationId = organizationId;
 		volume.sizeGiB = createVolumeDto.sizeGiB;
+		volume.backupEnabled = createVolumeDto.backupEnabled;
 		volume.filesystem = VOLUME_FILESYSTEM;
 		volume.generation = 1;
 		volume.attachmentGeneration = 0;

@@ -129,16 +129,18 @@ func backupImage(compressed compressedFileLayer, overrides ExportOverrides, reco
 	config.OS = platform.OS
 	config.Architecture = platform.Architecture
 	config.Variant = platform.Variant
-	entrypoint := record.Entrypoint
+	entrypoint, command := record.Entrypoint, record.Cmd
 	if len(overrides.Entrypoint) > 0 {
-		entrypoint = overrides.Entrypoint
+		entrypoint, command = overrides.Entrypoint, nil
 	}
 	config.Config = v1.Config{
 		Entrypoint: append([]string(nil), entrypoint...),
-		Cmd:        append([]string(nil), record.Cmd...),
+		Cmd:        append([]string(nil), command...),
+		User:       record.User,
 		Env:        envMapToSlice(mergeMaps(record.Env, overrides.Env)),
 		Labels:     maps.Clone(record.Labels),
 		WorkingDir: record.WorkingDir,
+		StopSignal: record.StopSignal,
 	}
 	img, err = mutate.ConfigFile(img, config)
 	if err != nil {

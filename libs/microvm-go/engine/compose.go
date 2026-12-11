@@ -139,6 +139,7 @@ func (e *Engine) subsystems(plan composition, hooks instances.Hooks) (instances.
 			Filesystems:    filesystems,
 			Admission:      controller,
 			ReserveDisk:    cache.ReserveDisk,
+			ReclaimDisk:    cache.ReclaimDisk,
 			Hold:           hooks.Instances,
 			Transfers:      plan.valid.transfers,
 			CloneAvailable: cloneAvailable,

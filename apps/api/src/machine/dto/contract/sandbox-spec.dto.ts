@@ -8,6 +8,7 @@
  */
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { sandboxWorkloadSchema } from '@snapflow/schemas/sandbox/schemas/sandbox-workload.schema';
 import * as z from 'zod';
 import {
 	nonnegativeInteger,
@@ -78,13 +79,14 @@ export const sandboxSpecSchema = contract(
 			capabilities: z.array(sandboxCapabilitySchema),
 			name: z.string().optional(),
 			userId: nonBlankString,
-			osUser: nonBlankString,
+			osUser: nonBlankString.optional(),
 			resources: sandboxResourcesSchema,
 			env: z.record(z.string(), z.string()),
 			volumes: z.array(volumeAttachmentSchema),
 			network: networkPolicySchema,
 			labels: z.record(z.string(), z.string()),
 			linkedSandboxId: z.uuid().optional(),
+			workload: sandboxWorkloadSchema.optional(),
 			image: sandboxImageSchema.optional(),
 			backup: sandboxBackupSourceSchema.optional(),
 			fork: sandboxForkSourceSchema.optional(),

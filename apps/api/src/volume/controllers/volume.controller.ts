@@ -29,9 +29,9 @@ import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import {
-	type ResizeVolumeDto,
-	resizeVolumeSchema,
-} from '../dto/resize-volume.dto';
+	type UpdateVolumeDto,
+	updateVolumeSchema,
+} from '../dto/update-volume.dto';
 import {
 	type ListVolumesQueryDto,
 	listVolumesQuerySchema,
@@ -112,21 +112,19 @@ export class VolumeController {
 
 	@Patch(':volumeId')
 	@ApiOperation({
-		summary: 'Grow a detached persistent volume',
+		summary: 'Update a persistent volume',
 		description:
-			'Grows a persistent volume that no sandbox has mounted. Volumes can only grow.',
-		operationId: 'resizeVolume',
+			'Grows a persistent volume that no sandbox has mounted, or turns its scheduled backups on or off. Volumes can only grow.',
+		operationId: 'updateVolume',
 	})
 	@ApiContractResponse({ status: HttpStatus.OK, schema: volumeSchema })
 	@UseGuards(VolumeAccessGuard)
 	@RequiredOrganizationPermissions({ volumes: ['write'] })
-	async resizeVolume(
+	async updateVolume(
 		@Param('volumeId') volumeId: string,
-		@Body({ schema: resizeVolumeSchema }) request: ResizeVolumeDto
+		@Body({ schema: updateVolumeSchema }) request: UpdateVolumeDto
 	): Promise<VolumeDto> {
-		return toVolumeDto(
-			await this.volumeOperations.resize(volumeId, request.targetSizeGiB)
-		);
+		return toVolumeDto(await this.volumeOperations.update(volumeId, request));
 	}
 
 	@Delete(':volumeId')

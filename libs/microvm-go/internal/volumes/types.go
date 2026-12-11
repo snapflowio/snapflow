@@ -29,14 +29,15 @@ type Attachment struct {
 }
 
 type Volume struct {
-	ID         string      `json:"id"`
-	Name       string      `json:"name"`
-	SizeGiB    int64       `json:"sizeGiB"`
-	Filesystem string      `json:"filesystem"`
-	Generation uint64      `json:"generation"`
-	Attachment *Attachment `json:"attachment,omitempty"`
-	CreatedAt  time.Time   `json:"createdAt"`
-	UpdatedAt  time.Time   `json:"updatedAt"`
+	ID           string      `json:"id"`
+	Name         string      `json:"name"`
+	SizeGiB      int64       `json:"sizeGiB"`
+	Filesystem   string      `json:"filesystem"`
+	Generation   uint64      `json:"generation"`
+	FencingToken string      `json:"fencingToken,omitempty"`
+	Attachment   *Attachment `json:"attachment,omitempty"`
+	CreatedAt    time.Time   `json:"createdAt"`
+	UpdatedAt    time.Time   `json:"updatedAt"`
 }
 
 type attachRequest struct {

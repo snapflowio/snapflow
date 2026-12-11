@@ -39,12 +39,15 @@ import {
 
 interface SandboxQuoteSummaryProps {
 	quote: SandboxQuoteView;
-	wholeMachine: boolean;
-	onWholeMachineChange: (wholeMachine: boolean) => void;
+	wholeMachine?: boolean;
+	onWholeMachineChange?: (wholeMachine: boolean) => void;
 }
 
-let { quote, wholeMachine, onWholeMachineChange }: SandboxQuoteSummaryProps =
-	$props();
+let {
+	quote,
+	wholeMachine = false,
+	onWholeMachineChange,
+}: SandboxQuoteSummaryProps = $props();
 </script>
 
 {#if quote.isError}
@@ -104,7 +107,7 @@ let { quote, wholeMachine, onWholeMachineChange }: SandboxQuoteSummaryProps =
 				label="Stopped on the host"
 				value={formatHourlyPrice(data.stoppedHourlyPriceMicroUsd)}
 			/>
-			{#if data.wholeMachineHourlyPriceMicroUsd}
+			{#if data.wholeMachineHourlyPriceMicroUsd && onWholeMachineChange}
 				{const wholeMachinePrice = $derived(
 					formatHourlyPrice(data.wholeMachineHourlyPriceMicroUsd)
 				)}

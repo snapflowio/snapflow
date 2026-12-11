@@ -19,12 +19,14 @@ import (
 const startupFailureReason = "Snapflow startup did not complete phase: "
 
 type runtimeShutdown interface {
+	StopRunning(ctx context.Context) (int, error)
 	Shutdown(ctx context.Context) error
 }
 
 func (daemon *Daemon) drain(ctx context.Context, dataplane, intake *stage, runtime runtimeShutdown) error {
 	intakeFailure := intake.stop()
 	daemon.publishFinalReadiness(ctx, apiclient.MachineReadinessStateDraining, "")
+	daemon.drainSandboxes(ctx, runtime)
 	dataplaneFailure := dataplane.stop()
 	return errors.Join(dataplaneFailure, intakeFailure, daemon.shutdownRuntime(ctx, runtime))
 }

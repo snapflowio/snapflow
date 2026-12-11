@@ -43,6 +43,9 @@ func (m *Manager) bootInstance(
 ) error {
 	var process cloudhypervisor.Process
 	metadata.VMMSlot = ""
+	if err := m.markBootConsole(metadata); err != nil {
+		return err
+	}
 	if err := timer.Time(vmmLaunchPhase, func() error {
 		var startErr error
 		process, startErr = m.launcher.Start(ctx, vmSpec(*metadata), assets)
@@ -60,31 +63,39 @@ func (m *Manager) bootInstance(
 		return fmt.Errorf("create guest lifecycle client: %w", err)
 	}
 	defer guestClient.Close()
-	instance := m.launcher.VM(vmSpec(*metadata))
+	boot := guestBoot{instance: m.launcher.VM(vmSpec(*metadata)), process: process}
 	if err := timer.Time(guestReadyPhase, func() error {
-		return instance.WaitForGuestWith(ctx, process, guestClient)
+		return boot.instance.WaitForGuestWith(ctx, process, guestClient)
 	}); err != nil {
-		return instance.ExplainExit(ctx, process, err)
+		return m.failBoot(ctx, metadata, boot, err, explainedExit)
 	}
 	if err := timer.Time(guestServicesPhase, func() error {
-		return instance.WaitForServices(ctx, process, guestClient)
+		return boot.instance.WaitForServices(ctx, process, guestClient)
 	}); err != nil {
-		return instance.ExplainExit(ctx, process, err)
+		return m.failBoot(ctx, metadata, boot, err, explainedExit)
 	}
 	if err := timer.Time(secretInjectionPhase, func() error {
-		return instance.InjectSecrets(ctx, process, secretEnv, guestClient)
+		return boot.instance.InjectSecrets(ctx, process, secretEnv, guestClient)
 	}); err != nil {
-		return instance.ExplainExit(ctx, process, err)
+		return m.failBoot(ctx, metadata, boot, err, explainedExit)
 	}
 	if err := timer.Time(workloadReadyPhase, func() error {
-		return instance.WaitForWorkload(ctx, process, guestClient)
+		return boot.instance.WaitForWorkload(ctx, process, guestClient)
 	}); err != nil {
-		return microvm.WithCause(
-			microvm.CodeWorkloadStartFailed,
-			operationBoot,
-			"the workload did not become ready",
-			instance.ExplainExit(ctx, process, err),
-		)
+		return m.failBoot(ctx, metadata, boot, err, workloadStartFailure)
 	}
 	return m.commitStarted(ctx, metadata, process)
+}
+
+func explainedExit(ctx context.Context, boot guestBoot, cause error) error {
+	return boot.instance.ExplainExit(ctx, boot.process, cause)
+}
+
+func workloadStartFailure(ctx context.Context, boot guestBoot, cause error) error {
+	return microvm.WithCause(
+		microvm.CodeWorkloadStartFailed,
+		operationBoot,
+		"the workload did not become ready",
+		boot.instance.ExplainExit(ctx, boot.process, cause),
+	)
 }

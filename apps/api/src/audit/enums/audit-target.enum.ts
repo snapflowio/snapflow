@@ -26,4 +26,6 @@ export enum AuditTarget {
 	ORGANIZATION = 'organization',
 	WEBHOOK_ENDPOINT = 'webhook_endpoint',
 	WEBHOOK_DELIVERY = 'webhook_delivery',
+	TEMPLATE = 'template',
+	TEMPLATE_DEPLOYMENT = 'template_deployment',
 }

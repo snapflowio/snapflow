@@ -55,7 +55,7 @@ func (s *Store) installDiskArtifact(ctx context.Context, ref Reference, registry
 	}
 	artifact, err := remote.Image(registryRef, remoteOptions(ctx, s.guard, registry, platform, registryAuthenticationAnonymous)...)
 	if err != nil {
-		return Record{}, fmt.Errorf("fetch disk artifact %s: %w", ref, err)
+		return Record{}, classifyRegistryError(fmt.Errorf("fetch disk artifact %s: %w", ref, err))
 	}
 	disk, err := erofs.OpenDiskArtifact(artifact, ref.Digest())
 	if err != nil {

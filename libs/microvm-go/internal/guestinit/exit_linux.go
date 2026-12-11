@@ -17,20 +17,23 @@
 package guestinit
 
 import (
+	"errors"
 	"fmt"
-	"os"
-	"strconv"
-	"strings"
+	"io/fs"
+	"os/exec"
 	"syscall"
+
+	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/guestlog"
+	"golang.org/x/sys/unix"
 )
 
 const (
 	commandNotExecutableExitCode = 126
 	commandNotFoundExitCode      = 127
 	signalExitCodeBase           = 128
+	maximumSignalNumber          = 64
 	killedExitCode               = signalExitCodeBase + int(syscall.SIGKILL)
-	virtualMemoryStatisticsPath  = "/proc/vmstat"
-	oomKillStatistic             = "oom_kill"
 )
 
 func describeExitCode(code int) string {
@@ -41,12 +44,26 @@ func describeExitCode(code int) string {
 		return "permission denied (command not executable)"
 	case code == commandNotFoundExitCode:
 		return "command not found"
-	case code > signalExitCodeBase:
-		signal := syscall.Signal(code - signalExitCodeBase)
-		return fmt.Sprintf("killed by signal %d (%s)", code-signalExitCodeBase, signal.String())
+	case exitSignalName(code) != "":
+		return fmt.Sprintf("killed by signal %d (%s)", code-signalExitCodeBase, exitSignalName(code))
 	default:
 		return fmt.Sprintf("exit code %d", code)
 	}
+}
+
+func exitSignalName(code int) string {
+	if code <= signalExitCodeBase || code > signalExitCodeBase+maximumSignalNumber {
+		return ""
+	}
+	return unix.SignalName(syscall.Signal(code - signalExitCodeBase))
+}
+
+func stopSignalNumber(name string) (syscall.Signal, error) {
+	signal := unix.SignalNum(name)
+	if signal == 0 {
+		return 0, fmt.Errorf("unknown stop signal %q", name)
+	}
+	return signal, nil
 }
 
 type oomKillBaseline struct {
@@ -55,9 +72,9 @@ type oomKillBaseline struct {
 }
 
 func recordOOMKillBaseline() oomKillBaseline {
-	count, err := readOOMKillCount()
+	count, err := workloadCgroup.oomKills()
 	if err != nil {
-		Log("read OOM kill baseline: %v", err)
+		Log("read workload OOM kill baseline: %v", err)
 		return oomKillBaseline{}
 	}
 	return oomKillBaseline{count: count, readable: true}
@@ -67,29 +84,68 @@ func (baseline oomKillBaseline) killedSince() bool {
 	if !baseline.readable {
 		return false
 	}
-	count, err := readOOMKillCount()
+	count, err := workloadCgroup.oomKills()
 	if err != nil {
-		Log("read OOM kill count: %v", err)
+		Log("read workload OOM kill count: %v", err)
 		return false
 	}
 	return count > baseline.count
 }
 
-func readOOMKillCount() (uint64, error) {
-	data, err := os.ReadFile(virtualMemoryStatisticsPath)
-	if err != nil {
-		return 0, fmt.Errorf("read %s: %w", virtualMemoryStatisticsPath, err)
+type workloadStartError struct {
+	cause error
+}
+
+func (e *workloadStartError) Error() string {
+	return e.cause.Error()
+}
+
+func (e *workloadStartError) Unwrap() error {
+	return e.cause
+}
+
+func (e *workloadStartError) exitRecord(generationID string, restarts int) guestlog.Exit {
+	code := commandNotExecutableExitCode
+	if errors.Is(e.cause, exec.ErrNotFound) || errors.Is(e.cause, fs.ErrNotExist) {
+		code = commandNotFoundExitCode
 	}
-	for line := range strings.Lines(string(data)) {
-		name, value, found := strings.Cut(strings.TrimSpace(line), " ")
-		if !found || name != oomKillStatistic {
-			continue
-		}
-		count, err := strconv.ParseUint(value, 10, 64)
-		if err != nil {
-			return 0, fmt.Errorf("parse %s %s: %w", virtualMemoryStatisticsPath, oomKillStatistic, err)
-		}
-		return count, nil
+	return guestlog.Exit{
+		Code:         code,
+		GenerationID: generationID,
+		Message:      describeExitCode(code) + ": " + e.cause.Error(),
+		Reason:       guest.TerminationFailed,
+		Restarts:     restarts,
 	}
-	return 0, fmt.Errorf("%s has no %s counter", virtualMemoryStatisticsPath, oomKillStatistic)
+}
+
+type workloadExitFacts struct {
+	code             int
+	waitErr          error
+	stopping         bool
+	forced           bool
+	killedAfterGrace bool
+	postStartErr     error
+	oomKilled        bool
+}
+
+func classifyWorkloadExit(facts workloadExitFacts) (guest.TerminationReason, string) {
+	message := describeExitCode(facts.code)
+	switch {
+	case facts.forced:
+		return guest.TerminationForceStopped, message
+	case facts.killedAfterGrace:
+		return guest.TerminationKilledAfterGrace, "the stop grace period expired; " + message
+	case facts.stopping:
+		return guest.TerminationGracefulStopped, message
+	case facts.waitErr != nil:
+		return guest.TerminationFailed, "exit status unavailable: " + facts.waitErr.Error()
+	case facts.postStartErr != nil:
+		return guest.TerminationFailed, "postStart hook failed: " + facts.postStartErr.Error()
+	case facts.code == killedExitCode && facts.oomKilled:
+		return guest.TerminationOOMKilled, message + " - out of memory"
+	case facts.code == 0:
+		return guest.TerminationCompleted, message
+	default:
+		return guest.TerminationFailed, message
+	}
 }

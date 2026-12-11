@@ -7,12 +7,20 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { CREDENTIAL_ASSIGNABLE_STATEMENT } from '@snapflow/organization-access';
+import {
+	CREDENTIAL_ASSIGNABLE_STATEMENT,
+	SYSTEM_ADMIN_CREDENTIAL_PERMISSIONS,
+} from '@snapflow/organization-access';
 import {
 	type OrganizationPermission,
 	toOrganizationPermission,
 } from './organization-permission.ts';
-import { permissionKey, resourceLabel } from './organization-resources.ts';
+import {
+	permissionKey,
+	permissionKeys,
+	resourceLabel,
+	type ScopeResource,
+} from './organization-resources.ts';
 
 export interface ApiKeyScopeOption {
 	label: string;
@@ -36,3 +44,24 @@ export const API_KEY_SCOPE_OPTIONS: readonly ApiKeyScopeOption[] =
 					: [];
 			})
 	);
+
+const SYSTEM_ADMIN_SCOPES: ReadonlySet<string> = new Set(
+	permissionKeys(SYSTEM_ADMIN_CREDENTIAL_PERMISSIONS)
+);
+
+export function isSystemAdminScope(option: ApiKeyScopeOption): boolean {
+	return SYSTEM_ADMIN_SCOPES.has(option.value);
+}
+
+export function visibleScopeResources(
+	resources: readonly ScopeResource[],
+	grantable: ReadonlySet<string>
+): ScopeResource[] {
+	return resources.flatMap((entry) => {
+		const actions = entry.actions.filter((action) => {
+			const key = permissionKey(entry.resource, action);
+			return !SYSTEM_ADMIN_SCOPES.has(key) || grantable.has(key);
+		});
+		return actions.length > 0 ? [{ ...entry, actions }] : [];
+	});
+}

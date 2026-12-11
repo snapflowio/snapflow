@@ -22,8 +22,6 @@ export const snapshotInfoResultSchema = contract(
 	z.strictObject({
 		name: z.string(),
 		sizeGB,
-		entrypoint: z.array(z.string()),
-		cmd: z.array(z.string()),
 		hash: sha256Hex,
 	})
 );
@@ -41,8 +39,6 @@ export const snapshotSandboxResultSchema = contract(
 		ref: z.string(),
 		hash: sha256Hex.optional(),
 		sizeGB,
-		entrypoint: z.array(z.string()),
-		cmd: z.array(z.string()),
 	})
 );
 

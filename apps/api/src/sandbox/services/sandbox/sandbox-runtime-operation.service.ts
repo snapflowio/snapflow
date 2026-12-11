@@ -36,10 +36,16 @@ import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
+import { SandboxNotPlacedException } from '../../exceptions/sandbox-not-placed.exception';
 import { StateChangeInProgressException } from '../../exceptions/state-change-in-progress.exception';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import type { SandboxQuotaRequest } from '../../types/sandbox-quota.types';
 import { isEphemeral } from '../../utils/runtime/ephemeral.util';
+import {
+	changesResources,
+	type RequestedResources,
+	requestedResources,
+} from '../../utils/runtime/requested-resources.util';
 import {
 	assertBlockAllWithoutAllowLists,
 	assertExplicitUnblockPolicy,
@@ -53,8 +59,6 @@ import { SandboxRuntimeSpecService } from './sandbox-runtime-spec.service';
 const STOPPED_RESIZE_QUOTA_DELTA = { cpu: 0, memory: 0, gpu: 0 } as const;
 const NO_RESOURCE_CHANGES_MESSAGE =
 	'The sandbox already has these resources. Change at least one value to resize it.';
-
-type ResizedResources = Pick<Sandbox, 'cpu' | 'mem' | 'disk'>;
 
 @Injectable()
 export class SandboxRuntimeOperationService {
@@ -146,30 +150,7 @@ export class SandboxRuntimeOperationService {
 		);
 
 		const resources = resizedResources(sandbox, resizeDto);
-		const quotaRequest = await this.resizeQuotaRequest(sandbox, resources);
-
-		if (!sandbox.machineId || sandbox.runtimeLifecycle === null) {
-			throw new BadRequestException(
-				apiError(
-					SandboxErrorCode.NOT_PLACED,
-					'The sandbox is not placed on a machine. Start the sandbox once, then resize it.'
-				)
-			);
-		}
-		if (
-			!(await this.machineScheduling.machineAccepts(sandbox.machineId, {
-				...sandboxSchedulingParameters({ ...sandbox, ...resources }),
-				diskGiB: resources.disk - sandbox.disk,
-				resident: true,
-			}))
-		) {
-			throw new ConflictException(
-				apiError(
-					SandboxPlacementErrorCode.MACHINE_UNAVAILABLE,
-					'The machine of the sandbox has no room for these resources. Choose smaller resources, or move the sandbox to another machine and resize it there.'
-				)
-			);
-		}
+		const quotaRequest = await this.admitResources(sandbox, resources);
 
 		const spec = await this.runtimeSpecs.patchedSpec(sandbox, (current) => {
 			current.resources = sandboxResources({
@@ -195,9 +176,34 @@ export class SandboxRuntimeOperationService {
 		});
 	}
 
+	async admitResources(
+		sandbox: Sandbox,
+		resources: RequestedResources
+	): Promise<SandboxQuotaRequest | null> {
+		const quotaRequest = await this.resizeQuotaRequest(sandbox, resources);
+		if (!sandbox.machineId || sandbox.runtimeLifecycle === null) {
+			throw new SandboxNotPlacedException();
+		}
+		if (
+			!(await this.machineScheduling.machineAccepts(sandbox.machineId, {
+				...sandboxSchedulingParameters({ ...sandbox, ...resources }),
+				diskGiB: resources.disk - sandbox.disk,
+				resident: true,
+			}))
+		) {
+			throw new ConflictException(
+				apiError(
+					SandboxPlacementErrorCode.MACHINE_UNAVAILABLE,
+					'The machine of the sandbox has no room for these resources. Choose smaller resources, or move the sandbox to another machine and resize it there.'
+				)
+			);
+		}
+		return quotaRequest;
+	}
+
 	private async resizeQuotaRequest(
 		sandbox: Sandbox,
-		resources: ResizedResources
+		resources: RequestedResources
 	): Promise<SandboxQuotaRequest | null> {
 		await this.organizations.assertActive(sandbox.organizationId);
 		const organizationLimits = await this.organizationLimitsService.get(
@@ -317,7 +323,7 @@ export class SandboxRuntimeOperationService {
 function resizedResources(
 	sandbox: Sandbox,
 	resizeDto: ResizeSandboxDto
-): ResizedResources {
+): RequestedResources {
 	if (sandbox.state !== SandboxState.STOPPED) {
 		throw new BadRequestException(
 			apiError(
@@ -341,24 +347,11 @@ function resizedResources(
 		);
 	}
 
-	if (resizeDto.disk !== undefined && resizeDto.disk < sandbox.disk) {
-		throw new BadRequestException(
-			apiError(
-				SandboxErrorCode.RESIZE_INVALID,
-				'The sandbox disk cannot shrink. Request a disk at least as large as the current one.'
-			)
-		);
-	}
-
-	const cpu = resizeDto.cpu ?? sandbox.cpu;
-	const mem = resizeDto.memory ?? sandbox.mem;
-	const disk = resizeDto.disk ?? sandbox.disk;
-
-	if (cpu === sandbox.cpu && mem === sandbox.mem && disk === sandbox.disk) {
+	const resources = requestedResources(sandbox, resizeDto);
+	if (!changesResources(sandbox, resources)) {
 		throw new BadRequestException(
 			apiError(SandboxErrorCode.RESIZE_INVALID, NO_RESOURCE_CHANGES_MESSAGE)
 		);
 	}
-
-	return { cpu, mem, disk };
+	return resources;
 }

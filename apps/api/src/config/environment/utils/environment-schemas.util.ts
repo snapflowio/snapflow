@@ -17,6 +17,7 @@ import {
 	size,
 } from 'viem';
 import { z } from 'zod';
+import { parsePortRanges } from '../../../networking/utils/port-range.util';
 
 const HTTP_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
 const HTTPS_PROTOCOLS: ReadonlySet<string> = new Set(['https:']);
@@ -131,7 +132,11 @@ export const privateKeyText = () =>
 export const portText = () =>
 	integerText({ minimum: 1, maximum: MAXIMUM_PORT });
 
+export const portRangeListText = () => parsed(parsePortRanges);
+
 export const ipAddressText = () => z.union([z.ipv4(), z.ipv6()]);
+
+export const ipv4Text = () => z.ipv4();
 
 export const positiveIntegerText = () => integerText({ minimum: 1 });
 

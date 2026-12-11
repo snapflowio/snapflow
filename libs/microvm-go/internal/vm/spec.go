@@ -125,10 +125,6 @@ func (l *Launcher) HypervisorConfig(ctx context.Context, spec Spec, assets Asset
 		return cloudhypervisor.Config{}, err
 	}
 	bootPolicy := l.instanceBootPolicy(spec)
-	serialLogPath := ""
-	if bootPolicy.SerialConsole {
-		serialLogPath = l.paths.InstanceAppLog(spec.ID)
-	}
 	return cloudhypervisor.Config{
 		ID:               spec.Slot(),
 		Binary:           hypervisorBinary,
@@ -136,7 +132,7 @@ func (l *Launcher) HypervisorConfig(ctx context.Context, spec Spec, assets Asset
 		MemoryBytes:      spec.MemoryBytes(),
 		Disks:            disks,
 		Networks:         spec.networks(),
-		SerialLogPath:    serialLogPath,
+		SerialLogPath:    l.paths.InstanceAppLog(spec.ID),
 		VsockCID:         spec.VsockCID,
 		VsockSocket:      spec.VsockSocket,
 		PCIDevices:       slices.Clone(spec.PCIDevices),

@@ -1,0 +1,39 @@
+---
+import SiteFooter from '@/components/layout/site-footer.astro';
+import SiteHeader from '@/components/layout/site-header.astro';
+import {
+	TEMPLATES,
+	type TemplateEntry,
+} from '@/components/templates/template-catalog';
+import TemplateDetail from '@/components/templates/template-detail.astro';
+import { templatePagePath } from '@/components/templates/template-links';
+import BaseLayout from '@/layouts/base-layout.astro';
+
+export function getStaticPaths() {
+	return TEMPLATES.map((template) => ({
+		params: { templateId: template.id },
+		props: { template },
+	}));
+}
+
+interface Props {
+	template: TemplateEntry;
+}
+
+const { template } = Astro.props;
+const { presentation } = template.manifest;
+---
+
+<BaseLayout
+	title={`${presentation.name} | Snapflow`}
+	description={presentation.tagline}
+	canonicalPath={templatePagePath(template.id)}
+>
+	<div class="min-h-screen bg-bg text-(--text-primary)">
+		<SiteHeader variant="default" />
+		<main>
+			<TemplateDetail template={template} />
+		</main>
+		<SiteFooter />
+	</div>
+</BaseLayout>

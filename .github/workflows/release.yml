@@ -124,6 +124,40 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  guest-kernel:
+    name: Guest kernel ${{ matrix.arch }}
+    needs: prepare
+    if: needs.prepare.outputs.draft == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - name: Build the guest kernel from the pinned source and the Snapflow config fragments
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          docker buildx build --file images/guest-kernel/Dockerfile --platform "linux/${TARGET_ARCH}" --output "type=local,dest=${RUNNER_TEMP}/guest-kernel" .
+          test -s "${RUNNER_TEMP}/guest-kernel/kernel"
+          test -s "${RUNNER_TEMP}/guest-kernel/kernel-version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guest-kernel-${{ matrix.arch }}
+          path: ${{ runner.temp }}/guest-kernel/
+          if-no-files-found: error
+          retention-days: 7
+
   guest-platform:
     name: Guest platform ${{ matrix.arch }}
     needs: prepare
@@ -212,6 +246,7 @@ jobs:
     needs:
       - prepare
       - erofs-utils
+      - guest-kernel
       - guest-release
     if: needs.prepare.outputs.draft == 'true'
     strategy:
@@ -245,6 +280,10 @@ jobs:
         with:
           name: mkfs-erofs-${{ matrix.arch }}
           path: ${{ runner.temp }}/erofs-utils
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guest-kernel-${{ matrix.arch }}
+          path: ${{ runner.temp }}/guest-kernel
       - name: Build the binaries and assemble the runtime bundle
         run: |
           stage="${RUNNER_TEMP}/stage"
@@ -263,7 +302,8 @@ jobs:
             --guest-release "$GUEST_RELEASE" \
             --snapflow "$stage/snapflow" \
             --cloud-hypervisor "$stage/assets/cloud-hypervisor" \
-            --kernel "$stage/assets/kernel" \
+            --kernel "${RUNNER_TEMP}/guest-kernel/kernel" \
+            --kernel-version "$(cat "${RUNNER_TEMP}/guest-kernel/kernel-version")" \
             --initrd "$stage/initrd" \
             --notices apps/snapflow/packaging/THIRD_PARTY_NOTICES.md \
             --output-directory "$output"

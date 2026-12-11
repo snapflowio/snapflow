@@ -37,11 +37,13 @@ import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
 import {
 	assertPublicIngressAllowed,
 	normalizeExposurePolicy,
+	reservesPublicPort,
 } from '../../utils/exposure/exposure-policy.util';
 import { assertUserExposureTargetPort } from '../../utils/exposure/user-exposure-target-port.util';
 import { lockExposures } from '../../utils/network-lock.util';
 import { EXPOSURE_NOT_FOUND } from '../../utils/networking-error.util';
 import { ExposureReconciliationQueueService } from './exposure-reconciliation-queue.service';
+import { PublicPortReservationService } from './public-port-reservation.service';
 
 @Injectable()
 export class ExposureService {
@@ -49,7 +51,8 @@ export class ExposureService {
 		private readonly entityManager: EntityManager,
 		private readonly sandboxService: SandboxService,
 		private readonly settings: SettingsService,
-		private readonly reconciliationQueue: ExposureReconciliationQueueService
+		private readonly reconciliationQueue: ExposureReconciliationQueueService,
+		private readonly reservations: PublicPortReservationService
 	) {}
 
 	async findAll(
@@ -176,6 +179,7 @@ export class ExposureService {
 				}
 				exposure.targetPort = input.targetPort;
 				exposure.policy = normalizeExposurePolicy(input.policy);
+				await this.syncPublicPortReservation(manager, exposure);
 				exposure.visibility =
 					input.policy.protocol === NETWORK_PROTOCOL.HTTP
 						? input.policy.visibility
@@ -193,6 +197,27 @@ export class ExposureService {
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
+	}
+
+	private async syncPublicPortReservation(
+		manager: EntityManager,
+		exposure: Exposure
+	): Promise<void> {
+		const existing = await this.reservations.findForExposure(
+			manager,
+			exposure.id
+		);
+		if (!reservesPublicPort(exposure)) {
+			if (existing) await this.reservations.release(manager, exposure.id);
+			return;
+		}
+		if (existing) return;
+		await this.reservations.reserve(manager, {
+			organizationId: exposure.organizationId,
+			exposureId: exposure.id,
+			protocol: exposure.policy.protocol,
+			preferredPort: exposure.targetPort,
+		});
 	}
 
 	async remove(

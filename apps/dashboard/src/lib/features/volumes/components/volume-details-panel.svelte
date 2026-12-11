@@ -18,6 +18,9 @@ interface VolumeDetailsPanelProps {
 	volume: Volume | null;
 	open: boolean;
 	actions: readonly ResourceRowAction[];
+	canWrite: boolean;
+	updating: boolean;
+	onBackupEnabledChange: (volume: Volume, backupEnabled: boolean) => void;
 	onClose: () => void;
 	onPrevious?: () => void;
 	onNext?: () => void;
@@ -55,12 +58,20 @@ import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-
 import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import StatusLabel from '#lib/components/ui/status/status-label.svelte';
+import Switch from '#lib/components/ui/switch.svelte';
 import Timestamp from '#lib/components/ui/timestamp.svelte';
+import {
+	AUTOMATIC_BACKUP_DESCRIPTION,
+	AUTOMATIC_BACKUP_LABEL,
+} from '#lib/features/volumes/lib/volume-backup.ts';
 
 let {
 	volume,
 	open,
 	actions,
+	canWrite,
+	updating,
+	onBackupEnabledChange,
 	onClose,
 	onPrevious,
 	onNext,
@@ -125,6 +136,17 @@ const hasActions = $derived(actions.some((action) => action.visible !== false));
 					shape={backup.shape}
 					tone={backup.tone}
 					label={backup.label}
+				/>
+			</KeyValueRow>
+			<KeyValueRow
+				label={AUTOMATIC_BACKUP_LABEL}
+				info={AUTOMATIC_BACKUP_DESCRIPTION}
+			>
+				<Switch
+					aria-label={AUTOMATIC_BACKUP_LABEL}
+					checked={volume.backupEnabled}
+					disabled={!canWrite || updating}
+					onCheckedChange={(enabled) => onBackupEnabledChange(volume, enabled)}
 				/>
 			</KeyValueRow>
 			<KeyValueRow label="Last backup">

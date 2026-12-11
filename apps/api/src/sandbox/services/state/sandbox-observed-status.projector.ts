@@ -38,8 +38,8 @@ import {
 	type ObservedTransition,
 	RESIZE_FAILED_DEFAULT_REASON,
 	TIMED_OUT_START_ATTEMPTS,
-	UNEXPECTED_STOP_DEFAULT_REASON,
 } from '../../constants/sandbox-state-machine.constants';
+import { FORCED_STOP } from '../../constants/sandbox-stop.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxRuntimeState } from '../../enums/sandbox-runtime-state.enum';
@@ -49,6 +49,12 @@ import { SandboxStoppedEvent } from '../../events/sandbox-stopped.event';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { createRelocatable } from '../../utils/runtime/create-relocation.util';
 import { runtimeConvergenceErrorReason } from '../../utils/runtime/runtime-convergence.util';
+import {
+	CLEARED_TERMINATION,
+	crashedTermination,
+	isUnexpectedTermination,
+	terminationFields,
+} from '../../utils/state/sandbox-termination.util';
 import { SandboxStateMachine } from '../../values/sandbox-state-machine.value';
 import { SandboxStartWaitService } from '../lifecycle/sandbox-start-wait.service';
 import { SandboxNetworkControlService } from '../sandbox/sandbox-network-control.service';
@@ -81,11 +87,11 @@ export class SandboxObservedStatusProjector {
 		>
 	> = {
 		[OBSERVED_TRANSITION.STARTED]: (context) => this.started(context),
-		[OBSERVED_TRANSITION.STOPPED]: ({ sandbox }) =>
+		[OBSERVED_TRANSITION.STOPPED]: ({ sandbox, status }) =>
 			this.apply(sandbox, {
 				state: SandboxState.STOPPED,
 				errorReason: null,
-				stopReason: null,
+				...terminationFields(status.termination),
 				...Sandbox.getBackupStateUpdate(BackupState.NONE),
 			}),
 		[OBSERVED_TRANSITION.MIGRATED]: ({ sandbox }) =>
@@ -131,9 +137,9 @@ export class SandboxObservedStatusProjector {
 		[OBSERVED_TRANSITION.RESIZE_FAILED]: ({ sandbox, status }) =>
 			this.apply(sandbox, {
 				state: SandboxState.STOPPED,
-				stopReason: truncateErrorMessage(
+				errorReason: truncateErrorMessage(
 					status.errorReason ?? RESIZE_FAILED_DEFAULT_REASON,
-					MACHINE_OBSERVED_STATUS_LIMITS.maximumStopReasonLength
+					MACHINE_OBSERVED_STATUS_LIMITS.maximumErrorReasonLength
 				),
 			}),
 		[OBSERVED_TRANSITION.RECOVERY_FAILED]: (context) =>
@@ -180,7 +186,7 @@ export class SandboxObservedStatusProjector {
 		const started = await this.apply(sandbox, {
 			state: SandboxState.STARTED,
 			errorReason: null,
-			stopReason: null,
+			...CLEARED_TERMINATION,
 			recoverable: false,
 			prevMachineId: null,
 			startWaitUntil: null,
@@ -206,7 +212,7 @@ export class SandboxObservedStatusProjector {
 		});
 		this.committedEvents.publish(
 			SandboxEvents.STOPPED,
-			new SandboxStoppedEvent(stopped, true)
+			new SandboxStoppedEvent(stopped, FORCED_STOP)
 		);
 		return stopped;
 	}
@@ -215,17 +221,17 @@ export class SandboxObservedStatusProjector {
 		sandbox,
 		status,
 	}: ProjectionContext): Promise<Sandbox> {
+		const termination =
+			status.termination ?? crashedTermination(status.observedAt);
 		const stopped = {
 			state: SandboxState.STOPPED,
-			stopReason: truncateErrorMessage(
-				status.stopReason ?? UNEXPECTED_STOP_DEFAULT_REASON,
-				MACHINE_OBSERVED_STATUS_LIMITS.maximumStopReasonLength
-			),
+			...terminationFields(termination),
 			errorReason: null,
 			recoverable: false,
 		};
 		if (
 			status.restarting &&
+			isUnexpectedTermination(termination.reason) &&
 			!sandbox.abuseHold &&
 			sandbox.desiredState === SandboxDesiredState.STARTED
 		) {

@@ -6,6 +6,7 @@ tags:
   - "deployable"
 
 dependsOn:
+  - "templates"
   - "organization-access"
   - "schemas"
 
@@ -21,6 +22,7 @@ tasks:
   build:
     script: "pnpm --filter @snapflow/api build"
     deps:
+      - "templates:catalog"
       - "organization-access:build"
       - "schemas:build"
       - "platform-benchmark-image:tool"
@@ -34,6 +36,7 @@ tasks:
   build-production:
     script: "pnpm --filter @snapflow/api build:production"
     deps:
+      - "templates:catalog"
       - "organization-access:build"
       - "schemas:build"
       - "platform-benchmark-image:tool"
@@ -174,6 +177,7 @@ tasks:
   typecheck:
     script: "pnpm exec tsc -p apps/api/tsconfig.app.json --noEmit --pretty false && pnpm exec tsc -p apps/api/tsconfig.tools.json --pretty false"
     deps:
+      - "templates:catalog"
       - "organization-access:build"
       - "schemas:build"
     inputs:

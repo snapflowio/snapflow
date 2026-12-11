@@ -96,6 +96,8 @@ jobs:
           pnpm exec moon run "${targets[@]}" --concurrency=4
       - name: Check the TypeScript escrow hashing against the contract vectors
         run: pnpm exec moon run contracts-ts:test
+      - name: Validate the template catalog
+        run: pnpm exec moon run templates:validate templates:catalog
       - name: Build the API
         run: pnpm exec moon run api:build-production
       - name: Build the dashboard

@@ -48,6 +48,10 @@ import {
 	priceAboveMaximumErrorSchema,
 	priceChangedErrorSchema,
 } from '../dto/sandbox-placement-error.dto';
+import {
+	type SandboxStopRequest,
+	stopSandboxQuerySchema,
+} from '../dto/stop-sandbox-query.dto';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
 import { SandboxApiKeyBudgetService } from '../services/admission/sandbox-api-key-budget.service';
 import { SandboxLifecycleService } from '../services/lifecycle/sandbox-lifecycle.service';
@@ -212,19 +216,13 @@ export class SandboxLifecycleController {
 	@ApiOperation({
 		summary: 'Stop sandbox',
 		description:
-			'Accepts a stop and returns the sandbox immediately. Call awaitSandboxStateChange until its state is stopped. A stopped sandbox keeps its disk and can be started again.',
+			'Accepts a stop and returns the sandbox immediately. The workload receives its stop signal and has its grace period to exit before it is killed. Call awaitSandboxStateChange until its state is stopped. A stopped sandbox keeps its disk and can be started again.',
 		operationId: 'stopSandbox',
 	})
 	@ApiParam({
 		name: 'sandboxIdOrName',
 		description: 'ID or name of the sandbox',
 		type: 'string',
-	})
-	@ApiQuery({
-		name: 'force',
-		required: false,
-		type: 'boolean',
-		description: 'Force stop the sandbox using SIGKILL instead of SIGTERM',
 	})
 	@ApiContractResponse({
 		status: HttpStatus.OK,
@@ -241,18 +239,19 @@ export class SandboxLifecycleController {
 		requestMetadata: {
 			query: (req) => ({
 				force: req.query?.force === 'true',
+				gracePeriodSeconds: req.query?.gracePeriodSeconds,
 			}),
 		},
 	})
 	async stopSandbox(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Query('force', new ParseBoolPipe({ optional: true })) force?: boolean
+		@Query({ schema: stopSandboxQuerySchema }) stop: SandboxStopRequest
 	): Promise<SandboxDto> {
 		const sandbox = await this.lifecycle.stop(
 			sandboxIdOrName,
 			authContext.organizationId,
-			force
+			stop
 		);
 		return toSandboxDto(sandbox);
 	}

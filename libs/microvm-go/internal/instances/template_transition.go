@@ -152,6 +152,10 @@ func (m *Manager) forkTemplate(
 
 func (m *Manager) startTemplateTarget(ctx context.Context, keyID string, request microvm.CreateRequest, timings *templateTimings) error {
 	metadata, err := m.configureTemplateTarget(ctx, keyID, request)
+	var initialization *microvm.WorkloadInitialization
+	if err == nil {
+		initialization, err = m.templateWorkloadInitialization(metadata, request)
+	}
 	if err != nil {
 		cleanupErr := m.cleanupTemplateTarget(ctx, request.ID)
 		failure := errors.Join(err, cleanupErr)
@@ -161,7 +165,7 @@ func (m *Manager) startTemplateTarget(ctx context.Context, keyID string, request
 		return templates.Unavailable(failure)
 	}
 	timings.targetConfiguredAt = time.Now()
-	startErr := m.Start(ctx, request.ID, microvm.StartRequest{Initialization: templateWorkloadInitialization(metadata, request)})
+	startErr := m.Start(ctx, request.ID, microvm.StartRequest{Initialization: initialization})
 	if startErr == nil {
 		return nil
 	}
@@ -210,6 +214,9 @@ func applyTemplateTargetRequest(metadata *instancestore.Record, keyID string, re
 	if err := request.RestartPolicy.Validate(); err != nil {
 		return microvm.Errorf(microvm.CodeInvalidRestartPolicy, operationApplyTemplate, "%w", err)
 	}
+	if err := request.Workload.Validate(); err != nil {
+		return microvm.Errorf(microvm.CodeInvalidRequest, operationApplyTemplate, "%w", err)
+	}
 	metadata.UserID = request.UserID
 	metadata.Identity = request.Identity
 	metadata.Image = request.Image
@@ -230,13 +237,20 @@ func applyTemplateTargetRequest(metadata *instancestore.Record, keyID string, re
 	return nil
 }
 
-func templateWorkloadInitialization(metadata instancestore.Record, request microvm.CreateRequest) *microvm.WorkloadInitialization {
+func (m *Manager) templateWorkloadInitialization(metadata instancestore.Record, request microvm.CreateRequest) (*microvm.WorkloadInitialization, error) {
+	record, err := m.instanceImageRecord(metadata)
+	if err != nil {
+		return nil, fmt.Errorf("resolve the template workload from its image: %w", err)
+	}
+	image := record.ConfigDriveImage()
 	return &microvm.WorkloadInitialization{
 		InstanceID:   metadata.ID,
 		GenerationID: metadata.GenerationID,
-		OSUser:       request.OSUser,
+		OSUser:       image.ResolveUser(request.OSUser),
 		Env:          maps.Clone(request.Env),
 		SecretEnv:    maps.Clone(request.SecretEnv),
-		Entrypoint:   append([]string(nil), request.Entrypoint...),
-	}
+		Entrypoint:   image.ResolveArgs(request.Entrypoint),
+		Workload:     request.Workload,
+		StopSignal:   vmSpec(metadata).WorkloadStopSignal(record.StopSignal),
+	}, nil
 }

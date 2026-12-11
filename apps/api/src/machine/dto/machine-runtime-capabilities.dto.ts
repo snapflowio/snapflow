@@ -12,6 +12,7 @@ import * as z from 'zod';
 import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
 import { int32, positiveInteger } from '../../common/dto/fields/number.field';
 import { sandboxCapabilitySchema } from '../../sandbox/enums/sandbox-capability.enum';
+import { MACHINE_CONTRACT_LIMITS } from '../constants/machine-contract.constants';
 import { machineRuntimeFeatureSchema } from '../enums/machine-runtime-feature.enum';
 
 const machinePlatformArtifactSchema = contract(
@@ -62,6 +63,19 @@ export const machineRuntimeCapabilitiesSchema = contract(
 		}),
 		platformArtifacts: z.array(machinePlatformArtifactSchema),
 		features: z.array(machineRuntimeFeatureSchema),
+		workloadFeatures: z
+			.array(
+				z
+					.string()
+					.nonempty()
+					.max(MACHINE_CONTRACT_LIMITS.maximumWorkloadFeatureLength)
+			)
+			.max(MACHINE_CONTRACT_LIMITS.maximumWorkloadFeatures)
+			.optional()
+			.meta({
+				description:
+					'Workload lifecycle features the machine supports, such as lifecycle-v1',
+			}),
 		builderImage: z.string().nonempty().meta({
 			description:
 				'Image the machine builds snapshots with; the API pre-warms it on the machine',

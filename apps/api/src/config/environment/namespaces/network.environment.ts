@@ -8,6 +8,7 @@
  */
 
 import {
+	portRangeListText,
 	portText,
 	positiveIntegerText,
 	proxyHopsText,
@@ -17,10 +18,21 @@ import {
 	environmentVariable,
 } from '../utils/environment-variable.util';
 
+const DEFAULT_RESERVED_PUBLIC_PORTS = '25000-29999';
+
+const reservedPublicPorts = (protocol: string) =>
+	environmentVariable(
+		portRangeListText().prefault(DEFAULT_RESERVED_PUBLIC_PORTS),
+		{
+			description: `Comma-separated ${protocol} port ranges, such as ${DEFAULT_RESERVED_PUBLIC_PORTS}, that hold stable public ports reserved platform-wide for exposures; every Edge serving ${protocol} must include them in its port inventory, and the dynamic per-Edge allocation skips them.`,
+		}
+	);
+
 export const networkEnvironment = defineEnvironment(
 	{
 		title: 'Network & Proxies',
-		description: 'The HTTP listener and the proxies in front of it',
+		description:
+			'The HTTP listener, the proxies in front of it and the reserved public exposure ports',
 	},
 	{
 		PORT: environmentVariable(portText().prefault('3001'), {
@@ -47,5 +59,7 @@ export const networkEnvironment = defineEnvironment(
 					'Milliseconds a client has to send the request headers; must be above HTTP_KEEP_ALIVE_TIMEOUT_MS.',
 			}
 		),
+		NETWORKING_RESERVED_TCP_PORTS: reservedPublicPorts('TCP'),
+		NETWORKING_RESERVED_UDP_PORTS: reservedPublicPorts('UDP'),
 	}
 );

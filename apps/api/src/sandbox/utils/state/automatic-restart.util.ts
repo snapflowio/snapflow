@@ -10,13 +10,17 @@
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import type { SandboxStateFields } from '../../types/sandbox-state-fields.types';
+import { isUnexpectedTermination } from './sandbox-termination.util';
 
 export function awaitsAutomaticRestart(
-	sandbox: Pick<SandboxStateFields, 'state' | 'desiredState' | 'stopReason'>
+	sandbox: Pick<
+		SandboxStateFields,
+		'state' | 'desiredState' | 'terminationReason'
+	>
 ): boolean {
 	return (
 		sandbox.state === SandboxState.STOPPED &&
 		sandbox.desiredState === SandboxDesiredState.STARTED &&
-		sandbox.stopReason !== null
+		isUnexpectedTermination(sandbox.terminationReason)
 	);
 }

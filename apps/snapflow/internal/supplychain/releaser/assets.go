@@ -21,7 +21,7 @@ func newFetchAssetsCommand(stdout io.Writer) *cobra.Command {
 	output := ""
 	command := &cobra.Command{
 		Use:   "fetch-assets",
-		Short: "Download and verify the pinned native runtime assets",
+		Short: "Download and verify the pinned Cloud Hypervisor release",
 		Args:  cobra.NoArgs,
 	}
 	command.RunE = func(*cobra.Command, []string) error {

@@ -40,6 +40,7 @@ import {
 	lockExposureNetwork,
 	lockExposures,
 } from '../../utils/network-lock.util';
+import { DeploymentAddressService } from './deployment-address.service';
 import { ExposureActivationService } from './exposure-activation.service';
 import { ExposureManagedDnsService } from './exposure-managed-dns.service';
 import { ExposureReconciliationQueueService } from './exposure-reconciliation-queue.service';
@@ -55,13 +56,17 @@ export class ExposureDnsReconcilerService {
 		private readonly entityManager: EntityManager,
 		private readonly managedDns: ExposureManagedDnsService,
 		private readonly activation: ExposureActivationService,
-		private readonly exposureQueue: ExposureReconciliationQueueService
+		private readonly exposureQueue: ExposureReconciliationQueueService,
+		private readonly addresses: DeploymentAddressService
 	) {}
 
 	async reconcileReady(): Promise<void> {
 		await this.readyActivations.run();
 		await RequestContext.create(this.entityManager, () =>
 			this.reconcileDeleting()
+		);
+		await RequestContext.create(this.entityManager, () =>
+			this.addresses.reconcileDns()
 		);
 	}
 

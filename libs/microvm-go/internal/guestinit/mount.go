@@ -215,20 +215,6 @@ func setupRootfs() error {
 	return nil
 }
 
-func setupCgroups() error {
-	const cgroupRoot = "/sys/fs/cgroup"
-	if err := os.MkdirAll(cgroupRoot, fileio.SharedDirectory); err != nil {
-		return fmt.Errorf("create cgroup root: %w", err)
-	}
-	if _, err := os.Stat(filepath.Join(cgroupRoot, "cgroup.controllers")); err == nil {
-		return nil
-	}
-	if err := mountOnce("none", cgroupRoot, "cgroup2", ""); err != nil {
-		return fmt.Errorf("mount cgroup v2: %w", err)
-	}
-	return nil
-}
-
 func pathInNewRoot(path string) (string, error) {
 	clean := filepath.Clean(path)
 	if !filepath.IsAbs(clean) || clean == "/" {
@@ -248,6 +234,9 @@ func bindHostFilesystems() error {
 		if err := os.MkdirAll(filepath.Join(newRoot, dir), fileio.SharedDirectory); err != nil {
 			return fmt.Errorf("create newroot %s: %w", dir, err)
 		}
+	}
+	if err := seedRuntimeDirectory(filepath.Join(newRoot, "run"), "/run"); err != nil {
+		return fmt.Errorf("seed /run from the image: %w", err)
 	}
 	for _, pair := range [][2]string{
 		{"/proc", filepath.Join(newRoot, "proc")},

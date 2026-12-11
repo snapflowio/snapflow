@@ -34,6 +34,7 @@ var errFreezeLapsed = errors.New("guest volume freeze lease lapsed before the th
 type VM interface {
 	Process(ctx context.Context) cloudhypervisor.Process
 	ResumeIfPaused(ctx context.Context) (bool, error)
+	WithWorkloadSaved(ctx context.Context, operation string, run func() error) error
 }
 
 type Instance struct {

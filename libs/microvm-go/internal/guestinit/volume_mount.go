@@ -47,9 +47,6 @@ func mountConfiguredVolume(volume guestconfig.VolumeMount) error {
 	if err := waitForPath(device, blockDeviceWaitTimeout); err != nil {
 		return fmt.Errorf("wait for volume %s: %w", device, err)
 	}
-	if err := os.MkdirAll(target, mountpointMode); err != nil {
-		return fmt.Errorf("create volume mountpoint %s: %w", volume.Path, err)
-	}
 	flags, err := volumeMountFlags(volume.Mode)
 	if err != nil {
 		return err
@@ -57,20 +54,29 @@ func mountConfiguredVolume(volume guestconfig.VolumeMount) error {
 	if volume.OverlayDevice != "" {
 		return fmt.Errorf("overlay-backed data volumes are not supported by guest init")
 	}
+	seed, err := openVolumeSeed(target, volume.Mode)
+	if err != nil {
+		return err
+	}
+	defer seed.close()
+	if err := os.MkdirAll(target, mountpointMode); err != nil {
+		return fmt.Errorf("create volume mountpoint %s: %w", volume.Path, err)
+	}
 	if volume.Subpath == "" {
 		if err := mount(device, target, "ext4", flags, ""); err != nil {
 			return fmt.Errorf("mount volume %s on %s: %w", device, volume.Path, err)
 		}
-		return nil
+	} else if err := mountVolumeSubpath(volume, device, target, flags); err != nil {
+		return err
 	}
-	return mountVolumeSubpath(volume, device, target, flags)
+	return seed.populate(target, volume.Path)
 }
 
 func volumeMountFlags(mode string) (uintptr, error) {
 	switch mode {
-	case "", "rw":
+	case "", volumeModeReadWrite:
 		return 0, nil
-	case "ro":
+	case volumeModeReadOnly:
 		return mountReadOnly, nil
 	default:
 		return 0, fmt.Errorf("unsupported volume mode %q", mode)
@@ -94,7 +100,7 @@ func mountVolumeSubpath(volume guestconfig.VolumeMount, device, target string, f
 		return fmt.Errorf("open volume root for subpath %q: %w", volume.Subpath, err)
 	}
 	defer closeVolumeHandle(root, volume.Subpath)
-	if volume.Mode == "ro" {
+	if volume.Mode == volumeModeReadOnly {
 		if info, err := root.Stat(cleanSubpath); err != nil || !info.IsDir() {
 			return fmt.Errorf("read-only volume subpath %q must already exist", volume.Subpath)
 		}

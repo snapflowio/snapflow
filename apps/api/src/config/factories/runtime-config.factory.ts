@@ -47,7 +47,15 @@ export function createRuntimeConfig({ values, profile }: ConfigurationInput) {
 			edgePublicOrigin,
 			edgeGuestOrigin: values.SNAPFLOW_EDGE_GUEST_ORIGIN,
 			edgeHttpsPort: values.SNAPFLOW_EDGE_HTTPS_PORT,
+			edgePublicIpv4: values.SNAPFLOW_EDGE_PUBLIC_IPV4,
 			platformDomain,
+			reservedPublicPorts: {
+				tcp: values.NETWORKING_RESERVED_TCP_PORTS,
+				udp: values.NETWORKING_RESERVED_UDP_PORTS,
+			},
+		},
+		templates: {
+			imageRepository: values.TEMPLATE_IMAGE_REPOSITORY,
 		},
 		webhooks: {
 			allowHttp: values.SNAPFLOW_WEBHOOK_ALLOW_HTTP,

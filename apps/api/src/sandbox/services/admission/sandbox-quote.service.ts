@@ -11,7 +11,10 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PlacementBillingCapacityService } from '../../../billing/services/placement/placement-billing-capacity.service';
 import { apiError } from '../../../common/utils/error/api-error.util';
-import type { CustomerMachineParams } from '../../../machine/types/machine-scheduling.types';
+import type {
+	CustomerMachineParams,
+	WorkloadRequirements,
+} from '../../../machine/types/machine-scheduling.types';
 import { MachineUnavailableReason } from '../../../marketplace/enums/machine-unavailable-reason.enum';
 import { PlacementKind } from '../../../marketplace/enums/placement-kind.enum';
 import { FREE_TERMS } from '../../../marketplace/utils/pricing/pricing.util';
@@ -32,7 +35,8 @@ import type {
 } from '../../dto/sandbox-quote.dto';
 
 export type SandboxQuoteInput = Omit<SandboxQuoteRequestDto, 'placement'> &
-	Partial<Pick<SandboxQuoteRequestDto, 'placement'>>;
+	Partial<Pick<SandboxQuoteRequestDto, 'placement'>> &
+	Pick<WorkloadRequirements, 'workloadLifecycle'>;
 
 @Injectable()
 export class SandboxQuoteService {
@@ -122,6 +126,7 @@ export class SandboxQuoteService {
 		const base = {
 			customerOrganizationId: organizationId,
 			placement: placement.request,
+			workloadLifecycle: request.workloadLifecycle,
 		};
 		const whole = placement.wholeMachine;
 		if (explicit && request.snapshot === undefined) {

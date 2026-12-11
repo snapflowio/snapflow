@@ -40,9 +40,11 @@ type Metadata struct {
 	Platform   Platform
 	Entrypoint []string
 	Cmd        []string
+	User       string
 	Env        map[string]string
 	Labels     map[string]string
 	WorkingDir string
+	StopSignal string
 	SizeBytes  int64
 }
 
@@ -75,7 +77,9 @@ func Fetch(ctx context.Context, guard *RegistryGuard, imageRef string, registry 
 
 	image, err := remote.Image(ref, remoteOptions(ctx, guard, registry, platform, registryAuthenticationDefault)...)
 	if err != nil {
-		return Metadata{}, nil, fmt.Errorf("fetch image manifest for %s on %s: %w", normalized.String(), platform, err)
+		return Metadata{}, nil, classifyRegistryError(
+			fmt.Errorf("fetch image manifest for %s on %s: %w", normalized.String(), platform, err),
+		)
 	}
 
 	metadata, err := metadataFromImage(normalized.String(), normalized.Repository(), image)
@@ -116,9 +120,11 @@ func metadataFromImage(reference, repository string, image v1.Image) (Metadata, 
 		Platform:   platform,
 		Entrypoint: append([]string(nil), config.Config.Entrypoint...),
 		Cmd:        append([]string(nil), config.Config.Cmd...),
+		User:       config.Config.User,
 		Env:        envSliceToMap(config.Config.Env),
 		Labels:     maps.Clone(config.Config.Labels),
 		WorkingDir: config.Config.WorkingDir,
+		StopSignal: normalizeStopSignal(config.Config.StopSignal),
 		SizeBytes:  imageSizeBytes(manifest),
 	}, nil
 }

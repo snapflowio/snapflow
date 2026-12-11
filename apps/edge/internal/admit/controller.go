@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/tunnel-go/sourceip"
+	"golang.org/x/time/rate"
 )
 
 type Result uint8
@@ -47,6 +48,8 @@ type Controller struct {
 	tcpRate  *protocolRate
 	udpRate  *protocolRate
 
+	routeSourceRate *sourceBucketStore[routeSource]
+
 	httpRequest    *scopeLimiter
 	httpConnection *scopeLimiter
 	tlsClassifying *scopeLimiter
@@ -62,9 +65,10 @@ type Controller struct {
 
 func New() *Controller {
 	return &Controller{
-		httpRate: newProtocolRate(httpSourceEntries, httpPerSourceRate, httpPerSourceBurst, httpGlobalRate, httpGlobalBurst),
-		tcpRate:  newProtocolRate(tcpSourceEntries, tcpPerSourceRate, tcpPerSourceBurst, tcpGlobalRate, tcpGlobalBurst),
-		udpRate:  newProtocolRate(udpSourceEntries, udpPerSourceRate, udpPerSourceBurst, udpGlobalRate, udpGlobalBurst),
+		httpRate:        newProtocolRate(httpSourceEntries, httpPerSourceRate, httpPerSourceBurst, httpGlobalRate, httpGlobalBurst),
+		tcpRate:         newProtocolRate(tcpSourceEntries, tcpPerSourceRate, tcpPerSourceBurst, tcpGlobalRate, tcpGlobalBurst),
+		udpRate:         newProtocolRate(udpSourceEntries, udpPerSourceRate, udpPerSourceBurst, udpGlobalRate, udpGlobalBurst),
+		routeSourceRate: newSourceBucketStore[routeSource](routeSourceRateEntries, sourceIdleTTL),
 		httpRequest: newScopeLimiter(scopeLimits{
 			global:             maximumHTTPRequests,
 			interactiveReserve: httpRequestsInteractiveReserve,
@@ -123,6 +127,7 @@ func (controller *Controller) Run(ctx context.Context) error {
 			controller.httpRate.prune(now)
 			controller.tcpRate.prune(now)
 			controller.udpRate.prune(now)
+			controller.routeSourceRate.prune(now)
 		}
 	}
 }
@@ -188,6 +193,18 @@ func (controller *Controller) AllowUDP(source netip.Addr, newFlow bool) Result {
 	return ResultAllowed
 }
 
+func (controller *Controller) AllowUDPRoutePacket(source netip.Addr, scope Scope, now time.Time) Result {
+	if scope.SourceRate <= 0 {
+		return ResultAllowed
+	}
+	key := routeSource{route: scope.Route, source: sourceip.Key(source)}
+	if !controller.routeSourceRate.allow(key, rate.Limit(scope.SourceRate), scope.SourceRate*routeSourceBurstSeconds, now) {
+		controller.rateRejected.Add(1)
+		return ResultRateLimited
+	}
+	return ResultAllowed
+}
+
 func (controller *Controller) AdmitUDPFlow(
 	source netip.Addr,
 	scope Scope,
@@ -235,15 +252,17 @@ func (controller *Controller) rejectWhileDraining() bool {
 
 func (controller *Controller) Snapshot() Counters {
 	return Counters{
-		HTTPRequestActive:      controller.httpRequest.active.Load(),
-		HTTPConnectionActive:   controller.httpConnection.active.Load(),
-		HTTPStreamActive:       controller.httpStream.active.Load(),
-		TCPActive:              controller.tcp.active.Load(),
-		RateRejected:           controller.rateRejected.Load(),
-		CapacityRejected:       controller.capacityRejected.Load(),
-		DrainRejected:          controller.drainRejected.Load(),
-		SourceEntries:          controller.httpRate.size() + controller.tcpRate.size() + controller.udpRate.size(),
-		SourceEvictions:        controller.httpRate.evictions() + controller.tcpRate.evictions() + controller.udpRate.evictions(),
+		HTTPRequestActive:    controller.httpRequest.active.Load(),
+		HTTPConnectionActive: controller.httpConnection.active.Load(),
+		HTTPStreamActive:     controller.httpStream.active.Load(),
+		TCPActive:            controller.tcp.active.Load(),
+		RateRejected:         controller.rateRejected.Load(),
+		CapacityRejected:     controller.capacityRejected.Load(),
+		DrainRejected:        controller.drainRejected.Load(),
+		SourceEntries: controller.httpRate.size() + controller.tcpRate.size() + controller.udpRate.size() +
+			controller.routeSourceRate.size(),
+		SourceEvictions: controller.httpRate.evictions() + controller.tcpRate.evictions() + controller.udpRate.evictions() +
+			controller.routeSourceRate.evictions.Load(),
 		HTTPRequestHeadroom:    controller.httpRequest.headroom(),
 		HTTPConnectionHeadroom: controller.httpConnection.headroom(),
 		HTTPStreamHeadroom:     controller.httpStream.headroom(),

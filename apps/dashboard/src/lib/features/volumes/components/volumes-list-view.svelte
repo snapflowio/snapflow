@@ -120,6 +120,9 @@ const create = $derived<ResourceCreateAction>({
 		open={list.panel.row !== null}
 		volume={list.panel.lastRow}
 		actions={list.panel.lastRow ? list.rowActions(list.panel.lastRow) : []}
+		canWrite={list.canWrite}
+		updating={list.updateMutation.isPending}
+		onBackupEnabledChange={list.setBackupEnabled}
 		onClose={list.panel.close}
 		onPrevious={list.panel.previous}
 		onNext={list.panel.next}

@@ -16,14 +16,24 @@ import { EDGE_REACHABILITY } from '../../constants/edge.constants';
 import { NETWORKING_RECONCILIATION } from '../../constants/networking.constants';
 import { Edge } from '../../entities/edge.entity';
 import type { Exposure } from '../../entities/exposure.entity';
+import { EDGE_STATUS } from '../../enums/edge-status.enum';
+import {
+	NETWORK_PROTOCOL,
+	type NetworkProtocol,
+} from '../../enums/network-protocol.enum';
 import {
 	findReportedEdgeVersions,
 	selectEdgeId,
 } from '../../queries/edge-placement.query';
+import { servesReservedPorts } from '../../utils/edge/edge-port-inventory.util';
+import { PublicPortReservationService } from '../exposure/public-port-reservation.service';
 
 @Injectable()
 export class EdgePlacementService {
-	constructor(private readonly settings: SettingsService) {}
+	constructor(
+		private readonly settings: SettingsService,
+		private readonly reservations: PublicPortReservationService
+	) {}
 
 	async select(
 		manager: EntityManager,
@@ -45,11 +55,34 @@ export class EdgePlacementService {
 				-EDGE_REACHABILITY.maximumAgeMilliseconds
 			),
 			preferredEdgeId: preferredEdgeId ?? null,
-			excludedEdgeIds: await this.outdatedEdgeIds(manager),
+			excludedEdgeIds: [
+				...(await this.outdatedEdgeIds(manager)),
+				...(await this.edgesWithoutReservedPorts(manager, exposure.protocol)),
+			],
 		});
 		return edgeId
 			? manager.findOne(Edge, { id: edgeId }, { refresh: true })
 			: null;
+	}
+
+	private async edgesWithoutReservedPorts(
+		manager: EntityManager,
+		protocol: NetworkProtocol
+	): Promise<string[]> {
+		if (protocol === NETWORK_PROTOCOL.HTTP) return [];
+		const edges = await manager.find(
+			Edge,
+			{ status: EDGE_STATUS.ACTIVE },
+			{
+				fields: ['id', 'portInventory', 'supportedProtocols'],
+				disableIdentityMap: true,
+			}
+		);
+		return edges
+			.filter(
+				(edge) => !servesReservedPorts(edge, this.reservations.reservedRanges)
+			)
+			.map(({ id }) => id);
 	}
 
 	private async outdatedEdgeIds(manager: EntityManager): Promise<string[]> {

@@ -24,7 +24,7 @@ import (
 
 func (m *Manager) Ensure(ctx context.Context, request microvm.EnsureVolumeRequest) (Volume, error) {
 	var volume Volume
-	err := m.withAdmission(request.ID, request.SizeGiB, func() error {
+	err := m.withAdmission(ctx, request.ID, request.SizeGiB, func() error {
 		ensured, err := m.ensure(ctx, request)
 		volume = ensured
 		return err
@@ -34,7 +34,7 @@ func (m *Manager) Ensure(ctx context.Context, request microvm.EnsureVolumeReques
 
 func (m *Manager) Resize(ctx context.Context, volumeID string, targetSizeGiB int64) (Volume, error) {
 	var volume Volume
-	err := m.withAdmission(volumeID, targetSizeGiB, func() error {
+	err := m.withAdmission(ctx, volumeID, targetSizeGiB, func() error {
 		resized, err := m.resize(ctx, volumeID, targetSizeGiB)
 		volume = resized
 		return err
@@ -50,9 +50,12 @@ func (m *Manager) Delete(ctx context.Context, volumeID string) error {
 	return nil
 }
 
-func (m *Manager) withAdmission(volumeID string, sizeGiB int64, apply func() error) error {
+func (m *Manager) withAdmission(ctx context.Context, volumeID string, sizeGiB int64, apply func() error) error {
 	id := admission.VolumeID(volumeID)
 	previous := m.admission.Allocation(id)
+	if growth := sizeGiB - previous.DiskGiB; growth > 0 && m.reclaimDisk != nil {
+		m.reclaimDisk(ctx, growth)
+	}
 	if err := m.admission.Admit(id, admission.Resources{DiskGiB: sizeGiB}); err != nil {
 		return fmt.Errorf("admit volume %s: %w", volumeID, err)
 	}

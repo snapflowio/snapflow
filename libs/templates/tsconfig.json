@@ -1,0 +1,16 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"module": "NodeNext",
+		"moduleResolution": "NodeNext",
+		"noImplicitOverride": true,
+		"noImplicitReturns": true,
+		"noPropertyAccessFromIndexSignature": true,
+		"noUncheckedIndexedAccess": true,
+		"lib": ["es2024", "dom"],
+		"types": ["node"],
+		"resolveJsonModule": true,
+		"noEmit": true
+	},
+	"include": ["src/**/*.ts", "catalog/**/*.ts", "scripts/**/*.ts"]
+}

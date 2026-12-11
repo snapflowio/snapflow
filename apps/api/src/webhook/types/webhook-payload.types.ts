@@ -9,9 +9,11 @@
 
 import type { WebhookEventType } from '../enums/webhook-event-type.enum';
 
-type WebhookDataValue = string | number | boolean | null;
+type WebhookDataValue = string | number | boolean | null | WebhookEventData;
 
-type WebhookEventData = Readonly<Record<string, WebhookDataValue>>;
+interface WebhookEventData {
+	readonly [key: string]: WebhookDataValue;
+}
 
 export type WebhookPayload = {
 	type: WebhookEventType;

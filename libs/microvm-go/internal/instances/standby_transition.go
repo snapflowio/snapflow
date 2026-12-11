@@ -89,7 +89,7 @@ func (m *Manager) validateStandbySource(ctx context.Context, metadata instancest
 }
 
 func (m *Manager) pauseForStandby(ctx context.Context, metadata *instancestore.Record) error {
-	if err := m.quiesceGuestForSnapshot(ctx, metadata); err != nil {
+	if err := m.quiesceGuestForSnapshot(ctx, metadata, snapshots.OperationStandby); err != nil {
 		return err
 	}
 	if err := m.launcher.VM(vmSpec(*metadata)).Pause(ctx); err != nil {
@@ -198,7 +198,7 @@ func (m *Manager) recoverLostSnapshotSource(
 ) error {
 	reason := snapshots.LostSourceReason(oomWatch)
 	discardErr := os.RemoveAll(snapshotDir)
-	metadata.ExitMessage = reason
+	metadata.Termination = microvm.CrashedTermination(reason, time.Now())
 	recovered, recoverErr := m.reconcileExitedProcess(context.WithoutCancel(ctx), *metadata, microvm.StatePaused)
 	*metadata = recovered
 	return errors.Join(

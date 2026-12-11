@@ -32,7 +32,11 @@ export const CREDENTIAL_ASSIGNABLE_STATEMENT = {
 	secrets: ['read', 'write', 'use', 'delete'],
 	listings: ['read', 'write'],
 	webhooks: ['read', 'write', 'delete'],
+	templates: ['verify'],
 } as const;
+
+export const SYSTEM_ADMIN_CREDENTIAL_PERMISSIONS: Readonly<CredentialPermissions> =
+	{ templates: ['verify'] };
 
 export const ORGANIZATION_STATEMENT = {
 	organization: defaultStatements.organization,

@@ -60,4 +60,10 @@ export enum AuditAction {
 	APPROVE_QUOTA_INCREASE = 'approve_quota_increase',
 	DENY_QUOTA_INCREASE = 'deny_quota_increase',
 	RECORD_REFUND = 'record_refund',
+	VERIFY = 'verify',
+	ACCEPT_LICENCE = 'accept_licence',
+	UPGRADE = 'upgrade',
+	ROLLBACK = 'rollback',
+	RETRY = 'retry',
+	REVEAL_CREDENTIALS = 'reveal_credentials',
 }

@@ -16,6 +16,14 @@
 		"noFallthroughCasesInSwitch": true,
 		"paths": {
 			"@snapflow/api-client": ["./libs/api-client/src/index.ts"],
+			"@snapflow/templates": ["./libs/templates/src/index.ts"],
+			"@snapflow/templates/version-key": [
+				"./libs/templates/src/version-key.ts"
+			],
+			"@snapflow/templates/catalog-files": [
+				"./libs/templates/src/catalog-files.ts"
+			],
+			"@snapflow/templates/generated/*": ["./libs/templates/src/generated/*"],
 			"@snapflow/contracts/escrow": ["./libs/contracts/src/escrow/index.ts"],
 			"@snapflow/contracts/escrow/limits": [
 				"./libs/contracts/src/escrow/limits.ts"

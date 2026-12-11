@@ -25,6 +25,7 @@ export const SdkErrorCode = {
 	SANDBOX_FAILED: 'sdk_sandbox_failed',
 	SNAPSHOT_FAILED: 'sdk_snapshot_failed',
 	RESOURCES_INVALID: 'sdk_resources_invalid',
+	TEMPLATE_DEPLOYMENT_FAILED: 'sdk_template_deployment_failed',
 } as const;
 
 export type SdkErrorCode = (typeof SdkErrorCode)[keyof typeof SdkErrorCode];
@@ -68,12 +69,20 @@ const NEXT_STEPS: Readonly<Partial<Record<SnapflowErrorCode, string>>> = {
 		'Check the network connection and SNAPFLOW_API_URL, then retry.',
 	[SdkErrorCode.REQUEST_TIMEOUT]: 'Retry, or pass a larger timeout.',
 	[SdkErrorCode.SANDBOX_STATE_TIMEOUT]:
-		'Pass a larger timeout, or call sandbox.refreshData() later and check sandbox.state, sandbox.errorReason and sandbox.stopReason.',
+		'Pass a larger timeout, or call sandbox.refreshData() later and check sandbox.state, sandbox.errorReason and sandbox.termination.',
 	[SdkErrorCode.RESOURCES_INVALID]:
 		"Fix the resources field named in the message, or omit it to use the snapshot's value.",
 	[SdkErrorCode.SANDBOX_FAILED]:
 		'Read sandbox.errorReason. Call sandbox.recover() when sandbox.recoverable is true, otherwise delete the sandbox and create a new one.',
 	[SdkErrorCode.SNAPSHOT_FAILED]: `The sandbox is unchanged and stopped. Delete the failed snapshot, then try the capture again; if it keeps failing, contact ${SUPPORT_EMAIL}.`,
+	[SdkErrorCode.TEMPLATE_DEPLOYMENT_FAILED]:
+		'Read error.failure and error.message. Call deployment.retry() to try again, deployment.rollback() after a failed upgrade, or deployment.delete() and deploy again.',
+	[ApiErrorCode.TemplateUnavailable]:
+		'Check template.availability.reasons from snapflow.templates.get(); the template cannot be deployed until they clear.',
+	[ApiErrorCode.TemplateLicenceNotAccepted]:
+		'Read template.licences from snapflow.templates.get() and pass each required licence as acceptLicences: [{ id, revision }].',
+	[ApiErrorCode.TemplateDeploymentStateInvalid]:
+		'Wait for the current change with deployment.waitUntil(), then retry.',
 	[ApiErrorCode.Unauthorized]: UNAUTHORIZED_NEXT_STEP,
 	[ApiErrorCode.ValidationFailed]:
 		'Fix the parameters listed in the message and retry.',

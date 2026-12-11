@@ -59,7 +59,7 @@ type CreateRequest struct {
 	ImagePullPolicy         PullPolicy                `json:"imagePullPolicy,omitempty"`
 	InitialState            InitialState              `json:"initialState,omitempty"`
 	Platform                string                    `json:"platform,omitempty"`
-	OSUser                  string                    `json:"osUser" validate:"required"`
+	OSUser                  string                    `json:"osUser,omitempty"`
 	CPUQuota                int64                     `json:"cpuQuota" validate:"min=1"`
 	GPUQuota                int64                     `json:"gpuQuota" validate:"min=0"`
 	MemoryQuota             int64                     `json:"memoryQuota" validate:"min=1"`
@@ -78,9 +78,9 @@ type CreateRequest struct {
 	LinkedPeerID            string                    `json:"linkedPeerId,omitempty" validate:"omitempty,uuid"`
 	Registry                *Registry                 `json:"registry,omitempty"`
 	Entrypoint              []string                  `json:"entrypoint,omitempty"`
-	ManagedWorkload         bool                      `json:"managedWorkload,omitempty"`
 	Volumes                 []VolumeAttachment        `json:"volumes,omitempty"`
 	RestartPolicy           *RestartPolicy            `json:"restartPolicy,omitempty"`
+	Workload                *guest.WorkloadSpec       `json:"workload,omitempty"`
 	Capabilities            []guest.SandboxCapability `json:"capabilities"`
 	DirectIO                bool                      `json:"directIo,omitempty"`
 }
@@ -99,12 +99,14 @@ func (r CreateRequest) Persistent() CreateRequest {
 }
 
 type WorkloadInitialization struct {
-	InstanceID   string            `json:"instanceId"`
-	GenerationID string            `json:"generationId"`
-	OSUser       string            `json:"osUser"`
-	Env          map[string]string `json:"env,omitempty"`
-	SecretEnv    map[string]string `json:"secretEnv,omitempty"`
-	Entrypoint   []string          `json:"entrypoint,omitempty"`
+	InstanceID   string              `json:"instanceId"`
+	GenerationID string              `json:"generationId"`
+	OSUser       string              `json:"osUser"`
+	Env          map[string]string   `json:"env,omitempty"`
+	SecretEnv    map[string]string   `json:"secretEnv,omitempty"`
+	Entrypoint   []string            `json:"entrypoint,omitempty"`
+	Workload     *guest.WorkloadSpec `json:"workload,omitempty"`
+	StopSignal   string              `json:"stopSignal,omitempty"`
 }
 
 type ResizeRequest struct {
@@ -122,9 +124,9 @@ type StartRequest struct {
 }
 
 type StopRequest struct {
-	Force                bool          `json:"force,omitempty"`
-	GracePeriod          time.Duration `json:"gracePeriod,omitempty"`
-	AssignmentGeneration int           `json:"assignmentGeneration,omitempty" validate:"min=0"`
+	Force                bool           `json:"force,omitempty"`
+	GracePeriod          *time.Duration `json:"gracePeriod,omitempty"`
+	AssignmentGeneration int            `json:"assignmentGeneration,omitempty" validate:"min=0"`
 }
 
 type ExportSource string
@@ -158,15 +160,15 @@ type NetworkSettings struct {
 }
 
 type Info struct {
-	State         State          `json:"state"`
-	CPUVCPUs      int64          `json:"cpuVcpus"`
-	MemoryGiB     int64          `json:"memoryGiB"`
-	StorageGiB    int64          `json:"storageGiB"`
-	ForkDiskGiB   int64          `json:"forkDiskGiB"`
-	RestartPolicy *RestartPolicy `json:"restartPolicy,omitempty"`
-	RestartStatus RestartStatus  `json:"restartStatus"`
-	ExitCode      *int           `json:"exitCode,omitempty"`
-	ExitMessage   string         `json:"exitMessage,omitempty"`
+	State           State              `json:"state"`
+	CPUVCPUs        int64              `json:"cpuVcpus"`
+	MemoryGiB       int64              `json:"memoryGiB"`
+	StorageGiB      int64              `json:"storageGiB"`
+	ForkDiskGiB     int64              `json:"forkDiskGiB"`
+	RestartPolicy   *RestartPolicy     `json:"restartPolicy,omitempty"`
+	RestartStatus   RestartStatus      `json:"restartStatus"`
+	Termination     *guest.Termination `json:"termination,omitempty"`
+	WorkloadReadyAt *time.Time         `json:"workloadReadyAt,omitempty"`
 }
 
 type BuildRequest struct {
@@ -185,4 +187,11 @@ type BuildRequest struct {
 type BuildContextArchive struct {
 	Hash        string `json:"hash" validate:"required"`
 	DownloadURL string `json:"downloadUrl" validate:"required,url"`
+}
+
+func (r StopRequest) WorkloadGrace(spec *guest.WorkloadSpec) time.Duration {
+	if r.GracePeriod == nil {
+		return spec.StopGrace()
+	}
+	return guest.ClampStopGrace(*r.GracePeriod)
 }

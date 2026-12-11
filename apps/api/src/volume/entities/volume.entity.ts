@@ -167,6 +167,13 @@ export class Volume {
 	backupState = VolumeBackupState.NONE;
 
 	@Property({
+		type: 'boolean',
+		fieldName: 'backupEnabled',
+		default: true,
+	})
+	backupEnabled = true;
+
+	@Property({
 		type: 'datetime',
 		columnType: 'timestamptz(3)',
 		fieldName: 'lastBackupAt',

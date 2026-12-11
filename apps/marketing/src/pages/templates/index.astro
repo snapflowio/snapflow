@@ -1,0 +1,47 @@
+---
+import SiteFooter from '@/components/layout/site-footer.astro';
+import SiteHeader from '@/components/layout/site-header.astro';
+import TemplateCard from '@/components/templates/template-card.astro';
+import { TEMPLATE_CATEGORY_GROUPS } from '@/components/templates/template-catalog';
+import { TEMPLATE_CATEGORY_LABEL } from '@/components/templates/template-details';
+import { TEMPLATE_GALLERY_PATH } from '@/components/templates/template-links';
+import {
+	TEMPLATE_FINE_PRINT,
+	TEMPLATE_OWNERS_NOTICE,
+} from '@/components/templates/template-notices';
+import BaseLayout from '@/layouts/base-layout.astro';
+import { HEADING, META, PAGE_CONTAINER } from '@/lib/marketing-styles';
+---
+
+<BaseLayout
+	title="Templates | Snapflow"
+	description="Deploy game servers, AI tools, developer environments and databases on Snapflow with one click."
+	canonicalPath={TEMPLATE_GALLERY_PATH}
+>
+	<div class="min-h-screen bg-bg text-(--text-primary)">
+		<SiteHeader variant="default" />
+		<main class={`${PAGE_CONTAINER} py-section`}>
+			<h1 class={`${HEADING} mb-16 text-(--text-primary)`}>Templates</h1>
+			<div class="space-y-16">
+				{TEMPLATE_CATEGORY_GROUPS.map(({ category, templates }) => (
+					<section aria-labelledby={`templates-${category}`}>
+						<h2 id={`templates-${category}`} class={`${META} mb-6`}>
+							{TEMPLATE_CATEGORY_LABEL[category]}
+						</h2>
+						<ul class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+							{templates.map((template) => (
+								<li>
+									<TemplateCard template={template} />
+								</li>
+							))}
+						</ul>
+					</section>
+				))}
+			</div>
+			<p class={`${TEMPLATE_FINE_PRINT} mt-16`}>
+				{TEMPLATE_OWNERS_NOTICE}
+			</p>
+		</main>
+		<SiteFooter />
+	</div>
+</BaseLayout>

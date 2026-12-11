@@ -184,6 +184,7 @@ export class SandboxAdmissionService {
 		);
 		sandbox.osUser = createSandboxDto.user;
 		sandbox.env = createSandboxDto.env ?? {};
+		sandbox.workload = createSandboxDto.workload ?? null;
 		sandbox.labels = requireCustomerLabels(createSandboxDto.labels ?? {});
 		sandbox.cpu = shape.cpu;
 		sandbox.gpu = shape.gpu;

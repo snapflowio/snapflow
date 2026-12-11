@@ -8,6 +8,8 @@
  */
 
 import Activity from '@lucide/svelte/icons/activity';
+import Blocks from '@lucide/svelte/icons/blocks';
+import Boxes from '@lucide/svelte/icons/boxes';
 import Calculator from '@lucide/svelte/icons/calculator';
 import Cpu from '@lucide/svelte/icons/cpu';
 import Database from '@lucide/svelte/icons/database';
@@ -19,6 +21,7 @@ import ImageUp from '@lucide/svelte/icons/image';
 import Key from '@lucide/svelte/icons/key';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
+import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
 import Mail from '@lucide/svelte/icons/mail';
 import ReceiptText from '@lucide/svelte/icons/receipt-text';
@@ -63,6 +66,7 @@ const deployNavigationGroups = [
 		label: 'Compute',
 		items: [
 			{ id: 'sandboxes', label: 'Sandboxes', path: Path.SANDBOXES },
+			{ id: 'templates', label: 'Templates', path: Path.TEMPLATES },
 			{ id: 'snapshots', label: 'Snapshots', path: Path.SNAPSHOTS },
 			{ id: 'volumes', label: 'Volumes', path: Path.VOLUMES },
 			{ id: 'listings', label: 'Marketplace', path: Path.LISTINGS },
@@ -74,6 +78,17 @@ const deployNavigationGroups = [
 		items: [
 			{ id: 'registries', label: 'Registries', path: Path.REGISTRIES },
 			{ id: 'secrets', label: 'Secrets', path: Path.SECRETS },
+		],
+	},
+] as const;
+
+const templatesPaneGroups = [
+	{
+		id: 'templatesPages',
+		label: null,
+		items: [
+			{ id: 'templatesGallery', label: 'Gallery', path: Path.TEMPLATES },
+			{ id: 'deployments', label: 'Deployments', path: Path.DEPLOYMENTS },
 		],
 	},
 ] as const;
@@ -212,6 +227,7 @@ const AREA_PARENT_IDS: ReadonlySet<string> = new Set(
 );
 
 const BILLING_ITEM_ID = 'billing';
+const TEMPLATES_ITEM_ID = 'templates';
 
 const MODE_NAVIGATION_GROUPS: Record<
 	DashboardMode,
@@ -225,7 +241,7 @@ const MODE_UNLISTED_GROUPS: Record<
 	DashboardMode,
 	readonly DashboardNavigationGroup[]
 > = {
-	[DashboardMode.Deploy]: [paymentsGroup],
+	[DashboardMode.Deploy]: [paymentsGroup, ...templatesPaneGroups],
 	[DashboardMode.Host]: [],
 };
 
@@ -268,6 +284,7 @@ type DashboardNavigationGroup =
 	| (typeof hostNavigationGroups)[number]
 	| (typeof sharedUnlistedGroups)[number]
 	| (typeof billingPaneGroups)[number]
+	| (typeof templatesPaneGroups)[number]
 	| (typeof settingsNavigationGroups)[number];
 type WorkspaceNavigationItem = DashboardNavigationGroup['items'][number];
 type AdminNavigationGroup = (typeof adminNavigationGroups)[number];
@@ -300,6 +317,11 @@ export interface DashboardNavigationAreaView {
 	groups: readonly DashboardNavigationGroupView[];
 }
 
+interface NavigationMatch {
+	path: Path;
+	owner: Path;
+}
+
 const NO_NAVIGATION_GROUPS: readonly DashboardNavigationGroupView[] = [];
 
 const BILLING_READ: OrganizationPermissionGrant = { billing: ['read'] };
@@ -324,6 +346,9 @@ const NAVIGATION_READ_PERMISSIONS: Partial<
 
 export const DASHBOARD_ITEM_ICONS = {
 	sandboxes: TerminalWindow,
+	templates: Blocks,
+	templatesGallery: LayoutGrid,
+	deployments: Boxes,
 	listings: Cpu,
 	snapshots: ImageUp,
 	volumes: Database,
@@ -422,6 +447,10 @@ export class DashboardNavigation {
 		this.#permitted(billingPaneGroups).flatMap((group) => group.items)
 	);
 
+	readonly #templatesSubs: readonly DashboardNavigationItemView[] = $derived(
+		this.#permitted(templatesPaneGroups).flatMap((group) => group.items)
+	);
+
 	readonly areas: readonly DashboardNavigationAreaView[] = $derived(
 		[
 			{
@@ -447,27 +476,46 @@ export class DashboardNavigation {
 
 	readonly top: readonly DashboardNavigationItemView[] = $derived([
 		...this.#permitted(MODE_LISTED_GROUPS[this.mode.current]).flatMap((group) =>
-			group.items.map((item) =>
-				item.id === BILLING_ITEM_ID && this.#billingSubs.length > 0
-					? { ...item, subs: this.#billingSubs }
-					: item
-			)
+			group.items.map((item) => {
+				const subs = this.#subsOf(item.id);
+				return subs.length > 0 ? { ...item, subs } : item;
+			})
 		),
 		...this.#areaParents,
 	]);
+
+	readonly #topMatches: readonly NavigationMatch[] = $derived(
+		this.top
+			.filter((item) => !AREA_PARENT_IDS.has(item.id))
+			.flatMap((item) => [
+				{ path: item.path, owner: item.path },
+				...(item.subs ?? []).map((sub) => ({
+					path: sub.path,
+					owner: item.path,
+				})),
+			])
+	);
 
 	readonly area: DashboardNavigationAreaView | null = $derived(
 		longestMatch(page.url.pathname, this.areas.flatMap(areaItems))?.area ?? null
 	);
 
 	readonly #activePath: Path | undefined = $derived(
-		longestMatch(
-			page.url.pathname,
-			this.area
-				? this.area.groups.flatMap((group) => group.items)
-				: this.top.filter((item) => !AREA_PARENT_IDS.has(item.id))
-		)?.path
+		this.area
+			? longestMatch(
+					page.url.pathname,
+					this.area.groups.flatMap((group) => group.items)
+				)?.path
+			: longestMatch(page.url.pathname, this.#topMatches)?.owner
 	);
+
+	#subsOf = (
+		id: DashboardNavigationItemId
+	): readonly DashboardNavigationItemView[] => {
+		if (id === BILLING_ITEM_ID) return this.#billingSubs;
+		if (id === TEMPLATES_ITEM_ID) return this.#templatesSubs;
+		return [];
+	};
 
 	isActive = (item: DashboardNavigationItemView): boolean =>
 		item.path === this.#activePath;

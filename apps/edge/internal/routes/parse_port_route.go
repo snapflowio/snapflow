@@ -41,17 +41,20 @@ func parseTCPRoute(input *apiclient.EdgeTcpRoute) (TCP, error) {
 	if err := validateSeconds(input.Policy.IdleTimeoutSeconds, false); err != nil {
 		return TCP{}, fmt.Errorf("machine TCP idle timeout: %w", err)
 	}
-	if input.Policy.ConnectionLimit < 1 ||
-		input.Policy.ConnectionLimit > maximumTCPConnectionLimit {
+	if !withinLimit(input.Policy.ConnectionLimit, maximumTCPConnectionLimit) {
 		return TCP{}, errors.New("machine TCP connection limit is invalid")
+	}
+	if !withinLimit(input.Policy.ConnectionsPerSource, maximumTCPConnectionLimit) {
+		return TCP{}, errors.New("machine TCP per-source connection limit is invalid")
 	}
 	return TCP{
 		Base:       base,
 		PublicPort: publicPort,
 		Policy: TCPPolicy{
-			ProxyProtocol:   proxyMode,
-			IdleTimeout:     seconds(input.Policy.IdleTimeoutSeconds),
-			ConnectionLimit: input.Policy.ConnectionLimit,
+			ProxyProtocol:        proxyMode,
+			IdleTimeout:          seconds(input.Policy.IdleTimeoutSeconds),
+			ConnectionLimit:      input.Policy.ConnectionLimit,
+			ConnectionsPerSource: input.Policy.ConnectionsPerSource,
 		},
 	}, nil
 }
@@ -72,24 +75,35 @@ func parseUDPRoute(input *apiclient.EdgeUdpRoute) (UDP, error) {
 	if err := validateSeconds(policy.IdleTimeoutSeconds, false); err != nil {
 		return UDP{}, fmt.Errorf("machine UDP idle timeout: %w", err)
 	}
-	if policy.FlowLimit < 1 || policy.FlowLimit > maximumUDPFlowLimit {
+	if !withinLimit(policy.FlowLimit, maximumUDPFlowLimit) {
 		return UDP{}, errors.New("machine UDP flow limit is invalid")
 	}
-	if policy.PacketsPerSecond < 1 || policy.PacketsPerSecond > maximumUDPPacketsPerSecond {
+	if !withinLimit(policy.PacketsPerSecond, maximumUDPPacketsPerSecond) {
 		return UDP{}, errors.New("machine UDP packet rate is invalid")
 	}
-	if policy.MaximumDatagramPayloadBytes < 1 ||
-		policy.MaximumDatagramPayloadBytes > maximumUDPDatagramPayload {
+	if !withinLimit(policy.MaximumDatagramPayloadBytes, maximumUDPDatagramPayload) {
 		return UDP{}, errors.New("UDP maximum datagram payload is invalid")
+	}
+	if !withinLimit(policy.FlowsPerSource, maximumUDPFlowLimit) {
+		return UDP{}, errors.New("machine UDP per-source flow limit is invalid")
+	}
+	if !withinLimit(policy.PacketsPerSecondPerSource, maximumUDPPacketsPerSecond) {
+		return UDP{}, errors.New("machine UDP per-source packet rate is invalid")
 	}
 	return UDP{
 		Base:       base,
 		PublicPort: publicPort,
 		Policy: UDPPolicy{
-			IdleTimeout:             seconds(policy.IdleTimeoutSeconds),
-			FlowLimit:               policy.FlowLimit,
-			PacketsPerSecond:        policy.PacketsPerSecond,
-			MaxDatagramPayloadBytes: policy.MaximumDatagramPayloadBytes,
+			IdleTimeout:               seconds(policy.IdleTimeoutSeconds),
+			FlowLimit:                 policy.FlowLimit,
+			PacketsPerSecond:          policy.PacketsPerSecond,
+			MaxDatagramPayloadBytes:   policy.MaximumDatagramPayloadBytes,
+			FlowsPerSource:            policy.FlowsPerSource,
+			PacketsPerSecondPerSource: policy.PacketsPerSecondPerSource,
 		},
 	}, nil
+}
+
+func withinLimit(value, maximum int) bool {
+	return value >= 1 && value <= maximum
 }

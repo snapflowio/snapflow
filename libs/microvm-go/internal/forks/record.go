@@ -69,8 +69,8 @@ func (m *Manager) NewRecord(source instancestore.Record, request microvm.ForkReq
 	} else {
 		forked.RestartStatus = microvm.RestartStatus{BlockedReason: microvm.RestartBlockedManualStop}
 	}
-	forked.ExitCode = nil
-	forked.ExitMessage = ""
+	forked.Termination = nil
+	forked.WorkloadReadyAt = nil
 	return forked, nil
 }
 

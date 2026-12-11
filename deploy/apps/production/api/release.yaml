@@ -10,6 +10,7 @@ spec:
       public: ${PUBLIC_DOMAIN}
       registry: ${REGISTRY_DOMAIN}
       platform: ${PLATFORM_DOMAIN}
+    edgePublicIPv4: ${EDGE_PUBLIC_IPV4}
     objectStorage:
       endpoint: ${OBJECT_STORAGE_ENDPOINT}
       bucket: ${OBJECT_STORAGE_BUCKET}

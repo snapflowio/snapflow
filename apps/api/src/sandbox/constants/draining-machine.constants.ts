@@ -26,3 +26,5 @@ export function drainingCursorKey(
 ): string {
 	return `draining-cursor:${cursor}:${machineId}`;
 }
+
+export const DRAINING_FORCE_STOP_MARGIN_SECONDS = 60;

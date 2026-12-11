@@ -20,6 +20,7 @@ RUN npm install -g corepack@0.36.0 && corepack enable
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/package.json
+COPY libs/templates/package.json libs/templates/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/organization-access/package.json libs/organization-access/package.json
 COPY libs/schemas/package.json libs/schemas/package.json
@@ -36,6 +37,7 @@ FROM workspace AS build
 RUN --mount=type=cache,id=snapflow-pnpm-store,target=/pnpm/store \
 	pnpm install --frozen-lockfile --ignore-scripts --filter @snapflow/api...
 
+COPY libs/templates libs/templates
 COPY libs/contracts libs/contracts
 COPY libs/organization-access libs/organization-access
 COPY libs/schemas libs/schemas
@@ -53,6 +55,7 @@ RUN if [ -z "$SNAPFLOW_RELEASE_VERSION" ] || [ "$SNAPFLOW_RELEASE_VERSION" = dev
 		echo "SNAPFLOW_SOURCE_REVISION must name the commit this image is built from" >&2; \
 		exit 1; \
 	fi \
+	&& pnpm --filter @snapflow/templates exec tsx scripts/generate-catalog.ts \
 	&& pnpm --filter @snapflow/api build:production
 
 FROM golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS machine-benchmark

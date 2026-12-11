@@ -114,6 +114,7 @@ export type CreateSandboxBaseParams = Partial<Pick<CreateSandbox, 'mode'>> &
 		| 'capabilities'
 		| 'linkedSandbox'
 		| 'voucherSigning'
+		| 'workload'
 	> & {
 		placement?: Placement;
 		language?: CodeLanguage | string;

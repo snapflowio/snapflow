@@ -47,6 +47,7 @@ type Config struct {
 	Filesystems    Filesystems
 	Admission      *admission.Controller
 	ReserveDisk    ReserveFunc
+	ReclaimDisk    admission.ReclaimFunc
 	Hold           Holder
 	Transfers      transfer.Policy
 	CloneAvailable bool
@@ -60,6 +61,7 @@ type Manager struct {
 	filesystems      Filesystems
 	admission        *admission.Controller
 	reserveDisk      ReserveFunc
+	reclaimDisk      admission.ReclaimFunc
 	hold             Holder
 	transfers        transfer.Policy
 	cloneAvailable   bool
@@ -71,7 +73,7 @@ type Manager struct {
 func NewManager(config Config) *Manager {
 	return &Manager{
 		paths: config.Paths, store: newLocalBlockStore(config.Paths, config.Filesystems), filesystems: config.Filesystems,
-		admission: config.Admission, reserveDisk: config.ReserveDisk, hold: config.Hold,
+		admission: config.Admission, reserveDisk: config.ReserveDisk, reclaimDisk: config.ReclaimDisk, hold: config.Hold,
 		transfers: config.Transfers, cloneAvailable: config.CloneAvailable,
 		logger: config.Logger,
 		locks:  make(map[string]*sync.RWMutex),
@@ -179,7 +181,7 @@ func (m *Manager) attach(ctx context.Context, volumeID string, request attachReq
 	if volume.Attachment != nil {
 		return m.reattach(ctx, volume, request)
 	}
-	if request.Generation == volume.Generation && volume.Generation != 0 {
+	if request.Generation == volume.Generation && volume.Generation != 0 && request.FencingToken != volume.FencingToken {
 		return MountedVolume{}, fmt.Errorf("%w: generation %d requires the previously issued token", ErrFenceRejected, request.Generation)
 	}
 	attachment := &Attachment{
@@ -195,6 +197,7 @@ func (m *Manager) attach(ctx context.Context, volumeID string, request attachReq
 		m.logger.WarnContext(ctx, "could not add a journal to the detached volume filesystem", "volume_id", volumeID, "error", err)
 	}
 	volume.Generation = request.Generation
+	volume.FencingToken = request.FencingToken
 	volume.Attachment = attachment
 	volume.UpdatedAt = time.Now().UTC()
 	if err := save(m.paths, volume); err != nil {

@@ -29,10 +29,15 @@ import {
 	PENDING_DESTROYABLE_STATES,
 	START_ORIGIN_DESIRED_STATES,
 } from '../../constants/sandbox-state-machine.constants';
+import {
+	FORCED_STOP,
+	GRACEFUL_STOP,
+} from '../../constants/sandbox-stop.constants';
 import type {
 	MoveSandboxDto,
 	StartSandboxDto,
 } from '../../dto/sandbox-placement.dto';
+import type { SandboxStopRequest } from '../../dto/stop-sandbox-query.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
@@ -52,6 +57,7 @@ import {
 	deletesImmediatelyOnStop,
 	isEphemeral,
 } from '../../utils/runtime/ephemeral.util';
+import { CLEARED_TERMINATION } from '../../utils/state/sandbox-termination.util';
 import { SandboxAdmissionService } from '../admission/sandbox-admission.service';
 import { SandboxService } from '../sandbox/sandbox.service';
 import { SandboxQuotaService } from '../sandbox/sandbox-quota.service';
@@ -267,7 +273,7 @@ export class SandboxLifecycleService {
 						...placement,
 						pending: true,
 						desiredState: SandboxDesiredState.STARTED,
-						stopReason: null,
+						...CLEARED_TERMINATION,
 						fundsStoppedAt: null,
 						preemptedAt: null,
 						startWaitUntil,
@@ -288,7 +294,7 @@ export class SandboxLifecycleService {
 	async stop(
 		sandboxIdOrName: string,
 		organizationId: string,
-		force?: boolean
+		stop: SandboxStopRequest = GRACEFUL_STOP
 	): Promise<Sandbox> {
 		const sandbox = await this.sandboxService.findOneByIdOrName(
 			sandboxIdOrName,
@@ -299,7 +305,11 @@ export class SandboxLifecycleService {
 		if (withdrawn) return withdrawn;
 
 		if (sandbox.awaitsAutomaticRestart()) {
-			return this.cancelAutomaticRestart(sandbox, force);
+			return this.cancelAutomaticRestart(sandbox, stop);
+		}
+
+		if (stop.force && isGracefullyStopping(sandbox)) {
+			return this.escalateToForceStop(sandbox);
 		}
 
 		assertSandboxNotErrored(sandbox);
@@ -358,7 +368,7 @@ export class SandboxLifecycleService {
 		} else {
 			this.committedEvents.publish(
 				SandboxEvents.STOPPED,
-				new SandboxStoppedEvent(updatedSandbox, force)
+				new SandboxStoppedEvent(updatedSandbox, stop)
 			);
 		}
 
@@ -374,7 +384,7 @@ export class SandboxLifecycleService {
 			return;
 		}
 		try {
-			await this.stop(held.id, held.organizationId, true);
+			await this.stop(held.id, held.organizationId, FORCED_STOP);
 		} catch (error) {
 			if (!(error instanceof StateChangeInProgressException)) throw error;
 		}
@@ -382,12 +392,12 @@ export class SandboxLifecycleService {
 
 	async cancelHeldStart(sandbox: Sandbox): Promise<void> {
 		if (await this.startWaits.withdraw(sandbox)) return;
-		await this.cancelAutomaticRestart(sandbox, true);
+		await this.cancelAutomaticRestart(sandbox, FORCED_STOP);
 	}
 
 	private async cancelAutomaticRestart(
 		sandbox: Sandbox,
-		force?: boolean
+		stop: SandboxStopRequest
 	): Promise<Sandbox> {
 		const stopped = await this.sandboxRepository.updateWhere(sandbox.id, {
 			updateData: {
@@ -403,9 +413,24 @@ export class SandboxLifecycleService {
 		});
 		this.committedEvents.publish(
 			SandboxEvents.STOPPED,
-			new SandboxStoppedEvent(stopped, force)
+			new SandboxStoppedEvent(stopped, stop)
 		);
 		return stopped;
+	}
+
+	private escalateToForceStop(sandbox: Sandbox): Promise<Sandbox> {
+		return this.sandboxRepository.updateWhere(sandbox.id, {
+			updateData: {},
+			whereCondition: {
+				machineId: sandbox.machineId,
+				state: SandboxState.STOPPING,
+				desiredState: SandboxDesiredState.STOPPED,
+			},
+			runtimeIntent: {
+				lifecycle: SandboxLifecycle.STOPPED,
+				directives: { forceStop: true },
+			},
+		});
 	}
 
 	private async assertArchiveBackupReachable(sandbox: Sandbox): Promise<void> {
@@ -428,6 +453,14 @@ export class SandboxLifecycleService {
 		if (!withdrawn) throw new StateChangeInProgressException();
 		return withdrawn;
 	}
+}
+
+function isGracefullyStopping(sandbox: Sandbox): boolean {
+	return (
+		sandbox.state === SandboxState.STOPPING &&
+		sandbox.desiredState === SandboxDesiredState.STOPPED &&
+		sandbox.runtimeDirectives?.forceStop !== true
+	);
 }
 
 function assertSandboxNotErrored(sandbox: Sandbox): void {

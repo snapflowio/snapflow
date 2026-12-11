@@ -48,9 +48,11 @@ type Record struct {
 	Error        string            `json:"error,omitempty"`
 	Entrypoint   []string          `json:"entrypoint,omitempty"`
 	Cmd          []string          `json:"cmd,omitempty"`
+	User         string            `json:"user,omitempty"`
 	Env          map[string]string `json:"env,omitempty"`
 	Labels       map[string]string `json:"labels,omitempty"`
 	WorkingDir   string            `json:"workingDir,omitempty"`
+	StopSignal   string            `json:"stopSignal,omitempty"`
 	SizeBytes    int64             `json:"sizeBytes"`
 	Entitlements []string          `json:"entitlements,omitempty"`
 	CreatedAt    time.Time         `json:"createdAt"`
@@ -74,7 +76,7 @@ func (r Record) Info() microvm.ImageInfo {
 }
 
 func (r Record) ConfigDriveImage() guestconfig.Image {
-	return guestconfig.Image{Entrypoint: r.Entrypoint, Cmd: r.Cmd, WorkingDir: r.WorkingDir, Env: r.Env}
+	return guestconfig.Image{Entrypoint: r.Entrypoint, Cmd: r.Cmd, User: r.User, WorkingDir: r.WorkingDir, Env: r.Env}
 }
 
 func (r Record) DigestHex() string {
@@ -92,9 +94,11 @@ func recordFromMetadata(metadata Metadata, status Status, sizeBytes int64) Recor
 		Source:     SourceOCI,
 		Entrypoint: metadata.Entrypoint,
 		Cmd:        metadata.Cmd,
+		User:       metadata.User,
 		Env:        metadata.Env,
 		Labels:     metadata.Labels,
 		WorkingDir: metadata.WorkingDir,
+		StopSignal: metadata.StopSignal,
 		SizeBytes:  sizeBytes,
 		CreatedAt:  now,
 		UpdatedAt:  now,

@@ -49,7 +49,7 @@ export class ChainClockService {
 		this.refreshing ??= this.refresh().finally(() => {
 			this.refreshing = null;
 		});
-		return this.refreshing;
+		return this.reading ? Promise.resolve(this.reading) : this.refreshing;
 	}
 
 	private async refresh(): Promise<ChainClockReading> {

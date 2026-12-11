@@ -14,7 +14,10 @@ import { API_KEY_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/api-ke
 import { SECONDS_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import * as z from 'zod';
 import type { ChipRadioCard } from '#lib/components/ui/chip/chip-radio-cards.svelte';
-import type { ApiKeyScopeOption } from '#lib/features/organizations/lib/api-key-permissions.ts';
+import {
+	type ApiKeyScopeOption,
+	visibleScopeResources,
+} from '#lib/features/organizations/lib/api-key-permissions.ts';
 import {
 	permissionKey,
 	permissionKeysToRecord,
@@ -132,6 +135,7 @@ let copied = $state(false);
 
 const allScopes = $derived(scopeOptions.map((option) => option.value));
 const grantable = $derived(new Set(allScopes));
+const resources = $derived(visibleScopeResources(SCOPE_RESOURCES, grantable));
 const usage = $derived(`export ${API_KEY_VARIABLE}=${secret ?? ''}`);
 
 const form = createAppForm(() => ({
@@ -220,7 +224,7 @@ function isGrantable(resource: string, action: string): boolean {
 					{#snippet children(field)}
 						<div class="flex flex-col gap-2">
 							<ApiKeyScopePicker
-								resources={SCOPE_RESOURCES}
+								{resources}
 								value={field.state.value}
 								onChange={field.handleChange}
 								{isGrantable}

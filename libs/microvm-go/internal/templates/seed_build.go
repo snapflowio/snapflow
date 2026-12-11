@@ -92,6 +92,7 @@ func SeedRequest(keyID string, imageRecord images.Record, request microvm.Create
 	seedRequest.Entrypoint = nil
 	seedRequest.Registry = nil
 	seedRequest.RestartPolicy = nil
+	seedRequest.Workload = nil
 	seedRequest.NetworkBlockAll = nil
 	seedRequest.NetworkAllowList = nil
 	seedRequest.UserID = ""

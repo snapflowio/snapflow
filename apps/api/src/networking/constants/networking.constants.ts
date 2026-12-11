@@ -37,6 +37,9 @@ export const NETWORKING_LIMITS = {
 	maximumHttpBodyBytes: 1_073_741_824,
 	maximumConnectionOrFlowLimit: 1_000_000,
 	maximumDatagramPayloadBytes: 32_768,
+	maximumConnectionsPerSource: 10_000,
+	maximumFlowsPerSource: 10_000,
+	maximumPacketsPerSecondPerSource: 100_000,
 } as const;
 
 export const SSH_ACCESS_TOKEN_MAX_LENGTH = 128;

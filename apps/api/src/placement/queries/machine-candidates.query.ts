@@ -11,6 +11,7 @@ import {
 	ORGANIZATION_ROLE,
 	ORGANIZATION_ROLE_SEPARATOR,
 } from '@snapflow/organization-access';
+import { WORKLOAD_LIFECYCLE_FEATURE } from '@snapflow/schemas/sandbox/constants/workload.constants';
 import { ResourceShape } from '../../common/values/resource-shape.value';
 import type { Continent } from '../../location/enums/continent.enum';
 import type { LocationConstraint } from '../../location/types/geo-location.types';
@@ -154,6 +155,12 @@ function runtimeGate(params: WorkloadRequirements): SqlFragment {
 			bindings: [MachineRuntimeFeature.VOLUME],
 		});
 	}
+	if (params.workloadLifecycle) {
+		parts.push({
+			sql: `jsonb_exists(machine."runtimeCapabilities"->'workloadFeatures', ?)`,
+			bindings: [WORKLOAD_LIFECYCLE_FEATURE],
+		});
+	}
 	if (volumeIds.length > 0) {
 		parts.push({
 			sql: `NOT EXISTS (SELECT 1 FROM volume WHERE volume.id = ANY(ARRAY[?]::uuid[]) AND volume."homeMachineId" IS NOT NULL AND volume."homeMachineId" <> machine.id)`,
@@ -245,6 +252,15 @@ function marketplaceGate(
 		});
 	}
 	return conjunction(parts);
+}
+
+function gpuMemoryGate(placement: PlacementRequest): SqlFragment {
+	return placement.minimumGpuMemoryGiB === undefined
+		? NO_GATE
+		: {
+				sql: 'machine."gpuMemoryGib" >= ?',
+				bindings: [placement.minimumGpuMemoryGiB],
+			};
 }
 
 interface GpuPart {
@@ -396,6 +412,7 @@ export function machineCandidatesQuery(
 		local.gate,
 		runtimeGate(params),
 		gpu.gate,
+		gpuMemoryGate(params.placement),
 		params.placement.wholeMachine
 			? wholeMachineGateSql(shape.diskGiB, compute)
 			: workloadGateSql(shape, compute),

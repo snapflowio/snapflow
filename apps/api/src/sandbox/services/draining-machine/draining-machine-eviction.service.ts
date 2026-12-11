@@ -11,6 +11,7 @@ import type { FilterQuery } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
+import { DEFAULT_WORKLOAD_STOP_GRACE_SECONDS } from '@snapflow/schemas/sandbox/constants/workload.constants';
 import Redis from 'ioredis';
 import { BillingRestrictedException } from '../../../billing/exceptions/billing-restricted.exception';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
@@ -24,6 +25,7 @@ import { sandboxSchedulingParameters } from '../../../placement/utils/sandbox-sc
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import {
 	DRAINING_CURSOR,
+	DRAINING_FORCE_STOP_MARGIN_SECONDS,
 	DRAINING_MIGRATION_LOCK_TTL_SECONDS,
 	DRAINING_SANDBOX_LOCK_TTL_SECONDS,
 	drainingCursorKey,
@@ -33,6 +35,7 @@ import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
+import { OVERDUE_DRAINING_STOP_CANDIDATES_SQL } from '../../queries/draining-machine.query';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import {
 	KEYSET_ORDER,
@@ -153,7 +156,7 @@ export class DrainingMachineEvictionService {
 		);
 	}
 
-	async forceStopRunningSandboxes(machineId: string): Promise<void> {
+	async stopRunningSandboxes(machineId: string): Promise<void> {
 		const sandboxes = await this.entityManager.find(
 			Sandbox,
 			{ machineId, $or: [...BULK_STOPPABLE_SANDBOXES] },
@@ -173,6 +176,53 @@ export class DrainingMachineEvictionService {
 					error
 				);
 			}
+		});
+	}
+
+	async forceStopOverdueSandboxes(machineId: string): Promise<void> {
+		const rows = await this.entityManager.execute<{ id: string }[]>(
+			OVERDUE_DRAINING_STOP_CANDIDATES_SQL,
+			[
+				machineId,
+				SandboxState.STOPPING,
+				SandboxDesiredState.STOPPED,
+				DEFAULT_WORKLOAD_STOP_GRACE_SECONDS,
+				DRAINING_FORCE_STOP_MARGIN_SECONDS,
+				SANDBOX_WORKER_LIMITS.drainingSandboxBatchSize,
+			]
+		);
+
+		await settleSequentially(rows, async ({ id }) => {
+			try {
+				await this.redisLockProvider.runExclusive(
+					getStateChangeLockKey(id),
+					DRAINING_SANDBOX_LOCK_TTL_SECONDS,
+					() => this.forceStop(id, machineId)
+				);
+			} catch (error) {
+				this.logger.error(
+					`Failed to force stop sandbox ${id} on draining machine ${machineId} after its stop grace`,
+					error
+				);
+			}
+		});
+	}
+
+	private async forceStop(sandboxId: string, machineId: string): Promise<void> {
+		this.logger.warn(
+			`Sandbox ${sandboxId} on draining machine ${machineId} did not stop within its grace; force stopping it`
+		);
+		await this.sandboxRepository.updateWhere(sandboxId, {
+			updateData: {},
+			whereCondition: {
+				machineId,
+				state: SandboxState.STOPPING,
+				desiredState: SandboxDesiredState.STOPPED,
+			},
+			runtimeIntent: {
+				lifecycle: SandboxLifecycle.STOPPED,
+				directives: { forceStop: true },
+			},
 		});
 	}
 

@@ -9,8 +9,12 @@
 
 import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { MAXIMUM_WORKLOAD_STOP_GRACE_SECONDS } from '@snapflow/schemas/sandbox/constants/workload.constants';
 import * as z from 'zod';
-import { positiveInteger } from '../../../common/dto/fields/number.field';
+import {
+	nonnegativeInteger,
+	positiveInteger,
+} from '../../../common/dto/fields/number.field';
 import { sandboxLifecycleSchema } from '../../../sandbox/enums/sandbox-lifecycle.enum';
 import { sha256Hex } from '../../../usage/schemas/machine-usage-envelope.schema';
 import { desiredSandboxWithheldReasonSchema } from '../../enums/desired-sandbox-withheld-reason.enum';
@@ -34,6 +38,13 @@ export const sandboxDirectivesSchema = contract(
 	'SandboxDirectives',
 	z.object({
 		forceStop: z.boolean(),
+		stopGracePeriodSeconds: nonnegativeInteger
+			.max(MAXIMUM_WORKLOAD_STOP_GRACE_SECONDS)
+			.optional()
+			.meta({
+				description:
+					'Workload stop grace for this stop; overrides the spec workload grace',
+			}),
 		recovery: sandboxRecoverySchema.optional(),
 	})
 );

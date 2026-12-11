@@ -22,6 +22,12 @@ import {
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
+import { SandboxTerminationReason } from '@snapflow/schemas/sandbox/enums/sandbox-termination-reason.enum';
+import {
+	SANDBOX_TERMINATION_MESSAGE_LENGTH,
+	SANDBOX_TERMINATION_SIGNAL_LENGTH,
+} from '@snapflow/schemas/sandbox/schemas/sandbox-termination.schema';
+import type { SandboxWorkload } from '@snapflow/schemas/sandbox/schemas/sandbox-workload.schema';
 import { ApiKey } from '../../auth/entities/api-key.entity';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { GEO_COORDINATE_COLUMN } from '../../location/entities/location.columns';
@@ -64,6 +70,7 @@ import { SandboxState } from '../enums/sandbox-state.enum';
 import {
 	paymentHoldLimitSql,
 	placedMachineLocationSql,
+	workloadReadySql,
 } from '../queries/sandbox-formula.query';
 import { awaitsAutomaticRestart } from '../utils/state/automatic-restart.util';
 import { getSandboxInvariantChanges } from '../utils/state/sandbox-invariants.util';
@@ -208,9 +215,22 @@ import { SandboxLastActivity } from './sandbox-last-activity.entity';
 	expression: `"placementMinimumTier" is null or "placementMinimumTier" in (${sqlValueList(MachineTier)})`,
 })
 @Check({
+	name: 'CHK_sandbox_placement_minimum_gpu_memory',
+	expression:
+		'"placementMinimumGpuMemoryGib" is null or "placementMinimumGpuMemoryGib" > 0',
+})
+@Check({
 	name: 'CHK_sandbox_max_hourly_price',
 	expression:
 		'"maxHourlyPriceMicroUsd" is null or "maxHourlyPriceMicroUsd" >= 0',
+})
+@Check({
+	name: 'CHK_sandbox_termination',
+	expression: '("terminationReason" is null) = ("terminatedAt" is null)',
+})
+@Check({
+	name: 'CHK_sandbox_workload_restart_count',
+	expression: '"workloadRestartCount" >= 0',
 })
 @Check({
 	name: 'CHK_sandbox_voucher_signing',
@@ -367,6 +387,14 @@ export class Sandbox {
 	placementMinimumTier: MachineTier | null = null;
 
 	@Property({
+		type: 'integer',
+		columnType: 'integer',
+		fieldName: 'placementMinimumGpuMemoryGib',
+		nullable: true,
+	})
+	placementMinimumGpuMemoryGib: number | null = null;
+
+	@Property({
 		type: DecimalType,
 		columnType: MARKETPLACE_MONEY_COLUMN_TYPE,
 		runtimeType: 'string',
@@ -430,8 +458,9 @@ export class Sandbox {
 		type: 'string',
 		columnType: 'varchar',
 		fieldName: 'osUser',
+		nullable: true,
 	})
-	osUser: string;
+	osUser: string | null;
 
 	@Property({
 		type: 'string',
@@ -441,13 +470,63 @@ export class Sandbox {
 	})
 	errorReason: string | null;
 
-	@Property({
-		type: 'string',
-		columnType: 'varchar',
-		fieldName: 'stopReason',
+	@Enum({
+		items: () => SandboxTerminationReason,
+		nativeEnumName: 'sandbox_termination_reason_enum',
+		fieldName: 'terminationReason',
 		nullable: true,
 	})
-	stopReason: string | null = null;
+	terminationReason: SandboxTerminationReason | null = null;
+
+	@Property({
+		type: 'integer',
+		columnType: 'integer',
+		fieldName: 'terminationExitCode',
+		nullable: true,
+	})
+	terminationExitCode: number | null = null;
+
+	@Property({
+		type: 'string',
+		columnType: `varchar(${SANDBOX_TERMINATION_SIGNAL_LENGTH})`,
+		fieldName: 'terminationSignal',
+		nullable: true,
+	})
+	terminationSignal: string | null = null;
+
+	@Property({
+		type: 'string',
+		columnType: `varchar(${SANDBOX_TERMINATION_MESSAGE_LENGTH})`,
+		fieldName: 'terminationMessage',
+		nullable: true,
+	})
+	terminationMessage: string | null = null;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'terminatedAt',
+		nullable: true,
+	})
+	terminatedAt: Date | null = null;
+
+	@Property({
+		type: 'integer',
+		columnType: 'integer',
+		fieldName: 'workloadRestartCount',
+		default: 0,
+	})
+	workloadRestartCount = 0;
+
+	@Property({
+		type: 'boolean',
+		fieldName: 'restartLimitReached',
+		default: false,
+	})
+	restartLimitReached = false;
+
+	@Formula<Sandbox>(workloadReadySql, { type: 'boolean' })
+	workloadReady = false;
 
 	@Property({
 		type: 'datetime',
@@ -487,6 +566,20 @@ export class Sandbox {
 		defaultRaw: "'{}'::jsonb",
 	})
 	env: Record<string, string> = {};
+
+	@Property({
+		type: 'json',
+		columnType: 'jsonb',
+		nullable: true,
+	})
+	workload: SandboxWorkload | null = null;
+
+	@Property({
+		type: 'json',
+		columnType: 'jsonb',
+		nullable: true,
+	})
+	entrypoint: string[] | null = null;
 
 	@Property({
 		type: 'boolean',

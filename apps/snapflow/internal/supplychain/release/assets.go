@@ -26,12 +26,10 @@ import (
 
 const (
 	CloudHypervisorVersion = "v55.0"
-	KernelVersion          = "ch-6.12.8-kernel-3.0-202605291"
 	maximumDownloadBytes   = 64 * 1024 * 1024
 	maximumRedirects       = 5
 
 	cloudHypervisorReleases = "https://github.com/cloud-hypervisor/cloud-hypervisor/releases/download"
-	kernelReleases          = "https://github.com/kernel/linux/releases/download"
 	releaseURLSeparator     = "/"
 )
 
@@ -42,12 +40,10 @@ type upstreamAsset struct {
 
 type platformAssets struct {
 	CloudHypervisor upstreamAsset
-	Kernel          upstreamAsset
 }
 
 type FetchedAssets struct {
 	CloudHypervisor string
-	Kernel          string
 }
 
 func supportedPlatforms() map[string]platformAssets {
@@ -57,19 +53,11 @@ func supportedPlatforms() map[string]platformAssets {
 				URL:    releaseURL(cloudHypervisorReleases, CloudHypervisorVersion, "cloud-hypervisor-static"),
 				SHA256: "ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59",
 			},
-			Kernel: upstreamAsset{
-				URL:    releaseURL(kernelReleases, KernelVersion, "vmlinux-x86_64"),
-				SHA256: "95589ae328b6e52fffd6a6e2bf98ed6702d6327bcb2f59bfa7bd87bb9dab825e",
-			},
 		},
 		"arm64": {
 			CloudHypervisor: upstreamAsset{
 				URL:    releaseURL(cloudHypervisorReleases, CloudHypervisorVersion, "cloud-hypervisor-static-aarch64"),
 				SHA256: "446de7552dacc83bc86d1137e7ffa7c2d204cdda4850eac4f2d2666d63c0f697",
-			},
-			Kernel: upstreamAsset{
-				URL:    releaseURL(kernelReleases, KernelVersion, "Image-arm64"),
-				SHA256: "12d676bf3726bcc3a2c213de0712b1ab56fd5833848e875a5edf9c0de542aed7",
 			},
 		},
 	}
@@ -108,25 +96,9 @@ func FetchAssets(ctx context.Context, architecture, outputRoot string) (FetchedA
 	if err != nil {
 		return FetchedAssets{}, fmt.Errorf("fetch Cloud Hypervisor release: %w", err)
 	}
-	kernel, err := downloadAsset(ctx, client, assets.Kernel)
-	if err != nil {
-		return FetchedAssets{}, fmt.Errorf("fetch guest kernel release: %w", err)
-	}
-	paths := FetchedAssets{
-		CloudHypervisor: filepath.Join(root, "cloud-hypervisor"),
-		Kernel:          filepath.Join(root, "kernel"),
-	}
-	for _, file := range []struct {
-		path string
-		data []byte
-		mode os.FileMode
-	}{
-		{path: paths.CloudHypervisor, data: cloudHypervisor, mode: executableFileMode},
-		{path: paths.Kernel, data: kernel, mode: readOnlyFileMode},
-	} {
-		if err := atomicfile.WriteFile(file.path, file.data, file.mode); err != nil {
-			return FetchedAssets{}, err
-		}
+	paths := FetchedAssets{CloudHypervisor: filepath.Join(root, "cloud-hypervisor")}
+	if err := atomicfile.WriteFile(paths.CloudHypervisor, cloudHypervisor, executableFileMode); err != nil {
+		return FetchedAssets{}, err
 	}
 	return paths, nil
 }

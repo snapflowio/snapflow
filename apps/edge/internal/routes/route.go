@@ -129,9 +129,10 @@ type HTTP struct {
 }
 
 type TCPPolicy struct {
-	ProxyProtocol   ProxyProtocol
-	IdleTimeout     time.Duration
-	ConnectionLimit int
+	ProxyProtocol        ProxyProtocol
+	IdleTimeout          time.Duration
+	ConnectionLimit      int
+	ConnectionsPerSource int
 }
 
 type TCP struct {
@@ -141,10 +142,12 @@ type TCP struct {
 }
 
 type UDPPolicy struct {
-	IdleTimeout             time.Duration
-	FlowLimit               int
-	PacketsPerSecond        int
-	MaxDatagramPayloadBytes int
+	IdleTimeout               time.Duration
+	FlowLimit                 int
+	PacketsPerSecond          int
+	MaxDatagramPayloadBytes   int
+	FlowsPerSource            int
+	PacketsPerSecondPerSource int
 }
 
 type UDP struct {

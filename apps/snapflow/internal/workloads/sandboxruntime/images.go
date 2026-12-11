@@ -23,11 +23,9 @@ import (
 )
 
 type ImageInfo struct {
-	Reference  string
-	SizeBytes  int64
-	Entrypoint []string
-	Command    []string
-	Digest     string
+	Reference string
+	SizeBytes int64
+	Digest    string
 }
 
 type ImageDigest struct {
@@ -121,7 +119,6 @@ func (runtime *Runtime) PrepareTemplate(ctx context.Context, image string, templ
 		CPUQuota:        int64(template.CpuQuota),
 		MemoryQuota:     int64(template.MemoryQuota),
 		StorageQuota:    int64(template.StorageQuota),
-		ManagedWorkload: true,
 		Capabilities:    capabilities,
 	})
 }
@@ -175,9 +172,7 @@ func (runtime *Runtime) CreateSnapshot(
 
 func fromMicroVMImageInfo(info microvm.ImageInfo) ImageInfo {
 	return ImageInfo{
-		Reference: info.Reference, SizeBytes: info.SizeBytes,
-		Entrypoint: append([]string{}, info.Entrypoint...), Command: append([]string{}, info.Command...),
-		Digest: info.Digest,
+		Reference: info.Reference, SizeBytes: info.SizeBytes, Digest: info.Digest,
 	}
 }
 

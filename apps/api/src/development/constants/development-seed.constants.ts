@@ -33,7 +33,7 @@ export const DEVELOPMENT_EDGE = {
 	publicHost: 'snapflow.localhost',
 	tunnelAddress: { host: '127.0.0.1', port: 4_443 },
 	loopbackAddress: '127.0.0.1',
-	portRange: { from: 23_000, to: 23_031 },
+	portRange: { from: 20_000, to: 29_999 },
 } as const;
 
 export const DEVELOPMENT_ADMINISTRATOR = {

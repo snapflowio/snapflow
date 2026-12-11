@@ -180,13 +180,10 @@ func (m *Manager) startLocked(ctx context.Context, instanceID string, request mi
 		return errors.Join(err, m.persistFailedStart(ctx, transaction, &metadata))
 	}
 	transaction.Commit()
-	attributes := []any{
-		"instance_id", metadata.ID,
-		"vmm_version", metadata.VMMVersion,
+	m.logInstanceReady(ctx, metadata, append([]any{
 		"total_ms", time.Since(startupStartedAt).Milliseconds(),
 		"prepare_ms", bootStartedAt.Sub(startupStartedAt).Milliseconds(),
-	}
-	m.logger.InfoContext(ctx, "microVM instance ready", append(attributes, boot.Attributes()...)...)
+	}, boot.Attributes()...))
 	return nil
 }
 
@@ -248,7 +245,7 @@ func (m *Manager) prepareStart(ctx context.Context, transaction *rollbackTransac
 	if err != nil {
 		return err
 	}
-	if err := vm.WriteConfigDrive(vmSpec(*metadata), record.ConfigDriveImage()); err != nil {
+	if err := vm.WriteConfigDrive(vmSpec(*metadata), record.ConfigDriveImage(), record.StopSignal); err != nil {
 		return err
 	}
 	if allocatedNetwork {

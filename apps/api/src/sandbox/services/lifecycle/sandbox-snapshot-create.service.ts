@@ -52,6 +52,7 @@ import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
+import type { SandboxPlatformFields } from '../../types/sandbox-platform-fields.types';
 import { isEphemeral } from '../../utils/runtime/ephemeral.util';
 import { SandboxAdmissionService } from '../admission/sandbox-admission.service';
 import { SandboxQuotaService } from '../sandbox/sandbox-quota.service';
@@ -117,7 +118,8 @@ export class SandboxSnapshotCreateService {
 		principal: HumanPrincipal,
 		managedSecretUseAuthorized: boolean,
 		callerAddress: string | undefined,
-		manager: EntityManager
+		manager: EntityManager,
+		platform?: SandboxPlatformFields
 	): Promise<Sandbox> {
 		if (createSandboxDto.secretEnv?.length && !managedSecretUseAuthorized) {
 			throw new AccessDeniedException();
@@ -210,6 +212,12 @@ export class SandboxSnapshotCreateService {
 				shape,
 				resolvedVolumes
 			);
+			if (platform) {
+				sandbox.id = platform.id;
+				sandbox.labels = { ...sandbox.labels, ...platform.labels };
+				sandbox.entrypoint = platform.entrypoint;
+				sandbox.osUser = platform.osUser;
+			}
 			sandbox.gpuType = shape.gpuType;
 			sandbox.snapshot = activeSnapshot.name;
 			await this.admission.assertPaymentsSignable(
@@ -253,6 +261,7 @@ export class SandboxSnapshotCreateService {
 							{
 								reserveMachine,
 								persistRelated,
+								prepareRuntime: platform?.prepareRuntime,
 								manager,
 								runtimeIntent: (machineId) =>
 									this.runtimeSpecs.imageIntent(sandbox, machineId),
@@ -274,7 +283,8 @@ export class SandboxSnapshotCreateService {
 						return this.sandboxRepository.insert(
 							sandbox,
 							persistRelated,
-							manager
+							manager,
+							platform?.prepareRuntime
 						);
 					}
 				}

@@ -1,0 +1,104 @@
+---
+import { buttonClass } from '@/components/ui/button';
+import {
+	BODY,
+	HEADING,
+	ITEM_TITLE,
+	LEAD,
+	META,
+	PAGE_CONTAINER,
+	SPLIT_GRID,
+} from '@/lib/marketing-styles';
+import type { TemplateEntry } from './template-catalog';
+import {
+	TEMPLATE_CATEGORY_LABEL,
+	templateLicences,
+	templateLinks,
+	templateOffering,
+	templateResources,
+} from './template-details';
+import TemplateIcon from './template-icon.astro';
+import { TEMPLATE_GALLERY_PATH, templateDeployHref } from './template-links';
+import {
+	TEMPLATE_FINE_PRINT,
+	TEMPLATE_OWNERS_NOTICE,
+} from './template-notices';
+import TemplatePanel from './template-panel.astro';
+
+interface Props {
+	template: TemplateEntry;
+}
+
+const { template } = Astro.props;
+const { manifest } = template;
+const { presentation } = manifest;
+---
+
+<div class={`${PAGE_CONTAINER} py-section`}>
+	<a
+		href={TEMPLATE_GALLERY_PATH}
+		class={`${META} inline-flex items-center gap-2 rounded-sm no-underline transition-colors hover-hover:text-(--text-primary)`}
+	>
+		<svg class="size-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+			<path
+				d="M6 12h2v2h10V4h2v12H8v2H6v-2H4v-2h2Zm2-2h2v2H8Zm0 8h2v2H8Z"
+			></path>
+		</svg>
+		Templates
+	</a>
+
+	<header
+		class="mt-10 flex flex-col gap-8 border-border border-b pb-12 md:flex-row md:items-end md:justify-between"
+	>
+		<div class="flex items-start gap-6">
+			<TemplateIcon {template} size="page" />
+			<div class="min-w-0">
+				<p class={META}>{TEMPLATE_CATEGORY_LABEL[presentation.category]}</p>
+				<h1 class={`${HEADING} mt-2 text-(--text-primary)`}>
+					{presentation.name}
+				</h1>
+				<p class={`${LEAD} mt-4`}>{presentation.tagline}</p>
+				{presentation.legalNotice && (
+					<p class={`${TEMPLATE_FINE_PRINT} mt-4 max-w-measure`}>
+						{presentation.legalNotice}
+					</p>
+				)}
+			</div>
+		</div>
+		<a
+			href={templateDeployHref(template.id)}
+			class={buttonClass('primary', 'lg', 'self-start md:self-auto')}
+		>
+			Deploy
+		</a>
+	</header>
+
+	<div class={`${SPLIT_GRID} mt-12`}>
+		<div class="min-w-0 lg:col-span-7">
+			<p class={`${BODY} max-w-2xl`}>{presentation.description}</p>
+			{presentation.instructions.length > 0 && (
+				<section class="mt-12">
+					<h2 class={ITEM_TITLE}>Getting started</h2>
+					<ol
+						class={`${BODY} mt-4 max-w-2xl list-decimal space-y-3 pl-5 marker:text-(--text-muted)`}
+					>
+						{presentation.instructions.map((instruction) => (
+							<li>{instruction}</li>
+						))}
+					</ol>
+				</section>
+			)}
+		</div>
+		<div class="flex min-w-0 flex-col gap-6 lg:col-span-5">
+			<TemplatePanel title="What you get" rows={templateOffering(manifest)} />
+			<TemplatePanel
+				title="Recommended resources"
+				rows={templateResources(manifest)}
+			/>
+			<TemplatePanel title="Licences" rows={templateLicences(manifest)} />
+			<TemplatePanel title="Links" rows={templateLinks(manifest)} />
+		</div>
+	</div>
+
+	<p class={`${TEMPLATE_FINE_PRINT} mt-16`}>{TEMPLATE_OWNERS_NOTICE}</p>
+</div>

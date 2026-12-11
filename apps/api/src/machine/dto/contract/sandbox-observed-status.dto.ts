@@ -9,6 +9,7 @@
 
 import { offsetDateTime } from '@snapflow/schemas/common/fields/date-time.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { sandboxTerminationSchema } from '@snapflow/schemas/sandbox/schemas/sandbox-termination.schema';
 import * as z from 'zod';
 import {
 	nonnegativeInteger,
@@ -43,7 +44,11 @@ export const sandboxObservedStatusSchema = contract(
 			.optional(),
 		result: convergenceResultSchema.optional(),
 		paymentHeld: z.boolean(),
-		stopReason: z.string().optional(),
+		termination: sandboxTerminationSchema.optional(),
+		workloadReadyAt: offsetDateTime.optional().meta({
+			description:
+				'When the workload last passed its readiness check; absent while it is not ready',
+		}),
 		restarting: z.boolean(),
 		forkDiskGib: nonnegativeInteger,
 	})

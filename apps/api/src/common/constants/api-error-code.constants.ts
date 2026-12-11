@@ -59,6 +59,7 @@ import { PaymentWalletErrorCode } from '../../settlement/constants/payment-walle
 import { PayoutRegistrationErrorCode } from '../../settlement/constants/payout-registration.constants';
 import { UserWalletErrorCode } from '../../settlement/constants/user-wallet.constants';
 import { SnapshotErrorCode } from '../../snapshot/enums/snapshot-error-code.enum';
+import { TemplateErrorCode } from '../../template/enums/template-error-code.enum';
 import { ADMIN_MFA_REQUIRED_CODE } from '../../user/constants/admin-access.constants';
 import { UserErrorCode } from '../../user/enums/user-error-code.enum';
 import { BenchmarkBlocker } from '../../verification/enums/benchmark-blocker.enum';
@@ -124,6 +125,7 @@ const REGISTERED_API_ERROR_CODES = [
 	...Object.values(AbuseErrorCode),
 	...Object.values(AbuseReportErrorCode),
 	...Object.values(LocationErrorCode),
+	...Object.values(TemplateErrorCode),
 ] as const;
 
 export const API_ERROR_CODES = [...new Set(REGISTERED_API_ERROR_CODES)];

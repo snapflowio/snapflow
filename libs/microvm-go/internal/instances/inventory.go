@@ -123,13 +123,13 @@ func controlPlaneManaged(metadata instancestore.Record) bool {
 
 func infoFromRecord(metadata instancestore.Record) microvm.Info {
 	return microvm.Info{
-		State:         metadata.State,
-		CPUVCPUs:      metadata.CPUQuota,
-		MemoryGiB:     metadata.MemoryQuota,
-		StorageGiB:    metadata.StorageQuota,
-		RestartPolicy: metadata.RestartPolicy,
-		RestartStatus: metadata.RestartStatus,
-		ExitCode:      metadata.ExitCode,
-		ExitMessage:   metadata.ExitMessage,
+		State:           metadata.State,
+		CPUVCPUs:        metadata.CPUQuota,
+		MemoryGiB:       metadata.MemoryQuota,
+		StorageGiB:      metadata.StorageQuota,
+		RestartPolicy:   metadata.RestartPolicy,
+		RestartStatus:   metadata.RestartStatus,
+		Termination:     metadata.Termination,
+		WorkloadReadyAt: metadata.WorkloadReadyAt,
 	}
 }

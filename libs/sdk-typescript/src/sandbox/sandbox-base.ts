@@ -26,7 +26,9 @@ import {
 	type Sandbox as SandboxDto,
 	type SandboxListItem as SandboxListItemDto,
 	SandboxState,
+	type SandboxTermination,
 	type SandboxVolume,
+	type SandboxWorkload,
 	setAutoArchiveInterval,
 	setAutoDeleteInterval,
 	setAutostopInterval,
@@ -52,7 +54,7 @@ export abstract class SandboxBase {
 	public name!: string;
 	public organizationId!: string;
 	public snapshot?: string;
-	public user!: string;
+	public user?: string;
 	public env?: Record<string, string>;
 	public labels!: Record<string, string>;
 	public location!: Location | null;
@@ -62,7 +64,9 @@ export abstract class SandboxBase {
 	public disk!: number;
 	public state?: SandboxState;
 	public errorReason?: string;
-	public stopReason?: string;
+	public termination?: SandboxTermination;
+	public workloadReady!: boolean;
+	public workload?: SandboxWorkload;
 	public recoverable?: boolean;
 	public pausedForPayment!: SandboxDto['pausedForPayment'];
 	public pauseReason!: SandboxDto['pauseReason'];
@@ -253,7 +257,8 @@ export abstract class SandboxBase {
 		this.disk = sandboxDto.disk;
 		this.state = sandboxDto.state;
 		this.errorReason = sandboxDto.errorReason;
-		this.stopReason = sandboxDto.stopReason;
+		this.termination = sandboxDto.termination;
+		this.workloadReady = sandboxDto.workloadReady;
 		this.recoverable = sandboxDto.recoverable;
 		this.pausedForPayment = sandboxDto.pausedForPayment;
 		this.pauseReason = sandboxDto.pauseReason;
@@ -271,6 +276,7 @@ export abstract class SandboxBase {
 			this.domainAllowList = sandboxDto.domainAllowList;
 			this.linkedSandboxId = sandboxDto.linkedSandboxId;
 			this.capabilities = sandboxDto.capabilities;
+			this.workload = sandboxDto.workload;
 			this.volumes = sandboxDto.volumes;
 			this.buildInfo = sandboxDto.buildInfo;
 			this.backupCreatedAt = sandboxDto.backupCreatedAt;

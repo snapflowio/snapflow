@@ -42,6 +42,7 @@ const (
 
 type Client struct {
 	http             *http.Client
+	lifecycleHTTP    *http.Client
 	transport        *http.Transport
 	vsockSocket      string
 	token            string
@@ -64,6 +65,7 @@ func NewClient(vsockSocket, token string) (*Client, error) {
 	transport.IdleConnTimeout = requestTimeout
 	return &Client{
 		http:             &http.Client{Transport: transport, Timeout: requestTimeout},
+		lifecycleHTTP:    &http.Client{Transport: transport},
 		transport:        transport,
 		vsockSocket:      vsockSocket,
 		token:            token,
@@ -114,7 +116,7 @@ func (c *Client) Restore(ctx context.Context, identity RestoredIdentity, workloa
 		return nil, fmt.Errorf("validate restore request: %w", err)
 	}
 	var response RestoreResponse
-	if err := c.send(ctx, http.MethodPost, guest.ProtocolPath(RestoreRoute), request, &response, ""); err != nil {
+	if err := c.send(ctx, c.http, http.MethodPost, guest.ProtocolPath(RestoreRoute), request, &response, ""); err != nil {
 		return nil, err
 	}
 	if err := restored.adoptSession(response.Session); err != nil {
@@ -159,11 +161,15 @@ func (c *Client) post(ctx context.Context, path string, body any) error {
 }
 
 func (c *Client) request(ctx context.Context, method, path string, body any) error {
+	return c.exchange(ctx, c.http, method, path, body, nil)
+}
+
+func (c *Client) exchange(ctx context.Context, httpClient *http.Client, method, path string, body, destination any) error {
 	session, err := c.ensureSession(ctx)
 	if err != nil {
 		return err
 	}
-	err = c.send(ctx, method, path, body, nil, session.GuestSessionID)
+	err = c.send(ctx, httpClient, method, path, body, destination, session.GuestSessionID)
 	var problem *guest.ControlProblem
 	if !errors.As(err, &problem) || problem.Code != GuestSessionInvalidCode {
 		return err
@@ -172,7 +178,7 @@ func (c *Client) request(ctx context.Context, method, path string, body any) err
 	if session, err = c.ensureSession(ctx); err != nil {
 		return err
 	}
-	return c.send(ctx, method, path, body, nil, session.GuestSessionID)
+	return c.send(ctx, httpClient, method, path, body, destination, session.GuestSessionID)
 }
 
 func (c *Client) ensureSession(ctx context.Context) (SessionResponse, error) {
@@ -186,7 +192,7 @@ func (c *Client) ensureSession(ctx context.Context) (SessionResponse, error) {
 		c.session = nil
 	}
 	var response SessionResponse
-	if err := c.send(ctx, http.MethodPost, guest.ProtocolPath(SessionRoute), c.sessionRequest(), &response, ""); err != nil {
+	if err := c.send(ctx, c.http, http.MethodPost, guest.ProtocolPath(SessionRoute), c.sessionRequest(), &response, ""); err != nil {
 		return SessionResponse{}, fmt.Errorf("negotiate guest control protocol: %w", err)
 	}
 	if err := c.verifySession(response); err != nil {
@@ -232,12 +238,12 @@ func (c *Client) verifySession(response SessionResponse) error {
 	return nil
 }
 
-func (c *Client) send(ctx context.Context, method, path string, body, destination any, guestSessionID string) error {
+func (c *Client) send(ctx context.Context, httpClient *http.Client, method, path string, body, destination any, guestSessionID string) error {
 	request, err := c.newRequest(ctx, method, path, body, guestSessionID)
 	if err != nil {
 		return err
 	}
-	response, err := c.http.Do(request)
+	response, err := httpClient.Do(request)
 	if err != nil {
 		return fmt.Errorf("send instance control request %s: %w", path, err)
 	}

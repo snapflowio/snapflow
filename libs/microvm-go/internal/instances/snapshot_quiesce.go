@@ -50,17 +50,23 @@ func (m *Manager) resumeGuestAfterSnapshot(ctx context.Context, metadata instanc
 	return m.launcher.VM(vmSpec(metadata)).ResumeAfterSnapshot(ctx, thawVolumes)
 }
 
-func (m *Manager) quiesceGuestForSnapshot(ctx context.Context, metadata *instancestore.Record) error {
+func (m *Manager) quiesceGuestForSnapshot(ctx context.Context, metadata *instancestore.Record, operation string) error {
 	if metadata == nil {
 		return fmt.Errorf("instance metadata is required")
 	}
+	instance := m.launcher.VM(vmSpec(*metadata))
+	if err := instance.PrepareWorkloadSave(ctx, operation); err != nil {
+		return err
+	}
 	if err := m.prepareGuestForSnapshot(ctx, *metadata); err != nil {
+		instance.ResumeWorkloadSave(context.WithoutCancel(ctx))
 		return err
 	}
 	metadata.SnapshotIdentityQuiesced = true
 	metadata.SnapshotControlAuthToken = metadata.ControlAuthToken
 	if err := instancestore.Write(m.paths, *metadata); err != nil {
 		resumeErr := m.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), *metadata)
+		instance.ResumeWorkloadSave(context.WithoutCancel(ctx))
 		metadata.SnapshotIdentityQuiesced = false
 		metadata.SnapshotControlAuthToken = ""
 		return errors.Join(
@@ -94,6 +100,7 @@ func (m *Manager) resumeSnapshotSource(ctx context.Context, metadata *instancest
 		return fmt.Errorf("resume snapshot source VM: %w", err)
 	}
 	guestErr := m.resumeGuestAfterSnapshot(ctx, *metadata)
+	m.launcher.VM(vmSpec(*metadata)).ResumeWorkloadSave(ctx)
 	if guestErr == nil {
 		metadata.SnapshotIdentityQuiesced = false
 		metadata.SnapshotControlAuthToken = ""

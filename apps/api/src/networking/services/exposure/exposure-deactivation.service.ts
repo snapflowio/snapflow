@@ -12,7 +12,9 @@ import { Injectable } from '@nestjs/common';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { NETWORKING_RECONCILIATION } from '../../constants/networking.constants';
 import { CustomDomain } from '../../entities/custom-domain.entity';
+import { DeploymentAddress } from '../../entities/deployment-address.entity';
 import type { Exposure } from '../../entities/exposure.entity';
+import { PublicPortReservation } from '../../entities/public-port-reservation.entity';
 import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
 import { EXPOSURE_DESIRED_STATE } from '../../enums/exposure-desired-state.enum';
 import { EXPOSURE_OBSERVED_STATE } from '../../enums/exposure-observed-state.enum';
@@ -109,6 +111,15 @@ export class ExposureDeactivationService {
 			{ fields: ['id'], disableIdentityMap: true }
 		);
 		if (customDomain) return this.retryAfterBaseDelay(observedAt);
+		const address = await manager.findOne(
+			DeploymentAddress,
+			{ exposureId: exposure.id },
+			{ fields: ['id'], disableIdentityMap: true }
+		);
+		if (address) return this.retryAfterBaseDelay(observedAt);
+		await manager.nativeDelete(PublicPortReservation, {
+			exposureId: exposure.id,
+		});
 		exposure.desiredState = EXPOSURE_DESIRED_STATE.DELETED;
 		exposure.observedState = EXPOSURE_OBSERVED_STATE.DELETED;
 		exposure.lastError = null;

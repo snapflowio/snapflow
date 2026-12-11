@@ -36,7 +36,20 @@ const (
 	maxManagedHosts    = 8
 	maxHostAliases     = 4
 	maxHostAliasLength = 253
+	loopbackHostname   = "localhost"
+	loopbackHostsBlock = "127.0.0.1\tlocalhost\n::1\tlocalhost ip6-localhost ip6-loopback\n"
 )
+
+func withLoopback(base string) string {
+	scanner := bufio.NewScanner(strings.NewReader(base))
+	for scanner.Scan() {
+		fields := strings.Fields(scanner.Text())
+		if len(fields) > 1 && !strings.HasPrefix(fields[0], "#") && slices.Contains(fields[1:], loopbackHostname) {
+			return base
+		}
+	}
+	return loopbackHostsBlock + base
+}
 
 var hostAliasPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$`)
 
@@ -100,7 +113,7 @@ func WriteManagedHosts(path string, entries []HostsEntry) error {
 		return err
 	}
 	var builder strings.Builder
-	builder.WriteString(strings.TrimRight(base, "\n"))
+	builder.WriteString(strings.TrimRight(withLoopback(base), "\n"))
 	builder.WriteByte('\n')
 	if len(entries) > 0 {
 		builder.WriteString(managedHostsStart)

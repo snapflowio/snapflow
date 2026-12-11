@@ -96,6 +96,10 @@ func (m *Manager) restoreLocked(ctx context.Context, instanceID string, startOpt
 		stopPrefetch()
 		return m.failRestore(ctx, attempt, err)
 	}
+	if attempt.metadata.State == microvm.StateStopped {
+		stopPrefetch()
+		return nil
+	}
 	m.logRestoreReady(ctx, attempt, timings)
 	if attempt.memoryMode == vm.MemoryCopyOnWrite {
 		m.recordMemoryWorkingSet(ctx, instanceID, attempt.process)
@@ -200,6 +204,9 @@ func (m *Manager) resumeRestored(
 	timings *restoreTimings,
 ) error {
 	spec := m.restoredVMMDiagnostics(attempt.metadata)
+	if err := m.markBootConsole(&attempt.metadata); err != nil {
+		return err
+	}
 	if err := m.launcher.VM(vmSpec(attempt.metadata)).Resume(ctx); err != nil {
 		return m.snapshots.ResumeFailure(ctx, spec, attempt.process, err)
 	}
@@ -211,12 +218,12 @@ func (m *Manager) resumeRestored(
 	guestClient, err := m.restoreGuest(ctx, &attempt.metadata, attempt.process, initialization)
 	attempt.initializationStarted = attempt.initializationStarted || (initialization != nil && vm.RestoreReachedWorkload(err))
 	if err != nil {
-		return m.snapshots.ResumeFailure(ctx, spec, attempt.process, err)
+		return m.failRestoredGuest(ctx, attempt, err)
 	}
 	defer guestClient.Close()
 	timings.guestRestoredAt = time.Now()
 	if timings.guest, err = m.launcher.VM(vmSpec(attempt.metadata)).CompleteRestore(ctx, attempt.process, guestClient); err != nil {
-		return m.snapshots.ResumeFailure(ctx, spec, attempt.process, err)
+		return m.failRestoredGuest(ctx, attempt, err)
 	}
 	committed := attempt.metadata
 	committed.RestoreIdentityPending = false
@@ -227,6 +234,9 @@ func (m *Manager) resumeRestored(
 		return err
 	}
 	attempt.metadata = committed
+	if attempt.kind != snapshots.RestoreKindTemplate {
+		m.launcher.VM(vmSpec(committed)).ResumeWorkloadSave(ctx)
+	}
 	return nil
 }
 

@@ -7,7 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { SandboxTerminationReason } from '@snapflow/schemas/sandbox/enums/sandbox-termination-reason.enum';
 import type { SandboxObservedStatus } from '../../../machine/dto/contract/sandbox-observed-status.dto';
+import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { MISSING_RUNTIME_ERROR_REASON } from '../../constants/errors-for-recovery.constants';
 import {
 	CONVERGED_RUNTIME_STATE,
@@ -20,7 +22,22 @@ import { SandboxRuntimeState } from '../../enums/sandbox-runtime-state.enum';
 
 const NO_RUNTIME_LIFECYCLE = 'no lifecycle';
 
+const RUNTIME_TERMINATION_REASONS: readonly SandboxTerminationReason[] = [
+	SandboxTerminationReason.CRASHED,
+];
+
 type ObservedRuntime = Pick<SandboxObservedStatus, 'state' | 'paymentHeld'>;
+
+export function endedByWorkload(
+	observed: Pick<SandboxObservedStatus, 'result' | 'termination'>
+): boolean {
+	const reason = observed.termination?.reason;
+	return (
+		observed.result?.errorCode === JobErrorCode.NONE &&
+		reason !== undefined &&
+		!RUNTIME_TERMINATION_REASONS.includes(reason)
+	);
+}
 
 export function heldForPayment(
 	lifecycle: SandboxLifecycle | null,

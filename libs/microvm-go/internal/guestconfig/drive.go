@@ -48,6 +48,9 @@ type header struct {
 }
 
 func WriteDrive(path string, cfg Boot) error {
+	if err := cfg.ValidateWorkload(); err != nil {
+		return err
+	}
 	encoded, err := json.Marshal(cfg)
 	if err != nil {
 		return fmt.Errorf("encode guest config: %w", err)
@@ -93,6 +96,9 @@ func ReadDrive(reader io.ReaderAt) (Boot, []byte, error) {
 	var cfg Boot
 	if err := json.Unmarshal(payload[:decoded.ConfigBytes], &cfg); err != nil {
 		return Boot{}, nil, fmt.Errorf("decode guest config: %w", err)
+	}
+	if err := cfg.ValidateWorkload(); err != nil {
+		return Boot{}, nil, err
 	}
 	return cfg, payload[decoded.ConfigBytes:], nil
 }

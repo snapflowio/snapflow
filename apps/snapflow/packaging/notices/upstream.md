@@ -59,8 +59,12 @@ upstream `Cargo.lock` at the tag above.
 - Corresponding source: https://github.com/kernel/linux/tree/ch-6.12.8-kernel-3.0-202605291
   (commit `d9e2d4643911a73cdb04165508889ea492be91fc`), a fork of
   https://github.com/cloud-hypervisor/linux that adds the EROFS, vsock,
-  overlayfs, and netfilter options the Snapflow guest requires. The kernel
-  configuration is `arch/<architecture>/configs/ch_defconfig` in that tree.
+  overlayfs, and netfilter options the Snapflow guest requires. Snapflow
+  builds the kernel from that tree, unmodified, with
+  `images/guest-kernel/Dockerfile`. The kernel configuration is
+  `arch/<architecture>/configs/ch_defconfig` in that tree, merged with the
+  fragments in `images/guest-kernel/config` of the Snapflow source, which
+  enable IPv6 and, on x86_64, 32-bit (IA32) binaries.
 
 The Linux kernel is provided under the terms of the GNU General Public License
 version 2 only, with the explicit syscall exception stated in

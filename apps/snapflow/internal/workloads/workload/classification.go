@@ -60,6 +60,12 @@ func IsTenantInput(err error) bool {
 	return errors.Is(err, microvm.ErrInvalidBuildContext) || errors.Is(err, microvm.ErrRegistryRefused)
 }
 
+func workloadSaveFailed() Classification {
+	return Classification{
+		Code: apiclient.JobErrorCodeWorkloadSaveFailed, Phase: apiclient.JobLifecyclePhaseWorkload, Retryable: true,
+	}
+}
+
 func unclassified() Classification {
 	return Classification{Code: apiclient.JobErrorCodeUnknown, Phase: apiclient.JobLifecyclePhaseUnknown}
 }
@@ -127,8 +133,16 @@ func classifyEngineCode(code microvm.Code) Classification {
 	case microvm.CodeInsufficientCPU, microvm.CodeInsufficientMemory, microvm.CodeInsufficientDisk,
 		microvm.CodeInsufficientGPU, microvm.CodeInsufficientNetwork, microvm.CodeInsufficientSnapshotDisk:
 		return insufficientCapacity()
+	case microvm.CodeWorkloadSaveFailed:
+		return workloadSaveFailed()
 	case microvm.CodeInvalidBuildContext, microvm.CodeRegistryRefused:
 		return tenantImageInvalid()
+	case microvm.CodeImageNotFound:
+		return Classification{Code: apiclient.JobErrorCodeImageUnavailable, Phase: apiclient.JobLifecyclePhaseImage}
+	case microvm.CodeRegistryUnauthorized:
+		return Classification{
+			Code: apiclient.JobErrorCodeImageUnavailable, Phase: apiclient.JobLifecyclePhaseImage, Retryable: true,
+		}
 	case microvm.CodeRestoreFailed, microvm.CodeRestoreSnapshotIncompatible, microvm.CodeRestoreVMMExited,
 		microvm.CodeRestoreResourceBusy, microvm.CodeRestoreCleanupIncomplete, microvm.CodeRestoreGuestNotReady,
 		microvm.CodeVMMExitedDuringSnapshot:

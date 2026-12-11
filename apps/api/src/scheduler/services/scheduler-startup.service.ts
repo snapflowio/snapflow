@@ -15,6 +15,7 @@ import { DeploymentEnvironment } from '../../config/enums/deployment-environment
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { DevelopmentSeedService } from '../../development/services/development-seed.service';
 import { DefaultSnapshotBootstrapService } from '../../snapshot/services/default-snapshot-bootstrap.service';
+import { TemplateSnapshotBootstrapService } from '../../template/services/template-snapshot-bootstrap.service';
 
 @Injectable()
 export class SchedulerStartupService implements OnApplicationBootstrap {
@@ -23,7 +24,8 @@ export class SchedulerStartupService implements OnApplicationBootstrap {
 		private readonly configService: TypedConfigService,
 		private readonly eventEmitterReadinessWatcher: EventEmitterReadinessWatcher,
 		private readonly developmentSeed: DevelopmentSeedService,
-		private readonly defaultSnapshot: DefaultSnapshotBootstrapService
+		private readonly defaultSnapshot: DefaultSnapshotBootstrapService,
+		private readonly templateSnapshots: TemplateSnapshotBootstrapService
 	) {}
 
 	@CreateRequestContext()
@@ -36,5 +38,6 @@ export class SchedulerStartupService implements OnApplicationBootstrap {
 			await this.developmentSeed.apply();
 		}
 		this.defaultSnapshot.start();
+		this.templateSnapshots.start();
 	}
 }

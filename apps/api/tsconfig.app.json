@@ -4,6 +4,7 @@
 		"outDir": "../../dist/apps/api-development",
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
+		"resolveJsonModule": true,
 		"resolvePackageJsonExports": true,
 		"isolatedModules": true,
 		"strict": true,

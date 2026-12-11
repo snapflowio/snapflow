@@ -37,6 +37,11 @@ const (
 	lifecyclePackage               = "./apps/snapflow/cmd/snapflow"
 	erofsUtilsDockerfile           = "images/erofs-utils/Dockerfile"
 	mkfsErofsFileName              = "mkfs.erofs"
+	guestKernelDockerfile          = "images/guest-kernel/Dockerfile"
+	guestKernelFileName            = "kernel"
+	guestKernelVersionFileName     = "kernel-version"
+	guestKernelBuildJobsArgument   = "KERNEL_BUILD_JOBS"
+	developmentKernelBuildJobs     = 4
 	workRootPattern                = ".prepare-"
 	developmentVersionPrefix       = "0.0.0-dev."
 )
@@ -284,12 +289,17 @@ func buildRuntimeBundle(
 	if err != nil {
 		return "", "", err
 	}
+	kernel, err := buildGuestKernel(ctx, executor, workspace, filepath.Join(workRoot, "guest-kernel"))
+	if err != nil {
+		return "", "", err
+	}
 	bundle, err := release.BuildBundle(release.BundleConfig{
 		Version: identity.version, Revision: identity.revision, BuiltAt: identity.builtAt,
 		Architecture: runtime.GOARCH, GuestRelease: guestRelease,
 		Inputs: release.BundleInputs{
 			Snapflow:        lifecycleCLI,
-			CloudHypervisor: downloadedAssets.CloudHypervisor, Kernel: downloadedAssets.Kernel, Initrd: initrd,
+			CloudHypervisor: downloadedAssets.CloudHypervisor,
+			Kernel:          kernel.path, KernelVersion: kernel.version, Initrd: initrd,
 			Notices: filepath.Join(workspace, "apps", "snapflow", "packaging", "THIRD_PARTY_NOTICES.md"),
 		},
 		OutputRoot: workRoot,

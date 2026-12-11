@@ -24,11 +24,9 @@ import (
 )
 
 const (
-	initialAmplificationAllowance = 1_200
-	amplificationResponseRatio    = 3
-	flowIDAllocationAttempts      = 16
-	flowIDBytes                   = 8
-	removedRouteIdleTimeout       = time.Second
+	flowIDAllocationAttempts = 16
+	flowIDBytes              = 8
+	removedRouteIdleTimeout  = time.Second
 )
 
 var errFlowIDCollision = errors.New("machine UDP flow identifier collision")
@@ -39,15 +37,16 @@ type flowKey struct {
 }
 
 type peerFlow struct {
-	key           flowKey
-	machineID     uuid.UUID
-	peer          net.UDPAddr
-	worker        *socketWorker
-	lastClientAt  atomic.Int64
-	requestBytes  atomic.Uint64
-	responseBytes atomic.Uint64
-	permit        *admit.Permit
-	usage         *traffic.Counter
+	key            flowKey
+	machineID      uuid.UUID
+	peer           net.UDPAddr
+	worker         *socketWorker
+	lastClientAt   atomic.Int64
+	requestPackets atomic.Uint64
+	requestBytes   atomic.Uint64
+	responseBytes  atomic.Uint64
+	permit         *admit.Permit
+	usage          *traffic.Counter
 }
 
 func (frontend *Frontend) HandleMachineDatagram(
@@ -161,10 +160,14 @@ func (flow *peerFlow) reserveResponse(size int) bool {
 		return false
 	}
 	responseSize := uint64(size)
+	if flow.requestPackets.Load() >= admit.UDPReflectionWarmupPackets {
+		flow.responseBytes.Add(responseSize)
+		return true
+	}
 	for {
 		current := flow.responseBytes.Load()
-		maximum := uint64(initialAmplificationAllowance) +
-			flow.requestBytes.Load()*amplificationResponseRatio
+		maximum := uint64(admit.UDPReflectionInitialAllowance) +
+			flow.requestBytes.Load()*admit.UDPReflectionReplyRatio
 		if responseSize > maximum || current > maximum-responseSize {
 			return false
 		}

@@ -35,6 +35,7 @@ export enum JobErrorCode {
 	MACHINE_BUSY = 'machine_busy',
 	SNAPSHOT_INCOMPATIBLE = 'snapshot_incompatible',
 	RESTORE_FAILED = 'restore_failed',
+	WORKLOAD_SAVE_FAILED = 'workload_save_failed',
 }
 
 export const jobErrorCodeSchema = contract(

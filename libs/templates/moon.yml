@@ -1,0 +1,73 @@
+layer: "library"
+stack: "backend"
+tags: ["scope-api", "templates"]
+
+dependsOn:
+  - "schemas"
+
+fileGroups:
+  sources:
+    - "src/**/*"
+    - "!src/generated/**/*"
+    - "catalog/**/*"
+    - "images/**/*"
+    - "scripts/**/*"
+    - "package.json"
+    - "tsconfig.json"
+
+tasks:
+  typecheck:
+    command: "tsc"
+    args: ["-p", "tsconfig.json"]
+    inputs: ["@group(sources)", "/libs/schemas/src/**/*"]
+
+  validate:
+    description: "Checks every catalog manifest: schema and cross references, pinned images, licences, icons and folder layout"
+    command: "tsx"
+    args: ["scripts/validate.ts"]
+    inputs: ["@group(sources)", "/libs/schemas/src/**/*"]
+
+  catalog:
+    description: "Writes the version keys, the manifest JSON Schema and the light marketing index to src/generated"
+    command: "tsx"
+    args: ["scripts/generate-catalog.ts"]
+    inputs: ["@group(sources)", "/libs/schemas/src/**/*"]
+    outputs: ["src/generated"]
+
+  image:
+    description: "Builds the images of build templates with BuildKit into dist/templates and scans them with Trivy; pass template ids to build only those"
+    command: "tsx"
+    args: ["scripts/publish-images.ts", "image"]
+    deps: ["validate"]
+    inputs: ["@group(sources)", "/libs/schemas/src/**/*", "/.trivyignore.yaml"]
+    options:
+      cache: false
+
+  publish:
+    description: "Pushes <id>:<versionKey> for every build template whose tag is absent, with SBOM and provenance, after a Trivy scan of the pushed digest"
+    command: "tsx"
+    args: ["scripts/publish-images.ts", "publish"]
+    deps: ["validate"]
+    inputs: ["@group(sources)", "/libs/schemas/src/**/*", "/.trivyignore.yaml"]
+    options:
+      cache: false
+
+  dev-publish:
+    description: "Builds build template images and pushes them to the development registry that the dev API imports template snapshots from"
+    command: "tsx"
+    args: ["scripts/publish-images.ts", "dev-publish"]
+    deps: ["validate"]
+    env:
+      TEMPLATE_IMAGE_REPOSITORY: "registry:5000/snapflowio/templates"
+    inputs: ["@group(sources)", "/libs/schemas/src/**/*"]
+    options:
+      cache: false
+      runInCI: false
+
+  canary:
+    description: "Deploys every unverified template version through the public API, checks readiness, the external probe and a graceful restart, deletes it and records the verification; --all checks every version"
+    command: "tsx"
+    args: ["scripts/canary.ts"]
+    inputs: ["@group(sources)", "/libs/schemas/src/**/*"]
+    options:
+      cache: false

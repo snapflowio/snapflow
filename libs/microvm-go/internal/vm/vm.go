@@ -40,11 +40,7 @@ func (v *VM) Stop(ctx context.Context, request microvm.StopRequest) error {
 			v.launcher.logger.DebugContext(ctx, "VMM shutdown was unavailable; terminating the VMM process", "instance_id", v.spec.ID, "error", shutdownErr)
 		}
 	}
-	gracePeriod := request.GracePeriod
-	if gracePeriod == 0 {
-		gracePeriod = cloudhypervisor.TerminationGracePeriod
-	}
-	if err := cloudhypervisor.Terminate(ctx, v.launcher.logger, process, gracePeriod); err != nil {
+	if err := cloudhypervisor.Terminate(ctx, v.launcher.logger, process, cloudhypervisor.TerminationGracePeriod); err != nil {
 		return fmt.Errorf("terminate microvm process: %w", err)
 	}
 	v.removeProcessArtifacts(ctx)

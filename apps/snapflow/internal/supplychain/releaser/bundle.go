@@ -28,6 +28,7 @@ type bundleFlags struct {
 	snapflow        string
 	cloudHypervisor string
 	kernel          string
+	kernelVersion   string
 	initrd          string
 	notices         string
 }
@@ -56,6 +57,7 @@ func newBundleCommand(stdout io.Writer) *cobra.Command {
 	command.Flags().StringVar(&values.snapflow, "snapflow", "", "Snapflow executable")
 	command.Flags().StringVar(&values.cloudHypervisor, "cloud-hypervisor", "", "Cloud Hypervisor executable")
 	command.Flags().StringVar(&values.kernel, "kernel", "", "guest kernel")
+	command.Flags().StringVar(&values.kernelVersion, "kernel-version", "", "guest kernel release")
 	command.Flags().StringVar(&values.initrd, "initrd", "", "guest initrd")
 	command.Flags().StringVar(&values.notices, "notices", "", "optional third-party notices")
 	cli.RequireFlags(
@@ -69,6 +71,7 @@ func newBundleCommand(stdout io.Writer) *cobra.Command {
 		"snapflow",
 		"cloud-hypervisor",
 		"kernel",
+		"kernel-version",
 		"initrd",
 	)
 	return command
@@ -84,7 +87,7 @@ func buildBundle(values bundleFlags) (string, error) {
 		BuiltAt: builtAt, Architecture: values.architecture, GuestRelease: values.guestRelease,
 		Inputs: release.BundleInputs{
 			Snapflow: values.snapflow, CloudHypervisor: values.cloudHypervisor,
-			Kernel: values.kernel, Initrd: values.initrd,
+			Kernel: values.kernel, KernelVersion: values.kernelVersion, Initrd: values.initrd,
 			Notices: values.notices,
 		},
 		OutputRoot: values.outputRoot,

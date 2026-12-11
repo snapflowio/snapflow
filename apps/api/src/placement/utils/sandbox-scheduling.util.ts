@@ -25,6 +25,7 @@ type SchedulableSandbox = Pick<
 	| 'gpu'
 	| 'gpuType'
 	| 'volumes'
+	| 'workload'
 	| 'placementKind'
 	| 'pinnedMachineId'
 	| 'placementCategory'
@@ -35,6 +36,7 @@ type SchedulableSandbox = Pick<
 	| 'originLatitude'
 	| 'originLongitude'
 	| 'placementMinimumTier'
+	| 'placementMinimumGpuMemoryGib'
 	| 'maxHourlyPriceMicroUsd'
 >;
 
@@ -49,6 +51,7 @@ export function sandboxSchedulingParameters(
 		mode: sandbox.mode,
 		capabilities: sandbox.capabilities,
 		volumeIds: sandbox.volumes.map(({ volumeId }) => volumeId),
+		workloadLifecycle: Boolean(sandbox.workload),
 		workloadFingerprint: machineWorkloadFingerprint({
 			snapshot: sandbox.snapshot ?? null,
 			mode: sandbox.mode,

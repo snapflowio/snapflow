@@ -16,6 +16,7 @@ import { ARCHIVE_AFTER_STOPPED_DAYS } from '@snapflow/schemas/settings/constants
 export const DEFAULT_SANDBOX_OS_USER = 'root';
 export const SANDBOX_OS_USER_DESCRIPTION =
 	'OS user that runs the entrypoint, toolbox commands, sessions, terminals, SSH, the desktop and files created through the toolbox';
+export const SANDBOX_IMAGE_OS_USER_DESCRIPTION = `${SANDBOX_OS_USER_DESCRIPTION}. Unset when the sandbox runs as the image USER, or root when the image sets none`;
 
 export const DEFAULT_SANDBOX_CPU = 2;
 export const DEFAULT_SANDBOX_GPU = 0;

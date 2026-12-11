@@ -91,9 +91,10 @@ type tcpRouteDigest struct {
 }
 
 type tcpPolicyDigest struct {
-	ProxyProtocol      apiclient.ProxyProtocol `json:"proxyProtocol"`
-	IdleTimeoutSeconds int                     `json:"idleTimeoutSeconds"`
-	ConnectionLimit    int                     `json:"connectionLimit"`
+	ProxyProtocol        apiclient.ProxyProtocol `json:"proxyProtocol"`
+	IdleTimeoutSeconds   int                     `json:"idleTimeoutSeconds"`
+	ConnectionLimit      int                     `json:"connectionLimit"`
+	ConnectionsPerSource int                     `json:"connectionsPerSource"`
 }
 
 type udpRouteDigest struct {
@@ -108,6 +109,8 @@ type udpPolicyDigest struct {
 	FlowLimit                   int `json:"flowLimit"`
 	PacketsPerSecond            int `json:"packetsPerSecond"`
 	MaximumDatagramPayloadBytes int `json:"maximumDatagramPayloadBytes"`
+	FlowsPerSource              int `json:"flowsPerSource"`
+	PacketsPerSecondPerSource   int `json:"packetsPerSecondPerSource"`
 }
 
 func validateRouteSnapshotDigest(input *apiclient.EdgeRouteSnapshot) error {
@@ -181,9 +184,10 @@ func routeSnapshotDigestDocumentFor(
 			baseRouteDigest: baseDigest(tcpRouteInput(route)), Protocol: string(route.Protocol),
 			PublicPort: route.PublicPort,
 			Policy: tcpPolicyDigest{
-				ProxyProtocol:      route.Policy.ProxyProtocol,
-				IdleTimeoutSeconds: route.Policy.IdleTimeoutSeconds,
-				ConnectionLimit:    route.Policy.ConnectionLimit,
+				ProxyProtocol:        route.Policy.ProxyProtocol,
+				IdleTimeoutSeconds:   route.Policy.IdleTimeoutSeconds,
+				ConnectionLimit:      route.Policy.ConnectionLimit,
+				ConnectionsPerSource: route.Policy.ConnectionsPerSource,
 			},
 		}
 	}
@@ -197,6 +201,8 @@ func routeSnapshotDigestDocumentFor(
 				FlowLimit:                   route.Policy.FlowLimit,
 				PacketsPerSecond:            route.Policy.PacketsPerSecond,
 				MaximumDatagramPayloadBytes: route.Policy.MaximumDatagramPayloadBytes,
+				FlowsPerSource:              route.Policy.FlowsPerSource,
+				PacketsPerSecondPerSource:   route.Policy.PacketsPerSecondPerSource,
 			},
 		}
 	}

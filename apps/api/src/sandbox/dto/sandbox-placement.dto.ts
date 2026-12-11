@@ -19,6 +19,7 @@ import {
 	PlacementKind,
 	placementKindSchema,
 } from '../../marketplace/enums/placement-kind.enum';
+import { PLACEMENT_GPU_MEMORY_GIB } from '../../placement/constants/placement.constants';
 import type { Sandbox } from '../entities/sandbox.entity';
 import {
 	WhenMachineUnavailable,
@@ -66,6 +67,15 @@ const sandboxPlacementRequestFields = z.strictObject({
 			"Rent the whole pinned machine at its machine price: the sandbox takes the machine's full offered shape, starts only while no other sandbox runs there, and keeps every other sandbox off it while it runs",
 	}),
 	minimumTier: machineTierSchema.optional(),
+	minimumGpuMemoryGiB: z
+		.int()
+		.min(PLACEMENT_GPU_MEMORY_GIB.MINIMUM)
+		.max(PLACEMENT_GPU_MEMORY_GIB.MAXIMUM)
+		.optional()
+		.meta({
+			description:
+				'Least memory of each GPU on the machine, in GiB; the sandbox is placed only on machines whose GPUs have at least this much',
+		}),
 	interruptible: z.boolean().optional().meta({
 		default: false,
 		description:
@@ -154,6 +164,7 @@ export const sandboxPlacementSchema = contract(
 		wholeMachine: z.boolean(),
 		interruptible: z.boolean(),
 		minimumTier: machineTierSchema.optional(),
+		minimumGpuMemoryGiB: z.int().optional(),
 		maxHourlyPriceMicroUsd: z.string().optional(),
 		startWaitUntil: z.iso.datetime().optional(),
 	})
@@ -171,6 +182,7 @@ export function toSandboxPlacementDto(sandbox: Sandbox): SandboxPlacementDto {
 		wholeMachine: sandbox.placementWholeMachine,
 		interruptible: sandbox.placementInterruptible,
 		minimumTier: sandbox.placementMinimumTier ?? undefined,
+		minimumGpuMemoryGiB: sandbox.placementMinimumGpuMemoryGib ?? undefined,
 		maxHourlyPriceMicroUsd: sandbox.maxHourlyPriceMicroUsd ?? undefined,
 		startWaitUntil: toIsoStringOrUndefined(sandbox.startWaitUntil),
 	};

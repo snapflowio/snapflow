@@ -44,6 +44,7 @@ type Server struct {
 	guestPrivateKey  ed25519.PrivateKey
 	buildDigest      string
 	credentialRoot   string
+	workload         WorkloadController
 }
 
 type secretEnvironmentPaths struct {
@@ -60,7 +61,7 @@ func defaultSecretEnvironmentPaths() secretEnvironmentPaths {
 	}
 }
 
-func NewServer(config *guestconfig.Store, logger *slog.Logger) (*Server, error) {
+func NewServer(config *guestconfig.Store, logger *slog.Logger, workload WorkloadController) (*Server, error) {
 	if config == nil {
 		return nil, fmt.Errorf("guest init config store is required")
 	}
@@ -82,6 +83,7 @@ func NewServer(config *guestconfig.Store, logger *slog.Logger) (*Server, error) 
 		guestPublicKey:  publicKey,
 		guestPrivateKey: privateKey,
 		credentialRoot:  guest.ServiceCredentialRoot,
+		workload:        workload,
 	}, nil
 }
 
@@ -102,6 +104,10 @@ func (s *Server) Handler() http.Handler {
 	e.POST(guest.ProtocolPath(VolumesFreezeRoute), s.freezeVolumes)
 	e.POST(guest.ProtocolPath(VolumesThawRoute), s.thawVolumes)
 	e.POST(guest.ProtocolPath(VolumesFreezeRenewRoute), s.renewVolumeFreeze)
+	e.POST(guest.ProtocolPath(WorkloadStopRoute), s.stopWorkload)
+	e.POST(guest.ProtocolPath(WorkloadKillRoute), s.killWorkload)
+	e.POST(guest.ProtocolPath(WorkloadSaveRoute), s.saveWorkload)
+	e.GET(guest.ProtocolPath(WorkloadReadinessRoute), s.workloadReadiness)
 	return e
 }
 

@@ -36,6 +36,10 @@ const (
 	VolumesFreezeRoute      = "volumes/freeze"
 	VolumesThawRoute        = "volumes/thaw"
 	VolumesFreezeRenewRoute = "volumes/freeze/renew"
+	WorkloadStopRoute       = "workload/stop"
+	WorkloadKillRoute       = "workload/kill"
+	WorkloadSaveRoute       = "workload/save"
+	WorkloadReadinessRoute  = "workload/readiness"
 )
 
 const (
@@ -176,12 +180,14 @@ type ApplySecretsRequest struct {
 }
 
 type InitializeWorkloadRequest struct {
-	InstanceID   string            `json:"instanceId"`
-	GenerationID string            `json:"generationId"`
-	OSUser       string            `json:"osUser"`
-	Env          map[string]string `json:"env,omitempty"`
-	SecretEnv    map[string]string `json:"secretEnv,omitempty"`
-	Entrypoint   []string          `json:"entrypoint,omitempty"`
+	InstanceID   string              `json:"instanceId"`
+	GenerationID string              `json:"generationId"`
+	OSUser       string              `json:"osUser"`
+	Env          map[string]string   `json:"env,omitempty"`
+	SecretEnv    map[string]string   `json:"secretEnv,omitempty"`
+	Entrypoint   []string            `json:"entrypoint,omitempty"`
+	Workload     *guest.WorkloadSpec `json:"workload,omitempty"`
+	StopSignal   string              `json:"stopSignal,omitempty"`
 }
 
 func (r ApplySecretsRequest) Validate() error {
@@ -209,7 +215,10 @@ func (r InitializeWorkloadRequest) Validate() error {
 			return fmt.Errorf("workload entrypoint argument exceeds %d bytes", maxWorkloadArgumentBytes)
 		}
 	}
-	return nil
+	if err := r.Workload.Validate(); err != nil {
+		return fmt.Errorf("validate workload lifecycle: %w", err)
+	}
+	return guest.ValidateWorkloadStopSignal(r.StopSignal)
 }
 
 func validateEnvironment(values map[string]string, requireValues bool) error {

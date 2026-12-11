@@ -9,6 +9,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { Sandbox } from '../../sandbox/entities/sandbox.entity';
+import type { SandboxTerminationFields } from '../../sandbox/utils/state/sandbox-termination.util';
 import type { Snapshot } from '../../snapshot/entities/snapshot.entity';
 import type { VolumeDto } from '../../volume/dto/volume.dto';
 import {
@@ -23,7 +24,8 @@ import type { WebhookPublication } from '../types/webhook-payload.types';
 type SandboxWebhookFields = Pick<
 	Sandbox,
 	'id' | 'organizationId' | 'name' | 'state' | 'errorReason' | 'updatedAt'
->;
+> &
+	SandboxTerminationFields;
 
 type SnapshotWebhookFields = Pick<
 	Snapshot,
@@ -37,6 +39,21 @@ const ONCE_PER_RESOURCE_EVENTS: ReadonlySet<WebhookEventType> = new Set([
 	WebhookEventType.VOLUME_CREATED,
 	WebhookEventType.VOLUME_DELETED,
 ]);
+
+function terminationData(sandbox: SandboxTerminationFields) {
+	if (sandbox.terminationReason === null || sandbox.terminatedAt === null) {
+		return null;
+	}
+	return {
+		reason: sandbox.terminationReason,
+		exitCode: sandbox.terminationExitCode,
+		signal: sandbox.terminationSignal,
+		message: sandbox.terminationMessage,
+		at: sandbox.terminatedAt.toISOString(),
+		restarts: sandbox.workloadRestartCount,
+		restartLimitReached: sandbox.restartLimitReached,
+	};
+}
 
 function deduplicationKey(
 	type: WebhookEventType,
@@ -82,6 +99,7 @@ export function sandboxStateWebhooks(
 		state: sandbox.state,
 		previousState: previous.state,
 		errorReason: sandbox.errorReason,
+		termination: terminationData(sandbox),
 		updatedAt: sandbox.updatedAt.toISOString(),
 	};
 	const specific = SANDBOX_STATE_WEBHOOK_EVENT[sandbox.state];

@@ -10,6 +10,7 @@
 import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
+import { sandboxWorkloadSchema } from '@snapflow/schemas/sandbox/schemas/sandbox-workload.schema';
 import * as z from 'zod';
 import {
 	int32,
@@ -84,6 +85,10 @@ export const createSandboxSchema = contract(
 				description: 'Environment variables for the sandbox',
 				example: { NODE_ENV: 'production' },
 			}),
+		workload: sandboxWorkloadSchema.optional().meta({
+			description:
+				'How the sandbox stops, restarts, saves and checks the readiness of its workload: stop signal and grace, restart policy, lifecycle hooks and readiness probe',
+		}),
 		secretEnv: z.array(secretBindingSchema).optional().meta({
 			description:
 				'Platform-managed secret bindings exposed as environment variables to every sandbox process. Values are resolved only for transient machine delivery.',

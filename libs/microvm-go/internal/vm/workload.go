@@ -64,6 +64,8 @@ func workloadRequest(spec Spec, initialization *microvm.WorkloadInitialization) 
 		Env:          initialization.Env,
 		SecretEnv:    initialization.SecretEnv,
 		Entrypoint:   initialization.Entrypoint,
+		Workload:     initialization.Workload,
+		StopSignal:   initialization.StopSignal,
 	}, nil
 }
 

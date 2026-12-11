@@ -50,6 +50,7 @@ export class SandboxPlacementResolverService {
 				expectedPriceCardId: request.expectedPriceCardId,
 				wholeMachine: request.wholeMachine ?? false,
 				maxHourlyPriceMicroUsd,
+				minimumGpuMemoryGiB: request.minimumGpuMemoryGiB,
 			});
 		}
 		if (request?.wholeMachine) {
@@ -78,6 +79,7 @@ export class SandboxPlacementResolverService {
 				minimumTier: request?.minimumTier,
 				interruptible: request?.interruptible,
 				maxHourlyPriceMicroUsd,
+				minimumGpuMemoryGiB: request?.minimumGpuMemoryGiB,
 			},
 		};
 	}
@@ -135,6 +137,7 @@ export class SandboxPlacementResolverService {
 				maxHourlyPriceMicroUsd: pin.wholeMachine
 					? pin.maxHourlyPriceMicroUsd
 					: undefined,
+				minimumGpuMemoryGiB: pin.minimumGpuMemoryGiB,
 			},
 			expectedPriceCardId: pin.expectedPriceCardId,
 		};
@@ -165,6 +168,7 @@ interface PinOptions {
 	expectedPriceCardId: string | undefined;
 	wholeMachine: boolean;
 	maxHourlyPriceMicroUsd: MicroUsd | undefined;
+	minimumGpuMemoryGiB: number | undefined;
 }
 
 function wholeMachineShape(

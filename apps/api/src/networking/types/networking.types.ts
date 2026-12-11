@@ -17,6 +17,10 @@ import type {
 import type { edgeCapacitySnapshotSchema } from '../dto/edge-heartbeat.dto';
 import type { EdgeUsageCheckpointDto } from '../dto/edge-usage.dto';
 import type { exposurePolicySchema } from '../dto/exposure-policy.dto';
+import type {
+	NETWORK_PROTOCOL,
+	NetworkProtocol,
+} from '../enums/network-protocol.enum';
 
 export type EdgeTunnelAddress = z.output<typeof edgeTunnelAddressSchema>;
 
@@ -47,4 +51,14 @@ export interface ManagedCustomHostname {
 export type EdgeUsageCheckpointPayload = Pick<
 	EdgeUsageCheckpointDto,
 	'intervalStartedAt' | 'intervalEndedAt' | 'samples'
+>;
+
+export type PublicPortProtocol = Exclude<
+	NetworkProtocol,
+	typeof NETWORK_PROTOCOL.HTTP
+>;
+
+export type TcpOrUdpExposurePolicy = Extract<
+	ExposurePolicy,
+	{ protocol: PublicPortProtocol }
 >;

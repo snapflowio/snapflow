@@ -40,3 +40,6 @@ export const SNAPSHOT_DEACTIVATABLE_STATES: readonly SnapshotState[] =
 			state !== SnapshotState.CAPTURING &&
 			!SNAPSHOT_CREATING_STATES.includes(state)
 	);
+
+export const SNAPSHOT_ENTRYPOINT_DESCRIPTION =
+	'Command that replaces the image ENTRYPOINT and CMD. When unset, sandboxes run the image ENTRYPOINT followed by its CMD.';

@@ -32,7 +32,10 @@ import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
 import { auditActorHref } from '#lib/features/audit/lib/audit-list.ts';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 import { apiKeyStatus } from '#lib/features/organizations/lib/api-key-display.ts';
-import { API_KEY_SCOPE_OPTIONS } from '#lib/features/organizations/lib/api-key-permissions.ts';
+import {
+	API_KEY_SCOPE_OPTIONS,
+	isSystemAdminScope,
+} from '#lib/features/organizations/lib/api-key-permissions.ts';
 import {
 	apiKeysSearchSchema,
 	matchesApiKey,
@@ -76,8 +79,10 @@ export class ApiKeysPage {
 		this.#permission.can({ audit_logs: ['read'] })
 	);
 	readonly scopeOptions = $derived(
-		API_KEY_SCOPE_OPTIONS.filter((option) =>
-			this.#permission.can(option.permission)
+		API_KEY_SCOPE_OPTIONS.filter(
+			(option) =>
+				this.#permission.can(option.permission) &&
+				(this.#auth.isAdmin || !isSystemAdminScope(option))
 		)
 	);
 	readonly createDisabledReason = $derived.by(() => {

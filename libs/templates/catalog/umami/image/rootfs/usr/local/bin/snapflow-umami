@@ -1,0 +1,97 @@
+#!/bin/sh
+# Copyright (c) 2026 Snapflow. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+set -eu
+
+socket_directory=/run/postgresql
+volume_directory=$(dirname "$PGDATA")
+admin_password_marker=$volume_directory/.snapflow-admin-password-set
+database=umami
+database_owner=umami
+superuser=postgres
+app_user=nextjs
+app_group=nodejs
+app_directory=/app
+default_admin=admin
+password_hash_rounds=10
+
+as_postgres() {
+	setpriv --reuid="$superuser" --regid="$superuser" --init-groups -- "$@"
+}
+
+as_app() {
+	setpriv --reuid="$app_user" --regid="$app_group" --init-groups -- "$@"
+}
+
+superuser_psql() {
+	as_postgres psql --no-psqlrc --quiet --set=ON_ERROR_STOP=1 \
+		--host="$socket_directory" --username="$superuser" "$@"
+}
+
+count_rows() {
+	superuser_psql --dbname=postgres --tuples-only --no-align --command="$1"
+}
+
+stop_database() {
+	as_postgres pg_ctl stop --pgdata="$PGDATA" --mode=fast --wait
+}
+
+mkdir -p "$PGDATA" "$socket_directory"
+chown "$superuser:$superuser" "$PGDATA" "$socket_directory"
+chmod 0700 "$PGDATA"
+
+if [ ! -s "$PGDATA/PG_VERSION" ]; then
+	as_postgres initdb --pgdata="$PGDATA" --username="$superuser" \
+		--auth-local=trust --auth-host=reject --encoding=UTF8
+fi
+
+as_postgres pg_ctl start --pgdata="$PGDATA" --wait \
+	--options="-c listen_addresses='' -c unix_socket_directories=$socket_directory"
+trap stop_database EXIT
+
+if [ "$(count_rows "SELECT count(*) FROM pg_roles WHERE rolname = '$database_owner'")" = 0 ]; then
+	as_postgres createuser --host="$socket_directory" --username="$superuser" "$database_owner"
+fi
+if [ "$(count_rows "SELECT count(*) FROM pg_database WHERE datname = '$database'")" = 0 ]; then
+	as_postgres createdb --host="$socket_directory" --username="$superuser" \
+		--owner="$database_owner" "$database"
+fi
+
+cd "$app_directory"
+as_app env PATH="$app_directory/node_modules/.bin:$PATH" node scripts/check-db.js
+
+if [ ! -f "$admin_password_marker" ]; then
+	superuser_psql --dbname="$database" <<SQL
+\getenv admin_password UMAMI_ADMIN_PASSWORD
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+UPDATE "user" SET password = crypt(:'admin_password', gen_salt('bf', $password_hash_rounds)) WHERE username = '$default_admin';
+SQL
+	touch "$admin_password_marker"
+fi
+
+as_app env SKIP_DB_CHECK=1 sh scripts/start-docker.sh &
+app_pid=$!
+
+forward_stop() {
+	kill -TERM "$app_pid" 2>/dev/null || true
+}
+trap forward_stop TERM INT
+
+status=0
+wait "$app_pid" || status=$?
+while kill -0 "$app_pid" 2>/dev/null; do
+	wait "$app_pid" || status=$?
+done
+exit "$status"

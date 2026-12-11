@@ -42,7 +42,7 @@ func runtimeStates() map[microvm.State]apiclient.SandboxRuntimeState {
 	}
 }
 
-func observedStatus(view sandboxView, observedAt time.Time) (*apiclient.SandboxObservedStatus, bool) {
+func observedStatus(view sandboxView, observedAt time.Time, limits terminationLimits) (*apiclient.SandboxObservedStatus, bool) {
 	sandboxID, err := uuid.Parse(view.sandboxID)
 	if err != nil {
 		return nil, false
@@ -72,27 +72,28 @@ func observedStatus(view sandboxView, observedAt time.Time) (*apiclient.SandboxO
 		status.Recoverable = failedOnGuestStorage(view.record)
 	}
 	if view.runtime != nil {
-		status.ForkDiskGib = int(max(view.runtime.Info.ForkDiskGiB, 0))
-	}
-	if state == apiclient.SandboxRuntimeStateStopped && view.runtime != nil {
-		reportStop(status, view.runtime.Info)
+		reportWorkload(status, view.runtime.Info, limits)
 	}
 	return status, true
+}
+
+func reportWorkload(status *apiclient.SandboxObservedStatus, info microvm.Info, limits terminationLimits) {
+	status.ForkDiskGib = int(max(info.ForkDiskGiB, 0))
+	switch status.State {
+	case apiclient.SandboxRuntimeStateStarted:
+		status.WorkloadReadyAt = info.WorkloadReadyAt
+	case apiclient.SandboxRuntimeStateStopped:
+		if info.Termination != nil {
+			status.Termination = limits.toAPI(*info.Termination)
+			status.Restarting = info.RestartPolicy.Pending(info.RestartStatus, info.Termination)
+		}
+	default:
+	}
 }
 
 func failedOnGuestStorage(record *state.SandboxConvergence) bool {
 	return record != nil && record.FailureReason != "" && record.Result != nil &&
 		record.Result.ErrorCode == apiclient.JobErrorCodeGuestStorageExhausted
-}
-
-func reportStop(status *apiclient.SandboxObservedStatus, info microvm.Info) {
-	stopReason := strings.TrimSpace(info.ExitMessage)
-	if stopReason == "" {
-		return
-	}
-	stopReason = workload.BoundedReason(stopReason, workload.MaximumReasonLength)
-	status.StopReason = &stopReason
-	status.Restarting = info.RestartPolicy.Pending(info.RestartStatus, info.ExitCode)
 }
 
 func observedState(view sandboxView) (apiclient.SandboxRuntimeState, string, bool) {
@@ -123,7 +124,10 @@ func hostedState(runtime *microvm.Observation) (apiclient.SandboxRuntimeState, s
 	if state != apiclient.SandboxRuntimeStateError {
 		return state, "", true
 	}
-	reason := strings.TrimSpace(runtime.Info.ExitMessage)
+	reason := ""
+	if runtime.Info.Termination != nil {
+		reason = strings.TrimSpace(runtime.Info.Termination.Message)
+	}
 	if reason == "" {
 		reason = runtimeErrorReason
 	}

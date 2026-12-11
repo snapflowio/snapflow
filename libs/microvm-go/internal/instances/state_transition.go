@@ -40,8 +40,8 @@ func (m *Manager) commitStarted(ctx context.Context, metadata *instancestore.Rec
 	metadata.VMMVersion = m.launcher.VMMVersion()
 	metadata.StartedAt = &now
 	metadata.StoppedAt = nil
-	metadata.ExitCode = nil
-	metadata.ExitMessage = ""
+	metadata.Termination = nil
+	metadata.WorkloadReadyAt = nil
 	if err := m.PersistState(metadata, microvm.StateStarted); err != nil {
 		terminateErr := m.launcher.Terminate(context.WithoutCancel(ctx), process)
 		removeErr := fileio.Remove(m.paths.InstancePID(metadata.ID), "VMM pid")

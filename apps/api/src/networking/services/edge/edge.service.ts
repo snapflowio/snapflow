@@ -19,6 +19,7 @@ import {
 import type { CursorPage } from '../../../common/dto/cursor-page.dto';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
+import { errorMessage } from '../../../common/utils/error/error.util';
 import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
@@ -36,8 +37,14 @@ import { EdgeSession } from '../../entities/edge-session.entity';
 import { EDGE_STATUS } from '../../enums/edge-status.enum';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
 import { hashEdgeSecret } from '../../utils/edge/edge-identity.util';
+import {
+	edgePortInventoryIncomplete,
+	missingReservedPorts,
+} from '../../utils/edge/edge-port-inventory.util';
 import { lockEdges } from '../../utils/network-lock.util';
 import { EDGE_NOT_FOUND } from '../../utils/networking-error.util';
+import { assertDistinctPortRanges } from '../../utils/port-range.util';
+import { PublicPortReservationService } from '../exposure/public-port-reservation.service';
 
 interface DevelopmentEdgeEnrollment extends CreateEdgeDto {
 	id: string;
@@ -46,10 +53,13 @@ interface DevelopmentEdgeEnrollment extends CreateEdgeDto {
 
 @Injectable()
 export class EdgeService {
-	constructor(private readonly entityManager: EntityManager) {}
+	constructor(
+		private readonly entityManager: EntityManager,
+		private readonly reservations: PublicPortReservationService
+	) {}
 
 	async create(input: CreateEdgeDto): Promise<CreateEdgeResponseDto> {
-		this.validatePortInventory(input.portInventory);
+		this.validatePortInventory(input);
 		const now = await databaseNow(this.entityManager);
 		const enrollment = this.createEnrollmentSecret(now);
 		const edge = this.entityManager.create(Edge, {
@@ -106,8 +116,13 @@ export class EdgeService {
 	async ensureDevelopmentEnrollment(
 		input: DevelopmentEdgeEnrollment
 	): Promise<boolean> {
+		this.validatePortInventory(input);
 		const existing = await this.entityManager.findOne(Edge, { id: input.id });
-		if (existing?.enrollmentCompletedAt) return false;
+		if (existing) existing.portInventory = input.portInventory;
+		if (existing?.enrollmentCompletedAt) {
+			await this.entityManager.flush();
+			return false;
+		}
 
 		const now = await databaseNow(this.entityManager);
 		const enrollmentSecretHash = hashEdgeSecret(input.enrollmentSecret);
@@ -123,7 +138,6 @@ export class EdgeService {
 			return true;
 		}
 
-		this.validatePortInventory(input.portInventory);
 		const edge = this.entityManager.create(Edge, {
 			id: input.id,
 			name: input.name.trim(),
@@ -256,30 +270,27 @@ export class EdgeService {
 	}
 
 	private validatePortInventory(
-		inventory: CreateEdgeDto['portInventory']
+		input: Pick<CreateEdgeDto, 'portInventory' | 'supportedProtocols'>
 	): void {
-		for (const ranges of [inventory.tcp, inventory.udp]) {
-			const ordered = [...ranges].sort((left, right) => left.from - right.from);
-			for (let index = 0; index < ordered.length; index += 1) {
-				const current = ordered[index];
-				const previous = ordered[index - 1];
-				if (current.from > current.to) {
-					throw new BadRequestException(
-						apiError(
-							NetworkingErrorCode.EDGE_PORT_RANGE_INVALID,
-							'The port range starts after it ends. Swap the start and end ports.'
-						)
-					);
-				}
-				if (previous && current.from <= previous.to) {
-					throw new BadRequestException(
-						apiError(
-							NetworkingErrorCode.EDGE_PORT_RANGE_INVALID,
-							'The port ranges overlap. Make every port range distinct.'
-						)
-					);
-				}
+		for (const ranges of [input.portInventory.tcp, input.portInventory.udp]) {
+			try {
+				assertDistinctPortRanges(ranges);
+			} catch (error: unknown) {
+				throw new BadRequestException(
+					apiError(
+						NetworkingErrorCode.EDGE_PORT_RANGE_INVALID,
+						`${errorMessage(error)}. Make every port range start before it ends and distinct from the others.`
+					),
+					{ cause: error }
+				);
 			}
+		}
+		const missing = missingReservedPorts(
+			input,
+			this.reservations.reservedRanges
+		);
+		if (missing.length > 0) {
+			throw new BadRequestException(edgePortInventoryIncomplete(missing));
 		}
 	}
 }

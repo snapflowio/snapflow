@@ -42,6 +42,7 @@ func toAPICapabilities(value sandboxruntime.Capabilities) (apiclient.MachineRunt
 		PreparedTemplateKeys:    cloneRequiredSlice(value.PreparedTemplateKeys),
 		PlatformArtifacts:       platformArtifacts,
 		Features:                features,
+		WorkloadFeatures:        new(cloneRequiredSlice(value.WorkloadFeatures)),
 		BuilderImage:            value.BuilderImage,
 		GuestReleaseDigest:      optional(value.GuestReleaseDigest),
 		CloudHypervisorVersion:  optional(value.CloudHypervisorVersion),

@@ -28,15 +28,16 @@ const (
 )
 
 type statusReporter struct {
-	log      *slog.Logger
-	client   *control.Client
-	runtime  Inventory
-	records  *records
-	activity *activity
-	local    *LocalRuntimes
-	document func() *apiclient.MachineSandboxDesiredState
-	trigger  chan struct{}
-	limit    int
+	log         *slog.Logger
+	client      *control.Client
+	runtime     Inventory
+	records     *records
+	activity    *activity
+	local       *LocalRuntimes
+	document    func() *apiclient.MachineSandboxDesiredState
+	trigger     chan struct{}
+	limit       int
+	termination terminationLimits
 }
 
 func (reporter *statusReporter) request() {
@@ -121,7 +122,7 @@ func (reporter *statusReporter) collect(
 		if record, found := records[view.sandboxID]; found {
 			view.record = &record
 		}
-		if status, reportable := observedStatus(view, observedAt); reportable {
+		if status, reportable := observedStatus(view, observedAt, reporter.termination); reportable {
 			statuses = append(statuses, *status)
 		}
 	}

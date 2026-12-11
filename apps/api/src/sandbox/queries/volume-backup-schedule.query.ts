@@ -25,7 +25,7 @@ const DUE_VOLUME_BACKUPS_SQL = `SELECT volume.id AS "volumeId", sandbox.id AS "s
 	FROM volume
 	JOIN sandbox ON sandbox.id = volume."activeAttachmentId"::text
 	JOIN machine ON machine.id = sandbox."machineId"
-	WHERE volume.state = ?
+	WHERE volume.state = ? AND volume."backupEnabled"
 	  AND (volume."lastBackupAt" IS NULL OR volume."lastBackupAt" < ?)
 	  AND sandbox.state = ? AND sandbox."desiredState" = ?
 	  AND sandbox."backupState" <> ALL(ARRAY[?]::sandbox_backupstate_enum[])

@@ -16,6 +16,8 @@ export const Path = {
 	SIGNUP_PASSKEY: 'signup/passkey',
 	DASHBOARD: '',
 	SANDBOXES: 'sandboxes',
+	TEMPLATES: 'templates',
+	DEPLOYMENTS: 'deployments',
 	LISTINGS: 'listings',
 	SNAPSHOTS: 'snapshots',
 	MACHINES: 'machines',

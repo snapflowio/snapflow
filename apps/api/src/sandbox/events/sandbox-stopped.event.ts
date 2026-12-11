@@ -7,14 +7,21 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { SandboxTermination } from '@snapflow/schemas/sandbox/schemas/sandbox-termination.schema';
+import { GRACEFUL_STOP } from '../constants/sandbox-stop.constants';
+import type { SandboxStopRequest } from '../dto/stop-sandbox-query.dto';
 import type { Sandbox } from '../entities/sandbox.entity';
+import { sandboxTermination } from '../utils/state/sandbox-termination.util';
 import { SandboxEvent } from './sandbox.event';
 
 export class SandboxStoppedEvent extends SandboxEvent {
+	readonly termination: SandboxTermination | undefined;
+
 	constructor(
 		sandbox: Sandbox,
-		readonly force?: boolean
+		readonly stop: SandboxStopRequest = GRACEFUL_STOP
 	) {
 		super(sandbox);
+		this.termination = sandboxTermination(sandbox);
 	}
 }
