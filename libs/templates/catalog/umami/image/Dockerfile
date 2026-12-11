@@ -14,9 +14,22 @@
 
 FROM ghcr.io/umami-software/umami:3.5.1@sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0
 
+ADD --checksum=sha256:94d00b7672f53dcb7482c3eea269ae0ce704ff138d07e9103a26433b2bb3d986 \
+	https://registry.npmjs.org/effect/-/effect-3.22.1.tgz \
+	/tmp/effect.tgz
+
 USER root
 
-RUN apk add --no-cache postgresql18 postgresql18-contrib setpriv
+RUN apk upgrade --no-cache \
+	&& apk add --no-cache postgresql18 postgresql18-contrib setpriv \
+	&& rm -rf /usr/local/lib/node_modules/pnpm /usr/local/bin/pn /usr/local/bin/pnpm \
+		/usr/local/bin/pnpx /usr/local/bin/pnx \
+	&& effect_directory=/app/node_modules/.pnpm/effect@3.20.0/node_modules/effect \
+	&& test -f "$effect_directory/package.json" \
+	&& rm -rf "$effect_directory" \
+	&& install -d "$effect_directory" \
+	&& tar -xzof /tmp/effect.tgz -C "$effect_directory" --strip-components=1 \
+	&& rm /tmp/effect.tgz
 
 COPY --chmod=0755 rootfs/usr/local/bin/ /usr/local/bin/
 
