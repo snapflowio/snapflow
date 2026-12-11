@@ -27,6 +27,7 @@ interface MountedVolume {
 
 <script lang="ts">
 import DatabaseBackup from '@lucide/svelte/icons/database-backup';
+import HardDrive from '@lucide/svelte/icons/hard-drive';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { sandboxBackupMutationOptions } from '#lib/api/sandboxes/sandboxes.ts';
@@ -35,9 +36,11 @@ import {
 	updateVolumeMutationOptions,
 } from '#lib/api/volumes.ts';
 import DetailSection from '#lib/components/detail/detail-section.svelte';
+import EmptyState from '#lib/components/empty-state.svelte';
 import FeedbackState from '#lib/components/feedback-state.svelte';
 import PageColumn from '#lib/components/page/page-column.svelte';
 import ResourceStateBadge from '#lib/components/resource/resource-state-badge.svelte';
+import SettingsResourceRow from '#lib/components/settings/settings-resource-row.svelte';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import SettingsSection from '#lib/components/settings/settings-section.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -85,7 +88,7 @@ const mounted = $derived.by((): MountedVolume[] => {
 <PageColumn width="settings">
 	<DetailSection title="Volumes" action={backUpNow} separated={false}>
 		{#if volumes.isPending}
-			<Skeleton class="h-16 rounded-2xl" repeat={2} label="Loading volumes" />
+			<Skeleton class="h-48 rounded-2xl" repeat={2} label="Loading volumes" />
 		{:else if volumes.isError}
 			<FeedbackState
 				tone="error"
@@ -94,14 +97,24 @@ const mounted = $derived.by((): MountedVolume[] => {
 				onRetry={() => void volumes.refetch()}
 			/>
 		{:else if mounted.length === 0}
-			<FeedbackState message="This app keeps no data on volumes." />
+			<EmptyState
+				icon={HardDrive}
+				title="No volumes"
+				description="This app keeps no data on volumes."
+			/>
 		{:else}
-			<div class="flex flex-col gap-8">
+			<div class="flex flex-col gap-6">
 				{#each mounted as { volume, mountPath } (volume.id)}
-					<SettingsSection title={volume.name} description={mountPath}>
-						{#snippet accessory()}
-							<ResourceStateBadge state={volume.backupState} />
-						{/snippet}
+					<SettingsSection>
+						<SettingsResourceRow
+							title={volume.name}
+							meta={mountPath}
+							icon={HardDrive}
+						>
+							{#snippet badge()}
+								<ResourceStateBadge state={volume.backupState} />
+							{/snippet}
+						</SettingsResourceRow>
 						<SettingsRow label="Size">
 							{#snippet control()}
 								<span class="text-(--text-primary) text-sm tabular-nums">

@@ -15,8 +15,8 @@ const UNREACHABLE = 'Not reachable';
 
 <script lang="ts">
 import { TemplateDeploymentPhase } from '@snapflow/api-client';
-import DetailCell from '#lib/components/detail/detail-cell.svelte';
-import DetailGrid from '#lib/components/detail/detail-grid.svelte';
+import DetailColumn from '#lib/components/detail/detail-column.svelte';
+import DetailItem from '#lib/components/detail/detail-item.svelte';
 import DetailSection from '#lib/components/detail/detail-section.svelte';
 import PageColumn from '#lib/components/page/page-column.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -90,51 +90,57 @@ const reachability = $derived.by(() => {
 		hasCredentials={template ? hasTemplateCredentials(template) : false}
 	/>
 
-	<DetailSection title="Details">
-		<DetailGrid label="Deployment details">
-			<DetailCell label="Template">
-				{#if template}
-					<a
-						href={resolve('/(app)/(dashboard)/templates/[templateId]', {
-							templateId: template.id,
-						})}
-						class="inline-flex min-w-0 items-center gap-2 rounded-sm outline-none hover-hover:underline focus-visible:focus-ring"
-					>
-						<TemplateIcon {template} size="sm" />
-						<span class="truncate">{template.presentation.name}</span>
-					</a>
-				{:else}
-					<span>{deployment.templateId}</span>
-				{/if}
-			</DetailCell>
-			<DetailCell label="Version" mono value={deployment.versionKey} />
-			<DetailCell label="Address">
+	<DetailSection title="Details" separated={false}>
+		<div class="grid grid-cols-1 items-start gap-x-12 gap-y-8 md:grid-cols-2">
+			<DetailColumn title="Deployment">
+				<DetailItem label="Template">
+					{#if template}
+						<a
+							href={resolve('/(app)/(dashboard)/templates/[templateId]', {
+								templateId: template.id,
+							})}
+							class="inline-flex min-w-0 items-center gap-2 rounded-sm outline-none hover-hover:underline focus-visible:focus-ring"
+						>
+							<TemplateIcon {template} size="sm" />
+							<span class="truncate">{template.presentation.name}</span>
+						</a>
+					{:else}
+						<span class="truncate">{deployment.templateId}</span>
+					{/if}
+				</DetailItem>
+				<DetailItem label="Version" mono value={deployment.versionKey} />
+				<DetailItem label="Phase since">
+					<Timestamp value={deployment.phaseChangedAt} />
+				</DetailItem>
+				<DetailItem label="Created">
+					<Timestamp value={deployment.createdAt} />
+				</DetailItem>
+			</DetailColumn>
+			<DetailColumn title="Network">
 				{#if deployment.address}
-					<CopyableText value={deployment.address} label="Copy address" />
+					<DetailItem label="Address">
+						<CopyableText value={deployment.address} label="Copy address" />
+					</DetailItem>
+				{:else}
+					<DetailItem label="Address" />
 				{/if}
-			</DetailCell>
-			<DetailCell label="Reachable from the internet" value={reachability} />
-			<DetailCell label="Phase since">
-				<Timestamp value={deployment.phaseChangedAt} />
-			</DetailCell>
-			<DetailCell label="Created">
-				<Timestamp value={deployment.createdAt} />
-			</DetailCell>
-			<DetailCell label="Sandbox">
-				<a
-					href={resolve('/(app)/(dashboard)/sandboxes/[sandboxId]', {
-						sandboxId: deployment.sandboxId,
-					})}
-					class="truncate font-mono text-xs leading-5 outline-none hover-hover:underline focus-visible:focus-ring"
-				>
-					{deployment.sandboxId}
-				</a>
-			</DetailCell>
-		</DetailGrid>
+				<DetailItem label="Reachable from the internet" value={reachability} />
+				<DetailItem label="Sandbox">
+					<a
+						href={resolve('/(app)/(dashboard)/sandboxes/[sandboxId]', {
+							sandboxId: deployment.sandboxId,
+						})}
+						class="truncate font-mono text-xs leading-5 outline-none hover-hover:underline focus-visible:focus-ring"
+					>
+						{deployment.sandboxId}
+					</a>
+				</DetailItem>
+			</DetailColumn>
+		</div>
 	</DetailSection>
 
 	{#if template && template.presentation.instructions.length > 0}
-		<DetailSection title="Getting started">
+		<DetailSection title="Getting started" separated={false}>
 			<TemplateInstructions instructions={template.presentation.instructions} />
 		</DetailSection>
 	{/if}

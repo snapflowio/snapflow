@@ -12,13 +12,21 @@ import type { Snippet } from 'svelte';
 
 interface TemplateFormCardProps {
 	children: Snippet;
+	footer?: Snippet;
 }
 
-let { children }: TemplateFormCardProps = $props();
+let { children, footer }: TemplateFormCardProps = $props();
 </script>
 
 <div
-	class="flex min-w-0 flex-col gap-6 rounded-2xl border border-border bg-surface-1 p-6"
+	class="flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-3xl border border-border md:rounded-4xl"
 >
 	{@render children()}
+	{#if footer}
+		<div
+			class="flex flex-wrap items-center justify-end gap-2 bg-surface-1 px-6 py-4 md:px-12"
+		>
+			{@render footer()}
+		</div>
+	{/if}
 </div>

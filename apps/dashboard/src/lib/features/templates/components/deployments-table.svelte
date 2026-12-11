@@ -69,17 +69,17 @@ const columns: ResourceColumnDefs<DeploymentRow> = [
 		meta: { grow: NAME_COLUMN_GROW },
 		cell: ({ row }) => renderSnippet(nameCell, row.original),
 	}),
-	column.accessor((row) => templateName(row), {
-		id: 'template',
-		header: 'Template',
-		meta: { width: COLUMN_WIDTH.template, visibleFrom: 'md' },
-		cell: ({ row }) => renderSnippet(templateCell, row.original),
-	}),
 	column.accessor((row) => row.deployment.phase, {
 		id: 'phase',
 		header: 'Phase',
 		meta: { width: COLUMN_WIDTH.phase },
 		cell: ({ row }) => renderSnippet(phaseCell, row.original),
+	}),
+	column.accessor((row) => templateName(row), {
+		id: 'template',
+		header: 'Template',
+		meta: { width: COLUMN_WIDTH.template, visibleFrom: 'md' },
+		cell: ({ row }) => renderSnippet(templateCell, row.original),
 	}),
 	column.accessor((row) => row.deployment.address, {
 		id: 'address',
@@ -97,12 +97,17 @@ const columns: ResourceColumnDefs<DeploymentRow> = [
 </script>
 
 {#snippet nameCell(row: DeploymentRow)}
-	<span class="flex min-w-0 items-center gap-3">
+	<span class="flex min-w-0 items-center gap-x-3">
 		{#if row.template}
-			<TemplateIcon template={row.template} size="sm" />
+			<TemplateIcon template={row.template} size="md" />
 		{/if}
-		<span class="min-w-0 truncate text-(--text-primary)">
-			{row.deployment.name}
+		<span class="flex min-w-0 flex-col">
+			<span class="truncate text-(--text-primary) text-sm">
+				{row.deployment.name}
+			</span>
+			<span class="truncate text-(--text-muted) text-xs md:hidden">
+				{templateName(row)}
+			</span>
 		</span>
 	</span>
 {/snippet}
@@ -117,6 +122,7 @@ const columns: ResourceColumnDefs<DeploymentRow> = [
 
 <ResourceDataTable
 	caption="Deployments"
+	variant="framed"
 	{columns}
 	data={rows}
 	getRowId={(row) => row.deployment.id}

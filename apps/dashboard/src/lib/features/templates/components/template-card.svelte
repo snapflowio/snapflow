@@ -11,9 +11,10 @@
 import type { Template } from '@snapflow/api-client';
 
 const CARD_CLASS =
-	'flex min-w-0 flex-col gap-y-4 rounded-2xl border border-border bg-surface-1 p-5';
+	'group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface-1';
 const LINK_CARD_CLASS =
-	'outline-none transition-colors duration-(--motion-quick) hover-hover:bg-surface-3 focus-visible:focus-ring';
+	'outline-none transition-colors duration-(--motion-quick) hover-hover:border-border-strong hover-hover:bg-surface-3 focus-visible:focus-ring';
+const DEPLOY_LABEL = 'Deploy';
 
 interface TemplateCardProps {
 	template: Template;
@@ -22,6 +23,7 @@ interface TemplateCardProps {
 </script>
 
 <script lang="ts">
+import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import Badge from '#lib/components/ui/badge.svelte';
 import TemplateFinePrint from '#lib/features/templates/components/template-fine-print.svelte';
 import TemplateIcon from '#lib/features/templates/components/template-icon.svelte';
@@ -39,12 +41,16 @@ const summary = $derived(templateResourceSummary(template.resources));
 </script>
 
 {#snippet body()}
-	<div class="flex min-w-0 items-start gap-x-4">
-		<TemplateIcon {template} class={unavailable ? 'opacity-60' : undefined} />
+	<div class="flex min-w-0 flex-1 flex-col gap-y-6 p-6">
+		<TemplateIcon
+			{template}
+			size="lg"
+			class={unavailable ? 'opacity-60' : undefined}
+		/>
 		<div class="flex min-w-0 flex-col gap-y-1">
 			<h3
 				class={cn(
-					'truncate text-sm',
+					'truncate text-base',
 					unavailable ? 'text-(--text-muted)' : 'text-(--text-primary)'
 				)}
 			>
@@ -54,12 +60,17 @@ const summary = $derived(templateResourceSummary(template.resources));
 				{template.presentation.tagline}
 			</p>
 		</div>
+		{#if template.presentation.legalNotice}
+			<TemplateFinePrint
+				text={template.presentation.legalNotice}
+				class="mt-auto"
+			/>
+		{/if}
 	</div>
-	{#if template.presentation.legalNotice}
-		<TemplateFinePrint text={template.presentation.legalNotice} />
-	{/if}
-	<div class="mt-auto flex min-w-0 items-center justify-between gap-x-3">
-		<span class="truncate text-(--text-subtle) text-xs tabular-nums">
+	<div
+		class="flex min-h-14 min-w-0 items-center justify-between gap-x-3 border-border border-t px-6 py-3"
+	>
+		<span class="truncate text-(--text-muted) text-sm tabular-nums">
 			{summary}
 		</span>
 		{#if unavailable}
@@ -70,6 +81,15 @@ const summary = $derived(templateResourceSummary(template.resources));
 			>
 				{unavailable}
 			</Badge>
+		{:else}
+			<span
+				class="inline-flex shrink-0 items-center gap-x-1 text-(--text-subtle) text-sm transition-colors duration-(--motion-quick) group-hover:text-(--text-primary)"
+			>
+				{DEPLOY_LABEL}
+				<ArrowRight
+					class="size-3.5 transition-transform duration-(--motion-quick) group-hover:translate-x-0.5 motion-reduce:transition-none"
+				/>
+			</span>
 		{/if}
 	</div>
 {/snippet}

@@ -42,6 +42,7 @@ import LabeledCheckbox from '#lib/components/ui/checkbox/labeled-checkbox.svelte
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipModalConfirm from '#lib/components/ui/chip-modal/chip-modal-confirm.svelte';
 import TemplateFormCard from '#lib/features/templates/components/template-form-card.svelte';
+import TemplateFormSection from '#lib/features/templates/components/template-form-section.svelte';
 import TemplateInputControl from '#lib/features/templates/components/template-input-control.svelte';
 import {
 	canChangeDeployment,
@@ -72,12 +73,12 @@ const upgrade = $derived(deploymentUpgradeLabel(deployment));
 	<form.AppForm>
 		<form
 			id={SETTINGS_FORM_ID}
-			class="flex w-full flex-col gap-8"
+			class="flex w-full flex-col"
 			novalidate
 			onsubmit={formSubmitHandler(form)}
 		>
-			<SettingsSection title="General" description={CHANGE_NOTE}>
-				<TemplateFormCard>
+			<TemplateFormCard>
+				<TemplateFormSection title="General" description={CHANGE_NOTE}>
 					<form.AppField name="name">
 						{#snippet children(field)}
 							<field.TextField
@@ -99,21 +100,19 @@ const upgrade = $derived(deploymentUpgradeLabel(deployment));
 							{/snippet}
 						</form.AppField>
 					{/each}
-					<div class="flex justify-end gap-2">
-						{#if settings.dirty}
-							<Chip variant="secondary" onclick={settings.discard}
-								>Discard</Chip
-							>
-						{/if}
-						<form.SubmitButton
-							form={SETTINGS_FORM_ID}
-							disabled={!canWrite || !settings.dirty}
-						>
-							Save
-						</form.SubmitButton>
-					</div>
-				</TemplateFormCard>
-			</SettingsSection>
+				</TemplateFormSection>
+				{#snippet footer()}
+					{#if settings.dirty}
+						<Chip variant="secondary" onclick={settings.discard}>Discard</Chip>
+					{/if}
+					<form.SubmitButton
+						form={SETTINGS_FORM_ID}
+						disabled={!canWrite || !settings.dirty}
+					>
+						Save
+					</form.SubmitButton>
+				{/snippet}
+			</TemplateFormCard>
 		</form>
 	</form.AppForm>
 

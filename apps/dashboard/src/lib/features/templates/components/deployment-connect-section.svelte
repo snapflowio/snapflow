@@ -60,6 +60,7 @@ const credentials = createQuery(() =>
 <DetailSection
 	title="Connect"
 	action={hasCredentials ? revealAction : undefined}
+	separated={false}
 >
 	{#if deployment.outputs.length === 0 && !revealed}
 		<Notice

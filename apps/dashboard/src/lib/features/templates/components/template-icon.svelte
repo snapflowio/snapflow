@@ -11,18 +11,20 @@
 import type { Template } from '@snapflow/api-client';
 import type { ClassValue } from 'svelte/elements';
 
-export type TemplateIconSize = 'sm' | 'md' | 'lg';
+export type TemplateIconSize = 'sm' | 'md' | 'lg' | 'xl';
 
 const SIZE_CLASS: Record<TemplateIconSize, string> = {
 	sm: 'size-5',
-	md: 'size-10',
-	lg: 'size-12',
+	md: 'size-8',
+	lg: 'size-10',
+	xl: 'size-12',
 };
 
 const IMAGE_PIXELS: Record<TemplateIconSize, number> = {
 	sm: 20,
-	md: 40,
-	lg: 48,
+	md: 32,
+	lg: 40,
+	xl: 48,
 };
 
 interface TemplateIconProps {

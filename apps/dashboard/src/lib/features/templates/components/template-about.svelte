@@ -21,8 +21,11 @@ interface TemplateAboutProps {
 
 <script lang="ts">
 import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-import ContextCard from '#lib/components/detail/context-card.svelte';
+import DetailItem from '#lib/components/detail/detail-item.svelte';
 import TemplateInstructions from '#lib/features/templates/components/template-instructions.svelte';
+import TemplatePanelSection from '#lib/features/templates/components/template-panel-section.svelte';
+import { TEMPLATE_CATEGORY_LABEL } from '#lib/features/templates/lib/template-catalog.ts';
+import { templateResourceSummary } from '#lib/features/templates/lib/template-resources.ts';
 
 let { template, licences }: TemplateAboutProps = $props();
 
@@ -35,35 +38,45 @@ const links = $derived([
 ]);
 </script>
 
-<ContextCard title="About">
-	<p class="text-pretty text-(--text-muted) text-sm">
+<TemplatePanelSection title="About">
+	<p class="text-pretty text-(--text-muted) text-sm leading-relaxed">
 		{template.presentation.description}
 	</p>
-	{#if template.presentation.instructions.length > 0}
-		<div class="flex flex-col gap-2">
-			<h3 class="text-(--text-primary) text-sm">Getting started</h3>
-			<TemplateInstructions instructions={template.presentation.instructions} />
-		</div>
-	{/if}
-	{#if links.length > 0}
-		<div class="flex flex-col gap-2">
-			<h3 class="text-(--text-primary) text-sm">Links</h3>
-			<ul class="flex flex-col gap-1.5">
-				{#each links as link (link.url)}
-					<li>
-						<a
-							href={link.url}
-							target="_blank"
-							rel="noopener noreferrer"
-							class={LINK_CLASS}
-						>
-							{link.label}
-							<ArrowUpRight class="size-3.5 shrink-0" />
-						</a>
-					</li>
-				{/each}
-			</ul>
-		</div>
-	{/if}
-	<p class="text-(--text-subtle) text-xs">Version {template.appVersion}</p>
-</ContextCard>
+	<dl class="flex flex-col">
+		<DetailItem
+			label="Category"
+			value={TEMPLATE_CATEGORY_LABEL[template.presentation.category]}
+		/>
+		<DetailItem
+			label="Recommended"
+			value={templateResourceSummary(template.resources)}
+		/>
+		<DetailItem label="Version" mono value={template.appVersion} />
+	</dl>
+</TemplatePanelSection>
+
+{#if template.presentation.instructions.length > 0}
+	<TemplatePanelSection title="Getting started">
+		<TemplateInstructions instructions={template.presentation.instructions} />
+	</TemplatePanelSection>
+{/if}
+
+{#if links.length > 0}
+	<TemplatePanelSection title="Links">
+		<ul class="flex flex-col gap-2">
+			{#each links as link (link.url)}
+				<li>
+					<a
+						href={link.url}
+						target="_blank"
+						rel="noopener noreferrer"
+						class={LINK_CLASS}
+					>
+						{link.label}
+						<ArrowUpRight class="size-3.5 shrink-0" />
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</TemplatePanelSection>
+{/if}

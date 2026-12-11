@@ -38,12 +38,12 @@ const inputId = $props.id();
 </script>
 
 <div
-	class="flex min-h-[28rem] flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface-3"
+	class="flex min-h-[28rem] flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface-1"
 >
 	<div
 		class="flex min-h-12 items-center justify-between gap-3 border-border border-b px-4 py-2"
 	>
-		<span class="text-(--text-subtle) text-xs">
+		<span class="text-(--text-muted) text-sm">
 			Commands run inside the app's sandbox
 		</span>
 		{#if consoleState.entries.length > 0}
@@ -53,7 +53,7 @@ const inputId = $props.id();
 	<div
 		role="log"
 		aria-live="polite"
-		class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 font-mono text-xs leading-5"
+		class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
 	>
 		{#if consoleState.entries.length === 0}
 			<EmptyState
@@ -64,7 +64,7 @@ const inputId = $props.id();
 			/>
 		{:else}
 			{#each consoleState.entries as entry (entry.id)}
-				<div class="flex flex-col gap-1">
+				<div class="flex flex-col gap-1 font-mono text-xs leading-5">
 					<span class="text-(--text-primary)">
 						<span class="text-(--text-subtle)">{PROMPT}</span>
 						{entry.command}

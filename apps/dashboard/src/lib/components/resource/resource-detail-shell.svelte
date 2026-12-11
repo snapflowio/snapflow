@@ -18,6 +18,7 @@ interface ResourceDetailShellProps {
 	breadcrumbs: readonly ResourceCrumb[];
 	crumbActions?: readonly ResourceRowAction[];
 	status?: Snippet;
+	subtitle?: Snippet;
 	tabs: readonly ResourceTab[];
 	actions?: readonly HeaderAction[];
 	trailing?: Snippet;
@@ -82,6 +83,7 @@ let {
 	breadcrumbs,
 	crumbActions,
 	status,
+	subtitle,
 	tabs,
 	actions,
 	trailing,
@@ -122,16 +124,19 @@ useDashboardAside(() =>
 			<div class="flex w-full max-w-[1280px] flex-col gap-6">
 				<PageHeaderBar {back} {actions} {trailing} {pending}>
 					{#snippet leading()}
-						<div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-							<ResourceBreadcrumbs
-								variant="title"
-								crumbs={currentCrumb}
-								actions={crumbActions}
-							/>
-							{@render status?.()}
-							{#if info}
-								<InfoTooltip content={info} />
-							{/if}
+						<div class="flex min-w-0 flex-col gap-y-1">
+							<div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+								<ResourceBreadcrumbs
+									variant="title"
+									crumbs={currentCrumb}
+									actions={crumbActions}
+								/>
+								{@render status?.()}
+								{#if info}
+									<InfoTooltip content={info} />
+								{/if}
+							</div>
+							{@render subtitle?.()}
 						</div>
 					{/snippet}
 				</PageHeaderBar>

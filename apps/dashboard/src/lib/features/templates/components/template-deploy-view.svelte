@@ -22,20 +22,20 @@ import Rocket from '@lucide/svelte/icons/rocket';
 import { formSubmitHandler } from '#lib/components/form/submit.ts';
 import PageColumn from '#lib/components/page/page-column.svelte';
 import { PAGE_TITLE_CLASS } from '#lib/components/page/page-layout.ts';
-import SettingsSection from '#lib/components/settings/settings-section.svelte';
 import Notice from '#lib/components/ui/notice.svelte';
 import DetailDisclosure from '#lib/features/machines/components/detail/detail-disclosure.svelte';
 import SandboxQuoteSummary from '#lib/features/sandboxes/components/create/sandbox-quote-summary.svelte';
 import TemplateAbout from '#lib/features/templates/components/template-about.svelte';
 import TemplateFinePrint from '#lib/features/templates/components/template-fine-print.svelte';
 import TemplateFormCard from '#lib/features/templates/components/template-form-card.svelte';
+import TemplateFormSection from '#lib/features/templates/components/template-form-section.svelte';
 import TemplateIcon from '#lib/features/templates/components/template-icon.svelte';
 import TemplateInputControl from '#lib/features/templates/components/template-input-control.svelte';
 import TemplateLicenceField from '#lib/features/templates/components/template-licence-field.svelte';
+import TemplatePanelSection from '#lib/features/templates/components/template-panel-section.svelte';
 import TemplatePlacementFields from '#lib/features/templates/components/template-placement-fields.svelte';
 import TemplateResourceFields from '#lib/features/templates/components/template-resource-fields.svelte';
 import {
-	TEMPLATE_CATEGORY_LABEL,
 	TEMPLATE_OWNERS_NOTICE,
 	templateUnavailableDetail,
 	templateUnavailableLabel,
@@ -68,13 +68,10 @@ const disabled = $derived(!deploy.canWrite || unavailable !== null);
 {#snippet heading()}
 	<div class="flex min-w-0 flex-col gap-y-4">
 		<div class="flex min-w-0 items-center gap-x-4">
-			<TemplateIcon {template} size="lg" />
+			<TemplateIcon {template} size="xl" />
 			<div class="flex min-w-0 flex-col gap-y-1">
-				<span class="text-(--text-subtle) text-xs">
-					{TEMPLATE_CATEGORY_LABEL[template.presentation.category]}
-				</span>
 				<h1 class={PAGE_TITLE_CLASS}>{template.presentation.name}</h1>
-				<p class="text-pretty text-(--text-muted) text-sm">
+				<p class="text-pretty text-(--text-muted) text-base">
 					{template.presentation.tagline}
 				</p>
 			</div>
@@ -98,14 +95,15 @@ const disabled = $derived(!deploy.canWrite || unavailable !== null);
 <PageColumn
 	back={{ label: 'Templates', href: resolve('/(app)/(dashboard)/templates') }}
 	leading={heading}
+	class="gap-y-12"
 >
 	<form.AppForm>
 		<div
-			class="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]"
+			class="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem]"
 		>
 			<form
 				id={DEPLOY_FORM_ID}
-				class="flex min-w-0 flex-col gap-10"
+				class="flex min-w-0 flex-col gap-6"
 				novalidate
 				onsubmit={formSubmitHandler(form)}
 			>
@@ -119,11 +117,11 @@ const disabled = $derived(!deploy.canWrite || unavailable !== null);
 					<Notice title={deploy.disabledReason ?? ''} />
 				{/if}
 
-				<SettingsSection
-					title="Configuration"
-					description="Name the deployment and set up the app."
-				>
-					<TemplateFormCard>
+				<TemplateFormCard>
+					<TemplateFormSection
+						title="Configuration"
+						description="Name the deployment and set up the app."
+					>
 						<form.AppField name="name">
 							{#snippet children(field)}
 								<field.TextField
@@ -145,43 +143,37 @@ const disabled = $derived(!deploy.canWrite || unavailable !== null);
 								</div>
 							</DetailDisclosure>
 						{/if}
-					</TemplateFormCard>
-				</SettingsSection>
+					</TemplateFormSection>
 
-				<SettingsSection
-					title="Resources"
-					description="Recommended sizes are filled in. You can go up, or down to the minimum."
-				>
-					<TemplateFormCard>
+					<TemplateFormSection
+						title="Resources"
+						description="Recommended sizes are filled in. You can go up, or down to the minimum."
+					>
 						<TemplateResourceFields
 							{form}
 							{template}
 							floors={deploy.floors}
 							{disabled}
 						/>
-					</TemplateFormCard>
-				</SettingsSection>
+					</TemplateFormSection>
 
-				<SettingsSection
-					title="Placement"
-					description="Where the app runs. Leave it empty to use the nearest machine."
-				>
-					<TemplateFormCard>
+					<TemplateFormSection
+						title="Placement"
+						description="Where the app runs. Leave it empty to use the nearest machine."
+					>
 						<TemplatePlacementFields
 							{form}
 							locationOptions={deploy.locationOptions}
 							callerLocation={deploy.callerLocation}
 							{disabled}
 						/>
-					</TemplateFormCard>
-				</SettingsSection>
+					</TemplateFormSection>
 
-				{#if requiredLicences.length > 0}
-					<SettingsSection
-						title="Licences"
-						description="This app comes with terms you need to accept before it can run."
-					>
-						<TemplateFormCard>
+					{#if requiredLicences.length > 0}
+						<TemplateFormSection
+							title="Licences"
+							description="This app comes with terms you need to accept before it can run."
+						>
 							{#each requiredLicences as licence (licence.id)}
 								<form.AppField name={`licences.${licence.id}`}>
 									{#snippet children()}
@@ -189,16 +181,16 @@ const disabled = $derived(!deploy.canWrite || unavailable !== null);
 									{/snippet}
 								</form.AppField>
 							{/each}
-						</TemplateFormCard>
-					</SettingsSection>
-				{/if}
+						</TemplateFormSection>
+					{/if}
+				</TemplateFormCard>
 			</form>
 
-			<aside class="flex min-w-0 flex-col gap-6 lg:sticky lg:top-8">
-				<section
-					aria-label="Deploy"
-					class="flex flex-col gap-5 rounded-2xl border border-border bg-surface-1 p-6"
-				>
+			<aside
+				aria-label={template.presentation.name}
+				class="flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border lg:sticky lg:top-8"
+			>
+				<TemplatePanelSection>
 					{#if !disabled}
 						<SandboxQuoteSummary quote={deploy.sandboxQuote} />
 					{/if}
@@ -210,7 +202,7 @@ const disabled = $derived(!deploy.canWrite || unavailable !== null);
 					>
 						Deploy
 					</form.SubmitButton>
-				</section>
+				</TemplatePanelSection>
 				<TemplateAbout {template} licences={otherLicences} />
 			</aside>
 		</div>

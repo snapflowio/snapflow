@@ -14,6 +14,7 @@ import SectionError from '#lib/components/app/section-error.svelte';
 import ResourceChromeFallback from '#lib/components/resource/resource-chrome-fallback.svelte';
 import ResourceDetailShell from '#lib/components/resource/resource-detail-shell.svelte';
 import DeploymentPhaseBadge from '#lib/features/templates/components/deployment-phase-badge.svelte';
+import TemplateIcon from '#lib/features/templates/components/template-icon.svelte';
 import { templateDeploymentTabs } from '#lib/features/templates/lib/template-deployment-tabs.ts';
 import {
 	setTemplateDeploymentDetail,
@@ -63,6 +64,20 @@ const tabs = $derived(templateDeploymentTabs(deploymentId, page.route.id));
 	>
 		{#snippet status()}
 			<DeploymentPhaseBadge {deployment} />
+		{/snippet}
+		{#snippet subtitle()}
+			{#if detail.template.data}
+				{@const template = detail.template.data}
+				<a
+					href={resolve('/(app)/(dashboard)/templates/[templateId]', {
+						templateId: template.id,
+					})}
+					class="inline-flex w-fit min-w-0 items-center gap-x-2 rounded-sm text-(--text-muted) text-base outline-none transition-colors duration-(--motion-quick) hover-hover:text-(--text-primary) focus-visible:focus-ring"
+				>
+					<TemplateIcon {template} size="sm" />
+					<span class="truncate">{template.presentation.name}</span>
+				</a>
+			{/if}
 		{/snippet}
 		{@render children()}
 	</ResourceDetailShell>
