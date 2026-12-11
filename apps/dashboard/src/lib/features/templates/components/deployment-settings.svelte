@@ -119,7 +119,7 @@ const upgrade = $derived(deploymentUpgradeLabel(deployment));
 	<SettingsSection title="Version">
 		<SettingsRow
 			label="Running"
-			description={upgrade ? undefined : 'This is the newest verified version.'}
+			description={upgrade ? undefined : 'This is the newest version.'}
 		>
 			{#snippet control()}
 				<span class="font-mono text-(--text-primary) text-xs">

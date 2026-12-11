@@ -163,12 +163,10 @@ export class TemplateDeployService {
 	): Promise<TemplateDeploymentDto> {
 		const { request, authContext, templateId } = command;
 		const { organizationId } = authContext;
-		const { version, deployableVersionKey } =
-			await this.versionSelection.select(
-				templateId,
-				request.versionKey,
-				command.httpRequest
-			);
+		const version = await this.versionSelection.select(
+			templateId,
+			request.versionKey
+		);
 		const { manifest } = version;
 		const values = parseTemplateInputValues(
 			buildInputValuesSchema(manifest),
@@ -329,7 +327,7 @@ export class TemplateDeployService {
 		await manager.flush();
 
 		return this.views.toDto(deployment, {
-			deployableVersionKey,
+			deployableVersionKey: version.versionKey,
 			address: this.context.addressHostname(slug, published),
 			outputs: resolvedTemplateOutputs(
 				manifest,

@@ -79,7 +79,7 @@ export const deployTemplateRequestFieldsSchema = z.strictObject({
 	name: templateDeploymentNameSchema,
 	versionKey: templateVersionKeySchema.optional().meta({
 		description:
-			'Deploy this version instead of the deployable one; only a system administrator credential that may verify templates can choose a version that is not deployable yet',
+			'The version the caller reviewed; the deploy fails when the deployable version differs',
 	}),
 	inputs: templateInputValuesSchema.optional(),
 	acceptLicences: acceptLicences.optional(),

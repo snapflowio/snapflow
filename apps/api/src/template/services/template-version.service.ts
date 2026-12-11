@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { TypedConfigService } from '../../config/services/typed-config.service';
@@ -20,11 +19,6 @@ import {
 } from '../queries/template-version.query';
 import { TEMPLATE_CATALOG } from '../utils/template-catalog.util';
 import { templateVersionInsert } from '../utils/template-version.util';
-
-export interface TemplateVerification {
-	readonly runId: string;
-	readonly verifiedAt: Date;
-}
 
 @Injectable()
 export class TemplateVersionService {
@@ -86,25 +80,6 @@ export class TemplateVersionService {
 				key.versionKey
 			);
 		}
-		return version;
-	}
-
-	listVersions(): Promise<TemplateVersion[]> {
-		return this.entityManager.find(
-			TemplateVersion,
-			{},
-			{ orderBy: { templateId: QueryOrder.ASC, createdAt: QueryOrder.DESC } }
-		);
-	}
-
-	async recordVerification(
-		key: TemplateVersionKey,
-		verification: TemplateVerification
-	): Promise<TemplateVersion> {
-		const version = await this.getVersion(key);
-		version.verifiedAt = verification.verifiedAt;
-		version.verificationRunId = verification.runId;
-		await this.entityManager.flush();
 		return version;
 	}
 }

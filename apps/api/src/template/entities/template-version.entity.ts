@@ -9,7 +9,6 @@
 
 import { OptionalProps, PrimaryKeyProp } from '@mikro-orm/core';
 import {
-	Check,
 	Entity,
 	PrimaryKey,
 	Property,
@@ -17,19 +16,14 @@ import {
 } from '@mikro-orm/decorators/legacy';
 import type { TemplateManifest } from '@snapflow/schemas/template/schemas/template-manifest.schema';
 import { TEMPLATE_COLUMN_LENGTHS } from '../constants/template.constants';
-import { TEMPLATE_DATABASE_CHECK } from '../constants/template-database-check.constants';
 
 @Entity({ tableName: 'template_version' })
 @Unique({
 	name: 'UQ_template_version_snapshot_name',
 	properties: ['snapshotName'],
 })
-@Check({
-	name: 'CHK_template_version_verification',
-	expression: TEMPLATE_DATABASE_CHECK.versionVerification,
-})
 export class TemplateVersion {
-	[OptionalProps]?: 'createdAt' | 'verifiedAt' | 'verificationRunId';
+	[OptionalProps]?: 'createdAt';
 
 	[PrimaryKeyProp]?: ['templateId', 'versionKey'];
 
@@ -66,22 +60,6 @@ export class TemplateVersion {
 		fieldName: 'snapshotName',
 	})
 	snapshotName: string;
-
-	@Property({
-		type: 'datetime',
-		columnType: 'timestamptz(3)',
-		fieldName: 'verifiedAt',
-		nullable: true,
-	})
-	verifiedAt: Date | null = null;
-
-	@Property({
-		type: 'string',
-		columnType: `varchar(${TEMPLATE_COLUMN_LENGTHS.verificationRunId})`,
-		fieldName: 'verificationRunId',
-		nullable: true,
-	})
-	verificationRunId: string | null = null;
 
 	@Property({
 		type: 'datetime',

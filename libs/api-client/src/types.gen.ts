@@ -453,31 +453,6 @@ export type AdminQuotaIncreaseRequestPage = {
     nextCursor: string | null;
 };
 
-export type AdminTemplate = {
-    id: string;
-    name: string;
-    inCatalog: boolean;
-    deployableVersionKey: string | null;
-    versions: Array<AdminTemplateVersion>;
-};
-
-export type AdminTemplateVersion = {
-    versionKey: string;
-    appVersion: string;
-    manifest: TemplateManifest;
-    imageReference: string;
-    snapshotName: string;
-    snapshotState: SnapshotState | null;
-    /**
-     * The version is the one in the code catalog now
-     */
-    current: boolean;
-    deployable: boolean;
-    verifiedAt: string | null;
-    verificationRunId: string | null;
-    createdAt: string;
-};
-
 export type AdminUpdateDockerRegistry = {
     /**
      * Registry name
@@ -2567,7 +2542,7 @@ export type DenyQuotaIncreaseRequest = {
 export type DeployTemplate = {
     name: string;
     /**
-     * Deploy this version instead of the deployable one; only a system administrator credential that may verify templates can choose a version that is not deployable yet
+     * The version the caller reviewed; the deploy fails when the deployable version differs
      */
     versionKey?: string;
     inputs?: TemplateInputValues;
@@ -7223,13 +7198,6 @@ export type RecordPaymentChannelRefund = {
     dueMicroUsd: string;
 };
 
-export type RecordTemplateVerification = {
-    /**
-     * Identifier of the canary run that verified the version, such as the CI run URL path
-     */
-    runId: string;
-};
-
 export type RecoveryOwner = {
     /**
      * phrase: the address of a BIP-39 phrase generated in the browser (the phrase never reaches Snapflow); passkey: the Safe signer of another of your passkeys; wallet: a wallet you already have
@@ -8938,10 +8906,6 @@ export type Template = {
     iconUrl: string;
 };
 
-export type TemplateAutoStop = 'never' | {
-    idleMinutes: number;
-};
-
 export const TemplateAvailability = {
     Published: 'published',
     Preview: 'preview',
@@ -8984,22 +8948,9 @@ export const TemplateCategory = {
 
 export type TemplateCategory = typeof TemplateCategory[keyof typeof TemplateCategory];
 
-export type TemplateConcatValue = {
-    kind: 'concat';
-    parts: Array<TemplateScalarValueSource>;
-};
-
 export type TemplateConsole = {
     command: Array<string>;
 };
-
-export const TemplateDataCompatibility = {
-    Any: 'any',
-    SameMajor: 'same-major',
-    None: 'none'
-} as const;
-
-export type TemplateDataCompatibility = typeof TemplateDataCompatibility[keyof typeof TemplateDataCompatibility];
 
 export type TemplateDeployment = {
     id: string;
@@ -9121,62 +9072,6 @@ export type TemplateEnumOption = {
     requires?: TemplateResourceRequirements;
 };
 
-export type TemplateExposure = {
-    name: string;
-    label: string;
-    port: number;
-    publish: TemplateExposurePublishRule;
-    primary?: boolean;
-    reservePort?: boolean;
-    portBlock?: TemplatePortBlock;
-    firstRunClaim?: boolean;
-    policy: ({
-        protocol: 'http';
-    } & TemplateHttpExposurePolicy) | ({
-        protocol: 'tcp';
-    } & TemplateTcpExposurePolicy) | ({
-        protocol: 'udp';
-    } & TemplateUdpExposurePolicy);
-};
-
-export const TemplateExposureField = {
-    PublicHost: 'publicHost',
-    PublicPort: 'publicPort',
-    Url: 'url'
-} as const;
-
-export type TemplateExposureField = typeof TemplateExposureField[keyof typeof TemplateExposureField];
-
-export const TemplateExposurePublish = { Always: 'always', Never: 'never' } as const;
-
-export type TemplateExposurePublish = typeof TemplateExposurePublish[keyof typeof TemplateExposurePublish];
-
-export type TemplateExposurePublishRule = TemplateExposurePublish | {
-    input: string;
-};
-
-export type TemplateExposureValue = {
-    kind: 'exposure';
-    exposure: string;
-    field: TemplateExposureField;
-};
-
-export const TemplateExposureVisibility = { Public: 'public', Protected: 'protected' } as const;
-
-export type TemplateExposureVisibility = typeof TemplateExposureVisibility[keyof typeof TemplateExposureVisibility];
-
-export type TemplateExternalProbe = {
-    kind: 'route-active';
-} | {
-    kind: 'tcp-connect';
-    exposure: string;
-} | {
-    kind: 'http';
-    exposure: string;
-    path: string;
-    expectStatus: number;
-};
-
 export const TemplateGeneratedAlphabet = {
     Alphanumeric: 'alphanumeric',
     Hex: 'hex',
@@ -9206,34 +9101,11 @@ export const TemplateGpuMode = { Optional: 'optional', Required: 'required' } as
 
 export type TemplateGpuMode = typeof TemplateGpuMode[keyof typeof TemplateGpuMode];
 
-export const TemplateHostAddressAdvertising = { None: 'none', RequiresEdgeEgress: 'requires-edge-egress' } as const;
-
-export type TemplateHostAddressAdvertising = typeof TemplateHostAddressAdvertising[keyof typeof TemplateHostAddressAdvertising];
-
-export type TemplateHttpExposurePolicy = {
-    protocol: 'http';
-    visibility: TemplateExposureVisibility;
-    maxBodyBytes?: number;
-    readTimeoutSeconds?: number;
-    sendTimeoutSeconds?: number;
-    streaming?: boolean;
-    upstreamProtocol?: TemplateHttpUpstreamProtocol;
-};
-
-export const TemplateHttpUpstreamProtocol = { Http: 'http', H2C: 'h2c' } as const;
-
-export type TemplateHttpUpstreamProtocol = typeof TemplateHttpUpstreamProtocol[keyof typeof TemplateHttpUpstreamProtocol];
-
 export type TemplateInput = TemplateTextInput | TemplateNumberInput | TemplateBooleanInput | TemplateEnumInput | TemplateSecretInput | TemplateGeneratedInput;
 
 export const TemplateInputMutability = { Mutable: 'mutable', Immutable: 'immutable' } as const;
 
 export type TemplateInputMutability = typeof TemplateInputMutability[keyof typeof TemplateInputMutability];
-
-export type TemplateInputReference = {
-    kind: 'input';
-    input: string;
-};
 
 export type TemplateInputValues = {
     [key: string]: string | number | boolean;
@@ -9269,67 +9141,9 @@ export const TemplateLicenceSubject = {
 
 export type TemplateLicenceSubject = typeof TemplateLicenceSubject[keyof typeof TemplateLicenceSubject];
 
-export type TemplateLicenceValue = {
-    kind: 'licence';
-    licence: string;
-    value: string;
-};
-
 export type TemplateLink = {
     label: string;
     url: string;
-};
-
-export type TemplateLiteralValue = {
-    kind: 'literal';
-    value: string;
-};
-
-export type TemplateManifest = {
-    id: string;
-    version: {
-        app: string;
-        upstream: string;
-    };
-    image: {
-        kind: 'upstream';
-        reference: string;
-    } | {
-        kind: 'build';
-    };
-    presentation: TemplatePresentation;
-    licences: Array<TemplateLicence>;
-    resources: TemplateResources;
-    inputs: Array<TemplateInput>;
-    runtime: {
-        env: {
-            [key: string]: TemplateValueSource;
-        };
-        command?: Array<TemplateValueSource>;
-    };
-    volumes: Array<TemplateVolume>;
-    exposures: Array<TemplateExposure>;
-    workload: TemplateWorkload;
-    externalProbe: TemplateExternalProbe;
-    outputs: Array<TemplateOutput>;
-    network: {
-        hostAddressAdvertising: TemplateHostAddressAdvertising;
-        egressBandwidthMbps?: number;
-    };
-    upgrade: {
-        dataCompatibility: TemplateDataCompatibility;
-    };
-};
-
-export const TemplateMemoryUnit = { MiB: 'MiB', GiB: 'GiB' } as const;
-
-export type TemplateMemoryUnit = typeof TemplateMemoryUnit[keyof typeof TemplateMemoryUnit];
-
-export type TemplateMemoryValue = {
-    kind: 'memory';
-    fraction: number;
-    unit: TemplateMemoryUnit;
-    suffix: string;
 };
 
 export type TemplateNumberInput = {
@@ -9344,14 +9158,6 @@ export type TemplateNumberInput = {
     default: number;
 };
 
-export type TemplateOutput = {
-    id: string;
-    label: string;
-    kind: TemplateOutputKind;
-    value: TemplateValueSource;
-    copyable: boolean;
-};
-
 export const TemplateOutputKind = {
     Address: 'address',
     Url: 'url',
@@ -9360,29 +9166,6 @@ export const TemplateOutputKind = {
 } as const;
 
 export type TemplateOutputKind = typeof TemplateOutputKind[keyof typeof TemplateOutputKind];
-
-export const TemplatePlatformValue = {
-    DeploymentId: 'deployment.id',
-    DeploymentName: 'deployment.name',
-    DeploymentAddress: 'deployment.address',
-    EdgePublicIPv4: 'edge.publicIPv4',
-    SandboxId: 'sandbox.id',
-    ResourcesCpu: 'resources.cpu',
-    ResourcesMemoryMiB: 'resources.memoryMiB',
-    ResourcesGpuCount: 'resources.gpuCount'
-} as const;
-
-export type TemplatePlatformValue = typeof TemplatePlatformValue[keyof typeof TemplatePlatformValue];
-
-export type TemplatePlatformValueSource = {
-    kind: 'platform';
-    value: TemplatePlatformValue;
-};
-
-export type TemplatePortBlock = {
-    group: string;
-    offset: number;
-};
 
 export type TemplatePreparation = {
     cpuQuota: number;
@@ -9403,10 +9186,6 @@ export type TemplatePresentation = {
     legalNotice?: string;
     monochromeIcon?: boolean;
 };
-
-export const TemplateProxyProtocol = { Disabled: 'disabled', V2: 'v2' } as const;
-
-export type TemplateProxyProtocol = typeof TemplateProxyProtocol[keyof typeof TemplateProxyProtocol];
 
 export type TemplateQuote = {
     versionKey: string;
@@ -9448,8 +9227,6 @@ export type TemplateResources = {
     gpu: TemplateGpu;
 };
 
-export type TemplateScalarValueSource = TemplateLiteralValue | TemplateInputReference | TemplatePlatformValueSource | TemplateExposureValue | TemplateLicenceValue | TemplateMemoryValue | TemplateSwitchValue;
-
 export type TemplateSecretInput = {
     kind: 'secret';
     name: string;
@@ -9461,21 +9238,6 @@ export type TemplateSecretInput = {
     maxLength: number;
     required: boolean;
     reveal: boolean;
-};
-
-export type TemplateSwitchValue = {
-    kind: 'switch';
-    input: string;
-    whenTrue: string;
-    whenFalse: string;
-};
-
-export type TemplateTcpExposurePolicy = {
-    protocol: 'tcp';
-    proxyProtocol?: TemplateProxyProtocol;
-    idleTimeoutSeconds?: number;
-    connectionLimit?: number;
-    connectionsPerSource?: number;
 };
 
 export type TemplateTextInput = {
@@ -9496,26 +9258,14 @@ export type TemplateTextPattern = {
     message: string;
 };
 
-export type TemplateUdpExposurePolicy = {
-    protocol: 'udp';
-    idleTimeoutSeconds?: number;
-    flowLimit?: number;
-    packetsPerSecond?: number;
-    maximumDatagramPayloadBytes?: number;
-    flowsPerSource?: number;
-    packetsPerSecondPerSource?: number;
-};
-
 export const TemplateUnavailableReason = {
-    NotVerified: 'NOT_VERIFIED',
+    ImagePreparing: 'IMAGE_PREPARING',
     PublicIngressDisabled: 'PUBLIC_INGRESS_DISABLED',
     Hidden: 'HIDDEN',
     EdgeEgressRequired: 'EDGE_EGRESS_REQUIRED'
 } as const;
 
 export type TemplateUnavailableReason = typeof TemplateUnavailableReason[keyof typeof TemplateUnavailableReason];
-
-export type TemplateValueSource = TemplateLiteralValue | TemplateInputReference | TemplatePlatformValueSource | TemplateExposureValue | TemplateLicenceValue | TemplateMemoryValue | TemplateSwitchValue | TemplateConcatValue;
 
 export type TemplateVolume = {
     name: string;
@@ -9535,18 +9285,6 @@ export type TemplateVolumeSize = {
     minimum: number;
     default: number;
     maximum: number;
-};
-
-export type TemplateWorkload = {
-    stopSignal?: WorkloadStopSignal;
-    stopGracePeriodSeconds?: number;
-    restartPolicy?: WorkloadRestartPolicy;
-    postStart?: WorkloadHook;
-    preStop?: WorkloadHook;
-    save?: WorkloadSave;
-    readiness?: WorkloadReadiness;
-    autoStop: TemplateAutoStop;
-    console?: TemplateConsole;
 };
 
 export const TunnelCarrier = { Quic: 'quic', Http2: 'http2' } as const;
@@ -11767,41 +11505,6 @@ export type AdminSetSnapshotGeneralStatusResponses = {
 };
 
 export type AdminSetSnapshotGeneralStatusResponse = AdminSetSnapshotGeneralStatusResponses[keyof AdminSetSnapshotGeneralStatusResponses];
-
-export type AdminListTemplatesData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/admin/templates';
-};
-
-export type AdminListTemplatesResponses = {
-    200: Array<AdminTemplate>;
-};
-
-export type AdminListTemplatesResponse = AdminListTemplatesResponses[keyof AdminListTemplatesResponses];
-
-export type AdminRecordTemplateVerificationData = {
-    body: RecordTemplateVerification;
-    path: {
-        /**
-         * Template ID
-         */
-        templateId: string;
-        /**
-         * Version key
-         */
-        versionKey: string;
-    };
-    query?: never;
-    url: '/admin/templates/{templateId}/versions/{versionKey}/verification';
-};
-
-export type AdminRecordTemplateVerificationResponses = {
-    200: AdminTemplateVersion;
-};
-
-export type AdminRecordTemplateVerificationResponse = AdminRecordTemplateVerificationResponses[keyof AdminRecordTemplateVerificationResponses];
 
 export type AdminListUsersData = {
     body?: never;

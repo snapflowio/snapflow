@@ -19,7 +19,6 @@ import { SandboxModule } from '../sandbox/sandbox.module';
 import { SecretsModule } from '../secrets/secrets.module';
 import { SettingsModule } from '../settings/settings.module';
 import { VolumeModule } from '../volume/volume.module';
-import { AdminTemplateController } from './controllers/admin-template.controller';
 import { TemplateController } from './controllers/template.controller';
 import { TemplateDeployController } from './controllers/template-deploy.controller';
 import { TemplateDeploymentController } from './controllers/template-deployment.controller';
@@ -29,7 +28,6 @@ import { TemplateDeploymentVolume } from './entities/template-deployment-volume.
 import { TemplateLicenceAcceptance } from './entities/template-licence-acceptance.entity';
 import { TemplateVersion } from './entities/template-version.entity';
 import { TemplateSandboxEventListener } from './managers/template-sandbox-event.listener';
-import { TemplateAdminService } from './services/template-admin.service';
 import { TemplateCatalogService } from './services/template-catalog.service';
 import { TemplateDeletionRunnerService } from './services/template-deletion-runner.service';
 import { TemplateDeployService } from './services/template-deploy.service';
@@ -71,10 +69,8 @@ import { TemplateVersionService } from './services/template-version.service';
 		TemplateController,
 		TemplateDeployController,
 		TemplateDeploymentController,
-		AdminTemplateController,
 	],
 	providers: [
-		TemplateAdminService,
 		TemplateCatalogService,
 		TemplateDeletionRunnerService,
 		TemplateDeployService,

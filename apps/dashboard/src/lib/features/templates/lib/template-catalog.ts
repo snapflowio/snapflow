@@ -39,7 +39,7 @@ export const TEMPLATE_CATEGORY_LABEL = {
 const CATEGORY_ORDER = Object.values(TemplateCategory);
 
 const UNAVAILABLE_REASON_LABEL = {
-	[TemplateUnavailableReason.NotVerified]: 'Coming soon',
+	[TemplateUnavailableReason.ImagePreparing]: 'Preparing',
 	[TemplateUnavailableReason.PublicIngressDisabled]:
 		'Public ports are turned off',
 	[TemplateUnavailableReason.Hidden]: 'Not offered right now',
@@ -47,8 +47,8 @@ const UNAVAILABLE_REASON_LABEL = {
 } as const satisfies Record<TemplateUnavailableReason, string>;
 
 const UNAVAILABLE_REASON_DETAIL = {
-	[TemplateUnavailableReason.NotVerified]:
-		'This template has not passed its live checks yet.',
+	[TemplateUnavailableReason.ImagePreparing]:
+		'Its image is still being prepared. Try again in a few minutes.',
 	[TemplateUnavailableReason.PublicIngressDisabled]:
 		'It needs public TCP or UDP ports, which are turned off on this platform right now.',
 	[TemplateUnavailableReason.Hidden]:

@@ -11,7 +11,7 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 
 export const TEMPLATE_UNAVAILABLE_REASON = {
-	NOT_VERIFIED: 'NOT_VERIFIED',
+	IMAGE_PREPARING: 'IMAGE_PREPARING',
 	PUBLIC_INGRESS_DISABLED: 'PUBLIC_INGRESS_DISABLED',
 	HIDDEN: 'HIDDEN',
 	EDGE_EGRESS_REQUIRED: 'EDGE_EGRESS_REQUIRED',

@@ -13,7 +13,6 @@ import { TEMPLATE_SECRET_ORIGIN } from '../enums/template-secret-origin.enum';
 import { TEMPLATE_DEPLOYMENT_SLUG_PATTERN } from './template.constants';
 
 export const TEMPLATE_DATABASE_CHECK = {
-	versionVerification: '("verifiedAt" is null) = ("verificationRunId" is null)',
 	deploymentPhase: `"phase" IN (${sqlValueList(TEMPLATE_DEPLOYMENT_PHASE)})`,
 	deploymentSlug: `"slug" ~ '${TEMPLATE_DEPLOYMENT_SLUG_PATTERN.source}'`,
 	deploymentError: '("errorCode" is null) = ("errorReason" is null)',

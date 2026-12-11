@@ -21,7 +21,6 @@ import {
 	type DeployTemplate,
 	deployTemplate,
 	PlacementKind,
-	SnapshotState,
 	type TemplateDeployment,
 } from '@snapflow/api-client';
 import {
@@ -38,27 +37,11 @@ import {
 	canaryLicenceAcceptances,
 } from './canary-inputs.js';
 
-const FAILED_SNAPSHOT_STATES = new Set<SnapshotState>([
-	SnapshotState.Error,
-	SnapshotState.BuildFailed,
-]);
-
 const RETRYABLE_DEPLOY_ERRORS = new Set<string>([
 	ApiErrorCode.SnapshotNotReady,
 	ApiErrorCode.ServiceUnavailable,
 	ApiErrorCode.RateLimited,
 ]);
-
-function assertSnapshotImportable({
-	snapshotName,
-	snapshotState,
-}: CanaryVersion): void {
-	if (snapshotState !== null && FAILED_SNAPSHOT_STATES.has(snapshotState)) {
-		throw new Error(
-			`Snapshot ${snapshotName} is ${snapshotState}; the image cannot be imported`
-		);
-	}
-}
 
 function retryDelayMilliseconds(retryAfter: string | null | undefined): number {
 	if (retryAfter) {
@@ -100,7 +83,6 @@ export async function deployCanaryVersion(
 	context: CanaryContext,
 	version: CanaryVersion
 ): Promise<TemplateDeployment> {
-	assertSnapshotImportable(version);
 	const body = deployRequest(context, version);
 	const deadline =
 		Date.now() +

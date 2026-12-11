@@ -2401,101 +2401,6 @@
         ]
       }
     },
-    "/admin/templates": {
-      "get": {
-        "operationId": "adminListTemplates",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AdminTemplate"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "session": []
-          }
-        ],
-        "summary": "List templates with every version and its verification",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
-    "/admin/templates/{templateId}/versions/{versionKey}/verification": {
-      "post": {
-        "description": "Marks the version as verified; it becomes the deployable version once its snapshot is active and no newer version is verified.",
-        "operationId": "adminRecordTemplateVerification",
-        "parameters": [
-          {
-            "name": "templateId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9-]{0,46}[a-z0-9]$"
-            },
-            "description": "Template ID"
-          },
-          {
-            "name": "versionKey",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}-[0-9a-f]{12}$"
-            },
-            "description": "Version key"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordTemplateVerification"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminTemplateVersion"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          },
-          {
-            "session": []
-          }
-        ],
-        "summary": "Record that the canary verified a template version",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
     "/admin/users": {
       "get": {
         "operationId": "adminListUsers",
@@ -15642,102 +15547,6 @@
         ],
         "additionalProperties": false
       },
-      "AdminTemplate": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "inCatalog": {
-            "type": "boolean"
-          },
-          "deployableVersionKey": {
-            "nullable": true,
-            "type": "string"
-          },
-          "versions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdminTemplateVersion"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "inCatalog",
-          "deployableVersionKey",
-          "versions"
-        ],
-        "additionalProperties": false
-      },
-      "AdminTemplateVersion": {
-        "type": "object",
-        "properties": {
-          "versionKey": {
-            "type": "string"
-          },
-          "appVersion": {
-            "type": "string"
-          },
-          "manifest": {
-            "$ref": "#/components/schemas/TemplateManifest"
-          },
-          "imageReference": {
-            "type": "string"
-          },
-          "snapshotName": {
-            "type": "string"
-          },
-          "snapshotState": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SnapshotState"
-              }
-            ]
-          },
-          "current": {
-            "type": "boolean",
-            "description": "The version is the one in the code catalog now"
-          },
-          "deployable": {
-            "type": "boolean"
-          },
-          "verifiedAt": {
-            "nullable": true,
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "verificationRunId": {
-            "nullable": true,
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          }
-        },
-        "required": [
-          "versionKey",
-          "appVersion",
-          "manifest",
-          "imageReference",
-          "snapshotName",
-          "snapshotState",
-          "current",
-          "deployable",
-          "verifiedAt",
-          "verificationRunId",
-          "createdAt"
-        ],
-        "additionalProperties": false
-      },
       "AdminUpdateDockerRegistry": {
         "type": "object",
         "properties": {
@@ -20200,7 +20009,7 @@
             "maxLength": 64
           },
           "versionKey": {
-            "description": "Deploy this version instead of the deployable one; only a system administrator credential that may verify templates can choose a version that is not deployable yet",
+            "description": "The version the caller reviewed; the deploy fails when the deployable version differs",
             "type": "string",
             "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}-[0-9a-f]{12}$"
           },
@@ -32169,22 +31978,6 @@
         ],
         "additionalProperties": false
       },
-      "RecordTemplateVerification": {
-        "type": "object",
-        "properties": {
-          "runId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
-            "description": "Identifier of the canary run that verified the version, such as the CI run URL path"
-          }
-        },
-        "required": [
-          "runId"
-        ],
-        "additionalProperties": false
-      },
       "RecoveryOwner": {
         "type": "object",
         "properties": {
@@ -36079,30 +35872,6 @@
         ],
         "additionalProperties": false
       },
-      "TemplateAutoStop": {
-        "anyOf": [
-          {
-            "type": "string",
-            "enum": [
-              "never"
-            ]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "idleMinutes": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 10080
-              }
-            },
-            "required": [
-              "idleMinutes"
-            ],
-            "additionalProperties": false
-          }
-        ]
-      },
       "TemplateAvailability": {
         "type": "string",
         "enum": [
@@ -36191,30 +35960,6 @@
           "security"
         ]
       },
-      "TemplateConcatValue": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "concat"
-            ]
-          },
-          "parts": {
-            "minItems": 1,
-            "maxItems": 16,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TemplateScalarValueSource"
-            }
-          }
-        },
-        "required": [
-          "kind",
-          "parts"
-        ],
-        "additionalProperties": false
-      },
       "TemplateConsole": {
         "type": "object",
         "properties": {
@@ -36233,14 +35978,6 @@
           "command"
         ],
         "additionalProperties": false
-      },
-      "TemplateDataCompatibility": {
-        "type": "string",
-        "enum": [
-          "any",
-          "same-major",
-          "none"
-        ]
       },
       "TemplateDeployment": {
         "type": "object",
@@ -36607,211 +36344,6 @@
         ],
         "additionalProperties": false
       },
-      "TemplateExposure": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "pattern": "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "port": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 65535
-          },
-          "publish": {
-            "$ref": "#/components/schemas/TemplateExposurePublishRule"
-          },
-          "primary": {
-            "type": "boolean"
-          },
-          "reservePort": {
-            "type": "boolean"
-          },
-          "portBlock": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TemplatePortBlock"
-              }
-            ]
-          },
-          "firstRunClaim": {
-            "type": "boolean"
-          },
-          "policy": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/TemplateHttpExposurePolicy"
-              },
-              {
-                "$ref": "#/components/schemas/TemplateTcpExposurePolicy"
-              },
-              {
-                "$ref": "#/components/schemas/TemplateUdpExposurePolicy"
-              }
-            ],
-            "discriminator": {
-              "propertyName": "protocol",
-              "mapping": {
-                "http": "#/components/schemas/TemplateHttpExposurePolicy",
-                "tcp": "#/components/schemas/TemplateTcpExposurePolicy",
-                "udp": "#/components/schemas/TemplateUdpExposurePolicy"
-              }
-            }
-          }
-        },
-        "required": [
-          "name",
-          "label",
-          "port",
-          "publish",
-          "policy"
-        ],
-        "additionalProperties": false
-      },
-      "TemplateExposureField": {
-        "type": "string",
-        "enum": [
-          "publicHost",
-          "publicPort",
-          "url"
-        ]
-      },
-      "TemplateExposurePublish": {
-        "type": "string",
-        "enum": [
-          "always",
-          "never"
-        ]
-      },
-      "TemplateExposurePublishRule": {
-        "anyOf": [
-          {
-            "$ref": "#/components/schemas/TemplateExposurePublish"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "input": {
-                "type": "string",
-                "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
-              }
-            },
-            "required": [
-              "input"
-            ],
-            "additionalProperties": false
-          }
-        ]
-      },
-      "TemplateExposureValue": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "exposure"
-            ]
-          },
-          "exposure": {
-            "type": "string",
-            "pattern": "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$"
-          },
-          "field": {
-            "$ref": "#/components/schemas/TemplateExposureField"
-          }
-        },
-        "required": [
-          "kind",
-          "exposure",
-          "field"
-        ],
-        "additionalProperties": false
-      },
-      "TemplateExposureVisibility": {
-        "type": "string",
-        "enum": [
-          "public",
-          "protected"
-        ]
-      },
-      "TemplateExternalProbe": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "route-active"
-                ]
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "tcp-connect"
-                ]
-              },
-              "exposure": {
-                "type": "string",
-                "pattern": "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$"
-              }
-            },
-            "required": [
-              "kind",
-              "exposure"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "http"
-                ]
-              },
-              "exposure": {
-                "type": "string",
-                "pattern": "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$"
-              },
-              "path": {
-                "type": "string",
-                "maxLength": 1024,
-                "format": "starts_with",
-                "pattern": "^\\/.*"
-              },
-              "expectStatus": {
-                "type": "integer",
-                "minimum": 200,
-                "maximum": 399
-              }
-            },
-            "required": [
-              "kind",
-              "exposure",
-              "path",
-              "expectStatus"
-            ],
-            "additionalProperties": false
-          }
-        ]
-      },
       "TemplateGeneratedAlphabet": {
         "type": "string",
         "enum": [
@@ -36907,64 +36439,6 @@
           "required"
         ]
       },
-      "TemplateHostAddressAdvertising": {
-        "type": "string",
-        "enum": [
-          "none",
-          "requires-edge-egress"
-        ]
-      },
-      "TemplateHttpExposurePolicy": {
-        "type": "object",
-        "properties": {
-          "protocol": {
-            "type": "string",
-            "enum": [
-              "http"
-            ]
-          },
-          "visibility": {
-            "$ref": "#/components/schemas/TemplateExposureVisibility"
-          },
-          "maxBodyBytes": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1073741824
-          },
-          "readTimeoutSeconds": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 3600
-          },
-          "sendTimeoutSeconds": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 3600
-          },
-          "streaming": {
-            "type": "boolean"
-          },
-          "upstreamProtocol": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TemplateHttpUpstreamProtocol"
-              }
-            ]
-          }
-        },
-        "required": [
-          "protocol",
-          "visibility"
-        ],
-        "additionalProperties": false
-      },
-      "TemplateHttpUpstreamProtocol": {
-        "type": "string",
-        "enum": [
-          "http",
-          "h2c"
-        ]
-      },
       "TemplateInput": {
         "oneOf": [
           {
@@ -36993,26 +36467,6 @@
           "mutable",
           "immutable"
         ]
-      },
-      "TemplateInputReference": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "input"
-            ]
-          },
-          "input": {
-            "type": "string",
-            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
-          }
-        },
-        "required": [
-          "kind",
-          "input"
-        ],
-        "additionalProperties": false
       },
       "TemplateInputValues": {
         "type": "object",
@@ -37141,31 +36595,6 @@
           "image"
         ]
       },
-      "TemplateLicenceValue": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "licence"
-            ]
-          },
-          "licence": {
-            "type": "string",
-            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
-          },
-          "value": {
-            "type": "string",
-            "maxLength": 4096
-          }
-        },
-        "required": [
-          "kind",
-          "licence",
-          "value"
-        ],
-        "additionalProperties": false
-      },
       "TemplateLink": {
         "type": "object",
         "properties": {
@@ -37182,247 +36611,6 @@
         "required": [
           "label",
           "url"
-        ],
-        "additionalProperties": false
-      },
-      "TemplateLiteralValue": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "literal"
-            ]
-          },
-          "value": {
-            "type": "string",
-            "maxLength": 4096
-          }
-        },
-        "required": [
-          "kind",
-          "value"
-        ],
-        "additionalProperties": false
-      },
-      "TemplateManifest": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{0,46}[a-z0-9]$"
-          },
-          "version": {
-            "type": "object",
-            "properties": {
-              "app": {
-                "type": "string",
-                "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
-              },
-              "upstream": {
-                "type": "string",
-                "format": "uri"
-              }
-            },
-            "required": [
-              "app",
-              "upstream"
-            ],
-            "additionalProperties": false
-          },
-          "image": {
-            "oneOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "upstream"
-                    ]
-                  },
-                  "reference": {
-                    "type": "string",
-                    "pattern": "^[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*(?::[0-9]+)?(?:\\/[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*)*:(?!latest@)[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}@sha256:[a-f0-9]{64}$"
-                  }
-                },
-                "required": [
-                  "kind",
-                  "reference"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "build"
-                    ]
-                  }
-                },
-                "required": [
-                  "kind"
-                ],
-                "additionalProperties": false
-              }
-            ]
-          },
-          "presentation": {
-            "$ref": "#/components/schemas/TemplatePresentation"
-          },
-          "licences": {
-            "maxItems": 8,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TemplateLicence"
-            }
-          },
-          "resources": {
-            "$ref": "#/components/schemas/TemplateResources"
-          },
-          "inputs": {
-            "maxItems": 32,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TemplateInput"
-            }
-          },
-          "runtime": {
-            "type": "object",
-            "properties": {
-              "env": {
-                "type": "object",
-                "additionalProperties": {
-                  "$ref": "#/components/schemas/TemplateValueSource"
-                }
-              },
-              "command": {
-                "minItems": 1,
-                "maxItems": 64,
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/TemplateValueSource"
-                }
-              }
-            },
-            "required": [
-              "env"
-            ],
-            "additionalProperties": false
-          },
-          "volumes": {
-            "maxItems": 8,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TemplateVolume"
-            }
-          },
-          "exposures": {
-            "maxItems": 64,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TemplateExposure"
-            }
-          },
-          "workload": {
-            "$ref": "#/components/schemas/TemplateWorkload"
-          },
-          "externalProbe": {
-            "$ref": "#/components/schemas/TemplateExternalProbe"
-          },
-          "outputs": {
-            "maxItems": 16,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TemplateOutput"
-            }
-          },
-          "network": {
-            "type": "object",
-            "properties": {
-              "hostAddressAdvertising": {
-                "$ref": "#/components/schemas/TemplateHostAddressAdvertising"
-              },
-              "egressBandwidthMbps": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 32000
-              }
-            },
-            "required": [
-              "hostAddressAdvertising"
-            ],
-            "additionalProperties": false
-          },
-          "upgrade": {
-            "type": "object",
-            "properties": {
-              "dataCompatibility": {
-                "$ref": "#/components/schemas/TemplateDataCompatibility"
-              }
-            },
-            "required": [
-              "dataCompatibility"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "id",
-          "version",
-          "image",
-          "presentation",
-          "licences",
-          "resources",
-          "inputs",
-          "runtime",
-          "volumes",
-          "exposures",
-          "workload",
-          "externalProbe",
-          "outputs",
-          "network",
-          "upgrade"
-        ],
-        "additionalProperties": false
-      },
-      "TemplateMemoryUnit": {
-        "type": "string",
-        "enum": [
-          "MiB",
-          "GiB"
-        ]
-      },
-      "TemplateMemoryValue": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "memory"
-            ]
-          },
-          "fraction": {
-            "type": "number",
-            "minimum": 0,
-            "exclusiveMinimum": true,
-            "maximum": 1
-          },
-          "unit": {
-            "$ref": "#/components/schemas/TemplateMemoryUnit"
-          },
-          "suffix": {
-            "type": "string",
-            "maxLength": 4
-          }
-        },
-        "required": [
-          "kind",
-          "fraction",
-          "unit",
-          "suffix"
         ],
         "additionalProperties": false
       },
@@ -37482,37 +36670,6 @@
         ],
         "additionalProperties": false
       },
-      "TemplateOutput": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
-          },
-          "label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "kind": {
-            "$ref": "#/components/schemas/TemplateOutputKind"
-          },
-          "value": {
-            "$ref": "#/components/schemas/TemplateValueSource"
-          },
-          "copyable": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "label",
-          "kind",
-          "value",
-          "copyable"
-        ],
-        "additionalProperties": false
-      },
       "TemplateOutputKind": {
         "type": "string",
         "enum": [
@@ -37521,57 +36678,6 @@
           "credential",
           "text"
         ]
-      },
-      "TemplatePlatformValue": {
-        "type": "string",
-        "enum": [
-          "deployment.id",
-          "deployment.name",
-          "deployment.address",
-          "edge.publicIPv4",
-          "sandbox.id",
-          "resources.cpu",
-          "resources.memoryMiB",
-          "resources.gpuCount"
-        ]
-      },
-      "TemplatePlatformValueSource": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "platform"
-            ]
-          },
-          "value": {
-            "$ref": "#/components/schemas/TemplatePlatformValue"
-          }
-        },
-        "required": [
-          "kind",
-          "value"
-        ],
-        "additionalProperties": false
-      },
-      "TemplatePortBlock": {
-        "type": "object",
-        "properties": {
-          "group": {
-            "type": "string",
-            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
-          },
-          "offset": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 15
-          }
-        },
-        "required": [
-          "group",
-          "offset"
-        ],
-        "additionalProperties": false
       },
       "TemplatePreparation": {
         "type": "object",
@@ -37674,13 +36780,6 @@
           "instructions"
         ],
         "additionalProperties": false
-      },
-      "TemplateProxyProtocol": {
-        "type": "string",
-        "enum": [
-          "disabled",
-          "v2"
-        ]
       },
       "TemplateQuote": {
         "type": "object",
@@ -37845,31 +36944,6 @@
         ],
         "additionalProperties": false
       },
-      "TemplateScalarValueSource": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/TemplateLiteralValue"
-          },
-          {
-            "$ref": "#/components/schemas/TemplateInputReference"
-          },
-          {
-            "$ref": "#/components/schemas/TemplatePlatformValueSource"
-          },
-          {
-            "$ref": "#/components/schemas/TemplateExposureValue"
-          },
-          {
-            "$ref": "#/components/schemas/TemplateLicenceValue"
-          },
-          {
-            "$ref": "#/components/schemas/TemplateMemoryValue"
-          },
-          {
-            "$ref": "#/components/schemas/TemplateSwitchValue"
-          }
-        ]
-      },
       "TemplateSecretInput": {
         "type": "object",
         "properties": {
@@ -37925,73 +36999,6 @@
           "maxLength",
           "required",
           "reveal"
-        ],
-        "additionalProperties": false
-      },
-      "TemplateSwitchValue": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "switch"
-            ]
-          },
-          "input": {
-            "type": "string",
-            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
-          },
-          "whenTrue": {
-            "type": "string",
-            "maxLength": 256
-          },
-          "whenFalse": {
-            "type": "string",
-            "maxLength": 256
-          }
-        },
-        "required": [
-          "kind",
-          "input",
-          "whenTrue",
-          "whenFalse"
-        ],
-        "additionalProperties": false
-      },
-      "TemplateTcpExposurePolicy": {
-        "type": "object",
-        "properties": {
-          "protocol": {
-            "type": "string",
-            "enum": [
-              "tcp"
-            ]
-          },
-          "proxyProtocol": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TemplateProxyProtocol"
-              }
-            ]
-          },
-          "idleTimeoutSeconds": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 3600
-          },
-          "connectionLimit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000
-          },
-          "connectionsPerSource": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000
-          }
-        },
-        "required": [
-          "protocol"
         ],
         "additionalProperties": false
       },
@@ -38076,86 +37083,13 @@
         ],
         "additionalProperties": false
       },
-      "TemplateUdpExposurePolicy": {
-        "type": "object",
-        "properties": {
-          "protocol": {
-            "type": "string",
-            "enum": [
-              "udp"
-            ]
-          },
-          "idleTimeoutSeconds": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 3600
-          },
-          "flowLimit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000
-          },
-          "packetsPerSecond": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000
-          },
-          "maximumDatagramPayloadBytes": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 32768
-          },
-          "flowsPerSource": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000
-          },
-          "packetsPerSecondPerSource": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000
-          }
-        },
-        "required": [
-          "protocol"
-        ],
-        "additionalProperties": false
-      },
       "TemplateUnavailableReason": {
         "type": "string",
         "enum": [
-          "NOT_VERIFIED",
+          "IMAGE_PREPARING",
           "PUBLIC_INGRESS_DISABLED",
           "HIDDEN",
           "EDGE_EGRESS_REQUIRED"
-        ]
-      },
-      "TemplateValueSource": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/TemplateLiteralValue"
-          },
-          {
-            "$ref": "#/components/schemas/TemplateInputReference"
-          },
-          {
-            "$ref": "#/components/schemas/TemplatePlatformValueSource"
-          },
-          {
-            "$ref": "#/components/schemas/TemplateExposureValue"
-          },
-          {
-            "$ref": "#/components/schemas/TemplateLicenceValue"
-          },
-          {
-            "$ref": "#/components/schemas/TemplateMemoryValue"
-          },
-          {
-            "$ref": "#/components/schemas/TemplateSwitchValue"
-          },
-          {
-            "$ref": "#/components/schemas/TemplateConcatValue"
-          }
         ]
       },
       "TemplateVolume": {
@@ -38231,72 +37165,6 @@
           "minimum",
           "default",
           "maximum"
-        ],
-        "additionalProperties": false
-      },
-      "TemplateWorkload": {
-        "type": "object",
-        "properties": {
-          "stopSignal": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WorkloadStopSignal"
-              }
-            ]
-          },
-          "stopGracePeriodSeconds": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 300
-          },
-          "restartPolicy": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WorkloadRestartPolicy"
-              }
-            ]
-          },
-          "postStart": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WorkloadHook"
-              }
-            ]
-          },
-          "preStop": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WorkloadHook"
-              }
-            ]
-          },
-          "save": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WorkloadSave"
-              }
-            ]
-          },
-          "readiness": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WorkloadReadiness"
-              }
-            ]
-          },
-          "autoStop": {
-            "$ref": "#/components/schemas/TemplateAutoStop"
-          },
-          "console": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TemplateConsole"
-              }
-            ]
-          }
-        },
-        "required": [
-          "autoStop"
         ],
         "additionalProperties": false
       },

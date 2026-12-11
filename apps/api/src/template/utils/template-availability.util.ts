@@ -50,7 +50,7 @@ export function templateAvailability(
 ): TemplateAvailabilityStatus {
 	const reasons: TemplateUnavailableReason[] = [];
 	if (!input.deployable) {
-		reasons.push(TEMPLATE_UNAVAILABLE_REASON.NOT_VERIFIED);
+		reasons.push(TEMPLATE_UNAVAILABLE_REASON.IMAGE_PREPARING);
 	}
 	if (
 		!input.publicIngressEnabled &&

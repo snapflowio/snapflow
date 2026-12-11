@@ -65,7 +65,7 @@ tasks:
       runInCI: false
 
   canary:
-    description: "Deploys every unverified template version through the public API, checks readiness, the external probe and a graceful restart, deletes it and records the verification; --all checks every version"
+    description: "Deploys every template version the API serves through the public API, checks readiness, the external probe and a graceful restart, then deletes it; pass template ids to check only those. Report only: it never blocks deploys"
     command: "tsx"
     args: ["scripts/canary.ts"]
     inputs: ["@group(sources)", "/libs/schemas/src/**/*"]

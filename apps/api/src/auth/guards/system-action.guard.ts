@@ -23,9 +23,8 @@ import { getAuthContext } from '../../common/utils/auth-context.util';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
 import { AdminMfaRequiredException } from '../../user/exceptions/admin-mfa-required.exception';
-import { AdminCredentialPermission } from '../decorators/admin-credential-permission.decorator';
 import { isPublicEndpoint } from '../decorators/public-endpoint.decorator';
-import { AdminCredentialService } from '../services/admin-credential.service';
+import { AuthAddonService } from '../services/auth-addon.service';
 
 type RoleRequirement = SystemRole | SystemRole[] | undefined;
 
@@ -33,7 +32,7 @@ type RoleRequirement = SystemRole | SystemRole[] | undefined;
 export class SystemActionGuard implements CanActivate {
 	constructor(
 		private readonly reflector: Reflector,
-		private readonly adminCredentials: AdminCredentialService
+		private readonly authAddonService: AuthAddonService
 	) {}
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -54,37 +53,30 @@ export class SystemActionGuard implements CanActivate {
 			authContext.role === SystemRole.ADMIN &&
 			requirements.some((requirement) => requirement !== undefined)
 		) {
-			await this.assertAdminCredential(context);
+			await this.assertAdminSecondFactor(context);
 		}
 
 		return true;
 	}
 
-	private async assertAdminCredential(
+	private async assertAdminSecondFactor(
 		context: ExecutionContext
 	): Promise<void> {
 		const request = context.switchToHttp().getRequest<Request>();
-		const { user } = request;
-		if (!isOrganizationAuthContext(user)) {
+		const { authSession, user } = request;
+		if (
+			!authSession ||
+			!isOrganizationAuthContext(user) ||
+			user.credential.type !== AUTH_CREDENTIAL_TYPES.SESSION
+		) {
 			throw new AccessDeniedException();
 		}
-		if (user.credential.type === AUTH_CREDENTIAL_TYPES.API_KEY) {
-			const permissions = this.reflector.get(
-				AdminCredentialPermission,
-				context.getHandler()
-			);
-			if (
-				!permissions ||
-				!(await this.adminCredentials.apiKeyGrants(user, permissions))
-			) {
-				throw new AccessDeniedException();
-			}
-			return;
-		}
-		if (!request.authSession) {
-			throw new AccessDeniedException();
-		}
-		if (!(await this.adminCredentials.hasSessionSecondFactor(request))) {
+		if (
+			!(await this.authAddonService.hasVerifiedSecondFactor(
+				authSession,
+				request.headers
+			))
+		) {
 			throw new AdminMfaRequiredException();
 		}
 	}

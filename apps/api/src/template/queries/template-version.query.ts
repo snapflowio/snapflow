@@ -17,7 +17,6 @@ export const DEPLOYABLE_TEMPLATE_VERSIONS_CTE = `deployable AS (
 	FROM "template_version" version
 	JOIN "snapshot" snapshot
 		ON snapshot.general AND snapshot.name = version."snapshotName" AND snapshot.state = ?
-	WHERE version."verifiedAt" IS NOT NULL
 	ORDER BY version."templateId", version."createdAt" DESC, version."versionKey" DESC
 )`;
 

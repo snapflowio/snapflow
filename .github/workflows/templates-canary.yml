@@ -2,14 +2,13 @@ name: Template canary
 
 on:
   schedule:
-    - cron: "17 * * * *"
     - cron: "43 3 * * *"
   workflow_dispatch:
     inputs:
-      all:
-        description: Verify every template version, not only the unverified ones
-        type: boolean
-        default: false
+      templates:
+        description: Space-separated template ids to check; empty checks every template
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -20,13 +19,12 @@ concurrency:
 env:
   CI: true
   MOON_TOOLCHAIN_FORCE_GLOBALS: true
-  NIGHTLY_SCHEDULE: "43 3 * * *"
   ISSUE_LABEL: template-canary
   ISSUE_BODY_LIMIT_BYTES: 60000
   CANARY_API_KEY_REQUIREMENTS: >-
     SNAPFLOW_CANARY_API_KEY must be an API key of the snapflow-canary organization,
-    created by a system admin with a verified second factor who is owner or admin of that organization,
-    with the permissions templates:verify, sandboxes:read, sandboxes:write, sandboxes:delete,
+    created by an owner or admin of that organization,
+    with the permissions sandboxes:read, sandboxes:write, sandboxes:delete,
     volumes:write, volumes:delete, secrets:read, secrets:write and secrets:delete.
     The organization deploys only on its own machines; set SNAPFLOW_CANARY_GPU to true while a GPU machine is in it.
 
@@ -36,7 +34,7 @@ defaults:
 
 jobs:
   canary:
-    name: Verify template versions
+    name: Check template versions
     if: github.repository == 'snapflowio/snapflow'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -48,8 +46,7 @@ jobs:
       SNAPFLOW_CANARY_API_URL: ${{ vars.SNAPFLOW_CANARY_API_URL }}
       SNAPFLOW_CANARY_GPU: ${{ vars.SNAPFLOW_CANARY_GPU || 'false' }}
       SNAPFLOW_CANARY_RUN_ID: ${{ github.run_id }}
-      SCHEDULE: ${{ github.event.schedule }}
-      VERIFY_ALL: ${{ inputs.all || false }}
+      TEMPLATE_IDS: ${{ inputs.templates || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,11 +59,8 @@ jobs:
         name: Run the canary with moon
         run: |
           set -o pipefail
-          arguments=()
-          if [[ "$VERIFY_ALL" == true || "$SCHEDULE" == "$NIGHTLY_SCHEDULE" ]]; then
-            arguments=(-- --all)
-          fi
-          pnpm exec moon run templates:canary "${arguments[@]}" 2>&1 | tee "${RUNNER_TEMP}/canary.txt"
+          read -r -a ids <<<"$TEMPLATE_IDS"
+          pnpm exec moon run templates:canary -- "${ids[@]}" 2>&1 | tee "${RUNNER_TEMP}/canary.txt"
 
       - name: Summarize the canary run
         if: always() && (steps.canary.outcome == 'success' || steps.canary.outcome == 'failure')
@@ -87,7 +81,7 @@ jobs:
           body="${RUNNER_TEMP}/canary-issue.md"
           {
             echo "The template canary failed in ${RUN_URL}."
-            echo "Failed versions stay undeployable; new deployments keep using the previous verified versions."
+            echo "Deployments are not blocked; fix the failing templates or hold them back."
             echo
             echo "$CANARY_API_KEY_REQUIREMENTS"
             echo

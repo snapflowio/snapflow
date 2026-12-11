@@ -35,7 +35,6 @@ export const ORGANIZATION_RESOURCE_LABEL: Record<OrganizationResource, string> =
 		secrets: 'Secrets',
 		listings: 'Listings',
 		webhooks: 'Webhooks',
-		templates: 'Templates',
 	};
 
 const PERMISSION_SEPARATOR = ':';

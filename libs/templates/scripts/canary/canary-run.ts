@@ -16,7 +16,6 @@
 
 import { posix } from 'node:path';
 import {
-	adminRecordTemplateVerification,
 	deleteTemplateDeployment,
 	updateTemplateDeployment,
 } from '@snapflow/api-client';
@@ -208,7 +207,7 @@ async function deleteDeployment(
 	);
 }
 
-export async function verifyTemplateVersion(
+export async function checkTemplateVersion(
 	context: CanaryContext,
 	version: CanaryVersion
 ): Promise<void> {
@@ -230,9 +229,4 @@ export async function verifyTemplateVersion(
 				);
 	}
 	if (failure !== undefined) throw failure;
-	await adminRecordTemplateVerification({
-		client: context.client,
-		path: { templateId: version.templateId, versionKey: version.versionKey },
-		body: { runId: context.runId },
-	});
 }

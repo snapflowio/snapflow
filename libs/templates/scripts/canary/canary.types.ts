@@ -14,7 +14,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { AdminTemplateVersion } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
 import type { TemplateManifest } from '@snapflow/schemas/template/schemas/template-manifest.schema';
 import type { Snapflow } from '@snapflow/sdk';
@@ -26,9 +25,8 @@ export interface CanaryContext {
 	readonly gpu: boolean;
 }
 
-export type CanaryVersion = Readonly<
-	Pick<AdminTemplateVersion, 'versionKey' | 'snapshotName' | 'snapshotState'>
-> & {
+export interface CanaryVersion {
 	readonly templateId: string;
+	readonly versionKey: string;
 	readonly manifest: TemplateManifest;
-};
+}

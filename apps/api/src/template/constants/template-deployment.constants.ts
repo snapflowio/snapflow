@@ -8,10 +8,6 @@
  */
 
 import {
-	type CredentialPermissions,
-	SYSTEM_ADMIN_CREDENTIAL_PERMISSIONS,
-} from '@snapflow/organization-access';
-import {
 	MILLISECONDS_PER_MINUTE,
 	MILLISECONDS_PER_SECOND,
 } from '@snapflow/schemas/common/constants/time.constants';
@@ -48,9 +44,6 @@ export const TEMPLATE_GENERATED_ALPHABETS: Readonly<
 	[TEMPLATE_GENERATED_ALPHABET.HEX]: `${DIGITS}abcdef`,
 	[TEMPLATE_GENERATED_ALPHABET.BASE64URL]: `${UPPERCASE_LETTERS}${LOWERCASE_LETTERS}${DIGITS}-_`,
 };
-
-export const TEMPLATE_CANARY_PERMISSIONS: CredentialPermissions =
-	SYSTEM_ADMIN_CREDENTIAL_PERMISSIONS;
 
 export const TEMPLATE_DEPLOYMENT_ROUTE = {
 	deploy: '/templates/:templateId/deployments',

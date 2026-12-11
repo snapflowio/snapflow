@@ -4047,40 +4047,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "verificationRunId": {
-          "name": "verificationRunId",
-          "type": "varchar(128)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 128,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "verifiedAt": {
-          "name": "verifiedAt",
-          "type": "timestamptz(3)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 3,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
         "versionKey": {
           "name": "versionKey",
           "type": "varchar(77)",
@@ -4122,13 +4088,7 @@
           "unique": true
         }
       ],
-      "checks": [
-        {
-          "name": "CHK_template_version_verification",
-          "expression": "(\"verifiedAt\" is null) = (\"verificationRunId\" is null)",
-          "definition": "check ((\"verifiedAt\" is null) = (\"verificationRunId\" is null))"
-        }
-      ],
+      "checks": [],
       "triggers": [],
       "foreignKeys": {},
       "comment": null

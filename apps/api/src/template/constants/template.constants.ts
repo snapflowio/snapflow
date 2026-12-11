@@ -34,7 +34,6 @@ export const TEMPLATE_COLUMN_LENGTHS = {
 		TEMPLATE_LIMITS.appVersionLength + 1 + TEMPLATE_VERSION_HASH_LENGTH,
 	imageReference: IMAGE_REFERENCE_LIMITS.maximumNameLength,
 	snapshotName: IMAGE_REFERENCE_LIMITS.maximumNameLength,
-	verificationRunId: 128,
 	deploymentName: TEMPLATE_LIMITS.deploymentNameLength,
 	slug: DEPLOYMENT_ADDRESS.maximumLabelLength,
 	identifier: TEMPLATE_LIMITS.identifierLength,
@@ -62,6 +61,3 @@ export const TEMPLATE_SNAPSHOT_RETENTION = {
 } as const;
 
 export const TEMPLATE_GPU_COUNT = 1;
-
-export const TEMPLATE_VERIFICATION_RUN_ID_PATTERN =
-	/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;

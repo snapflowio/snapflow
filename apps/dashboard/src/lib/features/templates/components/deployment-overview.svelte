@@ -75,7 +75,7 @@ const reachability = $derived.by(() => {
 	{#if upgrade}
 		<Notice
 			title={upgrade}
-			description="A newer verified version of this template is available."
+			description="A newer version of this template is available."
 			action={settingsAction}
 		/>
 	{/if}

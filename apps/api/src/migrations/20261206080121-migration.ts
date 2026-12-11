@@ -1205,7 +1205,7 @@ export class Migration20261206080121 extends Migration {
     this.addSql(`alter table "deployment_address" add constraint "CHK_deployment_address_dns_attempt" check ("dnsAttempt" >= 0);`);
   
 
-    this.addSql(`create table "template_version" ("templateId" varchar(48) not null, "versionKey" varchar(77) not null, "manifest" jsonb not null, "imageReference" varchar(255) not null, "snapshotName" varchar(255) not null, "verifiedAt" timestamptz(3) null, "verificationRunId" varchar(128) null, "createdAt" timestamptz(3) not null default now(), constraint "template_version_templateId_versionKey_pk" primary key ("templateId", "versionKey"));`);
+    this.addSql(`create table "template_version" ("templateId" varchar(48) not null, "versionKey" varchar(77) not null, "manifest" jsonb not null, "imageReference" varchar(255) not null, "snapshotName" varchar(255) not null, "createdAt" timestamptz(3) not null default now(), constraint "template_version_templateId_versionKey_pk" primary key ("templateId", "versionKey"));`);
     this.addSql(`alter table "template_version" add constraint "UQ_template_version_snapshot_name" unique ("snapshotName");`);
     this.addSql(`create table "template_licence_acceptance" ("id" uuid not null default gen_random_uuid(), "organizationId" uuid not null, "deploymentId" uuid not null, "templateId" varchar(48) not null, "versionKey" varchar(77) not null, "licenceId" varchar(48) not null, "revision" varchar(64) not null, "url" varchar(2048) not null, "acceptedByPrincipalType" varchar not null, "acceptedByPrincipalId" varchar(255) not null, "acceptedAt" timestamptz(3) not null default now(), "requestIp" varchar(45) null, constraint "template_licence_acceptance_id_pk" primary key ("id"));`);
     this.addSql(`create index "IDX_template_licence_acceptance_version" on "template_licence_acceptance" ("templateId", "versionKey");`);
@@ -1222,7 +1222,6 @@ export class Migration20261206080121 extends Migration {
     this.addSql(`create index "IDX_template_deployment_secret_secret" on "template_deployment_secret" ("secretId");`);
     this.addSql(`create table "template_deployment_volume" ("deploymentId" uuid not null, "name" varchar(48) not null, "volumeId" uuid not null, constraint "template_deployment_volume_deploymentId_name_pk" primary key ("deploymentId", "name"));`);
     this.addSql(`alter table "template_deployment_volume" add constraint "UQ_template_deployment_volume_volume" unique ("volumeId");`);
-    this.addSql(`alter table "template_version" add constraint "CHK_template_version_verification" check (("verifiedAt" is null) = ("verificationRunId" is null));`);
     this.addSql(`alter table "template_licence_acceptance" add constraint "FK_template_licence_acceptance_organization" foreign key ("organizationId") references "organization" ("id") on update no action on delete cascade;`);
     this.addSql(`alter table "template_licence_acceptance" add constraint "FK_template_licence_acceptance_version" foreign key ("templateId", "versionKey") references "template_version" ("templateId", "versionKey") on update no action on delete restrict;`);
     this.addSql(`alter table "template_licence_acceptance" add constraint "CHK_template_licence_acceptance_principal_type" check ("acceptedByPrincipalType" in ('human'));`);

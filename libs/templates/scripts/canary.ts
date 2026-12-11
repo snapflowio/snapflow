@@ -16,12 +16,13 @@
 
 import { randomUUID } from 'node:crypto';
 import process from 'node:process';
-import { parseArgs } from 'node:util';
-import { adminListTemplates } from '@snapflow/api-client';
+import { listTemplates } from '@snapflow/api-client';
 import { createClient } from '@snapflow/api-client/client';
-import { templateManifestSchema } from '@snapflow/schemas/template/schemas/template-manifest.schema';
 import { Snapflow } from '@snapflow/sdk';
 import * as z from 'zod';
+import { readTemplateBuildContext } from '../src/catalog-files.js';
+import { parseTemplateCatalog, templateSources } from '../src/index.js';
+import { computeTemplateVersionKey } from '../src/version-key.js';
 import {
 	CANARY_CONCURRENT_VERSIONS,
 	CANARY_ENVIRONMENT,
@@ -30,7 +31,7 @@ import {
 } from './canary/canary.constants.js';
 import type { CanaryContext, CanaryVersion } from './canary/canary.types.js';
 import { requiresGpu } from './canary/canary-inputs.js';
-import { verifyTemplateVersion } from './canary/canary-run.js';
+import { checkTemplateVersion } from './canary/canary-run.js';
 
 const canaryEnvironmentSchema = z.object({
 	[CANARY_ENVIRONMENT.apiKey]: z.string().min(1),
@@ -50,10 +51,7 @@ function versionLabel({ templateId, versionKey }: CanaryVersion): string {
 	return `\`${templateId}\` \`${versionKey}\``;
 }
 
-const { values: options, positionals: templateIds } = parseArgs({
-	options: { all: { type: 'boolean', default: false } },
-	allowPositionals: true,
-});
+const templateIds = process.argv.slice(2);
 const environment = canaryEnvironmentSchema.parse(process.env);
 const apiKey = environment[CANARY_ENVIRONMENT.apiKey];
 const apiUrl = environment[CANARY_ENVIRONMENT.apiUrl];
@@ -72,69 +70,72 @@ const context: CanaryContext = {
 	gpu: environment[CANARY_ENVIRONMENT.gpu],
 };
 
-const { data: templates } = await adminListTemplates({ client });
-const selected = templates.filter(
-	(template) => templateIds.length === 0 || templateIds.includes(template.id)
+const { data: served } = await listTemplates({ client });
+const deployableKeys = new Map(
+	served.map((template) => [template.id, template.deployableVersionKey])
 );
-const candidates: CanaryVersion[] = selected.flatMap((template) =>
-	template.versions
+const catalog = await Promise.all(
+	parseTemplateCatalog(templateSources)
 		.filter(
-			(version) =>
-				version.current && (options.all || version.verifiedAt === null)
+			(manifest) =>
+				templateIds.length === 0 || templateIds.includes(manifest.id)
 		)
-		.map((version) => ({
-			templateId: template.id,
-			versionKey: version.versionKey,
-			snapshotName: version.snapshotName,
-			snapshotState: version.snapshotState,
-			manifest: templateManifestSchema.parse(version.manifest),
-		}))
+		.map(
+			async (manifest): Promise<CanaryVersion> => ({
+				templateId: manifest.id,
+				versionKey: await computeTemplateVersionKey(
+					manifest,
+					await readTemplateBuildContext(manifest)
+				),
+				manifest,
+			})
+		)
 );
+const notServed = catalog.filter(
+	(version) => deployableKeys.get(version.templateId) !== version.versionKey
+);
+const candidates = catalog.filter((version) => !notServed.includes(version));
 const runnable = candidates.filter(
 	(version) => context.gpu || !requiresGpu(version.manifest)
 );
 const skipped = candidates.filter((version) => !runnable.includes(version));
 
-if (candidates.length === 0) {
-	console.log(
-		options.all
-			? 'No template versions to verify'
-			: 'Every template version is verified'
-	);
-} else {
-	const results: { version: CanaryVersion; error: string | undefined }[] = [];
-	const pending = [...runnable];
-	const verifyNext = async (): Promise<void> => {
-		for (let version = pending.shift(); version; version = pending.shift()) {
-			try {
-				await verifyTemplateVersion(context, version);
-				results.push({ version, error: undefined });
-			} catch (error) {
-				results.push({ version, error: describeError(error) });
-			}
+const results: { version: CanaryVersion; error: string | undefined }[] = [];
+const pending = [...runnable];
+const checkNext = async (): Promise<void> => {
+	for (let version = pending.shift(); version; version = pending.shift()) {
+		try {
+			await checkTemplateVersion(context, version);
+			results.push({ version, error: undefined });
+		} catch (error) {
+			results.push({ version, error: describeError(error) });
 		}
-	};
-	await Promise.all(
-		Array.from({ length: CANARY_CONCURRENT_VERSIONS }, verifyNext)
+	}
+};
+await Promise.all(
+	Array.from({ length: CANARY_CONCURRENT_VERSIONS }, checkNext)
+);
+
+console.log(`## Template canary run ${context.runId}`);
+for (const { version, error } of results) {
+	console.log(
+		error === undefined
+			? `- passed ${versionLabel(version)}`
+			: `- FAILED ${versionLabel(version)}: ${error}`
 	);
-	const failed = results.filter((result) => result.error !== undefined);
-	console.log(`## Template canary run ${context.runId}`);
-	for (const { version, error } of results) {
-		console.log(
-			error === undefined
-				? `- verified ${versionLabel(version)}`
-				: `- FAILED ${versionLabel(version)}: ${error}`
-		);
-	}
-	for (const version of skipped) {
-		console.log(
-			`- skipped ${versionLabel(version)}: it needs a GPU and ${CANARY_ENVIRONMENT.gpu} is not true`
-		);
-	}
-	if (failed.length > 0) {
-		console.log(
-			`${failed.length} of ${results.length} versions failed; they stay undeployable and the previous verified versions keep serving new deployments.`
-		);
-		process.exitCode = CANARY_FAILURE_EXIT_CODE;
-	}
+}
+for (const version of skipped) {
+	console.log(
+		`- skipped ${versionLabel(version)}: it needs a GPU and ${CANARY_ENVIRONMENT.gpu} is not true`
+	);
+}
+for (const version of notServed) {
+	console.log(
+		`- skipped ${versionLabel(version)}: the API serves ${deployableKeys.get(version.templateId) ?? 'no version'} instead`
+	);
+}
+const failed = results.filter((result) => result.error !== undefined);
+if (failed.length > 0) {
+	console.log(`${failed.length} of ${results.length} versions failed.`);
+	process.exitCode = CANARY_FAILURE_EXIT_CODE;
 }

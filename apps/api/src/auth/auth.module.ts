@@ -24,7 +24,6 @@ import { ApiKey } from './entities/api-key.entity';
 import { Passkey } from './entities/passkey.entity';
 import { Session } from './entities/session.entity';
 import { TwoFactor } from './entities/two-factor.entity';
-import { AdminCredentialService } from './services/admin-credential.service';
 import { AdministratorBootstrapService } from './services/administrator-bootstrap.service';
 import { AuthAddonService } from './services/auth-addon.service';
 import { HumanVerificationService } from './services/human-verification.service';
@@ -50,7 +49,6 @@ import { OrganizationDeletionService } from './services/organization-deletion.se
 	],
 	providers: [
 		betterAuthProvider,
-		AdminCredentialService,
 		AdministratorBootstrapService,
 		AuthAddonService,
 		HumanVerificationService,
@@ -60,7 +58,6 @@ import { OrganizationDeletionService } from './services/organization-deletion.se
 		OrganizationDeletionService,
 	],
 	exports: [
-		AdminCredentialService,
 		AdministratorBootstrapService,
 		AuthAddonService,
 		HumanVerificationService,

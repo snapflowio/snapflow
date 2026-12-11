@@ -7,16 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	Body,
-	Controller,
-	HttpCode,
-	HttpStatus,
-	Post,
-	Req,
-} from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
 import {
 	Audit,
 	type TypedRequest,
@@ -48,10 +40,6 @@ import {
 	createApiKeySchema,
 	createdApiKeySchema,
 } from '../dto/api-key.dto';
-import {
-	AdminCredentialService,
-	requestsSystemAdminPermission,
-} from '../services/admin-credential.service';
 import { OrganizationAccessService } from '../services/organization-access.service';
 import { API_KEY_CREATOR_FIELD } from '../utils/api-key-metadata.util';
 
@@ -62,8 +50,7 @@ import { API_KEY_CREATOR_FIELD } from '../utils/api-key-metadata.util';
 export class ApiKeyController {
 	constructor(
 		@InjectBetterAuth() private readonly auth: Auth,
-		private readonly organizationAccess: OrganizationAccessService,
-		private readonly adminCredentials: AdminCredentialService
+		private readonly organizationAccess: OrganizationAccessService
 	) {}
 
 	@Post()
@@ -93,15 +80,8 @@ export class ApiKeyController {
 	})
 	async create(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body({ schema: createApiKeySchema }) input: CreateApiKeyDto,
-		@Req() request: Request
+		@Body({ schema: createApiKeySchema }) input: CreateApiKeyDto
 	): Promise<CreatedApiKeyDto> {
-		if (
-			requestsSystemAdminPermission(input.permissions) &&
-			!(await this.adminCredentials.actsAsAdmin(request, {}))
-		) {
-			throw new AccessDeniedException();
-		}
 		const requested = permissionPairs(input.permissions);
 		const granted = await this.organizationAccess.grantedToContext(
 			authContext,
