@@ -12,12 +12,18 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS rcon-cli
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS rcon-cli
 
-ADD --checksum=sha256:715a9fa3dcc3df598f8331ef4325005e90bc3bee606f38ba4a6f6697818c30ca \
-	https://github.com/itzg/rcon-cli/releases/download/1.10.0/rcon-cli_1.10.0_linux_amd64.tar.gz \
+ADD --checksum=sha256:adabbb1c91f5f554af5a98628fcfa43e25185a32daed29031700e8a80caae48a \
+	https://github.com/itzg/rcon-cli/archive/refs/tags/1.10.0.tar.gz \
 	/tmp/rcon-cli.tar.gz
-RUN tar -xzf /tmp/rcon-cli.tar.gz -C /usr/local/bin rcon-cli
+
+WORKDIR /src/rcon-cli
+
+RUN tar -xzf /tmp/rcon-cli.tar.gz --strip-components=1 \
+	&& go get golang.org/x/text@v0.41.0 \
+	&& go mod tidy \
+	&& CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /usr/local/bin/rcon-cli .
 
 FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
