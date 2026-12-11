@@ -15,8 +15,10 @@
 FROM ghcr.io/paperless-ngx/paperless-ngx:3.6.0@sha256:1b19c2776eac9188d3ce2dde9795ef97260c190ba8ad5abf77a3f8a74e2125d0
 
 RUN apt-get update \
+	&& DEBIAN_FRONTEND=noninteractive apt-get upgrade --yes --no-install-recommends \
 	&& DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends valkey-server \
-	&& rm -rf /var/lib/apt/lists/*
+	&& rm -rf /var/lib/apt/lists/* \
+	&& python3 -m pip uninstall --yes --root-user-action=ignore pip
 
 COPY rootfs/ /
 
