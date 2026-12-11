@@ -22,16 +22,19 @@ ADD --checksum=sha256:a5a93caae2493c9a9fe7370affebe1a63441208fc499e50d2a26b636d5
 
 RUN install -d /etc/postgresql-common \
 	&& printf 'create_main_cluster = false\n' >/etc/postgresql-common/createcluster.conf \
+	&& printf 'Package: *\nPin: release n=testing\nPin-Priority: 100\n' \
+		>/etc/apt/preferences.d/snapflow-testing \
 	&& apt-get update \
-	&& DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-		--target-release trixie ca-certificates \
+	&& DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends ca-certificates \
 	&& apt-get update \
+	&& DEBIAN_FRONTEND=noninteractive apt-get upgrade --yes --no-install-recommends \
 	&& DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
 		"postgresql-$PG_MAJOR" \
 		"postgresql-$PG_MAJOR-pgvector" \
 		valkey-server \
 		/tmp/vchord.deb \
-	&& rm -rf /var/lib/apt/lists/* /tmp/vchord.deb
+	&& rm -rf /var/lib/apt/lists/* /tmp/vchord.deb /etc/apt/preferences.d/snapflow-testing \
+		/usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY --chmod=0755 rootfs/usr/local/bin/ /usr/local/bin/
 
