@@ -70,7 +70,7 @@ func canarySpec(request *apiclient.MachineQualificationRequest, names canaryName
 	return &apiclient.SandboxSpec{
 		Mode:         apiclient.SandboxModeEphemeral,
 		Capabilities: []apiclient.SandboxCapability{apiclient.SandboxCapabilityDeveloperTools},
-		UserId:       request.MachineId.String(), OsUser: canaryUser,
+		UserId:       request.MachineId.String(), OsUser: new(canaryUser),
 		Resources: apiclient.SandboxResources{
 			CpuQuota: request.Canary.Cpu, MemoryQuota: request.Canary.MemoryGiB, StorageQuota: request.Canary.StorageGiB,
 		},

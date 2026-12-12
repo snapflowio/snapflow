@@ -45,13 +45,13 @@ export async function lockParticipants(
 export async function trustedAssessment(
 	manager: EntityManager,
 	machine: Machine,
+	customerOrganizationId: string,
 	lockMode: LockMode
 ): Promise<MachineAssessment> {
-	const assessment = await findCurrentMachineAssessment(
-		manager,
-		machine.id,
-		lockMode
-	);
+	const assessment = await findCurrentMachineAssessment(manager, machine.id, {
+		customerOrganizationId,
+		lockMode,
+	});
 	if (!assessment) {
 		throw new ConflictException({
 			code: BillingAdmissionErrorCode.MACHINE_TRUST_RESTRICTED,

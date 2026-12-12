@@ -83,6 +83,7 @@ import { SandboxCreateNotifier } from './services/lifecycle/sandbox-create-notif
 import { SandboxForkService } from './services/lifecycle/sandbox-fork.service';
 import { SandboxLifecycleService } from './services/lifecycle/sandbox-lifecycle.service';
 import { SandboxRecoveryService } from './services/lifecycle/sandbox-recovery.service';
+import { SandboxRespecService } from './services/lifecycle/sandbox-respec.service';
 import { SandboxSnapshotCreateService } from './services/lifecycle/sandbox-snapshot-create.service';
 import { SandboxStartWaitService } from './services/lifecycle/sandbox-start-wait.service';
 import { SandboxService } from './services/sandbox/sandbox.service';
@@ -178,6 +179,7 @@ import { SandboxStateWaitService } from './services/state/sandbox-state-wait.ser
 		SandboxApiKeyBudgetService,
 		SandboxRecoveryService,
 		SandboxRepository,
+		SandboxRespecService,
 		SandboxRestoreAction,
 		SandboxRuntimeOperationService,
 		SandboxRuntimeSpecService,
@@ -200,12 +202,15 @@ import { SandboxStateWaitService } from './services/state/sandbox-state-wait.ser
 		BackupManager,
 		DrainingMachineManager,
 		SandboxActivityService,
+		SandboxApiKeyBudgetService,
 		SandboxCleanupManager,
 		SandboxFundingPolicyService,
 		SandboxIdlePolicyManager,
 		SandboxPriceChangeManager,
 		SandboxLifecycleService,
 		SandboxNetworkControlService,
+		SandboxQuoteService,
+		SandboxRespecService,
 		SandboxService,
 		SandboxSnapshotCreateService,
 		SandboxStartWaitManager,

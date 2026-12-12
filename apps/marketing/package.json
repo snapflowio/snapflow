@@ -7,6 +7,7 @@
 		"@astrojs/react": "catalog:",
 		"@astrojs/sitemap": "catalog:",
 		"@snapflow/api-client": "workspace:*",
+		"@snapflow/templates": "workspace:*",
 		"@snapflow/consent": "workspace:*",
 		"@snapflow/schemas": "workspace:*",
 		"@snapflow/theme": "workspace:*",

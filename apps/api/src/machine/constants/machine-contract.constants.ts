@@ -15,4 +15,6 @@ export const BYTES_FORMAT = 'byte';
 
 export const MACHINE_CONTRACT_LIMITS = {
 	maximumSpeedtestReceipts: 64,
+	maximumWorkloadFeatures: 32,
+	maximumWorkloadFeatureLength: 64,
 } as const;

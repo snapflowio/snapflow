@@ -12,6 +12,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MINUTES_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
+import { UNEXPECTED_TERMINATION_REASONS } from '@snapflow/schemas/sandbox/enums/sandbox-termination-reason.enum';
 import { mapSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { CommittedEventPublisher } from '../../infra/database/services/committed-event-publisher.service';
@@ -287,6 +288,7 @@ export class SandboxIdlePolicyManager {
 				MachineState.READY,
 				SandboxState.STOPPED,
 				SandboxDesiredState.STOPPED,
+				[...UNEXPECTED_TERMINATION_REASONS],
 				DELETE_ON_STOP_INTERVAL_MINUTES,
 				SANDBOX_WORKER_LIMITS.lifecycleBatchSize,
 			],

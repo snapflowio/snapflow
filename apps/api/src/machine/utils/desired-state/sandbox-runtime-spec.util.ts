@@ -47,6 +47,7 @@ type SandboxSpecFields = SandboxNetworkFields &
 		| 'env'
 		| 'volumes'
 		| 'linkedSandboxId'
+		| 'workload'
 	>;
 
 export type FencedVolume = Pick<
@@ -135,13 +136,14 @@ export function buildSandboxSpec(input: SandboxSpecInput): SandboxSpec {
 		capabilities: sandbox.capabilities,
 		name: sandbox.name,
 		userId: sandbox.organizationId,
-		osUser: sandbox.osUser,
+		osUser: sandbox.osUser ?? undefined,
 		resources: sandboxResources(sandbox),
 		env: sandbox.env,
 		volumes: volumeAttachments(sandbox, input.fencedVolumes),
 		network: sandboxNetworkPolicy(sandbox),
 		labels: input.labels,
 		linkedSandboxId: sandbox.linkedSandboxId ?? undefined,
+		workload: sandbox.workload ?? undefined,
 		...input.source,
 	};
 }

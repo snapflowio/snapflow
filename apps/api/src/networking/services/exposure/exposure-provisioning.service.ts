@@ -10,7 +10,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+	BadRequestException,
+	ConflictException,
+	Injectable,
+} from '@nestjs/common';
 import {
 	exposureAbuseHostnames,
 	recordAbuseHostnames,
@@ -53,11 +57,19 @@ import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
 import {
 	assertPublicIngressAllowed,
 	normalizeExposurePolicy,
+	reservesPublicPort,
 } from '../../utils/exposure/exposure-policy.util';
-import { isSecurePublicOrigin } from '../../utils/exposure/platform-exposure-url.util';
+import {
+	isSecurePublicOrigin,
+	platformExposureHostname,
+} from '../../utils/exposure/platform-exposure-url.util';
 import { assertUserExposureTargetPort } from '../../utils/exposure/user-exposure-target-port.util';
-import { lockExposuresWhere } from '../../utils/network-lock.util';
+import {
+	lockExposures,
+	lockExposuresWhere,
+} from '../../utils/network-lock.util';
 import { ExposureReconciliationQueueService } from './exposure-reconciliation-queue.service';
+import { PublicPortReservationService } from './public-port-reservation.service';
 
 type NewUserExposure = Pick<
 	Exposure,
@@ -88,7 +100,8 @@ export class ExposureProvisioningService {
 		private readonly sandboxService: SandboxService,
 		private readonly configService: TypedConfigService,
 		private readonly settings: SettingsService,
-		private readonly reconciliationQueue: ExposureReconciliationQueueService
+		private readonly reconciliationQueue: ExposureReconciliationQueueService,
+		private readonly reservations: PublicPortReservationService
 	) {
 		this.forceHttps = isSecurePublicOrigin(
 			configService.getOrThrow('networking.edgePublicOrigin')
@@ -99,13 +112,50 @@ export class ExposureProvisioningService {
 		organizationId: string,
 		sandboxId: string,
 		input: CreateExposureDto,
-		manager?: EntityManager
+		manager?: EntityManager,
+		publicPort?: number
 	): Promise<ExposureDto> {
-		assertUserExposureTargetPort(input.targetPort);
-		assertPublicIngressAllowed(
-			input.policy,
-			(await this.settings.get()).publicIngressEnabled
+		const [exposure] = await this.provision(
+			organizationId,
+			sandboxId,
+			[input],
+			false,
+			manager,
+			publicPort
 		);
+		return exposure;
+	}
+
+	async createPortBlock(
+		organizationId: string,
+		sandboxId: string,
+		inputs: readonly CreateExposureDto[],
+		manager?: EntityManager,
+		publicPort?: number
+	): Promise<ExposureDto[]> {
+		return this.provision(
+			organizationId,
+			sandboxId,
+			inputs,
+			true,
+			manager,
+			publicPort
+		);
+	}
+
+	private async provision(
+		organizationId: string,
+		sandboxId: string,
+		inputs: readonly CreateExposureDto[],
+		portBlock: boolean,
+		manager?: EntityManager,
+		publicPort?: number
+	): Promise<ExposureDto[]> {
+		const { publicIngressEnabled } = await this.settings.get();
+		for (const input of inputs) {
+			assertUserExposureTargetPort(input.targetPort);
+			assertPublicIngressAllowed(input.policy, publicIngressEnabled);
+		}
 		try {
 			const persist = async (entityManager: EntityManager) => {
 				const sandbox = await this.sandboxService.findOneByIdOrName(
@@ -119,17 +169,30 @@ export class ExposureProvisioningService {
 					sandbox.id,
 					EXPOSURE_PROVISIONING_LOCK_NAMESPACE
 				);
-				const protocol = input.policy.protocol;
-				const exposure = await this.insert(entityManager, sandbox.id, {
+				const exposures: Exposure[] = [];
+				for (const input of inputs) {
+					exposures.push(
+						await this.insert(entityManager, sandbox.id, {
+							organizationId,
+							name: input.name.trim().toLowerCase(),
+							protocol: input.policy.protocol,
+							visibility:
+								input.policy.protocol === NETWORK_PROTOCOL.HTTP
+									? input.policy.visibility
+									: null,
+							targetPort: input.targetPort,
+							policy: normalizeExposurePolicy(input.policy),
+						})
+					);
+				}
+				await this.reservePublicPorts(
+					entityManager,
 					organizationId,
-					name: input.name.trim().toLowerCase(),
-					protocol,
-					visibility:
-						protocol === NETWORK_PROTOCOL.HTTP ? input.policy.visibility : null,
-					targetPort: input.targetPort,
-					policy: normalizeExposurePolicy(input.policy),
-				});
-				return toExposureDto(exposure);
+					exposures,
+					portBlock,
+					publicPort
+				);
+				return exposures.map((exposure) => toExposureDto(exposure));
 			};
 			return await (manager
 				? persist(manager)
@@ -139,6 +202,79 @@ export class ExposureProvisioningService {
 		} catch (error: unknown) {
 			throw exposureConflict(error);
 		}
+	}
+
+	async repinPublicPort(
+		manager: EntityManager,
+		organizationId: string,
+		exposureIds: readonly string[],
+		publicPort: number
+	): Promise<void> {
+		const exposures = await lockExposures(manager, exposureIds, {
+			organizationId,
+			desiredState: EXPOSURE_DESIRED_STATE.ACTIVE,
+		});
+		await this.reservations.releaseAll(manager, exposureIds);
+		await this.reservePublicPorts(
+			manager,
+			organizationId,
+			exposures,
+			exposures.length > 1,
+			publicPort
+		);
+		for (const exposure of exposures) {
+			exposure.generation += 1;
+			exposure.observedState = EXPOSURE_OBSERVED_STATE.PENDING;
+			exposure.lastError = null;
+			await this.reconciliationQueue.enqueue(
+				manager,
+				exposure.id,
+				exposure.generation
+			);
+		}
+		await manager.flush();
+	}
+
+	private async reservePublicPorts(
+		manager: EntityManager,
+		organizationId: string,
+		exposures: readonly Exposure[],
+		portBlock: boolean,
+		publicPort?: number
+	): Promise<void> {
+		const reserving = exposures.filter(reservesPublicPort);
+		const exact = publicPort !== undefined;
+		if (!portBlock) {
+			for (const exposure of reserving) {
+				await this.reservations.reserve(manager, {
+					organizationId,
+					exposureId: exposure.id,
+					protocol: exposure.policy.protocol,
+					preferredPort: publicPort ?? exposure.targetPort,
+					exact,
+				});
+			}
+			return;
+		}
+		if (reserving.length !== exposures.length) {
+			throw new BadRequestException(
+				apiError(
+					NetworkingErrorCode.PUBLIC_PORT_BLOCK_INVALID,
+					'Every exposure in a port block must be TCP or UDP and set reservePublicPort.'
+				)
+			);
+		}
+		const basePort = Math.min(...reserving.map(({ targetPort }) => targetPort));
+		await this.reservations.reserveBlock(manager, {
+			organizationId,
+			preferredPort: publicPort ?? basePort,
+			exact,
+			members: reserving.map((exposure) => ({
+				exposureId: exposure.id,
+				protocol: exposure.policy.protocol,
+				offset: exposure.targetPort - basePort,
+			})),
+		});
 	}
 
 	async ensurePreview(
@@ -297,7 +433,7 @@ export class ExposureProvisioningService {
 		const domain = this.configService
 			.getOrThrow('networking.platformDomain')
 			.toLowerCase();
-		const platform = `${targetPort}-${sandboxId}.${domain}`;
+		const platform = platformExposureHostname(targetPort, sandboxId, domain);
 		const origin = `${ORIGIN_HOSTNAME_PREFIX}${routingKey}.${domain}`;
 		if (
 			platform.length > NETWORKING_LIMITS.maximumHostnameLength ||

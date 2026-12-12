@@ -8,6 +8,9 @@
  */
 
 export const CHART_HEIGHT_PX = 200;
+export const CHART_COMPACT_HEIGHT_PX = 96;
+export const CHART_COMPACT_GRID_TOP_PX = 4;
+export const CHART_INTRO_MILLISECONDS = 400;
 export const CHART_Y_SPLITS = 3;
 export const CHART_GRID_INSET_PX = 8;
 export const CHART_GRID_TOP_PX = 24;

@@ -65,6 +65,10 @@ export const machineTrustSchema = contract(
 			description:
 				'Window events the platform observed itself rather than the machine reported',
 		}),
+		platformCausedEventCount: nonnegativeInteger.meta({
+			description:
+				'Window events caused by a platform interruption, such as a lease that expired while the control plane was unavailable; they never count against the machine',
+		}),
 		successfulSamples: nonnegativeInteger,
 		machineAttributableFailures: nonnegativeInteger,
 		unattributedFailureCount: nonnegativeInteger,
@@ -110,6 +114,7 @@ export function toMachineTrustDto(
 		attestationBasisPoints: assessment.attestationBasisPoints,
 		uptimeBasisPoints: assessment.uptimeBasisPoints,
 		platformObservedEventCount: assessment.platformObservedEventCount,
+		platformCausedEventCount: assessment.platformCausedEventCount,
 		successfulSamples: assessment.successfulSamples,
 		machineAttributableFailures: assessment.machineAttributableFailures,
 		unattributedFailureCount: assessment.unattributedFailureCount,

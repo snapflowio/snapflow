@@ -53,6 +53,8 @@
   value: {{ include "snapflow.https" (dict "root" $root "key" "public") }}
 - name: SNAPFLOW_PLATFORM_DOMAIN
   value: {{ required "domains.platform is required" $root.Values.domains.platform | quote }}
+- name: SNAPFLOW_EDGE_PUBLIC_IPV4
+  value: {{ required "edgePublicIPv4 is required" $root.Values.edgePublicIPv4 | quote }}
 - name: SNAPFLOW_TRUSTED_PROXY_HOPS
   value: {{ printf "%s;%s" $root.Values.clusterPodCidr (join "," $root.Values.cloudflareProxyCidrs) | quote }}
 - name: EMAIL_FROM
@@ -63,6 +65,10 @@
   value: {{ $root.Values.email.requestTimeoutMs | quote }}
 - name: CUSTOM_DOMAIN_DNS_TIMEOUT_MS
   value: {{ $root.Values.customDomains.dnsTimeoutMs | quote }}
+- name: NETWORKING_RESERVED_TCP_PORTS
+  value: {{ required "reservedPublicPorts.tcp is required" $root.Values.reservedPublicPorts.tcp | quote }}
+- name: NETWORKING_RESERVED_UDP_PORTS
+  value: {{ required "reservedPublicPorts.udp is required" $root.Values.reservedPublicPorts.udp | quote }}
 {{- with $root.Values.analytics.posthog }}
 {{- if or .projectKey .host }}
 - name: POSTHOG_PROJECT_KEY

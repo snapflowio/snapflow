@@ -9,6 +9,10 @@
 
 <script lang="ts" module>
 import * as z from 'zod';
+import {
+	AUTOMATIC_BACKUP_DESCRIPTION,
+	AUTOMATIC_BACKUP_LABEL,
+} from '#lib/features/volumes/lib/volume-backup.ts';
 import { wholeNumberText } from '#lib/utils/format.ts';
 
 const DEFAULT_VOLUME_SIZE_GIB = 10;
@@ -21,6 +25,7 @@ const createVolumeSchema = z.object({
 		maximum: MAX_VOLUME_SIZE_GIB,
 		message: `Size must be a whole number from ${MIN_VOLUME_SIZE_GIB} to ${MAX_VOLUME_SIZE_GIB} GiB`,
 	}),
+	backupEnabled: z.boolean(),
 });
 
 interface CreateVolumeModalProps {
@@ -45,11 +50,19 @@ let { open = $bindable(false) }: CreateVolumeModalProps = $props();
 const createVolume = createMutation(() => createVolumeMutationOptions());
 const volumeCreation = new IdempotentSubmission();
 const form = createAppForm(() => ({
-	defaultValues: { name: '', sizeGiB: String(DEFAULT_VOLUME_SIZE_GIB) },
+	defaultValues: {
+		name: '',
+		sizeGiB: String(DEFAULT_VOLUME_SIZE_GIB),
+		backupEnabled: true,
+	},
 	validationLogic: revalidateLogic(),
 	validators: { onDynamic: createVolumeSchema },
 	onSubmit: async ({ value }) => {
-		const body = { name: value.name.trim(), sizeGiB: Number(value.sizeGiB) };
+		const body = {
+			name: value.name.trim(),
+			sizeGiB: Number(value.sizeGiB),
+			backupEnabled: value.backupEnabled,
+		};
 		await volumeCreation.send(body, (headers) =>
 			createVolume.mutateAsync({ body, headers })
 		);
@@ -91,6 +104,14 @@ function close(): void {
 						type="number"
 						min={MIN_VOLUME_SIZE_GIB}
 						max={MAX_VOLUME_SIZE_GIB}
+					/>
+				{/snippet}
+			</form.AppField>
+			<form.AppField name="backupEnabled">
+				{#snippet children(field)}
+					<field.SwitchField
+						label={AUTOMATIC_BACKUP_LABEL}
+						description={AUTOMATIC_BACKUP_DESCRIPTION}
 					/>
 				{/snippet}
 			</form.AppField>

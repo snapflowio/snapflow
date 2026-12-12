@@ -84,11 +84,17 @@ export function runtimeIntentUpdate(
 function encodeSandboxDirectives(
 	directives: Partial<SandboxDirectives> | undefined
 ): SandboxDirectives | null {
-	if (!directives || (!directives.forceStop && !directives.recovery)) {
+	if (
+		!directives ||
+		(!directives.forceStop &&
+			!directives.recovery &&
+			directives.stopGracePeriodSeconds === undefined)
+	) {
 		return null;
 	}
 	return jsonValue({
 		forceStop: directives.forceStop ?? false,
+		stopGracePeriodSeconds: directives.stopGracePeriodSeconds,
 		recovery: directives.recovery,
 	});
 }

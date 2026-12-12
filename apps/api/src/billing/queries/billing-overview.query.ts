@@ -8,10 +8,28 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import type { BillingMonthlyCostDto } from '../dto/billing-monthly-spend.dto';
 import type { BillingDailyCostDto } from '../dto/billing-overview.dto';
 import { EFFECTIVE_BILLING_LINE_AMOUNT_SQL } from '../utils/line-item/billing-line-query.util';
 
 const UTC_DAY_SQL = `to_char(line."periodEnd" AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
+const UTC_MONTH_SQL = `to_char(line."periodEnd" AT TIME ZONE 'UTC', 'YYYY-MM')`;
+
+export function monthlyCosts(
+	manager: EntityManager,
+	organizationId: string,
+	from: Date
+): Promise<BillingMonthlyCostDto[]> {
+	return manager.execute<BillingMonthlyCostDto[]>(
+		`SELECT ${UTC_MONTH_SQL} AS month,
+				COALESCE(SUM(${EFFECTIVE_BILLING_LINE_AMOUNT_SQL}), 0)::text AS "totalMicroUsd"
+		 FROM "billing_line_item" line
+		 WHERE line."customerOrganizationId" = ? AND line."periodEnd" >= ?
+		 GROUP BY ${UTC_MONTH_SQL}
+		 ORDER BY ${UTC_MONTH_SQL} ASC`,
+		[organizationId, from]
+	);
+}
 
 export function dailyCosts(
 	manager: EntityManager,

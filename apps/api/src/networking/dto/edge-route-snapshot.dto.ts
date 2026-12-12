@@ -103,6 +103,7 @@ const edgeTcpRoutePolicySchema = contract(
 		proxyProtocol: proxyProtocolSchema,
 		idleTimeoutSeconds: positiveInteger,
 		connectionLimit: positiveInteger,
+		connectionsPerSource: positiveInteger,
 	})
 );
 
@@ -124,6 +125,8 @@ const edgeUdpRoutePolicySchema = contract(
 		flowLimit: positiveInteger,
 		packetsPerSecond: positiveInteger,
 		maximumDatagramPayloadBytes: positiveInteger,
+		flowsPerSource: positiveInteger,
+		packetsPerSecondPerSource: positiveInteger,
 	})
 );
 

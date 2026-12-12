@@ -28,6 +28,8 @@ export function buildForkedSandbox(
 	forked.snapshot = sourceSandbox.snapshot;
 	forked.osUser = sourceSandbox.osUser;
 	forked.env = { ...sourceSandbox.env };
+	forked.workload = sourceSandbox.workload;
+	forked.entrypoint = sourceSandbox.entrypoint;
 	forked.labels = { ...sourceSandbox.labels };
 	forked.cpu = sourceSandbox.cpu;
 	forked.mem = sourceSandbox.mem;

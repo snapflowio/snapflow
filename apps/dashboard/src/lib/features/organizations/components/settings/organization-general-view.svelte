@@ -98,7 +98,7 @@ function deleteOrganization(): void {
 			await Promise.all([auth.refetch(), auth.refetchOrganizations()]);
 			deleteOpen = false;
 			toast.success('Organization deleted');
-			await goto(resolve(Path.DASHBOARD));
+			await goto(resolve(Path.HOME));
 		},
 	});
 }

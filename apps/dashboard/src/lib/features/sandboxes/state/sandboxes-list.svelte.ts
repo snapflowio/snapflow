@@ -18,6 +18,7 @@ import {
 import {
 	deleteSandboxMutationOptions,
 	type SandboxLifecycleAction,
+	type SandboxLifecycleRequest,
 	sandboxBulkMutationOptions,
 	sandboxLifecycleMutationOptions,
 	sandboxListQueryOptions,
@@ -281,16 +282,16 @@ export class SandboxesList {
 		if (targets.length === 1 && sandbox && action === 'start') {
 			this.startFlow.start(sandbox.id);
 		} else if (targets.length === 1 && sandbox && !confirmed) {
-			this.#runSingle(action, sandbox);
+			this.#runSingle({ action }, sandbox);
 		} else if (targets.length > 0) {
 			this.request = { action, targets };
 		}
 	};
 
-	confirmRequest = ({ action, targets }: SandboxActionRequest): void => {
+	confirmRequest = ({ action, targets, stop }: SandboxActionRequest): void => {
 		const [sandbox] = targets;
 		if (action !== 'delete' && targets.length === 1 && sandbox) {
-			this.#runSingle(action, sandbox, () => {
+			this.#runSingle({ action, stop }, sandbox, () => {
 				this.request = null;
 			});
 			return;
@@ -306,7 +307,7 @@ export class SandboxesList {
 			return;
 		}
 		this.#bulkMutation.mutate(
-			{ action, sandboxes: targets },
+			{ action, sandboxes: targets, stop },
 			{
 				onSuccess: (settled) => {
 					this.request = null;
@@ -318,7 +319,7 @@ export class SandboxesList {
 						{
 							label: 'Retry',
 							onClick: () => {
-								this.request = { action, targets: failedTargets };
+								this.request = { action, targets: failedTargets, stop };
 							},
 						}
 					);
@@ -328,16 +329,18 @@ export class SandboxesList {
 	};
 
 	#runSingle(
-		action: SandboxLifecycleAction,
+		request: SandboxLifecycleRequest,
 		sandbox: SandboxActionTarget,
 		onDone?: () => void
 	): void {
 		this.#lifecycleMutation.mutate(
-			{ sandbox, action },
+			{ sandbox, ...request },
 			{
 				onSuccess: () => {
 					onDone?.();
-					toast.success(`${SANDBOX_ACTION_COPY[action].label} requested`);
+					toast.success(
+						`${SANDBOX_ACTION_COPY[request.action].label} requested`
+					);
 				},
 			}
 		);

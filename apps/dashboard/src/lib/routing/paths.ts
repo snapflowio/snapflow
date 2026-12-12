@@ -14,8 +14,10 @@ export const Path = {
 	LOGIN: 'login',
 	SIGNUP: 'signup',
 	SIGNUP_PASSKEY: 'signup/passkey',
-	DASHBOARD: '',
+	HOME: '',
 	SANDBOXES: 'sandboxes',
+	TEMPLATES: 'templates',
+	DEPLOYMENTS: 'deployments',
 	LISTINGS: 'listings',
 	SNAPSHOTS: 'snapshots',
 	MACHINES: 'machines',
@@ -58,5 +60,5 @@ export const Path = {
 export type Path = (typeof Path)[keyof typeof Path];
 
 export function resolvePath(path: Path): ResolvedPathname {
-	return resolve(path as typeof Path.DASHBOARD);
+	return resolve(path as typeof Path.HOME);
 }

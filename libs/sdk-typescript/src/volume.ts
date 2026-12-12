@@ -21,9 +21,9 @@ import {
 	getVolume,
 	getVolumeByName,
 	listVolumes,
-	type ResizeVolume,
-	resizeVolume,
 	restoreVolume,
+	type UpdateVolume,
+	updateVolume,
 	type Volume as VolumeDto,
 	type VolumePage as VolumePageDto,
 } from '@snapflow/api-client';
@@ -57,7 +57,7 @@ export class VolumeService {
 
 	async get(
 		name: string,
-		create?: Pick<CreateVolume, 'sizeGiB'>
+		create?: Pick<CreateVolume, 'sizeGiB' | 'backupEnabled'>
 	): Promise<Volume> {
 		try {
 			const response = await getVolumeByName({
@@ -101,11 +101,11 @@ export class VolumeService {
 		await deleteVolume({ client: this.client, path: { volumeId: volume.id } });
 	}
 
-	async resize(volume: Volume, request: ResizeVolume): Promise<Volume> {
-		const response = await resizeVolume({
+	async update(volume: Volume, changes: UpdateVolume): Promise<Volume> {
+		const response = await updateVolume({
 			client: this.client,
 			path: { volumeId: volume.id },
-			body: request,
+			body: changes,
 		});
 		return response.data as Volume;
 	}

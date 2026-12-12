@@ -28,6 +28,7 @@ import { MachineSchedulingService } from '../../placement/services/machine-sched
 import { platformWorkloadPlacement } from '../../placement/utils/sandbox-placement.util';
 import { SandboxErrorCode } from '../../sandbox/enums/sandbox-error-code.enum';
 import { VOLUME_FILESYSTEM } from '../constants/volume.constants';
+import type { UpdateVolumeDto } from '../dto/update-volume.dto';
 import { Volume } from '../entities/volume.entity';
 import { VolumeErrorCode } from '../enums/volume-error-code.enum';
 import { VolumeState } from '../enums/volume-state.enum';
@@ -105,7 +106,7 @@ export class VolumeOperationService {
 		private readonly volumeBackupService: VolumeBackupService
 	) {}
 
-	async resize(volumeId: string, targetSizeGiB: number): Promise<Volume> {
+	async update(volumeId: string, request: UpdateVolumeDto): Promise<Volume> {
 		return this.entityManager.transactional(
 			async (manager): Promise<Volume> => {
 				const volume = await manager.findOne(
@@ -116,37 +117,48 @@ export class VolumeOperationService {
 				if (!volume) {
 					throw new VolumeNotFoundException(volumeId);
 				}
-				assertResizable(volume, targetSizeGiB);
-				if (targetSizeGiB === volume.sizeGiB) {
-					return volume;
+				if (request.targetSizeGiB !== undefined) {
+					await this.resize(manager, volume, request.targetSizeGiB);
 				}
-				if (!volume.homeMachineId) {
-					volume.sizeGiB = targetSizeGiB;
-					return volume;
+				if (request.backupEnabled !== undefined) {
+					volume.backupEnabled = request.backupEnabled;
 				}
-				if (await machineRetired(manager, volume.homeMachineId)) {
-					throw new ConflictException(
-						apiError(
-							VolumeErrorCode.NOT_READY,
-							`The machine that holds volume ${volume.id} was retired. Restore the volume, then resize it.`
-						)
-					);
-				}
-				await this.jobService.createJob(
-					manager,
-					JobType.RESIZE_VOLUME,
-					volume.homeMachineId,
-					ResourceType.VOLUME,
-					volume.id,
-					{ resizeVolume: { targetSizeGiB } }
-				);
-				volume.targetSizeGiB = targetSizeGiB;
-				volume.state = VolumeState.RESIZING;
-				volume.errorReason = null;
 				return volume;
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
+	}
+
+	private async resize(
+		manager: EntityManager,
+		volume: Volume,
+		targetSizeGiB: number
+	): Promise<void> {
+		assertResizable(volume, targetSizeGiB);
+		if (targetSizeGiB === volume.sizeGiB) return;
+		if (!volume.homeMachineId) {
+			volume.sizeGiB = targetSizeGiB;
+			return;
+		}
+		if (await machineRetired(manager, volume.homeMachineId)) {
+			throw new ConflictException(
+				apiError(
+					VolumeErrorCode.NOT_READY,
+					`The machine that holds volume ${volume.id} was retired. Restore the volume, then resize it.`
+				)
+			);
+		}
+		await this.jobService.createJob(
+			manager,
+			JobType.RESIZE_VOLUME,
+			volume.homeMachineId,
+			ResourceType.VOLUME,
+			volume.id,
+			{ resizeVolume: { targetSizeGiB } }
+		);
+		volume.targetSizeGiB = targetSizeGiB;
+		volume.state = VolumeState.RESIZING;
+		volume.errorReason = null;
 	}
 
 	async restore(volumeId: string, manager: EntityManager): Promise<Volume> {

@@ -36,7 +36,7 @@ import {
 	formatExpectedStart,
 	MACHINE_UNAVAILABLE_NOTICE,
 } from './sandbox-state.ts';
-import { sandboxUnexpectedStop } from './sandbox-stop-reason.ts';
+import { sandboxUnexpectedStop } from './sandbox-termination.ts';
 
 export interface SandboxAttentionAction {
 	label: string;
@@ -108,7 +108,7 @@ export function sandboxAttention(
 		return {
 			tone: 'warning',
 			title: stop.title,
-			info: `${stop.reason} ${stop.guidance}`,
+			info: stop.reason ? `${stop.reason} ${stop.guidance}` : stop.guidance,
 		};
 	}
 	if (sandbox.state === SandboxState.PendingPlacement) {

@@ -14,14 +14,20 @@ import { ACTIVE_BACKEND_STATES } from '../../constants/exposure.constants';
 import { NETWORKING_LIMITS } from '../../constants/networking.constants';
 import type { Edge } from '../../entities/edge.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import type { PublicPortReservation } from '../../entities/public-port-reservation.entity';
 import {
 	NETWORK_PROTOCOL,
 	type NetworkProtocol,
 } from '../../enums/network-protocol.enum';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
+import { edgePortInventoryIncomplete } from '../../utils/edge/edge-port-inventory.util';
+import { portInRanges, sortPortRanges } from '../../utils/port-range.util';
+import { PublicPortReservationService } from '../exposure/public-port-reservation.service';
 
 @Injectable()
 export class EdgeListenerAllocationService {
+	constructor(private readonly reservations: PublicPortReservationService) {}
+
 	async allocate(
 		manager: EntityManager,
 		edge: Edge,
@@ -29,6 +35,7 @@ export class EdgeListenerAllocationService {
 		reusablePort?: number | null
 	): Promise<number | null> {
 		if (protocol === NETWORK_PROTOCOL.HTTP) return null;
+		const reserved = this.reservations.reservedRanges[protocol];
 		const usedRows = await manager.find(
 			ExposureBackend,
 			{
@@ -46,10 +53,9 @@ export class EdgeListenerAllocationService {
 					(port): port is number => port !== null && port !== reusablePort
 				)
 		);
-		const ranges = [...edge.portInventory[protocol]].sort(
-			(left, right) => left.from - right.from || left.to - right.to
-		);
-		for (const range of ranges) {
+		const isDynamic = (port: number) =>
+			!used.has(port) && !portInRanges(port, reserved);
+		for (const range of sortPortRanges(edge.portInventory[protocol])) {
 			if (
 				range.from < NETWORKING_LIMITS.minimumPort ||
 				range.to > NETWORKING_LIMITS.maximumPort ||
@@ -66,12 +72,13 @@ export class EdgeListenerAllocationService {
 				reusablePort !== null &&
 				reusablePort !== undefined &&
 				reusablePort >= range.from &&
-				reusablePort <= range.to
+				reusablePort <= range.to &&
+				isDynamic(reusablePort)
 			) {
 				return reusablePort;
 			}
 			for (let port = range.from; port <= range.to; port += 1) {
-				if (!used.has(port)) return port;
+				if (isDynamic(port)) return port;
 			}
 		}
 		throw new ConflictException(
@@ -80,5 +87,17 @@ export class EdgeListenerAllocationService {
 				`No ${protocol.toUpperCase()} port is free right now. Try again later, or delete an exposure you no longer need.`
 			)
 		);
+	}
+
+	reservedPort(edge: Edge, reservation: PublicPortReservation): number {
+		const { protocol, port } = reservation;
+		if (!portInRanges(port, edge.portInventory[protocol])) {
+			throw new ConflictException(
+				edgePortInventoryIncomplete([
+					{ protocol, ranges: [{ from: port, to: port }] },
+				])
+			);
+		}
+		return port;
 	}
 }

@@ -19,6 +19,7 @@ import (
 	"net"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/guest"
 )
 
 type Instances struct {
@@ -71,6 +72,10 @@ func (s Instances) MarkReleasing(id string) (unmark func()) {
 
 func (s Instances) Info(ctx context.Context, id string) (microvm.Info, error) {
 	return s.engine.manager.Info(ctx, id)
+}
+
+func (s Instances) WorkloadExit(ctx context.Context, id string) (*guest.Termination, error) {
+	return s.engine.manager.WorkloadExit(ctx, id)
 }
 
 func (s Instances) Observe(ctx context.Context, id string) (microvm.Observation, error) {

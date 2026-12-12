@@ -22,13 +22,15 @@ import {
 	type NetworkProtocol,
 } from '../../networking/enums/network-protocol.enum';
 import { EdgeService } from '../../networking/services/edge/edge.service';
+import {
+	type PortRange,
+	parsePort,
+	parsePortRanges,
+} from '../../networking/utils/port-range.util';
 import { writeLine } from '../cli-output.util';
 
 const CLI_LOG_LEVELS = ['warn', 'error'] as const;
 const LIST_SEPARATOR = ',';
-const RANGE_SEPARATOR = '-';
-
-type PortRange = Readonly<{ from: number; to: number }>;
 
 type CreateEdgeOptions = Readonly<{
 	name?: string;
@@ -92,7 +94,7 @@ export class CreateEdgeCommand extends CommandRunner {
 	@Option({
 		flags: '--tcp-ports <ranges>',
 		description:
-			'Comma-separated TCP port ranges for TCP exposures, such as 20000-20099',
+			'Comma-separated TCP port ranges for TCP exposures, such as 20000-29999; the range must include NETWORKING_RESERVED_TCP_PORTS',
 	})
 	parseTcpPorts(value: string): PortRange[] {
 		return parsePortRanges(value);
@@ -101,7 +103,7 @@ export class CreateEdgeCommand extends CommandRunner {
 	@Option({
 		flags: '--udp-ports <ranges>',
 		description:
-			'Comma-separated UDP port ranges for UDP exposures, such as 20000-20099',
+			'Comma-separated UDP port ranges for UDP exposures, such as 20000-29999; the range must include NETWORKING_RESERVED_UDP_PORTS',
 	})
 	parseUdpPorts(value: string): PortRange[] {
 		return parsePortRanges(value);
@@ -167,19 +169,4 @@ function splitList(value: string): string[] {
 		.split(LIST_SEPARATOR)
 		.map((item) => item.trim().toLowerCase())
 		.filter((item) => item.length > 0);
-}
-
-function parsePort(value: string): number {
-	const port = Number(value);
-	if (!Number.isInteger(port)) {
-		throw new Error(`${value} is not a port number`);
-	}
-	return port;
-}
-
-function parsePortRanges(value: string): PortRange[] {
-	return splitList(value).map((range) => {
-		const [from, to = from] = range.split(RANGE_SEPARATOR);
-		return { from: parsePort(from), to: parsePort(to) };
-	});
 }

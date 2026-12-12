@@ -74,5 +74,6 @@ func releaseCapabilities(verified release.VerifiedRelease) sandboxruntime.Capabi
 		PreparedTemplateKeys:    []string{},
 		PlatformArtifacts:       []guestrelease.Artifact{},
 		Features:                []string{},
+		WorkloadFeatures:        []string{},
 	}
 }

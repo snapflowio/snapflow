@@ -17,10 +17,11 @@ package vm
 import (
 	"fmt"
 
+	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/guestconfig"
 )
 
-func WriteConfigDrive(spec Spec, image guestconfig.Image) error {
+func WriteConfigDrive(spec Spec, image guestconfig.Image, imageStopSignal string) error {
 	if err := spec.validateIdentity(); err != nil {
 		return fmt.Errorf("validate instance identity before writing config drive: %w", err)
 	}
@@ -33,7 +34,6 @@ func WriteConfigDrive(spec Spec, image guestconfig.Image) error {
 		Image:              image,
 		RuntimeEnv:         spec.Request.Env,
 		Entrypoint:         spec.Request.Entrypoint,
-		ManagedWorkload:    spec.Request.ManagedWorkload,
 		InstanceID:         spec.ID,
 		GenerationID:       spec.GenerationID,
 		Hostname:           Hostname(spec.ID),
@@ -55,7 +55,10 @@ func WriteConfigDrive(spec Spec, image guestconfig.Image) error {
 			DNS:     allocation.DNS,
 		}
 	}
-	return guestconfig.WriteDrive(spec.ConfigDisk, guestconfig.NewBoot(configRequest))
+	boot := guestconfig.NewBoot(configRequest)
+	boot.Workload = spec.Request.Workload
+	boot.StopSignal = spec.WorkloadStopSignal(imageStopSignal)
+	return guestconfig.WriteDrive(spec.ConfigDisk, boot)
 }
 
 func (s Spec) volumeMounts() ([]guestconfig.VolumeMount, error) {
@@ -88,4 +91,12 @@ func VirtioBlockDevice(index int) (string, error) {
 		return "", fmt.Errorf("virtio disk index %d exceeds supported device range", index)
 	}
 	return fmt.Sprintf("/dev/vd%c", 'a'+rune(index)), nil
+}
+
+func (s Spec) WorkloadStopSignal(imageStopSignal string) string {
+	specStopSignal := ""
+	if s.Request.Workload != nil {
+		specStopSignal = s.Request.Workload.StopSignal
+	}
+	return guest.ResolveStopSignal(specStopSignal, imageStopSignal)
 }

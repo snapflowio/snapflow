@@ -31,17 +31,31 @@ export type {
 	PaymentWallet,
 	PublicSettlementConfig,
 	RecoveryOwner,
-	ResizeVolume,
 	SandboxPlacementAlternative,
 	SandboxPrice,
 	SandboxQuote,
+	SandboxTermination,
+	SandboxWorkload,
 	Secret,
 	SecretBinding,
 	SiweNonce,
 	TcpExposurePolicy,
+	Template,
+	TemplateAvailabilityStatus,
+	TemplateDeploymentCredential,
+	TemplateDeploymentOutput,
+	TemplateEffectiveResources,
+	TemplateInput,
+	TemplateInputValues,
+	TemplateLicence,
+	TemplateLicenceAcceptanceRequest,
+	TemplateQuote,
+	TemplateResourceOverrides,
+	TemplateVolumeOverrides,
 	UdpExposurePolicy,
 	UpdateApiKeyBudget,
 	UpdateAutoTopUp,
+	UpdateVolume,
 	UserWallet,
 	VoucherDelegation,
 	WalletTransaction,
@@ -70,7 +84,12 @@ export {
 	SandboxListSortField,
 	SandboxMode,
 	SandboxState,
+	SandboxTerminationReason,
 	SortDirection,
+	TemplateDeploymentFailure,
+	TemplateDeploymentPhase,
+	TemplateOutputKind,
+	TemplateUnavailableReason,
 	VoucherLimit,
 	VoucherSigningMode,
 	WalletTransactionStatus,
@@ -199,6 +218,7 @@ export { Sandbox } from './sandbox.js';
 export type {
 	ListSandboxesQuery,
 	StartSandboxOptions,
+	StopSandboxOptions,
 } from './sandbox.types.js';
 export type { SecretVersion, SecretVersionPage } from './secret.js';
 export { SecretService } from './secret.js';
@@ -281,6 +301,25 @@ export type {
 	SnapshotPage,
 } from './snapshot.js';
 export { SnapshotService } from './snapshot.js';
+export { TemplateService } from './template.js';
+export type {
+	DeleteTemplateDeploymentOptions,
+	DeployTemplateOptions,
+	DeployTemplateParams,
+	ListTemplateDeploymentsQuery,
+	QuoteTemplateParams,
+	TemplateWaitOptions,
+	UpdateTemplateDeploymentParams,
+	UpgradeTemplateDeploymentParams,
+} from './template.types.js';
+export { TemplateDeployWaitFor } from './template.types.js';
+export {
+	DEFAULT_TEMPLATE_TIMEOUT_SECONDS,
+	TemplateDeployment,
+} from './template-deployment.js';
+export type { TemplateDeploymentFailureDetails } from './template-deployment-error.js';
+export { SnapflowTemplateDeploymentError } from './template-deployment-error.js';
+export { TemplateDeploymentService } from './template-deployments.js';
 export type {
 	BarChart,
 	BarData,

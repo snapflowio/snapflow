@@ -25,6 +25,7 @@ import { SandboxSchedulerModule } from '../sandbox/scheduler/scheduler.module';
 import { SettingsSchedulerModule } from '../settings/scheduler/scheduler.module';
 import { SettlementSchedulerModule } from '../settlement/scheduler/scheduler.module';
 import { SnapshotSchedulerModule } from '../snapshot/scheduler/scheduler.module';
+import { TemplateSchedulerModule } from '../template/scheduler/scheduler.module';
 import { UsageSchedulerModule } from '../usage/scheduler/scheduler.module';
 import { VerificationSchedulerModule } from '../verification/scheduler/scheduler.module';
 import { VolumeSchedulerModule } from '../volume/scheduler/scheduler.module';
@@ -36,6 +37,7 @@ import { SchedulerStartupService } from './services/scheduler-startup.service';
 		ScheduleModule.forRoot(),
 		AppDevelopmentModule,
 		AbuseSchedulerModule,
+		TemplateSchedulerModule,
 		AuditSchedulerModule,
 		BillingSchedulerModule,
 		IdempotencySchedulerModule,

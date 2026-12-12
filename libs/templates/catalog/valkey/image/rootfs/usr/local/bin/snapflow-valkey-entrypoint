@@ -1,0 +1,78 @@
+#!/bin/sh
+# Copyright (c) 2026 Snapflow. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+set -eu
+
+valkey_user=valkey
+data_directory=/data
+tls_directory=$data_directory/tls
+certificate="$tls_directory/server.crt"
+private_key="$tls_directory/server.key"
+certificate_days=3650
+certificate_name=snapflow-valkey
+config_directory=/run/valkey
+config_file="$config_directory/snapflow.conf"
+tls_port=6379
+usage_exit_code=2
+
+if [ "$#" -ne 1 ] || [ -z "$1" ]; then
+	printf 'usage: snapflow-valkey-entrypoint <maxmemory>\n' >&2
+	exit "$usage_exit_code"
+fi
+maxmemory=$1
+
+if [ -z "${VALKEY_PASSWORD:-}" ]; then
+	printf 'VALKEY_PASSWORD must be set\n' >&2
+	exit 1
+fi
+
+install -d -o "$valkey_user" -g "$valkey_user" -m 0700 "$data_directory"
+find "$data_directory" \! -user "$valkey_user" -exec chown "$valkey_user:$valkey_user" '{}' +
+
+if [ ! -s "$certificate" ] || [ ! -s "$private_key" ]; then
+	install -d -o "$valkey_user" -g "$valkey_user" -m 0700 "$tls_directory"
+	openssl req -x509 -nodes -sha256 -days "$certificate_days" \
+		-newkey ec -pkeyopt ec_paramgen_curve:prime256v1 \
+		-subj "/CN=$certificate_name" \
+		-addext "subjectAltName=DNS:$certificate_name,DNS:localhost" \
+		-addext "basicConstraints=critical,CA:FALSE" \
+		-addext "extendedKeyUsage=serverAuth" \
+		-keyout "$private_key.new" -out "$certificate.new"
+	chown "$valkey_user:$valkey_user" "$private_key.new" "$certificate.new"
+	chmod 0600 "$private_key.new"
+	chmod 0644 "$certificate.new"
+	mv -f "$private_key.new" "$private_key"
+	mv -f "$certificate.new" "$certificate"
+	sync "$tls_directory"
+fi
+
+install -d -o "$valkey_user" -g "$valkey_user" -m 0700 "$config_directory"
+(
+	umask 0077
+	printf 'requirepass %s\n' "$VALKEY_PASSWORD" >"$config_file.new"
+)
+chown "$valkey_user:$valkey_user" "$config_file.new"
+mv -f "$config_file.new" "$config_file"
+
+exec setpriv --reuid="$valkey_user" --regid="$valkey_user" --clear-groups -- \
+	env -u VALKEY_PASSWORD valkey-server "$config_file" \
+	--dir "$data_directory" \
+	--port 0 \
+	--tls-port "$tls_port" \
+	--tls-cert-file "$certificate" \
+	--tls-key-file "$private_key" \
+	--tls-auth-clients no \
+	--appendonly yes \
+	--maxmemory "$maxmemory"

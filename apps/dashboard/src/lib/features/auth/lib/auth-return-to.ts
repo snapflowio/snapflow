@@ -13,7 +13,7 @@ import { resolve } from '$app/paths';
 const MAX_RETURN_TO_LENGTH = 2048;
 const MAX_RETURN_TO_DEPTH = 8;
 const RELATIVE_ORIGIN = 'http://localhost';
-const DASHBOARD_HREF = resolve(Path.DASHBOARD);
+const HOME_HREF = resolve(Path.HOME);
 const AUTH_PATHS: ReadonlySet<string> = new Set([
 	resolve(Path.LOGIN),
 	resolve(Path.SIGNUP),
@@ -22,22 +22,22 @@ const AUTH_PATHS: ReadonlySet<string> = new Set([
 export const AUTH_RETURN_TO_PARAM = 'returnTo';
 
 export function normalizeAuthReturnTo(value: string | null): string {
-	if (!isSafeReturnTo(value)) return DASHBOARD_HREF;
+	if (!isSafeReturnTo(value)) return HOME_HREF;
 
 	let target = value;
 	for (let depth = 0; depth < MAX_RETURN_TO_DEPTH; depth += 1) {
-		if (target.length > MAX_RETURN_TO_LENGTH) return DASHBOARD_HREF;
+		if (target.length > MAX_RETURN_TO_LENGTH) return HOME_HREF;
 
 		const parsed = parseRelativePath(safeDecode(target));
-		if (!parsed) return DASHBOARD_HREF;
+		if (!parsed) return HOME_HREF;
 		if (!AUTH_PATHS.has(parsed.pathname)) return parsed.path;
 
 		const nestedReturnTo = parsed.search.get(AUTH_RETURN_TO_PARAM);
-		if (!nestedReturnTo) return DASHBOARD_HREF;
+		if (!nestedReturnTo) return HOME_HREF;
 		target = nestedReturnTo;
 	}
 
-	return DASHBOARD_HREF;
+	return HOME_HREF;
 }
 
 export function loginHref(returnTo: Pick<URL, 'pathname' | 'search'>): string {
@@ -63,7 +63,7 @@ function isSafeReturnTo(value: string | null): value is string {
 }
 
 function isDashboardPath(pathname: string): boolean {
-	return `${pathname}/`.startsWith(DASHBOARD_HREF);
+	return `${pathname}/`.startsWith(HOME_HREF);
 }
 
 function safeDecode(value: string): string {

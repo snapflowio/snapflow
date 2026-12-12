@@ -35,6 +35,11 @@ function unmetRequestMessage({ gpuType, placement }: UnmetRequest): string {
 	if (Array.isArray(gpuType) && gpuType.length > 0) {
 		parts.push(`with GPU type: ${gpuType.join(LIST_SEPARATOR)}`);
 	}
+	if (placement?.minimumGpuMemoryGiB !== undefined) {
+		parts.push(
+			`with at least ${placement.minimumGpuMemoryGiB} GiB memory per GPU`
+		);
+	}
 	return `${parts.join(' ')}. ${NEXT_STEP_MESSAGE}`;
 }
 

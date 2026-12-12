@@ -344,14 +344,17 @@ export class SandboxDetailActions {
 		this.confirmRequest = null;
 	};
 
-	runConfirmed = ({ action }: SandboxActionRequest): void => {
+	runConfirmed = ({ action, stop }: SandboxActionRequest): void => {
 		if (action === 'delete' || action === 'start') return;
-		this.#lifecycle.mutate(action, {
-			onSuccess: () => {
-				this.confirmRequest = null;
-				toast.success(ACTION_REQUESTED_MESSAGES[action]);
-			},
-		});
+		this.#lifecycle.mutate(
+			{ action, stop },
+			{
+				onSuccess: () => {
+					this.confirmRequest = null;
+					toast.success(ACTION_REQUESTED_MESSAGES[action]);
+				},
+			}
+		);
 	};
 
 	changeMoveOpen = (open: boolean): void => {
@@ -384,9 +387,12 @@ export class SandboxDetailActions {
 
 	#runAction(action: SandboxHeaderAction): () => void {
 		return () =>
-			this.#lifecycle.mutate(action, {
-				onSuccess: () => toast.success(ACTION_REQUESTED_MESSAGES[action]),
-			});
+			this.#lifecycle.mutate(
+				{ action },
+				{
+					onSuccess: () => toast.success(ACTION_REQUESTED_MESSAGES[action]),
+				}
+			);
 	}
 
 	#confirmAction(action: 'archive' | 'stop', target: Sandbox): void {

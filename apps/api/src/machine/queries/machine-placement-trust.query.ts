@@ -32,6 +32,8 @@ const { SUCCESS, FAILURE, UNATTRIBUTED } = MACHINE_RELIABILITY_OUTCOME;
 
 const SIBLING_SQL = 'sibling."organizationId" = machine."organizationId"';
 
+const SELF_USE_SQL = 'machine."organizationId" = ?';
+
 const SLOW_START_SQL = `load.converging < assessment."placementWindow"
 	AND (machine."organizationId" IS NULL
 		OR (SELECT COUNT(*) FROM machine sibling
@@ -57,6 +59,17 @@ const EXCLUDED_PAIRING_SQL = `${wilsonLowerBoundSql(
 )} > ${MAJORITY_SHARE}`;
 
 export function machineTrustPlacementCondition(
+	customerOrganizationId: string | null,
+	workloadFingerprint: string | undefined
+): MachinePlacementCondition {
+	const trust = trustCondition(workloadFingerprint);
+	return {
+		sql: `${SELF_USE_SQL} OR (${trust.sql})`,
+		bindings: [customerOrganizationId, ...trust.bindings],
+	};
+}
+
+function trustCondition(
 	workloadFingerprint: string | undefined
 ): MachinePlacementCondition {
 	const bindings: unknown[] = [SANDBOX_STATES_CONVERGING];

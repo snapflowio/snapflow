@@ -74,6 +74,7 @@ export interface ReservedInsert {
 	reserveMachine: (manager: EntityManager) => Promise<ReservedMachine>;
 	parentId?: string;
 	persistRelated?: (manager: EntityManager) => Promise<void>;
+	prepareRuntime?: (manager: EntityManager, sandbox: Sandbox) => Promise<void>;
 	manager?: EntityManager;
 	runtimeIntent?: (machineId: string) => Promise<SandboxRuntimeIntent>;
 }
@@ -81,6 +82,7 @@ export interface ReservedInsert {
 interface InsertOptions {
 	parentId?: string;
 	persistRelated?: (manager: EntityManager) => Promise<void>;
+	prepareRuntime?: (manager: EntityManager, sandbox: Sandbox) => Promise<void>;
 	locality?: PlacementLocality;
 	runtimeIntent?: (machineId: string) => Promise<SandboxRuntimeIntent>;
 }
@@ -109,10 +111,11 @@ export class SandboxRepository {
 	async insert(
 		sandbox: Sandbox,
 		persistRelated?: (manager: EntityManager) => Promise<void>,
-		manager?: EntityManager
+		manager?: EntityManager,
+		prepareRuntime?: (manager: EntityManager, sandbox: Sandbox) => Promise<void>
 	): Promise<Sandbox> {
 		this.prepareForInsert(sandbox);
-		const options = { persistRelated };
+		const options = { persistRelated, prepareRuntime };
 		if (manager) {
 			await this.persistInsert(manager, sandbox, options);
 		} else {
@@ -130,6 +133,7 @@ export class SandboxRepository {
 			reserveMachine,
 			parentId,
 			persistRelated,
+			prepareRuntime,
 			manager,
 			runtimeIntent,
 		}: ReservedInsert
@@ -143,6 +147,7 @@ export class SandboxRepository {
 			await this.persistInsert(entityManager, sandbox, {
 				parentId,
 				persistRelated,
+				prepareRuntime,
 				locality,
 				runtimeIntent,
 			});
@@ -175,7 +180,13 @@ export class SandboxRepository {
 	private async persistInsert(
 		entityManager: EntityManager,
 		sandbox: Sandbox,
-		{ parentId, persistRelated, locality, runtimeIntent }: InsertOptions
+		{
+			parentId,
+			persistRelated,
+			prepareRuntime,
+			locality,
+			runtimeIntent,
+		}: InsertOptions
 	): Promise<void> {
 		await observeOperation(
 			'sandbox.persistence.insert',
@@ -185,6 +196,10 @@ export class SandboxRepository {
 			async () => {
 				entityManager.persist(sandbox);
 				await entityManager.flush();
+				if (prepareRuntime) {
+					await prepareRuntime(entityManager, sandbox);
+					await entityManager.flush();
+				}
 				if (runtimeIntent) {
 					await this.applyInsertedRuntimeIntent(
 						entityManager,
@@ -349,9 +364,16 @@ export class SandboxRepository {
 			whereCondition: FilterQuery<Sandbox>;
 			runtimeIntent?: SandboxRuntimeIntent;
 			assertLocked?: (manager: EntityManager) => Promise<void>;
+			replacePlacement?: boolean;
 		}
 	): Promise<Sandbox> {
-		const { updateData, whereCondition, runtimeIntent, assertLocked } = params;
+		const {
+			updateData,
+			whereCondition,
+			runtimeIntent,
+			assertLocked,
+			replacePlacement,
+		} = params;
 
 		const result = await this.entityManager.transactional(
 			async (entityManager) => {
@@ -380,7 +402,8 @@ export class SandboxRepository {
 				await this.synchronizeUpdatedSandbox(
 					entityManager,
 					sandbox,
-					previousSandbox
+					previousSandbox,
+					replacePlacement ? { replacePlacement } : {}
 				);
 				await entityManager.flush();
 				return { sandbox, previousSandbox };
@@ -441,7 +464,7 @@ export class SandboxRepository {
 		previousSandbox: SandboxSnapshot,
 		placement: Pick<
 			SynchronizePlacementOptions,
-			'locality' | 'priceEndReason' | 'restoreFromBackup'
+			'locality' | 'priceEndReason' | 'restoreFromBackup' | 'replacePlacement'
 		> = {}
 	): Promise<void> {
 		const revisedMachineIds = desiredStateMachineIds(previousSandbox, sandbox);

@@ -56,4 +56,12 @@ const (
 	udpFlowsPerBinding             = 20_000
 	sourceIdleTTL                  = 2 * time.Minute
 	pruneInterval                  = time.Minute
+	routeSourceRateEntries         = 65_536
+	routeSourceBurstSeconds        = 1
+)
+
+const (
+	UDPReflectionInitialAllowance = 1_200
+	UDPReflectionReplyRatio       = 3
+	UDPReflectionWarmupPackets    = 8
 )

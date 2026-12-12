@@ -70,6 +70,32 @@ export class SecretResourceService {
 		return this.requireSecret(this.entityManager, organizationId, secretId);
 	}
 
+	async revealCurrentValue(
+		organizationId: string,
+		secretId: string
+	): Promise<string> {
+		const secret = await this.requireSecret(
+			this.entityManager,
+			organizationId,
+			secretId
+		);
+		const version = await this.entityManager.findOne(
+			SecretVersion,
+			{
+				organizationId,
+				secretId: tenantScopedRelationKey(secretId, organizationId),
+				version: secret.currentVersion,
+			},
+			{ populate: ['encryptedEnvelope'] }
+		);
+		const plaintext = this.cipher.decryptLoadedVersion(organizationId, version);
+		try {
+			return plaintext.toString('utf8');
+		} finally {
+			plaintext.fill(0);
+		}
+	}
+
 	async create(
 		organizationId: string,
 		principal: HumanPrincipal,

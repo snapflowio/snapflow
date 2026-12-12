@@ -52,7 +52,7 @@ function closeOnLink(event: MouseEvent): void {
 	class="sticky top-0 z-20 flex w-full shrink-0 flex-row items-center justify-between bg-surface-1 p-4"
 >
 	<a
-		href={resolve(Path.DASHBOARD)}
+		href={resolve(Path.HOME)}
 		aria-label="Snapflow"
 		class="flex shrink-0 items-center outline-none transition-opacity focus-visible:opacity-70"
 	>

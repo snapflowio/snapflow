@@ -7,22 +7,36 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { withAlpha } from './chart-config.ts';
 import {
 	CHART_AXIS_FONT_FAMILY,
 	CHART_AXIS_FONT_SIZE_PX,
 	CHART_AXIS_LABEL_MARGIN_PX,
+	CHART_COMPACT_GRID_TOP_PX,
 	CHART_GRID_INSET_PX,
 	CHART_GRID_LINE_OPACITY,
 	CHART_GRID_TOP_PX,
+	CHART_INTRO_MILLISECONDS,
 	CHART_Y_SPLITS,
 } from './chart-layout.ts';
 import type { ChartOption } from './echarts.ts';
 
-const BAR_RADIUS_PX = 2;
+const BAR_RADIUS_PX = 3;
 const BAR_MAX_WIDTH_PX = 8;
-const DIMMED_OPACITY = 0.75;
+const COMPACT_BAR_MAX_WIDTH_PX = 10;
+const CURSOR_BAND_WIDTH = '88%';
+const DIMMED_OPACITY = 0.3;
 const FULL_OPACITY = 1;
 const GRID_LINE_WIDTH_PX = 1;
+const FILL_FADE_ALPHA = 0.35;
+const CURSOR_EXTENT = 1;
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+const DATA_AXIS = 0;
+const CURSOR_AXIS = 1;
+const INTRO_EASING = 'cubicOut';
+const INTRO_STAGGER_MILLISECONDS = 12;
+
+export type BarChartVariant = 'default' | 'compact';
 
 export interface BarChartPalette {
 	bar: string;
@@ -40,16 +54,32 @@ export interface BarChartOptionInput {
 	data: readonly BarChartPoint[];
 	label: string;
 	palette: BarChartPalette;
+	variant: BarChartVariant;
+	animate: boolean;
 	highlightIndex: number | null;
 	hoverIndex: number | null;
 	xFormat?: (label: string, index: number) => string;
 	yFormat?: (value: number) => string;
 }
 
-function barColor(input: BarChartOptionInput, index: number): string {
+function fadingFill(color: string) {
+	return {
+		type: 'linear' as const,
+		x: 0,
+		y: 0,
+		x2: 0,
+		y2: 1,
+		colorStops: [
+			{ offset: 0, color },
+			{ offset: 1, color: withAlpha(color, FILL_FADE_ALPHA) },
+		],
+	};
+}
+
+function barFill(input: BarChartOptionInput, index: number) {
 	return index === input.highlightIndex
 		? input.palette.highlight
-		: input.palette.bar;
+		: fadingFill(input.palette.bar);
 }
 
 function barOpacity(input: BarChartOptionInput, index: number): number {
@@ -59,8 +89,14 @@ function barOpacity(input: BarChartOptionInput, index: number): number {
 	return DIMMED_OPACITY;
 }
 
+function edgeLabelsOnly(lastIndex: number) {
+	return (index: number) => index === 0 || index === lastIndex;
+}
+
 export function buildBarChartOption(input: BarChartOptionInput): ChartOption {
-	const { palette } = input;
+	const { palette, data } = input;
+	const compact = input.variant === 'compact';
+	const categories = data.map((point) => point.label);
 	const axisLabel = {
 		show: true,
 		color: palette.axis,
@@ -69,54 +105,89 @@ export function buildBarChartOption(input: BarChartOptionInput): ChartOption {
 		margin: CHART_AXIS_LABEL_MARGIN_PX,
 	};
 	return {
-		animation: false,
+		animation: input.animate,
+		animationDuration: CHART_INTRO_MILLISECONDS,
+		animationEasing: INTRO_EASING,
+		animationDelay: (index: number) => index * INTRO_STAGGER_MILLISECONDS,
 		aria: { enabled: true, label: { description: input.label } },
 		grid: {
-			left: CHART_GRID_INSET_PX,
-			right: CHART_GRID_INSET_PX,
-			top: CHART_GRID_TOP_PX,
-			bottom: CHART_GRID_INSET_PX,
+			left: compact ? 0 : CHART_GRID_INSET_PX,
+			right: compact ? 0 : CHART_GRID_INSET_PX,
+			top: compact ? CHART_COMPACT_GRID_TOP_PX : CHART_GRID_TOP_PX,
+			bottom: compact ? 0 : CHART_GRID_INSET_PX,
 			containLabel: true,
 		},
-		xAxis: {
-			type: 'category',
-			data: input.data.map((point) => point.label),
-			axisLine: { show: false },
-			axisTick: { show: false },
-			axisLabel: {
-				...axisLabel,
-				formatter: input.xFormat,
-			},
-		},
-		yAxis: {
-			type: 'value',
-			splitNumber: CHART_Y_SPLITS,
-			axisLine: { show: false },
-			axisTick: { show: false },
-			splitLine: {
-				show: true,
-				lineStyle: {
-					color: palette.grid,
-					width: GRID_LINE_WIDTH_PX,
-					opacity: CHART_GRID_LINE_OPACITY,
+		xAxis: [
+			{
+				type: 'category',
+				data: categories,
+				axisLine: {
+					show: compact,
+					lineStyle: { color: palette.grid, width: GRID_LINE_WIDTH_PX },
+				},
+				axisTick: { show: false },
+				axisLabel: {
+					...axisLabel,
+					formatter: input.xFormat,
+					...(compact
+						? {
+								interval: edgeLabelsOnly(data.length - 1),
+								alignMinLabel: 'left' as const,
+								alignMaxLabel: 'right' as const,
+							}
+						: {}),
 				},
 			},
-			axisLabel: {
-				...axisLabel,
-				formatter: input.yFormat,
+			{ type: 'category', data: categories, show: false },
+		],
+		yAxis: [
+			{
+				type: 'value',
+				splitNumber: CHART_Y_SPLITS,
+				axisLine: { show: false },
+				axisTick: { show: false },
+				splitLine: {
+					show: !compact,
+					lineStyle: {
+						color: palette.grid,
+						width: GRID_LINE_WIDTH_PX,
+						opacity: CHART_GRID_LINE_OPACITY,
+					},
+				},
+				axisLabel: {
+					...axisLabel,
+					show: !compact,
+					formatter: input.yFormat,
+				},
 			},
-		},
+			{ type: 'value', show: false, min: 0, max: CURSOR_EXTENT },
+		],
 		series: [
 			{
 				type: 'bar',
-				barMaxWidth: BAR_MAX_WIDTH_PX,
+				xAxisIndex: CURSOR_AXIS,
+				yAxisIndex: CURSOR_AXIS,
+				barWidth: CURSOR_BAND_WIDTH,
 				cursor: 'default',
-				data: input.data.map((point, index) => ({
+				animation: false,
+				z: 0,
+				itemStyle: { color: TRANSPARENT },
+				data: data.map(() => CURSOR_EXTENT),
+				emphasis: { disabled: true },
+			},
+			{
+				type: 'bar',
+				xAxisIndex: DATA_AXIS,
+				yAxisIndex: DATA_AXIS,
+				barMaxWidth: compact ? COMPACT_BAR_MAX_WIDTH_PX : BAR_MAX_WIDTH_PX,
+				cursor: 'default',
+				z: 1,
+				data: data.map((point, index) => ({
 					value: point.value,
 					itemStyle: {
-						color: barColor(input, index),
+						color: barFill(input, index),
 						opacity: barOpacity(input, index),
-						borderRadius: BAR_RADIUS_PX,
+						borderRadius: [BAR_RADIUS_PX, BAR_RADIUS_PX, 0, 0],
 					},
 				})),
 				emphasis: { disabled: true },

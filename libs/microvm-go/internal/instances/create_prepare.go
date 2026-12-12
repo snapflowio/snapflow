@@ -178,7 +178,7 @@ func (m *Manager) instancePreparationSteps(ctx context.Context, spec createSpec,
 			return m.applyInstanceEgressPolicy(ctx, *metadata)
 		}},
 		{phase: prepareConfigDrivePhase, run: func() error {
-			return vm.WriteConfigDrive(vmSpec(*metadata), spec.record.ConfigDriveImage())
+			return vm.WriteConfigDrive(vmSpec(*metadata), spec.record.ConfigDriveImage(), spec.record.StopSignal)
 		}},
 	}
 }

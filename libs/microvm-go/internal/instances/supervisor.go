@@ -18,24 +18,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"sync"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/guestlog"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
 const (
 	supervisionInterval        = 2 * time.Second
 	networkMaintenanceInterval = time.Minute
-)
-
-const (
-	unexpectedExitReason       = "the sandbox VM exited unexpectedly"
-	interruptedByRestartReason = "the sandbox VM stopped while the machine daemon was restarting"
-	crashLoopReasonFormat      = "the sandbox VM stopped unexpectedly after %d automatic restarts; automatic restarts are stopped"
 )
 
 func (m *Manager) Run(ctx context.Context) error {
@@ -144,7 +136,7 @@ func (m *Manager) superviseInstance(ctx context.Context, id string) error {
 		return nil
 	}
 	if metadata.State == microvm.StateStarted {
-		return m.superviseRunning(&metadata)
+		return m.superviseRunning(ctx, &metadata)
 	}
 	if metadata.RestartPolicy == nil || metadata.RestartStatus.BlockedReason == microvm.RestartBlockedManualStop {
 		return nil
@@ -152,12 +144,16 @@ func (m *Manager) superviseInstance(ctx context.Context, id string) error {
 	return m.restartInstanceLocked(ctx, &metadata)
 }
 
-func (m *Manager) superviseRunning(metadata *instancestore.Record) error {
+func (m *Manager) superviseRunning(ctx context.Context, metadata *instancestore.Record) error {
+	changed := m.refreshWorkloadReadiness(ctx, metadata)
 	if restartStatusIsStable(*metadata, time.Now().UTC()) {
 		metadata.RestartStatus = microvm.RestartStatus{}
-		return m.writeInstance(*metadata)
+		changed = true
 	}
-	return nil
+	if !changed {
+		return nil
+	}
+	return m.writeInstance(*metadata)
 }
 
 func restartStatusIsStable(metadata instancestore.Record, now time.Time) bool {
@@ -171,72 +167,15 @@ func restartStatusIsStable(metadata instancestore.Record, now time.Time) bool {
 	return !now.Before(stableSince.Add(metadata.RestartPolicy.StableAfter))
 }
 
-func (m *Manager) recordUnexpectedExit(ctx context.Context, metadata *instancestore.Record) error {
-	if err := m.readWorkloadExit(metadata); err != nil {
-		m.logger.WarnContext(ctx, "failed to read instance workload exit status", "instance_id", metadata.ID, "error", err)
-	}
-	if err := m.launcher.VM(vmSpec(*metadata)).Stop(ctx, microvm.StopRequest{}); err != nil {
-		return fmt.Errorf("clean up exited instance process resources: %w", err)
-	}
-	if err := m.releaseGPUDevices(ctx, metadata); err != nil {
-		return fmt.Errorf("release GPU lease after unexpected instance exit: %w", err)
-	}
-	now := time.Now().UTC()
-	restart := metadata.State == microvm.StateStarted
-	metadata.PID = 0
-	metadata.StoppedAt = &now
-	recordUnplannedStop(metadata, unexpectedExitReason, restart, now)
-	if err := m.PersistState(metadata, microvm.StateStopped); err != nil {
-		return fmt.Errorf("persist unexpected instance exit: %w", err)
-	}
-	return nil
-}
-
-func recordUnplannedStop(metadata *instancestore.Record, reason string, restart bool, now time.Time) {
-	if metadata.ExitMessage == "" {
-		metadata.ExitMessage = reason
-	}
-	metadata.RestartStatus.LastReason = microvm.RestartUnexpectedExit
-	if !restart {
-		metadata.RestartStatus.BlockedReason = microvm.RestartBlockedInterrupted
-		metadata.RestartStatus.NextAttemptAt = nil
-		return
-	}
-	metadata.RestartStatus = metadata.RestartPolicy.Schedule(metadata.RestartStatus, now)
-}
-
-func (m *Manager) readWorkloadExit(metadata *instancestore.Record) error {
-	if metadata == nil || metadata.ExitCode != nil {
-		return nil
-	}
-	record, found, err := guestlog.ReadLatestExit(
-		m.paths.InstanceAppLog(metadata.ID),
-		guestlog.DefaultTailSize,
-		metadata.GenerationID,
-	)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if found {
-		code := record.Code
-		metadata.ExitCode = &code
-		metadata.ExitMessage = record.Message
-	}
-	return nil
-}
-
 func (m *Manager) restartInstanceLocked(ctx context.Context, metadata *instancestore.Record) error {
-	if metadata.RestartStatus.BlockedReason != "" || !metadata.RestartPolicy.ShouldRestart(metadata.ExitCode) {
+	if metadata.RestartStatus.BlockedReason != "" || !metadata.RestartPolicy.ShouldRestart(metadata.Termination) {
 		return nil
 	}
 	now := time.Now().UTC()
 	status, shouldRestart := metadata.RestartPolicy.PrepareAttempt(metadata.RestartStatus, now)
 	metadata.RestartStatus = status
 	if status.BlockedReason == microvm.RestartBlockedMaxAttemptsExceeded {
-		return m.enterCrashLoop(metadata)
+		return m.enterCrashLoop(metadata, microvm.StateStopped)
 	}
 	if err := m.writeInstance(*metadata); err != nil {
 		return err
@@ -250,14 +189,6 @@ func (m *Manager) restartInstanceLocked(ctx context.Context, metadata *instances
 	return nil
 }
 
-func (m *Manager) enterCrashLoop(metadata *instancestore.Record) error {
-	metadata.ExitMessage = fmt.Sprintf(crashLoopReasonFormat, metadata.RestartStatus.Attempts)
-	if err := m.PersistState(metadata, microvm.StateError); err != nil {
-		return fmt.Errorf("persist crash-looping instance: %w", err)
-	}
-	return nil
-}
-
 func (m *Manager) persistFailedRestartAttempt(instanceID string, status microvm.RestartStatus) error {
 	current, err := m.readInstance(instanceID)
 	if err != nil {
@@ -265,7 +196,7 @@ func (m *Manager) persistFailedRestartAttempt(instanceID string, status microvm.
 	}
 	current.RestartStatus = current.RestartPolicy.FailedAttempt(status, time.Now().UTC())
 	if current.RestartStatus.BlockedReason == microvm.RestartBlockedMaxAttemptsExceeded {
-		return m.enterCrashLoop(&current)
+		return m.enterCrashLoop(&current, microvm.StateError)
 	}
 	return m.writeInstance(current)
 }

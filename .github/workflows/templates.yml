@@ -1,0 +1,177 @@
+name: Templates
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "libs/templates/**"
+      - "libs/schemas/src/template/**"
+      - ".github/workflows/templates.yml"
+      - ".trivyignore.yaml"
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: templates-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: true
+  MOON_TOOLCHAIN_FORCE_GLOBALS: true
+  TEMPLATE_IMAGE_REPOSITORY: ghcr.io/snapflowio/templates
+  BUILDKIT_IMAGE: moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb
+  BUILDKIT_HOST: docker-container://buildkitd
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  catalog:
+    name: Validate the catalog
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      templates: ${{ steps.catalog.outputs.templates }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: ./.github/actions/node-workspace
+
+      - id: catalog
+        name: Validate the manifests and list the build templates
+        run: |
+          pnpm exec moon run templates:validate templates:catalog
+          templates="$(jq --compact-output '[.[] | select(.manifest.image.kind == "build") | .id]' \
+            libs/templates/src/generated/template-catalog.json)"
+          echo "templates=${templates}" >>"$GITHUB_OUTPUT"
+
+  image:
+    name: Build and scan ${{ matrix.template }}
+    needs: catalog
+    if: github.event_name == 'pull_request' && needs.catalog.outputs.templates != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJSON(needs.catalog.outputs.templates) }}
+    env:
+      TEMPLATE: ${{ matrix.template }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: ./.github/actions/node-workspace
+
+      - uses: ./.github/actions/deploy-tools
+
+      - name: Start BuildKit
+        run: |
+          docker run --detach --privileged --name buildkitd "${BUILDKIT_IMAGE}"
+          docker cp buildkitd:/usr/bin/buildctl "${RUNNER_TEMP}/buildctl"
+          sudo install -m 0755 "${RUNNER_TEMP}/buildctl" /usr/local/bin/buildctl
+          timeout 60 bash -c 'until buildctl debug workers >/dev/null 2>&1; do sleep 1; done'
+
+      - name: Build and scan the image with moon
+        run: pnpm exec moon run templates:image -- "$TEMPLATE"
+
+      - name: Summarize the image
+        run: |
+          jq --raw-output '"### \(.id) image\n- Reference: `\(.reference)`\n- Digest: `\(.digest)`\n- Trivy found no fixable HIGH or CRITICAL vulnerability"' \
+            "dist/templates/${TEMPLATE}.json" >>"$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish ${{ matrix.template }}
+    needs: catalog
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      needs.catalog.outputs.templates != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJSON(needs.catalog.outputs.templates) }}
+    concurrency:
+      group: templates-publish-${{ matrix.template }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    env:
+      TEMPLATE: ${{ matrix.template }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: ./.github/actions/node-workspace
+
+      - uses: ./.github/actions/deploy-tools
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Start BuildKit
+        run: |
+          docker run --detach --privileged --name buildkitd "${BUILDKIT_IMAGE}"
+          docker cp buildkitd:/usr/bin/buildctl "${RUNNER_TEMP}/buildctl"
+          sudo install -m 0755 "${RUNNER_TEMP}/buildctl" /usr/local/bin/buildctl
+          timeout 60 bash -c 'until buildctl debug workers >/dev/null 2>&1; do sleep 1; done'
+
+      - name: Build, scan and publish the image with moon
+        run: pnpm exec moon run templates:publish -- "$TEMPLATE"
+
+      - id: image
+        name: Read the published image
+        run: |
+          result="dist/templates/${TEMPLATE}.json"
+          {
+            echo "repository=$(jq --exit-status --raw-output .repository "$result")"
+            echo "reference=$(jq --exit-status --raw-output .reference "$result")"
+            echo "digest=$(jq --exit-status --raw-output .digest "$result")"
+            echo "outcome=$(jq --exit-status --raw-output .outcome "$result")"
+          } >>"$GITHUB_OUTPUT"
+
+      - name: Register signed GitHub artifact attestation
+        if: steps.image.outputs.outcome == 'pushed'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.repository }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+
+      - name: Summarize the published image
+        env:
+          REFERENCE: ${{ steps.image.outputs.reference }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+          OUTCOME: ${{ steps.image.outputs.outcome }}
+        run: |
+          {
+            echo "### ${TEMPLATE} image"
+            echo "- Reference: \`${REFERENCE}\`"
+            echo "- Digest: \`${DIGEST}\`"
+            if [[ "$OUTCOME" == pushed ]]; then
+              echo "- Pushed after the Trivy scan, with SBOM, provenance and a GitHub attestation."
+            else
+              echo "- The tag already existed, so nothing was pushed; version tags are immutable."
+            fi
+            echo "- The API imports this version at startup and the template canary verifies it before it becomes deployable."
+          } >>"$GITHUB_STEP_SUMMARY"

@@ -153,7 +153,8 @@ export class SandboxPlacementService {
 	): Promise<SandboxPlacement> {
 		const assessment = await findCurrentMachineAssessment(
 			manager,
-			next.assignedMachineId
+			next.assignedMachineId,
+			{ customerOrganizationId: sandbox.organizationId }
 		);
 		if (!machine || !assessment) {
 			throw new ConflictException(

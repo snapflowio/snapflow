@@ -21,6 +21,13 @@ import { MachineSnapshotTargetService } from '../../../machine/services/desired-
 import { snapshotTemplatePreparation } from '../../../machine/utils/desired-state/snapshot-template.util';
 import { machineSatisfiesGpuRequest } from '../../../placement/utils/machine-gpu-compatibility.util';
 import { SettingsService } from '../../../settings/services/settings.service';
+import { TEMPLATE_PREWARM } from '../../../template/constants/template.constants';
+import {
+	findTemplatePrewarmCandidates,
+	type TemplatePrewarmCandidate,
+} from '../../../template/queries/template-prewarm.query';
+import { hiddenTemplateIds } from '../../../template/utils/template-catalog.util';
+import { selectTemplatePrewarmCandidates } from '../../../template/utils/template-prewarm.util';
 import { Snapshot } from '../../entities/snapshot.entity';
 import { SnapshotState } from '../../enums/snapshot-state.enum';
 
@@ -42,12 +49,12 @@ export class SnapshotPrewarmService {
 		const machine = await this.entityManager.findOneOrFail(Machine, {
 			id: machineId,
 		});
-		const wanted = await this.wantedSnapshots(machine);
 		const existing = await this.entityManager.find(MachineSnapshotTarget, {
 			machineId,
 			reason: MachineSnapshotTargetReason.PREWARM,
 		});
 		const targeted = new Set(existing.map(({ snapshotRef }) => snapshotRef));
+		const wanted = await this.wantedSnapshots(machine, targeted);
 		const stale = existing
 			.filter(({ snapshotRef }) => !wanted.has(snapshotRef))
 			.map(({ id }) => id);
@@ -90,7 +97,8 @@ export class SnapshotPrewarmService {
 	}
 
 	private async wantedSnapshots(
-		machine: Machine
+		machine: Machine,
+		targeted: ReadonlySet<string>
 	): Promise<Map<string, TemplatePreparation | null>> {
 		const wanted = new Map<string, TemplatePreparation | null>();
 		if (!PREWARM_MACHINE_STATES.includes(machine.state)) return wanted;
@@ -105,7 +113,23 @@ export class SnapshotPrewarmService {
 				snapshotTemplatePreparation(defaultSnapshot)
 			);
 		}
+		for (const candidate of await this.templateSnapshots(machine, targeted)) {
+			if (!wanted.has(candidate.ref)) {
+				wanted.set(candidate.ref, snapshotTemplatePreparation(candidate));
+			}
+		}
 		return wanted;
+	}
+
+	private async templateSnapshots(
+		machine: Machine,
+		targeted: ReadonlySet<string>
+	): Promise<TemplatePrewarmCandidate[]> {
+		const candidates = await findTemplatePrewarmCandidates(this.entityManager, {
+			deployWindowDays: TEMPLATE_PREWARM.deployWindowDays,
+			excludedTemplateIds: hiddenTemplateIds(),
+		});
+		return selectTemplatePrewarmCandidates(machine, candidates, targeted);
 	}
 
 	private async defaultSnapshot(machine: Machine): Promise<Snapshot | null> {

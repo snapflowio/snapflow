@@ -170,5 +170,6 @@ export function toCreateSandboxRequest(
 		egressBandwidthBps: params.egressBandwidthBps,
 		linkedSandbox: params.linkedSandbox,
 		voucherSigning: params.voucherSigning,
+		workload: params.workload,
 	};
 }

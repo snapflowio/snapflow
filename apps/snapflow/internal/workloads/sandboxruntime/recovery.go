@@ -30,7 +30,7 @@ func (runtime *Runtime) Recover(
 		return err
 	}
 	if info.State != microvm.StateStopped {
-		if err := runtime.Stop(ctx, assignment, true); err != nil {
+		if err := runtime.Stop(ctx, assignment, ForcedStop()); err != nil {
 			return fmt.Errorf("stop sandbox for storage recovery: %w", err)
 		}
 	}

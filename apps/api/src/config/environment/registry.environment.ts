@@ -26,6 +26,7 @@ import { settlementEnvironment } from './namespaces/settlement.environment';
 import { snapshotManagerEnvironment } from './namespaces/snapshot-manager.environment';
 import { socialSignInEnvironment } from './namespaces/social-sign-in.environment';
 import { objectStorageEnvironment } from './namespaces/storage.environment';
+import { templateEnvironment } from './namespaces/template.environment';
 import { vaultEnvironment } from './namespaces/vault.environment';
 import { webhookEnvironment } from './namespaces/webhook.environment';
 
@@ -46,6 +47,7 @@ export const ENVIRONMENT_NAMESPACES = [
 	emailEnvironment,
 	objectStorageEnvironment,
 	snapshotManagerEnvironment,
+	templateEnvironment,
 	geoIpEnvironment,
 	vaultEnvironment,
 	edgeTlsEnvironment,

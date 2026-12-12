@@ -42,7 +42,7 @@ func boundedControlRequests() echo.MiddlewareFunc {
 			default:
 				return writeProblem(c, http.StatusServiceUnavailable, "GUEST_CONTROL_BUSY", "Guest control request capacity is exhausted", true, retryAfterDetails())
 			}
-			if c.Request().Method == http.MethodConnect {
+			if c.Request().Method == http.MethodConnect || longRunningControlRoute(c.Path()) {
 				return next(c)
 			}
 			ctx, cancel := context.WithTimeout(c.Request().Context(), controlHandlerDeadline)

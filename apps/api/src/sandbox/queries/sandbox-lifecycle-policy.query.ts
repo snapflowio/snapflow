@@ -69,7 +69,7 @@ export const AUTO_DELETE_CANDIDATES_SQL = `SELECT sandbox.id FROM sandbox
 	WHERE sandbox.state = ?
 		AND sandbox."desiredState" = ? AND sandbox.pending = false
 		AND sandbox."autoDeleteInterval" >= 0
-		AND NOT (sandbox."stopReason" IS NOT NULL AND sandbox."autoDeleteInterval" = ?)
+		AND NOT (sandbox."terminationReason" = ANY(ARRAY[?]::sandbox_termination_reason_enum[]) AND sandbox."autoDeleteInterval" = ?)
 		AND activity."lastActivityAt" < NOW() - INTERVAL '1 minute' * sandbox."autoDeleteInterval"
 	ORDER BY activity."lastActivityAt" ASC, sandbox.id ASC LIMIT ?`;
 

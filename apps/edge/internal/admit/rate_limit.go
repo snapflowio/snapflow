@@ -24,8 +24,10 @@ const (
 )
 
 type protocolRate struct {
-	global *rate.Limiter
-	source *sourceBucketStore
+	global    *rate.Limiter
+	source    *sourceBucketStore[netip.Addr]
+	perSource rate.Limit
+	burst     int
 }
 
 func newProtocolRate(
@@ -36,13 +38,16 @@ func newProtocolRate(
 	globalBurst int,
 ) *protocolRate {
 	return &protocolRate{
-		global: rate.NewLimiter(rate.Limit(globalRate), globalBurst),
-		source: newSourceBucketStore(sourceEntries, rate.Limit(perSourceRate), perSourceBurst, sourceIdleTTL),
+		global:    rate.NewLimiter(rate.Limit(globalRate), globalBurst),
+		source:    newSourceBucketStore[netip.Addr](sourceEntries, sourceIdleTTL),
+		perSource: rate.Limit(perSourceRate),
+		burst:     perSourceBurst,
 	}
 }
 
 func (limit *protocolRate) allow(source netip.Addr, perSource bool, now time.Time) bool {
-	return (!perSource || limit.source.allow(source, now)) && limit.global.AllowN(now, tokenCost)
+	return (!perSource || limit.source.allow(source, limit.perSource, limit.burst, now)) &&
+		limit.global.AllowN(now, tokenCost)
 }
 
 func (limit *protocolRate) prune(now time.Time) {
@@ -57,18 +62,16 @@ func (limit *protocolRate) evictions() uint64 {
 	return limit.source.evictions.Load()
 }
 
-type sourceBucketStore struct {
-	shards    []sourceBucketShard
+type sourceBucketStore[K comparable] struct {
+	shards    []sourceBucketShard[K]
 	seed      maphash.Seed
-	rate      rate.Limit
-	burst     int
 	idleTTL   time.Duration
 	evictions atomic.Uint64
 }
 
-type sourceBucketShard struct {
+type sourceBucketShard[K comparable] struct {
 	mu       sync.Mutex
-	entries  map[netip.Addr]*sourceBucketEntry
+	entries  map[K]*sourceBucketEntry
 	recency  list.List
 	capacity int
 }
@@ -79,18 +82,11 @@ type sourceBucketEntry struct {
 	element  *list.Element
 }
 
-func newSourceBucketStore(
-	maxEntries int,
-	perSecond rate.Limit,
-	burst int,
-	idleTTL time.Duration,
-) *sourceBucketStore {
+func newSourceBucketStore[K comparable](maxEntries int, idleTTL time.Duration) *sourceBucketStore[K] {
 	shardCount := min(sourceBucketShards, maxEntries)
-	store := &sourceBucketStore{
-		shards:  make([]sourceBucketShard, shardCount),
+	store := &sourceBucketStore[K]{
+		shards:  make([]sourceBucketShard[K], shardCount),
 		seed:    maphash.MakeSeed(),
-		rate:    perSecond,
-		burst:   burst,
 		idleTTL: idleTTL,
 	}
 	baseCapacity := maxEntries / shardCount
@@ -100,48 +96,54 @@ func newSourceBucketStore(
 		if index < remainder {
 			capacity++
 		}
-		store.shards[index] = sourceBucketShard{
-			entries:  make(map[netip.Addr]*sourceBucketEntry, capacity),
+		store.shards[index] = sourceBucketShard[K]{
+			entries:  make(map[K]*sourceBucketEntry, capacity),
 			capacity: capacity,
 		}
 	}
 	return store
 }
 
-func (store *sourceBucketStore) allow(ip netip.Addr, now time.Time) bool {
-	shard := &store.shards[maphash.Comparable(store.seed, ip)%uint64(len(store.shards))]
+func (store *sourceBucketStore[K]) allow(key K, perSecond rate.Limit, burst int, now time.Time) bool {
+	shard := &store.shards[maphash.Comparable(store.seed, key)%uint64(len(store.shards))]
 	shard.mu.Lock()
 	defer shard.mu.Unlock()
-	entry := shard.entries[ip]
+	entry := shard.entries[key]
 	if entry == nil {
 		if len(shard.entries) >= shard.capacity && shard.evictOldest() {
 			store.evictions.Add(1)
 		}
 		entry = &sourceBucketEntry{
-			limiter: rate.NewLimiter(store.rate, store.burst),
-			element: shard.recency.PushFront(ip),
+			limiter: rate.NewLimiter(perSecond, burst),
+			element: shard.recency.PushFront(key),
 		}
-		shard.entries[ip] = entry
+		shard.entries[key] = entry
 	} else {
 		shard.recency.MoveToFront(entry.element)
+		if entry.limiter.Limit() != perSecond {
+			entry.limiter.SetLimitAt(now, perSecond)
+		}
+		if entry.limiter.Burst() != burst {
+			entry.limiter.SetBurstAt(now, burst)
+		}
 	}
 	entry.lastSeen = now
 	return entry.limiter.AllowN(now, tokenCost)
 }
 
-func (shard *sourceBucketShard) evictOldest() bool {
+func (shard *sourceBucketShard[K]) evictOldest() bool {
 	oldest := shard.recency.Back()
 	if oldest == nil {
 		return false
 	}
-	if oldestIP, valid := oldest.Value.(netip.Addr); valid {
-		delete(shard.entries, oldestIP)
+	if oldestKey, valid := oldest.Value.(K); valid {
+		delete(shard.entries, oldestKey)
 	}
 	shard.recency.Remove(oldest)
 	return true
 }
 
-func (store *sourceBucketStore) prune(now time.Time) {
+func (store *sourceBucketStore[K]) prune(now time.Time) {
 	for index := range store.shards {
 		shard := &store.shards[index]
 		shard.mu.Lock()
@@ -150,27 +152,27 @@ func (store *sourceBucketStore) prune(now time.Time) {
 	}
 }
 
-func (shard *sourceBucketShard) pruneIdle(now time.Time, idleTTL time.Duration) {
+func (shard *sourceBucketShard[K]) pruneIdle(now time.Time, idleTTL time.Duration) {
 	for {
 		oldest := shard.recency.Back()
 		if oldest == nil {
 			return
 		}
-		ip, valid := oldest.Value.(netip.Addr)
+		key, valid := oldest.Value.(K)
 		if !valid {
 			shard.recency.Remove(oldest)
 			continue
 		}
-		entry := shard.entries[ip]
+		entry := shard.entries[key]
 		if entry != nil && now.Sub(entry.lastSeen) <= idleTTL {
 			return
 		}
-		delete(shard.entries, ip)
+		delete(shard.entries, key)
 		shard.recency.Remove(oldest)
 	}
 }
 
-func (store *sourceBucketStore) size() int {
+func (store *sourceBucketStore[K]) size() int {
 	total := 0
 	for index := range store.shards {
 		shard := &store.shards[index]

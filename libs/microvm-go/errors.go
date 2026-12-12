@@ -38,6 +38,7 @@ const (
 	CodeImageIncompatible            Code = "MICROVM_IMAGE_INCOMPATIBLE"
 	CodeEmulationUnavailable         Code = "MICROVM_PLATFORM_EMULATION_UNAVAILABLE"
 	CodeWorkloadStartFailed          Code = "MICROVM_WORKLOAD_START_FAILED"
+	CodeWorkloadSaveFailed           Code = "MICROVM_WORKLOAD_SAVE_FAILED"
 	CodeInvalidState                 Code = "MICROVM_INVALID_STATE"
 	CodeUnsupported                  Code = "MICROVM_UNSUPPORTED"
 	CodeUnavailable                  Code = "MICROVM_UNAVAILABLE"
@@ -63,6 +64,8 @@ const (
 	CodePlatformBundleMountFailed    Code = "PLATFORM_BUNDLE_MOUNT_FAILED"
 	CodeInvalidBuildContext          Code = "MICROVM_INVALID_BUILD_CONTEXT"
 	CodeRegistryRefused              Code = "MICROVM_REGISTRY_ADDRESS_REFUSED"
+	CodeImageNotFound                Code = "MICROVM_IMAGE_NOT_FOUND"
+	CodeRegistryUnauthorized         Code = "MICROVM_REGISTRY_UNAUTHORIZED"
 	CodeInstancesRunning             Code = "MICROVM_INSTANCES_RUNNING"
 )
 

@@ -20,15 +20,17 @@ RUN npm install -g corepack@0.36.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json biome.json ./
 COPY apps/marketing/package.json apps/marketing/package.json
 COPY libs/api-client/package.json libs/api-client/package.json
+COPY libs/templates/package.json libs/templates/package.json
 COPY libs/consent/package.json libs/consent/package.json
 COPY libs/schemas/package.json libs/schemas/package.json
 COPY libs/theme/package.json libs/theme/package.json
 
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-	pnpm install --filter @snapflow/marketing... --frozen-lockfile --ignore-scripts \
+	pnpm install --filter @snapflow/marketing... --filter @snapflow/templates --frozen-lockfile --ignore-scripts \
 	&& pnpm rebuild esbuild sharp
 
 COPY libs/api-client libs/api-client
+COPY libs/templates libs/templates
 COPY libs/consent libs/consent
 COPY libs/schemas libs/schemas
 COPY libs/theme libs/theme
@@ -47,7 +49,8 @@ ENV PUBLIC_POSTHOG_HOST=$PUBLIC_POSTHOG_HOST
 
 WORKDIR /build/apps/marketing
 
-RUN ../../node_modules/.bin/astro build \
+RUN pnpm --config.verify-deps-before-run=false --filter @snapflow/templates exec tsx scripts/generate-catalog.ts \
+	&& ../../node_modules/.bin/astro build \
 	&& printf '{"application":"marketing","release":"%s","revision":"%s"}\n' \
 		"$SNAPFLOW_RELEASE_VERSION" "$SNAPFLOW_SOURCE_REVISION" \
 		> ../../dist/apps/marketing/version.json

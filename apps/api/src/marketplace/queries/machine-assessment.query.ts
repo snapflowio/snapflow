@@ -9,30 +9,44 @@
 
 import type { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { MachineTrustHoldReason } from '../../billing/constants/machine-trust.constants';
 import { MachineAssessment } from '../../machine/entities/machine-assessment.entity';
 
-export function currentAssessmentSql(alias: string): string {
-	return `${alias}.qualified = true
-		AND ${alias}."qualificationExpiresAt" > transaction_timestamp()`;
+const TRUST_HOLD_REASONS_SQL = `'${JSON.stringify(Object.values(MachineTrustHoldReason))}'::jsonb`;
+
+interface CurrentAssessmentOptions {
+	customerOrganizationId?: string | null;
+	lockMode?: LockMode;
+}
+
+export function customerAssessmentSql(
+	assessmentAlias: string,
+	machineAlias: string
+): string {
+	return `(${assessmentAlias}.qualified = true
+			OR (${machineAlias}."organizationId" = ?
+				AND ${assessmentAlias}."qualificationReasons" <@ ${TRUST_HOLD_REASONS_SQL}))
+		AND ${assessmentAlias}."qualificationExpiresAt" > transaction_timestamp()`;
 }
 
 export async function findCurrentMachineAssessment(
 	manager: EntityManager,
 	machineId: string,
-	lockMode?: LockMode
+	options: CurrentAssessmentOptions = {}
 ): Promise<MachineAssessment | null> {
 	const assessment = await manager.findOne(
 		MachineAssessment,
 		{ machineId },
-		lockMode === undefined ? {} : { lockMode }
+		options.lockMode === undefined ? {} : { lockMode: options.lockMode }
 	);
 	if (!assessment) return null;
 	const [row] = await manager.execute<{ current: boolean }[]>(
 		`SELECT EXISTS (
 			SELECT 1 FROM machine_assessment assessment
-			WHERE assessment."machineId" = ? AND ${currentAssessmentSql('assessment')}
+			JOIN machine ON machine.id = assessment."machineId"
+			WHERE assessment."machineId" = ? AND ${customerAssessmentSql('assessment', 'machine')}
 		) AS current`,
-		[machineId]
+		[machineId, options.customerOrganizationId ?? null]
 	);
 	return row?.current === true ? assessment : null;
 }

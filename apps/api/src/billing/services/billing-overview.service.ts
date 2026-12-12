@@ -14,14 +14,19 @@ import type { MicroUsd } from '../../common/values/micro-usd.value';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { AutomaticPaymentsService } from '../../settlement/services/vouchers/automatic-payments.service';
 import { MINIMUM_BILLABLE_HOURLY_MICRO_USD } from '../constants/billing-admission.constants';
+import type { BillingMonthlySpendDto } from '../dto/billing-monthly-spend.dto';
 import type { BillingOverviewDto } from '../dto/billing-overview.dto';
 import { BillingBudget } from '../entities/billing-budget.entity';
 import { OrganizationFunding } from '../entities/organization-funding.entity';
 import { monthSpend } from '../queries/billing-admission.query';
-import { dailyCosts } from '../queries/billing-overview.query';
+import { dailyCosts, monthlyCosts } from '../queries/billing-overview.query';
 import { customerCreditBalances } from '../queries/ledger-balance.query';
 import { utcBillingMonth } from '../utils/billing-period.util';
 import { unfundedArchivesDeleteAt } from '../utils/funding/runway.util';
+import {
+	billingMonthlySpend,
+	monthlySpendStart,
+} from '../utils/reporting/billing-monthly-spend.util';
 import { billingOverview } from '../utils/reporting/billing-overview.util';
 import { BillingRunwayService } from './billing-runway.service';
 
@@ -36,6 +41,27 @@ export class BillingOverviewService {
 	overview(organizationId: string): Promise<BillingOverviewDto> {
 		return this.entityManager.transactional(
 			(manager) => this.snapshot(manager, organizationId),
+			{ isolationLevel: IsolationLevel.REPEATABLE_READ, readOnly: true }
+		);
+	}
+
+	monthlySpend(
+		organizationId: string,
+		months: number
+	): Promise<BillingMonthlySpendDto> {
+		return this.entityManager.transactional(
+			async (manager) => {
+				const observedAt = await databaseNow(manager);
+				return billingMonthlySpend(
+					observedAt,
+					months,
+					await monthlyCosts(
+						manager,
+						organizationId,
+						monthlySpendStart(observedAt, months)
+					)
+				);
+			},
 			{ isolationLevel: IsolationLevel.REPEATABLE_READ, readOnly: true }
 		);
 	}

@@ -22,6 +22,8 @@ import (
 	"net/http"
 	"net/url"
 	"time"
+
+	"github.com/snapflowio/microvm-go/guest"
 )
 
 type ImageInfo struct {
@@ -98,6 +100,10 @@ const (
 )
 
 func (r UnplannedStopReason) String() string { return string(r) }
+
+func CrashedTermination(message string, at time.Time) *guest.Termination {
+	return &guest.Termination{Reason: guest.TerminationCrashed, Message: message, At: at.UTC()}
+}
 
 type PortTarget struct {
 	Protocol PortProtocol

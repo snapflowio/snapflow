@@ -20,6 +20,7 @@ import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import type { Volume } from '../entities/volume.entity';
 import { volumeBackupStateSchema } from '../enums/volume-backup-state.enum';
 import { VolumeState, volumeStateSchema } from '../enums/volume-state.enum';
+import { volumeBackupEnabled } from './fields/volume-backup-enabled.field';
 
 export const volumeSchema = contract(
 	'Volume',
@@ -51,6 +52,7 @@ export const volumeSchema = contract(
 			.datetime()
 			.optional()
 			.meta({ description: 'Latest successful portable backup timestamp' }),
+		backupEnabled: volumeBackupEnabled,
 		organizationId: z.string().nullable().meta({
 			description: 'Owner organization ID',
 			example: '123e4567-e89b-12d3-a456-426614174000',
@@ -89,6 +91,7 @@ export function toVolumeDto(volume: Volume): VolumeDto {
 		backupGeneration: volume.backupGeneration ?? undefined,
 		backupState: volume.backupState,
 		lastBackupAt: toIsoStringOrUndefined(volume.lastBackupAt),
+		backupEnabled: volume.backupEnabled,
 		organizationId: volume.organizationId,
 		state: volume.state,
 		createdAt: volume.createdAt.toISOString(),

@@ -34,7 +34,10 @@ import {
 } from '@snapflow/api-client';
 import { SdkErrorCode } from '../errors/error-catalog.js';
 import { SnapflowError } from '../errors/snapflow-error.js';
-import type { StartSandboxOptions } from '../sandbox.types.js';
+import type {
+	StartSandboxOptions,
+	StopSandboxOptions,
+} from '../sandbox.types.js';
 import type { AbortOptions } from '../utils/async.js';
 import { IDEMPOTENCY_KEY_HEADER, requestSignal } from '../utils/http.js';
 import {
@@ -46,6 +49,7 @@ import {
 	DEFAULT_SANDBOX_TIMEOUT_SECONDS,
 	Deadline,
 } from '../utils/timeout.js';
+import { assertNonNegativeInteger } from '../utils/validation.js';
 import { SandboxBase } from './sandbox-base.js';
 import { waitForSandboxState } from './state-wait.js';
 
@@ -106,17 +110,22 @@ export abstract class SandboxLifecycle extends SandboxBase {
 		this.invalidateToolboxSession();
 	}
 
-	public async stop(
-		timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS,
+	public async stop({
 		force = false,
-		signal?: AbortSignal
-	): Promise<void> {
+		gracePeriodSeconds,
+		timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS +
+			(gracePeriodSeconds ?? this.workload?.stopGracePeriodSeconds ?? 0),
+		signal,
+	}: StopSandboxOptions = {}): Promise<void> {
 		assertNonNegativeTimeout(timeout);
+		if (gracePeriodSeconds !== undefined) {
+			assertNonNegativeInteger(gracePeriodSeconds, 'gracePeriodSeconds');
+		}
 		const deadline = Deadline.after(timeout);
 		const response = await stopSandbox({
 			client: this.client,
 			path: { sandboxIdOrName: this.id },
-			query: { force },
+			query: { force: force ? String(force) : undefined, gracePeriodSeconds },
 			signal: requestSignal(timeout, signal),
 		});
 		this.processSandboxDto(response.data);
@@ -229,8 +238,8 @@ export abstract class SandboxLifecycle extends SandboxBase {
 				if (this.state === SandboxState.MachineUnavailable) {
 					return this.machineUnavailableMessage();
 				}
-				return this.state === SandboxState.Stopped && this.stopReason
-					? `Sandbox ${this.id} stopped unexpectedly: ${this.stopReason}. Start it again with sandbox.start().`
+				return this.state === SandboxState.Stopped && this.termination
+					? `Sandbox ${this.id} stopped while starting: ${this.termination.reason}${this.termination.message ? ` (${this.termination.message})` : ''}. Start it again with sandbox.start().`
 					: undefined;
 			},
 			timeoutMessage: `Sandbox ${this.id} did not start within ${timeout} seconds`,

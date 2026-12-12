@@ -16,8 +16,7 @@ import {
 	usePageBanner,
 } from '#lib/components/page-banner/page-banner-state.svelte.ts';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
-import BillingBannerSource from '#lib/features/billing/components/billing-banner-source.svelte';
-import PayoutsBannerSource from '#lib/features/earnings/components/payouts-banner-source.svelte';
+import AttentionBannerSource from '#lib/features/home/components/attention-banner-source.svelte';
 import { Path } from '#lib/routing/paths.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
@@ -61,5 +60,4 @@ usePageBanner(() =>
 </script>
 
 <OfflineBannerSource />
-<BillingBannerSource />
-<PayoutsBannerSource />
+<AttentionBannerSource />

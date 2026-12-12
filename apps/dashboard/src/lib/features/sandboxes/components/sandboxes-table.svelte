@@ -105,7 +105,7 @@ import {
 	canRunSandboxLifecycleAction,
 	sandboxStateLabel,
 } from '#lib/features/sandboxes/lib/sandbox-state.ts';
-import { sandboxStateReason } from '#lib/features/sandboxes/lib/sandbox-stop-reason.ts';
+import { sandboxStateReason } from '#lib/features/sandboxes/lib/sandbox-termination.ts';
 import { goto, preloadData } from '$app/navigation';
 import { resolve } from '$app/paths';
 

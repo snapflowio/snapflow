@@ -31,11 +31,19 @@ import {
 	edgeSecretsMatch,
 	verifyEdgeIdentityProof,
 } from '../../utils/edge/edge-identity.util';
+import {
+	edgePortInventoryIncomplete,
+	missingReservedPorts,
+} from '../../utils/edge/edge-port-inventory.util';
 import { lockEdges } from '../../utils/network-lock.util';
+import { PublicPortReservationService } from '../exposure/public-port-reservation.service';
 
 @Injectable()
 export class EdgeEnrollmentService {
-	constructor(private readonly entityManager: EntityManager) {}
+	constructor(
+		private readonly entityManager: EntityManager,
+		private readonly reservations: PublicPortReservationService
+	) {}
 
 	async complete(input: CompleteEdgeEnrollmentDto): Promise<EdgeEnrollmentDto> {
 		return this.entityManager.transactional(
@@ -62,6 +70,13 @@ export class EdgeEnrollmentService {
 							'The Edge enrollment is invalid or expired. Rotate the enrollment secret and enroll again.'
 						)
 					);
+				}
+				const missing = missingReservedPorts(
+					edge,
+					this.reservations.reservedRanges
+				);
+				if (missing.length > 0) {
+					throw new ConflictException(edgePortInventoryIncomplete(missing));
 				}
 
 				let identityPublicKey: string;

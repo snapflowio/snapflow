@@ -45,3 +45,26 @@ export async function consecutiveConvergenceFailures(
 	);
 	return row?.failures ?? 0;
 }
+
+const CONVERGENCE_FAILURE_REPORTED_SQL = `SELECT EXISTS (
+		SELECT 1 FROM machine_reliability_event event
+		WHERE event."placementId" = ? AND event."specGeneration" = ?
+			AND event."eventKind" = ? AND event.outcome = ?
+	) AS reported`;
+
+export async function convergenceFailureReported(
+	manager: EntityManager,
+	placementId: string,
+	specGeneration: number
+): Promise<boolean> {
+	const [row] = await manager.execute<{ reported: boolean }[]>(
+		CONVERGENCE_FAILURE_REPORTED_SQL,
+		[
+			placementId,
+			specGeneration,
+			MACHINE_RELIABILITY_EVENT_KIND.SANDBOX_CONVERGENCE,
+			MACHINE_RELIABILITY_OUTCOME.FAILURE,
+		]
+	);
+	return row?.reported === true;
+}

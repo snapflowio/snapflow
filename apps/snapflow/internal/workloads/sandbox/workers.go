@@ -64,7 +64,8 @@ func (item work) supersedes(running work) bool {
 		return true
 	}
 	return item.desired.AssignmentGeneration != running.desired.AssignmentGeneration ||
-		item.desired.Lifecycle != running.desired.Lifecycle
+		item.desired.Lifecycle != running.desired.Lifecycle ||
+		forcesStop(item.desired) && !forcesStop(running.desired)
 }
 
 type workerPool struct {

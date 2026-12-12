@@ -39,7 +39,7 @@ import { Machine } from './machine.entity';
 @Check({
 	name: 'CHK_machine_assessment_sample_counts',
 	expression:
-		'"successfulSamples" >= 0 and "machineAttributableFailures" >= 0 and "unattributedFailureCount" >= 0 and "neutralEventCount" >= 0 and "quarantinedLineCount" >= 0 and "reconciledWindowCount" >= 0 and "relapseCount" >= 0 and "platformObservedEventCount" >= 0',
+		'"successfulSamples" >= 0 and "machineAttributableFailures" >= 0 and "unattributedFailureCount" >= 0 and "neutralEventCount" >= 0 and "quarantinedLineCount" >= 0 and "reconciledWindowCount" >= 0 and "relapseCount" >= 0 and "platformObservedEventCount" >= 0 and "platformCausedEventCount" >= 0',
 })
 @Check({
 	name: 'CHK_machine_assessment_placement_evidence',
@@ -183,6 +183,14 @@ export class MachineAssessment {
 		default: 0,
 	})
 	platformObservedEventCount: number;
+
+	@Property({
+		type: 'integer',
+		columnType: 'integer',
+		fieldName: 'platformCausedEventCount',
+		default: 0,
+	})
+	platformCausedEventCount: number;
 
 	@Property({
 		type: 'integer',

@@ -2955,6 +2955,1294 @@
       "comment": null
     },
     {
+      "name": "template_deployment",
+      "schema": "public",
+      "columns": {
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "errorCode": {
+          "name": "errorCode",
+          "type": "varchar(64)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 64,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "errorReason": {
+          "name": "errorReason",
+          "type": "varchar(1024)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 1024,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "externalProbeAt": {
+          "name": "externalProbeAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "externalProbeOk": {
+          "name": "externalProbeOk",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "gen_random_uuid()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "inputs": {
+          "name": "inputs",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(64)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 64,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "operation": {
+          "name": "operation",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
+        "organizationId": {
+          "name": "organizationId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "phase": {
+          "name": "phase",
+          "type": "varchar",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": -1,
+          "precision": null,
+          "scale": null,
+          "default": "'provisioning'",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "phaseChangedAt": {
+          "name": "phaseChangedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "previousVersionKey": {
+          "name": "previousVersionKey",
+          "type": "varchar(77)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 77,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "publicPorts": {
+          "name": "publicPorts",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'{}'",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
+        "sandboxId": {
+          "name": "sandboxId",
+          "type": "varchar",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": true,
+          "length": -1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(32)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": true,
+          "length": 32,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "templateId": {
+          "name": "templateId",
+          "type": "varchar(48)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 48,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "updatedAt": {
+          "name": "updatedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "versionKey": {
+          "name": "versionKey",
+          "type": "varchar(77)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 77,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "organizationId",
+            "createdAt",
+            "id"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_template_deployment_organization_created",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_template_deployment_previous_version",
+          "primary": false,
+          "unique": false,
+          "expression": "create index \"IDX_template_deployment_previous_version\" on \"template_deployment\" (\"templateId\", \"previousVersionKey\") where \"previousVersionKey\" is not null"
+        },
+        {
+          "columnNames": [
+            "templateId",
+            "createdAt"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_template_deployment_template_created",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "templateId",
+            "versionKey"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_template_deployment_version",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "sandboxId"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "UQ_template_deployment_sandbox",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
+            "slug"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "UQ_template_deployment_slug",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "template_deployment_id_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "CHK_template_deployment_error",
+          "expression": "(\"errorCode\" is null) = (\"errorReason\" is null)",
+          "definition": "check ((\"errorCode\" is null) = (\"errorReason\" is null))"
+        },
+        {
+          "name": "CHK_template_deployment_external_probe",
+          "expression": "(\"externalProbeAt\" is null) = (\"externalProbeOk\" is null)",
+          "definition": "check ((\"externalProbeAt\" is null) = (\"externalProbeOk\" is null))"
+        },
+        {
+          "name": "CHK_template_deployment_phase",
+          "expression": "\"phase\" IN ('provisioning', 'starting', 'ready', 'unreachable', 'stopped', 'respecifying', 'respec-failed', 'failed', 'deleting')",
+          "definition": "check (\"phase\" IN ('provisioning', 'starting', 'ready', 'unreachable', 'stopped', 'respecifying', 'respec-failed', 'failed', 'deleting'))"
+        },
+        {
+          "name": "CHK_template_deployment_previous_version",
+          "expression": "\"previousVersionKey\" is null or \"previousVersionKey\" <> \"versionKey\"",
+          "definition": "check (\"previousVersionKey\" is null or \"previousVersionKey\" <> \"versionKey\")"
+        },
+        {
+          "name": "CHK_template_deployment_slug",
+          "expression": "\"slug\" ~ '^[a-z][a-z0-9-]{2,30}[a-z0-9]$'",
+          "definition": "check (\"slug\" ~ '^[a-z][a-z0-9-]{2,30}[a-z0-9]$')"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {
+        "FK_template_deployment_organization": {
+          "columnNames": [
+            "organizationId"
+          ],
+          "constraintName": "FK_template_deployment_organization",
+          "localTableName": "public.template_deployment",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.organization",
+          "deleteRule": "cascade"
+        },
+        "FK_template_deployment_previous_version": {
+          "columnNames": [
+            "templateId",
+            "previousVersionKey"
+          ],
+          "constraintName": "FK_template_deployment_previous_version",
+          "localTableName": "public.template_deployment",
+          "referencedColumnNames": [
+            "templateId",
+            "versionKey"
+          ],
+          "referencedTableName": "public.template_version",
+          "deleteRule": "restrict"
+        },
+        "FK_template_deployment_sandbox": {
+          "columnNames": [
+            "sandboxId"
+          ],
+          "constraintName": "FK_template_deployment_sandbox",
+          "localTableName": "public.template_deployment",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.sandbox",
+          "deleteRule": "cascade"
+        },
+        "FK_template_deployment_version": {
+          "columnNames": [
+            "templateId",
+            "versionKey"
+          ],
+          "constraintName": "FK_template_deployment_version",
+          "localTableName": "public.template_deployment",
+          "referencedColumnNames": [
+            "templateId",
+            "versionKey"
+          ],
+          "referencedTableName": "public.template_version",
+          "deleteRule": "restrict"
+        }
+      },
+      "comment": null
+    },
+    {
+      "name": "template_deployment_env_variable",
+      "schema": "public",
+      "columns": {
+        "deploymentId": {
+          "name": "deploymentId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(128)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": 128,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "secretId": {
+          "name": "secretId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "value": {
+          "name": "value",
+          "type": "varchar(4096)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 4096,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "secretId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_template_deployment_env_variable_secret",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "deploymentId",
+            "name"
+          ],
+          "composite": true,
+          "constraint": true,
+          "keyName": "template_deployment_env_variable_deploymentId_name_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "CHK_template_deployment_env_variable_value",
+          "expression": "(\"value\" is null) <> (\"secretId\" is null)",
+          "definition": "check ((\"value\" is null) <> (\"secretId\" is null))"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {
+        "FK_template_deployment_env_variable_deployment": {
+          "columnNames": [
+            "deploymentId"
+          ],
+          "constraintName": "FK_template_deployment_env_variable_deployment",
+          "localTableName": "public.template_deployment_env_variable",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.template_deployment",
+          "deleteRule": "cascade"
+        },
+        "FK_template_deployment_env_variable_secret": {
+          "columnNames": [
+            "secretId"
+          ],
+          "constraintName": "FK_template_deployment_env_variable_secret",
+          "localTableName": "public.template_deployment_env_variable",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.secret",
+          "deleteRule": "restrict"
+        }
+      },
+      "comment": null
+    },
+    {
+      "name": "template_deployment_secret",
+      "schema": "public",
+      "columns": {
+        "deploymentId": {
+          "name": "deploymentId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "inputName": {
+          "name": "inputName",
+          "type": "varchar(48)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": 48,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "origin": {
+          "name": "origin",
+          "type": "varchar",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": -1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "secretId": {
+          "name": "secretId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "secretId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_template_deployment_secret_secret",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "deploymentId",
+            "inputName"
+          ],
+          "composite": true,
+          "constraint": true,
+          "keyName": "template_deployment_secret_deploymentId_inputName_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "CHK_template_deployment_secret_origin",
+          "expression": "\"origin\" IN ('generated', 'user')",
+          "definition": "check (\"origin\" IN ('generated', 'user'))"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {
+        "FK_template_deployment_secret_deployment": {
+          "columnNames": [
+            "deploymentId"
+          ],
+          "constraintName": "FK_template_deployment_secret_deployment",
+          "localTableName": "public.template_deployment_secret",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.template_deployment",
+          "deleteRule": "cascade"
+        },
+        "FK_template_deployment_secret_secret": {
+          "columnNames": [
+            "secretId"
+          ],
+          "constraintName": "FK_template_deployment_secret_secret",
+          "localTableName": "public.template_deployment_secret",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.secret",
+          "deleteRule": "restrict"
+        }
+      },
+      "comment": null
+    },
+    {
+      "name": "template_deployment_volume",
+      "schema": "public",
+      "columns": {
+        "deploymentId": {
+          "name": "deploymentId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(48)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": 48,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "volumeId": {
+          "name": "volumeId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "volumeId"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "UQ_template_deployment_volume_volume",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
+            "deploymentId",
+            "name"
+          ],
+          "composite": true,
+          "constraint": true,
+          "keyName": "template_deployment_volume_deploymentId_name_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "triggers": [],
+      "foreignKeys": {
+        "FK_template_deployment_volume_deployment": {
+          "columnNames": [
+            "deploymentId"
+          ],
+          "constraintName": "FK_template_deployment_volume_deployment",
+          "localTableName": "public.template_deployment_volume",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.template_deployment",
+          "deleteRule": "cascade"
+        },
+        "FK_template_deployment_volume_volume": {
+          "columnNames": [
+            "volumeId"
+          ],
+          "constraintName": "FK_template_deployment_volume_volume",
+          "localTableName": "public.template_deployment_volume",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.volume",
+          "deleteRule": "restrict"
+        }
+      },
+      "comment": null
+    },
+    {
+      "name": "template_licence_acceptance",
+      "schema": "public",
+      "columns": {
+        "acceptedAt": {
+          "name": "acceptedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "acceptedByPrincipalId": {
+          "name": "acceptedByPrincipalId",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "acceptedByPrincipalType": {
+          "name": "acceptedByPrincipalType",
+          "type": "varchar",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": -1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "deploymentId": {
+          "name": "deploymentId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "gen_random_uuid()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "licenceId": {
+          "name": "licenceId",
+          "type": "varchar(48)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 48,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "organizationId": {
+          "name": "organizationId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "requestIp": {
+          "name": "requestIp",
+          "type": "varchar(45)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 45,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "revision": {
+          "name": "revision",
+          "type": "varchar(64)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 64,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "templateId": {
+          "name": "templateId",
+          "type": "varchar(48)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 48,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "url": {
+          "name": "url",
+          "type": "varchar(2048)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 2048,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "versionKey": {
+          "name": "versionKey",
+          "type": "varchar(77)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 77,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "deploymentId",
+            "licenceId",
+            "acceptedAt"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_template_licence_acceptance_deployment",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "organizationId",
+            "acceptedAt"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_template_licence_acceptance_organization",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "templateId",
+            "versionKey"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_template_licence_acceptance_version",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "template_licence_acceptance_id_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "CHK_template_licence_acceptance_principal_type",
+          "expression": "\"acceptedByPrincipalType\" in ('human')",
+          "definition": "check (\"acceptedByPrincipalType\" in ('human'))"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {
+        "FK_template_licence_acceptance_organization": {
+          "columnNames": [
+            "organizationId"
+          ],
+          "constraintName": "FK_template_licence_acceptance_organization",
+          "localTableName": "public.template_licence_acceptance",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.organization",
+          "deleteRule": "cascade"
+        },
+        "FK_template_licence_acceptance_version": {
+          "columnNames": [
+            "templateId",
+            "versionKey"
+          ],
+          "constraintName": "FK_template_licence_acceptance_version",
+          "localTableName": "public.template_licence_acceptance",
+          "referencedColumnNames": [
+            "templateId",
+            "versionKey"
+          ],
+          "referencedTableName": "public.template_version",
+          "deleteRule": "restrict"
+        }
+      },
+      "comment": null
+    },
+    {
+      "name": "template_version",
+      "schema": "public",
+      "columns": {
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "imageReference": {
+          "name": "imageReference",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "manifest": {
+          "name": "manifest",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
+        "snapshotName": {
+          "name": "snapshotName",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": true,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "templateId": {
+          "name": "templateId",
+          "type": "varchar(48)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": 48,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "versionKey": {
+          "name": "versionKey",
+          "type": "varchar(77)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": 77,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "snapshotName"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "UQ_template_version_snapshot_name",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
+            "templateId",
+            "versionKey"
+          ],
+          "composite": true,
+          "constraint": true,
+          "keyName": "template_version_templateId_versionKey_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "triggers": [],
+      "foreignKeys": {},
+      "comment": null
+    },
+    {
       "name": "audit_log",
       "schema": "public",
       "columns": {
@@ -6510,6 +7798,85 @@
       "comment": null
     },
     {
+      "name": "control_plane_liveness",
+      "schema": "public",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "gen_random_uuid()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "lastSeenAt": {
+          "name": "lastSeenAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "startedAt": {
+          "name": "startedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "control_plane_liveness_id_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "CHK_control_plane_liveness_order",
+          "expression": "\"lastSeenAt\" >= \"startedAt\"",
+          "definition": "check (\"lastSeenAt\" >= \"startedAt\")"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {},
+      "comment": null
+    },
+    {
       "name": "delegated_signer",
       "schema": "public",
       "columns": {
@@ -6714,6 +8081,264 @@
           ],
           "referencedTableName": "public.organization",
           "deleteRule": "restrict"
+        }
+      },
+      "comment": null
+    },
+    {
+      "name": "deployment_address",
+      "schema": "public",
+      "columns": {
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "dnsActivatedAt": {
+          "name": "dnsActivatedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "dnsAttempt": {
+          "name": "dnsAttempt",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "dnsRetryAt": {
+          "name": "dnsRetryAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "dnsTargetHost": {
+          "name": "dnsTargetHost",
+          "type": "varchar(253)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 253,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "exposureId": {
+          "name": "exposureId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "gen_random_uuid()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar(32)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": true,
+          "length": 32,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "organizationId": {
+          "name": "organizationId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "updatedAt": {
+          "name": "updatedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "exposureId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_deployment_address_exposure",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "organizationId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_deployment_address_organization",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "label"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "UQ_deployment_address_label",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "deployment_address_id_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "CHK_deployment_address_dns_activation",
+          "expression": "\"dnsActivatedAt\" is null or \"dnsTargetHost\" is not null",
+          "definition": "check (\"dnsActivatedAt\" is null or \"dnsTargetHost\" is not null)"
+        },
+        {
+          "name": "CHK_deployment_address_dns_attempt",
+          "expression": "\"dnsAttempt\" >= 0",
+          "definition": "check (\"dnsAttempt\" >= 0)"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {
+        "FK_deployment_address_exposure": {
+          "columnNames": [
+            "exposureId"
+          ],
+          "constraintName": "FK_deployment_address_exposure",
+          "localTableName": "public.deployment_address",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.sandbox_exposure",
+          "deleteRule": "cascade"
+        },
+        "FK_deployment_address_organization": {
+          "columnNames": [
+            "organizationId"
+          ],
+          "constraintName": "FK_deployment_address_organization",
+          "localTableName": "public.deployment_address",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.organization",
+          "deleteRule": "cascade"
         }
       },
       "comment": null
@@ -12909,6 +14534,23 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "platformCausedEventCount": {
+          "name": "platformCausedEventCount",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
         "platformObservedEventCount": {
           "name": "platformObservedEventCount",
           "type": "int",
@@ -13256,8 +14898,8 @@
         },
         {
           "name": "CHK_machine_assessment_sample_counts",
-          "expression": "\"successfulSamples\" >= 0 and \"machineAttributableFailures\" >= 0 and \"unattributedFailureCount\" >= 0 and \"neutralEventCount\" >= 0 and \"quarantinedLineCount\" >= 0 and \"reconciledWindowCount\" >= 0 and \"relapseCount\" >= 0 and \"platformObservedEventCount\" >= 0",
-          "definition": "check (\"successfulSamples\" >= 0 and \"machineAttributableFailures\" >= 0 and \"unattributedFailureCount\" >= 0 and \"neutralEventCount\" >= 0 and \"quarantinedLineCount\" >= 0 and \"reconciledWindowCount\" >= 0 and \"relapseCount\" >= 0 and \"platformObservedEventCount\" >= 0)"
+          "expression": "\"successfulSamples\" >= 0 and \"machineAttributableFailures\" >= 0 and \"unattributedFailureCount\" >= 0 and \"neutralEventCount\" >= 0 and \"quarantinedLineCount\" >= 0 and \"reconciledWindowCount\" >= 0 and \"relapseCount\" >= 0 and \"platformObservedEventCount\" >= 0 and \"platformCausedEventCount\" >= 0",
+          "definition": "check (\"successfulSamples\" >= 0 and \"machineAttributableFailures\" >= 0 and \"unattributedFailureCount\" >= 0 and \"neutralEventCount\" >= 0 and \"quarantinedLineCount\" >= 0 and \"reconciledWindowCount\" >= 0 and \"relapseCount\" >= 0 and \"platformObservedEventCount\" >= 0 and \"platformCausedEventCount\" >= 0)"
         },
         {
           "name": "CHK_machine_assessment_trust_stage",
@@ -24128,6 +25770,224 @@
       "comment": null
     },
     {
+      "name": "public_port_reservation",
+      "schema": "public",
+      "columns": {
+        "blockId": {
+          "name": "blockId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "exposureId": {
+          "name": "exposureId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "gen_random_uuid()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "organizationId": {
+          "name": "organizationId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "port": {
+          "name": "port",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "protocol": {
+          "name": "protocol",
+          "type": "varchar",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": true,
+          "length": -1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "blockId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_public_port_reservation_block",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "organizationId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_public_port_reservation_organization",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "exposureId"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "UQ_public_port_reservation_exposure",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
+            "protocol",
+            "port"
+          ],
+          "composite": true,
+          "constraint": true,
+          "keyName": "UQ_public_port_reservation_port",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "public_port_reservation_id_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "CHK_public_port_reservation_port",
+          "expression": "\"port\" >= 1 and \"port\" <= 65535",
+          "definition": "check (\"port\" >= 1 and \"port\" <= 65535)"
+        },
+        {
+          "name": "CHK_public_port_reservation_protocol",
+          "expression": "\"protocol\" IN ('tcp', 'udp')",
+          "definition": "check (\"protocol\" IN ('tcp', 'udp'))"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {
+        "FK_public_port_reservation_exposure": {
+          "columnNames": [
+            "exposureId"
+          ],
+          "constraintName": "FK_public_port_reservation_exposure",
+          "localTableName": "public.public_port_reservation",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.sandbox_exposure",
+          "deleteRule": "cascade"
+        },
+        "FK_public_port_reservation_organization": {
+          "columnNames": [
+            "organizationId"
+          ],
+          "constraintName": "FK_public_port_reservation_organization",
+          "localTableName": "public.public_port_reservation",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.organization",
+          "deleteRule": "cascade"
+        }
+      },
+      "comment": null
+    },
+    {
       "name": "realtime_outbox_deduplication",
       "schema": "public",
       "columns": {
@@ -24959,7 +26819,8 @@
             "unknown",
             "machine_busy",
             "snapshot_incompatible",
-            "restore_failed"
+            "restore_failed",
+            "workload_save_failed"
           ],
           "mappedType": "enum"
         },
@@ -25214,6 +27075,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "double"
+        },
+        "entrypoint": {
+          "name": "entrypoint",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
         },
         "env": {
           "name": "env",
@@ -25582,7 +27460,7 @@
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": false,
           "length": -1,
           "precision": null,
@@ -25712,6 +27590,23 @@
           "enumItems": [],
           "mappedType": "array"
         },
+        "placementMinimumGpuMemoryGib": {
+          "name": "placementMinimumGpuMemoryGib",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
         "placementMinimumTier": {
           "name": "placementMinimumTier",
           "type": "varchar",
@@ -25799,6 +27694,23 @@
         },
         "recoverable": {
           "name": "recoverable",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
+        "restartLimitReached": {
+          "name": "restartLimitReached",
           "type": "boolean",
           "unsigned": false,
           "autoincrement": false,
@@ -26015,15 +27927,92 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
-        "stopReason": {
-          "name": "stopReason",
-          "type": "varchar",
+        "terminatedAt": {
+          "name": "terminatedAt",
+          "type": "timestamptz(3)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": -1,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "terminationExitCode": {
+          "name": "terminationExitCode",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "terminationMessage": {
+          "name": "terminationMessage",
+          "type": "varchar(1024)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 1024,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "terminationReason": {
+          "name": "terminationReason",
+          "type": "sandbox_termination_reason_enum",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "completed",
+            "failed",
+            "graceful-stopped",
+            "killed-after-grace",
+            "oom-killed",
+            "force-stopped",
+            "crashed"
+          ],
+          "mappedType": "enum",
+          "nativeEnumName": "sandbox_termination_reason_enum"
+        },
+        "terminationSignal": {
+          "name": "terminationSignal",
+          "type": "varchar(16)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 16,
           "precision": null,
           "scale": null,
           "default": null,
@@ -26082,6 +28071,40 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "workload": {
+          "name": "workload",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
+        "workloadRestartCount": {
+          "name": "workloadRestartCount",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
         }
       },
       "indexes": [
@@ -26409,6 +28432,11 @@
           "definition": "check (\"placementKind\" in ('pinned', 'flexible'))"
         },
         {
+          "name": "CHK_sandbox_placement_minimum_gpu_memory",
+          "expression": "\"placementMinimumGpuMemoryGib\" is null or \"placementMinimumGpuMemoryGib\" > 0",
+          "definition": "check (\"placementMinimumGpuMemoryGib\" is null or \"placementMinimumGpuMemoryGib\" > 0)"
+        },
+        {
           "name": "CHK_sandbox_placement_minimum_tier",
           "expression": "\"placementMinimumTier\" is null or \"placementMinimumTier\" in ('private', 'community', 'verified', 'datacenter')",
           "definition": "check (\"placementMinimumTier\" is null or \"placementMinimumTier\" in ('private', 'community', 'verified', 'datacenter'))"
@@ -26424,14 +28452,24 @@
           "definition": "check (\"specGeneration\" >= 0)"
         },
         {
+          "name": "CHK_sandbox_termination",
+          "expression": "(\"terminationReason\" is null) = (\"terminatedAt\" is null)",
+          "definition": "check ((\"terminationReason\" is null) = (\"terminatedAt\" is null))"
+        },
+        {
           "name": "CHK_sandbox_voucher_signing",
           "expression": "\"voucherSigning\" in ('delegated', 'client')",
           "definition": "check (\"voucherSigning\" in ('delegated', 'client'))"
         },
         {
+          "name": "CHK_sandbox_workload_restart_count",
+          "expression": "\"workloadRestartCount\" >= 0",
+          "definition": "check (\"workloadRestartCount\" >= 0)"
+        },
+        {
           "name": "sandbox_backupErrorCode_check",
-          "expression": "\"backupErrorCode\" in ('none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'guest_storage_exhausted', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed')",
-          "definition": "check (\"backupErrorCode\" in ('none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'guest_storage_exhausted', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed'))",
+          "expression": "\"backupErrorCode\" in ('none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'guest_storage_exhausted', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed', 'workload_save_failed')",
+          "definition": "check (\"backupErrorCode\" in ('none', 'invalid_request', 'stale_assignment', 'not_found', 'image_invalid', 'image_unavailable', 'snapshot_corrupt', 'platform_bundle_fetch_failed', 'platform_bundle_mount_failed', 'platform_component_not_found', 'platform_component_not_executable', 'guest_authentication_failed', 'runtime_unavailable', 'guest_not_ready', 'guest_storage_exhausted', 'host_io_failed', 'runtime_missing', 'insufficient_capacity', 'cancelled', 'deadline_exceeded', 'unknown', 'machine_busy', 'snapshot_incompatible', 'restore_failed', 'workload_save_failed'))",
           "columnName": "backupErrorCode"
         }
       ],
@@ -30130,6 +32168,23 @@
           ],
           "mappedType": "enum",
           "nativeEnumName": "sandbox_runtime_state_enum"
+        },
+        "workloadReadyAt": {
+          "name": "workloadReadyAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
         }
       },
       "indexes": [
@@ -37145,6 +39200,23 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
+        "backupEnabled": {
+          "name": "backupEnabled",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "true",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
         "backupGeneration": {
           "name": "backupGeneration",
           "type": "int",
@@ -39718,6 +41790,19 @@
         "paused",
         "resuming",
         "machine_unavailable"
+      ]
+    },
+    "sandbox_termination_reason_enum": {
+      "name": "sandbox_termination_reason_enum",
+      "schema": "public",
+      "items": [
+        "completed",
+        "failed",
+        "graceful-stopped",
+        "killed-after-grace",
+        "oom-killed",
+        "force-stopped",
+        "crashed"
       ]
     },
     "snapshot_machine_state_enum": {

@@ -36,6 +36,8 @@ import {
 
 interface KeyValueFieldProps {
 	allowEnvFileImport?: boolean;
+	concealValues?: boolean;
+	disabled?: boolean;
 	hint?: FieldContent;
 	keyPlaceholder?: string;
 	label: string;
@@ -44,6 +46,8 @@ interface KeyValueFieldProps {
 
 let {
 	allowEnvFileImport = false,
+	concealValues = false,
+	disabled = false,
 	hint,
 	keyPlaceholder = 'KEY',
 	label,
@@ -129,6 +133,7 @@ const wrapperClass = fieldClass();
 			variant="secondary"
 			size="compact"
 			leftIcon={Plus}
+			{disabled}
 			onclick={() => commit([...rows, emptyRow(createId)])}
 		>
 			Add
@@ -142,6 +147,7 @@ const wrapperClass = fieldClass();
 					aria-invalid={hasError || undefined}
 					aria-describedby={hasError ? errorId : undefined}
 					placeholder={keyPlaceholder}
+					{disabled}
 					bind:value={() => row.key, (value) => updateRow(row.id, 'key', value)}
 					onblur={field.handleBlur}
 					onpaste={(event) => pasteRows(event, row.id)}
@@ -151,6 +157,9 @@ const wrapperClass = fieldClass();
 					aria-invalid={hasError || undefined}
 					aria-describedby={hasError ? errorId : undefined}
 					placeholder={valuePlaceholder}
+					concealable={concealValues}
+					autocomplete={concealValues ? 'off' : undefined}
+					{disabled}
 					bind:value={
 						() => row.value,
 						(value) => updateRow(row.id, 'value', value)
@@ -161,6 +170,7 @@ const wrapperClass = fieldClass();
 					variant="quiet"
 					size="md"
 					label={`Remove ${label.toLowerCase()} row ${index + 1}`}
+					{disabled}
 					onclick={() => removeRow(row.id)}
 				>
 					<Trash class="size-3.5" />

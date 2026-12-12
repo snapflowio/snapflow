@@ -1,0 +1,63 @@
+#!/bin/sh
+# Copyright (c) 2026 Snapflow. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+set -eu
+
+. /usr/local/lib/snapflow/snapflow-launcher.sh
+
+if [ "$#" -lt 2 ]; then
+	sf_usage 'sf-console-run <stop-command> <program> [argument...]'
+fi
+
+stop_command=$1
+shift
+sf_require_single_line 'the stop command' "$stop_command"
+
+mkdir -p -m 0700 "$SF_RUNTIME_DIRECTORY"
+rm -f "$SF_CONSOLE_FIFO"
+mkfifo -m 0600 "$SF_CONSOLE_FIFO"
+exec 3<>"$SF_CONSOLE_FIFO"
+
+trap '' TERM INT HUP
+"$@" <&3 &
+server=$!
+
+stopping=0
+interrupted=0
+
+request_stop() {
+	interrupted=1
+	if [ "$stopping" -eq 0 ]; then
+		stopping=1
+		sf_log "stop requested; sending '$stop_command' to the server console"
+		printf '%s\n' "$stop_command" >&3
+	fi
+}
+
+trap request_stop TERM INT HUP
+
+while :; do
+	interrupted=0
+	status=0
+	wait "$server" || status=$?
+	if [ "$interrupted" -eq 1 ] && kill -0 "$server" 2>/dev/null; then
+		continue
+	fi
+	break
+done
+
+exec 3>&-
+rm -f "$SF_CONSOLE_FIFO"
+exit "$status"

@@ -61,6 +61,7 @@ import type { SandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail
 import type { SandboxDetailActions } from '#lib/features/sandboxes/state/sandbox-detail-actions.svelte.ts';
 import SandboxAttentionNotice from '../sandbox-attention-notice.svelte';
 import SandboxCostSection from './sandbox-cost-section.svelte';
+import SandboxWorkloadSection from './sandbox-workload-section.svelte';
 
 interface SandboxOverviewPanelProps {
 	detail: SandboxDetail;
@@ -163,6 +164,7 @@ const desiredStateDiffers = $derived(
 			{/if}
 		</KeyValueList>
 	</ContextCard>
+	<SandboxWorkloadSection {sandbox} />
 	<ContextCard title="Resources" action={resourcesAction}>
 		<div class="grid grid-cols-2 gap-x-6 gap-y-4">
 			<StatisticCard label="vCPU" value={String(sandbox.cpu)} />

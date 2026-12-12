@@ -11,6 +11,7 @@ import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field'
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { VOLUME_LIMITS } from '../constants/volume.constants';
+import { volumeBackupEnabled } from './fields/volume-backup-enabled.field';
 
 export const createVolumeSchema = contract(
 	'CreateVolume',
@@ -24,6 +25,7 @@ export const createVolumeSchema = contract(
 				description: 'Persistent block volume size in GiB',
 				example: VOLUME_LIMITS.EXAMPLE_SIZE_GIB,
 			}),
+		backupEnabled: volumeBackupEnabled.default(true),
 	})
 );
 

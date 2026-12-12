@@ -13,6 +13,7 @@ export const OpenApiTag = {
 	SANDBOXES: 'Sandboxes',
 	SNAPSHOTS: 'Snapshots',
 	VOLUMES: 'Volumes',
+	TEMPLATES: 'Templates',
 	EXPOSURES: 'Exposures',
 	CUSTOM_DOMAINS: 'Custom domains',
 	SECRETS: 'Secrets',
@@ -64,6 +65,11 @@ export const OPENAPI_TAG_DEFINITIONS = [
 	{
 		name: OpenApiTag.VOLUMES,
 		description: 'Persistent volumes that outlive the sandboxes mounting them.',
+	},
+	{
+		name: OpenApiTag.TEMPLATES,
+		description:
+			'One-click templates: the catalog, its availability and price quotes for deploying a template.',
 	},
 	{
 		name: OpenApiTag.EXPOSURES,

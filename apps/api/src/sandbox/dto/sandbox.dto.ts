@@ -9,6 +9,8 @@
 
 import { wrap } from '@mikro-orm/core';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { sandboxTerminationSchema } from '@snapflow/schemas/sandbox/schemas/sandbox-termination.schema';
+import { sandboxWorkloadSchema } from '@snapflow/schemas/sandbox/schemas/sandbox-workload.schema';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { flag } from '../../common/dto/fields/boolean.field';
@@ -30,7 +32,7 @@ import {
 	DEFAULT_SANDBOX_OS_USER,
 	EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES,
 	EXAMPLE_SANDBOX_AUTO_INTERVAL_MINUTES,
-	SANDBOX_OS_USER_DESCRIPTION,
+	SANDBOX_IMAGE_OS_USER_DESCRIPTION,
 } from '../constants/sandbox.constants';
 import type { Sandbox } from '../entities/sandbox.entity';
 import { sandboxCapabilitySchema } from '../enums/sandbox-capability.enum';
@@ -42,6 +44,7 @@ import { SandboxMode, sandboxModeSchema } from '../enums/sandbox-mode.enum';
 import { SandboxState, sandboxStateSchema } from '../enums/sandbox-state.enum';
 import { expectedStartSeconds } from '../utils/runtime/expected-start.util';
 import { deriveSandboxResponseState } from '../utils/sandbox-response-state.util';
+import { sandboxTermination } from '../utils/state/sandbox-termination.util';
 import {
 	domainAllowList,
 	networkAllowList,
@@ -82,8 +85,8 @@ export const sandboxFields = z.object({
 		description: 'The snapshot used for the sandbox',
 		example: 'snapflowio/sandbox:latest',
 	}),
-	user: z.string().meta({
-		description: SANDBOX_OS_USER_DESCRIPTION,
+	user: z.string().optional().meta({
+		description: SANDBOX_IMAGE_OS_USER_DESCRIPTION,
 		example: DEFAULT_SANDBOX_OS_USER,
 	}),
 	env: stringRecord.meta({
@@ -154,10 +157,17 @@ export const sandboxFields = z.object({
 		description: 'The error reason of the sandbox',
 		example: 'The sandbox is not running',
 	}),
-	stopReason: z.string().optional().meta({
+	termination: sandboxTerminationSchema.optional().meta({
 		description:
-			'Why the sandbox stopped when the machine stopped it without a request, for example after a crash. Cleared when the sandbox starts again.',
-		example: 'the sandbox VM exited unexpectedly',
+			'How the workload of the sandbox last ended: the reason, exit code, signal, restarts and whether it hit the restart limit. Cleared when the sandbox starts again.',
+	}),
+	workload: sandboxWorkloadSchema.optional().meta({
+		description:
+			'How the sandbox stops, restarts, saves and checks the readiness of its workload',
+	}),
+	workloadReady: z.boolean().meta({
+		description:
+			'Whether the started sandbox reports its workload ready; false while it is not started or its readiness check has not passed',
 	}),
 	preemptedAt: z.iso.datetime().optional().meta({
 		description:
@@ -238,7 +248,7 @@ export function toSandboxDto(sandbox: Sandbox): SandboxDto {
 		capabilities: sandbox.capabilities,
 		location: toLocationDto(sandbox),
 		snapshot: sandbox.snapshot ?? undefined,
-		user: sandbox.osUser,
+		user: sandbox.osUser ?? undefined,
 		env: sandbox.env,
 		cpu: sandbox.cpu,
 		gpu: sandbox.gpu,
@@ -260,7 +270,9 @@ export function toSandboxDto(sandbox: Sandbox): SandboxDto {
 		pausedForPayment: sandbox.pausedForPayment,
 		pauseReason: sandbox.paymentHoldLimit,
 		errorReason: sandbox.errorReason ?? undefined,
-		stopReason: sandbox.stopReason ?? undefined,
+		termination: sandboxTermination(sandbox),
+		workload: sandbox.workload ?? undefined,
+		workloadReady: sandbox.workloadReady,
 		preemptedAt: toIsoStringOrUndefined(sandbox.preemptedAt),
 		recoverable: sandbox.recoverable,
 		backupState: sandbox.backupState,

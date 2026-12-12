@@ -40,7 +40,7 @@ export class UserInvitations {
 				if (response === INVITATION_RESPONSE.ACCEPT) {
 					await this.#auth.refetchOrganizations();
 					toast.success('Invitation accepted');
-					await goto(resolve(Path.DASHBOARD));
+					await goto(resolve(Path.HOME));
 					return;
 				}
 				toast.success('Invitation declined');

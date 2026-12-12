@@ -14,9 +14,24 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ListSandboxesData, StartSandbox } from '@snapflow/api-client';
+import type {
+	ListSandboxesData,
+	StartSandbox,
+	StopSandboxData,
+} from '@snapflow/api-client';
 
 export type StartSandboxOptions = StartSandbox & {
+	timeout?: number;
+	signal?: AbortSignal;
+};
+
+type StopSandboxQuery = NonNullable<StopSandboxData['query']>;
+
+export type StopSandboxOptions = Pick<
+	StopSandboxQuery,
+	'gracePeriodSeconds'
+> & {
+	force?: boolean;
 	timeout?: number;
 	signal?: AbortSignal;
 };

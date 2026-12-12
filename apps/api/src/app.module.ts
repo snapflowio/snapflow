@@ -36,6 +36,7 @@ import { SecretsModule } from './secrets/secrets.module';
 import { SettingsModule } from './settings/settings.module';
 import { SettlementModule } from './settlement/settlement.module';
 import { SettlementMachineModule } from './settlement/settlement-machine.module';
+import { TemplateModule } from './template/template.module';
 import { UsageModule } from './usage/usage.module';
 import { UserModule } from './user/user.module';
 import { VerificationModule } from './verification/verification.module';
@@ -43,6 +44,7 @@ import { WebhookModule } from './webhook/webhook.module';
 
 const FEATURE_MODULES = [
 	AbuseModule,
+	TemplateModule,
 	AuditModule,
 	AuthModule,
 	BillingModule,

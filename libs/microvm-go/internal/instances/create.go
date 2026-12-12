@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -148,6 +149,9 @@ func (m *Manager) createLocked(ctx context.Context, request microvm.CreateReques
 	if err := request.RestartPolicy.Validate(); err != nil {
 		return "", microvm.Errorf(microvm.CodeInvalidRestartPolicy, operationCreate, "%w", err)
 	}
+	if err := request.Workload.Validate(); err != nil {
+		return "", microvm.Errorf(microvm.CodeInvalidRequest, operationCreate, "%w", err)
+	}
 	reservation, err := m.reserveCreate(ctx, request, options)
 	if err != nil {
 		return "", err
@@ -197,16 +201,12 @@ func (m *Manager) createLocked(ctx context.Context, request microvm.CreateReques
 	if err := m.bootInstance(ctx, transaction, &metadata, assets, secretEnv, boot); err != nil {
 		return "", err
 	}
-	attributes := []any{
-		"instance_id", metadata.ID,
-		"vmm_version", metadata.VMMVersion,
+	transaction.Commit()
+	m.logInstanceReady(ctx, metadata, slices.Concat([]any{
 		"total_ms", time.Since(startupStartedAt).Milliseconds(),
 		"image_ms", imageDuration.Milliseconds(),
 		"prepare_ms", preparationDuration.Milliseconds(),
-	}
-	attributes = append(attributes, preparation.Attributes()...)
-	m.logger.InfoContext(ctx, "microVM instance ready", append(attributes, boot.Attributes()...)...)
-	transaction.Commit()
+	}, preparation.Attributes(), boot.Attributes()))
 	return metadata.ID, nil
 }
 

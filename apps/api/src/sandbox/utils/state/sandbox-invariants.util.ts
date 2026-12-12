@@ -28,7 +28,7 @@ type SandboxInvariantInput = Pick<
 	| 'machineId'
 	| 'runtimeLifecycle'
 	| 'state'
-	| 'stopReason'
+	| 'terminationReason'
 >;
 
 const RELEASED_RUNTIME_INTENT = {

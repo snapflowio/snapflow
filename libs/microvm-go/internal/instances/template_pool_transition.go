@@ -155,7 +155,10 @@ func (m *Manager) resumeClaimedPoolMember(ctx context.Context, attempt *restoreA
 		return fmt.Errorf("apply instance egress policy: %w", err)
 	}
 	timings := restoreTimings{startedAt: time.Now()}
-	initialization := templateWorkloadInitialization(attempt.metadata, request)
+	initialization, err := m.templateWorkloadInitialization(attempt.metadata, request)
+	if err != nil {
+		return err
+	}
 	return m.resumeRestored(ctx, attempt, microvm.StartRequest{Initialization: initialization}, &timings)
 }
 

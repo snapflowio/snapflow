@@ -42,6 +42,7 @@ const FAULT_DOMAIN_BY_CODE: Readonly<Record<JobErrorCode, MachineFaultDomain>> =
 		[JobErrorCode.MACHINE_BUSY]: MACHINE_FAULT_DOMAIN.CONTROL_PLANE,
 		[JobErrorCode.SNAPSHOT_INCOMPATIBLE]: MACHINE_FAULT_DOMAIN.MACHINE,
 		[JobErrorCode.RESTORE_FAILED]: MACHINE_FAULT_DOMAIN.MACHINE,
+		[JobErrorCode.WORKLOAD_SAVE_FAILED]: MACHINE_FAULT_DOMAIN.WORKLOAD,
 	};
 
 export function claimedFaultDomain(code: JobErrorCode): MachineFaultDomain {

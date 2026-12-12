@@ -41,7 +41,7 @@ func (public *portListener) forward(ctx context.Context, client net.Conn) {
 	if !valid {
 		return
 	}
-	permit, result := frontend.admission.AdmitTCP(source.Addr(), admit.RouteScope(route.Base))
+	permit, result := frontend.admission.AdmitTCP(source.Addr(), admit.TCPScope(route))
 	if result != admit.ResultAllowed {
 		return
 	}

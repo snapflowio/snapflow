@@ -19,17 +19,18 @@ import type { SandboxCapability } from '../../sandbox/enums/sandbox-capability.e
 import type { SandboxMode } from '../../sandbox/enums/sandbox-mode.enum';
 import type { GpuType } from '../enums/gpu-type.enum';
 
-interface RentalTerms {
+interface PlacementTerms {
 	wholeMachine: boolean;
 	maxHourlyPriceMicroUsd?: MicroUsd;
+	minimumGpuMemoryGiB?: number;
 }
 
-interface PinnedPlacement extends RentalTerms {
+interface PinnedPlacement extends PlacementTerms {
 	kind: PlacementKind.PINNED;
 	machineId: string;
 }
 
-export interface FlexiblePlacement extends RentalTerms {
+export interface FlexiblePlacement extends PlacementTerms {
 	kind: PlacementKind.FLEXIBLE;
 	locations: LocationConstraint[];
 	ownMachinesOnly: boolean;
@@ -57,6 +58,7 @@ export interface WorkloadRequirements {
 	capabilities?: SandboxCapability[];
 	requiresVolumes?: boolean;
 	volumeIds?: readonly string[];
+	workloadLifecycle?: boolean;
 }
 
 interface HostGateParams {

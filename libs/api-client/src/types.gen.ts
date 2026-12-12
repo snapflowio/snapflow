@@ -894,6 +894,7 @@ export const ApiErrorCode = {
     EdgeSessionInvalid: 'edge_session_invalid',
     EdgeSessionFenced: 'edge_session_fenced',
     EdgePortRangeInvalid: 'edge_port_range_invalid',
+    EdgePortInventoryIncomplete: 'edge_port_inventory_incomplete',
     EdgeCapacityExhausted: 'edge_capacity_exhausted',
     EdgeReportInvalid: 'edge_report_invalid',
     EdgeUsageEpochClosed: 'edge_usage_epoch_closed',
@@ -901,6 +902,11 @@ export const ApiErrorCode = {
     MachineTunnelFenced: 'machine_tunnel_fenced',
     MachineTunnelPlanInvalid: 'machine_tunnel_plan_invalid',
     TunnelCertificateUnavailable: 'tunnel_certificate_unavailable',
+    PublicPortQuotaExceeded: 'public_port_quota_exceeded',
+    PublicPortUnavailable: 'public_port_unavailable',
+    PublicPortBlockInvalid: 'public_port_block_invalid',
+    DeploymentAddressInvalid: 'deployment_address_invalid',
+    DeploymentAddressTaken: 'deployment_address_taken',
     AbuseCaseNotFound: 'abuse_case_not_found',
     AbuseCaseResolved: 'abuse_case_resolved',
     AbuseReportNotFound: 'abuse_report_not_found',
@@ -914,7 +920,25 @@ export const ApiErrorCode = {
     ConnectionReportWindowInvalid: 'connection_report_window_invalid',
     AbuseReportCourtActionInvalid: 'abuse_report_court_action_invalid',
     AbuseReportCounterNoticeForwardInvalid: 'abuse_report_counter_notice_forward_invalid',
-    SanctionedRegion2: 'sanctioned_region'
+    SanctionedRegion2: 'sanctioned_region',
+    TemplateNotFound: 'template_not_found',
+    TemplateVersionNotFound: 'template_version_not_found',
+    TemplateUnavailable: 'template_unavailable',
+    TemplateInputsInvalid: 'template_inputs_invalid',
+    TemplateResourcesInvalid: 'template_resources_invalid',
+    TemplateValueUnresolved: 'template_value_unresolved',
+    TemplateLicenceNotAccepted: 'template_licence_not_accepted',
+    TemplateVolumesInvalid: 'template_volumes_invalid',
+    TemplateUpgradeIncompatible: 'template_upgrade_incompatible',
+    TemplateDeploymentNotFound: 'template_deployment_not_found',
+    TemplateDeploymentStateInvalid: 'template_deployment_state_invalid',
+    TemplateDeploymentUpToDate: 'template_deployment_up_to_date',
+    TemplateDeploymentVersionChanged: 'template_deployment_version_changed',
+    TemplateDeploymentNoPreviousVersion: 'template_deployment_no_previous_version',
+    TemplateDeploymentSlugUnavailable: 'template_deployment_slug_unavailable',
+    TemplateEnvInvalid: 'template_env_invalid',
+    TemplatePublicPortsInvalid: 'template_public_ports_invalid',
+    TemplatePublicPortUnavailable: 'template_public_port_unavailable'
 } as const;
 
 export type ApiErrorCode = typeof ApiErrorCode[keyof typeof ApiErrorCode];
@@ -1471,6 +1495,19 @@ export type BillingMoneyBreakdown = {
      * Share of the limit at which spend is flagged, when a limit is set.
      */
     warningThresholdBasisPoints?: number;
+};
+
+export type BillingMonthlyCost = {
+    month: string;
+    totalMicroUsd: string;
+};
+
+export type BillingMonthlySpend = {
+    /**
+     * Effective usage per UTC calendar month, oldest first, ending with the current month; months without usage are zero
+     */
+    months: Array<BillingMonthlyCost>;
+    observedAt: string;
 };
 
 export type BillingOverview = {
@@ -2191,6 +2228,10 @@ export type CreateSandbox = {
         [key: string]: string;
     };
     /**
+     * How the sandbox stops, restarts, saves and checks the readiness of its workload: stop signal and grace, restart policy, lifecycle hooks and readiness probe
+     */
+    workload?: SandboxWorkload;
+    /**
      * Platform-managed secret bindings exposed as environment variables to every sandbox process. Values are resolved only for transient machine delivery.
      */
     secretEnv?: Array<SecretBinding>;
@@ -2317,7 +2358,7 @@ export type CreateSnapshot = {
      */
     imageName?: string;
     /**
-     * The entrypoint command for the snapshot
+     * Command that replaces the image ENTRYPOINT and CMD. When unset, sandboxes run the image ENTRYPOINT followed by its CMD.
      */
     entrypoint?: Array<string>;
     /**
@@ -2361,6 +2402,10 @@ export type CreateVolume = {
      * Persistent block volume size in GiB
      */
     sizeGiB: number;
+    /**
+     * Whether scheduled portable backups run for the volume; a volume is still backed up before its machine retires
+     */
+    backupEnabled?: boolean;
 };
 
 export type CreateWebhookEndpoint = {
@@ -2508,6 +2553,24 @@ export type DenyQuotaIncreaseRequest = {
      * Why the request is denied; emailed to the requester
      */
     reason: string;
+};
+
+export type DeployTemplate = {
+    name: string;
+    /**
+     * The version the caller reviewed; the deploy fails when the deployable version differs
+     */
+    versionKey?: string;
+    inputs?: TemplateInputValues;
+    acceptLicences?: Array<TemplateLicenceAcceptanceRequest>;
+    resources?: TemplateResourceOverrides;
+    volumes?: TemplateVolumeOverrides;
+    /**
+     * Extra environment variables of the app; names the template sets cannot be overridden
+     */
+    env?: Array<TemplateEnvVariableRequest>;
+    publicPorts?: TemplatePublicPorts;
+    placement?: SandboxPlacementRequest;
 };
 
 export type DesiredSandbox = {
@@ -2907,6 +2970,7 @@ export type EdgeTcpRoutePolicy = {
     proxyProtocol: ProxyProtocol;
     idleTimeoutSeconds: number;
     connectionLimit: number;
+    connectionsPerSource: number;
 };
 
 export type EdgeTlsBundle = {
@@ -2963,6 +3027,8 @@ export type EdgeUdpRoutePolicy = {
     flowLimit: number;
     packetsPerSecond: number;
     maximumDatagramPayloadBytes: number;
+    flowsPerSource: number;
+    packetsPerSecondPerSource: number;
 };
 
 export type EdgeUsageCheckpoint = {
@@ -3468,6 +3534,27 @@ export const HeldFund = {
 } as const;
 
 export type HeldFund = typeof HeldFund[keyof typeof HeldFund];
+
+export type HostDailyEarning = {
+    date: string;
+    earnedMicroUsd: string;
+};
+
+export type HostDailyEarnings = {
+    /**
+     * The host's share of usage on the organization's machines per UTC day, oldest first, ending with today; days without usage are zero
+     */
+    days: Array<HostDailyEarning>;
+    /**
+     * Earned over the returned days, in micro-USD
+     */
+    totalMicroUsd: string;
+    /**
+     * Earned over the same number of days right before them, in micro-USD
+     */
+    previousTotalMicroUsd: string;
+    observedAt: string;
+};
 
 export type HostEscrowBalance = {
     /**
@@ -4007,7 +4094,8 @@ export const JobErrorCode = {
     Unknown: 'unknown',
     MachineBusy: 'machine_busy',
     SnapshotIncompatible: 'snapshot_incompatible',
-    RestoreFailed: 'restore_failed'
+    RestoreFailed: 'restore_failed',
+    WorkloadSaveFailed: 'workload_save_failed'
 } as const;
 
 export type JobErrorCode = typeof JobErrorCode[keyof typeof JobErrorCode];
@@ -5650,6 +5738,10 @@ export type MachineRuntimeCapabilities = {
     platformArtifacts: Array<MachinePlatformArtifact>;
     features: Array<MachineRuntimeFeature>;
     /**
+     * Workload lifecycle features the machine supports, such as lifecycle-v1
+     */
+    workloadFeatures?: Array<string>;
+    /**
      * Image the machine builds snapshots with; the API pre-warms it on the machine
      */
     builderImage: string;
@@ -5992,6 +6084,10 @@ export type MachineTrust = {
      * Window events the platform observed itself rather than the machine reported
      */
     platformObservedEventCount: number;
+    /**
+     * Window events caused by a platform interruption, such as a lease that expired while the control plane was unavailable; they never count against the machine
+     */
+    platformCausedEventCount: number;
     successfulSamples: number;
     machineAttributableFailures: number;
     unattributedFailureCount: number;
@@ -7307,13 +7403,6 @@ export type ResizeSandbox = {
     disk?: number;
 };
 
-export type ResizeVolume = {
-    /**
-     * New volume size in GiB. Persistent volumes cannot shrink.
-     */
-    targetSizeGiB: number;
-};
-
 export type ResizeVolumePayload = {
     targetSizeGiB: number;
 };
@@ -7379,9 +7468,9 @@ export type Sandbox = {
      */
     snapshot?: string;
     /**
-     * OS user that runs the entrypoint, toolbox commands, sessions, terminals, SSH, the desktop and files created through the toolbox
+     * OS user that runs the entrypoint, toolbox commands, sessions, terminals, SSH, the desktop and files created through the toolbox. Unset when the sandbox runs as the image USER, or root when the image sets none
      */
-    user: string;
+    user?: string;
     /**
      * Environment variables for the sandbox
      */
@@ -7467,9 +7556,17 @@ export type Sandbox = {
      */
     errorReason?: string;
     /**
-     * Why the sandbox stopped when the machine stopped it without a request, for example after a crash. Cleared when the sandbox starts again.
+     * How the workload of the sandbox last ended: the reason, exit code, signal, restarts and whether it hit the restart limit. Cleared when the sandbox starts again.
      */
-    stopReason?: string;
+    termination?: SandboxTermination;
+    /**
+     * How the sandbox stops, restarts, saves and checks the readiness of its workload
+     */
+    workload?: SandboxWorkload;
+    /**
+     * Whether the started sandbox reports its workload ready; false while it is not started or its readiness check has not passed
+     */
+    workloadReady: boolean;
     /**
      * When an on-demand sandbox took the capacity of this interruptible sandbox; it is stopped and archived, and cleared when the sandbox starts again
      */
@@ -7568,6 +7665,10 @@ export type SandboxDesiredState = typeof SandboxDesiredState[keyof typeof Sandbo
 
 export type SandboxDirectives = {
     forceStop: boolean;
+    /**
+     * Workload stop grace for this stop; overrides the spec workload grace
+     */
+    stopGracePeriodSeconds?: number;
     recovery?: SandboxRecovery;
 };
 
@@ -7648,17 +7749,21 @@ export type SandboxListItem = {
      */
     snapshot?: string;
     /**
-     * OS user that runs the entrypoint, toolbox commands, sessions, terminals, SSH, the desktop and files created through the toolbox
+     * OS user that runs the entrypoint, toolbox commands, sessions, terminals, SSH, the desktop and files created through the toolbox. Unset when the sandbox runs as the image USER, or root when the image sets none
      */
-    user: string;
+    user?: string;
     /**
      * The error reason of the sandbox
      */
     errorReason?: string;
     /**
-     * Why the sandbox stopped when the machine stopped it without a request, for example after a crash. Cleared when the sandbox starts again.
+     * How the workload of the sandbox last ended: the reason, exit code, signal, restarts and whether it hit the restart limit. Cleared when the sandbox starts again.
      */
-    stopReason?: string;
+    termination?: SandboxTermination;
+    /**
+     * Whether the started sandbox reports its workload ready; false while it is not started or its readiness check has not passed
+     */
+    workloadReady: boolean;
     /**
      * Whether the sandbox error is recoverable.
      */
@@ -7755,7 +7860,11 @@ export type SandboxObservedStatus = {
     daemonVersion?: string;
     result?: ConvergenceResult;
     paymentHeld: boolean;
-    stopReason?: string;
+    termination?: SandboxTermination;
+    /**
+     * When the workload last passed its readiness check; absent while it is not ready
+     */
+    workloadReadyAt?: string;
     restarting: boolean;
     forkDiskGib: number;
 };
@@ -7803,6 +7912,7 @@ export type SandboxPlacement = {
     wholeMachine: boolean;
     interruptible: boolean;
     minimumTier?: MachineTier;
+    minimumGpuMemoryGiB?: number;
     maxHourlyPriceMicroUsd?: string;
     startWaitUntil?: string;
 };
@@ -7839,6 +7949,10 @@ export type SandboxPlacementRequest = {
      */
     wholeMachine?: boolean;
     minimumTier?: MachineTier;
+    /**
+     * Least memory of each GPU on the machine, in GiB; the sandbox is placed only on machines whose GPUs have at least this much
+     */
+    minimumGpuMemoryGiB?: number;
     /**
      * Run on hosts' idle capacity at the interruptible price; the sandbox is stopped and archived when an on-demand sandbox needs the capacity, and starts again on any machine
      */
@@ -8002,7 +8116,7 @@ export type SandboxSpec = {
     capabilities: Array<SandboxCapability>;
     name?: string;
     userId: string;
-    osUser: string;
+    osUser?: string;
     resources: SandboxResources;
     env: {
         [key: string]: string;
@@ -8013,6 +8127,7 @@ export type SandboxSpec = {
         [key: string]: string;
     };
     linkedSandboxId?: string;
+    workload?: SandboxWorkload;
     image?: SandboxImage;
     backup?: SandboxBackupSource;
     fork?: SandboxForkSource;
@@ -8046,6 +8161,28 @@ export const SandboxState = {
 
 export type SandboxState = typeof SandboxState[keyof typeof SandboxState];
 
+export type SandboxTermination = {
+    reason: SandboxTerminationReason;
+    exitCode?: number;
+    signal?: string;
+    message: string;
+    at: string;
+    restarts: number;
+    restartLimitReached: boolean;
+};
+
+export const SandboxTerminationReason = {
+    Completed: 'completed',
+    Failed: 'failed',
+    GracefulStopped: 'graceful-stopped',
+    KilledAfterGrace: 'killed-after-grace',
+    OomKilled: 'oom-killed',
+    ForceStopped: 'force-stopped',
+    Crashed: 'crashed'
+} as const;
+
+export type SandboxTerminationReason = typeof SandboxTerminationReason[keyof typeof SandboxTerminationReason];
+
 export type SandboxVolume = {
     /**
      * The ID or name of the volume. Resolved to the volume ID on sandbox create.
@@ -8059,6 +8196,16 @@ export type SandboxVolume = {
      * Optional relative directory within the block volume to mount. When omitted, the entire volume is mounted.
      */
     subpath?: string;
+};
+
+export type SandboxWorkload = {
+    stopSignal?: WorkloadStopSignal;
+    stopGracePeriodSeconds?: number;
+    restartPolicy?: WorkloadRestartPolicy;
+    postStart?: WorkloadHook;
+    preStop?: WorkloadHook;
+    save?: WorkloadSave;
+    readiness?: WorkloadReadiness;
 };
 
 export type Secret = {
@@ -8463,6 +8610,9 @@ export type Snapshot = {
     imageName?: string;
     state: SnapshotState;
     size: number | null;
+    /**
+     * Command that replaces the image ENTRYPOINT and CMD. When unset, sandboxes run the image ENTRYPOINT followed by its CMD.
+     */
     entrypoint: Array<string> | null;
     cpu: number;
     gpu: number;
@@ -8498,8 +8648,6 @@ export type SnapshotDigestResult = {
 export type SnapshotInfoResult = {
     name: string;
     sizeGB: number;
-    entrypoint: Array<string>;
-    cmd: Array<string>;
     hash: string;
 };
 
@@ -8549,8 +8697,6 @@ export type SnapshotSandboxResult = {
     ref: string;
     hash?: string;
     sizeGB: number;
-    entrypoint: Array<string>;
-    cmd: Array<string>;
 };
 
 export const SnapshotState = {
@@ -8772,13 +8918,492 @@ export type TcpExposurePolicy = {
     proxyProtocol: ProxyProtocol;
     idleTimeoutSeconds: number;
     connectionLimit: number;
+    /**
+     * Hold a stable public port, reserved platform-wide, that survives Edge and machine moves
+     */
+    reservePublicPort?: boolean;
+    /**
+     * Concurrent connections one client address may hold; defaults to connectionLimit
+     */
+    connectionsPerSource?: number;
 };
+
+export type Template = {
+    id: string;
+    appVersion: string;
+    /**
+     * Version this description comes from: the deployable version, or the newest catalog version while none is verified
+     */
+    versionKey: string;
+    /**
+     * Version new deployments use: the newest verified version whose snapshot is ready
+     */
+    deployableVersionKey: string | null;
+    presentation: TemplatePresentation;
+    licences: Array<TemplateLicence>;
+    resources: TemplateResources;
+    inputs: Array<TemplateInput>;
+    volumes: Array<TemplateVolume>;
+    exposures: Array<TemplateExposureSummary>;
+    /**
+     * Environment variables the template sets; extra variables cannot use these names
+     */
+    envNames: Array<string>;
+    /**
+     * Reserved public ports a TCP or UDP exposure can be pinned to
+     */
+    publicPortRanges: EdgePortInventory;
+    /**
+     * Admin console command of the template; the console input placeholder is replaced by the line the user types. Null when the template has no console
+     */
+    console: TemplateConsole | null;
+    availability: TemplateAvailabilityStatus;
+    iconUrl: string;
+};
+
+export const TemplateAvailability = {
+    Published: 'published',
+    Preview: 'preview',
+    Hidden: 'hidden'
+} as const;
+
+export type TemplateAvailability = typeof TemplateAvailability[keyof typeof TemplateAvailability];
+
+export type TemplateAvailabilityStatus = {
+    available: boolean;
+    /**
+     * Why the template cannot be deployed now; empty when it can
+     */
+    reasons: Array<TemplateUnavailableReason>;
+};
+
+export type TemplateBooleanInput = {
+    kind: 'boolean';
+    name: string;
+    label: string;
+    description?: string;
+    mutability: TemplateInputMutability;
+    advanced?: boolean;
+    default: boolean;
+    locked?: boolean;
+};
+
+export const TemplateCategory = {
+    GameServer: 'game-server',
+    Ai: 'ai',
+    Developer: 'developer',
+    Automation: 'automation',
+    Monitoring: 'monitoring',
+    Database: 'database',
+    Storage: 'storage',
+    Productivity: 'productivity',
+    Media: 'media',
+    Security: 'security'
+} as const;
+
+export type TemplateCategory = typeof TemplateCategory[keyof typeof TemplateCategory];
+
+export type TemplateConsole = {
+    command: Array<string>;
+};
+
+export type TemplateDeployment = {
+    id: string;
+    organizationId: string;
+    templateId: string;
+    name: string;
+    /**
+     * DNS label of the deployment; the address of game servers and databases is <slug>.<platform domain>
+     */
+    slug: string;
+    versionKey: string;
+    previousVersionKey: string | null;
+    /**
+     * Version new deployments use; an upgrade is available when it differs from versionKey
+     */
+    deployableVersionKey: string | null;
+    sandboxId: string;
+    phase: TemplateDeploymentPhase;
+    phaseChangedAt: string;
+    /**
+     * Stable public hostname of the deployment, when it has one
+     */
+    address: string | null;
+    /**
+     * Input values without secrets
+     */
+    inputs: TemplateInputValues;
+    /**
+     * Extra environment variables; secret values are never returned
+     */
+    env: Array<TemplateDeploymentEnvVariable>;
+    publicPorts: TemplatePublicPorts;
+    /**
+     * Connection details; credentials are served only by the credentials endpoint
+     */
+    outputs: Array<TemplateDeploymentOutput>;
+    externalProbeAt: string | null;
+    /**
+     * Whether the last check from outside, through the edge, reached the app
+     */
+    externalProbeOk: boolean | null;
+    errorCode: TemplateDeploymentFailure | null;
+    errorReason: string | null;
+    /**
+     * How the app last exited: reason, exit code and time; null while it has not exited
+     */
+    termination: SandboxTermination | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type TemplateDeploymentCredential = {
+    id: string;
+    label: string;
+    value: string;
+    copyable: boolean;
+};
+
+export type TemplateDeploymentCredentials = {
+    credentials: Array<TemplateDeploymentCredential>;
+};
+
+export type TemplateDeploymentEnvVariable = {
+    name: string;
+    secret: boolean;
+    /**
+     * Value of a plain variable; null for secrets
+     */
+    value: string | null;
+};
+
+export const TemplateDeploymentFailure = {
+    SandboxFailed: 'sandbox_failed',
+    SandboxDeleted: 'sandbox_deleted',
+    RestartLimitReached: 'restart_limit_reached',
+    WorkloadFailed: 'workload_failed',
+    BackupFailed: 'backup_failed',
+    RespecFailed: 'respec_failed'
+} as const;
+
+export type TemplateDeploymentFailure = typeof TemplateDeploymentFailure[keyof typeof TemplateDeploymentFailure];
+
+export type TemplateDeploymentOutput = {
+    id: string;
+    label: string;
+    kind: TemplateOutputKind;
+    value: string;
+    copyable: boolean;
+};
+
+export type TemplateDeploymentPage = {
+    items: Array<TemplateDeployment>;
+    nextCursor: string | null;
+};
+
+export const TemplateDeploymentPhase = {
+    Provisioning: 'provisioning',
+    Starting: 'starting',
+    Ready: 'ready',
+    Unreachable: 'unreachable',
+    Stopped: 'stopped',
+    Respecifying: 'respecifying',
+    RespecFailed: 'respec-failed',
+    Failed: 'failed',
+    Deleting: 'deleting'
+} as const;
+
+export type TemplateDeploymentPhase = typeof TemplateDeploymentPhase[keyof typeof TemplateDeploymentPhase];
+
+export type TemplateEffectiveResources = {
+    cpu: number;
+    memoryGiB: number;
+    diskGiB: number;
+    gpu: number;
+    minimumGpuMemoryGiB?: number;
+};
+
+export type TemplateEnumInput = {
+    kind: 'enum';
+    name: string;
+    label: string;
+    description?: string;
+    mutability: TemplateInputMutability;
+    advanced?: boolean;
+    options: Array<TemplateEnumOption>;
+    default?: string;
+};
+
+export type TemplateEnumOption = {
+    value: string;
+    label: string;
+    description?: string;
+    requires?: TemplateResourceRequirements;
+};
+
+export type TemplateEnvVariableRequest = {
+    name: string;
+    /**
+     * Stores the value as an organization secret and never returns it
+     */
+    secret: boolean;
+    /**
+     * Required for plain variables and new secrets; omit it to keep the current value of a secret
+     */
+    value?: string;
+};
+
+export const TemplateExposureProtocol = {
+    Http: 'http',
+    Tcp: 'tcp',
+    Udp: 'udp'
+} as const;
+
+export type TemplateExposureProtocol = typeof TemplateExposureProtocol[keyof typeof TemplateExposureProtocol];
+
+export const TemplateExposurePublish = { Always: 'always', Never: 'never' } as const;
+
+export type TemplateExposurePublish = typeof TemplateExposurePublish[keyof typeof TemplateExposurePublish];
+
+export type TemplateExposurePublishRule = TemplateExposurePublish | {
+    input: string;
+};
+
+export type TemplateExposureSummary = {
+    name: string;
+    label: string;
+    protocol: TemplateExposureProtocol;
+    publish: TemplateExposurePublishRule;
+    /**
+     * Whether a deployment can choose the public port of this TCP or UDP exposure
+     */
+    pinnable: boolean;
+    /**
+     * Exposure whose chosen public port this port block member follows at its offset
+     */
+    follows: string | null;
+};
+
+export const TemplateGeneratedAlphabet = {
+    Alphanumeric: 'alphanumeric',
+    Hex: 'hex',
+    Base64Url: 'base64url'
+} as const;
+
+export type TemplateGeneratedAlphabet = typeof TemplateGeneratedAlphabet[keyof typeof TemplateGeneratedAlphabet];
+
+export type TemplateGeneratedInput = {
+    kind: 'generated';
+    name: string;
+    label: string;
+    description?: string;
+    mutability: TemplateInputMutability;
+    advanced?: boolean;
+    alphabet: TemplateGeneratedAlphabet;
+    length: number;
+    reveal: boolean;
+};
+
+export type TemplateGpu = 'none' | {
+    mode: TemplateGpuMode;
+    minimumMemoryGiB: number;
+};
+
+export const TemplateGpuMode = { Optional: 'optional', Required: 'required' } as const;
+
+export type TemplateGpuMode = typeof TemplateGpuMode[keyof typeof TemplateGpuMode];
+
+export type TemplateInput = TemplateTextInput | TemplateNumberInput | TemplateBooleanInput | TemplateEnumInput | TemplateSecretInput | TemplateGeneratedInput;
+
+export const TemplateInputMutability = { Mutable: 'mutable', Immutable: 'immutable' } as const;
+
+export type TemplateInputMutability = typeof TemplateInputMutability[keyof typeof TemplateInputMutability];
+
+export type TemplateInputValues = {
+    [key: string]: string | number | boolean;
+};
+
+export type TemplateLicence = {
+    id: string;
+    subject: TemplateLicenceSubject;
+    name: string;
+    spdx?: string;
+    url: string;
+    acceptance: TemplateLicenceAcceptance;
+};
+
+export type TemplateLicenceAcceptance = {
+    required: false;
+} | {
+    required: true;
+    statement: string;
+    revision: string;
+};
+
+export type TemplateLicenceAcceptanceRequest = {
+    id: string;
+    revision: string;
+};
+
+export const TemplateLicenceSubject = {
+    Application: 'application',
+    GameFiles: 'game-files',
+    Image: 'image'
+} as const;
+
+export type TemplateLicenceSubject = typeof TemplateLicenceSubject[keyof typeof TemplateLicenceSubject];
+
+export type TemplateLink = {
+    label: string;
+    url: string;
+};
+
+export type TemplateNumberInput = {
+    kind: 'number';
+    name: string;
+    label: string;
+    description?: string;
+    mutability: TemplateInputMutability;
+    advanced?: boolean;
+    minimum: number;
+    maximum: number;
+    default: number;
+};
+
+export const TemplateOutputKind = {
+    Address: 'address',
+    Url: 'url',
+    Credential: 'credential',
+    Text: 'text'
+} as const;
+
+export type TemplateOutputKind = typeof TemplateOutputKind[keyof typeof TemplateOutputKind];
 
 export type TemplatePreparation = {
     cpuQuota: number;
     memoryQuota: number;
     storageQuota: number;
     capabilities: Array<SandboxCapability>;
+};
+
+export type TemplatePresentation = {
+    name: string;
+    tagline: string;
+    description: string;
+    category: TemplateCategory;
+    tags: Array<string>;
+    links: Array<TemplateLink>;
+    availability: TemplateAvailability;
+    instructions: Array<string>;
+    legalNotice?: string;
+    monochromeIcon?: boolean;
+};
+
+/**
+ * Chosen public port per TCP or UDP exposure, from the reserved public ports; other exposures get an assigned port
+ */
+export type TemplatePublicPorts = {
+    [key: string]: number;
+};
+
+export type TemplateQuote = {
+    versionKey: string;
+    resources: TemplateEffectiveResources;
+    quote: SandboxQuote;
+};
+
+export type TemplateQuoteRequest = {
+    inputs?: TemplateInputValues;
+    resources?: TemplateResourceOverrides;
+    placement: SandboxPlacementRequest;
+};
+
+export type TemplateResourceOverrides = {
+    cpu?: number;
+    memoryGiB?: number;
+    diskGiB?: number;
+};
+
+export type TemplateResourceRequirements = {
+    gpuMemoryGiB?: number;
+    memoryGiB?: number;
+    diskGiB?: number;
+};
+
+export type TemplateResources = {
+    cpu: {
+        minimum: number;
+        recommended: number;
+    };
+    memoryGiB: {
+        minimum: number;
+        recommended: number;
+    };
+    diskGiB: {
+        minimum: number;
+        recommended: number;
+    };
+    gpu: TemplateGpu;
+};
+
+export type TemplateSecretInput = {
+    kind: 'secret';
+    name: string;
+    label: string;
+    description?: string;
+    mutability: TemplateInputMutability;
+    advanced?: boolean;
+    minLength: number;
+    maxLength: number;
+    required: boolean;
+    reveal: boolean;
+};
+
+export type TemplateTextInput = {
+    kind: 'text';
+    name: string;
+    label: string;
+    description?: string;
+    mutability: TemplateInputMutability;
+    advanced?: boolean;
+    minLength: number;
+    maxLength: number;
+    pattern?: TemplateTextPattern;
+    default?: string;
+};
+
+export type TemplateTextPattern = {
+    source: string;
+    message: string;
+};
+
+export const TemplateUnavailableReason = {
+    ImagePreparing: 'IMAGE_PREPARING',
+    PublicIngressDisabled: 'PUBLIC_INGRESS_DISABLED',
+    Hidden: 'HIDDEN',
+    EdgeEgressRequired: 'EDGE_EGRESS_REQUIRED'
+} as const;
+
+export type TemplateUnavailableReason = typeof TemplateUnavailableReason[keyof typeof TemplateUnavailableReason];
+
+export type TemplateVolume = {
+    name: string;
+    mountPath: string;
+    sizeGiB: TemplateVolumeSize;
+    description: string;
+    backup: boolean;
+};
+
+export type TemplateVolumeOverrides = {
+    [key: string]: {
+        sizeGiB: number;
+    };
+};
+
+export type TemplateVolumeSize = {
+    minimum: number;
+    default: number;
+    maximum: number;
 };
 
 export const TunnelCarrier = { Quic: 'quic', Http2: 'http2' } as const;
@@ -8791,6 +9416,18 @@ export type UdpExposurePolicy = {
     flowLimit: number;
     packetsPerSecond: number;
     maximumDatagramPayloadBytes: number;
+    /**
+     * Hold a stable public port, reserved platform-wide, that survives Edge and machine moves
+     */
+    reservePublicPort?: boolean;
+    /**
+     * Concurrent flows one client address may hold; defaults to flowLimit
+     */
+    flowsPerSource?: number;
+    /**
+     * Datagrams per second one client address may send; defaults to packetsPerSecond
+     */
+    packetsPerSecondPerSource?: number;
 };
 
 export type UnmetDemand = {
@@ -9295,11 +9932,44 @@ export type UpdateSettings = {
     edgeTrustedHttpProxyCidrs?: Array<string>;
 };
 
+export type UpdateTemplateDeployment = {
+    name?: string;
+    inputs?: TemplateInputValues;
+    /**
+     * Replaces all extra environment variables; omit it to keep them
+     */
+    env?: Array<TemplateEnvVariableRequest>;
+    /**
+     * Replaces all chosen public ports; omit it to keep them, send {} to use assigned ports
+     */
+    publicPorts?: TemplatePublicPorts;
+};
+
+export type UpdateVolume = {
+    /**
+     * New volume size in GiB; only a volume no sandbox has mounted can grow, and volumes cannot shrink
+     */
+    targetSizeGiB?: number;
+    /**
+     * Whether scheduled portable backups run for the volume; a volume is still backed up before its machine retires
+     */
+    backupEnabled?: boolean;
+};
+
 export type UpdateWebhookEndpoint = {
     url?: string;
     description?: string;
     eventTypes?: Array<WebhookSubscribableEventType>;
     enabled?: boolean;
+};
+
+export type UpgradeTemplateDeployment = {
+    /**
+     * The version the caller reviewed; the upgrade fails when the deployable version differs
+     */
+    versionKey?: string;
+    inputs?: TemplateInputValues;
+    acceptLicences?: Array<TemplateLicenceAcceptanceRequest>;
 };
 
 export type Url = {
@@ -9476,6 +10146,10 @@ export type Volume = {
      * Latest successful portable backup timestamp
      */
     lastBackupAt?: string;
+    /**
+     * Whether scheduled portable backups run for the volume; a volume is still backed up before its machine retires
+     */
+    backupEnabled: boolean;
     /**
      * Owner organization ID
      */
@@ -9886,6 +10560,66 @@ export type WhenMachineUnavailable = typeof WhenMachineUnavailable[keyof typeof 
 export type WithheldSandbox = {
     sandboxId: string;
     reason: DesiredSandboxWithheldReason;
+};
+
+export type WorkloadExecAction = {
+    kind: 'exec';
+    command: Array<string>;
+};
+
+export type WorkloadHook = {
+    action: WorkloadExecAction | WorkloadHttpAction;
+    timeoutSeconds: number;
+};
+
+export type WorkloadHttpAction = {
+    kind: 'http';
+    port: number;
+    path: string;
+    expectStatus: number;
+};
+
+export type WorkloadLogProbe = {
+    kind: 'log';
+    pattern: string;
+};
+
+export type WorkloadReadiness = {
+    probe: WorkloadExecAction | WorkloadHttpAction | WorkloadTcpProbe | WorkloadLogProbe;
+    startGraceSeconds: number;
+    intervalSeconds: number;
+};
+
+export type WorkloadRestartPolicy = {
+    kind: 'never';
+} | {
+    kind: 'on-failure';
+    exitCodes?: Array<number>;
+} | {
+    kind: 'always';
+};
+
+export type WorkloadSave = {
+    prepare: Array<WorkloadExecAction>;
+    resume: Array<WorkloadExecAction>;
+    timeoutSeconds: number;
+};
+
+export const WorkloadStopSignal = {
+    Sigterm: 'SIGTERM',
+    Sigint: 'SIGINT',
+    Sigquit: 'SIGQUIT',
+    Sighup: 'SIGHUP',
+    Sigusr1: 'SIGUSR1',
+    Sigusr2: 'SIGUSR2',
+    Sigwinch: 'SIGWINCH'
+} as const;
+
+export type WorkloadStopSignal = typeof WorkloadStopSignal[keyof typeof WorkloadStopSignal];
+
+export type WorkloadTcpProbe = {
+    kind: 'tcp';
+    port: number;
 };
 
 export type GetAbuseAppealData = {
@@ -11306,6 +12040,24 @@ export type GetSandboxBillingSummaryResponses = {
 };
 
 export type GetSandboxBillingSummaryResponse = GetSandboxBillingSummaryResponses[keyof GetSandboxBillingSummaryResponses];
+
+export type GetBillingMonthlySpendData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * UTC calendar months to return, ending with the current one
+         */
+        months?: number;
+    };
+    url: '/billing/spend/monthly';
+};
+
+export type GetBillingMonthlySpendResponses = {
+    200: BillingMonthlySpend;
+};
+
+export type GetBillingMonthlySpendResponse = GetBillingMonthlySpendResponses[keyof GetBillingMonthlySpendResponses];
 
 export type ListBillingStatementsData = {
     body?: never;
@@ -14092,9 +14844,13 @@ export type StopSandboxData = {
     };
     query?: {
         /**
-         * Force stop the sandbox using SIGKILL instead of SIGTERM
+         * Skip the workload stop hooks and grace period: kill the workload and stop the sandbox at once
          */
-        force?: boolean;
+        force?: string;
+        /**
+         * Seconds the workload gets to exit after its stop signal before it is killed, for this stop only; defaults to the workload stop grace of the sandbox
+         */
+        gracePeriodSeconds?: number;
     };
     url: '/sandbox/{sandboxIdOrName}/stop';
 };
@@ -14751,6 +15507,24 @@ export type GetHostEscrowBalanceResponses = {
 
 export type GetHostEscrowBalanceResponse = GetHostEscrowBalanceResponses[keyof GetHostEscrowBalanceResponses];
 
+export type GetHostDailyEarningsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * UTC days to return, ending with today
+         */
+        days?: number;
+    };
+    url: '/settlement/host/earnings/daily';
+};
+
+export type GetHostDailyEarningsResponses = {
+    200: HostDailyEarnings;
+};
+
+export type GetHostDailyEarningsResponse = GetHostDailyEarningsResponses[keyof GetHostDailyEarningsResponses];
+
 export type ListHostPayoutsData = {
     body?: never;
     path?: never;
@@ -15062,6 +15836,374 @@ export type DeactivateSnapshotResponses = {
 };
 
 export type DeactivateSnapshotResponse = DeactivateSnapshotResponses[keyof DeactivateSnapshotResponses];
+
+export type ListTemplateDeploymentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Opaque cursor returned by the previous page
+         */
+        cursor?: string;
+        /**
+         * Number of results per page
+         */
+        limit?: number;
+    };
+    url: '/template-deployments';
+};
+
+export type ListTemplateDeploymentsErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type ListTemplateDeploymentsError = ListTemplateDeploymentsErrors[keyof ListTemplateDeploymentsErrors];
+
+export type ListTemplateDeploymentsResponses = {
+    200: TemplateDeploymentPage;
+};
+
+export type ListTemplateDeploymentsResponse = ListTemplateDeploymentsResponses[keyof ListTemplateDeploymentsResponses];
+
+export type DeleteTemplateDeploymentData = {
+    body?: never;
+    path: {
+        /**
+         * Template deployment ID
+         */
+        deploymentId: string;
+    };
+    query?: {
+        /**
+         * Also delete the volumes and generated secrets; user secrets and licence acceptances are always kept
+         */
+        deleteData?: string;
+    };
+    url: '/template-deployments/{deploymentId}';
+};
+
+export type DeleteTemplateDeploymentErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type DeleteTemplateDeploymentError = DeleteTemplateDeploymentErrors[keyof DeleteTemplateDeploymentErrors];
+
+export type DeleteTemplateDeploymentResponses = {
+    202: TemplateDeployment;
+};
+
+export type DeleteTemplateDeploymentResponse = DeleteTemplateDeploymentResponses[keyof DeleteTemplateDeploymentResponses];
+
+export type GetTemplateDeploymentData = {
+    body?: never;
+    path: {
+        /**
+         * Template deployment ID
+         */
+        deploymentId: string;
+    };
+    query?: never;
+    url: '/template-deployments/{deploymentId}';
+};
+
+export type GetTemplateDeploymentErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type GetTemplateDeploymentError = GetTemplateDeploymentErrors[keyof GetTemplateDeploymentErrors];
+
+export type GetTemplateDeploymentResponses = {
+    200: TemplateDeployment;
+};
+
+export type GetTemplateDeploymentResponse = GetTemplateDeploymentResponses[keyof GetTemplateDeploymentResponses];
+
+export type UpdateTemplateDeploymentData = {
+    body: UpdateTemplateDeployment;
+    path: {
+        /**
+         * Template deployment ID
+         */
+        deploymentId: string;
+    };
+    query?: never;
+    url: '/template-deployments/{deploymentId}';
+};
+
+export type UpdateTemplateDeploymentErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type UpdateTemplateDeploymentError = UpdateTemplateDeploymentErrors[keyof UpdateTemplateDeploymentErrors];
+
+export type UpdateTemplateDeploymentResponses = {
+    200: TemplateDeployment;
+};
+
+export type UpdateTemplateDeploymentResponse = UpdateTemplateDeploymentResponses[keyof UpdateTemplateDeploymentResponses];
+
+export type GetTemplateDeploymentCredentialsData = {
+    body?: never;
+    path: {
+        /**
+         * Template deployment ID
+         */
+        deploymentId: string;
+    };
+    query?: never;
+    url: '/template-deployments/{deploymentId}/credentials';
+};
+
+export type GetTemplateDeploymentCredentialsErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type GetTemplateDeploymentCredentialsError = GetTemplateDeploymentCredentialsErrors[keyof GetTemplateDeploymentCredentialsErrors];
+
+export type GetTemplateDeploymentCredentialsResponses = {
+    200: TemplateDeploymentCredentials;
+};
+
+export type GetTemplateDeploymentCredentialsResponse = GetTemplateDeploymentCredentialsResponses[keyof GetTemplateDeploymentCredentialsResponses];
+
+export type RetryTemplateDeploymentData = {
+    body?: never;
+    path: {
+        /**
+         * Template deployment ID
+         */
+        deploymentId: string;
+    };
+    query?: never;
+    url: '/template-deployments/{deploymentId}/retry';
+};
+
+export type RetryTemplateDeploymentErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type RetryTemplateDeploymentError = RetryTemplateDeploymentErrors[keyof RetryTemplateDeploymentErrors];
+
+export type RetryTemplateDeploymentResponses = {
+    202: TemplateDeployment;
+};
+
+export type RetryTemplateDeploymentResponse = RetryTemplateDeploymentResponses[keyof RetryTemplateDeploymentResponses];
+
+export type RollbackTemplateDeploymentData = {
+    body?: never;
+    path: {
+        /**
+         * Template deployment ID
+         */
+        deploymentId: string;
+    };
+    query?: never;
+    url: '/template-deployments/{deploymentId}/rollback';
+};
+
+export type RollbackTemplateDeploymentErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type RollbackTemplateDeploymentError = RollbackTemplateDeploymentErrors[keyof RollbackTemplateDeploymentErrors];
+
+export type RollbackTemplateDeploymentResponses = {
+    202: TemplateDeployment;
+};
+
+export type RollbackTemplateDeploymentResponse = RollbackTemplateDeploymentResponses[keyof RollbackTemplateDeploymentResponses];
+
+export type UpgradeTemplateDeploymentData = {
+    body: UpgradeTemplateDeployment;
+    path: {
+        /**
+         * Template deployment ID
+         */
+        deploymentId: string;
+    };
+    query?: never;
+    url: '/template-deployments/{deploymentId}/upgrade';
+};
+
+export type UpgradeTemplateDeploymentErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type UpgradeTemplateDeploymentError = UpgradeTemplateDeploymentErrors[keyof UpgradeTemplateDeploymentErrors];
+
+export type UpgradeTemplateDeploymentResponses = {
+    202: TemplateDeployment;
+};
+
+export type UpgradeTemplateDeploymentResponse = UpgradeTemplateDeploymentResponses[keyof UpgradeTemplateDeploymentResponses];
+
+export type ListTemplatesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/templates';
+};
+
+export type ListTemplatesErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type ListTemplatesError = ListTemplatesErrors[keyof ListTemplatesErrors];
+
+export type ListTemplatesResponses = {
+    200: Array<Template>;
+};
+
+export type ListTemplatesResponse = ListTemplatesResponses[keyof ListTemplatesResponses];
+
+export type GetTemplateData = {
+    body?: never;
+    path: {
+        /**
+         * Template ID, such as minecraft-java
+         */
+        templateId: string;
+    };
+    query?: never;
+    url: '/templates/{templateId}';
+};
+
+export type GetTemplateErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type GetTemplateError = GetTemplateErrors[keyof GetTemplateErrors];
+
+export type GetTemplateResponses = {
+    200: Template;
+};
+
+export type GetTemplateResponse = GetTemplateResponses[keyof GetTemplateResponses];
+
+export type DeployTemplateData = {
+    body: DeployTemplate;
+    headers: {
+        /**
+         * Uniquely identifies one logical non-idempotent mutation and is preserved across retries
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Template ID, such as minecraft-java
+         */
+        templateId: string;
+    };
+    query?: never;
+    url: '/templates/{templateId}/deployments';
+};
+
+export type DeployTemplateErrors = {
+    /**
+     * The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox
+     */
+    402: BillingRestrictedError | AutomaticPaymentsRequiredError;
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type DeployTemplateError = DeployTemplateErrors[keyof DeployTemplateErrors];
+
+export type DeployTemplateResponses = {
+    /**
+     * The deployment was durably accepted.
+     */
+    202: TemplateDeployment;
+};
+
+export type DeployTemplateResponse = DeployTemplateResponses[keyof DeployTemplateResponses];
+
+export type GetTemplateIconData = {
+    body?: never;
+    path: {
+        /**
+         * Template ID, such as minecraft-java
+         */
+        templateId: string;
+    };
+    query?: never;
+    url: '/templates/{templateId}/icon.svg';
+};
+
+export type GetTemplateIconErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type GetTemplateIconError = GetTemplateIconErrors[keyof GetTemplateIconErrors];
+
+export type GetTemplateIconResponses = {
+    200: Blob | File;
+};
+
+export type GetTemplateIconResponse = GetTemplateIconResponses[keyof GetTemplateIconResponses];
+
+export type QuoteTemplateData = {
+    body: TemplateQuoteRequest;
+    path: {
+        /**
+         * Template ID, such as minecraft-java
+         */
+        templateId: string;
+    };
+    query?: never;
+    url: '/templates/{templateId}/quote';
+};
+
+export type QuoteTemplateErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type QuoteTemplateError = QuoteTemplateErrors[keyof QuoteTemplateErrors];
+
+export type QuoteTemplateResponses = {
+    200: TemplateQuote;
+};
+
+export type QuoteTemplateResponse = QuoteTemplateResponses[keyof QuoteTemplateResponses];
 
 export type GetUserWalletData = {
     body?: never;
@@ -15429,8 +16571,8 @@ export type GetVolumeResponses = {
 
 export type GetVolumeResponse = GetVolumeResponses[keyof GetVolumeResponses];
 
-export type ResizeVolumeData = {
-    body: ResizeVolume;
+export type UpdateVolumeData = {
+    body: UpdateVolume;
     path: {
         volumeId: string;
     };
@@ -15438,20 +16580,20 @@ export type ResizeVolumeData = {
     url: '/volumes/{volumeId}';
 };
 
-export type ResizeVolumeErrors = {
+export type UpdateVolumeErrors = {
     /**
      * Error with a stable code and a message that says what to do next
      */
     default: ApiError;
 };
 
-export type ResizeVolumeError = ResizeVolumeErrors[keyof ResizeVolumeErrors];
+export type UpdateVolumeError = UpdateVolumeErrors[keyof UpdateVolumeErrors];
 
-export type ResizeVolumeResponses = {
+export type UpdateVolumeResponses = {
     200: Volume;
 };
 
-export type ResizeVolumeResponse = ResizeVolumeResponses[keyof ResizeVolumeResponses];
+export type UpdateVolumeResponse = UpdateVolumeResponses[keyof UpdateVolumeResponses];
 
 export type RestoreVolumeData = {
     body?: never;

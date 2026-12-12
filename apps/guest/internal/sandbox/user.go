@@ -126,6 +126,7 @@ func (u User) Configure(cmd *exec.Cmd) {
 		base = os.Environ()
 	}
 	cmd.Env = u.Environ(base)
+	placeInUserSessionCgroup(cmd)
 	if u.IsRoot() {
 		return
 	}

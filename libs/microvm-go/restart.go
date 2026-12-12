@@ -17,6 +17,8 @@ package microvm
 import (
 	"errors"
 	"time"
+
+	"github.com/snapflowio/microvm-go/guest"
 )
 
 const (
@@ -84,12 +86,12 @@ func (p *RestartPolicy) Schedule(status RestartStatus, now time.Time) RestartSta
 	return status
 }
 
-func (p *RestartPolicy) Pending(status RestartStatus, exitCode *int) bool {
-	return p != nil && status.BlockedReason == "" && status.NextAttemptAt != nil && p.ShouldRestart(exitCode)
+func (p *RestartPolicy) Pending(status RestartStatus, termination *guest.Termination) bool {
+	return p != nil && status.BlockedReason == "" && status.NextAttemptAt != nil && p.ShouldRestart(termination)
 }
 
-func (p *RestartPolicy) ShouldRestart(exitCode *int) bool {
-	return p != nil && (exitCode == nil || *exitCode != 0)
+func (p *RestartPolicy) ShouldRestart(termination *guest.Termination) bool {
+	return p != nil && (termination == nil || termination.Reason == guest.TerminationCrashed)
 }
 
 func (p *RestartPolicy) PrepareAttempt(status RestartStatus, now time.Time) (RestartStatus, bool) {

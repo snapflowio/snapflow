@@ -29,6 +29,10 @@ import {
 } from '#lib/features/earnings/lib/earnings-params.ts';
 import { EarningsPage } from '#lib/features/earnings/state/earnings-page.svelte.ts';
 import { PayoutHistory } from '#lib/features/earnings/state/payout-history.svelte.ts';
+import AttentionNotices from '#lib/features/home/components/attention-notices.svelte';
+import { AttentionArea } from '#lib/features/home/lib/attention-item.ts';
+import { PayoutAttentionId } from '#lib/features/home/lib/payout-attention.ts';
+import { getAttention } from '#lib/features/home/state/attention.svelte.ts';
 import { machineListingHref } from '#lib/features/machines/lib/machine-listing-link.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import WalletFeeConfirmModal from '#lib/features/wallet/components/wallet-fee-confirm-modal.svelte';
@@ -49,6 +53,12 @@ const MACHINE_FILTER_FIELD = 'Machine';
 const page = new EarningsPage();
 const history = new PayoutHistory(() => page.machineFilter);
 const permission = getOrganizationPermission();
+const attention = getAttention();
+const payoutIssues = $derived(
+	attention
+		.issuesIn(AttentionArea.Payouts)
+		.filter((item) => item.id !== PayoutAttentionId.UnapprovedChange)
+);
 const canAddMachine = $derived(permission.can({ machines: ['write'] }));
 const panel = new OpenRowParam(
 	() => page.balance.data?.machines ?? [],
@@ -117,6 +127,7 @@ const actions: HeaderAction[] = [
 	pending={page.balance.isFetching && page.balance.data !== undefined}
 	class="gap-y-8"
 >
+	<AttentionNotices items={payoutIssues} />
 	{#if page.firstRun}
 		<StatusBlock
 			icon={HandCoins}

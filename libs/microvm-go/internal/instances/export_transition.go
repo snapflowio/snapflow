@@ -175,7 +175,7 @@ func (m *Manager) captureQuiescedExportMetadata(
 		return instancestore.Record{}, nil, err
 	}
 	defer reservation.Finish()
-	if err := m.quiesceGuestForSnapshot(ctx, &metadata); err != nil {
+	if err := m.quiesceGuestForSnapshot(ctx, &metadata, operationExportImage); err != nil {
 		return instancestore.Record{}, nil, err
 	}
 	if err := m.launcher.VM(vmSpec(metadata)).Pause(ctx); err != nil {

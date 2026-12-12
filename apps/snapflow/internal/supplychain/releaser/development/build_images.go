@@ -10,8 +10,11 @@ package development
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
+	"strings"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 )
@@ -47,4 +50,31 @@ func buildErofsUtils(ctx context.Context, executor commandExecutor, workspace, o
 		return "", fmt.Errorf("build erofs-utils and the guest filesystem tools: %w", err)
 	}
 	return filepath.Join(outputDir, mkfsErofsFileName), nil
+}
+
+type guestKernel struct {
+	path    string
+	version string
+}
+
+func buildGuestKernel(ctx context.Context, executor commandExecutor, workspace, outputDir string) (guestKernel, error) {
+	arguments := []string{
+		"build", "--frontend", "dockerfile.v0", "--local", "context=" + workspace,
+		"--local", "dockerfile=" + workspace,
+		"--opt", "filename=" + guestKernelDockerfile,
+		"--opt", "platform=linux/" + runtime.GOARCH,
+		"--opt", "build-arg:" + guestKernelBuildJobsArgument + "=" + strconv.Itoa(developmentKernelBuildJobs),
+		"--output", "type=local,dest=" + outputDir,
+	}
+	if err := executor.run(ctx, workspace, nil, "buildctl", arguments...); err != nil {
+		return guestKernel{}, fmt.Errorf("build the guest kernel: %w", err)
+	}
+	version, err := os.ReadFile(filepath.Join(outputDir, guestKernelVersionFileName))
+	if err != nil {
+		return guestKernel{}, fmt.Errorf("read the guest kernel release: %w", err)
+	}
+	return guestKernel{
+		path:    filepath.Join(outputDir, guestKernelFileName),
+		version: strings.TrimSpace(string(version)),
+	}, nil
 }

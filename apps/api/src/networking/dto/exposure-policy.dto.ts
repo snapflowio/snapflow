@@ -76,6 +76,15 @@ const httpExposurePolicySchema = contract(
 	})
 );
 
+const reservePublicPort = z.boolean().optional().meta({
+	default: false,
+	description:
+		'Hold a stable public port, reserved platform-wide, that survives Edge and machine moves',
+});
+
+const perSourceLimit = (maximum: number, description: string) =>
+	positiveInteger.max(maximum).optional().meta({ description });
+
 const tcpExposurePolicySchema = contract(
 	'TcpExposurePolicy',
 	z.strictObject({
@@ -83,6 +92,11 @@ const tcpExposurePolicySchema = contract(
 		proxyProtocol: proxyProtocolSchema,
 		idleTimeoutSeconds: positiveTimeoutSeconds,
 		connectionLimit: connectionOrFlowLimit,
+		reservePublicPort,
+		connectionsPerSource: perSourceLimit(
+			NETWORKING_LIMITS.maximumConnectionsPerSource,
+			'Concurrent connections one client address may hold; defaults to connectionLimit'
+		),
 	})
 );
 
@@ -95,6 +109,15 @@ const udpExposurePolicySchema = contract(
 		packetsPerSecond: connectionOrFlowLimit,
 		maximumDatagramPayloadBytes: positiveInteger.max(
 			NETWORKING_LIMITS.maximumDatagramPayloadBytes
+		),
+		reservePublicPort,
+		flowsPerSource: perSourceLimit(
+			NETWORKING_LIMITS.maximumFlowsPerSource,
+			'Concurrent flows one client address may hold; defaults to flowLimit'
+		),
+		packetsPerSecondPerSource: perSourceLimit(
+			NETWORKING_LIMITS.maximumPacketsPerSecondPerSource,
+			'Datagrams per second one client address may send; defaults to packetsPerSecond'
 		),
 	})
 );

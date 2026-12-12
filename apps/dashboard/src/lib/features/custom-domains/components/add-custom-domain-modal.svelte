@@ -19,33 +19,52 @@ import {
 	submitMutation,
 } from '#lib/components/form/submit.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
 import ChipModal from '#lib/components/ui/chip-modal/chip-modal.svelte';
 import ChipModalBody from '#lib/components/ui/chip-modal/chip-modal-body.svelte';
 import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
-import { addCustomDomainSchema } from '#lib/features/custom-domains/lib/custom-domain-format.ts';
+import {
+	addCustomDomainSchema,
+	addExposureCustomDomainSchema,
+} from '#lib/features/custom-domains/lib/custom-domain-format.ts';
 import { DEFAULT_PREVIEW_PORT } from '#lib/features/sandboxes/lib/sandbox-port-preview.ts';
 
 interface AddCustomDomainModalProps {
 	open?: boolean;
 	sandboxId: string;
+	exposures?: readonly ChipOption[];
 }
 
-let { open = $bindable(false), sandboxId }: AddCustomDomainModalProps =
-	$props();
+let {
+	open = $bindable(false),
+	sandboxId,
+	exposures,
+}: AddCustomDomainModalProps = $props();
 
 const domainCreation = new IdempotentSubmission();
 const add = createMutation(() =>
 	addCustomDomainMutationOptions(sandboxId, domainCreation)
 );
 const form = createAppForm(() => ({
-	defaultValues: { port: '', hostname: '' },
+	defaultValues: {
+		exposureId: exposures?.length === 1 ? (exposures[0]?.value ?? '') : '',
+		port: '',
+		hostname: '',
+	},
 	validationLogic: revalidateLogic(),
-	validators: { onDynamic: addCustomDomainSchema },
+	validators: {
+		onDynamic: exposures
+			? addExposureCustomDomainSchema
+			: addCustomDomainSchema,
+	},
 	onSubmit: async ({ value }) => {
+		const hostname = value.hostname.trim();
 		await submitMutation(() =>
 			add.mutateAsync(
-				{ port: Number(value.port), hostname: value.hostname.trim() },
+				exposures
+					? { exposureId: value.exposureId, hostname }
+					: { port: Number(value.port), hostname },
 				{
 					onSuccess: () => {
 						open = false;
@@ -78,17 +97,25 @@ function changeOpen(next: boolean): void {
 				<field.TextField label="Hostname" placeholder="app.example.com" />
 			{/snippet}
 		</form.AppField>
-		<form.AppField name="port">
-			{#snippet children(field)}
-				<field.TextField
-					label="Sandbox port"
-					type="number"
-					min={NETWORKING_INPUT_LIMITS.minimumPort}
-					max={NETWORKING_INPUT_LIMITS.maximumPort}
-					placeholder={DEFAULT_PREVIEW_PORT}
-				/>
-			{/snippet}
-		</form.AppField>
+		{#if exposures}
+			<form.AppField name="exposureId">
+				{#snippet children(field)}
+					<field.SelectField label="Serves" options={exposures} />
+				{/snippet}
+			</form.AppField>
+		{:else}
+			<form.AppField name="port">
+				{#snippet children(field)}
+					<field.TextField
+						label="Sandbox port"
+						type="number"
+						min={NETWORKING_INPUT_LIMITS.minimumPort}
+						max={NETWORKING_INPUT_LIMITS.maximumPort}
+						placeholder={DEFAULT_PREVIEW_PORT}
+					/>
+				{/snippet}
+			</form.AppField>
+		{/if}
 	</ChipModalBody>
 	<ChipModalFooter
 		onCancel={() => (open = false)}

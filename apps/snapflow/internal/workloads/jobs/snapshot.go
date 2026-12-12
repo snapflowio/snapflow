@@ -93,11 +93,9 @@ func (e *Executor) heldSnapshotInfo(ctx context.Context, snapshot string) (*apic
 		return nil, err
 	}
 	return &apiclient.SnapshotInfoResult{
-		Name:       snapshot,
-		SizeGB:     bytesToGiB(info.SizeBytes),
-		Entrypoint: info.Entrypoint,
-		Cmd:        info.Command,
-		Hash:       hashWithoutPrefix(info.Digest),
+		Name:   snapshot,
+		SizeGB: bytesToGiB(info.SizeBytes),
+		Hash:   hashWithoutPrefix(info.Digest),
 	}, nil
 }
 
@@ -138,10 +136,8 @@ func (e *Executor) adoptExported(ctx context.Context, reference string) {
 
 func snapshotSandboxResult(info sandboxruntime.ImageInfo) *apiclient.SnapshotSandboxResult {
 	result := &apiclient.SnapshotSandboxResult{
-		Ref:        info.Reference,
-		SizeGB:     bytesToGiB(info.SizeBytes),
-		Entrypoint: info.Entrypoint,
-		Cmd:        info.Command,
+		Ref:    info.Reference,
+		SizeGB: bytesToGiB(info.SizeBytes),
 	}
 	if hash := hashWithoutPrefix(info.Digest); hash != "" {
 		result.Hash = &hash

@@ -100,6 +100,14 @@ export class SandboxObservedStatus {
 	@Property({
 		type: 'datetime',
 		columnType: 'timestamptz(3)',
+		fieldName: 'workloadReadyAt',
+		nullable: true,
+	})
+	workloadReadyAt: Date | null;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
 		fieldName: 'observedAt',
 	})
 	observedAt: Date;

@@ -23,6 +23,7 @@ import {
 	SECONDS_PER_HOUR,
 } from '@snapflow/schemas/common/constants/time.constants';
 import { SUPPORT_HREF } from '#lib/config/support.ts';
+import { AttentionSeverity } from '#lib/features/home/lib/attention-item.ts';
 import { FundingDialog } from '#lib/routing/funding-dialog.ts';
 import {
 	DurationStyle,
@@ -67,7 +68,23 @@ export const BILLING_FIX_LABELS = {
 	[BillingFix.Support]: 'Contact support',
 } as const satisfies Record<BillingFix, string>;
 
-export const BILLING_BANNER_FIX_LABEL = 'Fix';
+export const BillingNoticeId = {
+	Frozen: 'billing-frozen',
+	ComputeStopped: 'billing-compute-stopped',
+	FundsExhausted: 'billing-funds-exhausted',
+	StartRunway: 'billing-start-runway',
+	StartsRestricted: 'billing-starts-restricted',
+	AutomaticPayments: 'billing-automatic-payments',
+	AutoTopUpFailing: 'billing-auto-top-up-failing',
+	AutoTopUpOff: 'billing-auto-top-up-off',
+	MonthlyBudget: 'billing-monthly-budget',
+	LowRunway: 'billing-low-runway',
+	SignerBudget: 'billing-signer-budget',
+	SignerExpiring: 'billing-signer-expiring',
+} as const;
+
+export type BillingNoticeId =
+	(typeof BillingNoticeId)[keyof typeof BillingNoticeId];
 
 const FIX_DIALOGS = {
 	[BillingFix.Funding]: FundingDialog.Deposit,
@@ -84,19 +101,39 @@ export function billingFixHref(fix: BillingFix): string {
 		: fundingDialogHref(FIX_DIALOGS[fix]);
 }
 
-const NoticeReach = { App: true, Billing: false } as const;
+type BillingNoticeSeverity = Exclude<
+	AttentionSeverity,
+	typeof AttentionSeverity.Setup
+>;
 
 function notice<const Tone extends 'info' | 'warning' | 'error'>(
+	id: BillingNoticeId,
 	tone: Tone,
+	severity: BillingNoticeSeverity,
 	title: string,
 	description: string,
-	fix: BillingFix,
-	appWide: boolean
+	fix: BillingFix
 ) {
-	return { tone, title, description, fix, appWide } as const;
+	return { id, tone, severity, title, description, fix } as const;
 }
 
 export type BillingNotice = ReturnType<typeof notice>;
+
+export function monthlySpendLimitLabel(
+	overview: BillingOverview | undefined
+): string | null {
+	const limit = overview?.month.limitMicroUsd;
+	if (!overview || limit === undefined) return null;
+	return `${formatUsd(overview.month.actualMicroUsd)} of the ${formatUsd(limit)} monthly limit spent`;
+}
+
+function withMonthlyLimit(
+	description: string,
+	overview: BillingOverview | undefined
+): string {
+	const limit = monthlySpendLimitLabel(overview);
+	return limit ? `${description} ${limit}.` : description;
+}
 
 export interface BillingAttentionSources {
 	overview: BillingOverview | undefined;
@@ -138,13 +175,14 @@ function frozenNotice(
 ): BillingNotice | null {
 	if (!account?.blockedAt) return null;
 	return notice(
+		BillingNoticeId.Frozen,
 		'error',
+		AttentionSeverity.Blocking,
 		account.blockedUntil
 			? `Funding wallet frozen until ${formatDate(account.blockedUntil)}`
 			: 'Funding wallet frozen',
 		'Deposits and new sandboxes are blocked. Held funds are never seized.',
-		BillingFix.Support,
-		NoticeReach.App
+		BillingFix.Support
 	);
 }
 
@@ -156,41 +194,48 @@ function outOfFundsNotice(
 	const { funding } = overview;
 	if (funding.computeStoppedAt) {
 		return notice(
+			BillingNoticeId.ComputeStopped,
 			'error',
+			AttentionSeverity.Blocking,
 			`Compute stopped on ${formatDateTime(funding.computeStoppedAt)}`,
 			funding.archivesDeleteAt
 				? `Sandboxes are archived and deleted on ${formatDate(funding.archivesDeleteAt)} unless you deposit.`
 				: 'Every sandbox was archived. Deposit to start them again.',
-			BillingFix.Funding,
-			NoticeReach.App
+			BillingFix.Funding
 		);
 	}
 	if (overview.admissionBlockers.includes('funding_exhausted')) {
 		return notice(
+			BillingNoticeId.FundsExhausted,
 			'error',
+			AttentionSeverity.Blocking,
 			'Funds are exhausted',
 			'Sandboxes are paused until you deposit more USDC.',
-			BillingFix.Funding,
-			NoticeReach.App
+			BillingFix.Funding
 		);
 	}
 	const runway = runwaySecondsOf(funding.runwaySeconds);
 	if (runway !== null && runway < START_RUNWAY_SECONDS) {
 		return notice(
+			BillingNoticeId.StartRunway,
 			'error',
+			AttentionSeverity.Action,
 			'Less than an hour of funds left',
 			refillAdvice(autoTopUp),
-			BillingFix.Funding,
-			NoticeReach.App
+			BillingFix.Funding
 		);
 	}
 	if (funding.state === 'restricted') {
 		return notice(
+			BillingNoticeId.StartsRestricted,
 			'error',
+			AttentionSeverity.Action,
 			'New sandbox starts are blocked',
-			'Funds or a spend limit ran out, or automatic payments are off.',
-			BillingFix.SpendLimits,
-			NoticeReach.App
+			withMonthlyLimit(
+				'Funds or a spend limit ran out, or automatic payments are off.',
+				overview
+			),
+			BillingFix.SpendLimits
 		);
 	}
 	return null;
@@ -303,11 +348,12 @@ function automaticPaymentsNotice(
 	if (!gap) return null;
 	const copy = PAYMENT_HOLD_COPY[gap.reason];
 	return notice(
+		BillingNoticeId.AutomaticPayments,
 		'error',
+		AttentionSeverity.Action,
 		copy.title,
 		automaticPaymentsDescription(gap),
-		copy.fix,
-		NoticeReach.App
+		copy.fix
 	);
 }
 
@@ -316,15 +362,16 @@ function autoTopUpNotice(
 ): BillingNotice | null {
 	if (autoTopUp?.status !== AutoTopUpStatus.Failing) return null;
 	return notice(
+		BillingNoticeId.AutoTopUpFailing,
 		'error',
+		AttentionSeverity.Action,
 		autoTopUp.lastFailedAt
 			? `Auto top-up failed on ${formatDateTime(autoTopUp.lastFailedAt)}`
 			: 'Auto top-up is failing',
 		autoTopUp.failure
 			? `${AUTO_TOP_UP_FAILURE_REASONS[autoTopUp.failure]} ${AUTO_TOP_UP_FAILURE_FIXES[autoTopUp.failure]}`
 			: "Check the funding wallet's USDC and allowance.",
-		BillingFix.AutoTopUp,
-		NoticeReach.Billing
+		BillingFix.AutoTopUp
 	);
 }
 
@@ -335,11 +382,12 @@ function newContractNotice(
 		return null;
 	}
 	return notice(
+		BillingNoticeId.AutoTopUpOff,
 		'warning',
+		AttentionSeverity.Action,
 		'Auto top-up is off on the new contract',
 		'Set it up again with your last terms from the funding wallet.',
-		BillingFix.AutoTopUpAgain,
-		NoticeReach.Billing
+		BillingFix.AutoTopUpAgain
 	);
 }
 
@@ -350,11 +398,15 @@ function budgetNotice(
 		return null;
 	}
 	return notice(
+		BillingNoticeId.MonthlyBudget,
 		'error',
+		AttentionSeverity.Action,
 		'Monthly spend limit reached',
-		'Raise it before starting new billable sandboxes.',
-		BillingFix.SpendLimits,
-		NoticeReach.Billing
+		withMonthlyLimit(
+			'Raise it before starting new billable sandboxes.',
+			overview
+		),
+		BillingFix.SpendLimits
 	);
 }
 
@@ -366,13 +418,14 @@ function lowRunwayNotice(
 	if (funding?.state !== 'warning') return null;
 	const runway = runwaySecondsOf(funding.runwaySeconds);
 	return notice(
+		BillingNoticeId.LowRunway,
 		'warning',
+		AttentionSeverity.Action,
 		runway === null
 			? 'Funds are running low'
 			: `About ${formatDuration(runway, DurationStyle.Long)} of funds left`,
 		refillAdvice(autoTopUp),
-		BillingFix.Funding,
-		NoticeReach.Billing
+		BillingFix.Funding
 	);
 }
 
@@ -385,26 +438,28 @@ function signerNotice(
 	}
 	if (signerBudgetLow(grant)) {
 		return notice(
+			BillingNoticeId.SignerBudget,
 			'warning',
+			AttentionSeverity.Action,
 			'The total spending limit is running out',
 			`${signerSpentLabel(grant)}. Raise it before automatic payments stop.`,
-			BillingFix.SignerLimit,
-			NoticeReach.Billing
+			BillingFix.SignerLimit
 		);
 	}
 	if (secondsUntilExpiry(delegation, grant) >= SIGNER_EXPIRY_WARNING_SECONDS) {
 		return null;
 	}
 	return notice(
+		BillingNoticeId.SignerExpiring,
 		'warning',
+		AttentionSeverity.Action,
 		`Automatic payments stop on ${formatDate(grant.expiresAt)}`,
 		'Turn them on again before then.',
-		BillingFix.Signer,
-		NoticeReach.Billing
+		BillingFix.Signer
 	);
 }
 
-function billingNotices({
+export function billingNotices({
 	overview,
 	delegation,
 	autoTopUp,
@@ -420,20 +475,4 @@ function billingNotices({
 		lowRunwayNotice(overview, autoTopUp),
 		signerNotice(delegation),
 	].filter((each) => each !== null);
-}
-
-export function billingOverviewNotice(
-	sources: BillingAttentionSources
-): BillingNotice | null {
-	return billingNotices(sources)[0] ?? null;
-}
-
-export function billingAttentionNotice(
-	sources: BillingAttentionSources
-): BillingNotice | null {
-	return (
-		billingNotices(sources).find(
-			(each) => each.appWide && each.tone === 'error'
-		) ?? null
-	);
 }

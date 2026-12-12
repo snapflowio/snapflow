@@ -37,6 +37,15 @@ function normalizeColor(value: string): string {
 	return `rgba(${r}, ${g}, ${b}, ${(a / COLOR_CHANNEL_MAX).toFixed(ALPHA_DECIMALS)})`;
 }
 
+const RGBA_PATTERN = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)$/;
+
+export function withAlpha(color: string, alpha: number): string {
+	const match = RGBA_PATTERN.exec(color);
+	if (!match) return color;
+	const [, r, g, b] = match;
+	return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(ALPHA_DECIMALS)})`;
+}
+
 export function readCssColor(container: HTMLElement, token: string): string {
 	const probe = document.createElement('span');
 	probe.style.cssText = PROBE_CSS;

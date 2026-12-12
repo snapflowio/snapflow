@@ -7,16 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { NoticeTone } from '#lib/components/ui/notice-tone.ts';
 
 export const PageBannerKind = {
 	Impersonation: 'impersonation',
 	Offline: 'offline',
-	BillingBlocked: 'billing-blocked',
-	PayoutsBlocked: 'payouts-blocked',
-	PayoutChangeUnapproved: 'payout-change-unapproved',
+	Attention: 'attention',
 } as const;
 
 export type PageBannerKind =
@@ -25,9 +22,7 @@ export type PageBannerKind =
 const PRIORITY: readonly PageBannerKind[] = [
 	PageBannerKind.Impersonation,
 	PageBannerKind.Offline,
-	PageBannerKind.BillingBlocked,
-	PageBannerKind.PayoutChangeUnapproved,
-	PageBannerKind.PayoutsBlocked,
+	PageBannerKind.Attention,
 ];
 
 export type PageBannerAction =
@@ -51,11 +46,12 @@ export interface PageBannerItem {
 	description?: string;
 	countdown?: PageBannerCountdown;
 	action?: PageBannerAction;
+	more?: number;
+	urgent?: boolean;
 }
 
 class PageBannerState {
 	readonly #items = new SvelteMap<PageBannerKind, PageBannerItem>();
-	#claims = $state(0);
 
 	readonly current: PageBannerItem | undefined = $derived(
 		PRIORITY.map((kind) => this.#items.get(kind)).find(
@@ -63,23 +59,19 @@ class PageBannerState {
 		)
 	);
 
-	readonly claimed = $derived(this.#claims > 0);
+	readonly moreCount: number = $derived(
+		this.current === undefined
+			? 0
+			: [...this.#items.values()].reduce(
+					(total, item) => total + 1 + (item.more ?? 0),
+					0
+				) - 1
+	);
 
 	show(item: PageBannerItem): () => void {
 		this.#items.set(item.kind, item);
 		return () => {
 			if (this.#items.get(item.kind) === item) this.#items.delete(item.kind);
-		};
-	}
-
-	claim(): () => void {
-		untrack(() => {
-			this.#claims += 1;
-		});
-		return () => {
-			untrack(() => {
-				this.#claims -= 1;
-			});
 		};
 	}
 }

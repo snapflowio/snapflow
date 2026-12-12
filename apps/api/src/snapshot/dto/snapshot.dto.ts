@@ -13,6 +13,7 @@ import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { GpuType, gpuTypeSchema } from '../../machine/enums/gpu-type.enum';
+import { SNAPSHOT_ENTRYPOINT_DESCRIPTION } from '../constants/snapshot.constants';
 import type { Snapshot } from '../entities/snapshot.entity';
 import { snapshotStateSchema } from '../enums/snapshot-state.enum';
 import {
@@ -31,7 +32,10 @@ export const snapshotSchema = contract(
 		imageName: z.string().optional(),
 		state: snapshotStateSchema,
 		size: z.number().nullable(),
-		entrypoint: z.array(z.string()).nullable(),
+		entrypoint: z
+			.array(z.string())
+			.nullable()
+			.meta({ description: SNAPSHOT_ENTRYPOINT_DESCRIPTION }),
 		cpu: z.int(),
 		gpu: z.int(),
 		gpuType: gpuTypeSchema.optional().meta({

@@ -9,7 +9,9 @@ package sandboxruntime
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"time"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
@@ -30,7 +32,8 @@ type MaterializeRequest struct {
 }
 
 type StartResult struct {
-	DaemonVersion string
+	DaemonVersion  string
+	WorkloadExited bool
 }
 
 func (runtime *Runtime) Materialize(ctx context.Context, request MaterializeRequest) (StartResult, error) {
@@ -41,11 +44,7 @@ func (runtime *Runtime) Materialize(ctx context.Context, request MaterializeRequ
 }
 
 func (runtime *Runtime) create(ctx context.Context, request MaterializeRequest) (StartResult, error) {
-	entrypoint, err := runtime.workloadEntrypoint(ctx, request.Spec)
-	if err != nil {
-		return StartResult{}, err
-	}
-	createRequest, err := toMicroVMCreateRequest(request, entrypoint)
+	createRequest, err := toMicroVMCreateRequest(request)
 	if err != nil {
 		return StartResult{}, err
 	}
@@ -60,21 +59,7 @@ func (runtime *Runtime) create(ctx context.Context, request MaterializeRequest) 
 	if !request.Start {
 		return StartResult{}, nil
 	}
-	return runtime.readyResult(ctx, instanceID)
-}
-
-func (runtime *Runtime) workloadEntrypoint(ctx context.Context, spec *apiclient.SandboxSpec) ([]string, error) {
-	if spec.Image == nil {
-		return nil, nil
-	}
-	if len(spec.Image.Entrypoint) > 0 {
-		return spec.Image.Entrypoint, nil
-	}
-	info, err := runtime.engine.Images().Get(ctx, spec.Image.Ref)
-	if err != nil {
-		return nil, fmt.Errorf("read the entrypoint of image %s: %w", spec.Image.Ref, err)
-	}
-	return info.Entrypoint, nil
+	return runtime.Ready(ctx, instanceID)
 }
 
 func (runtime *Runtime) fork(
@@ -101,7 +86,7 @@ func (runtime *Runtime) fork(
 	if !request.Start {
 		return StartResult{}, nil
 	}
-	return runtime.readyResult(ctx, instanceID)
+	return runtime.Ready(ctx, instanceID)
 }
 
 func (runtime *Runtime) Adopt(ctx context.Context, assignment Assignment) error {
@@ -119,7 +104,7 @@ func (runtime *Runtime) Start(
 	}); err != nil {
 		return StartResult{}, err
 	}
-	return runtime.readyResult(ctx, assignment.SandboxID)
+	return runtime.Ready(ctx, assignment.SandboxID)
 }
 
 func (runtime *Runtime) Resume(ctx context.Context, assignment Assignment) (StartResult, error) {
@@ -129,12 +114,22 @@ func (runtime *Runtime) Resume(ctx context.Context, assignment Assignment) (Star
 	if err := runtime.engine.Instances().Resume(ctx, assignment.SandboxID); err != nil {
 		return StartResult{}, err
 	}
-	return runtime.readyResult(ctx, assignment.SandboxID)
+	return runtime.Ready(ctx, assignment.SandboxID)
 }
 
-func (runtime *Runtime) Stop(ctx context.Context, assignment Assignment, force bool) error {
+type StopRequest struct {
+	Force       bool
+	GracePeriod *time.Duration
+}
+
+func ForcedStop() StopRequest {
+	return StopRequest{Force: true}
+}
+
+func (runtime *Runtime) Stop(ctx context.Context, assignment Assignment, request StopRequest) error {
 	return runtime.engine.Instances().Stop(ctx, assignment.SandboxID, microvm.StopRequest{
-		Force:                force,
+		Force:                request.Force,
+		GracePeriod:          request.GracePeriod,
 		AssignmentGeneration: int(assignment.Generation),
 	})
 }
@@ -182,12 +177,20 @@ func (runtime *Runtime) UpdateNetwork(
 	return runtime.engine.Instances().UpdateNetwork(ctx, assignment.SandboxID, toMicroVMNetworkSettings(*policy))
 }
 
-func (runtime *Runtime) DaemonVersion(ctx context.Context, id string) (string, error) {
+func (runtime *Runtime) Ready(ctx context.Context, id string) (StartResult, error) {
 	version, err := runtime.toolboxVersion(ctx, id)
-	if err != nil {
-		return "", fmt.Errorf("verify toolbox readiness for sandbox %s: %w", id, err)
+	if err == nil {
+		return StartResult{DaemonVersion: version}, nil
 	}
-	return version, nil
+	readinessErr := fmt.Errorf("verify toolbox readiness for sandbox %s: %w", id, err)
+	termination, exitErr := runtime.engine.Instances().WorkloadExit(ctx, id)
+	if exitErr != nil {
+		return StartResult{}, errors.Join(readinessErr, fmt.Errorf("inspect the workload exit of sandbox %s: %w", id, exitErr))
+	}
+	if termination == nil {
+		return StartResult{}, readinessErr
+	}
+	return StartResult{WorkloadExited: true}, nil
 }
 
 func (runtime *Runtime) Destroy(ctx context.Context, id string) error {
@@ -196,12 +199,4 @@ func (runtime *Runtime) Destroy(ctx context.Context, id string) error {
 
 func (runtime *Runtime) MarkReleasing(id string) func() {
 	return runtime.engine.Instances().MarkReleasing(id)
-}
-
-func (runtime *Runtime) readyResult(ctx context.Context, id string) (StartResult, error) {
-	version, err := runtime.DaemonVersion(ctx, id)
-	if err != nil {
-		return StartResult{}, err
-	}
-	return StartResult{DaemonVersion: version}, nil
 }

@@ -15,8 +15,10 @@
 package guestconfig
 
 import (
+	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/snapflowio/microvm-go/guest"
 )
@@ -59,27 +61,29 @@ type PlatformBundle struct {
 }
 
 type Boot struct {
-	OSUser           string            `json:"osUser"`
-	Entrypoint       []string          `json:"entrypoint,omitempty"`
-	Cmd              []string          `json:"cmd,omitempty"`
-	Workdir          string            `json:"workdir"`
-	Env              map[string]string `json:"env,omitempty"`
-	InitMode         string            `json:"initMode"`
-	Hostname         string            `json:"hostname"`
-	MachineID        string            `json:"machineId"`
-	NetworkMode      NetworkMode       `json:"networkMode,omitempty"`
-	GuestIP          string            `json:"guestIp,omitempty"`
-	GuestCIDR        int               `json:"guestCidr,omitempty"`
-	GuestGW          string            `json:"guestGateway,omitempty"`
-	GuestDNS         string            `json:"guestDns,omitempty"`
-	Hosts            []HostsEntry      `json:"hosts,omitempty"`
-	GuestInit        Config            `json:"guestInit"`
-	RequireCgroups   bool              `json:"requireCgroups,omitempty"`
-	RequireSecretEnv bool              `json:"requireSecretEnv,omitempty"`
-	DeferredWorkload bool              `json:"deferredWorkload,omitempty"`
-	VolumeMounts     []VolumeMount     `json:"volumeMounts,omitempty"`
-	PlatformBundles  []PlatformBundle  `json:"platformBundles,omitempty"`
-	InjectedFilePath string            `json:"injectedFilePath,omitempty"`
+	OSUser           string              `json:"osUser"`
+	Entrypoint       []string            `json:"entrypoint,omitempty"`
+	Cmd              []string            `json:"cmd,omitempty"`
+	Workdir          string              `json:"workdir"`
+	Env              map[string]string   `json:"env,omitempty"`
+	InitMode         string              `json:"initMode"`
+	Hostname         string              `json:"hostname"`
+	MachineID        string              `json:"machineId"`
+	NetworkMode      NetworkMode         `json:"networkMode,omitempty"`
+	GuestIP          string              `json:"guestIp,omitempty"`
+	GuestCIDR        int                 `json:"guestCidr,omitempty"`
+	GuestGW          string              `json:"guestGateway,omitempty"`
+	GuestDNS         string              `json:"guestDns,omitempty"`
+	Hosts            []HostsEntry        `json:"hosts,omitempty"`
+	GuestInit        Config              `json:"guestInit"`
+	RequireCgroups   bool                `json:"requireCgroups,omitempty"`
+	RequireSecretEnv bool                `json:"requireSecretEnv,omitempty"`
+	DeferredWorkload bool                `json:"deferredWorkload,omitempty"`
+	VolumeMounts     []VolumeMount       `json:"volumeMounts,omitempty"`
+	PlatformBundles  []PlatformBundle    `json:"platformBundles,omitempty"`
+	InjectedFilePath string              `json:"injectedFilePath,omitempty"`
+	Workload         *guest.WorkloadSpec `json:"workload,omitempty"`
+	StopSignal       string              `json:"stopSignal,omitempty"`
 
 	InjectedFile []byte `json:"-"`
 }
@@ -100,6 +104,7 @@ type Network struct {
 type Image struct {
 	Entrypoint []string
 	Cmd        []string
+	User       string
 	WorkingDir string
 	Env        map[string]string
 }
@@ -109,7 +114,6 @@ type BootRequest struct {
 	Image              Image
 	RuntimeEnv         map[string]string
 	Entrypoint         []string
-	ManagedWorkload    bool
 	Network            *Network
 	Hosts              []HostsEntry
 	InstanceID         string
@@ -125,21 +129,15 @@ type BootRequest struct {
 }
 
 func NewBoot(req BootRequest) Boot {
-	entrypoint := append([]string(nil), req.Image.Entrypoint...)
-	command := append([]string(nil), req.Image.Cmd...)
-	if req.ManagedWorkload {
-		entrypoint = append([]string(nil), req.Entrypoint...)
-		command = nil
-	} else if len(req.Entrypoint) > 0 {
-		entrypoint = append([]string(nil), req.Entrypoint...)
-	}
+	entrypoint, command := req.Image.ResolveCommand(req.Entrypoint)
+	osUser := req.Image.ResolveUser(req.OSUser)
 	workdir := req.Image.WorkingDir
 	if workdir == "" {
 		workdir = "/"
 	}
 	guestConfig := Defaults()
 	guestConfig.ProjectDir = workdir
-	guestConfig.OSUser = req.OSUser
+	guestConfig.OSUser = osUser
 	guestConfig.InstanceID = req.InstanceID
 	guestConfig.GenerationID = req.GenerationID
 	guestConfig.GuestServiceTokens = maps.Clone(req.GuestServiceTokens)
@@ -153,7 +151,7 @@ func NewBoot(req BootRequest) Boot {
 	}
 
 	cfg := Boot{
-		OSUser:           req.OSUser,
+		OSUser:           osUser,
 		Entrypoint:       entrypoint,
 		Cmd:              command,
 		Workdir:          workdir,
@@ -179,6 +177,16 @@ func NewBoot(req BootRequest) Boot {
 		cfg.GuestDNS = req.Network.DNS
 	}
 	return cfg
+}
+
+func (cfg Boot) ValidateWorkload() error {
+	if err := cfg.Workload.Validate(); err != nil {
+		return fmt.Errorf("validate workload lifecycle: %w", err)
+	}
+	if err := guest.ValidateWorkloadStopSignal(cfg.StopSignal); err != nil {
+		return fmt.Errorf("validate workload stop signal: %w", err)
+	}
+	return nil
 }
 
 func cloneHostsEntries(source []HostsEntry) []HostsEntry {
@@ -222,4 +230,26 @@ func mergeEnv(base, overrides map[string]string) map[string]string {
 		out[key] = value
 	}
 	return out
+}
+
+func (image Image) ResolveCommand(entrypoint []string) ([]string, []string) {
+	if len(entrypoint) > 0 {
+		return slices.Clone(entrypoint), nil
+	}
+	return slices.Clone(image.Entrypoint), slices.Clone(image.Cmd)
+}
+
+func (image Image) ResolveArgs(entrypoint []string) []string {
+	resolvedEntrypoint, command := image.ResolveCommand(entrypoint)
+	return slices.Concat(resolvedEntrypoint, command)
+}
+
+func (image Image) ResolveUser(osUser string) string {
+	if user := strings.TrimSpace(osUser); user != "" {
+		return user
+	}
+	if user := strings.TrimSpace(image.User); user != "" {
+		return user
+	}
+	return DefaultOSUser
 }

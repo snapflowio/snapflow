@@ -3465,6 +3465,50 @@
         ]
       }
     },
+    "/billing/spend/monthly": {
+      "get": {
+        "operationId": "getBillingMonthlySpend",
+        "parameters": [
+          {
+            "name": "months",
+            "required": false,
+            "in": "query",
+            "description": "UTC calendar months to return, ending with the current one",
+            "schema": {
+              "default": 6,
+              "description": "UTC calendar months to return, ending with the current one",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingMonthlySpend"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the effective usage of the active organization per UTC calendar month",
+        "tags": [
+          "Billing"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/billing/statements": {
       "get": {
         "operationId": "listBillingStatements",
@@ -9620,7 +9664,7 @@
     },
     "/sandbox/{sandboxIdOrName}/stop": {
       "post": {
-        "description": "Accepts a stop and returns the sandbox immediately. Call awaitSandboxStateChange until its state is stopped. A stopped sandbox keeps its disk and can be started again.",
+        "description": "Accepts a stop and returns the sandbox immediately. The workload receives its stop signal and has its grace period to exit before it is killed. Call awaitSandboxStateChange until its state is stopped. A stopped sandbox keeps its disk and can be started again.",
         "operationId": "stopSandbox",
         "parameters": [
           {
@@ -9636,9 +9680,22 @@
             "name": "force",
             "required": false,
             "in": "query",
-            "description": "Force stop the sandbox using SIGKILL instead of SIGTERM",
+            "description": "Skip the workload stop hooks and grace period: kill the workload and stop the sandbox at once",
             "schema": {
-              "type": "boolean"
+              "description": "Skip the workload stop hooks and grace period: kill the workload and stop the sandbox at once",
+              "type": "string"
+            }
+          },
+          {
+            "name": "gracePeriodSeconds",
+            "required": false,
+            "in": "query",
+            "description": "Seconds the workload gets to exit after its stop signal before it is killed, for this stop only; defaults to the workload stop grace of the sandbox",
+            "schema": {
+              "description": "Seconds the workload gets to exit after its stop signal before it is killed, for this stop only; defaults to the workload stop grace of the sandbox",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300
             }
           }
         ],
@@ -11302,6 +11359,50 @@
         ]
       }
     },
+    "/settlement/host/earnings/daily": {
+      "get": {
+        "operationId": "getHostDailyEarnings",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "description": "UTC days to return, ending with today",
+            "schema": {
+              "default": 30,
+              "description": "UTC days to return, ending with today",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostDailyEarnings"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the host share of usage on the active organization's machines per UTC day",
+        "tags": [
+          "Settlement"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/settlement/host/payouts": {
       "get": {
         "operationId": "listHostPayouts",
@@ -11877,6 +11978,742 @@
         "summary": "Deactivate a snapshot",
         "tags": [
           "Snapshots"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/template-deployments": {
+      "get": {
+        "operationId": "listTemplateDeployments",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned by the previous page",
+            "schema": {
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of results per page",
+            "schema": {
+              "default": 100,
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateDeploymentPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the template deployments of the organization",
+        "tags": [
+          "Templates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/template-deployments/{deploymentId}": {
+      "get": {
+        "operationId": "getTemplateDeployment",
+        "parameters": [
+          {
+            "name": "deploymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "Template deployment ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateDeployment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a template deployment with its phase and connection details",
+        "tags": [
+          "Templates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "description": "Changing inputs, environment variables or public ports re-specifies the sandbox in place: it stops gracefully, keeps its volumes and address, and starts again. Errors carry a stable code: template_inputs_invalid, template_env_invalid, template_public_ports_invalid or template_public_port_unavailable.",
+        "operationId": "updateTemplateDeployment",
+        "parameters": [
+          {
+            "name": "deploymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "Template deployment ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTemplateDeployment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateDeployment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Rename a template deployment or change its inputs, environment variables or public ports",
+        "tags": [
+          "Templates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      },
+      "delete": {
+        "description": "Stops the app gracefully and deletes its sandbox, exposures, ports and address. Volumes and generated secrets are kept unless deleteData is true. Secrets you entered and licence acceptances are always kept.",
+        "operationId": "deleteTemplateDeployment",
+        "parameters": [
+          {
+            "name": "deploymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "Template deployment ID"
+          },
+          {
+            "name": "deleteData",
+            "required": false,
+            "in": "query",
+            "description": "Also delete the volumes and generated secrets; user secrets and licence acceptances are always kept",
+            "schema": {
+              "description": "Also delete the volumes and generated secrets; user secrets and licence acceptances are always kept",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateDeployment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete a template deployment",
+        "tags": [
+          "Templates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/template-deployments/{deploymentId}/credentials": {
+      "get": {
+        "description": "Returns the passwords and tokens the template shows to its owner, such as a generated admin password. Every call is audited.",
+        "operationId": "getTemplateDeploymentCredentials",
+        "parameters": [
+          {
+            "name": "deploymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "Template deployment ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateDeploymentCredentials"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reveal the credentials of a template deployment",
+        "tags": [
+          "Templates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/template-deployments/{deploymentId}/retry": {
+      "post": {
+        "description": "Starts the sandbox of a failed deployment again, or repeats the re-specification of a deployment whose upgrade or reconfiguration failed.",
+        "operationId": "retryTemplateDeployment",
+        "parameters": [
+          {
+            "name": "deploymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "Template deployment ID"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateDeployment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Retry a failed template deployment",
+        "tags": [
+          "Templates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/template-deployments/{deploymentId}/rollback": {
+      "post": {
+        "description": "Re-specifies the sandbox with the version it ran before the last upgrade. Volume data is not restored; restore a volume backup with restoreVolume if the new version changed the data.",
+        "operationId": "rollbackTemplateDeployment",
+        "parameters": [
+          {
+            "name": "deploymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "Template deployment ID"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateDeployment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Roll a template deployment back to its previous version",
+        "tags": [
+          "Templates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/template-deployments/{deploymentId}/upgrade": {
+      "post": {
+        "description": "Backs up the volumes that are backed up, stops the app gracefully, re-specifies the sandbox with the new version and starts it again. The address, ports and data are kept. On failure the phase is respec-failed and the deployment can be rolled back.",
+        "operationId": "upgradeTemplateDeployment",
+        "parameters": [
+          {
+            "name": "deploymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "Template deployment ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpgradeTemplateDeployment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateDeployment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upgrade a template deployment to the newest version",
+        "tags": [
+          "Templates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/templates": {
+      "get": {
+        "description": "Every template of the catalog with its inputs, resources, licences and whether it can be deployed now.",
+        "operationId": "listTemplates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Template"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "summary": "",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/templates/{templateId}": {
+      "get": {
+        "operationId": "getTemplate",
+        "parameters": [
+          {
+            "name": "templateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,46}[a-z0-9]$"
+            },
+            "description": "Template ID, such as minecraft-java"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Template"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "summary": "",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/templates/{templateId}/deployments": {
+      "post": {
+        "description": "Creates the secrets, volumes, sandbox, exposures and address of the template in one step and returns the deployment before it has started. Poll getTemplateDeployment until its phase is ready. Errors carry a stable code: template_unavailable, template_licence_not_accepted, template_inputs_invalid, template_resources_invalid, template_volumes_invalid, template_env_invalid, template_public_ports_invalid or template_public_port_unavailable, plus the sandbox creation codes.",
+        "operationId": "deployTemplate",
+        "parameters": [
+          {
+            "name": "templateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,46}[a-z0-9]$"
+            },
+            "description": "Template ID, such as minecraft-java"
+          },
+          {
+            "name": "Idempotency-Key",
+            "required": true,
+            "in": "header",
+            "description": "Uniquely identifies one logical non-idempotent mutation and is preserved across retries",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeployTemplate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The deployment was durably accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateDeployment"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BillingRestrictedError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AutomaticPaymentsRequiredError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Deploy a one-click template",
+        "tags": [
+          "Templates"
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/templates/{templateId}/icon.svg": {
+      "get": {
+        "operationId": "getTemplateIcon",
+        "parameters": [
+          {
+            "name": "templateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,46}[a-z0-9]$"
+            },
+            "description": "Template ID, such as minecraft-java"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "summary": "",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/templates/{templateId}/quote": {
+      "post": {
+        "description": "Works out the resources the template needs for the given inputs and overrides, and quotes them like a sandbox. The quote is an expiring estimate and does not reserve a machine.",
+        "operationId": "quoteTemplate",
+        "parameters": [
+          {
+            "name": "templateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,46}[a-z0-9]$"
+            },
+            "description": "Template ID, such as minecraft-java"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateQuote"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with a stable code and a message that says what to do next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Quote a one-click template against current machine offers",
+        "tags": [
+          "Templates"
         ],
         "security": [
           {
@@ -12561,8 +13398,8 @@
         ]
       },
       "patch": {
-        "description": "Grows a persistent volume that no sandbox has mounted. Volumes can only grow.",
-        "operationId": "resizeVolume",
+        "description": "Grows a persistent volume that no sandbox has mounted, or turns its scheduled backups on or off. Volumes can only grow.",
+        "operationId": "updateVolume",
         "parameters": [
           {
             "name": "volumeId",
@@ -12578,7 +13415,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResizeVolume"
+                "$ref": "#/components/schemas/UpdateVolume"
               }
             }
           }
@@ -12605,7 +13442,7 @@
             }
           }
         },
-        "summary": "Grow a detached persistent volume",
+        "summary": "Update a persistent volume",
         "tags": [
           "Volumes"
         ],
@@ -13411,6 +14248,10 @@
     {
       "name": "Volumes",
       "description": "Persistent volumes that outlive the sandboxes mounting them."
+    },
+    {
+      "name": "Templates",
+      "description": "One-click templates: the catalog, its availability and price quotes for deploying a template."
     },
     {
       "name": "Exposures",
@@ -15345,6 +16186,7 @@
           "edge_session_invalid",
           "edge_session_fenced",
           "edge_port_range_invalid",
+          "edge_port_inventory_incomplete",
           "edge_capacity_exhausted",
           "edge_report_invalid",
           "edge_usage_epoch_closed",
@@ -15352,6 +16194,11 @@
           "machine_tunnel_fenced",
           "machine_tunnel_plan_invalid",
           "tunnel_certificate_unavailable",
+          "public_port_quota_exceeded",
+          "public_port_unavailable",
+          "public_port_block_invalid",
+          "deployment_address_invalid",
+          "deployment_address_taken",
           "abuse_case_not_found",
           "abuse_case_resolved",
           "abuse_report_not_found",
@@ -15365,7 +16212,25 @@
           "connection_report_window_invalid",
           "abuse_report_court_action_invalid",
           "abuse_report_counter_notice_forward_invalid",
-          "sanctioned_region"
+          "sanctioned_region",
+          "template_not_found",
+          "template_version_not_found",
+          "template_unavailable",
+          "template_inputs_invalid",
+          "template_resources_invalid",
+          "template_value_unresolved",
+          "template_licence_not_accepted",
+          "template_volumes_invalid",
+          "template_upgrade_incompatible",
+          "template_deployment_not_found",
+          "template_deployment_state_invalid",
+          "template_deployment_up_to_date",
+          "template_deployment_version_changed",
+          "template_deployment_no_previous_version",
+          "template_deployment_slug_unavailable",
+          "template_env_invalid",
+          "template_public_ports_invalid",
+          "template_public_port_unavailable"
         ]
       },
       "ApiKeyBudget": {
@@ -16619,6 +17484,46 @@
           "forecastMicroUsd",
           "forecastConfidence",
           "forecastObservationDays"
+        ],
+        "additionalProperties": false
+      },
+      "BillingMonthlyCost": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-09"
+          },
+          "totalMicroUsd": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "month",
+          "totalMicroUsd"
+        ],
+        "additionalProperties": false
+      },
+      "BillingMonthlySpend": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingMonthlyCost"
+            },
+            "description": "Effective usage per UTC calendar month, oldest first, ending with the current month; months without usage are zero"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "months",
+          "observedAt"
         ],
         "additionalProperties": false
       },
@@ -18470,6 +19375,14 @@
               "maxLength": 32768
             }
           },
+          "workload": {
+            "description": "How the sandbox stops, restarts, saves and checks the readiness of its workload: stop signal and grace, restart policy, lifecycle hooks and readiness probe",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxWorkload"
+              }
+            ]
+          },
           "secretEnv": {
             "description": "Platform-managed secret bindings exposed as environment variables to every sandbox process. Values are resolved only for transient machine delivery.",
             "type": "array",
@@ -18722,8 +19635,11 @@
             "type": "string"
           },
           "entrypoint": {
-            "description": "The entrypoint command for the snapshot",
-            "example": "sleep infinity",
+            "description": "Command that replaces the image ENTRYPOINT and CMD. When unset, sandboxes run the image ENTRYPOINT followed by its CMD.",
+            "example": [
+              "sleep",
+              "infinity"
+            ],
             "type": "array",
             "items": {
               "type": "string"
@@ -18807,6 +19723,11 @@
             "maximum": 2048,
             "description": "Persistent block volume size in GiB",
             "example": 10
+          },
+          "backupEnabled": {
+            "default": true,
+            "type": "boolean",
+            "description": "Whether scheduled portable backups run for the volume; a volume is still backed up before its machine retires"
           }
         },
         "required": [
@@ -19207,6 +20128,75 @@
         },
         "required": [
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "DeployTemplate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "versionKey": {
+            "description": "The version the caller reviewed; the deploy fails when the deployable version differs",
+            "type": "string",
+            "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}-[0-9a-f]{12}$"
+          },
+          "inputs": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateInputValues"
+              }
+            ]
+          },
+          "acceptLicences": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateLicenceAcceptanceRequest"
+            }
+          },
+          "resources": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateResourceOverrides"
+              }
+            ]
+          },
+          "volumes": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateVolumeOverrides"
+              }
+            ]
+          },
+          "env": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateEnvVariableRequest"
+            },
+            "description": "Extra environment variables of the app; names the template sets cannot be overridden"
+          },
+          "publicPorts": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplatePublicPorts"
+              }
+            ]
+          },
+          "placement": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxPlacementRequest"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
         ],
         "additionalProperties": false
       },
@@ -20668,12 +21658,18 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991
+          },
+          "connectionsPerSource": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "proxyProtocol",
           "idleTimeoutSeconds",
-          "connectionLimit"
+          "connectionLimit",
+          "connectionsPerSource"
         ],
         "additionalProperties": false
       },
@@ -20855,13 +21851,25 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991
+          },
+          "flowsPerSource": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "packetsPerSecondPerSource": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "idleTimeoutSeconds",
           "flowLimit",
           "packetsPerSecond",
-          "maximumDatagramPayloadBytes"
+          "maximumDatagramPayloadBytes",
+          "flowsPerSource",
+          "packetsPerSecondPerSource"
         ],
         "additionalProperties": false
       },
@@ -21995,6 +23003,58 @@
           "ledger_credit",
           "wallet_usdc"
         ]
+      },
+      "HostDailyEarning": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-09-04"
+          },
+          "earnedMicroUsd": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "date",
+          "earnedMicroUsd"
+        ],
+        "additionalProperties": false
+      },
+      "HostDailyEarnings": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostDailyEarning"
+            },
+            "description": "The host's share of usage on the organization's machines per UTC day, oldest first, ending with today; days without usage are zero"
+          },
+          "totalMicroUsd": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "description": "Earned over the returned days, in micro-USD"
+          },
+          "previousTotalMicroUsd": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "description": "Earned over the same number of days right before them, in micro-USD"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "days",
+          "totalMicroUsd",
+          "previousTotalMicroUsd",
+          "observedAt"
+        ],
+        "additionalProperties": false
       },
       "HostEscrowBalance": {
         "type": "object",
@@ -23321,7 +24381,8 @@
           "unknown",
           "machine_busy",
           "snapshot_incompatible",
-          "restore_failed"
+          "restore_failed",
+          "workload_save_failed"
         ]
       },
       "JobExecutionResult": {
@@ -27222,6 +28283,16 @@
               "$ref": "#/components/schemas/MachineRuntimeFeature"
             }
           },
+          "workloadFeatures": {
+            "description": "Workload lifecycle features the machine supports, such as lifecycle-v1",
+            "maxItems": 32,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
           "builderImage": {
             "type": "string",
             "minLength": 1,
@@ -27978,6 +29049,12 @@
             "maximum": 9007199254740991,
             "description": "Window events the platform observed itself rather than the machine reported"
           },
+          "platformCausedEventCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Window events caused by a platform interruption, such as a lease that expired while the control plane was unavailable; they never count against the machine"
+          },
           "successfulSamples": {
             "type": "integer",
             "minimum": 0,
@@ -28094,6 +29171,7 @@
           "attestationBasisPoints",
           "uptimeBasisPoints",
           "platformObservedEventCount",
+          "platformCausedEventCount",
           "successfulSamples",
           "machineAttributableFailures",
           "unattributedFailureCount",
@@ -31460,21 +32538,6 @@
         },
         "additionalProperties": false
       },
-      "ResizeVolume": {
-        "type": "object",
-        "properties": {
-          "targetSizeGiB": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 16384,
-            "description": "New volume size in GiB. Persistent volumes cannot shrink."
-          }
-        },
-        "required": [
-          "targetSizeGiB"
-        ],
-        "additionalProperties": false
-      },
       "ResizeVolumePayload": {
         "type": "object",
         "properties": {
@@ -31663,9 +32726,9 @@
             "type": "string"
           },
           "user": {
-            "type": "string",
-            "description": "OS user that runs the entrypoint, toolbox commands, sessions, terminals, SSH, the desktop and files created through the toolbox",
-            "example": "root"
+            "description": "OS user that runs the entrypoint, toolbox commands, sessions, terminals, SSH, the desktop and files created through the toolbox. Unset when the sandbox runs as the image USER, or root when the image sets none",
+            "example": "root",
+            "type": "string"
           },
           "env": {
             "type": "object",
@@ -31810,10 +32873,25 @@
             "example": "The sandbox is not running",
             "type": "string"
           },
-          "stopReason": {
-            "description": "Why the sandbox stopped when the machine stopped it without a request, for example after a crash. Cleared when the sandbox starts again.",
-            "example": "the sandbox VM exited unexpectedly",
-            "type": "string"
+          "termination": {
+            "description": "How the workload of the sandbox last ended: the reason, exit code, signal, restarts and whether it hit the restart limit. Cleared when the sandbox starts again.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxTermination"
+              }
+            ]
+          },
+          "workload": {
+            "description": "How the sandbox stops, restarts, saves and checks the readiness of its workload",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxWorkload"
+              }
+            ]
+          },
+          "workloadReady": {
+            "type": "boolean",
+            "description": "Whether the started sandbox reports its workload ready; false while it is not started or its readiness check has not passed"
           },
           "preemptedAt": {
             "description": "When an on-demand sandbox took the capacity of this interruptible sandbox; it is stopped and archived, and cleared when the sandbox starts again",
@@ -31933,7 +33011,6 @@
           "name",
           "mode",
           "capabilities",
-          "user",
           "env",
           "labels",
           "networkBlockAll",
@@ -31944,7 +33021,8 @@
           "memory",
           "disk",
           "pausedForPayment",
-          "pauseReason"
+          "pauseReason",
+          "workloadReady"
         ],
         "additionalProperties": false
       },
@@ -32015,6 +33093,12 @@
         "properties": {
           "forceStop": {
             "type": "boolean"
+          },
+          "stopGracePeriodSeconds": {
+            "description": "Workload stop grace for this stop; overrides the spec workload grace",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 300
           },
           "recovery": {
             "allOf": [
@@ -32177,19 +33261,26 @@
             "type": "string"
           },
           "user": {
-            "type": "string",
-            "description": "OS user that runs the entrypoint, toolbox commands, sessions, terminals, SSH, the desktop and files created through the toolbox",
-            "example": "root"
+            "description": "OS user that runs the entrypoint, toolbox commands, sessions, terminals, SSH, the desktop and files created through the toolbox. Unset when the sandbox runs as the image USER, or root when the image sets none",
+            "example": "root",
+            "type": "string"
           },
           "errorReason": {
             "description": "The error reason of the sandbox",
             "example": "The sandbox is not running",
             "type": "string"
           },
-          "stopReason": {
-            "description": "Why the sandbox stopped when the machine stopped it without a request, for example after a crash. Cleared when the sandbox starts again.",
-            "example": "the sandbox VM exited unexpectedly",
-            "type": "string"
+          "termination": {
+            "description": "How the workload of the sandbox last ended: the reason, exit code, signal, restarts and whether it hit the restart limit. Cleared when the sandbox starts again.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxTermination"
+              }
+            ]
+          },
+          "workloadReady": {
+            "type": "boolean",
+            "description": "Whether the started sandbox reports its workload ready; false while it is not started or its readiness check has not passed"
           },
           "recoverable": {
             "description": "Whether the sandbox error is recoverable.",
@@ -32309,7 +33400,7 @@
           "location",
           "pausedForPayment",
           "pauseReason",
-          "user",
+          "workloadReady",
           "cpu",
           "gpu",
           "memory",
@@ -32383,8 +33474,18 @@
           "paymentHeld": {
             "type": "boolean"
           },
-          "stopReason": {
-            "type": "string"
+          "termination": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxTermination"
+              }
+            ]
+          },
+          "workloadReadyAt": {
+            "description": "When the workload last passed its readiness check; absent while it is not ready",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "restarting": {
             "type": "boolean"
@@ -32536,6 +33637,11 @@
               }
             ]
           },
+          "minimumGpuMemoryGiB": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "maxHourlyPriceMicroUsd": {
             "type": "string"
           },
@@ -32646,6 +33752,12 @@
                 "$ref": "#/components/schemas/MachineTier"
               }
             ]
+          },
+          "minimumGpuMemoryGiB": {
+            "description": "Least memory of each GPU on the machine, in GiB; the sandbox is placed only on machines whose GPUs have at least this much",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024
           },
           "interruptible": {
             "default": false,
@@ -33120,6 +34232,13 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "workload": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxWorkload"
+              }
+            ]
+          },
           "image": {
             "allOf": [
               {
@@ -33146,7 +34265,6 @@
           "mode",
           "capabilities",
           "userId",
-          "osUser",
           "resources",
           "env",
           "volumes",
@@ -33184,6 +34302,60 @@
           "machine_unavailable"
         ]
       },
+      "SandboxTermination": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/SandboxTerminationReason"
+          },
+          "exitCode": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "signal": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "restarts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "restartLimitReached": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reason",
+          "message",
+          "at",
+          "restarts",
+          "restartLimitReached"
+        ],
+        "additionalProperties": false
+      },
+      "SandboxTerminationReason": {
+        "type": "string",
+        "enum": [
+          "completed",
+          "failed",
+          "graceful-stopped",
+          "killed-after-grace",
+          "oom-killed",
+          "force-stopped",
+          "crashed"
+        ]
+      },
       "SandboxVolume": {
         "type": "object",
         "properties": {
@@ -33208,6 +34380,59 @@
           "volumeId",
           "mountPath"
         ],
+        "additionalProperties": false
+      },
+      "SandboxWorkload": {
+        "type": "object",
+        "properties": {
+          "stopSignal": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadStopSignal"
+              }
+            ]
+          },
+          "stopGracePeriodSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 300
+          },
+          "restartPolicy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadRestartPolicy"
+              }
+            ]
+          },
+          "postStart": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadHook"
+              }
+            ]
+          },
+          "preStop": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadHook"
+              }
+            ]
+          },
+          "save": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadSave"
+              }
+            ]
+          },
+          "readiness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadReadiness"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "Secret": {
@@ -34043,6 +35268,7 @@
           },
           "entrypoint": {
             "nullable": true,
+            "description": "Command that replaces the image ENTRYPOINT and CMD. When unset, sandboxes run the image ENTRYPOINT followed by its CMD.",
             "type": "array",
             "items": {
               "type": "string"
@@ -34162,18 +35388,6 @@
             "type": "number",
             "minimum": 0
           },
-          "entrypoint": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "cmd": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "hash": {
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
@@ -34182,8 +35396,6 @@
         "required": [
           "name",
           "sizeGB",
-          "entrypoint",
-          "cmd",
           "hash"
         ],
         "additionalProperties": false
@@ -34294,25 +35506,11 @@
           "sizeGB": {
             "type": "number",
             "minimum": 0
-          },
-          "entrypoint": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "cmd": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           }
         },
         "required": [
           "ref",
-          "sizeGB",
-          "entrypoint",
-          "cmd"
+          "sizeGB"
         ],
         "additionalProperties": false
       },
@@ -34782,6 +35980,17 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 1000000
+          },
+          "reservePublicPort": {
+            "default": false,
+            "description": "Hold a stable public port, reserved platform-wide, that survives Edge and machine moves",
+            "type": "boolean"
+          },
+          "connectionsPerSource": {
+            "description": "Concurrent connections one client address may hold; defaults to connectionLimit",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
           }
         },
         "required": [
@@ -34791,6 +36000,1040 @@
           "connectionLimit"
         ],
         "additionalProperties": false
+      },
+      "Template": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,46}[a-z0-9]$"
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "versionKey": {
+            "type": "string",
+            "description": "Version this description comes from: the deployable version, or the newest catalog version while none is verified"
+          },
+          "deployableVersionKey": {
+            "nullable": true,
+            "description": "Version new deployments use: the newest verified version whose snapshot is ready",
+            "type": "string"
+          },
+          "presentation": {
+            "$ref": "#/components/schemas/TemplatePresentation"
+          },
+          "licences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateLicence"
+            }
+          },
+          "resources": {
+            "$ref": "#/components/schemas/TemplateResources"
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateInput"
+            }
+          },
+          "volumes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateVolume"
+            }
+          },
+          "exposures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateExposureSummary"
+            }
+          },
+          "envNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Environment variables the template sets; extra variables cannot use these names"
+          },
+          "publicPortRanges": {
+            "description": "Reserved public ports a TCP or UDP exposure can be pinned to",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EdgePortInventory"
+              }
+            ]
+          },
+          "console": {
+            "nullable": true,
+            "description": "Admin console command of the template; the console input placeholder is replaced by the line the user types. Null when the template has no console",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateConsole"
+              }
+            ]
+          },
+          "availability": {
+            "$ref": "#/components/schemas/TemplateAvailabilityStatus"
+          },
+          "iconUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "appVersion",
+          "versionKey",
+          "deployableVersionKey",
+          "presentation",
+          "licences",
+          "resources",
+          "inputs",
+          "volumes",
+          "exposures",
+          "envNames",
+          "publicPortRanges",
+          "console",
+          "availability",
+          "iconUrl"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateAvailability": {
+        "type": "string",
+        "enum": [
+          "published",
+          "preview",
+          "hidden"
+        ]
+      },
+      "TemplateAvailabilityStatus": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateUnavailableReason"
+            },
+            "description": "Why the template cannot be deployed now; empty when it can"
+          }
+        },
+        "required": [
+          "available",
+          "reasons"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateBooleanInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "boolean"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "mutability": {
+            "$ref": "#/components/schemas/TemplateInputMutability"
+          },
+          "advanced": {
+            "type": "boolean"
+          },
+          "default": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "label",
+          "mutability",
+          "default"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateCategory": {
+        "type": "string",
+        "enum": [
+          "game-server",
+          "ai",
+          "developer",
+          "automation",
+          "monitoring",
+          "database",
+          "storage",
+          "productivity",
+          "media",
+          "security"
+        ]
+      },
+      "TemplateConsole": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "minItems": 1,
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateDeployment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "templateId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "DNS label of the deployment; the address of game servers and databases is <slug>.<platform domain>"
+          },
+          "versionKey": {
+            "type": "string"
+          },
+          "previousVersionKey": {
+            "nullable": true,
+            "type": "string"
+          },
+          "deployableVersionKey": {
+            "nullable": true,
+            "description": "Version new deployments use; an upgrade is available when it differs from versionKey",
+            "type": "string"
+          },
+          "sandboxId": {
+            "type": "string"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/TemplateDeploymentPhase"
+          },
+          "phaseChangedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "address": {
+            "nullable": true,
+            "description": "Stable public hostname of the deployment, when it has one",
+            "type": "string"
+          },
+          "inputs": {
+            "description": "Input values without secrets",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateInputValues"
+              }
+            ]
+          },
+          "env": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDeploymentEnvVariable"
+            },
+            "description": "Extra environment variables; secret values are never returned"
+          },
+          "publicPorts": {
+            "$ref": "#/components/schemas/TemplatePublicPorts"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDeploymentOutput"
+            },
+            "description": "Connection details; credentials are served only by the credentials endpoint"
+          },
+          "externalProbeAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "externalProbeOk": {
+            "nullable": true,
+            "description": "Whether the last check from outside, through the edge, reached the app",
+            "type": "boolean"
+          },
+          "errorCode": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateDeploymentFailure"
+              }
+            ]
+          },
+          "errorReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "termination": {
+            "nullable": true,
+            "description": "How the app last exited: reason, exit code and time; null while it has not exited",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SandboxTermination"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "organizationId",
+          "templateId",
+          "name",
+          "slug",
+          "versionKey",
+          "previousVersionKey",
+          "deployableVersionKey",
+          "sandboxId",
+          "phase",
+          "phaseChangedAt",
+          "address",
+          "inputs",
+          "env",
+          "publicPorts",
+          "outputs",
+          "externalProbeAt",
+          "externalProbeOk",
+          "errorCode",
+          "errorReason",
+          "termination",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateDeploymentCredential": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "copyable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "value",
+          "copyable"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateDeploymentCredentials": {
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDeploymentCredential"
+            }
+          }
+        },
+        "required": [
+          "credentials"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateDeploymentEnvVariable": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "value": {
+            "nullable": true,
+            "description": "Value of a plain variable; null for secrets",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "secret",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateDeploymentFailure": {
+        "type": "string",
+        "enum": [
+          "sandbox_failed",
+          "sandbox_deleted",
+          "restart_limit_reached",
+          "workload_failed",
+          "backup_failed",
+          "respec_failed"
+        ]
+      },
+      "TemplateDeploymentOutput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TemplateOutputKind"
+          },
+          "value": {
+            "type": "string"
+          },
+          "copyable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "value",
+          "copyable"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateDeploymentPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateDeployment"
+            }
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateDeploymentPhase": {
+        "type": "string",
+        "enum": [
+          "provisioning",
+          "starting",
+          "ready",
+          "unreachable",
+          "stopped",
+          "respecifying",
+          "respec-failed",
+          "failed",
+          "deleting"
+        ]
+      },
+      "TemplateEffectiveResources": {
+        "type": "object",
+        "properties": {
+          "cpu": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "memoryGiB": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "diskGiB": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "gpu": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minimumGpuMemoryGiB": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "cpu",
+          "memoryGiB",
+          "diskGiB",
+          "gpu"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateEnumInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "enum"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "mutability": {
+            "$ref": "#/components/schemas/TemplateInputMutability"
+          },
+          "advanced": {
+            "type": "boolean"
+          },
+          "options": {
+            "minItems": 1,
+            "maxItems": 32,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateEnumOption"
+            }
+          },
+          "default": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "label",
+          "mutability",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateEnumOption": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "requires": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateResourceRequirements"
+              }
+            ]
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateEnvVariableRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"
+          },
+          "secret": {
+            "type": "boolean",
+            "description": "Stores the value as an organization secret and never returns it"
+          },
+          "value": {
+            "description": "Required for plain variables and new secrets; omit it to keep the current value of a secret",
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "name",
+          "secret"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateExposureProtocol": {
+        "type": "string",
+        "enum": [
+          "http",
+          "tcp",
+          "udp"
+        ]
+      },
+      "TemplateExposurePublish": {
+        "type": "string",
+        "enum": [
+          "always",
+          "never"
+        ]
+      },
+      "TemplateExposurePublishRule": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/TemplateExposurePublish"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "input": {
+                "type": "string",
+                "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
+              }
+            },
+            "required": [
+              "input"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "TemplateExposureSummary": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/TemplateExposureProtocol"
+          },
+          "publish": {
+            "$ref": "#/components/schemas/TemplateExposurePublishRule"
+          },
+          "pinnable": {
+            "type": "boolean",
+            "description": "Whether a deployment can choose the public port of this TCP or UDP exposure"
+          },
+          "follows": {
+            "nullable": true,
+            "description": "Exposure whose chosen public port this port block member follows at its offset",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "protocol",
+          "publish",
+          "pinnable",
+          "follows"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateGeneratedAlphabet": {
+        "type": "string",
+        "enum": [
+          "alphanumeric",
+          "hex",
+          "base64url"
+        ]
+      },
+      "TemplateGeneratedInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "generated"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "mutability": {
+            "$ref": "#/components/schemas/TemplateInputMutability"
+          },
+          "advanced": {
+            "type": "boolean"
+          },
+          "alphabet": {
+            "$ref": "#/components/schemas/TemplateGeneratedAlphabet"
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 16,
+            "maximum": 128
+          },
+          "reveal": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "label",
+          "mutability",
+          "alphabet",
+          "length",
+          "reveal"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateGpu": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "none"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "$ref": "#/components/schemas/TemplateGpuMode"
+              },
+              "minimumMemoryGiB": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 256
+              }
+            },
+            "required": [
+              "mode",
+              "minimumMemoryGiB"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "TemplateGpuMode": {
+        "type": "string",
+        "enum": [
+          "optional",
+          "required"
+        ]
+      },
+      "TemplateInput": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TemplateTextInput"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateNumberInput"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateBooleanInput"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateEnumInput"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateSecretInput"
+          },
+          {
+            "$ref": "#/components/schemas/TemplateGeneratedInput"
+          }
+        ]
+      },
+      "TemplateInputMutability": {
+        "type": "string",
+        "enum": [
+          "mutable",
+          "immutable"
+        ]
+      },
+      "TemplateInputValues": {
+        "type": "object",
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4096
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      },
+      "TemplateLicence": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/TemplateLicenceSubject"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "spdx": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9.+-]+(?: (?:AND|OR|WITH) [A-Za-z0-9.+-]+)*$"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "acceptance": {
+            "$ref": "#/components/schemas/TemplateLicenceAcceptance"
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "name",
+          "url",
+          "acceptance"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateLicenceAcceptance": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              }
+            },
+            "required": [
+              "required"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "statement": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "revision": {
+                "type": "string",
+                "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
+              }
+            },
+            "required": [
+              "required",
+              "statement",
+              "revision"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "TemplateLicenceAcceptanceRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
+          }
+        },
+        "required": [
+          "id",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateLicenceSubject": {
+        "type": "string",
+        "enum": [
+          "application",
+          "game-files",
+          "image"
+        ]
+      },
+      "TemplateLink": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "label",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateNumberInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "number"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "mutability": {
+            "$ref": "#/components/schemas/TemplateInputMutability"
+          },
+          "advanced": {
+            "type": "boolean"
+          },
+          "minimum": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "maximum": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "default": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "label",
+          "mutability",
+          "minimum",
+          "maximum",
+          "default"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateOutputKind": {
+        "type": "string",
+        "enum": [
+          "address",
+          "url",
+          "credential",
+          "text"
+        ]
       },
       "TemplatePreparation": {
         "type": "object",
@@ -34822,6 +37065,471 @@
           "memoryQuota",
           "storageQuota",
           "capabilities"
+        ],
+        "additionalProperties": false
+      },
+      "TemplatePresentation": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "tagline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "category": {
+            "$ref": "#/components/schemas/TemplateCategory"
+          },
+          "tags": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+            }
+          },
+          "links": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateLink"
+            }
+          },
+          "availability": {
+            "$ref": "#/components/schemas/TemplateAvailability"
+          },
+          "instructions": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          },
+          "legalNotice": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "monochromeIcon": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "tagline",
+          "description",
+          "category",
+          "tags",
+          "links",
+          "availability",
+          "instructions"
+        ],
+        "additionalProperties": false
+      },
+      "TemplatePublicPorts": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "description": "Chosen public port per TCP or UDP exposure, from the reserved public ports; other exposures get an assigned port"
+      },
+      "TemplateQuote": {
+        "type": "object",
+        "properties": {
+          "versionKey": {
+            "type": "string"
+          },
+          "resources": {
+            "$ref": "#/components/schemas/TemplateEffectiveResources"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/SandboxQuote"
+          }
+        },
+        "required": [
+          "versionKey",
+          "resources",
+          "quote"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateQuoteRequest": {
+        "type": "object",
+        "properties": {
+          "inputs": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateInputValues"
+              }
+            ]
+          },
+          "resources": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateResourceOverrides"
+              }
+            ]
+          },
+          "placement": {
+            "$ref": "#/components/schemas/SandboxPlacementRequest"
+          }
+        },
+        "required": [
+          "placement"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateResourceOverrides": {
+        "type": "object",
+        "properties": {
+          "cpu": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          },
+          "memoryGiB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 512
+          },
+          "diskGiB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2048
+          }
+        },
+        "additionalProperties": false
+      },
+      "TemplateResourceRequirements": {
+        "type": "object",
+        "properties": {
+          "gpuMemoryGiB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 256
+          },
+          "memoryGiB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 512
+          },
+          "diskGiB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2048
+          }
+        },
+        "additionalProperties": false
+      },
+      "TemplateResources": {
+        "type": "object",
+        "properties": {
+          "cpu": {
+            "type": "object",
+            "properties": {
+              "minimum": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              },
+              "recommended": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              }
+            },
+            "required": [
+              "minimum",
+              "recommended"
+            ],
+            "additionalProperties": false
+          },
+          "memoryGiB": {
+            "type": "object",
+            "properties": {
+              "minimum": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 512
+              },
+              "recommended": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 512
+              }
+            },
+            "required": [
+              "minimum",
+              "recommended"
+            ],
+            "additionalProperties": false
+          },
+          "diskGiB": {
+            "type": "object",
+            "properties": {
+              "minimum": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2048
+              },
+              "recommended": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2048
+              }
+            },
+            "required": [
+              "minimum",
+              "recommended"
+            ],
+            "additionalProperties": false
+          },
+          "gpu": {
+            "$ref": "#/components/schemas/TemplateGpu"
+          }
+        },
+        "required": [
+          "cpu",
+          "memoryGiB",
+          "diskGiB",
+          "gpu"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateSecretInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "secret"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "mutability": {
+            "$ref": "#/components/schemas/TemplateInputMutability"
+          },
+          "advanced": {
+            "type": "boolean"
+          },
+          "minLength": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4096
+          },
+          "maxLength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "reveal": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "label",
+          "mutability",
+          "minLength",
+          "maxLength",
+          "required",
+          "reveal"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateTextInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "mutability": {
+            "$ref": "#/components/schemas/TemplateInputMutability"
+          },
+          "advanced": {
+            "type": "boolean"
+          },
+          "minLength": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1024
+          },
+          "maxLength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024
+          },
+          "pattern": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateTextPattern"
+              }
+            ]
+          },
+          "default": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "label",
+          "mutability",
+          "minLength",
+          "maxLength"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateTextPattern": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "source",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateUnavailableReason": {
+        "type": "string",
+        "enum": [
+          "IMAGE_PREPARING",
+          "PUBLIC_INGRESS_DISABLED",
+          "HIDDEN",
+          "EDGE_EGRESS_REQUIRED"
+        ]
+      },
+      "TemplateVolume": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]{0,47}$"
+          },
+          "mountPath": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^(?:\\/[A-Za-z0-9._-]+)+\\/?$"
+          },
+          "sizeGiB": {
+            "$ref": "#/components/schemas/TemplateVolumeSize"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "backup": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "mountPath",
+          "sizeGiB",
+          "description",
+          "backup"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateVolumeOverrides": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "sizeGiB": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2048
+            }
+          },
+          "required": [
+            "sizeGiB"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "TemplateVolumeSize": {
+        "type": "object",
+        "properties": {
+          "minimum": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2048
+          },
+          "default": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2048
+          },
+          "maximum": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2048
+          }
+        },
+        "required": [
+          "minimum",
+          "default",
+          "maximum"
         ],
         "additionalProperties": false
       },
@@ -34860,6 +37568,23 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 32768
+          },
+          "reservePublicPort": {
+            "default": false,
+            "description": "Hold a stable public port, reserved platform-wide, that survives Edge and machine moves",
+            "type": "boolean"
+          },
+          "flowsPerSource": {
+            "description": "Concurrent flows one client address may hold; defaults to flowLimit",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "packetsPerSecondPerSource": {
+            "description": "Datagrams per second one client address may send; defaults to packetsPerSecond",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
           }
         },
         "required": [
@@ -35822,6 +38547,56 @@
         },
         "additionalProperties": false
       },
+      "UpdateTemplateDeployment": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "inputs": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateInputValues"
+              }
+            ]
+          },
+          "env": {
+            "description": "Replaces all extra environment variables; omit it to keep them",
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateEnvVariableRequest"
+            }
+          },
+          "publicPorts": {
+            "description": "Replaces all chosen public ports; omit it to keep them, send {} to use assigned ports",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplatePublicPorts"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateVolume": {
+        "type": "object",
+        "properties": {
+          "targetSizeGiB": {
+            "description": "New volume size in GiB; only a volume no sandbox has mounted can grow, and volumes cannot shrink",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16384
+          },
+          "backupEnabled": {
+            "type": "boolean",
+            "description": "Whether scheduled portable backups run for the volume; a volume is still backed up before its machine retires"
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdateWebhookEndpoint": {
         "type": "object",
         "properties": {
@@ -35844,6 +38619,31 @@
           },
           "enabled": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpgradeTemplateDeployment": {
+        "type": "object",
+        "properties": {
+          "versionKey": {
+            "description": "The version the caller reviewed; the upgrade fails when the deployable version differs",
+            "type": "string",
+            "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}-[0-9a-f]{12}$"
+          },
+          "inputs": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TemplateInputValues"
+              }
+            ]
+          },
+          "acceptLicences": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateLicenceAcceptanceRequest"
+            }
           }
         },
         "additionalProperties": false
@@ -36194,6 +38994,10 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
+          "backupEnabled": {
+            "type": "boolean",
+            "description": "Whether scheduled portable backups run for the volume; a volume is still backed up before its machine retires"
+          },
           "organizationId": {
             "nullable": true,
             "description": "Owner organization ID",
@@ -36245,6 +39049,7 @@
           "filesystem",
           "generation",
           "backupState",
+          "backupEnabled",
           "organizationId",
           "state",
           "createdAt",
@@ -37163,6 +39968,272 @@
         "required": [
           "sandboxId",
           "reason"
+        ],
+        "additionalProperties": false
+      },
+      "WorkloadExecAction": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "exec"
+            ]
+          },
+          "command": {
+            "minItems": 1,
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "command"
+        ],
+        "additionalProperties": false
+      },
+      "WorkloadHook": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadExecAction"
+              },
+              {
+                "$ref": "#/components/schemas/WorkloadHttpAction"
+              }
+            ]
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120
+          }
+        },
+        "required": [
+          "action",
+          "timeoutSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "WorkloadHttpAction": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "http"
+            ]
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 1024,
+            "format": "starts_with",
+            "pattern": "^\\/.*"
+          },
+          "expectStatus": {
+            "type": "integer",
+            "minimum": 200,
+            "maximum": 399
+          }
+        },
+        "required": [
+          "kind",
+          "port",
+          "path",
+          "expectStatus"
+        ],
+        "additionalProperties": false
+      },
+      "WorkloadLogProbe": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "log"
+            ]
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "kind",
+          "pattern"
+        ],
+        "additionalProperties": false
+      },
+      "WorkloadReadiness": {
+        "type": "object",
+        "properties": {
+          "probe": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadExecAction"
+              },
+              {
+                "$ref": "#/components/schemas/WorkloadHttpAction"
+              },
+              {
+                "$ref": "#/components/schemas/WorkloadTcpProbe"
+              },
+              {
+                "$ref": "#/components/schemas/WorkloadLogProbe"
+              }
+            ]
+          },
+          "startGraceSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1800
+          },
+          "intervalSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 300
+          }
+        },
+        "required": [
+          "probe",
+          "startGraceSeconds",
+          "intervalSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "WorkloadRestartPolicy": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "never"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "on-failure"
+                ]
+              },
+              "exitCodes": {
+                "minItems": 1,
+                "maxItems": 32,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 255
+                }
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "always"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "WorkloadSave": {
+        "type": "object",
+        "properties": {
+          "prepare": {
+            "minItems": 1,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkloadExecAction"
+            }
+          },
+          "resume": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkloadExecAction"
+            }
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120
+          }
+        },
+        "required": [
+          "prepare",
+          "resume",
+          "timeoutSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "WorkloadStopSignal": {
+        "type": "string",
+        "enum": [
+          "SIGTERM",
+          "SIGINT",
+          "SIGQUIT",
+          "SIGHUP",
+          "SIGUSR1",
+          "SIGUSR2",
+          "SIGWINCH"
+        ]
+      },
+      "WorkloadTcpProbe": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tcp"
+            ]
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          }
+        },
+        "required": [
+          "kind",
+          "port"
         ],
         "additionalProperties": false
       }

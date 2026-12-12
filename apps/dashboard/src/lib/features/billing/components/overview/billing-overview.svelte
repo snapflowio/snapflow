@@ -29,6 +29,9 @@ import { PendingWithdrawalState } from '#lib/features/billing/lib/pending-escrow
 import { getBillingActions } from '#lib/features/billing/state/billing-actions.svelte.ts';
 import { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import { BillingDialogs } from '#lib/features/billing/state/funding-dialog-request.svelte.ts';
+import AttentionNotices from '#lib/features/home/components/attention-notices.svelte';
+import { AttentionArea } from '#lib/features/home/lib/attention-item.ts';
+import { getAttention } from '#lib/features/home/state/attention.svelte.ts';
 import PaymentWalletModal from '#lib/features/wallet/components/payment-wallet-modal.svelte';
 import WalletFeeConfirmModal from '#lib/features/wallet/components/wallet-fee-confirm-modal.svelte';
 import { FundingDialog } from '#lib/routing/funding-dialog.ts';
@@ -41,6 +44,7 @@ import RecentActivitySection from './recent-activity-section.svelte';
 import SpendLimitsModal from './spend-limits-modal.svelte';
 
 const billing = getBillingActions();
+const attention = getAttention();
 const funding = new BillingFunding(() => billing.canManage);
 const grant = $derived(funding.delegation.data?.delegatedSigner ?? null);
 const signerActive = $derived(grant?.status === EscrowSignerStatus.Active);
@@ -107,6 +111,7 @@ function setSignerLimitOpen(open: boolean): void {
 </script>
 
 <PageColumn title="Billing">
+	<AttentionNotices items={attention.issuesIn(AttentionArea.Billing)} />
 	{#if funding.account.isError}
 		<FeedbackState
 			variant="inline"

@@ -35,6 +35,7 @@ type Sender interface {
 
 type admitter interface {
 	AllowUDP(source netip.Addr, newFlow bool) admit.Result
+	AllowUDPRoutePacket(source netip.Addr, scope admit.Scope, now time.Time) admit.Result
 	AdmitUDPFlow(source netip.Addr, scope admit.Scope) (*admit.Permit, admit.Result)
 }
 

@@ -56,6 +56,10 @@ func NewManager(deps ManagerDependencies) (*Manager, error) {
 	if err != nil {
 		return nil, err
 	}
+	termination, err := loadTerminationLimits()
+	if err != nil {
+		return nil, err
+	}
 	logger := slog.Default().With(slog.String("component", "sandbox_convergence"))
 	service := &Manager{
 		log: logger, client: deps.Client, desired: deps.DesiredState, runtime: deps.Runtime, converger: deps.Converger, snapshots: deps.Snapshots, meter: deps.Meter,
@@ -65,7 +69,7 @@ func NewManager(deps ManagerDependencies) (*Manager, error) {
 	service.reporter = &statusReporter{
 		log: logger, client: deps.Client, runtime: deps.Runtime, records: service.records,
 		activity: service.activity, local: deps.LocalRuntimes, document: service.currentDocument,
-		trigger: make(chan struct{}, 1), limit: statusLimit,
+		trigger: make(chan struct{}, 1), limit: statusLimit, termination: termination,
 	}
 	return service, nil
 }

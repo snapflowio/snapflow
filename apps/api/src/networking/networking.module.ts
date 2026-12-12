@@ -33,6 +33,7 @@ import { SshAccessController } from './controllers/ssh-access.controller';
 import { SshRelayController } from './controllers/ssh-relay.controller';
 import { SystemExposureController } from './controllers/system-exposure.controller';
 import { CustomDomain } from './entities/custom-domain.entity';
+import { DeploymentAddress } from './entities/deployment-address.entity';
 import { Edge } from './entities/edge.entity';
 import { EdgeSession } from './entities/edge-session.entity';
 import { EdgeUsageCheckpoint } from './entities/edge-usage-checkpoint.entity';
@@ -40,6 +41,7 @@ import { Exposure } from './entities/exposure.entity';
 import { ExposureBackend } from './entities/exposure-backend.entity';
 import { ExposureReconciliation } from './entities/exposure-reconciliation.entity';
 import { MachineEdgeBinding } from './entities/machine-edge-binding.entity';
+import { PublicPortReservation } from './entities/public-port-reservation.entity';
 import { ControlSnapshotRefreshService } from './services/control-snapshot-refresh.service';
 import { EdgeService } from './services/edge/edge.service';
 import { EdgeActivityService } from './services/edge/edge-activity.service';
@@ -53,6 +55,7 @@ import { EdgeSessionService } from './services/edge/edge-session.service';
 import { EdgeSettingsRefreshService } from './services/edge/edge-settings-refresh.service';
 import { EdgeTlsBundleService } from './services/edge/edge-tls-bundle.service';
 import { EdgeUsageService } from './services/edge/edge-usage.service';
+import { DeploymentAddressService } from './services/exposure/deployment-address.service';
 import { ExposureService } from './services/exposure/exposure.service';
 import { ExposureActivationService } from './services/exposure/exposure-activation.service';
 import { ExposureCutoverService } from './services/exposure/exposure-cutover.service';
@@ -64,6 +67,7 @@ import { ExposureMaterializerService } from './services/exposure/exposure-materi
 import { ExposureProvisioningService } from './services/exposure/exposure-provisioning.service';
 import { ExposureReconciliationQueueService } from './services/exposure/exposure-reconciliation-queue.service';
 import { ExposureReconciliationWorkerService } from './services/exposure/exposure-reconciliation-worker.service';
+import { PublicPortReservationService } from './services/exposure/public-port-reservation.service';
 import { MachineBindingTargetService } from './services/machine-tunnel/machine-binding-target.service';
 import { MachineEdgeBindingFenceService } from './services/machine-tunnel/machine-edge-binding-fence.service';
 import { MachineTunnelCertificateService } from './services/machine-tunnel/machine-tunnel-certificate.service';
@@ -88,6 +92,8 @@ const NETWORKING_ENTITIES = [
 	CustomDomain,
 	EdgeUsageCheckpoint,
 	ExposureReconciliation,
+	PublicPortReservation,
+	DeploymentAddress,
 ];
 
 @Module({
@@ -144,6 +150,8 @@ const NETWORKING_ENTITIES = [
 		ExposureProvisioningService,
 		ExposureReconciliationQueueService,
 		ExposureReconciliationWorkerService,
+		PublicPortReservationService,
+		DeploymentAddressService,
 		ProtectedAccessGrantService,
 		ProtectedAccessSessionService,
 		ProtectedAccessSessionStandingService,
@@ -173,6 +181,10 @@ const NETWORKING_ENTITIES = [
 		ExposureReconciliationWorkerService,
 		SandboxNetworkLifecycleService,
 		SystemExposureProvisionerService,
+		ExposureProvisioningService,
+		ExposureService,
+		PublicPortReservationService,
+		DeploymentAddressService,
 	],
 })
 export class NetworkingModule {}

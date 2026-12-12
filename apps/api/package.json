@@ -49,6 +49,7 @@
 		"@ponder/utils": "catalog:",
 		"@react-pdf/renderer": "catalog:",
 		"@simplewebauthn/server": "catalog:",
+		"@snapflow/templates": "workspace:*",
 		"@snapflow/contracts": "workspace:*",
 		"@snapflow/organization-access": "workspace:*",
 		"@snapflow/schemas": "workspace:*",

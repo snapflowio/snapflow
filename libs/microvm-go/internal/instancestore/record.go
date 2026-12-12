@@ -77,8 +77,9 @@ type Record struct {
 	UpdatedAt                time.Time                `json:"updatedAt"`
 	StartedAt                *time.Time               `json:"startedAt,omitempty"`
 	StoppedAt                *time.Time               `json:"stoppedAt,omitempty"`
-	ExitCode                 *int                     `json:"exitCode,omitempty"`
-	ExitMessage              string                   `json:"exitMessage,omitempty"`
+	Termination              *guest.Termination       `json:"termination,omitempty"`
+	WorkloadReadyAt          *time.Time               `json:"workloadReadyAt,omitempty"`
+	BootConsoleOffset        int64                    `json:"bootConsoleOffset,omitempty"`
 	SnapshotIdentityQuiesced bool                     `json:"snapshotIdentityQuiesced,omitempty"`
 	RestoreIdentityPending   bool                     `json:"restoreIdentityPending,omitempty"`
 	SnapshotVMMVersion       string                   `json:"snapshotVmmVersion,omitempty"`

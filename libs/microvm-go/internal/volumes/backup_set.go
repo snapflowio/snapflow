@@ -214,7 +214,7 @@ func (m *Manager) prepareBackupWork(ctx context.Context, items []microvm.VolumeB
 	return work, nil
 }
 
-func (m *Manager) snapshotAttached(ctx context.Context, instance Instance, state microvm.State, work []backupWork) (returnErr error) {
+func (m *Manager) snapshotAttached(ctx context.Context, instance Instance, state microvm.State, work []backupWork) error {
 	running := state == microvm.StateStarted
 	if !running && !backupState(state) {
 		return microvm.Errorf(
@@ -226,21 +226,30 @@ func (m *Manager) snapshotAttached(ctx context.Context, instance Instance, state
 	if err := m.verifyFences(ctx, instance, work); err != nil {
 		return err
 	}
-	copyCtx := ctx
-	if running {
-		frozenCtx, thawFrozen, err := m.freeze(ctx, instance, backupMountPaths(instance.Attachments, work))
-		if err != nil {
-			return err
-		}
-		defer func() {
-			if thawErr := thawFrozen(); thawErr != nil {
-				returnErr = errors.Join(returnErr, fmt.Errorf("thaw guest volumes after backup snapshot: %w", thawErr))
-			}
-		}()
-		copyCtx = frozenCtx
+	if !running {
+		return m.snapshotVolumes(ctx, work)
 	}
+	return instance.VM.WithWorkloadSaved(ctx, operationBackUp, func() error {
+		return m.snapshotFrozen(ctx, instance, work)
+	})
+}
+
+func (m *Manager) snapshotFrozen(ctx context.Context, instance Instance, work []backupWork) (returnErr error) {
+	frozenCtx, thawFrozen, err := m.freeze(ctx, instance, backupMountPaths(instance.Attachments, work))
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if thawErr := thawFrozen(); thawErr != nil {
+			returnErr = errors.Join(returnErr, fmt.Errorf("thaw guest volumes after backup snapshot: %w", thawErr))
+		}
+	}()
+	return m.snapshotVolumes(frozenCtx, work)
+}
+
+func (m *Manager) snapshotVolumes(ctx context.Context, work []backupWork) error {
 	for _, item := range work {
-		if err := m.snapshot(copyCtx, item.volumeID, item.rawPath); err != nil {
+		if err := m.snapshot(ctx, item.volumeID, item.rawPath); err != nil {
 			return fmt.Errorf("snapshot volume %s: %w", item.volumeID, err)
 		}
 	}

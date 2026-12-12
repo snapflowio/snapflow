@@ -102,7 +102,7 @@ func (m *Manager) readLinkablePeer(ctx context.Context, peerID string, child ins
 }
 
 func (m *Manager) allowLinkFromChild(ctx context.Context, child instancestore.Record, record images.Record) error {
-	if err := vm.WriteConfigDrive(vmSpec(child), record.ConfigDriveImage()); err != nil {
+	if err := vm.WriteConfigDrive(vmSpec(child), record.ConfigDriveImage(), record.StopSignal); err != nil {
 		return fmt.Errorf("write linked instance config drive: %w", err)
 	}
 	childPolicy, err := instanceEgressPolicy(child)

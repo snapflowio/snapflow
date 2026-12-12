@@ -11,6 +11,7 @@
 import type {
 	SandboxBulkAction,
 	SandboxReference,
+	SandboxStopOptions,
 } from '#lib/api/sandboxes/sandboxes.ts';
 
 export type SandboxActionTarget = SandboxReference;
@@ -18,6 +19,7 @@ export type SandboxActionTarget = SandboxReference;
 export interface SandboxActionRequest {
 	action: SandboxBulkAction;
 	targets: readonly SandboxActionTarget[];
+	stop?: SandboxStopOptions;
 }
 
 interface SandboxActionConfirmModalProps {
@@ -29,15 +31,43 @@ interface SandboxActionConfirmModalProps {
 </script>
 
 <script lang="ts">
+import { revalidateLogic } from '@tanstack/svelte-form';
+import { untrack } from 'svelte';
+import { createAppForm } from '#lib/components/form/create-app-form.ts';
+import { formSubmitHandler } from '#lib/components/form/submit.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipModalConfirm from '#lib/components/ui/chip-modal/chip-modal-confirm.svelte';
 import {
 	SANDBOX_ACTION_COPY,
 	sandboxCountLabel,
 } from '#lib/features/sandboxes/lib/sandbox-list-actions.ts';
+import {
+	STOP_GRACE_HINT,
+	STOP_GRACE_LABEL,
+	STOP_GRACE_PLACEHOLDER,
+	stopSandboxSchema,
+	stopSandboxValues,
+	toStopOptions,
+} from '#lib/features/sandboxes/lib/sandbox-stop.ts';
 
 let { request, pending, onClose, onConfirm }: SandboxActionConfirmModalProps =
 	$props();
+
+const isStop = $derived(request?.action === 'stop');
+const form = createAppForm(() => ({
+	defaultValues: stopSandboxValues(undefined),
+	validationLogic: revalidateLogic(),
+	validators: { onDynamic: stopSandboxSchema },
+	onSubmit: ({ value }) => {
+		if (!request) return;
+		onConfirm(isStop ? { ...request, stop: toStopOptions(value) } : request);
+	},
+}));
+
+$effect(() => {
+	const values = stopSandboxValues(request?.stop);
+	untrack(() => form.reset(values));
+});
 
 const copy = $derived(request ? SANDBOX_ACTION_COPY[request.action] : null);
 const count = $derived(request?.targets.length ?? 0);
@@ -82,13 +112,23 @@ const text = $derived(
 	if (!open) onClose();
 }
 	}
-	onsubmit={() => {
-		if (request) onConfirm(request);
-	}}
+	onsubmit={formSubmitHandler(form)}
 	{title}
 	{text}
 	{pending}
 >
+	{#if isStop}
+		<form.AppField name="gracePeriodSeconds">
+			{#snippet children(field)}
+				<field.TextField
+					label={STOP_GRACE_LABEL}
+					hint={STOP_GRACE_HINT}
+					inputmode="numeric"
+					placeholder={STOP_GRACE_PLACEHOLDER}
+				/>
+			{/snippet}
+		</form.AppField>
+	{/if}
 	{#snippet confirm()}
 		<Chip
 			type="submit"

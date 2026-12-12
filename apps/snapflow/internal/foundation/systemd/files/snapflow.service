@@ -18,7 +18,7 @@ UMask=0077
 
 ExecStart=/opt/snapflow/current/bin/snapflow daemon --profile production
 
-TimeoutStopSec=150s
+TimeoutStopSec=470s
 
 Restart=on-failure
 RestartSec=5s

@@ -13,6 +13,8 @@ domains:
   registry: ""
   platform: ""
 
+edgePublicIPv4: ""
+
 analytics:
   posthog:
     projectKey: ""
@@ -37,6 +39,10 @@ email:
 
 customDomains:
   dnsTimeoutMs: 5000
+
+reservedPublicPorts:
+  tcp: 25000-29999
+  udp: 25000-29999
 
 settlement:
   chainId: ""

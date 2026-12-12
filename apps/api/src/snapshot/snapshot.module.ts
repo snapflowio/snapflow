@@ -19,6 +19,7 @@ import { ObjectStorageModule } from '../object-storage/object-storage.module';
 import { OrganizationModule } from '../organization/organization.module';
 import { PlacementModule } from '../placement/placement.module';
 import { SettingsModule } from '../settings/settings.module';
+import { UserModule } from '../user/user.module';
 import { AdminSnapshotController } from './controllers/admin-snapshot.controller';
 import { SnapshotController } from './controllers/snapshot.controller';
 import { SnapshotCreationController } from './controllers/snapshot-creation.controller';
@@ -40,6 +41,7 @@ import { MachineSnapshotInventoryService } from './services/distribution/machine
 import { SnapshotActivationService } from './services/distribution/snapshot-activation.service';
 import { SnapshotMachineSelectionService } from './services/distribution/snapshot-machine-selection.service';
 import { SnapshotPrewarmService } from './services/distribution/snapshot-prewarm.service';
+import { PlatformSnapshotImportService } from './services/platform-snapshot-import.service';
 import { SandboxSnapshotLookupService } from './services/sandbox-snapshot-lookup.service';
 import { SnapshotService } from './services/snapshot.service';
 import { SnapshotImageReleaseService } from './services/snapshot-image-release.service';
@@ -60,6 +62,7 @@ import { SnapshotStateService } from './services/snapshot-state.service';
 		RedisConnectionModule,
 		MachineModule,
 		SettingsModule,
+		UserModule,
 	],
 	controllers: [
 		SnapshotCreationController,
@@ -69,6 +72,7 @@ import { SnapshotStateService } from './services/snapshot-state.service';
 	],
 	providers: [
 		MachineSnapshotInventoryService,
+		PlatformSnapshotImportService,
 		SandboxSnapshotLookupService,
 		SnapshotActivationService,
 		SnapshotBuildProgressService,
@@ -91,6 +95,7 @@ import { SnapshotStateService } from './services/snapshot-state.service';
 	],
 	exports: [
 		MachineSnapshotInventoryService,
+		PlatformSnapshotImportService,
 		SandboxSnapshotLookupService,
 		SnapshotBuildProgressService,
 		SnapshotCreationService,

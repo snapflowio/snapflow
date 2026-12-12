@@ -7,6 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+export function platformExposureHostname(
+	targetPort: number,
+	sandboxId: string,
+	platformDomain: string
+): string {
+	return `${targetPort}-${sandboxId}.${platformDomain.toLowerCase()}`;
+}
+
 export function buildPlatformExposureUrl(
 	edgePublicOrigin: string,
 	exposureHostname: string

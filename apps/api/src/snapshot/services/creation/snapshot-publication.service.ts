@@ -45,8 +45,7 @@ function digestMismatch(ref: Snapshot['ref'], hash: string): boolean {
 	return named !== undefined && named !== hash;
 }
 
-type PublishedImage = Pick<SnapshotInfoResult, 'hash' | 'sizeGB'> &
-	Partial<Pick<SnapshotInfoResult, 'entrypoint'>>;
+type PublishedImage = Pick<SnapshotInfoResult, 'hash' | 'sizeGB'>;
 
 type PreparedDispatch = () => Promise<void>;
 
@@ -236,8 +235,6 @@ export class SnapshotPublicationService {
 		const updateData: Partial<Snapshot> = {
 			...(identity.digest && { digest: identity.digest }),
 			...(!snapshot.ref && identity.ref && { ref: identity.ref }),
-			...(!snapshot.entrypoint?.length &&
-				image.entrypoint?.length && { entrypoint: image.entrypoint }),
 		};
 		if (snapshot.size == null && snapshot.organizationId) {
 			const maximumGiB = await this.maximumDiskGiB(

@@ -17,23 +17,27 @@
 package guestinit
 
 import (
+	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
-const workloadLogLimitBytes = 16 << 20
+const (
+	workloadLogLimitBytes    = 16 << 20
+	workloadOutputDrainDelay = 10 * time.Second
+)
 
 type workloadLog struct {
 	log *guest.MarkedLog
 }
 
-func attachWorkloadLog(cmd *exec.Cmd) *workloadLog {
+func openWorkloadLog() *workloadLog {
 	if err := os.MkdirAll(guest.WorkloadLogDirectory, fileio.SharedDirectory); err != nil {
 		Log("workload log unavailable: create directory: %v", err)
 		return nil
@@ -43,11 +47,34 @@ func attachWorkloadLog(cmd *exec.Cmd) *workloadLog {
 		Log("workload log unavailable: open file: %v", err)
 		return nil
 	}
-	output := &workloadLog{log: guest.NewMarkedLog(file, workloadLogLimitBytes)}
-	cmd.Stdout = io.MultiWriter(os.Stdout, output.log.Stream(guest.LogStdoutMarker))
-	cmd.Stderr = io.MultiWriter(os.Stderr, output.log.Stream(guest.LogStderrMarker))
-	cmd.WaitDelay = processTerminationTimeout
-	return output
+	return &workloadLog{log: guest.NewMarkedLog(file, workloadLogLimitBytes)}
+}
+
+func (output *workloadLog) stdout(extra ...io.Writer) io.Writer {
+	return output.stream(os.Stdout, guest.LogStdoutMarker, extra)
+}
+
+func (output *workloadLog) stderr(extra ...io.Writer) io.Writer {
+	return output.stream(os.Stderr, guest.LogStderrMarker, extra)
+}
+
+func (output *workloadLog) stream(console io.Writer, marker string, extra []io.Writer) io.Writer {
+	writers := append([]io.Writer{console}, extra...)
+	if output != nil {
+		writers = append(writers, output.log.Stream(marker))
+	}
+	return io.MultiWriter(writers...)
+}
+
+func (output *workloadLog) annotate(format string, args ...any) {
+	line := fmt.Sprintf(format, args...)
+	Log("%s %s", guest.WorkloadHookLogPrefix, line)
+	if output == nil {
+		return
+	}
+	if _, err := fmt.Fprintf(output.log.Stream(guest.LogStdoutMarker), "%s %s\n", guest.WorkloadHookLogPrefix, line); err != nil {
+		Log("write workload log annotation: %v", err)
+	}
 }
 
 func (output *workloadLog) close() {

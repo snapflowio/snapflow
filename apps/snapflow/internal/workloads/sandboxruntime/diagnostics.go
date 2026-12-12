@@ -20,6 +20,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
@@ -48,6 +49,7 @@ type Capabilities struct {
 	GuestReleaseDigest      string
 	PlatformArtifacts       []guestrelease.Artifact
 	Features                []string
+	WorkloadFeatures        []string
 	BuilderImage            string
 }
 
@@ -137,6 +139,7 @@ func (runtime *Runtime) Capabilities(ctx context.Context) (Capabilities, error) 
 		GuestReleaseDigest:      runtime.guestReleaseDigest,
 		PlatformArtifacts:       clonePlatformArtifacts(runtime.platformArtifacts),
 		Features:                runtimeFeatures(runtime.preflight),
+		WorkloadFeatures:        []string{guest.WorkloadLifecycleFeatureV1},
 		BuilderImage:            runtime.builderImage,
 	}, nil
 }

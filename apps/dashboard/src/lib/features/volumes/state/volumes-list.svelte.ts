@@ -17,6 +17,7 @@ import {
 	allVolumesQueryOptions,
 	bulkDeleteVolumesMutationOptions,
 	deleteVolumeMutationOptions,
+	updateVolumeMutationOptions,
 } from '#lib/api/volumes.ts';
 import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceBulkAction } from '#lib/components/resource/resource-bulk-action-bar.svelte';
@@ -61,6 +62,7 @@ export class VolumesList {
 	readonly deleteMutation = createMutation(() =>
 		inlineFailureMutation(deleteVolumeMutationOptions())
 	);
+	readonly updateMutation = createMutation(() => updateVolumeMutationOptions());
 	readonly bulkDeleteMutation = createMutation(() =>
 		bulkDeleteVolumesMutationOptions()
 	);
@@ -185,6 +187,10 @@ export class VolumesList {
 				toast.success(`Deleted ${removed.name}`);
 			},
 		});
+	};
+
+	setBackupEnabled = (volume: Volume, backupEnabled: boolean): void => {
+		this.updateMutation.mutate({ volume, body: { backupEnabled } });
 	};
 
 	removeSelected = (): void => {

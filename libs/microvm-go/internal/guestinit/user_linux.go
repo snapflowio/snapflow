@@ -18,6 +18,7 @@ package guestinit
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -86,13 +87,12 @@ func workloadProcessAttributes(identity workloadIdentity) *syscall.SysProcAttr {
 	}
 }
 
-func environmentWithHome(environment []string, home string) []string {
-	result := make([]string, 0, len(environment)+1)
+func environmentWithDefaultHome(environment []string, home string) []string {
+	prefix := homeVariable + "="
 	for _, value := range environment {
-		if strings.HasPrefix(value, "HOME=") {
-			continue
+		if strings.HasPrefix(value, prefix) {
+			return environment
 		}
-		result = append(result, value)
 	}
-	return append(result, "HOME="+home)
+	return append(slices.Clone(environment), prefix+home)
 }

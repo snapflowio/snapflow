@@ -85,24 +85,40 @@ export class VolumeBackupScheduleManager {
 		);
 	}
 
+	async backUpNow(backup: DueVolumeBackup): Promise<boolean> {
+		const dispatched = await this.redisLockProvider.runExclusive(
+			sandboxBackupLockKey(backup.sandboxId),
+			SANDBOX_BACKUP_LOCK_TTL_SECONDS,
+			async () => {
+				await this.requestBackup(backup);
+				return true;
+			}
+		);
+		return dispatched === true;
+	}
+
+	private async requestBackup(backup: DueVolumeBackup): Promise<void> {
+		await this.entityManager.transactional(
+			async () => {
+				const requests = await this.volumeBackupService.prepareForSandbox(
+					backup.sandboxId,
+					backup.machineId,
+					backup.organizationId,
+					backup.volumeIds
+				);
+				await this.machineJobDispatch.backupVolumes(
+					{ id: backup.machineId },
+					backup.sandboxId,
+					requests
+				);
+			},
+			{ propagation: TransactionPropagation.REQUIRED }
+		);
+	}
+
 	private async dispatch(backup: DueVolumeBackup): Promise<void> {
 		try {
-			await this.entityManager.transactional(
-				async () => {
-					const requests = await this.volumeBackupService.prepareForSandbox(
-						backup.sandboxId,
-						backup.machineId,
-						backup.organizationId,
-						backup.volumeIds
-					);
-					await this.machineJobDispatch.backupVolumes(
-						{ id: backup.machineId },
-						backup.sandboxId,
-						requests
-					);
-				},
-				{ propagation: TransactionPropagation.REQUIRED }
-			);
+			await this.requestBackup(backup);
 		} catch (error) {
 			this.logger.warn(
 				`Failed to schedule volume backup of sandbox ${backup.sandboxId}: ${errorMessage(error)}`

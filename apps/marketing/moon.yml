@@ -5,10 +5,15 @@ tags:
   - "app-marketing"
   - "deployable"
 
+dependsOn:
+  - "templates"
+
 tasks:
   serve:
     command: "astro"
     args: ["dev"]
+    deps:
+      - "templates:catalog"
     preset: "server"
     inputs:
       - "$PUBLIC_SITE_URL"
@@ -27,6 +32,9 @@ tasks:
   build:
     command: "astro"
     args: ["build"]
+    deps:
+      - "templates:validate"
+      - "templates:catalog"
     inputs:
       - "src/**/*"
       - "public/**/*"
@@ -42,6 +50,8 @@ tasks:
   typecheck:
     command: "astro"
     args: ["check"]
+    deps:
+      - "templates:catalog"
     inputs:
       - "src/**/*"
       - "astro.config.mjs"

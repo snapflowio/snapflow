@@ -50,6 +50,7 @@ export class PlacementBillingAuthorizationService {
 		const assessment = await trustedAssessment(
 			manager,
 			machine,
+			sandbox.organizationId,
 			LockMode.PESSIMISTIC_WRITE
 		);
 		if (sandbox.desiredState === SandboxDesiredState.STARTED) {
@@ -107,6 +108,7 @@ export class PlacementBillingAuthorizationService {
 			assessment: await trustedAssessment(
 				manager,
 				machine,
+				sandbox.organizationId,
 				LockMode.PESSIMISTIC_READ
 			),
 			hourlyGrossMicroUsd: MicroUsd.parse(

@@ -104,7 +104,7 @@ func (run *run) materialize(ctx context.Context) error {
 	if started.DaemonVersion != "" {
 		run.record.DaemonVersion = started.DaemonVersion
 	}
-	if start && lifecycle == apiclient.SandboxLifecyclePaused {
+	if start && lifecycle == apiclient.SandboxLifecyclePaused && !started.WorkloadExited {
 		if err := run.step(operationStandby, func() error { return run.converger.runtime.Standby(ctx, run.assignment) }); err != nil {
 			return err
 		}
@@ -225,21 +225,6 @@ func (run *run) applySpec(ctx context.Context, pending pendingSpec) error {
 	})
 }
 
-func (run *run) stop(ctx context.Context, current microvm.State, pending pendingSpec) error {
-	force := run.desired.Directives != nil && run.desired.Directives.ForceStop
-	if err := run.step(operationStop, func() error { return run.converger.runtime.Stop(ctx, run.assignment, force) }); err != nil {
-		return err
-	}
-	if current != microvm.StateStopped {
-		run.meter(ctx)
-	}
-	return run.applySpec(ctx, pending)
-}
-
-func (run *run) keepStopped(ctx context.Context) error {
-	return run.step(operationStop, func() error { return run.converger.runtime.Stop(ctx, run.assignment, false) })
-}
-
 func (run *run) start(ctx context.Context, current microvm.State, pending pendingSpec) error {
 	runtime := run.converger.runtime
 	cold := current != microvm.StateStarted && !suspended(current)
@@ -254,8 +239,8 @@ func (run *run) start(ctx context.Context, current microvm.State, pending pendin
 	switch {
 	case current == microvm.StateStarted:
 		err = run.step(operationReady, func() error {
-			version, readyErr := runtime.DaemonVersion(ctx, run.assignment.SandboxID)
-			started.DaemonVersion = version
+			var readyErr error
+			started, readyErr = runtime.Ready(ctx, run.assignment.SandboxID)
 			return readyErr
 		})
 	case suspended(current):
@@ -273,7 +258,9 @@ func (run *run) start(ctx context.Context, current microvm.State, pending pendin
 	if current != microvm.StateStarted {
 		run.sample()
 	}
-	run.record.DaemonVersion = started.DaemonVersion
+	if started.DaemonVersion != "" {
+		run.record.DaemonVersion = started.DaemonVersion
+	}
 	return nil
 }
 

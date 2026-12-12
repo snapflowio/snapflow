@@ -11,6 +11,7 @@ import {
 	ORGANIZATION_ROLE,
 	ORGANIZATION_ROLE_SEPARATOR,
 } from '@snapflow/organization-access';
+import { WORKLOAD_LIFECYCLE_FEATURE } from '@snapflow/schemas/sandbox/constants/workload.constants';
 import { ResourceShape } from '../../common/values/resource-shape.value';
 import type { Continent } from '../../location/enums/continent.enum';
 import type { LocationConstraint } from '../../location/types/geo-location.types';
@@ -28,7 +29,7 @@ import type {
 import { MACHINE_TIER_ORDER } from '../../marketplace/constants/marketplace.constants';
 import type { MachineTier } from '../../marketplace/enums/machine-tier.enum';
 import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
-import { currentAssessmentSql } from '../../marketplace/queries/machine-assessment.query';
+import { customerAssessmentSql } from '../../marketplace/queries/machine-assessment.query';
 import {
 	CAPACITY_CPU_SQL,
 	countedCompute,
@@ -138,7 +139,12 @@ function placementHostGate(
 			bindings: [machineIds],
 		});
 	}
-	parts.push(machineTrustPlacementCondition(params.workloadFingerprint));
+	parts.push(
+		machineTrustPlacementCondition(
+			params.customerOrganizationId,
+			params.workloadFingerprint
+		)
+	);
 	return conjunction(parts);
 }
 
@@ -152,6 +158,12 @@ function runtimeGate(params: WorkloadRequirements): SqlFragment {
 		parts.push({
 			sql: `jsonb_exists(machine."runtimeCapabilities"->'features', ?)`,
 			bindings: [MachineRuntimeFeature.VOLUME],
+		});
+	}
+	if (params.workloadLifecycle) {
+		parts.push({
+			sql: `jsonb_exists(machine."runtimeCapabilities"->'workloadFeatures', ?)`,
+			bindings: [WORKLOAD_LIFECYCLE_FEATURE],
 		});
 	}
 	if (volumeIds.length > 0) {
@@ -245,6 +257,15 @@ function marketplaceGate(
 		});
 	}
 	return conjunction(parts);
+}
+
+function gpuMemoryGate(placement: PlacementRequest): SqlFragment {
+	return placement.minimumGpuMemoryGiB === undefined
+		? NO_GATE
+		: {
+				sql: 'machine."gpuMemoryGib" >= ?',
+				bindings: [placement.minimumGpuMemoryGiB],
+			};
 }
 
 interface GpuPart {
@@ -396,6 +417,7 @@ export function machineCandidatesQuery(
 		local.gate,
 		runtimeGate(params),
 		gpu.gate,
+		gpuMemoryGate(params.placement),
 		params.placement.wholeMachine
 			? wholeMachineGateSql(shape.diskGiB, compute)
 			: workloadGateSql(shape, compute),
@@ -421,7 +443,7 @@ export function machineCandidatesQuery(
 			JOIN machine_listing listing ON listing."machineId" = machine.id
 			LEFT JOIN machine_price_card card ON card.id = listing."currentPriceCardId"
 			JOIN machine_assessment assessment ON assessment."machineId" = machine.id
-				AND ${currentAssessmentSql('assessment')}
+				AND ${customerAssessmentSql('assessment', 'machine')}
 			CROSS JOIN LATERAL (${MACHINE_LOAD_SQL}) load
 			${local.join.sql}
 			WHERE ${where.sql}
@@ -429,6 +451,7 @@ export function machineCandidatesQuery(
 		bindings: [
 			...local.templatePrepared.bindings,
 			...gpu.priority.bindings,
+			params.customerOrganizationId,
 			...MACHINE_LOAD_BINDINGS,
 			...local.join.bindings,
 			...where.bindings,

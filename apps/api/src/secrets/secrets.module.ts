@@ -47,6 +47,10 @@ import { SecretVersionCipherService } from './services/secret-version-cipher.ser
 		SecretVersionCipherService,
 		MachineSandboxSecretDeliveryService,
 	],
-	exports: [SecretService, MachineSandboxSecretDeliveryService],
+	exports: [
+		SecretService,
+		SecretResourceService,
+		MachineSandboxSecretDeliveryService,
+	],
 })
 export class SecretsModule {}

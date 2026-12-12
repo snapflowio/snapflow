@@ -21,13 +21,14 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
 )
 
 const (
 	stopPersistIntentPhase = "persist_intent_ms"
+	stopDrainPhase         = "drain_ms"
 	stopQuiescePhase       = "quiesce_ms"
 	stopVMMPhase           = "vmm_stop_ms"
 	stopReleasePhase       = "release_ms"
@@ -63,17 +64,18 @@ func (m *Manager) stopLocked(ctx context.Context, instanceID string, options mic
 	}); err != nil {
 		return fmt.Errorf("persist stopping instance state: %w", err)
 	}
-	quiesced, stopErr, err := m.haltInstanceVMM(ctx, &metadata, runtimeState, options, timer)
+	halted, err := m.haltInstanceVMM(ctx, &metadata, runtimeState, options, timer)
 	if err != nil {
 		return err
 	}
+	stopErr := halted.stopErr
 	releaseErr := timer.Time(stopReleasePhase, func() error {
 		return m.releaseGPUDevices(ctx, &metadata)
 	})
 	if releaseErr != nil {
 		return errors.Join(stopErr, releaseErr)
 	}
-	snapshotCleanupErr := m.resetStoppedInstance(&metadata)
+	snapshotCleanupErr := m.resetStoppedInstance(&metadata, halted.termination)
 	if err := timer.Time(stopCommitPhase, func() error {
 		return m.PersistState(&metadata, microvm.StateStopped)
 	}); err != nil {
@@ -81,7 +83,7 @@ func (m *Manager) stopLocked(ctx context.Context, instanceID string, options mic
 	}
 	m.logger.InfoContext(ctx, "microVM instance stopped", append([]any{
 		"instance_id", metadata.ID,
-		"quiesced", quiesced,
+		"quiesced", halted.quiesced,
 		"total_ms", time.Since(startedAt).Milliseconds(),
 	}, timer.Attributes()...)...)
 	return errors.Join(stopErr, snapshotCleanupErr)
@@ -100,7 +102,7 @@ func (m *Manager) cancelPendingRestart(metadata *instancestore.Record) error {
 }
 
 func (m *Manager) loadStopTarget(instanceID string, options microvm.StopRequest) (instancestore.Record, bool, error) {
-	if options.GracePeriod < 0 {
+	if options.GracePeriod != nil && *options.GracePeriod < 0 {
 		return instancestore.Record{}, false, microvm.Errorf(
 			microvm.CodeInvalidRequest,
 			operationStop,
@@ -126,48 +128,6 @@ func (m *Manager) loadStopTarget(instanceID string, options microvm.StopRequest)
 	return metadata, true, nil
 }
 
-func (m *Manager) haltInstanceVMM(
-	ctx context.Context,
-	metadata *instancestore.Record,
-	runtimeState microvm.State,
-	options microvm.StopRequest,
-	timer *vm.PhaseTimer,
-) (bool, error, error) {
-	instance := m.launcher.VM(vmSpec(*metadata))
-	process := instance.Process(ctx)
-	quiesced := !options.Force && process.Running()
-	if err := timer.Time(stopQuiescePhase, func() error {
-		return m.quiesceBeforeStop(ctx, *metadata, runtimeState, options, quiesced)
-	}); err != nil {
-		return false, nil, m.revertFailedStop(ctx, instance, metadata, runtimeState, err)
-	}
-	stopErr := timer.Time(stopVMMPhase, func() error {
-		if quiesced {
-			return instance.Kill(ctx, process)
-		}
-		return instance.Stop(ctx, options)
-	})
-	if stopErr == nil || !instance.Running(ctx) {
-		return quiesced, stopErr, nil
-	}
-	if errors.Is(stopErr, cloudhypervisor.ErrExitPending) {
-		return quiesced, nil, stopErr
-	}
-	if !quiesced {
-		return quiesced, nil, m.revertFailedStop(ctx, instance, metadata, runtimeState, stopErr)
-	}
-	resumeErr := m.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), *metadata)
-	revertErr := m.PersistState(metadata, microvm.StateStarted)
-	if resumeErr == nil && revertErr == nil && runtimeState == microvm.StatePaused {
-		revertErr = m.pauseLocked(context.WithoutCancel(ctx), metadata.ID)
-	}
-	return quiesced, nil, errors.Join(
-		stopErr,
-		annotate("resume guest after failed stop", resumeErr),
-		annotate("restore the instance state after a failed stop", revertErr),
-	)
-}
-
 func (m *Manager) revertFailedStop(
 	ctx context.Context,
 	instance *vm.VM,
@@ -184,38 +144,7 @@ func (m *Manager) revertFailedStop(
 	))
 }
 
-func (m *Manager) quiesceBeforeStop(
-	ctx context.Context,
-	metadata instancestore.Record,
-	runtimeState microvm.State,
-	options microvm.StopRequest,
-	graceful bool,
-) error {
-	if options.Force {
-		m.volumes.FlushBestEffort(ctx, m.volumeInstance(metadata), runtimeState, operationForceStopVolumes)
-		return nil
-	}
-	if !graceful {
-		return nil
-	}
-	resumed := false
-	if runtimeState != microvm.StateStarted {
-		var err error
-		if resumed, err = m.launcher.VM(vmSpec(metadata)).ResumeIfPaused(ctx); err != nil {
-			return fmt.Errorf("resume the VM before quiesce: %w", err)
-		}
-	}
-	if err := m.prepareGuestForSnapshot(ctx, metadata); err != nil {
-		quiesceErr := fmt.Errorf("quiesce guest filesystem before stop: %w", err)
-		if resumed {
-			return errors.Join(quiesceErr, annotate("pause the VM again after a failed quiesce", m.launcher.VM(vmSpec(metadata)).Pause(context.WithoutCancel(ctx))))
-		}
-		return quiesceErr
-	}
-	return nil
-}
-
-func (m *Manager) resetStoppedInstance(metadata *instancestore.Record) error {
+func (m *Manager) resetStoppedInstance(metadata *instancestore.Record, termination *guest.Termination) error {
 	if metadata.RestartPolicy != nil {
 		metadata.RestartStatus = microvm.RestartStatus{BlockedReason: microvm.RestartBlockedManualStop}
 	}
@@ -226,6 +155,7 @@ func (m *Manager) resetStoppedInstance(metadata *instancestore.Record) error {
 	metadata.RestoreIdentityPending = false
 	metadata.SnapshotControlAuthToken = ""
 	metadata.RestoreControlAuthToken = ""
-	metadata.ExitMessage = ""
+	metadata.Termination = termination
+	metadata.WorkloadReadyAt = nil
 	return m.snapshots.DiscardLatest(metadata.ID)
 }

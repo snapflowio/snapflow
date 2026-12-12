@@ -12,6 +12,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
 	Injectable,
+	Logger,
 	UnauthorizedException,
 } from '@nestjs/common';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
@@ -37,6 +38,10 @@ import {
 	routeSnapshotAcknowledgementIsCurrent,
 } from '../../utils/edge/edge-heartbeat-observation.util';
 import {
+	edgePortInventoryIncomplete,
+	missingReservedPorts,
+} from '../../utils/edge/edge-port-inventory.util';
+import {
 	lockBackends,
 	lockBindings,
 	lockEdges,
@@ -46,6 +51,7 @@ import {
 	edgeReportRejected,
 } from '../../utils/networking-error.util';
 import { ExposureActivationService } from '../exposure/exposure-activation.service';
+import { PublicPortReservationService } from '../exposure/public-port-reservation.service';
 import { EdgeActivityService } from './edge-activity.service';
 import { EdgeSessionService } from './edge-session.service';
 
@@ -53,11 +59,15 @@ const LISTENER_NOT_ACCEPTING_REASON = 'Edge listener is not accepting traffic';
 
 @Injectable()
 export class EdgeHeartbeatService {
+	private readonly logger = new Logger(EdgeHeartbeatService.name);
+	private readonly incompleteInventoryEdgeIds = new Set<string>();
+
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly edgeSessionService: EdgeSessionService,
 		private readonly exposureActivation: ExposureActivationService,
-		private readonly edgeActivity: EdgeActivityService
+		private readonly edgeActivity: EdgeActivityService,
+		private readonly reservations: PublicPortReservationService
 	) {}
 
 	async record(
@@ -81,6 +91,7 @@ export class EdgeHeartbeatService {
 				edge.lastReportedVersion = input.version;
 				edge.lastReportedRouteTableVersion = input.routeTableVersion;
 				edge.observedCapacity = input.capacity;
+				this.reportIncompleteInventory(edge);
 				const observations = await this.recordObservations(
 					manager,
 					edge,
@@ -115,6 +126,22 @@ export class EdgeHeartbeatService {
 			accessSessions: accessSessions.sessions,
 			revokedAccessSessionIds: accessSessions.revokedSessionIds,
 		};
+	}
+
+	private reportIncompleteInventory(edge: Edge): void {
+		const missing = missingReservedPorts(
+			edge,
+			this.reservations.reservedRanges
+		);
+		if (missing.length === 0) {
+			this.incompleteInventoryEdgeIds.delete(edge.id);
+			return;
+		}
+		if (this.incompleteInventoryEdgeIds.has(edge.id)) return;
+		this.incompleteInventoryEdgeIds.add(edge.id);
+		this.logger.error(
+			`Edge ${edge.id} serves no TCP or UDP exposures until its inventory is fixed: ${edgePortInventoryIncomplete(missing).message}`
+		);
 	}
 
 	private async recordObservations(

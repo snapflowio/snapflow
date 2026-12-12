@@ -32,13 +32,18 @@ const VERIFYING_STATES: ReadonlySet<CustomDomain['state']> = new Set([
 	CustomDomainState.Deleting,
 ]);
 
-type ExposurePort = { port: Exposure['targetPort'] };
+type ExposureTarget = {
+	port: Exposure['targetPort'];
+	exposureName: Exposure['name'];
+};
 
-export type SandboxCustomDomain = CustomDomain & ExposurePort;
+export type SandboxCustomDomain = CustomDomain & ExposureTarget;
 
-export type AddCustomDomain = CreateCustomDomain & ExposurePort;
+export type AddCustomDomain = CreateCustomDomain &
+	(Pick<ExposureTarget, 'port'> | { exposureId: Exposure['id'] });
 
 const CUSTOM_DOMAINS_KEY = 'custom-domains';
+const WEB_EXPOSURES_KEY = 'web-exposures';
 
 function sandboxCustomDomainsKey(sandboxId: string) {
 	return [
@@ -47,19 +52,36 @@ function sandboxCustomDomainsKey(sandboxId: string) {
 	] as const;
 }
 
+async function listWebExposures(
+	sandboxId: string,
+	signal: AbortSignal
+): Promise<Exposure[]> {
+	const { data: exposures } = await listSandboxExposures({
+		path: { sandboxId },
+		signal,
+	});
+	return exposures.filter(
+		(exposure) =>
+			exposure.kind === ExposureKind.Http &&
+			exposure.desiredState === ExposureDesiredState.Active
+	);
+}
+
+export function sandboxWebExposuresQueryOptions(sandboxId: string) {
+	return queryOptions({
+		queryKey: [
+			...listSandboxExposuresQueryKey({ path: { sandboxId } }),
+			WEB_EXPOSURES_KEY,
+		] as const,
+		queryFn: ({ signal }) => listWebExposures(sandboxId, signal),
+	});
+}
+
 export function sandboxCustomDomainsQueryOptions(sandboxId: string) {
 	return queryOptions({
 		queryKey: sandboxCustomDomainsKey(sandboxId),
 		queryFn: async ({ signal }): Promise<SandboxCustomDomain[]> => {
-			const { data: exposures } = await listSandboxExposures({
-				path: { sandboxId },
-				signal,
-			});
-			const webExposures = exposures.filter(
-				(exposure) =>
-					exposure.kind === ExposureKind.Http &&
-					exposure.desiredState === ExposureDesiredState.Active
-			);
+			const webExposures = await listWebExposures(sandboxId, signal);
 			const domains = await Promise.all(
 				webExposures.map(async (exposure) =>
 					(
@@ -73,7 +95,11 @@ export function sandboxCustomDomainsQueryOptions(sandboxId: string) {
 									})
 								).data
 						)
-					).map((domain) => ({ ...domain, port: exposure.targetPort }))
+					).map((domain) => ({
+						...domain,
+						port: exposure.targetPort,
+						exposureName: exposure.name,
+					}))
 				)
 			);
 			return domains.flat();
@@ -90,13 +116,18 @@ export function addCustomDomainMutationOptions(
 	submission: IdempotentSubmission
 ) {
 	return mutationOptions({
-		mutationFn: async ({ port, hostname }: AddCustomDomain) => {
-			const { data: exposure } = await ensurePreviewExposure({
-				path: { sandboxId, port },
-			});
+		mutationFn: async (input: AddCustomDomain) => {
+			const exposureId =
+				'exposureId' in input
+					? input.exposureId
+					: (
+							await ensurePreviewExposure({
+								path: { sandboxId, port: input.port },
+							})
+						).data.id;
 			const request = {
-				path: { sandboxId, exposureId: exposure.id },
-				body: { hostname },
+				path: { sandboxId, exposureId },
+				body: { hostname: input.hostname },
 			};
 			return (
 				await submission.send(request, (headers) =>

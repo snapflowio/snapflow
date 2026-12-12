@@ -12,14 +12,34 @@ import {
 	exportBillingUsage,
 	type ListBillingSandboxUsageData,
 	type ListBillingUsageData,
+	SortDirection,
 } from '@snapflow/api-client';
 import {
 	getBillingSandboxUsageOptions,
 	getBillingStatementOptions,
 	listBillingSandboxUsageInfiniteOptions,
+	listBillingSandboxUsageOptions,
 	listBillingStatementsOptions,
 	listBillingUsageInfiniteOptions,
 } from '@snapflow/api-client/svelte-query';
+
+type SandboxUsageQuery = NonNullable<ListBillingSandboxUsageData['query']>;
+
+const TOTAL_SORT = 'total' satisfies SandboxUsageQuery['sort'];
+
+export interface TopSandboxUsageFilter {
+	from: string;
+	limit: number;
+}
+
+export function topSandboxUsageQueryOptions({
+	from,
+	limit,
+}: TopSandboxUsageFilter) {
+	return listBillingSandboxUsageOptions({
+		query: { from, limit, sort: TOTAL_SORT, direction: SortDirection.Desc },
+	});
+}
 
 export function sandboxUsageInfiniteQueryOptions(
 	query: ListBillingSandboxUsageData['query']

@@ -26,9 +26,13 @@ import (
 	"github.com/snapflowio/microvm-go/internal/guestconfig"
 )
 
+const (
+	homeVariable = "HOME"
+	rootHome     = "/root"
+)
+
 func buildWorkloadEnv(cfg *guestconfig.Boot, secretEnv map[string]string) []string {
 	env := map[string]string{
-		"HOME":                 "/root",
 		"PATH":                 "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
 		"SNAPFLOW_PROJECT_DIR": cfg.Workdir,
 	}
@@ -47,8 +51,8 @@ func buildWorkloadEnv(cfg *guestconfig.Boot, secretEnv map[string]string) []stri
 
 func buildGuestEnv(runtimeEnv map[string]string) []string {
 	env := map[string]string{
-		"HOME": "/root",
-		"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+		homeVariable: rootHome,
+		"PATH":       "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
 	}
 	for key, value := range runtimeEnv {
 		if !validEnvironmentKey(key) {

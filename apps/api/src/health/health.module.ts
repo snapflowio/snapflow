@@ -7,10 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { HealthController } from './controllers/health.controller';
+import { ControlPlaneLiveness } from './entities/control-plane-liveness.entity';
+import { ControlPlaneLivenessService } from './services/control-plane-liveness.service';
 
 @Module({
+	imports: [MikroOrmModule.forFeature([ControlPlaneLiveness])],
 	controllers: [HealthController],
+	providers: [ControlPlaneLivenessService],
 })
 export class HealthModule {}

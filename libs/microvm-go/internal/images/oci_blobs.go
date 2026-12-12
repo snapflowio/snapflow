@@ -104,7 +104,7 @@ func (c *OCILayoutCache) writeLayerBlob(ctx context.Context, layer v1.Layer) err
 func (c *OCILayoutCache) fetchLayerBlob(blob v1.Hash, layer v1.Layer) error {
 	compressed, err := layer.Compressed()
 	if err != nil {
-		return registryRetryable(fmt.Errorf("fetch layer %s: %w", blob, err))
+		return registryRetryable(classifyRegistryError(fmt.Errorf("fetch layer %s: %w", blob, err)))
 	}
 	if err := c.writeBlob(blob, compressed); err != nil {
 		return fmt.Errorf("store layer %s: %w", blob, err)

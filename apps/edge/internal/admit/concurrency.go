@@ -29,6 +29,7 @@ type scopeLimiter struct {
 	perOwner       *keyedCounter[string]
 	perRoute       *keyedCounter[string]
 	perBinding     *keyedCounter[string]
+	perRouteSource *keyedCounter[routeSource]
 	active         atomic.Int64
 }
 
@@ -40,6 +41,7 @@ func newScopeLimiter(limits scopeLimits) *scopeLimiter {
 		perOwner:       newKeyedCounter[string](limits.perOwner),
 		perRoute:       newKeyedCounter[string](limits.perRoute),
 		perBinding:     newKeyedCounter[string](limits.perBinding),
+		perRouteSource: newKeyedCounter[routeSource](limits.global),
 	}
 }
 
@@ -95,13 +97,30 @@ func (limiter *scopeLimiter) acquireScopes(source netip.Addr, scope Scope, perSo
 	if perSource && !limiter.perSource.acquire(source) {
 		return false
 	}
-	if limiter.acquireTargets(scope) {
-		return true
+	if limiter.acquireRouteSource(source, scope, perSource) {
+		if limiter.acquireTargets(scope) {
+			return true
+		}
+		limiter.releaseRouteSource(source, scope, perSource)
 	}
 	if perSource {
 		limiter.perSource.release(source)
 	}
 	return false
+}
+
+func (limiter *scopeLimiter) acquireRouteSource(source netip.Addr, scope Scope, perSource bool) bool {
+	if !perSource || scope.SourceLimit <= 0 {
+		return true
+	}
+	return limiter.perRouteSource.acquireWithin(routeSource{route: scope.Route, source: source}, scope.SourceLimit)
+}
+
+func (limiter *scopeLimiter) releaseRouteSource(source netip.Addr, scope Scope, perSource bool) {
+	if !perSource || scope.SourceLimit <= 0 {
+		return
+	}
+	limiter.perRouteSource.release(routeSource{route: scope.Route, source: source})
 }
 
 func (limiter *scopeLimiter) acquireTargets(scope Scope) bool {
@@ -124,6 +143,7 @@ func (limiter *scopeLimiter) releaseScopes(source netip.Addr, scope Scope, perSo
 	limiter.perBinding.release(scope.Binding)
 	limiter.perRoute.release(scope.Route)
 	limiter.perOwner.release(scope.Owner)
+	limiter.releaseRouteSource(source, scope, perSource)
 	if perSource {
 		limiter.perSource.release(source)
 	}
@@ -156,9 +176,13 @@ func newKeyedCounter[K comparable](limit int) *keyedCounter[K] {
 }
 
 func (counter *keyedCounter[K]) acquire(key K) bool {
+	return counter.acquireWithin(key, counter.limit)
+}
+
+func (counter *keyedCounter[K]) acquireWithin(key K, limit int) bool {
 	counter.mu.Lock()
 	defer counter.mu.Unlock()
-	if counter.entries[key] >= counter.limit {
+	if counter.entries[key] >= limit {
 		return false
 	}
 	counter.entries[key]++

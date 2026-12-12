@@ -39,6 +39,7 @@ type BundleInputs struct {
 	Snapflow        string
 	CloudHypervisor string
 	Kernel          string
+	KernelVersion   string
 	Initrd          string
 	Notices         string
 }
@@ -75,7 +76,7 @@ func (inputs BundleInputs) buildInputs(releaseVersion string) []buildInput {
 	pinned := []buildInput{
 		{role: RoleSnapflow, source: inputs.Snapflow, version: releaseVersion},
 		{role: RoleCloudHypervisor, source: inputs.CloudHypervisor, version: CloudHypervisorVersion},
-		{role: RoleKernel, source: inputs.Kernel, version: KernelVersion},
+		{role: RoleKernel, source: inputs.Kernel, version: inputs.KernelVersion},
 		{role: RoleInitrd, source: inputs.Initrd, version: strconv.Itoa(guest.ProtocolVersion)},
 	}
 	if strings.TrimSpace(inputs.Notices) != "" {

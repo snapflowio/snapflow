@@ -12,7 +12,10 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { nonnegativeInteger } from '../../common/dto/fields/number.field';
 import { GpuType, gpuTypeSchema } from '../../machine/enums/gpu-type.enum';
-import { SNAPSHOT_GPU_LIMITS } from '../constants/snapshot.constants';
+import {
+	SNAPSHOT_ENTRYPOINT_DESCRIPTION,
+	SNAPSHOT_GPU_LIMITS,
+} from '../constants/snapshot.constants';
 import { createBuildInfoSchema } from './create-build-info.dto';
 
 export const createSnapshotSchema = contract(
@@ -26,10 +29,13 @@ export const createSnapshotSchema = contract(
 			description: 'The image name of the snapshot',
 			example: 'ubuntu:24.04',
 		}),
-		entrypoint: z.array(z.string()).optional().meta({
-			description: 'The entrypoint command for the snapshot',
-			example: 'sleep infinity',
-		}),
+		entrypoint: z
+			.array(z.string())
+			.optional()
+			.meta({
+				description: SNAPSHOT_ENTRYPOINT_DESCRIPTION,
+				example: ['sleep', 'infinity'],
+			}),
 		cpu: nonnegativeInteger.optional().meta({
 			description: 'CPU cores allocated to the resulting sandbox',
 			example: 1,

@@ -40,6 +40,7 @@ interface MachineEvidenceCounts {
 	unattributedFailures: number;
 	neutral: number;
 	platformObserved: number;
+	platformCaused: number;
 	fraudulentLines: number;
 	reconciledWindows: number;
 }
@@ -90,6 +91,7 @@ const OUTCOME_SQL = `WITH subject AS (
 	),
 	attributed AS (
 		SELECT evidence.source, evidence.placement_id, evidence.observed_at,
+			evidence.source = '${PLATFORM}' AND evidence.fault_domain = '${MACHINE_FAULT_DOMAIN.CONTROL_PLANE}' AS platform_caused,
 			CASE
 				WHEN evidence.outcome = '${SUCCESS}' THEN '${SUCCESS}'
 				WHEN evidence.fault_domain = '${MACHINE_FAULT_DOMAIN.CONTROL_PLANE}' THEN '${NEUTRAL}'
@@ -105,7 +107,8 @@ const OUTCOME_SQL = `WITH subject AS (
 	)
 	SELECT kind, source, observed_at >= ?::timestamptz AS recent,
 		SUM(${evidenceWeightSql('observed_at')}) AS mass, COUNT(*) AS count,
-		COUNT(DISTINCT placement_id) AS placements
+		COUNT(DISTINCT placement_id) AS placements,
+		COUNT(*) FILTER (WHERE platform_caused) AS platform_caused
 	FROM attributed
 	GROUP BY kind, source, recent`;
 
@@ -151,6 +154,7 @@ interface OutcomeRow {
 	mass: string | null;
 	count: string;
 	placements: string;
+	platform_caused: string;
 }
 
 interface AttestationRow {
@@ -213,6 +217,10 @@ export async function machineTrustTally(
 			platformObserved: outcomeRows
 				.filter(({ source }) => source === PLATFORM)
 				.reduce((total, row) => total + Number(row.count), 0),
+			platformCaused: outcomeRows.reduce(
+				(total, row) => total + Number(row.platform_caused),
+				0
+			),
 			fraudulentLines: fraudRows.reduce(
 				(total, row) => total + Number(row.count),
 				0

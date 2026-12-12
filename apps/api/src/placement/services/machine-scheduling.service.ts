@@ -236,7 +236,14 @@ export class MachineSchedulingService {
 		return row?.exists === true;
 	}
 
-	async machineIsEligible(machineId: string): Promise<boolean> {
-		return currentAssessmentExists(this.entityManager, machineId);
+	async machineIsEligible(
+		machineId: string,
+		customerOrganizationId: string
+	): Promise<boolean> {
+		return currentAssessmentExists(
+			this.entityManager,
+			machineId,
+			customerOrganizationId
+		);
 	}
 }

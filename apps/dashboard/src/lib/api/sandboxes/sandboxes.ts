@@ -31,6 +31,7 @@ import {
 	type SandboxListItem,
 	type SandboxQuoteRequest,
 	type StartSandbox,
+	type StopSandboxData,
 	setAutoArchiveInterval,
 	setAutoDeleteInterval,
 	setAutostopInterval,
@@ -79,6 +80,16 @@ export interface SandboxBulkResult extends SettledEach<SandboxReference> {
 	action: SandboxBulkAction;
 }
 
+export type SandboxStopOptions = Pick<
+	NonNullable<StopSandboxData['query']>,
+	'gracePeriodSeconds'
+>;
+
+export interface SandboxLifecycleRequest {
+	action: SandboxLifecycleAction;
+	stop?: SandboxStopOptions;
+}
+
 const LIFECYCLE_REQUESTS = {
 	archive: (sandboxIdOrName) => archiveSandbox({ path: { sandboxIdOrName } }),
 	pause: (sandboxIdOrName) => pauseSandbox({ path: { sandboxIdOrName } }),
@@ -88,20 +99,32 @@ const LIFECYCLE_REQUESTS = {
 			path: { sandboxIdOrName },
 			body: { whenMachineUnavailable: WhenMachineUnavailable.Fail },
 		}),
-	stop: (sandboxIdOrName) => stopSandbox({ path: { sandboxIdOrName } }),
+	stop: (sandboxIdOrName, stop) =>
+		stopSandbox({ path: { sandboxIdOrName }, query: stop }),
 } satisfies Record<
 	SandboxLifecycleAction,
-	(sandboxIdOrName: string) => Promise<unknown>
+	(sandboxIdOrName: string, stop?: SandboxStopOptions) => Promise<unknown>
 >;
+
+function runLifecycleRequest(
+	sandboxId: string,
+	{ action, stop }: SandboxLifecycleRequest
+): Promise<unknown> {
+	return LIFECYCLE_REQUESTS[action](sandboxId, stop);
+}
 
 export function deleteSandboxById(sandboxId: string) {
 	return deleteSandbox({ path: { sandboxIdOrName: sandboxId } });
 }
 
-function runBulkAction(action: SandboxBulkAction, sandboxId: string) {
+function runBulkAction(
+	action: SandboxBulkAction,
+	sandboxId: string,
+	stop: SandboxStopOptions | undefined
+) {
 	return action === 'delete'
 		? deleteSandboxById(sandboxId)
-		: LIFECYCLE_REQUESTS[action](sandboxId);
+		: runLifecycleRequest(sandboxId, { action, stop });
 }
 
 export function sandboxQueryOptions(sandboxId: string) {
@@ -182,8 +205,8 @@ function sandboxActionOptions<TVariables, TData>(
 }
 
 export function sandboxActionMutationOptions(sandboxId: string) {
-	return sandboxActionOptions(sandboxId, (action: SandboxLifecycleAction) =>
-		LIFECYCLE_REQUESTS[action](sandboxId)
+	return sandboxActionOptions(sandboxId, (request: SandboxLifecycleRequest) =>
+		runLifecycleRequest(sandboxId, request)
 	);
 }
 
@@ -422,14 +445,11 @@ export function sandboxListQueryOptions(
 export function sandboxLifecycleMutationOptions() {
 	return mutationOptions({
 		mutationFn: async ({
-			action,
 			sandbox,
-		}: {
-			action: SandboxLifecycleAction;
-			sandbox: SandboxReference;
-		}) => {
-			await LIFECYCLE_REQUESTS[action](sandbox.id);
-			return action;
+			...request
+		}: SandboxLifecycleRequest & { sandbox: SandboxReference }) => {
+			await runLifecycleRequest(sandbox.id, request);
+			return request.action;
 		},
 		meta: {
 			invalidates: [listSandboxesQueryKey()],
@@ -443,12 +463,14 @@ export function sandboxBulkMutationOptions() {
 		mutationFn: async ({
 			action,
 			sandboxes,
+			stop,
 		}: {
 			action: SandboxBulkAction;
 			sandboxes: readonly SandboxReference[];
+			stop?: SandboxStopOptions;
 		}): Promise<SandboxBulkResult> => {
 			const settled = await settleEach(sandboxes, (sandbox) =>
-				runBulkAction(action, sandbox.id)
+				runBulkAction(action, sandbox.id, stop)
 			);
 			return { action, ...settled };
 		},

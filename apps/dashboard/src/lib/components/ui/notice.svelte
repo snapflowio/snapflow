@@ -8,13 +8,8 @@
 -->
 
 <script lang="ts" module>
-import CircleAlert from '@lucide/svelte/icons/circle-alert';
-import CircleCheck from '@lucide/svelte/icons/circle-check';
-import Info from '@lucide/svelte/icons/info';
-import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import type { Snippet } from 'svelte';
 import type { ClassValue } from 'svelte/elements';
-import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import type { NoticeTone } from './notice-tone.ts';
 
 export type { NoticeTone } from './notice-tone.ts';
@@ -28,42 +23,17 @@ export interface NoticeProps {
 	tone?: NoticeTone;
 	class?: ClassValue;
 }
-
-const NOTICE_TONES = {
-	info: {
-		icon: Info,
-		iconColor: 'text-(--text-primary)',
-		surface: 'border-border bg-surface-1',
-		text: 'text-(--text-primary)',
-	},
-	success: {
-		icon: CircleCheck,
-		iconColor: 'text-(--success)',
-		surface: 'border-border bg-surface-1',
-		text: 'text-(--text-primary)',
-	},
-	warning: {
-		icon: TriangleAlert,
-		iconColor: 'text-(--warning)',
-		surface: 'border-warning-border bg-warning-surface',
-		text: 'text-warning-text',
-	},
-	error: {
-		icon: CircleAlert,
-		iconColor: 'text-(--error)',
-		surface: 'border-error-border bg-error-surface',
-		text: 'text-error-text',
-	},
-} as const satisfies Record<
-	NoticeTone,
-	{ icon: IconComponent; iconColor: string; surface: string; text: string }
->;
 </script>
 
 <script lang="ts">
 import InfoTooltip from '#lib/components/page/info-tooltip.svelte';
 import { cn } from '#lib/utils/utils.ts';
-import { noticeRole, setNoticeTone } from './notice-tone.ts';
+import {
+	NOTICE_SURFACE_CLASS,
+	NOTICE_TONE_STYLES,
+	noticeRole,
+	setNoticeTone,
+} from './notice-tone.ts';
 
 let {
 	action,
@@ -75,7 +45,7 @@ let {
 	class: className,
 }: NoticeProps = $props();
 
-const toneStyle = $derived(NOTICE_TONES[tone]);
+const toneStyle = $derived(NOTICE_TONE_STYLES[tone]);
 setNoticeTone(() => tone);
 </script>
 
@@ -83,8 +53,7 @@ setNoticeTone(() => tone);
 	role={announce ? noticeRole(tone) : undefined}
 	class={cn(
 		'flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border py-1.5 pr-2 pl-3.5 text-sm leading-5',
-		toneStyle.surface,
-		toneStyle.text,
+		NOTICE_SURFACE_CLASS,
 		className
 	)}
 >
@@ -99,9 +68,9 @@ setNoticeTone(() => tone);
 				{/if}
 			</span>
 			{#if typeof description === 'string'}
-				<span class="ml-1.5">{description}</span>
+				<span class="ml-1.5 text-(--text-muted)">{description}</span>
 			{:else if description}
-				<span class="ml-1.5">{@render description()}</span>
+				<span class="ml-1.5 text-(--text-muted)">{@render description()}</span>
 			{/if}
 		</p>
 		{#if info}

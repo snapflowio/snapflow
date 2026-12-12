@@ -42,6 +42,7 @@ type PlacementColumns = Pick<
 	| 'originLatitude'
 	| 'originLongitude'
 	| 'placementMinimumTier'
+	| 'placementMinimumGpuMemoryGib'
 	| 'maxHourlyPriceMicroUsd'
 >;
 
@@ -54,6 +55,7 @@ export function applyPlacement(
 	sandbox.placementWholeMachine = request.wholeMachine;
 	sandbox.maxHourlyPriceMicroUsd =
 		request.maxHourlyPriceMicroUsd?.toString() ?? null;
+	sandbox.placementMinimumGpuMemoryGib = request.minimumGpuMemoryGiB ?? null;
 	if (request.kind === PlacementKind.PINNED) {
 		sandbox.pinnedMachineId = request.machineId;
 		sandbox.placementCategory = null;
@@ -87,6 +89,7 @@ export function placementRequest(sandbox: PlacementColumns): PlacementRequest {
 		wholeMachine: sandbox.placementWholeMachine,
 		maxHourlyPriceMicroUsd:
 			MicroUsd.parseNullable(sandbox.maxHourlyPriceMicroUsd) ?? undefined,
+		minimumGpuMemoryGiB: sandbox.placementMinimumGpuMemoryGib ?? undefined,
 	};
 	if (
 		sandbox.placementKind === PlacementKind.PINNED &&

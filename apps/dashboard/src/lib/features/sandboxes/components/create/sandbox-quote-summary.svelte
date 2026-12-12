@@ -9,6 +9,10 @@
 <script lang="ts" module>
 import type { SandboxQuote } from '@snapflow/api-client';
 import type { CreateQueryResult } from '@tanstack/svelte-query';
+import {
+	BillingNoticeId,
+	monthlySpendLimitLabel,
+} from '#lib/features/billing/lib/billing-overview.ts';
 
 export type SandboxQuoteView = Pick<
 	CreateQueryResult<SandboxQuote>,
@@ -19,17 +23,30 @@ const OWN_MACHINE_LABEL = 'Free on your own machine';
 const WHOLE_MACHINE_LABEL = 'Rent the whole machine';
 const WHOLE_MACHINE_NOTE =
 	'Takes the machine’s full shape and runs only while no other sandbox does; nothing else is placed there meanwhile.';
+const START_NOTICE_IDS: ReadonlySet<string> = new Set([
+	BillingNoticeId.StartRunway,
+]);
 </script>
 
 <script lang="ts">
-import { PlacementKind } from '@snapflow/api-client';
+import {
+	ApiErrorCode,
+	type BillingRestriction,
+	PlacementKind,
+} from '@snapflow/api-client';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import ChipModalReviewSection from '#lib/components/ui/chip-modal/chip-modal-review-section.svelte';
 import Notice from '#lib/components/ui/notice.svelte';
 import Switch from '#lib/components/ui/switch.svelte';
+import AttentionNotices from '#lib/features/home/components/attention-notices.svelte';
+import { AttentionArea } from '#lib/features/home/lib/attention-item.ts';
+import { getAttention } from '#lib/features/home/state/attention.svelte.ts';
 import { MACHINE_UNAVAILABLE_REASON_LABELS } from '#lib/features/listings/lib/listing-format.ts';
 import SandboxAttentionNotice from '#lib/features/sandboxes/components/sandbox-attention-notice.svelte';
-import { billingRestrictionAttention } from '#lib/features/sandboxes/lib/sandbox-attention.ts';
+import {
+	billingRestrictionAttention,
+	type SandboxAttention,
+} from '#lib/features/sandboxes/lib/sandbox-attention.ts';
 import { formatCount } from '#lib/utils/format.ts';
 import {
 	formatHourlyPrice,
@@ -39,12 +56,32 @@ import {
 
 interface SandboxQuoteSummaryProps {
 	quote: SandboxQuoteView;
-	wholeMachine: boolean;
-	onWholeMachineChange: (wholeMachine: boolean) => void;
+	wholeMachine?: boolean;
+	onWholeMachineChange?: (wholeMachine: boolean) => void;
 }
 
-let { quote, wholeMachine, onWholeMachineChange }: SandboxQuoteSummaryProps =
-	$props();
+let {
+	quote,
+	wholeMachine = false,
+	onWholeMachineChange,
+}: SandboxQuoteSummaryProps = $props();
+
+const attention = getAttention();
+const spendLimit = $derived(monthlySpendLimitLabel(attention.billingOverview));
+const startNotices = $derived(
+	attention
+		.issuesIn(AttentionArea.Billing)
+		.filter((item) => START_NOTICE_IDS.has(item.id))
+);
+
+function restrictionAttention(
+	restriction: BillingRestriction
+): SandboxAttention {
+	const base = billingRestrictionAttention(restriction);
+	return restriction === ApiErrorCode.MonthlyBudgetExhausted && spendLimit
+		? { ...base, info: `${base.info} ${spendLimit}.` }
+		: base;
+}
 </script>
 
 {#if quote.isError}
@@ -67,7 +104,7 @@ let { quote, wholeMachine, onWholeMachineChange }: SandboxQuoteSummaryProps =
 	</Notice>
 {:else if quote.data.billingRestriction}
 	<SandboxAttentionNotice
-		attention={billingRestrictionAttention(quote.data.billingRestriction)}
+		attention={restrictionAttention(quote.data.billingRestriction)}
 	/>
 {:else if !quote.data.available}
 	{const unavailableReason = $derived(quote.data.unavailableReason)}
@@ -88,6 +125,7 @@ let { quote, wholeMachine, onWholeMachineChange }: SandboxQuoteSummaryProps =
 {:else}
 	{const data = $derived(quote.data)}
 	<div class="flex flex-col gap-y-3">
+		<AttentionNotices items={startNotices} />
 		<ChipModalReviewSection title="Price">
 			<KeyValueRow
 				align="end"
@@ -104,7 +142,7 @@ let { quote, wholeMachine, onWholeMachineChange }: SandboxQuoteSummaryProps =
 				label="Stopped on the host"
 				value={formatHourlyPrice(data.stoppedHourlyPriceMicroUsd)}
 			/>
-			{#if data.wholeMachineHourlyPriceMicroUsd}
+			{#if data.wholeMachineHourlyPriceMicroUsd && onWholeMachineChange}
 				{const wholeMachinePrice = $derived(
 					formatHourlyPrice(data.wholeMachineHourlyPriceMicroUsd)
 				)}

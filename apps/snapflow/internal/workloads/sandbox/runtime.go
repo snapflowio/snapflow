@@ -26,13 +26,13 @@ type Runtime interface {
 	Adopt(context.Context, sandboxruntime.Assignment) error
 	Start(context.Context, sandboxruntime.Assignment, map[string]string) (sandboxruntime.StartResult, error)
 	Resume(context.Context, sandboxruntime.Assignment) (sandboxruntime.StartResult, error)
-	Stop(context.Context, sandboxruntime.Assignment, bool) error
+	Stop(context.Context, sandboxruntime.Assignment, sandboxruntime.StopRequest) error
 	Pause(context.Context, sandboxruntime.Assignment) error
 	Standby(context.Context, sandboxruntime.Assignment) error
 	Resize(context.Context, sandboxruntime.Assignment, *apiclient.SandboxResources) error
 	UpdateNetwork(context.Context, sandboxruntime.Assignment, *apiclient.NetworkPolicy) error
 	Recover(context.Context, sandboxruntime.Assignment, *apiclient.SandboxSpec) error
-	DaemonVersion(context.Context, string) (string, error)
+	Ready(context.Context, string) (sandboxruntime.StartResult, error)
 	Destroy(context.Context, string) error
 	MarkReleasing(string) func()
 }

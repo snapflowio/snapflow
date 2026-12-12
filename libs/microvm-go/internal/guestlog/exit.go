@@ -19,67 +19,159 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/snapflowio/microvm-go/guest"
 )
 
 const (
 	exitPrefix              = "SNAPFLOW-EXIT "
 	DefaultTailSize         = int64(8192)
 	maximumExitMessageBytes = 1024
+	exitFieldSeparator      = " "
+	exitValueSeparator      = "="
+	exitQuote               = "\""
+	exitFieldCode           = "code"
+	exitFieldGeneration     = "generation"
+	exitFieldReason         = "reason"
+	exitFieldSignal         = "signal"
+	exitFieldRestarts       = "restarts"
+	exitFieldLimitReached   = "restartLimitReached"
+	exitFieldMessage        = "message"
 )
 
+func exitReasons() []guest.TerminationReason {
+	return []guest.TerminationReason{
+		guest.TerminationCompleted,
+		guest.TerminationFailed,
+		guest.TerminationGracefulStopped,
+		guest.TerminationKilledAfterGrace,
+		guest.TerminationOOMKilled,
+		guest.TerminationForceStopped,
+		guest.TerminationCrashed,
+	}
+}
+
 type Exit struct {
-	Code         int
-	GenerationID string
-	Message      string
+	Code                int
+	GenerationID        string
+	Message             string
+	Signal              string
+	Reason              guest.TerminationReason
+	Restarts            int
+	RestartLimitReached bool
+}
+
+func (record Exit) Termination(at time.Time) guest.Termination {
+	code := record.Code
+	return guest.Termination{
+		Reason:              record.Reason,
+		ExitCode:            &code,
+		Signal:              record.Signal,
+		Message:             record.Message,
+		At:                  at,
+		Restarts:            record.Restarts,
+		RestartLimitReached: record.RestartLimitReached,
+	}
 }
 
 func FormatExit(record Exit) string {
 	record.Message = truncateUTF8(record.Message, maximumExitMessageBytes)
-	return fmt.Sprintf("%scode=%d generation=%q message=%q", exitPrefix, record.Code, record.GenerationID, record.Message)
+	return fmt.Sprintf(
+		"%s%s=%d %s=%q %s=%q %s=%q %s=%d %s=%t %s=%q",
+		exitPrefix,
+		exitFieldCode, record.Code,
+		exitFieldGeneration, record.GenerationID,
+		exitFieldReason, record.Reason,
+		exitFieldSignal, record.Signal,
+		exitFieldRestarts, record.Restarts,
+		exitFieldLimitReached, record.RestartLimitReached,
+		exitFieldMessage, record.Message,
+	)
 }
 
 func ParseExit(line string) (Exit, bool) {
-	line = strings.TrimSpace(line)
-	_, value, found := strings.Cut(line, exitPrefix)
+	_, value, found := strings.Cut(strings.TrimSpace(line), exitPrefix)
 	if !found {
 		return Exit{}, false
 	}
-	if !strings.HasPrefix(value, "code=") {
+	fields, ok := parseExitFields(value)
+	if !ok {
 		return Exit{}, false
 	}
-	value = strings.TrimPrefix(value, "code=")
-	codeValue, remainder, found := strings.Cut(value, " ")
-	if !found {
-		code, err := strconv.Atoi(value)
-		return Exit{Code: code}, err == nil
-	}
-	code, err := strconv.Atoi(codeValue)
+	code, err := strconv.Atoi(fields[exitFieldCode])
 	if err != nil {
 		return Exit{}, false
 	}
-	record := Exit{Code: code}
-	generationValue, remainder, found := strings.Cut(remainder, " ")
-	if !found || !strings.HasPrefix(generationValue, "generation=") {
+	restarts, err := strconv.Atoi(fields[exitFieldRestarts])
+	if err != nil || restarts < 0 {
 		return Exit{}, false
 	}
-	generation, err := strconv.Unquote(strings.TrimPrefix(generationValue, "generation="))
-	if err != nil || generation == "" {
+	limitReached, err := strconv.ParseBool(fields[exitFieldLimitReached])
+	if err != nil {
 		return Exit{}, false
 	}
-	record.GenerationID = generation
-	if messageValue, ok := strings.CutPrefix(remainder, "message="); ok {
-		if message, unquoteErr := strconv.Unquote(messageValue); unquoteErr == nil {
-			record.Message = Line(message, maximumExitMessageBytes)
-		} else {
-			record.Message = Line(
-				strings.Trim(messageValue, "\""),
-				maximumExitMessageBytes,
-			)
+	reason := guest.TerminationReason(fields[exitFieldReason])
+	generation := fields[exitFieldGeneration]
+	if generation == "" || !slices.Contains(exitReasons(), reason) {
+		return Exit{}, false
+	}
+	return Exit{
+		Code:                code,
+		GenerationID:        generation,
+		Message:             fields[exitFieldMessage],
+		Signal:              fields[exitFieldSignal],
+		Reason:              reason,
+		Restarts:            restarts,
+		RestartLimitReached: limitReached,
+	}, true
+}
+
+func parseExitFields(value string) (map[string]string, bool) {
+	fields := make(map[string]string)
+	for value != "" {
+		key, remainder, found := strings.Cut(value, exitValueSeparator)
+		if !found || key == "" || strings.Contains(key, exitFieldSeparator) {
+			return nil, false
 		}
+		if key == exitFieldMessage {
+			fields[key] = parseExitMessage(remainder)
+			return fields, true
+		}
+		field, rest, ok := cutExitValue(remainder)
+		if !ok {
+			return nil, false
+		}
+		fields[key] = field
+		value = strings.TrimPrefix(rest, exitFieldSeparator)
 	}
-	return record, true
+	return fields, true
+}
+
+func cutExitValue(value string) (string, string, bool) {
+	if !strings.HasPrefix(value, exitQuote) {
+		field, rest, _ := strings.Cut(value, exitFieldSeparator)
+		return field, rest, true
+	}
+	quoted, err := strconv.QuotedPrefix(value)
+	if err != nil {
+		return "", "", false
+	}
+	field, err := strconv.Unquote(quoted)
+	if err != nil {
+		return "", "", false
+	}
+	return field, value[len(quoted):], true
+}
+
+func parseExitMessage(value string) string {
+	if message, err := strconv.Unquote(value); err == nil {
+		return Line(message, maximumExitMessageBytes)
+	}
+	return Line(strings.Trim(value, exitQuote), maximumExitMessageBytes)
 }
 
 func truncateUTF8(value string, maximumBytes int) string {
@@ -101,11 +193,8 @@ func truncateUTF8(value string, maximumBytes int) string {
 	return result.String()
 }
 
-func ReadLatestExit(path string, tailSize int64, generationID string) (Exit, bool, error) {
-	if tailSize <= 0 {
-		tailSize = DefaultTailSize
-	}
-	data, err := ReadTail(path, tailSize)
+func ReadLatestExit(path string, since int64, generationID string) (Exit, bool, error) {
+	data, err := readWindow(path, since, DefaultTailSize)
 	if err != nil {
 		return Exit{}, false, err
 	}
@@ -118,7 +207,22 @@ func ReadLatestExit(path string, tailSize int64, generationID string) (Exit, boo
 	return Exit{}, false, nil
 }
 
-func ReadTail(path string, size int64) (data []byte, returnErr error) {
+func ReadTail(path string, size int64) ([]byte, error) {
+	return readWindow(path, 0, size)
+}
+
+func Size(path string) (int64, error) {
+	info, err := os.Stat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return info.Size(), nil
+}
+
+func readWindow(path string, since, size int64) (data []byte, returnErr error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -130,7 +234,10 @@ func ReadTail(path string, size int64) (data []byte, returnErr error) {
 	if err != nil {
 		return nil, err
 	}
-	offset := max(info.Size()-size, 0)
+	if since > info.Size() {
+		since = 0
+	}
+	offset := max(info.Size()-size, since, 0)
 	if offset > 0 {
 		if _, err := file.Seek(offset, io.SeekStart); err != nil {
 			return nil, err

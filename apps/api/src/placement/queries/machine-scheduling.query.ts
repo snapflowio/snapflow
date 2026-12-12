@@ -8,7 +8,7 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { currentAssessmentSql } from '../../marketplace/queries/machine-assessment.query';
+import { customerAssessmentSql } from '../../marketplace/queries/machine-assessment.query';
 
 const SCHEDULABLE_MACHINE_EXISTS_SQL = `SELECT EXISTS (
 	SELECT 1 FROM machine
@@ -17,7 +17,8 @@ const SCHEDULABLE_MACHINE_EXISTS_SQL = `SELECT EXISTS (
 
 const CURRENT_ASSESSMENT_EXISTS_SQL = `SELECT EXISTS (
 	SELECT 1 FROM machine_assessment assessment
-	WHERE assessment."machineId" = ? AND ${currentAssessmentSql('assessment')}
+	JOIN machine ON machine.id = assessment."machineId"
+	WHERE assessment."machineId" = ? AND ${customerAssessmentSql('assessment', 'machine')}
 ) AS exists`;
 
 async function exists(
@@ -39,7 +40,11 @@ export function schedulableMachineExists(
 
 export function currentAssessmentExists(
 	manager: EntityManager,
-	machineId: string
+	machineId: string,
+	customerOrganizationId: string
 ): Promise<boolean> {
-	return exists(manager, CURRENT_ASSESSMENT_EXISTS_SQL, [machineId]);
+	return exists(manager, CURRENT_ASSESSMENT_EXISTS_SQL, [
+		machineId,
+		customerOrganizationId,
+	]);
 }

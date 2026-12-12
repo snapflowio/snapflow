@@ -52,11 +52,12 @@ func Run() error {
 		return err
 	}
 	children := startChildReaper()
+	supervisor := newWorkloadSupervisor(children)
 	configurationStore, err := guestconfig.OpenStore(guestconfig.DefaultPath)
 	if err != nil {
 		return fmt.Errorf("open guest init configuration: %w", err)
 	}
-	services, err := startGuestServices(bootStarted, cfg, configurationStore, children)
+	services, err := startGuestServices(bootStarted, cfg, configurationStore, children, supervisor)
 	if err != nil {
 		return err
 	}
@@ -64,15 +65,15 @@ func Run() error {
 	if err != nil {
 		return services.shutdown(err)
 	}
-	oomKills := recordOOMKillBaseline()
-	exitCode, workloadStarted, runErr := runSandboxLifecycle(services.ctx, cfg, prepared, children, bootStarted, time.Now())
+	outcome, runErr := runSandboxLifecycle(services.ctx, cfg, prepared, supervisor, bootStarted, time.Now())
+	if runErr == nil && outcome.stopRequested {
+		Log("workload stopped on request; waiting for the machine to halt the instance")
+		runErr = waitForShutdown(services.ctx)
+	}
 	if err := services.close(runErr); err != nil {
 		return err
 	}
-	if workloadStarted {
-		reportWorkloadExit(exitCode, cfg.GuestInit.GenerationID, oomKills)
-	}
-	Poweroff(exitCode)
+	Poweroff(outcome.exitCode())
 	return nil
 }
 
@@ -115,10 +116,8 @@ func mountGuestFilesystems(bootStarted time.Time, cfg *guestconfig.Boot) error {
 	if err := runBootPhase(bootStarted, bootPhaseBundles, func() error { return mountPlatformBundles(cfg) }); err != nil {
 		return err
 	}
-	if cfg.RequireCgroups {
-		if err := runBootPhase(bootStarted, bootPhaseCgroups, setupCgroups); err != nil {
-			return fmt.Errorf("configure builder cgroups: %w", err)
-		}
+	if err := runBootPhase(bootStarted, bootPhaseCgroups, setupCgroups); err != nil {
+		return fmt.Errorf("configure cgroups: %w", err)
 	}
 	return runBootPhase(bootStarted, bootPhaseVolumes, func() error { return mountConfiguredVolumes(cfg) })
 }
@@ -155,9 +154,9 @@ type guestServices struct {
 	relays     *platformServiceRelays
 }
 
-func startGuestServices(bootStarted time.Time, cfg *guestconfig.Boot, store *guestconfig.Store, children *childReaper) (*guestServices, error) {
+func startGuestServices(bootStarted time.Time, cfg *guestconfig.Boot, store *guestconfig.Store, children *childReaper, workload guestcontrol.WorkloadController) (*guestServices, error) {
 	phaseStarted := time.Now()
-	controlService, err := guestcontrol.StartService(store, guestcontrol.ListenServicePort, newControlLogger())
+	controlService, err := guestcontrol.StartService(store, guestcontrol.ListenServicePort, newControlLogger(), workload)
 	logBootMilestone(bootStarted, phaseStarted, bootPhaseControl, err)
 	if err != nil {
 		return nil, err
@@ -252,44 +251,28 @@ func runSandboxLifecycle(
 	ctx context.Context,
 	cfg *guestconfig.Boot,
 	prepared preparedWorkload,
-	children *childReaper,
+	supervisor *workloadSupervisor,
 	bootStarted time.Time,
 	phaseStarted time.Time,
-) (int, bool, error) {
+) (workloadOutcome, error) {
 	workloadEnv := buildWorkloadEnv(cfg, prepared.secretEnv)
-	if err := setProcessEnv(workloadEnv); err != nil {
-		return 0, false, err
+	if err := setProcessEnv(environmentWithDefaultHome(workloadEnv, rootHome)); err != nil {
+		return workloadOutcome{}, err
 	}
+	acknowledge := func() error { return acknowledgeWorkloadStarted(cfg) }
 	if cfg.DeferredWorkload {
-		return runDeferredWorkload(ctx, cfg, prepared.initialization, workloadEnv, children, bootStarted, phaseStarted)
+		if prepared.initialization == nil {
+			return workloadOutcome{}, errors.New("deferred workload initialization is required")
+		}
+		digest := prepared.initialization.digest
+		acknowledge = func() error {
+			if err := acknowledgeWorkloadStarted(cfg); err != nil {
+				return err
+			}
+			return acknowledgeWorkloadInitialization(digest)
+		}
 	}
-	return runConfiguredWorkload(ctx, cfg, workloadEnv, children, bootStarted, phaseStarted)
-}
-
-func runDeferredWorkload(
-	ctx context.Context,
-	cfg *guestconfig.Boot,
-	pendingInitialization *pendingWorkloadInitialization,
-	workloadEnv []string,
-	children *childReaper,
-	bootStarted time.Time,
-	phaseStarted time.Time,
-) (int, bool, error) {
-	if pendingInitialization == nil {
-		return 0, false, errors.New("deferred workload initialization is required")
-	}
-	workload, output, err := startConfiguredWorkload(ctx, cfg, workloadEnv, children)
-	if err != nil {
-		return 0, false, err
-	}
-	if err := acknowledgeWorkloadStarted(cfg); err != nil {
-		return 0, workload != nil, errors.Join(err, terminateCommand(children, workload, "workload"))
-	}
-	if err := acknowledgeWorkloadInitialization(pendingInitialization.digest); err != nil {
-		return 0, workload != nil, errors.Join(err, terminateCommand(children, workload, "workload"))
-	}
-	logBootMilestone(bootStarted, phaseStarted, bootPhaseWorkload, nil)
-	return finishConfiguredWorkload(ctx, children, workload, output)
+	return runConfiguredWorkload(ctx, cfg, workloadEnv, supervisor, bootStarted, phaseStarted, acknowledge)
 }
 
 func applyDeferredWorkloadConfiguration(
@@ -304,6 +287,10 @@ func applyDeferredWorkloadConfiguration(
 	cfg.GuestInit = restoredGuest
 	cfg.GuestInit.InstanceID = initialization.InstanceID
 	cfg.GuestInit.GenerationID = initialization.GenerationID
+	cfg.Workload = initialization.Workload
+	if initialization.StopSignal != "" {
+		cfg.StopSignal = initialization.StopSignal
+	}
 }
 
 func waitForShutdown(ctx context.Context) error {

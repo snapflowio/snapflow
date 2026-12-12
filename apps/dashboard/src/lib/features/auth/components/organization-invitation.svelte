@@ -84,7 +84,7 @@ const errorKind = $derived(
 );
 const goToDashboard: AuthStatusAction = {
 	label: 'Go to dashboard',
-	href: resolve(Path.DASHBOARD),
+	href: resolve(Path.HOME),
 };
 
 const switchError = $derived(

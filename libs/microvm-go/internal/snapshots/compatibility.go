@@ -87,8 +87,8 @@ func (m *Manager) retireStandby(ctx context.Context, metadata *instancestore.Rec
 	now := time.Now().UTC()
 	metadata.PID = 0
 	metadata.StoppedAt = &now
-	metadata.ExitCode = nil
-	metadata.ExitMessage = microvm.UnplannedStopSnapshotIncompatible.String()
+	metadata.WorkloadReadyAt = nil
+	metadata.Termination = microvm.CrashedTermination(microvm.UnplannedStopSnapshotIncompatible.String(), now)
 	if err := m.persist.PersistState(metadata, microvm.StateStopped); err != nil {
 		return errors.Join(cause, fmt.Errorf("persist the instance without its unrestorable snapshot: %w", err))
 	}

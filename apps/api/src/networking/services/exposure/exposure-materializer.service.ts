@@ -37,8 +37,15 @@ import {
 	ExposureMaterializationLockService,
 	type LockedMaterialization,
 } from './exposure-materialization-lock.service';
+import { PublicPortReservationService } from './public-port-reservation.service';
 
 const FENCING_TOKEN_HASH_ALGORITHM = 'sha256';
+
+interface StaleBackendRelease {
+	readonly current: ExposureBackend | undefined;
+	readonly reusable: ExposureBackend | undefined;
+	readonly released: readonly ExposureBackend[];
+}
 
 function backendDnsFields(
 	existing: ExposureBackend | null,
@@ -69,7 +76,8 @@ export class ExposureMaterializerService {
 		private readonly bindingFences: MachineEdgeBindingFenceService,
 		private readonly deactivation: ExposureDeactivationService,
 		private readonly versions: NetworkControlVersionService,
-		private readonly bindingTargets: MachineBindingTargetService
+		private readonly bindingTargets: MachineBindingTargetService,
+		private readonly reservations: PublicPortReservationService
 	) {}
 
 	async reconcile(exposureId: string): Promise<Date | null> {
@@ -110,14 +118,11 @@ export class ExposureMaterializerService {
 		locked: LockedMaterialization,
 		observedAt: Date
 	): Promise<void> {
-		const { placement, machine, edge, liveBackends } = locked;
-		const expiredDrains = await this.releaseExpiredDrains(
+		const { placement, machine, edge } = locked;
+		const { current, reusable, released } = await this.releaseStaleBackends(
 			manager,
-			liveBackends,
+			locked,
 			observedAt
-		);
-		const candidates = liveBackends.filter(
-			(backend) => !expiredDrains.includes(backend)
 		);
 		const backendLeaseExpiresAt = addMilliseconds(
 			observedAt,
@@ -127,13 +132,19 @@ export class ExposureMaterializerService {
 			observedAt,
 			NETWORKING_RECONCILIATION.bindingLeaseDurationMilliseconds
 		);
-		let backend = candidates.find((candidate) => candidate.edgeId === edge.id);
-		const publicPort = await this.listenerAllocation.allocate(
+		let backend = reusable;
+		const reservation = await this.reservations.findForExposure(
 			manager,
-			edge,
-			exposure.protocol,
-			backend?.publicPort
+			exposure.id
 		);
+		const publicPort = reservation
+			? this.listenerAllocation.reservedPort(edge, reservation)
+			: await this.listenerAllocation.allocate(
+					manager,
+					edge,
+					exposure.protocol,
+					current?.publicPort
+				);
 		const reusableBinding =
 			locked.binding?.observedState === MACHINE_EDGE_BINDING_STATE.RELEASED
 				? null
@@ -155,14 +166,12 @@ export class ExposureMaterializerService {
 		}
 		const backendRequiresActivation =
 			!backendExists ||
-			backend.placementId !== placement.id ||
 			backend.exposureGeneration !== exposure.generation ||
-			backend.assignmentGeneration !== placement.assignmentGeneration ||
 			backend.machineSessionGeneration !== machine.sessionGeneration ||
 			backend.protocol !== exposure.protocol ||
 			backend.targetPort !== exposure.targetPort;
 		const dns = backendDnsFields(
-			backendExists ? backend : null,
+			current ?? null,
 			exposure.protocol === NETWORK_PROTOCOL.HTTP ? edge.publicHost : null
 		);
 		Object.assign(backend, {
@@ -211,7 +220,7 @@ export class ExposureMaterializerService {
 
 		const targets = (reusableBinding ? locked.bindingBackends : []).filter(
 			(candidate) =>
-				candidate.id !== backend.id && !expiredDrains.includes(candidate)
+				candidate.id !== backend.id && !released.includes(candidate)
 		);
 		targets.push(backend);
 		await this.bindingFences.fence(
@@ -235,39 +244,55 @@ export class ExposureMaterializerService {
 		await manager.flush();
 		await this.versions.bumpEdges(
 			manager,
-			[edge.id, ...expiredDrains.map((item) => item.edgeId)],
+			[edge.id, ...released.map((item) => item.edgeId)],
 			observedAt
 		);
 		await this.versions.bumpMachines(
 			manager,
-			[machine.id, ...expiredDrains.map((item) => item.machineId)],
+			[machine.id, ...released.map((item) => item.machineId)],
 			observedAt
 		);
 	}
 
-	private async releaseExpiredDrains(
+	private async releaseStaleBackends(
 		manager: EntityManager,
-		liveBackends: readonly ExposureBackend[],
+		locked: LockedMaterialization,
 		observedAt: Date
-	): Promise<ExposureBackend[]> {
+	): Promise<StaleBackendRelease> {
+		const { placement, edge, liveBackends } = locked;
 		const expiredDrains = liveBackends.filter(
 			(backend) =>
 				backend.state === EXPOSURE_BACKEND_STATE.DRAINING &&
 				backend.drainDeadline !== null &&
 				backend.drainDeadline <= observedAt
 		);
-		if (expiredDrains.length === 0) return expiredDrains;
-		for (const backend of expiredDrains) {
-			backend.state = EXPOSURE_BACKEND_STATE.RELEASED;
-			backend.releasedAt = observedAt;
-		}
-		await manager.flush();
-		await this.bindingTargets.reviseOrRelease(
-			manager,
-			expiredDrains.map((backend) => backend.bindingId),
-			observedAt
+		const current = liveBackends.find(
+			(candidate) =>
+				candidate.edgeId === edge.id && !expiredDrains.includes(candidate)
 		);
-		return expiredDrains;
+		const placementMoved =
+			current !== undefined && current.placementId !== placement.id;
+		const released =
+			current && placementMoved ? [...expiredDrains, current] : expiredDrains;
+		if (released.length > 0) {
+			for (const backend of released) {
+				backend.state = EXPOSURE_BACKEND_STATE.RELEASED;
+				backend.releasedAt = observedAt;
+			}
+			await manager.flush();
+			await this.bindingTargets.reviseOrRelease(
+				manager,
+				released
+					.map((backend) => backend.bindingId)
+					.filter((bindingId) => bindingId !== locked.binding?.id),
+				observedAt
+			);
+		}
+		return {
+			current,
+			reusable: placementMoved ? undefined : current,
+			released,
+		};
 	}
 
 	private fencingTokenHash(token: string): string {

@@ -26,5 +26,8 @@ const detail = getSandboxDetail();
 	<SandboxPortPreviewSection />
 	<SandboxSshAccessSection />
 	<SandboxOutboundPolicySection />
-	<CustomDomainsSection />
+	<CustomDomainsSection
+		sandboxId={detail.sandbox.id}
+		canWrite={detail.canWrite}
+	/>
 </PageColumn>

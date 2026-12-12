@@ -10,7 +10,12 @@ import {
 	DEVELOPMENT_ONLY,
 	PRODUCTION_ONLY,
 } from '../../constants/deployment-environment.constants';
-import { originText, portText, text } from '../utils/environment-schemas.util';
+import {
+	ipv4Text,
+	originText,
+	portText,
+	text,
+} from '../utils/environment-schemas.util';
 import {
 	defineEnvironment,
 	environmentVariable,
@@ -45,6 +50,11 @@ export const publicUrlsEnvironment = defineEnvironment(
 			description:
 				'HTTPS port of the local edge in sandbox origins; hosted edges serve the default 443.',
 			allowedIn: DEVELOPMENT_ONLY,
+		}),
+		SNAPFLOW_EDGE_PUBLIC_IPV4: environmentVariable(ipv4Text().optional(), {
+			description:
+				'Public IPv4 address at which clients reach the edges; templates whose apps advertise their own address (such as Minecraft Bedrock) receive it as edge.publicIPv4.',
+			requiredIn: PRODUCTION_ONLY,
 		}),
 		SNAPFLOW_EDGE_GUEST_ORIGIN: environmentVariable(originText().optional(), {
 			description:

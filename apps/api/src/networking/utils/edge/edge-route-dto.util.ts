@@ -21,6 +21,7 @@ import type { ExposureBackend } from '../../entities/exposure-backend.entity';
 import type { MachineEdgeBinding } from '../../entities/machine-edge-binding.entity';
 import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
 import { SYSTEM_EXPOSURE_SERVICE } from '../../enums/system-exposure-service.enum';
+import type { ExposurePolicy } from '../../types/networking.types';
 
 export interface EdgeRouteSource {
 	backend: ExposureBackend;
@@ -93,11 +94,7 @@ export function edgeRouteLists(
 					...route,
 					protocol: NETWORK_PROTOCOL.TCP,
 					publicPort: publicPort(backend),
-					policy: {
-						proxyProtocol: policy.proxyProtocol,
-						idleTimeoutSeconds: policy.idleTimeoutSeconds,
-						connectionLimit: policy.connectionLimit,
-					},
+					policy: tcpRoutePolicy(policy),
 				});
 				break;
 			case NETWORK_PROTOCOL.UDP:
@@ -106,12 +103,7 @@ export function edgeRouteLists(
 					...route,
 					protocol: NETWORK_PROTOCOL.UDP,
 					publicPort: publicPort(backend),
-					policy: {
-						idleTimeoutSeconds: policy.idleTimeoutSeconds,
-						flowLimit: policy.flowLimit,
-						packetsPerSecond: policy.packetsPerSecond,
-						maximumDatagramPayloadBytes: policy.maximumDatagramPayloadBytes,
-					},
+					policy: udpRoutePolicy(policy),
 				});
 				break;
 		}
@@ -191,4 +183,29 @@ function inconsistentPolicy(backendId: string): InternalServerErrorException {
 	return new InternalServerErrorException(
 		`Exposure backend ${backendId} has inconsistent protocol policy`
 	);
+}
+
+function tcpRoutePolicy(
+	policy: Extract<ExposurePolicy, { protocol: typeof NETWORK_PROTOCOL.TCP }>
+): EdgeTcpRouteDto['policy'] {
+	return {
+		proxyProtocol: policy.proxyProtocol,
+		idleTimeoutSeconds: policy.idleTimeoutSeconds,
+		connectionLimit: policy.connectionLimit,
+		connectionsPerSource: policy.connectionsPerSource ?? policy.connectionLimit,
+	};
+}
+
+function udpRoutePolicy(
+	policy: Extract<ExposurePolicy, { protocol: typeof NETWORK_PROTOCOL.UDP }>
+): EdgeUdpRouteDto['policy'] {
+	return {
+		idleTimeoutSeconds: policy.idleTimeoutSeconds,
+		flowLimit: policy.flowLimit,
+		packetsPerSecond: policy.packetsPerSecond,
+		maximumDatagramPayloadBytes: policy.maximumDatagramPayloadBytes,
+		flowsPerSource: policy.flowsPerSource ?? policy.flowLimit,
+		packetsPerSecondPerSource:
+			policy.packetsPerSecondPerSource ?? policy.packetsPerSecond,
+	};
 }

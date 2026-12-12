@@ -34,6 +34,7 @@ import { Sandbox } from './sandbox.js';
 import type {
 	ListSandboxesQuery,
 	StartSandboxOptions,
+	StopSandboxOptions,
 } from './sandbox.types.js';
 import { SecretService } from './secret.js';
 import { SettlementService } from './settlement.js';
@@ -64,6 +65,7 @@ import type {
 	SnapflowConfig,
 } from './snapflow.types.js';
 import { SnapshotService } from './snapshot.js';
+import { TemplateService } from './template.js';
 import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http.js';
 import {
 	type IdempotentOperationOptions,
@@ -85,6 +87,7 @@ export class Snapflow {
 	public readonly hostMachines: HostMachineService;
 	public readonly webhooks: WebhookService;
 	public readonly registries: RegistryService;
+	public readonly templates: TemplateService;
 
 	constructor(config?: SnapflowConfig) {
 		this.client = createApiClient(resolveClientConfig(config), SDK_VERSION);
@@ -97,6 +100,7 @@ export class Snapflow {
 		this.hostMachines = new HostMachineService(this.client);
 		this.webhooks = new WebhookService(this.client);
 		this.registries = new RegistryService(this.client);
+		this.templates = new TemplateService(this.client);
 	}
 
 	public async quote(params: QuoteSandboxParams = {}): Promise<SandboxQuote> {
@@ -197,8 +201,8 @@ export class Snapflow {
 		await sandbox.start(options);
 	}
 
-	public async stop(sandbox: Sandbox) {
-		await sandbox.stop();
+	public async stop(sandbox: Sandbox, options?: StopSandboxOptions) {
+		await sandbox.stop(options);
 	}
 
 	public async _experimental_fork(

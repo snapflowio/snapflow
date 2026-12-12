@@ -57,9 +57,25 @@ export class ExposureManagedDnsService {
 		await this.provider.removeManagedCname(exposure.originHostname);
 	}
 
+	async pointAddressAt(hostname: string, targetHost: string): Promise<void> {
+		if (!this.provider.isConfigured()) {
+			this.assertProviderConfigured();
+			return;
+		}
+		await this.provider.ensureManagedCname(hostname, targetHost, false);
+	}
+
+	async removeAddress(hostname: string): Promise<void> {
+		if (!this.provider.isConfigured()) {
+			this.assertProviderConfigured();
+			return;
+		}
+		await this.provider.removeManagedCname(hostname);
+	}
+
 	private assertProviderConfigured(): void {
 		if (this.hosted) {
-			throw new Error('Cloudflare ingress is required for hosted HTTP DNS');
+			throw new Error('Cloudflare ingress is required for hosted exposure DNS');
 		}
 	}
 

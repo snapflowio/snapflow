@@ -15,6 +15,8 @@ import type { Machine } from '../../../machine/entities/machine.entity';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { MachineService } from '../../../machine/services/machine.service';
 import { MACHINE_UNAVAILABLE_GRACE_MILLISECONDS } from '../../constants/sandbox.constants';
+import { GRACEFUL_STOP } from '../../constants/sandbox-stop.constants';
+import type { SandboxStopRequest } from '../../dto/stop-sandbox-query.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxLifecycle } from '../../enums/sandbox-lifecycle.enum';
@@ -45,10 +47,13 @@ const PAUSED_INTENT: RuntimeIntentSource = {
 	lifecycle: SandboxLifecycle.PAUSED,
 };
 
-function stoppedIntent(force?: boolean): RuntimeIntentSource {
+function stoppedIntent(stop: SandboxStopRequest): RuntimeIntentSource {
 	return {
 		lifecycle: SandboxLifecycle.STOPPED,
-		directives: { forceStop: force === true },
+		directives: {
+			forceStop: stop.force,
+			stopGracePeriodSeconds: stop.gracePeriodSeconds,
+		},
 	};
 }
 
@@ -61,7 +66,10 @@ export class SandboxStopAction extends SandboxAction {
 		super(machineService, sandboxRepository);
 	}
 
-	async run(sandbox: Sandbox, force?: boolean): Promise<SyncState> {
+	async run(
+		sandbox: Sandbox,
+		stop: SandboxStopRequest = GRACEFUL_STOP
+	): Promise<SyncState> {
 		if (!sandbox.machineId) {
 			await this.updateSandboxState(sandbox, { state: SandboxState.STOPPED });
 			return DONT_SYNC_AGAIN;
@@ -74,7 +82,7 @@ export class SandboxStopAction extends SandboxAction {
 		}
 		const machine = await this.machineService.findOneOrFail(sandbox.machineId);
 		if (machine.state !== MachineState.READY) {
-			await this.settleIfMachineSilent(sandbox, machine, force);
+			await this.settleIfMachineSilent(sandbox, machine, stop);
 			return DONT_SYNC_AGAIN;
 		}
 		if (!STOPPABLE_STATES.has(sandbox.state)) {
@@ -84,7 +92,7 @@ export class SandboxStopAction extends SandboxAction {
 		await this.updateSandboxState(
 			sandbox,
 			{ state: SandboxState.STOPPING },
-			{ runtimeIntent: stoppedIntent(force) }
+			{ runtimeIntent: stoppedIntent(stop) }
 		);
 		return DONT_SYNC_AGAIN;
 	}
@@ -117,7 +125,7 @@ export class SandboxStopAction extends SandboxAction {
 	private async settleIfMachineSilent(
 		sandbox: Sandbox,
 		machine: Machine,
-		force?: boolean
+		stop: SandboxStopRequest = GRACEFUL_STOP
 	): Promise<void> {
 		if (!machineSilent(machine, MACHINE_UNAVAILABLE_GRACE_MILLISECONDS)) {
 			return;
@@ -134,7 +142,7 @@ export class SandboxStopAction extends SandboxAction {
 				state: SandboxState.STOPPED,
 				desiredState: SandboxDesiredState.STOPPED,
 			},
-			needsStoppedIntent ? { runtimeIntent: stoppedIntent(force) } : {}
+			needsStoppedIntent ? { runtimeIntent: stoppedIntent(stop) } : {}
 		);
 	}
 

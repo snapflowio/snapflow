@@ -26,7 +26,7 @@ import SandboxStartFlowDialog from '#lib/features/sandboxes/components/sandbox-s
 import { deleteSandboxCopy } from '#lib/features/sandboxes/lib/sandbox-detail-actions.ts';
 import { sandboxPaymentHold } from '#lib/features/sandboxes/lib/sandbox-payment-hold.ts';
 import { sandboxStateLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
-import { sandboxStateReason } from '#lib/features/sandboxes/lib/sandbox-stop-reason.ts';
+import { sandboxStateReason } from '#lib/features/sandboxes/lib/sandbox-termination.ts';
 import {
 	SandboxDetail,
 	setSandboxDetail,

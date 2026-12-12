@@ -1,0 +1,41 @@
+---
+import { buttonClass } from '@/components/ui/button';
+import { BODY, ITEM_TITLE } from '@/lib/marketing-styles';
+import type { TemplateEntry } from './template-catalog';
+import TemplateIcon from './template-icon.astro';
+import { templateDeployHref, templatePagePath } from './template-links';
+import { TEMPLATE_FINE_PRINT } from './template-notices';
+
+interface Props {
+	template: TemplateEntry;
+}
+
+const { template } = Astro.props;
+const { presentation } = template.manifest;
+---
+
+<article
+	class="relative flex h-full flex-col rounded-2xl border border-border bg-surface-1 p-6 transition-colors duration-(--motion-quick) hover-hover:bg-surface-hover"
+>
+	<TemplateIcon {template} />
+	<h3 class={`${ITEM_TITLE} mt-6`}>
+		<a
+			href={templatePagePath(template.id)}
+			class="rounded-sm no-underline after:absolute after:inset-0 after:rounded-2xl"
+		>
+			{presentation.name}
+		</a>
+	</h3>
+	<p class={`${BODY} mt-2 flex-1`}>{presentation.tagline}</p>
+	{presentation.legalNotice && (
+		<p class={`${TEMPLATE_FINE_PRINT} mt-4`}>{presentation.legalNotice}</p>
+	)}
+	<div class="mt-6 flex">
+		<a
+			href={templateDeployHref(template.id)}
+			class={buttonClass('primary', 'sm', 'z-1')}
+		>
+			Deploy
+		</a>
+	</div>
+</article>

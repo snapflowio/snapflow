@@ -42,7 +42,10 @@ import { SandboxObservedStatusVerdict } from '../../enums/sandbox-observed-statu
 import { SandboxCapacityReleasedEvent } from '../../events/sandbox-capacity-released.event';
 import { SandboxConflictException } from '../../exceptions/sandbox-conflict.exception';
 import { STORE_OBSERVED_STATUS_SQL } from '../../queries/sandbox-observed-status.query';
-import { runtimeConvergenceOutcome } from '../../utils/runtime/runtime-convergence.util';
+import {
+	endedByWorkload,
+	runtimeConvergenceOutcome,
+} from '../../utils/runtime/runtime-convergence.util';
 import { SandboxObservedStatusProjector } from './sandbox-observed-status.projector';
 
 const INACTIVE_ASSIGNMENT_REASON =
@@ -206,6 +209,9 @@ export class SandboxObservedStatusService {
 			status.recoverable,
 			status.daemonVersion ?? null,
 			status.forkDiskGib,
+			status.workloadReadyAt === undefined
+				? null
+				: new Date(status.workloadReadyAt),
 			new Date(status.observedAt),
 			receivedAt,
 		]);
@@ -223,6 +229,7 @@ export class SandboxObservedStatusService {
 		if (
 			!status.result ||
 			outcome === CONVERGENCE_OUTCOME.PENDING ||
+			(outcome === CONVERGENCE_OUTCOME.FAILED && endedByWorkload(status)) ||
 			status.observedSpecGeneration !== sandbox.specGeneration
 		) {
 			return false;

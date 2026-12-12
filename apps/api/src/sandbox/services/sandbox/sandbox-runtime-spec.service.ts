@@ -31,6 +31,20 @@ const SANDBOX_OWNER_LABEL = 'organizationId';
 
 const NO_FENCED_VOLUMES: ReadonlyMap<string, FencedVolume> = new Map();
 
+function fencedVolumesOf(spec: SandboxSpec): ReadonlyMap<string, FencedVolume> {
+	return new Map(
+		spec.volumes.map((volume) => [
+			volume.volumeId,
+			{
+				name: volume.name,
+				sizeGiB: volume.sizeGiB,
+				attachmentGeneration: volume.generation,
+				fencingToken: volume.fencingToken,
+			},
+		])
+	);
+}
+
 interface ResolvedImage {
 	ref: string;
 	entrypoint: string[];
@@ -124,6 +138,25 @@ export class SandboxRuntimeSpecService {
 		return spec;
 	}
 
+	async respecIntent(
+		sandbox: Sandbox,
+		changes: Partial<Sandbox>
+	): Promise<SandboxRuntimeIntent> {
+		const current = await this.currentSpec(sandbox);
+		const respecified = { ...sandbox, ...changes };
+		const image = await this.resolveImage(respecified);
+		return {
+			lifecycle: SandboxLifecycle.STOPPED,
+			spec: buildSandboxSpec({
+				sandbox: respecified,
+				source: { image: { ref: image.ref, entrypoint: image.entrypoint } },
+				fencedVolumes: fencedVolumesOf(current),
+				labels: current.labels,
+			}),
+			registryId: image.registryId,
+		};
+	}
+
 	async startedIntent(sandbox: Sandbox): Promise<SandboxRuntimeIntent> {
 		return {
 			lifecycle: SandboxLifecycle.STARTED,
@@ -154,11 +187,16 @@ export class SandboxRuntimeSpecService {
 		});
 	}
 
-	private async resolveImage(sandbox: Sandbox): Promise<ResolvedImage> {
+	private async resolveImage(
+		sandbox: Pick<
+			Sandbox,
+			'id' | 'organizationId' | 'snapshot' | 'buildInfo' | 'entrypoint'
+		>
+	): Promise<ResolvedImage> {
 		if (sandbox.buildInfo) {
 			return {
 				ref: sandbox.buildInfo.snapshotRef,
-				entrypoint: [],
+				entrypoint: sandbox.entrypoint ?? [],
 				registryId: null,
 			};
 		}
@@ -181,7 +219,7 @@ export class SandboxRuntimeSpecService {
 		}
 		return {
 			ref: snapshot.ref,
-			entrypoint: snapshot.entrypoint ?? [],
+			entrypoint: sandbox.entrypoint ?? snapshot.entrypoint ?? [],
 			registryId: registry.id,
 		};
 	}

@@ -25,9 +25,19 @@ jobs:
       attestations: write
       id-token: write
 
+  templates:
+    name: Templates
+    needs: ci
+    uses: ./.github/workflows/templates.yml
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+
   deploy:
     name: Deploy
-    needs: images
+    needs: [images, templates]
     uses: ./.github/workflows/deploy.yml
     permissions:
       contents: read

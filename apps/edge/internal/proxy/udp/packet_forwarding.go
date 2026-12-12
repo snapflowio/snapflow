@@ -21,14 +21,15 @@ import (
 const packetsPerDatagram = 1
 
 var (
-	errPacketRate      = errors.New("machine UDP packet rate exceeded")
-	errInvalidSource   = errors.New("machine UDP source address is invalid")
-	errSourceAdmission = errors.New("machine UDP source admission rejected")
-	errRouteLease      = errors.New("machine UDP route lease is unavailable")
-	errDatagramSize    = errors.New("machine UDP application datagram exceeds its route limit")
-	errRouteDraining   = errors.New("machine UDP route is draining")
-	errFlowAdmission   = errors.New("machine UDP flow admission rejected")
-	errFlowCapacity    = errors.New("machine UDP flow capacity reached")
+	errPacketRate       = errors.New("machine UDP packet rate exceeded")
+	errInvalidSource    = errors.New("machine UDP source address is invalid")
+	errSourceAdmission  = errors.New("machine UDP source admission rejected")
+	errSourcePacketRate = errors.New("machine UDP per-source packet rate exceeded")
+	errRouteLease       = errors.New("machine UDP route lease is unavailable")
+	errDatagramSize     = errors.New("machine UDP application datagram exceeds its route limit")
+	errRouteDraining    = errors.New("machine UDP route is draining")
+	errFlowAdmission    = errors.New("machine UDP flow admission rejected")
+	errFlowCapacity     = errors.New("machine UDP flow capacity reached")
 )
 
 func (worker *socketWorker) forward(
@@ -50,6 +51,7 @@ func (worker *socketWorker) forward(
 		return err
 	}
 	active.requestBytes.Add(uint64(len(payload)))
+	active.requestPackets.Add(packetsPerDatagram)
 	if err := worker.parent.send(route.Base, active.key.flowID, payload); err != nil {
 		return err
 	}
@@ -75,6 +77,9 @@ func (worker *socketWorker) flowForLocked(
 	if payloadSize > route.Policy.MaxDatagramPayloadBytes {
 		return routes.UDP{}, nil, errDatagramSize
 	}
+	if worker.parent.admission.AllowUDPRoutePacket(source.Addr(), admit.UDPScope(route), now) != admit.ResultAllowed {
+		return routes.UDP{}, nil, errSourcePacketRate
+	}
 	if existing != nil {
 		return route, existing, nil
 	}
@@ -97,7 +102,7 @@ func (worker *socketWorker) openFlowLocked(
 	}
 	permit, result := worker.parent.admission.AdmitUDPFlow(
 		source.Addr(),
-		admit.RouteScope(route.Base),
+		admit.UDPScope(route),
 	)
 	if result != admit.ResultAllowed {
 		return nil, errFlowAdmission

@@ -7,7 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { deleteVolume, listVolumes, type Volume } from '@snapflow/api-client';
+import {
+	deleteVolume,
+	listVolumes,
+	type UpdateVolume,
+	updateVolume,
+	type Volume,
+} from '@snapflow/api-client';
 import {
 	createVolumeMutation,
 	listVolumesQueryKey,
@@ -15,6 +21,11 @@ import {
 import { mutationOptions } from '@tanstack/svelte-query';
 import { allPagesOptions } from '#lib/api/client/cursor-pagination.ts';
 import { settleEach } from '#lib/api/client/settle-each.ts';
+
+export interface VolumeChange {
+	volume: Volume;
+	body: UpdateVolume;
+}
 
 export function allVolumesQueryOptions() {
 	return allPagesOptions(
@@ -31,6 +42,18 @@ export function createVolumeMutationOptions() {
 			invalidates: [listVolumesQueryKey()],
 			success: 'Volume created',
 			failure: 'Failed to create volume',
+		},
+	});
+}
+
+export function updateVolumeMutationOptions() {
+	return mutationOptions({
+		mutationFn: async ({ volume, body }: VolumeChange) =>
+			(await updateVolume({ path: { volumeId: volume.id }, body })).data,
+		meta: {
+			invalidates: [listVolumesQueryKey()],
+			success: 'Volume updated',
+			failure: 'Failed to update volume',
 		},
 	});
 }

@@ -30,6 +30,7 @@ export const NETWORKING_DATABASE_CHECK = {
 	edgeProtocols: `cardinality("supportedProtocols") > 0 AND "supportedProtocols" <@ ARRAY[${sqlValueList(NETWORK_PROTOCOLS)}]::text[]`,
 	exposureKind: `"kind" IN (${sqlValueList(EXPOSURE_KIND)})`,
 	exposureProtocol: `"protocol" IN (${sqlValueList(NETWORK_PROTOCOLS)})`,
+	publicPortProtocol: `"protocol" IN ('${NETWORK_PROTOCOL.TCP}', '${NETWORK_PROTOCOL.UDP}')`,
 	exposureKindProtocol: `
 		("kind" = '${EXPOSURE_KIND.HTTP}' AND "protocol" = '${NETWORK_PROTOCOL.HTTP}')
 		OR ("kind" = '${EXPOSURE_KIND.TCP}' AND "protocol" = '${NETWORK_PROTOCOL.TCP}')

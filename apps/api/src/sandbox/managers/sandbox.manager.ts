@@ -20,6 +20,7 @@ import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provid
 import { JobConflictException } from '../../machine-job/exceptions/job-conflict.exception';
 import { SYNC_INTERNAL_ERROR_REASON } from '../constants/errors-for-recovery.constants';
 import { SandboxEvents } from '../constants/sandbox-events.constants';
+import type { SandboxStopRequest } from '../dto/stop-sandbox-query.dto';
 import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
@@ -70,28 +71,34 @@ export class SandboxManager extends TrackedJobs {
 		super();
 	}
 
-	async syncInstanceState(sandboxId: string, force?: boolean): Promise<void> {
+	async syncInstanceState(
+		sandboxId: string,
+		stop?: SandboxStopRequest
+	): Promise<void> {
 		const requestKey = getStateSyncRequestKey(sandboxId);
 		await this.redisLockProvider.mark(requestKey, SANDBOX_LOCK_TTL_SECONDS);
-		let forced = force;
+		let requestedStop = stop;
 		for (;;) {
 			const served = await this.redisLockProvider.runExclusive(
 				getStateChangeLockKey(sandboxId),
 				SANDBOX_LOCK_TTL_SECONDS,
 				async () => {
 					await this.redisLockProvider.clearMark(requestKey);
-					await this.syncLocked(sandboxId, forced);
+					await this.syncLocked(sandboxId, requestedStop);
 					return true;
 				}
 			);
 			if (!served || !(await this.redisLockProvider.isMarked(requestKey))) {
 				return;
 			}
-			forced = undefined;
+			requestedStop = undefined;
 		}
 	}
 
-	private async syncLocked(sandboxId: string, force?: boolean): Promise<void> {
+	private async syncLocked(
+		sandboxId: string,
+		stop?: SandboxStopRequest
+	): Promise<void> {
 		const startedAt = new Date();
 		const sandbox = await this.entityManager.findOneOrFail(
 			Sandbox,
@@ -99,13 +106,16 @@ export class SandboxManager extends TrackedJobs {
 			{ refresh: true }
 		);
 		while (millisecondsBetween(startedAt, new Date()) <= STATE_SYNC_BUDGET_MS) {
-			if (!(await this.syncOnce(sandbox, force))) {
+			if (!(await this.syncOnce(sandbox, stop))) {
 				break;
 			}
 		}
 	}
 
-	private async syncOnce(sandbox: Sandbox, force?: boolean): Promise<boolean> {
+	private async syncOnce(
+		sandbox: Sandbox,
+		stop?: SandboxStopRequest
+	): Promise<boolean> {
 		if (sandbox.isStateSynchronizationTerminal()) {
 			return false;
 		}
@@ -129,7 +139,7 @@ export class SandboxManager extends TrackedJobs {
 
 		let syncState: SyncState;
 		try {
-			syncState = await this.runDesiredStateAction(sandbox, force);
+			syncState = await this.runDesiredStateAction(sandbox, stop);
 		} catch (error) {
 			await this.handleSyncError(sandbox, error);
 			return false;
@@ -144,13 +154,13 @@ export class SandboxManager extends TrackedJobs {
 
 	private async runDesiredStateAction(
 		sandbox: Sandbox,
-		force?: boolean
+		stop?: SandboxStopRequest
 	): Promise<SyncState> {
 		switch (sandbox.desiredState) {
 			case SandboxDesiredState.STARTED:
 				return this.sandboxStartAction.run(sandbox);
 			case SandboxDesiredState.STOPPED:
-				return this.sandboxStopAction.run(sandbox, force);
+				return this.sandboxStopAction.run(sandbox, stop);
 			case SandboxDesiredState.DESTROYED:
 				return this.sandboxDestroyAction.run(sandbox);
 			case SandboxDesiredState.ARCHIVED:
@@ -253,7 +263,7 @@ export class SandboxManager extends TrackedJobs {
 	@TrackJobExecution()
 	@IsolatedEntityManagerContext()
 	private async handleSandboxStoppedEvent(event: SandboxStoppedEvent) {
-		await this.syncInstanceState(event.sandbox.id, event.force);
+		await this.syncInstanceState(event.sandbox.id, event.stop);
 	}
 
 	@OnAsyncEvent({
