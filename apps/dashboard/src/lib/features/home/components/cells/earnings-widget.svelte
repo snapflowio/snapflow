@@ -12,9 +12,7 @@ const TITLE = 'Earnings';
 const RESOURCE = 'earnings';
 const CHART_LABEL = 'Daily earnings over the last 30 days';
 const COMPARISON = 'compared with the 30 days before';
-const EMPTY_TITLE = 'No earnings yet';
-const EMPTY_DESCRIPTION =
-	'What renters pay for your machines shows up here each day.';
+const NO_EARNINGS_CAPTION = 'No earnings in the last 30 days';
 </script>
 
 <script lang="ts">
@@ -63,9 +61,10 @@ const data = $derived(daily.data);
 const points = $derived(data ? dailyEarningsPoints(data) : []);
 const today = $derived(points.length > 0 ? points.length - 1 : null);
 const change = $derived(data ? earningsChange(data) : null);
-const payoutCaption = $derived(
-	balance.data ? nextPayoutCaption(balance.data) : null
-);
+const caption = $derived.by(() => {
+	if (data && !hasEarnings(data)) return NO_EARNINGS_CAPTION;
+	return balance.data ? nextPayoutCaption(balance.data) : null;
+});
 let hovered = $state<BarChartPoint | null>(null);
 </script>
 
@@ -90,6 +89,16 @@ let hovered = $state<BarChartPoint | null>(null);
 	</WidgetHeadline>
 {/snippet}
 
+{#snippet loading()}
+	<BarChart
+		variant="compact"
+		data={[]}
+		loading
+		label={CHART_LABEL}
+		class="mt-auto"
+	/>
+{/snippet}
+
 <WidgetCell
 	title={TITLE}
 	context={WidgetWindow.LAST_30_DAYS}
@@ -101,13 +110,11 @@ let hovered = $state<BarChartPoint | null>(null);
 		query={daily}
 		resource={RESOURCE}
 		locked={allowed ? null : WidgetAccess.PAYOUTS}
-		empty={data ? !hasEarnings(data) : false}
-		emptyTitle={EMPTY_TITLE}
-		emptyDescription={EMPTY_DESCRIPTION}
+		{loading}
 	>
 		<div class="mt-auto flex flex-col gap-3">
-			{#if payoutCaption}
-				<p class="truncate text-(--text-muted) text-sm">{payoutCaption}</p>
+			{#if caption}
+				<p class="truncate text-(--text-muted) text-sm">{caption}</p>
 			{/if}
 			<BarChart
 				variant="compact"

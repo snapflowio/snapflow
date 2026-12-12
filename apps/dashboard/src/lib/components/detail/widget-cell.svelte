@@ -28,7 +28,7 @@ const titleId = $props.id();
 
 <section
 	aria-labelledby={titleId}
-	class="flex flex-col gap-6 overflow-hidden @3xl/widgets:h-82"
+	class="flex flex-col gap-6 overflow-hidden @3xl/widgets:min-h-82"
 >
 	<div class="flex shrink-0 flex-col gap-2 px-6 pt-6">
 		<div class="flex h-6 items-center justify-between gap-3">
@@ -53,7 +53,7 @@ const titleId = $props.id();
 		{/if}
 	</div>
 	{#if children}
-		<div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-4">
+		<div class="flex flex-1 flex-col px-6 pb-4">
 			{@render children()}
 		</div>
 	{/if}

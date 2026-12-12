@@ -12,8 +12,7 @@ const TITLE = 'Utilization';
 const RESOURCE = 'utilization';
 const AVERAGE_CAPTION = 'rented on average';
 const RENTED_SUFFIX = 'rented over the last 7 days';
-const EMPTY_TITLE = 'No machines listed';
-const EMPTY_DESCRIPTION = 'List a machine to see how much renters use it.';
+const EMPTY_NOTE = 'No listed machines to show yet';
 </script>
 
 <script lang="ts">
@@ -31,6 +30,7 @@ import {
 	utilizationRows,
 } from '#lib/features/home/lib/machine-utilization-rows.ts';
 import { listedMachinesHref } from '#lib/features/machines/lib/machine-listing-link.ts';
+import WidgetEmptyNote from '../widgets/widget-empty-note.svelte';
 import WidgetHeadline from '../widgets/widget-headline.svelte';
 import WidgetListRow from '../widgets/widget-list-row.svelte';
 import WidgetState from '../widgets/widget-state.svelte';
@@ -52,9 +52,7 @@ const average = $derived(averageUtilizationLabel(rows));
 {#snippet headline()}
 	<WidgetHeadline
 		ready={machines.data !== undefined}
-		available={allowed &&
-			!(machines.isError && !machines.data) &&
-			!(machines.data && rows.length === 0)}
+		available={allowed && !(machines.isError && !machines.data)}
 		caption={AVERAGE_CAPTION}
 	>
 		{average}
@@ -72,29 +70,30 @@ const average = $derived(averageUtilizationLabel(rows));
 		query={machines}
 		resource={RESOURCE}
 		locked={allowed ? null : WidgetAccess.MACHINES}
-		empty={rows.length === 0}
-		emptyTitle={EMPTY_TITLE}
-		emptyDescription={EMPTY_DESCRIPTION}
 	>
-		<ul class="flex flex-col">
-			{#each rows as row (row.machineId)}
-				<WidgetListRow href={row.href}>
-					<span class="truncate text-(--text-primary)">{row.name}</span>
-					<span class="shrink-0 text-(--text-muted) tabular-nums">
-						{row.percentLabel}
-					</span>
-					{#snippet below()}
-						<Meter
-							variant="compact"
-							tone="default"
-							label={`${row.name} ${RENTED_SUFFIX}`}
-							value={row.basisPoints}
-							maximum={FULL_UTILIZATION_BASIS_POINTS}
-							valueText={row.percentLabel}
-						/>
-					{/snippet}
-				</WidgetListRow>
-			{/each}
-		</ul>
+		{#if rows.length === 0}
+			<WidgetEmptyNote text={EMPTY_NOTE} />
+		{:else}
+			<ul class="flex flex-col">
+				{#each rows as row (row.machineId)}
+					<WidgetListRow href={row.href}>
+						<span class="truncate text-(--text-primary)">{row.name}</span>
+						<span class="shrink-0 text-(--text-muted) tabular-nums">
+							{row.percentLabel}
+						</span>
+						{#snippet below()}
+							<Meter
+								variant="compact"
+								tone="default"
+								label={`${row.name} ${RENTED_SUFFIX}`}
+								value={row.basisPoints}
+								maximum={FULL_UTILIZATION_BASIS_POINTS}
+								valueText={row.percentLabel}
+							/>
+						{/snippet}
+					</WidgetListRow>
+				{/each}
+			</ul>
+		{/if}
 	</WidgetState>
 </WidgetCell>

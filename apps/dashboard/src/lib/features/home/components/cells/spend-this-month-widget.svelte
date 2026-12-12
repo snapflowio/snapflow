@@ -11,8 +11,6 @@
 const TITLE = 'Spend';
 const RESOURCE = 'spend';
 const CHART_LABEL = 'Daily spend this month';
-const EMPTY_TITLE = 'No spend yet';
-const EMPTY_DESCRIPTION = 'Usage this month will show up here.';
 </script>
 
 <script lang="ts">
@@ -74,6 +72,16 @@ let hovered = $state<BarChartPoint | null>(null);
 	</WidgetHeadline>
 {/snippet}
 
+{#snippet loading()}
+	<BarChart
+		variant="compact"
+		data={[]}
+		loading
+		label={CHART_LABEL}
+		class="mt-auto"
+	/>
+{/snippet}
+
 <WidgetCell
 	title={TITLE}
 	context={WidgetWindow.THIS_MONTH}
@@ -85,14 +93,12 @@ let hovered = $state<BarChartPoint | null>(null);
 		query={overview}
 		resource={RESOURCE}
 		locked={allowed ? null : WidgetAccess.BILLING}
-		empty={!hasDailySpend(points)}
-		emptyTitle={EMPTY_TITLE}
-		emptyDescription={EMPTY_DESCRIPTION}
+		{loading}
 	>
 		{#if data}
 			<div class="mt-auto flex flex-col gap-3">
 				<p class="truncate text-(--text-muted) text-sm">
-					{spendThisMonthCaption(data.month)}
+					{spendThisMonthCaption(data.month, hasDailySpend(points))}
 				</p>
 				<BarChart
 					variant="compact"

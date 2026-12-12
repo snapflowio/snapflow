@@ -39,10 +39,7 @@ export function earningsChange(
 }
 
 export function hasEarnings(earnings: HostDailyEarnings): boolean {
-	return (
-		BigInt(earnings.totalMicroUsd) > 0n ||
-		BigInt(earnings.previousTotalMicroUsd) > 0n
-	);
+	return BigInt(earnings.totalMicroUsd) > 0n;
 }
 
 export function nextPayoutCaption(balance: HostEscrowBalance): string {

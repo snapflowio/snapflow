@@ -13,6 +13,7 @@ import { formatUsd } from '#lib/utils/usd.ts';
 
 const FACT_SEPARATOR = ' · ';
 const NO_BUDGET = 'No budget set';
+const NO_SPEND = 'No spend yet this month';
 
 function budgetFact(month: BillingMoneyBreakdown): string {
 	if (month.limitMicroUsd === undefined) return NO_BUDGET;
@@ -20,9 +21,13 @@ function budgetFact(month: BillingMoneyBreakdown): string {
 	return `${formatBasisPointsPercent(basisPoints)} of ${formatUsd(month.limitMicroUsd)} budget`;
 }
 
-export function spendThisMonthCaption(month: BillingMoneyBreakdown): string {
-	return [
-		`Forecast ${formatUsd(month.forecastMicroUsd)}`,
-		budgetFact(month),
-	].join(FACT_SEPARATOR);
+function forecastFact(month: BillingMoneyBreakdown, spent: boolean): string {
+	return spent ? `Forecast ${formatUsd(month.forecastMicroUsd)}` : NO_SPEND;
+}
+
+export function spendThisMonthCaption(
+	month: BillingMoneyBreakdown,
+	spent: boolean
+): string {
+	return [forecastFact(month, spent), budgetFact(month)].join(FACT_SEPARATOR);
 }

@@ -11,9 +11,7 @@
 const TITLE = 'Top sandboxes';
 const RESOURCE = 'top sandboxes';
 const SHARE_CAPTION = 'of spend';
-const EMPTY_TITLE = 'No spend yet';
-const EMPTY_DESCRIPTION =
-	'Sandboxes that cost the most this month show up here.';
+const EMPTY_NOTE = 'No sandbox spend yet this month';
 </script>
 
 <script lang="ts">
@@ -34,6 +32,7 @@ import {
 } from '#lib/features/home/lib/top-sandboxes.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import ShareBar from '../widgets/share-bar.svelte';
+import WidgetEmptyNote from '../widgets/widget-empty-note.svelte';
 import WidgetHeadline from '../widgets/widget-headline.svelte';
 import WidgetListRow from '../widgets/widget-list-row.svelte';
 import WidgetState from '../widgets/widget-state.svelte';
@@ -55,16 +54,14 @@ const usage = createQuery(() => ({
 const page = $derived(usage.data);
 const rows = $derived(page ? topSandboxRows(page) : []);
 const share = $derived(
-	page && rows.length > 0 ? formatSharePercent(topSandboxesShare(page)) : null
+	page ? formatSharePercent(topSandboxesShare(page)) : null
 );
 </script>
 
 {#snippet headline()}
 	<WidgetHeadline
 		ready={page !== undefined}
-		available={allowed &&
-			!(usage.isError && !page) &&
-			!(page && rows.length === 0)}
+		available={allowed && !(usage.isError && !page)}
 		caption={SHARE_CAPTION}
 	>
 		{share}
@@ -82,22 +79,23 @@ const share = $derived(
 		query={usage}
 		resource={RESOURCE}
 		locked={allowed ? null : WidgetAccess.BILLING}
-		empty={rows.length === 0}
-		emptyTitle={EMPTY_TITLE}
-		emptyDescription={EMPTY_DESCRIPTION}
 	>
-		<ul class="flex flex-col">
-			{#each rows as row (row.id)}
-				<WidgetListRow href={row.href}>
-					<span class="truncate text-(--text-primary)">{row.name}</span>
-					<span class="shrink-0 tabular-nums">
-						<Money microUsd={row.totalMicroUsd} />
-					</span>
-					{#snippet below()}
-						<ShareBar percent={row.sharePercent} />
-					{/snippet}
-				</WidgetListRow>
-			{/each}
-		</ul>
+		{#if rows.length === 0}
+			<WidgetEmptyNote text={EMPTY_NOTE} />
+		{:else}
+			<ul class="flex flex-col">
+				{#each rows as row (row.id)}
+					<WidgetListRow href={row.href}>
+						<span class="truncate text-(--text-primary)">{row.name}</span>
+						<span class="shrink-0 tabular-nums">
+							<Money microUsd={row.totalMicroUsd} />
+						</span>
+						{#snippet below()}
+							<ShareBar percent={row.sharePercent} />
+						{/snippet}
+					</WidgetListRow>
+				{/each}
+			</ul>
+		{/if}
 	</WidgetState>
 </WidgetCell>

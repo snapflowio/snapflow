@@ -10,8 +10,7 @@
 <script lang="ts" module>
 const TITLE = 'Running sandboxes';
 const RESOURCE = 'running sandboxes';
-const EMPTY_TITLE = 'Nothing running';
-const EMPTY_DESCRIPTION = 'Sandboxes you start show up here.';
+const EMPTY_NOTE = 'No sandboxes running';
 const MORE_SUFFIX = '+';
 const RUNNING_CAPTION = 'running';
 const CPU_UNIT = 'vCPU';
@@ -31,6 +30,7 @@ import {
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { formatCount } from '#lib/utils/format.ts';
 import { resolve } from '$app/paths';
+import WidgetEmptyNote from '../widgets/widget-empty-note.svelte';
 import WidgetHeadline from '../widgets/widget-headline.svelte';
 import WidgetListRow from '../widgets/widget-list-row.svelte';
 import WidgetState from '../widgets/widget-state.svelte';
@@ -67,29 +67,27 @@ const rows = $derived(page?.items.slice(0, RUNNING_SANDBOX_ROWS) ?? []);
 	hrefLabel="Open sandboxes"
 	{headline}
 >
-	<WidgetState
-		query={running}
-		resource={RESOURCE}
-		empty={rows.length === 0}
-		emptyTitle={EMPTY_TITLE}
-		emptyDescription={EMPTY_DESCRIPTION}
-	>
-		<ul class="flex flex-col">
-			{#each rows as sandbox (sandbox.id)}
-				<WidgetListRow
-					href={resolve('/(app)/(dashboard)/sandboxes/[sandboxId]', {
-						sandboxId: sandbox.id,
-					})}
-				>
-					<span class="truncate text-(--text-primary)">{sandbox.name}</span>
-					<span class="shrink-0 text-(--text-muted) tabular-nums">
-						{formatCount(sandbox.cpu)}
-						{CPU_UNIT}
-						· {formatCount(sandbox.memory)}
-						{MEMORY_UNIT}
-					</span>
-				</WidgetListRow>
-			{/each}
-		</ul>
+	<WidgetState query={running} resource={RESOURCE}>
+		{#if rows.length === 0}
+			<WidgetEmptyNote text={EMPTY_NOTE} />
+		{:else}
+			<ul class="flex flex-col">
+				{#each rows as sandbox (sandbox.id)}
+					<WidgetListRow
+						href={resolve('/(app)/(dashboard)/sandboxes/[sandboxId]', {
+							sandboxId: sandbox.id,
+						})}
+					>
+						<span class="truncate text-(--text-primary)">{sandbox.name}</span>
+						<span class="shrink-0 text-(--text-muted) tabular-nums">
+							{formatCount(sandbox.cpu)}
+							{CPU_UNIT}
+							· {formatCount(sandbox.memory)}
+							{MEMORY_UNIT}
+						</span>
+					</WidgetListRow>
+				{/each}
+			</ul>
+		{/if}
 	</WidgetState>
 </WidgetCell>

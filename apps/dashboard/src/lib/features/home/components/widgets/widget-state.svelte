@@ -21,9 +21,6 @@ interface WidgetStateProps {
 	query: WidgetQuery;
 	resource: string;
 	locked?: string | null;
-	empty?: boolean;
-	emptyTitle?: string;
-	emptyDescription?: string;
 	loading?: Snippet;
 	children: Snippet;
 }
@@ -32,9 +29,6 @@ let {
 	query,
 	resource,
 	locked = null,
-	empty = false,
-	emptyTitle,
-	emptyDescription,
 	loading,
 	children,
 }: WidgetStateProps = $props();
@@ -54,8 +48,6 @@ let {
 	{:else}
 		<Skeleton class="h-6" repeat={WIDGET_SKELETON_ROWS} fade />
 	{/if}
-{:else if empty && emptyTitle}
-	<WidgetNotice title={emptyTitle} description={emptyDescription} />
 {:else}
 	{@render children()}
 {/if}

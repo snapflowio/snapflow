@@ -105,18 +105,22 @@ function handleHover(index: number | null): void {
 		<ChartGhostGrid />
 	{:else if option}
 		<EChart {option} onHoverIndex={handleHover} class="h-full w-full" />
-		<table class="sr-only">
-			<caption>
-				{label}
-			</caption>
-			<tbody>
-				{#each data as point, index (point.label)}
-					<tr>
-						<th scope="row">{xFormat?.(point.label, index) ?? point.label}</th>
-						<td>{valueFormat(point.value)}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+		<div class="sr-only">
+			<table>
+				<caption>
+					{label}
+				</caption>
+				<tbody>
+					{#each data as point, index (point.label)}
+						<tr>
+							<th scope="row">
+								{xFormat?.(point.label, index) ?? point.label}
+							</th>
+							<td>{valueFormat(point.value)}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	{/if}
 </figure>

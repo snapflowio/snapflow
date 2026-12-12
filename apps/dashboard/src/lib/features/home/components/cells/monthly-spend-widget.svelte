@@ -11,8 +11,7 @@
 const TITLE = 'Monthly spend';
 const RESOURCE = 'monthly spend';
 const COMPARISON = 'compared with last month';
-const EMPTY_TITLE = 'No spend yet';
-const EMPTY_DESCRIPTION = 'Each month of usage shows up here.';
+const NO_SPEND_CAPTION = 'No spend yet';
 </script>
 
 <script lang="ts">
@@ -52,6 +51,9 @@ const data = $derived(spend.data);
 const bars = $derived(data ? monthlyBars(data) : []);
 const current = $derived(data ? currentMonthSpend(data) : null);
 const change = $derived(data ? monthOverMonthChange(data) : null);
+const caption = $derived(
+	data && !hasMonthlySpend(data) ? NO_SPEND_CAPTION : null
+);
 </script>
 
 {#snippet trailing()}
@@ -64,6 +66,7 @@ const change = $derived(data ? monthOverMonthChange(data) : null);
 	<WidgetHeadline
 		ready={data !== undefined}
 		available={allowed && !(spend.isError && !data)}
+		{caption}
 		{trailing}
 	>
 		{#if current !== null}
@@ -83,9 +86,6 @@ const change = $derived(data ? monthOverMonthChange(data) : null);
 		query={spend}
 		resource={RESOURCE}
 		locked={allowed ? null : WidgetAccess.BILLING}
-		empty={data ? !hasMonthlySpend(data) : false}
-		emptyTitle={EMPTY_TITLE}
-		emptyDescription={EMPTY_DESCRIPTION}
 	>
 		<ul class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center text-sm">
 			{#each bars as bar (bar.key)}

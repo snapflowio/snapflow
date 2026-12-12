@@ -18,6 +18,7 @@ import {
 
 export const FULL_UTILIZATION_BASIS_POINTS =
 	PERCENT_SCALE * BASIS_POINTS_PER_PERCENT;
+const IDLE_BASIS_POINTS = 0;
 
 export interface UtilizationRow {
 	machineId: string;
@@ -50,8 +51,8 @@ export function utilizationRows(
 
 export function averageUtilizationLabel(
 	rows: readonly UtilizationRow[]
-): string | null {
-	if (rows.length === 0) return null;
+): string {
+	if (rows.length === 0) return formatBasisPointsPercent(IDLE_BASIS_POINTS);
 	const total = rows.reduce((sum, row) => sum + row.basisPoints, 0);
 	return formatBasisPointsPercent(Math.round(total / rows.length));
 }

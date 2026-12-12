@@ -10,15 +10,11 @@
 <script lang="ts">
 interface WidgetNoticeProps {
 	title: string;
-	description?: string;
 }
 
-let { title, description }: WidgetNoticeProps = $props();
+let { title }: WidgetNoticeProps = $props();
 </script>
 
-<div role="status" class="flex flex-1 flex-col justify-end gap-1 pb-4 text-sm">
+<div role="status" class="flex flex-1 flex-col justify-end pb-4 text-sm">
 	<p class="text-pretty text-(--text-primary)">{title}</p>
-	{#if description}
-		<p class="text-pretty text-(--text-muted)">{description}</p>
-	{/if}
 </div>

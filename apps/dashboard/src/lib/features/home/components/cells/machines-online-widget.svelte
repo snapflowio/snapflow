@@ -10,8 +10,7 @@
 <script lang="ts" module>
 const TITLE = 'Machines online';
 const RESOURCE = 'machines';
-const EMPTY_TITLE = 'No machines yet';
-const EMPTY_DESCRIPTION = 'Add a machine to start hosting.';
+const EMPTY_NOTE = 'No machines added yet';
 const ONLINE_LABEL = 'Online';
 const OFFLINE_LABEL = 'Offline';
 const DRAINING_LABEL = 'Draining';
@@ -30,6 +29,7 @@ import {
 import { machineFleet } from '#lib/features/home/lib/machine-fleet.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { formatCount } from '#lib/utils/format.ts';
+import WidgetEmptyNote from '../widgets/widget-empty-note.svelte';
 import WidgetHeadline from '../widgets/widget-headline.svelte';
 import WidgetState from '../widgets/widget-state.svelte';
 
@@ -49,9 +49,7 @@ const fleet = $derived(machines.data ? machineFleet(machines.data) : null);
 {#snippet headline()}
 	<WidgetHeadline
 		ready={fleet !== null}
-		available={allowed &&
-			!(machines.isError && !fleet) &&
-			!(fleet && fleet.total === 0)}
+		available={allowed && !(machines.isError && !fleet)}
 		caption={fleet ? `of ${formatCount(fleet.total)}` : null}
 	>
 		{fleet ? formatCount(fleet.online) : null}
@@ -69,11 +67,10 @@ const fleet = $derived(machines.data ? machineFleet(machines.data) : null);
 		query={machines}
 		resource={RESOURCE}
 		locked={allowed ? null : WidgetAccess.MACHINES}
-		empty={fleet?.total === 0}
-		emptyTitle={EMPTY_TITLE}
-		emptyDescription={EMPTY_DESCRIPTION}
 	>
-		{#if fleet}
+		{#if fleet && fleet.total === 0}
+			<WidgetEmptyNote text={EMPTY_NOTE} class="mt-auto" />
+		{:else if fleet}
 			<dl class="mt-auto flex flex-col">
 				<DetailItem label={ONLINE_LABEL} value={formatCount(fleet.online)} />
 				<DetailItem label={OFFLINE_LABEL} value={formatCount(fleet.offline)} />
