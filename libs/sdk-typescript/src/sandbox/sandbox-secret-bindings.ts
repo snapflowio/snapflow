@@ -25,11 +25,11 @@ import {
 	IDEMPOTENCY_KEY_HEADER,
 	ifMatchHeaders,
 	type ResponseBody,
-} from '../utils/http.js';
+} from '../utils/http';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
-} from '../utils/idempotency.js';
+} from '../utils/idempotency';
 
 export type SandboxSecretBindingSet =
 	ResponseBody<GetSandboxSecretBindingsResponses>;

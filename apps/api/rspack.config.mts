@@ -114,11 +114,6 @@ export default function createConfiguration(
 		},
 		resolve: {
 			extensions: ['.ts', '.tsx', '.mts', '.mjs', '.js', '.jsx', '.json'],
-			extensionAlias: {
-				'.js': ['.ts', '.js'],
-				'.jsx': ['.tsx', '.jsx'],
-				'.mjs': ['.mts', '.mjs'],
-			},
 			fullySpecified: false,
 		},
 		optimization: {

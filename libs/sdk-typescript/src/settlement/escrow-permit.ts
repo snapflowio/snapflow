@@ -15,12 +15,12 @@
  */
 
 import { type Address, type Hex, parseAbi, parseSignature } from 'viem';
-import { SECONDS_PER_MINUTE } from '../utils/timeout.js';
+import { SECONDS_PER_MINUTE } from '../utils/timeout';
 import type {
 	EscrowPublicClient,
 	EscrowWalletClient,
-} from './escrow-transaction.js';
-import { tokenDomain } from './token-domain.js';
+} from './escrow-transaction';
+import { tokenDomain } from './token-domain';
 
 const PERMIT_LIFETIME_MINUTES = 30n;
 export const PERMIT_LIFETIME_SECONDS =

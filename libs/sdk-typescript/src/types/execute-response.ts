@@ -15,7 +15,7 @@
  */
 
 import type { ExecuteResponse as ToolboxExecuteResponse } from '@snapflow/toolbox-api-client';
-import type { Chart } from './charts.js';
+import type { Chart } from './charts';
 
 interface ExecutionArtifacts {
 	stdout: string;

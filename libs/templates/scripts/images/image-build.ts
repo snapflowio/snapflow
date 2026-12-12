@@ -22,11 +22,11 @@ import * as z from 'zod';
 import {
 	templateImageDirectory,
 	templatePackageRoot,
-} from '../../src/catalog-files.js';
+} from '../../src/catalog-files';
 import {
 	TEMPLATE_JSON_INDENT,
 	TEMPLATE_PACKAGE_LAYOUT,
-} from '../../src/templates.constants.js';
+} from '../../src/templates.constants';
 import {
 	BUILDKIT_METADATA_DIGEST_KEY,
 	DOCKER_CONFIG_VARIABLE,
@@ -40,8 +40,8 @@ import {
 	LAUNCHER_BUILD_CONTEXT,
 	TRIVY_SCAN,
 	WORKSPACE_ROOT_FROM_PACKAGE,
-} from './images.constants.js';
-import { runCommand } from './run-command.js';
+} from './images.constants';
+import { runCommand } from './run-command';
 
 export const workspaceRoot = resolve(
 	templatePackageRoot,

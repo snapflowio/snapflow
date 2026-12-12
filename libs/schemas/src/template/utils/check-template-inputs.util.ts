@@ -14,23 +14,23 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { TEMPLATE_NO_GPU } from '../constants/template.constants.js';
-import { TEMPLATE_GPU_MODE } from '../enums/template-gpu-mode.enum.js';
-import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum.js';
+import { TEMPLATE_NO_GPU } from '../constants/template.constants';
+import { TEMPLATE_GPU_MODE } from '../enums/template-gpu-mode.enum';
+import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum';
 import type {
 	TemplateEnumInput,
 	TemplateInput,
 	TemplateNumberInput,
 	TemplateSecretInput,
 	TemplateTextInput,
-} from '../schemas/template-input.schema.js';
-import type { TemplateManifestFields } from '../schemas/template-manifest-fields.schema.js';
-import { templateTextPattern } from './template-input.util.js';
+} from '../schemas/template-input.schema';
+import type { TemplateManifestFields } from '../schemas/template-manifest-fields.schema';
+import { templateTextPattern } from './template-input.util';
 import {
 	reportDuplicates,
 	type TemplateIssuePath,
 	type TemplateIssueReporter,
-} from './template-issue.util.js';
+} from './template-issue.util';
 
 function checkTextInput(
 	input: TemplateTextInput,

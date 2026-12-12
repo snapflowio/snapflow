@@ -15,14 +15,14 @@
  */
 
 import * as z from 'zod';
-import { queryBoolean } from '../../common/fields/query.field.js';
-import { safeDisplayString } from '../../common/fields/string.field.js';
-import { uniqueItemsBy } from '../../common/refinements/unique-items.refinement.js';
-import { contract } from '../../common/utils/contract.util.js';
+import { queryBoolean } from '../../common/fields/query.field';
+import { safeDisplayString } from '../../common/fields/string.field';
+import { uniqueItemsBy } from '../../common/refinements/unique-items.refinement';
+import { contract } from '../../common/utils/contract.util';
 import {
 	TEMPLATE_LIMITS,
 	TEMPLATE_RESERVED_ENV_PREFIX,
-} from '../constants/template.constants.js';
+} from '../constants/template.constants';
 import {
 	boundedPositiveInteger,
 	isReservedTemplateEnvName,
@@ -31,8 +31,8 @@ import {
 	templateIdentifierSchema,
 	templatePortSchema,
 	templateVersionKeySchema,
-} from './template-fields.schema.js';
-import { templateLicenceRevisionSchema } from './template-licence.schema.js';
+} from './template-fields.schema';
+import { templateLicenceRevisionSchema } from './template-licence.schema';
 
 export const templateInputValuesSchema = contract(
 	'TemplateInputValues',

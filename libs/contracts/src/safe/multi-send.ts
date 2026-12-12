@@ -30,15 +30,15 @@ import {
 import {
 	multiSendCallOnlyAbi,
 	multiSendCallOnlyAddress,
-} from '../generated/safe.abi.js';
-import { ADDRESS_BYTES, WORD_BYTES } from './abi-encoding.js';
+} from '../generated/safe.abi';
+import { ADDRESS_BYTES, WORD_BYTES } from './abi-encoding';
 import {
 	type BatchedCall,
 	isSafeOperation,
 	type SafeCall,
 	SafeOperation,
 	type SafeOperationCall,
-} from './transaction.js';
+} from './transaction';
 
 const OPERATION_BYTES = 1;
 const CALL_HEADER_BYTES = OPERATION_BYTES + ADDRESS_BYTES + 2 * WORD_BYTES;

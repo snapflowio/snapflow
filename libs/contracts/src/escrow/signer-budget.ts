@@ -14,8 +14,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { SignerGrant } from './contract-types.js';
-import { SECONDS_PER_HOUR, SIGNER_BURST_HOURS } from './limits.js';
+import type { SignerGrant } from './contract-types';
+import { SECONDS_PER_HOUR, SIGNER_BURST_HOURS } from './limits';
 
 export type SignerBudget = Pick<
 	SignerGrant,

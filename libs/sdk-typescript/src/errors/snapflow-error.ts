@@ -15,7 +15,7 @@
  */
 
 import type { SandboxState } from '@snapflow/api-client';
-import { HttpStatus, nextStepFor, SdkErrorCode } from './error-catalog.js';
+import { HttpStatus, nextStepFor, SdkErrorCode } from './error-catalog';
 
 export type ResponseHeaders = Headers;
 

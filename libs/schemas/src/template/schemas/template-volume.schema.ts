@@ -15,17 +15,17 @@
  */
 
 import * as z from 'zod';
-import { contract } from '../../common/utils/contract.util.js';
+import { contract } from '../../common/utils/contract.util';
 import {
 	TEMPLATE_LIMITS,
 	TEMPLATE_MOUNT_PATH_PATTERN,
 	TEMPLATE_RESERVED_MOUNT_PATHS,
-} from '../constants/template.constants.js';
+} from '../constants/template.constants';
 import {
 	boundedPositiveInteger,
 	templateHelpSchema,
 	templateIdentifierSchema,
-} from './template-fields.schema.js';
+} from './template-fields.schema';
 
 const reservedMountPaths: readonly string[] = TEMPLATE_RESERVED_MOUNT_PATHS;
 

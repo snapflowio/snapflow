@@ -16,11 +16,11 @@
 
 import { quote } from 'shell-quote';
 import { parse as parseToml, type TomlTable } from 'smol-toml';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
-import type { PipInstallOptions, PyprojectOptions } from '../image.types.js';
-import { nodeBuiltin } from '../utils/import.js';
-import { isRecord } from '../utils/record.js';
-import { isStringList } from './dockerfile.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
+import type { PipInstallOptions, PyprojectOptions } from '../image.types';
+import { nodeBuiltin } from '../utils/import';
+import { isRecord } from '../utils/record';
+import { isStringList } from './dockerfile';
 
 const SUPPORTED_PYTHON_SERIES = [
 	'3.10',

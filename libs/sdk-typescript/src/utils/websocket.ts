@@ -15,13 +15,13 @@
  */
 
 import WebSocket from 'isomorphic-ws';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
-import { concatUint8Arrays } from './binary.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
+import { concatUint8Arrays } from './binary';
 import {
 	EDGE_ACCESS_TOKEN_HEADER,
 	EDGE_ACCESS_TOKEN_PROTOCOL_PREFIX,
-} from './edge-access.js';
-import { RUNTIME, Runtime } from './runtime.js';
+} from './edge-access';
+import { RUNTIME, Runtime } from './runtime';
 
 const HTTP_PROTOCOL_PATTERN = /^http/;
 const BINARY_TYPE = 'arraybuffer';

@@ -9,10 +9,10 @@
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.js",
-    "./client": "./src/client/index.js",
-    "./client.gen": "./src/client.gen.js",
-    "./svelte-query": "./src/@tanstack/svelte-query.gen.js"
+    ".": "./src/index.ts",
+    "./client": "./src/client/index.ts",
+    "./client.gen": "./src/client.gen.ts",
+    "./svelte-query": "./src/@tanstack/svelte-query.gen.ts"
   },
   "peerDependencies": {
     "@tanstack/svelte-query": "catalog:"

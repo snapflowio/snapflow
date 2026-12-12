@@ -31,7 +31,7 @@ import {
 	pullChanges,
 	pushChanges,
 } from '@snapflow/toolbox-api-client';
-import type { ToolboxClientProvider } from './edge-toolbox-session.js';
+import type { ToolboxClientProvider } from './edge-toolbox-session';
 
 export interface GitCommitResponse {
 	sha: string;

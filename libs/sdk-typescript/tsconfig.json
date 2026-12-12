@@ -3,8 +3,6 @@
 	"files": [],
 	"include": ["src/**/*.ts"],
 	"compilerOptions": {
-		"module": "NodeNext",
-		"moduleResolution": "NodeNext",
 		"noImplicitOverride": true,
 		"noImplicitReturns": true,
 		"noPropertyAccessFromIndexSignature": true,
@@ -12,8 +10,7 @@
 		"lib": ["es2024", "dom"],
 		"esModuleInterop": true,
 		"types": ["node"],
-		"declaration": true,
-		"declarationMap": true,
+		"noEmit": true,
 		"resolveJsonModule": true,
 		"experimentalDecorators": false,
 		"emitDecoratorMetadata": false

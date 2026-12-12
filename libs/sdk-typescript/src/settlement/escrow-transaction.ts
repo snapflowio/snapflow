@@ -36,8 +36,8 @@ import {
 	EscrowTransactionOutcome,
 	SnapflowEscrowError,
 	toEscrowError,
-} from '../errors/settlement-error.js';
-import { abortableDelay } from '../utils/async.js';
+} from '../errors/settlement-error';
+import { abortableDelay } from '../utils/async';
 
 export type EscrowWalletClient = WalletClient<Transport, Chain, Account>;
 

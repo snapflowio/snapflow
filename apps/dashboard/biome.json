@@ -227,7 +227,7 @@
 								},
 								"patterns": [
 									{
-										"group": ["./*", "../**", "!./$types", "!./$types.js"],
+										"group": ["./*", "../**", "!./$types"],
 										"message": "Routes hold only SvelteKit + files: put components, state and logic in lib/features/<domain>/ and import them via #lib."
 									}
 								]

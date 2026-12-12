@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
 
 export function assertNonNegativeInteger(value: number, name: string): void {
 	if (!Number.isInteger(value) || value < 0) {

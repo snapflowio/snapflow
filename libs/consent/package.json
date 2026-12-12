@@ -10,8 +10,8 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.js",
-		"./csp": "./src/csp.js"
+		".": "./src/index.ts",
+		"./csp": "./src/csp.ts"
 	},
 	"dependencies": {
 		"posthog-js": "catalog:"

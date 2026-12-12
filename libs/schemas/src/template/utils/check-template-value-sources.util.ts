@@ -14,27 +14,27 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { TEMPLATE_EXPOSURE_FIELD } from '../enums/template-exposure-field.enum.js';
-import { TEMPLATE_EXPOSURE_PUBLISH } from '../enums/template-exposure-publish.enum.js';
-import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum.js';
-import { TEMPLATE_OUTPUT_KIND } from '../enums/template-output-kind.enum.js';
-import { TEMPLATE_VALUE_SOURCE_KIND } from '../enums/template-value-source-kind.enum.js';
-import type { TemplateInput } from '../schemas/template-input.schema.js';
-import type { TemplateManifestFields } from '../schemas/template-manifest-fields.schema.js';
-import { isTemplateLayer4Exposure } from './check-template-exposures.util.js';
+import { TEMPLATE_EXPOSURE_FIELD } from '../enums/template-exposure-field.enum';
+import { TEMPLATE_EXPOSURE_PUBLISH } from '../enums/template-exposure-publish.enum';
+import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum';
+import { TEMPLATE_OUTPUT_KIND } from '../enums/template-output-kind.enum';
+import { TEMPLATE_VALUE_SOURCE_KIND } from '../enums/template-value-source-kind.enum';
+import type { TemplateInput } from '../schemas/template-input.schema';
+import type { TemplateManifestFields } from '../schemas/template-manifest-fields.schema';
+import { isTemplateLayer4Exposure } from './check-template-exposures.util';
 import {
 	isTemplateConfidentialInput,
 	templateInputsByName,
-} from './template-input.util.js';
+} from './template-input.util';
 import {
 	reportDuplicates,
 	type TemplateIssueReporter,
-} from './template-issue.util.js';
+} from './template-issue.util';
 import {
 	listTemplateValueSourceUses,
 	TEMPLATE_VALUE_SOURCE_LOCATION,
 	type TemplateValueSourceUse,
-} from './template-value-source.util.js';
+} from './template-value-source.util';
 
 type ValueSourceManifest = Pick<
 	TemplateManifestFields,

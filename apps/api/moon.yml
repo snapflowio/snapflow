@@ -23,8 +23,6 @@ tasks:
     script: "pnpm --filter @snapflow/api build"
     deps:
       - "templates:catalog"
-      - "organization-access:build"
-      - "schemas:build"
       - "platform-benchmark-image:tool"
     inputs:
       - "@group(production)"
@@ -37,8 +35,6 @@ tasks:
     script: "pnpm --filter @snapflow/api build:production"
     deps:
       - "templates:catalog"
-      - "organization-access:build"
-      - "schemas:build"
       - "platform-benchmark-image:tool"
     inputs:
       - "@group(production)"
@@ -178,8 +174,6 @@ tasks:
     script: "pnpm exec tsc -p apps/api/tsconfig.app.json --noEmit --pretty false && pnpm exec tsc -p apps/api/tsconfig.tools.json --pretty false"
     deps:
       - "templates:catalog"
-      - "organization-access:build"
-      - "schemas:build"
     env:
       NODE_OPTIONS: "--max-old-space-size=4096"
     inputs:

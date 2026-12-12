@@ -19,8 +19,8 @@ import {
 	confirmTransaction,
 	type EscrowExecutor,
 	type EscrowPublicClient,
-} from '../settlement/escrow-transaction.js';
-import type { ContractCall } from './wallet-call.js';
+} from '../settlement/escrow-transaction';
+import type { ContractCall } from './wallet-call';
 
 export type SafeRelay = (calls: readonly ContractCall[]) => Promise<Hash>;
 

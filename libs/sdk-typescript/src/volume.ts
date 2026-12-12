@@ -28,12 +28,12 @@ import {
 	type VolumePage as VolumePageDto,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { SnapflowNotFoundError } from './errors/snapflow-error.js';
-import { IDEMPOTENCY_KEY_HEADER } from './utils/http.js';
+import { SnapflowNotFoundError } from './errors/snapflow-error';
+import { IDEMPOTENCY_KEY_HEADER } from './utils/http';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
-} from './utils/idempotency.js';
+} from './utils/idempotency';
 
 export type Volume = VolumeDto & { __brand: 'Volume' };
 

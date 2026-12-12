@@ -15,19 +15,19 @@
  */
 
 import * as z from 'zod';
-import { contract } from '../../common/utils/contract.util.js';
+import { contract } from '../../common/utils/contract.util';
 import {
 	TEMPLATE_LIMITS,
 	TEMPLATE_MEMORY_FRACTION,
-} from '../constants/template.constants.js';
-import { templateExposureFieldSchema } from '../enums/template-exposure-field.enum.js';
-import { templateMemoryUnitSchema } from '../enums/template-memory-unit.enum.js';
-import { templatePlatformValueSchema } from '../enums/template-platform-value.enum.js';
-import { TEMPLATE_VALUE_SOURCE_KIND } from '../enums/template-value-source-kind.enum.js';
+} from '../constants/template.constants';
+import { templateExposureFieldSchema } from '../enums/template-exposure-field.enum';
+import { templateMemoryUnitSchema } from '../enums/template-memory-unit.enum';
+import { templatePlatformValueSchema } from '../enums/template-platform-value.enum';
+import { TEMPLATE_VALUE_SOURCE_KIND } from '../enums/template-value-source-kind.enum';
 import {
 	templateExposureNameSchema,
 	templateIdentifierSchema,
-} from './template-fields.schema.js';
+} from './template-fields.schema';
 
 const literalValue = z.string().max(TEMPLATE_LIMITS.literalLength);
 const switchValue = z.string().max(TEMPLATE_LIMITS.switchValueLength);

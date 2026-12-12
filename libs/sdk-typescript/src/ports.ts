@@ -19,7 +19,7 @@ import {
 	isPortInUse,
 	type PortList,
 } from '@snapflow/toolbox-api-client';
-import type { ToolboxClientProvider } from './edge-toolbox-session.js';
+import type { ToolboxClientProvider } from './edge-toolbox-session';
 
 export class Ports {
 	constructor(private readonly toolbox: ToolboxClientProvider) {}

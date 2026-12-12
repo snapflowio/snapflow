@@ -18,7 +18,7 @@ import {
 	assertNonNegativeTimeout,
 	MILLISECONDS_PER_SECOND,
 	toMilliseconds,
-} from './timeout.js';
+} from './timeout';
 
 const IF_MATCH_HEADER = 'If-Match';
 export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';

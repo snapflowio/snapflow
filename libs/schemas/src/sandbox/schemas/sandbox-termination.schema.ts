@@ -15,9 +15,9 @@
  */
 
 import * as z from 'zod';
-import { contract } from '../../common/utils/contract.util.js';
-import { WORKLOAD_LIMITS } from '../constants/workload.constants.js';
-import { sandboxTerminationReasonSchema } from '../enums/sandbox-termination-reason.enum.js';
+import { contract } from '../../common/utils/contract.util';
+import { WORKLOAD_LIMITS } from '../constants/workload.constants';
+import { sandboxTerminationReasonSchema } from '../enums/sandbox-termination-reason.enum';
 
 export const SANDBOX_TERMINATION_MESSAGE_LENGTH = 1024;
 export const SANDBOX_TERMINATION_SIGNAL_LENGTH = 16;

@@ -28,7 +28,7 @@ import {
 	size,
 	stringToHex,
 } from 'viem';
-import { WORD_BYTES } from './abi-encoding.js';
+import { WORD_BYTES } from './abi-encoding';
 
 const webAuthnSignatureParameters = parseAbiParameters(
 	'bytes authenticatorData, bytes clientDataFields, uint256[2] signature'

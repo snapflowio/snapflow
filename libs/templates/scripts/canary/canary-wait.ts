@@ -28,7 +28,7 @@ import {
 	CANARY_MILLISECONDS_PER_SECOND,
 	CANARY_PHASE_POLL_INTERVAL_MILLISECONDS,
 	CANARY_PROVISIONING_ALLOWANCE_SECONDS,
-} from './canary.constants.js';
+} from './canary.constants';
 
 const FAILED_PHASES = new Set<TemplateDeploymentPhase>([
 	TemplateDeploymentPhase.Failed,

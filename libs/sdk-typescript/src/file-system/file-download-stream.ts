@@ -16,26 +16,26 @@
 
 import type { Readable, Transform } from 'node:stream';
 import { downloadFiles } from '@snapflow/toolbox-api-client';
-import type { ToolboxAccess } from '../edge-toolbox-session.js';
-import { isAbortError, SnapflowError } from '../errors/snapflow-error.js';
+import type { ToolboxAccess } from '../edge-toolbox-session';
+import { isAbortError, SnapflowError } from '../errors/snapflow-error';
 import type {
 	DownloadMetadata,
 	DownloadProgress,
 	DownloadStreamOptions,
-} from '../file-system.types.js';
-import { processDownloadFilesResponseWithBusboy } from '../utils/busboy-download.js';
+} from '../file-system.types';
+import { processDownloadFilesResponseWithBusboy } from '../utils/busboy-download';
 import {
 	CONTENT_TYPE_HEADER,
 	DOWNLOAD_CANCELLED_MESSAGE,
-} from '../utils/download-response.js';
-import { requestSignal } from '../utils/http.js';
-import { nodeBuiltin } from '../utils/import.js';
-import { createChunkTap, tapWebStream } from '../utils/stream-tap.js';
-import { fileTransferStallGuard } from '../utils/timeout.js';
+} from '../utils/download-response';
+import { requestSignal } from '../utils/http';
+import { nodeBuiltin } from '../utils/import';
+import { createChunkTap, tapWebStream } from '../utils/stream-tap';
+import { fileTransferStallGuard } from '../utils/timeout';
 import {
 	createFileDownloadError,
 	isBufferedDownloadRuntime,
-} from './file-download.js';
+} from './file-download';
 
 const createDownloadCancelledError = () =>
 	new SnapflowError(DOWNLOAD_CANCELLED_MESSAGE);

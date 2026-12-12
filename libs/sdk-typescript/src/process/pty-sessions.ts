@@ -26,9 +26,9 @@ import {
 import {
 	type ToolboxAccess,
 	withToolboxWebSocket,
-} from '../edge-toolbox-session.js';
-import { PtyHandle } from '../pty-handle.js';
-import type { PtyConnectOptions, PtyCreateOptions } from '../types/pty.js';
+} from '../edge-toolbox-session';
+import { PtyHandle } from '../pty-handle';
+import type { PtyConnectOptions, PtyCreateOptions } from '../types/pty';
 
 export abstract class PtySessions {
 	protected constructor(protected readonly toolbox: ToolboxAccess) {}

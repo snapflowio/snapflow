@@ -20,10 +20,10 @@ import {
 	SnapflowConnectionError,
 	SnapflowError,
 	SnapflowTimeoutError,
-} from './errors/snapflow-error.js';
-import type { PtyResult } from './types/pty.js';
-import { raceAbort } from './utils/async.js';
-import { parseJsonRecord } from './utils/record.js';
+} from './errors/snapflow-error';
+import type { PtyResult } from './types/pty';
+import { raceAbort } from './utils/async';
+import { parseJsonRecord } from './utils/record';
 import {
 	closeWebSocket,
 	describeWebSocketClose,
@@ -31,7 +31,7 @@ import {
 	WEB_SOCKET_NORMAL_CLOSURE,
 	webSocketErrorMessage,
 	webSocketMessageBytes,
-} from './utils/websocket.js';
+} from './utils/websocket';
 
 const PTY_CONNECT_TIMEOUT_MILLISECONDS = 10_000;
 const CONTROL_MESSAGE_TYPE = 'control';

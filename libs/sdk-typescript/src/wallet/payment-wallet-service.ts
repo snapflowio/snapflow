@@ -35,7 +35,7 @@ import type {
 	WalletClient,
 } from 'viem';
 import { createSiweMessage } from 'viem/siwe';
-import { SnapflowWalletError } from '../errors/wallet-error.js';
+import { SnapflowWalletError } from '../errors/wallet-error';
 
 export type SiweSigner = Pick<
 	WalletClient<Transport, Chain | undefined, Account>,

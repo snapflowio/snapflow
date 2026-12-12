@@ -16,28 +16,28 @@
 
 import * as pathe from 'pathe';
 import { quote } from 'shell-quote';
-import { SnapflowValidationError } from './errors/snapflow-error.js';
+import { SnapflowValidationError } from './errors/snapflow-error';
 import {
 	collectCopyContexts,
 	debianSlimDockerfile,
 	formatRunCommand,
 	isStringList,
 	toExecForm,
-} from './image/dockerfile.js';
-import { resolveLocalPath } from './image/local-path.js';
+} from './image/dockerfile';
+import { resolveLocalPath } from './image/local-path';
 import {
 	flattenStringArgs,
 	formatPipInstallArgs,
 	readPyprojectDependencies,
 	resolvePythonSeries,
 	type SupportedPythonSeries,
-} from './image/python.js';
+} from './image/python';
 import type {
 	Context,
 	PipInstallOptions,
 	PyprojectOptions,
-} from './image.types.js';
-import { nodeBuiltin } from './utils/import.js';
+} from './image.types';
+import { nodeBuiltin } from './utils/import';
 
 const REQUIREMENTS_DESTINATION = '/.requirements.txt';
 

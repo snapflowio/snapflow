@@ -28,17 +28,17 @@ import {
 	upgradeTemplateDeployment,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { waitForSandboxState } from './sandbox/state-wait.js';
-import { Sandbox } from './sandbox.js';
+import { Sandbox } from './sandbox';
+import { waitForSandboxState } from './sandbox/state-wait';
 import type {
 	DeleteTemplateDeploymentOptions,
 	TemplateWaitOptions,
 	UpdateTemplateDeploymentParams,
 	UpgradeTemplateDeploymentParams,
-} from './template.types.js';
-import { SnapflowTemplateDeploymentError } from './template-deployment-error.js';
-import { type AbortOptions, abortableDelay } from './utils/async.js';
-import { assertNonNegativeTimeout, toMilliseconds } from './utils/timeout.js';
+} from './template.types';
+import { SnapflowTemplateDeploymentError } from './template-deployment-error';
+import { type AbortOptions, abortableDelay } from './utils/async';
+import { assertNonNegativeTimeout, toMilliseconds } from './utils/timeout';
 
 export const DEFAULT_TEMPLATE_TIMEOUT_SECONDS = 600;
 const TEMPLATE_PHASE_POLL_INTERVAL_MILLISECONDS = 2000;

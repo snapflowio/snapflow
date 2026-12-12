@@ -14,14 +14,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { isAbortError, SnapflowError } from '../errors/snapflow-error.js';
+import { isAbortError, SnapflowError } from '../errors/snapflow-error';
 import type {
 	DownloadMetadata,
 	FileDownloadErrorDetails,
-} from '../file-system.types.js';
-import { collectStreamBytes, toBuffer } from './binary.js';
-import { parseMultipartWithFormData } from './multipart.js';
-import { optionalString, parseJsonRecord } from './record.js';
+} from '../file-system.types';
+import { collectStreamBytes, toBuffer } from './binary';
+import { parseMultipartWithFormData } from './multipart';
+import { optionalString, parseJsonRecord } from './record';
 
 export const DOWNLOAD_FILE_FIELD = 'file';
 export const DOWNLOAD_ERROR_FIELD = 'error';

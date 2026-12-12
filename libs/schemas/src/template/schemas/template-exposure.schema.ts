@@ -15,16 +15,16 @@
  */
 
 import * as z from 'zod';
-import { contract } from '../../common/utils/contract.util.js';
-import { TEMPLATE_LIMITS } from '../constants/template.constants.js';
-import { templateExposurePublishSchema } from '../enums/template-exposure-publish.enum.js';
-import { templateExposurePolicySchema } from './template-exposure-policy.schema.js';
+import { contract } from '../../common/utils/contract.util';
+import { TEMPLATE_LIMITS } from '../constants/template.constants';
+import { templateExposurePublishSchema } from '../enums/template-exposure-publish.enum';
+import { templateExposurePolicySchema } from './template-exposure-policy.schema';
 import {
 	templateExposureNameSchema,
 	templateIdentifierSchema,
 	templateLabelSchema,
 	templatePortSchema,
-} from './template-fields.schema.js';
+} from './template-fields.schema';
 
 export const templateExposurePublishRuleSchema = contract(
 	'TemplateExposurePublishRule',

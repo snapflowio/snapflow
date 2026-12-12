@@ -23,7 +23,7 @@ import {
 	takeRegionScreenshot,
 	takeScreenshot,
 } from '@snapflow/toolbox-api-client';
-import type { ToolboxClientProvider } from '../edge-toolbox-session.js';
+import type { ToolboxClientProvider } from '../edge-toolbox-session';
 
 export type ScreenshotRegion = Pick<
 	TakeRegionScreenshotData['query'],

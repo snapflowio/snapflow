@@ -15,13 +15,13 @@
  */
 
 import * as z from 'zod';
-import { contract } from '../../common/utils/contract.util.js';
+import { contract } from '../../common/utils/contract.util';
 import {
 	TEMPLATE_LIMITS,
 	TEMPLATE_NO_GPU,
-} from '../constants/template.constants.js';
-import { templateGpuModeSchema } from '../enums/template-gpu-mode.enum.js';
-import { boundedPositiveInteger } from './template-fields.schema.js';
+} from '../constants/template.constants';
+import { templateGpuModeSchema } from '../enums/template-gpu-mode.enum';
+import { boundedPositiveInteger } from './template-fields.schema';
 
 function resourceRange(maximum: number) {
 	const amount = boundedPositiveInteger(maximum);

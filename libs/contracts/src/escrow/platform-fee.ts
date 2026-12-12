@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { BPS_DENOMINATOR } from './limits.js';
+import { BPS_DENOMINATOR } from './limits';
 
 export function platformFeeOn(cumulative: bigint, markupBps: number): bigint {
 	return (cumulative * BigInt(markupBps)) / BigInt(BPS_DENOMINATOR + markupBps);

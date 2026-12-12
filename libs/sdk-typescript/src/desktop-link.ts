@@ -21,11 +21,11 @@ import {
 	SystemExposureService,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { IDEMPOTENCY_KEY_HEADER } from './utils/http.js';
+import { IDEMPOTENCY_KEY_HEADER } from './utils/http';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
-} from './utils/idempotency.js';
+} from './utils/idempotency';
 
 const DESKTOP_EXPOSURE_LEASE_SECONDS = 300;
 

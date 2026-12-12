@@ -17,7 +17,7 @@
 import {
 	MINUTES_PER_DAY,
 	MINUTES_PER_HOUR,
-} from '../../common/constants/time.constants.js';
+} from '../../common/constants/time.constants';
 
 const CLOCK_DIGITS = 2;
 

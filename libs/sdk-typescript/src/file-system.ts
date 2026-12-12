@@ -15,14 +15,14 @@
  */
 
 import type { Readable } from 'node:stream';
-import { SnapflowError } from './errors/snapflow-error.js';
+import { SnapflowError } from './errors/snapflow-error';
 import {
 	createFileDownloadError,
 	downloadFiles,
-} from './file-system/file-download.js';
-import { openDownloadStream } from './file-system/file-download-stream.js';
-import { FileSystemOperations } from './file-system/file-system-operations.js';
-import { uploadFileStream, uploadFiles } from './file-system/file-upload.js';
+} from './file-system/file-download';
+import { openDownloadStream } from './file-system/file-download-stream';
+import { FileSystemOperations } from './file-system/file-system-operations';
+import { uploadFileStream, uploadFiles } from './file-system/file-upload';
 import type {
 	DownloadStreamOptions,
 	FileDownloadRequest,
@@ -30,8 +30,8 @@ import type {
 	FileUpload,
 	UploadSource,
 	UploadStreamOptions,
-} from './file-system.types.js';
-import type { AbortOptions } from './utils/async.js';
+} from './file-system.types';
+import type { AbortOptions } from './utils/async';
 
 export class FileSystem extends FileSystemOperations {
 	public async downloadFile(

@@ -27,9 +27,9 @@ import {
 	stop,
 	workspaceSymbols,
 } from '@snapflow/toolbox-api-client';
-import type { ToolboxClientProvider } from './edge-toolbox-session.js';
-import { SnapflowValidationError } from './errors/snapflow-error.js';
-import { CodeLanguage } from './snapflow.types.js';
+import type { ToolboxClientProvider } from './edge-toolbox-session';
+import { SnapflowValidationError } from './errors/snapflow-error';
+import { CodeLanguage } from './snapflow.types';
 
 const FILE_URI_SCHEME = 'file://';
 

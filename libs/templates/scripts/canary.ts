@@ -20,18 +20,18 @@ import { listTemplates } from '@snapflow/api-client';
 import { createClient } from '@snapflow/api-client/client';
 import { Snapflow } from '@snapflow/sdk';
 import * as z from 'zod';
-import { readTemplateBuildContext } from '../src/catalog-files.js';
-import { parseTemplateCatalog, templateSources } from '../src/index.js';
-import { computeTemplateVersionKey } from '../src/version-key.js';
+import { readTemplateBuildContext } from '../src/catalog-files';
+import { parseTemplateCatalog, templateSources } from '../src/index';
+import { computeTemplateVersionKey } from '../src/version-key';
 import {
 	CANARY_CONCURRENT_VERSIONS,
 	CANARY_ENVIRONMENT,
 	CANARY_FAILURE_EXIT_CODE,
 	CANARY_SOURCE_HEADER,
-} from './canary/canary.constants.js';
-import type { CanaryContext, CanaryVersion } from './canary/canary.types.js';
-import { requiresGpu } from './canary/canary-inputs.js';
-import { checkTemplateVersion } from './canary/canary-run.js';
+} from './canary/canary.constants';
+import type { CanaryContext, CanaryVersion } from './canary/canary.types';
+import { requiresGpu } from './canary/canary-inputs';
+import { checkTemplateVersion } from './canary/canary-run';
 
 const canaryEnvironmentSchema = z.object({
 	[CANARY_ENVIRONMENT.apiKey]: z.string().min(1),

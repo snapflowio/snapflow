@@ -15,13 +15,13 @@
  */
 
 import * as z from 'zod';
-import { contract } from '../../common/utils/contract.util.js';
-import { templateOutputKindSchema } from '../enums/template-output-kind.enum.js';
+import { contract } from '../../common/utils/contract.util';
+import { templateOutputKindSchema } from '../enums/template-output-kind.enum';
 import {
 	templateIdentifierSchema,
 	templateLabelSchema,
-} from './template-fields.schema.js';
-import { templateValueSourceSchema } from './template-value-source.schema.js';
+} from './template-fields.schema';
+import { templateValueSourceSchema } from './template-value-source.schema';
 
 export const templateOutputSchema = contract(
 	'TemplateOutput',

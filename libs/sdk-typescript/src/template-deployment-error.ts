@@ -18,8 +18,8 @@ import type {
 	TemplateDeploymentFailure,
 	TemplateDeploymentPhase,
 } from '@snapflow/api-client';
-import { SdkErrorCode } from './errors/error-catalog.js';
-import { SnapflowError } from './errors/snapflow-error.js';
+import { SdkErrorCode } from './errors/error-catalog';
+import { SnapflowError } from './errors/snapflow-error';
 
 export interface TemplateDeploymentFailureDetails {
 	deploymentId: string;

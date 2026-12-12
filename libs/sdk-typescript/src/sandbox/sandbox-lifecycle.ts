@@ -32,26 +32,23 @@ import {
 	stopSandbox,
 	WhenMachineUnavailable,
 } from '@snapflow/api-client';
-import { SdkErrorCode } from '../errors/error-catalog.js';
-import { SnapflowError } from '../errors/snapflow-error.js';
-import type {
-	StartSandboxOptions,
-	StopSandboxOptions,
-} from '../sandbox.types.js';
-import type { AbortOptions } from '../utils/async.js';
-import { IDEMPOTENCY_KEY_HEADER, requestSignal } from '../utils/http.js';
+import { SdkErrorCode } from '../errors/error-catalog';
+import { SnapflowError } from '../errors/snapflow-error';
+import type { StartSandboxOptions, StopSandboxOptions } from '../sandbox.types';
+import type { AbortOptions } from '../utils/async';
+import { IDEMPOTENCY_KEY_HEADER, requestSignal } from '../utils/http';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
-} from '../utils/idempotency.js';
+} from '../utils/idempotency';
 import {
 	assertNonNegativeTimeout,
 	DEFAULT_SANDBOX_TIMEOUT_SECONDS,
 	Deadline,
-} from '../utils/timeout.js';
-import { assertNonNegativeInteger } from '../utils/validation.js';
-import { SandboxBase } from './sandbox-base.js';
-import { waitForSandboxState } from './state-wait.js';
+} from '../utils/timeout';
+import { assertNonNegativeInteger } from '../utils/validation';
+import { SandboxBase } from './sandbox-base';
+import { waitForSandboxState } from './state-wait';
 
 const DEFAULT_WHEN_MACHINE_UNAVAILABLE = WhenMachineUnavailable.Fail;
 

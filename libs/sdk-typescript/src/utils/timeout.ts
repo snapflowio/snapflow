@@ -17,8 +17,8 @@
 import {
 	SnapflowTimeoutError,
 	SnapflowValidationError,
-} from '../errors/snapflow-error.js';
-import { type StallGuard, stallGuard } from './async.js';
+} from '../errors/snapflow-error';
+import { type StallGuard, stallGuard } from './async';
 
 export const MILLISECONDS_PER_SECOND = 1000;
 export const SECONDS_PER_MINUTE = 60;

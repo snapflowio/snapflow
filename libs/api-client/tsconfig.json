@@ -1,14 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
     "noImplicitOverride": true,
     "noImplicitReturns": true,
     "noPropertyAccessFromIndexSignature": true,
-    "outDir": "../../dist/out-tsc",
-    "rootDir": ".",
-    "declaration": true,
+    "noEmit": true,
     "types": []
   },
   "include": ["src/**/*.ts"]

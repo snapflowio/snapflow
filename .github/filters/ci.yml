@@ -27,6 +27,7 @@ typescript:
   - "pnpm-lock.yaml"
   - "pnpm-workspace.yaml"
   - "biome.json"
+  - "tools/biome/**"
   - "tsconfig*.json"
   - "moon.yml"
   - ".moon/**"

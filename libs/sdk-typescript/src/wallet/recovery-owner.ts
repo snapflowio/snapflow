@@ -33,9 +33,9 @@ import {
 	getAddress,
 	isAddressEqual,
 } from 'viem';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
-import { SnapflowWalletError } from '../errors/wallet-error.js';
-import { preparedFeeBatch } from './wallet-call.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
+import { SnapflowWalletError } from '../errors/wallet-error';
+import { preparedFeeBatch } from './wallet-call';
 
 const ADD_OWNER_FUNCTION = 'addOwnerWithThreshold';
 

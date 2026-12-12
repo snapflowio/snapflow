@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { isFile } from './binary.js';
+import { isFile } from './binary';
 
 export function extractBoundary(contentType: string): string | null {
 	const match = /boundary="?([^";]+)"?/i.exec(contentType || '');

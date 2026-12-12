@@ -16,26 +16,26 @@
 
 import type { Readable } from 'node:stream';
 import type { UploadFilesData } from '@snapflow/toolbox-api-client';
-import type { ToolboxAccess } from '../edge-toolbox-session.js';
-import { SnapflowError } from '../errors/snapflow-error.js';
+import type { ToolboxAccess } from '../edge-toolbox-session';
+import { SnapflowError } from '../errors/snapflow-error';
 import type {
 	FileUpload,
 	UploadSource,
 	UploadStreamOptions,
-} from '../file-system.types.js';
-import { CONTENT_TYPE_HEADER } from '../utils/download-response.js';
-import { requestSignal } from '../utils/http.js';
-import { nodeBuiltin } from '../utils/import.js';
-import { RUNTIME, Runtime } from '../utils/runtime.js';
-import { tapWebStream } from '../utils/stream-tap.js';
-import { fileTransferStallGuard, stalledOr } from '../utils/timeout.js';
+} from '../file-system.types';
+import { CONTENT_TYPE_HEADER } from '../utils/download-response';
+import { requestSignal } from '../utils/http';
+import { nodeBuiltin } from '../utils/import';
+import { RUNTIME, Runtime } from '../utils/runtime';
+import { tapWebStream } from '../utils/stream-tap';
+import { fileTransferStallGuard, stalledOr } from '../utils/timeout';
 import {
 	coerceUploadSource,
 	createAbortError,
 	LOCAL_UPLOAD_IMPORT_ERROR_PREFIX,
 	UPLOAD_IMPORT_ERROR_PREFIX,
 	wrapWithUploadProgress,
-} from '../utils/upload-source.js';
+} from '../utils/upload-source';
 
 const BULK_UPLOAD_URL: UploadFilesData['url'] = '/files/bulk-upload';
 const OCTET_STREAM_CONTENT_TYPE = 'application/octet-stream';

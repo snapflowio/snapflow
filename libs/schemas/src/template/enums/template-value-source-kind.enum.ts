@@ -15,7 +15,7 @@
  */
 
 import * as z from 'zod';
-import { contract } from '../../common/utils/contract.util.js';
+import { contract } from '../../common/utils/contract.util';
 
 export const TEMPLATE_VALUE_SOURCE_KIND = {
 	LITERAL: 'literal',

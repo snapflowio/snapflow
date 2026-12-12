@@ -23,7 +23,7 @@ export {
 	safeProxyFactoryAddress,
 	safeWebAuthnSignerFactoryAbi,
 	safeWebAuthnSignerFactoryAddress,
-} from '../generated/safe.abi.js';
+} from '../generated/safe.abi';
 export {
 	addOwnerCall,
 	type P256PublicKey,
@@ -31,13 +31,13 @@ export {
 	SAFE_OWNER_THRESHOLD,
 	safeAccountAddress,
 	safeSetupInitializer,
-} from './account.js';
+} from './account';
 export {
 	batchedSafeCall,
 	decodeMultiSendTransactions,
 	encodeMultiSend,
 	safeCallBatch,
-} from './multi-send.js';
+} from './multi-send';
 export {
 	type BatchedCall,
 	hashSafeTransaction,
@@ -48,16 +48,16 @@ export {
 	SafeOperation,
 	type SafeOperationCall,
 	type SafeTransaction,
-} from './transaction.js';
+} from './transaction';
 export {
 	feePaidSafeCall,
 	type WalletFeeBatch,
 	type WalletFeePayee,
 	walletFeeBatch,
-} from './wallet-fee.js';
+} from './wallet-fee';
 export {
 	decodeWebAuthnSignature,
 	encodeWebAuthnSignature,
 	safeContractSignature,
 	type WebAuthnAssertion,
-} from './webauthn-signature.js';
+} from './webauthn-signature';

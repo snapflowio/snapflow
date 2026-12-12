@@ -11,9 +11,9 @@
 	"type": "module",
 	"sideEffects": false,
 	"exports": {
-		".": "./src/index.js",
-		"./version-key": "./src/version-key.js",
-		"./catalog-files": "./src/catalog-files.js",
+		".": "./src/index.ts",
+		"./version-key": "./src/version-key.ts",
+		"./catalog-files": "./src/catalog-files.ts",
 		"./generated/*": "./src/generated/*"
 	},
 	"dependencies": {

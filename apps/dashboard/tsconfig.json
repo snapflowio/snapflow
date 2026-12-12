@@ -8,28 +8,7 @@
 		"noImplicitReturns": true,
 		"noPropertyAccessFromIndexSignature": true,
 		"noUncheckedIndexedAccess": true,
-		"rootDir": "../..",
-		"paths": {
-			"@snapflow/api-client": ["../../libs/api-client/src/index.ts"],
-			"@snapflow/contracts/escrow": [
-				"../../libs/contracts/src/escrow/index.ts"
-			],
-			"@snapflow/contracts/escrow/limits": [
-				"../../libs/contracts/src/escrow/limits.ts"
-			],
-			"@snapflow/contracts/safe": ["../../libs/contracts/src/safe/index.ts"],
-			"@snapflow/organization-access": [
-				"../../libs/organization-access/src/index.ts"
-			],
-			"@snapflow/schemas/*": ["../../libs/schemas/src/*.ts"],
-			"@snapflow/sdk": ["../../libs/sdk-typescript/src/index.ts"],
-			"@snapflow/sdk/retrying-fetch": [
-				"../../libs/sdk-typescript/src/utils/retrying-fetch.ts"
-			],
-			"@snapflow/toolbox-api-client": [
-				"../../libs/toolbox-api-client/src/index.ts"
-			]
-		}
+		"rootDir": "../.."
 	},
 	"files": [],
 	"include": [],

@@ -15,8 +15,8 @@
  */
 
 import { TEMPLATE_CONSOLE_INPUT } from '@snapflow/schemas/template/constants/template.constants';
-import { defineTemplate } from '../../src/define-template.js';
-import { MINECRAFT_LEGAL_NOTICE } from '../../src/templates.constants.js';
+import { defineTemplate } from '../../src/define-template';
+import { MINECRAFT_LEGAL_NOTICE } from '../../src/templates.constants';
 
 const SERVER_PORT = 19132;
 const PORT_BLOCK = 'nethernet';

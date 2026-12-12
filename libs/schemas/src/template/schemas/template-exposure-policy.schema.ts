@@ -18,13 +18,13 @@ import * as z from 'zod';
 import {
 	contract,
 	discriminatedContract,
-} from '../../common/utils/contract.util.js';
-import { TEMPLATE_EXPOSURE_POLICY_LIMITS } from '../constants/template.constants.js';
-import { TEMPLATE_EXPOSURE_PROTOCOL } from '../enums/template-exposure-protocol.enum.js';
-import { templateExposureVisibilitySchema } from '../enums/template-exposure-visibility.enum.js';
-import { templateHttpUpstreamProtocolSchema } from '../enums/template-http-upstream-protocol.enum.js';
-import { templateProxyProtocolSchema } from '../enums/template-proxy-protocol.enum.js';
-import { boundedPositiveInteger } from './template-fields.schema.js';
+} from '../../common/utils/contract.util';
+import { TEMPLATE_EXPOSURE_POLICY_LIMITS } from '../constants/template.constants';
+import { TEMPLATE_EXPOSURE_PROTOCOL } from '../enums/template-exposure-protocol.enum';
+import { templateExposureVisibilitySchema } from '../enums/template-exposure-visibility.enum';
+import { templateHttpUpstreamProtocolSchema } from '../enums/template-http-upstream-protocol.enum';
+import { templateProxyProtocolSchema } from '../enums/template-proxy-protocol.enum';
+import { boundedPositiveInteger } from './template-fields.schema';
 
 const timeoutSeconds = boundedPositiveInteger(
 	TEMPLATE_EXPOSURE_POLICY_LIMITS.maximumTimeoutSeconds

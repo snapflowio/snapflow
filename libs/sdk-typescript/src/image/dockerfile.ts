@@ -21,13 +21,10 @@ import {
 	parse as parseShellQuote,
 	quote as quoteShell,
 } from 'shell-quote';
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
-import type { Context } from '../image.types.js';
-import {
-	type DockerignoreMatcher,
-	dockerignoreMatcher,
-} from './dockerignore.js';
-import { isWithinDirectory } from './local-path.js';
+import { SnapflowValidationError } from '../errors/snapflow-error';
+import type { Context } from '../image.types';
+import { type DockerignoreMatcher, dockerignoreMatcher } from './dockerignore';
+import { isWithinDirectory } from './local-path';
 
 const LOCAL_SOURCE_INSTRUCTION = /^\s*(?:COPY|ADD)\s+(?!.*--from=)/i;
 const INSTRUCTION_KEYWORD = /^\s*\S+\s*/;

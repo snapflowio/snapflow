@@ -20,9 +20,9 @@ import { parseArgs } from 'node:util';
 import { TEMPLATE_IMAGE_KIND } from '@snapflow/schemas/template/enums/template-image-kind.enum';
 import type { TemplateManifest } from '@snapflow/schemas/template/schemas/template-manifest.schema';
 import * as z from 'zod';
-import { readTemplateBuildContext } from '../src/catalog-files.js';
-import { parseTemplateCatalog, templateSources } from '../src/index.js';
-import { computeTemplateVersionKey } from '../src/version-key.js';
+import { readTemplateBuildContext } from '../src/catalog-files';
+import { parseTemplateCatalog, templateSources } from '../src/index';
+import { computeTemplateVersionKey } from '../src/version-key';
 import {
 	buildTemplateImage,
 	type ImageResult,
@@ -30,18 +30,18 @@ import {
 	scanImage,
 	workspaceRoot,
 	writeImageResult,
-} from './images/image-build.js';
+} from './images/image-build';
 import {
 	IMAGE_COMMAND,
 	IMAGE_OUTCOME,
 	IMAGE_REPOSITORY_VARIABLE,
 	type ImageCommand,
-} from './images/images.constants.js';
+} from './images/images.constants';
 import {
 	findPublishedDigest,
 	parseImageRepository,
-} from './images/registry-manifest.js';
-import { runCommand } from './images/run-command.js';
+} from './images/registry-manifest';
+import { runCommand } from './images/run-command';
 
 const IMAGE_OUTPUT_OPTIONS = 'oci-mediatypes=true,compression=zstd';
 

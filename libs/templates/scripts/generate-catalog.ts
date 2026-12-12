@@ -26,14 +26,14 @@ import {
 	readTemplateBuildContext,
 	readTemplateIcon,
 	templatePackageRoot,
-} from '../src/catalog-files.js';
-import { parseTemplateCatalog, templateSources } from '../src/index.js';
+} from '../src/catalog-files';
+import { parseTemplateCatalog, templateSources } from '../src/index';
 import {
 	TEMPLATE_GENERATED_FILES,
 	TEMPLATE_JSON_INDENT,
 	TEMPLATE_PACKAGE_LAYOUT,
-} from '../src/templates.constants.js';
-import { computeTemplateVersionKey } from '../src/version-key.js';
+} from '../src/templates.constants';
+import { computeTemplateVersionKey } from '../src/version-key';
 
 const outputDirectory = join(
 	templatePackageRoot,

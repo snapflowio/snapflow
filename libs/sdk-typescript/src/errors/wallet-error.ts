@@ -15,7 +15,7 @@
  */
 
 import type { WalletTransaction } from '@snapflow/api-client';
-import { SnapflowError } from './snapflow-error.js';
+import { SnapflowError } from './snapflow-error';
 
 export class SnapflowWalletError extends SnapflowError {
 	public readonly transaction?: WalletTransaction;

@@ -15,16 +15,16 @@
  */
 
 import type { SandboxState } from '@snapflow/api-client';
-import { SdkErrorCode } from '../errors/error-catalog.js';
+import { SdkErrorCode } from '../errors/error-catalog';
 import {
 	SnapflowConnectionError,
 	SnapflowError,
 	SnapflowRateLimitError,
 	SnapflowSandboxTimeoutError,
-} from '../errors/snapflow-error.js';
-import { abortableDelay } from '../utils/async.js';
-import { requestSignal } from '../utils/http.js';
-import { Deadline } from '../utils/timeout.js';
+} from '../errors/snapflow-error';
+import { abortableDelay } from '../utils/async';
+import { requestSignal } from '../utils/http';
+import { Deadline } from '../utils/timeout';
 
 export const MAX_STATE_CHANGE_WAIT_SECONDS = 25;
 const RECONNECT_INITIAL_DELAY_MILLISECONDS = 100;

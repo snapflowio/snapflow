@@ -20,9 +20,9 @@ import {
 	SandboxState,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { readSandboxBuildLog } from '../build-logs.js';
-import { waitForSandboxState } from '../sandbox/state-wait.js';
-import type { Deadline } from '../utils/timeout.js';
+import { readSandboxBuildLog } from '../build-logs';
+import { waitForSandboxState } from '../sandbox/state-wait';
+import type { Deadline } from '../utils/timeout';
 
 const IMAGE_BUILD_STATES: readonly SandboxState[] = [
 	SandboxState.PendingBuild,

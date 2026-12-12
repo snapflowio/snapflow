@@ -15,17 +15,17 @@
  */
 
 import type { Client } from '@snapflow/api-client/client';
-import { CodeInterpreter } from '../code-interpreter.js';
-import { ComputerUse } from '../computer-use.js';
-import { createDesktopLink } from '../desktop-link.js';
-import { EdgeToolboxSession } from '../edge-toolbox-session.js';
-import { FileSystem } from '../file-system.js';
-import { Git } from '../git.js';
-import { Ports } from '../ports.js';
-import { Process } from '../process.js';
-import { SDK_VERSION } from '../snapflow/client-config.js';
-import { SandboxExposures } from './sandbox-exposures.js';
-import { SandboxSecretBindings } from './sandbox-secret-bindings.js';
+import { CodeInterpreter } from '../code-interpreter';
+import { ComputerUse } from '../computer-use';
+import { createDesktopLink } from '../desktop-link';
+import { EdgeToolboxSession } from '../edge-toolbox-session';
+import { FileSystem } from '../file-system';
+import { Git } from '../git';
+import { Ports } from '../ports';
+import { Process } from '../process';
+import { SDK_VERSION } from '../snapflow/client-config';
+import { SandboxExposures } from './sandbox-exposures';
+import { SandboxSecretBindings } from './sandbox-secret-bindings';
 
 export interface SandboxServicesParams {
 	sandboxId: string;

@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { defineTemplate } from '../../src/define-template.js';
+import { defineTemplate } from '../../src/define-template';
 
 const S3_PORT = 9000;
 const CONSOLE_PORT = 9001;

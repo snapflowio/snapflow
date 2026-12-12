@@ -40,7 +40,6 @@ export default defineConfig({
 		}),
 	],
 	resolve: {
-		tsconfigPaths: true,
 		alias: [
 			{
 				find: /^zod$/,

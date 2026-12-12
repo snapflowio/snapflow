@@ -15,22 +15,22 @@
  */
 
 import * as z from 'zod';
-import { uniqueItemsBy } from '../../common/refinements/unique-items.refinement.js';
-import { contract } from '../../common/utils/contract.util.js';
+import { uniqueItemsBy } from '../../common/refinements/unique-items.refinement';
+import { contract } from '../../common/utils/contract.util';
 import {
 	TEMPLATE_LIMITS,
 	TEMPLATE_OPTION_VALUE_PATTERN,
-} from '../constants/template.constants.js';
-import { templateGeneratedAlphabetSchema } from '../enums/template-generated-alphabet.enum.js';
-import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum.js';
-import { templateInputMutabilitySchema } from '../enums/template-input-mutability.enum.js';
+} from '../constants/template.constants';
+import { templateGeneratedAlphabetSchema } from '../enums/template-generated-alphabet.enum';
+import { TEMPLATE_INPUT_KIND } from '../enums/template-input-kind.enum';
+import { templateInputMutabilitySchema } from '../enums/template-input-mutability.enum';
 import {
 	boundedPositiveInteger,
 	templateHelpSchema,
 	templateIdentifierSchema,
 	templateLabelSchema,
-} from './template-fields.schema.js';
-import { templateResourceRequirementsSchema } from './template-resources.schema.js';
+} from './template-fields.schema';
+import { templateResourceRequirementsSchema } from './template-resources.schema';
 
 const inputFields = {
 	name: templateIdentifierSchema,

@@ -20,26 +20,23 @@ import {
 	type SystemExposureService,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { HttpStatus } from './errors/error-catalog.js';
+import { HttpStatus } from './errors/error-catalog';
 import {
 	createRequestSnapflowError,
 	SnapflowAuthenticationError,
 	SnapflowError,
 	SnapflowTimeoutError,
 	SnapflowValidationError,
-} from './errors/snapflow-error.js';
-import { SDK_VERSION_HEADER } from './snapflow/client-config.js';
-import { abortableDelay } from './utils/async.js';
+} from './errors/snapflow-error';
+import { SDK_VERSION_HEADER } from './snapflow/client-config';
+import { abortableDelay } from './utils/async';
 import {
 	EDGE_ACCESS_MODE_HEADER,
 	EDGE_ACCESS_TOKEN_HEADER,
 	EDGE_ACCESS_TOKEN_MODE,
-} from './utils/edge-access.js';
-import {
-	IDEMPOTENCY_KEY_HEADER,
-	retryDelayMilliseconds,
-} from './utils/http.js';
-import { resolveIdempotencyKey } from './utils/idempotency.js';
+} from './utils/edge-access';
+import { IDEMPOTENCY_KEY_HEADER, retryDelayMilliseconds } from './utils/http';
+import { resolveIdempotencyKey } from './utils/idempotency';
 
 const EDGE_SESSION_DURATION_MINUTES = 60;
 const SECONDS_PER_MINUTE = 60;

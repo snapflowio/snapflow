@@ -14,10 +14,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import type { Readable } from 'node:stream';
-import { SnapflowError } from '../errors/snapflow-error.js';
-import type { UploadProgress, UploadSource } from '../file-system.types.js';
-import { nodeBuiltin } from './import.js';
-import { createChunkTap } from './stream-tap.js';
+import { SnapflowError } from '../errors/snapflow-error';
+import type { UploadProgress, UploadSource } from '../file-system.types';
+import { nodeBuiltin } from './import';
+import { createChunkTap } from './stream-tap';
 
 export const UPLOAD_IMPORT_ERROR_PREFIX = 'Uploading files is not supported: ';
 export const LOCAL_UPLOAD_IMPORT_ERROR_PREFIX =

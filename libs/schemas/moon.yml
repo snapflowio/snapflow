@@ -3,11 +3,6 @@ stack: "backend"
 tags: ["scope-api", "contract"]
 
 tasks:
-  build:
-    script: "rm -rf ../../dist/libs/schemas && pnpm exec tsc -p tsconfig.json --outDir ../../dist/libs/schemas && cp package.json ../../dist/libs/schemas/package.json"
-    inputs: ["src/**/*", "package.json", "tsconfig*.json"]
-    outputs: ["/dist/libs/schemas"]
-
   typecheck:
     command: "tsc"
-    args: ["-p", "tsconfig.json", "--noEmit"]
+    args: ["-p", "tsconfig.json"]

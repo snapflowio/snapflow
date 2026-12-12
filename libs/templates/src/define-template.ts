@@ -25,7 +25,7 @@ import type {
 	TemplateInputDefinition,
 	TemplateLicenceDefinition,
 	TemplateSource,
-} from './template-definition.types.js';
+} from './template-definition.types';
 
 export function defineTemplate<
 	const Inputs extends readonly TemplateInputDefinition[],

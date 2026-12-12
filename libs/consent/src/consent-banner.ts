@@ -14,13 +14,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CONSENT_BANNER_STYLES } from './consent-banner.styles.js';
+import { CONSENT_BANNER_STYLES } from './consent-banner.styles';
 import {
 	type ConsentChoices,
 	readConsent,
 	writeConsent,
-} from './consent-store.js';
-import { CookieOutcome, DitherCookie } from './dither-cookie.js';
+} from './consent-store';
+import { CookieOutcome, DitherCookie } from './dither-cookie';
 
 export const CONSENT_BANNER_TAG = 'snapflow-consent-banner';
 

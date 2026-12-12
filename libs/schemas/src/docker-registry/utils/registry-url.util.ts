@@ -17,7 +17,7 @@
 import {
 	DOCKER_HUB_HOSTS,
 	DOCKER_HUB_URL,
-} from '../constants/docker-hub.constants.js';
+} from '../constants/docker-hub.constants';
 
 const URL_SCHEME_PATTERN = /^https?:\/\//;
 const PLAINTEXT_REGISTRY_HOST_PREFIXES = ['localhost', '127.0.0.1'] as const;

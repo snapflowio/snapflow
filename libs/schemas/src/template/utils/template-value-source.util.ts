@@ -14,14 +14,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { TemplateOutputKind } from '../enums/template-output-kind.enum.js';
-import { TEMPLATE_VALUE_SOURCE_KIND } from '../enums/template-value-source-kind.enum.js';
-import type { TemplateManifestFields } from '../schemas/template-manifest-fields.schema.js';
+import type { TemplateOutputKind } from '../enums/template-output-kind.enum';
+import { TEMPLATE_VALUE_SOURCE_KIND } from '../enums/template-value-source-kind.enum';
+import type { TemplateManifestFields } from '../schemas/template-manifest-fields.schema';
 import type {
 	TemplateScalarValueSource,
 	TemplateValueSource,
-} from '../schemas/template-value-source.schema.js';
-import type { TemplateIssuePath } from './template-issue.util.js';
+} from '../schemas/template-value-source.schema';
+import type { TemplateIssuePath } from './template-issue.util';
 
 export const TEMPLATE_VALUE_SOURCE_LOCATION = {
 	ENV: 'env',

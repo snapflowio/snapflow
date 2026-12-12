@@ -10,7 +10,7 @@
 	"type": "module",
 	"sideEffects": false,
 	"exports": {
-		"./*": "./src/*.js"
+		"./*": "./src/*.ts"
 	},
 	"peerDependencies": {
 		"zod": "catalog:"

@@ -24,7 +24,7 @@ import {
 	TEMPLATE_ICON_RASTER,
 	TEMPLATE_ICON_REFERENCE_ATTRIBUTES,
 	TEMPLATE_ICON_XML_DECLARATION,
-} from './templates.constants.js';
+} from './templates.constants';
 
 const ICON_CHECK_PLUGIN = 'snapflow-icon-check';
 const ROOT_ELEMENT = 'svg';

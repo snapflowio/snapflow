@@ -18,7 +18,7 @@ import {
 	HOURS_PER_DAY,
 	MINUTES_PER_DAY,
 	MINUTES_PER_HOUR,
-} from '../../common/constants/time.constants.js';
+} from '../../common/constants/time.constants';
 
 export const MACHINE_MAINTENANCE_WINDOW = {
 	MAXIMUM_START_MINUTE_UTC: MINUTES_PER_DAY - 1,

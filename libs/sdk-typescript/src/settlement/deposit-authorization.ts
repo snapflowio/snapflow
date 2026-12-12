@@ -19,12 +19,12 @@ import {
 	depositNonceOf,
 } from '@snapflow/contracts/escrow';
 import { type Address, bytesToHex, type Hex } from 'viem';
-import { SECONDS_PER_MINUTE } from '../utils/timeout.js';
+import { SECONDS_PER_MINUTE } from '../utils/timeout';
 import type {
 	EscrowPublicClient,
 	EscrowWalletClient,
-} from './escrow-transaction.js';
-import { tokenDomain } from './token-domain.js';
+} from './escrow-transaction';
+import { tokenDomain } from './token-domain';
 
 const DEPOSIT_AUTHORIZATION_LIFETIME_MINUTES = 60n;
 export const DEPOSIT_AUTHORIZATION_LIFETIME_SECONDS =

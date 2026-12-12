@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { TemplateManifest } from '../schemas/template-manifest.schema.js';
+import type { TemplateManifest } from '../schemas/template-manifest.schema';
 
 export function templateManifestEnvNames(
 	manifest: Pick<TemplateManifest, 'runtime'>

@@ -5,17 +5,22 @@
 	"type": "module",
 	"publishConfig": {
 		"directory": "../../dist/libs/sdk-typescript",
-		"linkDirectory": false
+		"linkDirectory": false,
+		"exports": {
+			".": {
+				"types": "./index.d.ts",
+				"default": "./index.js"
+			},
+			"./retrying-fetch": {
+				"types": "./utils/retrying-fetch.d.ts",
+				"default": "./utils/retrying-fetch.js"
+			},
+			"./package.json": "./package.json"
+		}
 	},
 	"exports": {
-		".": {
-			"types": "./index.d.ts",
-			"default": "./index.js"
-		},
-		"./retrying-fetch": {
-			"types": "./utils/retrying-fetch.d.ts",
-			"default": "./utils/retrying-fetch.js"
-		},
+		".": "./src/index.ts",
+		"./retrying-fetch": "./src/utils/retrying-fetch.ts",
 		"./package.json": "./package.json"
 	},
 	"browser": {
@@ -53,9 +58,7 @@
 		"@aws-sdk/client-s3": "catalog:",
 		"@aws-sdk/lib-storage": "catalog:",
 		"@scure/bip39": "catalog:",
-		"@snapflow/api-client": "workspace:*",
 		"@snapflow/contracts": "workspace:*",
-		"@snapflow/toolbox-api-client": "workspace:*",
 		"busboy": "catalog:",
 		"fast-glob": "catalog:",
 		"isomorphic-ws": "catalog:",
@@ -71,10 +74,13 @@
 	},
 	"devDependencies": {
 		"@arethetypeswrong/cli": "catalog:",
+		"@snapflow/api-client": "workspace:*",
+		"@snapflow/toolbox-api-client": "workspace:*",
 		"@types/busboy": "catalog:",
 		"@types/node": "catalog:",
 		"@types/picomatch": "catalog:",
 		"@types/ws": "catalog:",
+		"tsdown": "catalog:",
 		"typescript": "catalog:",
 		"viem": "catalog:"
 	}
