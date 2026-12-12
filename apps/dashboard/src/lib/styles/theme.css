@@ -49,7 +49,6 @@
 	--chart-primary: var(--accent);
 	--chart-highlight: var(--accent-soft);
 	--chart-axis: var(--surface-6);
-	--chart-cursor: var(--surface-4);
 
 	--z-dropdown: 100;
 	--z-toast: 150;

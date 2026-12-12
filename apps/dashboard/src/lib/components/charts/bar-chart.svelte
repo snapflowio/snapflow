@@ -15,7 +15,6 @@ const BAR_TOKEN = 'var(--chart-primary)';
 const HIGHLIGHT_TOKEN = 'var(--chart-highlight)';
 const AXIS_TOKEN = 'var(--text-subtle)';
 const GRID_TOKEN = 'var(--chart-axis)';
-const CURSOR_TOKEN = 'var(--chart-cursor)';
 
 const VARIANT_HEIGHT_PX: Record<BarChartVariant, number> = {
 	default: CHART_HEIGHT_PX,
@@ -85,7 +84,6 @@ function resolvePalette(node: HTMLElement): void {
 		highlight: readCssColor(node, HIGHLIGHT_TOKEN),
 		axis: readCssColor(node, AXIS_TOKEN),
 		grid: readCssColor(node, GRID_TOKEN),
-		cursor: readCssColor(node, CURSOR_TOKEN),
 	};
 }
 

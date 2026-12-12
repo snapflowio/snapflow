@@ -25,7 +25,7 @@ const BAR_RADIUS_PX = 3;
 const BAR_MAX_WIDTH_PX = 8;
 const COMPACT_BAR_MAX_WIDTH_PX = 10;
 const CURSOR_BAND_WIDTH = '88%';
-const DIMMED_OPACITY = 0.6;
+const DIMMED_OPACITY = 0.3;
 const FULL_OPACITY = 1;
 const GRID_LINE_WIDTH_PX = 1;
 const FILL_FADE_ALPHA = 0.35;
@@ -43,7 +43,6 @@ export interface BarChartPalette {
 	highlight: string;
 	axis: string;
 	grid: string;
-	cursor: string;
 }
 
 export interface BarChartPoint {
@@ -172,13 +171,8 @@ export function buildBarChartOption(input: BarChartOptionInput): ChartOption {
 				cursor: 'default',
 				animation: false,
 				z: 0,
-				data: data.map((_, index) => ({
-					value: CURSOR_EXTENT,
-					itemStyle: {
-						color: index === input.hoverIndex ? palette.cursor : TRANSPARENT,
-						borderRadius: BAR_RADIUS_PX,
-					},
-				})),
+				itemStyle: { color: TRANSPARENT },
+				data: data.map(() => CURSOR_EXTENT),
 				emphasis: { disabled: true },
 			},
 			{
