@@ -1,0 +1,89 @@
+layer: "library"
+stack: "systems"
+tags:
+  - "scope-microvm"
+
+dependsOn:
+  - "tunnel-go"
+
+env:
+  GOOS: "linux"
+
+tasks:
+  fetch-vmm-openapi:
+    command: "sh"
+    args:
+      - "scripts/fetch-cloud-hypervisor-openapi.sh"
+      - "../../dist/libs/microvm-go/cloud-hypervisor.yaml"
+    inputs:
+      - "scripts/fetch-cloud-hypervisor-openapi.sh"
+    outputs:
+      - "/dist/libs/microvm-go/cloud-hypervisor.yaml"
+
+  generate:
+    command: "go"
+    args:
+      - "tool"
+      - "oapi-codegen"
+      - "-config"
+      - "internal/cloudhypervisor/vmmapi/oapi-codegen.yaml"
+      - "../../dist/libs/microvm-go/cloud-hypervisor.yaml"
+    deps:
+      - "fetch-vmm-openapi"
+    inputs:
+      - "/dist/libs/microvm-go/cloud-hypervisor.yaml"
+      - "internal/cloudhypervisor/vmmapi/oapi-codegen.yaml"
+    outputs:
+      - "internal/cloudhypervisor/vmmapi/vmmapi.gen.go"
+
+  build:
+    script: >-
+      go build ./... &&
+      mkdir -p ../../dist/libs/microvm-go &&
+      CGO_ENABLED=0 go build -o ../../dist/libs/microvm-go/guest-init ./cmd/guest-init &&
+      go build -o ../../dist/libs/microvm-go/build-initrd ./cmd/build-initrd &&
+      go build -o ../../dist/libs/microvm-go/microvmctl ./cmd/microvmctl
+    inputs:
+      - "**/*.go"
+      - "go.mod"
+      - "go.sum"
+    outputs:
+      - "/dist/libs/microvm-go/guest-init"
+      - "/dist/libs/microvm-go/build-initrd"
+      - "/dist/libs/microvm-go/microvmctl"
+
+  check:
+    deps:
+      - "typecheck"
+      - "lint"
+      - "build"
+      - "snapflow:typecheck"
+      - "guest:typecheck"
+      - "computer-use:typecheck"
+    options:
+      runInCI: true
+
+  doctor:
+    command: "sudo"
+    args:
+      - "../../dist/libs/microvm-go/microvmctl"
+      - "doctor"
+      - "--data-dir"
+      - "../../.tmp/microvm-dev"
+    deps:
+      - "build"
+    preset: "utility"
+
+  smoke:
+    command: "sudo"
+    args:
+      - "--preserve-env=MICROVMCTL_CLOUD_HYPERVISOR,MICROVMCTL_CLOUD_HYPERVISOR_VERSION,MICROVMCTL_KERNEL,MICROVMCTL_INITRD,MICROVMCTL_GUEST_REGISTRY_URL,MICROVMCTL_GUEST_BUNDLES,MICROVMCTL_IMAGE"
+      - "../../dist/libs/microvm-go/microvmctl"
+      - "smoke"
+      - "--data-dir"
+      - "../../.tmp/microvm-dev"
+    deps:
+      - "build"
+    preset: "utility"
+    options:
+      runInCI: false

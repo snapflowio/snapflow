@@ -1,0 +1,52 @@
+{
+	"name": "@snapflow/contracts",
+	"version": "0.0.0-dev",
+	"description": "Typed bindings for the Snapflow escrow and the Safe passkey wallet contracts",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/snapflowio/snapflow.git"
+	},
+	"license": "Apache-2.0",
+	"type": "module",
+	"sideEffects": false,
+	"publishConfig": {
+		"directory": "../../dist/libs/contracts",
+		"linkDirectory": false,
+		"exports": {
+			"./escrow": {
+				"types": "./escrow/index.d.ts",
+				"default": "./escrow/index.js"
+			},
+			"./escrow/limits": {
+				"types": "./escrow/limits.d.ts",
+				"default": "./escrow/limits.js"
+			},
+			"./safe": {
+				"types": "./safe/index.d.ts",
+				"default": "./safe/index.js"
+			}
+		}
+	},
+	"exports": {
+		"./escrow": "./src/escrow/index.ts",
+		"./escrow/limits": "./src/escrow/limits.ts",
+		"./safe": "./src/safe/index.ts"
+	},
+	"dependencies": {
+		"@noble/curves": "catalog:",
+		"abitype": "catalog:"
+	},
+	"peerDependencies": {
+		"viem": "catalog:"
+	},
+	"devDependencies": {
+		"@safe-global/safe-deployments": "catalog:",
+		"@safe-global/safe-modules-deployments": "catalog:",
+		"@types/node": "catalog:",
+		"@wagmi/cli": "catalog:",
+		"tsdown": "catalog:",
+		"typescript": "catalog:",
+		"viem": "catalog:",
+		"vitest": "catalog:"
+	}
+}

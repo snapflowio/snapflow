@@ -1,0 +1,64 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import chivoMonoFont from '@snapflow/theme/fonts/ChivoMono-latin.woff2?url';
+import funnelDisplayFont from '@snapflow/theme/fonts/FunnelDisplay-latin.woff2?url';
+import instrumentSansFont from '@snapflow/theme/fonts/InstrumentSans-latin.woff2?url';
+import { DOCS_BASE, Path, SITE } from '@/config/site';
+
+const PRELOADED_FONTS = [instrumentSansFont, funnelDisplayFont, chivoMonoFont];
+const socialImage = new URL(SITE.SOCIAL_IMAGE.PATH, Astro.site);
+const NOT_FOUND_ID = '404';
+const route = Astro.locals.starlightRoute;
+const docsHome = new URL(`${DOCS_BASE}/`, Astro.site).href;
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const crumbs = [
+	{ name: SITE.NAME, item: new URL(Path.HOME, Astro.site).href },
+	{ name: 'Docs', item: docsHome },
+	...(pageUrl === docsHome || route.id === NOT_FOUND_ID
+		? []
+		: [{ name: route.entry.data.title, item: pageUrl }]),
+];
+const breadcrumbs = {
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	itemListElement: crumbs.map((crumb, index) => ({
+		'@type': 'ListItem',
+		position: index + 1,
+		name: crumb.name,
+		item: crumb.item,
+	})),
+};
+---
+
+<Default />
+<meta name="theme-color" content={SITE.THEME_COLOR}>
+<meta property="og:image" content={socialImage}>
+<meta property="og:image:type" content={SITE.SOCIAL_IMAGE.TYPE}>
+<meta property="og:image:width" content={String(SITE.SOCIAL_IMAGE.WIDTH)}>
+<meta property="og:image:height" content={String(SITE.SOCIAL_IMAGE.HEIGHT)}>
+<meta property="og:image:alt" content={SITE.SOCIAL_IMAGE.ALT}>
+<meta name="twitter:image" content={socialImage}>
+<meta name="twitter:image:alt" content={SITE.SOCIAL_IMAGE.ALT}>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<script
+	is:inline
+	type="application/ld+json"
+	set:html={JSON.stringify(breadcrumbs)}
+/>
+{PRELOADED_FONTS.map((href) => (
+	<link
+		rel="preload"
+		href={href}
+		as="font"
+		type="font/woff2"
+		crossorigin="anonymous"
+	>
+))}
+<script>
+import { mountConsent } from '@snapflow/consent';
+import { ANALYTICS } from '@/config/analytics';
+
+mountConsent({ analytics: ANALYTICS });
+</script>

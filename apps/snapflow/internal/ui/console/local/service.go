@@ -1,0 +1,118 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Snapflow is licensed under the GNU Affero General Public License v3.0.
+// You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+//
+// SPDX-License-Identifier: AGPL-3.0
+
+package local
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os/exec"
+	"strconv"
+	"strings"
+
+	"github.com/snapflowio/common-go/pkg/deployment"
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/snapflow/internal/foundation/systemd"
+)
+
+const (
+	enabledUnitFileState = "enabled"
+	journalErrorPriority = "err"
+	journalNoEntries     = "-- No entries --"
+)
+
+func commandOutput(ctx context.Context, name string, arguments ...string) (string, error) {
+	output, err := exec.CommandContext(ctx, name, arguments...).CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("run %s: %s: %w", name, strings.TrimSpace(string(output)), err)
+	}
+	return strings.TrimSpace(string(output)), nil
+}
+
+type ServiceManager struct{}
+
+type ServiceStatus struct {
+	Active        bool   `json:"active"`
+	Enabled       bool   `json:"enabled"`
+	ActiveState   string `json:"activeState"`
+	SubState      string `json:"subState"`
+	UnitFileState string `json:"unitFileState"`
+}
+
+func NewServiceManager(profile deployment.Profile) (*ServiceManager, error) {
+	if profile != deployment.Production {
+		return nil, fmt.Errorf("system service does not support Snapflow profile %q", profile)
+	}
+	return &ServiceManager{}, nil
+}
+
+func (manager *ServiceManager) InstallSystemFiles(ctx context.Context, profile config.Profile, log io.Writer) error {
+	return SyncActiveSystemFiles(ctx, profile, log)
+}
+
+func (manager *ServiceManager) EnableAndStart(ctx context.Context) error {
+	return manager.enableNow(ctx, systemd.ServiceUnit)
+}
+
+func (manager *ServiceManager) Start(ctx context.Context) error {
+	return systemd.Start(ctx, systemd.ServiceUnit)
+}
+
+func (manager *ServiceManager) EnableUpdates(ctx context.Context) error {
+	return manager.enableNow(ctx, systemd.UpdateTimerUnit)
+}
+
+func (manager *ServiceManager) Stop(ctx context.Context) error {
+	return systemd.Stop(ctx, systemd.ServiceUnit)
+}
+
+func (manager *ServiceManager) Disable(ctx context.Context) error {
+	for _, unit := range []string{systemd.UpdateTimerUnit, systemd.ServiceUnit} {
+		if err := systemd.Disable(ctx, unit); err != nil {
+			return err
+		}
+		if err := systemd.Stop(ctx, unit); err != nil {
+			return err
+		}
+	}
+	return systemd.Stop(ctx, microvm.SystemdSlice)
+}
+
+func (manager *ServiceManager) enableNow(ctx context.Context, unit string) error {
+	if err := systemd.Enable(ctx, unit); err != nil {
+		return err
+	}
+	return systemd.Start(ctx, unit)
+}
+
+func (manager *ServiceManager) Status(ctx context.Context) (ServiceStatus, error) {
+	state, err := systemd.State(ctx, systemd.ServiceUnit)
+	if err != nil {
+		return ServiceStatus{}, fmt.Errorf("read the Snapflow service state: %w", err)
+	}
+	return ServiceStatus{
+		Active: state.Active(), Enabled: state.UnitFileState == enabledUnitFileState,
+		ActiveState: state.ActiveState, SubState: state.SubState, UnitFileState: state.UnitFileState,
+	}, nil
+}
+
+func (manager *ServiceManager) RecentErrors(ctx context.Context, limit int) ([]string, error) {
+	output, err := commandOutput(ctx, "journalctl", "--unit", systemd.ServiceUnit, "--no-pager",
+		"--priority", journalErrorPriority, "--lines", strconv.Itoa(limit), "--output", "cat")
+	if err != nil {
+		return nil, fmt.Errorf("read Snapflow service errors: %w", err)
+	}
+	entries := []string{}
+	for _, line := range strings.Split(output, "\n") {
+		if trimmed := strings.TrimSpace(line); trimmed != "" && trimmed != journalNoEntries {
+			entries = append(entries, trimmed)
+		}
+	}
+	return entries, nil
+}

@@ -1,0 +1,54 @@
+{{- if eq .Values.component "public-ingress" }}
+{{- $root := . -}}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: snapflow-public
+  labels:
+    {{- include "snapflow.labels" (dict "root" $root "component" "ingress") | nindent 4 }}
+spec:
+  secretName: {{ include "snapflow.publicTlsSecret" $root }}
+  dnsNames:
+    - {{ required "domains.public is required" .Values.domains.public }}
+  issuerRef:
+    kind: ClusterIssuer
+    name: {{ .Values.clusterIssuer }}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ include "snapflow.originPullTrustSecret" $root }}
+  labels:
+    {{- include "snapflow.labels" (dict "root" $root "component" "ingress") | nindent 4 }}
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: {{ .Values.secretStore }}
+  target:
+    name: {{ include "snapflow.originPullTrustSecret" $root }}
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        ca.crt: {{ "'{{ .certificate }}'" }}
+  data:
+    - secretKey: certificate
+      remoteRef:
+        key: snapflow/cloudflare/origin-pull-ca
+        property: certificate
+---
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: {{ include "snapflow.cloudflareTlsOption" $root }}
+  labels:
+    {{- include "snapflow.labels" (dict "root" $root "component" "ingress") | nindent 4 }}
+spec:
+  minVersion: VersionTLS12
+  sniStrict: true
+  clientAuth:
+    secretNames:
+      - {{ include "snapflow.originPullTrustSecret" $root }}
+    clientAuthType: RequireAndVerifyClientCert
+{{- end }}

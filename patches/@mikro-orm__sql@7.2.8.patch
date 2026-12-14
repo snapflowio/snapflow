@@ -1,0 +1,23 @@
+diff --git a/schema/DatabaseTable.js b/schema/DatabaseTable.js
+index eae3a72badedc6dd427cce9ce627ceb1906df7e5..4d140bb164b4dbedb6088091017437e0d27db85f 100644
+--- a/schema/DatabaseTable.js
++++ b/schema/DatabaseTable.js
+@@ -134,6 +134,9 @@ export class DatabaseTable {
+                 }
+             }
+             const primary = !meta.compositePK && prop.fieldNames.length === 1 && !!prop.primary;
++            const length = prop.fieldNames.length > 1 && prop.columnTypes[idx]
++                ? (this.#platform.getSchemaHelper().inferLengthFromColumnType(prop.columnTypes[idx]) ?? prop.length)
++                : prop.length;
+             this.#columns[field] = {
+                 name: prop.fieldNames[idx],
+                 type: prop.columnTypes[idx],
+@@ -147,7 +150,7 @@ export class DatabaseTable {
+                 primary,
+                 nullable: this.#columns[field]?.nullable ?? !!prop.nullable,
+                 nativeEnumName: prop.nativeEnumName,
+-                length: prop.length,
++                length,
+                 precision: prop.precision,
+                 scale: prop.scale,
+                 default: prop.defaultRaw,

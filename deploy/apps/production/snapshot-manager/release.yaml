@@ -1,0 +1,14 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: snapshot-manager
+  namespace: snapflow
+spec:
+  values:
+    component: snapshot-manager
+    domains:
+      registry: ${REGISTRY_DOMAIN}
+    objectStorage:
+      endpoint: ${OBJECT_STORAGE_ENDPOINT}
+      bucket: ${OBJECT_STORAGE_BUCKET}
+      snapshotBucket: ${OBJECT_STORAGE_SNAPSHOT_BUCKET}

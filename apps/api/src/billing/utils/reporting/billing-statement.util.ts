@@ -1,0 +1,180 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+import { MicroUsd } from '../../../common/values/micro-usd.value';
+import {
+	BillingLedgerAccountCode,
+	BillingLedgerSourceType,
+} from '../../constants/billing.constants';
+import { STATEMENT_MONTH_PATTERN } from '../../constants/billing-statement.constants';
+import type {
+	BillingStatementCustomerDto,
+	BillingStatementHostDto,
+	BillingStatementSummaryDto,
+} from '../../dto/billing-statement.dto';
+import type {
+	StatementSandboxUsageRow,
+	StatementTotalRow,
+} from '../../queries/billing-statement.query';
+import { utcBillingMonth } from '../billing-period.util';
+
+const MONTH_DIGITS = 2;
+const MONTH_PAD = '0';
+const MONTH_OFFSET = 1;
+const FIRST_DAY_OF_MONTH = 1;
+
+interface StatementPeriod {
+	month: string;
+	periodStart: Date;
+	periodEnd: Date;
+}
+
+interface CustomerStatementInput {
+	totals: readonly StatementTotalRow[];
+	openingCreditMicroUsd: MicroUsd;
+	claimsPaidMicroUsd: MicroUsd;
+	usageFeesMicroUsd: MicroUsd;
+	usageBySandbox: readonly StatementSandboxUsageRow[];
+}
+
+function total(
+	rows: readonly StatementTotalRow[],
+	accountCode: string,
+	sourceTypes: readonly string[]
+): MicroUsd {
+	return MicroUsd.sum(
+		rows
+			.filter(
+				(row) =>
+					row.accountCode === accountCode &&
+					sourceTypes.includes(row.sourceType)
+			)
+			.map((row) => row.amountMicroUsd)
+	);
+}
+
+function accountTotal(
+	rows: readonly StatementTotalRow[],
+	accountCode: string
+): MicroUsd {
+	return MicroUsd.sum(
+		rows
+			.filter((row) => row.accountCode === accountCode)
+			.map((row) => row.amountMicroUsd)
+	);
+}
+
+export function formatStatementMonth(date: Date): string {
+	const month = String(date.getUTCMonth() + MONTH_OFFSET).padStart(
+		MONTH_DIGITS,
+		MONTH_PAD
+	);
+	return `${date.getUTCFullYear()}-${month}`;
+}
+
+export function parseStatementMonth(month: string): StatementPeriod | null {
+	const match = STATEMENT_MONTH_PATTERN.exec(month);
+	if (!match) return null;
+	const periodStart = new Date(
+		Date.UTC(
+			Number(match[1]),
+			Number(match[2]) - MONTH_OFFSET,
+			FIRST_DAY_OF_MONTH
+		)
+	);
+	return { month, periodStart, periodEnd: utcBillingMonth(periodStart).end };
+}
+
+export function statementSummary(
+	period: StatementPeriod,
+	now: Date
+): BillingStatementSummaryDto {
+	return {
+		month: period.month,
+		periodStart: period.periodStart.toISOString(),
+		periodEnd: period.periodEnd.toISOString(),
+		open: now < period.periodEnd,
+	};
+}
+
+export function statementPeriods(
+	firstActivity: Date | null,
+	now: Date
+): StatementPeriod[] {
+	const last = utcBillingMonth(now).start;
+	const periods: StatementPeriod[] = [];
+	for (
+		let period = utcBillingMonth(
+			firstActivity && firstActivity < now ? firstActivity : now
+		);
+		period.start <= last;
+		period = utcBillingMonth(period.end)
+	) {
+		periods.push({
+			month: formatStatementMonth(period.start),
+			periodStart: period.start,
+			periodEnd: period.end,
+		});
+	}
+	return periods.reverse();
+}
+
+export function customerStatement(
+	input: CustomerStatementInput
+): BillingStatementCustomerDto {
+	const credit = BillingLedgerAccountCode.CUSTOMER_CREDIT;
+	const rows = input.totals;
+	const change = accountTotal(rows, credit);
+	const usage = total(rows, credit, [
+		BillingLedgerSourceType.LINE_USAGE,
+	]).absolute();
+	return {
+		openingCreditMicroUsd: input.openingCreditMicroUsd.toString(),
+		closingCreditMicroUsd: input.openingCreditMicroUsd.add(change).toString(),
+		depositsMicroUsd: total(rows, credit, [
+			BillingLedgerSourceType.ESCROW_DEPOSIT,
+		]).toString(),
+		withdrawalsMicroUsd: total(rows, credit, [
+			BillingLedgerSourceType.ESCROW_WITHDRAWAL,
+		])
+			.absolute()
+			.toString(),
+		claimsPaidMicroUsd: input.claimsPaidMicroUsd.toString(),
+		usageMicroUsd: usage.toString(),
+		hostComputeMicroUsd: usage.subtract(input.usageFeesMicroUsd).toString(),
+		snapflowFeeMicroUsd: input.usageFeesMicroUsd.toString(),
+		usageBySandbox: input.usageBySandbox.map((row) => ({
+			sandboxId: row.sandboxId,
+			sandboxName: row.sandboxName ?? undefined,
+			amountMicroUsd: row.amountMicroUsd.toString(),
+		})),
+		storageMicroUsd: total(rows, credit, [
+			BillingLedgerSourceType.STORAGE_CHARGE,
+		])
+			.absolute()
+			.toString(),
+	};
+}
+
+export function hostStatement(
+	rows: readonly StatementTotalRow[]
+): BillingStatementHostDto {
+	const pending = BillingLedgerAccountCode.HOST_EARNINGS_PENDING;
+	return {
+		earningsMicroUsd: total(rows, pending, [
+			BillingLedgerSourceType.LINE_USAGE,
+			BillingLedgerSourceType.QUALIFICATION_CREDIT,
+		]).toString(),
+		claimedMicroUsd: total(rows, pending, [
+			BillingLedgerSourceType.ESCROW_CLAIM,
+		])
+			.absolute()
+			.toString(),
+	};
+}

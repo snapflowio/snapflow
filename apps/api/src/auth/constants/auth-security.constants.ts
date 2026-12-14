@@ -1,0 +1,68 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+import type { OrganizationPermissions } from '@snapflow/organization-access';
+import {
+	SECONDS_PER_DAY,
+	SECONDS_PER_MINUTE,
+} from '@snapflow/schemas/common/constants/time.constants';
+
+export const AUTH_RATE_LIMIT_RULES = {
+	'/email-otp/send-verification-otp': {
+		window: 5 * SECONDS_PER_MINUTE,
+		max: 3,
+	},
+	'/email-otp/*': { window: SECONDS_PER_MINUTE, max: 5 },
+	'/sign-in/email-otp': { window: 5 * SECONDS_PER_MINUTE, max: 5 },
+	'/sign-in/*': { window: SECONDS_PER_MINUTE, max: 5 },
+	'/passkey/generate-authenticate-options': {
+		window: SECONDS_PER_MINUTE,
+		max: 10,
+	},
+	'/passkey/verify-authentication': { window: SECONDS_PER_MINUTE, max: 10 },
+	'/two-factor/verify-totp': { window: 5 * SECONDS_PER_MINUTE, max: 5 },
+	'/two-factor/verify-backup-code': {
+		window: 5 * SECONDS_PER_MINUTE,
+		max: 5,
+	},
+	'/admin/impersonate-user': { window: SECONDS_PER_MINUTE, max: 5 },
+	'/delete-user': { window: SECONDS_PER_MINUTE, max: 3 },
+} as const satisfies Record<string, { max: number; window: number }>;
+
+export const SESSION_FRESH_AGE_SECONDS = SECONDS_PER_DAY;
+
+export const EMAIL_OTP_LENGTH = 6;
+export const EMAIL_OTP_EXPIRES_IN_SECONDS = 10 * SECONDS_PER_MINUTE;
+export const EMAIL_OTP_ALLOWED_ATTEMPTS = 3;
+
+export const IMPERSONATION_SESSION_DURATION_SECONDS = 30 * SECONDS_PER_MINUTE;
+
+export const IMPERSONATION_FORBIDDEN_PERMISSIONS: OrganizationPermissions = {
+	organization: ['update', 'delete'],
+	member: ['create', 'update', 'delete'],
+	invitation: ['create', 'cancel'],
+	ac: ['create', 'update', 'delete'],
+	apiKey: ['create', 'update', 'delete'],
+	billing: ['manage'],
+	payouts: ['manage'],
+	webhooks: ['write', 'delete'],
+	secrets: ['write', 'delete'],
+	registries: ['write', 'delete'],
+};
+
+export const AUTH_COOKIE_PREFIX = {
+	SECURE: '__Host-snapflow',
+	PLAIN: 'snapflow',
+} as const;
+
+const AUTH_SESSION_COOKIE_NAME = 'session_token';
+
+export const AUTH_SESSION_COOKIE = {
+	SECURE: `${AUTH_COOKIE_PREFIX.SECURE}.${AUTH_SESSION_COOKIE_NAME}`,
+	PLAIN: `${AUTH_COOKIE_PREFIX.PLAIN}.${AUTH_SESSION_COOKIE_NAME}`,
+} as const;

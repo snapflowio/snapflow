@@ -1,0 +1,49 @@
+---
+import { DitherField } from '@/components/landing/visuals/dither-field/dither-field';
+import { DiscordMark } from '@/components/ui/brand-marks';
+import { Button } from '@/components/ui/button';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { SITE_CONFIG } from '@/config/site';
+import { COMMUNITY_COPY } from '@/data/landing-copy';
+import {
+	ISLAND_VISIBLE,
+	LEAD,
+	PAGE_CONTAINER,
+	SCENE_FRAME,
+} from '@/lib/marketing-styles';
+
+const DISCORD_DITHER_TONES =
+	'[--bg:#4752c4] [--surface-1:#5865f2] [--surface-3:#7983f5] [--surface-5:#a5acf8]';
+---
+
+<section aria-label={COMMUNITY_COPY.label} class={`${PAGE_CONTAINER} pt-16`}>
+	<div data-rise class={`${SCENE_FRAME} grid md:grid-cols-5`}>
+		<div
+			class={`relative isolate flex min-h-48 items-center justify-center overflow-hidden md:col-span-2 ${DISCORD_DITHER_TONES}`}
+		>
+			<DitherField client:visible={ISLAND_VISIBLE} />
+			<DiscordMark className="relative size-20 text-white" />
+		</div>
+		<div
+			class="flex flex-col items-start justify-center gap-6 px-8 py-10 sm:px-12 md:col-span-3"
+		>
+			<TwoToneHeading
+				as="h2"
+				size="section"
+				statement={COMMUNITY_COPY.statement}
+				qualifier={COMMUNITY_COPY.qualifier}
+			/>
+			<p class={`${LEAD} m-0`}>{COMMUNITY_COPY.lead}</p>
+			<Button
+				href={SITE_CONFIG.DISCORD_URL}
+				target="_blank"
+				rel="noopener noreferrer"
+				variant="paper"
+				size="lg"
+			>
+				<DiscordMark className="size-5" />
+				{COMMUNITY_COPY.action}
+			</Button>
+		</div>
+	</div>
+</section>

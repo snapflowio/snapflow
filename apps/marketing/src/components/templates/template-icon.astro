@@ -1,0 +1,31 @@
+---
+import type { TemplateEntry } from './template-catalog';
+
+const SIZES = {
+	card: { pixels: 40, class: 'size-10' },
+	page: { pixels: 56, class: 'size-14' },
+} as const;
+
+interface Props {
+	template: TemplateEntry;
+	size?: keyof typeof SIZES;
+}
+
+const { template, size = 'card' } = Astro.props;
+const { pixels, class: sizeClass } = SIZES[size];
+const source = `data:image/svg+xml,${encodeURIComponent(template.iconSvg)}`;
+---
+
+<img
+	src={source}
+	alt=""
+	aria-hidden="true"
+	width={pixels}
+	height={pixels}
+	decoding="async"
+	class:list={[
+		'shrink-0 object-contain',
+		sizeClass,
+		template.manifest.presentation.monochromeIcon && 'invert',
+	]}
+>

@@ -1,0 +1,17 @@
+---
+import type { ComponentProps } from 'astro/types';
+import SiteFooter from '@/components/layout/site-footer.astro';
+import SiteHeader from '@/components/layout/site-header.astro';
+import SkipLink from '@/components/layout/skip-link.astro';
+import { LEGAL_CONTENT_ID } from '@/components/legal/legal-content-layout';
+import BaseLayout from '@/layouts/base-layout.astro';
+
+type Props = ComponentProps<typeof BaseLayout>;
+---
+
+<BaseLayout {...Astro.props}>
+	<SkipLink target={LEGAL_CONTENT_ID} />
+	<SiteHeader variant="default" />
+	<slot />
+	<SiteFooter />
+</BaseLayout>

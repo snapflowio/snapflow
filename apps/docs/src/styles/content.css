@@ -1,0 +1,280 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+.content-panel {
+	padding-block: 2rem;
+}
+
+.content-panel:first-of-type {
+	padding-top: 2.5rem;
+}
+
+.content-panel + .content-panel {
+	border-top: 0;
+	padding-top: 0.5rem;
+}
+
+.sl-markdown-content :is(h1, h2) {
+	font-family: var(--font-heading);
+	font-weight: var(--font-weight-title);
+	letter-spacing: var(--heading-tracking);
+	color: var(--text-primary);
+}
+
+.sl-markdown-content :is(h3, h4, h5) {
+	font-weight: var(--font-weight-medium);
+	letter-spacing: var(--heading-tracking);
+	color: var(--text-primary);
+}
+
+.sl-markdown-content :is(strong, b) {
+	color: var(--text-primary);
+}
+
+.sl-markdown-content
+	a:not(
+		:where(.not-content *, .sl-link-card, .sl-link-card *, .sl-link-button)
+	) {
+	border-radius: var(--radius-sm);
+	color: var(--accent);
+	text-decoration: underline;
+	text-underline-offset: 4px;
+	transition: color var(--motion-quick) ease;
+}
+
+.sl-markdown-content
+	a:not(
+		:where(.not-content *, .sl-link-card, .sl-link-card *, .sl-link-button)
+	):hover {
+	color: var(--accent-soft);
+}
+
+.sl-markdown-content :not(pre) > code {
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--surface-1);
+	padding: 0.0625em 0.375em;
+	font-size: 0.875em;
+	color: var(--text-primary);
+}
+
+.sl-markdown-content blockquote {
+	border-inline-start: 2px solid var(--border);
+	color: var(--text-tertiary);
+}
+
+.sl-markdown-content hr {
+	border-top: 1px solid var(--border);
+}
+
+.sl-markdown-content table {
+	display: table;
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: var(--panel-radius);
+	background: var(--surface-1);
+	font-size: var(--docs-text-sm);
+}
+
+.sl-markdown-content :is(th, td) {
+	border-width: 0;
+	border-bottom: 1px solid var(--border);
+	padding: 0.625rem 1rem;
+}
+
+.sl-markdown-content tr:last-child td {
+	border-bottom: 0;
+}
+
+.sl-markdown-content th {
+	background: transparent;
+	font-weight: var(--font-weight-normal);
+	color: var(--text-muted);
+}
+
+.starlight-aside {
+	border: 1px solid var(--border);
+	border-radius: var(--panel-radius);
+	background: var(--surface-1);
+	padding: 1.25rem 1.5rem;
+	color: var(--text-secondary);
+}
+
+.starlight-aside__title {
+	font-size: var(--docs-text-meta);
+	font-weight: var(--font-weight-medium);
+	color: var(--accent);
+}
+
+.starlight-aside--caution .starlight-aside__title,
+.starlight-aside--danger .starlight-aside__title {
+	color: var(--text-error);
+}
+
+.card,
+.sl-link-card {
+	border: 1px solid var(--border);
+	border-radius: var(--panel-radius);
+	background: var(--surface-1);
+	box-shadow: none;
+	transition: background-color var(--motion-quick) ease;
+}
+
+.card {
+	padding: 1.5rem;
+}
+
+.sl-link-card {
+	padding: 1.25rem 1.5rem;
+}
+
+.sl-link-card:hover {
+	border-color: var(--border);
+	background: var(--surface-3);
+}
+
+.card .title,
+.sl-link-card .title {
+	font-family: var(--font-sans);
+	font-size: 1.125rem;
+	font-weight: var(--font-weight-normal);
+	letter-spacing: -0.01em;
+	color: var(--text-primary);
+}
+
+.sl-link-card .description {
+	font-size: var(--docs-text-meta);
+	line-height: 1.5;
+	color: var(--text-tertiary);
+}
+
+.sl-link-card .icon {
+	color: var(--accent);
+}
+
+.card .icon {
+	border: 1px solid var(--pill-border);
+	border-radius: 9999px;
+	background: var(--pill-surface);
+	color: var(--accent);
+}
+
+.sl-badge {
+	border: 1px solid var(--pill-border);
+	border-radius: 9999px;
+	background: var(--pill-surface);
+	color: var(--text-primary);
+}
+
+.sl-markdown-content a.sl-link-button {
+	border-radius: 9999px;
+	font-weight: var(--font-weight-medium);
+	letter-spacing: 0.01em;
+}
+
+.sl-markdown-content a.sl-link-button.primary {
+	border-color: transparent;
+	background: var(--accent-fill);
+	color: var(--text-on-accent);
+}
+
+.sl-markdown-content a.sl-link-button.primary:hover {
+	background: var(--accent-fill-hover);
+}
+
+.sl-markdown-content a.sl-link-button.secondary {
+	border-color: var(--border);
+	color: var(--text-primary);
+}
+
+.sl-steps > li::before {
+	border: 1px solid var(--pill-border);
+	border-radius: 9999px;
+	background: var(--pill-surface);
+	color: var(--text-primary);
+	font-family: var(--font-sans);
+}
+
+.sl-steps > li::after {
+	background-color: var(--border);
+}
+
+.sl-markdown-content starlight-tabs [role="tablist"] {
+	gap: 0.5rem;
+	border-bottom: 0;
+}
+
+.sl-markdown-content starlight-tabs [role="tablist"] .tab > [role="tab"] {
+	--sl-tab-color-border: transparent;
+
+	box-shadow: none;
+	border: 1px solid transparent;
+	border-radius: 9999px;
+	padding: 0.25rem 0.875rem;
+	font-size: var(--docs-text-meta);
+	color: var(--text-tertiary);
+	transition:
+		color var(--motion-standard) ease,
+		background-color var(--motion-standard) ease;
+}
+
+.sl-markdown-content starlight-tabs [role="tablist"] .tab > [role="tab"]:hover {
+	color: var(--text-primary);
+}
+
+.sl-markdown-content
+	starlight-tabs
+	[role="tablist"]
+	.tab
+	> [role="tab"][aria-selected="true"] {
+	--sl-tab-color-border: transparent;
+
+	border-color: var(--pill-border);
+	background: var(--pill-surface);
+	color: var(--text-primary);
+	font-weight: var(--font-weight-normal);
+}
+
+.sl-markdown-content details {
+	border: 1px solid var(--border);
+	border-radius: var(--panel-radius);
+	background: var(--surface-1);
+	padding: 1rem 1.25rem;
+}
+
+.pagination-links a {
+	border: 1px solid var(--border);
+	border-radius: var(--panel-radius);
+	background: var(--surface-1);
+	box-shadow: none;
+	padding: 1.25rem 1.5rem;
+	font-size: var(--docs-text-meta);
+	color: var(--text-muted);
+	transition: background-color var(--motion-quick) ease;
+}
+
+.pagination-links a:hover {
+	border-color: var(--border);
+	background: var(--surface-3);
+}
+
+.pagination-links .link-title {
+	font-family: var(--font-sans);
+	font-size: 1.125rem;
+	letter-spacing: -0.01em;
+	color: var(--text-primary);
+}
+
+footer .meta {
+	font-size: var(--docs-text-sm);
+	color: var(--text-muted);
+}

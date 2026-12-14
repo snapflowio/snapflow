@@ -1,0 +1,21 @@
+---
+import { buttonClass } from '@/components/ui/button';
+
+interface Props {
+	target: string;
+}
+
+const SKIP_LABEL = 'Skip to content';
+const { target } = Astro.props;
+---
+
+<a
+	href={`#${target}`}
+	class={buttonClass(
+		'primary',
+		'default',
+		'fixed! top-3 left-3 z-10003 -translate-y-20 transition-transform focus:translate-y-0 motion-reduce:transition-none'
+	)}
+>
+	{SKIP_LABEL}
+</a>

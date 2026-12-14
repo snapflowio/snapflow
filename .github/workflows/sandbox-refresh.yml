@@ -1,0 +1,68 @@
+name: Refresh sandbox image
+
+on:
+  schedule:
+    - cron: "23 4 * * 2"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sandbox-refresh
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  images:
+    name: Images
+    uses: ./.github/workflows/images.yml
+    with:
+      application: sandbox
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+
+  released:
+    name: Check that main is released
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      current: ${{ steps.main.outputs.current }}
+    steps:
+      - id: main
+        name: Compare this commit with the last commit that Main released
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          released="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow main.yml --branch main --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // empty')"
+          if [[ "$released" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "current=false" >>"$GITHUB_OUTPUT"
+            {
+              echo "### Release skipped"
+              echo "Main has not released ${GITHUB_SHA} yet (last released: ${released:-none})."
+              echo "The refreshed sandbox image is published; the next Deploy of main pins it as the newest attested build."
+            } >>"$GITHUB_STEP_SUMMARY"
+          fi
+
+  deploy:
+    name: Deploy
+    needs: [images, released]
+    if: needs.released.outputs.current == 'true'
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: read

@@ -1,0 +1,45 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: api
+  namespace: snapflow
+spec:
+  values:
+    component: api
+    domains:
+      public: ${PUBLIC_DOMAIN}
+      registry: ${REGISTRY_DOMAIN}
+      platform: ${PLATFORM_DOMAIN}
+    edgePublicIPv4: ${EDGE_PUBLIC_IPV4}
+    objectStorage:
+      endpoint: ${OBJECT_STORAGE_ENDPOINT}
+      bucket: ${OBJECT_STORAGE_BUCKET}
+      snapshotBucket: ${OBJECT_STORAGE_SNAPSHOT_BUCKET}
+    email:
+      from: Snapflow <noreply@${EMAIL_DOMAIN}>
+      replyTo: support@${PUBLIC_DOMAIN}
+    analytics:
+      posthog:
+        projectKey: ${POSTHOG_PROJECT_KEY}
+        host: ${POSTHOG_HOST}
+    humanVerification:
+      turnstileSiteKey: "0x4AAAAAABl92nReFTA2vZuQ"
+    receipts:
+      issuer:
+        name: "Snapflow LLC"
+        address: "1500 N Grant St #4486, Denver, CO 80203, United States"
+        email: "support@${PUBLIC_DOMAIN}"
+    settlement:
+      chainId: 84532
+      escrowAddress: "0x4d66c306d37EEd0A5909516CFB8aDeE38734daf1"
+      depositRouterAddress: "0x9E11e772896c01C962D50a76ef4a0401d4dD9349"
+      escrowDeploymentBlock: "71357470"
+      usdcAddress: "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+      relayerAddress: "0x06E50F0eb8F203E33C35e9A74c466087267b384c"
+      ethUsdFeedAddress: "0x4aDC67696bA383F43DD60A9e78F2C97Fbbfc7cb1"
+      walletConnectProjectId: f1562a9dacc1b66ae14f4120c7435185
+    machines:
+      guestRegistryUrl: ""
+      spotCheckOrganizationId: ""
+    edge:
+      trustedHttpProxyCidrs: []

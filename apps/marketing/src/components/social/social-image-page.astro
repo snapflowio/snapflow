@@ -1,0 +1,56 @@
+---
+import { DitherField } from '@/components/landing/visuals/dither-field/dither-field';
+import { SnapflowMark } from '@/components/ui/brand-marks';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { SITE_CONFIG } from '@/config/site';
+import { HERO_COPY } from '@/data/landing-copy';
+import { TEXT_SCRIM } from '@/lib/marketing-styles';
+import {
+	SOCIAL_IMAGE_SIZE,
+	SOCIAL_IMAGE_VARIANTS,
+	type SocialImageVariant,
+} from './social-image-config';
+import '@/styles/global.css';
+
+export function getStaticPaths() {
+	return SOCIAL_IMAGE_VARIANTS.map((variant) => ({ params: { variant } }));
+}
+
+const variant = Astro.params.variant as SocialImageVariant;
+const DOCS_COPY = {
+	statement: `${SITE_CONFIG.NAME} Docs`,
+	qualifier: 'Guides and SDK reference.',
+} as const;
+const headline = variant === 'docs' ? DOCS_COPY : HERO_COPY;
+const HEADLINE_SIZE = variant === 'docs' ? '4.75rem' : '5.5rem';
+const frameStyle = `width:${SOCIAL_IMAGE_SIZE.width}px;height:${SOCIAL_IMAGE_SIZE.height}px;--text-hero:${HEADLINE_SIZE}`;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="robots" content="noindex, nofollow">
+		<title>{SITE_CONFIG.NAME} social image</title>
+	</head>
+	<body class="m-0 overflow-hidden bg-bg">
+		<section
+			class="relative isolate flex flex-col items-center justify-center overflow-hidden bg-bg text-center"
+			style={frameStyle}
+		>
+			<DitherField client:load />
+			<div class="relative isolate flex flex-col items-center">
+				<div class={TEXT_SCRIM} aria-hidden="true"></div>
+				<SnapflowMark className="mb-10 size-16 text-brand" />
+				<TwoToneHeading
+					as="h1"
+					size="hero"
+					class="m-0 whitespace-nowrap"
+					statement={headline.statement}
+					qualifier={headline.qualifier}
+				/>
+			</div>
+		</section>
+		<div class="snapflow-static-overlay" aria-hidden="true"></div>
+	</body>
+</html>

@@ -1,0 +1,3 @@
+microvm_host_thp_defrag_path: /sys/kernel/mm/transparent_hugepage/defrag
+microvm_host_thp_defrag_mode: defer
+microvm_host_tmpfiles_file: /etc/tmpfiles.d/90-snapflow-microvm.conf

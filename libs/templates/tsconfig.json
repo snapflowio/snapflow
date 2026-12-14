@@ -1,0 +1,14 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"noImplicitOverride": true,
+		"noImplicitReturns": true,
+		"noPropertyAccessFromIndexSignature": true,
+		"noUncheckedIndexedAccess": true,
+		"lib": ["es2024", "dom"],
+		"types": ["node"],
+		"resolveJsonModule": true,
+		"noEmit": true
+	},
+	"include": ["src/**/*.ts", "catalog/**/*.ts", "scripts/**/*.ts"]
+}

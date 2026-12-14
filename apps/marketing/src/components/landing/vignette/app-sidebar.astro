@@ -1,0 +1,85 @@
+---
+import { SnapflowMark } from '@/components/ui/brand-marks';
+import UiIcon from './ui-icon.astro';
+import {
+	UI_KBD,
+	UI_SEGMENT,
+	UI_SEGMENT_ACTIVE,
+	UI_SEGMENTED,
+	UI_SIDEBAR_AVATAR,
+	UI_SIDEBAR_GROUP_LABEL,
+	UI_SIDEBAR_ITEM,
+	UI_SIDEBAR_ITEM_ACTIVE,
+	UI_SIDEBAR_ITEM_ICON,
+	UI_SIDEBAR_ITEM_IDLE,
+	UI_SIDEBAR_ITEM_LABEL,
+} from './ui-styles';
+import {
+	ACTIVE_SIDEBAR_ITEM,
+	DASHBOARD_MODES,
+	ORGANIZATION_NAME,
+	SIDEBAR_GROUPS,
+} from './vignette-data';
+
+const FIND_LABEL = 'Find…';
+const FIND_SHORTCUT = '/';
+const [activeMode] = DASHBOARD_MODES;
+---
+
+<div
+	class="flex w-56 shrink-0 flex-col overflow-hidden bg-bg p-2 max-lg:hidden"
+>
+	<div class="flex shrink-0 items-center justify-between gap-2 p-2 pt-3.5">
+		<SnapflowMark className="ml-1 size-6 shrink-0 text-brand" />
+		<span
+			class="flex h-8 items-center gap-2 rounded-full border border-border bg-surface-3 pr-1.5 pl-3 text-(--text-subtle) text-sm"
+		>
+			<UiIcon name="search" class="size-3.5 text-(--text-muted)" />
+			{FIND_LABEL}
+			<kbd class={UI_KBD}>{FIND_SHORTCUT}</kbd>
+		</span>
+	</div>
+	<div class="shrink-0 px-2 pt-2">
+		<span
+			class="flex h-8 w-full min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap rounded-lg border border-transparent p-2 text-(--text-primary) text-sm"
+		>
+			<i class={UI_SIDEBAR_AVATAR}>{ORGANIZATION_NAME.charAt(0)}</i>
+			<span class="min-w-0 truncate">{ORGANIZATION_NAME}</span>
+		</span>
+	</div>
+	<div class="shrink-0 px-2 pt-2">
+		<div class={UI_SEGMENTED}>
+			{DASHBOARD_MODES.map((mode) => (
+				<span
+					class:list={[UI_SEGMENT, mode === activeMode && UI_SEGMENT_ACTIVE]}
+				>
+					{mode}
+				</span>
+			))}
+		</div>
+	</div>
+	<div class="flex flex-col gap-6 p-2">
+		{SIDEBAR_GROUPS.map((group) => (
+			<div class="flex flex-col gap-2">
+				{group.label && (
+					<span class={UI_SIDEBAR_GROUP_LABEL}>{group.label}</span>
+				)}
+				<div class="flex flex-col gap-1">
+					{group.items.map(({ label, icon }) => (
+						<span
+							class:list={[
+								UI_SIDEBAR_ITEM,
+								label === ACTIVE_SIDEBAR_ITEM
+									? UI_SIDEBAR_ITEM_ACTIVE
+									: UI_SIDEBAR_ITEM_IDLE,
+							]}
+						>
+							<UiIcon name={icon} class={UI_SIDEBAR_ITEM_ICON} />
+							<span class={UI_SIDEBAR_ITEM_LABEL}>{label}</span>
+						</span>
+					))}
+				</div>
+			</div>
+		))}
+	</div>
+</div>

@@ -1,0 +1,272 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: snapflow
+  namespace: monitoring
+spec:
+  groups:
+    - name: snapflow.workloads
+      rules:
+        - alert: SnapflowNodeDiskFilling
+          expr: |
+            node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"}
+              / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"} < 0.15
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }} {{ $labels.mountpoint }} has less than 15% free"
+            description: "Postgres, Redis and the monitoring stack share this disk. Free space or grow the disk before database writes and backups start failing."
+        - alert: SnapflowNodeDiskAlmostFull
+          expr: |
+            node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"}
+              / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"} < 0.07
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.instance }} {{ $labels.mountpoint }} has less than 7% free"
+            description: "Postgres, Redis and the monitoring stack share this disk; writes fail when it fills. Free space now."
+        - alert: SnapflowWorkloadUnavailable
+          expr: |
+            kube_deployment_status_replicas_available{namespace="snapflow"}
+              < kube_deployment_spec_replicas{namespace="snapflow"}
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.deployment }} has fewer ready replicas than requested"
+            description: "{{ $labels.deployment }} in snapflow has had unavailable replicas for 15 minutes. API, dashboard and edge outages surface here; check its pods and readiness probe."
+        - alert: SnapflowStatefulSetUnavailable
+          expr: |
+            kube_statefulset_status_replicas_ready{namespace="snapflow"}
+              < kube_statefulset_replicas{namespace="snapflow"}
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.statefulset }} has fewer ready replicas than requested"
+            description: "{{ $labels.statefulset }} in snapflow (Redis) has had unready replicas for 15 minutes."
+        - alert: SnapflowBackupStale
+          expr: |
+            time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{cronjob=~".*backup.*"}) > 26 * 3600
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.cronjob }} has not succeeded for over 26 hours"
+            description: "The backup job {{ $labels.cronjob }} in {{ $labels.namespace }} has no successful run in the last 26 hours."
+        - alert: SnapflowBackupNeverSucceeded
+          expr: |
+            kube_cronjob_info{cronjob=~".*backup.*"}
+              unless on (namespace, cronjob) kube_cronjob_status_last_successful_time
+          for: 26h
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.cronjob }} has never succeeded"
+            description: "The backup job {{ $labels.cronjob }} in {{ $labels.namespace }} has existed for over 26 hours without a single successful run."
+        - alert: SnapflowRestoreDrillFailed
+          expr: |
+            max by (namespace) (
+              kube_job_created{namespace="snapflow", job_name=~"postgres-restore-drill-.*"}
+                and on (namespace, job_name) (kube_job_failed{namespace="snapflow", condition="true"} == 1)
+            )
+              > on (namespace) (
+                max by (namespace) (kube_cronjob_status_last_successful_time{namespace="snapflow", cronjob="postgres-restore-drill"})
+                  or on (namespace) (0 * max by (namespace) (kube_cronjob_info{namespace="snapflow", cronjob="postgres-restore-drill"}))
+              )
+          labels:
+            severity: critical
+          annotations:
+            summary: "The latest Postgres restore drill failed"
+            description: "A postgres-restore-drill Job failed after the last successful drill, so restoring from the locked vault copy is unproven. Read the failed Job's logs and fix the restore before the next disaster recovery needs it."
+        - alert: SnapflowRestoreDrillStale
+          expr: |
+            time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{namespace="snapflow", cronjob="postgres-restore-drill"}) > 32 * 86400
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "The Postgres restore drill has not succeeded for over 32 days"
+            description: "postgres-restore-drill runs monthly. Its last success is older than 32 days, so a run was skipped or failed; check the CronJob and its Jobs."
+        - alert: SnapflowRestoreDrillNeverSucceeded
+          expr: |
+            (time() - kube_cronjob_created{namespace="snapflow", cronjob="postgres-restore-drill"} > 32 * 86400)
+              unless on (namespace, cronjob) kube_cronjob_status_last_successful_time
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "The Postgres restore drill has never succeeded"
+            description: "postgres-restore-drill has existed for over 32 days without a single successful run, so restoring from the locked vault copy is unproven."
+        - alert: K3sEtcdSnapshotStale
+          expr: |
+            (
+              time() - max(
+                k3s_etcd_snapshot_created_timestamp_seconds{location=~"s3://.*"}
+                  and on (snapshot) (k3s_etcd_snapshot_ready == 1)
+              ) > 8 * 3600
+            )
+            or absent(k3s_etcd_snapshot_ready{location=~"s3://.*"} == 1)
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "No ready k3s etcd snapshot in R2 from the last 8 hours"
+            description: "k3s takes an etcd snapshot every 6 hours and uploads it to R2. The newest ready S3 snapshot is older than 8 hours, or none exists. Check the k3s server logs and the k3s-etcd-snapshot-s3-config secret."
+    - name: snapflow.tls
+      rules:
+        - alert: SnapflowTlsCertificateExpiringSoon
+          expr: |
+            probe_ssl_earliest_cert_expiry - time() < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "The certificate served at {{ $labels.instance }} expires within 14 days"
+            description: "cert-manager renews 30 days before expiry, so renewal is failing. Check the Certificate and its ACME challenges."
+        - alert: SnapflowTlsCertificateExpiring
+          expr: |
+            probe_ssl_earliest_cert_expiry - time() < 3 * 86400
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "The certificate served at {{ $labels.instance }} expires within 3 days"
+            description: "Clients will reject {{ $labels.instance }} once it expires. Check the Certificate and its ACME challenges."
+    - name: snapflow.certificates
+      rules:
+        - alert: CertificateExpiringSoon
+          expr: |
+            certmanager_certificate_expiration_timestamp_seconds - time() < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires within 14 days"
+            description: "cert-manager renews 30 days before expiry, so renewal of {{ $labels.name }} is failing."
+        - alert: CertificateNotReady
+          expr: |
+            certmanager_certificate_ready_status{condition="False"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is not ready"
+            description: "cert-manager has reported {{ $labels.name }} as not ready for 30 minutes. Check its CertificateRequest and challenges."
+    - name: snapflow.postgres
+      rules:
+        - alert: PostgresDown
+          expr: |
+            absent(cnpg_collector_up{namespace="snapflow"} == 1)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "The Snapflow Postgres instance is not reporting"
+            description: "No healthy CloudNativePG instance metrics for 10 minutes. The API cannot serve requests without its database."
+        - alert: PostgresWalArchivingFailing
+          expr: |
+            (cnpg_pg_stat_archiver_last_failed_time{namespace="snapflow"} - cnpg_pg_stat_archiver_last_archived_time{namespace="snapflow"}) > 1
+              and on (namespace, pod) cnpg_pg_replication_in_recovery == 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Postgres cannot archive WAL to R2"
+            description: "{{ $labels.pod }} has failed to archive WAL since its last success. Point-in-time recovery is degraded until it recovers."
+        - alert: PostgresBackupStale
+          expr: |
+            time() - max by (namespace) ({__name__=~"(cnpg_)?barman_cloud_cloudnative_pg_io_last_available_backup_timestamp", namespace="snapflow"}) > 26 * 3600
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "The newest Postgres base backup is older than 26 hours"
+            description: "The daily ScheduledBackup has not produced a backup in R2 for over 26 hours."
+        - alert: PostgresBackupFailed
+          expr: |
+            max by (namespace) ({__name__=~"(cnpg_)?barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp", namespace="snapflow"})
+              > max by (namespace) ({__name__=~"(cnpg_)?barman_cloud_cloudnative_pg_io_last_available_backup_timestamp", namespace="snapflow"})
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The latest Postgres base backup failed"
+            description: "The last backup attempt failed after the last successful one. Check the ScheduledBackup and the Backup objects in snapflow."
+    - name: snapflow.redis
+      rules:
+        - alert: SnapflowRedisDown
+          expr: redis_up{namespace="snapflow"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Redis is not answering the exporter"
+            description: "Sessions, rate limits and the settlement and usage locks live in Redis. Check the snapflow-redis pod."
+        - alert: SnapflowRedisMemoryFilling
+          expr: redis_memory_used_bytes{namespace="snapflow"} / redis_memory_max_bytes{namespace="snapflow"} > 0.8
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Redis is using {{ $value | humanizePercentage }} of maxmemory"
+            description: "Redis runs with maxmemory-policy noeviction, so it rejects writes instead of dropping keys when full. Find what is growing or raise maxmemory and the container limit together."
+        - alert: SnapflowRedisMemoryFull
+          expr: redis_memory_used_bytes{namespace="snapflow"} / redis_memory_max_bytes{namespace="snapflow"} > 0.95
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Redis is at {{ $value | humanizePercentage }} of maxmemory"
+            description: "New sessions, rate-limit counters and locks will fail with OOM errors at 100%. Raise maxmemory and the container limit together now."
+        - alert: SnapflowRedisRejectingWrites
+          expr: increase(redis_errors_total{namespace="snapflow", err="OOM"}[5m]) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "Redis rejected writes because it is out of memory"
+            description: "Redis returned OOM errors in the last 5 minutes: logins, rate limits and settlement locks are failing. Raise maxmemory and the container limit together."
+    - name: snapflow.openbao
+      rules:
+        - alert: OpenBaoDown
+          expr: |
+            absent(up{namespace="openbao"} == 1)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "OpenBao is not answering metrics scrapes"
+            description: "OpenBao has been unreachable for 10 minutes. Secret sync and API sessions that read secrets will fail."
+        - alert: OpenBaoSealed
+          expr: |
+            vault_core_unsealed{namespace="openbao"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "OpenBao is sealed"
+            description: "OpenBao reports itself sealed. Check that the openbao-seal secret is mounted and the static seal key is intact."
+    - name: snapflow.image-policy
+      rules:
+        - alert: ImagePolicyWebhookDown
+          expr: |
+            absent(up{namespace="policy-controller"} == 1)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "The image signature webhook is not answering metrics scrapes"
+            description: "policy-controller has been unreachable for 10 minutes. Its webhook fails closed, so no pod in the snapflow namespace can be created or replaced until it is back; check the policy-controller pod."
+    - name: snapflow.flux
+      rules:
+        - alert: FluxReconciliationFailing
+          expr: |
+            flux_resource_info{ready="False", suspended!~"(?i)true"} == 1
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has not been ready for 30 minutes"
+            description: "Flux reports {{ $labels.reason }}. That outlasts a whole stage timeout and retry, so the deploy is stuck or failed. Run flux get all -A and flux events for the object."

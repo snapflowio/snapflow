@@ -1,0 +1,99 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+import { randomBytes, randomInt } from 'node:crypto';
+import { RequestContext } from '@mikro-orm/core';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { Injectable } from '@nestjs/common';
+import { MILLISECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
+import { BASIS_POINTS_SCALE } from '../../../common/constants/money.constants';
+import { addMilliseconds } from '../../../common/utils/time.util';
+import { MicroUsd } from '../../../common/values/micro-usd.value';
+import { TypedConfigService } from '../../../config/services/typed-config.service';
+import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import { MachineTier } from '../../../marketplace/enums/machine-tier.enum';
+import { BENCHMARK_PROTOCOL } from '../../constants/benchmark-policy.constants';
+import { SPOT_CHECK } from '../../constants/spot-check.constants';
+import { MachineSpotCheck } from '../../entities/machine-spot-check.entity';
+import { SpotCheckState } from '../../enums/spot-check-state.enum';
+import {
+	findSpotCheckCandidates,
+	organizationSpendSince,
+} from '../../queries/verification.query';
+
+const NONCE_ENCODING = 'hex';
+const QUERY_RESULT_RUN = 'run';
+
+@Injectable()
+export class SpotCheckSchedulerService {
+	constructor(
+		private readonly entityManager: EntityManager,
+		private readonly config: TypedConfigService
+	) {}
+
+	async schedule(): Promise<void> {
+		await RequestContext.create(this.entityManager, async () => {
+			const now = await databaseNow(this.entityManager);
+			if (await this.budgetReached(this.entityManager, now)) return;
+			const candidates = await findSpotCheckCandidates(
+				this.entityManager,
+				SPOT_CHECK.BATCH_SIZE
+			);
+			if (candidates.length === 0) return;
+			await this.entityManager
+				.createQueryBuilder(MachineSpotCheck)
+				.insert(
+					candidates.map(({ machineId, tier }) => ({
+						machineId,
+						state: SpotCheckState.SCHEDULED,
+						nonce: randomBytes(BENCHMARK_PROTOCOL.NONCE_BYTES).toString(
+							NONCE_ENCODING
+						),
+						scheduledAt: addMilliseconds(
+							now,
+							this.jitteredIntervalMillis(tier)
+						),
+						measurements: null,
+						failureReasons: [],
+					}))
+				)
+				.onConflict()
+				.ignore()
+				.execute(QUERY_RESULT_RUN);
+		});
+	}
+
+	async budgetReached(manager: EntityManager, now: Date): Promise<boolean> {
+		const organizationId = this.config.get('machines.spotCheckOrganizationId');
+		if (!organizationId) return true;
+		const monthStart = new Date(
+			Date.UTC(now.getUTCFullYear(), now.getUTCMonth())
+		);
+		const spend = await organizationSpendSince(
+			manager,
+			organizationId,
+			monthStart
+		);
+		return spend.atLeast(MicroUsd.fromCents(SPOT_CHECK.MONTHLY_BUDGET_CENTS));
+	}
+
+	private jitteredIntervalMillis(tier: MachineTier): number {
+		const hours =
+			tier === MachineTier.COMMUNITY
+				? SPOT_CHECK.INTERVAL_HOURS_COMMUNITY
+				: SPOT_CHECK.INTERVAL_HOURS_VERIFIED;
+		const jitter = randomInt(
+			SPOT_CHECK.INTERVAL_MINIMUM_BASIS_POINTS,
+			SPOT_CHECK.INTERVAL_MAXIMUM_BASIS_POINTS + 1
+		);
+		return Math.round(
+			(hours * MILLISECONDS_PER_HOUR * jitter) / BASIS_POINTS_SCALE
+		);
+	}
+}
