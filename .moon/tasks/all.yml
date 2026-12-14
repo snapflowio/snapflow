@@ -1,0 +1,9 @@
+implicitInputs:
+  - "/package.json"
+  - "/pnpm-lock.yaml"
+  - "/pnpm-workspace.yaml"
+  - "/tsconfig.base.json"
+  - "/biome.json"
+  - "/tools/biome/**/*"
+  - "/go.work"
+  - "/go.work.sum"

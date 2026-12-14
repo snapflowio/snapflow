@@ -1,0 +1,170 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+@import "tailwindcss";
+@import "@snapflow/theme/tokens.css";
+@import "@snapflow/theme/typography.css";
+@import "@snapflow/theme/static-overlay.css";
+@import "@snapflow/theme/site.css";
+@source "../";
+
+:root {
+	--rise-distance: 8px;
+	--rise-stagger: 80ms;
+	--terminal-screen: #050505;
+	--vignette-shadow: 0 24px 80px rgb(0 0 0 / 45%);
+	--cta-bar-shadow: 0 16px 48px rgb(0 0 0 / 50%);
+}
+
+@theme inline {
+	--color-brand: var(--brand-accent);
+}
+
+@theme {
+	--container-measure: 34rem;
+	--container-hero-band: 103rem;
+	--container-hero-window: calc(
+		var(--container-page) -
+		2 *
+		var(--spacing-gutter)
+	);
+	--spacing-section: clamp(4.5rem, 7.5vw, 7.5rem);
+	--spacing-closing: clamp(36rem, 82vh, 52rem);
+	--spacing-closing-bottom: clamp(10rem, 18vw, 16rem);
+	--spacing-closing-waterfall: 24rem;
+	--container-closing-copy: 44rem;
+	--spacing-hero-top: clamp(7rem, 16vh, 10rem);
+	--spacing-hero-bottom: clamp(3rem, 7vh, 4.5rem);
+	--spacing-hero-overlap: clamp(5rem, 12vw, 10rem);
+	--spacing-hero-band-inset: clamp(0.75rem, 2.8vw, 2.5rem);
+	--spacing-hero-band-x: calc(
+		var(--spacing-gutter) -
+		var(--spacing-hero-band-inset)
+	);
+	--spacing-hero-band-y: clamp(3rem, 5.5vw, 5rem);
+	--spacing-hero-slab-bottom: calc(
+		var(--spacing-hero-overlap) +
+		var(--spacing-hero-bottom)
+	);
+
+	--text-hero: clamp(2.5rem, 6vw, 5.25rem);
+	--text-hero--line-height: 1.02;
+	--text-hero--letter-spacing: -0.02em;
+	--text-display: clamp(2.5rem, 7vw, 6.25rem);
+	--text-display--line-height: 0.96;
+	--text-display--letter-spacing: -0.045em;
+	--text-heading: clamp(2rem, 3.6vw, 3rem);
+	--text-heading--line-height: 1.05;
+	--text-heading--letter-spacing: -0.03em;
+	--text-item: 1.25rem;
+	--text-item--line-height: 1.35;
+	--text-item--letter-spacing: -0.01em;
+	--text-section: 2.375rem;
+	--text-section--line-height: 2.75rem;
+	--text-section--letter-spacing: -0.01em;
+	--text-section-compact: 1.9375rem;
+	--text-section-compact--line-height: 2.25rem;
+	--text-panel: 1.125rem;
+	--text-panel--line-height: 1.5rem;
+	--text-panel-compact: 1.0625rem;
+	--text-panel-compact--line-height: 1.5rem;
+	--text-feature: 0.9375rem;
+	--text-feature--line-height: 1.375rem;
+	--text-feature--letter-spacing: 0.01em;
+	--text-feature-compact: 0.9375rem;
+	--text-feature-compact--line-height: 1.25rem;
+	--text-feature-compact--letter-spacing: 0.01em;
+
+	--breakpoint-wide: 90rem;
+	--ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+	--blur-pill: 6px;
+	--radius-stage: 7px;
+}
+
+@layer base {
+	*,
+	::before,
+	::after {
+		box-sizing: border-box;
+		border-color: var(--border);
+	}
+
+	:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	::selection {
+		background-color: var(--selection-muted);
+	}
+
+	html {
+		min-height: 100%;
+		overflow-x: hidden;
+		overflow-y: scroll;
+		background: var(--bg);
+		scroll-behavior: smooth;
+		touch-action: pan-y;
+	}
+
+	html:has(header[data-solid]) {
+		scroll-padding-top: var(--spacing-header);
+	}
+
+	body {
+		min-height: 100%;
+		margin: 0;
+		overflow-x: clip;
+		background: var(--bg);
+		color: var(--text-body);
+		font-family: var(--font-sans);
+		font-weight: 400;
+		line-height: normal;
+		letter-spacing: 0.015em;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		touch-action: pan-y;
+	}
+
+	p,
+	li,
+	h3,
+	h4,
+	summary {
+		text-wrap: pretty;
+	}
+
+	code,
+	kbd,
+	samp,
+	pre {
+		font-family: var(--font-mono);
+		letter-spacing: normal;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	[data-rise-ready] [data-rise] {
+		transition:
+			opacity var(--motion-emphasis) var(--ease-out),
+			translate var(--motion-emphasis) var(--ease-out);
+		transition-delay: calc(var(--rise-order, 0) * var(--rise-stagger));
+	}
+
+	[data-rise-ready] [data-rise]:not([data-risen]) {
+		opacity: 0;
+		translate: 0 var(--rise-distance);
+	}
+}

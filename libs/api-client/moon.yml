@@ -1,0 +1,21 @@
+layer: "library"
+stack: "backend"
+tags: ["scope-sdk", "client-api"]
+
+workspace:
+  inheritedTasks:
+    exclude: ["lint", "format"]
+
+tasks:
+  generate-api-client:
+    command: "openapi-ts"
+    args: ["-i", "../../apps/api/openapi.json", "-o", "src"]
+    deps: ["api:openapi"]
+    inputs:
+      - "/apps/api/openapi.json"
+      - "openapi-ts.config.ts"
+    outputs: ["src"]
+
+  typecheck:
+    command: "tsc"
+    args: ["-p", "tsconfig.json"]

@@ -1,0 +1,15 @@
+inheritedBy:
+  toolchains:
+    or: ["javascript"]
+    not: ["go"]
+
+tasks:
+  lint:
+    command: "biome"
+    args: ["ci", ".", "--error-on-warnings"]
+
+  format:
+    command: "biome"
+    args: ["check", ".", "--write"]
+    options:
+      cache: false

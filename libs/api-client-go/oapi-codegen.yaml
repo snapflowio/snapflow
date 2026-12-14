@@ -1,0 +1,24 @@
+package: apiclient
+output: apiclient/client.gen.go
+generate:
+  models: true
+  client: true
+  embedded-spec: true
+output-options:
+  response-type-suffix: Result
+  include-tags:
+    - Machines
+    - Machine jobs
+    - Machine sandbox control
+    - Machine snapshot control
+    - Machine settlement
+    - Machine tunnel control
+    - Edge control
+    - Development
+    - Public configuration
+  type-mapping:
+    number:
+      default:
+        type: float64
+compatibility:
+  always-prefix-enum-values: true

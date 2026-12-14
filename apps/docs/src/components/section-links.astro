@@ -1,0 +1,22 @@
+---
+import { DOCS_SECTIONS, sectionForPath } from '@/config/sections';
+import { PILL_LINK } from '@/lib/styles';
+
+const activeSection = sectionForPath(Astro.url.pathname);
+---
+
+<nav aria-label="Documentation sections">
+	<ul class="m-0 flex list-none flex-col gap-2 p-0">
+		{DOCS_SECTIONS.map((section) => (
+			<li class="m-0">
+				<a
+					href={section.href}
+					aria-current={section.id === activeSection.id ? 'page' : undefined}
+					class={PILL_LINK}
+				>
+					{section.label}
+				</a>
+			</li>
+		))}
+	</ul>
+</nav>

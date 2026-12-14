@@ -1,0 +1,8 @@
+layer: "library"
+stack: "backend"
+tags: ["scope-api", "contract"]
+
+tasks:
+  typecheck:
+    command: "tsc"
+    args: ["-p", "tsconfig.json"]

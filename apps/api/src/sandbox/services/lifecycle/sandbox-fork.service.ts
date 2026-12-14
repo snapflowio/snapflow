@@ -1,0 +1,344 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+import { QueryOrder, TransactionPropagation } from '@mikro-orm/core';
+import { EntityManager } from '@mikro-orm/postgresql';
+import {
+	BadRequestException,
+	ConflictException,
+	Injectable,
+	NotFoundException,
+	UnprocessableEntityException,
+} from '@nestjs/common';
+import type { CursorPage } from '../../../common/dto/cursor-page.dto';
+import { AccessDeniedException } from '../../../common/exceptions/access-denied.exception';
+import type { HumanPrincipal } from '../../../common/types/platform-principal.types';
+import { apiError } from '../../../common/utils/error/api-error.util';
+import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
+import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';
+import { MachineService } from '../../../machine/services/machine.service';
+import { runtimeIntentUpdate } from '../../../machine/utils/desired-state/sandbox-runtime-intent.util';
+import { OrganizationService } from '../../../organization/services/organization.service';
+import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
+import { sandboxQuotaUsage } from '../../../organization/utils/organization-usage.util';
+import {
+	MachineReservationService,
+	type ReservedMachine,
+} from '../../../placement/services/machine-reservation.service';
+import { sandboxSchedulingParameters } from '../../../placement/utils/sandbox-scheduling.util';
+import { SecretService } from '../../../secrets/services/secret.service';
+import type { ForkSandboxDto } from '../../dto/fork-sandbox.dto';
+import { Sandbox } from '../../entities/sandbox.entity';
+import { SandboxFork } from '../../entities/sandbox-fork.entity';
+import { SandboxObservedStatus } from '../../entities/sandbox-observed-status.entity';
+import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
+import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-code.enum';
+import { SandboxState } from '../../enums/sandbox-state.enum';
+import { StateChangeInProgressException } from '../../exceptions/state-change-in-progress.exception';
+import {
+	forkAncestorIds,
+	visibleForkChildFilter,
+} from '../../queries/sandbox-fork.query';
+import { SandboxRepository } from '../../repositories/sandbox.repository';
+import { hydrateSandboxes } from '../../utils/hydrate-sandboxes.util';
+import { isEphemeral } from '../../utils/runtime/ephemeral.util';
+import { buildForkedSandbox } from '../../utils/sandbox-fork.util';
+import { assertSandboxCopyAllowed } from '../../utils/state/abuse-hold.util';
+import { SandboxAdmissionService } from '../admission/sandbox-admission.service';
+import { SandboxService } from '../sandbox/sandbox.service';
+import { SandboxQuotaService } from '../sandbox/sandbox-quota.service';
+import { SandboxRuntimeSpecService } from '../sandbox/sandbox-runtime-spec.service';
+import { SandboxCreateNotifier } from './sandbox-create-notifier.service';
+
+const MAXIMUM_FORK_ANCESTORS = 50;
+const FORK_RESERVATION_REJECTION_LOG_LEVEL = 'warn';
+
+function forkSourceMachineId(
+	sourceSandbox: Sandbox,
+	hasManagedSecrets: boolean
+): string {
+	assertSandboxCopyAllowed(sourceSandbox);
+	const requiredSourceState = hasManagedSecrets
+		? SandboxState.STOPPED
+		: SandboxState.STARTED;
+	if (sourceSandbox.state !== requiredSourceState) {
+		throw new BadRequestException(
+			apiError(
+				SandboxErrorCode.STATE_INVALID,
+				hasManagedSecrets
+					? 'A sandbox with managed secrets must be stopped before it is forked. Stop the sandbox, then fork it.'
+					: 'Only a started sandbox can be forked. Start the sandbox, then fork it.'
+			)
+		);
+	}
+	if (sourceSandbox.pending) {
+		throw new StateChangeInProgressException();
+	}
+	if (!sourceSandbox.machineId) {
+		throw new NotFoundException(
+			apiError(
+				SandboxErrorCode.NOT_PLACED,
+				`Sandbox ${sourceSandbox.id} is not placed on a machine. Start the sandbox, then try again.`
+			)
+		);
+	}
+	if (sourceSandbox.gpu > 0) {
+		throw new UnprocessableEntityException(
+			apiError(
+				SandboxErrorCode.FORK_NOT_SUPPORTED,
+				'GPU sandboxes cannot be forked. Create a new sandbox from a snapshot instead.'
+			)
+		);
+	}
+	return sourceSandbox.machineId;
+}
+
+@Injectable()
+export class SandboxForkService {
+	constructor(
+		private readonly entityManager: EntityManager,
+		private readonly sandboxService: SandboxService,
+		private readonly sandboxRepository: SandboxRepository,
+		private readonly machineService: MachineService,
+		private readonly machineReservations: MachineReservationService,
+		private readonly organizationLimitsService: OrganizationLimitsService,
+		private readonly organizations: OrganizationService,
+		private readonly secretService: SecretService,
+		private readonly quota: SandboxQuotaService,
+		private readonly runtimeSpecs: SandboxRuntimeSpecService,
+		private readonly admission: SandboxAdmissionService,
+		private readonly createNotifier: SandboxCreateNotifier
+	) {}
+
+	async forkSandbox(
+		sandboxIdOrName: string,
+		organizationId: string,
+		dto: ForkSandboxDto,
+		principal: HumanPrincipal,
+		managedSecretUseAuthorized: boolean
+	): Promise<Sandbox> {
+		const sourceSandbox = await this.sandboxService.findOneByIdOrName(
+			sandboxIdOrName,
+			organizationId
+		);
+		const hasManagedSecrets = await this.secretService.hasSandboxBindings(
+			organizationId,
+			sourceSandbox.id
+		);
+		if (hasManagedSecrets && !managedSecretUseAuthorized) {
+			throw new AccessDeniedException();
+		}
+
+		try {
+			const machineId = forkSourceMachineId(sourceSandbox, hasManagedSecrets);
+			const machine = await this.machineService.findOneOrFail(machineId);
+			const forkedSandbox = buildForkedSandbox(
+				sourceSandbox,
+				organizationId,
+				dto.name
+			);
+
+			await this.organizations.assertActive(organizationId);
+			const ownMachinesOnly = machine.organizationId === organizationId;
+			await this.admission.assertPaymentsSignable(
+				forkedSandbox,
+				ownMachinesOnly
+			);
+			const organizationLimits =
+				await this.organizationLimitsService.get(organizationId);
+
+			const forkDiskGib = await this.observedForkDiskGib(
+				sourceSandbox.id,
+				machineId
+			);
+			Object.assign(
+				forkedSandbox,
+				runtimeIntentUpdate(
+					forkedSandbox,
+					await this.runtimeSpecs.forkIntent(
+						forkedSandbox,
+						sourceSandbox.id,
+						forkDiskGib
+					)
+				)
+			);
+
+			const insertedForkedSandbox = await this.entityManager.transactional(
+				async (manager) => {
+					await this.quota.validateOrganizationQuotas(manager, {
+						organizationLimits,
+						usage: sandboxQuotaUsage(forkedSandbox),
+						ephemeral: isEphemeral(forkedSandbox),
+						ownMachinesOnly,
+					});
+					return this.insertFork(
+						sourceSandbox,
+						forkedSandbox,
+						machine.id,
+						forkDiskGib,
+						principal
+					);
+				}
+			);
+
+			this.createNotifier.notifyCreated(insertedForkedSandbox);
+
+			return insertedForkedSandbox;
+		} catch (error) {
+			if (isUniqueViolation(error)) {
+				throw new ConflictException(
+					apiError(
+						SandboxErrorCode.NAME_TAKEN,
+						'A sandbox with this name already exists. Choose another name for the fork.'
+					)
+				);
+			}
+
+			throw error;
+		}
+	}
+
+	private async observedForkDiskGib(
+		sourceSandboxId: string,
+		machineId: string
+	): Promise<number> {
+		const observed = await this.entityManager.findOne(
+			SandboxObservedStatus,
+			{ sandboxId: sourceSandboxId, machineId },
+			{ fields: ['forkDiskGib'] }
+		);
+		if (!observed) {
+			throw new StateChangeInProgressException();
+		}
+		return observed.forkDiskGib;
+	}
+
+	private insertFork(
+		sourceSandbox: Sandbox,
+		forkedSandbox: Sandbox,
+		machineId: string,
+		forkDiskGib: number,
+		principal: HumanPrincipal
+	): Promise<Sandbox> {
+		return this.entityManager.transactional(
+			async () => {
+				await this.sandboxRepository.updateWhere(sourceSandbox.id, {
+					updateData: {
+						state: SandboxState.FORKING,
+						pending: true,
+					},
+					whereCondition: {
+						state: sourceSandbox.state,
+						pending: false,
+					},
+				});
+				return this.sandboxRepository.insertWithMachineReservation(
+					forkedSandbox,
+					{
+						reserveMachine: (manager) =>
+							this.reserveForkMachine(
+								manager,
+								forkedSandbox,
+								machineId,
+								forkDiskGib
+							),
+						parentId: sourceSandbox.id,
+						persistRelated: (manager) =>
+							this.secretService.copySandboxBindings(
+								manager,
+								forkedSandbox.organizationId,
+								sourceSandbox.id,
+								forkedSandbox.id,
+								principal
+							),
+					}
+				);
+			},
+			{ propagation: TransactionPropagation.NESTED }
+		);
+	}
+
+	private async reserveForkMachine(
+		manager: EntityManager,
+		forkedSandbox: Sandbox,
+		machineId: string,
+		forkDiskGib: number
+	): Promise<ReservedMachine> {
+		const reservedMachine = await this.machineReservations.reserveSpecific(
+			manager,
+			machineId,
+			{
+				...sandboxSchedulingParameters(forkedSandbox),
+				transientDiskGiB: forkDiskGib,
+			},
+			[],
+			FORK_RESERVATION_REJECTION_LOG_LEVEL
+		);
+		if (!reservedMachine) {
+			throw new BadRequestException(
+				apiError(
+					SandboxPlacementErrorCode.MACHINE_UNAVAILABLE,
+					'The machine of the source sandbox is unavailable or full. Try again later.'
+				)
+			);
+		}
+		return reservedMachine;
+	}
+
+	async getForkChildren(
+		organizationId: string,
+		sandboxIdOrName: string,
+		includeDestroyed: boolean,
+		limit: number,
+		cursor?: string
+	): Promise<CursorPage<Sandbox>> {
+		const sandbox = await this.sandboxService.findOneByIdOrName(
+			sandboxIdOrName,
+			organizationId
+		);
+		const forkPage = await findCursorPage(this.entityManager, SandboxFork, {
+			where: {
+				parentId: sandbox.id,
+				...visibleForkChildFilter(organizationId, includeDestroyed),
+			},
+			orderBy: { createdAt: QueryOrder.DESC, id: QueryOrder.DESC },
+			limit,
+			cursor,
+		});
+		return {
+			...forkPage,
+			items: await hydrateSandboxes(
+				this.entityManager,
+				forkPage.items.map(({ childId }) => ({ id: childId })),
+				{ organizationId }
+			),
+		};
+	}
+
+	async getForkAncestors(
+		organizationId: string,
+		sandboxIdOrName: string
+	): Promise<Sandbox[]> {
+		const sandbox = await this.sandboxService.findOneByIdOrName(
+			sandboxIdOrName,
+			organizationId
+		);
+		const ids = await forkAncestorIds(
+			this.entityManager,
+			organizationId,
+			sandbox.id,
+			MAXIMUM_FORK_ANCESTORS
+		);
+		return hydrateSandboxes(
+			this.entityManager,
+			ids.map((id) => ({ id })),
+			{ organizationId }
+		);
+	}
+}

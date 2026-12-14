@@ -1,0 +1,8 @@
+layer: "library"
+stack: "backend"
+tags: ["scope-api", "access-control"]
+
+tasks:
+  typecheck:
+    command: "tsc"
+    args: ["-p", "tsconfig.json"]

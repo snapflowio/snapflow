@@ -1,0 +1,35 @@
+<svg
+	xmlns="http://www.w3.org/2000/svg"
+	viewBox="0 0 16 16"
+	shape-rendering="crispEdges"
+>
+	<title>Minecraft Java Edition</title>
+	<path
+		fill="#2b1d14"
+		d="M6 0h4v1h-4zM4 1h2v1h-2zM10 1h2v1h-2zM2 2h2v1h-2zM12 2h2v1h-2zM0 3h2v1h-2zM14 3h2v1h-2zM0 4h1v1h-1zM15 4h1v1h-1zM0 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM0 11h1v1h-1zM15 11h1v1h-1zM0 12h1v1h-1zM15 12h1v1h-1zM1 13h2v1h-2zM13 13h2v1h-2zM3 14h2v1h-2zM11 14h2v1h-2zM5 15h6v1h-6z"
+	/>
+	<path
+		fill="#ffe2a8"
+		d="M6 1h4v1h-4zM4 2h1v1h-1zM11 2h1v1h-1zM2 3h1v1h-1zM13 3h1v1h-1z"
+	/>
+	<path
+		fill="#f2b960"
+		d="M5 2h6v1h-6zM3 3h10v1h-10zM3 4h10v1h-10zM5 5h6v1h-6zM7 6h2v1h-2z"
+	/>
+	<path
+		fill="#d9822b"
+		d="M1 4h2v1h-2zM1 5h4v1h-4zM1 6h6v1h-6zM1 7h7v1h-7zM2 8h6v1h-6zM2 9h6v1h-6zM2 10h6v1h-6zM2 11h6v1h-6zM2 12h6v1h-6zM4 13h4v1h-4zM6 14h2v1h-2z"
+	/>
+	<path
+		fill="#e89a45"
+		d="M1 8h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1zM1 11h1v1h-1zM1 12h1v1h-1zM3 13h1v1h-1zM5 14h1v1h-1z"
+	/>
+	<path
+		fill="#a3561c"
+		d="M13 4h2v1h-2zM11 5h4v1h-4zM9 6h6v1h-6zM8 7h7v1h-7zM8 8h6v1h-6zM8 9h6v1h-6zM8 10h6v1h-6zM8 11h6v1h-6zM8 12h6v1h-6zM8 13h4v1h-4zM8 14h2v1h-2z"
+	/>
+	<path
+		fill="#8a4515"
+		d="M14 8h1v1h-1zM14 9h1v1h-1zM14 10h1v1h-1zM14 11h1v1h-1zM14 12h1v1h-1zM12 13h1v1h-1zM10 14h1v1h-1z"
+	/>
+</svg>

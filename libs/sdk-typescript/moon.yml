@@ -1,0 +1,43 @@
+layer: "library"
+stack: "backend"
+tags:
+  - "scope-sdk"
+  - "sdk-typescript"
+
+dependsOn:
+  - "api-client"
+  - "contracts-ts"
+  - "toolbox-api-client"
+
+fileGroups:
+  production:
+    - "src/**/*"
+    - "package.json"
+    - "README.md"
+    - "LICENSE"
+    - "tsconfig*.json"
+    - "tsdown.config.ts"
+
+tasks:
+  build:
+    script: |
+      set -eo pipefail
+      pnpm exec tsdown
+      cp package.json README.md LICENSE ../../dist/libs/sdk-typescript/
+      pnpm pack --out "$workspaceRoot/dist/packages/sdk-typescript.tgz"
+      pnpm exec attw --profile esm-only "$workspaceRoot/dist/packages/sdk-typescript.tgz"
+    inputs:
+      - "@group(production)"
+      - "/pnpm-workspace.yaml"
+      - "/libs/api-client/src/**/*"
+      - "/libs/contracts/src/**/*"
+      - "/libs/toolbox-api-client/src/**/*"
+    outputs:
+      - "/dist/libs/sdk-typescript"
+      - "/dist/packages/sdk-typescript.tgz"
+
+  typecheck:
+    command: "tsc"
+    args:
+      - "-p"
+      - "tsconfig.json"

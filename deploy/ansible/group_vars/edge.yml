@@ -1,0 +1,4 @@
+host_firewall_exposure_tcp_ranges:
+  - "20000:29999"
+host_firewall_exposure_udp_ranges:
+  - "20000:29999"

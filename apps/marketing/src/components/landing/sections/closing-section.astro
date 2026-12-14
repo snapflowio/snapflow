@@ -1,0 +1,53 @@
+---
+import { WATERFALL_FOOT_ATTRIBUTE } from '@/components/landing/visuals/river/river-config';
+import { Button } from '@/components/ui/button';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { Path } from '@/constants/paths';
+import { CLOSING_COPY } from '@/data/landing-copy';
+import {
+	ACTIONS_GAP,
+	HEADING_GAP,
+	LEAD,
+	PAGE_CONTAINER,
+	TEXT_SCRIM,
+} from '@/lib/marketing-styles';
+---
+
+<section
+	id="early-access"
+	class="relative z-1 flex min-h-closing items-center pt-section pb-closing-bottom"
+>
+	<div class={`${PAGE_CONTAINER} relative`}>
+		<div class="relative isolate max-w-closing-copy">
+			<div class={TEXT_SCRIM} aria-hidden="true"></div>
+			<TwoToneHeading
+				size="hero"
+				statement={CLOSING_COPY.statement}
+				qualifier={CLOSING_COPY.qualifier}
+			/>
+			<p class={`${HEADING_GAP} ${LEAD}`}>{CLOSING_COPY.lead}</p>
+			<div class={ACTIONS_GAP}>
+				<Button href={Path.DASHBOARD_SIGNUP} size="lg" className="gap-2">
+					{CLOSING_COPY.action}
+					<svg
+						class="size-4"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M5 12h14"></path>
+						<polyline points="13 6 19 12 13 18"></polyline>
+					</svg>
+				</Button>
+			</div>
+		</div>
+		<div
+			{...{ [WATERFALL_FOOT_ATTRIBUTE]: '' }}
+			class="h-0 w-full max-lg:mt-closing-waterfall lg:absolute lg:inset-x-0 lg:top-1/2"
+		></div>
+	</div>
+</section>

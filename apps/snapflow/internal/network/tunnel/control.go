@@ -1,0 +1,130 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Snapflow is licensed under the GNU Affero General Public License v3.0.
+// You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+//
+// SPDX-License-Identifier: AGPL-3.0
+
+package tunnel
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/snapflowio/common-go/pkg/apierror"
+	"github.com/snapflowio/snapflow/internal/network/control"
+	"github.com/snapflowio/snapflow/internal/network/tunnel/plan"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+	"github.com/snapflowio/tunnel-go/transport"
+)
+
+const (
+	issueCertificateOperation   = "issue machine tunnel certificate"
+	acknowledgeBindingOperation = "acknowledge machine tunnel binding"
+	acknowledgeTargetOperation  = "acknowledge machine tunnel target plan"
+)
+
+func issueCertificate(
+	ctx context.Context,
+	client *control.Client,
+	binding plan.Binding,
+	csr string,
+) (*apiclient.MachineTunnelCertificate, error) {
+	response, err := client.IssueMachineTunnelCertificateWithResponse(ctx, apiclient.IssueMachineTunnelCertificate{
+		EdgeId:          binding.EdgeID,
+		BindingId:       binding.Identity.ID,
+		BindingRevision: int32(binding.Identity.Revision),
+		BindingDigest:   binding.Identity.Digest,
+		Csr:             csr,
+	})
+	return apierror.Decode(
+		issueCertificateOperation, response, err, (*apiclient.IssueMachineTunnelCertificateResult).GetJSON201,
+	)
+}
+
+func acknowledgeBinding(
+	ctx context.Context,
+	client *control.Client,
+	binding plan.Binding,
+	connectionID uuid.UUID,
+	tunnelSession *transport.Session,
+) error {
+	metrics := tunnelSession.Metrics()
+	var lossRatio float64
+	if metrics.PacketsSent != 0 {
+		lossRatio = float64(metrics.PacketsLost) / float64(metrics.PacketsSent)
+	}
+	carrier, err := tunnelCarrier(tunnelSession.TransportName())
+	if err != nil {
+		return err
+	}
+	response, err := client.AcknowledgeMachineTunnelBindingWithResponse(ctx, apiclient.MachineTunnelBindingAcknowledgement{
+		BindingId:               binding.Identity.ID,
+		BindingRevision:         int32(binding.Identity.Revision),
+		BindingDigest:           binding.Identity.Digest,
+		ConnectionId:            connectionID,
+		Carrier:                 carrier,
+		SmoothedRttMilliseconds: float64(metrics.SmoothedRTT / time.Millisecond),
+		LossRatio:               lossRatio,
+	})
+	accepted, err := apierror.Decode(
+		acknowledgeBindingOperation, response, err, (*apiclient.AcknowledgeMachineTunnelBindingResult).GetJSON200,
+	)
+	if err != nil {
+		return err
+	}
+	if accepted.BindingId != binding.Identity.ID || accepted.ConnectionId != connectionID {
+		return errors.New("machine tunnel acknowledgement response has the wrong fence")
+	}
+	return nil
+}
+
+func acknowledgeTargetPlan(
+	ctx context.Context,
+	client *control.Client,
+	binding plan.Binding,
+) error {
+	response, err := client.AcknowledgeMachineTunnelTargetPlanWithResponse(
+		ctx,
+		apiclient.MachineTunnelTargetPlanAcknowledgement{
+			BindingId:       binding.Identity.ID,
+			BindingRevision: int32(binding.Identity.Revision),
+			BindingDigest:   binding.Identity.Digest,
+			TargetRevision:  int32(binding.TargetRevision),
+			TargetDigest:    binding.TargetDigest,
+		},
+	)
+	accepted, err := apierror.Decode(
+		acknowledgeTargetOperation, response, err, (*apiclient.AcknowledgeMachineTunnelTargetPlanResult).GetJSON200,
+	)
+	if err != nil {
+		return err
+	}
+	if accepted.BindingId != binding.Identity.ID || accepted.TargetRevision != int32(binding.TargetRevision) {
+		return errors.New("machine target-plan acknowledgement response has the wrong fence")
+	}
+	return nil
+}
+
+func tunnelCarrier(name string) (apiclient.TunnelCarrier, error) {
+	switch name {
+	case transport.TransportNameQUIC:
+		return apiclient.TunnelCarrierQuic, nil
+	case transport.TransportNameHTTP2:
+		return apiclient.TunnelCarrierHttp2, nil
+	default:
+		return "", fmt.Errorf("unsupported tunnel carrier %q", name)
+	}
+}
+
+func fencedControlError(err error) bool {
+	return apierror.HasStatus(err, http.StatusConflict)
+}
+
+func permanentControlError(err error) bool {
+	return apierror.IsPermanent(err) || apierror.HasStatus(err, http.StatusRequestTimeout)
+}

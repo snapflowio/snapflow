@@ -1,0 +1,29 @@
+- name: Defer transparent huge page compaction on every boot
+  ansible.builtin.copy:
+    dest: "{{ microvm_host_tmpfiles_file }}"
+    content: "w {{ microvm_host_thp_defrag_path }} - - - - {{ microvm_host_thp_defrag_mode }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Find the transparent huge page defrag setting
+  ansible.builtin.stat:
+    path: "{{ microvm_host_thp_defrag_path }}"
+  register: microvm_host_thp_defrag_setting
+
+- name: Read the transparent huge page defrag mode
+  ansible.builtin.slurp:
+    src: "{{ microvm_host_thp_defrag_path }}"
+  register: microvm_host_thp_defrag
+  when: microvm_host_thp_defrag_setting.stat.exists
+
+- name: Defer transparent huge page compaction now
+  ansible.builtin.command:
+    argv:
+      - systemd-tmpfiles
+      - --create
+      - "{{ microvm_host_tmpfiles_file }}"
+  when:
+    - microvm_host_thp_defrag_setting.stat.exists
+    - ("[" ~ microvm_host_thp_defrag_mode ~ "]") not in (microvm_host_thp_defrag.content | b64decode)
+  changed_when: true

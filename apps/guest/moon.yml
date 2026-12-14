@@ -1,0 +1,54 @@
+layer: "library"
+stack: "systems"
+tags:
+  - "scope-runtime"
+  - "app-guest"
+
+dependsOn:
+  - "common-go"
+  - "computer-use"
+  - "microvm-go"
+
+fileGroups:
+  production:
+    - "**/*"
+    - "!**/*_test.go"
+
+tasks:
+  prepare:
+    command: "go"
+    args:
+      - "run"
+      - "./tools/terminal_assets.go"
+    inputs:
+      - "tools/terminal_assets.go"
+      - "/libs/theme/fonts/ChivoMono-latin.woff2"
+    options:
+      cache: false
+
+  build:
+    script: "mkdir -p ../../dist/apps/guest && go build -o ../../dist/apps/guest/snapflow-guest ./cmd/snapflow-guest"
+    inputs:
+      - "@group(production)"
+    outputs:
+      - "/dist/apps/guest"
+
+  serve:
+    command: "gow"
+    args:
+      - "run"
+      - "-tags"
+      - "development"
+      - "./cmd/snapflow-guest"
+    env:
+      SNAPFLOW_GUEST_BIND_ADDRESS: "127.0.0.1"
+    preset: "server"
+
+  openapi:
+    script: |
+      set -eo pipefail
+      cd internal/toolbox
+      go tool swag fmt
+      go tool swag init --parseDependency --parseInternal --parseDepth 1 -o docs -g server.go
+    outputs:
+      - "internal/toolbox/docs/**/*"

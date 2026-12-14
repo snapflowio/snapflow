@@ -1,0 +1,100 @@
+---
+import {
+	FOOTER_HEADING,
+	FOOTER_LINK,
+	META,
+	PAGE_CONTAINER,
+	TAP_TARGET,
+} from '@snapflow/theme/site';
+import logo from '@/assets/snapflow-logo.svg';
+import { ANALYTICS } from '@/config/analytics';
+import { appLinkRel, Path, SITE } from '@/config/site';
+
+const EXTERNAL = { target: '_blank', rel: 'noopener noreferrer' } as const;
+const year = new Date().getFullYear();
+
+const groups = [
+	{
+		heading: 'Explore',
+		links: [
+			{ href: Path.DASHBOARD_HOST_SIGNUP, label: 'Become a host' },
+			{ href: Path.DOCS, label: 'Documentation' },
+			{ href: SITE.DISCORD_URL, label: 'Join Discord', external: true },
+		],
+	},
+	{
+		heading: 'Legal',
+		links: [
+			{ href: Path.TERMS, label: 'Terms of Service' },
+			{ href: Path.PRIVACY, label: 'Privacy Policy' },
+			{ href: Path.ABUSE, label: 'Report Abuse' },
+		],
+	},
+] as const;
+---
+
+<footer
+	class="site-footer relative border-t border-border bg-bg py-24 max-md:py-16 print:hidden"
+>
+	<div class={PAGE_CONTAINER}>
+		<div class="grid grid-cols-2 gap-x-8 gap-y-12 lg:grid-cols-12 lg:gap-x-12">
+			<div class="col-span-2 lg:col-span-6">
+				<a
+					href={Path.HOME}
+					class={`${TAP_TARGET} -m-1.5 inline-flex items-center gap-3 rounded-md p-1.5 no-underline`}
+				>
+					<img
+						src={logo.src}
+						width={logo.width}
+						height={logo.height}
+						alt=""
+						class="size-8"
+					>
+					<span
+						class="font-heading font-title text-3xl leading-none text-(--text-primary)"
+					>
+						{SITE.NAME}
+					</span>
+				</a>
+				<p class={`${META} mt-6 mb-0 max-w-80 leading-relaxed`}>
+					{SITE.TAGLINE}
+				</p>
+			</div>
+			{groups.map(({ heading, links }, index) => (
+				<div class="lg:col-span-3">
+					<h2 class={`${FOOTER_HEADING} mt-0 font-sans font-normal`}>
+						{heading}
+					</h2>
+					<ul class="m-0 list-none space-y-1 p-0 text-meta md:space-y-3">
+						{links.map((link) => (
+							<li class="m-0">
+								<a
+									class={`${FOOTER_LINK} no-underline`}
+									href={link.href}
+									rel={appLinkRel(link.href)}
+									{...('external' in link ? EXTERNAL : {})}
+								>
+									{link.label}
+								</a>
+							</li>
+						))}
+						{index === groups.length - 1 && ANALYTICS && (
+							<li class="m-0">
+								<button
+									type="button"
+									data-consent-settings
+									class={`${FOOTER_LINK} border-0 bg-transparent p-0 font-sans text-meta`}
+								>
+									Cookie settings
+								</button>
+							</li>
+						)}
+					</ul>
+				</div>
+			))}
+		</div>
+		<p class={`${META} mt-24 mb-0 max-md:mt-16`}>
+			&copy; {year} {SITE.NAME}. All rights reserved.
+		</p>
+	</div>
+</footer>

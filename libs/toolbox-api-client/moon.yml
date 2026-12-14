@@ -1,0 +1,22 @@
+layer: "library"
+stack: "backend"
+tags: ["scope-sdk", "client-toolbox"]
+
+workspace:
+  inheritedTasks:
+    exclude: ["lint", "format"]
+
+tasks:
+  generate-api-client:
+    command: "openapi-ts"
+    args: ["-i", "../../apps/guest/internal/toolbox/docs/swagger.json", "-o", "src"]
+    deps:
+      - "guest:openapi"
+    inputs:
+      - "/apps/guest/internal/toolbox/docs/swagger.json"
+      - "openapi-ts.config.ts"
+    outputs: ["src"]
+
+  typecheck:
+    command: "tsc"
+    args: ["-p", "tsconfig.json"]

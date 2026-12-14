@@ -1,0 +1,33 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+@source "./site.ts";
+
+@custom-variant hover-hover {
+	@media (hover: hover) and (pointer: fine) {
+		&:hover {
+			@slot;
+		}
+	}
+}
+
+:root {
+	--grain-opacity: 0.11;
+}
+
+@theme {
+	--container-page: 80rem;
+	--spacing-gutter: clamp(1.5rem, 5.5vw, 5rem);
+	--spacing-header: 4rem;
+	--text-meta: 0.9375rem;
+	--text-meta--line-height: 1.4;
+	--text-lead: clamp(1.125rem, 1.4vw, 1.375rem);
+	--text-lead--line-height: 1.5;
+	--text-lead--letter-spacing: -0.005em;
+}

@@ -1,0 +1,45 @@
+---
+import { META } from '@/lib/marketing-styles';
+import type { TemplateDetailRow } from './template-details';
+
+interface Props {
+	title: string;
+	rows: readonly TemplateDetailRow[];
+}
+
+const { title, rows } = Astro.props;
+const EXTERNAL = { target: '_blank', rel: 'noopener noreferrer' } as const;
+---
+
+{rows.length > 0 && (
+	<section class="overflow-hidden rounded-2xl border border-border bg-surface-1">
+		<h2 class={`${META} border-border border-b px-5 py-4 md:px-6`}>{title}</h2>
+		<dl class="m-0 divide-y divide-border">
+			{rows.map((row) => (
+				<div class="px-5 py-4 md:px-6">
+					<div class="flex items-baseline justify-between gap-6">
+						<dt class="min-w-0 text-(--text-primary)">
+							{row.href ? (
+								<a
+									href={row.href}
+									class="rounded-sm underline decoration-border underline-offset-4 transition-colors duration-(--motion-quick) hover-hover:decoration-(--text-primary)"
+									{...EXTERNAL}
+								>
+									{row.label}
+								</a>
+							) : (
+								row.label
+							)}
+						</dt>
+						<dd class="m-0 min-w-0 text-right text-(--text-secondary) [overflow-wrap:anywhere]">
+							{row.value}
+						</dd>
+					</div>
+					{row.detail && (
+						<p class={`${META} mt-2 leading-relaxed`}>{row.detail}</p>
+					)}
+				</div>
+			))}
+		</dl>
+	</section>
+)}

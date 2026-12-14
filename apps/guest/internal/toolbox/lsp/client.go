@@ -1,0 +1,231 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Snapflow is licensed under the GNU Affero General Public License v3.0.
+// You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+//
+// SPDX-License-Identifier: AGPL-3.0
+
+package lsp
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+
+	"github.com/sourcegraph/jsonrpc2"
+)
+
+type Client struct {
+	conn *jsonrpc2.Conn
+}
+
+type InitializeParams struct {
+	ProcessID    int                `json:"processId"`
+	ClientInfo   ClientInfo         `json:"clientInfo"`
+	RootURI      string             `json:"rootUri"`
+	Capabilities ClientCapabilities `json:"capabilities"`
+}
+
+type ClientInfo struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+type ClientCapabilities struct {
+	TextDocument TextDocumentClientCapabilities `json:"textDocument"`
+	Workspace    WorkspaceClientCapabilities    `json:"workspace"`
+}
+
+type TextDocumentClientCapabilities struct {
+	Completion     CompletionClientCapabilities     `json:"completion"`
+	DocumentSymbol DocumentSymbolClientCapabilities `json:"documentSymbol"`
+}
+
+type CompletionClientCapabilities struct {
+	DynamicRegistration bool                       `json:"dynamicRegistration"`
+	CompletionItem      CompletionItemCapabilities `json:"completionItem"`
+	ContextSupport      bool                       `json:"contextSupport"`
+}
+
+type CompletionItemCapabilities struct {
+	SnippetSupport          bool     `json:"snippetSupport"`
+	CommitCharactersSupport bool     `json:"commitCharactersSupport"`
+	DocumentationFormat     []string `json:"documentationFormat"`
+	DeprecatedSupport       bool     `json:"deprecatedSupport"`
+	PreselectSupport        bool     `json:"preselectSupport"`
+}
+
+type DocumentSymbolClientCapabilities struct {
+	DynamicRegistration bool           `json:"dynamicRegistration"`
+	SymbolKind          SymbolKindInfo `json:"symbolKind"`
+}
+
+type SymbolKindInfo struct {
+	ValueSet []int `json:"valueSet"`
+}
+
+type WorkspaceClientCapabilities struct {
+	Symbol WorkspaceSymbolClientCapabilities `json:"symbol"`
+}
+
+type WorkspaceSymbolClientCapabilities struct {
+	DynamicRegistration bool `json:"dynamicRegistration"`
+}
+
+type Range struct {
+	Start Position `json:"start" validate:"required"`
+	End   Position `json:"end" validate:"required"`
+} //	@name	Range
+
+type TextDocumentIdentifier struct {
+	URI string `json:"uri" validate:"required"`
+}
+
+type VersionedTextDocumentIdentifier struct {
+	URI     string `json:"uri" validate:"required"`
+	Version int    `json:"version" binding:"required"`
+} //	@name	VersionedTextDocumentIdentifier
+
+type CompletionParams struct {
+	TextDocument TextDocumentIdentifier `json:"textDocument" validate:"required"`
+	Position     Position               `json:"position" binding:"required"`
+	Context      *CompletionContext     `json:"context,omitempty"`
+} //	@name	CompletionParams
+
+type CompletionContext struct {
+	TriggerKind      int     `json:"triggerKind" validate:"required"`
+	TriggerCharacter *string `json:"triggerCharacter,omitempty"`
+} //	@name	CompletionContext
+
+type CompletionItem struct {
+	Label         string      `json:"label" validate:"required"`
+	Kind          *int        `json:"kind,omitempty"`
+	Detail        *string     `json:"detail,omitempty"`
+	Documentation interface{} `json:"documentation,omitempty"`
+	SortText      *string     `json:"sortText,omitempty"`
+	FilterText    *string     `json:"filterText,omitempty"`
+	InsertText    *string     `json:"insertText,omitempty"`
+} //	@name	CompletionItem
+
+type CompletionList struct {
+	IsIncomplete bool             `json:"isIncomplete" validate:"required"`
+	Items        []CompletionItem `json:"items" validate:"required"`
+} //	@name	CompletionList
+
+type Symbol struct {
+	Kind     int      `json:"kind" validate:"required"`
+	Location Location `json:"location" validate:"required"`
+	Name     string   `json:"name" validate:"required"`
+} //	@name	LspSymbol
+
+type Location struct {
+	Range SymbolRange `json:"range" validate:"required"`
+	URI   string      `json:"uri" validate:"required"`
+} //	@name	LspLocation
+
+type SymbolRange struct {
+	End   Position `json:"end" validate:"required"`
+	Start Position `json:"start" validate:"required"`
+} //	@name	LspRange
+
+type Position struct {
+	Character int `json:"character" validate:"min=0" binding:"required"`
+	Line      int `json:"line" validate:"min=0" binding:"required"`
+} //	@name	LspPosition
+
+type WorkspaceSymbolParams struct {
+	Query string `json:"query" validate:"required"`
+} //	@name	WorkspaceSymbolParams
+
+type textDocumentParams struct {
+	TextDocument TextDocumentIdentifier `json:"textDocument"`
+}
+
+type textDocumentItem struct {
+	URI        string `json:"uri"`
+	LanguageID string `json:"languageId"`
+	Version    int    `json:"version"`
+	Text       string `json:"text"`
+}
+
+type didOpenParams struct {
+	TextDocument textDocumentItem `json:"textDocument"`
+}
+
+const (
+	fileURIPrefix          = "file://"
+	initialDocumentVersion = 1
+)
+
+func (c *Client) NotifyDidClose(ctx context.Context, uri string) error {
+	return c.conn.Notify(ctx, "textDocument/didClose", textDocumentParams{TextDocument: TextDocumentIdentifier{URI: uri}})
+}
+
+func (c *Client) GetWorkspaceSymbols(ctx context.Context, query string) ([]Symbol, error) {
+	var symbols []Symbol
+	err := c.conn.Call(ctx, "workspace/symbol", WorkspaceSymbolParams{Query: query}, &symbols)
+	return symbols, err
+}
+
+func (c *Client) GetCompletion(ctx context.Context, params CompletionParams) (*CompletionList, error) {
+	var result json.RawMessage
+	if err := c.conn.Call(ctx, "textDocument/completion", params, &result); err != nil {
+		return nil, err
+	}
+	return decodeCompletion(result)
+}
+
+func decodeCompletion(result json.RawMessage) (*CompletionList, error) {
+	completions := &CompletionList{Items: []CompletionItem{}}
+	trimmed := strings.TrimSpace(string(result))
+	switch {
+	case trimmed == "" || trimmed == "null":
+		return completions, nil
+	case strings.HasPrefix(trimmed, "["):
+		if err := json.Unmarshal(result, &completions.Items); err != nil {
+			return nil, fmt.Errorf("decode completion items: %w", err)
+		}
+		return completions, nil
+	default:
+		if err := json.Unmarshal(result, completions); err != nil {
+			return nil, fmt.Errorf("decode completion list: %w", err)
+		}
+		return completions, nil
+	}
+}
+
+func (c *Client) DidOpen(ctx context.Context, uri, languageID string) error {
+	content, err := os.ReadFile(strings.TrimPrefix(uri, fileURIPrefix))
+	if err != nil {
+		return fmt.Errorf("failed to read file: %w", err)
+	}
+	return c.conn.Notify(ctx, "textDocument/didOpen", didOpenParams{TextDocument: textDocumentItem{
+		URI:        uri,
+		LanguageID: languageID,
+		Version:    initialDocumentVersion,
+		Text:       string(content),
+	}})
+}
+
+func (c *Client) GetDocumentSymbols(ctx context.Context, uri string) ([]Symbol, error) {
+	var symbols []Symbol
+	err := c.conn.Call(ctx, "textDocument/documentSymbol", textDocumentParams{TextDocument: TextDocumentIdentifier{URI: uri}}, &symbols)
+	return symbols, err
+}
+
+func (c *Client) Initialize(ctx context.Context, params InitializeParams) error {
+	var result json.RawMessage
+	if err := c.conn.Call(ctx, "initialize", params, &result); err != nil {
+		return err
+	}
+	return c.conn.Notify(ctx, "initialized", nil)
+}
+
+func (c *Client) Shutdown(ctx context.Context) error {
+	if err := c.conn.Call(ctx, "shutdown", nil, nil); err != nil {
+		return err
+	}
+	return c.conn.Notify(ctx, "exit", nil)
+}

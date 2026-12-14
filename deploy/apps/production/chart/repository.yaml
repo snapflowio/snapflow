@@ -1,0 +1,18 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: snapflow-chart
+  namespace: snapflow
+spec:
+  interval: 1h
+  url: oci://ghcr.io/snapflowio/snapflow/charts/snapflow
+  ref:
+    digest: ${SNAPFLOW_CHART_DIGEST}
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  verify:
+    provider: cosign
+    matchOIDCIdentity:
+      - issuer: ^https://token\.actions\.githubusercontent\.com$
+        subject: ^https://github\.com/snapflowio/snapflow/\.github/workflows/deploy\.yml@refs/heads/main$

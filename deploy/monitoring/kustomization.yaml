@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - repositories.yaml
+  - secrets.yaml
+  - kube-prometheus-stack.yaml
+  - blackbox-exporter.yaml
+  - loki.yaml
+  - alloy.yaml
+  - postgres.yaml
+  - redis.yaml
+  - rules.yaml
+  - flux.yaml
+components:
+  - ../components/helm-release-defaults
+configMapGenerator:
+  - name: alertmanager-email-template
+    namespace: monitoring
+    files:
+      - alert-email.tmpl
+    options:
+      disableNameSuffixHash: true

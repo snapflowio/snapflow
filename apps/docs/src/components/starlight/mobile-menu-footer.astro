@@ -1,0 +1,31 @@
+---
+import { buttonClass } from '@snapflow/theme/site';
+import { APP_LINK_REL, Path, SITE_NAV } from '@/config/site';
+import { MOBILE_NAV_LINK } from '@/lib/styles';
+---
+
+<nav
+	aria-label="Main navigation"
+	class="flex flex-col gap-6 border-t border-border pt-6 pb-8"
+>
+	<ul class="m-0 flex list-none flex-col p-0">
+		{SITE_NAV.map(({ href, label }) => (
+			<li class="m-0">
+				<a
+					href={href}
+					aria-current={href === Path.DOCS ? 'page' : undefined}
+					class={MOBILE_NAV_LINK}
+				>
+					{label}
+				</a>
+			</li>
+		))}
+	</ul>
+	<a
+		href={Path.DASHBOARD}
+		rel={APP_LINK_REL}
+		class={buttonClass('primary', 'lg', 'w-full')}
+	>
+		Open App
+	</a>
+</nav>

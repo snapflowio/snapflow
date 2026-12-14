@@ -1,0 +1,62 @@
+---
+import SiteFooter from '@/components/layout/site-footer.astro';
+import SiteHeader from '@/components/layout/site-header.astro';
+import { BLOG_POSTS } from '@/data/blog-posts';
+import BaseLayout from '@/layouts/base-layout.astro';
+import {
+	BODY,
+	HEADING,
+	ITEM_TITLE,
+	META,
+	PAGE_CONTAINER,
+} from '@/lib/marketing-styles';
+---
+
+<BaseLayout
+	title="Blog | Snapflow"
+	description="Notes from the team building Snapflow."
+	canonicalPath="/blog"
+	noIndex={BLOG_POSTS.length === 0}
+>
+	<div class="min-h-screen bg-bg text-(--text-primary)">
+		<SiteHeader variant="default" />
+		<main class={`${PAGE_CONTAINER} py-section`}>
+			<div class="max-w-3xl">
+				<h1 class={`${HEADING} mb-16 text-(--text-primary)`}>Blog</h1>
+				{BLOG_POSTS.length > 0 ? (
+					<ul class="m-0 list-none p-0">
+						{BLOG_POSTS.map((post) => (
+							<li class="border-border border-t last:border-b">
+								<a
+									href={`/blog/${post.slug}`}
+									itemscope
+									itemtype="https://schema.org/BlogPosting"
+									class="flex items-baseline gap-10 rounded-sm py-6 text-(--text-primary) no-underline transition-colors hover-hover:text-(--text-secondary) max-sm:flex-col max-sm:gap-1"
+								>
+									<time
+										datetime={post.isoDate}
+										itemprop="datePublished"
+										class={`${META} w-30 shrink-0 max-sm:w-auto`}
+									>
+										{post.shortDate}
+									</time>
+									<div class="min-w-0 flex-1">
+										<h2 itemprop="headline" class={`${ITEM_TITLE} mb-2`}>
+											{post.title}
+										</h2>
+										<p itemprop="description" class={BODY}>
+											{post.description}
+										</p>
+									</div>
+								</a>
+							</li>
+						))}
+					</ul>
+				) : (
+					<p class={`${BODY} border-border border-y py-8`}>No posts yet.</p>
+				)}
+			</div>
+		</main>
+		<SiteFooter />
+	</div>
+</BaseLayout>

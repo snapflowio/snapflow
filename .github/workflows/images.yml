@@ -1,0 +1,164 @@
+name: Publish images
+
+on:
+  workflow_call:
+    inputs:
+      application:
+        description: Application image to publish; empty publishes the applications the push changed
+        required: false
+        default: ""
+        type: string
+  workflow_dispatch:
+    inputs:
+      application:
+        description: Application image to publish
+        required: true
+        default: marketing
+        type: choice
+        options:
+          - marketing
+          - docs
+          - dashboard
+          - api
+          - snapshot-manager
+          - edge
+          - origin
+          - sandbox
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+  MOON_TOOLCHAIN_FORCE_GLOBALS: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: Select applications
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      applications: >-
+        ${{ inputs.application &&
+            format('["{0}"]', inputs.application) ||
+            steps.paths.outputs.changes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'push'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - id: base
+        name: Find the last commit that main released
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          released="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow main.yml --branch main --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // empty')"
+          if [[ -n "$released" ]] && git merge-base --is-ancestor "$released" HEAD; then
+            echo "sha=${released}" >>"$GITHUB_OUTPUT"
+          else
+            echo "sha=${GITHUB_REF}" >>"$GITHUB_OUTPUT"
+          fi
+      - id: paths
+        name: Detect application changes
+        if: github.event_name == 'push'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          base: ${{ steps.base.outputs.sha }}
+          filters: .github/filters/images.yml
+
+  publish:
+    name: Publish ${{ matrix.application }} image
+    needs: changes
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.applications != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        application: ${{ fromJSON(needs.changes.outputs.applications) }}
+    concurrency:
+      group: images-${{ matrix.application }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    env:
+      APPLICATION: ${{ matrix.application }}
+      PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+      POSTHOG_PROJECT_KEY: ${{ vars.POSTHOG_PROJECT_KEY }}
+      POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: ./.github/actions/node-workspace
+
+      - uses: ./.github/actions/deploy-tools
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          image: docker.io/tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+          platforms: arm64
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build, scan and publish with moon
+        run: pnpm exec moon run "${APPLICATION}:publish"
+
+      - name: Read the published image
+        id: image
+        run: |
+          metadata="dist/images/${APPLICATION}.json"
+          reference="$(jq --exit-status --raw-output --arg target "$APPLICATION" '.[$target]["image.name"]' "$metadata")"
+          digest="$(jq --exit-status --raw-output --arg target "$APPLICATION" '.[$target]["containerimage.digest"]' "$metadata")"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          {
+            echo "name=${reference%:*}"
+            echo "tag=${reference##*:}"
+            echo "digest=${digest}"
+          } >>"$GITHUB_OUTPUT"
+
+      - name: Register signed GitHub artifact attestation
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+
+      - name: Summarize the published image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          {
+            echo "### ${APPLICATION} image"
+            echo "- Image: \`${IMAGE}\`"
+            echo "- Tag: \`${IMAGE_TAG}\`"
+            echo "- Digest: \`${DIGEST}\`"
+            echo "- The Deploy job pins this digest in the release it publishes for this commit."
+          } >>"$GITHUB_STEP_SUMMARY"

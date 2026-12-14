@@ -1,0 +1,113 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Snapflow is licensed under the GNU Affero General Public License v3.0.
+// You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+//
+// SPDX-License-Identifier: AGPL-3.0
+
+package pty
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"os/exec"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/gorilla/websocket"
+	"github.com/snapflowio/guest/internal/syncmap"
+)
+
+const (
+	writeWait            = 10 * time.Second
+	readLimit            = 64 << 10
+	readBufferSize       = 32 << 10
+	inputQueueCapacity   = 1024
+	clientSendCapacity   = 256
+	terminalEnvironment  = "TERM"
+	defaultTerminal      = "xterm-256color"
+	slowConsumerReason   = "slow consumer"
+	ptyUnavailableReason = "PTY session unavailable"
+	shellInteractive     = "-i"
+	shellLogin           = "-l"
+)
+
+const (
+	defaultCols uint16 = 80
+	defaultRows uint16 = 24
+)
+
+type Controller struct {
+	logger   *slog.Logger
+	sessions *Manager
+}
+
+type Manager struct {
+	sessions *syncmap.Map[string, *Session]
+}
+
+type wsClient struct {
+	id        string
+	conn      *websocket.Conn
+	logger    *slog.Logger
+	send      chan []byte
+	done      chan struct{}
+	closeOnce sync.Once
+	closing   atomic.Bool
+	writeMu   sync.Mutex
+}
+
+type Session struct {
+	logger *slog.Logger
+
+	info SessionInfo
+
+	registry *Manager
+
+	cmd     *exec.Cmd
+	ptmx    *os.File
+	stopped <-chan struct{}
+	cancel  context.CancelFunc
+
+	clients   map[string]*wsClient
+	clientsMu sync.RWMutex
+
+	inCh chan []byte
+
+	mu sync.Mutex
+}
+
+type SessionInfo struct {
+	ID        string            `json:"id" validate:"required"`
+	Cwd       string            `json:"cwd" validate:"required"`
+	Envs      map[string]string `json:"envs" validate:"required"`
+	Cols      uint16            `json:"cols" validate:"required"`
+	Rows      uint16            `json:"rows" validate:"required"`
+	CreatedAt time.Time         `json:"createdAt" validate:"required"`
+	Active    bool              `json:"active" validate:"required"`
+	LazyStart bool              `json:"lazyStart" validate:"required"`
+} //	@name	PtySessionInfo
+
+type CreateRequest struct {
+	ID        string            `json:"id"`
+	Cwd       string            `json:"cwd,omitempty"`
+	Envs      map[string]string `json:"envs,omitempty"`
+	Cols      *uint16           `json:"cols" validate:"omitempty,min=1,max=1000"`
+	Rows      *uint16           `json:"rows" validate:"omitempty,min=1,max=1000"`
+	LazyStart bool              `json:"lazyStart,omitempty"`
+} //	@name	PtyCreateRequest
+
+type CreateResponse struct {
+	SessionID string `json:"sessionId" validate:"required"`
+} //	@name	PtyCreateResponse
+
+type ListResponse struct {
+	Sessions []SessionInfo `json:"sessions" validate:"required"`
+} //	@name	PtyListResponse
+
+type ResizeRequest struct {
+	Cols uint16 `json:"cols" validate:"required,min=1,max=1000"`
+	Rows uint16 `json:"rows" validate:"required,min=1,max=1000"`
+} //	@name	PtyResizeRequest
