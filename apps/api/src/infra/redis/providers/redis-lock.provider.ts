@@ -196,7 +196,7 @@ export class RedisLockProvider {
 		owner: string,
 		expiresAt: number
 	): Promise<void> {
-		while (Date.now() < expiresAt) {
+		for (let attempt = 0; Date.now() < expiresAt; attempt += 1) {
 			try {
 				await this.redis.eval(REDIS_SCRIPT.deleteIfEquals, 1, key, owner);
 				return;
@@ -207,6 +207,9 @@ export class RedisLockProvider {
 				if (!isRedisUnavailableError(error)) return;
 			}
 			if (this.redis.status !== REDIS_READY_STATUS) await this.nextReady();
+			await sleep(
+				fullJitterBackoffMilliseconds(attempt, REDIS_LOCK.pollBackoff)
+			);
 		}
 	}
 
