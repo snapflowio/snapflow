@@ -65,7 +65,9 @@ export class ExposureReconciliationWorkerService {
 
 	private async process(claim: ExposureReconciliationClaim): Promise<void> {
 		try {
-			const retryAt = await this.materializer.reconcile(claim.exposureId);
+			const retryAt = await RequestContext.create(this.entityManager, () =>
+				this.materializer.reconcile(claim.exposureId)
+			);
 			if (retryAt) {
 				await this.queue.defer(claim, retryAt);
 			} else {
