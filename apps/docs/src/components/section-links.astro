@@ -1,0 +1,20 @@
+---
+import { DOCS_SECTIONS, sectionForPath } from '@/config/sections';
+
+const activeSection = sectionForPath(Astro.url.pathname);
+---
+
+<nav aria-label="Documentation sections" class="docs-sections">
+	<ul>
+		{DOCS_SECTIONS.map((section) => (
+			<li>
+				<a
+					href={section.href}
+					aria-current={section.id === activeSection.id ? 'true' : undefined}
+				>
+					{section.label}
+				</a>
+			</li>
+		))}
+	</ul>
+</nav>

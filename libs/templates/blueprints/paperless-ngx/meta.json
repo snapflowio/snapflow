@@ -1,0 +1,18 @@
+{
+  "id": "paperless-ngx",
+  "name": "Paperless-ngx",
+  "version": "2.20.15",
+  "description": "Paperless-ngx is a document management system that turns scanned paperwork into a searchable archive.",
+  "logo": "paperless-ngx.svg",
+  "links": {
+    "github": "https://github.com/paperless-ngx/paperless-ngx",
+    "website": "https://paperless-ngx.com/",
+    "docs": "https://docs.paperless-ngx.com/"
+  },
+  "tags": [
+    "documents",
+    "ocr",
+    "productivity",
+    "self-hosted"
+  ]
+}

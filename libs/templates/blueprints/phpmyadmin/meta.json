@@ -1,0 +1,15 @@
+{
+  "id": "phpmyadmin",
+  "name": "Phpmyadmin",
+  "version": "5.2.3",
+  "description": "phpMyAdmin is an open-source web interface for managing MySQL and MariaDB databases.",
+  "logo": "phpmyadmin.png",
+  "links": {
+    "github": "https://github.com/phpmyadmin/phpmyadmin",
+    "website": "https://www.phpmyadmin.net/",
+    "docs": "https://www.phpmyadmin.net/docs/"
+  },
+  "tags": [
+    "database"
+  ]
+}

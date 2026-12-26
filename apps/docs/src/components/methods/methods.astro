@@ -1,0 +1,31 @@
+---
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+import {
+	METHOD_SYNC_KEY,
+	MINIMUM_PAGE_METHODS,
+	PAGE_METHOD_ORDER,
+	PAGE_METHODS,
+} from '@/config/page-methods';
+
+const methods = PAGE_METHOD_ORDER.filter(({ id }) => Astro.slots.has(id));
+if (methods.length < MINIMUM_PAGE_METHODS) {
+	const ids = PAGE_METHODS.map(({ id }) => `"${id}"`).join(', ');
+	throw new Error(
+		`<Methods> needs at least ${MINIMUM_PAGE_METHODS} <Method> children with slot set to one of ${ids}`
+	);
+}
+const panels = await Promise.all(
+	methods.map(async ({ id, label }) => ({
+		label,
+		html: await Astro.slots.render(id),
+	}))
+);
+---
+
+<Tabs syncKey={METHOD_SYNC_KEY}>
+	{panels.map(({ label, html }) => (
+		<TabItem label={label}>
+			<Fragment set:html={html} />
+		</TabItem>
+	))}
+</Tabs>

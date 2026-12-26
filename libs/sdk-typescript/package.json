@@ -1,0 +1,93 @@
+{
+	"name": "@snapflow/sdk",
+	"version": "0.0.0-dev",
+	"description": "Snapflow TypeScript SDK for apps, Compose, databases, sandboxes, the compute marketplace and USDC billing",
+	"type": "module",
+	"publishConfig": {
+		"directory": "../../dist/libs/sdk-typescript",
+		"linkDirectory": false,
+		"exports": {
+			".": {
+				"types": "./index.d.ts",
+				"default": "./index.js"
+			},
+			"./retrying-fetch": {
+				"types": "./core/retrying-fetch.d.ts",
+				"default": "./core/retrying-fetch.js"
+			},
+			"./package.json": "./package.json"
+		}
+	},
+	"exports": {
+		".": "./src/index.ts",
+		"./retrying-fetch": "./src/core/retrying-fetch.ts",
+		"./package.json": "./package.json"
+	},
+	"browser": {
+		"node:crypto": false,
+		"node:fs": false,
+		"node:os": false,
+		"tar": false,
+		"fast-glob": false,
+		"@fastify/busboy": false,
+		"@aws-sdk/client-s3": false,
+		"@aws-sdk/lib-storage": false
+	},
+	"files": [
+		"**/*.js",
+		"**/*.js.map",
+		"**/*.d.ts"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/snapflowio/snapflow.git"
+	},
+	"author": "Snapflow Platforms Inc.",
+	"license": "Apache-2.0",
+	"bugs": {
+		"url": "https://github.com/snapflowio/snapflow/issues"
+	},
+	"homepage": "https://www.snapflow.io/docs",
+	"keywords": [
+		"snapflow",
+		"paas",
+		"sandbox",
+		"typescript",
+		"sdk"
+	],
+	"engines": {
+		"node": ">=22"
+	},
+	"dependencies": {
+		"@aws-sdk/client-s3": "catalog:",
+		"@aws-sdk/lib-storage": "catalog:",
+		"@fastify/busboy": "catalog:",
+		"@noble/curves": "catalog:",
+		"@scure/bip39": "catalog:",
+		"abitype": "catalog:",
+		"fast-glob": "catalog:",
+		"isomorphic-ws": "catalog:",
+		"pathe": "catalog:",
+		"picomatch": "catalog:",
+		"shell-quote": "catalog:",
+		"smol-toml": "catalog:",
+		"tar": "catalog:",
+		"ws": "catalog:"
+	},
+	"peerDependencies": {
+		"viem": "catalog:"
+	},
+	"devDependencies": {
+		"@arethetypeswrong/cli": "catalog:",
+		"@snapflow/api-client": "workspace:*",
+		"@snapflow/contracts": "workspace:*",
+		"@snapflow/schemas": "workspace:*",
+		"@snapflow/toolbox-api-client": "workspace:*",
+		"@types/node": "catalog:",
+		"@types/picomatch": "catalog:",
+		"@types/ws": "catalog:",
+		"tsdown": "catalog:",
+		"typescript": "catalog:",
+		"viem": "catalog:"
+	}
+}

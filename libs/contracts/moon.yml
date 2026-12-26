@@ -1,0 +1,28 @@
+layer: "library"
+stack: "backend"
+tags: ["contracts", "payments"]
+
+tasks:
+  generate:
+    description: "Generates the TypeScript contract bindings and runtime code fingerprints from the compiled ABIs"
+    command: "wagmi"
+    args: ["generate"]
+    deps: ["contracts:build"]
+    inputs:
+      - "wagmi.config.ts"
+      - "/dist/apps/contracts/out/SnapflowEscrow.sol/SnapflowEscrow.json"
+      - "/dist/apps/contracts/out/SnapflowDepositRouter.sol/SnapflowDepositRouter.json"
+      - "/dist/apps/contracts/out/SnapflowSupplierPayouts.sol/SnapflowSupplierPayouts.json"
+    outputs: ["src/generated"]
+
+  build:
+    description: "Bundles the package into dist/libs/contracts"
+    script: "tsdown && cp package.json ../../dist/libs/contracts/"
+    inputs: ["@group(sources)", "tsdown.config.ts"]
+    outputs: ["/dist/libs/contracts"]
+
+  test:
+    description: "Checks the TypeScript escrow and supplier payouts hashing against the contract vectors"
+    command: "vitest"
+    args: ["run"]
+    inputs: ["@group(sources)", "/apps/contracts/test/vectors/vouchers.json"]

@@ -1,0 +1,254 @@
+---
+title: Resources and placement
+description: Set CPU, memory, disk, replicas and process limits for a service, choose its machine, or move an environment.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/services/service-resources.ts
+  - libs/sdk-typescript/src/paas/services/applications.ts
+  - libs/sdk-typescript/src/paas/environments.ts
+  - libs/schemas/src/workload/constants/workload.constants.ts
+  - libs/schemas/src/sandbox/constants/sandbox.constants.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/service/entities/service.entity.ts
+  - apps/api/src/service/dto/service.dto.ts
+  - apps/api/src/service/dto/service-settings.dto.ts
+  - apps/api/src/application/dto/application.dto.ts
+  - apps/api/src/environment/controllers/environment-relocation.controller.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/projects/*/environments/*/applications/*/resources
+  - apps/dashboard/src/routes/(app)/(dashboard)/projects/*/environments/*/applications/*/placement
+  - apps/dashboard/src/lib/features/applications/components/application-resources-view.svelte
+  - apps/dashboard/src/lib/features/databases/components/resources/database-resources-view.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-resources-section.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-scaling-section.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-ulimits-section.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/stop-grace-period-field.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-placement-view.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-placement-section.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-deploy-target-section.svelte
+  - apps/dashboard/src/lib/features/services/lib/forms/deploy-target-form.ts
+  - apps/dashboard/src/lib/features/services/lib/forms/ulimits-form.ts
+  - apps/dashboard/src/lib/features/services/lib/service-settings.ts
+  - apps/dashboard/src/lib/features/workloads/components/resource-size-fields.svelte
+  - apps/dashboard/src/lib/features/workloads/components/cpu-class-field.svelte
+  - apps/dashboard/src/lib/features/workloads/lib/cpu-class.ts
+  - apps/dashboard/src/lib/features/workloads/components/placement/placement-preference-fields.svelte
+  - apps/dashboard/src/lib/features/workloads/components/placement/max-price-field.svelte
+  - apps/dashboard/src/lib/features/environments/components/relocate-environment-modal.svelte
+  - apps/dashboard/src/lib/features/environments/state/project-environments.svelte.ts
+status: written
+---
+
+import {
+	CodeSample,
+	GpuCards,
+	Method,
+	Methods,
+	Partial,
+	Steps,
+} from '@/components/mdx';
+
+Each [service](/docs/get-started/glossary/#service) has a size: vCPUs, memory and disk for each replica. It also has a [placement](/docs/get-started/glossary/#placement), the rule that picks the [machine](/docs/get-started/glossary/#machine) it runs on.
+
+## Set the size of a service
+
+A new service starts with 2 shared vCPUs, 4 GiB of memory, 10 GiB of disk and one replica.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select the service.
+2. Select **Resources** in the service's side menu.
+3. In **Limits**, set **CPU type**, **CPU**, **Memory** and **Disk**. Select **Save**.
+4. Optional: in **Replicas and updates**, set **Replicas** and **Stop grace period**, then select **Save** in that card.
+5. Reload or deploy the service. For a Compose service, deploy it.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `application.update()` with the new size, then reload. For a Compose service or a database, pass the size to `service.compose.update()` or `service.database.update()` instead.
+
+<CodeSample id="deploy/resources-size" />
+
+</Method>
+</Methods>
+
+| Field | SDK field | Description |
+|---|---|---|
+| **CPU type** | `cpuClass` | **Shared** always gets a quarter of each vCPU and uses more when the machine has room. It costs a quarter of the CPU price. **Dedicated** runs on cores nothing else uses, at the full CPU price. |
+| **CPU** | `cpu` | vCPUs of each replica. |
+| **Memory** | `memoryGiB` | Memory of each replica in GiB. |
+| **Disk** | `diskGiB` | Disk of each replica in GiB. |
+| **Shared memory** | `shmSizeBytes` | Size of `/dev/shm`. Databases and browsers often need more. Not for Compose services. |
+| **Replicas** | `replicas` | How many copies run. All replicas run on the same machine. A service with volumes runs one. Applications only. |
+| **Stop grace period** | `stopGracePeriodSeconds` | Seconds an old container has to finish during an update or stop, 300 at most. After that it is killed. Empty uses the default. |
+
+For a Compose service, the limits are shared by all containers of the project. For other services, they are the most each replica can use. [Shared and dedicated CPU](/docs/concepts/shared-and-dedicated-cpu/) explains the CPU types.
+
+A database has a **Shutdown** card on the same page instead of **Replicas and updates**. Its time limit gives the database time to write its data to disk when it stops.
+
+## Raise process limits
+
+Ulimits are Linux limits for the processes in each container, such as the number of open files. Databases often need more. Applications and databases have them.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **Resources**.
+2. In the **Ulimits** card, add a limit and choose it in **Limit**, such as **Open files**.
+3. Enter the **Soft** and **Hard** values. Use `-1` for no limit. The soft value cannot be higher than the hard value.
+4. Select **Save**, then reload or deploy the service.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Set `ulimits` with `application.update()`. Each entry has a Linux name such as `nofile`, a `soft` and a `hard` value. This sample also sets the stop grace period:
+
+<CodeSample id="deploy/resources-ulimits" />
+
+</Method>
+</Methods>
+
+Without ulimits, the container uses the defaults.
+
+## Add a GPU
+
+GPUs are coming soon. No machine offers one yet.
+
+An application or a Compose service can use one GPU for each replica. It then needs a machine with a free GPU of the model you choose. Snapflow adds the NVIDIA driver files, so ordinary CUDA images such as PyTorch or Ollama run without changes. The image must be based on glibc, as Debian, Ubuntu and Red Hat images are. NVIDIA's libraries do not load on Alpine.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Resources**.
+2. Under **GPU**, turn on **Use a GPU**.
+3. Pick a **GPU model**, or leave **Any model**.
+4. Pick the **Rental type**, explained below.
+5. Save, then deploy the service.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Set `gpu` to `1` with `application.update()`, then deploy. `gpuType` is a model from the table below, or `null` for any model. `interruptible` picks the rental type. Set `gpu` to `0` to remove the GPU.
+
+<CodeSample id="deploy/resources-gpu" />
+
+</Method>
+</Methods>
+
+| Rental type | What it means |
+|---|---|
+| **On-demand** | Runs until you stop it. This is the default for services. |
+| **Interruptible** | Costs less. The host can stop it at any time, and so can on-demand work that needs the capacity. Good for jobs that can start again. |
+
+A service with a GPU always runs on [dedicated CPU](/docs/concepts/shared-and-dedicated-cpu/). For security, a service with a GPU cannot run in privileged mode or with the `SYS_ADMIN` capability.
+
+### GPUs in a Compose file
+
+Give the service a GPU as above, and ask for it in the Compose file, the way Docker does. Only the containers that ask for it get the GPU, and they share one GPU:
+
+<CodeSample id="deploy/compose-gpu" />
+
+### Shared and dedicated cards
+
+The listing of a machine shows how its GPU is connected:
+
+| Connection | What it means |
+|---|---|
+| **Shared card** | The GPU calls go through the host's own NVIDIA driver, on a Windows PC. Its speed can change when the host uses the card. Unified memory is limited and `nvidia-smi` does not show GPU use. |
+| **Dedicated card** | Your microVM drives the card alone, on a Linux machine. |
+
+### GPU models
+
+<GpuCards />
+
+## Choose where a service runs
+
+By default, a service runs where its [environment](/docs/get-started/glossary/#environment) runs, next to the other services of the environment. The **Placement** page shows the current machine and lets one service choose differently.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **Placement**.
+2. In **Deploy target**, choose **Environment default**, **Automatic** or **Specific machine**.
+3. For **Automatic**, set the preferences below. For **Specific machine**, pick the machine.
+4. Select **Save**, then deploy the service. The deployment moves it.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Set `deployTargetOverride` and `placementOverride` with `application.update()`, then deploy:
+
+<CodeSample id="deploy/resources-placement" />
+
+</Method>
+</Methods>
+
+| Deploy target | SDK value | What it does |
+|---|---|---|
+| **Environment default** | `deployTargetOverride: null` | Runs next to the other services of the environment. |
+| **Automatic** | `DeployTarget.Auto` | Picks the nearest machine that fits, with your preferences. |
+| **Specific machine** | `DeployTarget.Machine` with `machineId` | Always runs on the machine you choose. |
+
+The preferences for **Automatic** go into `placementOverride`:
+
+| Preference | SDK field | What it does |
+|---|---|---|
+| **Location** | `locations` | Continents such as `europe` or two-letter country codes such as `DE`, most preferred first. Empty picks the machine nearest to you. |
+| **Minimum tier** | `minimumTier` | The lowest [tier](/docs/get-started/glossary/#tier) a machine may have. |
+| **Max $/h** | `maxHourlyPriceMicroUsd` | The highest hourly price you accept. |
+| **Interruptible** | `interruptible` | Runs on a host's idle capacity at a lower price. Snapflow stops it when on-demand work needs the capacity. See [interruptible](/docs/get-started/glossary/#interruptible). |
+
+<Partial id="micro-usd" />
+
+When the target changes, the next deployment moves the service to the new machine with its data. A service with data is offline while the data is copied.
+
+The **Environment network** card on the **Placement** page decides whether other services reach this one. [Ports and networking](/docs/deploy/networking/) explains it.
+
+## Move an environment
+
+Moving an environment redeploys every service that follows the environment's deploy target, on a new machine. Services with their own deploy target stay where they are.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects** and select the project to see its environments.
+2. Open the actions menu of the environment and select **Move to another machine**.
+3. Choose **Automatic** to let Snapflow pick the nearest machine that fits, or **Specific machine**.
+4. Select **Move environment**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `relocate()` on the environment. Pass a `machineId`, or `null` to let placement pick:
+
+<CodeSample id="deploy/resources-relocate" />
+
+</Method>
+</Methods>
+
+## Next steps
+
+- [Machines and placement](/docs/concepts/machines-and-placement/) explains tiers and how Snapflow picks machines
+- [Pricing](/docs/billing/pricing/) lists what machine time costs
+- [Storage and mounts](/docs/deploy/storage/) for the data that moves with a service

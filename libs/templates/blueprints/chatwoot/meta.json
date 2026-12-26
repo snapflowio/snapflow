@@ -1,0 +1,17 @@
+{
+  "id": "chatwoot",
+  "name": "Chatwoot",
+  "version": "v4.12.1",
+  "description": "Chatwoot is an open-source customer support and engagement platform with a shared inbox and live chat.",
+  "logo": "chatwoot.svg",
+  "links": {
+    "github": "https://github.com/chatwoot/chatwoot",
+    "website": "https://www.chatwoot.com",
+    "docs": "https://www.chatwoot.com/docs"
+  },
+  "tags": [
+    "support",
+    "chat",
+    "customer-service"
+  ]
+}

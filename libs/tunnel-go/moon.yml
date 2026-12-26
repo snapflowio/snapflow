@@ -1,0 +1,10 @@
+layer: "library"
+stack: "systems"
+tags: ["scope-data-plane"]
+
+tasks:
+  test:
+    description: "Checks the control document clock tolerance against the machine clock constant shared with the API"
+    command: "go"
+    args: ["test", "./protocol/"]
+    inputs: ["protocol/*.go", "/libs/schemas/src/machine/constants/machine-clock.json"]

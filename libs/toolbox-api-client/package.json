@@ -1,0 +1,18 @@
+{
+  "name": "@snapflow/toolbox-api-client",
+  "version": "0.0.0-dev",
+  "description": "Snapflow sandbox toolbox API client",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/snapflowio/snapflow.git"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client/index.ts"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

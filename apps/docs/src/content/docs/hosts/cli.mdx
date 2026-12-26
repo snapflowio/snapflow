@@ -1,0 +1,252 @@
+---
+title: CLI reference
+description: Every command and flag of snapflow, the tool that installs, checks and updates Snapflow on a machine.
+type: reference
+audience: host
+sources:
+  - apps/snapflow/cmd/snapflow/daemon.go
+  - apps/snapflow/packaging/install.sh
+  - apps/snapflow/internal/ui/console/*.go
+  - apps/snapflow/internal/ui/cli/text/*.go
+  - apps/snapflow/internal/ui/cli/exit.go
+  - apps/snapflow/internal/ui/cli/root.go
+  - apps/snapflow/internal/ui/cli/environment.go
+  - apps/snapflow/internal/ui/cli/profile_flags.go
+  - apps/snapflow/internal/foundation/hostservice/files/snapflow.service
+  - apps/snapflow/internal/foundation/hostservice/files/snapflow-update.service
+status: written
+---
+
+import { CodeSample } from '@/components/mdx';
+
+`snapflow` is the command-line tool of [snapflowd](/docs/get-started/glossary/#snapflowd). Each command below has its flags and an example.
+
+## How commands run
+
+| Topic | Behavior |
+|---|---|
+| Root | Every command except `--help` and `--version` needs root, because it manages the Snapflow service and its protected files. Run it with `sudo`. In a terminal, a command started without `sudo` asks `sudo` to run it for you. |
+| Help | `snapflow --help` lists the commands. `snapflow <command> --help` shows a command's flags and examples. |
+| Version | `snapflow --version` (or `-v`) prints the installed version. |
+| Environment variables | Every flag can also be set with an environment variable: `SNAPFLOW_` plus the flag name in capitals, with `_` for `-`. For example, `--token-file` is `SNAPFLOW_TOKEN_FILE`. |
+| Confirmation | Commands that change or erase things ask `Continue? [y/N]`. Type `y` or `yes`. Use `--yes` when no terminal is attached. |
+| JSON | Commands with `--json` print stable JSON instead of plain text, for scripts. |
+| Banner | In a color terminal, commands start with a small Snapflow logo. Set `NO_COLOR=1` to hide it, for example when you use a screen reader. It never appears with `--json` or when the output goes to a file or another program. |
+
+<CodeSample id="hosts/cli-help" />
+
+<CodeSample id="hosts/cli-version" />
+
+### Exit status
+
+| Code | Meaning |
+|---|---|
+| `0` | Success, or the machine is ready |
+| `1` | The command failed, or the machine is not ready |
+| `2` | Usage or configuration error, such as an unknown flag or a bad enrollment key file |
+| `77` | The command needs root |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `snapflow enroll` | Checks the machine, installs the verified release, links the machine to your organization and starts the service |
+| `snapflow status` | Shows the machine's health and what still keeps it from earning |
+| `snapflow doctor` | Runs every readiness check and prints a fix for each failure |
+| `snapflow uninstall` | Stops the service and removes Snapflow, optionally with all its data |
+| `snapflow payout accept` | Approves a new payout wallet on this machine |
+| `snapflow payout export` | Writes the call that pays out this machine's withdrawable earnings from any wallet |
+| `snapflow payout contract` | Approves a new payouts contract on this machine |
+| `snapflow gpu` | Shows this machine's GPUs, and starts or stops renting them |
+| `snapflow update` | Installs the newest verified release now |
+| `snapflow release` | Checks or installs the Snapflow release on this machine |
+| `snapflow edge` | Runs a Snapflow edge server; hosts do not need it |
+| `snapflow daemon` | The service itself, started by systemd; you do not run it by hand |
+
+`snapflow --help` does not list `update`, `release` and `daemon`, but they work the same way.
+
+## Install script options
+
+The install command from the dashboard downloads `install.sh` and runs it with `sh`. To pass options to the script, add `-s --` and the options after `sh`. The enrollment key always comes from the `SNAPFLOW_ENROLLMENT_TOKEN` environment variable, so it never shows in the process list. Without a key, the script installs the `snapflow` command only and prints the `snapflow enroll` command to run next.
+
+| Option | Description |
+|---|---|
+| `--version X.Y.Z` | Install this release instead of the newest one. Also `SNAPFLOW_VERSION`. |
+| `--channel NAME` | `stable` (the default) or `beta`. Also `SNAPFLOW_CHANNEL`. |
+| `--dry-run` | Download and check the release, then print every change instead of making it |
+| `--cli-only` | Install only the `snapflow` command and skip the machine checks, for example on an edge server |
+| `--help` | Show the options |
+
+This command shows what the installer would do, without a key and without changing the machine:
+
+<CodeSample id="hosts/install-dry-run" />
+
+This command installs from the beta channel:
+
+<CodeSample id="hosts/install-beta" />
+
+In a color terminal at least 78 columns wide, the script starts with a picture of a river. Narrower terminals show a small logo instead. To get one line of plain text, set `NO_COLOR=1` for `sh`, the same way as the enrollment key.
+
+The script checks the release's checksums, and its signature when `cosign` is installed. `snapflow enroll` then checks the signature of the release it installs. See [Updates](/docs/hosts/updates/#how-releases-are-verified).
+
+## snapflow enroll
+
+Checks the machine's requirements, installs the verified Snapflow release, links the machine to your [organization](/docs/get-started/glossary/#organization) with an enrollment key and starts the service. The key comes from the dashboard's **Add machine** page. The machine creates its identity key and its host key, and the host key never leaves the machine.
+
+Enroll never asks questions and is safe to run again: an enrolled machine keeps its identity and needs no key. It reads the key from `--token-file` or from the `SNAPFLOW_ENROLLMENT_TOKEN` environment variable. It never takes the key on the command line, so the key stays out of your shell history.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--token-file` | path | none | File that holds the enrollment key. Only its owner may read it. `-` reads the key from standard input. |
+| `--name` | text | the hostname | Machine name shown in the dashboard |
+| `--channel` | `stable` or `beta` | `stable` | Release channel to install |
+| `--api-url` | URL | Snapflow's API | Snapflow API the machine talks to |
+| `--json` | flag | off | Print JSON |
+
+<CodeSample id="hosts/cli-enroll" />
+
+## snapflow status
+
+Reads the machine's enrollment, service, release, updates, payment holds and recent service errors, then adds Snapflow's view when it can reach it. It ends with a checklist of what still blocks the machine, with the fix for each item. It exits with `1` when the machine itself is not ready. See [Status and doctor](/docs/hosts/status-and-doctor/).
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--json` | flag | off | Print JSON |
+
+<CodeSample id="hosts/cli-status-json" />
+
+## snapflow doctor
+
+Runs every readiness check without changing the machine and prints a fix under each line marked `FAIL`. It exits with `1` when a required check fails.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--benchmark` | flag | off | Also measure release verification, storage speed and API latency, and keep the report for the benchmark check |
+| `--samples` | number | `20` | Benchmark samples, from 5 to 100 |
+| `--isolation` | flag | off | Also build two throwaway workload networks and prove that every network boundary holds. Snapflow must be stopped. |
+| `--json` | flag | off | Print JSON |
+
+<CodeSample id="hosts/cli-doctor-benchmark" />
+
+The isolation probe refuses to run while workloads exist, so stop Snapflow first and start it again after. Stopping Snapflow ends running sandboxes.
+
+<CodeSample id="hosts/troubleshooting-doctor-isolation" />
+
+## snapflow uninstall
+
+Stops and turns off the Snapflow service and update timer, ends running sandboxes and deletes the installed releases and the `snapflow` command. The machine keeps its identity. See [Uninstall](/docs/hosts/uninstall/).
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--purge` | flag | off | Also erase the machine's identity, keys and workloads |
+| `-y`, `--yes` | flag | off | Confirm without a question |
+| `--json` | flag | off | Print JSON |
+
+<CodeSample id="hosts/uninstall-stop" />
+
+## snapflow payout accept
+
+`snapflow payout accept <address>` pins a new payout wallet on this machine after you change it in the dashboard. Once the dashboard's payout wallet matches, the machine schedules the change in the payouts contract, and it takes effect after the contract's payout change delay. See [Earnings and payouts](/docs/hosts/earnings/#change-your-payout-wallet).
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `-y`, `--yes` | flag | off | Confirm without a question |
+| `--json` | flag | off | Print JSON |
+
+<CodeSample id="hosts/cli-payout-accept" />
+
+## snapflow payout export
+
+Writes, as JSON, the payouts contract call that pays the host key's withdrawable earnings to its registered payout wallet. It names the chain ID and the contract. Anyone with a wallet that holds gas can send the call, and the contract pays only the registered payout wallet. This command has no flags.
+
+<CodeSample id="hosts/earnings-payout-export" />
+
+## snapflow payout contract
+
+`snapflow payout contract <chain-id> <contract>` pins a new payouts contract after Snapflow announces it. The machine accepts earnings updates for it from the next one. Check both values against Snapflow's announcement. See [Earnings and payouts](/docs/hosts/earnings/#payout-contract-changes).
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `-y`, `--yes` | flag | off | Confirm without a question |
+| `--json` | flag | off | Print JSON |
+
+<CodeSample id="hosts/payouts-contract-accept" />
+
+## snapflow gpu
+
+Lists this machine's NVIDIA GPUs with their state. Its commands do the same as the controls on the machine's page. See [Control your card](/docs/hosts/gpu/#control-your-card).
+
+| Command | What it does |
+|---|---|
+| `snapflow gpu on` | Turns on renting of the machine's GPUs |
+| `snapflow gpu off` | Turns it off. Running work may finish. |
+| `snapflow gpu idle` | Rents the card that draws your screen only while nobody uses the machine |
+| `snapflow gpu always` | Rents that card also while you use the machine |
+| `snapflow gpu finish [number]` | Takes no new work on one GPU and lets running work end |
+| `snapflow gpu stop [number]` | Also stops interruptible work on that GPU now |
+| `snapflow gpu rent [number]` | Offers that GPU again |
+
+With several GPUs, add the number the list shows.
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `-y`, `--yes` | flag | off | Confirm `stop` without a question |
+| `--json` | flag | off | Print JSON |
+
+<CodeSample id="hosts/gpu-console" />
+
+## snapflow update
+
+Installs the newest verified release now, outside the maintenance window, and retries a release that failed on this machine before. The update timer runs it every 15 minutes with `--scheduled`. See [Updates](/docs/hosts/updates/).
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--channel` | `stable` or `beta` | the installed release's channel | Release channel to follow |
+| `--scheduled` | flag | off | Update only when Snapflow allows it, as the update timer does |
+| `--json` | flag | off | Print JSON |
+
+<CodeSample id="hosts/updates-update-now" />
+
+## snapflow release
+
+`snapflow release` has four subcommands. Hosts use only `verify`.
+
+| Subcommand | Flags | What it does |
+|---|---|---|
+| `verify` | `--json` | Checks that every installed file matches the active release |
+| `install` | `--json`, `--bundle` | Installs the newest signed release, checks it and switches to it in one step. `--bundle` is for development only. |
+| `system-files` | none | Installs the active release's systemd units and system settings |
+| `reset` | `--json`, `-y`, `--yes` | Removes local development release state; refuses on a production machine |
+
+<CodeSample id="hosts/updates-release-verify" />
+
+## snapflow edge
+
+`snapflow edge install`, `snapflow edge status` and `snapflow edge update` install, inspect and update a Snapflow [edge](/docs/get-started/glossary/#edge) server. Snapflow runs its own edges, so hosts do not use these commands.
+
+## snapflow daemon
+
+This is the Snapflow service itself. systemd starts it as `snapflow daemon --profile production`. You do not run it yourself.
+
+The three offer flags and `--max-unposted-float` apply only until you set the same values on the machine's **Settings** page in the dashboard or with the SDK. See [Manage your machines](/docs/hosts/manage-machines/#limit-what-the-machine-offers).
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--offered-vcpus` | number | `0` | Most vCPUs the machine offers; `0` offers all it can |
+| `--offered-memory-gib` | number | `0` | Most memory in GiB the machine offers; `0` offers all it can |
+| `--offered-disk-gib` | number | `0` | Most disk in GiB the machine offers; `0` offers all it can |
+| `--max-unposted-float` | number | `25000000` | Most earned but not yet posted value Snapflow may owe this machine before it pauses work, in USDC base units (1 USDC is 1000000) |
+| `--builder-workspace-gib` | number | `20` | Disk size in GiB of each image build's workspace, which also holds the build cache |
+| `--network-pool-size` | number | `2` | Sandbox networks Snapflow keeps ready so sandboxes start faster |
+| `--disk-high-usage-percent` | number | `85` | Disk use at which Snapflow starts deleting cached images, build caches and templates; it never touches workload disks or volumes |
+| `--disk-low-usage-percent` | number | `80` | Disk use Snapflow deletes cached data down to |
+| `--template-max-unused-age` | duration | `24h0m0s` | Longest a runtime template may stay unused before Snapflow deletes it |
+
+Every command also has a hidden `--profile` flag, `production` by default, used only to develop Snapflow itself.
+
+## Related
+
+- [Status and doctor](/docs/hosts/status-and-doctor/)
+- [Host troubleshooting](/docs/hosts/troubleshooting/)
+- [Updates](/docs/hosts/updates/)
+- [Uninstall](/docs/hosts/uninstall/)

@@ -1,0 +1,275 @@
+---
+title: Manage a service
+description: Read a service's overview, start and stop it, apply saved changes, rename, move, copy and delete services.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/services/service.ts
+  - libs/sdk-typescript/src/paas/services/services.ts
+  - libs/sdk-typescript/src/paas/environment-services.ts
+  - libs/sdk-typescript/src/paas/projects.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/service/controllers/service.controller.ts
+  - apps/api/src/service/controllers/service-action.controller.ts
+  - apps/api/src/service/controllers/environment-service.controller.ts
+  - apps/api/src/service/dto/service.dto.ts
+  - apps/api/src/service/utils/service-runtime-state.util.ts
+  - apps/api/src/project/services/project-duplication.service.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/overview/components/services-overview.svelte
+  - apps/dashboard/src/lib/features/environments/components/environment-view.svelte
+  - apps/dashboard/src/lib/features/environments/state/environment-page.svelte.ts
+  - apps/dashboard/src/lib/features/environments/state/service-filters.svelte.ts
+  - apps/dashboard/src/lib/features/services/state/service-detail.svelte.ts
+  - apps/dashboard/src/lib/features/services/lib/service-lifecycle.ts
+  - apps/dashboard/src/lib/features/services/lib/service-details.ts
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/features/services/components/service-detail-view.svelte
+  - apps/dashboard/src/lib/features/services/components/service-changes-banner.svelte
+  - apps/dashboard/src/lib/features/services/components/service-links-menu.svelte
+  - apps/dashboard/src/lib/features/services/components/overview/service-overview-view.svelte
+  - apps/dashboard/src/lib/features/services/components/overview/service-stat-tiles.svelte
+  - apps/dashboard/src/lib/features/services/components/overview/service-access-card.svelte
+  - apps/dashboard/src/lib/features/services/components/overview/service-identity.svelte
+  - apps/dashboard/src/lib/features/services/components/general/service-details-card.svelte
+  - apps/dashboard/src/lib/features/services/components/general/service-delete-section.svelte
+  - apps/dashboard/src/lib/features/services/components/modals/change-services-modal.svelte
+  - apps/dashboard/src/lib/features/services/components/modals/move-services-modal.svelte
+  - apps/dashboard/src/lib/features/services/components/modals/delete-services-modal.svelte
+  - apps/dashboard/src/lib/features/projects/components/duplicate-project-modal.svelte
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A [service](/docs/get-started/glossary/#service) is an application, a Compose stack or a database inside an [environment](/docs/get-started/glossary/#environment). This page covers what you do with a service after you create it, apart from deploying it. [Deployments](/docs/deploy/deployments/) covers deploys, logs and rollbacks.
+
+## Find a service
+
+In the dashboard, open **Projects**, select the project, then the environment. The environment page lists its services. You can search them and filter them by **Type**, **Status**, **Last deployment**, **Machine** and **Tags**.
+
+**Services** in the dashboard sidebar lists the services of every project in one table, with a **Project** filter as well.
+
+With the SDK, `environment.services.list()` lists one environment and `snapflow.services.list()` lists every service of the organization:
+
+<CodeSample id="deploy/services-list" />
+
+## Read the overview
+
+Select a service to open its **Overview** page. The top of every service page shows two badges: the state of its containers and, during or after a failed deployment, **Deploying** or **Deploy failed**.
+
+| Part of the page | What it shows |
+|---|---|
+| **Last deployment** | When the newest deployment started, its status and its title. Select it to open the deployment. |
+| **Machine** | The [machine](/docs/get-started/glossary/#machine) the service runs on and its location |
+| **Resources** | vCPUs, memory, disk and the number of replicas |
+| **Access** | The service's public domains, its **App name**, its **Service ID** and when it was **Created** |
+| **Recent deployments** | The newest deployments. **View all** opens the **Deployments** page. |
+
+The app name is the service's name with a random suffix, such as `api-x8k2pq`. Other services in the environment reach the service at that name. See [Ports and networking](/docs/deploy/networking/).
+
+The **Links** menu at the top opens each enabled domain in a new tab. A database shows a **Connection** card in place of **Access**. See [Databases](/docs/deploy/databases/).
+
+## Service states
+
+| State | Meaning |
+|---|---|
+| **Running** | Every replica runs and the service is reachable |
+| **Starting** | The containers are starting |
+| **Unreachable** | The containers run, but the edge cannot reach the service |
+| **Degraded** | Some replicas run, others fail or are unhealthy |
+| **Unhealthy** | The [health check](/docs/deploy/health-checks/) fails |
+| **Failed** | The containers stopped with an error. A notice under the title gives the reason. |
+| **Machine unavailable** | The machine is offline or takes no new work |
+| **Stopped for funds** | Snapflow stopped the service because the balance ran out. See [Running out of funds](/docs/billing/running-out-of-funds/). |
+| **Stopped** | The service is stopped |
+
+The SDK returns the same states in `runtimeState` from `service.get()`, such as `running` or `stopped_for_funds`.
+
+## Apply saved changes
+
+Many settings you save, such as variables, mounts or resources, reach the running service only after a reload or a deployment. Until then, a notice at the top of the service page says how many changes are not applied yet.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service. The notice reads, for example, **2 changes not applied yet**.
+2. Optional: select **Details** to see what changed.
+3. Select **Reload** to restart the service with the new settings. When the notice shows **Deploy** instead, one of the changes needs a new deployment.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`service.changes()` lists the saved changes that the running version does not have yet. Each one says whether it needs a deployment:
+
+<CodeSample id="deploy/services-changes" />
+
+</Method>
+</Methods>
+
+A Compose service always needs a deployment to apply changes, and so does a stopped service.
+
+## Stop and start a service
+
+Stopping a service stops its containers. It stops answering requests until you start it again, and its data volume is kept. Starting it again runs the last successful deployment, so a service that never deployed cannot start.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service.
+2. Select **Stop** at the top of the page, then **Stop** to confirm.
+3. To start it again, select **Start**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `stop()` and `start()` on the service. The `runtimeState` of the service follows a few seconds later:
+
+<CodeSample id="deploy/services-start-stop" />
+
+</Method>
+</Methods>
+
+## Act on several services at once
+
+You can deploy, start, stop, move, copy or delete several services of one environment in one step.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the environment page.
+2. Select the check box of each service.
+3. In the bar at the bottom, select **Deploy**, **Start**, **Stop**, **Move**, **Duplicate** or **Delete**.
+4. Confirm in the window that opens. Services that fail stay selected, with the reason next to each one.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`deploy()`, `start()` and `stop()` on `environment.services` take a list of service IDs and return a result for each:
+
+<CodeSample id="deploy/services-bulk" />
+
+</Method>
+</Methods>
+
+## Rename a service
+
+The name is how people in your organization find the service. Renaming it does not change its app name, so other services keep reaching it.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **General** in its side menu.
+2. In **Service details**, change the **Name**, the **Description**, the **Icon** or the **Tags**.
+3. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `update()` on the settings of the service kind: `application`, `compose` or `database`:
+
+<CodeSample id="deploy/services-details" />
+
+</Method>
+</Methods>
+
+## Move a service to another environment
+
+A service can move to any environment of any project in the organization. A running service whose new environment uses another machine is deployed again there.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service. Open **More actions** at the top of the page and select **Move**.
+2. Choose the **Target project** and the **Target environment**.
+3. Select **Move services**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `move()` with the ID of the target environment:
+
+<CodeSample id="deploy/services-move" />
+
+</Method>
+</Methods>
+
+## Copy a service
+
+A copy keeps the service's settings and variables, but not its domains, deployments or data. You can copy into the same environment, another environment or a new project.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the environment page and select the check box of each service to copy.
+2. Select **Duplicate** in the bar at the bottom.
+3. Choose **New project** or **Existing environment**, fill in the fields and select **Duplicate**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `duplicate()` on the project with `targetEnvironmentId` and the services. `name` is required but only used for a new project:
+
+<CodeSample id="deploy/services-duplicate" />
+
+</Method>
+</Methods>
+
+[Copy a project or its services](/docs/deploy/projects/#copy-a-project-or-its-services) lists everything a copy keeps.
+
+## Delete a service
+
+Deleting a service removes it, its domains and its deployments. A database also loses its public port. By default, its volumes and its backup files stay.
+
+<Aside type="caution">A kept volume is still billed as host disk. Delete it on the **Volumes** page when you no longer need it.</Aside>
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service. Open **More actions** at the top of the page and select **Delete**. The **General** page has the same **Delete service** button at the bottom.
+2. Optional: select **Delete their volumes** and **Delete their backup files**.
+3. Select **Delete service**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `delete()` on the service. Pass `deleteVolumes` and `deleteBackupFiles` as `'true'` to delete those too:
+
+<CodeSample id="deploy/services-delete" />
+
+</Method>
+</Methods>
+
+## Next steps
+
+- [Deployments](/docs/deploy/deployments/) to deploy, follow and roll back a service
+- [Metrics, terminal and files](/docs/deploy/metrics-and-terminal/) to look inside a running service
+- [Manage projects and environments](/docs/deploy/projects/) to organize services

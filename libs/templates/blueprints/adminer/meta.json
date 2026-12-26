@@ -1,0 +1,18 @@
+{
+  "id": "adminer",
+  "name": "Adminer",
+  "version": "4.8.1",
+  "description": "Adminer is a lightweight, web-based database management tool.",
+  "logo": "logo.svg",
+  "links": {
+    "github": "https://github.com/vrana/adminer",
+    "website": "https://www.adminer.org/",
+    "docs": "https://www.adminer.org/en/plugins/"
+  },
+  "tags": [
+    "databases",
+    "developer-tools",
+    "mysql",
+    "postgresql"
+  ]
+}

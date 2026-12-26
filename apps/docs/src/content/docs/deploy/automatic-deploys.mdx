@@ -1,0 +1,192 @@
+---
+title: Automatic deploys
+description: Deploy on every push, on a new image tag, or as a preview for each pull request.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/services/applications.ts
+  - libs/sdk-typescript/src/paas/services/previews.ts
+  - libs/sdk-typescript/src/paas/deployments.ts
+  - libs/schemas/src/service/enums/trigger-type.enum.ts
+  - libs/schemas/src/service/enums/cancel-previous-deployments.enum.ts
+  - libs/schemas/src/application/constants/application.constants.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/auto-deploy/constants/auto-deploy.constants.ts
+  - apps/api/src/auto-deploy/controllers/tag-deploy.controller.ts
+  - apps/api/src/auto-deploy/utils/deploy-decision.util.ts
+  - apps/api/src/git-source/utils/skip-keyword.util.ts
+  - apps/api/src/application/dto/application.dto.ts
+  - apps/api/src/application/dto/application-preview.dto.ts
+  - apps/api/src/service/controllers/service-patch.controller.ts
+  - apps/dashboard/src/lib/features/auto-deploy
+  - apps/dashboard/src/lib/features/previews
+  - apps/dashboard/src/lib/features/git-sources/components/git-checkout-fields.svelte
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/features/services/components/general/service-details-card.svelte
+  - apps/api/src/auto-deploy/services/tag-deploy.service.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+An automatic deploy starts a [deployment](/docs/get-started/glossary/#deployment) when you push code or an image, so you do not start it by hand. Applications and Compose services have these settings on the service's **Auto-deploy** page. Applications also have pull request previews on their **Previews** page.
+
+## Deploy on every push
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select the service.
+2. Select **Auto-deploy** in the service's side menu.
+3. In **Automatic deployments**, turn on **Deploy on push**.
+4. In **Deploy when**, choose **A commit is pushed** or **A tag is pushed**.
+5. In **When a newer push arrives**, choose what happens to older deployments.
+6. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Set `autoDeploy`, `triggerType` and `cancelPreviousDeployments` with `application.update()`. Compose services take the same fields in `service.compose.update()`.
+
+<CodeSample id="deploy/auto-deploy-settings" />
+
+</Method>
+</Methods>
+
+| Deploy when | SDK value | What deploys |
+|---|---|---|
+| **A commit is pushed** | `TriggerType.Push` | Only pushes to the branch of the source. |
+| **A tag is pushed** | `TriggerType.Tag` | Any new tag deploys the latest commit of the branch. |
+
+| When a newer push arrives | What happens |
+|---|---|
+| **Skip waiting deployments** | Only the newest push waits in the queue. A running deployment finishes first. |
+| **Also stop a running build** | The newest push starts at once. A version that already rolls out still finishes. |
+| **Deploy every push** | Each push deploys in order. |
+
+Deployments a person started never get cancelled this way. With **Deploy on push** off, pushes and the deploy webhook are ignored.
+
+A push does not deploy when its commit message contains `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip cd]`, `[cd skip]`, `[skip actions]` or `[actions skip]`. To deploy only when certain files change, set **Watch paths** in the Git source settings. See [Deploy from Git](/docs/deploy/git/).
+
+## Connect the deploy webhook
+
+The deploy webhook is a URL that starts a deployment of the service when it receives a request.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **Auto-deploy**.
+2. In the **Deploy webhook** card, copy the **Webhook URL**.
+3. Add the URL where your source sends events, as the table below shows.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `application.deployWebhook()`, or `service.compose.deployWebhook()` for a Compose service:
+
+<CodeSample id="deploy/auto-deploy-webhook" />
+
+</Method>
+</Methods>
+
+| Source | What to do |
+|---|---|
+| GitHub | Nothing. Your GitHub App already reports pushes. Use the URL only to deploy from other tools. |
+| GitLab | In the project, open **Settings** > **Webhooks** and add the URL with push, tag push and merge request events. |
+| Gitea | In the repository, open **Settings** > **Webhooks** and add the URL with push and pull request events, sent as JSON. |
+| Bitbucket | Open **Repository settings** > **Webhooks** and add the URL with the push trigger and the pull request created, updated, merged and declined triggers. |
+| Other Git servers | Add the URL as a push webhook, sent as JSON. |
+| Docker image | Add the URL as a webhook in your image registry. A push of the image and tag of the application deploys it. |
+| Dockerfile, uploaded files or a Compose file written in the dashboard | Send a POST request to the URL. |
+
+<Aside type="caution">Anyone with the webhook URL can deploy the service. If it leaks, select **Replace URL** in the **Deploy webhook** card, or call `refreshDeployWebhook()`, and update the places that use it.</Aside>
+
+## Deploy every service with a tag
+
+You can only do this with the SDK and an [API key](/docs/organization/api-keys/). `deployments.deployByTag()` deploys every application and Compose service that has the tag, among the services the key can access. Each deployment's title is `Deploy by tag: <tag>`.
+
+<CodeSample id="deploy/auto-deploy-by-tag" />
+
+Give a service a tag in the **Tags** field of the **Service details** card on its **General** page, or with `service.replaceTags()`. [Organization settings](/docs/organization/settings/#organize-services-with-tags) explains how to create tags.
+
+## Preview each pull request
+
+A [pull request preview](/docs/get-started/glossary/#pull-request-preview) is a separate copy of an application for one pull request, with its own generated domain. Previews work for applications deployed from a GitHub, GitLab, Gitea or Bitbucket provider. Snapflow deletes a preview when its pull request closes, and never deploys pull requests from forks.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the application and select **Previews**, then **Preview settings**.
+2. Turn on **Deploy pull requests**.
+3. Optional: set **Only authors with write access**, **Required labels** and **Limit**.
+4. In **Address**, set the **Container port** your application listens on.
+5. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Set the preview fields with `application.update()`. `previews.list()` returns the previews that exist:
+
+<CodeSample id="deploy/auto-deploy-previews" />
+
+</Method>
+</Methods>
+
+For GitLab, Gitea and Bitbucket, the deploy webhook must also receive merge request or pull request events. Previews start with the next pull request event.
+
+| Setting | SDK field | Default | What it does |
+|---|---|---|---|
+| **Deploy pull requests** | `isPreviewDeploymentsActive` | Off | Deploys a preview for each pull request into the branch of the application. |
+| **Only authors with write access** | `previewRequireCollaboratorPermissions` | On | Skips pull requests whose author cannot write to the repository. |
+| **Required labels** | `previewLabels` | Empty | A pull request needs one of these labels. Empty accepts all. |
+| **Limit** | `previewLimit` | 3 | The most previews that exist at once, up to 50. |
+| **Container port** | `previewPort` | 3000 | Port the preview's domain routes to. Applies when a preview deploys again. |
+| **Path** | `previewPath` | `/` | Only requests under this path reach the preview. |
+| **HTTPS** | `previewHttps` | On | Redirects plain HTTP to HTTPS. |
+| **Join the environment network** | `previewJoinsEnvironmentNetwork` | Off | Lets previews reach the other services of the environment. |
+
+Previews never get the variables of the service. Set their variables, build arguments and build secrets in the **Variables and secrets** card of the preview settings, or with `previewEnv`, `previewBuildArgs` and `previewBuildSecrets` in `application.saveEnvironment()`. Code in a pull request can read everything you set there. Previews build without [patches](/docs/deploy/patches/), and they attach file mounts but no volumes.
+
+<Aside type="caution">With **Join the environment network** on, code nobody reviewed yet can reach your other services, including the databases of the environment and their data.</Aside>
+
+## Redeploy or delete a preview
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the application and select **Previews**.
+2. Open the actions menu of the preview and select **Redeploy** or **Delete**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `redeploy()` or `delete()` on the preview handle, `service.preview(previewId)`. The IDs come from `service.previews.list()`.
+
+<CodeSample id="deploy/auto-deploy-preview-redeploy" />
+
+</Method>
+</Methods>
+
+The same menu opens the preview, its pull request, its deployments and its latest logs.
+
+## Next steps
+
+- [Deploy from Git](/docs/deploy/git/) to connect a repository
+- [Deployments](/docs/deploy/deployments/) to follow what each push started
+- [Domains and HTTPS](/docs/deploy/domains/) for the address of the main service

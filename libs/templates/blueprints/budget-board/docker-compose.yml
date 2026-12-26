@@ -1,0 +1,52 @@
+services:
+  budget-board-server:
+    restart: unless-stopped
+    image: ghcr.io/teelur/budget-board/server:v3
+    environment:
+      Logging__LogLevel__Default: Information
+      CLIENT_ADDRESS: budget-board-client
+      ASPNETCORE_HTTP_PORTS: 8080
+      POSTGRES_HOST: budget-board-db
+      POSTGRES_PORT: 5432
+      POSTGRES_DATABASE: budgetboard
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTO_UPDATE_DB: true
+      TZ: UTC
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent --show-error http://localhost:8080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    depends_on:
+      budget-board-db:
+        condition: service_healthy
+  budget-board-client:
+    restart: unless-stopped
+    image: ghcr.io/teelur/budget-board/client:v3
+    environment:
+      PORT: 6253
+      VITE_SERVER_ADDRESS: budget-board-server
+    expose:
+      - 6253
+    depends_on:
+      budget-board-server:
+        condition: service_healthy
+  budget-board-db:
+    image: postgres:16
+    restart: unless-stopped
+    command: ["-c", "timezone=UTC"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: budgetboard
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d budgetboard"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+volumes:
+  db-data: {}

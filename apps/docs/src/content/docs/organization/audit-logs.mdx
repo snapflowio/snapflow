@@ -1,0 +1,97 @@
+---
+title: Audit logs
+description: See who did what in your organization and filter the audit log.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/account/audit-logs.ts
+  - libs/sdk-typescript/src/client.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/audit/enums/audit-action.enum.ts
+  - apps/api/src/audit
+  - apps/api/src/retention/services/data-retention.service.ts
+  - apps/api/src/common/constants/retention-policy.constants.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/audit
+  - apps/dashboard/src/lib/features/audit
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-item-details.ts
+status: verified
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+The audit log records every change made in your [organization](/docs/get-started/glossary/#organization): who made it, from where, to what and whether it worked. Use it to trace a deleted service, review what an [API key](/docs/get-started/glossary/#api-key) did or answer a security review.
+
+## What Snapflow records
+
+Snapflow writes one event for each action that changes something, such as creating a sandbox, deploying a service, inviting a member or changing a budget. It records failed attempts too, with the HTTP status and the error message. Reading data is not recorded, except reading credentials and encryption keys and downloading backups, exports and tax forms.
+
+Each event has these fields:
+
+| Field | Description |
+|---|---|
+| `createdAt` | When the action happened |
+| `action` | What was done, such as `create`, `update` or `delete` |
+| `targetType`, `targetId` | The kind of resource and its ID, such as `service` and the service ID |
+| `actorId`, `actorType` | Who acted: a `human`, a `machine`, the [edge](/docs/get-started/glossary/#edge) (`edge`) or Snapflow itself (`system`) |
+| `actorDisplayName`, `actorEmail` | The name and email of a person who acted |
+| `credentialType`, `credentialId` | How they signed in: a dashboard `session`, an `api_key`, a machine credential (`machine_dpop`) or `system` |
+| `impersonated` | `true` when Snapflow support acted as this user |
+| `statusCode`, `errorMessage` | The HTTP status of the result, and the error when it failed |
+| `ipAddress`, `userAgent`, `source` | Where the request came from |
+| `metadata` | Extra details about the action |
+
+Snapflow keeps audit events for 365 days, then deletes them.
+
+## Find events in the audit log
+
+Your role needs permission to read audit logs.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Audit log**. **Audit log** is under **Organization**.
+2. Optional: type in **Search events**, pick a date range, or open the filter to choose an **Actor**, an **API key**, a **Resource** type or where the request came from.
+3. Select an event to see its details: the **Event**, the **Resource**, the **Request** with its IP address and device, and any **Error**.
+
+</Steps>
+
+To see what one API key did, open **Settings** > **API keys**, open the menu of the key's row and select **View activity**.
+
+</Method>
+<Method slot="sdk">
+
+`snapflow.auditLogs.list(filters)` returns events newest first. Iterate over it with `for await` to read every page. This sample lists the service and deployment changes made through the SDK in the last 7 days:
+
+<CodeSample id="organization/audit-logs-list" />
+
+| Filter | Type | Description |
+|---|---|---|
+| `from`, `to` | `string` | Start and end of the time range, in ISO 8601 |
+| `actorIds` | `string[]` | Users or machines that acted |
+| `credentialIds` | `string[]` | API keys or sessions the events were made with |
+| `targetTypes` | `AuditTarget[]` | Kinds of resources, such as `AuditTarget.Sandbox` or `AuditTarget.ApiKey` |
+| `origins` | `AuditOrigin[]` | `dashboard`, `api_key`, `sdk`, `machine` or `system` |
+| `query` | `string` | Words to find in the action, the actor, the resource or the error |
+| `limit` | `number` | Events per page |
+
+</Method>
+</Methods>
+
+The **Source** column in the dashboard says where each event came from. The SDK filters on the same values with `origins`:
+
+| Source | `origins` value | Meaning |
+|---|---|---|
+| **Dashboard** | `dashboard` | A person in the dashboard |
+| **API key** | `api_key` | A request made with an API key, not through the SDK |
+| **SDK** | `sdk` | A request made through a Snapflow SDK |
+| **Machine** | `machine` | A machine or the edge acting for itself |
+| **System** | `system` | Snapflow itself, such as a scheduled job |
+
+## Next steps
+
+- [API keys](/docs/organization/api-keys/) to disable a key you found in the log
+- [Members and roles](/docs/organization/members-and-roles/) to control who may read the audit log
+- [Webhooks](/docs/organization/webhooks/) to react to events as they happen

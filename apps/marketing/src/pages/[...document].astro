@@ -1,0 +1,35 @@
+---
+import { LegalDocumentPage } from '@/components/legal/legal-document-page';
+import LegalLayout from '@/layouts/legal-layout.astro';
+import {
+	type LegalDocumentRoute,
+	type LegalRedirectRoute,
+	legalDocumentPageProps,
+	legalDocumentRoutes,
+	legalRedirectRoutes,
+	routeSegments,
+} from '@/lib/legal-documents';
+
+export function getStaticPaths() {
+	return [...legalDocumentRoutes(), ...legalRedirectRoutes()].map((route) => ({
+		params: { document: routeSegments(route.path) },
+		props: { route },
+	}));
+}
+
+interface Props {
+	route: LegalDocumentRoute | LegalRedirectRoute;
+}
+
+const { route } = Astro.props;
+if ('redirectTo' in route) return Astro.redirect(route.redirectTo);
+const { metadata } = route.document;
+---
+
+<LegalLayout
+	title={`${metadata.title} | Snapflow`}
+	description={metadata.description}
+	canonicalPath={route.path}
+>
+	<LegalDocumentPage {...legalDocumentPageProps(route)} />
+</LegalLayout>

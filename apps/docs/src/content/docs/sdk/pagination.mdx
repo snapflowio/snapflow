@@ -1,0 +1,83 @@
+---
+title: Pagination
+description: Read the first page of a list, or go through every page with for await.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/core/pagination.ts
+  - libs/sdk-typescript/src/core/api-resource.ts
+  - libs/sdk-typescript/src/paas/projects.ts
+  - libs/sdk-typescript/src/paas/deployments.ts
+  - libs/sdk-typescript/src/paas/services/services.ts
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+List methods that can return many items, such as `snapflow.projects.list()`, return a `PagePromise`. Await it to get the first `Page`, or loop over it with `for await` to read every item across all pages.
+
+<CodeSample id="sdk/pagination/every-item" />
+
+The sample lists every unhealthy service in your organization. The SDK fetches the next page when the loop reaches the end of the current one.
+
+## How pages work
+
+The API returns lists in pages. Each page holds up to `limit` items and a cursor, an opaque string that points at the next page. The SDK passes the cursor for you, so you never set it yourself.
+
+| Value | Type | Description |
+|---|---|---|
+| `limit` | `number` | Items per page, passed in the list method's query object. Leave it out for the API's default. |
+| `items` | `TItem[]` | The items on this page |
+| `nextCursor` | `string` or `null` | The cursor of the next page, or `null` on the last page |
+
+The request options you pass to the list method, such as `timeout`, apply to each page request on its own.
+
+Some list methods return a plain array in one response instead, for example `snapflow.tags.list()` and `service.domains.list()`. Each method's entry on its reference page says which one it returns.
+
+## PagePromise methods
+
+A `PagePromise<TItem>` is awaitable and async-iterable. It sends no request until you await it or start a loop. It fetches the first page once, so awaiting it again or looping after an await reuses that page.
+
+### `then(onfulfilled?, onrejected?)`
+
+Makes the `PagePromise` awaitable. You rarely call it directly: `await snapflow.projects.list()` calls it and resolves with the first page.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `onfulfilled` | `(page: Page<TItem>) => TResult1` | No | Called with the first page |
+| `onrejected` | `(reason: unknown) => TResult2` | No | Called when the first request fails |
+
+Returns `Promise<TResult1 | TResult2>`. It rejects with a `SnapflowError` subclass when the request fails. See [Errors](/docs/troubleshooting/errors/).
+
+<CodeSample id="sdk/pagination/first-page" />
+
+### Loop with for await
+
+`for await (const item of list)` yields every item of every page in order. It stops after the last page. To stop early, `break` out of the loop; no further pages are fetched.
+
+## Page methods
+
+A `Page<TItem>` holds one page of results in `items` and `nextCursor`.
+
+### `hasNextPage()`
+
+Tells you whether another page follows this one. It sends no request.
+
+Returns `boolean`: `true` when `nextCursor` is not `null`.
+
+### `nextPage()`
+
+Fetches the page after this one, with the same query and request options as the first page.
+
+Returns `Promise<Page<TItem> | undefined>`. It resolves with `undefined` on the last page, and rejects with a `SnapflowError` subclass when the request fails.
+
+<CodeSample id="sdk/pagination/page-by-page" />
+
+The sample walks every deployment page by page and prints the number of items on each.
+
+## Related
+
+- [Handles and collections](/docs/sdk/handles/)
+- [Snapflow client](/docs/sdk/client/)
+- [Projects and environments](/docs/sdk/projects/)
+- [Deployments](/docs/sdk/deployments/)

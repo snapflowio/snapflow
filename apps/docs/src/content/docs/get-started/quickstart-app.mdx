@@ -1,0 +1,170 @@
+---
+title: Deploy an app
+description: Create a project and deploy a public Docker image from the dashboard or the TypeScript SDK.
+type: quickstart
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/projects.ts
+  - libs/sdk-typescript/src/paas/environments.ts
+  - libs/sdk-typescript/src/paas/environment-services.ts
+  - libs/sdk-typescript/src/paas/services/service.ts
+  - libs/sdk-typescript/src/paas/services/applications.ts
+  - libs/sdk-typescript/src/paas/domains.ts
+  - libs/sdk-typescript/src/paas/deployments.ts
+  - libs/schemas/src/domain/constants/domain.constants.ts
+  - apps/api/src/domain/controllers/domain.controller.ts
+  - apps/api/src/domain/utils/domain-host.util.ts
+  - apps/api/src/service/utils/naming/app-name.util.ts
+  - apps/api/src/project/services/project.service.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/projects/*/environments/*/new
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/projects/components/projects-view.svelte
+  - apps/dashboard/src/lib/features/projects/components/project-modal.svelte
+  - apps/dashboard/src/lib/features/environments/components/environment-view.svelte
+  - apps/dashboard/src/lib/features/environments/components/new-service-view.svelte
+  - apps/dashboard/src/lib/features/applications/components/new-docker-application-view.svelte
+  - apps/dashboard/src/lib/features/domains/components/service-domains-view.svelte
+  - apps/dashboard/src/lib/features/domains/components/domain-modal.svelte
+  - apps/dashboard/src/lib/features/domains/lib/domain-form.ts
+  - apps/dashboard/src/lib/features/services/state/service-detail.svelte.ts
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/features/services/components/general/service-delete-section.svelte
+  - apps/dashboard/src/lib/features/services/components/modals/delete-services-modal.svelte
+  - apps/dashboard/src/lib/features/projects/state/projects-list.svelte.ts
+  - apps/dashboard/src/lib/features/projects/lib/projects-list.ts
+  - release/package/settings.env
+status: verified
+---
+
+import { Aside, CodeSample, Method, Methods, Partial, Steps } from '@/components/mdx';
+
+In this quickstart you deploy the public `nginx` web server image and open it at a free HTTPS address. It takes about 10 minutes. Each step shows the dashboard and the TypeScript SDK; both lead to the same result.
+
+You create a [project](/docs/get-started/glossary/#project) named `hello-web`. Its `production` [environment](/docs/get-started/glossary/#environment) gets one [application](/docs/get-started/glossary/#application) named `web`, which runs the image.
+
+## Before you begin
+
+<Partial id="customer-prerequisites" />
+
+To use the SDK, install it and set your API key:
+
+<Partial id="install-sdk" />
+
+<Partial id="set-api-key" />
+
+Save each SDK sample below as a `.ts` file and run it with `npx tsx <file>.ts`.
+
+## 1. Create the application
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard sidebar, select **Projects**, then **New project**.
+2. Enter `hello-web` as the **Name** and select **Create**. The dashboard opens the project's `production` environment.
+3. Select **New service**, then **Docker image** under **Applications**.
+4. Enter `nginx:1.27` as the **Image** and `web` as the **Name**. Leave **Add a free domain** off; you add the domain in the next step.
+5. Select **Create application**. The dashboard opens the application's page.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+This sample creates the project, then the application in the `production` environment, and saves the image as its source:
+
+<CodeSample id="get-started/quickstart-app-create" />
+
+</Method>
+</Methods>
+
+Nothing runs yet: an application starts only when you deploy it.
+
+## 2. Add a free domain
+
+A generated domain is a free address on the Snapflow domain, with HTTPS. It sends traffic to one port of the container. The port defaults to 3000, and `nginx` listens on port 80, so you set the port to 80.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. On the application's page, select **Domains** in the side menu.
+2. Select **Generate domain**. The **Add domain** window opens with a generated **Host**.
+3. Change **Container port** to `80`.
+4. Select **Create**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+<CodeSample id="get-started/quickstart-app-domain" />
+
+The sample prints the address of the app. The hostname starts with the application's app name, which is its name plus a random suffix.
+
+</Method>
+</Methods>
+
+## 3. Deploy
+
+A [deployment](/docs/get-started/glossary/#deployment) pulls the image and starts the container on a [machine](/docs/get-started/glossary/#machine). From this point the app costs machine time until you delete it.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. On the application's page, select **Deploy** at the top. The dashboard opens the new deployment.
+2. Wait until the deployment finishes. **Deployments** in the side menu lists it with its status.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+<CodeSample id="get-started/quickstart-app-deploy" />
+
+The sample prints the deployment's logs as they arrive, then `Deployment done`. When the deployment fails, `deployment.wait()` throws `SnapflowDeploymentError`.
+
+</Method>
+</Methods>
+
+If the deployment fails or never starts, see [Deployment problems](/docs/troubleshooting/deployments/).
+
+## 4. Open the app
+
+Open the domain from step 2 in a browser, such as `https://web-k3x9pq-4f2a1c.snapflow.run`. You see the `nginx` welcome page. In the dashboard, the domain is also listed under **Domains** on the application's page.
+
+## Clean up
+
+Delete the application and the project so they stop costing machine time.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. On the application's page, select **General** in the side menu.
+2. At the bottom of the page, select **Delete service**, then **Delete service** again to confirm.
+3. In the sidebar, select **Projects**. Open the menu of the `hello-web` row and select **Delete**, then **Delete** to confirm.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+<CodeSample id="get-started/quickstart-app-clean-up" />
+
+</Method>
+</Methods>
+
+<Aside type="note">You cannot delete a project that still holds services. Delete its services first.</Aside>
+
+## Next steps
+
+- [Deploy from Git](/docs/deploy/git/) to build and deploy your own repository
+- [Deploy a Docker image](/docs/deploy/docker-image/) for private images and registries
+- [Domains](/docs/deploy/domains/) to use your own domain
+- [Projects, environments and services](/docs/concepts/projects-environments-services/)

@@ -1,0 +1,25 @@
+---
+import { LegalNoticePage } from '@/components/legal/legal-notice-page';
+import { LEGAL_ENTITY, LEGAL_REMOVAL_ORDER_EMAIL } from '@/config/legal-entity';
+import { Path } from '@/constants/paths';
+import LegalLayout from '@/layouts/legal-layout.astro';
+import { currentLegalDocumentRoutes } from '@/lib/legal-documents';
+
+const documents = currentLegalDocumentRoutes().map(({ path, document }) => ({
+	kind: document.kind,
+	title: document.metadata.title,
+	path,
+}));
+---
+
+<LegalLayout
+	title="Legal notice | Snapflow"
+	description="The company behind Snapflow, its contact points and the legal documents that apply to you."
+	canonicalPath={Path.LEGAL}
+>
+	<LegalNoticePage
+		entity={LEGAL_ENTITY}
+		removalOrderEmail={LEGAL_REMOVAL_ORDER_EMAIL}
+		documents={documents}
+	/>
+</LegalLayout>

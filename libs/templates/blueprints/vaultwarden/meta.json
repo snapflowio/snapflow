@@ -1,0 +1,15 @@
+{
+  "id": "vaultwarden",
+  "name": "Vaultwarden",
+  "version": "1.37.5",
+  "description": "Vaultwarden is a lightweight password manager that works with Bitwarden apps.",
+  "logo": "vaultwarden.svg",
+  "links": {
+    "github": "https://github.com/dani-garcia/vaultwarden",
+    "website": "",
+    "docs": "https://github.com/dani-garcia/vaultwarden/wiki"
+  },
+  "tags": [
+    "open-source"
+  ]
+}

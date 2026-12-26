@@ -1,0 +1,476 @@
+---
+title: Deployments
+description: SDK reference for deployments, logs, schedules, backups, volume archives and domains.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/deployments.ts
+  - libs/sdk-typescript/src/paas/log-stream.ts
+  - libs/sdk-typescript/src/paas/schedules.ts
+  - libs/sdk-typescript/src/paas/backups.ts
+  - libs/sdk-typescript/src/paas/volume-archives.ts
+  - libs/sdk-typescript/src/paas/domains.ts
+  - libs/sdk-typescript/src/paas/services/service-resources.ts
+  - libs/sdk-typescript/src/errors/snapflow-error.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/openapi.json
+status: written
+---
+
+import { Aside, CodeSample } from '@/components/mdx';
+
+A [deployment](/docs/get-started/glossary/#deployment) is one run that builds and rolls out a service, or runs a backup, restore or scheduled job. Use `snapflow.deployments` and the `Deployment` handle to work with deployments, and the service methods here for the schedules, backups, volume backups and domains of a service.
+
+In the dashboard: [Deployments](/docs/deploy/deployments/), [Domains and HTTPS](/docs/deploy/domains/), [Scheduled jobs](/docs/deploy/schedules/), [Backups](/docs/deploy/backups/) and [Automatic deploys](/docs/deploy/automatic-deploys/).
+
+<CodeSample id="sdk/deployments/overview" />
+
+The sample lists the running deployments of the `shop` project, then cancels every queued deployment of your organization.
+
+Every method on this page takes optional `RequestOptions` (`signal` and `timeout`) as its last argument, except `logs()` and `wait()`. The tables leave it out.
+
+## Deployments
+
+`snapflow.deployments` lists deployments across your organization.
+
+### `list(query?, options?)`
+
+Lists deployments, newest first.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.limit` | `number` | No | Deployments per page |
+| `query.serviceId` | `string` | No | Only deployments of this service |
+| `query.environmentId` | `string` | No | Only deployments of services in this environment |
+| `query.projectId` | `string` | No | Only deployments of services in this project |
+| `query.kind` | `DeploymentKind` | No | Only this kind, such as `deploy`, `rollback` or `backup` |
+| `query.status` | `DeploymentStatus` | No | Only this status: `queued`, `running`, `done`, `error` or `cancelled` |
+| `query.q` | `string` | No | Partial match on the title, or on the service, environment or project name |
+
+Returns `PagePromise<DeploymentListItem>`. See [Pagination](/docs/sdk/pagination/).
+
+### `queue(options?)`
+
+Lists the queued and running deployments of your organization, newest first, with the service each one deploys.
+
+Returns `Promise<DeploymentQueue>` with an `items` array.
+
+### `deployByTag(body, options?)`
+
+Queues a deployment of every application and Compose stack that has the tag. Only services the API key can access are deployed.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.tag` | `string` | Yes | The tag's name |
+
+Returns `Promise<DeployByTagResult>` with the queued `deployments`.
+
+## Deployment
+
+`snapflow.deployment(deploymentId)` returns a `Deployment` handle. `service.deploy()` and `service.redeploy()` return one too. Its `id` property holds the ID.
+
+### `get(options?)`
+
+Reads the deployment.
+
+Returns `Promise<DeploymentListItem>` with `status`, `kind`, `title`, `errorMessage`, `startedAt`, `finishedAt` and the `service`.
+
+### `cancel(options?)`
+
+Removes a queued deployment from the queue before it starts. To stop a running deployment, use `kill()`.
+
+Returns `Promise<DeploymentInfo>`.
+
+### `kill(options?)`
+
+Stops a running deployment and its job on the machine, and marks it failed.
+
+Returns `Promise<DeploymentInfo>`.
+
+### `delete(options?)`
+
+Deletes a finished deployment with its log and the rollback it produced. Cancel a queued deployment or kill a running one first.
+
+Returns `Promise<void>`.
+
+### `logs(query?, options?)`
+
+Reads the deployment's log, or follows it until the deployment finishes. `await` it for the stored lines, or loop over it with `for await` to get new lines every 2 seconds. See [Follow logs](/docs/sdk/waiting-and-cancellation/#follow-logs).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.container` | `string` | No | Only lines of this container |
+| `query.tail` | `number` | No | The number of most recent lines |
+| `query.since` | `string` | No | Only lines newer than this duration, such as `30m` or `6h` |
+| `query.search` | `string` | No | Text the lines must contain, ignoring case |
+| `options.signal` | `AbortSignal` | No | Stops following |
+
+Returns `LogStream`, a `Followable<LogLine[], LogLine>`.
+
+### `wait(options?)`
+
+Checks the deployment every 2 seconds until it is no longer `queued` or `running`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `options.timeout` | `number` | No | Seconds to wait. Defaults to `0`, no limit. |
+| `options.signal` | `AbortSignal` | No | Stops waiting |
+
+Returns `Promise<DeploymentListItem>` when the status is `done`. It rejects with `SnapflowDeploymentError` when the deployment ends as `error` or `cancelled`, and with `SnapflowWaitTimeoutError` when the timeout passes first. See [Wait for a deployment](/docs/sdk/waiting-and-cancellation/#wait-for-a-deployment).
+
+### `isDeploymentPending(deployment)`
+
+A function exported by `@snapflow/sdk`, not a method. It tells you whether a deployment record is still `queued` or `running`, without a request. `wait()` uses the same check.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `deployment` | `{ status: DeploymentStatus }` | Yes | A deployment record, such as an item from `list()` |
+
+Returns `boolean`.
+
+## Service domains
+
+`service.domains` routes hosts to the service through the Snapflow [edge](/docs/get-started/glossary/#edge). `service.domain(domainId)` returns a `ServiceDomain` handle. Changes apply to the running version at once.
+
+<CodeSample id="sdk/deployments/domains" />
+
+The sample adds `shop.example.com` to the `web` service, prints the DNS records to publish and checks them.
+
+### `list(options?)`
+
+Lists the service's domains.
+
+Returns `Promise<Domain[]>`, a plain array.
+
+### `create(host, settings?, options?)`
+
+Routes a host and path to a container port of the service. A host on the Snapflow domain must come from `generate()`. Other hosts serve traffic once their DNS records are in place.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `host` | `string` | Yes | The hostname, such as `shop.example.com` |
+| `settings.port` | `number` | No | The container port to route to |
+| `settings.path` | `string` | No | A path prefix. Requests outside it do not reach the service. |
+| `settings.internalPath` | `string` | No | A path prefix added in front of the request path |
+| `settings.stripPath` | `boolean` | No | Remove the path prefix before the request reaches the service |
+| `settings.https` | `boolean` | No | Redirect HTTP to HTTPS. Always on for hosts outside the Snapflow domain. |
+| `settings.noIndex` | `boolean` | No | Send `X-Robots-Tag: noindex` so search engines skip the domain |
+| `settings.serviceName` | `string` | No | The Compose service to route to |
+
+Returns `Promise<Domain>`. Its `verificationRecords` list the TXT and CNAME records to publish. A request body can be at most 1 GiB.
+
+### `generate(options?)`
+
+Picks a free host on the Snapflow domain for the service. It does not route it; pass the host to `create()`.
+
+Returns `Promise<GeneratedDomain>` with `host`.
+
+### `get(options?)`
+
+Reads the domain with its verification and certificate state.
+
+Returns `Promise<Domain>`.
+
+### `update(body, options?)`
+
+Changes the domain. It takes the fields of `create()`, all optional, plus `host` and `enabled`. A disabled domain keeps its settings.
+
+Returns `Promise<Domain>`.
+
+### `delete(options?)`
+
+Removes the domain.
+
+Returns `Promise<void>`.
+
+### `validate(options?)`
+
+Checks the ownership record and the certificate now, instead of waiting for the next periodic check.
+
+Returns `Promise<DomainValidation>` with `isValid`, `error` and the `domain`. See [Domains and HTTPS](/docs/deploy/domains/).
+
+## Domains
+
+`snapflow.domains` lists the domains of every service.
+
+### `list(query?, options?)`
+
+Lists the domains of every service in your organization, newest first.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.limit` | `number` | No | Domains per page |
+
+Returns `PagePromise<Domain>`.
+
+## Service schedules
+
+`service.schedules` runs a command in a container of the service on a cron schedule. `service.schedule(scheduleId)` returns a `ServiceSchedule` handle. Each run is a deployment, so you read its output with `snapflow.deployment(id).logs()`.
+
+<CodeSample id="sdk/deployments/schedules" />
+
+### `list(options?)`
+
+Lists the service's schedules.
+
+Returns `Promise<Schedule[]>`.
+
+### `create(body, options?)`
+
+Creates a schedule. A run that is still going when the next one starts is stopped.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | Yes | A name |
+| `body.cronExpression` | `string` | Yes | Five fields: minute, hour, day of month, month and day of week |
+| `body.command` | `string` | Yes | The command the shell runs in the container |
+| `body.description` | `string` | No | A description |
+| `body.timezone` | `string` | No | The time zone name from the IANA (Internet Assigned Numbers Authority) list for the cron expression, such as `Europe/Berlin` |
+| `body.shell` | `ScheduleShell` | No | `bash` or `sh` |
+| `body.serviceName` | `string` | No | The Compose service whose container runs the command |
+| `body.timeoutSeconds` | `number` | No | Seconds after which a run is stopped and marked failed |
+| `body.enabled` | `boolean` | No | Run the command when the cron expression is due |
+
+Returns `Promise<Schedule>` with `nextRunAt`. See [Scheduled jobs](/docs/deploy/schedules/).
+
+### `get(options?)`
+
+Reads the schedule.
+
+Returns `Promise<Schedule>`. `consecutiveFailures` counts failed runs since the last success, and `disabledReason` says why Snapflow turned it off.
+
+### `update(body, options?)`
+
+Changes the schedule, turns it on or off and clears its failure count. It takes the fields of `create()`, all optional.
+
+Returns `Promise<Schedule>`.
+
+### `delete(options?)`
+
+Stops a run in progress and deletes the schedule with its runs and their logs.
+
+Returns `Promise<void>`.
+
+### `run(options?)`
+
+Starts the command once without changing the next scheduled time. It works while the schedule is off.
+
+Returns `Promise<DeploymentInfo>`, the run.
+
+### `runs(options?)`
+
+Lists the latest runs, newest first.
+
+Returns `Promise<DeploymentInfo[]>`.
+
+## Service backups
+
+`service.backups` dumps a PostgreSQL, MySQL, MariaDB or MongoDB database into a destination on a cron schedule. `service.backup(backupId)` returns a `ServiceBackup` handle. Redis and libSQL need a volume backup instead. Destinations are covered on [Services](/docs/sdk/services/#destinations).
+
+<CodeSample id="sdk/deployments/backups" />
+
+The sample creates a nightly backup that keeps the 14 newest files, runs it once and prints a download link for the newest file.
+
+### `list(options?)`
+
+Lists the service's database backups.
+
+Returns `Promise<ServiceBackupInfo[]>`.
+
+### `create(body, options?)`
+
+Creates a database backup.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.destinationId` | `string` | Yes | The destination to write to |
+| `body.cronExpression` | `string` | Yes | When to run, in five cron fields |
+| `body.timezone` | `string` | No | The IANA time zone for the cron expression |
+| `body.enabled` | `boolean` | No | Run when the cron expression is due |
+| `body.prefix` | `string` | No | A folder in the bucket. Files go to a folder named after the service below it. |
+| `body.keepLatestCount` | `number` or `null` | No | How many newest files to keep. `null` keeps all. |
+| `body.maximumAgeDays` | `number` or `null` | No | Days after which a file is deleted. The newest file always stays. |
+| `body.maximumTotalSizeGiB` | `number` or `null` | No | The space the files may take. The oldest are deleted above it. |
+| `body.missingAlertDays` | `number` or `null` | No | Days without a successful run before Snapflow sends a notification |
+| `body.databaseName` | `string` | No | The database to dump. MongoDB has no default. |
+| `body.customName` | `string` | No | Text put in the file name before the time |
+
+Returns `Promise<ServiceBackupInfo>`. The fields `serviceName`, `engine`, `databaseUser` and `databasePassword` apply only to databases inside a Compose stack. See [Backups](/docs/deploy/backups/).
+
+### `get(options?)`
+
+Reads the backup.
+
+Returns `Promise<ServiceBackupInfo>`.
+
+### `update(body, options?)`
+
+Changes the backup or turns it on or off. It takes the fields of `create()`, all optional. Files written before to another destination or prefix stay there and no longer count for retention.
+
+Returns `Promise<ServiceBackupInfo>`.
+
+### `delete(query?, options?)`
+
+Stops a run in progress and deletes the backup with its runs and logs. The files stay in the destination unless you ask otherwise.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.deleteFiles` | `string` | No | `'true'` also deletes the backup's files from the destination |
+
+Returns `Promise<void>`.
+
+### `run(options?)`
+
+Starts the backup once without changing the next scheduled time. It works while the backup is off.
+
+Returns `Promise<DeploymentInfo>`, the run. `wait()` on it to know when the file is written.
+
+### `runs(options?)`
+
+Lists the latest runs, newest first. A run's `description` is the key of the file it wrote.
+
+Returns `Promise<DeploymentInfo[]>`.
+
+### `files(query?, options?)`
+
+Lists the newest files this backup wrote.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.search` | `string` | No | Part of the file name |
+
+Returns `Promise<BackupFileList>` with `files` and `truncated`. Each file has `key`, `name`, `sizeBytes`, `modifiedAt` and `encrypted`.
+
+### `downloadUrl(query, options?)`
+
+Creates a link to download one file. Every call is recorded in the audit log.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.file` | `string` | Yes | The file's `key` |
+
+Returns `Promise<BackupDownload>` with a `url` valid for 15 minutes. Encrypted files need the destination's age key; copy it in the dashboard with **Show encryption key** in the actions menu of the destination.
+
+### `restore(body, options?)`
+
+Loads a file of this backup into its database, or into another database on the same server.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.file` | `string` | Yes | The file's `key` |
+| `body.databaseName` | `string` | No | The database to load into. It is created when missing. |
+| `body.replaceExisting` | `boolean` | No | Replace data the database holds. Without it, the restore stops when the database is not empty. |
+
+Returns `Promise<DeploymentInfo>`, the restore run.
+
+<Aside type="caution">With `replaceExisting: true` the restore overwrites the data the database holds now. Take a fresh backup first if you may need that data.</Aside>
+
+## Backups
+
+`snapflow.backups` lists database backups across every service.
+
+### `list(query?, options?)`
+
+Lists the database backups of every service in your organization with their latest run, newest first.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.limit` | `number` | No | Backups per page |
+
+Returns `PagePromise<ServiceBackupInfo>`.
+
+## Service volume backups
+
+`service.volumeBackups` archives one volume of the service into a destination on a cron schedule. `service.volumeBackup(volumeArchiveId)` returns a `ServiceVolumeArchive` handle.
+
+### `list(options?)`
+
+Lists the service's volume backups.
+
+Returns `Promise<VolumeArchive[]>`.
+
+### `create(body, options?)`
+
+Creates a volume backup. It takes the schedule and retention fields of a database backup, `destinationId` to `missingAlertDays`, plus these:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | Yes | A name |
+| `body.volumeName` | `string` | Yes | The volume's name, as set on the service's mount |
+| `body.turnOff` | `boolean` | No | Stop the containers while the files are copied, for a consistent backup. Required for databases. |
+
+Returns `Promise<VolumeArchive>`.
+
+### `get(options?)`
+
+Reads the volume backup.
+
+Returns `Promise<VolumeArchive>`.
+
+### `update(body, options?)`
+
+Changes the volume backup or turns it on or off. It takes the fields of `create()`, all optional.
+
+Returns `Promise<VolumeArchive>`.
+
+### `delete(query?, options?)`
+
+Stops a run in progress and deletes the volume backup with its runs and logs. It takes `query.deleteFiles` like a database backup.
+
+Returns `Promise<void>`.
+
+### `run(options?)`
+
+Starts the volume backup once. It works while the backup is off.
+
+Returns `Promise<DeploymentInfo>`.
+
+### `runs(options?)`
+
+Lists the latest runs, newest first. A run's `description` is the key of the file it wrote.
+
+Returns `Promise<DeploymentInfo[]>`.
+
+### `files(query?, options?)`
+
+Lists the newest files this volume backup wrote. It takes `query.search`.
+
+Returns `Promise<BackupFileList>`.
+
+### `downloadUrl(query, options?)`
+
+Creates a link to download one file. It takes `query.file`, the file's key. Every call is recorded in the audit log.
+
+Returns `Promise<BackupDownload>` with a `url` valid for 15 minutes.
+
+### `restore(body, options?)`
+
+Stops the containers, replaces the volume's content with the file and starts them again.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.file` | `string` | Yes | The file's `key` |
+| `body.volumeName` | `string` | No | The volume to restore into |
+
+Returns `Promise<DeploymentInfo>`.
+
+## Volume archives
+
+`snapflow.volumeArchives` lists volume backups across every service.
+
+### `list(query?, options?)`
+
+Lists the volume backups of every service in your organization with their latest run, newest first.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.limit` | `number` | No | Volume backups per page |
+
+Returns `PagePromise<VolumeArchive>`.
+
+## Related
+
+- [Deployments guide](/docs/deploy/deployments/)
+- [Waiting and cancellation](/docs/sdk/waiting-and-cancellation/)
+- [Services](/docs/sdk/services/)
+- [Backups](/docs/deploy/backups/)

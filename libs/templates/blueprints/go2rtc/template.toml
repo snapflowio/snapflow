@@ -1,0 +1,14 @@
+[variables]
+main_domain = "${domain}"
+
+[config]
+env = [
+    "TZ=${TZ}"
+]
+
+[[config.domains]]
+serviceName = "go2rtc"
+port = 1984
+host = "${main_domain}"
+
+

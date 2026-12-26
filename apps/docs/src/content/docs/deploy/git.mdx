@@ -1,0 +1,185 @@
+---
+title: Deploy from Git
+description: Connect GitHub, GitLab, Gitea or Bitbucket and deploy an application from a repository branch.
+type: guide
+audience: customer
+sources:
+  - apps/api/src/git-provider/controllers/git-provider.controller.ts
+  - apps/api/src/git-provider/controllers/git-repository.controller.ts
+  - apps/api/src/application/entities/application.entity.ts
+  - libs/sdk-typescript/src/paas/git-providers.ts
+  - libs/sdk-typescript/src/paas/services/applications.ts
+  - libs/sdk-typescript/src/paas/environment-services.ts
+  - libs/sdk-typescript/src/paas/deployments.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/git-providers/components/git-providers-settings-view.svelte
+  - apps/dashboard/src/lib/features/git-providers/components/git-provider-modal.svelte
+  - apps/dashboard/src/lib/features/git-providers/lib/git-provider-types.ts
+  - apps/dashboard/src/lib/features/git-providers/state
+  - apps/dashboard/src/lib/features/environments/components/new-service-view.svelte
+  - apps/dashboard/src/lib/features/applications/lib/new-application-source.ts
+  - apps/dashboard/src/lib/features/applications/components/new-application-view.svelte
+  - apps/dashboard/src/lib/features/applications/lib/application-source.ts
+  - apps/dashboard/src/lib/features/applications/components/source/application-git-source-card.svelte
+  - apps/dashboard/src/lib/features/git-sources/components
+  - apps/dashboard/src/lib/features/git-sources/lib/git-source.ts
+  - apps/dashboard/src/lib/features/git-sources/components/git-remote-fields.svelte
+  - apps/dashboard/src/lib/features/ssh-keys/components/ssh-key-modal.svelte
+  - apps/dashboard/src/lib/features/ssh-keys/state/ssh-keys-settings.svelte.ts
+  - apps/dashboard/src/lib/features/ssh-keys/components/known-hosts-section.svelte
+  - apps/dashboard/src/lib/features/ssh-keys/state/known-hosts.svelte.ts
+  - libs/sdk-typescript/src/paas/ssh-keys.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+An [application](/docs/get-started/glossary/#application) can build and deploy one branch of a Git repository. Snapflow reads private repositories through a git provider: an account on GitHub, GitLab, Gitea or Bitbucket that you connect once for your [organization](/docs/get-started/glossary/#organization).
+
+Public repositories need no provider. You give their HTTPS address instead, as shown in [Deploy a public repository](#deploy-a-public-repository).
+
+## Connect a git provider
+
+You can only connect a provider in the dashboard, because the git server asks you to sign in and grant access in a browser.
+
+<Steps>
+
+1. In the dashboard, open the organization menu at the top of the sidebar and select **Organization settings**.
+2. Under **Integrations**, select **Git providers**, then **Add git provider**.
+3. Choose **GitHub**, **GitLab**, **Gitea** or **Bitbucket**.
+4. Fill in the form for your provider, as described below.
+5. Optional: turn on **Share with the organization** so every member can deploy from its repositories. Otherwise only you and the owners and admins see it.
+
+</Steps>
+
+For **GitHub**, Snapflow creates a GitHub App for you. Leave **GitHub organization (optional)** empty to create the app in your personal account, then select **Continue on GitHub**. GitHub opens; create the app there and choose the repositories Snapflow may read.
+
+For **GitLab**, **Gitea** and **Bitbucket**, you first create an OAuth application on the git server. The dialog shows the redirect URL and the permissions to enter there. Then copy the application's ID and secret into the dialog and select **Add and connect**.
+
+| Provider | Where you create the OAuth application | Fields in the dialog |
+|---|---|---|
+| GitLab | **Preferences** > **Applications**, as a confidential application | **Application ID**, **Secret**, **Groups (optional)** |
+| Gitea | **Settings** > **Applications**, as a confidential OAuth2 application | **Client ID**, **Client secret**, **Organizations (optional)** |
+| Bitbucket | **Workspace settings** > **OAuth consumers** | **Key**, **Secret**, **Workspace** |
+
+For a GitLab or Gitea server of your own, change **Server URL**. The server must be reachable from the internet, and you cannot change its address later.
+
+To check a provider, open the menu of its row and select **Test connection**. A provider that lost its access shows **Reconnect** in the same menu.
+
+With the SDK, `gitProviders.list()` returns your providers, and `repositories()` on one of them lists the repositories Snapflow can read. This sample prints the repositories whose name contains `storefront`:
+
+<CodeSample id="deploy/git-list-repositories" />
+
+A provider with `connected` set to `false` cannot read repositories until you connect it again in the dashboard.
+
+## Deploy a repository
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the [environment](/docs/get-started/glossary/#environment), then select **New service**.
+2. Under **Applications**, select **Git repository**.
+3. Enter a **Name**. Optional: turn on **Add a free domain** for a generated HTTPS address.
+4. Select **Create application**. The dashboard opens the application's **General** page with the **Source** card.
+5. In **Source**, choose the provider: **GitHub**, **GitLab**, **Gitea** or **Bitbucket**.
+6. Choose the provider account, such as **GitHub account**, then the **Repository** and the **Branch**.
+7. Optional: under **Checkout**, set the **Build path** for an application in a subfolder of a monorepo, such as `/apps/web`.
+8. Select **Save**, then **Deploy** at the top of the page.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Create the application, save the repository with `application.saveGitProviderSource()`, then deploy. This sample deploys the `main` branch of `acme/storefront` from a connected GitHub provider and prints the build logs:
+
+<CodeSample id="deploy/git-deploy-repository" />
+
+`saveGitProviderSource()` takes the provider type and these fields:
+
+| Field | Required | Description |
+|---|---|---|
+| `gitProviderId` | Yes | The ID of the git provider, from `snapflow.gitProviders.list()` |
+| `repository` | Yes | The full name of the repository, including its groups, such as `acme/storefront` |
+| `branch` | Yes | The branch to deploy |
+| `buildPath` | No | The folder of the application inside the repository |
+| `watchPaths` | No | Glob patterns. A push deploys the application only when it changes a matching file. |
+| `enableSubmodules` | No | Also download the submodules of the repository |
+| `enableLfs` | No | Also download the Git LFS (Large File Storage) files of the repository |
+
+</Method>
+</Methods>
+
+Snapflow builds the branch with Railpack unless you choose another builder. [Build settings](/docs/deploy/build-settings/) lists the builders and their options. To deploy a commit other than the newest one on the branch, see [Start a deployment](/docs/deploy/deployments/#start-a-deployment).
+
+## Deploy a public repository
+
+A public repository needs no git provider.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Create the application as in steps 1 to 4 above.
+2. In the **Source** card, choose **Git address**.
+3. Enter the HTTPS **Repository address**, such as `https://github.com/acme/docs.git`, and the **Branch**.
+4. Select **Save**, then **Deploy**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `application.saveGitSource()` with the HTTPS address:
+
+<CodeSample id="deploy/git-public-repository" />
+
+</Method>
+</Methods>
+
+## Deploy a private repository over SSH
+
+A private repository on a server without a provider works over SSH. Snapflow connects with an SSH key of your organization, and you add its public key to the repository as a deploy key. Snapflow saves the server's host key on the first connection.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the organization menu and select **Organization settings**, then **SSH keys**.
+2. Select **Add SSH key**. Choose **Generate a key**, or **Import a key** to paste a **Private key** you have.
+3. Enter a **Name** and select **Add key**.
+4. Open the menu of the key, select **Copy public key** and add it as a deploy key on your git server.
+5. In the application's **Source** card, choose **Git address**. Enter the SSH address in **Repository address**, such as `git@git.example.com:acme/billing.git`.
+6. Choose the **SSH key** and the **Branch**, then select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Create the key with `sshKeys.create()`. Snapflow generates an Ed25519 key unless you pass a `privateKey`. Then pass its ID as `sshKeyId` to `saveGitSource()`:
+
+<CodeSample id="deploy/git-ssh-key" />
+
+The sample prints the public key to add as a deploy key. Snapflow never returns the private key.
+
+</Method>
+</Methods>
+
+Snapflow refuses a server that later presents a different host key. When your git server gets a new key on purpose, delete its saved key so Snapflow trusts the new one on the next connection. In the dashboard, open **Settings** > **SSH keys**, find the server under **Known hosts**, open its menu and select **Delete**. With the SDK, find it with `snapflow.sshKnownHosts.list()` and call `snapflow.sshKnownHost(knownHostId).delete()`.
+
+## Deploy a Compose file from Git
+
+A [Compose](/docs/get-started/glossary/#compose) service can also read its Compose file from a repository. Under **Docker Compose** in **New service**, select **Compose from git**. [Deploy a Compose stack](/docs/deploy/compose/) covers Compose services.
+
+## Next steps
+
+- [Automatic deploys](/docs/deploy/automatic-deploys/) to deploy on every push
+- [Build settings](/docs/deploy/build-settings/) to choose the builder and the Dockerfile
+- [Environment variables](/docs/deploy/variables/) to configure the application
+- [Domains and HTTPS](/docs/deploy/domains/) to add your own domain

@@ -1,0 +1,45 @@
+inheritedBy:
+  toolchain: "go"
+
+fileGroups:
+  sources:
+    - "**/*.go"
+    - "go.mod"
+    - "go.sum"
+    - "!**/*_test.go"
+    - "/libs/{*-go,computer-use}/**/*.go"
+    - "/libs/{*-go,computer-use}/go.{mod,sum}"
+    - "internal/**/{static,files,scripts,nginx}/**/*"
+    - "internal/**/*.py"
+    - "/libs/{*-go,computer-use}/internal/**/{static,files,scripts,nginx}/**/*"
+
+tasks:
+  build:
+    description: "Compiles every package of the module"
+    command: "go"
+    args: ["build", "./..."]
+    inputs: ["@group(sources)"]
+
+  typecheck:
+    description: "Runs go vet over the module"
+    command: "go"
+    args: ["vet", "./..."]
+    inputs: ["@group(sources)", "**/*_test.go"]
+
+  lint:
+    description: "Runs golangci-lint over the module"
+    command: "golangci-lint"
+    args: ["run", "./..."]
+    inputs: ["@group(sources)", "**/*_test.go", "/.golangci.yml"]
+
+  format:
+    description: "Formats the module with gofumpt"
+    command: "gofumpt"
+    args: ["-extra", "-w", "."]
+    preset: "utility"
+
+  tidy:
+    description: "Tidies go.mod and go.sum"
+    command: "go"
+    args: ["mod", "tidy"]
+    preset: "utility"

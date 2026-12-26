@@ -1,0 +1,28 @@
+layer: "tool"
+stack: "systems"
+tags: ["scope-images", "image"]
+
+env:
+  IMAGE_NAME: "sandbox:"
+
+fileGroups:
+  image: ["**/*"]
+
+tasks:
+  publish:
+    description: "Builds, scans and pushes the multi-arch build-<sha>-<timestamp> sandbox image of a main commit that the Deploy job pins into the API of that release"
+    command: "bash"
+    args: ["release/scripts/image.sh", "publish"]
+    options:
+      cache: false
+      runFromWorkspaceRoot: true
+
+  dev-publish:
+    extends: "image"
+    description: "Builds the sandbox image and pushes it to the development registry, where the dev default snapshot pulls it"
+    env:
+      IMAGE_REFERENCE: "registry:5000/snapflowio/snapflow/sandbox:dev"
+      PUSH: "true"
+      DOCKER_CONFIG: "dist/images/sandbox/docker-config"
+    options:
+      envOverride: true

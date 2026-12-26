@@ -1,0 +1,19 @@
+{
+  "id": "jenkins",
+  "name": "jenkins",
+  "version": "latest",
+  "description": "Jenkins is an open-source automation server for building CI/CD pipelines.",
+  "logo": "jenkins.svg",
+  "links": {
+    "github": "https://github.com/jenkinsci/jenkins",
+    "website": "https://www.jenkins.io/",
+    "docs": "https://www.jenkins.io/doc/"
+  },
+  "tags": [
+    "ci-cd",
+    "devops",
+    "automation",
+    "pipelines",
+    "open-source"
+  ]
+}

@@ -1,0 +1,274 @@
+---
+title: Payment problems
+description: Fix payment required errors, passkey and wallet messages, missing deposits, failing top-ups and pending withdrawals.
+type: troubleshooting
+audience: customer
+sources:
+  - libs/sdk-typescript/src/errors/error-catalog.ts
+  - apps/api/src/billing/constants/billing-admission.constants.ts
+  - apps/api/src/billing/exceptions/billing-restricted.exception.ts
+  - apps/api/src/settlement/utils/vouchers/automatic-payments.util.ts
+  - apps/api/src/settlement/exceptions/automatic-payments-required.exception.ts
+  - apps/api/src/settlement/services/channels/payment-channel.service.ts
+  - apps/api/src/settlement/services/escrow/escrow-pending.service.ts
+  - apps/api/src/auth/constants/auth-errors.constants.ts
+  - apps/dashboard/src/lib/api/errors/error-catalog.ts
+  - apps/dashboard/src/lib/features/billing/components/funding/deposit-progress.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/pending-escrow-table.svelte
+  - apps/dashboard/src/lib/features/billing/lib/funding/auto-top-up-state.ts
+  - apps/dashboard/src/lib/features/billing/components/funding/withdraw-modal.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding/complete-withdrawal-modal.svelte
+  - apps/dashboard/src/lib/features/billing/lib/overview/billing-overview.ts
+  - apps/dashboard/src/lib/features/sanctions
+  - apps/api/src/organization/constants/organization-suspension.constants.ts
+  - apps/contracts/src/abstracts/EscrowSuspensions.sol
+  - apps/dashboard/src/lib/features/wallet/components/send-usdc-modal.svelte
+  - apps/api/src/settlement/constants/team-wallet.constants.ts
+  - apps/api/src/settlement/utils/wallets/wallet-call-policy.util.ts
+  - apps/api/src/settlement/services/wallets/wallet-transaction.service.ts
+  - apps/api/src/settlement/services/wallets/wallet-fee.service.ts
+status: verified
+---
+
+import { CodeSample, Value } from '@/components/mdx';
+
+Fix errors about funds, automatic payments, deposits, top-ups and withdrawals. Each heading is the message you see, or the start of it. For how billing works, see [How billing works](/docs/billing/how-billing-works/).
+
+## Insufficient escrow balance
+
+The API answers with HTTP status 402 and the code `insufficient_credit`. The message starts with "Insufficient escrow balance: it must cover one hour of everything that would then run". The dashboard shows **Not enough funds to start this** with the button **Add funds**. Its message starts with "Sandboxes and services start only while the balance covers an hour of everything that would then run."
+
+**Cause:** Snapflow starts a sandbox or service only while your balance covers one hour of everything that would then run. The balance must also cover 7 days of the disks and the Snapflow storage you still owe.
+
+**Fix:** add [USDC](/docs/get-started/glossary/#usdc) to your balance, then start it again. See [Fund the team wallet](/docs/billing/fund-team-wallet/#add-funds). To keep the balance up without manual deposits, set up [automatic top-up](/docs/billing/automatic-top-up/).
+
+## The organization's monthly budget is used up
+
+The full message is "The organization's monthly budget is used up. Raise the budget on the Billing page, or wait for the next billing period." The code is `monthly_budget_exhausted`, with HTTP status 402. The dashboard shows **Monthly budget exhausted**: "Raise the budget or wait for the next period."
+
+**Cause:** the organization reached the monthly spend limit you set.
+
+**Fix:** raise the limit, or wait for the next month. See [Set the monthly spend limit](/docs/billing/spending-limits/#set-the-monthly-spend-limit).
+
+## This API key reached its 30-day compute spending limit
+
+An API key budget can stop a start with one of three errors:
+
+| Message starts with | Dashboard title | Code |
+|---|---|---|
+| This API key reached its 30-day compute spending limit | API key compute limit reached | `api_key_budget_exhausted` |
+| Starting this would take this API key past its 30-day compute spending limit | API key compute limit too close | `api_key_budget_would_be_exceeded` |
+| This API key already runs as much as its budget allows | API key sandbox limit reached | `api_key_concurrency_exhausted` |
+
+**Cause:** the [API key](/docs/get-started/glossary/#api-key) has a budget, and the work it started in the last 30 days used it, or the new start would.
+
+**Fix:** raise the key's limit on the **API keys** page, stop some of the services or sandboxes it started, or use another key. See [Set a budget for an API key](/docs/billing/spending-limits/#set-a-budget-for-an-api-key).
+
+## Automatic payments are off for this organization
+
+The message starts with "Automatic payments are off for this organization". The code is `automatic_payments_required`, with HTTP status 402. The dashboard shows **Automatic payments are needed**, and its button is **Turn on payments**.
+
+**Cause:** Snapflow collects your charges from your [escrow](/docs/get-started/glossary/#escrow) balance with automatic payments from the [team wallet](/docs/get-started/glossary/#team-wallet). Work needs them. The same code comes with other messages:
+
+| Message starts with | Fix |
+|---|---|
+| The automatic payment key of this organization was revoked | Turn on automatic payments again |
+| Automatic payments are being turned off for this organization | Wait until they are off, then turn them on again. The **Billing** page shows when |
+| Automatic payments for this organization expired | Turn on automatic payments again |
+| The automatic payment limit | Raise the hourly limit |
+| The automatic payment key spent its total limit | Raise the total limit |
+| Payments from the team wallet are suspended for now | Wait for the fraud suspension to end, or contact support. See [This account's payments are suspended](#this-accounts-payments-are-suspended). |
+| The team wallet can no longer be used to pay for workloads | Contact support |
+| Payments for this organization are paused while a compliance review is open | See [We need to check your details](#we-need-to-check-your-details) |
+
+**Fix:** select **Turn on payments**, or follow [Turn on automatic payments](/docs/billing/fund-team-wallet/#turn-on-automatic-payments). To raise a limit, see [Change the automatic payment limits](/docs/billing/spending-limits/#change-the-automatic-payment-limits).
+
+## Create the team wallet to pay for workloads on this machine
+
+The code is `team_wallet_required`, with HTTP status 409. The dashboard shows "Create the team wallet before paying for sandboxes." A related message, "Your team has no wallet yet. Create it first.", has the code `team_wallet_not_found`.
+
+**Cause:** your organization has no team wallet yet, and rented work is paid from it.
+
+**Fix:** select **Open wallet** and create the team wallet. See [Create the team wallet](/docs/billing/team-wallet/#create-the-team-wallet).
+
+## This action needs more funds
+
+The dashboard shows "This action needs more funds. Add funds and try again." for an HTTP 402 answer without a more specific code.
+
+**Cause:** your escrow balance does not cover what you tried to start or change.
+
+**Fix:** select **Add funds** and deposit USDC. See [Add funds](/docs/billing/fund-team-wallet/#add-funds).
+
+## A wallet of this team failed sanctions screening
+
+The full message is "A wallet of this team failed sanctions screening, so new workloads cannot be billed to it. Contact support." The code is `wallet_address_sanctioned`, with HTTP status 403.
+
+**Cause:** a wallet linked to your organization matched a sanctions list.
+
+**Fix:** write to support@snapflow.io.
+
+## This account's payments are suspended
+
+The **Billing** page shows "Payments suspended until" a date. Deposits, charges and withdrawals of the team wallet stop, and pending withdrawals show **Paused while suspended**.
+
+**Cause:** Snapflow suspects fraud or unauthorized use of the team wallet. A [fraud suspension](/docs/get-started/glossary/#fraud-suspension) lasts a fixed <Value name="FRAUD_SUSPENSION_DAYS" />, happens at most once per team wallet and is never extended.
+
+**Fix:** wait. The suspension ends on its own on the date shown, and Snapflow can lift it early. Your balance stays yours. Write to support@snapflow.io if you think it is a mistake.
+
+Sandboxes and services stopped when the suspension began. Start them again once it has ended.
+
+## We need to check your details
+
+The dashboard and an email show "We need to check your details", with a deadline. Payments are paused while a person checks.
+
+**Cause:** your account details look similar to a party Snapflow is not allowed to serve by law. This is often a false match.
+
+**Fix:** open the **Account check** page at `/dashboard/account-check`. Under **Correct an error**, explain why your organization is not that party, and send the request before the deadline. The email says what to include.
+
+## This account cannot be used
+
+The dashboard and an email show "This account cannot be used. Snapflow is required by law to stop service. You can contact us to correct an error."
+
+**Cause:** Snapflow must stop service to this account by law.
+
+**Fix:** if you think this is an error, open the **Account check** page at `/dashboard/account-check`. Send a request under **Correct an error**, or write to support@snapflow.io.
+
+## This endpoint does not accept this kind of credential
+
+The full message is "This endpoint does not accept this kind of credential. Make account and billing changes in the Snapflow dashboard, and call API-key endpoints with an API key." The code is `AUTH_METHOD_NOT_ALLOWED`, with HTTP status 403.
+
+**Cause:** some billing changes need a signed-in user, so an API key cannot make them. They include budgets, automatic top-up and the team wallet.
+
+**Fix:** sign in to the dashboard and make the change there.
+
+## None of your passkeys is an active key on the team wallet
+
+The full message is "None of your passkeys is an active key on the team wallet. Request a key and ask a team admin to approve it." A related message is "This key is no longer on the team wallet. Reload the wallet."
+
+**Cause:** the team wallet signs only with the passkeys of approved members. Your passkey has no key on it, or your key was removed.
+
+**Fix:** open **Billing** > **Member keys**, select **Request a key** and ask an Owner or Admin to approve it. See [Add a member key](/docs/billing/team-wallet/#add-a-member-key).
+
+## The passkey prompt was closed or timed out, so nothing was signed
+
+The full message ends with "Try again and confirm with your passkey."
+
+**Cause:** the browser's passkey dialog was closed, or it waited too long.
+
+**Fix:** start the action again and confirm with your passkey when the browser asks.
+
+## Browser wallet messages
+
+These messages come from a browser wallet such as MetaMask or Rabby, when you add funds or set up automatic top-up from it.
+
+| Message | Fix |
+|---|---|
+| You declined the request in your wallet, so nothing was signed or sent. | Start again and approve the request in the wallet |
+| Your wallet is on another network. Switch it to the Snapflow payment network and try again. | Switch the wallet to Base, then try again |
+| Your wallet does not hold enough of the network's gas token to pay for this transaction. Top it up and try again. | Add some ETH (ether, the gas token of Base) to the wallet for the network fee |
+| Your wallet is not connected. Connect it and try again. | Connect the wallet from the dialog, then try again |
+
+## A deposit does not show in the balance
+
+On the **Billing** page, the **Pending** list shows deposits that are still on their way. USDC sent to the team wallet shows **Arriving in your wallet**. A deposit to the escrow shows **Processing**, and its tip says "It counts once the network marks it safe, usually within a few minutes."
+
+After a deposit from the **Add funds** dialog, the dialog shows its steps. **Confirming on Base** usually takes a few seconds. **Finalizing** shows when a large deposit waits for the network to finalize it. **Added to your balance** means it counts.
+
+With the SDK, read the status of a deposit by its transaction hash:
+
+<CodeSample id="troubleshooting/deposit-status" />
+
+| Status | Meaning |
+|---|---|
+| `confirming` | Snapflow sees the deposit on chain and waits for it to be confirmed |
+| `finalizing` | The deposit is confirmed and is being added to the balance |
+| `credited` | The deposit is in your balance |
+| `not_found` | Snapflow found no successful deposit to your team wallet in this transaction |
+
+**Fix:** for `not_found`, check that the transaction succeeded and that it deposited for your team wallet. USDC sent straight to the team wallet must still be moved into the escrow. See [Move USDC sent to the team wallet](/docs/billing/fund-team-wallet/#move-usdc-sent-to-the-team-wallet). Write to support@snapflow.io with the transaction hash when a deposit stays pending.
+
+## An automatic top-up is failing
+
+A failing top-up shows **Failing** with the reason and the fix in its info tip:
+
+| Reason | Fix |
+|---|---|
+| The allowance is below one top-up. | Save auto top-up again to raise it. |
+| The paying wallet holds less USDC than one top-up. | Add USDC to the paying wallet. |
+| The balance is at the deposit limit. | It retries once part of the balance is spent. |
+| The paying wallet did not pass sanctions screening. | Turn it off and top up from another wallet. |
+| Gas costs more than the relay fee allows right now. | It retries once gas is cheaper. |
+| The deposit router refused the top-up. | Save auto top-up again or deposit by hand. |
+| The top-up transaction failed. | It retries in a few minutes. |
+
+A top-up can also work and still not keep up. Then it shows "Rentals cost more than these top-ups add. Raise the amount or allow more top-ups a day." See [Automatic top-up](/docs/billing/automatic-top-up/).
+
+## A withdrawal stays pending
+
+The **Pending** list on the **Billing** page shows each withdrawal with its state:
+
+| State | Meaning |
+|---|---|
+| Withdrawal requested | The request is on its way to the escrow |
+| Withdrawing | The withdrawal delay runs. Snapflow can still collect pending charges for work that already ran. |
+| Ready to complete | The delay ended. Select **Complete withdrawal** to send the USDC. |
+| Paused while suspended | The team wallet's payments are suspended, and the withdrawal waits until the suspension ends |
+
+**Cause:** a withdrawal takes two steps with a waiting period between them. After you request it, the dialog shows the time left before you can complete it. The USDC does not move until you complete it.
+
+**Fix:** wait for **Ready to complete**, then complete it. If the dialog says "Set up a recovery owner first", add a recovery owner to the team wallet. See [Withdrawals](/docs/billing/withdrawals/).
+
+## The team wallet needs a little USDC to pay the network fee
+
+The message goes on: "Send a few dollars of USDC to the team wallet; Add funds shows its address and QR code."
+
+**Cause:** the team wallet pays the network fee in USDC, and it holds too little.
+
+**Fix:** send a few dollars of USDC on Base to the team wallet, then try again.
+
+## Add a recovery owner to the team wallet before moving USDC out of it
+
+The dashboard shows "Set up recovery before sending. USDC can leave the team wallet only once a recovery owner outside the team can recover it." with the button **Set up recovery**.
+
+**Cause:** USDC can leave the team wallet only after it has a recovery owner. This applies to sending USDC and to completing a withdrawal.
+
+**Fix:** set up a recovery owner, then try again. See [Set up recovery](/docs/billing/team-wallet/#set-up-recovery).
+
+## The network fee is above what Snapflow relays right now
+
+The full message is "The network fee is above what Snapflow relays right now. Try again later."
+
+**Cause:** the network fee is higher than the cap Snapflow sets for the transactions it relays for the team wallet.
+
+**Fix:** try again later.
+
+## Other team wallet messages
+
+| Message | Cause | Fix |
+|---|---|---|
+| The network fee went up since it was quoted. | The fee changed while you reviewed the transaction | Try again for a new quote |
+| The signed transaction did not pay the quoted network fee. | The signed transaction does not match its quote | Try again |
+| The payment network is unreachable right now. | Snapflow cannot reach Base for a moment | Try again in a moment |
+| The team wallet has *3* transactions waiting to be relayed; submit more once they landed | Too many team wallet transactions are still on their way | Wait until they land, then try again |
+| The transaction must carry nonce *12*; prepare it again | The team wallet sent another transaction after this one was prepared | Start the action again |
+| The transaction would fail: | Base would reject the transaction. The reason follows the colon. | Fix the reason it names, or write to support |
+| *0x...* appears on a sanctions list, so Snapflow will not relay a transaction to it | The address you are sending to matched a sanctions list | Snapflow does not relay transactions to it |
+
+## The escrow is paused right now
+
+The full message is "The escrow is paused right now. Withdrawals stay open; try this again later."
+
+**Cause:** Snapflow paused the escrow contract for a while. You can still withdraw while it is paused.
+
+**Fix:** try again later.
+
+## Contact support
+
+Write to support@snapflow.io when a payment problem stays after the fix above. Include the organization, the time, the error message and any transaction hash.
+
+## Next steps
+
+- [Running out of funds](/docs/billing/running-out-of-funds/)
+- [Spending limits](/docs/billing/spending-limits/)
+- [Escrow and payment channels](/docs/billing/escrow/)
+- [Errors](/docs/troubleshooting/errors/)

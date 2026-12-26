@@ -1,0 +1,16 @@
+{
+  "id": "homarr",
+  "name": "Homarr",
+  "version": "latest",
+  "description": "Homarr is a dashboard for organizing and accessing all your apps from one place.",
+  "logo": "homarr.png",
+  "links": {
+    "github": "https://github.com/homarr-labs/homarr",
+    "docs": "https://homarr.dev/docs/getting-started/installation/docker",
+    "website": "https://homarr.dev/"
+  },
+  "tags": [
+    "dashboard",
+    "monitoring"
+  ]
+}

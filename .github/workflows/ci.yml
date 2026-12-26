@@ -1,0 +1,317 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: true
+  MOON_TOOLCHAIN_FORCE_GLOBALS: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: Select suites
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      go: ${{ github.event_name != 'pull_request' || steps.filter.outputs.go == 'true' }}
+      typescript: ${{ github.event_name != 'pull_request' || steps.filter.outputs.typescript == 'true' }}
+      release: ${{ github.event_name != 'pull_request' || steps.filter.outputs.release == 'true' }}
+      database: ${{ github.event_name != 'pull_request' || steps.filter.outputs.database == 'true' }}
+      contracts: ${{ github.event_name != 'pull_request' || steps.filter.outputs.contracts == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/filters
+      - id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: .github/filters/ci.yml
+
+  license:
+    name: License headers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check license headers
+        uses: apache/skywalking-eyes/header@a196742f472feaffafea537ce5a2a4c3c53a8de4 # v0.9.0
+        with:
+          config: .licenserc.yaml
+          mode: check
+          token: ""
+
+  typescript:
+    name: pnpm, Biome, and Moon
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - name: Read the production site address and sanctioned places the site builds print
+        run: |
+          sed --quiet --regexp-extended \
+            --expression 's#^PUBLIC_DOMAIN=#PUBLIC_SITE_URL=https://#p' \
+            --expression 's#^SANCTIONED_(COUNTRIES|SUBDIVISIONS)=#PUBLIC_&#p' \
+            release/package/settings.env >>"$GITHUB_ENV"
+      - uses: ./.github/actions/node-workspace
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.work
+          cache: false
+      - name: Validate the Moon project graph
+        run: pnpm exec moon projects
+      - name: Check formatting and lint with Biome
+        run: pnpm run lint
+      - name: Typecheck the TypeScript projects
+        run: |
+          mapfile -t targets < <(pnpm exec moon query tasks "task=typecheck && taskToolchain!=go" | grep -oE '[a-z0-9-]+:typecheck' | sort -u)
+          if [ "${#targets[@]}" -eq 0 ]; then
+            echo "::error::moon found no TypeScript typecheck tasks"
+            exit 1
+          fi
+          pnpm exec moon run "${targets[@]}" --concurrency=4
+      - name: Validate the template catalog
+        run: pnpm exec moon run templates:validate
+      - name: Check the legal documents and their generated sources
+        run: pnpm exec moon run legal:generated-check
+      - name: Check the TypeScript escrow hashing against the contract vectors
+        run: pnpm exec moon run contracts-ts:test
+      - name: Build, pack and check the types of the TypeScript SDK package
+        run: pnpm exec moon run sdk-typescript:build
+      - name: Build the API
+        run: pnpm exec moon run api:build
+      - name: Build the dashboard
+        run: pnpm exec moon run dashboard:build
+      - name: Build the marketing website
+        run: pnpm exec moon run marketing:build
+      - name: Build the documentation
+        run: pnpm exec moon run docs:build
+      - name: Verify the API contract, generated clients, guest API documents and Alertmanager template are current
+        run: |
+          pnpm exec moon run api-client:generate api-client-go:generate toolbox-api-client:generate
+          pnpm exec moon run workspace:generated-check
+      - name: Report API contract changes
+        if: github.event_name == 'pull_request'
+        run: |
+          base="$(git merge-base "origin/${GITHUB_BASE_REF}" HEAD)"
+          if git cat-file -e "${base}:apps/api/openapi.json" 2>/dev/null; then
+            go -C libs/api-client-go tool oasdiff changelog --flatten-allof "${base}:apps/api/openapi.json" ../../apps/api/openapi.json --format githubactions
+          fi
+      - name: Reject breaking API contract changes
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'contract-change')
+        run: |
+          base="$(git merge-base "origin/${GITHUB_BASE_REF}" HEAD)"
+          if git cat-file -e "${base}:apps/api/openapi.json" 2>/dev/null; then
+            go -C libs/api-client-go tool oasdiff breaking --flatten-allof --fail-on ERR "${base}:apps/api/openapi.json" ../../apps/api/openapi.json
+          fi
+
+  release:
+    name: Images and release package
+    needs: changes
+    if: needs.changes.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: ./.github/actions/node-workspace
+      - uses: ./.github/actions/deploy-tools
+      - name: Validate the image builds and the release package
+        run: pnpm exec moon run release:validate
+      - name: Check every shell script with shellcheck
+        run: pnpm exec moon run workspace:lint
+
+  postgres-schema:
+    name: PostgreSQL schema
+    needs: changes
+    if: needs.changes.outputs.database == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.12-alpine3.24@sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f
+        env:
+          POSTGRES_USER: snapflow
+          POSTGRES_PASSWORD: snapflow
+          POSTGRES_DB: snapflow
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username=snapflow --dbname=snapflow"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SNAPFLOW_ENVIRONMENT: development
+      DATABASE_URL: postgresql://snapflow:snapflow@127.0.0.1:5432/snapflow
+      DATABASE_POOL_MAX: "10"
+      DATABASE_POOL_IDLE_TIMEOUT_MS: "30000"
+      DATABASE_CONNECTION_TIMEOUT_MS: "30000"
+      DATABASE_MIGRATION_LOCK_TIMEOUT_MS: "5000"
+      DATABASE_MIGRATION_STATEMENT_TIMEOUT_MS: "300000"
+      SQL_LOG_LEVEL: trace
+      NODE_OPTIONS: --trace-warnings
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/node-workspace
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.work
+          cache: false
+      - name: Apply the initial migration to an empty database
+        run: pnpm exec moon run api:migrate
+      - name: Reject drift between the migrated database and the entities
+        run: pnpm exec moon run api:cli -- verify-migrations
+      - name: Reject entity and migration snapshot drift
+        run: pnpm exec moon run api:migration -- check
+
+  go:
+    name: Go workspace
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: |
+            go.work.sum
+            apps/*/go.sum
+            libs/*/go.sum
+      - uses: ./.github/actions/go-workspace
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+          install-mode: binary
+          install-only: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/golangci-lint
+          key: golangci-lint-${{ runner.os }}-${{ hashFiles('.golangci.yml', 'go.work.sum', 'apps/*/go.sum', 'libs/*/go.sum') }}
+          restore-keys: golangci-lint-${{ runner.os }}-
+      - name: Lint and check formatting of the Go workspace
+        run: |
+          mapfile -t modules < <(go list -m -f '{{.Dir}}/...')
+          golangci-lint run "${modules[@]}"
+      - name: Build the Go workspace
+        run: go build work
+      - name: Reject go.mod drift in the module builds
+        run: |
+          go list -m -f '{{.Dir}}' | while read -r module; do
+            (cd "$module" && GOWORK=off go mod tidy -diff)
+          done
+      - name: Check the Go payouts hashing against the contract vectors
+        run: go test ./libs/contracts-go/...
+      - name: Check the Go clock tolerance against the shared machine clock constant
+        run: go test ./libs/tunnel-go/protocol/
+      - name: Validate GitHub workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: Audit GitHub workflows with zizmor
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          version: 1.32.0
+          persona: regular
+          min-severity: medium
+          advanced-security: false
+          annotations: true
+
+  contracts:
+    name: Contracts
+    needs: changes
+    if: needs.changes.outputs.contracts == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/contracts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.9.0
+      - uses: ./.github/actions/node-workspace
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.work
+          cache: false
+      - name: Format and lint
+        run: pnpm exec moon run contracts:lint
+      - name: Build
+        run: pnpm exec moon run contracts:build
+      - name: Check the committed vectors against the contract
+        run: pnpm exec moon run contracts:test
+      - name: Check generated bindings and vectors are current
+        working-directory: .
+        run: |
+          pnpm exec moon run contracts:generate contracts-ts:generate contracts-go:generate
+          pnpm exec moon run workspace:generated-check
+      - name: Slither
+        uses: crytic/slither-action@b52cc1cbfee9ca3e8722dd5224299d16c9a6b80f # v0.4.2
+        with:
+          target: apps/contracts
+          slither-config: apps/contracts/slither.config.json
+          fail-on: low
+
+  passed:
+    name: CI passed
+    if: always()
+    needs: [changes, license, typescript, release, postgres-schema, go, contracts]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every CI job to succeed or be skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *)
+                echo "::error::a CI job finished with ${result}"
+                exit 1
+                ;;
+            esac
+          done

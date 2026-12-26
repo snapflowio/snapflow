@@ -1,0 +1,15 @@
+layer: "tool"
+stack: "systems"
+tags: ["scope-images", "image"]
+
+env:
+  IMAGE_NAME: "platform:desktop-extension-"
+
+fileGroups:
+  image:
+    - "**/*"
+    - "/libs/common-go/**/*"
+    - "/libs/computer-use/**/*"
+    - "/libs/microvm-go/guest/**/*"
+    - "/libs/microvm-go/go.{mod,sum}"
+    - "/libs/tunnel-go/go.{mod,sum}"

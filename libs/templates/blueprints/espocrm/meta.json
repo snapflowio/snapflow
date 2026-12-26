@@ -1,0 +1,17 @@
+{
+  "description": "EspoCRM is a free, open-source CRM for managing all your company relationships: contacts, companies, leads, opportunities, projects, email and calendars in one customizable web application for sales and support teams.",
+  "id": "espocrm",
+  "links": {
+    "docs": "https://docs.espocrm.com",
+    "github": "https://github.com/espocrm/espocrm",
+    "website": "https://www.espocrm.com"
+  },
+  "logo": "espocrm.png",
+  "name": "EspoCRM",
+  "tags": [
+    "crm",
+    "business",
+    "sales"
+  ],
+  "version": "10.1.4"
+}

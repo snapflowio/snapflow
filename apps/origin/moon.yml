@@ -1,0 +1,5 @@
+layer: "application"
+stack: "backend"
+tags: ["scope-data-plane", "deployable", "go-app"]
+
+dependsOn: ["common-go", "tunnel-go"]

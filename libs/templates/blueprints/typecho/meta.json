@@ -1,0 +1,17 @@
+{
+  "id": "typecho",
+  "name": "Typecho",
+  "version": "stable",
+  "description": "Typecho is a lightweight open-source blogging platform written in PHP. It supports several databases and stays simple and fast.",
+  "logo": "typecho.png",
+  "links": {
+    "github": "https://github.com/typecho/typecho",
+    "website": "https://typecho.org/",
+    "docs": "http://docs.typecho.org"
+  },
+  "tags": [
+    "blog",
+    "cms",
+    "php"
+  ]
+}

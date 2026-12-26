@@ -1,0 +1,84 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Snapflow is licensed under the GNU Affero General Public License v3.0.
+// You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+//
+// SPDX-License-Identifier: AGPL-3.0
+
+package snapshot
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	"github.com/snapflowio/snapflow/internal/network/control"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+)
+
+const (
+	inventorySchema         = "MachineImageInventory"
+	inventoryImagesProperty = "images"
+)
+
+func (store *Store) reportLogged(ctx context.Context) {
+	if err := store.reportInventory(ctx); err != nil && ctx.Err() == nil {
+		store.log.WarnContext(ctx, "Failed to report the snapshot inventory", "error", err)
+	}
+}
+
+func (store *Store) reportInventory(ctx context.Context) error {
+	inventory, ready, err := store.Inventory()
+	if err != nil || !ready {
+		return err
+	}
+	return reportInventory(ctx, store.client, inventory)
+}
+
+func (store *Store) Inventory() (*apiclient.MachineImageInventory, bool, error) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	if !store.applied {
+		return nil, false, nil
+	}
+	snapshots := make([]apiclient.ObservedImage, 0, len(store.entries))
+	for ref, current := range store.entries {
+		snapshots = append(snapshots, observedSnapshot(ref, current))
+	}
+	slices.SortFunc(snapshots, store.reportOrderLocked)
+	bounded, err := control.WithinBudget(snapshots, store.reportedLimit)
+	if err != nil {
+		return nil, false, err
+	}
+	return &apiclient.MachineImageInventory{DesiredStateRevision: store.revision, Images: bounded}, true, nil
+}
+
+func (store *Store) reportOrderLocked(left, right apiclient.ObservedImage) int {
+	leftDesired, rightDesired := store.desired[left.Ref] != nil, store.desired[right.Ref] != nil
+	switch {
+	case leftDesired && !rightDesired:
+		return -1
+	case rightDesired && !leftDesired:
+		return 1
+	default:
+		return strings.Compare(left.Ref, right.Ref)
+	}
+}
+
+func observedSnapshot(ref string, current *entry) apiclient.ObservedImage {
+	observed := apiclient.ObservedImage{Ref: ref, State: current.state}
+	if current.errorReason != "" {
+		observed.ErrorReason = new(current.errorReason)
+	}
+	if !current.present() {
+		return observed
+	}
+	observed.Digest = new(current.record.Digest)
+	observed.SizeBytes = current.record.SizeBytes
+	if template := current.record.Template; templateKey(template) != "" {
+		prepared := *template
+		prepared.Capabilities = slices.Clone(template.Capabilities)
+		observed.Template = &prepared
+	}
+	return observed
+}

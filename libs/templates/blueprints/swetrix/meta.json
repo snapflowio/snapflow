@@ -1,0 +1,17 @@
+{
+  "description": "Swetrix is an open-source, privacy-friendly and cookieless web analytics platform — a self-hosted alternative to Google Analytics with funnels, custom events, error tracking and performance monitoring.",
+  "id": "swetrix",
+  "links": {
+    "docs": "https://swetrix.com/docs/selfhosting/configuring",
+    "github": "https://github.com/Swetrix/swetrix",
+    "website": "https://swetrix.com"
+  },
+  "logo": "swetrix.png",
+  "name": "Swetrix",
+  "tags": [
+    "analytics",
+    "privacy",
+    "monitoring"
+  ],
+  "version": "5.5.4"
+}

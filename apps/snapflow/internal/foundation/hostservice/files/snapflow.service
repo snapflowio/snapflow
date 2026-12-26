@@ -1,0 +1,53 @@
+[Unit]
+Description=Snapflow Service
+Documentation=https://github.com/snapflowio/snapflow
+After=network-online.target docker.service k3s.service
+Wants=network-online.target
+
+[Service]
+Type=notify
+WatchdogSec=60s
+TimeoutStartSec=5min
+WorkingDirectory=/var/lib/snapflow/workloads
+StateDirectory=snapflow/machine snapflow/workloads
+StateDirectoryMode=0700
+RuntimeDirectory=snapflow
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+UMask=0077
+
+ExecStart=/opt/snapflow/current/bin/snapflow daemon --profile production
+
+TimeoutStopSec=470s
+
+Restart=on-failure
+RestartSec=5s
+SuccessExitStatus=75
+RestartForceExitStatus=75
+
+OOMScoreAdjust=-500
+OOMPolicy=continue
+
+NoNewPrivileges=yes
+ProtectSystem=full
+ReadWritePaths=-/etc/modprobe.d
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=net mnt pid ipc uts
+SystemCallFilter=~@obsolete @reboot @swap @cpu-emulation @debug
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=~CAP_SYS_BOOT CAP_AUDIT_CONTROL CAP_AUDIT_READ CAP_MAC_ADMIN CAP_MAC_OVERRIDE CAP_BLOCK_SUSPEND CAP_LINUX_IMMUTABLE CAP_SYS_PACCT CAP_SYS_TTY_CONFIG CAP_LEASE
+
+SyslogIdentifier=snapflow
+
+[Install]
+WantedBy=multi-user.target

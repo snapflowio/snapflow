@@ -1,0 +1,24 @@
+layer: "library"
+stack: "backend"
+tags: ["scope-sdk"]
+
+dependsOn: ["api-client", "contracts-ts", "schemas", "toolbox-api-client"]
+
+fileGroups:
+  sources: ["README.md", "LICENSE", "tsdown.config.ts"]
+  libraries: ["/libs/{api-client,contracts,schemas,toolbox-api-client}/src/**/*"]
+
+tasks:
+  build:
+    description: "Bundles the SDK, packs it into dist/packages/sdk-typescript.tgz and checks the package types"
+    script: |
+      set -euo pipefail
+      tsdown
+      cp package.json README.md LICENSE ../../dist/libs/sdk-typescript/
+      pnpm pack --out "$workspaceRoot/dist/packages/sdk-typescript.tgz"
+      attw --profile esm-only "$workspaceRoot/dist/packages/sdk-typescript.tgz"
+    inputs: ["@group(sources)", "@group(libraries)", "/pnpm-workspace.yaml"]
+    outputs: ["/dist/libs/sdk-typescript", "/dist/packages/sdk-typescript.tgz"]
+
+  typecheck:
+    inputs: ["@group(sources)", "@group(libraries)"]

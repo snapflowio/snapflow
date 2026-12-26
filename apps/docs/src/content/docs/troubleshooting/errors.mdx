@@ -1,0 +1,196 @@
+---
+title: Errors
+description: Error classes, HTTP status codes and error codes the SDK raises, and the messages the dashboard shows, with the next step for each.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/errors/*.ts
+  - libs/sdk-typescript/src/core/retrying-fetch.ts
+  - libs/sdk-typescript/README.md
+  - libs/api-client/src/index.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/common/dto/api-error.dto.ts
+  - apps/api/src/placement/exceptions/machine-unavailable.exception.ts
+  - apps/api/src/placement/exceptions/no-available-machine.exception.ts
+  - apps/api/src/billing/exceptions/billing-restricted.exception.ts
+  - apps/api/src/billing/enums/billing-restriction.enum.ts
+  - apps/api/src/workload/exceptions/workload-limit-exceeded.exception.ts
+  - apps/api/src/workload/exceptions/state-change-in-progress.exception.ts
+  - apps/api/src/environment/exceptions/environment-rule.exception.ts
+  - apps/api/src/settlement/exceptions/automatic-payments-required.exception.ts
+  - apps/api/src/settlement/services/channels/payment-channel.service.ts
+  - apps/docs/src/lib/error-codes.ts
+  - apps/dashboard/src/lib/features/billing/components/overview/payments/automatic-payments-row.svelte
+  - apps/dashboard/src/lib/features/billing/components/wallet/billing-wallet-view.svelte
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/api/errors/error-catalog.ts
+  - apps/dashboard/src/lib/api/auth/auth-error-codes.ts
+status: verified
+---
+
+import { CodeSample, ErrorCodes } from '@/components/mdx';
+
+Look up an error that the TypeScript SDK raises or a general message that the dashboard shows. Each one has its meaning and what to do next.
+
+## How errors reach your code
+
+Every failed call rejects with a subclass of `SnapflowError`. Branch on the class or on `code`, never on the message text, because messages can change.
+
+| Property | Type | Description |
+|---|---|---|
+| `name` | `string` | The class name, such as `SnapflowNotFoundError` |
+| `message` | `string` | What went wrong, in plain words |
+| `status` | `number` or `undefined` | The HTTP status, when the API answered |
+| `code` | `string` or `undefined` | A stable error code from the API or the SDK |
+| `nextStep` | `string` or `undefined` | A short hint on what to do next |
+| `headers` | `Headers` or `undefined` | The response headers, when the API answered |
+| `cause` | `unknown` | The API's error body, or the underlying error |
+
+When you abort a call with your own `AbortSignal`, it rejects with the signal's reason instead, as `fetch` does. The SDK retries some failures before it rejects. See [Retries](/docs/sdk/#retries).
+
+## Error classes
+
+| Class | When |
+|---|---|
+| `SnapflowValidationError` | HTTP 400 or 422, or a bad value the SDK caught before sending |
+| `SnapflowAuthenticationError` | HTTP 401: the API key was not accepted, for example because it is disabled, expired or revoked |
+| `SnapflowPaymentRequiredError` | HTTP 402: the balance or a budget does not cover the work |
+| `SnapflowPermissionError` | HTTP 403: the key or its user lacks a permission |
+| `SnapflowNotFoundError` | HTTP 404, or a name the SDK could not find |
+| `SnapflowConflictError` | HTTP 409: the current state does not allow the call |
+| `SnapflowMachineUnavailableError` | HTTP 409 with `machine_unavailable` |
+| `SnapflowPriceChangedError` | HTTP 409 with `price_changed` |
+| `SnapflowPriceAboveMaximumError` | HTTP 409 with `price_above_maximum` |
+| `SnapflowRateLimitError` | HTTP 429: too many requests |
+| `SnapflowServerError` | HTTP 500 or higher |
+| `SnapflowTimeoutError` | HTTP 408, or a request ran past its `timeout` |
+| `SnapflowWaitTimeoutError` | A wait, such as `deployment.wait()`, ran past its `timeout`. `state` holds the last state seen. |
+| `SnapflowConnectionError` | The SDK could not reach the API |
+| `SnapflowConfigurationError` | No API key, or an API URL that is not absolute |
+| `SnapflowDeploymentError` | `deployment.wait()` saw the deployment fail or get cancelled. `deployment` holds it. |
+| `SnapflowWebhookVerificationError` | `verifyWebhook()` rejected a delivery |
+| `SnapflowEscrowError` | An escrow transaction failed. `contractError` names the contract's error. |
+| `SnapflowWalletError` | A team wallet transaction failed |
+| `SnapflowWalletCancelledError` | The team wallet transaction was declined, so nothing was signed |
+
+## HTTP status codes
+
+The SDK picks the class from the HTTP status. The next step applies when the error has no code with its own next step.
+
+<ErrorCodes kind="status" />
+
+## Placement errors
+
+Three placement errors carry extra fields. [Machines and placement](/docs/concepts/machines-and-placement/) explains placement.
+
+| Class | Code | Extra fields | What to do |
+|---|---|---|---|
+| `SnapflowMachineUnavailableError` | `machine_unavailable` | `machineId`, `reason`, `alternatives` | Retry with the `machineId` of an alternative, or leave out `machineId` so Snapflow picks a machine |
+| `SnapflowPriceChangedError` | `price_changed` | `quote` | Check the new price in `quote`, then retry with its `priceCardId` as `expectedPriceCardId` |
+| `SnapflowPriceAboveMaximumError` | `price_above_maximum` | `hourlyPriceMicroUsd`, `maxHourlyPriceMicroUsd` | Raise `maxHourlyPriceMicroUsd`, or choose a cheaper machine |
+
+`reason` is `full`, `too_small`, `offline`, `paused`, `not_qualified`, `not_offered`, `exposure_limited`, `outside_placement_policy` or `volume_elsewhere`. Each entry in `alternatives` has a `machineId`, a `location`, an `hourlyPriceMicroUsd` and a `reliabilityBasisPoints` score.
+
+This sample creates a sandbox on one machine and handles each case:
+
+<CodeSample id="troubleshooting/handle-errors" />
+
+When no machine matches a placement without a fixed machine, the call fails with `no_available_machine` and `SnapflowValidationError`. The message names the filters that found nothing.
+
+## Common API error codes
+
+| Code | Class | Meaning | What to do |
+|---|---|---|---|
+| `unauthorized` | `SnapflowAuthenticationError` | The API key was not accepted | Check `SNAPFLOW_API_KEY`, or [create a new key](/docs/organization/api-keys/) |
+| `validation_failed` | `SnapflowValidationError` | A parameter is wrong | Fix the parameters the message lists |
+| `insufficient_credit` | `SnapflowPaymentRequiredError` | Your escrow balance does not cover the work | [Fund the team wallet](/docs/billing/fund-team-wallet/) and deposit, then retry |
+| `monthly_budget_exhausted` | `SnapflowPaymentRequiredError` | The organization reached its monthly spend limit | Raise the limit, or wait for the next month. See [Spending limits](/docs/billing/spending-limits/). |
+| `api_key_budget_exhausted` | `SnapflowPaymentRequiredError` | This key reached its budget | Raise the key's budget, or use another key |
+| `api_key_budget_would_be_exceeded` | `SnapflowPaymentRequiredError` | The new work would take the key past its budget | Raise the budget, or stop work this key started |
+| `api_key_concurrency_exhausted` | `SnapflowPaymentRequiredError` | The key runs as many sandboxes as it may | Stop one, or raise the limit |
+| `automatic_payments_required` | `SnapflowPaymentRequiredError` | Snapflow cannot collect your charges with automatic payments | Turn on **Automatic payments** on the **Billing** page of the dashboard |
+| `team_wallet_required` | `SnapflowConflictError` | The organization has no team wallet yet | Create the team wallet under **Billing** > **Team wallet** in the dashboard |
+| `workload_quota_exceeded` | `SnapflowValidationError` | The organization reached one of its limits | Stop or delete work you no longer need. See [Limits and quotas](/docs/organization/limits/). |
+| `workload_resource_limit_exceeded` | `SnapflowValidationError` | One service or sandbox asked for more than one may have | Ask for fewer resources |
+| `no_available_machine` | `SnapflowValidationError` | No machine matches the placement now | Widen the locations or GPU types, or retry later |
+| `environment_machine_full` | `SnapflowConflictError` | The machine of the environment has no room | Free room on it, or relocate the environment |
+| `environment_machine_unavailable` | `SnapflowConflictError` | The machine of the environment is offline or takes no new work | Retry when it is back, or relocate the environment |
+| `workload_state_change_in_progress` | `SnapflowConflictError` | Another start or stop is still running | Wait for it to finish, then retry |
+| `rate_limited` | `SnapflowRateLimitError` | Too many requests | Wait and retry. The SDK retries safe requests with backoff before it rejects. |
+
+For the payment codes, `error.cause` holds the API's error body with `requiredMicroUsd` and `availableMicroUsd`: what the work needs and what is available, in micro-USD.
+
+## SDK error codes
+
+The SDK sets these codes itself, without a response from the API.
+
+<ErrorCodes kind="sdk" />
+
+## Messages in the dashboard
+
+The dashboard shows a short message when a request fails. A message about funds, a sandbox or a deployment is on its own troubleshooting page. These are the general ones:
+
+| Message | Meaning | What to do |
+|---|---|---|
+| Can't reach Snapflow. Check your connection and try again. | The browser could not reach the Snapflow API | Check your connection, then try again |
+| The request took too long. Try again. | The request ran out of time | Try again |
+| The request is invalid. Check the values and try again. | HTTP 400 | Fix the values the form marks |
+| Some fields are invalid. Correct them and try again. | A field failed validation | Fix the fields the form marks |
+| Your session has expired. Sign in again. | HTTP 401 | Sign in again |
+| This action needs more funds. Add funds and try again. | HTTP 402 | See [Payment problems](/docs/troubleshooting/payments/) |
+| You do not have permission to do this. Ask an owner or admin of the organization for access. | HTTP 403 | Ask an Owner or Admin for a role with the permission. See [Members and roles](/docs/organization/members-and-roles/). |
+| This item no longer exists or was never created. | HTTP 404 | Reload the page |
+| This item changed in the meantime. Reload and try again. | HTTP 409 | Reload, then make the change again |
+| This item no longer exists. | HTTP 410 | Reload the page |
+| The upload is too large. Send a smaller file. | HTTP 413 | Upload a smaller file |
+| The request could not be processed. Check the values. | HTTP 422 | Fix the values, then try again |
+| Too many requests. Wait a moment and try again. | HTTP 429 | Wait, then try again |
+| Something went wrong on our side. Try again; if it keeps happening, contact *support@snapflow.io*. | HTTP 500 | Try again, then write to support |
+| Snapflow is temporarily unavailable. Try again in a moment. | HTTP 502 or 503 | Try again in a moment |
+| Snapflow took too long to answer. Try again in a moment. | HTTP 504 | Try again in a moment |
+| The request failed. Try again. | Any other failure | Try again |
+| This list changed. Reload it to start from the first page. | The list's page cursor expired (`cursor_invalid`) | Reload the list |
+
+## Sign-in and invitation messages
+
+| Message | What to do |
+|---|---|
+| Invalid verification code. Check it and try again. | Enter the code from the latest email |
+| The verification code has expired. Request a new one. | Request a new code |
+| Too many failed attempts. Request a new code. | Request a new code |
+| Invalid code. Check your authenticator app and enter the current code. | Enter the code your authenticator app shows now |
+| Invalid recovery code. Check it and try again. | Check the recovery code |
+| Too many wrong codes. Try again later, or sign in with a passkey. | Wait, or sign in with a passkey |
+| Your session has expired. Sign out and sign back in, then try again. | Sign out and sign in again |
+| The passkey prompt was closed or timed out. Try again. | Try again and confirm with your passkey |
+| This passkey is already registered on your account. | Use the passkey you have, or remove it under **Settings** > **Security** first |
+| This passkey is not registered with Snapflow. Sign in another way, then add it again. | Sign in with email, then add the passkey |
+| This invitation is invalid or no longer exists. | Ask for a new invitation |
+| This invitation was sent to another email address. Sign in with that account to accept it. | Sign in with the invited email address |
+| This person already has a pending invitation. | Wait for them to accept it |
+| This person is already a member of the organization. | None |
+| This account is suspended. Contact *support@snapflow.io* if you think this is a mistake. | Write to support |
+
+## Host messages
+
+Hosts see these messages when they price, list or get paid for their machines. [Host troubleshooting](/docs/hosts/troubleshooting/) covers more.
+
+| Message | What to do |
+|---|---|
+| Set a payout wallet before listing machines or withdrawing. | Set a payout wallet under **Settings** > **Host profile** |
+| Machines are paid to this wallet on-chain, so it cannot be unlinked. | Change the payout wallet instead of unlinking it |
+| The machine's payout address on the payouts contract is not the organization's payout wallet yet. It pays out once the change takes effect. | Wait until the payout wallet change takes effect |
+| This machine has not passed a benchmark for its current hardware yet. | Request a benchmark from the machine's verification panel |
+| Set a GPU rate exactly when the machine has GPUs. Reload the machine and publish again. | Reload the machine and publish the prices again |
+| This machine is restricted, so it cannot be priced or listed. | Write to support |
+
+## Contact support
+
+Write to support@snapflow.io when an error keeps happening and the next step does not help. Include the time of the request, the error's `code` and `message`, and the ID of the service, deployment or sandbox.
+
+## Related
+
+- [SDK overview and configuration](/docs/sdk/)
+- [Deployment problems](/docs/troubleshooting/deployments/)
+- [Sandbox problems](/docs/troubleshooting/sandboxes/)
+- [Payment problems](/docs/troubleshooting/payments/)

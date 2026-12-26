@@ -1,0 +1,257 @@
+---
+title: Sandbox problems
+description: Fix placement errors, price changes, quota and storage limits, snapshot and volume errors and timeouts when you create or use a sandbox.
+type: troubleshooting
+audience: customer
+sources:
+  - libs/sdk-typescript/src/errors/sandbox-placement-error.ts
+  - libs/sdk-typescript/src/errors/error-catalog.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-observation.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-lifecycle.ts
+  - libs/sdk-typescript/src/utils/timeout.ts
+  - libs/sdk-typescript/src/process/process.ts
+  - libs/sdk-typescript/src/process/command-handle.ts
+  - apps/api/src/placement/exceptions/machine-unavailable.exception.ts
+  - apps/api/src/placement/exceptions/no-available-machine.exception.ts
+  - apps/api/src/placement/services/workload-placement-control.service.ts
+  - apps/api/src/workload/services/reservation/machine-reservation.service.ts
+  - apps/api/src/workload/constants/resource-limit-messages.constants.ts
+  - apps/api/src/workload/exceptions/workload-limit-exceeded.exception.ts
+  - apps/api/src/workload/exceptions/state-change-in-progress.exception.ts
+  - apps/api/src/workload/exceptions/workload-abuse-hold.exception.ts
+  - apps/api/src/workload/exceptions/workload-abuse-restricted.exception.ts
+  - apps/api/src/workload/constants/workload-stop.constants.ts
+  - apps/api/src/workload/managers/workload-idle-policy.manager.ts
+  - apps/api/src/organization/services/organization-quota-tier.service.ts
+  - apps/dashboard/src/lib/api/errors/error-catalog.ts
+  - apps/api/src/snapshot/services/sandbox-snapshot-lookup.service.ts
+  - apps/api/src/snapshot/utils/snapshot-shape.util.ts
+  - apps/api/src/organization/services/organization-storage-cap.service.ts
+  - apps/api/src/placement/utils/gpu-type-preferences.util.ts
+  - apps/api/src/sandbox/services/lifecycle/sandbox-create.service.ts
+  - apps/api/src/workload/utils/state/workload-lifecycle-assertions.util.ts
+  - apps/api/src/volume/services/volume-attachment.service.ts
+  - apps/api/src/volume/services/volume-provisioning.service.ts
+  - apps/api/src/registry/services/registry.service.ts
+  - apps/api/src/secrets/services/secret.service.ts
+  - apps/api/src/organization/services/organization-quota-increase-request.service.ts
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+Fix sandboxes that fail to be created, fail to start or stop while they run. Each heading is the message you see, or the start of it. For the error classes and codes the SDK throws, see [Errors](/docs/troubleshooting/errors/).
+
+## Find out what went wrong
+
+Every SDK error has a `code` and a `nextStep` with the fix. A sandbox that failed or stopped also tells you why: `sandbox.get()` returns its `state`, `errorReason` and `recoverable`. This sample starts a sandbox, runs a command with a timeout and prints the reason when something fails:
+
+<CodeSample id="troubleshooting/sandbox-timeouts" />
+
+In the dashboard, an error toast shows the message. For many errors it also has a button to the fix, such as **View limits** or **Browse listings**.
+
+## The chosen machine has no room for this now
+
+You pinned the sandbox to one [machine](/docs/get-started/glossary/#machine) with `placement.machineId`, and that machine cannot take it. The error code is `machine_unavailable`, with HTTP status 409. The message names the reason, then says "Pick another machine, or let Snapflow choose any machine that matches." The reasons are:
+
+| Message | Cause |
+|---|---|
+| The chosen machine has no room for this now. | The machine has no free capacity for this size |
+| The chosen machine is offline now. | The machine is not connected to Snapflow |
+| The chosen machine is paused and takes nothing new now. | The [host](/docs/get-started/glossary/#host) paused the machine |
+| The chosen machine is not offered for rent. | The machine is not listed, or your own organization hosts it |
+| The host of the chosen machine has reached its limit for rentals now. | The host reached the limit Snapflow sets on rentals for one host |
+
+**Fix:** the SDK throws `SnapflowMachineUnavailableError`. Its `alternatives` lists other machines that match, with their price. Retry with one of them as `placement.machineId`, or leave `machineId` out so Snapflow picks a machine. In the dashboard, select **Browse listings** to pick another machine.
+
+<CodeSample id="troubleshooting/handle-errors" />
+
+## No machine has room for this now
+
+The error code is `no_available_machine`, with HTTP status 400. The message names the filters that found nothing, such as the locations or GPU types. It ends with "Pick another listing, widen the location, price or GPU filters, or try again in a few minutes."
+
+**Cause:** no machine that matches the [placement](/docs/get-started/glossary/#placement) has free capacity now.
+
+**Fix:** widen `placement.locations` or the GPU types, remove `placement.machineId`, or try again later. See [Placement and prices](/docs/sandboxes/placement-and-prices/).
+
+## The machine price changed since it was quoted
+
+The error code is `price_changed`, with HTTP status 409.
+
+**Cause:** you created the sandbox with the price card of a quote, and the host changed the price after that.
+
+**Fix:** the SDK throws `SnapflowPriceChangedError`. Read the new price in `error.quote`. If you accept it, retry with its price card as `placement.expectedPriceCardId`.
+
+## The machine's price is above the maximum price
+
+The error code is `price_above_maximum`, with HTTP status 409. When you start a stopped sandbox, the message adds "Raise the maximum, or move to another machine."
+
+**Cause:** you set a maximum hourly price, and the machine costs more.
+
+**Fix:** the SDK throws `SnapflowPriceAboveMaximumError` with `hourlyPriceMicroUsd` and `maxHourlyPriceMicroUsd`. Raise `placement.maxHourlyPriceMicroUsd` or choose a cheaper listing. Prices are in [micro-USD](/docs/get-started/glossary/#micro-usd).
+
+## It was stopped because the new price of its machine is above your maximum price
+
+**Cause:** the host raised the price of the machine while the sandbox ran, and the new price is above your maximum.
+
+**Fix:** raise the maximum or choose another machine, then start the sandbox again. See [Set a maximum price](/docs/sandboxes/placement-and-prices/#set-a-maximum-price).
+
+## It was stopped because an on-demand workload needed the idle capacity it ran on
+
+**Cause:** the sandbox was [interruptible](/docs/get-started/glossary/#interruptible). It ran on a machine's idle capacity at a lower price, and work that pays the full price needed that capacity.
+
+**Fix:** start the sandbox again when there is idle capacity. It can start on any machine.
+
+## It was stopped because the new terms of its machine no longer allow its size
+
+**Cause:** the host changed the terms of the machine, and the sandbox's size no longer fits them. Its disk is kept.
+
+**Fix:** move the sandbox to another machine with `sandbox.move()`, or choose a smaller size, then start it again.
+
+## Organization CPU limit reached
+
+The message starts with "Organization CPU limit reached: services and sandboxes may use at most", then the limit. The same message exists for memory, disk and GPU. It ends with your current [tier](/docs/get-started/glossary/#tier) and what raises it. The error code is `workload_quota_exceeded`, with HTTP status 400.
+
+**Cause:** your running services and sandboxes together already use the organization limit for that resource.
+
+**Fix:** stop services or sandboxes you no longer need. For disk, delete services or archive sandboxes. To see your usage and request more, select **View limits** in the dashboard, or see [Limits](/docs/organization/limits/).
+
+## This workload requests more than the per-workload limit
+
+The message reads "This workload requests", the amount, then "above the per-workload limit of" the maximum. It exists for vCPUs, memory and disk. The error code is `workload_resource_limit_exceeded`, with HTTP status 400.
+
+**Cause:** one sandbox asks for more than your tier allows for a single sandbox or service.
+
+**Fix:** request fewer resources, or [request higher limits](/docs/organization/limits/#request-higher-limits).
+
+## Snapshot is still being prepared
+
+The message is "Snapshot", the name, "is still being prepared", the state, then "Try again in a few minutes." The error code is `snapshot_not_ready`.
+
+**Cause:** the sandbox uses a [snapshot](/docs/sandboxes/snapshots/) that is still building.
+
+**Fix:** wait until the snapshot is active, then create the sandbox again.
+
+## The organization keeps its Snapflow storage cap
+
+The message goes on: "delete snapshots, volume backups, archived sandboxes or old service versions to store more". The error code is `snapflow_storage_cap_reached`, and the dashboard shows the button **Open sandboxes**.
+
+**Cause:** your organization stores as much in Snapflow storage as its cap allows.
+
+**Fix:** delete snapshots, volume backups, archived sandboxes or old service versions you no longer need, then try again.
+
+## This organization may not use GPUs
+
+The full message is "This organization may not use GPUs. Remove the GPU request, or contact support@snapflow.io to enable GPUs." A related message names the GPU type, then says "is not allowed for this organization. Request one of:" and lists the allowed types. The error code is `gpu_type_not_allowed`.
+
+**Cause:** your organization's [limits](/docs/organization/limits/) do not allow GPUs, or not that GPU type.
+
+**Fix:** remove the GPU request. GPUs are coming soon, and no machine offers one yet. Select **View limits** in the dashboard to see what your organization may use.
+
+## This organization may only run ephemeral sandboxes
+
+The full message is "This organization may only run ephemeral sandboxes. Create the sandbox in ephemeral mode." The error code is `persistent_workload_not_allowed`, with HTTP status 400.
+
+**Cause:** your tier does not allow standard sandboxes, which keep their disk when they stop.
+
+**Fix:** create the sandbox with `mode: WorkloadMode.Ephemeral`. See [Ephemeral and standard sandboxes](/docs/sandboxes/overview/#ephemeral-and-standard-sandboxes).
+
+## A start, stop or other state change is already running
+
+The full message is "A start, stop or other state change is already running. Wait for it to finish, then try again." The error code is `workload_state_change_in_progress`, with HTTP status 409.
+
+**Cause:** you called `start()`, `stop()` or a similar method while an earlier change to the same sandbox was still running.
+
+**Fix:** wait with `sandbox.waitUntilStarted()` or `sandbox.waitUntilStopped()`, then try again.
+
+## Sandbox did not start within 60 seconds
+
+The message is "Sandbox", the ID, "did not start within", then the number of seconds. The error code is `sdk_sandbox_state_timeout`, and the SDK throws `SnapflowWaitTimeoutError`.
+
+**Cause:** the SDK waits 60 seconds by default for a sandbox to start. The sandbox was still starting when that time ran out. A large image or a busy machine can take longer.
+
+**Fix:** pass a larger `timeout` in seconds, such as `sandbox.start({ timeout: 120 })`, or call `sandbox.get()` later and check `state`. The sandbox keeps starting after the SDK stops waiting.
+
+## Sandbox failed to start with state
+
+The message is "Sandbox", the ID, "failed to start with state", the state and the error reason. The error code is `sdk_sandbox_failed`.
+
+**Cause:** the sandbox ended in a failed state, such as `error` or `build_failed`, while it started.
+
+**Fix:** read `errorReason` from `sandbox.get()`. When `recoverable` is `true`, call `sandbox.recover()`. Otherwise delete the sandbox and create a new one. See [Recover a failed sandbox](/docs/sandboxes/recovery/#recover-a-failed-sandbox).
+
+## Sandbox did not start and is stopped
+
+The message is "Sandbox", the ID, "did not start and is", then the state and the cause. It ends with "Start it again with sandbox.start()." An unknown cause reads "no machine was free for it, or its organization needs more funds". The error code is `sdk_sandbox_failed`.
+
+**Cause:** Snapflow gave up the start, for example because no machine had room or the balance was too low.
+
+**Fix:** fix the cause named in the message, then call `sandbox.start()` again. For funds, see [Payment problems](/docs/troubleshooting/payments/).
+
+## The team ran out of funds before it could start
+
+The full reason is "The team ran out of funds before it could start. It starts again after a top-up."
+
+**Cause:** your organization's [escrow](/docs/get-started/glossary/#escrow) balance fell too low while the sandbox waited to start.
+
+**Fix:** add funds. The sandbox starts again by itself. A running sandbox whose host is not being paid shows `pausedForPayment: true`, and `pauseReason` says why. See [Running out of funds](/docs/billing/running-out-of-funds/).
+
+## Sandbox is unavailable because the machine running it stopped responding
+
+The sandbox state is `machine_unavailable`. The message goes on: "It resumes if the machine comes back; delete it with sandbox.delete() and create another to continue now."
+
+**Cause:** the machine that runs the sandbox went offline or lost its connection to Snapflow.
+
+**Fix:** wait for the machine to come back, or delete the sandbox and create another. See [When the machine goes offline](/docs/sandboxes/recovery/#when-the-machine-goes-offline).
+
+## The command was stopped because it reached its timeout
+
+The error code is `sdk_command_timeout`, and the SDK throws `SnapflowTimeoutError`.
+
+**Cause:** the command passed to `sandbox.process.exec()` ran longer than its `timeout`. The timeout is in seconds.
+
+**Fix:** pass a larger `timeout`. For a long job or a server, run the command in the background with `sandbox.process.spawn()`. The output up to the timeout is in `error.cause`. See [Commands](/docs/sandboxes/commands/).
+
+## Command closed its output but reported no exit code
+
+The message is "Command", the ID, "closed its output but reported no exit code". The error code is `sdk_command_exit_unknown`.
+
+**Cause:** the command finished, but its exit code did not reach the SDK.
+
+**Fix:** run the command again, or read its output with `command.logs()`.
+
+## This service or sandbox is held while Snapflow reviews an abuse case
+
+The error code is `workload_abuse_hold`, with HTTP status 403. A related error, `workload_abuse_restricted`, says the sandbox "cannot be forked or snapshotted". The full message ends with "Open the abuse notice to see the case or appeal the decision."
+
+**Cause:** the automatic network checks stopped the sandbox, or someone reported it.
+
+**Fix:** open the abuse notice to see the case. If the network checks stopped it, fix the cause and select **Release** on the case page. Otherwise, appeal there. See [Acceptable use](/docs/organization/acceptable-use/).
+
+## Other sandbox messages
+
+| Message | Code | Fix |
+|---|---|---|
+| Snapshot *ubuntu-dev* was not found. Check the snapshot name, or create it on the Snapshots page first. | `snapshot_not_found` | Check the name, or create the snapshot first |
+| Snapshot *ubuntu-dev* needs a disk of at least *20* GiB, but the request asks for *10* GiB. | `snapshot_disk_too_small` | Request at least the disk size the message names |
+| No default sandbox image is configured. Set the snapshot of the sandbox and try again. | `snapshot_required` | Pass a snapshot or an image when you create the sandbox |
+| A sandbox named *web* already exists. Choose another name. | `sandbox_name_taken` | Use another name |
+| It is in an error state. Recover a sandbox or deploy a service again, or delete it and create a new one. | `workload_errored` | See [Recover a failed sandbox](/docs/sandboxes/recovery/#recover-a-failed-sandbox) |
+| Volume *vol_01* is already in use elsewhere. Detach it there first. | `volume_in_use` | Detach the volume from the other sandbox or service |
+| The volume is used by *web*. Detach it there, then delete it. | `volume_in_use` | Detach the volume, then delete it |
+| The organization has reached its maximum number of registries. | `registry_limit_reached` | Delete a registry you no longer use |
+| A workload can have at most *256* secret bindings. Remove some bindings and try again. | `secret_bindings_limit_exceeded` | Remove secrets you do not need from the sandbox |
+| This organization already has a pending request for higher limits. | `quota_increase_request_already_pending` | Wait for the review of the first request |
+
+The names, sizes and counts in these messages are examples. The real message names your snapshot, sandbox or volume.
+
+## Contact support
+
+Write to support@snapflow.io when a sandbox keeps failing and the fix above does not help. Include the sandbox ID, the time and the error message.
+
+## Next steps
+
+- [Errors](/docs/troubleshooting/errors/) for every SDK error class and code
+- [Placement and prices](/docs/sandboxes/placement-and-prices/)
+- [Sandbox recovery](/docs/sandboxes/recovery/)
+- [Limits](/docs/organization/limits/)

@@ -1,0 +1,17 @@
+{
+  "description": "Cap is a privacy-first, self-hosted CAPTCHA alternative - no puzzles, no tracking, no third parties. Visitors' browsers quietly solve lightweight proof-of-work challenges in the background, keeping bots and AI agents out.",
+  "id": "cap-captcha",
+  "links": {
+    "docs": "https://trycap.dev",
+    "github": "https://github.com/tiagozip/cap",
+    "website": "https://trycap.dev"
+  },
+  "logo": "cap-captcha.png",
+  "name": "Cap CAPTCHA",
+  "tags": [
+    "captcha",
+    "security",
+    "anti-bot"
+  ],
+  "version": "4.0.22"
+}

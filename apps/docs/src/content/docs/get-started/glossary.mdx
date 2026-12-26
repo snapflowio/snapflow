@@ -1,0 +1,236 @@
+---
+title: Glossary
+description: Short definitions of the terms used across the Snapflow docs.
+type: reference
+audience: both
+sources:
+  - libs/sdk-typescript/src/index.ts
+  - libs/sdk-typescript/src/core/scope.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-previews.ts
+  - libs/sdk-typescript/README.md
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/environment/constants/environment.constants.ts
+  - libs/schemas/src/billing/constants/public-pricing.constants.ts
+  - apps/api/src/common/constants/openapi.constants.ts
+  - apps/api/src/environment/dto/environment.dto.ts
+  - apps/api/src/environment/services/environment.service.ts
+  - apps/api/src/service/dto/service.dto.ts
+  - apps/api/src/workload/dto/placement.dto.ts
+  - apps/api/src/marketplace/enums/machine-tier.enum.ts
+  - apps/api/src/marketplace/utils/listings/machine-category.util.ts
+  - apps/api/src/auth/dto/api-key.dto.ts
+  - apps/contracts/src/abstracts/EscrowClaims.sol
+  - apps/contracts/src/abstracts/EscrowSigners.sol
+  - apps/contracts/src/abstracts/EscrowBase.sol
+  - apps/contracts/src/abstracts/EscrowSuspensions.sol
+  - apps/contracts/src/SnapflowSupplierPayouts.sol
+  - apps/contracts/src/libraries/EarningsLocks.sol
+  - apps/contracts/src/types/PayoutsTypes.sol
+  - libs/contracts/src/escrow/limits.ts
+  - libs/contracts/src/payouts/limits.ts
+  - apps/marketing/src/data/faqs.ts
+  - apps/dashboard/src/lib/features/listings/lib/listing-format.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+status: written
+---
+
+import { Value } from '@/components/mdx';
+
+This page defines the words the Snapflow docs use. Every other page links its terms here on first use.
+
+## Apps and services
+
+### Project
+
+A project groups the environments and services of one product. Every project starts with an environment named `production`, which you cannot rename or delete.
+
+### Environment
+
+An environment is one copy of your stack inside a project, such as `production` or `staging`. Each environment has its own services, variables and machine. Its services reach each other over a private network.
+
+### Service
+
+A service is one application, Compose stack or database inside an environment. See [Projects, environments and services](/docs/concepts/projects-environments-services/).
+
+### Application
+
+An application is a service built from a Git repository, a Dockerfile or a zip file, or pulled as a Docker image.
+
+### Compose
+
+A Compose service runs the containers of a Docker Compose file.
+
+### Database
+
+A database service runs one of six engines: PostgreSQL, MySQL, MariaDB, MongoDB, Redis or libSQL.
+
+### Template
+
+A template is a ready-made Compose file for a known app, from the Snapflow catalog. Creating a service from a template gives you a Compose service.
+
+### Deployment
+
+A deployment is one attempt to build and start a service. It has a status and logs, and it waits in the deployment queue until its turn.
+
+## Sandboxes
+
+### Sandbox
+
+A sandbox is an isolated computer that you create in the dashboard or with the SDK to run commands, edit files and start processes. Each sandbox runs in its own microVM.
+
+### Sandbox mode
+
+An ephemeral sandbox is deleted when it stops. A standard sandbox is kept when it stops, and Snapflow backs up its disk.
+
+### MicroVM
+
+A microVM is a small virtual machine with its own kernel. Snapflow runs every service and sandbox in microVMs on host machines.
+
+### Snapshot
+
+A snapshot is the image a sandbox starts from. You build one from a Docker image or a Dockerfile, or capture one from a sandbox.
+
+### Volume
+
+A volume is storage that outlives the sandboxes that mount it.
+
+### Exposure
+
+An exposure is a sandbox port published through the edge, as an HTTP preview URL or as a TCP or UDP endpoint.
+
+### Preview
+
+A preview is an HTTP exposure of a sandbox port that you share as a link. The link carries an access token, and you can revoke the token.
+
+### Pull request preview
+
+A pull request preview is a separate copy of an application, deployed for one open pull request with its own generated domain. See [Automatic deploys](/docs/deploy/automatic-deploys/#preview-each-pull-request).
+
+## Machines and hosts
+
+### Host
+
+A host is a person or company that rents out machines on Snapflow.
+
+### Machine
+
+A machine is a computer a host installs Snapflow on. It runs services and sandboxes in microVMs.
+
+### Listing
+
+A listing is a machine as customers see it in the **Marketplace**: its size, prices, location and tier.
+
+### Tier
+
+A tier is the trust level Snapflow gives a machine from its checks and history: **Not yet eligible**, **Community**, **Verified** or **Datacenter**. See [Machines and placement](/docs/concepts/machines-and-placement/).
+
+### vCPU
+
+A vCPU (virtual CPU) is the unit Snapflow uses to size and price processor time for a service or sandbox. [Shared and dedicated CPU](/docs/concepts/shared-and-dedicated-cpu/) explains how vCPUs map to a machine's cores.
+
+### Category
+
+A category describes a machine's shape. A machine with a GPU is **GPU**, one with at least 8 GiB of memory per vCPU is **High memory**, and any other is **General**.
+
+### Placement
+
+Placement is how Snapflow picks the machine for a service or sandbox. Flexible placement lets Snapflow pick from the machines that match your filters. Pinned placement uses the machine you name.
+
+### Interruptible
+
+Interruptible work runs on a host's idle capacity at a lower price. Snapflow stops it when on-demand work needs that capacity, and a host can stop it to use their GPU again.
+
+### Quote
+
+A quote is an estimate of what a sandbox would cost on the machine Snapflow would pick now. It does not reserve the machine.
+
+### snapflowd
+
+snapflowd is the Snapflow service that runs on a host's machine. It starts and stops microVMs and reports to Snapflow. Its command-line tool is `snapflow`.
+
+### Guest
+
+The guest is the Snapflow code that runs inside each microVM.
+
+### Edge
+
+An edge is a Snapflow server that receives internet traffic for your services and sandboxes. It forwards the traffic to the right machine through a tunnel that the machine keeps open.
+
+## Organization and money
+
+### Organization
+
+An organization is a group of users that owns projects, sandboxes and machines, and pays for them. Every API key belongs to one organization.
+
+### Dashboard
+
+The dashboard is the Snapflow web app at [/dashboard](/dashboard).
+
+### API key
+
+An API key is a secret that lets your code act for one organization, with the permissions and projects you choose. See [API keys](/docs/organization/api-keys/).
+
+### USDC
+
+USDC is a stablecoin worth one US dollar. You pay Snapflow in USDC on the Base network, and hosts are paid in USDC.
+
+### Base
+
+Base is the blockchain network where Snapflow keeps USDC: the team wallet, the escrow and the supplier payouts contract all live on Base.
+
+### Team wallet
+
+The team wallet is your organization's USDC wallet. You deposit from it into the escrow, which pays Snapflow for machine time.
+
+### Escrow
+
+The escrow is the on-chain contract that holds the USDC you deposit. Snapflow collects your charges from it, and only your team wallet can withdraw the rest.
+
+### Payment channel
+
+A payment channel is the record inside the escrow between your organization and Snapflow. Your organization has one, and every charge goes through it.
+
+### Voucher
+
+A voucher is a statement, signed for your organization, of the total your payment channel owes Snapflow so far. Snapflow collects it from the escrow.
+
+### Signer thaw period
+
+The signer thaw period is how long the escrow waits before a change to the key that signs your vouchers takes effect. It applies when you turn off automatic payments or lower the key's hourly limit. Snapflow can still collect vouchers for work that already ran until it ends. It is at least the withdrawal delay and at most <Value name="ESCROW_MAX_SIGNER_THAW_DAYS" />.
+
+### Fraud suspension
+
+A fraud suspension stops deposits, charges and withdrawals for one team wallet while Snapflow checks suspected fraud. It lasts a fixed <Value name="FRAUD_SUSPENSION_DAYS" />, happens at most once per wallet and is never extended. Snapflow can lift it early.
+
+### Supplier payouts
+
+The supplier payouts contract is the on-chain contract that holds what Snapflow owes hosts. Snapflow posts each host's earnings there and pays them to the host's payout wallet.
+
+### Earnings lock
+
+The earnings lock is the time each posting of host earnings stays locked in the supplier payouts contract, currently <Value name="SUPPLIER_EARNINGS_LOCK_HOURS" />. After it, the earnings can be withdrawn.
+
+### Reduction
+
+A reduction takes an amount back from a host's locked earnings, with a reason such as a machine that did not deliver or fraud. Snapflow uses reductions to fund customer refunds. A reduction takes at most what is still locked, and Snapflow subtracts any rest from the host's next postings.
+
+### Micro-USD
+
+A micro-USD is one millionth of a US dollar. The SDK writes prices as strings of whole micro-USD, so `'250000'` is $0.25.
+
+## SDK
+
+### Collection
+
+A collection is a plural property of the SDK client, such as `snapflow.projects`. It lists and creates things.
+
+### Handle
+
+A handle points at one thing, such as `snapflow.project('shop')`. Every action on that thing is a method of the handle. See [Handles and collections](/docs/sdk/handles/).
+
+## Related
+
+- [How Snapflow works](/docs/concepts/how-snapflow-works/)
+- [Projects, environments and services](/docs/concepts/projects-environments-services/)
+- [Machines and placement](/docs/concepts/machines-and-placement/)
+- [Handles and collections](/docs/sdk/handles/)

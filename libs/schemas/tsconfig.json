@@ -1,0 +1,12 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"noImplicitOverride": true,
+		"noImplicitReturns": true,
+		"noPropertyAccessFromIndexSignature": true,
+		"noEmit": true,
+		"resolveJsonModule": true,
+		"types": []
+	},
+	"include": ["src/**/*.ts"]
+}

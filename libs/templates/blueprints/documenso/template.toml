@@ -1,0 +1,24 @@
+[variables]
+main_domain = "${domain}"
+nextauth_secret = "${base64:32}"
+encryption_key = "${password:32}"
+secondary_encryption_key = "${password:64}"
+db_password = "${password:32}"
+signing_passphrase = "${password:32}"
+
+[config]
+env = [
+  "DOCUMENSO_HOST=${main_domain}",
+  "DOCUMENSO_PORT=3000",
+  "NEXTAUTH_SECRET=${nextauth_secret}",
+  "NEXT_PRIVATE_ENCRYPTION_KEY=${encryption_key}",
+  "NEXT_PRIVATE_ENCRYPTION_SECONDARY_KEY=${secondary_encryption_key}",
+  "DB_PASSWORD=${db_password}",
+  "NEXT_PRIVATE_SIGNING_LOCAL_FILE_PASSPHRASE=${signing_passphrase}",
+]
+mounts = []
+
+[[config.domains]]
+serviceName = "documenso"
+port = 3_000
+host = "${main_domain}"

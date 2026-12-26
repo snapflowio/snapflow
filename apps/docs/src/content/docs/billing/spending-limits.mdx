@@ -1,0 +1,148 @@
+---
+title: Spending limits
+description: Cap spending with a monthly limit for the organization, budgets for API keys and limits on automatic payments.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/billing/billing.ts
+  - libs/sdk-typescript/src/account/api-keys.ts
+  - apps/api/src/billing/dto/billing-budget.dto.ts
+  - apps/api/src/billing/dto/billing-overview.dto.ts
+  - apps/api/src/billing/controllers/billing-budget.controller.ts
+  - apps/api/src/billing/constants/billing.constants.ts
+  - apps/api/src/billing/constants/billing-admission.constants.ts
+  - apps/api/src/billing/constants/funding.constants.ts
+  - apps/api/src/notification/utils/funding-notice-copy.util.ts
+  - apps/dashboard/src/lib/features/billing/components/overview/spend-limits-modal.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/month-spend-stat.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/payments/spend-limit-row.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/payments/automatic-payments-row.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding/automatic-payments-limits.svelte
+  - apps/dashboard/src/lib/features/billing/state/budget-draft.svelte.ts
+  - apps/dashboard/src/lib/features/organizations/components/api-keys/api-key-budget-form.svelte
+  - apps/dashboard/src/lib/features/organizations/state/api-keys-page.svelte.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+status: verified
+---
+
+import { CodeSample, Method, Methods, Partial, Steps } from '@/components/mdx';
+
+Spending limits cap what your [organization](/docs/get-started/glossary/#organization) spends, so a bug or a leaked key cannot drain your balance. Snapflow has three kinds, and you can use any of them together.
+
+| Limit | Applies to | What happens at the limit |
+|---|---|---|
+| Monthly spend limit | The whole organization, per calendar month in UTC | Snapflow warns you, or pauses rented work and blocks new starts |
+| API key budget | Work started with one [API key](/docs/get-started/glossary/#api-key) | The key cannot start new sandboxes or deployments |
+| Automatic payment limits | What Snapflow may collect from your balance per hour and in total | Snapflow collects nothing beyond them, and your work pauses |
+
+## Set the monthly spend limit
+
+You need permission to manage billing. See [Members and roles](/docs/organization/members-and-roles/). An API key cannot change the limit, so you can only set it in the dashboard.
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. On the **This month** card, select **Set limit**, or **Edit limit** if one is set. The **Spend limit** row under **Payments** opens the same dialog with **Change**.
+3. Enter the **Monthly limit** in dollars.
+4. Under **When a limit is reached**, choose **Warn only** or **Pause rentals**.
+5. In **Warn at**, enter the share of the limit that sends a warning. The default is 80%.
+6. Select **Save**.
+
+</Steps>
+
+With **Pause rentals**, which is the default, sandboxes and services pause at the limit and new ones cannot start. They stay paused until you raise the limit or the month resets on the 1st, UTC. With **Warn only**, everything keeps running.
+
+## Check spend against the limit
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Read the **This month** card. It shows what you spent, the forecast for the month and the limit, or **No monthly limit**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Read the limit with `billing.budget()` and this month's spend with `billing.overview()`:
+
+<CodeSample id="billing/read-spend-limit" />
+
+`warningThresholdBasisPoints` is the warning share in basis points, hundredths of a percent, so `8000` is 80%.
+
+</Method>
+</Methods>
+
+<Partial id="micro-usd" />
+
+## Set a budget for an API key
+
+A budget limits one API key. It caps what the key's work may spend on compute over the last 30 days, and how many sandboxes it may run at once. The disk of stopped sandboxes does not count.
+
+In the dashboard, open **Settings** > **API keys**, open the key's menu and select **Budget**. [API keys](/docs/organization/api-keys/#set-a-budget-for-a-key) has the full steps. An API key cannot change a budget, so you can only set it in the dashboard.
+
+When a key reaches its budget, new sandboxes and deployments it starts fail with HTTP status 402. Its running sandboxes stop once the rest of the budget no longer covers them.
+
+## Check an API key's budget
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **API keys**.
+2. Open the key's menu and select **Budget**.
+3. Read **Compute, last 30 days**, **Compute burn** and **Running sandboxes** against the key's limits.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Pass the key's ID to `snapflow.apiKey()` and read its budget. This needs the billing read permission.
+
+<CodeSample id="organization/read-api-key-budget" />
+
+</Method>
+</Methods>
+
+## Change the automatic payment limits
+
+Automatic payments let Snapflow collect your charges from your balance. They carry an **Hourly limit**, a **Total limit** and an expiry, which the escrow enforces. The team wallet signs every change, so you can only change them in the dashboard.
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Under **Payments**, find **Automatic payments** and select **Change**.
+3. Raise the **Hourly limit** or the **Total limit**, or extend **Valid for**. You can also lower the **Hourly limit**.
+4. Select the button the dialog shows: **Raise**, **Extend** or **Schedule lower limit**. Approve the transaction with your passkey.
+
+</Steps>
+
+A raised limit applies as soon as the transaction confirms. A lower hourly limit takes effect only after a waiting period, so Snapflow can still collect charges for work that already ran. The total limit can only go up.
+
+If a limit is reached, Snapflow cannot collect your charges, and the machine pauses your work. It resumes once payments cover it again. [Escrow and payment channels](/docs/billing/escrow/#automatic-payments-and-their-limits) explains why.
+
+## Stop automatic payments
+
+Stopping automatic payments stops Snapflow from collecting charges with its key. Running sandboxes and services are held once their payments fall behind.
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Under **Payments**, open the menu of **Automatic payments** and select **Stop automatic payments**.
+3. Select **Stop payments** and approve with your passkey.
+
+</Steps>
+
+After the waiting period the row's menu offers **Revoke key**, which retires the key for good. You can also turn automatic payments on again after that period, as in [Turn on automatic payments](/docs/billing/fund-team-wallet/#turn-on-automatic-payments).
+
+## Next steps
+
+- [API keys](/docs/organization/api-keys/)
+- [Usage, statements and receipts](/docs/billing/usage-and-receipts/)
+- [Running out of funds](/docs/billing/running-out-of-funds/)
+- [Escrow and payment channels](/docs/billing/escrow/)

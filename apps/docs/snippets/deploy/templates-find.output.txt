@@ -1,0 +1,10 @@
+blogfactory BlogFactory v0.1.0
+i18n-blog i18n Blog (Kuno) latest
+emdash EmDash 1.4.0
+ghost Ghost 6.0.0
+kotonoba Kotonoba 1.0.19
+plark Plark latest
+quireink Quire Ink 2.2.1
+typecho Typecho stable
+Services: ghost, db
+Domain for ghost on port 2368

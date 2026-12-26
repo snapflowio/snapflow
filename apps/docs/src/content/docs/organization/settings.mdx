@@ -1,0 +1,147 @@
+---
+title: Organization settings
+description: Create and switch organizations, rename one, organize services with tags, set defaults for new sandboxes, export data and delete an organization.
+type: guide
+audience: customer
+sources:
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/dashboard/components/sidebar/sidebar-org-switcher.svelte
+  - apps/dashboard/src/lib/features/organizations/components/create-organization-modal.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-general-view.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-identity-section.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-deletion-details.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-defaults-view.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-defaults-form.svelte
+  - apps/dashboard/src/lib/features/tags/components/tags-settings-view.svelte
+  - apps/dashboard/src/lib/features/tags/components/tag-modal.svelte
+  - apps/dashboard/src/lib/features/tags/state/tags-settings.svelte.ts
+  - apps/dashboard/src/lib/features/tags/lib/tag-form.ts
+  - apps/dashboard/src/lib/features/services/components/general/service-details-card.svelte
+  - apps/dashboard/src/lib/features/projects/components/project-modal.svelte
+  - apps/dashboard/src/routes/(app)/(dashboard)/settings
+  - libs/schemas/src/auth/constants/identity.constants.ts
+  - libs/schemas/src/settings/constants/settings.constants.ts
+  - libs/schemas/src/tag/schemas/tag-fields.schema.ts
+  - libs/sdk-typescript/src/paas/tags.ts
+  - libs/sdk-typescript/src/paas/services/service.ts
+  - libs/sdk-typescript/src/paas/projects.ts
+  - apps/api/src/auth/controllers/organization-deletion.controller.ts
+  - apps/api/src/auth/services/organization-deletion.service.ts
+  - apps/api/src/organization/constants/live-organization-resource.constants.ts
+  - apps/api/src/settlement/constants/held-funds.constants.ts
+  - apps/api/src/organization/services/organization-settings.service.ts
+  - apps/api/src/auto-deploy/services/tag-deploy.service.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+An [organization](/docs/get-started/glossary/#organization) owns your projects, sandboxes and machines, and pays for them. This page covers the settings of the organization itself: its name, tags, defaults for new sandboxes, data export and deletion. Members, API keys and limits have their own pages.
+
+In the dashboard, organization settings are under **Settings** in the sidebar. You can also open them from the organization menu at the top of the sidebar with **Organization settings**.
+
+## Create or switch organizations
+
+Every account starts with a personal organization. It keeps your name and cannot be renamed or deleted. Create another organization to work with other people or to keep billing apart.
+
+<Steps>
+
+1. In the dashboard, open the organization menu at the top of the sidebar.
+2. Select **New organization**.
+3. Enter a **Name** and a **Slug**, then select **Create**.
+
+</Steps>
+
+To switch, open the same menu and pick the organization. The dashboard then shows only that organization's resources. An API key always belongs to the organization it was created in. You can only create organizations in the dashboard.
+
+## Rename an organization
+
+You need the **Owner** or **Admin** role. You can only do this in the dashboard.
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **General**. **General** is under **Organization**.
+2. In **Identity**, change the **Name** or the **Slug**. The slug takes lowercase letters, numbers and dashes, up to 64 characters.
+3. Select **Save**.
+
+</Steps>
+
+The **Reference** card on the same page shows the **Organization ID** and the **API endpoint**, each with a copy button.
+
+## Organize services with tags
+
+A tag is a name and a color you attach to projects and services. Use tags to filter the project list and the services of an environment, or to [deploy every service with one tag](/docs/deploy/automatic-deploys/#deploy-every-service-with-a-tag) in one SDK call.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Tags**. **Tags** is under **Organization**.
+2. Select **Create tag**.
+3. Enter a **Name** and pick a **Color**, then select **Create**.
+4. To tag a service, open it, select **General** and pick the tag in **Tags** in the **Service details** card. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Create a tag with `tags.create()`, then set the tags of a service with `replaceTags()`. It replaces the service's tags with the list you pass.
+
+<CodeSample id="organization/tags-create" />
+
+</Method>
+</Methods>
+
+A tag name is unique in the organization. The **Tags** page shows how many projects and services use each tag. To tag a project, edit the project and pick the tag in **Tags**, or call `replaceTags()` on the project handle. Edit or delete a tag from its actions menu, or with `snapflow.tag(tagId).update()` and `delete()`.
+
+## Set defaults for new sandboxes
+
+You need the **Owner** or **Admin** role. You can only do this in the dashboard. Each change saves at once.
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Defaults**. **Defaults** is under **Organization**.
+2. Change the settings in the table below.
+
+</Steps>
+
+| Setting | What it does |
+|---|---|
+| **Archive stopped sandboxes after** | Moves a stopped [sandbox](/docs/get-started/glossary/#sandbox) from its machine to Snapflow storage after this long, from **Immediately** to 30 days. A sandbox can set its own time. See [Sandbox overview](/docs/sandboxes/overview/#automatic-stop-archive-and-delete). |
+| **Limited network egress** | New sandboxes start with limited outbound network access. See [Network rules](/docs/sandboxes/network-rules/). |
+| **Telemetry** | Shares anonymous product usage data with Snapflow. |
+
+## Download the organization's data
+
+The **Data** card on **Settings** > **General** has **Download data**. It gives a JSON file with the organization's members, resources and settings. You need the **Owner** role.
+
+## Delete an organization
+
+You need the **Owner** role. You can only do this in the dashboard, and a personal organization cannot be deleted.
+
+<Aside type="danger">Deleting an organization removes it and everything in it. Every member loses access, and you cannot undo it.</Aside>
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **General**.
+2. Select **Delete** next to **Delete organization**.
+3. Read the list of what blocks the deletion, and clear it first.
+4. Type the organization's name and select **Delete organization**.
+
+</Steps>
+
+Snapflow refuses the deletion while the organization still has any of these:
+
+- projects, sandboxes, running apps or builds, snapshots, volumes, machines, registries, secrets or [exposures](/docs/get-started/glossary/#exposure)
+- backup destinations, Git providers or SSH keys
+- funds: an escrow balance, pending charges, a payment suspension, host earnings not yet paid out or without a payout wallet, a refund Snapflow has not paid yet, a review of your details, billing credit Snapflow still owes back, or USDC in the [team wallet](/docs/get-started/glossary/#team-wallet)
+
+[Withdrawals](/docs/billing/withdrawals/) explains how to take the funds out.
+
+## Next steps
+
+- [Members and roles](/docs/organization/members-and-roles/) to invite people to the organization
+- [Your account](/docs/organization/account/) for your own profile and sign-in settings
+- [Limits and quotas](/docs/organization/limits/) to see what the organization can run

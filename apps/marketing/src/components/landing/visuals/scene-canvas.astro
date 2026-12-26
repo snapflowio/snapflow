@@ -1,0 +1,32 @@
+---
+import { SCENE_FIELD_PART, type SceneName } from './scenes';
+
+interface Props {
+	scene: SceneName;
+	label: string;
+	class?: string;
+}
+
+const { scene, label, class: className } = Astro.props;
+---
+
+<figure
+	data-scene={scene}
+	role="img"
+	aria-label={label}
+	class:list={[
+		'pointer-events-none relative m-0 overflow-hidden select-none',
+		className,
+	]}
+>
+	<canvas
+		data-part={SCENE_FIELD_PART}
+		class="absolute top-0 left-0 [image-rendering:pixelated]"
+	></canvas>
+</figure>
+
+<script>
+import { mountScenes } from './mount-scenes';
+
+mountScenes();
+</script>

@@ -1,0 +1,14 @@
+Initializing deployment
+==> Resolving the configuration
+==> Pinning the image digest
+docker.io/library/nginx@sha256:4b2f9d81c3e7a6052d9f1e8b7c4a3d6e5f0a9b8c7d6e5f4a3b2c1d0e9f8a7b6c
+==> Rolling out
+Strategy: recreate (stop the running version, then start the new one)
+Created 1 replica(s) on machine 9d4e2b7a-1c3f-4a5e-8b6d-0f2a4c6e8b1d
+Downloading docker.io/library/nginx@sha256:4b2f9d81c3e7a6052d9f1e8b7c4a3d6e5f0a9b8c7d6e5f4a3b2c1d0e9f8a7b6c
+Waiting for the new version to become ready
+web-k3x9pq has no health check, domain or TCP port to probe, so it counts as ready once it runs
+The new version is ready
+Routing the domains and ports of the service to the new version
+The domains and ports of the service route to the new version
+Deployment done

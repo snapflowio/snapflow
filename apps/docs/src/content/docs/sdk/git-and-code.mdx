@@ -1,0 +1,146 @@
+---
+title: Git and code
+description: SDK reference for Git operations, the stateful code interpreter and open ports in a sandbox.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/toolbox
+  - libs/sdk-typescript/src/types/code-interpreter.ts
+  - libs/sdk-typescript/src/sandbox/sandbox.ts
+  - libs/toolbox-api-client/src/types.gen.ts
+  - apps/guest/internal/toolbox/git
+  - apps/guest/internal/toolbox/process/interpreter
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+A `Sandbox` [handle](/docs/get-started/glossary/#handle) carries three tools for code: `sandbox.git` runs Git, `sandbox.codeInterpreter` runs Python that keeps its state, and `sandbox.ports` lists open ports. The [sandbox](/docs/get-started/glossary/#sandbox) must be `started`. None of these methods take `RequestOptions`.
+
+In the dashboard: [Git in a sandbox](/docs/sandboxes/git/), [Code interpreter](/docs/sandboxes/code-interpreter/) and [Previews and exposures](/docs/sandboxes/previews/).
+
+## Git
+
+`sandbox.git` is a `Git`. Every method takes the repository folder in the sandbox as `path`. For private repositories, pass `username` and `password`, where the password can be an access token.
+
+<CodeSample id="sdk/git-and-code/git" />
+
+### `clone(request)`
+
+Clones a repository.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `request.url` | `string` | Yes | Repository URL. |
+| `request.path` | `string` | Yes | Folder to clone into. |
+| `request.branch` | `string` | No | Branch to check out. |
+| `request.commit_id` | `string` | No | Commit to check out. |
+| `request.username`, `request.password` | `string` | No | Credentials for a private repository. |
+| `request.insecure_skip_tls` | `boolean` | No | Skips TLS (Transport Layer Security) certificate checks. |
+
+Returns `Promise<void>`.
+
+### `status(path)`
+
+Reads the repository status. Returns `Promise<GitStatus>` with `currentBranch`, `ahead`, `behind`, `branchPublished` and `fileStatus`, one item per changed file with `name`, `staging` and `worktree`.
+
+### `add(request)`
+
+Stages files. `request.files` lists paths relative to `request.path`. Returns `Promise<void>`.
+
+### `commit(request)`
+
+Commits the staged files.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `request.path` | `string` | Yes | Repository folder. |
+| `request.message` | `string` | Yes | Commit message. |
+| `request.author` | `string` | Yes | Author name. |
+| `request.email` | `string` | Yes | Author email. |
+| `request.allow_empty` | `boolean` | No | Allows a commit with no changes. |
+
+Returns `Promise<GitCommitResponse>` with `hash`.
+
+### `push(request)`
+
+Pushes the current branch. `request` takes `path` and optional `username` and `password`. Returns `Promise<void>`.
+
+### `pull(request)`
+
+Pulls the current branch. Same `request` as `push()`. Returns `Promise<void>`.
+
+### `branches(path)`
+
+Lists branches. Returns `Promise<ListBranchResponse>` with `branches`, a list of names.
+
+### `createBranch(request)`
+
+Creates the branch `request.name` in `request.path`. Returns `Promise<void>`.
+
+### `deleteBranch(request)`
+
+Deletes the branch `request.name` in `request.path`. Returns `Promise<void>`.
+
+### `checkout(request)`
+
+Checks out `request.branch` in `request.path`. Returns `Promise<void>`.
+
+### `history(query)`
+
+Lists commits, newest first. `query` takes `path`, `limit` (1 to 500, default 50) and `offset` (default 0). Returns `Promise<GitCommitInfo[]>` with `hash`, `message`, `author`, `email` and `timestamp`.
+
+## Code interpreter
+
+`sandbox.codeInterpreter` is a `CodeInterpreter`. It runs Python and keeps variables and imports between runs in the same context. A context is one Python process with its own state and working folder. Runs without a context share a default one.
+
+<CodeSample id="sdk/git-and-code/code-interpreter" />
+
+### `run(code, options?)`
+
+Runs `code` and resolves when it finishes.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `code` | `string` | Yes | Python code. An empty string rejects with `SnapflowValidationError`. |
+| `options.context` | `InterpreterContext` | No | Context to run in. Defaults to the shared context. |
+| `options.envs` | `Record<string, string>` | No | Extra environment variables. |
+| `options.timeout` | `number` | No | Seconds before the run stops. Defaults to 600. `0` means no limit. |
+| `options.onStdout`, `options.onStderr` | `(message: { output: string }) => void` | No | Receive output as it arrives. |
+| `options.onError` | `(error: ExecutionError) => void` | No | Receives a Python exception. |
+| `options.signal` | `AbortSignal` | No | Cancels the run. |
+
+Returns `Promise<ExecutionResult>` with `stdout`, `stderr` and `error`, which holds `name`, `value` and `traceback` when the code raised an exception. A Python exception does not reject the promise. A run that hits `timeout` rejects with `SnapflowTimeoutError`.
+
+### `createContext(settings?)`
+
+Creates a context. `settings.cwd` sets its working folder. Returns `Promise<InterpreterContext>` with `id`, `cwd`, `language`, `active` and `createdAt`.
+
+### `listContexts()`
+
+Lists the interpreter contexts. Returns `Promise<InterpreterContext[]>`.
+
+### `deleteContext(context)`
+
+Stops a context and discards its state. Returns `Promise<void>`.
+
+## Ports
+
+`sandbox.ports` is a `Ports`. To share a port, use a [preview](/docs/sdk/sandboxes/#previews).
+
+<CodeSample id="sdk/git-and-code/ports" />
+
+### `list()`
+
+Lists the ports that processes in the sandbox listen on. Returns `Promise<number[]>`.
+
+### `isInUse(port)`
+
+Checks whether a process listens on `port`. Returns `Promise<boolean>`.
+
+## Related
+
+- [Generated signatures for `Git`](/docs/sdk/generated/classes/git/)
+- [Use Git in a sandbox](/docs/sandboxes/git/)
+- [Code interpreter](/docs/sandboxes/code-interpreter/)
+- [Process](/docs/sdk/process/)

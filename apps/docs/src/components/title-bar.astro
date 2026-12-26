@@ -1,0 +1,25 @@
+---
+import PageActions from '@/components/page-actions.astro';
+import { currentSidebarGroup } from '@/lib/current-sidebar-group';
+import { markdownPath } from '@/lib/markdown/page-markdown';
+import { TITLE_BAR_CRUMB, TITLE_BAR_TITLE } from '@/lib/styles';
+
+const { entry, sidebar } = Astro.locals.starlightRoute;
+const markdownHref = entry.filePath ? markdownPath(entry.id) : undefined;
+const groupLabel = currentSidebarGroup(sidebar);
+---
+
+<section aria-label={entry.data.title} class="docs-title-bar print:hidden">
+	<p class="m-0 flex min-w-0 items-center gap-2">
+		{groupLabel && (
+			<>
+				<span class={TITLE_BAR_CRUMB}>{groupLabel}</span>
+				<span aria-hidden="true" class="text-sm text-(--text-disabled)">
+					/
+				</span>
+			</>
+		)}
+		<span class={TITLE_BAR_TITLE}>{entry.data.title}</span>
+	</p>
+	{markdownHref && <PageActions markdownHref={markdownHref} />}
+</section>

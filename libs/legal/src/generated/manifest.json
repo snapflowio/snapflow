@@ -1,0 +1,58 @@
+[
+	{
+		"kind": "terms",
+		"variant": "current",
+		"version": "2026-11-25",
+		"effectiveAt": "2026-12-24",
+		"publishedAt": null,
+		"textSha256": "f2f04209f0adef5b6eabbf91b3db2f286d3862b7d609a24caa2385bc0e354f4a"
+	},
+	{
+		"kind": "host-terms",
+		"variant": "current",
+		"version": "2026-12-21",
+		"effectiveAt": "2026-12-21",
+		"publishedAt": null,
+		"textSha256": "aa8aa402978ecbd005facef6a043ce5ce5e6cc773aae416f187be78c990c44c4"
+	},
+	{
+		"kind": "privacy",
+		"variant": "current",
+		"version": "2026-12-24",
+		"effectiveAt": "2026-12-24",
+		"publishedAt": null,
+		"textSha256": "1b7d511800502d00541b5692a5f7d35f0da6f899988f1c825cc05cba702c0f7f"
+	},
+	{
+		"kind": "consumer-information",
+		"variant": "current",
+		"version": "2026-12-21",
+		"effectiveAt": "2026-12-21",
+		"publishedAt": null,
+		"textSha256": "6d2519622fbc16626065513d7ffb95dd4e95b3a98ae06002a03cc0cbc3801ffd"
+	},
+	{
+		"kind": "dpa",
+		"variant": "current",
+		"version": "2026-12-21",
+		"effectiveAt": "2026-12-21",
+		"publishedAt": null,
+		"textSha256": "3a0f7fb29e51a801b4479986bb0516ef7d7ec2069c868a7924f3603633092fba"
+	},
+	{
+		"kind": "subprocessors",
+		"variant": "current",
+		"version": "2026-12-24",
+		"effectiveAt": "2026-12-24",
+		"publishedAt": null,
+		"textSha256": "41f743e6cd0c3dd3c9af9be90fcabf4af3ea37837c780cab3215dfd40cf3292e"
+	},
+	{
+		"kind": "consent-banner",
+		"variant": "current",
+		"version": "2026-12-24",
+		"effectiveAt": "2026-12-24",
+		"publishedAt": null,
+		"textSha256": "b7ca973a2e2a1ffa37fc99017c16d2c7a5c223d80b72dbbfcfa97e59938dc139"
+	}
+]

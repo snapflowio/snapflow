@@ -1,0 +1,49 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+.sidebar-legal {
+	margin-top: auto;
+	border-top: var(--border-width) solid var(--border);
+	padding-block: var(--shell-gap);
+	padding-inline: var(--docs-item-pad);
+}
+
+.sidebar-content .sidebar-legal ul {
+	display: flex;
+	flex-flow: row wrap;
+	gap: 0.25rem 0.75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sidebar-legal li {
+	margin: 0;
+}
+
+.sidebar-content .sidebar-legal a,
+.sidebar-content .sidebar-legal button {
+	border: 0;
+	display: inline-flex;
+	align-items: center;
+	background: transparent;
+	padding: 0;
+	min-height: 1.5rem;
+	font: inherit;
+	font-size: var(--docs-text-xs);
+	color: var(--text-subtle);
+	text-decoration: none;
+	cursor: pointer;
+	transition: color var(--motion-quick) ease;
+}
+
+.sidebar-content .sidebar-legal a:hover,
+.sidebar-content .sidebar-legal button:hover {
+	color: var(--text-secondary);
+}

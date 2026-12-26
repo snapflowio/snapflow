@@ -1,0 +1,136 @@
+---
+title: Browse the marketplace
+description: Find a machine in the marketplace, compare its price, benchmarks and track record, and run a sandbox on it.
+type: guide
+audience: customer
+sources:
+  - apps/dashboard/src/routes/(app)/(dashboard)/listings
+  - apps/dashboard/src/lib/features/listings
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - libs/sdk-typescript/src/marketplace/listings.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/marketplace/controllers/listing.controller.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Partial, Steps } from '@/components/mdx';
+
+The marketplace lists the [machines](/docs/get-started/glossary/#machine) that [hosts](/docs/get-started/glossary/#host) rent out. Machines your own organization hosts are not in the list, because you cannot rent them. Each entry is a [listing](/docs/get-started/glossary/#listing) with the machine's size, location, [tier](/docs/get-started/glossary/#tier), price, benchmarks and track record. Browsing is free. You pay only for what you run.
+
+You do not have to pick a machine yourself. Without a choice, [placement](/docs/get-started/glossary/#placement) picks the best match for you. Browse when you want a specific location, GPU or host, or want to compare prices first.
+
+<Partial id="micro-usd" />
+
+## Find a machine
+
+Prices depend on the size you ask for, so set the size first. Every price in the list is the Snapflow hourly price for that size. It includes the [Snapflow fee](/docs/billing/pricing/#the-snapflow-fee), and nothing is added on top.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Marketplace**. **Marketplace** is under **Explore** in the sidebar.
+2. Pick a [category](/docs/get-started/glossary/#category) at the top: **All**, **General**, **High memory** or **GPU**.
+3. Open the filters. Under **Resources**, set **Min vCPU**, **Min memory**, **Min disk** and **Min GPUs** to the size you need. Choose **CPU type** for [shared or dedicated CPU](/docs/concepts/shared-and-dedicated-cpu/).
+4. Optional: narrow the list with **GPU**, **Rental type**, **Location**, **Tier**, **Price**, **Reliability** and **Availability**.
+5. Choose the sort order: **Best value**, **Price**, **Reliability**, **Performance**, **Newest** or **Nearest**.
+
+</Steps>
+
+Use **Search machines** to match a machine name, host, CPU model, GPU type or location. The list hides machines that cannot take the size now. Turn on **Show unavailable machines** under **Availability** to see them too, or **Supports volumes** to keep only machines that can hold [volumes](/docs/sandboxes/volumes/).
+
+</Method>
+<Method slot="sdk">
+
+Call `snapflow.listings.list()` with the size and the filters. This sample lists general machines in Europe of tier Verified or better, at most $0.25 an hour and at least 95% reliable, best value first:
+
+<CodeSample id="sandboxes/marketplace-browse" />
+
+`list()` returns pages. See [Pagination](/docs/sdk/pagination/) to read them all.
+
+</Method>
+</Methods>
+
+The filters and sort orders mean this:
+
+| Filter or sort | What it does |
+|---|---|
+| **Tier** | Keeps machines of the tier you choose or better: **Community**, **Verified** or **Datacenter**. [Trust and tiers](/docs/hosts/trust-and-tiers/) explains how a machine earns its tier. |
+| **Location** | Keeps machines on the continents or in the countries you pick. Snapflow places machines by the location of their IP address. |
+| **Price** | **Max price** is the highest all-in hourly price you accept, in USD. |
+| **Reliability** | The lowest reliability you accept: the share of work on the machine that succeeded. |
+| **GPU** | **Model** keeps the GPU types you pick. **Min VRAM per GPU** sets the least memory of each GPU. **Connection** keeps [shared or dedicated cards](/docs/deploy/resources/#shared-and-dedicated-cards). |
+| **Rental type** | **Interruptible** shows machines that take [interruptible](/docs/get-started/glossary/#interruptible) work, at that price. **On-demand** shows only on-demand prices. |
+| **Best value** | Ranks measured performance per dollar, weighted by reliability |
+| **Performance** | Ranks by measured performance for the size you set |
+| **Nearest** | Ranks machines closest to you first |
+
+## Compare listings
+
+Open a listing to see the details behind its row.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. On the **Marketplace** page, select a machine.
+2. Read **Overview**: the price, **Reliability** and **Uptime**, the **Specs**, the **Pricing** and the **Details**, with the location and when the machine was measured. The **Host** card names the host, its listed machines and its top tier.
+3. Select **Benchmarks** for the measured CPU, memory, disk, network and GPU speed, and the **History** of passed benchmarks.
+4. Select **Reliability** for the **Track record** and the **Standing**: the **Tier**, the **Availability** and the **Latest benchmark**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `get()` on `snapflow.listing(machineId)` with the size you need, and `host()` for the host's profile:
+
+<CodeSample id="sandboxes/marketplace-listing" />
+
+</Method>
+</Methods>
+
+**Pricing** has these rows:
+
+| Row | Meaning |
+|---|---|
+| **Running** | What the size costs an hour while it runs |
+| **Stopped** | What it costs an hour while it is stopped and keeps its disk on the machine |
+| **Whole machine** | The hourly price to rent the whole machine. It applies only while nothing else runs on it. |
+
+Prices can change. A running sandbox keeps its price until a higher one applies, as [Placement and prices](/docs/sandboxes/placement-and-prices/#when-a-machines-price-changes) explains.
+
+## Run a sandbox on a listing
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the listing from the **Marketplace** page.
+2. Select **Run a sandbox here**. The **New sandbox** form opens with this machine chosen.
+3. Fill in the form, then select **Review** and **Create sandbox**.
+
+</Steps>
+
+The button is turned off when the machine is unavailable or your role cannot create sandboxes.
+
+</Method>
+<Method slot="sdk">
+
+Read the listing for your size, then create the sandbox with `placement.machineId` and the listing's `priceCardId` as `expectedPriceCardId`. If the host changed the price in between, the create fails instead of running at the new price:
+
+<CodeSample id="sandboxes/marketplace-run" />
+
+</Method>
+</Methods>
+
+Starting a sandbox fails while its machine is offline, unless you choose to wait or to move it. See [Placement and prices](/docs/sandboxes/placement-and-prices/#start-a-sandbox-when-its-machine-is-unavailable). To run a service on one machine, use its **Placement** page, as [Resources](/docs/deploy/resources/) shows.
+
+## Next steps
+
+- [Placement and prices](/docs/sandboxes/placement-and-prices/) to get a quote and set a maximum price
+- [Machines and placement](/docs/concepts/machines-and-placement/) for how Snapflow picks a machine for you
+- [Marketplace](/docs/sdk/marketplace/) for every listing method in the SDK

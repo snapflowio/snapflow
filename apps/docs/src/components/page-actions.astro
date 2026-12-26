@@ -1,0 +1,168 @@
+---
+import {
+	MENU_ITEM,
+	MENU_SURFACE,
+	OUTLINE_ACTION,
+	OUTLINE_ACTIONS,
+} from '@/lib/styles';
+
+interface Props {
+	markdownHref: string;
+}
+
+const { markdownHref } = Astro.props;
+const { t } = Astro.locals;
+
+const ASSISTANTS = [
+	{
+		labelKey: 'pageActions.openInChatGpt',
+		url: 'https://chatgpt.com/',
+		query: 'q',
+	},
+	{
+		labelKey: 'pageActions.openInClaude',
+		url: 'https://claude.ai/new',
+		query: 'q',
+	},
+] as const;
+
+function assistantHref(
+	assistant: (typeof ASSISTANTS)[number],
+	pageUrl: string
+): string {
+	const url = new URL(assistant.url);
+	url.searchParams.set(
+		assistant.query,
+		t('pageActions.assistantPrompt', {
+			pageUrl,
+			interpolation: { escapeValue: false },
+		})
+	);
+	return url.href;
+}
+
+const markdownUrl = new URL(markdownHref, Astro.site).href;
+const menuId = 'snapflow-page-actions';
+---
+
+<div class:list={['not-content print:hidden', OUTLINE_ACTIONS]}>
+	<snapflow-copy-page
+		data-source={markdownHref}
+		data-idle-label={t('pageActions.copy')}
+		data-copied-label={t('pageActions.copied')}
+		data-failed-label={t('pageActions.copyFailed')}
+		class="contents"
+	>
+		<button
+			type="button"
+			class:list={[OUTLINE_ACTION, 'rounded-l-full pr-2.5 pl-3']}
+		>
+			{t('pageActions.copy')}
+		</button>
+		<span role="status" class="sr-only"></span>
+	</snapflow-copy-page>
+	<span aria-hidden="true" class="h-4 w-px bg-white/10"></span>
+	<button
+		type="button"
+		popovertarget={menuId}
+		aria-label={t('pageActions.more')}
+		class:list={[
+			OUTLINE_ACTION,
+			'w-8 rounded-r-full [anchor-name:--snapflow-page-actions]',
+		]}
+	>
+		<svg
+			viewBox="0 0 16 16"
+			class="size-4 text-(--text-icon)"
+			aria-hidden="true"
+		>
+			<path
+				d="M4 6l4 4 4-4"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.5"
+			/>
+		</svg>
+	</button>
+	<div
+		id={menuId}
+		popover
+		class:list={[
+			MENU_SURFACE,
+			'm-0 mt-1 min-w-48 [position-anchor:--snapflow-page-actions] [position-area:bottom_span-left]',
+		]}
+	>
+		<a href={markdownHref} class={MENU_ITEM}>{t('pageActions.viewMarkdown')}</a>
+		{ASSISTANTS.map((assistant) => (
+			<a
+				href={assistantHref(assistant, markdownUrl)}
+				target="_blank"
+				rel="noopener noreferrer"
+				class={MENU_ITEM}
+			>
+				{t(assistant.labelKey)}
+			</a>
+		))}
+	</div>
+</div>
+
+<script>
+const FEEDBACK_DURATION_MILLISECONDS = 2000;
+const CLIPBOARD_TEXT_TYPE = 'text/plain';
+
+async function fetchMarkdown(source: string): Promise<Blob> {
+	const response = await fetch(source);
+	if (!response.ok) {
+		throw new Error(`Fetching ${source} failed with status ${response.status}`);
+	}
+	return new Blob([await response.text()], { type: CLIPBOARD_TEXT_TYPE });
+}
+
+function copyMarkdown(source: string): Promise<void> {
+	return navigator.clipboard.write([
+		new ClipboardItem({ [CLIPBOARD_TEXT_TYPE]: fetchMarkdown(source) }),
+	]);
+}
+
+class SnapflowCopyPage extends HTMLElement {
+	connectedCallback() {
+		const button = this.querySelector('button');
+		const status = this.querySelector('[role="status"]');
+		const { source, idleLabel, copiedLabel, failedLabel } = this.dataset;
+		if (
+			!button ||
+			!status ||
+			!source ||
+			!idleLabel ||
+			!copiedLabel ||
+			!failedLabel
+		) {
+			return;
+		}
+		let feedbackTimer = 0;
+		const showFeedback = (label: string, detail?: string) => {
+			button.textContent = label;
+			status.textContent = label;
+			button.title = detail ?? '';
+			clearTimeout(feedbackTimer);
+			feedbackTimer = window.setTimeout(() => {
+				button.textContent = idleLabel;
+				status.textContent = '';
+				button.title = '';
+			}, FEEDBACK_DURATION_MILLISECONDS);
+		};
+		button.addEventListener('click', () => {
+			copyMarkdown(source).then(
+				() => showFeedback(copiedLabel),
+				(error: unknown) =>
+					showFeedback(
+						failedLabel,
+						error instanceof Error ? error.message : String(error)
+					)
+			);
+		});
+	}
+}
+
+customElements.define('snapflow-copy-page', SnapflowCopyPage);
+</script>

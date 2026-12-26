@@ -1,0 +1,77 @@
+---
+title: Handles and collections
+description: How the SDK groups calls into collections and handles, and how to pass arguments and request options.
+type: concept
+audience: customer
+sources:
+  - libs/sdk-typescript/README.md
+  - libs/sdk-typescript/src/client.ts
+  - libs/sdk-typescript/src/index.ts
+  - libs/sdk-typescript/src/core/api-resource.ts
+  - libs/sdk-typescript/src/core/scope.ts
+  - libs/sdk-typescript/src/core/pagination.ts
+  - libs/sdk-typescript/src/paas/projects.ts
+  - libs/sdk-typescript/src/paas/environments.ts
+  - libs/sdk-typescript/src/paas/domains.ts
+  - libs/sdk-typescript/src/sandbox/sandbox.ts
+status: written
+---
+
+import { CodeSample } from '@/components/mdx';
+
+The SDK reaches everything through two kinds of object. A [collection](/docs/get-started/glossary/#collection) is a plural property that lists and creates things, such as `snapflow.projects`. A [handle](/docs/get-started/glossary/#handle) points at one thing, such as `snapflow.project('shop')`, and carries every action on it.
+
+## Collections and handles
+
+A collection lists, creates and runs queries across many things. For example, `snapflow.projects.list()` lists projects and `snapflow.projects.create('shop')` creates one.
+
+A handle method has the singular name and returns a handle at once, without a request. The first method you call on the handle sends one. `get()` reads the current record, and the other methods act on it.
+
+Handles nest the same way as the things they point at. A project handle has `environments` and `environment()`, an environment has `services` and `service()`, and a service has collections such as `deployments` and `domains`.
+
+<CodeSample id="sdk/handles/handles" />
+
+This sample reaches the `web` service of the `production` environment in the `shop` project by name. It reads the service, adds a domain and lists its deployments.
+
+## Names and IDs
+
+Some handle methods accept a name or an ID. A value shaped like a UUID, the standard 36-character random ID format, is used as an ID. Any other value is a name, and the SDK looks up its ID on the first call, then reuses it.
+
+| Handle method | Accepts |
+|---|---|
+| `snapflow.project()`, `project.environment()`, `environment.service()` | Name or ID |
+| `snapflow.sandbox()`, `snapflow.snapshot()`, `snapflow.volume()` | Name or ID |
+| `snapflow.service()`, `snapflow.deployment()` and every other handle method | ID only |
+
+When no thing has that name, the first call rejects with `SnapflowNotFoundError`. Two projects can have the same name. The first call then rejects with `SnapflowValidationError`, so use the ID. Handles that accept a name have an `id()` method that returns the resolved ID. Handles that take only an ID have an `id` property.
+
+## Arguments and request options
+
+Methods follow one order for their arguments:
+
+| Position | What goes there | Example |
+|---|---|---|
+| First | Required values, one argument each | `'shop.example.com'` in `domains.create()` |
+| Next | One optional object with settings | `{}` in the sample above |
+| Last | Optional `RequestOptions` | `{ timeout: 30 }` |
+
+The handle supplies the identity, so you never pass the ID of the thing you call the method on. `RequestOptions` holds `signal`, `timeout` in seconds and `idempotencyKey`. See [SDK overview and configuration](/docs/sdk/#per-request-options).
+
+## Lists
+
+List methods return a `PagePromise`. Await it for the first page, or loop over it with `for await` to read every item across pages. See [Pagination](/docs/sdk/pagination/).
+
+## Record types
+
+Request and response types come from the API and keep its names, such as `CreateCompose` or `DeploymentStatus`. When a handle class already uses a name, the record type has an `Info` suffix: `ProjectInfo`, `EnvironmentInfo`, `ServiceInfo`, `DeploymentInfo`, `SnapshotInfo`, `VolumeInfo` and `SecretInfo`. Import them from `@snapflow/sdk`.
+
+## Namespaces
+
+`snapflow.organization`, `snapflow.billing`, `snapflow.host` and `snapflow.settlement` group calls about your organization itself. They follow the same rules: lists are collections, things you reach by ID are handles, and computed reports such as `billing.overview()` are plain methods.
+
+## Related
+
+- [SDK overview and configuration](/docs/sdk/)
+- [Pagination](/docs/sdk/pagination/)
+- [Waiting and cancellation](/docs/sdk/waiting-and-cancellation/)
+- [Snapflow client](/docs/sdk/client/)

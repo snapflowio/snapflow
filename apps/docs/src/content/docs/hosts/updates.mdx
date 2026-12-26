@@ -1,0 +1,138 @@
+---
+title: Updates
+description: How Snapflow updates itself on your machine, maintenance windows and how to verify a release.
+type: guide
+audience: host
+sources:
+  - apps/snapflow/internal/supplychain/updates/signature.go
+  - apps/snapflow/internal/supplychain/updates/github.go
+  - apps/snapflow/internal/supplychain/updates/channel.go
+  - apps/snapflow/internal/supplychain/release/verify.go
+  - apps/snapflow/internal/ui/cli/text/help.go
+  - apps/snapflow/internal/ui/cli/text/status.go
+  - apps/snapflow/internal/ui/cli/text/earning.go
+  - apps/snapflow/internal/ui/cli/text/flags.go
+  - apps/snapflow/internal/ui/console/update.go
+  - apps/snapflow/internal/ui/console/release.go
+  - apps/snapflow/internal/ui/console/update/update.go
+  - apps/snapflow/internal/ui/console/update/control.go
+  - apps/snapflow/internal/foundation/hostservice/files/snapflow-update.timer
+  - apps/snapflow/internal/foundation/hostservice/files/snapflow-update.service
+  - apps/api/src/machine/services/updates/machine-update-decision.service.ts
+  - apps/api/src/machine/constants/machine-update.constants.ts
+  - libs/schemas/src/machine/constants/machine-host-settings.constants.ts
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-host-settings.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-software.svelte
+  - apps/dashboard/src/lib/features/machines/lib/detail/host-settings.ts
+  - apps/dashboard/src/lib/features/machines/lib/detail/machine-software.ts
+  - apps/dashboard/src/lib/features/machines/lib/detail/machine-attention.ts
+  - libs/sdk-typescript/src/marketplace/machines.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+[snapflowd](/docs/get-started/glossary/#snapflowd), the Snapflow service on your machine, installs new releases on its own, inside a daily maintenance window you choose. You do not need to run anything to stay up to date.
+
+## How updates work
+
+A timer on the machine checks for a new release every 15 minutes, with up to 5 minutes of random delay. When there is one, the machine asks Snapflow whether it may update now. Snapflow says yes when the time is inside the machine's maintenance window and not too many machines are updating. It also says yes at once, even outside the window, when the installed release is older than the oldest release Snapflow still accepts.
+
+At most 10% of all machines update at the same time, and always at least one. If a new release fails on as many machines as may update at once, Snapflow stops rolling it out.
+
+When the update starts, Snapflow stops taking new work on the machine. It waits up to 15 minutes for running jobs such as builds and backups to finish, then restarts the service on the new release. Jobs still running after 15 minutes are interrupted. Snapflow runs interrupted builds and backups again, but interrupted commands and database restores fail.
+
+If the new release does not start, the update puts back the previous release. A release that failed on your machine is not tried again by the timer.
+
+## How releases are verified
+
+Every release is published on GitHub, in the `snapflowio/snapflow` repository. Its list of file checksums is signed with Sigstore, a public service for signing software. The signature must come from the release workflow on the `main` branch of that repository.
+
+Before it installs a release, the machine checks the signature and each file's checksum. It refuses a release that fails either check. You do not need any keys for this.
+
+## Choose a maintenance window
+
+The default window opens at 04:00 UTC and stays open for 2 hours. Pick a time when few customers use the machine. The window repeats every day.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, under **Host**, open **Machines** and select your machine.
+2. Under **Configuration**, select **Settings**.
+3. In **Maintenance window**, turn on **Custom window**.
+4. Set **Starts at (UTC)** and **Duration** in minutes, from 60 to 720.
+5. Select **Save**.
+
+</Steps>
+
+To go back to the default, turn off **Custom window** and select **Save**.
+
+</Method>
+<Method slot="sdk">
+
+Call `setHostSettings()` on the machine with `maintenanceWindow`. The start is in minutes after midnight UTC, so 120 is 02:00. It replaces all the machine's settings, so read them with `get()` first. `null` goes back to the default window.
+
+<CodeSample id="hosts/maintenance-window" title="Set the maintenance window" />
+
+</Method>
+</Methods>
+
+When an update is waiting for the window, the machine's **Overview** page shows "Update ... is staged" with the window.
+
+## Check the installed release
+
+<Methods>
+<Method slot="dashboard">
+
+Open the machine's **Software** page. **Snapflow** shows the installed version, its channel and the update state: **Up to date**, **Update staged**, **Updating** or **Update failed**. **Services** shows whether each part of Snapflow is healthy. When the last update failed, **Last update** shows its log.
+
+</Method>
+<Method slot="cli">
+
+On the machine, `sudo snapflow status` shows the release and the update state on its **Release** and **Updates** lines. It needs `sudo` because it reads the service's protected state. This command also checks that every installed file matches the release it came from, and prints `The active release is verified` when all files match:
+
+<CodeSample id="hosts/updates-release-verify" />
+
+</Method>
+<Method slot="sdk">
+
+`snapflow.machine(machineId).get()` returns `appVersion` and `updateStatus`, whose `phase` is the update state:
+
+<CodeSample id="hosts/machine-status" title="Read the release" />
+
+</Method>
+</Methods>
+
+## Update now
+
+You can only start an update by hand on the machine. To install the newest release without waiting for the window, run this command. Use it also to retry a release that failed on your machine before.
+
+<CodeSample id="hosts/updates-update-now" />
+
+It prints `This machine is up to date` when there is nothing to install, or `Update applied and the machine is ready` when it updated.
+
+<Aside type="caution">This command skips the maintenance window, so the update can interrupt work that customers run on the machine. Run it when few customers use the machine.</Aside>
+
+To read the log of the automatic updates, run this command.
+
+<CodeSample id="hosts/updates-update-logs" />
+
+## Messages you may see
+
+The update log and `sudo snapflow update` print these messages.
+
+| Message | Meaning |
+|---|---|
+| `Update deferred by the control plane` with `outside the maintenance window ... UTC` | The timer found a release and waits for the window. The times are your window's. |
+| `Update deferred by the control plane` with `other machines are updating; the update timer retries shortly` | Too many machines are updating right now. |
+| `Update deferred by the control plane` with `this release failed on other machines; Snapflow is looking into it` | Snapflow stopped this rollout. |
+| `Update skipped` with `failed on this machine before` | The timer skips this release on your machine. Run `sudo snapflow update` to try it again. |
+| `the Snapflow update failed and the previous verified release was restored` | The update did not start and the machine runs the old release again. |
+
+## Next steps
+
+- [Status and doctor](/docs/hosts/status-and-doctor/)
+- [Host troubleshooting](/docs/hosts/troubleshooting/)
+- [CLI reference](/docs/hosts/cli/)

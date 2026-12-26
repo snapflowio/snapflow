@@ -1,0 +1,99 @@
+---
+title: Deploy a Dockerfile or a zip file
+description: Build an application from a Dockerfile written in the dashboard or from a zip file you upload.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/services/applications.ts
+  - libs/sdk-typescript/src/paas/services/source-archive.ts
+  - libs/sdk-typescript/src/paas/environment-services.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/application/constants/application.constants.ts
+  - apps/dashboard/src/lib/features/environments/components/new-service-view.svelte
+  - apps/dashboard/src/lib/features/environments/components/new-service-form.svelte
+  - apps/dashboard/src/lib/features/applications/lib/new-application-source.ts
+  - apps/dashboard/src/lib/features/applications/components/new-application-view.svelte
+  - apps/dashboard/src/lib/features/applications/lib/application-source.ts
+  - apps/dashboard/src/lib/features/applications/components/source/application-source-section.svelte
+  - apps/dashboard/src/lib/features/applications/components/source/dockerfile-source-card.svelte
+  - apps/dashboard/src/lib/features/applications/components/source/drop-source-card.svelte
+  - apps/dashboard/src/lib/features/domains/lib/domain-form.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+An [application](/docs/get-started/glossary/#application) can build without a Git repository. Write a Dockerfile in the dashboard for a small image, or upload the files of your app as a zip file. Snapflow builds the image on a [machine](/docs/get-started/glossary/#machine), and the build time costs machine time like any deployment.
+
+## Before you begin
+
+You need a [project](/docs/get-started/glossary/#project). See [Manage projects and environments](/docs/deploy/projects/).
+
+## Deploy a Dockerfile
+
+Snapflow builds the image from the Dockerfile you save, with no other files. Use it for an image that only adds settings or small files to a public image. For a Dockerfile that copies your code, deploy from [Git](/docs/deploy/git/) or a zip file instead.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the [environment](/docs/get-started/glossary/#environment), then select **New service**.
+2. Under **Applications**, select **Dockerfile**.
+3. Enter a **Name**. Optional: turn on **Add a free domain** for a generated HTTPS address.
+4. Select **Create application**. The dashboard opens the **General** page, with **Dockerfile** chosen in the **Source** card.
+5. Write the Dockerfile in **Dockerfile** and select **Save**.
+6. Select **Deploy** at the top of the page.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Create the application, then save the Dockerfile with `application.saveDockerfileSource()` and deploy:
+
+<CodeSample id="deploy/dockerfile-source" />
+
+</Method>
+</Methods>
+
+A Dockerfile source always builds with that Dockerfile, so its **Build** card has no **Build type** field. [Build settings](/docs/deploy/build-settings/) covers the other build fields.
+
+## Deploy a zip file
+
+Upload one `.zip` file with the files of your application, at most 1 GiB. Snapflow stores the file and builds it on every deployment, as it would build a Git repository.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select **New service**.
+2. Under **Applications**, select **Zip file**.
+3. Enter a **Name**. Optional: turn on **Add a free domain**.
+4. Select **Create application**. The dashboard opens the **General** page, with **Zip file** chosen in the **Source** card.
+5. Drop the file on **Zip file**, or select the field to choose it.
+6. Optional: set **Build path** to the folder of the app inside the zip, such as `/web`.
+7. Select **Save** and wait until the upload finishes. Then select **Deploy** at the top of the page.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`application.uploadSource()` uploads the zip and saves it as the source:
+
+<CodeSample id="deploy/zip-source" />
+
+</Method>
+</Methods>
+
+To deploy a new version, upload a new zip and deploy again. The **Zip file** field shows the start of the saved file's SHA-256 hash, so you can tell which file is saved.
+
+Snapflow detects how to build the files, the same as for a Git repository, unless you choose a build type. See [Build settings](/docs/deploy/build-settings/).
+
+## Next steps
+
+- [Build settings](/docs/deploy/build-settings/) to choose the builder and build arguments
+- [Domains and HTTPS](/docs/deploy/domains/) to add a domain
+- [Deployments](/docs/deploy/deployments/) to follow the build logs

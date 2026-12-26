@@ -1,0 +1,8 @@
+layer: "library"
+stack: "frontend"
+tags: ["scope-frontend"]
+
+tasks:
+  typecheck:
+    script: "tsc -p tsconfig.json && tsc -p tsconfig.scripts.json"
+    inputs: ["@group(sources)", "scripts/**/*"]

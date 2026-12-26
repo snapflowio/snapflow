@@ -1,0 +1,144 @@
+---
+title: Acceptable use
+description: What you may not run on Snapflow, and how reports and appeals work.
+type: concept
+audience: both
+sources:
+  - apps/marketing/src/pages/abuse.astro
+  - apps/marketing/src/components/abuse
+  - libs/legal/documents/terms.md
+  - apps/api/src/abuse/constants/abuse-automation.constants.ts
+  - apps/api/src/abuse/utils/abuse-ladder.util.ts
+  - apps/api/src/abuse/services/abuse-appeal.service.ts
+  - apps/marketing/src/constants/abuse.ts
+  - apps/marketing/src/config/site.ts
+  - apps/api/src/abuse
+  - apps/api/src/workload/exceptions/workload-abuse-hold.exception.ts
+  - apps/api/src/workload/exceptions/workload-abuse-restricted.exception.ts
+  - apps/api/src/organization/constants/organization-errors.constants.ts
+  - apps/api/src/notification/constants/notice.constants.ts
+  - apps/api/src/notification/utils/notice-outbox.util.ts
+  - apps/api/src/notification/utils/abuse-notice-copy.util.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/abuse-appeals
+  - apps/dashboard/src/lib/features/abuse
+  - apps/dashboard/src/lib/features/dashboard/components/sidebar/sidebar-account-menu.svelte
+  - apps/dashboard/src/lib/features/machines/lib/machine-navigation.ts
+status: written
+---
+
+import { Aside } from '@/components/mdx';
+
+The acceptable use rules say what you may not run on Snapflow. [Hosts](/docs/get-started/glossary/#host) run your work on their own [machines](/docs/get-started/glossary/#machine), so abuse from one customer can harm a host's network and other customers. This page puts the rules in plain words. The binding text is section 2.4 of the [Terms of Service](/terms#acceptable-use).
+
+## What is not allowed
+
+You are responsible for everything that runs under your [organization](/docs/get-started/glossary/#organization). You may not use Snapflow to:
+
+- break any law, including copyright, trademark, privacy, consumer protection and export control laws
+- upload, store or share child sexual abuse material (CSAM). Snapflow removes it, keeps the evidence as the law requires and reports it to the National Center for Missing & Exploited Children (NCMEC).
+- spread malware. Malware research is allowed only inside a sandbox with all outbound network traffic blocked, and never against other people's systems.
+- attack other systems, for example with a denial of service attack or by trying many passwords
+- scan networks or ports of systems you do not own, unless the owner gave you written permission
+- sell or share a machine's bandwidth or IP address, for example with residential proxy apps, VPN exit nodes, open proxies or bandwidth sharing apps
+- send bulk or unsolicited email
+- mine cryptocurrency, or farm or plot coins that pay for storage
+- open several accounts to get around a ban, a quota, a budget or a free limit, or get around usage or billing limits in another way
+- run sandboxes or services that keep failing while they use resources
+- process health data, payment card data, biometric data, data under export controls beyond EAR99, or any ITAR data, unless Snapflow agrees in writing
+- use AI in a way that Article 5 of the EU AI Act prohibits
+- get around security, sign-in checks, quotas or rate limits
+- reach Snapflow through anything other than its public interfaces, such as the dashboard, the API and the SDK
+
+The [abuse report form](/abuse) names the kinds of abuse people report:
+
+| Category | Examples |
+|---|---|
+| Fraud and harmful code | Phishing, malware |
+| Illegal content | Child sexual abuse material (CSAM), non-consensual intimate imagery |
+| Rights of others | Copyright infringement under the Digital Millennium Copyright Act (DMCA), trademark infringement |
+| Network abuse | Scanning, spam, attacks |
+| Safety | Threats to someone's life or safety |
+
+## How Snapflow finds abuse
+
+Snapflow learns about abuse in three ways:
+
+| Source | What happens |
+|---|---|
+| Reports | Anyone can report a URL served from a Snapflow sandbox, preview or custom domain. Reports go to the Snapflow trust and safety team, never to the customer or the host. |
+| Network checks on the machine | Each machine watches the network traffic of the work it runs. It reports patterns such as connections to mining pools, scanning many addresses or ports, repeated login attempts against a server, sending mail directly, floods of connections, packets or DNS lookups, reflection attacks and relaying traffic as a proxy. |
+| Complaints to hosts | A host's internet provider can send the host a complaint about traffic from their address. The host forwards it to Snapflow, which matches it against its connection records. |
+
+Each finding opens an abuse case for the sandbox, service or preview it concerns.
+
+## What Snapflow can do
+
+Connections to known mining pools and outgoing email are always blocked. If your app tries them, the attempt fails and nothing else happens to your workload.
+
+For other findings, the automatic checks act in steps. They act on traffic that goes on for minutes, never on a single connection:
+
+1. **Slowed down.** After 5 to 10 minutes, Snapflow limits the workload's bandwidth and new connections. The limit ends by itself about 30 minutes after the traffic stops.
+2. **Stopped.** Snapflow stops the workload and keeps its data when an attack pattern goes on, such as scanning or password guessing, or when it runs mining software. High load alone never stops a workload.
+3. **Organization suspended for 7 days.** This happens only when workloads of the organization are stopped repeatedly, on machines of different hosts. The suspension ends by itself.
+
+A longer suspension, and closing an organization, is always decided by a person, except where the law requires Snapflow to act at once, as with sanctions.
+
+If someone reports a URL as phishing or malware and Google lists it as unsafe, Snapflow disables the preview at once.
+
+### Release a stopped workload
+
+1. Find and fix the cause, for example a compromised app, a leaked password or a misconfigured script.
+2. Open the case page from the email.
+3. Select **Release**, then start the workload again.
+
+The first time, you can release it at once. If it happens again on another day within 30 days, you wait 1 day, and after that 7 days. If the detection is wrong, appeal instead of waiting.
+
+The case page lists what was done. After a review, the trust and safety team can take each of these actions. The dashboard shows each one under the name in the first column.
+
+| Dashboard label | What it means |
+|---|---|
+| **Preview disabled** | The public [preview](/docs/get-started/glossary/#preview) URL stops working |
+| **Network bandwidth tightly limited** | The workload keeps running with little network bandwidth |
+| **Outbound traffic blocked** | The workload can no longer open connections to the internet |
+| **Stopped** | The sandbox is stopped |
+| **Deleted** | The sandbox is deleted |
+| **Organization suspended** | The whole organization is suspended |
+| **Referred to the authorities** | Snapflow passed the case to law enforcement |
+
+While a case is open, some calls fail with these errors:
+
+| Code | Message |
+|---|---|
+| `workload_abuse_hold` | "This service or sandbox is held while Snapflow reviews an abuse case and cannot be started." |
+| `workload_abuse_restricted` | "The sandbox is restricted while Snapflow reviews an abuse case, so it cannot be forked or snapshotted." |
+| `ORGANIZATION_SUSPENDED` | "The organization is suspended. Contact support@snapflow.io to restore access." |
+
+## Notices and appeals
+
+When Snapflow acts on a case, it emails the owners of the organization. The email says what Snapflow did, the facts and the rule it relied on, whether the automatic checks were involved, and how to appeal. It links to the case page, which shows what was reported and each action Snapflow took.
+
+Your role needs write access to the affected resource to send an appeal. To appeal, select **Appeal this decision** in the notice. Explain what you run and why the report or detection is wrong in **Why should this decision be reversed?**
+
+For a copyright report, the notice says **Send a counter-notice**, and the case page asks for a DMCA counter-notice instead. It needs the **Removed material**, your **Postal address**, **Telephone** and **Signature**, and a statement made under penalty of perjury.
+
+You can appeal while the case is open, whether a report or the automatic network checks opened it. A person who was not involved in the decision reviews the appeal. You can also go to an out-of-court dispute settlement body or a court that is open to you.
+
+<Aside type="caution">Do not include passwords or other secrets in an appeal.</Aside>
+
+## Reporting abuse
+
+To report content or traffic from Snapflow, use the [abuse report form](/abuse) or write to abuse@snapflow.io. Give the exact URL and say what is wrong with it. Signed-in users can also select **Report abuse** in the account menu of the dashboard.
+
+Never upload, attach or copy child sexual abuse material anywhere, including into the form. The URL is enough. Reports of such material and threats to life are handled first and may be sent without a name or email. Copyright owners fill in the DMCA notice fields the form shows for copyright reports.
+
+## What hosts see
+
+When a case concerns work on your machine, Snapflow emails the owners of your organization too, including when it opens the case. The notice names the machine and either the network patterns it saw or that the work was reported. It calls the work "a customer workload" and does not name the customer.
+
+If your internet provider sends you a complaint, forward it from the machine's **Complaints** tab with **Forward complaint**. Snapflow then gives you a statement for your provider that names no customer. See [Complaints](/docs/hosts/complaints/).
+
+## Related
+
+- [Terms of Service, section 2.4](/terms#acceptable-use)
+- [Security and isolation](/docs/concepts/security-and-isolation/)
+- [Complaints](/docs/hosts/complaints/) for hosts

@@ -1,0 +1,238 @@
+---
+title: Manage your machines
+description: Find and read your machines, change their settings, free disk space and revoke a machine.
+type: guide
+audience: host
+sources:
+  - apps/dashboard/src/routes/(app)/(dashboard)/machines
+  - apps/dashboard/src/lib/features/machines/components/machines-list-view.svelte
+  - apps/dashboard/src/lib/features/machines/components/machines-table.svelte
+  - apps/dashboard/src/lib/features/machines/components/machine-list-filters.svelte
+  - apps/dashboard/src/lib/features/machines/state/machines-list.svelte.ts
+  - apps/dashboard/src/lib/features/machines/state/machine-detail.svelte.ts
+  - apps/dashboard/src/lib/features/machines/lib/list/machine-list-params.ts
+  - apps/dashboard/src/lib/features/machines/lib/list/machine-table-columns.ts
+  - apps/dashboard/src/lib/features/machines/lib/list/machine-row-actions.ts
+  - apps/dashboard/src/lib/features/machines/lib/list/machine-confirm-copy.ts
+  - apps/dashboard/src/lib/features/machines/lib/machine-format.ts
+  - apps/dashboard/src/lib/features/machines/lib/machine-navigation.ts
+  - apps/dashboard/src/lib/features/machines/lib/listing/unmet-demand.ts
+  - apps/dashboard/src/lib/features/machines/lib/detail/machine-attention.ts
+  - apps/dashboard/src/lib/features/machines/lib/detail/host-settings.ts
+  - apps/dashboard/src/lib/features/machines/lib/detail/usage-alerts.ts
+  - apps/dashboard/src/lib/features/machines/lib/detail/disk-cleanup.ts
+  - apps/dashboard/src/lib/features/machines/lib/detail/machine-health.ts
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-overview.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-host-settings.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-usage-alerts-section.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-disk-cleanup-section.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-payment-holds-section.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-detail-layout.svelte
+  - apps/dashboard/src/lib/features/notifications/lib/notification-channel-events.ts
+  - libs/schemas/src/machine/constants/machine-host-settings.constants.ts
+  - libs/schemas/src/machine/constants/machine-threshold.constants.ts
+  - libs/sdk-typescript/src/marketplace/machines.ts
+  - libs/sdk-typescript/src/marketplace/host.ts
+  - apps/api/src/machine/controllers/machine.controller.ts
+  - apps/snapflow/cmd/snapflow/daemon.go
+  - apps/snapflow/internal/ui/cli/text/flags.go
+  - apps/snapflow/internal/ui/console/local/enroll.go
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Partial, Steps } from '@/components/mdx';
+
+Manage each [machine](/docs/get-started/glossary/#machine) you host from the dashboard or the SDK. You can find it, read its overview, change its settings, free disk space and revoke it. Prices and the listing are on [Set your prices](/docs/hosts/pricing/) and [Listing and availability](/docs/hosts/listing/).
+
+## Before you begin
+
+You need a machine added with [Add your machine](/docs/hosts/quickstart/). Your role in the [organization](/docs/get-started/glossary/#organization) needs permission to manage machines to change anything on this page. Members without it can still see machines and their pages, except **Settings**.
+
+The SDK samples need a machine ID. Copy it from the **Machine ID** row of the machine's **Overview** page, or select **Copy ID** in the machine's menu on the list.
+
+<Partial id="micro-usd" />
+
+## Find a machine
+
+In the dashboard sidebar, under **Host**, select **Machines**. The list shows every machine your organization added.
+
+| Control | What it does |
+|---|---|
+| Views | **All**, **Online**, **Offline** and **Needs attention**. **Needs attention** shows machines that are offline, failing checks, restricted or holding workloads for payment. |
+| Search | Matches a machine's name, ID or location |
+| Filter | **Listed only**, **Status**, **Location** and **Scheduling** (**Available** or **Paused**) |
+| Sort | **Name**, **State**, **Location**, **Price**, **Earned** and **Last checked** |
+| Row menu | **Open**, **Pause machine** or **Resume machine**, **Decommission** or **Return to service**, **Revoke identity**, **Copy ID** and **Delete** |
+
+The columns are **Status**, **Listing**, **Location**, **Capacity**, **Last seen**, **Price** and **Earned**. **Capacity** is the vCPUs given to workloads out of the total, and **Price** is the whole-machine price per hour. An empty list tells you how many customer requests went unserved this week, by machine class and continent.
+
+To list your machines with the SDK, call `snapflow.machines.list()`, or `snapflow.host.machines.list()` for the listing view. To read the unserved requests, call `snapflow.host.demand()`:
+
+<CodeSample id="hosts/unmet-demand" title="Show unserved demand" />
+
+## Read the overview page
+
+Select a machine to open its **Overview** page. The side menu has the machine's other pages: **Health**, **Software**, **Listing**, **Trust**, **Complaints** and **Settings**.
+
+| Part | Shows |
+|---|---|
+| Notice at the top | The most urgent problem: **Machine is offline**, failing readiness checks, **Placement is restricted**, workloads on payment hold, decommissioning or a staged update |
+| **Capacity** | vCPUs given to workloads, with memory and disk below |
+| **Workload** | How many workloads run, and how many snapshots the machine stores |
+| **Last posting** | The machine's latest earnings posting, with when it was **Posted** and when it becomes withdrawable. Members who cannot see payouts see **Location** instead. |
+| **Details** | **Machine ID**, **Location**, **Shared CPU**, **Version**, **Last checked** and **Registered** |
+
+**Shared CPU** shows how workloads with shared CPU use the cores. **Across teams** means workloads from different organizations can share cores. **Within each team** means each organization gets cores of its own, and the machine's Linux kernel decides which applies. See [Shared and dedicated CPU](/docs/concepts/shared-and-dedicated-cpu/).
+
+The same facts are in the SDK:
+
+<CodeSample id="hosts/machine-status" title="Read a machine" />
+
+## Limit what the machine offers
+
+By default a machine offers all the vCPUs, memory and disk Snapflow can give to workloads. Set a lower limit to keep part of the machine for yourself.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard sidebar, under **Host**, select **Machines**, then select the machine.
+2. Under **Configuration**, select **Settings**.
+3. In **Offered capacity**, enter the most **vCPUs**, **Memory** and **Disk** the machine offers. Leave a field empty to offer everything.
+4. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `setHostSettings()` on the machine. It replaces all the machine's settings, so read them with `get()` first and change only `offer`. `null` in a field offers everything.
+
+<CodeSample id="hosts/offered-capacity" title="Limit offered capacity" />
+
+</Method>
+</Methods>
+
+Each limit must be at least 1. The `snapflow daemon` flags `--offered-vcpus`, `--offered-memory-gib` and `--offered-disk-gib` apply only until you set the limits here. See the [CLI reference](/docs/hosts/cli/#snapflow-daemon).
+
+## Set usage alerts
+
+A usage alert sends a **Machine threshold** notification when the machine's CPU, memory or disk use stays at or above a limit. It goes to your organization's [notification channels](/docs/organization/notifications/), which you set up first.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the machine and select **Settings**.
+2. In **Usage alerts**, enter a percentage from 1 to 100 for **CPU**, **Memory** and **Disk**. The field suggests 90. Leave a field empty to turn that alert off.
+3. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `setThresholds()` on the machine. `null` turns an alert off.
+
+<CodeSample id="hosts/usage-alerts" title="Set usage alerts" />
+
+</Method>
+</Methods>
+
+A machine that goes offline sends a **Machine offline** notification to the same channels.
+
+## Set the unpaid earnings limit
+
+The unpaid earnings limit is the most Snapflow may owe this machine in earnings it has not posted yet. When the machine's unpaid earnings pass it, the machine pauses its workloads and takes no new ones until Snapflow posts. The default is 25 USDC. The limit also caps what you are owed while posting waits, for example for a tax form.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the machine and select **Settings**.
+2. In **Payouts**, enter the **Unpaid earnings limit** in USDC. Leave it empty to use the default.
+3. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `setHostSettings()` with `maxUnpostedMicroUsd` in micro-USD. `null` uses the default.
+
+<CodeSample id="hosts/payout-reserve" title="Set the unpaid earnings limit" />
+
+</Method>
+</Methods>
+
+A lower limit risks less money if Snapflow stops paying, but pauses busy machines more often. Paused workloads show under **Payment holds** on the machine's **Health** page. They resume on their own once Snapflow posts the earnings.
+
+The `snapflow daemon` flag `--max-unposted-float` applies only until you set the limit here.
+
+## Free disk space
+
+Snapflow deletes cached images, build caches and runtime templates on its own when the disk fills up. You can also delete all cached data that no workload uses now.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the machine and select **Health**.
+2. In **Disk cleanup**, select **Free disk space**.
+3. Read the confirmation, then select **Free disk space**.
+
+</Steps>
+
+The section shows **Waiting for the machine**, **Freeing disk space** and then **Finished** or **Failed**. When it finishes, it says how much it deleted and lists each item.
+
+</Method>
+<Method slot="sdk">
+
+Call `freeDiskSpace()` to start it and `diskCleanup()` to read the latest result.
+
+<CodeSample id="hosts/free-disk-space" title="Free disk space" />
+
+</Method>
+</Methods>
+
+Workload disks and volumes are never deleted. Deployments that need a deleted image download it again, so their next start is slower.
+
+## Revoke a machine you no longer trust
+
+Revoking a machine's identity ends its sessions at once, and the machine cannot reconnect until you enroll it again. Use it when a machine is stolen, sold or may be compromised.
+
+<Aside type="caution">Snapflow cannot manage customers' work on a revoked machine. Decommission the machine first when you can, so their work moves to other machines.</Aside>
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the machine.
+2. Open the **Machine actions** menu next to its name and select **Revoke identity**.
+3. Select **Revoke identity** to confirm.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `revokeIdentity()` on the machine:
+
+<CodeSample id="hosts/revoke-identity" title="Revoke a machine" />
+
+</Method>
+</Methods>
+
+Only members who can delete machines can revoke them. To use the machine again, create a new install command on the **Add machine** page and run it on the machine. If enroll then reports a problem, follow [Host troubleshooting](/docs/hosts/troubleshooting/#this-machine-is-no-longer-enrolled-it-was-withdrawn-revoked-or-deleted-in-the-dashboard).
+
+## Next steps
+
+- [Listing and availability](/docs/hosts/listing/)
+- [Updates](/docs/hosts/updates/)
+- [Status and doctor](/docs/hosts/status-and-doctor/)
+- [Uninstall](/docs/hosts/uninstall/)

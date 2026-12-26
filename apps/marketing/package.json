@@ -1,0 +1,39 @@
+{
+	"name": "@snapflow/marketing",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"dependencies": {
+		"@astrojs/react": "catalog:",
+		"@astrojs/sitemap": "catalog:",
+		"@snapflow/api-client": "workspace:*",
+		"@snapflow/consent": "workspace:*",
+		"@snapflow/legal": "workspace:*",
+		"@snapflow/schemas": "workspace:*",
+		"@snapflow/theme": "workspace:*",
+		"animejs": "catalog:",
+		"astro": "catalog:",
+		"cookie": "catalog:",
+		"hast-util-to-html": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"remark-gfm": "catalog:",
+		"remark-parse": "catalog:",
+		"remark-rehype": "catalog:",
+		"three": "catalog:",
+		"unified": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@astrojs/check": "catalog:",
+		"@tailwindcss/vite": "catalog:",
+		"@types/cloudflare-turnstile": "catalog:",
+		"@types/mdast": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@types/three": "catalog:",
+		"puppeteer-core": "catalog:",
+		"tailwindcss": "catalog:",
+		"typescript": "catalog:"
+	}
+}

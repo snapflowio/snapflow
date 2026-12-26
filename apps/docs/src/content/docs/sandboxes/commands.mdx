@@ -1,0 +1,142 @@
+---
+title: Run commands
+description: Run commands in a sandbox, stream their output, use sessions and terminals and set timeouts.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/process
+  - libs/sdk-typescript/src/core/followable.ts
+  - libs/sdk-typescript/src/sandbox/sandbox.ts
+  - libs/sdk-typescript/src/errors/error-catalog.ts
+  - libs/toolbox-api-client/src/types.gen.ts
+  - libs/common-go/pkg/toolboxapi/execute.go
+  - apps/guest/internal/toolbox/process/execute.go
+  - apps/guest/internal/toolbox/process/script.go
+  - apps/guest/internal/shell/shell.go
+  - apps/guest/internal/shell/output_capture.go
+  - apps/guest/internal/guestenv/workdir.go
+  - apps/api/src/sandbox/constants/sandbox.constants.ts
+status: verified
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A running [sandbox](/docs/get-started/glossary/#sandbox) runs shell commands through `sandbox.process`. Use `exec()` for a command you wait for, `spawn()` to stream output, a session to keep shell state and a terminal for interactive programs.
+
+Running commands from code is SDK only. In the dashboard, the sandbox's **Terminal** page opens an interactive shell, as the [terminal section](#open-an-interactive-terminal) shows.
+
+## Before you begin
+
+You need the SDK installed and an [API key](/docs/get-started/glossary/#api-key) in `SNAPFLOW_API_KEY`. [Run code in a sandbox](/docs/get-started/quickstart-sandbox/) sets both up.
+
+<Aside type="caution">Run this code on your own server and keep the API key there. Never pass the key into a sandbox, because anything that runs in it can read it.</Aside>
+
+## Run a command and wait for it
+
+`exec()` runs one command, waits for it to end and returns `exitCode`, `stdout` and `stderr`.
+
+<CodeSample id="sandboxes/run-command" />
+
+The command runs in bash when the image has it, otherwise in `sh`. A command that exits with an error still resolves, so check `exitCode`. `exec()` rejects only when the call fails or the command times out.
+
+By default the command runs in the working directory of the image. That is the image's `WORKDIR`, then the user's home directory, then `/`. It runs as the sandbox's user: the `user` you set at creation, else the image's `USER`, else root.
+
+## Set the directory, variables and timeout
+
+Pass options as the second argument of `exec()`:
+
+| Option | Type | Description |
+|---|---|---|
+| `cwd` | `string` | Directory to run the command in |
+| `env` | `Record<string, string>` | Extra environment variables for this command |
+| `user` | `string` | Run as another user of the image |
+| `timeout` | `number` | Seconds before the command is stopped. No timeout when left out |
+| `signal` | `AbortSignal` | Cancels the call |
+
+<CodeSample id="sandboxes/exec-options" />
+
+When the command runs past `timeout`, Snapflow stops it and `exec()` rejects with `SnapflowTimeoutError` and the code `sdk_command_timeout`.
+
+## Stream output from a long command
+
+`spawn()` starts a command and returns a `CommandHandle` at once. Iterate `logs()` to follow the output as it arrives. Each chunk has `stream`, either `stdout` or `stderr`, and `data`.
+
+<CodeSample id="sandboxes/spawn-logs" />
+
+The handle has these methods:
+
+| Method | What it does |
+|---|---|
+| `logs()` | Iterate to follow the output. Await it to read the output so far as `{ output, stdout, stderr }` |
+| `wait()` | Waits for the command to end and returns `exitCode`, `stdout` and `stderr` |
+| `sendInput(data)` | Writes text to the command's standard input |
+| `get()` | Reads the command and its exit code, if it has ended |
+
+`spawn()` takes `cwd` and `env`, but no timeout. Each spawned command gets its own session, and `await using` ends it when the block ends. A handle you do not dispose leaves the command running, which suits servers.
+
+## Keep shell state in a session
+
+A session is one shell that keeps its working directory and variables between commands. Create it with `sandbox.process.sessions.create(name)`, then call `run()` on it. `run()` returns a `CommandHandle` like `spawn()`.
+
+<CodeSample id="sandboxes/sessions" />
+
+The name is optional. Without it, Snapflow names the session `session-` followed by a random ID. `sandbox.process.session(name)` returns a handle for a session that already exists, for example one another process created. `sandbox.process.sessions.list()` lists them.
+
+A session lasts until you call `delete()` on it or the sandbox stops.
+
+## Open an interactive terminal
+
+A terminal runs a shell for programs that expect a real terminal, such as editors and prompts. The sandbox must be running.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Sandboxes** and select the sandbox.
+2. Select **Terminal**. The shell opens in the page.
+3. Optional: select **Open in new tab** for a larger window.
+
+</Steps>
+
+The **Open terminal** item in a row's menu on the **Sandboxes** list opens the same shell. You need permission to change sandboxes.
+
+</Method>
+<Method slot="sdk">
+
+`sandbox.ptys.create()` opens a pseudo-terminal (PTY). Output arrives as bytes in `onData`. Write keystrokes with `write()`:
+
+<CodeSample id="sandboxes/pty" />
+
+| Option | Description |
+|---|---|
+| `onData` | Called with each chunk of terminal output, as a `Uint8Array` |
+| `cols`, `rows` | Terminal size in characters |
+| `cwd`, `env` | Starting directory and extra environment variables |
+| `id` | Name of the terminal. Defaults to `pty-` followed by a random ID |
+
+`wait()` resolves with the exit code when the shell exits. `resize(cols, rows)` changes the size and `kill()` ends the terminal. To reconnect later, call `sandbox.pty(id).connect({ onData })`.
+
+</Method>
+</Methods>
+
+## Read the entrypoint output
+
+The image's entrypoint runs in a session of its own. `sandbox.process.sessions.entrypointLogs()` reads its output, and iterating it follows new output, like `logs()` on a command. The dashboard shows this output on the sandbox's **Logs** page, see [Manage a sandbox](/docs/sandboxes/manage/#read-logs-and-metrics).
+
+## Limits
+
+| Limit | Value |
+|---|---|
+| Output `exec()` keeps per command | 16 MiB, later output is dropped |
+| Default `exec()` timeout | None |
+| Terminal connection timeout | 10 seconds |
+
+A sandbox must be `started` to run commands. A stopped sandbox has no processes, and starting it again does not restart your sessions.
+
+## Next steps
+
+- [Files](/docs/sandboxes/files/)
+- [Previews and exposures](/docs/sandboxes/previews/)
+- [Process SDK reference](/docs/sdk/process/)
+- [Sandbox problems](/docs/troubleshooting/sandboxes/)

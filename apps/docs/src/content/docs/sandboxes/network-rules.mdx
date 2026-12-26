@@ -1,0 +1,195 @@
+---
+title: Network rules
+description: Control outbound traffic from a sandbox with allow lists and bandwidth limits, or join an environment network.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/sandbox/sandbox-base.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-lifecycle.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-params.ts
+  - libs/sdk-typescript/src/sandbox/create-sandbox-request.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/workload/constants/network.constants.ts
+  - apps/api/src/sandbox/dto/fields/network-policy.field.ts
+  - apps/api/src/service/dto/service.dto.ts
+  - apps/api/src/workload/utils/runtime/workload-network-settings.util.ts
+  - apps/api/src/workload/services/runtime/workload-runtime-operation.service.ts
+  - apps/api/src/workload/services/admission/workload-admission.service.ts
+  - apps/api/src/organization/dto/organization-settings.dto.ts
+  - libs/microvm-go/internal/network/policy.go
+  - libs/microvm-go/internal/network/dns_policy.go
+  - libs/microvm-go/internal/network/resolver_guard.go
+  - libs/microvm-go/internal/network/environments.go
+  - libs/microvm-go/internal/network/environment_resolver.go
+  - libs/microvm-go/internal/network/machine_rules.go
+  - libs/microvm-go/internal/network/netpolicy/protected.go
+  - libs/microvm-go/internal/network/netpolicy/ports.go
+  - libs/microvm-go/internal/network/nftrules/instance.go
+  - apps/dashboard/src/routes/(app)/(dashboard)/sandboxes/*/outbound-access
+  - apps/dashboard/src/routes/(app)/(dashboard)/sandboxes/*/environment-network
+  - apps/dashboard/src/lib/features/sandboxes/components/networking/sandbox-outbound-access-view.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/networking/environment-network-card.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/networking/environment-network-status.svelte
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-environment.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/networking/sandbox-environment-network-view.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-basics-fields.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-network-fields.svelte
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-navigation.ts
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-defaults-form.svelte
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+Outbound rules decide what a [sandbox](/docs/get-started/glossary/#sandbox) can reach on the internet. A new sandbox can reach any public address, apart from the destinations Snapflow always blocks. You can block everything, allow only some addresses or domains and cap the bandwidth.
+
+## Allow only some destinations
+
+Set the rules when you create the sandbox. All of them are optional.
+
+| Dashboard field | SDK field | What it does |
+|---|---|---|
+| **Block outbound internet** | `networkBlockAll` | Blocks all outbound traffic |
+| **CIDR allow list** | `networkAllowList` | Allows only these IPv4 address ranges, written in CIDR (Classless Inter-Domain Routing) notation, such as `203.0.113.0/24,198.51.100.7/32`. Up to 10 entries |
+| **Domain allow list** | `domainAllowList` | Allows only these domain names, such as `pypi.org,github.com`. Up to 64 entries |
+| **Egress bandwidth (bits per second)** | `egressBandwidthBps` | Caps outbound bandwidth, from 524,288 to 32,000,000,000 bits per second |
+
+Once you set either allow list, the sandbox can reach only what the lists name. Blocking all traffic cannot be combined with an allow list.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Sandboxes** and select **New sandbox**.
+2. Fill in the first step as in [Create a sandbox](/docs/sandboxes/create/).
+3. Open **More settings** and select **Network**.
+4. Fill in the fields from the table, then select **Done**.
+5. Select **Review**, then **Create sandbox**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Pass the fields to `snapflow.sandboxes.create()`:
+
+<CodeSample id="sandboxes/network-allow-list" />
+
+</Method>
+</Methods>
+
+A domain entry allows that exact name only. `pypi.org` does not allow `files.pythonhosted.org` or `www.pypi.org`, so list each name the sandbox needs. Wildcards such as `*.github.com` are not supported. The sandbox looks names up through Snapflow's resolver on the machine, which allows the IPv4 addresses that the allowed names resolve to.
+
+An allow list cannot include private address ranges. [Destinations Snapflow always blocks](#destinations-snapflow-always-blocks) lists them.
+
+## Change the rules of a running sandbox
+
+You can change the rules only while the sandbox is started. Blocking all traffic clears both allow lists.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the sandbox and select **Outbound access** under **Networking**.
+2. Turn **Block all outbound access** on or off, or fill in the **CIDR allow list** and the **Domain allow list**.
+3. Select **Save**.
+
+</Steps>
+
+The dashboard cannot change the bandwidth cap of a sandbox that exists. Use the SDK for that.
+
+</Method>
+<Method slot="sdk">
+
+`sandbox.updateNetworkSettings()` takes the same four fields:
+
+<CodeSample id="sandboxes/network-update" />
+
+To stop blocking all traffic, send `networkBlockAll: false` with an allow list, or with an empty string to allow all traffic. `egressBandwidthBps: null` removes the bandwidth cap.
+
+</Method>
+</Methods>
+
+An organization admin can turn on **Limited network egress** in the organization's **Defaults** settings. New sandboxes then start capped at 524,288 bits per second, and no sandbox can raise its cap.
+
+Your organization's egress tier also limits the speed and the monthly volume of outbound traffic. See [Outbound traffic](/docs/organization/limits/#outbound-traffic).
+
+## Destinations Snapflow always blocks
+
+These rules apply to every sandbox, whatever its own rules say:
+
+| Blocked | Detail |
+|---|---|
+| Private and reserved IPv4 ranges | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `0.0.0.0/8`, multicast and other reserved ranges |
+| The machine itself | The machine's own addresses and the local networks it is on |
+| Outbound TCP ports | 135, 137 to 139 and 445 |
+| Outbound UDP ports | 19, 53, 111, 123, 137 to 139, 161, 389, 1900, 3702 and 11211 |
+| Some domain names | Snapflow's resolver does not answer for known crypto mining pools or public encrypted DNS services |
+| Public encrypted DNS servers | TCP and UDP ports 443 and 853 of servers such as `1.1.1.1` and `8.8.8.8`, even when an allow list names them |
+
+## Join an environment network
+
+A sandbox can join the private network of an [environment](/docs/get-started/glossary/#environment). It then reaches the databases and services of that environment, and they reach it.
+
+| Direction | Name to use |
+|---|---|
+| Sandbox to a service | The service's `appName`, such as `shop-db-x8k2pq` |
+| Service to the sandbox | The sandbox's ID |
+
+The sandbox and the environment's services must run on the same machine. A sandbox that joins at create time is placed on the environment's machine. The network exists once a service of the environment runs on a machine.
+
+### Join when you create the sandbox
+
+<Methods>
+<Method slot="dashboard">
+
+In the **New sandbox** form, choose the **Project** and **Environment**, then turn on **Join the environment network**.
+
+</Method>
+<Method slot="sdk">
+
+Set `environmentId` and `joinEnvironmentNetwork: true`:
+
+<CodeSample id="sandboxes/network-environment" />
+
+</Method>
+</Methods>
+
+### Join or leave later
+
+Joining or leaving does not restart the sandbox.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the sandbox and select **Private network** under **Networking**.
+2. Turn **Join the environment network** on or off.
+3. Select **Save**.
+
+</Steps>
+
+The **Connection** card shows the **Status** and the **Name in the network**. A sandbox outside any project first needs an environment. Select **Choose an environment** to set one.
+
+</Method>
+<Method slot="sdk">
+
+Call `sandbox.setEnvironment()`, then read `environmentNetworkConnected`:
+
+<CodeSample id="sandboxes/network-join" />
+
+</Method>
+</Methods>
+
+A sandbox already on another machine connects after you stop it and [move it](/docs/sandboxes/placement-and-prices/#move-a-sandbox-to-another-machine) to the environment's machine. A temporary sandbox cannot move, so create a new one instead.
+
+A sandbox that blocks all outbound traffic is not reachable on the environment network.
+
+## Next steps
+
+- [Preview URLs and exposures](/docs/sandboxes/previews/)
+- [How services reach each other](/docs/deploy/networking/)
+- [Security and isolation](/docs/concepts/security-and-isolation/)

@@ -1,0 +1,1 @@
+sudo snapflow uninstall --purge

@@ -1,0 +1,112 @@
+---
+title: Patches
+description: Change, add or delete a file of your source before each build, without a commit to your repository.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/services/patches.ts
+  - libs/schemas/src/service/constants/service-patch.constants.ts
+  - libs/schemas/src/service/enums/service-patch-type.enum.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/projects/*/environments/*/applications/*/patches
+  - apps/dashboard/src/lib/features/patches
+  - apps/api/src/service
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A patch changes one file of your source before each build of a [service](/docs/get-started/glossary/#service). Your repository stays as it is. Use a patch for a file you can't or don't want to commit, such as a configuration file for one environment.
+
+Patches work for applications and Compose services that build from a git repository, a Dockerfile or a zip file. An application that runs a Docker image has no build to patch. A Compose file written in the dashboard can be changed directly, so it has no patches.
+
+## Patch types
+
+| Type | Before each build |
+|---|---|
+| **Create** | Adds a file that is not in your source. |
+| **Update** | Replaces a file of your source with your version. |
+| **Delete** | Removes a file from your source. |
+
+## Add a patch
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select the service.
+2. Select **Patches** in the service's side menu, then **Add patch**.
+3. Choose a file in the repository tree. To add a file that is not in your source, select **New file**, enter the **File path** relative to the root of your source and select **Continue**. Reading the repository starts a builder. This can take up to a minute, and you pay for the short time it runs.
+4. Edit the file, then select **Save as patch**. To remove the file from your source instead, select **Mark for deletion**.
+5. Deploy the service. Patches apply from the next deploy on.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `patches.create()` with the type, the path and the new content, then deploy. Use `ServicePatchType.Create` for a new file and `ServicePatchType.Delete`, without content, to remove one.
+
+<CodeSample id="deploy/patches-create" />
+
+</Method>
+</Methods>
+
+A new file at a path that already exists in your source replaces that file.
+
+## Turn a patch off or delete it
+
+The **Patches** page lists each patch with its **File**, **Type**, **Enabled** switch and **Last updated** time. Turn a patch off to build with the file from your source, and keep the patch for later. Both changes take effect at the next deploy.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **Patches**.
+2. To turn a patch off, turn off its switch in the **Enabled** column.
+3. To delete a patch, open its actions menu and select **Delete**.
+4. Deploy the service.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `update({ enabled: false })` on the patch handle. `delete()` on the same handle removes the patch.
+
+<CodeSample id="deploy/patches-toggle" />
+
+</Method>
+</Methods>
+
+## How patches apply
+
+These rules decide when a patch is used and who can see it:
+
+- Every build and redeploy of the service uses its enabled patches.
+- [Pull request previews](/docs/get-started/glossary/#pull-request-preview) build without patches.
+- Seeing the content of a patch needs permission to read environment variables, because patches often hold settings.
+- If someone changed the patch after you opened it, saving fails. Load the latest version, then make your change again.
+
+## Path rules
+
+The **File path** of a patch must follow these rules:
+
+- The path is relative to the root of your source and can't start with `/`.
+- Use forward slashes.
+- The path can't contain `..` or point inside a `.git` folder.
+- The path must name a file, not a folder.
+
+## Limits
+
+| Item | Limit |
+|---|---|
+| Patches for one service | 100 |
+| Content of all patches of a service | 512 KiB |
+| File path | 1024 bytes |
+
+## Next steps
+
+- [Build settings](/docs/deploy/build-settings/) for the other parts of a build
+- [Deployments](/docs/deploy/deployments/) to deploy after you add a patch

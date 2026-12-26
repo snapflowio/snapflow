@@ -1,0 +1,12 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"noImplicitOverride": true,
+		"noImplicitReturns": true,
+		"noPropertyAccessFromIndexSignature": true,
+		"noEmit": true,
+		"lib": ["es2024", "es2025.regexp"],
+		"types": ["node"]
+	},
+	"include": ["src/**/*.ts"]
+}

@@ -1,0 +1,217 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+tone_instructions: >-
+  Be direct and concise. Lead with correctness, security and money-handling bugs. Skip praise and restating the diff.
+  Every suggestion must be a concrete change.
+early_access: false
+
+reviews:
+  profile: quiet
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  poem: false
+  in_progress_fortune: false
+  review_status: false
+  review_progress: false
+  review_details: false
+  collapse_walkthrough: true
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  assess_linked_issues: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  auto_apply_labels: false
+  suggested_reviewers: false
+  auto_assign_reviewers: false
+  commit_status: true
+  fail_commit_status: false
+  abort_on_close: true
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: false
+    ignore_title_keywords:
+      - wip
+      - "chore(main): release"
+    ignore_usernames:
+      - snapflowio-automation[bot]
+  finishing_touches:
+    docstrings:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+    autofix:
+      enabled: false
+  pre_merge_checks:
+    title:
+      mode: "off"
+    description:
+      mode: "off"
+    issue_assessment:
+      mode: "off"
+    custom_checks:
+      - name: Secrets stay out of the repo
+        mode: error
+        instructions: >-
+          Fail if the PR adds credentials, tokens, private keys, seed phrases or production secret values anywhere,
+          including manifests, Helm values, scripts and examples. Production secrets come from OpenBao through
+          External Secrets; development secrets live only in untracked .env files.
+  path_filters:
+    - "!**/node_modules/**"
+    - "!pnpm-lock.yaml"
+    - "!go.work.sum"
+    - "!**/go.sum"
+    - "!apps/contracts/soldeer.lock"
+    - "!apps/contracts/broadcast/**"
+    - "!apps/contracts/dependencies/**"
+    - "!libs/api-client/**"
+    - "!libs/toolbox-api-client/**"
+    - "!libs/api-client-go/apiclient/client.gen.go"
+    - "!libs/contracts/src/generated/**"
+    - "!libs/contracts-go/**/*.gen.go"
+    - "!libs/legal/src/generated/**"
+    - "!libs/templates/src/generated/**"
+    - "!apps/api/openapi.json"
+    - "!apps/guest/internal/toolbox/docs/**"
+    - "!apps/api/src/migrations/snapflow.json"
+    - "!.tmp/**"
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Comment only on problems worth blocking a merge: wrong behaviour, security holes, lost or corrupted data, money errors, race conditions, resource leaks and swallowed errors. Name the input or state that triggers the problem.
+        Do not comment on formatting, naming, wording, file size, missing comments or missing tests. Linters cover style, and the project keeps no unit tests by choice.
+        Also flag:
+        - Secrets in source or committed files.
+        - Compatibility shims, dual code paths and dead code. The project keeps no legacy behaviour.
+        - Deprecated APIs, checked against the library's current docs.
+    - path: "**/*.go"
+      instructions: |
+        - Wrap and return errors with context; never swallow them.
+        - The blank identifier is fine for idiomatic discards (such as an unneeded multi-return value) but never for silencing an error or an unused value. Use unnamed parameters when an interface forces a signature.
+        - Check context propagation and cancellation, goroutine leaks, missing timeouts on network calls, and data races.
+    - path: "apps/snapflow/**"
+      instructions: |
+        Host daemon that runs untrusted guest workloads on volunteers' machines. Treat guest input, network data and files as hostile.
+        Layout: cmd/ plus internal/{agent,workloads,network,billing,supplychain,install,ui,foundation}. Flag new top-level internal packages or a pkg/ directory.
+        Prioritise sandbox escape, privilege, path traversal, symlink, resource exhaustion and update or supply-chain verification (Sigstore signatures, pinned signer identity, version rollback) issues.
+    - path: "apps/{guest,edge,snapshot-manager}/**"
+      instructions: |
+        Security-critical sandbox components. Treat all requests and guest data as untrusted; check authentication on every route, input bounds, path handling and resource limits.
+    - path: "apps/api/**"
+      instructions: |
+        NestJS API with MikroORM.
+        - Layout is per-domain folders with kind subfolders (controllers, services, entities, dto, utils, enums...). Flag flattening.
+        - Data access uses EntityManager and entity classes on the manager passed into fork().transactional(...). Aggregate SQL goes in *.query.ts functions. Custom repositories only for Sandbox and Snapshot. Flag any @InjectRepository or getRepository wrapper because they escape transactions.
+        - Check authorization and organization scoping on every endpoint, idempotency of money-moving operations, race conditions (locks, transactions) and DTO validation.
+        - Avoid Nest module cycles and forwardRef.
+    - path: "apps/api/src/migrations/**"
+      instructions: |
+        This folder holds one initial migration regenerated from the entities with `moon run api:migration -- create` against an empty database, plus the matching snapflow.json snapshot. Each schema change replaces that file and the snapshot; databases are reset, not migrated forward. Flag a second migration file, a hand-edited migration, data-repair SQL, or a snapshot that does not match the regenerated migration.
+    - path: "apps/api/src/{settlement,billing,usage,marketplace}/**"
+      instructions: |
+        Money handling for the USDC escrow. Check integer and decimal precision (6-decimal USDC base units), rounding direction, double charging, replay, idempotency keys, chain reorg handling and that every balance change is in a transaction.
+    - path: "apps/contracts/src/**"
+      instructions: |
+        Solidity escrow holding user USDC on Base. Review like an auditor: reentrancy and checks-effects-interactions, access control, SafeERC20 usage, EIP-3009/permit signature replay and domain separation, fee and rounding math, accounting invariants between recorded and actual balances, upgrade and pause paths, events for every state change.
+    - path: "apps/dashboard/**"
+      instructions: |
+        SvelteKit with Svelte 5 runes. Use idiomatic Svelte patterns and established libraries (runed, bits-ui), not React emulation.
+        - src/routes holds only SvelteKit + files. Domain code lives in src/lib/features/<domain>/{components,state,lib}.
+        - All server access goes through src/lib/api; features, routes and components never call SDK functions directly.
+        - Dialogs are <x>-modal.svelte using ChipModal; props use a local interface <Component>Props.
+        - Check accessibility, loading and error states.
+    - path: "apps/{marketing,docs}/**"
+      instructions: |
+        The owner writes documentation and marketing copy. Do not suggest new copy, sections or pages; review only correctness, accessibility, performance and broken links.
+    - path: ".github/workflows/**"
+      instructions: |
+        Actions pinned to full commit SHAs, least-privilege permissions per job, no untrusted input interpolated into run scripts, no pull_request_target with checkout of PR code, and timeouts on every job.
+    - path: "**/Dockerfile*"
+      instructions: |
+        Pinned base images by digest, non-root user, minimal final stage, no secrets in layers.
+  tools:
+    opengrep:
+      enabled: false
+    oasdiff:
+      enabled: false
+    stylelint:
+      enabled: false
+    htmlhint:
+      enabled: false
+    sqlfluff:
+      enabled: false
+    biome:
+      enabled: false
+    eslint:
+      enabled: false
+    oxc:
+      enabled: false
+    golangci-lint:
+      enabled: false
+    shellcheck:
+      enabled: false
+    hadolint:
+      enabled: true
+    actionlint:
+      enabled: false
+    zizmor:
+      enabled: false
+    yamllint:
+      enabled: false
+    gitleaks:
+      enabled: true
+    trufflehog:
+      enabled: false
+    semgrep:
+      enabled: true
+    checkov:
+      enabled: true
+    trivy:
+      enabled: false
+    osvScanner:
+      enabled: true
+    squawk:
+      enabled: false
+    dotenvLint:
+      enabled: false
+    ast-grep:
+      essential_rules: true
+    github-checks:
+      enabled: true
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+    vale:
+      enabled: false
+
+chat:
+  auto_reply: true
+  art: false
+
+knowledge_base:
+  opt_out: false
+  web_search:
+    enabled: true
+  code_guidelines:
+    enabled: true
+  learnings:
+    scope: local
+  issues:
+    scope: local
+  pull_requests:
+    scope: local
+
+issue_enrichment:
+  planning:
+    enabled: false
+    auto_planning:
+      enabled: false

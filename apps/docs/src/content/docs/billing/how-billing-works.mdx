@@ -1,0 +1,75 @@
+---
+title: How billing works
+description: Per-second billing at one Snapflow price, what the price includes, storage charges, statements and receipts.
+type: concept
+audience: customer
+sources:
+  - libs/schemas/src/billing/constants/public-pricing.constants.ts
+  - libs/sdk-typescript/src/billing
+  - apps/api/src/usage/constants/usage-lifecycle.constants.ts
+  - apps/api/src/usage/constants/usage-accounting.constants.ts
+  - apps/api/src/usage/utils/billable-window.util.ts
+  - apps/api/src/billing/utils/placement-pricing.util.ts
+  - apps/api/src/billing/utils/storage-fee.util.ts
+  - apps/api/src/billing/constants/funding.constants.ts
+  - apps/api/src/billing/dto/billing-statement.dto.ts
+  - apps/api/src/billing/dto/billing-receipt.dto.ts
+  - apps/api/src/billing/controllers/billing-receipt.controller.ts
+  - apps/api/src/billing/constants/billing-receipt.constants.ts
+  - apps/api/src/organization/constants/organization-limits.constants.ts
+  - apps/api/src/marketplace/constants/pricing.constants.ts
+  - apps/api/src/marketplace/utils/pricing/pricing.util.ts
+  - apps/api/src/settlement/constants/payment-channel.constants.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/billing/components/details/statement-details.svelte
+  - apps/dashboard/src/lib/features/billing/state/receipt-download.svelte.ts
+  - apps/dashboard/src/lib/features/listings/components/listing-overview.svelte
+status: verified
+---
+
+import { Partial, Value } from '@/components/mdx';
+
+Snapflow charges your [organization](/docs/get-started/glossary/#organization) for the machine time its services and sandboxes use, and for the data it keeps in Snapflow storage. You pay in [USDC](/docs/get-started/glossary/#usdc), a digital token worth one US dollar, from your organization's [team wallet](/docs/get-started/glossary/#team-wallet). Every charge comes out of a balance you deposit in advance.
+
+## What you pay for
+
+| Charge | When it runs | Price |
+|---|---|---|
+| Compute | While a service or sandbox runs on a host's machine | The machine's hourly price for the vCPUs, memory and GPUs it reserves |
+| Host disk | While its disk stays on the host's machine, running or stopped | The machine's price per GiB of disk a month |
+| Snapflow storage | While Snapflow keeps archived sandboxes, snapshots, volume backups and kept service versions | <Value name="STORAGE_USD_PER_GIB_MONTH" /> per GiB a month, after the first <Value name="STORAGE_FREE_GIB" /> |
+
+Snapflow sells you the machine time. Each [machine](/docs/get-started/glossary/#machine) has one Snapflow price, which the dashboard, the SDK and every quote show. Snapflow pays the [host](/docs/get-started/glossary/#host) who runs the machine; you never pay a host directly.
+
+That price is the host's rate plus the Snapflow fee: <Value name="FEE_PERCENT" /> for apps, databases, sandboxes and volumes, and <Value name="GPU_FEE_PERCENT" /> for anything with a GPU. There is no subscription. [Pricing](/docs/billing/pricing/#the-snapflow-fee) has an example.
+
+Network traffic is included in the price. [Pricing](/docs/billing/pricing/) lists every rate and unit.
+
+## How usage is measured
+
+Snapflow measures compute from the moment a service or sandbox starts until it stops. Each start counts at least 10 seconds. A month counts as 730 hours, so monthly prices turn into an hourly rate.
+
+You pay nothing for time after a machine's last healthy report. If a machine fails within <Value name="EARLY_FAILURE_WINDOW_MINUTES" /> of a start, Snapflow does not charge that session.
+
+<Partial id="micro-usd" />
+
+## How the money moves
+
+You deposit USDC from the team wallet into the [escrow](/docs/get-started/glossary/#escrow), a Snapflow contract on Base that holds your balance. Base is the blockchain network Snapflow uses.
+
+While your work runs, Snapflow signs [vouchers](/docs/get-started/glossary/#voucher) for what you owe and collects them from the escrow. Snapflow pays hosts from what it collects. [Escrow and payment channels](/docs/billing/escrow/) explains the details.
+
+To start new work, your balance must cover an hour of everything you would then run, plus 7 days of your disks. When it runs low, Snapflow warns you, then stops compute. See [Running out of funds](/docs/billing/running-out-of-funds/).
+
+## Statements and receipts
+
+Each calendar month, in UTC, gets a statement. It shows your opening and closing balance, deposits, withdrawals, usage, Snapflow storage, VAT where Snapflow charges it, and refunds. Once a month closes, you can download a receipt as a PDF or CSV file. A receipt needs your billing details: the name, address and tax ID printed on it.
+
+The dashboard also breaks your spend down by project and by sandbox, and lists every deposit, withdrawal and charge Snapflow collected. [Usage, statements and receipts](/docs/billing/usage-and-receipts/) shows how to read all of these in the dashboard and with the SDK.
+
+## Related
+
+- [Fund the team wallet](/docs/billing/fund-team-wallet/)
+- [Usage, statements and receipts](/docs/billing/usage-and-receipts/)
+- [Pricing](/docs/billing/pricing/)
+- [Escrow and payment channels](/docs/billing/escrow/)

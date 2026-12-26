@@ -1,0 +1,13 @@
+[variables]
+dashboard_domain = "${domain}"
+broker_domain = "${domain}"
+
+[[config.domains]]
+serviceName = "emqx"
+port = 18083
+host = "${dashboard_domain}"
+
+[[config.domains]]
+serviceName = "emqx"
+port = 8083
+host = "${broker_domain}"

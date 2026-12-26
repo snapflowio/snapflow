@@ -1,0 +1,102 @@
+layer: "application"
+stack: "backend"
+tags: ["contracts", "payments"]
+
+fileGroups:
+  sources:
+    - "src/**/*.sol"
+    - "foundry.toml"
+    - "soldeer.lock"
+    - "remappings.txt"
+  tests:
+    - "test/**/*"
+    - "script/**/*.sol"
+
+env:
+  ESCROW_WITHDRAWAL_DELAY_SECONDS: "172800"
+  ESCROW_CLAIM_WINDOW_SECONDS: "172800"
+  ESCROW_SIGNER_THAW_SECONDS: "172800"
+  PAYOUTS_RELEASE_DELAY_SECONDS: "172800"
+  PAYOUTS_PAYOUT_CHANGE_DELAY_SECONDS: "259200"
+
+tasks:
+  install:
+    description: "Installs the pinned Soldeer dependencies"
+    command: "forge"
+    args: ["soldeer", "install"]
+    inputs: ["foundry.toml", "soldeer.lock"]
+    outputs: ["dependencies"]
+    options:
+      internal: true
+
+  build:
+    description: "Compiles the contracts into dist/apps/contracts and prints their sizes"
+    command: "forge"
+    args: ["build", "--sizes", "src"]
+    deps: ["install"]
+    inputs: ["@group(sources)"]
+    outputs: ["/dist/apps/contracts"]
+
+  test:
+    description: "Runs the Foundry test suite"
+    command: "forge"
+    args: ["test"]
+    deps: ["install"]
+    inputs: ["@group(sources)", "@group(tests)"]
+
+  lint:
+    description: "Checks formatting and runs forge lint"
+    script: "forge fmt --check && forge lint src"
+    deps: ["install"]
+    inputs: ["@group(sources)", "@group(tests)"]
+
+  format:
+    description: "Formats the Solidity sources"
+    command: "forge"
+    args: ["fmt"]
+    preset: "utility"
+
+  generate:
+    description: "Regenerates the escrow and supplier payouts hashing vectors the TypeScript and Go clients test against"
+    command: "forge"
+    args: ["script", "test/vectors/GenerateVoucherVectors.s.sol"]
+    deps: ["install"]
+    inputs: ["@group(sources)", "test/vectors/*.sol"]
+    outputs: ["test/vectors/vouchers.json"]
+
+  deploy-local:
+    description: "Deploys CreateX, the mock USDC, the supplier payouts, the escrow, its deposit router and the Safe passkey contracts to the local chain when missing, funding every dev account; the first dev account is the admin, the second the guardian, the third the payouts treasury and the fourth the payouts poster"
+    command: "bash"
+    args: ["script/deploy.sh", "local"]
+    deps: ["build"]
+    options:
+      cache: false
+      runInCI: false
+
+  fund-local:
+    description: "Mints mock USDC and sets 10 ETH for gas on an address on the local chain; pass the address and an optional USDC amount after --"
+    command: "bash"
+    args: ["script/fund-local.sh"]
+    preset: "utility"
+
+  deploy:
+    description: "Deploys the supplier payouts, the escrow and the deposit router together to base-sepolia (Foundry keystore ESCROW_DEPLOYER_ACCOUNT) or base (Ledger ESCROW_DEPLOYER, with ESCROW_SAFE, PAYOUTS_TREASURY, ESCROW_GUARDIAN and their _OWNERS and _THRESHOLD exported); PAYOUTS_POSTER, the poster key address, is always exported; verifies on Sourcify and records deployments/<chainId>.json. Network settings live in script/networks/. Example: -- base-sepolia"
+    command: "bash"
+    args: ["script/deploy.sh"]
+    deps: ["build"]
+    preset: "utility"
+    options:
+      runInCI: false
+
+  predict:
+    description: "Prints the supplier payouts, escrow and deposit router addresses ESCROW_DEPLOYER gets on every chain"
+    script: 'forge script script/DeployEscrow.s.sol --sig "predict()" --sender "${ESCROW_DEPLOYER:?set ESCROW_DEPLOYER to the deployer address}"'
+    deps: ["build"]
+    preset: "utility"
+
+  verify-mirrors:
+    description: "Verifies the deployed supplier payouts, escrow and deposit router of CHAIN_ID (84532 or 8453) on Sourcify and Blockscout and checks the deployed bytecode matches this build"
+    command: "bash"
+    args: ["script/verify-mirrors.sh"]
+    deps: ["build"]
+    preset: "utility"

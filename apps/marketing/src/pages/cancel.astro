@@ -1,0 +1,13 @@
+---
+import { CancelPage } from '@/components/cancel/cancel-page';
+import { Path } from '@/constants/paths';
+import LegalLayout from '@/layouts/legal-layout.astro';
+---
+
+<LegalLayout
+	title="Cancel or withdraw from contract | Snapflow"
+	description="Withdraw from or cancel your Snapflow contract without signing in."
+	canonicalPath={Path.CANCEL}
+>
+	<CancelPage client:load />
+</LegalLayout>

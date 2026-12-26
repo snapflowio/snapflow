@@ -1,0 +1,293 @@
+---
+title: Deployments
+description: Follow a deployment, read build and runtime logs, cancel it or roll back to an earlier version.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/deployments.ts
+  - libs/sdk-typescript/src/paas/log-stream.ts
+  - libs/sdk-typescript/src/paas/services/service.ts
+  - libs/sdk-typescript/src/paas/services/deployments.ts
+  - libs/sdk-typescript/src/paas/services/rollbacks.ts
+  - libs/sdk-typescript/src/paas/services/applications.ts
+  - libs/sdk-typescript/src/errors/snapflow-error.ts
+  - libs/schemas/src/deployment/constants/deployment.constants.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/deployment/constants/deployment.constants.ts
+  - apps/api/src/deployment/controllers/deployment.controller.ts
+  - apps/api/src/deployment/controllers/rollback.controller.ts
+  - apps/api/src/deployment/controllers/service-deployment.controller.ts
+  - apps/api/src/deployment/exceptions/deployment.exception.ts
+  - apps/api/src/application/entities/application.entity.ts
+  - apps/api/src/application/services/application-deployment.handler.ts
+  - apps/api/src/service/controllers/service-action.controller.ts
+  - apps/api/src/service/constants/service.constants.ts
+  - apps/api/src/service/services/rollout/service-rollout-executor.service.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/deployments
+  - apps/dashboard/src/lib/features/deployments
+  - apps/dashboard/src/lib/features/services/state/service-detail.svelte.ts
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/features/services/components/monitoring/service-logs-view.svelte
+  - apps/dashboard/src/lib/features/applications/components/deployment-commands-card.svelte
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/services/lib/service-lifecycle.ts
+  - apps/dashboard/src/lib/features/services/components/modals/deploy-commit-modal.svelte
+  - apps/dashboard/src/lib/features/services/components/service-detail-view.svelte
+  - apps/dashboard/src/lib/features/workloads/components/workload-logs-pane.svelte
+  - apps/dashboard/src/lib/components/log-viewer/log-viewer-toolbar.svelte
+  - libs/schemas/src/log/constants/log.constants.ts
+  - libs/sdk-typescript/src/paas/services/applications.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A [deployment](/docs/get-started/glossary/#deployment) fetches the source of a service, builds or pulls its image and starts the new version. Each deployment has a status, a title and a log, and the service's **Deployments** page lists its last 10.
+
+| Status | Meaning |
+|---|---|
+| **Queued** | Waits for its turn in the deployment queue. |
+| **Running** | Builds or starts the new version. |
+| **Done** | The new version runs. |
+| **Error** | The deployment failed. Its `errorMessage` and log say why. |
+| **Cancelled** | Someone cancelled it, or a newer push replaced it. |
+
+## Start a deployment
+
+Four actions change what runs. **Deploy** is a button at the top of the service page. The other three are in the **More actions** menu next to it.
+
+| Action | SDK method | What it does |
+|---|---|---|
+| **Deploy** | `deploy()` | Fetches the source, builds or pulls it and rolls the new version out. |
+| **Deploy a commit** | `deploy({ commit })` | Deploys one commit of the branch in place of the latest. Only for services with a Git source. |
+| **Redeploy** | `redeploy()` | Builds the source fetched last time again, with the enabled [patches](/docs/deploy/patches/), without fetching it. |
+| **Reload** | `reload()` | Applies the current variables, mounts and resources to the deployed image without a deployment. Not for Compose services. |
+
+This example deploys one commit with its own title:
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service. Open **More actions** at the top of the page and select **Deploy a commit**.
+2. Enter the full 40-character SHA of the commit in **Commit**.
+3. Optional: enter a **Title (optional)** for the deployment.
+4. Select **Deploy**. The dashboard opens the new deployment.
+
+</Steps>
+
+The next deployment uses the latest commit of the branch again.
+
+</Method>
+<Method slot="sdk">
+
+Pass `commit` and `title` to `deploy()`:
+
+<CodeSample id="deploy/deployments-commit" />
+
+</Method>
+</Methods>
+
+## Follow a deployment
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Deployments** in its side menu.
+2. Select a deployment, or select **View logs** in its menu. A panel opens with the status, who started it, the duration and the live log.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`deploy()` returns a handle to the new deployment. Iterate over `logs()` to print each line as it arrives. The loop ends when the deployment finishes.
+
+`wait()` resolves when the status is `done` and rejects with `SnapflowDeploymentError` on `error` or `cancelled`. Its `timeout` is in seconds.
+
+<CodeSample id="deploy/deployments-follow" />
+
+Awaiting `logs()` without a loop returns the lines written so far. `logs()` also takes `tail`, `since` (such as `30m` or `6h`), `search` and `container` to filter the lines.
+
+</Method>
+</Methods>
+
+## Read runtime logs
+
+Runtime logs are what the containers of a service write while they run, also from earlier versions. Snapflow keeps runtime, build and deployment logs for 14 days, then deletes them. Send logs you need for longer to a log service of your own.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Logs** in its side menu.
+2. Optional: choose a version and a container in the menus above the log.
+3. Optional: choose a time range, from **Last hour** to **Last 14 days**, and the number of lines.
+4. Optional: enter text in **Search logs**, or choose a log level.
+
+</Steps>
+
+New lines appear as they arrive. **Pause logs** stops the scrolling and **Download** saves the lines shown.
+
+</Method>
+<Method slot="sdk">
+
+`service.logs()` takes the same filters as `deployment.logs()`, plus `deploymentId` for one version. A `for await` loop follows new lines until you stop it:
+
+<CodeSample id="deploy/deployments-runtime-logs" />
+
+</Method>
+</Methods>
+
+## What happens when a deployment fails
+
+The running version keeps serving while Snapflow builds the new one. If the build fails, the deployment ends with **Error** and nothing else changes.
+
+After the build, Snapflow starts the new version. A service without a data volume uses a rolling update. The new version starts next to the old one and gets traffic once its [health check](/docs/deploy/health-checks/) passes. Then the old version finishes its open requests and stops.
+
+A service with a data volume stops the old version first. So does a service whose machine or quota has no room for both versions.
+
+If the new version never becomes ready, the deployment ends with **Error** and Snapflow removes the new version. After a rolling update, the old version is still serving. Otherwise Snapflow starts the previous version again. The log shows the last lines the new version wrote.
+
+## Run commands on each deploy
+
+The **Deployment commands** card on the **General** page of an application runs commands once in the new version:
+
+| Field | When it runs | On failure |
+|---|---|---|
+| **Before traffic switches** | Before the new version gets traffic | The deployment fails. |
+| **After the deployment** | After the new version gets traffic | The failure is only logged. |
+
+Reloads and rollbacks do not run them. In the SDK, they are `preDeployCommand` and `postDeployCommand` in `application.update()`.
+
+## Cancel or stop a deployment
+
+Cancel a queued deployment to remove it from the queue. Kill a running deployment to stop it and its job on the machine. A killed deployment ends with **Error**, and its unfinished work is lost.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Deployments** in its side menu.
+2. Open the menu of the deployment and select **Cancel** or **Kill**. To kill, confirm with **Kill**.
+
+</Steps>
+
+The **Deployment actions** menu at the top of the list has **Kill build** for the running deployment. For applications and Compose services, it also has **Cancel queued**, which cancels every queued deployment of the service. The running one continues.
+
+</Method>
+<Method slot="sdk">
+
+Call `cancel()` on a queued deployment or `kill()` on a running one:
+
+<CodeSample id="deploy/deployments-stop" />
+
+`application.cleanQueue()` cancels every queued deployment of an application, and `compose.cleanQueue()` does the same for a Compose service.
+
+</Method>
+</Methods>
+
+## See every deployment and the queue
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard sidebar, select **Deployments** to see the deployments of every project. Filter them by **Status** and **Type**, or search by title.
+2. Select **Queue** under **Deployments** to see every queued and running deployment of your organization. The top of the page shows how many are **Queued** and **Running**, and the **Oldest wait**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`deployments.list()` takes the same filters. This sample lists the deployments that failed:
+
+<CodeSample id="deploy/deployments-list" />
+
+`deployments.queue()` returns the queue:
+
+<CodeSample id="deploy/deployments-queue" />
+
+</Method>
+</Methods>
+
+| Limit | Value |
+|---|---|
+| Deployments that run at once in one organization | 5 |
+| Deployments that run at once on one machine | 2 |
+| Queued deployments for one service | 25 |
+
+A deploy request for a service that already has 25 queued deployments fails with HTTP status 429.
+
+## Roll back to an earlier version
+
+Rollbacks are off by default and exist for applications and databases. When you turn them on, Snapflow keeps the images of the last 10 successful versions. Kept versions count as stored data, and the running version is free.
+
+A rollback starts a kept image again without a build. It runs as a new deployment of kind `rollback`.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Rollback** in its side menu.
+2. In **Rollback settings**, turn on **Enable rollbacks** and select **Save**.
+3. After the next successful deployments, open the menu of a version under **Available versions** and select **Rollback**.
+4. Select **Rollback** to confirm.
+
+</Steps>
+
+You can also select **Rollback** in the menu of a finished deployment on the **Deployments** page.
+
+</Method>
+<Method slot="sdk">
+
+Turn rollbacks on with `application.update({ rollbackActive: true })`, or `database.update()` for a database. Then list the kept versions and restore one:
+
+<CodeSample id="deploy/deployments-rollback" />
+
+`rollback(id).delete()` removes one kept version. Only the SDK can do this.
+
+</Method>
+</Methods>
+
+<Aside type="note">Snapflow copies the images of each kept version to its own registry in the background. Until the copy is done, a rollback pulls the image from the registry it came from.</Aside>
+
+## Delete old deployments
+
+Snapflow keeps the last 10 deployments of each service. You can delete finished ones sooner, with their logs. Queued and running deployments and the kept versions stay.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Deployments** in its side menu.
+2. To delete one deployment, open its menu, select **Delete** and confirm with **Delete**.
+3. To delete every finished deployment, open **Deployment actions**, select **Clear deployments** and confirm with **Clear deployments**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`deployment(id).delete()` deletes one deployment and `service.deployments.clear()` deletes every finished one. This sample also cancels the queued deployments first:
+
+<CodeSample id="deploy/deployments-clean-up" />
+
+</Method>
+</Methods>
+
+## Next steps
+
+- [Manage a service](/docs/deploy/manage-services/) to start, stop and apply changes
+- [Health checks](/docs/deploy/health-checks/) to control when a new version gets traffic
+- [Automatic deploys](/docs/deploy/automatic-deploys/) to deploy on each push
+- [Deployment problems](/docs/troubleshooting/deployments/) for common build and start failures

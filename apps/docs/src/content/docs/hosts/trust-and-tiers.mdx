@@ -1,0 +1,118 @@
+---
+title: Trust and tiers
+description: How machines qualify, how benchmarks expire and renew, and how tiers and reliability affect a listing.
+type: concept
+audience: host
+sources:
+  - apps/dashboard/src/routes/(app)/(dashboard)/machines/*/trust
+  - apps/dashboard/src/routes/(app)/(dashboard)/machines/*/health
+  - apps/dashboard/src/routes/(app)/(dashboard)/listings/*/reliability
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-trust.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-listing.svelte
+  - apps/dashboard/src/lib/features/machines/components/listing/machine-verification-sections.svelte
+  - apps/dashboard/src/lib/features/machines/lib/detail/machine-verification.ts
+  - apps/dashboard/src/lib/features/machines/lib/machine-navigation.ts
+  - apps/dashboard/src/lib/features/listings/components/listing-reliability.svelte
+  - apps/dashboard/src/lib/features/listings/lib/listing-format.ts
+  - apps/api/src/marketplace/enums/machine-tier.enum.ts
+  - apps/api/src/verification/utils/tier-evaluation.util.ts
+  - apps/api/src/verification/constants/machine-tier.constants.ts
+  - apps/api/src/verification/constants/benchmark-policy.constants.ts
+  - apps/api/src/verification/constants/benchmark-guidance.constants.ts
+  - apps/api/src/verification/constants/spot-check.constants.ts
+  - apps/api/src/machine/constants/machine-qualification.constants.ts
+  - apps/api/src/machine/dto/machine-trust.dto.ts
+  - apps/api/src/machine/utils/qualification/machine-trust-policy.util.ts
+  - apps/api/src/billing/constants/machine-trust.constants.ts
+  - apps/api/src/billing/enums/machine-trust-stage.enum.ts
+  - apps/api/src/billing/enums/machine-restriction-reason.enum.ts
+  - apps/snapflow/internal/ui/cli/text/earning.go
+  - apps/snapflow/internal/ui/console/local/earning.go
+  - libs/sdk-typescript/src/marketplace/host-machine.ts
+  - libs/sdk-typescript/src/marketplace/machines.ts
+status: written
+---
+
+import { CodeSample } from '@/components/mdx';
+
+Snapflow checks every [machine](/docs/get-started/glossary/#machine) before it rents it to anyone, and keeps checking it while it runs. The results decide whether customers can rent the machine and which [tier](/docs/get-started/glossary/#tier) its [listing](/docs/get-started/glossary/#listing) shows.
+
+## How a machine qualifies
+
+After you enroll a machine, the dashboard shows its progress in this order: connected, benchmarking, awaiting approval and listed. `sudo snapflow status` shows the same steps on the machine.
+
+A **benchmark** is a test run that measures the machine's CPU, memory, disk, network speed and any GPU. It needs the whole machine, so it runs only while nothing else runs there. Snapflow starts one on its own at enrollment, after a hardware or release change and before the last one expires.
+
+A passed benchmark lasts 30 days. Snapflow tries to renew it during the last 7 days. If the renewal cannot run, for example because sandboxes keep the machine busy, the benchmark expires and the machine is no longer listed. A failed or deferred benchmark is retried on its own, first after 5 minutes and then less often, at most every 6 hours.
+
+After the benchmark passes, Snapflow approves the machine. You do not need to do anything for this step.
+
+Snapflow also runs a short qualification check on the machine. It starts a small test microVM, checks disk input and output, CPU work, the machine's identity and the health of the Snapflow service. On a Windows machine it also runs an [isolation check](/docs/hosts/windows/#rent-it-to-customers), which the machine must pass before customers can rent it. A passed qualification lasts 24 hours, and Snapflow renews it about 2 hours before it expires.
+
+To run a benchmark yourself, open the machine and go to **Listing**. Select **Details** in the **Verification** section, then select **Run benchmark**. The button is turned off in some cases, such as while a benchmark runs or the machine is busy, and it tells you why. With the SDK, `verification()` returns the same facts and `requestBenchmark()` starts a benchmark:
+
+<CodeSample id="hosts/run-benchmark" title="Run a benchmark" />
+
+The **Health** page shows the local benchmark that `sudo snapflow doctor --benchmark` records on the machine. That local benchmark is not the one that qualifies the machine.
+
+## Tiers
+
+The tier is the trust level Snapflow gives a machine. Snapflow works it out from the checks below and updates it on its own. A machine gets the highest tier whose conditions it meets.
+
+| Tier | Conditions |
+|---|---|
+| **Not yet eligible** | Any machine that does not meet the **Community** conditions. Nobody can rent it. |
+| **Community** | The machine is listed, a payout wallet is set, the benchmark passed and has not expired, the hardware has not changed since the benchmark, the hardware is identified and not shared with another machine, the network and disk meet the listing minimums and the machine is not restricted. |
+| **Verified** | Community, plus listed for at least 30 days, uptime of at least 99% over the last 30 days, at least 2 passed spot checks and no failed spot check. |
+| **Datacenter** | Verified, plus Snapflow approved the machine as a datacenter machine. |
+
+A **spot check** is a check where Snapflow rents your machine like a customer at a random time and runs its benchmark inside a sandbox. Snapflow then compares the result with the machine's benchmark.
+
+Snapflow staff can also cap a machine at a lower tier. The listing minimums for network and disk are on [Machine requirements](/docs/hosts/requirements/).
+
+To see why a machine has its tier, open the machine, go to **Listing** and select **Details** in the **Verification** section. The panel shows **Current tier** and one **Reason** row for each condition that is not met. Its checks are **Payout wallet set**, **Benchmark passed**, **Unique hardware**, **Hardware identity**, **Network minimum** and **Disk minimum**. It also shows **Days listed**, **Uptime** and **Spot checks passed**.
+
+## Trust stages and restrictions
+
+The **Trust** page of a machine shows how its recent work went. `snapflow.machine(machineId).trust()` returns the same facts. The **Stage** row in its **Qualification** section is one of four values.
+
+| Stage | Meaning |
+|---|---|
+| **Probationary** | The normal stage for a new machine, or for one that has not met the established bar yet. |
+| **Established** | Reliability of at least 95%, attestation of at least 99%, uptime of at least 95% and no recent restriction. |
+| **Restricted** | Snapflow places no new work on the machine for now. |
+| **Recovering** | The restriction ended and the machine is on probation until it proves itself again. |
+
+Snapflow restricts a machine when its reliability drops or too little of its billed usage is backed by signed receipts. It also restricts a machine when signed evidence from the machine fails an audit.
+
+The first restriction lasts 15 minutes. Each new restriction doubles that time, up to 24 hours. A restriction that does not recur for 7 days stops counting toward that doubling.
+
+When the restriction time is over, the machine needs a new qualification before it moves to **Recovering**. Probation then lasts 60 minutes at first and doubles with each new restriction, up to 7 days. The **Trust** page shows when the restriction and the probation end.
+
+The page's **Qualification** section also shows **Qualified** or **Not qualified**, when the qualification **Expires** and when **Probation ends**. A new machine shows **Awaiting assessment** until its first benchmark and qualification check finish.
+
+## Scores and evidence
+
+The **Trust** page shows four scores, each as a percentage.
+
+| Score | What it measures |
+|---|---|
+| **Reliability** | The share of work on the machine that succeeded, counted cautiously so a few results cannot give a high score |
+| **Uptime** | The share of time Snapflow saw the machine online |
+| **Health** | The machine's recent health; Snapflow restricts the machine when it falls too low |
+| **Attestation** | The share of the machine's billed compute that its signed receipts confirm |
+
+Recent events count more than old ones: an event loses half its weight after 7 days, and Snapflow looks at the last 30 days. Failures that Snapflow itself caused, such as a lease that ran out while Snapflow was down, never count against the machine.
+
+The **Evidence** section lists the counts behind the scores. They are **Successful samples**, **Machine failures**, **Unattributed failures**, **Platform-observed events**, **Platform interruptions**, **Quarantined billing lines**, **Excluded workloads** and **Relapses**.
+
+## What customers see
+
+Customers see a **Reliability** page on each listing. It shows **Reliability** for completed rentals, **Uptime** for time online, the **Tier**, the **Availability** and the **Latest benchmark** with the time it ran. A higher tier and higher scores help customers pick your machine, because they can filter by the lowest tier they accept. See [Machines and placement](/docs/concepts/machines-and-placement/).
+
+## Related
+
+- [Status and doctor](/docs/hosts/status-and-doctor/)
+- [Listing and availability](/docs/hosts/listing/)
+- [Host troubleshooting](/docs/hosts/troubleshooting/)
+- [Machines and placement](/docs/concepts/machines-and-placement/)

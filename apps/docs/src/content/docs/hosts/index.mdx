@@ -1,0 +1,75 @@
+---
+title: Become a host
+description: "Rent out your machine on Snapflow and get paid in USDC."
+type: concept
+audience: host
+sources:
+  - apps/snapflow/internal/ui/cli/text/platform_linux.go
+  - apps/snapflow/internal/ui/cli/text/help.go
+  - apps/snapflow/packaging/install.sh
+  - apps/marketing/src/data/faqs.ts
+  - apps/api/src/marketplace/utils/listings/listing-offer.util.ts
+  - apps/api/src/machine/utils/machine-tenancy.util.ts
+  - apps/dashboard/src/lib/features/machines/lib/listing/machine-listing-status.ts
+  - apps/dashboard/src/lib/features/machines/lib/enroll/enrollment-progress.ts
+  - apps/dashboard/src/lib/features/machines/lib/machine-navigation.ts
+  - apps/dashboard/src/lib/features/host-pricing/lib/rate-fields.ts
+  - apps/dashboard/src/lib/features/earnings/lib/earnings-copy.ts
+  - libs/schemas/src/billing/constants/public-pricing.constants.ts
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-host-settings.svelte
+status: written
+---
+
+import { Partial, Value } from '@/components/mdx';
+
+A [host](/docs/get-started/glossary/#host) is a person or company that rents out computers on Snapflow. You install Snapflow on a Linux computer or a Windows 11 PC (beta), set your prices and list it. Customers then run apps, databases and sandboxes on it, and Snapflow pays you in [USDC](/docs/get-started/glossary/#usdc), a stablecoin worth one US dollar.
+
+## How hosting works
+
+Each computer you add is a [machine](/docs/get-started/glossary/#machine). You add it in the dashboard, which shows a one-line install command. The command installs [snapflowd](/docs/get-started/glossary/#snapflowd), the Snapflow service that runs on your machine, and links the machine to your organization.
+
+The machine then goes through four steps that the dashboard shows as **Connected**, **Benchmarking**, **Awaiting approval** and **Listed**. Snapflow measures the machine's CPU, memory, disk and network in a benchmark, and approves it when the benchmark passes.
+
+You set a rate for each vCPU, each GiB of memory, each GPU and each GiB of disk. Your rates are what Snapflow pays you. Snapflow adds its fee on top to set the customer's price, <Value name="FEE_PERCENT" /> or <Value name="GPU_FEE_PERCENT" /> for work with a GPU. The fee is never taken out of your rates, and you never deal with customer payments.
+
+Every customer workload runs in its own [microVM](/docs/get-started/glossary/#microvm), a small virtual machine with its own kernel. It runs apart from your own system and from other workloads.
+
+Snapflow posts your earnings to its [supplier payouts](/docs/get-started/glossary/#supplier-payouts) contract on the Base network. Each posting is locked for <Value name="SUPPLIER_EARNINGS_LOCK_HOURS" />, then paid to your payout wallet, a wallet you control that you choose in the dashboard. Snapflow pays out every day once the payout minimum, currently <Value name="HOST_PAYOUT_MINIMUM_USD" />, is ready, and you can [withdraw sooner](/docs/hosts/earnings/#withdraw-earnings-now) in the dashboard.
+
+## The choices you make
+
+You control these settings for each machine in the dashboard, under **Machines**:
+
+| Setting | Options | Where |
+|---|---|---|
+| Listing | **Listed**: customers can rent the machine. **Not listed**: nobody can rent it. | **Listing** page |
+| Availability | **Available** or **Paused**. A paused machine takes no new work. | **Listing** page |
+| Rates | A price per vCPU-hour, per GiB-hour of memory, per GPU-hour and per GiB-month of disk | **Listing** page, **Set rates** |
+| Interruptible sandboxes | On or off, and the share of your rates they pay | **Listing** page |
+| Offered capacity | The most vCPUs, memory and disk the machine offers | **Settings** page |
+| Maintenance window | The daily time when updates install | **Settings** page |
+| Usage alerts | CPU, memory and disk limits that send a notification | **Settings** page |
+| Unpaid earnings limit | The most Snapflow may owe the machine before it pauses work | **Settings** page |
+
+You can manage machines in three ways. The dashboard has every setting. The `snapflow` command on the machine installs, checks, updates and removes Snapflow, and approves payout wallet and payouts contract changes. The [SDK](/docs/sdk/marketplace/) changes listings, rates and settings from your own code.
+
+Machines are only for renting out. Your organization's own apps and sandboxes never run on the machines it hosts.
+
+## What a machine needs
+
+<Partial id="host-requirements-summary" />
+
+## Limits, and what happens when something fails
+
+A machine earns only while customers run work on it. Snapflow does not list a machine until its benchmark passes and Snapflow approves it. A passed benchmark expires, and Snapflow renews it while the machine is idle.
+
+If your machine goes offline, Snapflow moves customers' services to other machines where it can. [Machines and placement](/docs/concepts/machines-and-placement/) explains what happens to each kind of work.
+
+Snapflow can restrict a machine. A restricted machine cannot be listed, and its **Trust** page shows the restriction and when it ends.
+
+## Related
+
+- [Machine requirements](/docs/hosts/requirements/)
+- [Add your machine](/docs/hosts/quickstart/)
+- [Set your prices](/docs/hosts/pricing/)
+- [Manage your machines](/docs/hosts/manage-machines/)

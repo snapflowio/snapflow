@@ -1,0 +1,23 @@
+inheritedBy:
+  tag: "image"
+
+tasks:
+  image:
+    description: "Builds the project's Dockerfile with BuildKit for ARCH (default: this machine) as IMAGE_REFERENCE (default: snapflowio/snapflow/<IMAGE_NAME><VERSION>-<ARCH>); PUSH=true pushes it"
+    script: |
+      set -euo pipefail
+      arch="${ARCH:-$(go env GOHOSTARCH)}"
+      version="${VERSION:-0.0.0-dev}"
+      reference="${IMAGE_REFERENCE:-snapflowio/snapflow/${IMAGE_NAME}${version}-${arch}}"
+      buildctl build \
+        --frontend dockerfile.v0 \
+        --local context=. \
+        --local dockerfile=. \
+        --opt "filename=$projectSource/Dockerfile" \
+        --opt "platform=linux/${arch}" \
+        --opt "build-arg:VERSION=${version}" \
+        --output "type=image,name=${reference},push=${PUSH:-false},oci-mediatypes=true,compression=zstd"
+    inputs: ["@group(image)", "$ARCH", "$VERSION", "$IMAGE_REFERENCE", "$PUSH"]
+    options:
+      cache: false
+      runFromWorkspaceRoot: true

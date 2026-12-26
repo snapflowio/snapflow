@@ -1,0 +1,82 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+.sl-markdown-content .expressive-code .frame .header .title,
+.sl-markdown-content .expressive-code .frame.is-terminal .header {
+	font-size: var(--docs-text-xs);
+	font-weight: var(--font-weight-medium);
+	color: var(--text-subtle);
+}
+
+.sl-markdown-content .expressive-code .frame .header .title::after {
+	display: none;
+}
+
+.sl-markdown-content [data-code-output] .expressive-code .frame {
+	--ec-frm-edBg: var(--bg);
+	--ec-frm-edTabBarBg: var(--bg);
+	--ec-frm-edActTabBg: var(--bg);
+	--ec-codeBg: var(--bg);
+}
+
+.sl-markdown-content [data-code-output] .expressive-code .frame pre {
+	background: var(--bg);
+}
+
+.sl-markdown-content [data-code-output] .expressive-code .frame .header {
+	border-bottom: var(--border-width) solid var(--border);
+}
+
+.sl-markdown-content * + [data-code-output] {
+	margin-top: 0.5rem;
+}
+
+.sl-markdown-content starlight-tabs .tablist-wrapper {
+	margin-bottom: 0.5rem;
+}
+
+.sl-markdown-content starlight-tabs [role="tablist"] {
+	gap: 1rem;
+	border-bottom: 0;
+	padding-inline: 0.25rem;
+}
+
+.sl-markdown-content starlight-tabs [role="tablist"] .tab {
+	margin: 0;
+}
+
+.sl-markdown-content starlight-tabs [role="tablist"] .tab > [role="tab"] {
+	--sl-tab-color-border: transparent;
+
+	border: 0;
+	border-bottom: var(--border-width) solid transparent;
+	border-radius: 0;
+	box-shadow: none;
+	padding: 0.375rem 0;
+	font-size: var(--docs-text-sm);
+	font-weight: var(--font-weight-medium);
+	line-height: 1.25rem;
+	color: var(--text-subtle);
+	transition: color var(--motion-quick) ease;
+}
+
+.sl-markdown-content starlight-tabs [role="tablist"] .tab > [role="tab"]:hover {
+	color: var(--text-secondary);
+}
+
+.sl-markdown-content
+	starlight-tabs
+	[role="tablist"]
+	.tab
+	> [role="tab"][aria-selected="true"] {
+	--sl-tab-color-border: var(--text-primary);
+
+	border-bottom-color: var(--text-primary);
+	color: var(--text-primary);
+}

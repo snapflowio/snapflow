@@ -1,0 +1,155 @@
+---
+title: Computer use
+description: Give a sandbox a desktop and control it with screenshots, mouse, keyboard and the accessibility tree.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/computer-use
+  - libs/sdk-typescript/src/sandbox/sandbox.ts
+  - libs/toolbox-api-client/src/types.gen.ts
+  - libs/computer-use
+  - images/platform/desktop-extension/Dockerfile
+  - apps/guest/internal/toolbox/computeruse
+  - apps/api/src/workload/enums/guest-capability.enum.ts
+  - apps/api/src/workload/utils/runtime/workload-capabilities.util.ts
+  - apps/api/src/networking/constants/protected-access.constants.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-desktop.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-navigation.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/create/create-sandbox-options.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-runtime-fields.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/desktop/sandbox-desktop-view.svelte
+  - apps/dashboard/src/lib/features/sandboxes/state/sandbox-desktop.svelte.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-flow.svelte
+status: verified
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+Computer use lets your code operate a graphical desktop inside a [sandbox](/docs/get-started/glossary/#sandbox). `sandbox.computerUse` takes screenshots, moves and clicks the mouse, types on the keyboard and reads the accessibility tree. AI (artificial intelligence) agents use it to work with apps that have no API.
+
+Controlling the desktop from code is SDK only. The dashboard shows the desktop so you can watch it and use it yourself.
+
+## Before you begin
+
+For the SDK, you need the SDK installed and an [API key](/docs/get-started/glossary/#api-key) in `SNAPFLOW_API_KEY`. [Run code in a sandbox](/docs/get-started/quickstart-sandbox/) sets both up.
+
+<Aside type="caution">An agent that controls the desktop can read anything in the sandbox. Keep your API key on your own server and never type or upload it into the sandbox.</Aside>
+
+## Create a sandbox with a desktop
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Sandboxes** and select **New sandbox**.
+2. Choose the source and fill in the fields, as in [Create a sandbox](/docs/sandboxes/create/).
+3. Under **More settings**, select **Lifecycle and capabilities**.
+4. In **Capabilities**, select **Desktop**, then select **Done**.
+5. Select **Review**, then **Create sandbox**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Pass `capabilities: [GuestCapability.Desktop]` to `snapflow.sandboxes.create()`:
+
+<CodeSample id="sandboxes/desktop-create" />
+
+</Method>
+</Methods>
+
+Snapflow adds an Xfce desktop served by KasmVNC, so your image does not need a desktop of its own. You cannot add the capability later. Without it, every computer use call fails with a message that the sandbox was created without the desktop capability.
+
+## Start the desktop and control it
+
+Call `computerUse.start()` before the first action. It starts the desktop's processes and returns their status.
+
+<CodeSample id="sandboxes/computer-use" />
+
+This sample starts the desktop, clicks, types, presses a shortcut, saves a screenshot to `desktop.jpg` and prints part of the accessibility tree. Coordinates are pixels from the top left of the screen. `computerUse.display.getInfo()` returns the size of each display, and `getWindows()` lists open windows.
+
+| Method | What it does |
+|---|---|
+| `mouse.move(x, y)` | Moves the pointer |
+| `mouse.click(x, y, { button, double })` | Clicks with `left` (the default), `right` or `middle`. `double: true` double-clicks |
+| `mouse.drag(startX, startY, endX, endY, { button })` | Drags from one point to another |
+| `mouse.scroll(x, y, direction, { amount })` | Scrolls `up` or `down` by `amount` steps, 1 by default and at most 100 |
+| `mouse.getPosition()` | Returns the pointer position |
+| `keyboard.type(text, { delay })` | Types text, with up to 1,000 milliseconds between keys |
+| `keyboard.press(key, modifiers)` | Presses one key, such as `enter`, with modifiers such as `['ctrl']` |
+| `keyboard.hotkey(keys)` | Presses a shortcut written with `+`, such as `ctrl+c` |
+
+## Take screenshots
+
+Each screenshot method returns `screenshot`, the image as base64, with `sizeBytes` and `cursorPosition`.
+
+| Method | Output |
+|---|---|
+| `screenshot.takeFullScreen({ showCursor })` | The whole screen as PNG |
+| `screenshot.takeRegion({ x, y, width, height })` | Part of the screen as PNG |
+| `screenshot.takeCompressed(options)` | The whole screen, smaller |
+| `screenshot.takeCompressedRegion(region, options)` | Part of the screen, smaller |
+
+The compressed methods take `format` (`png` or `jpeg`), `quality` from 1 to 100 for JPEG, `scale` from 0.1 to 1.0 and `showCursor`. Smaller images upload faster and cost fewer tokens when you send them to a model.
+
+## Read and use the accessibility tree
+
+The accessibility tree describes the windows, buttons and fields on screen. Use it to find a control by name instead of by pixel position.
+
+| Method | What it does |
+|---|---|
+| `accessibility.getTree({ scope, pid, maxDepth })` | Returns the tree under `root` |
+| `accessibility.findNodes({ role, name, nameMatch, states, limit })` | Returns the nodes that match under `matches` |
+| `accessibility.focusNode(id)` | Moves the focus to a node |
+| `accessibility.invokeNode(id, { action })` | Runs an action of a node, such as pressing a button |
+| `accessibility.setNodeValue(id, value)` | Sets the text of a field |
+
+Each node has `id`, `role`, `name`, `description`, `states`, `actions`, `bounds` and `children`. Results set `truncated` when the tree was too large to return in full.
+
+## Open the desktop in a browser
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Sandboxes** and select the running sandbox.
+2. Select **Desktop**.
+3. If the desktop is not running yet, select **Start desktop**. The desktop then shows in the page.
+4. Optional: select **Open in new tab** for a larger window.
+
+</Steps>
+
+The desktop receives every key you press while it has focus. Press **Ctrl+Alt+Shift+Q** to move the keyboard back to the dashboard.
+
+</Method>
+<Method slot="sdk">
+
+`computerUse.getDesktopLink()` returns a link to watch and use the desktop in a browser. It works like a [preview link](/docs/sandboxes/previews/#share-a-preview-of-a-port): open `url` within 60 seconds, once. The browser session lasts `sessionLifetimeSeconds` without use, 1 hour by default and 8 hours at most.
+
+<CodeSample id="sandboxes/desktop-link" />
+
+The sample opens the link at the path `/vnc.html` with `autoconnect=true` and `resize=remote`, as the dashboard does.
+
+</Method>
+</Methods>
+
+## Check the desktop's processes
+
+The desktop runs three processes: `dbus`, `kasmvnc` and `xfce4`. `computerUse.getStatus()` reports all of them. When the screen stays black or input does nothing, check one process by name:
+
+| Method | What it does |
+|---|---|
+| `getProcessStatus(name)` | Says whether the process runs |
+| `restartProcess(name)` | Restarts it |
+| `getProcessLogs(name)`, `getProcessErrors(name)` | Returns its output and error log |
+
+`computerUse.stop()` stops the desktop. The sandbox keeps running.
+
+## Next steps
+
+- [Previews and exposures](/docs/sandboxes/previews/)
+- [Run commands](/docs/sandboxes/commands/)
+- [Computer use SDK reference](/docs/sdk/computer-use/)

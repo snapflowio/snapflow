@@ -1,0 +1,166 @@
+---
+title: Webhooks
+description: SDK reference for webhook endpoints, deliveries and webhook signature checks.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/webhooks/webhooks.ts
+  - libs/sdk-typescript/src/webhooks/verify-webhook.ts
+  - libs/schemas/src/webhook/constants/webhook.constants.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/openapi.json
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+A webhook endpoint is a URL on your server that Snapflow sends events to, such as `deployment.failed`. You manage endpoints through `snapflow.webhooks` and `snapflow.webhook(endpointId)`, and check incoming requests with `verifyWebhook()`.
+
+In the dashboard: [Webhooks](/docs/organization/webhooks/).
+
+<CodeSample id="sdk/webhooks/endpoints" />
+
+The sample creates an endpoint for deployment results, sends it a test event, prints the attempts and deletes the endpoint.
+
+Every method on this page takes optional `RequestOptions` (`signal` and `timeout`) as its last argument. The tables leave it out. [Webhooks](/docs/organization/webhooks/) explains event types, the request format, retries and automatic disabling.
+
+## Webhooks
+
+`snapflow.webhooks` lists and creates endpoints.
+
+### `list(query?, options?)`
+
+Lists your organization's webhook endpoints.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.limit` | `number` | No | Endpoints per page |
+
+Returns `PagePromise<WebhookEndpoint>`. See [Pagination](/docs/sdk/pagination/).
+
+### `create(body, options?)`
+
+Creates an endpoint and returns its signing secret. Snapflow returns the secret only this once, so store it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.url` | `string` | Yes | The URL that receives events, at most 2,048 characters |
+| `body.eventTypes` | `WebhookSubscribableEventType[]` | Yes | The events to send, such as `deployment.succeeded` |
+| `body.description` | `string` | No | A description, at most 512 characters |
+
+Returns `Promise<WebhookEndpointSecret>` with the `endpoint` and its `secret`, which starts with `whsec_`.
+
+## Webhook
+
+`snapflow.webhook(endpointId)` returns a `Webhook` handle. It has the `deliveries` collection, and its `id` property holds the endpoint ID.
+
+### `delivery(deliveryId)`
+
+Returns a `WebhookDelivery` handle for one delivery to this endpoint. It sends no request.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `deliveryId` | `string` | Yes | The delivery's ID |
+
+Returns `WebhookDelivery`.
+
+### `get(options?)`
+
+Reads the endpoint.
+
+Returns `Promise<WebhookEndpoint>` with `url`, `eventTypes`, `enabled`, `disabledReason`, `failingSince` and `lastSucceededAt`.
+
+### `update(body, options?)`
+
+Changes the endpoint, or turns it on or off. Fields you leave out stay as they are.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.url` | `string` | No | A new URL |
+| `body.description` | `string` | No | A new description |
+| `body.eventTypes` | `WebhookSubscribableEventType[]` | No | The events to send. It replaces the current list. |
+| `body.enabled` | `boolean` | No | `true` turns a disabled endpoint back on |
+
+Returns `Promise<WebhookEndpoint>`.
+
+### `delete(options?)`
+
+Deletes the endpoint and its delivery log.
+
+Returns `Promise<void>`.
+
+### `rotateSecret(options?)`
+
+Creates a new signing secret. The previous secret keeps signing for 24 hours, so you can switch your server over without missing events.
+
+Returns `Promise<WebhookEndpointSecret>` with the new `secret`. `endpoint.previousSecretExpiresAt` says when the old one stops.
+
+### `sendTestEvent(options?)`
+
+Queues a `webhook.test` event to this endpoint.
+
+Returns `Promise<WebhookDeliveryInfo>`, the queued delivery.
+
+## Webhook deliveries
+
+`webhook.deliveries` lists the events sent to one endpoint. Each event is a delivery, and each try to send it is an attempt.
+
+### `list(query?, options?)`
+
+Lists deliveries, newest first.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.limit` | `number` | No | Deliveries per page |
+| `query.status` | `WebhookDeliveryStatus` | No | `pending`, `succeeded` or `failed` |
+| `query.eventType` | `WebhookEventType` | No | Only this event type |
+| `query.responseClass` | `WebhookResponseClass` | No | The HTTP status class of the last response: `2xx`, `3xx`, `4xx`, `5xx` or `none` |
+
+Returns `PagePromise<WebhookDeliveryInfo>`. Each delivery has `eventType`, `payload`, `status`, `attempts`, `nextAttemptAt` and `lastResponseStatus`.
+
+## Webhook delivery
+
+`webhook.delivery(deliveryId)` returns a `WebhookDelivery` handle. Its `endpointId` and `id` properties hold the IDs.
+
+### `attempts(options?)`
+
+Lists the delivery's attempts, newest first.
+
+Returns `Promise<WebhookDeliveryAttempt[]>`. Each attempt has `succeeded`, `responseStatus`, `responseBody` (the first 4 KiB), `error`, `durationMilliseconds` and `trigger`.
+
+### `resend(options?)`
+
+Queues another attempt of the delivery. It fails with `SnapflowConflictError` while an attempt of the same delivery is running.
+
+Returns `Promise<WebhookDeliveryInfo>`.
+
+## Verify a request
+
+### `verifyWebhook(payload, headers, secret, options?)`
+
+Checks that a request came from Snapflow and returns the event. It uses the Standard Webhooks scheme: an HMAC-SHA256 signature (a keyed hash, hash-based message authentication code) over the `webhook-id`, `webhook-timestamp` and body. It uses WebCrypto, so it needs no Node.js modules.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `payload` | `string` or `Uint8Array` | Yes | The raw request body. A body that was parsed and serialized again no longer matches. |
+| `headers` | `Headers` or a plain object | Yes | The request headers. Plain objects may have names in any case. |
+| `secret` | `string` | Yes | The endpoint's signing secret, with or without the `whsec_` prefix |
+| `options.toleranceSeconds` | `number` | No | How far `webhook-timestamp` may be from your clock. Defaults to 300 seconds. |
+
+Returns `Promise<WebhookEvent>` with `type`, `timestamp` and `data`. It accepts the request when any signature in `webhook-signature` matches, which covers the 24 hours after a secret rotation.
+
+It rejects with `SnapflowWebhookVerificationError`:
+
+| `code` | Cause |
+|---|---|
+| `sdk_webhook_signature_invalid` | A header is missing, no signature matches, the secret is not valid base64 or the body is not a Snapflow event |
+| `sdk_webhook_timestamp_out_of_range` | The timestamp is further from your clock than `toleranceSeconds` |
+
+<CodeSample id="organization/webhook-verify" />
+
+## Related
+
+- [Webhooks guide](/docs/organization/webhooks/)
+- [Notifications](/docs/organization/notifications/)
+- [Account](/docs/sdk/account/)
+- [Errors](/docs/troubleshooting/errors/)

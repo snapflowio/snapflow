@@ -1,0 +1,180 @@
+---
+title: Health checks
+description: Configure a health check for a service and see what the unhealthy and crashed states mean.
+type: guide
+audience: customer
+sources:
+  - apps/dashboard/src/routes/(app)/(dashboard)/projects/*/environments/*/applications/*/health-check
+  - apps/dashboard/src/lib/features/services/components/advanced/service-health-check-section.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-health-check-view.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-restart-policy-section.svelte
+  - apps/dashboard/src/lib/features/services/lib/forms/health-check-form.ts
+  - apps/dashboard/src/lib/features/services/lib/service-details.ts
+  - apps/dashboard/src/lib/features/services/lib/service-settings.ts
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - libs/schemas/src/service/enums/service-runtime-state.enum.ts
+  - libs/schemas/src/workload/constants/workload.constants.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/microvm-go/internal/guest/init/container_hooks.go
+  - apps/api/src/service/constants/container-health.constants.ts
+  - apps/api/src/service/constants/service.constants.ts
+  - apps/api/src/service/constants/service-reachability.constants.ts
+  - apps/api/src/service/utils/readiness/container-health.util.ts
+  - apps/api/src/service/utils/readiness/endpoint-health.util.ts
+  - apps/api/src/service/services/runtime/service-endpoint.service.ts
+  - apps/api/src/service/services/rollout/service-deployment.service.ts
+  - apps/api/src/service/utils/service-runtime-state.util.ts
+  - apps/api/src/service/services/runtime/service-runtime-state.service.ts
+  - apps/api/src/service/services/runtime/service-reachability.service.ts
+  - apps/api/src/service/queries/service-reachability.query.ts
+  - apps/api/src/compose/utils/compose-health.util.ts
+  - apps/api/src/webhook/constants/webhook-event-mapping.constants.ts
+  - apps/api/src/webhook/enums/webhook-event-type.enum.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A health check tells Snapflow whether your app answers. A new version gets traffic only once its check passes. If it never passes, the deployment fails and the previous version serves again, as [Deployments](/docs/deploy/deployments/#what-happens-when-a-deployment-fails) explains. Later failures mark the service unhealthy, but they do not restart it.
+
+## Which check runs
+
+Snapflow picks the first of these that exists for each container:
+
+1. The check you set on the service's **Health check** page or with the SDK.
+2. The health check in the image, from its `HEALTHCHECK` instruction, or the `healthcheck` of the container in a Compose file.
+3. An automatic check on the port of the service's first enabled domain, over HTTP at `/`. Without a domain, Snapflow opens a TCP connection to the first TCP port of the service instead.
+
+A container with none of these counts as ready once it has run 5 seconds without a restart. Its deployment log says so.
+
+The automatic check runs every 10 seconds with a 5 second timeout, and it allows 3 failures in a row. While the container starts, it checks every 2 seconds for up to 300 seconds. An image check keeps its own timing. Where the image leaves a value out, Snapflow uses 30 seconds for the interval, 30 seconds for the timeout and 3 failures.
+
+## Set a health check
+
+Applications and databases have a **Health check** page. A [Compose](/docs/get-started/glossary/#compose) service uses the `healthcheck` entries of its Compose file.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select the service.
+2. Select **Health check** in the service's side menu.
+3. In **Check with**, choose **HTTP request**, **Command** or **TCP connection**. **Automatic** removes your own check.
+4. Fill in the fields for that kind and the timing.
+5. Select **Save**, then reload or deploy the service.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Set `healthCheck` with `application.update()`, or `service.database.update()` for a database, then reload:
+
+<CodeSample id="deploy/health-check-http" />
+
+`probe.kind` is `http`, `exec` or `tcp`. To go back to the automatic check, set `healthCheck` to `null`:
+
+<CodeSample id="deploy/health-check-automatic" />
+
+</Method>
+</Methods>
+
+| Field | SDK field | Kind | Description |
+|---|---|---|---|
+| **Path** | `probe.path` | HTTP request | Path of a GET request, such as `/health`. |
+| **Port** | `probe.port` | HTTP request, TCP connection | The port the service listens on inside the container. |
+| **Expected status** | `probe.expectStatus` | HTTP request | A status from 200 to 399. Empty accepts any answer below 500, including redirects. It also accepts a port that answers without speaking HTTP. |
+| **Command** | `probe.command` | Command | Runs inside the container. Exit code 0 means healthy. It does not run in a shell, so wrap shell syntax in `sh -c '...'`. |
+| **Interval** | `intervalSeconds` | All | Seconds between two checks, up to 300. |
+| **Timeout** | `timeoutSeconds` | All | A slower answer counts as a failure. Up to 300 seconds. |
+| **Failures allowed** | `retries` | All | Failed checks in a row before the container is unhealthy, from 1 to 100. |
+| **Start period** | `startPeriodSeconds` | All | Failures during this time after a start do not count. Up to 1800 seconds. Empty waits up to 300 seconds for the first pass during a deployment. |
+| **Interval while starting** | `startIntervalSeconds` | All | Seconds between checks until the first one passes. Empty uses **Interval**. A lower value makes deploys faster. |
+
+The checks run inside the container, against `127.0.0.1`. They do not go through your domain.
+
+## Choose when a container restarts
+
+The **Restart policy** card on the **Health check** page decides what happens when a container exits by itself.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **Health check**.
+2. In the **Restart policy** card, choose a **Restart** option from the table below.
+3. Optional: set **Maximum restarts**. For **On failure**, you can also list **Exit codes**.
+4. Select **Save**, then reload or deploy the service.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Set `restartPolicy` with `kind`, `maxRetries` and `exitCodes`, then reload:
+
+<CodeSample id="deploy/health-check-restart" />
+
+</Method>
+</Methods>
+
+| Restart | `kind` | What it does |
+|---|---|---|
+| **Always** | `always` | Restarts the container whenever it exits. |
+| **On failure** | `on-failure` | Restarts the container when it exits with an error code. **Exit codes** limits this to the codes you list. |
+| **Unless stopped** | `unless-stopped` | Restarts the container unless you stopped it. |
+| **Never** | `never` | Leaves the container stopped after it exits. |
+
+**Maximum restarts** caps the number of restarts. Empty means no limit.
+
+## Service states
+
+Snapflow derives one state for each service from its containers and shows it next to the service name. The SDK returns it as `runtimeState`, with an explanation in `stateReason` when there is one.
+
+<CodeSample id="deploy/health-check-state" />
+
+| State in the dashboard | `runtimeState` | Meaning |
+|---|---|---|
+| **Starting** | `starting` | The containers run, but not all have passed their first health check yet. A container that waits for an automatic restart is also starting. |
+| **Running** | `running` | Every container passed its health check. |
+| **Unhealthy** | `unhealthy` | Containers that had passed their check now fail it as many times in a row as **Failures allowed**. Snapflow does not restart them for this, and requests still reach them. |
+| **Degraded** | `degraded` | Some replicas or containers serve, and others are unhealthy, failed or unavailable. |
+| **Unreachable** | `unreachable` | The containers are healthy, but the service's first active domain does not answer from the internet. |
+| **Failed** | `crashed` | The containers exited with an error, or one restarted 8 times without staying up. `stateReason` holds the error. |
+| **Stopped** | `stopped` | Nothing runs. You stopped the service, or it has not started yet. |
+| **Machine unavailable** | `machine_unavailable` | The [machine](/docs/get-started/glossary/#machine) that runs the service is offline. |
+| **Stopped for funds** | `stopped_for_funds` | Snapflow stopped the service because your organization ran out of funds. See [Running out of funds](/docs/billing/running-out-of-funds/). |
+
+### How Snapflow checks that a domain answers
+
+For a running service with an active domain, Snapflow requests the first such domain from outside every 30 seconds, with a 10 second timeout. The service becomes **Unreachable** after 3 failed requests in a row and **Running** again after 2 successful ones. A request fails when it gets no answer or an edge error saying the service cannot be reached. It also fails on status 502, 503, 504, 520 to 526 or 530.
+
+### Webhooks for state changes
+
+State changes send [webhook](/docs/organization/webhooks/) events:
+
+| Event | Sent when the state becomes |
+|---|---|
+| `service.started` | `running` |
+| `service.stopped` | `stopped` |
+| `service.crashed` | `crashed` |
+| `service.unhealthy` | `unhealthy`, `degraded` or `unreachable` |
+| `service.machine_unavailable` | `machine_unavailable` |
+
+## Limits
+
+| Setting | Range |
+|---|---|
+| Interval, timeout and interval while starting | 1 to 300 seconds |
+| Start period | 1 to 1800 seconds |
+| Failures allowed | 1 to 100 |
+| Expected status | 200 to 399 |
+| Path | Up to 1024 characters |
+
+## Next steps
+
+- [Deployments](/docs/deploy/deployments/) for what happens when a new version never passes its check
+- [Metrics and terminal](/docs/deploy/metrics-and-terminal/) to look inside a container that fails its check
+- [Webhooks](/docs/organization/webhooks/) to receive the state events

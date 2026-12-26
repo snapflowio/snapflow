@@ -1,0 +1,17 @@
+{
+  "id": "rustdesk",
+  "name": "RustDesk",
+  "version": "latest",
+  "description": "RustDesk is a remote desktop tool and an open-source alternative to TeamViewer.",
+  "logo": "rustdesk.png",
+  "links": {
+    "github": "https://github.com/rustdesk/rustdesk-server",
+    "website": "https://rustdesk.com/",
+    "docs": "https://rustdesk.com/docs/"
+  },
+  "tags": [
+    "remote-desktop",
+    "self-hosted",
+    "productivity"
+  ]
+}

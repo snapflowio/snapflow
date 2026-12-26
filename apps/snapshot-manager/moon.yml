@@ -1,0 +1,14 @@
+layer: "application"
+stack: "systems"
+tags: ["scope-runtime", "deployable", "go-app"]
+
+dependsOn: ["common-go"]
+
+tasks:
+  serve:
+    description: "Runs the snapshot manager with the development profile, rebuilding on changes"
+    command: "gow"
+    args: ["run", "./cmd/snapshot-manager", "--profile", "development"]
+    preset: "server"
+    options:
+      envFile: ".env"

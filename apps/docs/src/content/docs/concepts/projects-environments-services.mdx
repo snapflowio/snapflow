@@ -1,0 +1,79 @@
+---
+title: Projects, environments and services
+description: How projects, environments and services fit together, and the three kinds of service.
+type: concept
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/projects.ts
+  - apps/dashboard/src/lib/features/environments/state/project-environments.svelte.ts
+  - libs/sdk-typescript/src/paas/environments.ts
+  - libs/sdk-typescript/src/paas/environment-services.ts
+  - libs/sdk-typescript/src/paas/services/service.ts
+  - libs/sdk-typescript/README.md
+  - libs/schemas/src/environment/constants/environment.constants.ts
+  - libs/schemas/src/environment/enums/deploy-target.enum.ts
+  - apps/api/src/environment/dto/environment.dto.ts
+  - apps/api/src/environment/services/environment.service.ts
+  - apps/api/src/project/dto/project.dto.ts
+  - apps/api/src/service/dto/service.dto.ts
+  - apps/api/src/service/dto/service-action.dto.ts
+  - apps/api/src/application/dto/application.dto.ts
+  - apps/api/src/compose/dto/compose.dto.ts
+  - apps/api/src/sandbox/controllers/sandbox-creation.controller.ts
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+Snapflow organizes what you deploy in three levels. A [project](/docs/get-started/glossary/#project) holds [environments](/docs/get-started/glossary/#environment), and an environment holds [services](/docs/get-started/glossary/#service). The dashboard, the SDK and the API all use this structure.
+
+## How the levels fit together
+
+A project groups everything that belongs to one product, such as a shop. When you create a project, Snapflow creates its first environment, named `production`. You cannot rename or delete `production`, and you cannot create a second environment with that name.
+
+An environment is one copy of your stack, such as `production` or `staging`. Each environment has its own services, its own variables and its own machine. By default, every service of an environment runs on the same machine, and the services reach each other over the environment's private network.
+
+A service is the unit you deploy. It has deployments, logs, metrics, variables, domains, ports, storage, backups and schedules. [Manage projects and environments](/docs/deploy/projects/) and [Manage a service](/docs/deploy/manage-services/) show the tasks for each level.
+
+This sample lists the environments of a project named `shop` and the services in its `production` environment:
+
+<CodeSample id="concepts/list-environment-services" />
+
+## What lives at each level
+
+| Level | What it holds | Variables |
+|---|---|---|
+| Project | Environments and tags | Project variables, which a service uses through a reference such as `${{project.KEY}}` |
+| Environment | Services, sandboxes you attach to it, and the machine its services use | Environment variables, which a service uses through a reference such as `${{environment.KEY}}` |
+| Service | Deployments, domains, ports, storage, backups and schedules | Service variables, the only variables the service's containers receive |
+
+[Environment variables](/docs/deploy/variables/) explains the reference syntax.
+
+## The three kinds of service
+
+| Kind | What it runs | Read more |
+|---|---|---|
+| Application | One app built from a Git repository, a Dockerfile or a zip file, or pulled as a Docker image | [Deploy from Git](/docs/deploy/git/), [Deploy a Docker image](/docs/deploy/docker-image/), [Deploy a Dockerfile or a zip file](/docs/deploy/dockerfile-and-zip/) |
+| Compose | The containers of a Docker Compose file. A [template](/docs/get-started/glossary/#template) deploys as a Compose service. | [Deploy a Compose stack](/docs/deploy/compose/), [Templates](/docs/deploy/templates/) |
+| Database | PostgreSQL, MySQL, MariaDB, MongoDB, Redis or libSQL | [Databases](/docs/deploy/databases/) |
+
+You choose the kind when you create the service, and it stays fixed.
+
+## Where an environment's services run
+
+An environment has a deploy target. With the automatic target, Snapflow places the first service on a matching machine and keeps using that machine for the environment. With the machine target, services deploy to a machine you choose. One service can override the environment's target, and one service can leave the environment's network.
+
+To move every service of an environment to another machine, select **Move to another machine** on the environment. In the SDK, call `environment.relocate()`. [Machines and placement](/docs/concepts/machines-and-placement/) explains how Snapflow picks machines.
+
+## Limits and failures
+
+An environment's services share one machine, so they share its free room. When that machine is full or offline, a new deployment waits for it for a limited time. Its logs show that it is waiting. A sandbox that joins the environment's network fails at once with `environment_machine_full` or `environment_machine_unavailable`.
+
+You cannot delete a project or an environment that still holds services or sandboxes. Delete the services first. Delete the sandboxes or move them to another environment. [Errors](/docs/troubleshooting/errors/) lists the codes these cases return.
+
+## Related
+
+- [Manage projects and environments](/docs/deploy/projects/)
+- [How Snapflow works](/docs/concepts/how-snapflow-works/)
+- [Machines and placement](/docs/concepts/machines-and-placement/)
+- [Handles and collections](/docs/sdk/handles/)

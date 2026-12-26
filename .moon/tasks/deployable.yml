@@ -1,0 +1,19 @@
+inheritedBy:
+  tag: "deployable"
+
+tasks:
+  image:
+    description: "Builds the application image from docker-bake.hcl into the local Docker engine"
+    command: "bash"
+    args: ["release/scripts/image.sh", "build"]
+    options:
+      cache: false
+      runFromWorkspaceRoot: true
+
+  publish:
+    description: "Builds and pushes the build-<sha>-<timestamp> image of a main commit that Flux pins on main"
+    command: "bash"
+    args: ["release/scripts/image.sh", "publish"]
+    options:
+      cache: false
+      runFromWorkspaceRoot: true

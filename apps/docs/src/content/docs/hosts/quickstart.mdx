@@ -1,0 +1,192 @@
+---
+title: Add your machine
+description: Add a machine in the dashboard, install Snapflow, set a price and list the machine.
+type: host-setup
+audience: host
+sources:
+  - apps/api/src/machine/utils/enrollment/machine-install-command.util.ts
+  - apps/api/src/machine/constants/machine-enrollment.constants.ts
+  - apps/marketing/nginx.conf
+  - apps/snapflow/packaging/install.sh
+  - apps/snapflow/internal/ui/cli/text/help.go
+  - apps/snapflow/internal/ui/cli/text/enroll.go
+  - apps/snapflow/internal/ui/cli/text/earning.go
+  - apps/snapflow/internal/ui/console/local/enroll.go
+  - apps/snapflow/internal/foundation/hostservice/files/60-snapflow.conf
+  - apps/dashboard/src/routes/(app)/(dashboard)/machines/add
+  - apps/dashboard/src/lib/features/machines/components/enroll
+  - apps/dashboard/src/lib/features/machines/lib/enroll/enrollment-progress.ts
+  - apps/dashboard/src/lib/features/machines/lib/enroll/enrollment-key.ts
+  - apps/dashboard/src/lib/features/machines/state/machine-enrollment.svelte.ts
+  - apps/dashboard/src/lib/features/machines/components/machines-list-view.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-listing.svelte
+  - apps/dashboard/src/lib/features/machines/components/listing/list-machine-modal.svelte
+  - apps/dashboard/src/lib/features/machines/components/listing/machine-price-editor.svelte
+  - apps/dashboard/src/lib/features/earnings/components/earnings-view.svelte
+  - apps/dashboard/src/lib/features/earnings/components/change-payout-wallet-modal.svelte
+  - apps/dashboard/src/lib/features/earnings/lib/earnings-status.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/api/src/machine/controllers/machine-enrollment-key.controller.ts
+  - apps/api/src/machine/dto/machine-enrollment-key.dto.ts
+  - apps/api/src/auth/constants/machine-enrollment-key.constants.ts
+  - libs/sdk-typescript/src/marketplace/enrollment-keys.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Partial, Steps } from '@/components/mdx';
+
+Follow these steps to turn a Linux computer into a listed machine that customers can rent. You run one command on the machine; the rest happens in the dashboard. The benchmark and approval run without you.
+
+On a Windows 11 PC, install with [Windows machines (beta)](/docs/hosts/windows/), then continue at [Set a payout wallet](#set-a-payout-wallet).
+
+## Requirements
+
+<Partial id="host-requirements-summary" />
+
+| Item | Minimum | How to check |
+|---|---|---|
+| Kernel | Linux 6.8 | `uname -r` |
+| KVM | `/dev/kvm` exists | `ls -l /dev/kvm` |
+| Free disk | 10 GiB for `/var/lib/snapflow` | `df -h /var/lib` |
+| Clock | Synchronized | `timedatectl show -p NTPSynchronized` prints `NTPSynchronized=yes` |
+| Dashboard role | A member who manages machines and API keys | The **Add machine** page shows **Create install command** |
+| Wallet | A crypto wallet you control on the [Base](/docs/get-started/glossary/#base) network, to receive USDC | Your wallet app shows an address that starts with `0x` |
+
+The full list is on [Machine requirements](/docs/hosts/requirements/).
+
+## Create the install command
+
+The install command holds an enrollment key. The key lets one machine join your [organization](/docs/get-started/glossary/#organization). A fleet key enrolls many machines, so a script can install Snapflow on each of them with the same command.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard sidebar, under **Host**, select **Machines**.
+2. Select **Add machine**.
+3. Select **Create install command**.
+4. Select **Copy command**.
+
+</Steps>
+
+This key enrolls one machine within an hour, then stops working. The page shows when it expires.
+
+To enroll many machines with one key, select **Manage enrollment keys**. Under **New key**, enter a **Name**, set **Enrolls** to **Fleet**, pick **Expires after** (1, 7, 30 or 90 days) and select **Create key**. **Keys** lists every key with its status.
+
+</Method>
+<Method slot="sdk">
+
+Call `host.enrollmentKeys.create()`. Leave out `singleUse` for a key that enrolls one machine within an hour; set it to `false` for a fleet key. `installCommand` holds the command to run:
+
+<CodeSample id="hosts/enrollment-key-create" />
+
+The API key needs the **Machines** write permission, and its creator must be allowed to create API keys. `host.enrollmentKeys.list()` lists every key with the number of machines it enrolled.
+
+</Method>
+</Methods>
+
+Keep the command secret: anyone who runs it adds a machine to your organization.
+
+### Revoke an enrollment key
+
+Revoking stops a key from enrolling more machines. Machines it already enrolled keep running.
+
+<Methods>
+<Method slot="dashboard">
+
+Select **Manage enrollment keys**, open the key's menu and select **Revoke**.
+
+</Method>
+<Method slot="sdk">
+
+Call `revoke()` on `host.enrollmentKey(keyId)`:
+
+<CodeSample id="hosts/enrollment-key-revoke" />
+
+</Method>
+</Methods>
+
+## Run the install command
+
+Open a terminal on the machine, either at its keyboard or over SSH. Paste the command and press Enter. It has this shape, with your key in place of the placeholder:
+
+<CodeSample id="hosts/install-command" title="Install command" />
+
+The installer asks for your `sudo` password. It needs root to install the `snapflow` command in `/usr/local/bin` and to run snapflowd as a system service.
+
+The installer then does these things in order:
+
+1. It checks the operating system, CPU, kernel, KVM, free disk and any NVIDIA GPU.
+2. It downloads the newest stable Snapflow release from GitHub and checks its checksums, and its signature when `cosign` is installed.
+3. It runs `snapflow enroll`, which checks the machine again, enrolls it with your key and starts the service.
+
+<Aside type="caution">Snapflow turns on IPv4 forwarding and manages its own nftables firewall rules for workload networks. Review these changes first if the machine also runs your own routing or firewall setup.</Aside>
+
+When it finishes, the terminal shows "This machine is enrolled and the Snapflow service is running". The service starts again on every boot and installs updates by itself.
+
+## Watch the machine qualify
+
+Go back to the **Add a machine** page in the dashboard. Its three stages are **Install**, **Connect** and **Qualify**. The machine appears under **Qualify** once it connects, with these steps:
+
+| Step | What happens |
+|---|---|
+| **Connected** | snapflowd reached Snapflow |
+| **Benchmarking** | Snapflow measures the machine's CPU, memory, disk and network. You do nothing. |
+| **Awaiting approval** | The benchmark passed and Snapflow reviews the machine |
+| **Listed** | Customers can rent the machine |
+| **Payout registered** | The machine registered your payout wallet on-chain. Shown to members who can see payouts. |
+
+When the machine waits for rates, it shows **Set rates**. If the benchmark fails, the page shows **Retry benchmark** and **View health**. **View health** opens the machine's **Health** page, which lists each failed check and its fix. To watch another key's machines, open **Manage enrollment keys** and select **Show progress** in that key's menu.
+
+## Set a payout wallet
+
+A payout wallet is the wallet Snapflow pays your earnings to. A machine can be listed only after it registers your payout wallet on-chain, which it does by itself once the wallet passes screening.
+
+<Steps>
+
+1. In the dashboard sidebar, under **Host**, select **Earnings**.
+2. Select **Set payout wallet**.
+3. Connect the wallet you want to be paid in. If the dashboard asks, select **Switch network**.
+4. Select **Continue**, check the address and select **Set payout wallet**.
+
+</Steps>
+
+Use a wallet you control. An exchange deposit address cannot cancel a payout change, so it cannot stop a change you did not make. The wallet shows **Screening** until it passes screening, then **Ready**.
+
+## Set rates and list the machine
+
+<Steps>
+
+1. Under **Host**, select **Machines**, then select your machine.
+2. Under **Marketplace**, select **Listing**.
+3. Select **Set rates**. Enter a rate for vCPU, memory, disk and, on a GPU machine, GPU. Each field shows a suggested rate.
+4. Select **Review**, then **Publish rates**.
+5. Select **List machine**. Tick the box to accept the host terms if it appears, then select **List machine**.
+
+</Steps>
+
+[Set your prices](/docs/hosts/pricing/) explains each rate and the suggestions. [Listing and availability](/docs/hosts/listing/) shows the same steps with the SDK.
+
+## Check that it worked
+
+Run `snapflow status` on the machine. It needs `sudo` because it reads the service's protected state.
+
+<CodeSample id="hosts/status" title="Check the machine" />
+
+The last line reads "Ready to earn: online, qualified, listed and paid out to a ready wallet" once everything is done. Until then, each line marked `FAIL` or `warn` says what is missing.
+
+## If something fails
+
+The installer and `snapflow enroll` stop at the first problem and print a fix under it. After you apply the fix, run the same install command again. It keeps an existing enrollment.
+
+If the error says "the key may have expired or been revoked", the key is no longer valid. Create a new install command and run that one. A key that enrolls one machine also stops working after it enrolled a machine.
+
+For checks that fail after enrollment, see [Status and doctor](/docs/hosts/status-and-doctor/) and [Host troubleshooting](/docs/hosts/troubleshooting/).
+
+## Next steps
+
+- [Set your prices](/docs/hosts/pricing/)
+- [Listing and availability](/docs/hosts/listing/)
+- [Earnings and payouts](/docs/hosts/earnings/)
+- [Status and doctor](/docs/hosts/status-and-doctor/)

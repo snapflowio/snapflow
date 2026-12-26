@@ -1,0 +1,100 @@
+---
+title: Escrow and payment channels
+description: How the escrow holds your deposits and pays Snapflow through your payment channel and vouchers, with spending caps.
+type: concept
+audience: both
+sources:
+  - apps/contracts/src/SnapflowEscrow.sol
+  - apps/contracts/src/SnapflowDepositRouter.sol
+  - apps/contracts/src/SnapflowSupplierPayouts.sol
+  - apps/contracts/src/types/EscrowTypes.sol
+  - apps/contracts/src/interfaces/ISnapflowEscrow.sol
+  - apps/contracts/src/abstracts/EscrowAccounts.sol
+  - apps/contracts/src/abstracts/EscrowClaimLimits.sol
+  - apps/contracts/src/abstracts/EscrowDepositDenials.sol
+  - apps/contracts/src/abstracts/EscrowPause.sol
+  - apps/contracts/src/abstracts/EscrowSigners.sol
+  - apps/contracts/src/abstracts/EscrowSuspensions.sol
+  - libs/contracts/src/escrow/limits.ts
+  - libs/schemas/src/billing/constants/public-pricing.constants.ts
+  - libs/sdk-typescript/src/settlement/settlement.ts
+  - libs/sdk-typescript/src/settlement/settlement-records.ts
+  - apps/api/src/settlement/dto/escrow/escrow.dto.ts
+  - apps/api/src/settlement/services/vouchers/voucher-issuance.service.ts
+  - apps/api/src/notification/utils/funding-notice-copy.util.ts
+  - apps/dashboard/src/lib/features/billing/components/overview/charges-section.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding/automatic-payments-authorize.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding/automatic-payments-limits.svelte
+  - apps/dashboard/src/lib/features/billing/lib/escrow/escrow-terms.ts
+  - apps/dashboard/src/lib/features/billing/lib/funding/deposit-limit.ts
+  - apps/dashboard/src/lib/features/wallet/components/recovery-section.svelte
+status: verified
+---
+
+import { CodeSample, Partial, Value } from '@/components/mdx';
+
+The [escrow](/docs/get-started/glossary/#escrow) is a Snapflow contract on Base, the blockchain network Snapflow uses. It holds the [USDC](/docs/get-started/glossary/#usdc) you deposit. Money leaves the escrow only as a charge Snapflow collects for work that ran, or as a withdrawal you request.
+
+## How money moves through the escrow
+
+![The team wallet deposits USDC into the escrow. Snapflow collects your charges into its payouts contract and pays each host from there.](/docs/diagrams/money-flow.svg)
+
+Your [team wallet](/docs/get-started/glossary/#team-wallet) owns one account in the escrow. Deposits from the team wallet, a browser wallet or an automatic top-up all land in that account. Only the team wallet can request a withdrawal from it.
+
+Your organization has one [payment channel](/docs/get-started/glossary/#payment-channel) with Snapflow. Every charge goes through it: compute, disks, volumes and Snapflow storage.
+
+While your work runs, Snapflow signs a [voucher](/docs/get-started/glossary/#voucher) for the channel about every 60 seconds. A voucher states the total you owe so far, so each new one replaces the last. Snapflow collects the latest voucher from the escrow about once an hour, and within a day of signing it.
+
+A collection moves the new part of the total out of your account and into Snapflow's [supplier payouts](/docs/get-started/glossary/#supplier-payouts) contract. Snapflow pays the hosts who ran your work from that contract. You never pay a host directly.
+
+## Automatic payments and their limits
+
+Snapflow signs vouchers with its own key, the delegated signer. The team wallet must first authorize that key in the escrow, which the dashboard calls turning on **Automatic payments**. The authorization carries limits that the escrow enforces on every collection:
+
+| Limit | What it caps |
+|---|---|
+| **Hourly limit** | How much the key may authorize per hour. It refills at this rate and holds at most <Value name="ESCROW_SIGNER_BURST_HOURS" /> of it. |
+| **Total limit** | How much the key may authorize in total. You can raise it but never lower it. |
+| **Valid for** | When the key stops working. You can extend it but not shorten it. |
+
+A higher limit applies once the transaction confirms. Two delays make sure work that already ran gets paid:
+
+| Delay | What it does |
+|---|---|
+| Signer thaw period | When you turn off **Automatic payments** or lower the hourly limit, the change takes effect only after this period. Until then, Snapflow can collect the vouchers it signed. It is at least the withdrawal delay and at most <Value name="ESCROW_MAX_SIGNER_THAW_DAYS" />. |
+| Claim window | Vouchers signed before the key expires stay collectable for this long after it expires. It is <Value name="ESCROW_MIN_CLAIM_WINDOW_DAYS" /> to <Value name="ESCROW_MAX_CLAIM_WINDOW_DAYS" />. |
+
+Snapflow sets both when it deploys the escrow, within these bounds, and nobody can change them afterwards.
+
+A voucher may not cover your charges, because a limit is reached or the balance ran out. Then your work is no longer paid for. After a short grace period, the machine pauses it. It resumes on its own once vouchers cover it again.
+
+## Limits the escrow enforces for everyone
+
+| Limit | What it does |
+|---|---|
+| Deposit caps | During the beta, cap how much one team wallet and all team wallets together may hold. Extra USDC waits in the team wallet. |
+| Collection limits | Cap how much Snapflow can collect per hour across the escrow and per customer. Above them, Snapflow collects the rest later. |
+| Fraud suspension | If Snapflow suspects fraud or unauthorized use, it can suspend one team wallet's deposits, charges and withdrawals for a fixed <Value name="FRAUD_SUSPENSION_DAYS" />. This can happen once per team wallet. It ends on its own, Snapflow can lift it early and nobody can extend it. Your balance stays yours. |
+| Refused deposits | The escrow refuses deposits from a team wallet or payer that Snapflow is not allowed to serve by law. The dashboard then says the wallet cannot be used. |
+| Emergency pause | Snapflow can pause collections for up to <Value name="ESCROW_MAX_CLAIMS_FREEZE_DAYS" />, then must wait <Value name="ESCROW_CLAIMS_FREEZE_COOLDOWN_DAYS" /> before it can do so again. Withdrawal delays do not count down while it applies. |
+
+Snapflow is never an owner of your team wallet. Members' passkeys and the recovery owner control it.
+
+## Read your payment channel
+
+In the dashboard, open **Billing**. The **Charges** card shows your **Pending charges**, what was **Charged** and **Paid**, and until when your charges are **Covered until**. Each charge that is still running has its own row.
+
+With the SDK, call `settlement.channel()`. The API key needs the billing read permission.
+
+<CodeSample id="billing/read-payment-channel" />
+
+`chargedMicroUsd` is what the channel was charged, `signedMicroUsd` what the latest voucher covers and `claimedMicroUsd` what Snapflow has collected. `coveredAt` is the time until which signed vouchers cover every charge.
+
+<Partial id="micro-usd" />
+
+## Related
+
+- [How billing works](/docs/billing/how-billing-works/)
+- [Spending limits](/docs/billing/spending-limits/)
+- [Withdrawals](/docs/billing/withdrawals/)
+- [Running out of funds](/docs/billing/running-out-of-funds/)

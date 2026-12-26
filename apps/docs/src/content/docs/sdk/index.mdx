@@ -1,0 +1,128 @@
+---
+title: SDK overview and configuration
+description: Install the TypeScript SDK, configure the client and see how it handles durations and retries.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/package.json
+  - libs/sdk-typescript/README.md
+  - libs/sdk-typescript/src/core/client-options.ts
+  - libs/sdk-typescript/src/client.ts
+  - libs/sdk-typescript/src/core/retrying-fetch.ts
+  - libs/sdk-typescript/src/core/api-resource.ts
+  - libs/sdk-typescript/src/utils/http.ts
+  - libs/sdk-typescript/src/utils/timeout.ts
+  - libs/sdk-typescript/src/utils/runtime.ts
+  - libs/sdk-typescript/src/errors/error-catalog.ts
+status: verified
+---
+
+import { CodeSample, Partial } from '@/components/mdx';
+
+The TypeScript SDK `@snapflow/sdk` calls the Snapflow API for you. It covers apps, Compose stacks, databases, sandboxes, the machine marketplace and billing. It needs Node.js 22 or newer.
+
+## Install
+
+<Partial id="install-sdk" />
+
+## Create a client
+
+Create one `Snapflow` client and reuse it. With no options, it reads your [API key](/docs/organization/api-keys/) from the `SNAPFLOW_API_KEY` environment variable and calls `https://snapflow.io/api`.
+
+<CodeSample id="sdk/index/create-client" />
+
+The client has a property for each area of the API, such as `snapflow.projects` and `snapflow.sandboxes`. [Handles and collections](/docs/sdk/handles/) explains how they are organized, and [Snapflow client](/docs/sdk/client/) lists them all.
+
+## Client options
+
+Every option is optional. Pass them as one object to `new Snapflow()`.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `apiKey` | `string` | `SNAPFLOW_API_KEY` | The API key. Required: the client throws `SnapflowConfigurationError` when neither the option nor the variable is set. |
+| `apiUrl` | `string` | `SNAPFLOW_API_URL`, then `https://snapflow.io/api` | The API address. It must be an absolute URL. |
+| `timeout` | `number` | `60` | Seconds each request may take. `0` means no limit. |
+| `maxRetries` | `number` | `2` | How many times the client retries a failed request. `0` turns retries off. It must be a whole number of 0 or more. |
+| `fetch` | `typeof fetch` | the global `fetch` | Your own fetch function, for example to add a proxy or logging. Requests to a sandbox go through it too. |
+
+This sample raises the request timeout to 2 minutes and allows 4 retries:
+
+<CodeSample id="sdk/index/client-options" />
+
+## Environment variables
+
+| Variable | Used for |
+|---|---|
+| `SNAPFLOW_API_KEY` | The API key, when you do not pass `apiKey` |
+| `SNAPFLOW_API_URL` | The API address, when you do not pass `apiUrl` |
+
+In a browser, the SDK does not read environment variables, so you must pass `apiKey`. Do not ship an API key to a browser unless you accept that its users can read it.
+
+## Durations and units
+
+All durations in the SDK are seconds. This covers the `timeout` option, the `timeout` of each request and the `timeout` of waits such as `deployment.wait()`. A timeout must be between 0 and 2,147,483 seconds, and `0` means no limit.
+
+Memory and disk sizes are GiB. Prices and amounts are strings of micro-USD, millionths of a US dollar.
+
+## Per-request options
+
+API methods take optional `RequestOptions` as their last argument:
+
+| Option | Type | Description |
+|---|---|---|
+| `signal` | `AbortSignal` | Cancels the request |
+| `timeout` | `number` | Seconds this request may take, instead of the client's `timeout` |
+| `idempotencyKey` | `string` | The key that makes a retried request safe. On requests the API deduplicates, such as creating a sandbox or a volume, the SDK picks a random key when you leave it out. |
+
+[Waiting and cancellation](/docs/sdk/waiting-and-cancellation/) covers signals, waits and idempotency keys in detail.
+
+## Retries
+
+The client retries a request only when sending it twice is safe. That covers `GET`, `HEAD`, `PUT` and `DELETE` requests, and every request that carries an idempotency key.
+
+| Failure | Retried |
+|---|---|
+| The connection failed | Yes |
+| HTTP 408, 425, 429, 502, 503 or 504 | Yes |
+| HTTP 409 with `idempotency_request_in_progress` | Yes |
+| Any other status, including 500 | No |
+| The request ran past its `timeout` | No |
+| You aborted the request with your signal | No |
+
+Between attempts the client waits 250 milliseconds, then twice as long each time, with up to 25% random jitter and at most 8 seconds. When the response has a `Retry-After` header, the client waits that long instead, up to the same 8 seconds.
+
+When the last attempt fails, the method rejects with a `SnapflowError` subclass. See [Errors](/docs/troubleshooting/errors/).
+
+The client wraps the `fetch` you pass in this retry logic, so a custom `fetch` keeps the same retries.
+
+### `createRetryingFetch(baseFetch?, maxRetries?)`
+
+Returns a `fetch` function with the retry rules above. The client builds its own with it. You need it only when you call the API without the `Snapflow` client, for example through the low-level `@snapflow/api-client` package.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `baseFetch` | `typeof fetch` | No | The fetch function to wrap. Defaults to the global `fetch`. |
+| `maxRetries` | `number` | No | Retries after the first attempt. Defaults to `DEFAULT_MAX_RETRIES`, which is 2. |
+
+Returns `typeof fetch`.
+
+## Exported constants
+
+The SDK exports the defaults it uses, so your code can refer to them by name.
+
+| Name | Value | Description |
+|---|---|---|
+| `API_KEY_VARIABLE` | `'SNAPFLOW_API_KEY'` | The environment variable the client reads the API key from |
+| `API_URL_VARIABLE` | `'SNAPFLOW_API_URL'` | The environment variable the client reads the API address from |
+| `DEFAULT_API_URL` | `'https://snapflow.io/api'` | The API address when no other is set |
+| `DEFAULT_REQUEST_TIMEOUT_SECONDS` | `60` | The default `timeout` of each request |
+| `DEFAULT_MAX_RETRIES` | `2` | The default `maxRetries` |
+| `DEFAULT_SANDBOX_TIMEOUT_SECONDS` | `60` | The default `timeout` of sandbox waits such as `sandbox.start()` |
+| `SDK_VERSION` | `string` | The SDK version sent in the `User-Agent` and `X-Snapflow-SDK-Version` headers |
+
+## Related
+
+- [Handles and collections](/docs/sdk/handles/)
+- [Authentication and API keys](/docs/sdk/authentication/)
+- [Errors](/docs/troubleshooting/errors/)
+- [Snapflow client](/docs/sdk/client/)

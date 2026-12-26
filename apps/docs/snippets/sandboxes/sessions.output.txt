@@ -1,0 +1,3 @@
+0 test in /tmp/app
+
+2 commands ran in build

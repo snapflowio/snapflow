@@ -1,0 +1,646 @@
+---
+title: Billing and settlement
+description: SDK reference for billing reports, statements and receipts, escrow settlement, the payment channel, host earnings, the team wallet and payout wallets.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/billing
+  - libs/sdk-typescript/src/settlement
+  - libs/sdk-typescript/src/wallet
+  - libs/sdk-typescript/src/client.ts
+  - libs/sdk-typescript/src/errors/settlement-error.ts
+  - libs/contracts/src/escrow/voucher.ts
+  - libs/sdk-typescript/README.md
+  - libs/contracts/src/escrow/limits.ts
+  - libs/contracts/src/payouts
+  - apps/contracts/src/SnapflowSupplierPayouts.sol
+  - apps/contracts/src/SnapflowDepositRouter.sol
+  - apps/contracts/src/abstracts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/openapi.json
+status: written
+---
+
+import { Aside, CodeSample, Partial } from '@/components/mdx';
+
+`snapflow.billing` reports what your organization spends, and `snapflow.settlement` shows how that is paid in USDC through the [escrow](/docs/get-started/glossary/#escrow). `Escrow`, `SupplierPayouts` and `WalletService` send on-chain transactions from a wallet you control, and `PaymentWalletService` links a host's payout wallet.
+
+In the dashboard: [How billing works](/docs/billing/how-billing-works/), [Fund the team wallet](/docs/billing/fund-team-wallet/), [Automatic top-up](/docs/billing/automatic-top-up/), [Withdrawals](/docs/billing/withdrawals/) and [Spending limits](/docs/billing/spending-limits/). Hosts: [Earnings and payouts](/docs/hosts/earnings/).
+
+<CodeSample id="sdk/billing-and-settlement/overview" />
+
+<Partial id="micro-usd" />
+
+## Billing
+
+`snapflow.billing` is a `Billing` namespace. Every method takes an optional last argument `options` of type `RequestOptions`. See [per-request options](/docs/sdk/#per-request-options). For how charges work, see [How billing works](/docs/billing/how-billing-works/).
+
+### `overview(options?)`
+
+Reads the current funding and spend: `funding` (spendable balance, burn rate, runway and `state`), `month` (this month's costs), `daily` costs and `admissionBlockers`, the reasons new work cannot start. Returns `Promise<BillingOverview>`.
+
+### `config(options?)`
+
+Reads the billing settings that apply to customers. Returns `Promise<BillingConfig>`.
+
+### `budget(options?)`
+
+Reads the organization's billing budget. Returns `Promise<BillingBudget>`.
+
+### `monthlySpend(query?, options?)`
+
+Reads spend per UTC calendar month. `query.months` sets how many months, ending with the current one. Returns `Promise<BillingMonthlySpend>`.
+
+### `usage(query?, options?)`
+
+Lists billing line items, one per charged period of a resource. `query` takes `sandboxId`, `from`, `to` and `limit`. `from` and `to` are timestamps that bound when each line's period ends.
+
+Returns a `PagePromise` of `BillingLineItem` with `resourceSku`, `periodStart`, `periodEnd` and `effectiveMicroUsd`. See [Pagination](/docs/sdk/pagination/).
+
+### `exportUsage(query?, options?)`
+
+Exports line items as one file. `query.format` is `'csv'` or `'json'`, with `from` and `to`. Returns `Promise<string>`.
+
+### `projectUsage(query?, options?)`
+
+Reads usage per project, environment and service, between `query.from` and `query.to`. Returns `Promise<BillingProjectUsageReport>`.
+
+### `sandboxUsage(query?, options?)`
+
+Lists usage per sandbox. `query` takes `search` (part of a name or ID), `sort` (`'last_activity'` or `'total'`), `direction`, `from`, `to` and `limit`. Returns a `PagePromise` of per-sandbox usage.
+
+### `lineItem(lineItemId)`
+
+Returns a `BillingLineItem` handle. It sends no request.
+
+### `get(options?)` on a line item
+
+Reads one line item. Returns `Promise<BillingLineItem>`.
+
+## Statements and receipts
+
+A statement is the record of one month's charges. A receipt freezes a closed month, with your billing details, as a document you can download.
+
+<CodeSample id="sdk/billing-and-settlement/receipts" />
+
+### `list(options?)` on statements
+
+`billing.statements.list()` lists the monthly statements with `month`, `periodStart`, `periodEnd` and `open`. Returns `Promise<BillingStatementSummary[]>`.
+
+### `statement(month)`
+
+Returns a `BillingStatement` handle for `month`, written as `YYYY-MM`. It sends no request.
+
+### `get(options?)` on a statement
+
+Reads the statement. Returns `Promise<BillingStatement>`.
+
+### `list(options?)` on receipts
+
+`billing.receipts.list()` lists the receipts issued to your organization. Returns `Promise<BillingReceiptSummary[]>`.
+
+### `create(body, options?)`
+
+`billing.receipts.create()` issues the receipt for the closed month `body.month` (`YYYY-MM`), or returns it if it exists. It freezes that month's charges and your billing details as they are now. Returns `Promise<BillingReceipt>`.
+
+### `receipt(receiptId)`
+
+Returns a `BillingReceipt` handle. It sends no request.
+
+### `get(options?)` on a receipt
+
+Reads the receipt. Returns `Promise<BillingReceipt>`.
+
+### `download(format, options?)`
+
+Downloads the receipt as `'pdf'` or `'csv'`. Returns a `Promise` of the file content.
+
+### `get(options?)` on the profile
+
+`billing.profile.get()` reads the billing details printed on receipts. Returns `Promise<BillingProfile>`.
+
+### `update(body, options?)`
+
+`billing.profile.update()` sets the details for receipts issued from now on. Receipts already issued keep theirs.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.customerType` | `'consumer' \| 'business'` | Yes | Who pays: a person for personal use, or a business. |
+| `body.country` | `string` | Yes | Two-letter country code where the customer lives or is established, such as `'DE'`. |
+| `body.legalName` | `string \| null` | For a business | Legal or company name. A consumer can leave it out. |
+| `body.addressLine1` | `string \| null` | No | Street address. |
+| `body.addressLine2` | `string \| null` | No | Apartment, suite or building. |
+| `body.city` | `string \| null` | No | City or town. |
+| `body.region` | `string \| null` | No | State, province or region. |
+| `body.postalCode` | `string \| null` | No | Postal or ZIP code. |
+| `body.taxId` | `string \| null` | No | Tax or VAT number of a business. A consumer cannot set one. |
+
+`null` or a missing optional field clears it. Returns `Promise<BillingProfile>`.
+
+The customer type and the country decide whether Snapflow adds [VAT](/docs/billing/usage-and-receipts/#vat). Choose them in the dashboard first, while signed in. With an API key, send the same `customerType` and `country` and change the name, the address or the tax ID. A call with an API key that would set or change the customer type or the country fails with `403` and the code `billing_declaration_session_required`.
+
+### `history(options?)`
+
+`billing.profile.history()` lists the tax details your organization has had, newest first: the customer type, the country and the VAT number with its check result. Returns `Promise<BillingTaxEvidence[]>`.
+
+## Settlement
+
+`snapflow.settlement` is a `SettlementService`. It reads how your [team wallet](/docs/get-started/glossary/#team-wallet) pays Snapflow and how Snapflow pays your machines. Every method that sends a request takes an optional last argument `options` of type `RequestOptions`, so the client's `timeout` applies and you can pass a `signal`. See [per-request options](/docs/sdk/#per-request-options) and [Escrow](/docs/billing/escrow/).
+
+<CodeSample id="sdk/billing-and-settlement/settlement" />
+
+### `escrowAccount(options?)`
+
+Reads the escrow account of your team wallet. Returns `Promise<EscrowAccount>`. Its main fields are:
+
+| Field | What it holds |
+|---|---|
+| `freeMicroUsd` | The balance in the escrow that is not requested for withdrawal |
+| `creditMicroUsd` | Unused credit from refunds and corrections. New usage draws on it first. It is not in the escrow and cannot be withdrawn. |
+| `outstandingMicroUsd` | Charges Snapflow issued and has not collected yet |
+| `availableMicroUsd` | The free balance plus credit, less what is outstanding. You can withdraw at most `freeMicroUsd` of it. |
+| `diskReserveMicroUsd` | The part of the available balance set aside for disks |
+| `owedMicroUsd` | The part of the available balance due for Snapflow storage and not paid yet |
+| `pendingMicroUsd` | Requested for withdrawal and not paid out yet |
+| `burnMicroUsdPerHour` | What your sandboxes, services and storage cost an hour now |
+| `runwaySeconds` | How long rented work can run at that cost. `null` while nothing costs money. |
+
+### `pendingChanges(options?)`
+
+Lists deposits and withdrawal changes that are on chain but not in your balance yet. Returns `Promise<EscrowPendingChanges>`.
+
+### `deposit(transactionHash)`
+
+Returns an `EscrowDeposit` handle for one deposit transaction. It sends no request.
+
+### `status(options?)`
+
+Reads how far the deposit has come: confirming on chain, finalizing or credited to your balance. Returns `Promise<EscrowDepositStatusResponse>`.
+
+### `events(query?, options?)`
+
+Lists escrow events your organization took part in, newest first. `query` takes `role`, `kind` and `limit`. Returns a `PagePromise` of `EscrowEvent`. See [Pagination](/docs/sdk/pagination/).
+
+### `channel(options?)`
+
+Reads your organization's single [payment channel](/docs/get-started/glossary/#payment-channel) with Snapflow: `chargedMicroUsd`, `signedMicroUsd`, `claimedMicroUsd` (what Snapflow collected), `writtenOffMicroUsd`, `coveredAt`, `voucherError`, the running `charges` and its latest [voucher](/docs/get-started/glossary/#voucher). Returns `Promise<PaymentChannel>`.
+
+### `autoTopUps(options?)`
+
+Lists the automatic top-ups of your team wallet, one per payer, with `recommendedThreshold` and `requiredThreshold`. Returns `Promise<AutoTopUps>`. See [Automatic top-up](/docs/billing/automatic-top-up/).
+
+### `autoTopUp(payerAddress)`
+
+Returns an `AutoTopUp` handle for one payer address. It sends no request.
+
+### `update(settings, options?)`
+
+Turns a payer's top-ups on or pauses them, and sets the balance they top up at. This is a Snapflow setting, so it needs no wallet transaction. The call needs a dashboard session and is refused with an API key. To change top-ups by hand, see [Automatic top-up](/docs/billing/automatic-top-up/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `settings.paused` | `boolean` | Yes | `false` turns the payer on. `true` pauses its top-ups. |
+| `settings.threshold` | `string \| null` | Yes | Available balance in micro-USD below which the payer tops up. `null` follows `recommendedThreshold`. |
+| `settings.consent` | `true` | To turn a payer on | Confirms that the member agreed to the amount, threshold and interval shown. Without it, turning a payer on fails with `400` and the code `auto_top_up_consent_required`. |
+
+Returns `Promise<AutoTopUp>`. The limits of a top-up live on chain. Set them with [`enableAutoTopUp()`](#escrow). New limits do not resume a paused payer: call `update()` with `paused: false` and `consent: true` after you set them.
+
+### `voucherDelegation(options?)`
+
+Reads your delegated signer, the key that signs vouchers for your team wallet, with its spending limit and a suggested limit for your running sandboxes. Returns `Promise<VoucherDelegation>`.
+
+### `settlementConfig(options?)`
+
+Reads the chain ID and the escrow, deposit router, USDC and supplier payouts addresses. Returns `Promise<PublicSettlementConfig>`.
+
+### `escrow(clients, options?)`
+
+Builds an `Escrow` for the chain and contracts Snapflow reports. `clients` is `{ walletClient, publicClient }` from [viem](https://viem.sh), or `{ executor, publicClient }`. Rejects with `SnapflowValidationError` when `publicClient` is on another chain. Returns `Promise<Escrow>`.
+
+With `{ walletClient, publicClient }`, the wallet client sends each transaction. An executor lets something else send them, such as the team wallet through `WalletService.escrowExecutor()` or a Safe through [`safeExecutor()`](#safeexecutoroptions).
+
+### `supplierPayouts(clients, options?)`
+
+Builds a [`SupplierPayouts`](#supplier-payouts) for the chain and payouts contract Snapflow reports. `clients` is the same as for `escrow()`. Rejects with `SnapflowValidationError` when `publicClient` is on another chain. Returns `Promise<SupplierPayouts>`.
+
+### `delegatedSignerAuthorization(escrow, scope?, options?)`
+
+Asks Snapflow for your delegated signer and its consent proof, and returns them as a `SignerAuthorization` for `escrow.authorizeSigner()`. `scope` overrides parts of the suggested limits. Returns `Promise<SignerAuthorization>`.
+
+### `authorizeDelegatedSigner(escrow, scope?, options?)`
+
+Gets the authorization above and sends it with `escrow.authorizeSigner()`. Returns `Promise<TransactionReceipt>`.
+
+### `setUpDelegatedPayments(escrow, setup?, options?)`
+
+Deposits `setup.deposit` and authorizes the delegated signer in one wallet request where the wallet supports batching. `setup.signerScope` overrides the suggested limits. In these three methods `options` applies to the requests to Snapflow, not to the wallet transaction. Returns `Promise<Hash[]>`, the transaction hashes.
+
+### `hostEarnings(options?)`
+
+Reads your earnings as a host, summed over your machines. The amounts are `accruedUnpostedMicroUsd` (not posted yet), `unsignedMicroUsd` (not signed for by customers yet), `lockedMicroUsd`, `availableMicroUsd`, `postedThisYearMicroUsd`, `withdrawnThisYearMicroUsd` and `blockedMicroUsd` (blocked by law and not released). `heldReasons` says why some unposted earnings wait, and `nextUnlockAt` when the next locked earnings become withdrawable.
+
+`payoutMinimumMicroUsd` is the amount from which Snapflow pays your available earnings out each day, summed over your host keys, as set now. `payoutReadiness` and `taxStatus` say whether Snapflow can pay you. `withdrawal` says whether you can withdraw in the dashboard now: its `state`, the `amountMicroUsd` a withdrawal would pay, the `minimumMicroUsd` a machine must hold and whether the `lastAttemptFailed`. The API key needs the **Payouts** read permission, like every host method below. Returns `Promise<HostEarningsSummary>`.
+
+### `hostEarningsDaily(query?, options?)`
+
+Reads what your machines earned per UTC day. `query.days` sets how many days, ending today. Returns `Promise<HostDailyEarnings>`.
+
+### `hostPostings(query?, options?)`
+
+Lists earnings postings to the supplier payouts contract, newest first, with each posting's machine, amount, `unlockAt`, status and charges. `query.limit` sets the page size, `query.from` and `query.to` keep only the rows of a time window, and `query.machineId` keeps only the postings for one machine. Returns a `PagePromise` of `HostPosting`.
+
+### `hostReductions(query?, options?)`
+
+Lists [reductions](/docs/get-started/glossary/#reduction) of your locked earnings, newest first, with their reason and reference. `amountMicroUsd` is what Snapflow asked for. `reducedMicroUsd` is what the payouts contract took from locked earnings, and `settledAt` is when; both are `null` until the reduction settles.
+
+`query.limit` sets the page size, and `query.from` and `query.to` keep only the rows of a time window. Returns a `PagePromise` of `HostReduction`.
+
+### `hostOffsets(query?, options?)`
+
+Lists the amounts Snapflow subtracts from your next postings because locked earnings did not cover a reduction, newest first. Each has its `reason`, `amountMicroUsd`, `remainingMicroUsd` (what is still to be subtracted), the `earningsReductionId` or `customerRefundId` it comes from and `expiresAt`. After `expiresAt`, Snapflow no longer subtracts what is left.
+
+`query.limit`, `query.from` and `query.to` work as for `hostReductions()`. Returns a `PagePromise` of `HostOffset`.
+
+### `hostWithdrawals(query?, options?)`
+
+Lists payouts to your payout wallet, newest first, with the amount, relay fee, `source` and transaction. The `source` is `automatic` when Snapflow sent the payout and `self` when another wallet sent it. `query.limit`, `query.from` and `query.to` work as for `hostReductions()`. Returns a `PagePromise` of `HostEarningsWithdrawal`.
+
+## Escrow
+
+`Escrow` sends transactions to the escrow and deposit router contracts from your wallet. Get one with `snapflow.settlement.escrow()`. Amounts are `bigint` values in USDC base units, which equal micro-USD: `50_000_000n` is 50 USDC. Every write waits for its receipt and rejects with `SnapflowEscrowError` when the transaction fails.
+
+`SnapflowEscrowError` holds `contractError`, the contract's error name, plus `transactionHash`, `functionName` and `transactionOutcome`: one of the `EscrowTransactionOutcome` values `transaction_reverted`, `transaction_replaced` or `transaction_unconfirmed`.
+
+<Aside type="caution">Escrow writes move real USDC on chain and cost gas. Withdrawals pay out only after the withdrawal delay.</Aside>
+
+### `chainId`
+
+The chain ID of the public client.
+
+### `account`
+
+The address that sends transactions, the escrow customer.
+
+### `domain`
+
+The EIP-712 (Ethereum Improvement Proposal 712) domain, the typed-data signing domain, of the escrow contract.
+
+### `deposit(amount, options?)`
+
+Deposits `amount` into your own escrow balance. It approves USDC first when the allowance is too low. Set `options.permit` to `true` to sign an EIP-2612 permit instead of sending an approval. Returns `Promise<TransactionReceipt>`.
+
+### `depositFor(customer, amount)`
+
+Deposits `amount` into the balance of `customer`, such as your team wallet. Returns `Promise<TransactionReceipt>`.
+
+### `signDepositAuthorization(amount, relayer, options?)`
+
+Signs a gasless deposit (ERC-3009, an Ethereum token standard) that only `relayer` can submit. `options.customer` is the account credited, your own by default. `options.relayFee` is what the relayer keeps for gas, at most 1 USDC and below `amount`. `options.lifetimeSeconds` defaults to 3600.
+
+Needs a `walletClient`. Returns `Promise<SignedDepositAuthorization>`.
+
+### `depositWithAuthorization(deposit)`
+
+Submits a signed deposit authorization as the named relayer. Returns `Promise<TransactionReceipt>`.
+
+### `requestWithdrawal(amount)`
+
+Requests a withdrawal. The amount stops counting as spendable at once and pays out after the withdrawal delay. Returns `Promise<TransactionReceipt>`.
+
+### `cancelWithdrawal()`
+
+Cancels the pending withdrawal. Returns `Promise<TransactionReceipt>`.
+
+### `completeWithdrawal()`
+
+Pays out a withdrawal once its delay has passed. Returns `Promise<TransactionReceipt>`.
+
+### `authorizeSigner(authorization)`
+
+Authorizes a signer, such as your delegated signer, to sign vouchers for your account within its scope. Returns `Promise<TransactionReceipt>`.
+
+### `sessionKeyAuthorization(key, scope)`
+
+Signs the consent proof for a session key, a private key or viem local account you hold, and returns a `SignerAuthorization`. `scope` takes `hourlyCap`, `spendCap`, `expiry` and `host`. The proof is valid for 30 minutes. Returns `Promise<SignerAuthorization>`.
+
+### `authorizeSessionKey(key, scope)`
+
+Signs the proof for a session key and authorizes it in one call. Returns `Promise<TransactionReceipt>`.
+
+### `raiseSignerLimit(signer, raise)`
+
+Raises `hourlyCap` and `spendCap` or extends `expiry` of a signer at once. Returns `Promise<TransactionReceipt>`.
+
+### `lowerSignerLimit(signer, hourlyCap)`
+
+Lowers the hourly cap of a signer. It takes effect after the signer thaw period, so vouchers Snapflow already holds stay claimable. Returns `Promise<TransactionReceipt>`.
+
+### `thawSigner(signer)`
+
+Starts the thaw of a signer. The key stays valid until the thaw ends, so Snapflow can still collect what it signed. Returns `Promise<TransactionReceipt>`.
+
+### `revokeSigner(signer)`
+
+Removes a signer for good once its thaw has ended. Earlier, it reverts. Returns `Promise<TransactionReceipt>`.
+
+### `depositAndAuthorize(setup)`
+
+Sends a deposit, signer authorizations, automatic top-up terms and automatic sweep terms in one wallet request where the wallet supports batching. `setup` takes `deposit`, `signers`, `autoTopUp` and `autoSweep`. An empty `setup` rejects with `SnapflowValidationError`. Returns `Promise<Hash[]>`.
+
+### `enableAutoTopUp(setup)`
+
+Approves a USDC allowance for the deposit router and sets top-up limits for `setup.customer`. `setup.limits` takes `amount`, `maxRelayFee` and either `timesPerDay` (1 to 24) or `minInterval` in seconds (at least 3600). `setup.allowance` caps the total the router may pull. Returns `Promise<TransactionReceipt>`.
+
+### `disableAutoTopUp(customer)`
+
+Removes the top-up limits you set for `customer`. Returns `Promise<TransactionReceipt>`.
+
+### `autoTopUpSteps(setup)`
+
+Returns the `EscrowStep[]` that `enableAutoTopUp()` would send, so you can batch them yourself. It sends nothing.
+
+### `enableAutoSweep(setup)`
+
+Approves an allowance for automatic sweep. Snapflow's relayer then moves the USDC in your wallet above `setup.limits.reserve` into the escrow. Each move is at least `minAmount` and pays at most `maxRelayFee`. Returns `Promise<TransactionReceipt>`.
+
+### `disableAutoSweep()`
+
+Turns automatic sweep off. Returns `Promise<TransactionReceipt>`.
+
+### `autoSweepSteps(setup)`
+
+Returns the `EscrowStep[]` that `enableAutoSweep()` would send. It sends nothing.
+
+### `readAccount(customer?)`
+
+Reads an escrow account from the chain, your own by default. Returns `Promise<EscrowAccountState>` with `free`, `pending` and `unlockAt`.
+
+### `readAvailable(customer?)`
+
+Reads the spendable balance. Returns `Promise<bigint>`.
+
+### `readWithdrawalDelay()`
+
+Reads the withdrawal delay in seconds. Returns `Promise<bigint>`.
+
+### `readSigner(signer)`
+
+Reads the grant of a signer. Returns `Promise<SignerGrant>`.
+
+### `readSignerRemaining(signer)`
+
+Reads what the signer may still authorize now. Its limit refills at the hourly cap and holds at most 24 hours of it. Returns `Promise<bigint>`.
+
+### `readDepositAllowed(account?)`
+
+Reads whether the escrow accepts deposits for `account`, by default the connected wallet. It is `false` when Snapflow refused deposits for it. Returns `Promise<boolean>`.
+
+### `readSuspension(account?)`
+
+Reads the [fraud suspension](/docs/get-started/glossary/#fraud-suspension) of `account`, by default the connected wallet: `endsAt` in Unix seconds and `reason`. An `endsAt` in the past means no suspension is in force. Returns `Promise<Suspension>`.
+
+### `readAutoTopUp(payer, customer)`
+
+Reads the top-up limits `payer` set for `customer`. Returns `Promise<AutoTopUpState>`.
+
+### `readAutoSweep(customer?)`
+
+Reads the automatic sweep terms. Returns `Promise<AutoSweepState>`.
+
+### `sweepable(customer?)`
+
+Reads how much automatic sweep could move now. Returns `Promise<bigint>`.
+
+### `readClaimed(channelId)`
+
+Reads how much Snapflow has collected from a payment channel. Returns `Promise<bigint>`.
+
+## Supplier payouts
+
+`SupplierPayouts` talks to the supplier payouts contract, where Snapflow posts what it owes hosts. Hosts use it to read and withdraw earnings or cancel a payout wallet change from their own wallet. The contract keeps earnings per host key, the address `snapflow status` shows on a machine's **Host key** line. Every method that names a host takes that address, never the address of the wallet that sends the transaction.
+
+Get one with `snapflow.settlement.supplierPayouts({ walletClient, publicClient })`, or pass `executor` instead of `walletClient`. To reach the contract without Snapflow's API, create one with `new SupplierPayouts({ payoutsAddress, walletClient, publicClient })`; `snapflow payout export` on a machine prints the contract address.
+
+Amounts are `bigint` values in USDC base units.
+
+<CodeSample id="hosts/payouts-withdraw-wallet" />
+
+### `chainId`
+
+The chain ID of the public client. Throws when the client has no chain.
+
+### `account`
+
+The address that sends transactions: the wallet client's account or the executor's address.
+
+### `domain`
+
+The EIP-712 signing domain of the contract, used to sign a `HostWithdrawal`.
+
+### `earningsOf(host)`
+
+Reads a host key's earnings in the contract: `locked`, `available`, `nextUnlockAt`, `postedTotal` and `withdrawnTotal`. Returns `Promise<HostEarnings>`.
+
+### `payoutOf(host)`
+
+Reads a host key's payout pin: the `current` payout wallet and any `pending` change with the time it takes effect. Returns `Promise<PayoutPin>`.
+
+### `nonceOf(host)`
+
+Reads the host key's withdrawal nonce. A signed `HostWithdrawal` is valid only while its `nonce` equals this value. Returns `Promise<bigint>`.
+
+### `withdraw(host)`
+
+Pays a host key's available earnings to its current payout wallet. Anyone may send it, and the contract pays only that wallet. Returns `Promise<TransactionReceipt>`.
+
+### `withdrawWithSig(withdrawal, signature)`
+
+Sends a `HostWithdrawal` that the host key signed, so the relayer that sends it can keep a fee for the gas. The withdrawal names the `host`, the `relayer` that may send it, the `relayFee`, the `nonce` from `nonceOf(host)` and a `deadline` in Unix seconds. The host key signs the typed data that `hostWithdrawalTypedData(payouts.domain, withdrawal)` builds. Returns `Promise<TransactionReceipt>`.
+
+### `cancelPayoutChange(host)`
+
+Cancels a scheduled payout wallet change for a host key. Only the current payout wallet may send it. Returns `Promise<TransactionReceipt>`.
+
+## Team wallet
+
+`WalletService` manages the team wallet, a Safe smart account owned by your members' passkeys. A passkey is a key stored on your device that signs with your fingerprint, face or PIN. Writes are relayed by Snapflow, and each later transaction pays its fee in USDC.
+
+`WalletService` takes an API context in its constructor: `{ client, timeout, fetch }`. `client` is the low-level API client from `@snapflow/api-client`, `timeout` is the request timeout in seconds and `fetch` is the fetch function to use. The `Snapflow` client does not expose its context today, so these methods are listed for reference. See [Fund the team wallet](/docs/billing/fund-team-wallet/) for the dashboard steps.
+
+Every method that sends a request takes an optional last argument of type `RequestOptions`, so the context's `timeout` applies and you can pass a `signal`. It is named `options`, or `request` when the method already has its own `options`. See [per-request options](/docs/sdk/#per-request-options).
+
+### `get(options?)` on the team wallet
+
+Reads the team wallet with `safeAddress`, `chainId`, `deployed`, `recoveryStatus` and the member keys in `owners`. Returns `Promise<TeamWallet>`.
+
+### `create(options?)` on the team wallet
+
+Creates the team wallet if it does not exist. The Safe deploys with its first transaction, which Snapflow pays for. Returns `Promise<TeamWallet>`.
+
+### `requestKey(passkeyId?, options?)`
+
+Requests a key on the team wallet for one of your passkeys. An Owner or Admin of your organization then approves it. Returns `Promise<TeamWalletOwner>`.
+
+### `transactions(options?)`
+
+Lists the relayed transactions, newest first. Returns `Promise<WalletTransaction[]>`.
+
+### `transaction(transactionId, options?)`
+
+Reads one relayed transaction. Returns `Promise<WalletTransaction>`.
+
+### `prepare(calls, options?, request?)`
+
+Quotes a transaction for your key to sign: the calls followed by their exact USDC fee. The SDK checks the prepared transaction against `calls`. `options.maxFeeMicroUsd` and `options.target` add checks. Returns `Promise<PreparedWalletCall>`.
+
+### `submitPrepared(prepared, signer, request?)`
+
+Signs a prepared transaction with a passkey `signer` and asks Snapflow to relay it. Returns `Promise<WalletTransaction>`, still queued.
+
+### `submit(calls, signer, options?, request?)`
+
+Calls `prepare()` and `submitPrepared()`. Returns `Promise<WalletTransaction>`.
+
+### `waitForTransaction(transactionId, options?)`
+
+Polls until the transaction succeeds or fails. `options.pollIntervalMilliseconds` defaults to 2000 and `options.signal` stops the wait. A failed transaction rejects with `SnapflowWalletError`. Returns `Promise<WalletTransaction>`.
+
+### `execute(calls, signer, options?)`
+
+Calls `submit()` and `waitForTransaction()`. `options.signal` stops both. Returns `Promise<WalletTransaction>`.
+
+### `executePrepared(prepared, signer, options?)`
+
+Calls `submitPrepared()` and `waitForTransaction()`. `options.signal` stops both. Returns `Promise<WalletTransaction>`.
+
+### `prepareOwnerChange(owner, options?, request?)`
+
+Prepares the owner change a key awaits: adding a requested key, or removing the key of a member who left. Returns `Promise<PreparedWalletCall>`.
+
+### `prepareRecoveryOwner(owner, options?, request?)`
+
+Prepares adding the recovery owner, an extra owner that can recover the wallet. `owner` takes `kind` (`'phrase'` or `'wallet'`) and `address`. Snapflow pays for the first one. Returns `Promise<PreparedRecoveryOwner>`.
+
+### `addPreparedRecoveryOwner(prepared, signer, ownerWallet?, request?)`
+
+Signs and relays a prepared recovery owner. For an existing wallet, `ownerWallet` must sign to prove you control it. Outgoing USDC transfers are allowed once it is mined. Returns `Promise<WalletTransaction>`.
+
+### `addRecoveryOwner(owner, signer, options?, request?)`
+
+Prepares and adds the recovery owner in one call. `options.ownerWallet` signs for an existing wallet. Returns `Promise<WalletTransaction>`.
+
+### `escrowExecutor(signer, publicClient, options?)`
+
+Returns an executor for `snapflow.settlement.escrow({ executor, publicClient })`, so escrow writes run through the team wallet. `options.confirmFee` sees each fee first and can refuse it, which rejects with `SnapflowWalletCancelledError`. `options.onSubmitted` sees each queued transaction, and `options.signal` stops the requests and the wait. Returns `Promise<EscrowExecutor>`.
+
+## Payout wallets
+
+`PaymentWalletService` links the wallet a host is paid to. Like `WalletService`, it takes an API context in its constructor, and every method takes an optional last argument `options` of type `RequestOptions`.
+
+### `list(options?)` on payout wallets
+
+Lists the linked payout wallet. Returns `Promise<PaymentWallet[]>`.
+
+### `link(wallet, options?)`
+
+Signs a Sign-In With Ethereum message with `wallet` and links it as the payout wallet, replacing the current one. Rejects with `SnapflowWalletError` when the wallet does not sign. Returns `Promise<PaymentWallet>`.
+
+### `unlink(options?)`
+
+Unlinks the payout wallet. Returns `Promise<void>`.
+
+## Helper functions
+
+These functions are exported by `@snapflow/sdk`. They run in your code and send no request to Snapflow.
+
+### `autoTopUpInterval(timesPerDay)`
+
+Turns a number of automatic top-ups a day into the shortest time between them, in seconds. `escrow.enableAutoTopUp()` uses it when you pass `timesPerDay`. Throws `SnapflowValidationError` unless `timesPerDay` is a whole number above 0. Returns `number`.
+
+### `channelIdOf(domain, terms)`
+
+Computes the ID of a payment channel from the escrow `domain` (`chainId` and `verifyingContract`) and the channel `terms` (`customer` and `salt`). The result matches the `channelId` that [`settlement.channel()`](#channeloptions) returns. Returns `Hex`.
+
+### `walletExecutor(clients)`
+
+Returns an `EscrowExecutor` that sends each escrow step from a viem wallet client. `clients` is `{ walletClient, publicClient }`. `settlement.escrow()` builds the same executor when you pass a wallet client. Returns `EscrowExecutor`.
+
+### `safeExecutor(options)`
+
+Returns an `EscrowExecutor` that sends escrow steps through a Safe. `options.relay` gets the calls and returns the transaction hash. The executor then waits for the receipt on `options.publicClient`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `options.safeAddress` | `Address` | Yes | The Safe that sends the calls, the escrow customer |
+| `options.chainId` | `number` | Yes | The Safe's chain |
+| `options.publicClient` | `EscrowPublicClient` | Yes | The viem public client that reads receipts |
+| `options.relay` | `(calls) => Promise<Hash>` | Yes | Your function that submits the calls |
+
+Returns `EscrowExecutor`.
+
+### `generateSessionKey()`
+
+Creates a new random session key. Store `privateKey` yourself: Snapflow never sees it. Returns `{ privateKey, account }`.
+
+### `toSessionKeyAccount(key)`
+
+Turns a private key into a viem local account. An account you pass in is returned as is. Throws `SnapflowValidationError` for a malformed key. Returns `LocalAccount`.
+
+### `sessionKeyAuthorization(key, escrow, customer, scope, proofDeadline)`
+
+The function behind `escrow.sessionKeyAuthorization()`. Signs the consent proof with the session key for `customer` on the escrow domain `escrow`, valid until `proofDeadline` in Unix seconds. Returns `Promise<SignerAuthorization>`.
+
+### `safeCallOf(calls)`
+
+Packs one or more contract calls into the single Safe call the team wallet signs. Throws `SnapflowValidationError` for an empty list. Returns `SafeOperationCall`.
+
+### `usdcTransfer(usdcAddress, recipient, amount)`
+
+Builds the contract call that transfers `amount` USDC base units to `recipient`, for `WalletService.execute()`. Throws `SnapflowValidationError` unless `amount` is above 0. Returns `ContractCall`.
+
+### `browserPasskeySigner(options?)`
+
+Returns a `PasskeySigner` that asks the browser for a passkey with WebAuthn (Web Authentication). The prompt asks for user verification, such as a fingerprint or PIN.
+
+`options.passkeyId` names the passkey Snapflow knows, and `options.signal` cancels the prompt. Outside a browser, signing rejects with `SnapflowWalletError` unless you pass `options.credentials`. Returns `PasskeySigner`.
+
+### `signWithPasskey(signer, safeTxHash)`
+
+Signs a Safe transaction hash with a passkey signer and encodes the signature for the Safe. Rejects with `SnapflowWalletError` when the passkey does not sign. Returns `Promise<PasskeySignature>` with `signature` and `passkeyId`.
+
+### `passkeySignature(signer, safeTxHash)`
+
+The same as `signWithPasskey()`, returning only the signature. Returns `Promise<Hex>`.
+
+### `webAuthnAssertionOf(credential)`
+
+Reads the authenticator data, client data and signature from a WebAuthn credential. Use it when you write your own `PasskeySigner`. Throws `SnapflowWalletError` when the credential holds no assertion. Returns `WebAuthnAssertion`.
+
+### `siweLinkMessage(nonce, address)`
+
+Builds the Sign-In With Ethereum message that `PaymentWalletService.link()` signs. Use it when the wallet signs somewhere else. Returns `string`.
+
+### `generateRecoveryPhrase()`
+
+Creates a new 12-word recovery phrase for the team wallet's recovery owner. Returns `{ phrase, address }`. Store the phrase offline: whoever has it can recover the wallet.
+
+### `recoveryPhraseAccount(phrase)`
+
+Turns a recovery phrase back into its account. It ignores case and extra spaces. Throws `SnapflowValidationError` when the phrase does not have 12 known words or its checksum fails. Returns `HDAccount`.
+
+### Settlement constants
+
+| Name | Value | Description |
+|---|---|---|
+| `DEPOSIT_AUTHORIZATION_LIFETIME_SECONDS` | `3600n` | Default lifetime of `escrow.signDepositAuthorization()` |
+| `PERMIT_LIFETIME_SECONDS` | `1800n` | Lifetime of the USDC permit that `escrow.deposit()` signs with `permit: true` |
+| `SIGNER_PROOF_LIFETIME_SECONDS` | `1800n` | Lifetime of a signer consent proof |
+| `RECOVERY_PHRASE_WORDS` | `12` | Words in a recovery phrase |
+| `DEFAULT_WALLET_POLL_INTERVAL_MILLISECONDS` | `2000` | How often `waitForTransaction()` checks a team wallet transaction |
+
+## Related
+
+- [Generated signatures for `Billing`](/docs/sdk/generated/classes/billing/)
+- [How billing works](/docs/billing/how-billing-works/)
+- [Escrow](/docs/billing/escrow/)
+- [Earnings and payouts](/docs/hosts/earnings/)

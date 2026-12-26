@@ -1,0 +1,143 @@
+---
+title: Recovery
+description: Back up and fork a sandbox, what happens when its machine fails, and how to recover it.
+type: guide
+audience: customer
+sources:
+  - apps/dashboard/src/routes/(app)/(dashboard)/sandboxes/*/recovery
+  - apps/dashboard/src/lib/features/sandboxes/components/recovery/sandbox-recovery-view.svelte
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-navigation.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-attention.ts
+  - apps/dashboard/src/lib/features/sandboxes/state/sandbox-detail-actions.svelte.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-recovery.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-state.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/recovery/sandbox-named-action-modal.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/recovery/sandbox-fork-tree-modal.svelte
+  - apps/api/src/sandbox/utils/sandbox-fork.util.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-lifecycle.ts
+  - apps/api/src/workload/services/lifecycle/workload-recovery.service.ts
+  - apps/api/src/workload/constants/errors-for-recovery.constants.ts
+  - apps/api/src/workload/utils/state/workload-invariants.util.ts
+  - apps/api/src/workload/managers/backup/backup.manager.ts
+  - apps/api/src/workload/services/draining-machine/lost-machine-eviction.service.ts
+  - apps/api/src/sandbox/services/lifecycle/sandbox-capture.service.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A sandbox's disk lives on the [machine](/docs/get-started/glossary/#machine) it runs on. When that machine fails or goes offline, a backup lets the sandbox start again on another machine. This page shows how to back up and fork a sandbox, and how to recover one that failed.
+
+## Back up a sandbox
+
+A backup is a copy of the sandbox's disk that Snapflow keeps off the machine. Only standard sandboxes have backups. A temporary sandbox cannot be backed up.
+
+Snapflow backs up a standard sandbox on its own after it stops. You can also take a backup now, while the sandbox is started or stopped.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the [dashboard](/docs/get-started/glossary/#dashboard), open the sandbox and select **Snapshots and forks** under **Recovery**.
+2. Select **Back up**. The same item is in the **More actions** menu.
+
+</Steps>
+
+The **Backup** card shows the **Status** and the **Last backup**.
+
+</Method>
+<Method slot="sdk">
+
+Call `sandbox.backup()`. The sample waits until the backup finishes:
+
+<CodeSample id="sandboxes/recovery-backup" />
+
+`backupState` shows the progress, `backupCreatedAt` the time of the last backup and `backupErrorReason` why a backup failed.
+
+</Method>
+</Methods>
+
+The **Snapshots and forks** page also has **Create snapshot**. A snapshot is a reusable image of the sandbox. See [Snapshots](/docs/sandboxes/snapshots/).
+
+## Fork a sandbox
+
+A fork is a new sandbox that starts as a copy of another one. It copies the disk, the environment variables, the size and the network rules. It runs on the same machine as the original.
+
+The original must be started. A sandbox that uses secrets must be stopped instead. A sandbox with volumes or a GPU cannot be forked.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the sandbox and select **Snapshots and forks** under **Recovery**.
+2. Select **Fork**. The same item is in the **More actions** menu.
+3. Enter a **Name** for the fork and select **Fork**.
+
+</Steps>
+
+The **Snapshots and forks** table lists the sandbox's **Parent** and its forks. **Fork tree** in the **More actions** menu shows the whole family.
+
+</Method>
+<Method slot="sdk">
+
+Call `sandbox.fork()`. `sandbox.forks()` lists the forks of a sandbox, and `sandbox.ancestors()` lists its parents.
+
+<CodeSample id="sandboxes/fork" />
+
+</Method>
+</Methods>
+
+## When the machine goes offline
+
+What happens depends on whether the sandbox has a finished backup:
+
+| Sandbox | What happens |
+|---|---|
+| Has a finished backup | Snapflow archives it. When you start it again, it starts from the backup on another machine. |
+| Has no finished backup | It waits for the machine to come back |
+| Has no backup, and the host withdraws the machine | The sandbox goes to the error state and its disk is lost. It cannot be recovered, so delete it and create a new one. |
+
+[Machines and placement](/docs/concepts/machines-and-placement/#when-a-machine-goes-offline) covers what happens to services.
+
+## Recover a failed sandbox
+
+A sandbox in the error state can sometimes be recovered. The dashboard then shows **Sandbox can be recovered** on the sandbox.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the sandbox in the dashboard.
+2. Select **Recover**.
+
+</Steps>
+
+To find every sandbox you can recover, filter the **Sandboxes** list by **Recoverable**.
+
+</Method>
+<Method slot="sdk">
+
+Call `sandbox.recover()`. It waits until the sandbox has started. Pass `{ skipStart: true }` to recover it without starting it. To find every sandbox you can recover, list sandboxes in the error state with `isRecoverable: 'true'`:
+
+<CodeSample id="sandboxes/recovery-recover" />
+
+</Method>
+</Methods>
+
+Snapflow picks one of two ways to recover:
+
+| Way | When | What happens |
+|---|---|---|
+| From the backup | The sandbox failed because its creation or start timed out, or its machine no longer has it, and it has a finished backup | It starts from the backup. With `skipStart`, it is archived instead. |
+| In place | Every other recoverable error, for example a full disk | It starts again on the same machine, and its disk grows by up to 10% without an extra charge. With `skipStart`, it stays stopped, so you can make the disk larger first. |
+
+A recovery from the backup can run once an hour per sandbox. A second try within the hour fails with `workload_recovery_too_soon`, and the message says how many minutes to wait.
+
+## Next steps
+
+- [Snapshots](/docs/sandboxes/snapshots/)
+- [Placement and prices](/docs/sandboxes/placement-and-prices/)
+- [Errors](/docs/troubleshooting/errors/)

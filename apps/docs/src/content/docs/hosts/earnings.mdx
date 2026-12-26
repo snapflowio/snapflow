@@ -1,0 +1,284 @@
+---
+title: Earnings and payouts
+description: How Snapflow pays you, the earnings lock, automatic daily payouts, withdrawals, your payout wallet and tax forms.
+type: guide
+audience: host
+sources:
+  - apps/snapflow/internal/ui/cli/text/payout.go
+  - apps/snapflow/internal/ui/cli/text/earning.go
+  - apps/snapflow/internal/ui/cli/text/status.go
+  - apps/snapflow/internal/ui/console/payout.go
+  - apps/snapflow/internal/billing/settlement/watchdog.go
+  - apps/contracts/src/SnapflowSupplierPayouts.sol
+  - apps/contracts/src/libraries/PayoutsLimits.sol
+  - apps/contracts/src/libraries/EarningsLocks.sol
+  - apps/contracts/src/types/PayoutsTypes.sol
+  - libs/contracts/src/payouts/limits.ts
+  - libs/schemas/src/billing/constants/public-pricing.constants.ts
+  - libs/sdk-typescript/src/settlement/settlement.ts
+  - libs/sdk-typescript/src/settlement/supplier-payouts.ts
+  - libs/sdk-typescript/src/marketplace/host.ts
+  - libs/sdk-typescript/src/wallet/payment-wallet-service.ts
+  - apps/api/src/settlement/controllers/host-earnings.controller.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/earnings
+  - apps/dashboard/src/lib/features/earnings
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-host-settings.svelte
+  - apps/api/src/tax/constants/tax.constants.ts
+  - apps/dashboard/src/lib/features/tax
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Partial, Steps, Value } from '@/components/mdx';
+
+Snapflow pays you in USDC for the time customers use your machines. Your earnings are locked for <Value name="SUPPLIER_EARNINGS_LOCK_HOURS" />. Then Snapflow pays them to your payout wallet every day once they reach the payout minimum, currently <Value name="HOST_PAYOUT_MINIMUM_USD" />. You can also withdraw sooner in the dashboard. Snapflow pays the network fee either way.
+
+## How earnings reach you
+
+Customers pay Snapflow, and Snapflow pays you the rates you set for each machine. Once Snapflow collects the customer's payment for work on your machine, it posts your earnings to its [supplier payouts](/docs/get-started/glossary/#supplier-payouts) contract on the Base network. Each posting stays under the [earnings lock](/docs/get-started/glossary/#earnings-lock) for <Value name="SUPPLIER_EARNINGS_LOCK_HOURS" />, then it can be withdrawn.
+
+Each machine has its own host key, made on the machine when it enrolls. The key never leaves the machine. The payouts contract keeps earnings per host key and pays them only to the payout wallet that key registered on-chain.
+
+The **Earnings** page shows where money stands:
+
+| Status | Meaning |
+|---|---|
+| **Unpaid** | Earned by your machines, paid or signed for by the customer, and not posted yet. Snapflow posts it once the customer payment behind it is collected. |
+| **Not signed by customers yet** | Earned by your machines, but the customer has not signed for it or funded it yet. It moves to **Unpaid** when the customer signs for it or adds funds. Snapflow writes it off, and does not pay it, when the customer has done neither for the number of days the **Earnings** page shows, or at once when the customer's account is closed or blocked by law. |
+| **Posting** | On its way to the payouts contract |
+| **Locked** | Posted and inside the earnings lock. It becomes withdrawable on its own. |
+| **Withdrawable** | Past the lock. Paid to your payout wallet automatically every day once it reaches the payout minimum. |
+| **Paid out by Snapflow** | Snapflow sent it to your payout wallet, in the daily payout or because you selected **Withdraw** |
+| **Withdrawn from a wallet** | A wallet sent the payout to the contract itself |
+| **Reduced** | Taken back from locked earnings, for example to refund a customer for work a machine did not deliver |
+| **Held: payout wallet**, **Held: tax form**, **Held: review** or **Held: legal review** | Snapflow does not post it until the reason is resolved. It stays unpaid, not lost. |
+| **Blocked by law** | Moved to a blocked account because the law requires it. Snapflow releases it if the check clears or a licence allows it. |
+
+## Reductions
+
+When Snapflow refunds a customer for work a machine did not deliver, the refund comes first from that machine's locked earnings. A [reduction](/docs/get-started/glossary/#reduction) takes the amount back before the lock ends. Withdrawable and paid earnings are never taken back. Earnings Snapflow has not posted yet are lowered first, so only money that is already in the payouts contract becomes a reduction.
+
+Each reduction has a reason:
+
+| Reason | When |
+|---|---|
+| **Machine did not deliver** | The customer's work was lost or did not run as sold |
+| **Fraud** | The machine misreported its work or hardware |
+| **Customer payment reversed** | Snapflow could not keep the customer payment behind the earnings |
+| **Metering error** | Snapflow measured the usage wrongly |
+| **Blocked by law** | Snapflow must block the earnings under sanctions law |
+
+A reduction takes at most what is still locked. The **History** table shows the amount Snapflow asked for and the amount the payouts contract took. If locked earnings do not cover a refund, Snapflow subtracts the rest from your next postings. If Snapflow cancels a refund, it pays back what the reduction took with your next posting.
+
+## Set your payout wallet
+
+You need a crypto wallet that can receive USDC on the Base network, such as a browser wallet extension. Use a wallet you control. An exchange deposit address cannot cancel a payout change, so it cannot stop a change you did not make.
+
+<Steps>
+
+1. In the dashboard sidebar, under **Host**, select **Earnings**.
+2. Select **Set payout wallet**.
+3. Connect the wallet you want to be paid in. If the dashboard asks, select **Switch network**.
+4. Select **Continue**, check every character of the address and select **Set payout wallet**.
+
+</Steps>
+
+You can only set the payout wallet in the dashboard, because the wallet must sign a message there to prove you control it. The SDK's `PaymentWalletService` does the same, but it is not part of the `Snapflow` client; see [Billing and settlement](/docs/sdk/billing-and-settlement/#payout-wallets).
+
+The wallet shows **Screening** until it passes sanctions screening, then **Ready**. While Snapflow checks a possible match it shows **Under review**, and a wallet that fails shows **Cannot be used**. Listed machines stop taking rentals until the wallet is ready.
+
+A machine can be listed only once it has registered your payout wallet on-chain. Each machine pins the first payout wallet it sees and registers it by itself.
+
+## Change your payout wallet
+
+A machine does not follow a new wallet from the dashboard on its own. You accept the change on each machine, and the change then waits out the payouts contract's payout change delay. This way a stolen dashboard login cannot redirect your earnings.
+
+<Steps>
+
+1. On the **Earnings** page, select **Change wallet** under **Payout wallet**.
+2. Connect the new wallet, select **Continue**, check the **From** and **To** addresses and select **Change payout wallet**.
+3. On each machine, run `sudo snapflow payout accept` with the new address in place of the placeholder. It needs `sudo` because it changes the service's protected state. It asks you to confirm.
+
+</Steps>
+
+<CodeSample id="hosts/earnings-payout-accept" title="Accept the new payout wallet" />
+
+This change needs both the dashboard and the machine. The dashboard names the new wallet, and only the command on the machine lets the machine pay it.
+
+The machine then schedules the change on-chain. It takes effect after the payout change delay, which the payouts contract sets between <Value name="MIN_PAYOUT_CHANGE_DELAY_HOURS" /> and <Value name="MAX_PAYOUT_CHANGE_DELAY_HOURS" />. The **Earnings** page shows a notice while a change waits. Until it takes effect, Snapflow pauses the automatic payouts of that machine's earnings. A withdrawal you send yourself still pays the current wallet, and only the current wallet can cancel the change.
+
+Until you accept the change on a machine, `snapflow status` shows "payouts are paused" with both addresses, Snapflow sends no automatic payouts for that machine, and its earnings stay in the payouts contract.
+
+## Cancel a payout wallet change
+
+The dashboard cannot cancel a change, because only the current payout wallet may. Send the cancellation from that wallet with the SDK's `SupplierPayouts` class, which talks to the payouts contract directly. Use the host key that `snapflow status` shows and the contract address that `snapflow payout export` names.
+
+<CodeSample id="hosts/payouts-cancel-change" title="Cancel a scheduled change" />
+
+<Aside type="danger">If `snapflow status` shows "ALARM: a payout change to an address that is not the organization's payout wallet is scheduled on-chain", cancel it from the current payout wallet before it takes effect. Then enroll the machine again to replace its host key.</Aside>
+
+## Remove the payout wallet
+
+Without a payout wallet, listed machines stop taking rentals.
+
+<Steps>
+
+1. On the **Earnings** page, select **Change wallet** under **Payout wallet**.
+2. Select **Unlink wallet**.
+3. Select **Unlink** to confirm, or **Keep wallet** to stop.
+
+</Steps>
+
+## Read your earnings
+
+<Methods>
+<Method slot="dashboard">
+
+In the dashboard sidebar, under **Host**, select **Earnings**. The top of the page shows **Unpaid**, **Not signed by customers yet**, **Locked** with the time the next earnings become withdrawable, **Withdrawable**, **Paid out this year** and your **Payout wallet**. **Blocked by law** shows only when the law requires Snapflow to block earnings.
+
+Under **History**, the tables list each posting, reduction and withdrawal. Select a row for its details.
+
+</Method>
+<Method slot="sdk">
+
+`snapflow.settlement.hostEarnings()` returns your unpaid, not yet signed (`unsignedMicroUsd`), locked and withdrawable earnings, why any unpaid earnings are held and whether payouts are ready. The API key needs the **Payouts** read permission.
+
+<Partial id="micro-usd" />
+
+<CodeSample id="hosts/host-balance" title="Show host earnings" />
+
+`hostEarningsDaily({ days })` returns what you earned each day. `hostPostings()`, `hostReductions()` and `hostWithdrawals()` list the rows of the history tables, and `hostOffsets()` lists what Snapflow still subtracts from your next postings. Each returns a page list: `await` it for the first page, or loop over every row with `for await`. See [Pagination](/docs/sdk/pagination/).
+
+</Method>
+</Methods>
+
+`payoutReadiness` is `ready` when Snapflow can post and pay your earnings. `not_set_up` means there is no payout wallet, `tax_form_required` means Snapflow needs a tax form, and `blocked` means Snapflow is checking your details.
+
+## Withdraw earnings now
+
+Snapflow pays withdrawable earnings automatically every day once the withdrawable earnings of all your machines together reach the payout minimum. A machine is left out while its payout wallet change waits. The minimum is currently <Value name="HOST_PAYOUT_MINIMUM_USD" />. Snapflow can change it, and the **Earnings** page and `payoutMinimumMicroUsd` from `hostEarnings()` show the amount that applies now. To be paid sooner, withdraw in the dashboard or from any wallet.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard sidebar, under **Host**, select **Earnings**.
+2. Under **Withdrawable**, select **Withdraw**.
+3. Check the amount and the payout wallet, then select **Withdraw now**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Any wallet that holds ETH (ether, the gas token of Base) can pay out a host key's withdrawable earnings with `SupplierPayouts.withdraw()`. Pass the host key that `snapflow status` shows, not the address of the wallet that sends the transaction. The contract pays only the registered payout wallet.
+
+<CodeSample id="hosts/payouts-withdraw-wallet" title="Withdraw from any wallet" />
+
+</Method>
+</Methods>
+
+Snapflow sends the withdrawal, pays the network fee and takes nothing from the amount. It goes only to your payout wallet and usually arrives within a few minutes. While it is on its way, the button shows **Withdrawing**.
+
+Owners, admins and billing admins can withdraw. A withdrawal pays out every machine that holds at least 1 USDC of withdrawable earnings. A machine with less stays out until it earns more or the daily payout includes it. If you cannot select **Withdraw**, point to the button to see why:
+
+| Reason | What to do |
+|---|---|
+| Set a payout wallet first | Set one on the **Earnings** page |
+| Your payout wallet is not active on-chain yet | Wait until the [payout wallet change](#change-your-payout-wallet) takes effect |
+| A machine needs at least $1.00 to withdraw | Wait until a machine holds more withdrawable earnings |
+| Payouts are stopped while Snapflow checks your details | Follow the email Snapflow sent you |
+
+If a withdrawal does not go through, the **Earnings** page says so. Your earnings stay withdrawable, and you can try again.
+
+## Export your earnings
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. On the **Earnings** page, select **Export statement**.
+2. Pick a month with the arrows.
+3. Select **Download CSV**.
+
+</Steps>
+
+The file lists each posting, reduction and withdrawal, and when locked earnings became withdrawable, with its date, machine, amount, reason, reference and transaction. Statements use the name on your [host profile](/docs/hosts/profile/).
+
+</Method>
+<Method slot="sdk">
+
+Loop over `snapflow.settlement.hostWithdrawals()` for the payouts. `hostPostings()`, `hostReductions()` and `hostOffsets()` return the other rows the same way.
+
+<CodeSample id="hosts/host-payouts" title="List withdrawals" />
+
+</Method>
+</Methods>
+
+## Tax forms
+
+US tax rules make Snapflow collect a tax form from hosts whose earnings reach the IRS reporting threshold in a calendar year ($2,000 for 2026). Snapflow asks for the form, by email and in the dashboard, once it has posted <Value name="HOST_TAX_FORM_REQUEST_USD" /> of your earnings in a calendar year. Until a valid form is on file, earnings past the reporting threshold stay unpaid with the status **Held: tax form**. They post once you sign.
+
+A missing form never stops your listings.
+
+Which form you sign depends on who you are:
+
+| You are | Form |
+|---|---|
+| A US citizen, resident alien, or a company or partnership formed in the United States | **Form W-9** |
+| An individual who is not a US person | **Form W-8BEN** |
+| A company or other entity that is not a US person | **Form W-8BEN-E** |
+
+Hosts outside the United States sign Form W-8BEN or W-8BEN-E once. Snapflow withholds no US tax and sends you no US tax form, wherever your machines are. You handle your own taxes where you live.
+
+<Steps>
+
+1. In the dashboard sidebar, under **Host**, select **Host profile**, then **Manage** under **Tax form**.
+2. Select **Fill in form** and pick the form that fits you.
+3. Fill in your details, read the certification, type your full name to sign and select **Sign form**.
+
+</Steps>
+
+A Form W-9 with a US address needs the state and a ZIP code. On a Form W-8BEN the country of citizenship cannot be the United States, and a foreign taxpayer ID has at least 5 characters.
+
+You can only sign a tax form in the dashboard. Your taxpayer ID is stored encrypted. The dashboard and the SDK only show its last four digits, or the last two of an ID shorter than 8 characters. `snapflow.host.profile.taxProfile()` returns the status of the form on file.
+
+Select **Download PDF** next to **Signed copy** for the form as you signed it. Downloading a signed form or a Form 1099 needs a role that can manage host payouts, such as **Billing admin**. It works only in the dashboard, not with an API key. A Form W-8 stays valid until the end of the third year after you sign it; Snapflow asks for a new one when it expires.
+
+When Snapflow has to report a US host's earnings for a year, it issues a Form 1099 by January 31 of the next year. Download it under **Tax documents** on the same page once Snapflow has closed the year, from January 15. The form shows the name, address and taxpayer ID on file for that year. A form you sign later does not change it. If a filed form was wrong, Snapflow files a corrected return with the IRS and issues a new copy marked **CORRECTED**, with your amounts and the tax form on file at that time.
+
+Without consent to electronic delivery, Snapflow mails a paper copy to the address on your form.
+
+## Pay out without Snapflow
+
+If Snapflow cannot be reached, you can still collect what a machine earned. `snapflow payout export` writes, as JSON, the payouts contract call that pays the host key's withdrawable earnings to its registered payout wallet.
+
+<CodeSample id="hosts/earnings-payout-export" title="Export the withdrawal call" />
+
+The call names its chain and contract. Anyone can send it from any wallet that holds ETH to pay the network fee. The contract pays only the registered payout wallet.
+
+## Payout contract changes
+
+Your machine trusts only the payouts contract it first saw: a chain ID, which says which blockchain it lives on, and a contract address. This is called pinning. If Snapflow moves to a new payouts contract, your machine stops accepting earnings updates, and `sudo snapflow status` shows:
+
+`earnings checks are paused: Snapflow names payouts contract <new address> on chain <new chain ID>, but this machine pins <old address> on chain <old chain ID>`
+
+<Aside type="caution">Accept a new payouts contract only when Snapflow announced it, and check that the chain ID and address match the announcement exactly. If nothing was announced, do not accept it and contact Snapflow.</Aside>
+
+To accept it, put the announced chain ID and address in the command and run it on the machine. It asks you to confirm.
+
+<CodeSample id="hosts/payouts-contract-accept" title="Accept a new payouts contract" />
+
+The payouts contract sets these delays when Snapflow deploys it. Nobody can change them in a deployed contract.
+
+| Delay | What it means for you |
+|---|---|
+| Earnings lock | Each posting is locked for <Value name="SUPPLIER_EARNINGS_LOCK_HOURS" /> before it can be withdrawn. Refunds for failed work come out of locked earnings. |
+| Payout change delay | A new payout wallet takes effect only after <Value name="MIN_PAYOUT_CHANGE_DELAY_HOURS" /> to <Value name="MAX_PAYOUT_CHANGE_DELAY_HOURS" />, so the current wallet has time to cancel the change. |
+
+## Next steps
+
+- [Set your prices](/docs/hosts/pricing/)
+- [Status and doctor](/docs/hosts/status-and-doctor/)
+- [Manage your machines](/docs/hosts/manage-machines/)

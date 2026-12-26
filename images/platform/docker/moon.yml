@@ -1,0 +1,9 @@
+layer: "tool"
+stack: "systems"
+tags: ["scope-images", "image"]
+
+env:
+  IMAGE_NAME: "platform:docker-"
+
+fileGroups:
+  image: ["**/*"]

@@ -1,0 +1,157 @@
+---
+title: Set your prices
+description: Set per-resource rates and the interruptible share for your machine, with suggested rates and the rate calculator.
+type: guide
+audience: host
+sources:
+  - apps/api/src/marketplace/dto/price-card.dto.ts
+  - apps/api/src/marketplace/services/price-card.service.ts
+  - apps/api/src/marketplace/services/machine-market.service.ts
+  - apps/api/src/marketplace/constants/pricing.constants.ts
+  - apps/api/src/marketplace/utils/pricing/demand-price-hint.util.ts
+  - apps/api/src/marketplace/queries/price-class-fill.query.ts
+  - apps/api/src/workload/utils/price-change.util.ts
+  - apps/api/src/workload/managers/workload-price-change.manager.ts
+  - libs/schemas/src/marketplace/constants/pricing.constants.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/pricing
+  - apps/dashboard/src/routes/(app)/(dashboard)/machines/*/listing
+  - apps/dashboard/src/lib/features/host-pricing
+  - apps/dashboard/src/lib/features/machines/components/listing/machine-price-editor.svelte
+  - apps/dashboard/src/lib/features/machines/components/listing/machine-price-history.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-listing.svelte
+  - apps/dashboard/src/lib/features/machines/components/listing/machine-rates-modal.svelte
+  - libs/sdk-typescript/src/marketplace/host-machine.ts
+  - libs/sdk-typescript/src/marketplace/host.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Partial, Steps, Value } from '@/components/mdx';
+
+You set four rates for each machine: vCPU, memory, GPU and disk. Your rates are what Snapflow pays you for each resource. Snapflow adds its fee on top of your rates to set the customer's price, and Snapflow pays the network fee of your daily payouts.
+
+## How rates add up
+
+Each rate is a price per unit of one resource:
+
+| Rate | Unit | What pays it |
+|---|---|---|
+| vCPU | vCPU-hour | Each vCPU a workload uses, per second while it runs |
+| Memory | GiB-hour | Each GiB of memory a workload uses, per second while it runs |
+| GPU | GPU-hour | Each GPU a workload uses. Only machines with GPUs have this rate, and they must have it. |
+| Disk | GiB-month | Each GiB of a sandbox's disk kept on your machine, while it runs and while it is stopped |
+
+What a workload earns you each hour is the sum of its parts. For example, a sandbox with 2 vCPUs and 4 GiB of memory earns, each hour, 2 vCPU rates plus 4 memory rates. Its disk earns on top, at your disk rate.
+
+The dashboard also shows a **Whole machine** price: your rates for every vCPU, GiB of memory and GPU the machine has, for one hour. That is what Snapflow pays you for one sandbox using the whole machine. Snapflow works it out from your rates; you do not set it.
+
+A shared vCPU earns a quarter of your vCPU rate. See [Shared and dedicated CPU](/docs/concepts/shared-and-dedicated-cpu/).
+
+## What customers pay
+
+The customer's price is your rate plus the Snapflow fee. The fee is <Value name="FEE_PERCENT" /> for apps, databases, sandboxes and volumes, and <Value name="GPU_FEE_PERCENT" /> for anything with a GPU. It is never taken out of your rate:
+
+| Workload | Snapflow pays you | The customer pays |
+|---|---|---|
+| Without a GPU | $0.10 an hour | $0.14 an hour |
+| With a GPU | $0.40 an hour | $0.50 an hour |
+
+## Set or change your rates
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard sidebar, under **Host**, select **Machines**, then select the machine.
+2. Under **Marketplace**, select **Listing**.
+3. In the **Rates** section, select **Set rates**, or **Edit rates** if the machine has rates.
+4. Enter the **vCPU rate**, **Memory rate**, **Disk rate** and, on a GPU machine, the **GPU rate** in US dollars.
+5. Optional: change the **Interruptible share**. It shows only when interruptible sandboxes are on.
+6. Select **Review**. Check what **Snapflow pays you** for the whole machine.
+7. Select **Publish rates**.
+
+</Steps>
+
+**Rate calculator** at the bottom of the form opens the calculator described below.
+
+</Method>
+<Method slot="sdk">
+
+Call `createPriceCard()` on `snapflow.host.machine(machineId)`. Rates are micro-USD strings, and the interruptible share is in basis points, where 5000 is 50%. `market()` returns the suggested rates first.
+
+<Partial id="micro-usd" />
+
+<CodeSample id="hosts/set-rates" title="Publish rates" />
+
+A GPU machine also needs `gpuHourMicroUsd`.
+
+</Method>
+</Methods>
+
+Each rate must be above zero. Every publish adds a version under **Published rates**, with its date and whole-machine price. To list the versions with the SDK, call `priceCards()`:
+
+<CodeSample id="hosts/price-history" title="List published rates" />
+
+If a rate is more than 3 times the high ask of comparable machines, the review shows a warning. Check for a typing mistake before you publish.
+
+## Read the suggested rates
+
+Each rate field shows a suggestion, such as "Suggested $0.012/vCPU-hour: comparable median $0.011/vCPU-hour". Comparable machines are listed machines of the same class: the same category, and the same GPU type on GPU machines.
+
+The suggestion starts from the median rate of comparable machines and moves with demand:
+
+| Demand | Suggestion |
+|---|---|
+| At least 80% of comparable capacity is rented, or at least 3 organizations could not find a machine of this class in the last 7 days | 10% above the median |
+| At most 30% of comparable capacity is rented | 10% below the median |
+| Anything in between | The median |
+
+When no comparable machine asks a rate yet, the field says "No comparable machines ask this rate yet".
+
+With the SDK, `market()` returns the same facts: `suggestedRates`, the comparable `rates`, the share of comparable capacity rented (`fillBasisPoints`) and `unmetRequests`. To see which machine classes customers could not find this week, call `snapflow.host.demand()`, as shown on [Manage your machines](/docs/hosts/manage-machines/#find-a-machine).
+
+## Rent idle capacity as interruptible
+
+Interruptible sandboxes run on capacity your on-demand customers are not using, at a lower price. When an on-demand sandbox needs the capacity, Snapflow stops the interruptible ones.
+
+To allow them, turn on **Interruptible sandboxes** in the **Rental** section of the **Listing** page. Then set the **Interruptible share** in **Edit rates**. It is the share of your vCPU, memory and GPU rates that interruptible sandboxes pay. Disk always pays the full disk rate.
+
+With the SDK, set `interruptibleEnabled` as shown on [Listing and availability](/docs/hosts/listing/#set-rental-options), and `interruptibleBasisPoints` in `createPriceCard()`.
+
+| Setting | Value |
+|---|---|
+| Default share | 50% |
+| Allowed share | 0.01% to 100% |
+
+## When new rates take effect
+
+New rates apply at once to every new workload. Workloads already running on the machine are handled this way:
+
+| Change | Running workloads |
+|---|---|
+| Lower rates | They switch to the new rates at once |
+| Higher rates | Snapflow tells their owners that its price goes up, and the new rates start 30 days later |
+| Higher price above a customer's price limit | The workload stops when the higher price starts |
+
+Stopped workloads switch to the new rates at once.
+
+<Aside type="caution">If Snapflow finds GPUs on a machine whose rates have no GPU rate, it removes the rates and takes the machine off the marketplace. Set rates again, then list the machine.</Aside>
+
+## Use the rate calculator
+
+The rate calculator shows what your rates earn before you publish them. It is only in the dashboard. Under **Host**, select **Pricing**.
+
+| Section | What you enter or see |
+|---|---|
+| **Machine** | Pick one of your machines, or enter vCPUs, memory and GPUs to describe one |
+| **Rates** | Your rates and interruptible share, with suggestions, and what **Snapflow pays you / hour** for the **Whole machine** |
+| **Electricity** | **Power draw** in watts and **Electricity price** per kWh. Shows **Power cost / hour**, **Profit / hour**, **Break-even** and **Lowest rates that break even**. |
+| **Examples** | What a **Small app**, **Small sandbox**, **Medium sandbox**, **Large sandbox** and the **Whole machine** pay per hour, with **One GPU** on GPU machines |
+
+**Break-even** is how much of the time the whole machine must be rented to pay for its power. The electricity numbers leave out disk earnings.
+
+## Next steps
+
+- [Listing and availability](/docs/hosts/listing/)
+- [Earnings and payouts](/docs/hosts/earnings/)
+- [Machines and placement](/docs/concepts/machines-and-placement/)

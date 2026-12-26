@@ -1,0 +1,5 @@
+Creating snapshot python-3-12 (pending)
+Creating snapshot python-3-12 (pulling)
+Creating snapshot python-3-12 (active)
+5f7a9c1e-3b5d-4f8a-a2c4-6e8b0d2f4a96 active
+Python 3.12.16

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="720" height="340" role="img" aria-labelledby="title">
+  <title id="title">Your code calls the Snapflow API. snapflowd on a host machine asks the API what to run and starts microVMs. Internet traffic reaches the microVMs through an edge and the machine tunnel.</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#b385ef"/>
+    </marker>
+  </defs>
+  <rect width="720" height="340" rx="16" fill="#0a0a0a"/>
+  <g font-family="Instrument Sans, -apple-system, Segoe UI, Roboto, Arial, sans-serif" text-anchor="middle">
+    <rect x="30" y="40" width="180" height="76" rx="12" fill="#121211" stroke="#2a2a29"/>
+    <text x="120" y="72" font-size="15" font-weight="600" fill="#f0ede6">You</text>
+    <text x="120" y="94" font-size="12" fill="#b2b0aa">dashboard or SDK</text>
+
+    <rect x="270" y="40" width="180" height="76" rx="12" fill="#121211" stroke="#2a2a29"/>
+    <text x="360" y="72" font-size="15" font-weight="600" fill="#f0ede6">Snapflow API</text>
+    <text x="360" y="94" font-size="12" fill="#b2b0aa">placement and billing</text>
+
+    <rect x="490" y="30" width="200" height="200" rx="12" fill="#121211" stroke="#2a2a29"/>
+    <text x="590" y="58" font-size="15" font-weight="600" fill="#f0ede6">Host machine</text>
+    <rect x="510" y="74" width="160" height="40" rx="8" fill="#1b1b1a" stroke="#363634"/>
+    <text x="590" y="99" font-size="12" fill="#cfccc6">snapflowd</text>
+    <rect x="510" y="126" width="160" height="40" rx="8" fill="#1b1b1a" stroke="#363634"/>
+    <text x="590" y="151" font-size="12" fill="#cfccc6">microVM: your service</text>
+    <rect x="510" y="176" width="160" height="40" rx="8" fill="#1b1b1a" stroke="#363634"/>
+    <text x="590" y="201" font-size="12" fill="#cfccc6">microVM: your sandbox</text>
+
+    <rect x="30" y="236" width="180" height="76" rx="12" fill="#121211" stroke="#2a2a29"/>
+    <text x="120" y="268" font-size="15" font-weight="600" fill="#f0ede6">Internet</text>
+    <text x="120" y="290" font-size="12" fill="#b2b0aa">visitors and clients</text>
+
+    <rect x="270" y="236" width="180" height="76" rx="12" fill="#121211" stroke="#2a2a29"/>
+    <text x="360" y="268" font-size="15" font-weight="600" fill="#f0ede6">Edge</text>
+    <text x="360" y="290" font-size="12" fill="#b2b0aa">domains and ports</text>
+
+    <line x1="210" y1="78" x2="264" y2="78" stroke="#b385ef" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="508" y1="94" x2="456" y2="80" stroke="#b385ef" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="410" y="138" font-size="11" fill="#9a9893">snapflowd asks what to run</text>
+    <line x1="210" y1="274" x2="264" y2="274" stroke="#b385ef" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M450 274 L590 274 L590 236" fill="none" stroke="#b385ef" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="535" y="298" font-size="11" fill="#9a9893">tunnel opened by the machine</text>
+  </g>
+</svg>

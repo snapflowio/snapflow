@@ -1,0 +1,179 @@
+---
+title: Status and doctor
+description: Check a machine with the status and doctor commands and read their results.
+type: host-setup
+audience: host
+sources:
+  - apps/snapflow/internal/ui/cli/text/help.go
+  - apps/snapflow/internal/ui/cli/text/checks.go
+  - apps/snapflow/internal/ui/cli/text/earning.go
+  - apps/snapflow/internal/ui/cli/text/status.go
+  - apps/snapflow/internal/ui/cli/text/flags.go
+  - apps/snapflow/internal/ui/cli/text/platform_linux.go
+  - apps/snapflow/internal/ui/cli/exit.go
+  - apps/snapflow/internal/ui/console/status.go
+  - apps/snapflow/internal/ui/console/doctor.go
+  - apps/snapflow/internal/ui/console/view/status.go
+  - apps/snapflow/internal/ui/console/view/checks.go
+  - apps/snapflow/internal/ui/console/view/earning.go
+  - apps/snapflow/internal/ui/console/view/format.go
+  - apps/snapflow/internal/ui/console/local/earning.go
+  - apps/snapflow/internal/agent/doctor/doctor.go
+  - apps/snapflow/internal/agent/doctor/machine_linux.go
+  - apps/snapflow/internal/agent/doctor/isolation_linux.go
+  - libs/microvm-go/preflight/machine_linux.go
+  - apps/snapflow/internal/agent/machinereport/reporter.go
+  - libs/sdk-typescript/src/marketplace/machines.ts
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-overview.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-health.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-diagnostics-section.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-local-benchmark-section.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-payment-holds-section.svelte
+  - apps/dashboard/src/lib/features/machines/lib/detail/machine-health.ts
+  - apps/dashboard/src/lib/features/machines/lib/detail/machine-attention.ts
+status: written
+---
+
+import { CodeSample, Method, Methods } from '@/components/mdx';
+
+Two commands on the machine tell you how it is doing. `snapflow status` lists what still stands between the machine and earnings. `snapflow doctor` checks that the machine meets every requirement and prints a fix for each failure. Without extra flags, neither command changes the machine.
+
+The dashboard shows the same facts on the machine's **Overview** and **Health** pages, and the SDK reads them too.
+
+## Requirements
+
+| Item | Minimum | How to check |
+|---|---|---|
+| Snapflow | Installed with the install command | `snapflow --version` prints a version |
+| Access | Root, through `sudo` | `sudo -v` succeeds |
+
+Both commands need root because they read the service's protected state. Run them with `sudo`. If you forget, the command asks `sudo` for you when you run it in a terminal.
+
+## Check the machine's status
+
+<Methods>
+<Method slot="dashboard">
+
+In the dashboard sidebar, under **Host**, select **Machines**, then select the machine. The **Overview** page shows the most urgent problem at the top, such as **Machine is offline**, with an **Open health** button. The **Health** page lists workloads on **Payment holds**. [Manage your machines](/docs/hosts/manage-machines/#read-the-overview-page) explains each part of the overview.
+
+</Method>
+<Method slot="cli">
+
+On the machine, run:
+
+<CodeSample id="hosts/status" title="Show the machine status" />
+
+</Method>
+<Method slot="sdk">
+
+`snapflow.machine(machineId).get()` returns the machine's `state`, release and update state. `trust()` returns its qualification and scores, as shown on [Trust and tiers](/docs/hosts/trust-and-tiers/).
+
+<CodeSample id="hosts/machine-status" title="Read a machine" />
+
+</Method>
+</Methods>
+
+## Read the status output
+
+The first block of `sudo snapflow status` describes the machine:
+
+| Line | Shows |
+|---|---|
+| **Machine** | The machine's name and ID |
+| **Organization** | The ID of the organization the machine belongs to |
+| **Host key** | The address the payouts contract keeps this machine's earnings under. The key never leaves the machine. |
+| **Control plane** | The Snapflow API address the machine talks to |
+| **State** | How Snapflow sees the machine, such as `online` or `starting up`. For `revoked`, see [Host troubleshooting](/docs/hosts/troubleshooting/#revoked-snapflow-is-required-by-law-to-stop-service-on-this-machine). |
+| **Scheduling** | `accepting new sandboxes`, or `paused; not accepting new sandboxes` when you paused the machine |
+| **Workloads** | How many workloads run now |
+| **CPU**, **Memory**, **Disk** | Use now, and how much is given out to workloads |
+| **Health** | Each service snapflowd runs, with `ok` or `FAIL` |
+| **Daemon**, **Service** | Whether snapflowd answers, and whether its systemd service runs and starts on boot |
+| **Release**, **Updates** | The installed Snapflow version and the state of automatic updates |
+| **Payment holds** | Workloads paused until their customers pay or Snapflow posts your earnings |
+| **Earnings** | USDC not yet posted, locked and available to withdraw |
+| **Dashboard** | The link to this machine in the dashboard |
+
+The **Earning** block is a checklist. Each line starts with `ok`, `warn` (still in progress) or `FAIL` (needs you):
+
+| Check | Passes when |
+|---|---|
+| **Snapflow service** | snapflowd runs and answers |
+| **Snapflow release** | The installed release is verified and the last update did not fail |
+| **Control plane** | The machine is online |
+| **Qualification** | The benchmark passed and Snapflow approved the machine |
+| **Marketplace listing** | The machine is listed and customers can rent it |
+| **Payouts** | A payout wallet is set and registered on-chain for this machine |
+
+A line marked `FAIL` has a second line that starts with `->`. It names the fix: a command, or a dashboard page and its link.
+
+The last line sums up the checklist. A machine that is ready shows "Ready to earn: online, qualified, listed and paid out to a ready wallet". Otherwise it starts with "Not earning", such as "Not earning: 1 item needs attention".
+
+A machine that is not listed always shows `FAIL` on **Marketplace listing**, because nobody can rent it. See [Listing and availability](/docs/hosts/listing/).
+
+Add `--json` to get the same facts as JSON, for scripts and monitoring.
+
+## Run the readiness checks
+
+Only the machine can run the readiness checks. The Snapflow service runs them every 15 minutes and reports the results, which the dashboard shows.
+
+<Methods>
+<Method slot="dashboard">
+
+Open the machine's **Health** page. **Diagnostics** lists each check as **Passed**, **Pending**, **Failed** or **Failed, optional**, with the fix for a failed check. The badge says **Checks passed** or **Checks failing**. Select **Show output** to see the full doctor output.
+
+</Method>
+<Method slot="cli">
+
+On the machine, run:
+
+<CodeSample id="hosts/doctor" title="Check machine readiness" />
+
+</Method>
+</Methods>
+
+Each line of the doctor output has a status, a check name and a detail. `ok` passed and `FAIL` failed a required check. `warn` marks an optional check that did not pass. The last line is "All required checks passed", or the number of required checks that failed.
+
+[Machine requirements](/docs/hosts/requirements/) explains each check and its fix. These flags change what doctor does:
+
+| Flag | Effect |
+|---|---|
+| `--benchmark` | Also measures release verification, storage read and write speed and API latency, and keeps the report for the **Benchmark** check |
+| `--samples` | How many samples `--benchmark` takes, from 5 to 100. The default is 20. |
+| `--isolation` | Also runs the isolation probe, which builds two test networks and proves they cannot reach each other. Snapflow must be stopped, and the probe refuses to run while workloads exist. |
+| `--json` | Prints the result as JSON |
+
+This command records a benchmark report:
+
+<CodeSample id="hosts/doctor-benchmark" title="Measure the machine" />
+
+The **Health** page shows the last report under **Local benchmark**. It gives the middle value of **Storage write**, **Storage read**, **API latency** and **Release check**, and **Details** shows the full spread. This local benchmark is not the benchmark that qualifies the machine for listing. See [Trust and tiers](/docs/hosts/trust-and-tiers/).
+
+## Read the exit status
+
+Scripts can use the exit status of both commands:
+
+| Exit status | Meaning |
+|---|---|
+| `0` | Success, or the machine is ready |
+| `1` | A check failed, or the machine is not ready |
+| `2` | A usage or configuration error, such as an unknown flag |
+| `77` | The command needs root |
+
+`snapflow status` exits with `1` when the machine itself is not ready. `snapflow doctor` exits with `1` when a required check fails.
+
+## Check that it worked
+
+After you fix a problem, run both commands again. Doctor should end with "All required checks passed". Status should end with "Ready to earn: online, qualified, listed and paid out to a ready wallet" on a listed machine.
+
+## If something fails
+
+Each `FAIL` line in doctor has a fix on the line below it, after `->`. Apply it, then run `sudo snapflow doctor` again. If the **Snapflow service** check fails in status, the fix line names the command that starts the service and the command that shows its logs.
+
+[Host troubleshooting](/docs/hosts/troubleshooting/) lists every `FAIL` message and its fix.
+
+## Next steps
+
+- [Machine requirements](/docs/hosts/requirements/)
+- [Host troubleshooting](/docs/hosts/troubleshooting/)
+- [CLI reference](/docs/hosts/cli/)

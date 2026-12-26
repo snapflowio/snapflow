@@ -1,0 +1,15 @@
+{
+  "id": "ghost",
+  "name": "Ghost",
+  "version": "6.0.0",
+  "description": "Ghost is an open-source publishing platform for blogs, newsletters, and paid memberships.",
+  "logo": "ghost.svg",
+  "links": {
+    "github": "https://github.com/TryGhost/Ghost",
+    "website": "https://ghost.org/",
+    "docs": "https://ghost.org/docs/"
+  },
+  "tags": [
+    "cms"
+  ]
+}

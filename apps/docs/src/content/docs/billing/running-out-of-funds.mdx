@@ -1,0 +1,75 @@
+---
+title: Running out of funds
+description: What stops when your balance runs low, how long Snapflow keeps your disks and data, and what you owe on return.
+type: concept
+audience: customer
+sources:
+  - libs/schemas/src/billing/constants/public-pricing.constants.ts
+  - apps/api/src/billing/constants/funding.constants.ts
+  - apps/api/src/billing/constants/billing-admission.constants.ts
+  - apps/api/src/billing/utils/funding/funding-state.util.ts
+  - apps/api/src/billing/utils/funding/funding-stop.util.ts
+  - apps/api/src/billing/utils/funding/deletion-reminder.util.ts
+  - apps/api/src/billing/utils/funding/runway.util.ts
+  - apps/api/src/billing/dto/billing-overview.dto.ts
+  - apps/api/src/settlement/dto/escrow/escrow.dto.ts
+  - apps/api/src/notification/utils/funding-notice-copy.util.ts
+  - apps/api/src/retention
+  - apps/dashboard/src/lib/features/billing/components/overview/balance-stat.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding/add-funds-modal.svelte
+status: written
+---
+
+import { Aside, Value } from '@/components/mdx';
+
+Your [escrow](/docs/get-started/glossary/#escrow) balance pays for everything you run on the machines you rent from [hosts](/docs/get-started/glossary/#host). Snapflow stops that work before the balance runs out. It stops early on purpose: everything that ran is paid for, and your balance never goes below zero. Your disks and stored data stay for a while, so you can come back.
+
+## What your balance must cover
+
+To start a sandbox or service, your available balance must cover three things:
+
+- One hour of everything you would then run.
+- 7 days of the disks and volumes you keep, the disk reserve.
+- Any Snapflow storage you still owe.
+
+If it does not, the start fails with HTTP status 402 and the message names what the balance must cover. The **Billing** page shows how long your balance lasts at your current spend, under **Available balance**.
+
+## Warnings before anything stops
+
+Snapflow sends a notice when your balance has less than a day left, and again with less than an hour left. Each notice says how fast you are spending and links to **Add funds**. [Automatic top-up](/docs/billing/automatic-top-up/) refills the balance before you reach this point.
+
+## When compute stops
+
+When the balance falls to the disk reserve plus about 20 minutes of spend, Snapflow stops your work:
+
+| What | What happens |
+|---|---|
+| Sandboxes | Stopped. Ephemeral sandboxes are deleted, and the others are archived to Snapflow storage. |
+| Services | Stopped |
+| Backups | New backups pause |
+
+Snapflow sends a notice when this happens, with the dates from the next section.
+
+## How long Snapflow keeps your data
+
+| Data | Kept | Then |
+|---|---|---|
+| Disks and volumes | 7 days, paid from the disk reserve | Released. Volumes with a backup can be restored from it later. |
+| Data in Snapflow storage: archives, snapshots, backups and earlier versions | 30 days | The oldest is deleted until <Value name="STORAGE_FREE_GIB" /> is left |
+
+Snapflow sends a reminder one day before the disks are released. For stored data it sends reminders 7 days and one day before deletion.
+
+<Aside type="danger">A released disk without a backup, and deleted stored data, cannot be recovered. Deposit before the dates in the notices to keep them.</Aside>
+
+## What you owe when you return
+
+Snapflow storage above the free <Value name="STORAGE_FREE_GIB" /> keeps costing its normal price while your work is stopped. That amount is owed, and Snapflow takes it from your next deposit.
+
+To start your rented work again, your balance must cover an hour of what was running, the disk reserve and the storage you owe. The **Billing** page shows the amount as **Rentals start again at**, and **Add funds** suggests it.
+
+## Related
+
+- [Fund the team wallet](/docs/billing/fund-team-wallet/)
+- [Automatic top-up](/docs/billing/automatic-top-up/)
+- [Spending limits](/docs/billing/spending-limits/)
+- [How billing works](/docs/billing/how-billing-works/)

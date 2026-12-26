@@ -1,0 +1,155 @@
+---
+title: Machine requirements
+description: Hardware, kernel and system requirements for a machine to run Snapflow and be listed.
+type: reference
+audience: host
+sources:
+  - apps/snapflow/packaging/install.sh
+  - apps/snapflow/internal/ui/cli/text/checks.go
+  - apps/snapflow/internal/ui/cli/text/platform_linux.go
+  - apps/snapflow/internal/agent/doctor/doctor.go
+  - apps/snapflow/internal/agent/doctor/machine.go
+  - apps/snapflow/internal/agent/doctor/machine_linux.go
+  - apps/snapflow/internal/agent/doctor/isolation_linux.go
+  - apps/snapflow/internal/foundation/config/locations_linux.go
+  - apps/snapflow/internal/foundation/hostservice/files/60-snapflow.conf
+  - libs/microvm-go/preflight/machine_linux.go
+  - libs/microvm-go/preflight/kernel_linux.go
+  - libs/microvm-go/preflight/kvm_linux.go
+  - libs/microvm-go/preflight/systemd_linux.go
+  - apps/api/src/settings/constants/settings.constants.ts
+  - apps/api/src/verification/utils/tier-evaluation.util.ts
+  - apps/dashboard/src/lib/features/listings/lib/listing-format.ts
+  - apps/snapflow/internal/foundation/hostservice/files/snapflow.service
+  - apps/snapflow/internal/foundation/hostservice/files/snapflow-update.timer
+  - apps/snapflow/internal/foundation/hostservice/files/snapflow-vms.slice
+  - apps/snapflow/internal/foundation/hostservice/files/snapflow-tmpfiles.conf
+  - apps/snapflow/internal/foundation/hostservice/files_linux.go
+  - apps/snapflow/internal/agent/localapi/server.go
+  - apps/snapflow/internal/network/sshgateway/service.go
+  - apps/snapflow/internal/network/tunnel/tunnel.go
+  - libs/tunnel-go/transport/dialer.go
+  - libs/microvm-go/internal/jail/identity.go
+  - apps/snapflow/internal/ui/console/local/uninstall.go
+status: written
+---
+
+import { Aside, CodeSample } from '@/components/mdx';
+
+A Linux [machine](/docs/get-started/glossary/#machine) needs Linux 6.8 or newer on an x86_64 or arm64 CPU, with KVM (Kernel-based Virtual Machine) turned on. It also needs systemd, cgroup v2, a synchronized clock and 10 GiB of free disk. KVM is the part of the Linux kernel that runs virtual machines. Snapflow sets no minimum number of vCPUs or amount of memory, but the machine must pass Snapflow's benchmark before customers can rent it.
+
+A Windows 11 PC is also supported, in beta. Its requirements and install steps are on [Windows machines (beta)](/docs/hosts/windows/).
+
+## Hardware and system
+
+The installer and `snapflow enroll` check every row in this table. Each failed check prints its fix.
+
+| Item | Requirement | How to check |
+|---|---|---|
+| CPU architecture | x86_64 (also called amd64) or arm64 (also called aarch64) | `uname -m` prints `x86_64` or `aarch64` |
+| Hardware virtualization | x86_64 only: Intel VT-x or AMD-V turned on in the firmware settings (BIOS or UEFI) | `grep -cwE 'vmx\|svm' /proc/cpuinfo` prints a number above 0 |
+| KVM | `/dev/kvm` exists. On x86_64, the `kvm_intel` or `kvm_amd` module must be loaded for that. | `ls -l /dev/kvm` lists the device |
+| Kernel | Linux 6.8 or newer | `uname -r` prints the version, such as `6.8.0-45-generic` |
+| Landlock | Enabled in the kernel, a Linux feature that confines processes | `cat /sys/kernel/security/lsm` includes `landlock` |
+| Init system | systemd, reachable on D-Bus | `ps -p 1 -o comm=` prints `systemd` |
+| cgroup v2 | The unified hierarchy with the `cpu`, `memory` and `pids` controllers | `cat /sys/fs/cgroup/cgroup.controllers` lists all three |
+| nftables | Kernel support for nftables, which Snapflow uses to separate workload networks | Checked by `snapflow doctor` |
+| Filesystem tools | `mkfs.ext4`, from the `e2fsprogs` package | `command -v mkfs.ext4` prints a path |
+| Clock | Synchronized with a time server | `timedatectl show -p NTPSynchronized` prints `NTPSynchronized=yes` |
+| Free disk | 10 GiB on the filesystem that holds `/var/lib/snapflow` | `df -h /var/lib` |
+| Installer tools | `curl`, `tar` and `sha256sum` (or `shasum`) | `command -v curl tar sha256sum` |
+| Access | Root, through `sudo` | `sudo -v` asks for your password and succeeds |
+
+This snippet runs the read-only checks from the table in one go:
+
+<CodeSample id="hosts/check-requirements" title="Check a machine" />
+
+On a cloud virtual machine, pick an instance type with nested virtualization. Without it, `/dev/kvm` does not exist.
+
+Snapflow turns on IPv4 forwarding through `/etc/sysctl.d/60-snapflow.conf`, so workloads can reach the internet. The data directory on XFS with `reflink=1`, or on Btrfs, makes workload starts and volume backups faster. Snapflow works on other filesystems too.
+
+## Operating systems
+
+| Operating system | Supported | Notes |
+|---|---|---|
+| Linux 6.8 or newer with systemd and cgroup v2 | Yes | Ubuntu 24.04 ships Linux 6.8. The fixes Snapflow prints name the package commands for Debian, Ubuntu, Fedora and Red Hat Enterprise Linux. |
+| Linux older than 6.8 | No | Upgrade the kernel, reboot and run the install command again |
+| Linux without systemd | No | snapflowd runs as a systemd service and places each microVM in a systemd scope |
+| macOS | No | The installer stops with "Snapflow machines need Linux" |
+| Windows 11 or Windows Server 2025, x64 | Yes, in beta | Uses its own PowerShell install command. See [Windows machines (beta)](/docs/hosts/windows/) |
+
+## Security checks
+
+Snapflow checks that the machine can keep workloads apart. `snapflow doctor` shows these checks under the labels in the first column.
+
+| Check | Required | Passes when | Fix |
+|---|---|---|---|
+| **Landlock sandboxing** | Yes | The kernel offers Landlock version 3 or newer | Add `landlock` to the `lsm=` kernel parameter, then reboot |
+| **Kernel same-page merging** | Yes | Kernel same-page merging (KSM) is off, so microVMs never share memory pages | `echo 2 \| sudo tee /sys/kernel/mm/ksm/run`, and turn off `ksmtuned` or the `ksm` service |
+| **CPU mitigations** | Yes | The kernel reports every CPU vulnerability as mitigated or not affected | Install the latest CPU microcode and kernel, and do not boot with `mitigations=off` |
+| **nftables network policy** | Yes | nftables works | `sudo modprobe nf_tables` |
+| **VM resource limits** | Yes | cgroup v2 can limit each microVM's CPU, memory and processes | Boot with `systemd.unified_cgroup_hierarchy=1` |
+| **Huge page defrag** | No | Guest page faults never wait for memory compaction | `echo defer \| sudo tee /sys/kernel/mm/transparent_hugepage/defrag`, and keep it after reboots |
+| **Isolation probe** | No | Two test networks cannot reach each other or your machine | Runs only when you ask for it with `snapflow doctor --isolation` |
+
+To change a kernel parameter, edit `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`, run `sudo update-grub` and reboot.
+
+<Aside type="caution">A wrong kernel parameter can stop the machine from booting. Keep a way in that does not need the network, such as a local console, before you reboot.</Aside>
+
+## Listing minimums
+
+To be rented, a machine must also reach Snapflow's minimums for network and disk speed. The benchmark measures them:
+
+| Measured | Minimum set by Snapflow | Dashboard reason when missed |
+|---|---|---|
+| Download and upload speed | A download and an upload speed in Mbps | **Network below minimum** |
+| Disk random reads and sequential speed | Random read operations per second and MiB per second | **Disk below minimum** |
+
+Snapflow can change these minimums. A machine that misses one cannot be rented.
+
+## GPUs
+
+GPU hosting is coming soon, for desktop NVIDIA GeForce RTX 20, 30, 40 and 50 cards. A Windows PC needs only a current NVIDIA driver. A Linux machine needs the IOMMU (input-output memory management unit) turned on, called Intel VT-d or AMD-Vi in the firmware settings.
+
+A Linux machine with the IOMMU off still rents out its CPU, memory and disk, but not its GPU. See [GPU hosting](/docs/hosts/gpu/).
+
+## Network access
+
+A machine needs no open inbound port. Every connection starts from the machine, so it works behind a home router or a firewall that blocks incoming traffic.
+
+| Connection | Used for |
+|---|---|
+| Snapflow API over HTTPS | Enrollment, status reports, the work to run and payments |
+| Snapflow [edge](/docs/get-started/glossary/#edge) servers | A tunnel that carries customers' traffic to their workloads. It uses QUIC, a fast protocol over UDP, when it can and falls back to TCP. |
+| GitHub over HTTPS | Downloading and checking Snapflow releases |
+| Snapflow's image registry | The images microVMs start from |
+| A time server | Keeping the clock synchronized |
+| The internet | Outbound traffic from customers' workloads |
+
+The service listens only on the machine itself: its local API on `127.0.0.1:8080` and a local SSH gateway. Nothing is exposed to your network. `sudo snapflow doctor` checks that the API and the image registry are reachable.
+
+## What Snapflow changes on the machine
+
+The install command and the service make these changes. `sudo snapflow uninstall` removes the command, the releases, the systemd units and the settings files. Add `--purge` to also remove the identity, the workload data and the runtime files. See [Uninstall](/docs/hosts/uninstall/).
+
+| What | Where |
+|---|---|
+| The `snapflow` command | `/usr/local/bin/snapflow`, a link to the active release |
+| Installed releases | `/opt/snapflow` and `/var/lib/snapflow/releases` |
+| Machine identity and keys, including the host key | `/var/lib/snapflow/machine`, readable only by root |
+| Workload disks, volumes and caches | `/var/lib/snapflow/workloads` |
+| Runtime files | `/run/snapflow` |
+| systemd units | `snapflow.service` (the service, started on boot), `snapflow-update.service` with `snapflow-update.timer` (updates every 15 minutes) and `snapflow-vms.slice` (holds the microVMs), in `/etc/systemd/system` |
+| System settings | `/etc/sysctl.d/60-snapflow.conf` turns on IPv4 forwarding, and `/etc/tmpfiles.d/snapflow.conf` creates the runtime folders |
+| Firewall | Snapflow's own nftables rules and one network interface per workload, named `sfh` plus a number |
+
+The service runs as root, because it creates virtual machines and networks. It creates no user accounts. Each microVM's hypervisor runs under its own unprivileged numeric user ID from a reserved high range, confined with Landlock and cgroups.
+
+<Aside type="caution">If the machine runs its own firewall, allow traffic forwarded from `sfh*` interfaces. A firewall that drops it cuts customers' workloads off from the internet.</Aside>
+
+## Related
+
+- [Become a host](/docs/hosts/)
+- [Add your machine](/docs/hosts/quickstart/)
+- [Status and doctor](/docs/hosts/status-and-doctor/)
+- [GPU hosting](/docs/hosts/gpu/)

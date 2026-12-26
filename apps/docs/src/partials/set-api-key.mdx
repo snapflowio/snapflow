@@ -1,0 +1,7 @@
+Create an API key in the dashboard. Open the organization menu at the top of the sidebar, select **Organization settings**, then select **API keys** and **Create API key**. Copy the key when the dashboard shows it, because Snapflow shows it only once. See [API keys](/docs/organization/api-keys/) for permissions and limits.
+
+Set the key as an environment variable in the shell that runs your code. The SDK reads `SNAPFLOW_API_KEY` without any code change.
+
+```sh
+export SNAPFLOW_API_KEY="<the key you copied>"
+```

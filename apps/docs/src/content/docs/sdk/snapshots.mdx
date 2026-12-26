@@ -1,0 +1,161 @@
+---
+title: Snapshots
+description: SDK reference for building, listing and managing snapshots, and for the Image builder that describes them in code.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/snapshot
+  - libs/sdk-typescript/src/image
+  - libs/sdk-typescript/src/client.ts
+  - libs/sdk-typescript/src/utils/timeout.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/snapshot/controllers
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+`snapflow.snapshots` builds and lists [snapshots](/docs/get-started/glossary/#snapshot), and `snapflow.snapshot(nameOrId)` returns a handle to one. `Image` describes the contents of a snapshot in code, the way a Dockerfile does.
+
+In the dashboard: [Snapshots](/docs/sandboxes/snapshots/).
+
+<CodeSample id="sdk/snapshots/overview" />
+
+Every method that sends a request takes an optional last argument `options` of type `RequestOptions`, with `signal`, `timeout` and `idempotencyKey`. See [per-request options](/docs/sdk/#per-request-options).
+
+## Snapshots collection
+
+`snapflow.snapshots` is a `Snapshots` [collection](/docs/get-started/glossary/#collection).
+
+### `create(params, options?)`
+
+Creates a snapshot and resolves when it is `active`. Snapflow pulls a named image, or builds an `Image` you describe.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `params.name` | `string` | Yes | Snapshot name. |
+| `params.image` | `string \| Image` | Yes | A Docker image name such as `'python:3.13-slim'`, or an `Image`. A `:latest` tag is refused. |
+| `params.resources` | `{ cpu, memory, disk, gpu, gpuType }` | No | Default resources for sandboxes from this snapshot. Memory and disk are in GiB. |
+| `params.entrypoint` | `string[]` | No | Command the sandbox runs at start. |
+| `options.onLogs` | `(line: string) => void` | No | Receives state changes and, for an `Image`, the build log. |
+| `options.timeout` | `number` | No | Seconds to wait for the build. Defaults to `0`, no limit. |
+| `options.signal` | `AbortSignal` | No | Stops the wait. The build keeps running. |
+| `options.idempotencyKey` | `string` | No | Reuse the key to retry without a second build. |
+
+Returns `Promise<SnapshotInfo>` with `id`, `name`, `state`, `cpu`, `mem`, `disk` and `errorReason`. A failed build rejects with `SnapflowError` and code `sdk_snapshot_failed`. Delete the failed snapshot before you create it again. A build that runs past `timeout` rejects with `SnapflowWaitTimeoutError` and code `sdk_snapshot_timeout`.
+
+### `list(query?, options?)`
+
+Lists the snapshots of your organization. `query` takes `name` (partial match), `sort` (`'name'`, `'state'`, `'last_used_at'` or `'created_at'`), `order` and `limit`. Returns a `PagePromise` of `SnapshotInfo`. See [Pagination](/docs/sdk/pagination/).
+
+## Snapshot handle
+
+`snapflow.snapshot(nameOrId)` returns a `Snapshot` [handle](/docs/get-started/glossary/#handle). It sends no request until you call a method.
+
+<CodeSample id="sdk/snapshots/manage" />
+
+### `id()`
+
+Resolves the snapshot ID, looking up the name on the first call. Returns `Promise<string>`.
+
+### `get(options?)`
+
+Reads the snapshot with its current state. Rejects with `SnapflowNotFoundError` when no snapshot has that name or ID. Returns `Promise<SnapshotInfo>`.
+
+### `buildLogs(query?, options?)`
+
+Reads the build output. `query` takes `tail` (number of lines), `since` (such as `'30m'`), `search` and `container`. Returns `Promise<LogLines>`.
+
+### `deactivate(options?)`
+
+Keeps the snapshot but stops new sandboxes from using it. Rejects while the snapshot is being created or removed. Returns `Promise<void>`.
+
+### `activate(options?)`
+
+Makes an inactive snapshot available for new sandboxes again. Rejects when it is not inactive. A snapshot cannot be activated again until 10 minutes after it was deactivated. Returns `Promise<SnapshotInfo>`.
+
+### `delete(options?)`
+
+Deletes the snapshot, so no new sandbox can start from it. Returns `Promise<void>`.
+
+## Image builder
+
+`Image` builds a Dockerfile step by step. Start with `Image.base()`, `Image.debianSlim()` or `Image.fromDockerfile()`, then chain methods. Each method adds instructions and returns the same `Image`.
+
+Pass it to `snapflow.snapshots.create()` or to `snapflow.sandboxes.create({ image })`. The SDK uploads local files the image copies.
+
+Methods that read local files need Node.js file access.
+
+<CodeSample id="sdk/snapshots/dockerfile" />
+
+### `base(image)`
+
+Static. Starts from a Docker image, such as `Image.base('node:22-slim')`. Returns `Image`.
+
+### `debianSlim(pythonVersion?)`
+
+Static. Starts from the official Python image on Debian slim. `pythonVersion` is `'3.10'` to `'3.14'`, and defaults to `'3.14'`. Another version throws `SnapflowValidationError`.
+
+Returns `Image`.
+
+### `fromDockerfile(path)`
+
+Static. Starts from a local Dockerfile. Files its `COPY` and `ADD` lines name are uploaded from the folder of the Dockerfile. Returns `Image`.
+
+### `pipInstall(packages, options?)`
+
+Installs Python packages with pip. `packages` is a string or a list. `options` takes `indexUrl`, `extraIndexUrls`, `findLinks`, `pre` (allow pre-releases) and `extraOptions`. Returns `Image`.
+
+### `pipInstallFromRequirements(requirementsTxt, options?)`
+
+Copies a local `requirements.txt` into the image and installs it. Same `options` as `pipInstall()`. Returns `Image`.
+
+### `pipInstallFromPyproject(pyprojectToml, options?)`
+
+Installs the `[project.dependencies]` of a local `pyproject.toml`. `options.optionalDependencies` adds the named optional groups. A file without dependencies throws `SnapflowValidationError`. Returns `Image`.
+
+### `addLocalFile(localPath, remotePath)`
+
+Copies one local file into the image. A `remotePath` that ends with `/` keeps the file name. Returns `Image`.
+
+### `addLocalDir(localPath, remotePath)`
+
+Copies a local folder into the image. Returns `Image`.
+
+### `runCommands(...commands)`
+
+Adds one `RUN` step per command. A command is a shell string or a list of arguments. Returns `Image`.
+
+### `env(envVars)`
+
+Sets environment variables. Every value must be a string, or it throws `SnapflowValidationError`. Returns `Image`.
+
+### `workdir(dirPath)`
+
+Sets the working folder. Returns `Image`.
+
+### `entrypoint(entrypointCommands)`
+
+Sets the entrypoint as a list of strings. Returns `Image`.
+
+### `cmd(cmd)`
+
+Sets the default command as a list of strings. Returns `Image`.
+
+### `dockerfileCommands(dockerfileCommands, contextDir?)`
+
+Adds raw Dockerfile lines. Files that their `COPY` lines name are uploaded from `contextDir`. Returns `Image`.
+
+### `dockerfile`
+
+The Dockerfile text built so far.
+
+### `contextList`
+
+The local files and folders the SDK uploads for the build.
+
+## Related
+
+- [Generated signatures for `Snapshots`](/docs/sdk/generated/classes/snapshots/)
+- [Snapshots guide](/docs/sandboxes/snapshots/)
+- [Sandboxes](/docs/sdk/sandboxes/)

@@ -1,0 +1,12 @@
+---
+import type { PublicPricingName } from '@snapflow/schemas/billing/constants/public-pricing.constants';
+import { formatPublicValue } from '@/lib/format';
+
+interface Props {
+	name: PublicPricingName;
+}
+
+const { name } = Astro.props;
+---
+
+{formatPublicValue(name)}

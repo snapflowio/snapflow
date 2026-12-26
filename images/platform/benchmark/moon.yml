@@ -1,0 +1,43 @@
+layer: "tool"
+stack: "systems"
+tags: ["scope-images", "image"]
+
+env:
+  IMAGE_NAME: "platform:benchmark-"
+
+fileGroups:
+  image:
+    - "**/*"
+    - "/apps/snapflow/**/*"
+    - "/libs/{api-client-go,common-go,microvm-go,tunnel-go}/**/*"
+
+tasks:
+  build:
+    description: "Builds the static benchmark tool the API uploads into spot-check sandboxes, one binary per guest architecture"
+    script: |
+      set -euo pipefail
+      for goarch in amd64 arm64; do
+        CGO_ENABLED=0 GOOS=linux GOARCH="${goarch}" go build -C apps/snapflow -trimpath -ldflags "-s -w" \
+          -o "../../dist/apps/machine-benchmark/linux/${goarch}/machine-benchmark" ./cmd/machine-benchmark
+      done
+    inputs: ["@group(image)"]
+    outputs:
+      - "/dist/apps/machine-benchmark/linux/amd64/machine-benchmark"
+      - "/dist/apps/machine-benchmark/linux/arm64/machine-benchmark"
+    options:
+      runFromWorkspaceRoot: true
+
+  build-gpu-helper:
+    description: "Builds the CUDA helper the benchmark tool runs on a GPU; the API uploads it into spot checks of GPU machines"
+    command: "buildctl"
+    args:
+      - "build"
+      - "--frontend=dockerfile.v0"
+      - "--local=context=."
+      - "--local=dockerfile=images/platform/benchmark"
+      - "--opt=target=gpu-helper"
+      - "--output=type=local,dest=dist/apps/machine-benchmark/linux/amd64"
+    inputs: ["Dockerfile", "gemm/**/*"]
+    outputs: ["/dist/apps/machine-benchmark/linux/amd64/gpu-gemm"]
+    options:
+      runFromWorkspaceRoot: true

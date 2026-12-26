@@ -1,0 +1,208 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+import type {
+	MachineHostSettings,
+	MachineMaintenanceWindow,
+	MachineOffer,
+} from '@snapflow/api-client';
+import {
+	MINUTES_PER_DAY,
+	MINUTES_PER_HOUR,
+} from '@snapflow/schemas/common/constants/time.constants';
+import {
+	MACHINE_DEFAULT_MAINTENANCE_WINDOW,
+	MACHINE_MAINTENANCE_WINDOW,
+	MACHINE_OFFER_LIMITS,
+	MACHINE_UNPOSTED_LIMITS,
+} from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
+import {
+	formatMaintenanceWindow,
+	minutesToClock,
+} from '@snapflow/schemas/machine/utils/maintenance-window.util';
+import { formatTimeLabel } from '#lib/components/ui/chip/chip-time-picker.svelte';
+import { formatCount, parseWholeNumber } from '#lib/utils/format.ts';
+import {
+	formatMicroUsdAmount,
+	usdcAmountError,
+	usdInputToMicroUsd,
+} from '#lib/utils/usd.ts';
+
+export interface HostSettingsDraft {
+	customWindow: boolean;
+	windowStart: string;
+	windowDuration: string;
+	vcpus: string;
+	memoryGiB: string;
+	diskGiB: string;
+	unpaidLimit: string;
+}
+
+type HostSettingsErrors = Partial<Record<keyof HostSettingsDraft, string>>;
+
+type OfferField = keyof MachineOffer;
+
+export const HOST_SETTINGS_FIELDS = [
+	'customWindow',
+	'windowStart',
+	'windowDuration',
+	'vcpus',
+	'memoryGiB',
+	'diskGiB',
+	'unpaidLimit',
+] as const satisfies readonly (keyof HostSettingsDraft)[];
+
+export const OFFER_FIELDS = [
+	{
+		key: 'vcpus',
+		label: 'vCPUs',
+		unit: 'vCPU',
+		maximum: MACHINE_OFFER_LIMITS.MAXIMUM_VCPUS,
+	},
+	{
+		key: 'memoryGiB',
+		label: 'Memory',
+		unit: 'GiB',
+		maximum: MACHINE_OFFER_LIMITS.MAXIMUM_MEMORY_GIB,
+	},
+	{
+		key: 'diskGiB',
+		label: 'Disk',
+		unit: 'GiB',
+		maximum: MACHINE_OFFER_LIMITS.MAXIMUM_DISK_GIB,
+	},
+] as const satisfies readonly {
+	key: OfferField;
+	label: string;
+	unit: string;
+	maximum: number;
+}[];
+
+const CLOCK_PATTERN = /^(\d{2}):(\d{2})$/;
+
+function clockToMinutes(clock: string): number | null {
+	const match = CLOCK_PATTERN.exec(clock);
+	if (!(match?.[1] && match[2])) return null;
+	const minutes = Number(match[1]) * MINUTES_PER_HOUR + Number(match[2]);
+	return minutes < MINUTES_PER_DAY ? minutes : null;
+}
+
+function windowLabel({
+	startMinuteUtc,
+	durationMinutes,
+}: MachineMaintenanceWindow): string {
+	return formatMaintenanceWindow(startMinuteUtc, durationMinutes);
+}
+
+export const DEFAULT_MAINTENANCE_WINDOW_LABEL = windowLabel(
+	MACHINE_DEFAULT_MAINTENANCE_WINDOW
+);
+
+export function maintenanceWindowLabel(settings: MachineHostSettings): string {
+	return windowLabel(
+		settings.maintenanceWindow ?? MACHINE_DEFAULT_MAINTENANCE_WINDOW
+	);
+}
+
+export const DEFAULT_WINDOW_START_LABEL = formatTimeLabel(
+	minutesToClock(MACHINE_DEFAULT_MAINTENANCE_WINDOW.startMinuteUtc)
+);
+
+export const DEFAULT_UNPOSTED_LIMIT_AMOUNT = formatMicroUsdAmount(
+	MACHINE_UNPOSTED_LIMITS.DEFAULT.toString()
+);
+
+export const DEFAULT_UNPOSTED_LIMIT_LABEL = `${DEFAULT_UNPOSTED_LIMIT_AMOUNT} USDC`;
+
+export function hostSettingsDraft(
+	settings: MachineHostSettings
+): HostSettingsDraft {
+	const maintenance =
+		settings.maintenanceWindow ?? MACHINE_DEFAULT_MAINTENANCE_WINDOW;
+	return {
+		customWindow: settings.maintenanceWindow !== null,
+		windowStart: minutesToClock(maintenance.startMinuteUtc),
+		windowDuration: String(maintenance.durationMinutes),
+		vcpus: settings.offer.vcpus?.toString() ?? '',
+		memoryGiB: settings.offer.memoryGiB?.toString() ?? '',
+		diskGiB: settings.offer.diskGiB?.toString() ?? '',
+		unpaidLimit:
+			settings.maxUnpostedMicroUsd === null
+				? ''
+				: formatMicroUsdAmount(settings.maxUnpostedMicroUsd),
+	};
+}
+
+export function hostSettingsErrors(
+	draft: HostSettingsDraft
+): HostSettingsErrors {
+	const errors: HostSettingsErrors = {};
+	const { MINIMUM_DURATION_MINUTES, MAXIMUM_DURATION_MINUTES } =
+		MACHINE_MAINTENANCE_WINDOW;
+	if (draft.customWindow && clockToMinutes(draft.windowStart) === null) {
+		errors.windowStart = 'Pick a start time.';
+	}
+	if (
+		draft.customWindow &&
+		parseWholeNumber(
+			draft.windowDuration,
+			MINIMUM_DURATION_MINUTES,
+			MAXIMUM_DURATION_MINUTES
+		) === null
+	) {
+		errors.windowDuration = `Use ${MINIMUM_DURATION_MINUTES} to ${MAXIMUM_DURATION_MINUTES} minutes.`;
+	}
+	for (const { key, unit, maximum } of OFFER_FIELDS) {
+		const value = draft[key];
+		if (
+			value.trim() !== '' &&
+			parseWholeNumber(value, MACHINE_OFFER_LIMITS.MINIMUM, maximum) === null
+		) {
+			errors[key] =
+				`Use ${MACHINE_OFFER_LIMITS.MINIMUM} to ${formatCount(maximum)} ${unit}.`;
+		}
+	}
+	const unposted = usdcAmountError(
+		draft.unpaidLimit,
+		MACHINE_UNPOSTED_LIMITS.MAXIMUM,
+		`Use at most ${formatMicroUsdAmount(MACHINE_UNPOSTED_LIMITS.MAXIMUM.toString())} USDC.`
+	);
+	if (unposted) errors.unpaidLimit = unposted;
+	return errors;
+}
+
+function maintenanceWindow(
+	draft: HostSettingsDraft
+): MachineMaintenanceWindow | null {
+	const startMinuteUtc = clockToMinutes(draft.windowStart);
+	const durationMinutes = parseWholeNumber(draft.windowDuration);
+	if (
+		!draft.customWindow ||
+		startMinuteUtc === null ||
+		durationMinutes === null
+	)
+		return null;
+	return { startMinuteUtc, durationMinutes };
+}
+
+export function toHostSettings(
+	draft: HostSettingsDraft,
+	saved: MachineHostSettings
+): MachineHostSettings {
+	return {
+		...saved,
+		maintenanceWindow: maintenanceWindow(draft),
+		offer: {
+			vcpus: parseWholeNumber(draft.vcpus),
+			memoryGiB: parseWholeNumber(draft.memoryGiB),
+			diskGiB: parseWholeNumber(draft.diskGiB),
+		},
+		maxUnpostedMicroUsd: usdInputToMicroUsd(draft.unpaidLimit),
+	};
+}

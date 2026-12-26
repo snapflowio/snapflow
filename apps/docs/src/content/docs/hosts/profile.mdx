@@ -1,0 +1,68 @@
+---
+title: Host profile
+description: Set up the public host profile customers see on your listings.
+type: guide
+audience: host
+sources:
+  - apps/api/src/marketplace/controllers/host-profile.controller.ts
+  - apps/api/src/marketplace/dto/host-profile.dto.ts
+  - libs/schemas/src/marketplace/constants/host-profile.constants.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/host-profile
+  - apps/dashboard/src/lib/features/listings/components/host/host-profile-view.svelte
+  - apps/dashboard/src/lib/features/listings/components/listing-host-card.svelte
+  - apps/dashboard/src/lib/features/listings/lib/host-profile.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - libs/sdk-typescript/src/marketplace/host.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+Your host profile is the name and short description customers see about you on every [listing](/docs/get-started/glossary/#listing) of your [organization](/docs/get-started/glossary/#organization). It costs nothing and is optional: until you set a name, listings show your organization's name.
+
+## What customers see
+
+Each listing has a **Host** section with these rows:
+
+| Row | Shows |
+|---|---|
+| **Name** | Your display name |
+| **Listed machines** | How many machines you have listed |
+| **Top tier** | The highest [tier](/docs/get-started/glossary/#tier) among your listed machines, or **None yet** |
+
+Your description appears under the **Host** title. Snapflow counts the machines and works out the tier; you cannot change them by hand.
+
+## Edit your profile
+
+Your role in the organization needs permission to manage listings to edit the profile.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Host profile**.
+2. In **Display name**, enter the name customers see, from 2 to 64 characters.
+3. Optional: in **Description**, write a short note about you and your machines, up to 280 characters. Leave it empty to show none.
+4. Optional: select **Preview** to see the profile as customers see it.
+5. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `snapflow.host.profile.update()`. `null` or a missing `description` clears it. `snapflow.host.profile.get()` reads the profile.
+
+<CodeSample id="hosts/host-profile-update" title="Update the host profile" />
+
+</Method>
+</Methods>
+
+The profile belongs to the organization, so every machine it lists shows the same name and description.
+
+## Next steps
+
+- [Listing and availability](/docs/hosts/listing/)
+- [Trust and tiers](/docs/hosts/trust-and-tiers/)
+- [Set your prices](/docs/hosts/pricing/)

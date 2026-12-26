@@ -1,0 +1,16 @@
+{
+  "description": "SuperTokens is an open-source authentication core — sign-up, sign-in, sessions, password reset and MFA — that your own backend talks to over HTTP, with ready-made recipes and SDKs.",
+  "id": "supertokens",
+  "links": {
+    "docs": "https://supertokens.com/docs",
+    "github": "https://github.com/supertokens/supertokens-core",
+    "website": "https://supertokens.com"
+  },
+  "logo": "supertokens.png",
+  "name": "SuperTokens",
+  "tags": [
+    "auth",
+    "security"
+  ],
+  "version": "12.5.1"
+}

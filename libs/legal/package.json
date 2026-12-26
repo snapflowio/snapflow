@@ -1,0 +1,30 @@
+{
+	"name": "@snapflow/legal",
+	"version": "0.0.0-dev",
+	"description": "Snapflow legal documents with their versions, effective dates and text hashes",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/snapflowio/snapflow.git"
+	},
+	"license": "Apache-2.0",
+	"private": true,
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": "./src/index.ts",
+		"./consent-banner": "./src/consent-banner.ts"
+	},
+	"dependencies": {
+		"@snapflow/schemas": "workspace:*"
+	},
+	"peerDependencies": {
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"tsx": "catalog:",
+		"typescript": "catalog:",
+		"yaml": "catalog:",
+		"zod": "catalog:"
+	}
+}

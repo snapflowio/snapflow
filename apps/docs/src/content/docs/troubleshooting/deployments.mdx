@@ -1,0 +1,232 @@
+---
+title: Deployment problems
+description: Fix failed builds, deployments with no matching machine, failing health checks, git provider messages and deployments stopped for lack of funds.
+type: troubleshooting
+audience: customer
+sources:
+  - apps/api/src/deployment/constants/deployment.constants.ts
+  - apps/api/src/deployment/exceptions/deployment.exception.ts
+  - apps/api/src/deployment/utils/deployment-error.util.ts
+  - apps/api/src/build/exceptions/build.exception.ts
+  - apps/api/src/build/constants/build.constants.ts
+  - apps/api/src/build/enums/build-error-code.enum.ts
+  - apps/api/src/build/services/build.service.ts
+  - apps/api/src/service/exceptions/service-rule.exception.ts
+  - apps/api/src/service/constants/service.constants.ts
+  - apps/api/src/service/utils/readiness/readiness-timeout.util.ts
+  - apps/api/src/placement/exceptions/no-available-machine.exception.ts
+  - apps/api/src/environment/exceptions/environment-rule.exception.ts
+  - apps/api/src/billing/constants/billing-admission.constants.ts
+  - apps/api/src/billing/constants/funding.constants.ts
+  - apps/api/src/workload/managers/workload-idle-policy.manager.ts
+  - apps/api/src/workload/utils/state/workload-lifecycle-assertions.util.ts
+  - apps/api/src/settlement/utils/vouchers/automatic-payments.util.ts
+  - libs/sdk-typescript/src/errors/error-catalog.ts
+  - libs/sdk-typescript/src/errors/snapflow-error.ts
+  - libs/sdk-typescript/src/paas/deployments.ts
+  - libs/sdk-typescript/src/paas/services/service.ts
+  - apps/dashboard/src/lib/api/errors/error-catalog.ts
+  - apps/dashboard/src/lib/features/services/lib/service-details.ts
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/features/deployments
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+status: written
+---
+
+import { CodeSample } from '@/components/mdx';
+
+Fix [deployments](/docs/get-started/glossary/#deployment) of services that fail, wait or stop. Each heading is the message you see, or the start of it.
+
+## Find out why a deployment failed
+
+A failed deployment ends with the status `error` and an error message. In the dashboard, open the service and select **Deployments**. The failed deployment shows its message, and its logs show the step that failed.
+
+With the SDK, `deployment.wait()` rejects with `SnapflowDeploymentError` (code `sdk_deployment_failed`) when the deployment fails or is cancelled. Its message reads "Deployment", the ID, "ended as error", then the error message. This sample deploys a service and prints the message and the last log lines when it fails:
+
+<CodeSample id="troubleshooting/deployment-failure" />
+
+## The build failed
+
+The deployment fails with "The build failed:" followed by the reason, such as the exit code of the build command. When the machine sent no result, the reason is "the machine did not report a result".
+
+**Cause:** the build of your source code stopped with an error. Common causes are a missing dependency, a failing build script or a Dockerfile step that exits with an error.
+
+**Fix:** read the build lines in the deployment logs, fix the cause in your code or in the [build settings](/docs/deploy/build-settings/), then deploy again.
+
+## The build did not finish within 60 minutes and was stopped
+
+**Cause:** a build may run for 60 minutes at most.
+
+**Fix:** make the build faster, for example by building a smaller image or doing less work at build time. You can also build the image yourself and [deploy it as a Docker image](/docs/deploy/docker-image/).
+
+## The machine has no room to build this app
+
+The full message says how much the build needs: 2 vCPUs, 4 GiB of memory and 26 GiB of disk until it finishes. The error code is `build_no_capacity`.
+
+**Cause:** Snapflow builds on a [machine](/docs/get-started/glossary/#machine) the service may use. It waits up to 15 minutes for room, then gives up.
+
+**Fix:** stop another service on that machine or choose a larger machine, then deploy again. See [Resources and placement](/docs/deploy/resources/).
+
+## The build was stopped because its machine is no longer available
+
+**Cause:** the machine that ran the build went offline or stopped taking work during the build. The error code is `build_reservation_ended`.
+
+**Fix:** wait until the machine is back online, or choose another machine for the environment, then deploy again.
+
+## No machine has room for this now
+
+The error code is `no_available_machine`, with HTTP status 400. The message names the filters that found nothing, such as the locations or GPU types. It ends with "Pick another listing, widen the location, price or GPU filters, or try again in a few minutes."
+
+**Cause:** no machine that matches the [placement](/docs/get-started/glossary/#placement) of the environment has free capacity now.
+
+**Fix:** widen the locations or GPU types of the placement, or try again later. See [Machines and placement](/docs/concepts/machines-and-placement/).
+
+## The machine of this environment has no room for this workload
+
+The error code is `environment_machine_full`. The full message is "The machine of this environment has no room for this workload or takes no new workloads right now."
+
+**Cause:** the environment runs on one machine, and that machine is full or takes no new work.
+
+**Fix:** stop something on that machine, or relocate the environment with `environment.relocate()`, then deploy again. When the machine is offline instead, the code is `environment_machine_unavailable` and the message starts with "The machine of this environment is offline".
+
+## No machine the service may deploy to has a free GPU
+
+The message names the GPU count and type: "No machine the service may deploy to has 1 GPU available." The error code is `service_gpu_unavailable`. The dashboard shows "No machine this service can use has a free GPU."
+
+**Cause:** the service asks for a GPU, and no machine it may use has one free.
+
+**Fix:** remove the GPU from the service's resources, or change the placement to include machines with that GPU.
+
+## The new version did not become ready within the time limit
+
+The message is "The new version did not become ready within", then the number of seconds. The limit is at least 300 seconds, and longer when your health check needs more time.
+
+**Cause:** the new version started, but its [health check](/docs/deploy/health-checks/) never passed. The deployment logs show lines such as "Waiting for health check" with the container name and "not answering yet".
+
+**Fix:** check that the app listens on the port and path the health check uses, and that it starts within the time limit. Raise the health check's start period if the app needs longer to start.
+
+## The health check of container failed before the new version was ready
+
+The message names the container, such as "The health check of container web failed before the new version was ready", then the reason.
+
+**Cause:** the container's health check reported a failure before the new version became ready.
+
+**Fix:** run the health check command or request yourself against the container, fix the app or the check, then deploy again. See [Health checks](/docs/deploy/health-checks/).
+
+## The new version failed to start
+
+Two related messages are "The new version stopped before it was ready" and "Container web stopped before the new version was ready". Each adds the reason.
+
+**Cause:** the app exited during startup, for example because of a missing environment variable or a crash on boot.
+
+**Fix:** open the service's **Logs** to see the app's own output, fix the cause, then deploy again.
+
+## The machine could not download the image
+
+The message is "The machine could not download", then the image name and the reason.
+
+**Cause:** the image name or tag is wrong, the registry is down or the image is private and Snapflow has no credentials for it.
+
+**Fix:** check the image name and tag. For a private image, add the registry in the organization settings under **Integrations** > **Registries**, then deploy again.
+
+## Insufficient escrow balance
+
+The deploy call fails with HTTP 402 and the code `insufficient_credit`. The message starts with "Insufficient escrow balance: it must cover one hour of everything that would then run". The dashboard shows "Not enough funds to start this".
+
+**Cause:** before a service starts, your [escrow](/docs/get-started/glossary/#escrow) balance must cover one hour of everything that would then run. It must also cover 7 days of the disks and the storage you still owe.
+
+**Fix:** [fund the team wallet](/docs/billing/fund-team-wallet/) and deposit more USDC, then deploy again. See [Payment problems](/docs/troubleshooting/payments/) for other 402 errors.
+
+## Stopped for funds
+
+The service shows **Stopped for funds** in the dashboard. A service that was waiting to start shows "The team ran out of funds before it could start. It starts again after a top-up."
+
+**Cause:** your escrow balance ran low, so Snapflow stopped your work.
+
+**Fix:** add funds. Snapflow starts the work again after the top-up. See [Running out of funds](/docs/billing/running-out-of-funds/).
+
+## Automatic payments are off for this organization
+
+The code is `automatic_payments_required`, with HTTP 402. Other messages with the same code say that automatic payments were revoked, expired or reached their limit.
+
+**Cause:** Snapflow collects your charges from your escrow balance with automatic payments, and they are off or their limits are too low for the work.
+
+**Fix:** turn on, renew or raise **Automatic payments** on the **Billing** page, then deploy again.
+
+## This service already has 25 queued deployments
+
+The code is `deployment_queue_full`, with HTTP 429. The dashboard shows "This service has too many queued deployments. Wait until some of them ran, or choose Cancel queued in the actions of its Deployments page."
+
+**Cause:** a service can hold at most 25 queued deployments, for example after many pushes in a row.
+
+**Fix:** wait for the queue to run down, or select **Cancel queued** in the actions of the service's **Deployments** page. With the SDK, cancel a queued deployment with `deployment.cancel()`.
+
+## The deployment failed because of a problem on the platform
+
+The full message is "The deployment failed because of a problem on the platform. Deploy again to retry."
+
+**Cause:** a temporary problem inside Snapflow stopped the deployment. Your code is not the cause.
+
+**Fix:** deploy again. If it keeps failing, contact support.
+
+## The deployment was interrupted too many times
+
+The full message ends with "so it is not continued again. Deploy again to retry."
+
+**Cause:** Snapflow restarted the deployment after interruptions, such as a machine or server restart, until it reached the attempt limit.
+
+**Fix:** deploy again. If it keeps happening, contact support.
+
+## Cancelled because a newer push started a deployment
+
+**Cause:** a new git push to the same branch started a deployment, so Snapflow cancelled the older one. This is expected with [automatic deploys](/docs/deploy/automatic-deploys/).
+
+**Fix:** nothing. The newer deployment carries your latest code.
+
+## `sdk_deployment_timeout`
+
+`deployment.wait({ timeout })` rejects with `SnapflowWaitTimeoutError`. The message is "Deployment", the ID, "did not finish within", the seconds and the current state.
+
+**Cause:** the deployment was still queued or running when your timeout ran out. The deployment itself goes on.
+
+**Fix:** pass a larger `timeout`, or call `deployment.get()` later and check `status`. Without a `timeout`, `wait()` waits until the deployment ends.
+
+## Git provider messages
+
+These messages show in the dashboard when Snapflow connects to GitHub, GitLab or another git server for a service's source. You manage git providers under **Settings** > **Git providers**.
+
+| Message | Fix |
+|---|---|
+| This git provider no longer exists. | Connect the provider again, then choose it for the service |
+| Your organization has the most git providers it can have. Delete one, then try again. | Delete a provider you no longer use |
+| Only the person who added this git provider, or an owner or admin of the organization, can change it. | Ask that person or an Owner or Admin |
+| The link expired, was already used or was opened in another session. Start again. | Start connecting the provider again |
+| You switched to another organization while connecting. Switch back, then start again. | Switch back to the organization, then connect again |
+| The access was not granted. Connect the provider again and approve the request. | Connect again and approve the request on the git server |
+| The git server refused the connection. Check the credentials and the redirect URL, then connect again. | Check the app's credentials and redirect URL on the git server |
+| GitHub does not know this installation of the app. Connect the provider to install it again. | Connect the provider again to install the GitHub app |
+| The git server refused the access. Connect the provider again. | Connect the provider again |
+| The git server did not answer as expected. Try again. | Try again later |
+
+See [Deploy from Git](/docs/deploy/git/).
+
+## Other service messages
+
+| Message | Fix |
+|---|---|
+| This template is no longer in the catalog. | Choose another template |
+| This template cannot be created. Choose another template. | Choose another template |
+| One of these tags was deleted. Reload the page, then choose the tags again. | Reload the page and choose the tags again |
+| This database engine cannot serve TLS, so TLS stays off for this database. | None. Connect without TLS, or use an engine that supports it. |
+| It is in an error state. Recover a sandbox or deploy a service again, or delete it and create a new one. | Deploy the service again (code `workload_errored`) |
+
+## Contact support
+
+Write to support@snapflow.io when a deployment keeps failing and the fix above does not help. Include the deployment ID, the service ID, the time of the deployment and its error message.
+
+## Next steps
+
+- [Deployments](/docs/deploy/deployments/)
+- [Health checks](/docs/deploy/health-checks/)
+- [Errors](/docs/troubleshooting/errors/) for every SDK error class and code
+- [Payment problems](/docs/troubleshooting/payments/)

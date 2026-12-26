@@ -1,0 +1,20 @@
+[variables]
+main_domain = "${domain}"
+db_password = "${password:32}"
+
+[config]
+env = ["DB_PASSWORD=${db_password}"]
+
+[[config.domains]]
+serviceName = "web"
+port = 8_069
+host = "${main_domain}"
+
+[[config.mounts]]
+filePath = "config/odoo.conf"
+content = """
+[options]
+addons_path = /mnt/extra-addons
+data_dir = /var/lib/odoo
+proxy_mode = True
+"""

@@ -1,0 +1,25 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+import { displayName } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
+export const forkSandboxSchema = contract(
+	'ForkSandbox',
+	z.strictObject({
+		name: displayName.optional().meta({
+			description:
+				'The name for the forked sandbox. If not provided, a unique name will be generated.',
+			example: 'my-forked-sandbox',
+		}),
+	})
+);
+
+export type ForkSandboxDto = z.output<typeof forkSandboxSchema>;

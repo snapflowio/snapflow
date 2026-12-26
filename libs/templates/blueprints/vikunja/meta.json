@@ -1,0 +1,18 @@
+{
+  "id": "vikunja",
+  "name": "Vikunja",
+  "version": "0.23.0",
+  "description": "Vikunja is an open-source to-do list and task management app.",
+  "logo": "image.png",
+  "links": {
+    "github": "https://github.com/go-vikunja/vikunja",
+    "website": "https://vikunja.io/",
+    "docs": "https://vikunja.io/docs/"
+  },
+  "tags": [
+    "productivity",
+    "tasks",
+    "self-hosted",
+    "project-management"
+  ]
+}

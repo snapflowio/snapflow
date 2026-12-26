@@ -1,0 +1,151 @@
+---
+title: Environment variables
+description: Set project, environment and service variables and reference one from another.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/variables.ts
+  - apps/api/src/service/utils/env/env-resolution.util.ts
+  - apps/api/src/service/services/configuration/service-env-resolver.service.ts
+  - apps/api/src/compose/services/compose-release.service.ts
+  - apps/api/src/compose/utils/compose-variables.util.ts
+  - apps/api/src/application/services/application-build.service.ts
+  - apps/api/src/sandbox/services/admission/sandbox-variable.service.ts
+  - apps/api/src/service/services/configuration/service-configuration.service.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/projects/*/variables
+  - apps/dashboard/src/routes/(app)/(dashboard)/projects/*/environments/*/variables
+  - apps/dashboard/src/lib/features/environments/state/environment-page.svelte.ts
+  - apps/dashboard/src/lib/features/projects/components/project-variables-view.svelte
+  - apps/dashboard/src/lib/features/environments/components/environment-variables-view.svelte
+  - apps/dashboard/src/lib/features/services/components/env/service-env-card.svelte
+  - apps/dashboard/src/lib/features/services/lib/service-settings.ts
+  - apps/dashboard/src/lib/features/applications/components/application-environment-view.svelte
+  - apps/dashboard/src/lib/features/compose/components/compose-environment-view.svelte
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/environments/components/project-environments-view.svelte
+  - apps/dashboard/src/lib/features/environments/components/environment-view.svelte
+  - apps/dashboard/src/lib/features/environments/components/shared-variables-page.svelte
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/features/services/components/env/env-card.svelte
+  - apps/dashboard/src/lib/components/env-editor/env-editor.svelte
+  - apps/dashboard/src/lib/components/env-editor/env-save-button.svelte
+  - apps/dashboard/src/lib/features/services/components/service-changes-banner.svelte
+  - apps/dashboard/src/lib/features/services/state/service-changes.svelte.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+An environment variable is a `KEY=value` pair your app reads at run time. Snapflow keeps variables at three levels:
+
+| Level | Where it lives | Who gets it |
+| --- | --- | --- |
+| Project | the [project](/docs/get-started/glossary/#project) | services and sandboxes that reference it |
+| Environment | one [environment](/docs/get-started/glossary/#environment) | services and sandboxes in that environment that reference it |
+| Service | one [service](/docs/get-started/glossary/#service) | that service |
+
+A service only receives its own variables. Project and environment variables are shared values: a service uses one by referencing it from its own variables. There is no override order, because a value from another level never reaches a service on its own.
+
+## Set shared variables
+
+Use project variables for values that are the same in every environment, such as a support address. Use environment variables for values that differ, such as a public URL.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects** and select the project.
+2. For a project variable, select **Shared variables**. For an environment variable, select the environment, then **Shared variables** > **Environment variables**.
+3. Enter one `KEY=value` on each line, or select the **Table view** button to edit them as rows.
+4. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `variables.set()` on a project or an environment:
+
+<CodeSample id="deploy/variables-shared" />
+
+</Method>
+</Methods>
+
+A change to a shared variable reaches a service on its next deploy.
+
+## Set service variables
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select the service.
+2. Select **Variables** in the service's side menu.
+3. In **Environment variables**, enter one `KEY=value` on each line, or select the **Table view** button.
+4. Select **Save**.
+5. In the notice at the top of the service page, select **Reload**. When the notice shows **Deploy** instead, the change needs a deploy: always for a Compose service and for any stopped service.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `variables.set()` on the service, then `reload()` it:
+
+<CodeSample id="deploy/variables-service" />
+
+</Method>
+</Methods>
+
+`variables.list()` returns the values as you saved them, with references not yet replaced.
+
+## Reference other variables
+
+Put a reference inside a service variable to use another value. Snapflow replaces it when the service starts.
+
+| Reference | Value |
+| --- | --- |
+| `${{project.KEY}}` | the project variable `KEY` |
+| `${{environment.KEY}}` | the environment variable `KEY` of the service's environment |
+| `${{KEY}}` | the variable `KEY` of the same service |
+| `${{secret.NAME}}` | the organization [secret](/docs/sandboxes/secrets/) `NAME` |
+
+A reference can sit inside a longer value, such as `HEALTH_URL=${{PUBLIC_URL}}/health`. Shared variables can reference each other too.
+
+Snapflow refuses to start the service with the error `service_env_reference_invalid` when:
+
+- a reference names a variable or secret that does not exist
+- variables refer to each other in a circle
+- a chain of references is more than 64 deep
+- a value is longer than 131,072 characters once its references are replaced
+
+## Use variables in a Compose file
+
+A [Compose](/docs/get-started/glossary/#compose) service's variables fill in `${NAME}` placeholders in its Compose file, including forms such as `${NAME:-default}`. Pass a value to a container with `environment:` in the Compose file, as you would with Docker Compose.
+
+Inside a variable's value, `${NAME}` and `$NAME` are replaced with another variable of the same service, as Docker Compose does. A `$` that names no variable stays as you typed it, so password hashes work unchanged, and `$$` gives a single `$`. If `${NAME}` names a variable that is not set, it becomes empty and the deployment log says so.
+
+To hand all variables to a container at once, turn on **Create environment file** under **Variables**. Snapflow then writes them to a `.env` file next to the Compose file, so `env_file: .env` works.
+
+## Pass values to a build
+
+An application built from source has two more tabs under **Variables**. Both hold values for the build only.
+
+| Tab | How a Dockerfile reads them | In the image |
+| --- | --- | --- |
+| **Build arguments** | `ARG` | Can stay visible |
+| **Build secrets** | `RUN --mount=type=secret` | Never stored |
+
+Both accept the same references as service variables and apply on the next deploy. See [Build settings](/docs/deploy/build-settings/) for build types.
+
+## Use shared variables in a sandbox
+
+A [sandbox](/docs/get-started/glossary/#sandbox) created in an environment can use `${{project.KEY}}` and `${{environment.KEY}}` in its environment variables. Snapflow replaces them once, when the sandbox is created.
+
+## Next steps
+
+- [Deploy from Git](/docs/deploy/git/) to build an app that reads these variables
+- [Databases](/docs/deploy/databases/) to put a connection URL in a variable
+- [Secrets](/docs/sandboxes/secrets/) to store values you reference with `secret.NAME`

@@ -1,0 +1,103 @@
+---
+title: Withdrawals
+description: "Withdraw USDC from the escrow: request it, wait out the delay and complete it."
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/settlement/escrow.ts
+  - libs/sdk-typescript/src/settlement/settlement.ts
+  - libs/contracts/src/escrow/limits.ts
+  - apps/contracts/src/abstracts/EscrowAccounts.sol
+  - apps/contracts/src/abstracts/EscrowSuspensions.sol
+  - libs/schemas/src/billing/constants/public-pricing.constants.ts
+  - apps/api/src/settlement/dto/escrow/escrow.dto.ts
+  - apps/api/src/settlement/constants/team-wallet.constants.ts
+  - apps/dashboard/src/lib/features/billing/components/overview/balance-stat.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding/withdraw-modal.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding/complete-withdrawal-modal.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/pending-escrow-list.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/pending-escrow-table.svelte
+  - apps/dashboard/src/lib/features/billing/lib/escrow/escrow-terms.ts
+  - apps/dashboard/src/lib/features/wallet/components/recovery-section.svelte
+status: verified
+---
+
+import { Aside, CodeSample, Method, Methods, Partial, Steps, Value } from '@/components/mdx';
+
+A withdrawal takes USDC out of your escrow balance and sends it to an address you choose. It happens in two steps with a waiting period between them, so your pending charges for work that already ran can settle first.
+
+## Before you begin
+
+You need permission to manage billing and a passkey on the [team wallet](/docs/get-started/glossary/#team-wallet). The team wallet also needs a recovery owner before USDC can leave it. [Set up recovery](/docs/billing/team-wallet/#set-up-recovery) shows how.
+
+Both steps are signed with that passkey, so you can only do them in the dashboard. An API key can check a withdrawal.
+
+## Request a withdrawal
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Under **Available balance**, select **Withdraw**.
+3. Enter the **Amount**, or select **Withdraw all**.
+4. Check **After this**. It shows when you can complete the withdrawal, the **Balance** left and how long it **Lasts** at your current spend.
+5. Select **Request withdrawal** and confirm with your passkey.
+
+</Steps>
+
+The amount leaves your available balance at once. If what is left no longer covers your running work, Snapflow stops compute as described in [Running out of funds](/docs/billing/running-out-of-funds/).
+
+<Aside type="caution">Withdrawing most of your balance stops your sandboxes and services. Stop or move them first if you want to keep them running.</Aside>
+
+## Wait for the delay
+
+The escrow holds a requested withdrawal for the withdrawal delay. The escrow contract allows a delay of <Value name="ESCROW_MIN_WITHDRAWAL_DELAY_DAYS" /> to <Value name="ESCROW_MAX_WITHDRAWAL_DELAY_DAYS" />, and the **Withdraw** dialog shows the one in force. During the delay, Snapflow can still collect pending charges for work that already ran.
+
+While you wait, the **Pending** list on the **Billing** page shows the withdrawal. To get the amount back into your balance, open the row's menu and select **Cancel withdrawal**.
+
+If Snapflow suspects fraud, it can suspend the team wallet's withdrawals once, for a fixed <Value name="FRAUD_SUSPENSION_DAYS" />. While it applies, the **Pending** list shows the withdrawal as **Paused while suspended**. The suspension ends on its own. Snapflow can also pause the escrow for up to <Value name="ESCROW_MAX_CLAIMS_FREEZE_DAYS" /> in an emergency, and the delay does not count down while it applies.
+
+## Complete the withdrawal
+
+When the delay ends, the balance card shows that the withdrawal is ready to complete.
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. In the **Pending** list, open the withdrawal's menu and select **Complete withdrawal**.
+3. In **Send to**, paste the address of your wallet or your exchange deposit address. It must accept USDC on Base, the network Snapflow uses.
+4. Select **Review**, check the network fee, then select **Approve with passkey**.
+
+</Steps>
+
+The USDC moves from the escrow through the team wallet to your address in one transaction. The team wallet pays the network fee in USDC.
+
+## Check a withdrawal
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Read the line under the **Available balance** amount. It shows the amount being withdrawn and how long until you can complete it, or "ready to complete".
+3. Optional: find the withdrawal in the **Pending** list to see its state.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `settlement.escrowAccount()`. It reads the withdrawal from the team wallet's escrow account. The API key needs the billing read permission.
+
+<CodeSample id="billing/check-withdrawal" />
+
+</Method>
+</Methods>
+
+<Partial id="micro-usd" />
+
+## Next steps
+
+- [Escrow and payment channels](/docs/billing/escrow/)
+- [Running out of funds](/docs/billing/running-out-of-funds/)
+- [Manage the team wallet](/docs/billing/team-wallet/)

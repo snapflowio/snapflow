@@ -1,0 +1,17 @@
+{
+  "description": "MindsDB turns databases and apps into AI knowledge bases — connect your data sources, then ask questions and build AI agents over them with SQL and a built-in editor.",
+  "id": "mindsdb",
+  "links": {
+    "docs": "https://docs.mindsdb.com",
+    "github": "https://github.com/mindsdb/mindshub",
+    "website": "https://mindsdb.com"
+  },
+  "logo": "mindsdb.png",
+  "name": "MindsDB",
+  "tags": [
+    "ai",
+    "database",
+    "machine-learning"
+  ],
+  "version": "26.1.0"
+}

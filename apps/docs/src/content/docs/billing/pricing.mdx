@@ -1,0 +1,84 @@
+---
+title: Pricing
+description: Machine prices, the Snapflow fees, the storage price, free storage, the minimum deposit and the units prices use.
+type: reference
+audience: customer
+sources:
+  - libs/schemas/src/billing/constants/public-pricing.constants.ts
+  - libs/sdk-typescript/src/billing/billing.ts
+  - apps/api/src/public-config
+  - apps/api/src/billing/dto/billing-config.dto.ts
+  - apps/api/src/billing/controllers/billing.controller.ts
+  - apps/api/src/marketplace/constants/pricing.constants.ts
+  - apps/api/src/usage/constants/usage-lifecycle.constants.ts
+  - apps/api/src/workload/managers/workload-price-change.manager.ts
+  - apps/dashboard/src/lib/features/listings/components/listing-overview.svelte
+status: verified
+---
+
+import { CodeSample, Partial, Value } from '@/components/mdx';
+
+This page lists the rates Snapflow sets and the units every price uses. Snapflow sets one price for each machine, which you see in the **Marketplace** and in each quote.
+
+## Snapflow rates
+
+| Item | Value | Notes |
+|---|---|---|
+| Machine time | The machine's price | Shown in the **Marketplace** and in each quote. It includes the Snapflow fee. |
+| Snapflow fee | <Value name="FEE_PERCENT" />, or <Value name="GPU_FEE_PERCENT" /> with a GPU | Added to the host's rate, and already in the price you see |
+| Subscription | None | You pay only for what you use |
+| Snapflow storage | <Value name="STORAGE_USD_PER_GIB_MONTH" /> per GiB a month | Archived sandboxes, snapshots, volume backups and kept service versions, measured compressed |
+| Free storage | <Value name="STORAGE_FREE_GIB" /> per organization | Storage below this costs nothing |
+| Minimum deposit | <Value name="MINIMUM_DEPOSIT_USD" /> | The smallest deposit into the escrow |
+| Network traffic | Included | Not billed. The traffic your work sends, replies to website visitors included, has a speed limit and a [monthly volume](/docs/organization/limits/#outbound-traffic), after which it slows down. |
+
+## The Snapflow fee
+
+Each host sets the rate Snapflow pays for its machine. Snapflow adds a fee on top of that rate, and the sum is the price you see:
+
+| What you run | Fee on top of the host's rate |
+|---|---|
+| Apps, databases, sandboxes and volumes | <Value name="FEE_PERCENT" /> |
+| Anything with a GPU | <Value name="GPU_FEE_PERCENT" /> |
+
+The fee covers the whole price of the workload: vCPUs, memory, disk and any GPU. For example:
+
+| Workload | Host's rate | Snapflow fee | You pay |
+|---|---|---|---|
+| A sandbox without a GPU | $0.10 an hour | $0.04 an hour | $0.14 an hour |
+| A sandbox with a GPU | $0.40 an hour | $0.10 an hour | $0.50 an hour |
+
+The Snapflow storage price is set by Snapflow, and no fee is added to it.
+
+## Units
+
+| Item | Unit | How it is charged |
+|---|---|---|
+| vCPU | Per vCPU-hour | While the service or sandbox runs |
+| Memory | Per GiB-hour | While it runs |
+| GPU (coming soon) | Per GPU-hour | While it runs |
+| Host disk | Per GiB a month | While the disk stays on the host's machine, running or stopped |
+| Snapflow storage | Per GiB a month | While Snapflow keeps the data |
+| Month | 730 hours | Monthly prices are divided by 730 to get an hourly rate |
+| Minimum per start | 10 seconds | Each start counts at least this long |
+
+Usage is charged for the exact time it runs. All amounts settle in [USDC](/docs/get-started/glossary/#usdc), a digital token worth one US dollar.
+
+## Price changes
+
+The price of a machine can change, for example when its host changes what Snapflow pays for it. A lower price applies to your running work at once. A higher price applies at your next start or after 30 days, whichever comes first. Snapflow sends you a notice when it raises the price of a machine you use.
+
+## Read the current rates from code
+
+The SDK returns the storage rate and minimum deposit Snapflow applies now:
+
+<CodeSample id="billing/read-billing-config" />
+
+<Partial id="micro-usd" />
+
+## Related
+
+- [How billing works](/docs/billing/how-billing-works/)
+- [Fund the team wallet](/docs/billing/fund-team-wallet/)
+- [Placement and prices](/docs/sandboxes/placement-and-prices/)
+- [Host pricing](/docs/hosts/pricing/)

@@ -1,0 +1,127 @@
+layer: "tool"
+stack: "infrastructure"
+tags: ["scope-workspace"]
+
+toolchains:
+  go: false
+
+workspace:
+  inheritedTasks:
+    include: []
+
+tasks:
+  dev:
+    description: "Brings up the whole development stack: machine prerequisites, the local settlement contracts, the API after its migrations, then the snapshot manager, edge, Snapflow daemon, dashboard, marketing site and docs once the API is healthy; refuses to start while another stack runs; Ctrl+C or closing its terminal stops every service"
+    command: "bash"
+    args: ["dev/stack/up.sh"]
+    preset: "server"
+
+  dev-down:
+    description: "Stops every service of a development stack whose terminal is gone, including the programs go run started"
+    command: "bash"
+    args: ["dev/stack/down.sh"]
+    preset: "utility"
+
+  dev-reset:
+    description: "Wipes the local database, Redis and local chain, redeploys the local contracts and writes their addresses to apps/api/.env; asks for confirmation and refuses while the stack runs"
+    command: "bash"
+    args: ["dev/stack/reset.sh"]
+    preset: "utility"
+
+  lint:
+    description: "Runs shellcheck over every shell script in the repository"
+    script: "git ls-files -z '*.sh' ':!libs/templates/blueprints/**' ':!apps/docs/snippets/**' | xargs -0 shellcheck -x"
+    inputs: ["**/*.sh"]
+    deps: ["~:single-copy-check", "~:edge-error-check"]
+
+  single-copy-check:
+    description: "Fails when pnpm-lock.yaml holds more or fewer than one version of a package that breaks when loaded twice; two copies of @peculiar/x509 share one schema registry and certificate issuing fails"
+    script: |
+      set -euo pipefail
+      for package in '@peculiar/x509' '@simplewebauthn/server'; do
+        versions="$(grep -oE "^  '?${package}@[0-9][^'(:]*" pnpm-lock.yaml | sort -u || true)"
+        count="$(printf '%s' "$versions" | grep -c . || true)"
+        test "$count" -eq 1 || { printf '%s must be locked at exactly one version, found %s:\n%s\n' "$package" "$count" "$versions"; exit 1; }
+      done
+    inputs: ["pnpm-lock.yaml"]
+
+  edge-error-check:
+    description: "Fails when the edge error header or codes in libs/schemas differ from the edge's own table, which is the source; the API reachability check and the SDK retry logic read the schemas copy"
+    script: |
+      set -euo pipefail
+      source_file=apps/edge/internal/proxy/httpproxy/edge_errors.go
+      mirror_file=libs/schemas/src/networking/constants/edge-error.constants.ts
+      source_header="$(grep -oE 'edgeErrorHeader += "[^"]+"' "$source_file" | cut -d'"' -f2 | tr '[:upper:]' '[:lower:]')"
+      mirror_header="$(grep -oE "EDGE_ERROR_HEADER = '[^']+'" "$mirror_file" | cut -d"'" -f2)"
+      source_codes="$(grep -oE 'edgeErrorCode[A-Za-z]+ += "[a-z_]+"' "$source_file" | cut -d'"' -f2 | sort)"
+      mirror_codes="$(grep -oE "^[[:space:]]+[A-Z_]+: '[a-z_]+'" "$mirror_file" | cut -d"'" -f2 | sort)"
+      mirror_names="$(grep -oE "^[[:space:]]+[A-Z_]+: '[a-z_]+'" "$mirror_file" | tr -d " \t'" | awk -F: '{ print tolower($1) "=" $2 }')"
+      test -n "$source_header" -a -n "$source_codes" || { printf 'No edge error header or codes found in %s\n' "$source_file"; exit 1; }
+      test "$source_header" = "$mirror_header" || { printf 'Edge error header differs: edge %s, schemas %s\n' "$source_header" "$mirror_header"; exit 1; }
+      test "$source_codes" = "$mirror_codes" || { printf 'Edge error codes differ (edge <, schemas >):\n'; diff <(printf '%s\n' "$source_codes") <(printf '%s\n' "$mirror_codes") || true; exit 1; }
+      for pair in $mirror_names; do
+        test "${pair%%=*}" = "${pair##*=}" || { printf 'EdgeErrorCode key does not match its code: %s\n' "$pair"; exit 1; }
+      done
+    inputs:
+      - "apps/edge/internal/proxy/httpproxy/edge_errors.go"
+      - "libs/schemas/src/networking/constants/edge-error.constants.ts"
+
+  generated-check:
+    description: "Fails when a generated file differs from the commit; run moon run :generate first"
+    script: |
+      changes="$(git status --porcelain --untracked-files=all -- \
+        apps/api/openapi.json \
+        release/package/alert-email.tmpl \
+        libs/api-client/src \
+        libs/api-client-go/apiclient \
+        libs/toolbox-api-client/src \
+        apps/guest/internal/toolbox/docs \
+        apps/contracts/test/vectors \
+        libs/contracts/src/generated \
+        libs/contracts-go/payouts \
+        libs/microvm-go/internal/vmm/backends/cloudhypervisor/vmmapi \
+        apps/snapflow/packaging/THIRD_PARTY_NOTICES.md)"
+      test -z "$changes" || { printf 'Generated files differ from the commit:\n%s\n' "$changes"; exit 1; }
+    options:
+      cache: false
+
+  api-contract-diff:
+    description: "Prints the OpenAPI changelog against origin/main and fails on breaking changes"
+    script: |
+      set -euo pipefail
+      base="$(git merge-base origin/main HEAD):apps/api/openapi.json"
+      go -C libs/api-client-go tool oasdiff changelog --flatten-allof "$base" ../../apps/api/openapi.json
+      go -C libs/api-client-go tool oasdiff breaking --flatten-allof --fail-on ERR "$base" ../../apps/api/openapi.json
+    deps: ["api:generate"]
+    options:
+      cache: false
+
+  clean:
+    description: "Lists local dependencies, build outputs, caches and OS junk, then deletes them after confirmation"
+    command: "bash"
+    args: ["dev/scripts/clean.sh"]
+    preset: "utility"
+
+  t3-code:
+    description: "Serves T3 Code in web mode on port 3773"
+    command: "t3"
+    args:
+      - "serve"
+      - "--mode"
+      - "web"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "3773"
+      - "--base-dir"
+      - "/home/vscode/.t3"
+      - "--no-browser"
+      - "--auto-bootstrap-project-from-cwd"
+      - "/workspaces/snapflow"
+    preset: "server"
+
+  t3-code-pair:
+    description: "Creates a T3 Code pairing link"
+    command: "t3"
+    args: ["auth", "pairing", "create", "--base-dir", "/home/vscode/.t3", "--base-url", "http://0.0.0.0:3774", "--label", "Snapflow"]
+    preset: "utility"

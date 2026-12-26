@@ -1,0 +1,91 @@
+layer: "application"
+stack: "backend"
+tags: ["scope-api", "deployable"]
+
+dependsOn: ["legal", "organization-access", "schemas", "templates"]
+
+fileGroups:
+  sources:
+    - "rspack.config.mts"
+    - "build-provenance.mts"
+    - "nest-cli.json"
+    - "/libs/{contracts,legal,organization-access,schemas,templates,toolbox-api-client}/src/**/*"
+    - "/libs/templates/blueprints/**/*"
+
+tasks:
+  build:
+    description: "Builds the production API, CLI and generators into dist/apps/api"
+    command: "pnpm"
+    args: ["run", "build:production"]
+    inputs: ["@group(sources)"]
+    outputs: ["/dist/apps/api"]
+
+  generate:
+    description: "Writes the OpenAPI document and renders the Alertmanager email template into release/package/alert-email.tmpl"
+    script: |
+      set -euo pipefail
+      SNAPFLOW_ENVIRONMENT=development SNAPFLOW_PROCESS_ROLE=api node dist/apps/api/generate-openapi.mjs
+      source release/scripts/settings.sh
+      export_release_settings
+      node dist/apps/api/generate-alert-email.mjs "${PUBLIC_DOMAIN}"
+    deps: ["build"]
+    inputs:
+      [
+        "@group(sources)",
+        "/release/package/settings.env",
+        "/release/scripts/settings.sh",
+      ]
+    outputs: ["openapi.json", "/release/package/alert-email.tmpl"]
+    options:
+      runFromWorkspaceRoot: true
+
+  serve:
+    description: "Runs the API, workers and scheduler in watch mode after applying migrations"
+    script: 'exec env SNAPFLOW_PROCESS_ROLE=all NODE_EXTRA_CA_CERTS="$workspaceRoot/.tmp/edge/tls/edge-server-ca.pem" pnpm run dev'
+    deps: ["migrate", "platform-benchmark-image:build"]
+    preset: "server"
+
+  email-preview:
+    description: "Serves the React Email preview of every transactional email template on port 3002"
+    command: "email"
+    args: ["dev", "--dir", "src/infra/email/templates", "--port", "3002"]
+    preset: "server"
+
+  migrate:
+    description: "Applies pending database migrations"
+    command: "bash"
+    args: ["scripts/migration.sh", "up"]
+    deps: ["build"]
+    options:
+      cache: false
+
+  migration:
+    description: "Manages migrations; pass create (regenerates the initial migration), revert or check after --"
+    command: "bash"
+    args: ["scripts/migration.sh"]
+    deps: ["build"]
+    options:
+      cache: false
+
+  cli:
+    description: "Runs the API admin CLI; pass the command after --, for example -- create-admin, -- create-edge, -- verify-migrations or -- reset-local-database"
+    command: "node"
+    args: ["--env-file-if-exists=.env", "../../dist/apps/api/cli.mjs"]
+    env:
+      SNAPFLOW_PROCESS_ROLE: "api"
+    deps: ["build"]
+    options:
+      cache: false
+
+  typecheck:
+    script: "tsc -p tsconfig.app.json --noEmit --pretty false && tsc -p tsconfig.tools.json --pretty false"
+    env:
+      NODE_OPTIONS: "--max-old-space-size=4096"
+    deps: ["~:notice-emitter-check"]
+    inputs: ["@group(sources)"]
+
+  notice-emitter-check:
+    description: "Fails when a notice kind has a payload and copy but nothing in the API emits it"
+    command: "node"
+    args: ["scripts/check-notice-emitters.mts"]
+    inputs: ["src/**/*.ts", "scripts/check-notice-emitters.mts"]

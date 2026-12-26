@@ -1,0 +1,17 @@
+{
+  "id": "discourse",
+  "name": "Discourse",
+  "version": "2026.1.4",
+  "description": "Discourse is forum software for running online communities.",
+  "logo": "discourse.svg",
+  "links": {
+    "github": "https://github.com/discourse/discourse",
+    "website": "https://www.discourse.org/",
+    "docs": "https://meta.discourse.org/"
+  },
+  "tags": [
+    "forum",
+    "community",
+    "discussion"
+  ]
+}

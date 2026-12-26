@@ -1,0 +1,13 @@
+inheritedBy:
+  toolchain: "go"
+  tag: "go-app"
+
+tasks:
+  build:
+    description: "Builds a static binary of every command under cmd/ into dist/<project>/, stamped with VERSION"
+    script: >-
+      CGO_ENABLED=0 go build -trimpath
+      -ldflags "-X main.version=${VERSION:-v0.0.0-dev}"
+      -o "$workspaceRoot/dist/$projectSource/" ./cmd/...
+    inputs: ["@group(sources)", "$VERSION"]
+    outputs: ["/dist/$projectSource/**/*"]

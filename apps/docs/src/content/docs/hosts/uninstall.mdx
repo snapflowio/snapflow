@@ -1,0 +1,142 @@
+---
+title: Uninstall
+description: Remove Snapflow from a machine and delete the machine in the dashboard.
+type: host-setup
+audience: host
+sources:
+  - apps/snapflow/internal/ui/cli/text/help.go
+  - apps/snapflow/internal/ui/cli/text/confirm.go
+  - apps/snapflow/internal/ui/cli/text/status.go
+  - apps/snapflow/internal/ui/cli/text/flags.go
+  - apps/snapflow/internal/ui/console/uninstall.go
+  - apps/snapflow/internal/ui/console/local/uninstall.go
+  - apps/snapflow/internal/billing/settlement/exits.go
+  - apps/snapflow/internal/foundation/config/locations_linux.go
+  - apps/api/src/machine/services/machine-administration.service.ts
+  - apps/dashboard/src/lib/features/machines/lib/list/machine-confirm-copy.ts
+  - apps/dashboard/src/lib/features/machines/lib/list/machine-row-actions.ts
+  - apps/dashboard/src/lib/features/machines/lib/machine-format.ts
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-detail-layout.svelte
+  - apps/dashboard/src/lib/features/machines/state/machine-detail.svelte.ts
+  - apps/dashboard/src/lib/features/machines/state/machines-list.svelte.ts
+  - libs/sdk-typescript/src/marketplace/machines.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+These steps take Snapflow off a machine for good. You move customers' work away, save what you are owed, remove the software and delete the machine in the dashboard.
+
+## Requirements
+
+| Item | Minimum | How to check |
+|---|---|---|
+| Root access | A user that can run `sudo` on the machine | `sudo -v` asks for your password and prints nothing else |
+| Dashboard role | Permission to manage and delete machines in your organization | **Decommission** and **Delete** show in the machine's menu |
+
+The `snapflow` commands on this page need `sudo` because they stop the system service and change its protected files.
+
+## Move customers' work off the machine
+
+Do this first, so customers' sandboxes and services move to other machines instead of stopping.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, under **Host**, open **Machines** and select the machine.
+2. Open the **Machine actions** menu next to the machine's name and select **Decommission**.
+3. Read the confirmation, type the machine's name, then select **Decommission**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `setDraining({ draining: true })` on the machine:
+
+<CodeSample id="hosts/decommission-machine" title="Decommission a machine" />
+
+</Method>
+</Methods>
+
+Snapflow stops offering the machine and gives it no new work. It archives the machine's sandboxes to Snapflow storage and moves services with their data to other machines. It also takes a final backup of every volume stored on it. Keep the machine online until this finishes.
+
+When the machine is empty, Snapflow revokes its identity, so it must be enrolled again before it can reconnect.
+
+## Save your withdrawal call
+
+Your earnings stay in the payouts contract after you remove a machine, and Snapflow keeps paying them to your payout wallet every day. Locked earnings become withdrawable as usual.
+
+As a backup, write the call that pays out the machine's earnings into a file and keep it somewhere safe, off the machine. With this file, anyone with a wallet can still pay out what you earned if Snapflow cannot be reached. See [Earnings and payouts](/docs/hosts/earnings/#pay-out-without-snapflow).
+
+<CodeSample id="hosts/earnings-payout-export" />
+
+## Remove Snapflow
+
+This command stops and turns off the Snapflow service and its update timer and ends any sandboxes still running. It deletes the installed releases and the `snapflow` command. The machine keeps its identity, so running the install command again brings it back without a new enrollment key.
+
+<CodeSample id="hosts/uninstall-stop" />
+
+It asks `Uninstall stops Snapflow, ends running sandboxes, and stops listing this machine. Continue? [y/N]`. Type `y` and press Enter. Add `--yes` to skip the question.
+
+## Erase the machine's identity and data
+
+<Aside type="danger">Erasing deletes the machine's identity, its keys, including the host key that your earnings are credited to, and all workload data on the machine. It cannot be undone. Save your withdrawal call first.</Aside>
+
+Optional: to remove everything Snapflow stored on the machine, run the purge form instead. It also deletes `/var/lib/snapflow/machine`, `/var/lib/snapflow/workloads` and `/run/snapflow`.
+
+<CodeSample id="hosts/uninstall-erase" />
+
+If the machine's host key is owed earnings but has no payout wallet registered on-chain, the command stops before it erases anything. Without that wallet nobody could withdraw the earnings once the key is gone. Add a payout wallet in the dashboard, wait until `sudo snapflow status` shows it registered on-chain, then run the command again.
+
+## Delete the machine in the dashboard
+
+You can delete a machine that never hosted paid work. A machine with billing history stays in the list as **Decommissioned**, because Snapflow keeps the records behind your earnings. You can enroll the computer again without deleting the old machine.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Machines** and select the machine.
+2. Open the **Machine actions** menu and select **Delete**.
+3. Select **Delete** to confirm.
+
+</Steps>
+
+To delete several machines, tick them in the **Machines** list and select **Delete**.
+
+</Method>
+<Method slot="sdk">
+
+Call `delete()` on the machine:
+
+<CodeSample id="hosts/delete-machine" title="Delete a machine" />
+
+</Method>
+</Methods>
+
+**Delete** works only on a machine that is paused or decommissioned, has no sandboxes left and stores no volumes. A machine that has billing history cannot be deleted; it stays in the list as decommissioned.
+
+## Check that it worked
+
+The uninstall prints `Snapflow services stopped and disabled`. With `--purge`, it also prints `Snapflow state erased`. Afterwards the shell no longer finds the `snapflow` command.
+
+## If something fails
+
+| Message | Fix |
+|---|---|
+| `uninstall stopped` | Fix the cause named after the colon, then run the same command again. It is safe to repeat. |
+| `this machine's host key is owed earnings, but no payout address is pinned on-chain to withdraw them to` | Nothing was erased. Add a payout wallet in the dashboard and wait until `sudo snapflow status` shows it registered on-chain, then repeat. |
+| `The machine still accepts sandboxes. Pause or decommission it, then delete it.` | Select **Pause machine** or **Decommission** first. |
+| `The machine still has sandboxes. Move or delete them, then delete the machine.` | Wait for decommissioning to finish. |
+| `Volumes are still stored on this machine` | Decommission the machine, so Snapflow backs up the volumes first. |
+| `Snapflow keeps records about this machine, such as benchmarks, sandboxes or charges, so it cannot be deleted. To retire it, decommission it and leave it in the list.` | Decommission the machine and leave it in the list. |
+
+## Next steps
+
+- [Add your machine](/docs/hosts/quickstart/)
+- [Earnings and payouts](/docs/hosts/earnings/)
+- [CLI reference](/docs/hosts/cli/)

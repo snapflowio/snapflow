@@ -1,0 +1,274 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Snapflow is licensed under the GNU Affero General Public License v3.0.
+// You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+//
+// SPDX-License-Identifier: AGPL-3.0
+
+package release
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/distribution/reference"
+	"github.com/snapflowio/tunnel-go/canonicaljson"
+	"golang.org/x/mod/semver"
+)
+
+const (
+	Schema  = "snapflow.release.v1"
+	Product = "snapflow-runtime"
+
+	ReleaseRootDirectory = "snapflow-runtime"
+	ManifestFileName     = "manifest.json"
+
+	maximumManifestBytes = 1024 * 1024
+	readOnlyFileMode     = 0o444
+	executableFileMode   = 0o555
+
+	RoleSnapflow        FileRole = "snapflow"
+	RoleCloudHypervisor FileRole = "cloud-hypervisor"
+	RoleKernel          FileRole = "kernel"
+	RoleInitrd          FileRole = "initrd"
+	RoleNotices         FileRole = "third-party-notices"
+)
+
+type FileRole string
+
+type Manifest struct {
+	Schema       string       `json:"schema"`
+	Product      string       `json:"product"`
+	Version      string       `json:"version"`
+	Revision     string       `json:"revision"`
+	BuiltAt      time.Time    `json:"builtAt"`
+	OS           string       `json:"os"`
+	Architecture string       `json:"architecture"`
+	Guest        GuestRelease `json:"guest"`
+	Files        []File       `json:"files"`
+}
+
+type GuestRelease struct {
+	Reference              string `json:"reference"`
+	ControlProtocolVersion int    `json:"controlProtocolVersion"`
+}
+
+type File struct {
+	Role    FileRole `json:"role"`
+	Path    string   `json:"path"`
+	Version string   `json:"version"`
+	SHA256  string   `json:"sha256"`
+	Size    int64    `json:"size"`
+	Mode    uint32   `json:"mode"`
+}
+
+type AssetPaths struct {
+	Snapflow   string `json:"snapflow"`
+	Hypervisor string `json:"hypervisor"`
+	Kernel     string `json:"kernel"`
+	Initrd     string `json:"initrd"`
+}
+
+func Marshal(manifest Manifest) ([]byte, error) {
+	if err := manifest.Validate(); err != nil {
+		return nil, err
+	}
+	encoded, err := json.MarshalIndent(manifest, "", "  ")
+	if err != nil {
+		return nil, fmt.Errorf("encode Snapflow release manifest: %w", err)
+	}
+	return append(encoded, '\n'), nil
+}
+
+func Decode(encoded []byte) (Manifest, error) {
+	if len(encoded) > maximumManifestBytes {
+		return Manifest{}, fmt.Errorf("the Snapflow release manifest exceeds %d-byte limit", maximumManifestBytes)
+	}
+	var manifest Manifest
+	if err := canonicaljson.DecodeStrict(encoded, &manifest); err != nil {
+		return Manifest{}, fmt.Errorf("decode Snapflow release manifest: %w", err)
+	}
+	if err := manifest.Validate(); err != nil {
+		return Manifest{}, err
+	}
+	canonical, err := Marshal(manifest)
+	if err != nil {
+		return Manifest{}, err
+	}
+	if !bytes.Equal(encoded, canonical) {
+		return Manifest{}, errors.New("the Snapflow release manifest is not canonical JSON")
+	}
+	return manifest, nil
+}
+
+func (manifest Manifest) Validate() error {
+	if err := manifest.validateIdentity(); err != nil {
+		return err
+	}
+	if _, err := ImmutableReferenceHost(manifest.Guest.Reference); err != nil {
+		return fmt.Errorf("the Snapflow release guest reference: %w", err)
+	}
+	if err := validateFiles(manifest.OS, manifest.Files); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (manifest Manifest) validateIdentity() error {
+	switch {
+	case manifest.Schema != Schema:
+		return fmt.Errorf("unsupported Snapflow release schema %q", manifest.Schema)
+	case manifest.Product != Product:
+		return fmt.Errorf("the Snapflow release product must be %q", Product)
+	case !semver.IsValid("v" + manifest.Version):
+		return fmt.Errorf("the Snapflow release version %q is not a semantic version", manifest.Version)
+	case strings.TrimSpace(manifest.Revision) == "":
+		return errors.New("the Snapflow release revision is required")
+	case manifest.BuiltAt.IsZero() || manifest.BuiltAt.Location() != time.UTC:
+		return errors.New("the Snapflow release builtAt must be a non-zero UTC timestamp")
+	case !supportedPlatform(manifest.OS, manifest.Architecture):
+		return fmt.Errorf("unsupported Snapflow release platform %s/%s", manifest.OS, manifest.Architecture)
+	case manifest.Guest.ControlProtocolVersion < 1:
+		return errors.New("the Snapflow release guest control protocol version must be positive")
+	default:
+		return nil
+	}
+}
+
+func validateFiles(operatingSystem string, files []File) error {
+	required := requiredRoles(operatingSystem)
+	if len(files) < len(required) {
+		return errors.New("the Snapflow release manifest does not contain every required asset")
+	}
+	seenRoles := make(map[FileRole]struct{}, len(files))
+	for index, file := range files {
+		if err := file.validate(required); err != nil {
+			return err
+		}
+		if index > 0 && file.Path <= files[index-1].Path {
+			return errors.New("the Snapflow release files must be uniquely sorted by path")
+		}
+		if _, exists := seenRoles[file.Role]; exists {
+			return fmt.Errorf("the Snapflow release role %q is repeated", file.Role)
+		}
+		seenRoles[file.Role] = struct{}{}
+	}
+	for _, role := range required {
+		if _, exists := seenRoles[role]; !exists {
+			return fmt.Errorf("the Snapflow release required role %q is missing", role)
+		}
+	}
+	return nil
+}
+
+func (manifest Manifest) AssetPaths(root string) AssetPaths {
+	return AssetPaths{
+		Snapflow:   manifest.filePath(root, RoleSnapflow),
+		Hypervisor: manifest.filePath(root, hypervisorRole(manifest.OS)),
+		Kernel:     manifest.filePath(root, RoleKernel),
+		Initrd:     manifest.filePath(root, RoleInitrd),
+	}
+}
+
+func SortFiles(files []File) {
+	slices.SortFunc(files, func(left, right File) int {
+		return strings.Compare(left.Path, right.Path)
+	})
+}
+
+func (manifest Manifest) file(role FileRole) File {
+	for _, file := range manifest.Files {
+		if file.Role == role {
+			return file
+		}
+	}
+	return File{}
+}
+
+func (manifest Manifest) FileIdentity(role FileRole) string {
+	return manifest.file(role).SHA256
+}
+
+func (manifest Manifest) HypervisorIdentity() string {
+	return manifest.FileIdentity(hypervisorRole(manifest.OS))
+}
+
+func (manifest Manifest) HypervisorVersion() string {
+	return manifest.FileVersion(hypervisorRole(manifest.OS))
+}
+
+func (manifest Manifest) FileVersion(role FileRole) string {
+	return manifest.file(role).Version
+}
+
+func (manifest Manifest) filePath(root string, role FileRole) string {
+	relative := manifest.file(role).Path
+	if relative == "" {
+		return ""
+	}
+	return filepath.Join(root, filepath.FromSlash(relative))
+}
+
+func (file File) validate(required []FileRole) error {
+	if file.Role != RoleNotices && !slices.Contains(required, file.Role) {
+		return fmt.Errorf("unknown Snapflow release file role %q", file.Role)
+	}
+	if strings.TrimSpace(file.Version) == "" {
+		return fmt.Errorf("the Snapflow release file %q has no version", file.Role)
+	}
+	if !validRelativePath(file.Path) {
+		return fmt.Errorf("the Snapflow release file %q has invalid path %q", file.Role, file.Path)
+	}
+	if file.Size <= 0 {
+		return fmt.Errorf("the Snapflow release file %q must have a positive size", file.Role)
+	}
+	if !ValidSHA256(file.SHA256) {
+		return fmt.Errorf("the Snapflow release file %q has an invalid SHA-256 digest", file.Role)
+	}
+	expectedMode := roleMode(file.Role)
+	if file.Mode != expectedMode {
+		return fmt.Errorf("the Snapflow release file %q mode %#o must be %#o", file.Role, file.Mode, expectedMode)
+	}
+	return nil
+}
+
+func executableRole(role FileRole) bool {
+	return role == RoleSnapflow || role == RoleCloudHypervisor
+}
+
+func roleMode(role FileRole) uint32 {
+	if executableRole(role) {
+		return executableFileMode
+	}
+	return readOnlyFileMode
+}
+
+func validRelativePath(value string) bool {
+	if value == "" || strings.Contains(value, "\\") || strings.HasPrefix(value, "/") {
+		return false
+	}
+	cleaned := path.Clean(value)
+	return cleaned == value && cleaned != "." && cleaned != ".." && !strings.HasPrefix(cleaned, "../")
+}
+
+func ImmutableReferenceHost(value string) (string, error) {
+	named, err := reference.ParseNormalizedNamed(strings.TrimSpace(value))
+	if err != nil {
+		return "", err
+	}
+	digested, ok := named.(reference.Digested)
+	if !ok {
+		return "", errors.New("reference must be digest-pinned")
+	}
+	if _, err := ParseSHA256(digested.Digest().String()); err != nil {
+		return "", fmt.Errorf("reference digest: %w", err)
+	}
+	return reference.Domain(named), nil
+}

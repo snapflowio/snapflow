@@ -1,0 +1,47 @@
+layer: "library"
+stack: "systems"
+tags: ["scope-microvm"]
+
+dependsOn: ["tunnel-go"]
+
+env:
+  GOOS: "linux"
+
+tasks:
+  fetch-vmm-openapi:
+    description: "Downloads the pinned Cloud Hypervisor OpenAPI document"
+    command: "sh"
+    args: ["scripts/fetch-cloud-hypervisor-openapi.sh", "../../dist/libs/microvm-go/cloud-hypervisor.yaml"]
+    inputs: ["scripts/fetch-cloud-hypervisor-openapi.sh"]
+    outputs: ["/dist/libs/microvm-go/cloud-hypervisor.yaml"]
+    options:
+      internal: true
+
+  generate:
+    description: "Generates the Cloud Hypervisor API client"
+    command: "go"
+    args:
+      - "tool"
+      - "oapi-codegen"
+      - "-config"
+      - "internal/vmm/backends/cloudhypervisor/vmmapi/oapi-codegen.yaml"
+      - "../../dist/libs/microvm-go/cloud-hypervisor.yaml"
+    deps: ["fetch-vmm-openapi"]
+    inputs:
+      - "/dist/libs/microvm-go/cloud-hypervisor.yaml"
+      - "internal/vmm/backends/cloudhypervisor/vmmapi/oapi-codegen.yaml"
+    outputs: ["internal/vmm/backends/cloudhypervisor/vmmapi/vmmapi.gen.go"]
+
+  build:
+    description: "Builds the module and the guest-init, build-initrd and microvmctl binaries into dist/libs/microvm-go/"
+    script: >-
+      go build ./... &&
+      CGO_ENABLED=0 go build -o "$workspaceRoot/dist/$projectSource/" ./cmd/guest-init ./cmd/build-initrd ./cmd/microvmctl
+    outputs: ["/dist/libs/microvm-go/guest-init", "/dist/libs/microvm-go/build-initrd", "/dist/libs/microvm-go/microvmctl"]
+
+  microvmctl:
+    description: "Runs microvmctl as root against .tmp/microvm-dev; pass the command after --, for example -- doctor or -- smoke"
+    command: "bash"
+    args: ["scripts/microvmctl-development.sh"]
+    deps: ["build"]
+    preset: "utility"

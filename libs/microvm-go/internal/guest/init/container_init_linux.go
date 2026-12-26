@@ -1,0 +1,180 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
+
+//go:build linux
+
+package guestinit
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"runtime"
+	"strings"
+
+	"github.com/snapflowio/microvm-go"
+	"golang.org/x/sys/unix"
+)
+
+const (
+	containerInitArgument    = "snapflow-container-init"
+	containerExecArgument    = "snapflow-container-exec"
+	containerSpecDescriptor  = 3
+	containerReadyDescriptor = 4
+	selfExecutablePath       = "/proc/self/exe"
+	sysctlKeySeparator       = "."
+	procSysDirectory         = "/proc/sys"
+)
+
+type containerProcessSpec struct {
+	Name         string            `json:"name"`
+	Rootfs       string            `json:"rootfs"`
+	Binds        []containerBind   `json:"binds,omitempty"`
+	Launch       processLaunch     `json:"launch"`
+	Hostname     string            `json:"hostname"`
+	ShmSizeBytes int64             `json:"shmSizeBytes"`
+	Ulimits      []microvm.Ulimit  `json:"ulimits,omitempty"`
+	Sysctls      map[string]string `json:"sysctls,omitempty"`
+	Init         bool              `json:"init,omitempty"`
+	OwnCgroup    bool              `json:"ownCgroup,omitempty"`
+	GPU          bool              `json:"gpu,omitempty"`
+	GPULibraries string            `json:"gpuLibraries,omitempty"`
+}
+
+type containerBind struct {
+	Source   string `json:"source"`
+	Target   string `json:"target"`
+	ReadOnly bool   `json:"readOnly,omitempty"`
+	Device   bool   `json:"device,omitempty"`
+}
+
+func Reexec() {
+	if len(os.Args) == 0 {
+		return
+	}
+	switch os.Args[0] {
+	case containerInitArgument:
+		runtime.LockOSThread()
+		runContainerInit()
+	case containerExecArgument:
+		runtime.LockOSThread()
+		runContainerExec()
+	}
+}
+
+func runContainerInit() {
+	var spec containerProcessSpec
+	if err := readProcessSpec(&spec); err != nil {
+		failLaunch(err)
+	}
+	if err := setupContainer(spec); err != nil {
+		failLaunch(err)
+	}
+	if err := os.NewFile(containerReadyDescriptor, "container-ready").Close(); err != nil {
+		failLaunch(fmt.Errorf("signal that the container root is ready: %w", err))
+	}
+	launch, err := prepareLaunch(spec.Launch)
+	if err != nil {
+		failLaunch(err)
+	}
+	switch {
+	case len(launch.args) == 0:
+		os.Exit(idleAsInit())
+	case spec.Init:
+		os.Exit(superviseAsInit(launch))
+	default:
+		failLaunch(&launchError{code: commandNotExecutableExitCode, err: unix.Exec(launch.path, launch.args, launch.env)})
+	}
+}
+
+func readProcessSpec(destination any) error {
+	file := os.NewFile(containerSpecDescriptor, "container-spec")
+	defer file.Close()
+	if err := json.NewDecoder(file).Decode(destination); err != nil {
+		return fmt.Errorf("read container process spec: %w", err)
+	}
+	return nil
+}
+
+func setupContainer(spec containerProcessSpec) error {
+	if spec.OwnCgroup {
+		if err := unix.Unshare(unix.CLONE_NEWCGROUP); err != nil {
+			return fmt.Errorf("give the container its own cgroup namespace: %w", err)
+		}
+	}
+	linker, err := openGPULinker(spec.GPULibraries)
+	if err != nil {
+		return err
+	}
+	if err := enterContainerRoot(spec); err != nil {
+		return err
+	}
+	if err := linkGPULibraries(linker, spec.GPULibraries); err != nil {
+		return err
+	}
+	if err := unix.Sethostname([]byte(spec.Hostname)); err != nil {
+		return fmt.Errorf("set container hostname: %w", err)
+	}
+	if err := applyContainerSysctls(spec.Sysctls); err != nil {
+		return err
+	}
+	if !spec.Launch.Security.Privileged {
+		if err := maskKernelPaths(); err != nil {
+			return err
+		}
+	}
+	return applyUlimits(spec.Ulimits)
+}
+
+func applyContainerSysctls(sysctls map[string]string) error {
+	for key, value := range sysctls {
+		path := procSysDirectory + "/" + strings.ReplaceAll(key, sysctlKeySeparator, "/")
+		if err := os.WriteFile(path, []byte(value), 0); err != nil {
+			return fmt.Errorf("set sysctl %s: %w", key, err)
+		}
+	}
+	return nil
+}
+
+func ulimitResources() map[string]int {
+	return map[string]int{
+		"core": unix.RLIMIT_CORE, "cpu": unix.RLIMIT_CPU, "data": unix.RLIMIT_DATA, "fsize": unix.RLIMIT_FSIZE,
+		"locks": unix.RLIMIT_LOCKS, "memlock": unix.RLIMIT_MEMLOCK, "msgqueue": unix.RLIMIT_MSGQUEUE,
+		"nice": unix.RLIMIT_NICE, "nofile": unix.RLIMIT_NOFILE, "nproc": unix.RLIMIT_NPROC, "rss": unix.RLIMIT_RSS,
+		"rtprio": unix.RLIMIT_RTPRIO, "rttime": unix.RLIMIT_RTTIME, "sigpending": unix.RLIMIT_SIGPENDING,
+		"stack": unix.RLIMIT_STACK, "as": unix.RLIMIT_AS,
+	}
+}
+
+func applyUlimits(ulimits []microvm.Ulimit) error {
+	resources := ulimitResources()
+	for _, ulimit := range ulimits {
+		resource, found := resources[strings.ToLower(ulimit.Name)]
+		if !found {
+			return fmt.Errorf("unknown ulimit %q", ulimit.Name)
+		}
+		limit := unix.Rlimit{Cur: rlimitValue(ulimit.Soft), Max: rlimitValue(ulimit.Hard)}
+		if err := unix.Setrlimit(resource, &limit); err != nil {
+			return fmt.Errorf("set ulimit %s: %w", ulimit.Name, err)
+		}
+	}
+	return nil
+}
+
+func rlimitValue(value int64) uint64 {
+	if value < 0 {
+		return unix.RLIM_INFINITY
+	}
+	return uint64(value)
+}

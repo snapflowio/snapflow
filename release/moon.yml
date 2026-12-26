@@ -1,0 +1,24 @@
+layer: "configuration"
+stack: "infrastructure"
+tags: ["scope-release"]
+
+taskOptions:
+  runInCI: false
+
+tasks:
+  validate:
+    description: "Checks that release/package names every setting docker-bake.hcl needs, that the alert email template renders, that every image copies the workspace packages its apps depend on, that docker-bake.hcl passes every build argument a Dockerfile leaves unset and that .github/filters/images.yml covers every file it copies"
+    command: "bash"
+    args: ["release/scripts/validate.sh"]
+    inputs:
+      - "**/*"
+      - "/apps/*/Dockerfile"
+      - "/apps/*/package.json"
+      - "/apps/*/go.mod"
+      - "/libs/*/package.json"
+      - "/images/sandbox/Dockerfile"
+      - "/docker-bake.hcl"
+      - "/.github/filters/images.yml"
+    options:
+      runFromWorkspaceRoot: true
+      runInCI: true

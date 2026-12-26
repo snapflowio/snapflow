@@ -1,0 +1,171 @@
+---
+title: GPU hosting
+description: Rent out an NVIDIA GeForce RTX card from a Windows or Linux machine, keep control of it, and see which cards are supported.
+type: host-setup
+audience: host
+sources:
+  - libs/schemas/src/gpu/constants/gpu-catalog.constants.ts
+  - libs/microvm-go/internal/gpu/manager_linux.go
+  - libs/microvm-go/internal/gpu/manager_windows.go
+  - libs/microvm-go/internal/gpu/sharing_windows.go
+  - apps/snapflow/internal/agent/presence/watcher.go
+  - apps/api/src/machine/utils/machine-gpu.util.ts
+  - apps/api/src/workload/services/reservation/machine-gpu-control.service.ts
+  - apps/api/src/placement/queries/cpu-work-gate.query.ts
+  - apps/api/src/verification/constants/benchmark-guidance.constants.ts
+  - apps/snapflow/internal/ui/cli/text/gpu.go
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-gpu-section.svelte
+status: written
+---
+
+import { Aside, CodeSample, GpuCards, Method, Methods, Steps } from '@/components/mdx';
+
+<Aside type="note">GPU hosting is coming soon. Customers cannot rent GPUs yet.</Aside>
+
+You can rent out the NVIDIA card of a gaming PC. One customer uses a card at a time, and you can take it back when you want to use it yourself.
+
+## How your card is connected
+
+Your operating system decides how a customer's microVM reaches the card. The listing shows customers which one it is.
+
+| Difference | Shared card | Dedicated card |
+|---|---|---|
+| Your system | Windows | Linux |
+| How it works | The microVM uses the card through your own NVIDIA driver | The microVM gets the whole card, and your system cannot use it |
+| Your screen | Stays on | Stays on when it uses built-in graphics or another card. Goes dark when this card is your only one. |
+| Your setup | Windows 11 and a current NVIDIA driver | The IOMMU, and a restart |
+
+With a shared card, the customer's GPU work goes through your NVIDIA driver. That separates the customer from your PC less strongly than a dedicated card does. Keep that driver up to date.
+
+## What you can offer
+
+| Rental type | What the customer gets | Which cards |
+|---|---|---|
+| Interruptible | A lower price, and you can stop the work at any time | Every supported card |
+| On-demand | The full price, and you cannot cut the work short | Cards that do not draw your screen |
+
+While **Rent my GPU** is on, the machine takes only GPU work from new customers. A customer who already rents your GPU can also run the rest of their app on the machine.
+
+## Supported cards
+
+All GPUs in one machine must be the same model. A machine with an unsupported card or with different models is offered without its GPUs. Laptop cards and data center cards are not supported.
+
+<GpuCards />
+
+## Prepare a Windows PC
+
+<Steps>
+
+1. Install all Windows updates. You need Windows 11 24H2 or later with at least the July 2026 security update. Windows 10 cannot share a GPU safely.
+2. Install the current driver from NVIDIA, as you would for games.
+3. In a terminal with administrator rights, run the first command below. It installs the Windows files that customers' work needs to use the card, without a Linux system.
+4. Restart the PC, then check it with the second command.
+
+    <CodeSample id="hosts/gpu-prepare-windows" />
+
+</Steps>
+
+The screen, your games and the monitor cable stay as they are.
+
+## Rent only while you are away
+
+A customer's work and your own programs share the memory and speed of a card that draws your screen. So Snapflow rents that card only once nobody has used the PC for 10 minutes. When you return, it stops the customer's work. A game or another program that uses the card also counts as use while the card is free.
+
+You can turn off **Only while the PC is idle** on the machine's page, or run `snapflow gpu always`. The card then stays on offer while you use the PC. Cards that do not draw your screen are always on offer.
+
+Snapflow learns only whether someone uses the PC, and only on a PC with an NVIDIA card. It never sees what you do.
+
+## Prepare a Linux machine
+
+A dedicated card needs the IOMMU (input-output memory management unit). This part of the CPU lets a microVM use a device directly and keeps the device away from the rest of the machine.
+
+<Steps>
+
+1. Turn on the IOMMU in the firmware settings (BIOS or UEFI). It is called VT-d on Intel and AMD-Vi or IOMMU on AMD.
+2. If the CPU has built-in graphics, plug the monitor into the motherboard. Your screen then keeps working while the card is rented.
+3. Open the boot settings with the first command below. On the `GRUB_CMDLINE_LINUX_DEFAULT` line, add `intel_iommu=on iommu=pt` on Intel or `amd_iommu=on iommu=pt` on AMD, and save. The other commands apply the change and restart the machine.
+
+    <CodeSample id="hosts/gpu-edit-grub" />
+
+4. Check the result. The first command must show the settings you added, the second must show lines about DMAR (Intel) or AMD-Vi, and the third must list numbered folders.
+
+    <CodeSample id="hosts/gpu-list-iommu-groups" />
+
+5. Turn on **Rent my GPU** with `sudo snapflow gpu on` or on the machine's page, then restart the machine.
+
+</Steps>
+
+From that restart on, Linux no longer uses the card itself, and a monitor plugged into it stays dark. Snapflow cleans and tests the card before its first rental and cleans it again after every rental. To get the card back, turn **Rent my GPU** off, wait until no work uses the card, and restart the machine.
+
+The commands are for Ubuntu and Debian. On other distributions, use their own tools for the boot loader.
+
+While **Rent my GPU** is on, Snapflow takes everything in the card's IOMMU group away from the host. The group must hold only the card and its audio device. If it holds another device, move the card to another slot.
+
+<Aside type="caution">A typing mistake in the boot settings can stop the machine from starting. To start once without them, open the GRUB menu while the machine starts, with Shift on BIOS machines or Esc on UEFI machines. Press `e`, delete the settings you added and press Ctrl+X.</Aside>
+
+## Control your card
+
+Each card has its own controls. They work from any device you can sign in on, so you can take your card back from your phone.
+
+| Control | What it does |
+|---|---|
+| **Finish, then stop** | Takes no new work. What runs now keeps running until its customer stops it. |
+| **Stop now** | Ends interruptible work on the card with a normal stop signal. On-demand work is never stopped this way. |
+| **Start renting** | Offers the card again. |
+
+Customers pay for the time their work ran. A stopped sandbox is archived and can start again on another machine. A stopped service tells its owner that you took the GPU back.
+
+<Methods>
+<Method slot="dashboard">
+
+In the dashboard sidebar, under **Host**, select **Machines** and open the machine. The **GPUs** section shows **Rent my GPU** and each card with its state and controls.
+
+</Method>
+<Method slot="sdk">
+
+Read the cards with `get()` and change one with `controlGpu()`:
+
+<CodeSample id="hosts/gpu-controls" title="Finish the work on every GPU" />
+
+</Method>
+</Methods>
+
+On the machine itself, use `snapflow gpu`. With several cards, add the number the list shows, for example `snapflow gpu stop 2`. On Windows, leave out `sudo`.
+
+<CodeSample id="hosts/gpu-console" />
+
+You cannot turn on **Rent my GPU** while customers still have other work on the machine. Pause the machine, wait until it is empty, then turn it on.
+
+## What each state means
+
+| State | Meaning |
+|---|---|
+| **Free** | The card can be rented |
+| **Rented** | A customer uses the card |
+| **Finishing** | A customer uses the card, and it takes no new work after that |
+| **Waiting for idle PC** | You use the PC, so the card is not offered now |
+| **Being tested** | Snapflow runs a benchmark or another check on the card |
+| **Not rented out** | The card is yours. It takes no work until you start renting. |
+| **Cleaning** | Snapflow clears the card before the next customer |
+| **Needs attention** | A check failed, so the card is not offered. The card's note says why. |
+| **Unavailable** | Snapflow cannot use the card. The card's note says why. |
+
+## If the benchmark fails
+
+| Message | Fix |
+|---|---|
+| `The GPU model is not supported` | Use a card from the table above, or remove the GPU from the machine. |
+| `The machine has more than one GPU model` | Use one GPU model per machine. |
+| `Less GPU memory is usable than the GPU reports` | Close programs that use the card. |
+| `GPU performance is outside the expected range for its model` | Check the card's cooling, power limits and clocks. |
+| `The connection to the GPU is too slow` | Move the card to a wider PCIe slot, and check risers. |
+| `Data of earlier work was still in the GPU memory` | Update Windows and the NVIDIA driver, restart, then run the benchmark again. |
+| `The GPU proof of work is invalid` | Check the card for overclocking, overheating or faulty memory. |
+
+After a fix, run the benchmark again from the machine's **Listing** page. Failures that are not about the GPU are on [Host troubleshooting](/docs/hosts/troubleshooting/).
+
+## Next steps
+
+- [Set your prices](/docs/hosts/pricing/)
+- [Trust and tiers](/docs/hosts/trust-and-tiers/)
+- [Host troubleshooting](/docs/hosts/troubleshooting/)

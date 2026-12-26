@@ -1,0 +1,18 @@
+{
+  "id": "immich",
+  "name": "Immich",
+  "version": "v3.0.2",
+  "description": "Immich is a photo and video backup app and an alternative to Google Photos.",
+  "logo": "immich.svg",
+  "links": {
+    "github": "https://github.com/immich-app/immich",
+    "website": "https://immich.app/",
+    "docs": "https://immich.app/docs/overview/introduction"
+  },
+  "tags": [
+    "photos",
+    "videos",
+    "backup",
+    "media"
+  ]
+}

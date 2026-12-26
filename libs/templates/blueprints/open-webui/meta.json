@@ -1,0 +1,15 @@
+{
+  "id": "open-webui",
+  "name": "Open WebUI",
+  "version": "v0.3.7",
+  "description": "Open WebUI is an OpenSource ChatGPT-style chat interface for running AI models.",
+  "logo": "open-webui.png",
+  "links": {
+    "github": "https://github.com/open-webui/open-webui",
+    "website": "https://openwebui.com/",
+    "docs": "https://docs.openwebui.com/"
+  },
+  "tags": [
+    "chat"
+  ]
+}

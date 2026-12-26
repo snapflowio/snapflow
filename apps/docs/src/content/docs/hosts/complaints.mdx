@@ -1,0 +1,85 @@
+---
+title: Complaints
+description: Handle complaints from your internet provider about traffic from your machine.
+type: guide
+audience: host
+sources:
+  - apps/dashboard/src/routes/(app)/(dashboard)/machines/*/complaints
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-isp-complaints.svelte
+  - apps/dashboard/src/lib/features/machines/components/detail/forward-isp-complaint-modal.svelte
+  - apps/dashboard/src/lib/features/machines/lib/detail/isp-complaint.ts
+  - apps/dashboard/src/lib/features/machines/lib/machine-navigation.ts
+  - apps/api/src/abuse/controllers/host-isp-complaint.controller.ts
+  - apps/api/src/abuse/controllers/machine-abuse-report.controller.ts
+  - apps/api/src/abuse/services/isp-complaint.service.ts
+  - apps/api/src/abuse/constants/isp-complaint.constants.ts
+  - apps/api/src/abuse/constants/abuse-report.constants.ts
+  - apps/snapflow/internal/agent/abuse/thresholds.go
+status: written
+---
+
+import { Steps } from '@/components/mdx';
+
+When your internet provider (ISP) sends you an abuse complaint about traffic from your machine, forward it to Snapflow on the machine's **Complaints** page. Snapflow checks whether a customer's workload sent that traffic and gives you a statement you can send back to your ISP.
+
+## How Snapflow traces traffic
+
+Your machine reports which destinations each sandbox and image build connected to. Snapflow keeps these connection records for 90 days. The machine also watches sandbox traffic for signs of abuse, such as port scans, floods and mass email, and reports what it sees to Snapflow.
+
+When you forward a complaint, Snapflow looks for a workload on your machine that connected to the reported address in the reported time. It allows 5 minutes of leeway on each side. The answer is one of these outcomes:
+
+| Outcome | Meaning |
+|---|---|
+| **Not a customer workload** | No sandbox or image build on the machine made a matching connection. The statement says the traffic did not come from a Snapflow customer workload. |
+| **Attributed** | One sandbox matched. Snapflow acts on that customer, and the statement confirms the traffic came from a customer workload. |
+| **Manual review** | Several workloads or an image build matched, so Snapflow reviews the complaint by hand. |
+| **Records incomplete** | Snapflow's records do not fully cover that time, so no conclusion is possible. Snapflow reviews the complaint by hand. |
+| **Matching** | Snapflow is still checking the complaint. |
+
+No statement names the customer. ICMP (Internet Control Message Protocol) is the protocol ping uses. Complaints about ICMP traffic, such as ping floods, always end as **Records incomplete**, because connection records do not cover ICMP. Records older than 90 days are deleted, so forward a complaint soon after you get it.
+
+## Before you begin
+
+You need the complaint your ISP sent. Most complaints name these details:
+
+- your public IP address
+- the address and port the traffic went to
+- the protocol: TCP, UDP or ICMP
+- when the traffic started and ended
+
+Your role in the [organization](/docs/get-started/glossary/#organization) needs permission to manage machines to forward a complaint. Any member who can see machines can read complaints and download statements.
+
+## Forward a complaint
+
+<Steps>
+
+1. In the dashboard, open **Machines** and select the machine the complaint is about.
+2. Open **Complaints** and select **Forward complaint**.
+3. Enter **Your public IP address**, **Destination address**, **Destination port** (optional) and **Protocol**, then select **Next**.
+4. Enter **Traffic started** and **Traffic ended**. The period can be at most 7 days long.
+5. Paste the ISP's message into **Complaint text**, then select **Forward**.
+6. Read the outcome. Select **Download statement** to get the PDF now, or **Done** to close.
+
+</Steps>
+
+Both addresses must be IPv4 addresses. You can only forward complaints in the dashboard; the SDK has no method for it.
+
+## Send the statement to your ISP
+
+Each forwarded complaint has a PDF statement for your ISP.
+
+<Steps>
+
+1. On the machine's **Complaints** page, select the complaint.
+2. In the panel, select **Download statement**.
+3. Send the PDF to your ISP as your answer to the complaint.
+
+</Steps>
+
+The panel also shows the **Outcome**, **Status**, **Destination**, **Source**, **Protocol** and **Traffic** period of the complaint. The page lists the 50 newest complaints.
+
+## Next steps
+
+- [Listing and availability](/docs/hosts/listing/)
+- [Trust and tiers](/docs/hosts/trust-and-tiers/)
+- [Host troubleshooting](/docs/hosts/troubleshooting/)

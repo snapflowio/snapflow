@@ -1,0 +1,449 @@
+---
+title: Sandboxes
+description: SDK reference for creating, quoting, listing and managing sandboxes, with previews, exposures, domains, SSH and secret bindings.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/sandbox
+  - libs/sdk-typescript/src/client.ts
+  - libs/sdk-typescript/src/core/scope.ts
+  - libs/sdk-typescript/src/utils/timeout.ts
+  - libs/sdk-typescript/src/errors/error-catalog.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/toolbox-api-client/src/types.gen.ts
+  - apps/api/openapi.json
+  - apps/api/src/sandbox/constants/sandbox.constants.ts
+  - apps/snapflow/internal/supplychain/guestrelease/release.go
+status: written
+---
+
+import { CodeSample, Partial } from '@/components/mdx';
+
+`snapflow.sandboxes` creates, quotes and lists [sandboxes](/docs/get-started/glossary/#sandbox), and `snapflow.sandbox(nameOrId)` returns a handle with every action on one sandbox.
+
+In the dashboard: [Sandbox overview](/docs/sandboxes/overview/), [Previews and exposures](/docs/sandboxes/previews/), [SSH access](/docs/sandboxes/ssh/), [Network rules](/docs/sandboxes/network-rules/), [Placement and prices](/docs/sandboxes/placement-and-prices/) and [Recovery](/docs/sandboxes/recovery/).
+
+<CodeSample id="sdk/sandboxes/overview" />
+
+A sandbox handle is lazy: `snapflow.sandbox('build-runner')` sends no request until you call a method on it. Declare a sandbox with `await using` and the SDK deletes it when the block ends. A sandbox that is already gone is ignored.
+
+Methods that send one request take an optional last argument `options` of type `RequestOptions`, with `signal`, `timeout` and `idempotencyKey`. See [per-request options](/docs/sdk/#per-request-options). Methods that wait for a state change take `WaitOptions` instead:
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `timeout` | `number` | `60` (`DEFAULT_SANDBOX_TIMEOUT_SECONDS`) | Seconds to wait for the new state. `0` waits without a limit. |
+| `signal` | `AbortSignal` | none | Stops the wait. The API keeps the operation it already accepted. |
+
+A wait that ends in a failed state rejects with `SnapflowError` and code `sdk_sandbox_failed`. A wait that runs out of time rejects with `SnapflowWaitTimeoutError` and code `sdk_sandbox_state_timeout`. See [SDK error codes](/docs/troubleshooting/errors/#sdk-error-codes).
+
+<Partial id="micro-usd" />
+
+## Sandboxes collection
+
+`snapflow.sandboxes` is a [collection](/docs/get-started/glossary/#collection) of `Sandboxes`.
+
+### `quote(params?, options?)`
+
+Asks what a sandbox would cost on the machine Snapflow would pick now. A [quote](/docs/get-started/glossary/#quote) does not reserve the machine.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `params.resources` | `Resources` | No | `cpu`, `cpuClass`, `memory` and `disk` in GiB, `gpu` and `gpuType`. |
+| `params.snapshot` | `string` | No | Snapshot ID or name whose resources are quoted. Leave out `resources` when you set it. |
+| `params.placement` | `Placement` | No | Where it may run. See the placement table under `create()`. |
+
+Returns `Promise<Quote>` with `available`, `unavailableReason`, `machineId`, `hourlyPriceMicroUsd`, `stoppedHourlyPriceMicroUsd`, `dailyPriceMicroUsd`, `monthlyPriceMicroUsd` and `minimumFundingMicroUsd`, the balance you need before it may start.
+
+### `create(params?, options?)`
+
+Creates a sandbox and resolves once it is `started`. It rejects when the sandbox fails to start or the wait runs out of time.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `params.image` | `string \| Image` | No | A Docker image such as `'ubuntu:24.04'`, or an [`Image`](/docs/sdk/snapshots/#image-builder) you built. Snapflow builds it first. |
+| `params.snapshot` | `string` | No | Snapshot ID or name to start from. Leave out `image` and `snapshot` to use the default image. |
+| `params.name` | `string` | No | Name of the sandbox. Defaults to its ID. |
+| `params.mode` | `'ephemeral' \| 'standard'` | No | [Sandbox mode](/docs/get-started/glossary/#sandbox-mode). Defaults to `'ephemeral'`, which deletes the sandbox when it stops. |
+| `params.resources` | `Resources` | No | `cpu` (default 2), `memory` in GiB (default 4), `disk` in GiB (default 10), `cpuClass`, `gpu` and `gpuType`. A snapshot sets its own defaults. With `snapshot`, `gpuType` is not allowed. |
+| `params.placement` | `Placement` | No | Where it runs. See the next table. |
+| `params.language` | `CodeLanguage` or `string` | No | Language for [`process.runCode()`](/docs/sdk/process/#run-code): `'python'`, `'typescript'` or `'javascript'`. The `CodeLanguage` enum holds the same values. Defaults to `'python'`. |
+| `params.envVars` | `Record<string, string>` | No | Environment variables. Values may use the same placeholders as service variables. |
+| `params.secretEnv` | `SecretBinding[]` | No | [Secrets](/docs/sdk/storage-and-secrets/#secrets) exposed as environment variables: `name`, `secretId` and an optional `version`. |
+| `params.volumes` | `VolumeMount[]` | No | [Volumes](/docs/sdk/storage-and-secrets/#volumes) to mount: `volumeId` (ID or name), `mountPath` and an optional `subpath`. |
+| `params.labels` | `Record<string, string>` | No | Labels to filter on later. |
+| `params.capabilities` | `('desktop' \| 'docker')[]` | No | Extras to turn on. `desktop` is needed for [computer use](/docs/sdk/computer-use/). `docker` starts Docker Engine. |
+| `params.user` | `string` | No | Operating system user for commands, terminals, SSH and files. Defaults to the image user, or `root`. |
+| `params.autoStopInterval` | `number` | No | Minutes without activity before it stops. Defaults to 15. `0` turns it off. |
+| `params.autoArchiveInterval` | `number` | No | Minutes stopped before it is archived. `0` uses the organization setting. |
+| `params.autoDeleteInterval` | `number` | No | Minutes stopped before it is deleted. Standard sandboxes default to `-1`, which turns it off. Ephemeral sandboxes always use `0` and are deleted as soon as they stop. |
+| `params.networkBlockAll` | `boolean` | No | Blocks all outbound traffic. |
+| `params.networkAllowList` | `string` | No | Comma-separated IPv4 ranges it may reach, in CIDR (Classless Inter-Domain Routing) notation. |
+| `params.domainAllowList` | `string` | No | Comma-separated domains it may reach. |
+| `params.egressBandwidthBps` | `number` | No | Outbound bandwidth limit in bits per second. |
+| `params.environmentId` | `string` | No | Environment the sandbox belongs to. |
+| `params.joinEnvironmentNetwork` | `boolean` | No | Joins the private network of that environment. |
+| `params.workload` | `WorkloadSettings` | No | Stop signal, restart policy, lifecycle hooks and readiness probe. |
+| `options.timeout` | `number` | No | Seconds to wait for `started`, build included. Defaults to 60. |
+| `options.onBuildLogs` | `(line: string) => void` | No | Receives the build log when you pass `image`. |
+| `options.signal` | `AbortSignal` | No | Stops the request and the wait. |
+| `options.idempotencyKey` | `string` | No | Reuse the key to retry without creating a second sandbox. |
+
+[Placement](/docs/get-started/glossary/#placement) decides the machine. Set `machineId` for pinned placement. Leave it out for flexible placement, where Snapflow picks the best matching machine nearest to you.
+
+| Field | Type | Placement | Description |
+|---|---|---|---|
+| `machineId` | `string` | Pinned | Machine to run on. |
+| `expectedPriceCardId` | `string` | Pinned | Price card you accepted. A different current card fails with `price_changed`. |
+| `wholeMachine` | `boolean` | Pinned | Rents the whole machine at its machine price. |
+| `locations` | `string[]` | Flexible | Continents such as `'europe'` or country codes such as `'DE'`, most preferred first. |
+| `category` | `'general' \| 'high_memory' \| 'gpu'` | Flexible | Machine [category](/docs/get-started/glossary/#category). |
+| `minimumTier` | `'private' \| 'community' \| 'verified' \| 'datacenter'` | Flexible | Lowest [tier](/docs/get-started/glossary/#tier) to accept. |
+| `interruptible` | `boolean` | Flexible | Runs at the [interruptible](/docs/get-started/glossary/#interruptible) price. |
+| `minimumGpuMemoryGiB` | `number` | Both | Least memory of each GPU, in GiB. |
+| `maxHourlyPriceMicroUsd` | `string` | Flexible or whole machine | Highest all-in hourly price you accept. |
+
+Returns `Promise<Sandbox>`, a handle. Placement and funding errors such as `no_available_machine` and `insufficient_credit` are listed under [placement errors](/docs/troubleshooting/errors/#placement-errors).
+
+### `list(query?, options?)`
+
+Lists the sandboxes of your organization. A sandbox created a moment ago may show up a little later.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.labels` | `Record<string, string>` | No | Only sandboxes with all these labels. |
+| `query.states` | `WorkloadState[]` | No | Only these states, such as `'started'` or `'stopped'`. |
+| `query.name`, `query.id` | `string` | No | Name or ID prefix, case-insensitive. |
+| `query.environmentId`, `query.projectId` | `string` | No | Only sandboxes of this environment or project. |
+| `query.snapshots` | `string[]` | No | Only sandboxes from these snapshots. |
+| `query.locations` | `string[]` | No | Continents or country codes. |
+| `query.minCpu`, `query.maxCpu`, `query.minMemoryGiB`, `query.maxMemoryGiB`, `query.minDiskGiB`, `query.maxDiskGiB` | `number` | No | Resource ranges. |
+| `query.sort`, `query.order` | `string` | No | Sort field and direction. |
+| `query.limit` | `number` | No | Items per page. |
+
+Returns a `PagePromise` of sandbox records. See [Pagination](/docs/sdk/pagination/).
+
+<CodeSample id="sdk/sandboxes/list" />
+
+## Sandbox handle
+
+`snapflow.sandbox(nameOrId)` returns a `Sandbox` [handle](/docs/get-started/glossary/#handle). `create()` and `fork()` return the same type. Its properties reach the sandbox's tools:
+
+| Property | Type | Page |
+|---|---|---|
+| `process` | `Process` | [Process](/docs/sdk/process/) |
+| `ptys` | `PtySessions` | [Process](/docs/sdk/process/#pty-sessions) |
+| `fs` | `FileSystem` | [Files](/docs/sdk/files/) |
+| `git` | `Git` | [Git and code](/docs/sdk/git-and-code/) |
+| `codeInterpreter` | `CodeInterpreter` | [Git and code](/docs/sdk/git-and-code/#code-interpreter) |
+| `ports` | `Ports` | [Git and code](/docs/sdk/git-and-code/#ports) |
+| `computerUse` | `ComputerUse` | [Computer use](/docs/sdk/computer-use/) |
+| `exposures` | `SandboxExposures` | [Exposures](#exposures) on this page |
+| `domains` | `SandboxDomains` | [Domains](#domains) on this page |
+| `sshGrants` | `SandboxSshGrants` | [SSH access](#ssh-access) on this page |
+| `secretBindings` | `SandboxSecretBindings` | [Secret bindings](#secret-bindings) on this page |
+
+### `id()`
+
+Resolves the sandbox ID. When you passed a name, the first call looks it up and later calls reuse it. Returns `Promise<string>`.
+
+### `get(query?, options?)`
+
+Reads the sandbox. Set `query.verbose` to `true` for more detail. Returns `Promise<Sandbox>` (the API record) with `state`, `errorReason`, resources and labels. Rejects with `SnapflowNotFoundError` when no sandbox has that name or ID.
+
+### `pty(sessionId)`
+
+Returns a `PtySession` handle for a PTY (pseudo-terminal) session that already exists. See [PTY sessions](/docs/sdk/process/#pty-sessions).
+
+### `userHomeDir()`
+
+Resolves the home folder of the sandbox user, or `undefined`. Returns `Promise<string | undefined>`.
+
+### `workDir()`
+
+Resolves the working folder of the sandbox, or `undefined`. Returns `Promise<string | undefined>`.
+
+## Lifecycle
+
+These methods change the state of the sandbox. The ones that take `WaitOptions` resolve once the new state is reached.
+
+<CodeSample id="sdk/sandboxes/lifecycle" />
+
+### `start(options?)`
+
+Starts, restores or resumes the sandbox, depending on its state, and waits for `started`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `options.whenMachineUnavailable` | `'fail' \| 'wait' \| 'move'` | No | What a pinned sandbox does when its machine is full, offline, paused or no longer offered. Defaults to `'fail'`. |
+| `options.maxHourlyPriceMicroUsd` | `string` | No | Highest all-in hourly price accepted when the sandbox moves. |
+| `options.timeout`, `options.signal` | | No | `WaitOptions`. |
+
+Returns `Promise<Sandbox>` (the API record).
+
+### `stop(options?)`
+
+Stops the sandbox and waits for `stopped`. The workload gets its stop signal and a grace period to exit. A stopped standard sandbox keeps its disk.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `options.gracePeriodSeconds` | `number` | No | Seconds the workload has to exit before it is killed. |
+| `options.force` | `boolean` | No | Stops it at once. |
+| `options.timeout` | `number` | No | Defaults to 60 plus the grace period. |
+| `options.signal` | `AbortSignal` | No | Stops the wait. |
+
+Returns `Promise<Sandbox>`.
+
+### `pause(options?)`
+
+Pauses the sandbox and waits until the pause finishes. `start()` resumes it. Takes `WaitOptions`. Returns `Promise<Sandbox>`.
+
+### `recover(query?, options?)`
+
+Recovers a sandbox from the `error` state and waits for `started`. Set `query.skipStart` to `true` to wait for `stopped` instead, or for `archived` when it comes back from its backup. `options` is `WaitOptions`. Returns `Promise<Sandbox>`.
+
+### `archive(options?)`
+
+Archives a stopped sandbox to free disk quota. Starting it again restores it from the archive. Returns `Promise<Sandbox>`.
+
+### `delete(options?)`
+
+Deletes the sandbox. The API accepts it at once and frees the machine, disk and network in the background. Returns `Promise<Sandbox>`.
+
+### `resize(resources, options?)`
+
+Changes the size of the sandbox and waits for the resize to finish. `resources` takes `cpu`, `cpuClass`, `memory` in GiB and `disk` in GiB. Disk can only grow. Passing `gpu` or `gpuType` rejects with `SnapflowValidationError`, so create a new sandbox to change the GPU.
+
+`options` is `WaitOptions`. Returns `Promise<Sandbox>`.
+
+### `move(body?, options?)`
+
+Moves a stopped sandbox to another machine. It restores the latest backup there and pins the sandbox at a new placement price.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.machineId` | `string` | No | Target machine. Left out, Snapflow picks the best match at no more than the current price. |
+| `body.maxHourlyPriceMicroUsd` | `string` | No | Highest all-in hourly price you accept. |
+
+Returns `Promise<Sandbox>`.
+
+### `setEnvironment(body, options?)`
+
+Moves the sandbox into, between or out of environments. A running sandbox keeps running, and costs count toward the new project from now on. SSH access issued before the move ends.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.environmentId` | `string \| null` | Yes | Target environment. `null` takes the sandbox out of its project. |
+| `body.joinEnvironmentNetwork` | `boolean` | No | Joins the private network of the environment. |
+
+Returns `Promise<Sandbox>`.
+
+### `fork(options?)`
+
+Creates a copy of the sandbox and waits until the copy is `started`. `options` takes `name` for the copy, `WaitOptions` and `idempotencyKey`. Returns `Promise<Sandbox>`, a handle to the copy. Declare it with `await using` to delete it at the end of the block.
+
+### `snapshot(body, options?)`
+
+Captures the sandbox as a new [snapshot](/docs/get-started/glossary/#snapshot) and waits until the capture finishes. The sandbox must be stopped. `body.name` is the snapshot name. `options` takes `WaitOptions` and `idempotencyKey`.
+
+Returns `Promise<Sandbox>`. See [Snapshots](/docs/sdk/snapshots/).
+
+### `backup(options?)`
+
+Starts a backup of the sandbox disk. Returns `Promise<Sandbox>`.
+
+### `waitUntilStarted(options?)`
+
+Waits until the sandbox is `started`, for example after another process started it. Takes `WaitOptions`. Returns `Promise<Sandbox>`.
+
+### `waitUntilStopped(options?)`
+
+Waits until the sandbox is `stopped` or deleted. Takes `WaitOptions`. Returns `Promise<Sandbox>`.
+
+## Settings
+
+Each of these methods returns `Promise<Sandbox>`, the updated record, except `refreshActivity()`.
+
+### `setLabels(labels, options?)`
+
+Replaces all labels with `labels`, a `Record<string, string>`.
+
+### `setAutoStopInterval(minutes, options?)`
+
+Sets the minutes without activity before the sandbox stops. `0` turns automatic stop off. A negative or fractional value rejects with `SnapflowValidationError`.
+
+### `setAutoArchiveInterval(minutes, options?)`
+
+Sets the minutes a stopped sandbox waits before it is archived. `0` uses the organization setting.
+
+### `setAutoDeleteInterval(minutes, options?)`
+
+Sets the minutes a stopped sandbox waits before it is deleted. A negative value turns it off, and `0` deletes the sandbox as soon as it stops.
+
+### `updateNetworkSettings(settings, options?)`
+
+Changes outbound network rules on a running sandbox.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `settings.networkBlockAll` | `boolean` | No | Blocks all traffic. Turning it on clears the allow lists, so turning it off needs one of them. |
+| `settings.networkAllowList` | `string` | No | Comma-separated CIDR ranges. An empty string allows all traffic. |
+| `settings.domainAllowList` | `string` | No | Comma-separated domains. |
+| `settings.egressBandwidthBps` | `number \| null` | No | Bandwidth limit in bits per second. `null` removes it. |
+
+See [Network rules](/docs/sandboxes/network-rules/).
+
+### `refreshActivity(options?)`
+
+Marks the sandbox as active now, which restarts its automatic stop timer. Returns `Promise<void>`.
+
+## Logs, metrics and costs
+
+### `logs(query?, options?)`
+
+Reads recent output of the sandbox entrypoint. `query` takes `tail` (number of lines), `since` (such as `'30m'` or `'6h'`), `search` (case-insensitive text) and `container`. Returns `Promise<LogLines>`.
+
+### `buildLogs(query?, options?)`
+
+Reads the output of the latest image build, for a sandbox created from `image`. Same `query` as `logs()`. Returns `Promise<LogLines>`.
+
+### `metrics(query?, options?)`
+
+Reads CPU, memory, disk and network samples of every container. `query` takes `since` and `container`. Returns `Promise<WorkloadMetrics>`.
+
+### `pricing(options?)`
+
+Reads the price the sandbox runs at: `hourlyPriceMicroUsd` while running, `stoppedHourlyPriceMicroUsd` while stopped, and `priceIncreaseAt` when a higher machine price is scheduled. Returns `Promise<SandboxPrice>`.
+
+### `usage(options?)`
+
+Reads what this sandbox has cost so far. Returns `Promise<BillingSandboxUsage>`. See [Billing and settlement](/docs/sdk/billing-and-settlement/).
+
+### `billingSummary(options?)`
+
+Reads the placement price and what the sandbox has run up so far. Returns `Promise<SandboxBillingSummary>`.
+
+### `forks(query?, options?)`
+
+Lists the sandboxes forked from this one. When a fork was deleted, its own forks are listed here instead. `query` takes `limit` and `includeDestroyed`; with `includeDestroyed`, only direct forks are listed, deleted ones too. Returns a `PagePromise` of sandbox records.
+
+### `ancestors(options?)`
+
+Lists the chain of sandboxes this one was forked from. Returns `Promise<Sandbox[]>`.
+
+## Previews
+
+A [preview](/docs/get-started/glossary/#preview) shares one HTTP port of the sandbox as a link with an access token. See [Previews](/docs/sandboxes/previews/).
+
+<CodeSample id="sdk/sandboxes/preview" />
+
+### `preview(port)`
+
+Returns a `SandboxPreview` handle for `port`. It sends no request.
+
+### `share(body?, options?)`
+
+Creates the HTTP [exposure](/docs/get-started/glossary/#exposure) for the port if it does not exist, then issues a single-use access grant. `body.sessionLifetimeSeconds` sets how long the session stays valid while idle. The session extends with each request, up to a fixed limit. Returns `Promise<ProtectedAccessGrant>` with `url`, `token`, `expiresAt` and `sessionExpiresAt`.
+
+### `revoke(token, options?)`
+
+Revokes an access grant that nobody has used yet. Rejects with `SnapflowNotFoundError` when the port has no preview. Returns `Promise<void>`.
+
+## Exposures
+
+`sandbox.exposures` lists and creates exposures: HTTP, TCP or UDP ports published through the edge. `sandbox.exposure(exposureId)` returns a handle to one.
+
+### `list(options?)`
+
+Lists the exposures of the sandbox. Returns `Promise<Exposure[]>`.
+
+### `create(body, options?)`
+
+Publishes a port.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | Yes | Name of the exposure. |
+| `body.targetPort` | `number` | Yes | Port inside the sandbox. |
+| `body.policy` | `HttpExposurePolicy \| TcpExposurePolicy \| UdpExposurePolicy` | Yes | Settings for the protocol, chosen by `policy.protocol`: `'http'`, `'tcp'` or `'udp'`. |
+
+Returns `Promise<Exposure>`.
+
+### `exposure(exposureId)`
+
+Returns a `SandboxExposure` handle. It sends no request.
+
+### `get(options?)`
+
+Reads the exposure. Returns `Promise<Exposure>`.
+
+### `update(body, options?)`
+
+Replaces `targetPort` and `policy`. Returns `Promise<Exposure>`.
+
+### `delete(options?)`
+
+Asks the edge to remove the exposure. The removal finishes in the background.
+
+## Domains
+
+`sandbox.domains` routes a domain you own to a port of the sandbox, without sign-in. It serves traffic once the DNS records are published.
+
+### `list(options?)`
+
+Lists the custom domains of the sandbox. Returns `Promise<Domain[]>`.
+
+### `create(body, options?)`
+
+Adds a custom domain.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.host` | `string` | Yes | Hostname, such as `'app.example.com'`. |
+| `body.port` | `number` | No | Port inside the sandbox. |
+| `body.path` | `string` | No | Path prefix this domain routes. |
+| `body.stripPath` | `boolean` | No | Removes the path prefix before the request reaches the sandbox. |
+| `body.https` | `boolean` | No | Redirects HTTP to HTTPS. Always on for your own domains. |
+| `body.noIndex` | `boolean` | No | Adds an `X-Robots-Tag: noindex` header. |
+
+Returns `Promise<Domain>`. See [Domains](/docs/deploy/domains/) for the DNS records.
+
+## SSH access
+
+`sandbox.sshGrants` issues SSH access through the edge. `sandbox.sshGrant(grantId)` returns a handle to one grant. See [SSH](/docs/sandboxes/ssh/).
+
+<CodeSample id="sdk/sandboxes/ssh" />
+
+### `create(query?, options?)`
+
+Issues SSH access. `query.expiresInMinutes` sets how long it lasts. Returns `Promise<SshAccess>` with `id`, `token`, `sshCommand`, `hostPublicKey` and `expiresAt`.
+
+### `list(options?)`
+
+Lists the active grants. Returns `Promise<SshAccessGrant[]>`, without tokens.
+
+### `sshGrant(grantId)`
+
+Returns a `SandboxSshGrant` handle. It sends no request.
+
+### `revoke(options?)`
+
+Revokes the grant. Returns `Promise<void>`.
+
+## Secret bindings
+
+`sandbox.secretBindings` reads and replaces the [secrets](/docs/sdk/storage-and-secrets/#secrets) pinned to the sandbox as environment variables.
+
+### `get(options?)`
+
+Reads the bindings. Returns `Promise<SandboxSecretBindingSet>` with `bindings` (names and versions, never values) and `resourceVersion`.
+
+### `replace(current, body, options?)`
+
+Replaces every binding of a stopped sandbox. Pass the set you read as `current`, so the call fails with a conflict when someone changed it since. `body.bindings` is a list of `name`, `secretId` and an optional `version`. Returns `Promise<SandboxSecretBindingSet>`.
+
+## Related
+
+- [Generated signatures for `Sandbox`](/docs/sdk/generated/classes/sandbox/)
+- [Sandboxes overview](/docs/sandboxes/overview/)
+- [Placement and prices](/docs/sandboxes/placement-and-prices/)
+- [Process](/docs/sdk/process/)

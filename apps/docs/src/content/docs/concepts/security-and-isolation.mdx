@@ -1,0 +1,69 @@
+---
+title: Security and isolation
+description: How Snapflow isolates each workload in its own microVM, what a host can and cannot reach, and network isolation.
+type: concept
+audience: customer
+sources:
+  - apps/marketing/src/data/faqs.ts
+  - libs/microvm-go
+  - libs/microvm-go/internal/jail/start_linux.go
+  - libs/microvm-go/internal/jail/reexec_linux.go
+  - libs/microvm-go/internal/jail/identity.go
+  - libs/microvm-go/internal/vmm/backends/hcs/security_windows.go
+  - libs/microvm-go/internal/network/netpolicy/protected.go
+  - libs/microvm-go/internal/network/machine_rules.go
+  - libs/microvm-go/internal/network/resolver_guard.go
+  - apps/api/src/machine/utils/machine-tenancy.util.ts
+  - apps/api/src/placement/queries/machine-candidate-gates.query.ts
+status: written
+---
+
+Snapflow runs your work on [machines](/docs/get-started/glossary/#machine) that independent [hosts](/docs/get-started/glossary/#host) rent out. Each workload runs in its own microVM, which keeps it apart from other workloads and from the host's system. The host still controls the hardware, so that protection has limits.
+
+## Each workload runs in its own microVM
+
+Every service and sandbox runs in its own [microVM](/docs/get-started/glossary/#microvm): a small virtual machine with its own Linux kernel. The microVM runs under Cloud Hypervisor with KVM (Kernel-based Virtual Machine), the virtualization built into the Linux kernel. Two workloads on the same machine never share a kernel, even when they belong to the same organization.
+
+On a Linux machine, the process that runs each microVM is locked down further:
+
+| Layer | What it does |
+|---|---|
+| Own user ID | Each microVM process runs as a user ID of its own, so one cannot touch another's files |
+| Namespaces | Each process gets its own mount, process, inter-process communication, host name and network namespaces |
+| Own root file system | The process sees only the files it needs |
+| No privileges | The process drops every Linux capability and cannot gain new privileges |
+
+On a [Windows machine](/docs/hosts/windows/) (beta), Hyper-V runs the microVM instead of Cloud Hypervisor and KVM. Windows gives each microVM an account of its own, so one cannot open another's disks. A Windows machine can be rented only after it passes an [isolation check](/docs/hosts/windows/#rent-it-to-customers), which is repeated after every Windows or Snapflow update.
+
+## Network isolation
+
+Each microVM has its own network namespace and firewall rules on the machine. Outbound traffic cannot reach:
+
+- Private and reserved address ranges, such as `10.0.0.0/8` and `192.168.0.0/16`
+- The machine itself and the local networks it is on
+- A short list of ports that are often abused, such as SMB, the Windows file sharing protocol, on TCP port 445
+
+Snapflow's DNS resolver on the machine does not answer for known crypto mining pools or public encrypted DNS services.
+
+Workloads of the same environment share a private network, so services can reach each other by name. Nothing outside the environment can join it. [Network rules](/docs/sandboxes/network-rules/) lists every blocked destination and shows how to restrict a sandbox further.
+
+## Who shares a machine with you
+
+A machine can run work from several organizations at once, each in its own microVM.
+
+With [shared CPU](/docs/concepts/shared-and-dedicated-cpu/), Linux machines never run workloads of different organizations on one core at the same time. On Windows machines, Windows picks the cores, so workloads of different organizations can run on the two threads of one core. Each workload still has its own microVM and memory.
+
+## What a host can reach
+
+The microVM walls your workload off from the host's system and network. The host still owns the hardware and has full control of the machine. A host with that control can read what runs on it. That includes the disk, the memory and the [secrets](/docs/sandboxes/secrets/) Snapflow passes to the workload when it starts.
+
+Do not run anything that must stay secret from the host. For work you want on machines with a longer track record, set `minimumTier` to `verified` or `datacenter`.
+
+[Machines and placement](/docs/concepts/machines-and-placement/#categories-and-tiers) explains the tiers.
+
+## Related
+
+- [How Snapflow works](/docs/concepts/how-snapflow-works/)
+- [Machines and placement](/docs/concepts/machines-and-placement/)
+- [Network rules](/docs/sandboxes/network-rules/)
+- [Secrets](/docs/sandboxes/secrets/)

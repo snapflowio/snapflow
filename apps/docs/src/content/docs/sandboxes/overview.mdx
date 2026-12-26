@@ -1,0 +1,124 @@
+---
+title: Sandbox overview
+description: What a sandbox is, ephemeral and standard modes, states, automatic stop, archive and delete.
+type: concept
+audience: customer
+sources:
+  - libs/sdk-typescript/src/sandbox/sandbox.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-base.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-lifecycle.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-observation.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-params.ts
+  - libs/sdk-typescript/src/sandbox/sandboxes.ts
+  - libs/sdk-typescript/src/sandbox/create-sandbox-request.ts
+  - libs/sdk-typescript/src/utils/timeout.ts
+  - apps/api/src/workload/enums/workload-mode.enum.ts
+  - apps/api/src/workload/enums/workload-state.enum.ts
+  - apps/api/src/workload/constants/workload.constants.ts
+  - apps/api/src/sandbox/constants/sandbox.constants.ts
+  - apps/api/src/sandbox/dto/create-sandbox.dto.ts
+  - apps/api/src/sandbox/dto/sandbox.dto.ts
+  - apps/api/src/sandbox/controllers/sandbox-lifecycle.controller.ts
+  - apps/api/src/sandbox/controllers/sandbox-runtime.controller.ts
+  - apps/api/src/sandbox/controllers/sandbox-auto-lifecycle.controller.ts
+  - apps/api/src/sandbox/utils/runtime/ephemeral.util.ts
+  - apps/api/src/sandbox/utils/runtime/sandbox-interval.util.ts
+  - apps/api/src/sandbox/managers/sandbox-idle-policy.manager.ts
+  - apps/api/src/sandbox/queries/sandbox-lifecycle-policy.query.ts
+  - apps/api/src/sandbox/guards/sandbox-access.guard.ts
+  - apps/api/src/networking/services/edge/edge-activity.service.ts
+  - apps/api/src/organization/constants/organization-limits.constants.ts
+  - libs/schemas/src/settings/constants/settings.constants.ts
+  - libs/schemas/src/workload/enums/workload-termination-reason.enum.ts
+  - libs/microvm-go/internal/instances/pause_resume.go
+  - apps/marketing/src/data/faqs.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-state.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/create/create-sandbox-options.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-basics-fields.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-runtime-fields.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-defaults-form.svelte
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+status: verified
+---
+
+import { CodeSample, Value } from '@/components/mdx';
+
+A [sandbox](/docs/get-started/glossary/#sandbox) is an isolated computer that your code creates to run commands, edit files and start processes. Each sandbox runs in its own [microVM](/docs/get-started/glossary/#microvm), a small virtual machine with its own kernel, on a host's [machine](/docs/get-started/glossary/#machine). You create one from a container image or a [snapshot](/docs/get-started/glossary/#snapshot) in the [dashboard](/docs/get-started/glossary/#dashboard) or with the SDK. [Create a sandbox](/docs/sandboxes/create/) shows both ways, and [Manage a sandbox](/docs/sandboxes/manage/) covers every action on this page.
+
+## How a sandbox moves through its states
+
+![A sandbox is created and then runs. Stop and start move it between started and stopped, and pause keeps it in memory. Archive moves a stopped sandbox to Snapflow storage. Delete destroys it.](/docs/diagrams/sandbox-lifecycle.svg)
+
+`snapflow.sandboxes.create()` builds the image if needed, finds a machine and starts the sandbox. It resolves once the state is `started`, or rejects after its `timeout`, 60 seconds by default.
+
+`stop()`, `start()`, `pause()` and `recover()` on a sandbox handle wait for the change to finish and resolve with the sandbox record. `archive()` and `move()` return once Snapflow accepts the request.
+
+`stop()` gives the workload its grace period, then stops it. `start()` runs a stopped sandbox again on its machine. It restores an archived sandbox from Snapflow storage, and it resumes a paused one.
+
+`pause()` freezes the sandbox's processes and keeps its memory on the machine. You cannot pause a sandbox that has a GPU or uses [secrets](/docs/sandboxes/secrets/). `archive()` moves a stopped sandbox off its machine into Snapflow storage, which frees disk on the machine.
+
+`delete()` returns at once. Snapflow releases the machine, disk and network in the background. A delete during another state change fails with `SnapflowConflictError`.
+
+<CodeSample id="sandboxes/lifecycle" />
+
+This sample creates a standard sandbox named `build-cache`, stops it, starts it again through a handle and deletes it.
+
+## Sandbox states
+
+The `state` field of the sandbox record holds one of these values. The dashboard shows the label in the second column.
+
+| State | Dashboard label | Meaning |
+|---|---|---|
+| `pending_build`, `building_snapshot` | **Pending build**, **Building snapshot** | Snapflow builds the image you passed. A pending build waits for a machine with enough free CPU, memory and disk |
+| `pending_placement` | **Waiting for a machine** | No machine has taken the sandbox yet |
+| `creating`, `starting` | **Creating**, **Starting** | The machine prepares and boots the microVM |
+| `started` | **Running** | The sandbox runs and accepts commands |
+| `stopping`, `stopped` | **Stopping**, **Stopped** | The workload has stopped, and the disk stays on the machine |
+| `pausing`, `paused`, `resuming` | **Pausing**, **Paused**, **Resuming** | The processes are frozen with their memory |
+| `archiving`, `archived`, `restoring` | **Archiving**, **Archived**, **Restoring** | The disk moves to or from Snapflow storage |
+| `resizing`, `snapshotting`, `forking` | **Resizing**, **Snapshotting**, **Forking** | A change you asked for is running |
+| `destroying`, `destroyed` | **Destroying**, **Destroyed** | The sandbox is being deleted, or is gone |
+| `error`, `build_failed` | **Error**, **Build failed** | Something failed. `errorReason` says what |
+| `machine_unavailable` | **Machine unavailable** | The machine stopped responding |
+
+While a machine is unavailable, its sandboxes are not billed. If the machine comes back, the sandbox resumes. [Recovery](/docs/sandboxes/recovery/) covers the other cases.
+
+## Ephemeral and standard sandboxes
+
+Every sandbox has a [mode](/docs/get-started/glossary/#sandbox-mode) that you choose when you create it and cannot change later. The SDK uses `WorkloadMode.Ephemeral` when you leave `mode` out.
+
+| Mode | Dashboard label | When it stops | Backups |
+|---|---|---|---|
+| `WorkloadMode.Ephemeral` | **Temporary, deleted when stopped** | Snapflow deletes it | None |
+| `WorkloadMode.Standard` | **Persistent, can be stopped and resumed** | It keeps its disk and can start again | Snapflow backs up its disk |
+
+An ephemeral sandbox whose workload failed, crashed, ran out of memory or was killed after its grace period stays `stopped` instead. So does one that Snapflow stopped because of an abuse report. Delete it yourself when you have read why it stopped.
+
+Use ephemeral sandboxes for one-off jobs, such as running untrusted code once. Use standard sandboxes when you come back to the same files later.
+
+## Automatic stop, archive and delete
+
+Three settings act on a sandbox without a call from you. Set them in `snapflow.sandboxes.create()`, or later with `setAutoStopInterval()`, `setAutoArchiveInterval()` and `setAutoDeleteInterval()`. All three take minutes.
+
+| Setting | Dashboard field | Default | What it does |
+|---|---|---|---|
+| `autoStopInterval` | **Stop after inactivity** | 15 minutes | Stops a running sandbox after this long without activity. `0` turns it off |
+| `autoArchiveInterval` | **Archive after stopping** | The organization setting | Archives a sandbox that has stayed stopped this long, up to 30 days. `0` uses the organization setting |
+| `autoDeleteInterval` | **Delete after stopping** | Never for standard, at once for ephemeral | Deletes a sandbox this long after it stopped. A negative value turns it off |
+
+Activity means calls that change the sandbox made with an API key, open terminal, desktop and SDK toolbox sessions, open [SSH](/docs/sandboxes/ssh/) connections, and open sessions on a protected preview. Read calls and traffic to public previews do not count. Call `sandbox.refreshActivity()` to count as active without any other call.
+
+The organization setting for archiving is **Archive stopped sandboxes after**, under **Organization settings** > **Defaults** in the dashboard. It is 7 days unless your organization changes it.
+
+An ephemeral sandbox always uses `0` for `autoDeleteInterval`, so it is deleted as soon as it stops. With the default settings, an idle ephemeral sandbox is gone after 15 minutes. A standard sandbox cannot use `0`.
+
+## What it costs
+
+A running sandbox is billed by the second at the price of its machine. A stopped sandbox costs only its disk. An archived sandbox pays for Snapflow storage, currently <Value name="STORAGE_USD_PER_GIB_MONTH" /> per GiB a month. [How billing works](/docs/billing/how-billing-works/) has the details.
+
+## Related
+
+- [Create a sandbox](/docs/sandboxes/create/)
+- [Manage a sandbox](/docs/sandboxes/manage/)
+- [Run commands](/docs/sandboxes/commands/)
+- [Sandboxes SDK reference](/docs/sdk/sandboxes/)

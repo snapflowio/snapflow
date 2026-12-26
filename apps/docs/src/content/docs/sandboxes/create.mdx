@@ -1,0 +1,122 @@
+---
+title: Create a sandbox
+description: Create a sandbox from a snapshot or a container image in the dashboard or with the SDK, and choose its options.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/sandbox/sandboxes.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-params.ts
+  - libs/sdk-typescript/src/sandbox/create-sandbox-request.ts
+  - libs/schemas/src/workload/constants/workload.constants.ts
+  - apps/api/src/sandbox/dto/create-sandbox.dto.ts
+  - apps/api/src/workload/enums/guest-capability.enum.ts
+  - apps/api/src/workload/utils/runtime/workload-capabilities.util.ts
+  - apps/api/src/workload/constants/workload-pod.constants.ts
+  - apps/snapflow/internal/supplychain/guestrelease/release.go
+  - libs/microvm-go/guest/bundle.go
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/sandboxes-list-view.svelte
+  - apps/dashboard/src/lib/features/sandboxes/state/sandboxes-list.svelte.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-flow.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-basics-fields.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-placement-fields.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-runtime-fields.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-network-fields.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-data-fields.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-review.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/sandbox-quote-summary.svelte
+  - apps/dashboard/src/lib/features/sandboxes/lib/create/create-sandbox-options.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/create/create-sandbox-placement.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-environment.ts
+  - apps/dashboard/src/lib/features/environments/components/environment-target-fields.svelte
+  - apps/dashboard/src/lib/features/workloads/components/resource-size-fields.svelte
+  - apps/dashboard/src/lib/features/workloads/components/cpu-class-field.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/environment/sandbox-environment-view.svelte
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A [sandbox](/docs/get-started/glossary/#sandbox) starts from a [snapshot](/docs/get-started/glossary/#snapshot) or from a container image. A running sandbox is billed by the second at the price of the [machine](/docs/get-started/glossary/#machine) it runs on, so check the price before you create it. [Placement and prices](/docs/sandboxes/placement-and-prices/) explains how the price is set.
+
+## Before you begin
+
+You need a Snapflow account and money in your [organization's](/docs/get-started/glossary/#organization) [team wallet](/docs/get-started/glossary/#team-wallet), or a machine of your own. For the SDK, you also need the SDK installed and an [API key](/docs/get-started/glossary/#api-key) in `SNAPFLOW_API_KEY`. [Run code in a sandbox](/docs/get-started/quickstart-sandbox/) sets both up.
+
+## Create a sandbox
+
+This creates a standard sandbox from a container image, with its own size, an automatic stop after 1 hour, one label and one environment variable.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Sandboxes**.
+2. Select **New sandbox**.
+3. Choose **Container image**. To start from a saved image instead, choose **Snapshot**.
+4. Optional: enter a **Name**. When you leave it empty, the sandbox ID is its name.
+5. Enter the **Image**, such as `ubuntu:24.04`, and set **CPU**, **Memory** and **Disk**. For a snapshot, pick it in **Snapshot**, or keep **Snapflow default image**.
+6. In **Type**, choose **Persistent, can be stopped and resumed**.
+7. Under **More settings**, select **Lifecycle and capabilities**, set **Stop after inactivity** to **1 hour** and select **Done**.
+8. Select **Variables and storage**, add a row under **Environment variables** and a row under **Labels**, then select **Done**.
+9. Select **Review**. Check the **Price** section, then select **Create sandbox**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `snapflow.sandboxes.create()`. It resolves once the sandbox runs:
+
+<CodeSample id="sandboxes/create-standard" />
+
+</Method>
+</Methods>
+
+The image needs a fixed tag or a digest. Snapflow rejects `:latest` and images without a tag. The first sandbox from a new image waits while Snapflow builds a snapshot from it. That is why the sample allows 300 seconds instead of the default 60.
+
+A sandbox created from a snapshot gets the snapshot's size. A sandbox created from an image gets 2 vCPUs, 4 GiB of memory and 10 GiB of disk unless you set them.
+
+## Choose the options
+
+Every option in the dashboard form has an SDK parameter of the same meaning. The dashboard groups the less common ones under **More settings**.
+
+| Dashboard field | SDK parameter | What it sets |
+| --- | --- | --- |
+| **Name** | `name` | A name that is unique in the organization. You can use it instead of the ID |
+| **Project**, **Environment** | `environmentId` | The [environment](/docs/get-started/glossary/#environment) the sandbox belongs to. **Outside projects** leaves it in the organization only |
+| **Join the environment network** | `joinEnvironmentNetwork` | Joins the environment's private network, see [Network rules](/docs/sandboxes/network-rules/#join-an-environment-network) |
+| **Snapshot** | `snapshot` | The snapshot to start from |
+| **Image** | `image` | A container image, or an `Image` you build in code, see [Snapshots](/docs/sandboxes/snapshots/#build-an-image-in-code) |
+| **CPU**, **Memory**, **Disk** | `resources.cpu`, `resources.memory`, `resources.disk` | The size in vCPUs and GiB |
+| **CPU type** | `resources.cpuClass` | Shared or dedicated CPU, see [Shared and dedicated CPU](/docs/concepts/shared-and-dedicated-cpu/) |
+| **GPU**, **GPU model** | `resources.gpu`, `resources.gpuType` | One GPU of a model. Shown only when your organization has a GPU quota, and needs a persistent sandbox |
+| **Type** | `mode` | **Temporary, deleted when stopped** (`WorkloadMode.Ephemeral`) or **Persistent, can be stopped and resumed** (`WorkloadMode.Standard`), see [Sandbox overview](/docs/sandboxes/overview/#ephemeral-and-standard-sandboxes) |
+| **Where it runs** | `placement` | Which machine runs it and the most you pay, see [Placement and prices](/docs/sandboxes/placement-and-prices/) |
+| **Stop after inactivity**, **Archive after stopping**, **Delete after stopping** | `autoStopInterval`, `autoArchiveInterval`, `autoDeleteInterval` | When Snapflow stops, archives and deletes it, see [Manage a sandbox](/docs/sandboxes/manage/#change-automatic-stop-archive-and-delete) |
+| **Capabilities** | `capabilities` | Extra software Snapflow adds to the sandbox, see the next table |
+| **Block outbound internet**, **CIDR allow list**, **Domain allow list**, **Egress bandwidth (bits per second)** | `networkBlockAll`, `networkAllowList`, `domainAllowList`, `egressBandwidthBps` | What the sandbox can reach on the internet, see [Network rules](/docs/sandboxes/network-rules/) |
+| **Environment variables** | `envVars` | Variables for every process in the sandbox |
+| **Secret variables** | `secretEnv` | Variables whose value comes from a secret, see [Secrets](/docs/sandboxes/secrets/) |
+| **Volumes** | `volumes` | Volumes to mount, see [Volumes](/docs/sandboxes/volumes/) |
+| **Labels** | `labels` | Key and value pairs you filter sandboxes by |
+
+The SDK also takes `user`, the user that commands run as, and `language` for the [code interpreter](/docs/sandboxes/code-interpreter/). The dashboard has no field for them.
+
+The **Capabilities** field adds software that the image does not need to contain:
+
+| Capability | SDK value | What it adds |
+| --- | --- | --- |
+| **Desktop** | `GuestCapability.Desktop` | A graphical desktop for [computer use](/docs/sandboxes/computer-use/) |
+| **Docker** | `GuestCapability.Docker` | A Docker engine inside the sandbox, on `/var/run/docker.sock`. The disk must be at least 2 GiB. The default snapshot has the `docker` command with Compose and Buildx; your own image must contain a Docker client |
+
+You cannot add a capability to a sandbox that already exists.
+
+Environment variables in a value can reference shared variables and secrets, such as `${{environment.API_URL}}` or `${{secret.NAME}}`. Snapflow replaces them once, when it creates the sandbox. You cannot change environment variables after that: the sandbox's **Variables** page shows them read-only. Secret variables can change while the sandbox is stopped.
+
+## Next steps
+
+- [Manage a sandbox](/docs/sandboxes/manage/) to stop, resize or delete it
+- [Run commands](/docs/sandboxes/commands/) in the new sandbox
+- [Placement and prices](/docs/sandboxes/placement-and-prices/) to pick the machine and cap the price

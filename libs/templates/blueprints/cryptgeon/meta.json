@@ -1,0 +1,17 @@
+{
+  "description": "Cryptgeon is a secure, end-to-end encrypted note and file sharing service inspired by PrivNote: notes are encrypted in the browser, self-destruct after being read, and the server never sees the plain text.",
+  "id": "cryptgeon",
+  "links": {
+    "github": "https://github.com/cupcakearmy/cryptgeon",
+    "website": "https://cryptgeon.org",
+    "docs": "https://github.com/cupcakearmy/cryptgeon#readme"
+  },
+  "logo": "logo.png",
+  "name": "Cryptgeon",
+  "tags": [
+    "privacy",
+    "security",
+    "file-sharing"
+  ],
+  "version": "2.9.3"
+}

@@ -1,0 +1,274 @@
+---
+title: Marketplace
+description: SDK reference for browsing listings and, as a host, managing your machines, enrollment keys, listings, prices and host profile.
+type: reference
+audience: both
+sources:
+  - libs/sdk-typescript/src/marketplace
+  - libs/sdk-typescript/src/client.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/openapi.json
+status: written
+---
+
+import { CodeSample, Partial } from '@/components/mdx';
+
+The marketplace is where [hosts](/docs/get-started/glossary/#host) offer [machines](/docs/get-started/glossary/#machine) and customers rent them. Customers browse [listings](/docs/get-started/glossary/#listing) with `snapflow.listings`. Hosts manage their machines with `snapflow.machines` and `snapflow.host`.
+
+In the dashboard: [Browse the marketplace](/docs/sandboxes/marketplace/) and [Placement and prices](/docs/sandboxes/placement-and-prices/) for customers. For hosts: [Add your machine](/docs/hosts/quickstart/), [Listing and availability](/docs/hosts/listing/), [Set your prices](/docs/hosts/pricing/), [Host profile](/docs/hosts/profile/) and [Earnings and payouts](/docs/hosts/earnings/).
+
+<CodeSample id="sdk/marketplace/listings" />
+
+Every method takes an optional last argument `options` of type `RequestOptions`, with `signal`, `timeout` and `idempotencyKey`. See [per-request options](/docs/sdk/#per-request-options).
+
+<Partial id="micro-usd" />
+
+## Listings
+
+`snapflow.listings` is a `Listings` [collection](/docs/get-started/glossary/#collection), and `snapflow.listing(machineId)` returns a `Listing` [handle](/docs/get-started/glossary/#handle). Prices are all-in for the shape you ask about.
+
+### `list(query?, options?)`
+
+Lists machines priced for a sandbox shape.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.cpu`, `query.memoryGiB`, `query.diskGiB`, `query.gpu` | `number` | No | Shape to price. |
+| `query.cpuClass` | `'shared' \| 'dedicated'` | No | CPU class. See [Shared and dedicated CPU](/docs/concepts/shared-and-dedicated-cpu/). |
+| `query.gpuType` | `GpuType[]` | No | GPU types to include. |
+| `query.gpuConnection` | `'shared' \| 'dedicated'` | No | How the GPU reaches the work. See [Shared and dedicated cards](/docs/deploy/resources/#shared-and-dedicated-cards). |
+| `query.interruptible` | `'true' \| 'false'` | No | `'true'` lists and prices [interruptible](/docs/get-started/glossary/#interruptible) work, `'false'` on-demand work. |
+| `query.minimumGpuMemoryGiB` | `number` | No | Least memory of each GPU, in GiB. |
+| `query.category` | `'general' \| 'high_memory' \| 'gpu'` | No | Machine [category](/docs/get-started/glossary/#category). |
+| `query.locations` | `string[]` | No | Continents such as `'europe'` or country codes such as `'DE'`. |
+| `query.minimumTier` | `MachineTier` | No | Lowest [tier](/docs/get-started/glossary/#tier). |
+| `query.maxHourlyPriceMicroUsd` | `string` | No | Highest all-in hourly price. |
+| `query.minimumReliabilityBasisPoints` | `number` | No | Lowest reliability, in basis points (10000 is 100%). |
+| `query.search` | `string` | No | Text matched against machine name, host, CPU model, GPU type and location. |
+| `query.sort` | `MachineBrowseSort` | No | Sort order. `value` ranks benchmarked performance per dollar, weighted by reliability. |
+| `query.limit` | `number` | No | Items per page. |
+
+Returns a `PagePromise` of `MachineListing` with `machineId`, `hostName`, `tier`, `category`, `location`, `vcpu`, `memoryGiB`, `diskGiB`, `gpuType`, `hourlyPriceMicroUsd`, `available` and `priceCardId`. See [Pagination](/docs/sdk/pagination/).
+
+### `locations(options?)`
+
+Lists where the machines you can use are, by continent and country, and where you are. Returns `Promise<MachineLocations>`.
+
+### `get(query?, options?)`
+
+Reads one listing with its measured specs and price breakdown. `query` takes `cpu`, `cpuClass`, `memoryGiB`, `diskGiB`, `gpu` and `interruptible` to price that shape. Returns `Promise<MachineDetail>`.
+
+### `host(options?)`
+
+Reads the profile of the listing's host, with the stats of its listed machines. Returns `Promise<HostProfile>`.
+
+## Your machines
+
+`snapflow.machines` is a `Machines` collection of the machines your organization added, and `snapflow.machine(machineId)` returns a `Machine` handle. To add a machine, see [Add your machine](/docs/hosts/quickstart/).
+
+<CodeSample id="sdk/marketplace/machines" />
+
+### `list(query?, options?)`
+
+Lists your machines. `query` takes `location` (continent or country code), `enrollmentKeyId` and `limit`. Returns a `PagePromise` of `MachineFull`.
+
+### `get(options?)`
+
+Reads one machine. Returns `Promise<MachineFull>`.
+
+### `setScheduling(body, options?)`
+
+Pauses or resumes the machine. With `body.unschedulable` set to `true`, the machine takes no new sandboxes or services, and customers cannot rent it. Work that already runs keeps running. The machine stays listed or not listed, as you set it.
+
+When Snapflow paused the machine, `staffPauseReason` says why and resuming it fails with `machine_paused_by_staff`. Returns `Promise<Machine>`.
+
+### `setDraining(body, options?)`
+
+Decommissions the machine or returns it to service, like **Decommission** and **Return to service** in the dashboard. With `body.draining` set to `true`, the machine takes no new work. Its sandboxes are stopped and archived so they restore on other machines.
+
+Its services move to other machines, and each volume on it gets a final backup. Returns `Promise<Machine>`.
+
+### `setHostSettings(body, options?)`
+
+Sets what the machine offers and how it runs. The machine applies the change.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.offer` | `MachineOffer` | Yes | `vcpus`, `memoryGiB` and `diskGiB` the machine offers to sandboxes. |
+| `body.maintenanceWindow` | `MachineMaintenanceWindow \| null` | Yes | Daily UTC window for updates. `null` keeps the default, 04:00 to 06:00 UTC. |
+| `body.maxUnpostedMicroUsd` | `string \| null` | Yes | Most earnings, in micro-USD, the machine lets Snapflow owe it unposted before it holds its workloads and refuses new ones. `null` keeps the default of 25 USDC. |
+| `body.rentGpu` | `boolean` | Yes | Offers the machine's GPUs to customers. While it is on, the machine takes only GPU work from new customers. |
+| `body.rentGpuOnlyWhenIdle` | `boolean` | Yes | Offers a GPU that draws the screen only while nobody uses the machine. |
+
+Returns `Promise<Machine>`.
+
+### `controlGpu(body, options?)`
+
+Controls one GPU of the machine. See [Control your card](/docs/hosts/gpu/#control-your-card).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.cardId` | `string` | Yes | `id` of the card in the machine's `gpuCards`. |
+| `body.action` | `'finish' \| 'stop_now' \| 'rent'` | Yes | `finish` takes no new work and lets running work end. `stop_now` also stops interruptible work. `rent` offers the card again. |
+
+Returns `Promise<Machine>`.
+
+### `thresholds(options?)`
+
+Reads the usage limits that raise a machine alert. Returns `Promise<MachineThresholds>` with `cpuPercent`, `memoryPercent` and `diskPercent`.
+
+### `setThresholds(body, options?)`
+
+Sets the alert limits. Each of `cpuPercent`, `memoryPercent` and `diskPercent` is a percentage, or `null` to turn that alert off. Returns `Promise<MachineThresholds>`.
+
+### `trust(options?)`
+
+Reads the machine's qualification and reliability. Returns `Promise<MachineTrust>`.
+
+### `freeDiskSpace(options?)`
+
+Asks the machine to delete cached images, build caches and runtime templates that nothing uses. Workload disks and volumes are never touched. While a cleanup runs, it returns that cleanup instead of starting another. Returns `Promise<MachineDiskCleanup>`.
+
+### `diskCleanup(options?)`
+
+Reads the most recent disk cleanup. Returns `Promise<LatestMachineDiskCleanup>`.
+
+### `revokeIdentity(options?)`
+
+Revokes the machine identity and all its active sessions. Returns `Promise<void>`.
+
+### `delete(options?)`
+
+Deletes the machine. Rejects with `SnapflowConflictError` while volumes are still stored on it, so decommission it with `setDraining()` first. Returns `Promise<void>`.
+
+## Host
+
+`snapflow.host` is a `Host` with your organization's host view: `host.profile`, `host.machines`, `host.enrollmentKeys`, `host.machine(machineId)` and `host.enrollmentKey(keyId)`. See [Hosts](/docs/hosts/).
+
+<CodeSample id="sdk/marketplace/host" />
+
+### `demand(options?)`
+
+Lists the machine types and continents customers asked for in the last week but could not get. Returns `Promise<UnmetDemand[]>` with `priceClass`, `continent`, `requests`, `vcpus` and `gpus`.
+
+### `get(options?)` on the profile
+
+`host.profile.get()` reads the name and description your listings show, with your host stats. Returns `Promise<HostProfile>`.
+
+### `update(body, options?)`
+
+`host.profile.update()` sets `body.displayName` and `body.description`. `null` or a missing description clears it. Returns `Promise<HostProfile>`.
+
+### `taxProfile(options?)`
+
+`host.profile.taxProfile()` reads the status of your organization's host tax form: `status`, `formRequired`, `formKind`, `legalName`, `country`, `tinLast4` and `signedAt`. It never returns the full taxpayer ID.
+
+You sign and replace the form only in the dashboard. Returns `Promise<HostTaxProfile>`. See [Tax forms](/docs/hosts/earnings/#tax-forms).
+
+### `list(query?, options?)` on host machines
+
+`host.machines.list()` lists the machines you host, with their listing, current price card and use. `query` takes `limit`. Returns a `PagePromise` of `HostMachine`.
+
+### `machine(machineId)`
+
+Returns a `HostMachine` handle for one machine you host. It sends no request.
+
+### `enrollmentKey(keyId)`
+
+Returns an `EnrollmentKey` handle for one enrollment key. It sends no request. Get the ID from `enrollmentKeys.list()` or `enrollmentKeys.create()`.
+
+## Enrollment keys
+
+`snapflow.host.enrollmentKeys` creates and lists the keys that enroll machines into your organization. A key for one machine stops working after it enrolled a machine; a fleet key enrolls any number of machines until it expires.
+
+Listing needs the **Machines** read permission, and creating and revoking need **Machines** write. The user who created the API key must also be allowed to create API keys, because the enrollment key acts for them. See [Add your machine](/docs/hosts/quickstart/).
+
+<CodeSample id="sdk/marketplace/enrollment-keys" />
+
+### `list(options?)` on enrollment keys
+
+Lists up to 100 keys, newest first.
+
+Returns `Promise<MachineEnrollmentKeyList>`. `items` holds each key's `id`, `name`, `start` (its first characters), `singleUse`, `enabled`, `expiresAt`, `lastUsedAt`, `createdByUserId`, `createdAt` and `machineCount`.
+
+### `create(name, settings?, options?)`
+
+Creates a key and the install command that uses it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | Yes | A name you recognize, such as `rack-a` |
+| `settings.singleUse` | `boolean` | No | `true`, the default, for a key that enrolls one machine. `false` for a fleet key. |
+| `settings.expiresIn` | `number` | No | Lifetime in seconds, at least 10 minutes. A key for one machine lives 1 hour by default and at most 1 day; a fleet key lives 7 days by default and at most 90 days. |
+
+Returns `Promise<CreatedMachineEnrollmentKey>`: the fields of a listed key plus `key`, the secret, and `installCommand`, the command to run on each machine. Both are returned only once. Keep them secret: anyone who runs the command adds a machine to your organization.
+
+## Enrollment key
+
+`snapflow.host.enrollmentKey(keyId)` returns an `EnrollmentKey` handle. Its `id` property holds the ID.
+
+### `revoke(options?)`
+
+Revokes the key so it enrolls no more machines. Machines it already enrolled stay enrolled.
+
+Returns `Promise<void>`.
+
+## Hosted machine
+
+`snapflow.host.machine(machineId)` returns a `HostMachine` with the listing and price of one machine. See [Listing and availability](/docs/hosts/listing/) and [Set your prices](/docs/hosts/pricing/).
+
+### `get(options?)` on a hosted machine
+
+Reads the machine with its tier, listing, current price card and use. Returns `Promise<HostMachine>`.
+
+### `updateListing(current, body, options?)`
+
+Changes the listing. Pass the `listing` you read as `current`, so the call fails with a conflict when it changed since.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.visibility` | `'private' \| 'public'` | Yes | `public` offers the machine in the marketplace. `private` takes it off the marketplace, so nobody can rent it. |
+| `body.interruptibleEnabled` | `boolean` | No | Lets [interruptible](/docs/get-started/glossary/#interruptible) sandboxes use idle capacity. |
+| `body.monthlyTrafficCapGb` | `number \| null` | No | Monthly traffic cap in GB, after which the machine takes no new sandboxes. `null` removes it. |
+
+Returns `Promise<HostMachineListing>`.
+
+### `market(options?)`
+
+Reads what comparable listed machines ask for each rate, how full the machine class is and the rates Snapflow suggests. Returns `Promise<MachineMarket>`.
+
+### `priceCards(query?, options?)`
+
+Lists the machine's price cards. A price card is a fixed set of rates. A new card replaces the current one and old cards never change.
+
+`query` takes `limit`. Returns a `PagePromise` of `PriceCard`.
+
+### `createPriceCard(body, options?)`
+
+Publishes new rates and makes them current.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.vcpuHourMicroUsd` | `string` | Yes | Rate per vCPU-hour. |
+| `body.memoryGibHourMicroUsd` | `string` | Yes | Rate per GiB of memory per hour. |
+| `body.diskGibMonthMicroUsd` | `string` | Yes | Rate per GiB-month of sandbox disk kept on the machine. |
+| `body.gpuHourMicroUsd` | `string` | Only with GPUs | Rate per GPU-hour. Required exactly when the machine has GPUs. |
+| `body.interruptibleBasisPoints` | `number` | No | Share of the rates charged for interruptible sandboxes, in basis points. Left out, the current share stays. |
+
+Returns `Promise<PriceCard>`.
+
+### `verification(options?)`
+
+Reads the verification status of the machine. Returns `Promise<MachineVerification>`.
+
+### `requestBenchmark(options?)`
+
+Benchmarks the machine while it is idle. Returns `Promise<MachineBenchmark>`.
+
+## Related
+
+- [Generated signatures for `Listings`](/docs/sdk/generated/classes/listings/)
+- [Add your machine](/docs/hosts/quickstart/)
+- [Machines and placement](/docs/concepts/machines-and-placement/)
+- [Hosts](/docs/hosts/)
+- [Earnings and payouts](/docs/hosts/earnings/)

@@ -1,0 +1,136 @@
+---
+title: Metrics, terminal and files
+description: See CPU, memory and request charts for a service, open a shell in a running container and browse its files.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/services/metrics.ts
+  - libs/sdk-typescript/src/paas/services/service.ts
+  - libs/schemas/src/metric/constants/metric.constants.ts
+  - apps/api/src/metric/dto
+  - apps/api/src/service/controllers/service-session.controller.ts
+  - apps/dashboard/src/lib/features/services/components/monitoring
+  - apps/dashboard/src/lib/features/services/components/containers
+  - apps/dashboard/src/lib/features/workloads/components/metrics
+  - apps/dashboard/src/routes/(app)/(dashboard)/projects/*/environments/*/applications/*/metrics
+  - apps/dashboard/src/routes/(app)/(dashboard)/projects/*/environments/*/applications/*/terminal
+  - apps/dashboard/src/routes/(app)/(dashboard)/projects/*/environments/*/applications/*/files
+  - apps/dashboard/src/lib/features/workloads/components/terminal/workload-terminal-pane.svelte
+  - apps/dashboard/src/lib/features/workloads/components/files
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/features/services/state/service-detail.svelte.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+Each [service](/docs/get-started/glossary/#service) has a **Metrics** page with charts of its containers and web requests. Its **Terminal** page opens a shell inside a running container, and its **Files** page shows the files inside it.
+
+## Read the metrics
+
+Metrics appear a minute after the service starts. Snapflow takes a sample of each container every 30 seconds. It keeps metrics for 24 hours, then deletes them.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Metrics** in its side menu.
+2. Choose a time range: **Last 15 minutes**, **Last hour** (the default), **Last 6 hours** or **Last 24 hours**.
+3. For a service with several containers, choose the container.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`metrics.resources()` returns the container samples and `metrics.requests()` returns the request values, for the time range in `since`:
+
+<CodeSample id="deploy/metrics-read" />
+
+</Method>
+</Methods>
+
+| Chart | What it shows |
+|---|---|
+| **CPU usage** | CPU used, in percent of one vCPU. A service with 2 vCPUs can reach 200%. |
+| **Memory usage** | Memory in use. The chart goes up to the memory limit. |
+| **Network I/O** | Bytes received and sent. |
+| **Block I/O** | Bytes read from and written to disk. |
+
+The **Current usage** row above the charts shows the latest **CPU**, **Memory**, **Network** and **Disk** values.
+
+## Read the request metrics
+
+Applications and Compose services also show **Requests**: the web requests to the domains of the service. Databases have no request metrics. Requests appear about a minute after they arrive and are counted per minute.
+
+| Value | Meaning |
+|---|---|
+| **Requests** | All responses in the time range. |
+| **Server errors** | The share and number of responses with status 5xx, including those sent when the service could not be reached. |
+| **Typical response** | The median time to the first byte. Half of the responses are faster. |
+| **Slow response** | The time to the first byte that 95% of the responses stay under. |
+
+The charts **Requests over time**, **Failed requests** and **Response time** show the same values across the time range.
+
+## Open a terminal
+
+The service must be running. A stopped service shows **This service is not running**. Deploy or start it, then come back to the page.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Terminal** in its side menu.
+2. For a service with several replicas or containers, choose the **Replica** and the **Container**.
+3. Optional: select **Open in new tab** for a larger window.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`openTerminal()` returns a link to the terminal. The link works once and expires at `expiresAt`. For a service with several containers, add a `container` query parameter to the link.
+
+<CodeSample id="deploy/metrics-terminal" />
+
+</Method>
+</Methods>
+
+## Browse the files of a container
+
+The **Files** page shows the file system of a running container. You can open, edit, upload, download, rename and delete files and folders.
+
+<Aside type="caution">Changes outside a mounted volume are lost on the next deploy. Keep data you need in a [volume](/docs/deploy/storage/).</Aside>
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Files** in its side menu.
+2. For a service with several replicas or containers, choose the **Replica** and the **Container**.
+3. Select a file to open it. Select **Edit** to change a text file.
+4. Use **New file**, **New folder** and **Upload** above the tree, or **Search files** to find a file by name.
+5. With a file or folder open, select **Download**, or **Download as zip** for a folder. Its actions menu has **Rename**, **Permissions** and **Delete**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`openFiles()` returns a single-use link to the file operations of one container. It is meant for tools that speak that file API. To browse files by hand, use the dashboard.
+
+<CodeSample id="deploy/metrics-files" />
+
+</Method>
+</Methods>
+
+The **Terminal** and **Files** pages need the terminal permission of your role.
+
+## Next steps
+
+- [Deployments](/docs/deploy/deployments/) for build and runtime logs
+- [Health checks](/docs/deploy/health-checks/) to see if the service is running and reachable
+- [Resources and placement](/docs/deploy/resources/) to change CPU and memory

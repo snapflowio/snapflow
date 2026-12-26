@@ -1,0 +1,17 @@
+{
+  "id": "twenty",
+  "name": "Twenty CRM",
+  "version": "latest",
+  "description": "Twenty is a modern CRM and an open-source alternative to Salesforce.",
+  "logo": "twenty.svg",
+  "links": {
+    "github": "https://github.com/twentyhq/twenty",
+    "website": "https://twenty.com",
+    "docs": "https://docs.twenty.com"
+  },
+  "tags": [
+    "crm",
+    "sales",
+    "business"
+  ]
+}

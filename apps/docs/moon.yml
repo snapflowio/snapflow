@@ -1,0 +1,44 @@
+layer: "application"
+stack: "frontend"
+tags: ["scope-frontend", "deployable", "astro"]
+
+dependsOn: ["sdk-typescript"]
+
+tasks:
+  build:
+    deps: ["snippets", "check-sdk-coverage", "check-pages"]
+    inputs: ["snippets/**/*"]
+
+  snippets:
+    description: "Typechecks every code sample under snippets/ against the workspace SDK"
+    command: "tsc"
+    args: ["-p", "snippets/tsconfig.json"]
+    inputs:
+      - "snippets/**/*"
+      - "/libs/{api-client,contracts,schemas,sdk-typescript,toolbox-api-client}/src/**/*"
+
+  run-snippet:
+    description: "Runs one code sample with the API key and URL from .env; pass its ID after --, for example -- sandboxes/run-command"
+    command: "bash"
+    args: ["scripts/run-snippet.sh"]
+    env:
+      SNAPFLOW_DEV_EDGE_CA_FILE: "$workspaceRoot/.tmp/edge/tls/edge-server-ca.pem"
+    preset: "utility"
+
+  check-pages:
+    description: "Checks that docs pages match the product: frontmatter sources, quoted messages, webhook events, code samples and SDK methods; pass --release after -- to require verified pages"
+    command: "tsx"
+    args: ["scripts/check-pages.ts"]
+    options:
+      cache: false
+
+  check-sdk-coverage:
+    description: "Checks that every public SDK class member is documented on its SDK page and that every API model the SDK's public types use is exported"
+    command: "tsx"
+    args: ["scripts/check-sdk-coverage.ts"]
+    inputs:
+      - "scripts/**/*"
+      - "src/config/sdk-pages.ts"
+      - "src/content/docs/sdk/**/*"
+      - "/libs/sdk-typescript/src/**/*"
+      - "/libs/{api-client,toolbox-api-client}/src/types.gen.ts"

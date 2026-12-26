@@ -1,0 +1,13 @@
+[variables]
+main_domain = "${domain}"
+# API Key: Used for session security.
+jwt_secret = "${password:32}"
+db_password = "${password:32}"
+
+[config]
+env = ["JWT_SECRET=${jwt_secret}", "DB_PASSWORD=${db_password}"]
+mounts = []
+[[config.domains]]
+serviceName = "tianji"
+port = 12345
+host = "${main_domain}"

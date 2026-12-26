@@ -1,0 +1,148 @@
+---
+title: Storage and mounts
+description: Keep service files across deployments with volumes and file mounts, and grow the data volume.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/services/storage.ts
+  - libs/sdk-typescript/src/paas/services/mounts.ts
+  - libs/schemas/src/service/constants/service-mount.constants.ts
+  - libs/schemas/src/service/enums/service-mount-type.enum.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/service/controllers/service-mount.controller.ts
+  - apps/api/src/service/controllers/service-data-volume.controller.ts
+  - apps/dashboard/src/lib/features/services/components/storage/service-storage-view.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-mounts-section.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-mount-modal.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-data-volume-card.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-scaling-section.svelte
+  - apps/dashboard/src/lib/features/services/components/containers/service-files-view.svelte
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/features/previews/components/preview-settings-view.svelte
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A container starts from its image on every deployment, so files it writes outside a mount are lost on the next deploy. Mounts keep files across deployments. They apply on the next deploy or reload.
+
+| Mount type | What it binds into the container |
+|---|---|
+| Volume mount | A directory on the service's data volume. Its files stay across deployments. |
+| File mount | One file with content you write in the dashboard or the SDK. |
+
+## How the data volume works
+
+Each [service](/docs/get-started/glossary/#service) has at most one data volume: one disk that holds every volume mount of the service. Snapflow creates it at the first deployment that needs it. Volume mounts with the same name share one directory on it, and so share their data. The data volume stays on the service's [machine](/docs/get-started/glossary/#machine) and moves with the service when it moves.
+
+A service with volumes runs one replica.
+
+## Add a volume mount
+
+A volume name starts with a letter or digit and contains only letters, digits, `.`, `_` and `-`.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select the service.
+2. Select **Storage** in the service's side menu, then **Add volume**.
+3. Choose **Volume mount**.
+4. Enter a **Volume name** and the **Mount path (in the container)**, such as `/app/data`.
+5. Select **Create**, then reload or deploy the service.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `storage.mounts.create()` with the type `ServiceMountType.Volume`, then reload:
+
+<CodeSample id="deploy/storage-volume-mount" />
+
+</Method>
+</Methods>
+
+In a [Compose](/docs/get-started/glossary/#compose) service, the volumes in the Compose file work without adding them here. Use the name of a volume from the Compose file to share its data. A Compose service also asks for the **Compose service** whose container gets the mount.
+
+## Add a file mount
+
+A file mount writes a file, such as a configuration file, into the container. Its **File path** is a relative name, unique for each service.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **Storage**, then **Add volume**.
+2. Choose **File mount**.
+3. Enter the **Content**, a **File path** such as `config/app.toml` and the **Mount path (in the container)**.
+4. Select **Create**, then reload or deploy the service.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `storage.mounts.create()` with the type `ServiceMountType.File`, then reload:
+
+<CodeSample id="deploy/storage-file-mount" />
+
+</Method>
+</Methods>
+
+Reading the content of a file mount needs the permission to read environment variables. Without it, you cannot see the content, and updating the mount keeps the content as it is.
+
+To change or remove a mount, open its menu in the list on the **Storage** page. With the SDK, use `storage.mount(mountId)`.
+
+<Aside type="caution">Deleting a volume mount keeps its files on the data volume. Deleting a file mount deletes its content.</Aside>
+
+## Grow the data volume
+
+The **Data volume** card on the **Storage** page shows the volume, its status, its size and its last backup. A data volume cannot shrink.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **Storage**.
+2. In the **Data volume** card, select **Grow**. Before the first deployment, the button is **Set size** and chooses the size the first deployment creates.
+3. Enter the new size in GiB and select **Grow**, or **Save** when you set the size before the first deployment.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `storage.growDataVolume()`. `storage.dataVolume()` reads the volume first:
+
+<CodeSample id="deploy/storage-grow" />
+
+`growDataVolume()` returns the deployment that restarts the service, or `null` when no restart is needed.
+
+</Method>
+</Methods>
+
+Growing restarts the service: it is offline while the volume grows, then the same version starts again. Snapflow first checks the free disk on the machine and your balance. If the growth fails, the volume keeps its old size.
+
+## Browse files in a running container
+
+The **Files** page of a service shows the files inside a running container. Choose the replica and the container at the top of the page. You can upload, download, rename and delete files there. Changes outside a mounted volume are lost on the next deploy.
+
+## Limits
+
+| Item | Limit |
+|---|---|
+| Mounts for one service | 32 |
+| Content of all file mounts of one service | 256 KiB |
+| Mount path | 4096 characters, absolute |
+
+Pull request previews attach file mounts but no volume mounts.
+
+## Next steps
+
+- [Backups](/docs/deploy/backups/) to copy a volume to your own bucket on a schedule
+- [Resources and placement](/docs/deploy/resources/) for disk size and where the data lives
+- [Metrics and terminal](/docs/deploy/metrics-and-terminal/) to open a shell in a container

@@ -1,0 +1,15 @@
+{
+  "id": "umami",
+  "name": "Umami",
+  "version": "v3.4.1",
+  "description": "Umami is a simple website analytics tool and an alternative to Google Analytics.",
+  "logo": "umami.png",
+  "links": {
+    "github": "https://github.com/umami-software/umami",
+    "website": "https://umami.is",
+    "docs": "https://umami.is/docs"
+  },
+  "tags": [
+    "analytics"
+  ]
+}

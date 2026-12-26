@@ -1,0 +1,25 @@
+layer: "library"
+stack: "backend"
+tags: ["scope-api", "scope-frontend"]
+
+fileGroups:
+  documents: ["documents/**/*"]
+
+tasks:
+  typecheck:
+    script: "tsc -p tsconfig.json && tsc -p tsconfig.scripts.json"
+    inputs: ["@group(sources)", "scripts/**/*"]
+
+  generate:
+    description: "Validates every legal document and writes the bundled document sources and the version manifest into src/generated"
+    command: "tsx"
+    args: ["scripts/legal-documents.ts"]
+    inputs: ["@group(documents)", "scripts/**/*", "src/*.ts"]
+    outputs: ["src/generated"]
+
+  generated-check:
+    description: "Fails when src/generated is out of date or a published document's text changed without a new version date against origin/main"
+    command: "tsx"
+    args: ["scripts/legal-documents.ts", "--check"]
+    options:
+      cache: false

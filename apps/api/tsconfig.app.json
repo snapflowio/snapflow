@@ -1,0 +1,23 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"outDir": "../../dist/apps/api-development",
+		"resolveJsonModule": true,
+		"isolatedModules": true,
+		"strict": true,
+		"strictPropertyInitialization": false,
+		"types": ["node", "@rspack/core/module"],
+		"experimentalDecorators": true,
+		"emitDecoratorMetadata": true,
+		"jsx": "react-jsx",
+		"target": "ES2023",
+		"lib": [
+			"es2023",
+			"es2024.collection",
+			"es2025.regexp",
+			"dom",
+			"esnext.temporal"
+		]
+	},
+	"include": ["src/**/*.ts", "src/**/*.tsx"]
+}

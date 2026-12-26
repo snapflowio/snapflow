@@ -1,0 +1,31 @@
+layer: "application"
+stack: "frontend"
+tags: ["scope-frontend", "deployable"]
+
+dependsOn: ["api-client", "contracts-ts", "organization-access", "schemas", "sdk-typescript"]
+
+fileGroups:
+  sources:
+    - "static/**/*"
+    - "vite.config.ts"
+    - "/libs/{api-client,consent,contracts,organization-access,schemas,sdk-typescript,theme,toolbox-api-client}/src/**/*"
+    - "/libs/theme/fonts/**/*"
+
+tasks:
+  serve:
+    description: "Runs the dashboard dev server on port 3000"
+    command: "vite"
+    args: ["dev"]
+    preset: "server"
+
+  build:
+    description: "Builds the dashboard into dist/apps/dashboard"
+    command: "vite"
+    args: ["build"]
+    env:
+      NODE_ENV: "production"
+    inputs: ["@group(sources)"]
+    outputs: ["/dist/apps/dashboard"]
+
+  typecheck:
+    script: "svelte-kit sync && svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings && tsc -p tsconfig.node.json --noEmit"

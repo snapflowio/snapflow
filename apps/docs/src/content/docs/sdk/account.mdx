@@ -1,0 +1,363 @@
+---
+title: Account
+description: SDK reference for API keys, the organization, members, invitations, roles, quota requests, users, audit logs and notification channels.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/account/api-keys.ts
+  - libs/sdk-typescript/src/account/audit-logs.ts
+  - libs/sdk-typescript/src/account/invitations.ts
+  - libs/sdk-typescript/src/account/members.ts
+  - libs/sdk-typescript/src/account/notification-channels.ts
+  - libs/sdk-typescript/src/account/organization.ts
+  - libs/sdk-typescript/src/account/users.ts
+  - libs/sdk-typescript/src/client.ts
+  - libs/organization-access/src/organization-access-control.ts
+  - apps/api/src/auth/services/member-role-assignment.service.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/openapi.json
+status: written
+---
+
+import { CodeSample, Partial } from '@/components/mdx';
+
+These classes read and change your [organization](/docs/get-started/glossary/#organization) itself: the user an [API key](/docs/get-started/glossary/#api-key) acts as, limits, members, invitations, roles, audit logs and notification channels. You reach them through `snapflow.users`, `snapflow.organization`, `snapflow.auditLogs`, `snapflow.notificationChannels` and `snapflow.apiKey(apiKeyId)`.
+
+In the dashboard: [Members and roles](/docs/organization/members-and-roles/), [API keys](/docs/organization/api-keys/), [Audit logs](/docs/organization/audit-logs/), [Notifications](/docs/organization/notifications/) and [Limits and quotas](/docs/organization/limits/).
+
+<CodeSample id="sdk/account/overview" />
+
+The sample prints the user the key acts as, the organization's per-workload limits and its requests for higher limits.
+
+Every method on this page takes optional `RequestOptions` (`signal` and `timeout`) as its last argument. The tables leave it out. API keys cannot create or change API keys; you do that in the dashboard. See [API keys](/docs/organization/api-keys/).
+
+## Users
+
+### `me(options?)`
+
+Reads the user the API key acts as: the user who created it.
+
+Returns `Promise<User>` with `id`, `name`, `email`, `emailVerified` and `createdAt`.
+
+## API key
+
+`snapflow.apiKey(apiKeyId)` returns an `ApiKey` handle for one key of your organization. Its `id` property holds the ID.
+
+### `budget(options?)`
+
+Reads the key's budget, what the sandboxes it created cost over the last 30 days and how many of them run now. The key needs the permission to read billing.
+
+Returns `Promise<ApiKeyBudget>`:
+
+| Field | Type | Description |
+|---|---|---|
+| `computeSpendLimitMicroUsd` | `string` or `null` | The most compute the key's sandboxes may cost over 30 days. `null` means no limit. |
+| `maxConcurrentSandboxes` | `number` or `null` | The most sandboxes the key may run at once |
+| `computeSpendMicroUsd` | `string` | What the key's sandboxes cost over the last 30 days |
+| `remainingMicroUsd` | `string` or `null` | What the key may still spend before its limit |
+| `computeBurnMicroUsdPerHour` | `string` | What its running sandboxes cost per hour now |
+| `runningSandboxes` | `number` | How many of its sandboxes run now |
+| `exhausted` | `boolean` | Whether the key is at its budget. New starts then fail with HTTP 402. |
+
+<Partial id="micro-usd" />
+
+<CodeSample id="organization/read-api-key-budget" />
+
+## Organization
+
+`snapflow.organization` reads your organization's limits and usage. It has the `members`, `invitations`, `roles` and `quotaIncreaseRequests` collections and the `member(memberId)` and `invitation(invitationId)` handle methods.
+
+### `member(memberId)`
+
+Returns an `OrganizationMember` handle for one member. It sends no request. Get the ID from `members.list()`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `memberId` | `string` | Yes | The member's ID |
+
+Returns `OrganizationMember`.
+
+### `invitation(invitationId)`
+
+Returns an `OrganizationInvitation` handle for one pending invitation. It sends no request. Get the ID from `invitations.list()` or `invitations.create()`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `invitationId` | `string` | Yes | The invitation's ID |
+
+Returns `OrganizationInvitation`.
+
+### `limits(options?)`
+
+Reads the organization's limits.
+
+Returns `Promise<OrganizationLimits>`. It holds `maxCpuPerWorkload`, `maxMemoryPerWorkload` and `maxDiskPerWorkload`, plus `storageCapGib`, `archiveAfterStoppedDays` and the rate limit settings. A `null` value means the Snapflow default applies.
+
+### `quotaTier(options?)`
+
+Reads the organization's quota tier, the ladder of tiers and its progress toward the next one.
+
+Returns `Promise<OrganizationQuotaTier>` with `tier`, `nextTier`, `verifiedEmail`, `lifetimeDepositMicroUsd`, `trailingDepositMicroUsd`, `trailingWindowDays` and `tiers`. Tier `0` applies until an Owner verifies their email address.
+
+<CodeSample id="organization/read-limits" />
+
+### `usage(options?)`
+
+Reads what the organization uses now against its quota.
+
+Returns `Promise<OrganizationUsageOverview>` with `quotaUsage`, `currentSnapshotUsage`, `currentVolumeUsage`, `storedBytes` and `storageCapBytes`. See [Limits and quotas](/docs/organization/limits/).
+
+## Quota increase requests
+
+`snapflow.organization.quotaIncreaseRequests` lists your requests for higher limits. You send a request in the dashboard.
+
+### `list(options?)`
+
+Lists the organization's most recent requests.
+
+Returns `Promise<QuotaIncreaseRequest[]>`. Each request has `requestedCpu`, `requestedMemory`, `requestedDisk`, `requestedGpu`, `useCase`, `status` and `decisionReason`.
+
+## Members, invitations and roles
+
+Each call needs a permission on the key: **Members** read, update or delete, **Invitations** read, create or cancel, or **Roles** read.
+
+A key can only change a member, or give a role, whose permissions the key holds itself. Keys never hold the permission to create API keys, so they cannot make anyone an Admin or change an Admin. The Owner role is given and taken away only in the dashboard. See [Members and roles](/docs/organization/members-and-roles/).
+
+<CodeSample id="sdk/account/members" />
+
+## Members
+
+`snapflow.organization.members` lists the people in your organization.
+
+### `list(options?)` on members
+
+Lists every member in the order they joined.
+
+Returns `Promise<OrganizationMemberList>`. `items` holds each member's `id`, `userId`, `name`, `email`, `image`, `roles` and `createdAt`. `roles` holds the base role (`owner`, `admin` or `member`) and any other roles.
+
+## Organization member
+
+`snapflow.organization.member(memberId)` returns an `OrganizationMember` handle. It reads the member, changes their roles or removes them, and reads and sets which projects, environments and services they can reach.
+
+### `get(options?)`
+
+Reads the member.
+
+Returns `Promise<OrganizationMemberInfo>`.
+
+### `setRoles(roles, options?)`
+
+Replaces the member's roles.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `roles` | `string[]` | Yes | Exactly one of `admin` or `member`, plus any built-in or custom roles, such as `['member', 'developer']` |
+
+Returns `Promise<OrganizationMemberInfo>`. It rejects with `SnapflowPermissionError` when the member or a role is above the key's permissions, or when `owner` is involved.
+
+### `remove(options?)`
+
+Removes the member from the organization. They lose access at once, and API keys they created stop working.
+
+Returns `Promise<void>`.
+
+<CodeSample id="sdk/account/member-access" />
+
+### `access(options?)`
+
+Reads the projects, environments and services the member can reach.
+
+Returns `Promise<MemberAccess>` with `unrestricted` and `projects`. Owners and Admins are `unrestricted` and reach every project.
+
+### `replaceAccess(body, options?)`
+
+Replaces the member's project access. A service in the list also grants its environment.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.projects` | array | Yes | Every project the member can reach. It replaces the current list. |
+| `body.projects[].projectId` | `string` | Yes | The project |
+| `body.projects[].environmentIds` | `string[]` or `null` | Yes | The environments the member can reach. `null` means every environment. |
+| `body.projects[].serviceIds` | `string[]` or `null` | Yes | The services the member can reach. `null` means every service of the reachable environments. |
+
+Returns `Promise<MemberAccess>`. See [Members and roles](/docs/organization/members-and-roles/).
+
+## Invitations
+
+`snapflow.organization.invitations` lists and sends invitations by email. The person accepts in the dashboard.
+
+<CodeSample id="sdk/account/invitations" />
+
+### `list(options?)` on invitations
+
+Lists the pending invitations that have not expired, newest first.
+
+Returns `Promise<OrganizationInvitationList>`. `items` holds each invitation's `id`, `email`, `roles`, `inviterId`, `expiresAt` and `createdAt`.
+
+### `create(email, roles, options?)`
+
+Sends an invitation email. An earlier pending invitation to the same address is cancelled. The invitation expires after 7 days.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `email` | `string` | Yes | The person's email address |
+| `roles` | `string[]` | Yes | The roles they get when they accept: exactly one of `admin` or `member`, plus any other roles |
+
+Returns `Promise<OrganizationInvitationInfo>`. It rejects with `SnapflowConflictError` when the person is already a member.
+
+## Organization invitation
+
+`snapflow.organization.invitation(invitationId)` returns an `OrganizationInvitation` handle for one pending invitation.
+
+### `resend(options?)`
+
+Sends the invitation email again and restarts its 7 days.
+
+Returns `Promise<OrganizationInvitationInfo>`.
+
+### `cancel(options?)`
+
+Cancels the invitation. Its link stops working.
+
+Returns `Promise<void>`.
+
+## Roles
+
+`snapflow.organization.roles` lists the roles a member can hold. You create and change custom roles in the dashboard.
+
+### `list(options?)` on roles
+
+Lists the built-in roles first, then your custom roles by name.
+
+Returns `Promise<OrganizationRoleList>`. `items` holds each role's `name`, `kind` (`base`, `preset` or `custom`), `description` and `permissions`, the actions it grants by resource.
+
+## Audit logs
+
+`snapflow.auditLogs` reads the record of actions taken in your organization.
+
+### `list(query?, options?)`
+
+Lists audit log entries.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.limit` | `number` | No | Entries per page |
+| `query.from` | `string` | No | The start date, in ISO 8601 format |
+| `query.to` | `string` | No | The end date, in ISO 8601 format |
+| `query.actorIds` | `string[]` | No | Only actions by these users or machines |
+| `query.credentialIds` | `string[]` | No | Only actions made with these API keys or sessions |
+| `query.targetTypes` | `AuditTarget[]` | No | Only actions on these kinds of resources |
+| `query.origins` | `AuditOrigin[]` | No | Only actions from these origins |
+| `query.query` | `string` | No | Words to find in the action, actor, resource or error |
+
+Returns `PagePromise<AuditLog>`. Each entry has `action`, `actorType`, `actorEmail`, `credentialType`, `targetType`, `targetId`, `statusCode` and `createdAt`. See [Audit logs](/docs/organization/audit-logs/).
+
+<CodeSample id="organization/audit-logs-list" />
+
+## Notification channels
+
+`snapflow.notificationChannels` lists and creates channels that send alerts to Slack, Telegram, Discord, email and other services. `snapflow.notificationChannel(channelId)` returns a `NotificationChannel` handle.
+
+### `list(options?)`
+
+Lists the channels, newest first.
+
+Returns `Promise<NotificationChannelInfo[]>`. A channel's `channel` settings and `lastError` are `null` when the key lacks the permission to change channels.
+
+### `create(body, options?)`
+
+Creates a channel.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | Yes | The channel name |
+| `body.channel` | `NotificationChannelConfig` | Yes | The `type`, such as `slack`, `email` or `custom`, and that type's settings |
+| `body.appDeploy` | `boolean` | No | Notify when a deployment succeeds |
+| `body.appBuildError` | `boolean` | No | Notify when a deployment fails |
+| `body.databaseBackup` | `boolean` | No | Notify when a database backup finishes |
+| `body.volumeBackup` | `boolean` | No | Notify when a volume backup finishes |
+| `body.serviceCrashed` | `boolean` | No | Notify when a running service crashes |
+| `body.serviceUnhealthy` | `boolean` | No | Notify when a service loses replicas or its machine is unavailable |
+| `body.scheduleFailed` | `boolean` | No | Notify when a scheduled command starts to fail, is turned off or works again |
+| `body.backupMissing` | `boolean` | No | Notify when a backup has not succeeded for too many days |
+| `body.billingLowBalance` | `boolean` | No | Notify when the balance runs low, a payment fails or workloads stop for missing funds |
+| `body.serverThreshold` | `boolean` | No | Notify when a machine you host crosses its CPU, memory or disk threshold for several minutes |
+| `body.machineOffline` | `boolean` | No | Notify when a machine you host goes offline or fails |
+
+Returns `Promise<NotificationChannelInfo>`. [Notifications](/docs/organization/notifications/) lists the settings of each channel type.
+
+<CodeSample id="organization/notification-channel-create" />
+
+## Notification channel
+
+`snapflow.notificationChannel(channelId)` returns a `NotificationChannel` handle. It has the `deliveries` collection, and its `id` property holds the channel ID.
+
+### `delivery(deliveryId)`
+
+Returns a `NotificationDelivery` handle for one notification sent to this channel. It sends no request.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `deliveryId` | `string` | Yes | The notification's ID |
+
+Returns `NotificationDelivery`.
+
+### `update(body, options?)`
+
+Changes the channel, its settings or its events. Fields you leave out stay as they are. It takes the fields of `create()`, all optional, plus `enabled`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.channel` | `NotificationChannelConfig` | No | New settings. The `type` must stay the same. |
+| `body.enabled` | `boolean` | No | Turns the channel on or off. Turning it on clears its failure. |
+
+Returns `Promise<NotificationChannelInfo>`.
+
+### `delete(options?)`
+
+Deletes the channel and its pending notifications.
+
+Returns `Promise<void>`.
+
+### `test(options?)`
+
+Sends a test notification through the channel and waits for it.
+
+Returns `Promise<void>`. It rejects with `SnapflowValidationError` when the notification cannot be sent; the message says why.
+
+## Notification deliveries
+
+`notificationChannel.deliveries` lists the notifications sent to one channel.
+
+### `list(query?, options?)`
+
+Lists the notifications, newest first.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.limit` | `number` | No | Notifications per page |
+
+Returns `PagePromise<NotificationDeliveryInfo>`. Each has `event`, `title`, `summary`, `status`, `attempts` and `lastResponseStatus`.
+
+## Notification delivery
+
+`notificationChannel.delivery(deliveryId)` returns a `NotificationDelivery` handle. Its `channelId` and `id` properties hold the IDs.
+
+### `attempts(options?)`
+
+Lists the notification's attempts, newest first.
+
+Returns `Promise<NotificationDeliveryAttempt[]>`. Each has `succeeded`, `responseStatus`, `responseBody` (the first 4 KiB), `error`, `durationMilliseconds` and `trigger`.
+
+### `resend(options?)`
+
+Queues another attempt of the notification. It fails with `SnapflowConflictError` while an attempt of the same notification is running.
+
+Returns `Promise<NotificationDeliveryInfo>`.
+
+## Related
+
+- [API keys](/docs/organization/api-keys/)
+- [Members and roles](/docs/organization/members-and-roles/)
+- [Notifications](/docs/organization/notifications/)
+- [Webhooks](/docs/sdk/webhooks/)

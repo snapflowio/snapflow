@@ -1,0 +1,114 @@
+---
+title: Files
+description: SDK reference for reading, writing, uploading, downloading and searching files in a sandbox.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/file-system
+  - libs/sdk-typescript/src/utils/timeout.ts
+  - libs/toolbox-api-client/src/types.gen.ts
+  - apps/guest/internal/toolbox/fs
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+`sandbox.fs` is a `FileSystem` that reads and changes files inside a [sandbox](/docs/get-started/glossary/#sandbox). Reach it from a `Sandbox` [handle](/docs/get-started/glossary/#handle), such as `snapflow.sandbox('build-runner').fs`.
+
+In the dashboard: [Files](/docs/sandboxes/files/).
+
+<CodeSample id="sdk/files/overview" />
+
+Paths are paths inside the sandbox. The sandbox must be `started`. These methods take no `RequestOptions`. Uploads and downloads take `TransferOptions` instead:
+
+| Field | Type | Description |
+|---|---|---|
+| `timeout` | `number` | Seconds before the transfer is stopped. |
+| `signal` | `AbortSignal` | Cancels the transfer. |
+
+A transfer that moves no data for 2 minutes stops with a "File transfer stalled" error, whatever the `timeout`.
+
+## Uploads
+
+### `uploadFile(source, remotePath, options?)`
+
+Writes one file. `source` is a local file path (Node.js only) or a `Buffer` with the content. `options` is `TransferOptions`. Returns `Promise<void>`.
+
+### `uploadFiles(files, options?)`
+
+Writes several files in one request. Each item of `files` has `source` (local path or `Buffer`) and `destination`, the path in the sandbox. `options` is `TransferOptions`. Returns `Promise<void>`.
+
+### `uploadFileStream(source, remotePath, options?)`
+
+Streams one file without holding it in memory. `source` is a `Buffer`, `Uint8Array`, local path, Node.js `Readable` or web `ReadableStream`. `options` adds `onProgress`, called with `{ bytesSent }`. In a browser, Deno or a serverless runtime it rejects, so use `uploadFile()` there.
+
+Returns `Promise<void>`.
+
+<CodeSample id="sdk/files/streams" />
+
+## Downloads
+
+### `downloadFile(remotePath, options?)`
+
+Reads one file into memory. `options` is `TransferOptions`. Returns `Promise<Buffer>`. A missing file rejects with the matching `SnapflowError`, such as `SnapflowNotFoundError`.
+
+### `downloadFileTo(remotePath, localPath, options?)`
+
+Saves one file to `localPath` on your computer and creates missing parent folders. Node.js only. Returns `Promise<void>`.
+
+### `downloadFiles(files, options?)`
+
+Reads several files in one request. Each item of `files` has `source`, the path in the sandbox, and an optional `destination` on your computer. Returns `Promise<FileDownloadResponse[]>`, one item per file with `source` and either `result` (the content, or the local path when you set `destination`) or `error` and `errorDetails`. One missing file does not reject the whole call.
+
+### `downloadFileStream(remotePath, options?)`
+
+Opens one file as a Node.js `Readable` stream. `options` adds `onProgress`, called with `{ bytesReceived, totalBytes }`. Rejects in a browser or serverless runtime, so use `downloadFile()` there. Returns `Promise<Readable>`.
+
+## Folders and file details
+
+### `createFolder(path, mode?)`
+
+Creates a folder and its parents. `mode` is the octal permission and defaults to `'755'`. Returns `Promise<void>`.
+
+### `listFiles(path)`
+
+Lists the entries of a folder. Returns `Promise<FileInfo[]>` with `name`, `isDir`, `size`, `mode`, `permissions`, `owner`, `group` and `modifiedAt`.
+
+### `getFileDetails(path)`
+
+Reads the details of one file or folder. Returns `Promise<FileInfo>`.
+
+### `setFilePermissions(path, permissions)`
+
+Changes `owner` (user name or numeric user ID, UID), `group` (group name or numeric group ID, GID) or `mode` (octal, such as `'0755'`). Returns `Promise<void>`.
+
+### `moveFiles(source, destination)`
+
+Moves or renames a file or folder. Returns `Promise<void>`.
+
+### `deleteFile(path, options?)`
+
+Deletes a file. Set `options.recursive` to `true` to delete a folder and everything in it. Returns `Promise<void>`.
+
+## Search and replace
+
+<CodeSample id="sdk/files/search" />
+
+### `searchFiles(path, pattern)`
+
+Finds files under `path` whose names match a glob `pattern`, such as `'*.ts'`. Returns `Promise<SearchFilesResponse>` with `files`, a list of paths.
+
+### `findFiles(path, pattern)`
+
+Finds lines that contain the text `pattern` in the files under `path`. Returns `Promise<Match[]>` with `file`, `line` and `content`.
+
+### `replaceInFiles(files, pattern, newValue)`
+
+Replaces `pattern` with `newValue` in each path of `files`. Returns `Promise<ReplaceResult[]>` with `file`, `success` and `error` for each file.
+
+## Related
+
+- [Generated signatures for `FileSystem`](/docs/sdk/generated/classes/filesystem/)
+- [Work with files in a sandbox](/docs/sandboxes/files/)
+- [Process](/docs/sdk/process/)
+- [Sandboxes](/docs/sdk/sandboxes/)

@@ -1,0 +1,184 @@
+---
+title: Placement and prices
+description: Get a price quote, choose where a sandbox runs, set a maximum price, move a sandbox and handle placement errors.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/sandbox/sandboxes.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-params.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-lifecycle.ts
+  - libs/sdk-typescript/src/errors/sandbox-placement-error.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/placement/services/placement-quote.service.ts
+  - apps/api/src/marketplace/constants/pricing.constants.ts
+  - apps/api/src/workload/utils/price-change.util.ts
+  - apps/api/src/workload/managers/workload-price-change.manager.ts
+  - apps/api/src/sandbox/controllers/sandbox-placement.controller.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-attention.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-placement-fields.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-flow.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-review.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/sandbox-quote-summary.svelte
+  - apps/dashboard/src/lib/features/sandboxes/lib/create/create-sandbox-placement.ts
+  - apps/dashboard/src/lib/features/workloads/components/placement/placement-preference-fields.svelte
+  - apps/dashboard/src/lib/features/workloads/components/placement/max-price-field.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/placement/sandbox-move-card.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/sandbox-start-choice-modal.svelte
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-state.ts
+  - apps/api/src/placement/services/workload-placement-control.service.ts
+  - apps/api/src/workload/services/lifecycle/workload-lifecycle.service.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Partial, Steps } from '@/components/mdx';
+
+Every sandbox runs on one [machine](/docs/get-started/glossary/#machine). [Placement](/docs/get-started/glossary/#placement) decides which one, and the machine's price card sets what you pay. You can check the price before you create a sandbox, pick its machine and cap what you pay.
+
+## Get a quote before you create
+
+A [quote](/docs/get-started/glossary/#quote) tells you whether a sandbox of a given size can be placed, and what it costs. A quote does not reserve a machine.
+
+<Methods>
+<Method slot="dashboard">
+
+In the **New sandbox** form, select **Review**. The **Price** section shows the price while it runs, the price while it is stopped and the **Balance needed to start**. It also shows when **Price increases apply** and the number of **Eligible machines**.
+
+</Method>
+<Method slot="sdk">
+
+Call `snapflow.sandboxes.quote()` with the same `placement` and `resources` you plan to create with.
+
+<CodeSample id="sandboxes/placement-quote" />
+
+| Field | Meaning |
+|---|---|
+| `available` | `true` when at least one machine can take the sandbox |
+| `eligibleMachineCount` | How many machines match |
+| `hourlyPriceMicroUsd` | All-in hourly price while the sandbox runs |
+| `stoppedHourlyPriceMicroUsd` | Hourly price while the sandbox is stopped and keeps its disk |
+| `minimumFundingMicroUsd` | What your organization's balance must hold before it starts: an hour of everything it would then run, plus a reserve for kept disks and storage |
+| `priceCardId` | The price card the quote used |
+| `priceLockDays` | How many days a price increase waits before it applies |
+
+<Partial id="micro-usd" />
+
+After you create the sandbox, `sandbox.pricing()` returns the price it runs at.
+
+</Method>
+</Methods>
+
+## Choose where the sandbox runs
+
+You have two choices. With any matching machine, the default, you set filters and Snapflow picks the best machine. With a specific machine, the sandbox uses that machine only. [Machines and placement](/docs/concepts/machines-and-placement/) lists every filter and explains how Snapflow ranks machines.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the **New sandbox** form, open **More settings** and select **Where it runs**.
+2. Choose **Any matching machine** or **Specific machine**.
+3. For any matching machine, set the filters you need: **Location**, **Minimum tier**, **Interruptible**, **Category** and **Max $/h**.
+4. For a specific machine, pick the **Machine**.
+5. Select **Done**, then **Review** and **Create sandbox**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Leave out `machineId` to use any matching machine. Set `machineId` to use one machine only. Then also pass `expectedPriceCardId` with the `priceCardId` from your quote. If the price changed since then, the create fails with `SnapflowPriceChangedError` instead of running at the new price.
+
+This sample finds the cheapest machine with room and quotes it. It then creates the sandbox on that machine and moves it if the machine is unavailable at the next start:
+
+<CodeSample id="sandboxes/placement-pinned" />
+
+To list machines yourself, use `snapflow.listings.list()`. See [Browse the marketplace](/docs/sandboxes/marketplace/).
+
+</Method>
+</Methods>
+
+## Set a maximum price
+
+A maximum price caps the all-in hourly price you accept. In the dashboard it is the **Max $/h** field. In the SDK it is `maxHourlyPriceMicroUsd`:
+
+| Where | What it does |
+|---|---|
+| `placement` without a machine | Keeps only machines at or below the price |
+| `placement` with a machine and `wholeMachine: true` | Caps the price of renting the whole machine |
+| `sandbox.start()` | Replaces the maximum of a sandbox that has one, and caps the price when the sandbox has to move to start |
+| `sandbox.move()` | Caps the price of the machine it moves to |
+
+When no matching machine is at or below the price, the call fails with `no_available_machine`. When the one machine you named costs more, it fails with `SnapflowPriceAboveMaximumError`.
+
+## When a machine's price changes
+
+A price decrease applies right away. A price increase on a running sandbox waits 30 days, or until the next start if that comes first. The dashboard shows a warning on the sandbox with the new price and the date it applies.
+
+When the increase is due and the new price is above your maximum, Snapflow stops the sandbox. The sandbox keeps its disk, so you can start it with a higher maximum or move it to a cheaper machine.
+
+## Start a sandbox when its machine is unavailable
+
+A sandbox on a specific machine can find that machine full, offline, paused or no longer offered when you start it.
+
+<Methods>
+<Method slot="dashboard">
+
+When you select **Start**, the dashboard opens **Pinned machine unavailable**. Select **Wait** to wait for the machine, or **Move and start** to move the sandbox to the best matching machine nearby.
+
+</Method>
+<Method slot="sdk">
+
+`whenMachineUnavailable` on `sandbox.start()` decides what happens:
+
+| Value | What happens |
+|---|---|
+| `fail` (the default) | The start fails with `SnapflowMachineUnavailableError` |
+| `wait` | The sandbox waits for the machine |
+| `move` | Snapflow moves the sandbox to a matching machine and starts it there |
+
+</Method>
+</Methods>
+
+## Move a sandbox to another machine
+
+A move restores the sandbox's latest backup on the new machine and starts it there, at that machine's current price. The sandbox must be stopped, and its backup must be finished. Snapflow starts the backup on its own after the stop. A temporary sandbox cannot move.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Stop the sandbox.
+2. Open the sandbox and select **Placement** under **Configuration**.
+3. In the **Move** card, under **Move to**, choose **Best match** or **Specific machine**. For a specific machine, pick the **Machine**.
+4. Optional: set **Max $/h**.
+5. Select **Move**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `sandbox.move()`. Pass a `machineId`, or leave it out and Snapflow picks the best matching machine. `move()` returns once Snapflow accepts the request.
+
+<CodeSample id="sandboxes/placement-move" />
+
+</Method>
+</Methods>
+
+## Handle placement errors
+
+| Class | When |
+|---|---|
+| `SnapflowMachineUnavailableError` | The machine you named cannot take the sandbox. `reason` says why and `alternatives` lists other machines. |
+| `SnapflowPriceChangedError` | The price card is not the one in `expectedPriceCardId`. `quote` holds the new price. |
+| `SnapflowPriceAboveMaximumError` | The price is above `maxHourlyPriceMicroUsd` |
+
+[Errors](/docs/troubleshooting/errors/#placement-errors) shows the fields of each class and how to retry.
+
+## Next steps
+
+- [Machines and placement](/docs/concepts/machines-and-placement/)
+- [Shared and dedicated CPU](/docs/concepts/shared-and-dedicated-cpu/)
+- [Recovery](/docs/sandboxes/recovery/)

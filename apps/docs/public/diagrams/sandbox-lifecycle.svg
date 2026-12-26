@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 390" width="720" height="390" role="img" aria-labelledby="title">
+  <title id="title">A sandbox is created and then runs. Stop moves it to stopped, start runs it again. Pause keeps it in memory. Archive moves a stopped sandbox to Snapflow storage, and start restores it. Delete destroys it, and ephemeral sandboxes are destroyed when they stop.</title>
+  <defs>
+    <marker id="lifecycle-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#b385ef"/>
+    </marker>
+  </defs>
+  <rect width="720" height="390" rx="16" fill="#0a0a0a"/>
+  <g font-family="Instrument Sans, -apple-system, Segoe UI, Roboto, Arial, sans-serif" text-anchor="middle">
+    <rect x="30" y="60" width="150" height="58" rx="12" fill="#121211" stroke="#2a2a29"/>
+    <text x="105" y="85" font-size="15" font-weight="600" fill="#f0ede6">creating</text>
+    <text x="105" y="105" font-size="11" fill="#b2b0aa">build and placement</text>
+
+    <rect x="285" y="60" width="150" height="58" rx="12" fill="#121211" stroke="#b385ef"/>
+    <text x="360" y="85" font-size="15" font-weight="600" fill="#f0ede6">started</text>
+    <text x="360" y="105" font-size="11" fill="#b2b0aa">shown as Running</text>
+
+    <rect x="540" y="60" width="150" height="58" rx="12" fill="#121211" stroke="#2a2a29"/>
+    <text x="615" y="85" font-size="15" font-weight="600" fill="#f0ede6">stopped</text>
+    <text x="615" y="105" font-size="11" fill="#b2b0aa">disk kept on the machine</text>
+
+    <rect x="285" y="232" width="150" height="58" rx="12" fill="#121211" stroke="#2a2a29"/>
+    <text x="360" y="257" font-size="15" font-weight="600" fill="#f0ede6">paused</text>
+    <text x="360" y="277" font-size="11" fill="#b2b0aa">memory kept</text>
+
+    <rect x="540" y="232" width="150" height="58" rx="12" fill="#121211" stroke="#2a2a29"/>
+    <text x="615" y="257" font-size="15" font-weight="600" fill="#f0ede6">archived</text>
+    <text x="615" y="277" font-size="11" fill="#b2b0aa">disk in Snapflow storage</text>
+
+    <rect x="30" y="232" width="150" height="58" rx="12" fill="#121211" stroke="#363634" stroke-dasharray="5 4"/>
+    <text x="105" y="257" font-size="15" font-weight="600" fill="#f0ede6">destroyed</text>
+    <text x="105" y="277" font-size="11" fill="#b2b0aa">deleted</text>
+    <text x="105" y="314" font-size="11" fill="#9a9893">delete() from a settled state,</text>
+    <text x="105" y="331" font-size="11" fill="#9a9893">or stop in ephemeral mode</text>
+
+    <line x1="180" y1="89" x2="279" y2="89" stroke="#b385ef" stroke-width="2" marker-end="url(#lifecycle-arrow)"/>
+    <text x="230" y="80" font-size="11" fill="#9a9893">create</text>
+
+    <line x1="435" y1="80" x2="534" y2="80" stroke="#b385ef" stroke-width="2" marker-end="url(#lifecycle-arrow)"/>
+    <text x="485" y="71" font-size="11" fill="#9a9893">stop</text>
+    <line x1="540" y1="100" x2="441" y2="100" stroke="#b385ef" stroke-width="2" marker-end="url(#lifecycle-arrow)"/>
+    <text x="488" y="116" font-size="11" fill="#9a9893">start</text>
+
+    <line x1="350" y1="118" x2="350" y2="226" stroke="#b385ef" stroke-width="2" marker-end="url(#lifecycle-arrow)"/>
+    <text x="340" y="176" font-size="11" fill="#9a9893" text-anchor="end">pause</text>
+    <line x1="370" y1="232" x2="370" y2="124" stroke="#b385ef" stroke-width="2" marker-end="url(#lifecycle-arrow)"/>
+    <text x="380" y="176" font-size="11" fill="#9a9893" text-anchor="start">start</text>
+
+    <line x1="615" y1="118" x2="615" y2="226" stroke="#b385ef" stroke-width="2" marker-end="url(#lifecycle-arrow)"/>
+    <text x="625" y="176" font-size="11" fill="#9a9893" text-anchor="start">archive</text>
+    <line x1="545" y1="234" x2="436" y2="122" stroke="#b385ef" stroke-width="2" marker-end="url(#lifecycle-arrow)"/>
+    <text x="482" y="200" font-size="11" fill="#9a9893" text-anchor="end">start</text>
+
+    <text x="30" y="370" font-size="11" fill="#9a9893" text-anchor="start">Error and machine_unavailable can follow any state. Names are the SDK's state values.</text>
+  </g>
+</svg>

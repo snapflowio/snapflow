@@ -1,0 +1,17 @@
+{
+  "id": "outline",
+  "name": "Outline",
+  "version": "0.82.0",
+  "description": "Outline is a self-hosted knowledge base for team documentation.",
+  "links": {
+    "github": "https://github.com/outline/outline",
+    "website": "https://getoutline.com/",
+    "docs": "https://docs.getoutline.com/s/guide"
+  },
+  "logo": "outline.png",
+  "tags": [
+    "documentation",
+    "knowledge-base",
+    "self-hosted"
+  ]
+}

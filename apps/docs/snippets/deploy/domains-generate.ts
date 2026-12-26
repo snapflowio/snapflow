@@ -1,0 +1,18 @@
+import { Snapflow } from '@snapflow/sdk';
+
+const PROJECT_NAME = 'shop';
+const ENVIRONMENT_NAME = 'production';
+const SERVICE_NAME = 'web';
+const CONTAINER_PORT = 3000;
+
+const snapflow = new Snapflow();
+
+const web = snapflow
+	.project(PROJECT_NAME)
+	.environment(ENVIRONMENT_NAME)
+	.service(SERVICE_NAME);
+
+const { host } = await web.domains.generate();
+const domain = await web.domains.create(host, { port: CONTAINER_PORT });
+
+console.log(`https://${domain.host}`, domain.verificationState);

@@ -1,0 +1,3 @@
+23.75
+23.75
+ ZeroDivisionError division by zero

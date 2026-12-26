@@ -1,0 +1,418 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@snapflow/theme/tokens.css";
+@import "@snapflow/theme/typography.css";
+@import "@snapflow/theme/static-overlay.css";
+
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
+@custom-variant hover-hover {
+	@media (hover: hover) and (pointer: fine) {
+		&:hover {
+			@slot;
+		}
+	}
+}
+
+@theme inline {
+	--breakpoint-md: 50rem;
+
+	--text-xs: 0.75rem;
+	--text-xs--line-height: 1rem;
+	--text-base: 1rem;
+	--text-base--line-height: 1.5rem;
+
+	--animate-collapsible-down: collapsible-down var(--motion-standard)
+		var(--ease-standard);
+	--animate-collapsible-up: collapsible-up var(--motion-standard)
+		var(--ease-standard);
+}
+
+:root,
+.dark {
+	--refetch-sweep-duration: 1200ms;
+	--live-pulse-duration: 1600ms;
+	--sidebar-default-width: 224px;
+	--sidebar-width: var(--sidebar-default-width);
+	--content-offset: 0px;
+	--border-width: 1px;
+	--shell-gap: --spacing(2);
+	--shell-radius: var(--radius-2xl);
+	--frame-inset: --spacing(1);
+	--frame-border: 1px;
+	--frame-radius: calc(var(--shell-radius) + var(--shell-gap));
+	--modal-header-height: --spacing(9);
+	--chart-primary: var(--accent);
+	--chart-highlight: var(--accent-soft);
+	--chart-axis: var(--surface-6);
+
+	--z-dropdown: 100;
+	--z-modal: 200;
+	--z-toast: 250;
+	--z-popover: 300;
+	--z-tooltip: 400;
+	--z-takeover: 500;
+	--scrollbar-size: 8px;
+	--scrollbar-thumb-color: var(--surface-6);
+	--scrollbar-thumb-hover-color: var(--surface-7);
+}
+@media (min-resolution: 2dppx) {
+	:root,
+	.dark {
+		--border-width: 0.5px;
+	}
+}
+
+:root[data-app-shell] {
+	--content-offset: var(--sidebar-width);
+}
+
+@media (max-width: 799px) {
+	:root[data-app-shell] {
+		--content-offset: 0px;
+	}
+}
+
+@layer base {
+	*,
+	::before,
+	::after,
+	::backdrop {
+		box-sizing: border-box;
+		border-color: var(--border);
+	}
+
+	* {
+		overscroll-behavior-x: none;
+	}
+
+	*:focus {
+		outline: none;
+	}
+
+	:focus-visible:not(input, textarea, [contenteditable]) {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	html {
+		min-width: 320px;
+		min-height: 100%;
+		background: var(--bg);
+	}
+
+	body {
+		min-height: 100dvh;
+		margin: 0;
+		overflow-x: hidden;
+		background: var(--bg);
+		color: var(--text-body);
+		font-family: var(--font-sans);
+		font-weight: 450;
+		font-kerning: normal;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		overscroll-behavior: none;
+		text-rendering: optimizeLegibility;
+		letter-spacing: 0.015em;
+	}
+
+	::selection {
+		background-color: var(--selection-muted);
+	}
+
+	button,
+	input,
+	select,
+	textarea {
+		font: inherit;
+		letter-spacing: inherit;
+	}
+
+	th {
+		font-weight: inherit;
+	}
+
+	td,
+	th,
+	[data-numeric] {
+		font-variant-numeric: tabular-nums;
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	code,
+	kbd,
+	samp,
+	pre {
+		font-family: var(--font-mono);
+		letter-spacing: normal;
+	}
+
+	input,
+	textarea,
+	[contenteditable="true"] {
+		caret-color: var(--text-primary);
+	}
+
+	input:-webkit-autofill,
+	input:-webkit-autofill:hover,
+	input:-webkit-autofill:focus,
+	textarea:-webkit-autofill,
+	textarea:-webkit-autofill:hover,
+	textarea:-webkit-autofill:focus {
+		-webkit-text-fill-color: var(--text-primary);
+		box-shadow: 0 0 0 1000px var(--surface-3) inset;
+		caret-color: var(--text-primary);
+		transition: background-color 9999s ease-out;
+	}
+
+	::-webkit-scrollbar {
+		width: var(--scrollbar-size);
+		height: var(--scrollbar-size);
+	}
+
+	::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	::-webkit-scrollbar-thumb {
+		border-radius: 9999px;
+		background-color: var(--scrollbar-thumb-color);
+	}
+
+	::-webkit-scrollbar-thumb:hover {
+		background-color: var(--scrollbar-thumb-hover-color);
+	}
+
+	* {
+		scrollbar-color: var(--scrollbar-thumb-color) transparent;
+		scrollbar-width: thin;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		/* biome-ignore-start lint/complexity/noImportantStyles: reduced-motion overrides must beat component styles */
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+		/* biome-ignore-end lint/complexity/noImportantStyles: reduced-motion overrides must beat component styles */
+	}
+}
+
+@keyframes refetch-sweep {
+	from {
+		translate: -100% 0;
+	}
+
+	to {
+		translate: 300% 0;
+	}
+}
+
+@keyframes live-pulse {
+	0%,
+	100% {
+		opacity: 1;
+	}
+
+	50% {
+		opacity: 0.35;
+	}
+}
+
+.refetch-sweep {
+	animation: refetch-sweep var(--refetch-sweep-duration) var(--ease-standard)
+		infinite;
+}
+
+.live-pulse {
+	animation: live-pulse var(--live-pulse-duration) var(--ease-standard) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.refetch-sweep {
+		width: 100%;
+		animation: none;
+	}
+
+	.live-pulse {
+		animation: none;
+	}
+}
+
+@keyframes collapsible-down {
+	from {
+		height: 0;
+	}
+
+	to {
+		height: var(--bits-collapsible-content-height);
+	}
+}
+
+@keyframes collapsible-up {
+	from {
+		height: var(--bits-collapsible-content-height);
+	}
+
+	to {
+		height: 0;
+	}
+}
+
+@layer utilities {
+	.border {
+		border-width: var(--border-width);
+	}
+
+	.border-x {
+		border-inline-width: var(--border-width);
+	}
+
+	.border-y {
+		border-block-width: var(--border-width);
+	}
+
+	.border-t {
+		border-top-width: var(--border-width);
+	}
+
+	.border-r {
+		border-right-width: var(--border-width);
+	}
+
+	.border-b {
+		border-bottom-width: var(--border-width);
+	}
+
+	.border-l {
+		border-left-width: var(--border-width);
+	}
+
+	.divide-x > :not(:last-child) {
+		border-right-width: var(--border-width);
+		border-left-width: 0;
+	}
+
+	.divide-y > :not(:last-child) {
+		border-top-width: 0;
+		border-bottom-width: var(--border-width);
+	}
+
+	.h-px {
+		height: var(--border-width);
+	}
+
+	.w-px {
+		width: var(--border-width);
+	}
+
+	[role="treeitem"]:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: calc(var(--focus-ring-width) * -1);
+	}
+}
+
+@utility focus-ring {
+	outline: var(--focus-ring-width) solid var(--focus-ring);
+	outline-offset: var(--focus-ring-offset);
+}
+
+@utility focus-ring-inset {
+	outline: var(--focus-ring-width) solid var(--focus-ring);
+	outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+@utility table-head {
+	font-family: var(--font-sans);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	font-weight: var(--font-weight-medium);
+	letter-spacing: normal;
+	text-transform: none;
+	color: var(--text-subtle);
+}
+
+@utility scrollbar-none {
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+@utility scrollbar-gutter-stable {
+	scrollbar-gutter: stable;
+}
+
+@utility scroll-fade {
+	--scroll-fade-size: 12px;
+	--scroll-fade-top: black;
+	--scroll-fade-bottom: black;
+	--scroll-fade-left: black;
+	--scroll-fade-right: black;
+	mask-image:
+		linear-gradient(
+			to bottom,
+			var(--scroll-fade-top),
+			black var(--scroll-fade-size),
+			black calc(100% - var(--scroll-fade-size)),
+			var(--scroll-fade-bottom)
+		),
+		linear-gradient(
+			to right,
+			var(--scroll-fade-left),
+			black var(--scroll-fade-size),
+			black calc(100% - var(--scroll-fade-size)),
+			var(--scroll-fade-right)
+		);
+	mask-composite: intersect;
+
+	&[data-scroll-fade-top] {
+		--scroll-fade-top: transparent;
+	}
+
+	&[data-scroll-fade-bottom] {
+		--scroll-fade-bottom: transparent;
+	}
+
+	&[data-scroll-fade-left] {
+		--scroll-fade-left: transparent;
+	}
+
+	&[data-scroll-fade-right] {
+		--scroll-fade-right: transparent;
+	}
+}
+
+@utility overflow-fade {
+	mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+}
+
+.workspace-root {
+	letter-spacing: 0.015em;
+}
+
+.workspace-root code,
+.workspace-root kbd,
+.workspace-root samp,
+.workspace-root pre,
+.workspace-root .font-mono {
+	letter-spacing: normal;
+}

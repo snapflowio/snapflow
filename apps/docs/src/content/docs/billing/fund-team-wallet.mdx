@@ -1,0 +1,196 @@
+---
+title: Fund the team wallet
+description: "Send USDC on Base to your organization's team wallet and see how deposits reach the escrow."
+type: guide
+audience: customer
+sources:
+  - libs/schemas/src/billing/constants/public-pricing.constants.ts
+  - libs/sdk-typescript/src/settlement/settlement.ts
+  - libs/sdk-typescript/src/settlement/settlement-records.ts
+  - libs/sdk-typescript/src/settlement/escrow.ts
+  - apps/contracts/src/abstracts/EscrowAccounts.sol
+  - apps/api/src/settlement/dto/escrow/escrow.dto.ts
+  - apps/api/src/settlement/dto/escrow/escrow-deposit-status.dto.ts
+  - apps/api/src/settlement/controllers/escrow.controller.ts
+  - apps/api/src/settlement/controllers/team-wallet.controller.ts
+  - apps/api/src/billing/dto/billing-config.dto.ts
+  - libs/organization-access/src/organization-access-control.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/billing/components/overview/billing-overview.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding-setup-checklist.svelte
+  - apps/dashboard/src/lib/features/billing/lib/funding/funding-setup.ts
+  - apps/dashboard/src/lib/features/billing/lib/funding/deposit-limit.ts
+  - apps/dashboard/src/lib/features/billing/lib/funding/auto-sweep.ts
+  - apps/dashboard/src/lib/features/billing/components/overview/balance-stat.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/pending-escrow-list.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/pending-escrow-table.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/payments/auto-sweep-row.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding/add-funds-modal.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding/add-funds-transfer.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding/deposit-progress.svelte
+  - apps/dashboard/src/lib/features/billing/components/funding/automatic-payments-authorize.svelte
+  - apps/dashboard/src/lib/features/wallet/components/receive-usdc-details.svelte
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Partial, Steps, Value } from '@/components/mdx';
+
+The [team wallet](/docs/get-started/glossary/#team-wallet) is your [organization's](/docs/get-started/glossary/#organization) wallet for paying Snapflow. You fund it with USDC, and Snapflow moves that USDC into the [escrow](/docs/get-started/glossary/#escrow) that pays Snapflow for your usage. The smallest deposit is currently <Value name="MINIMUM_DEPOSIT_USD" />.
+
+## Terms on this page
+
+If you have never used a crypto wallet, these are the words you need:
+
+| Term | Meaning |
+|---|---|
+| USDC | A digital token that is always worth one US dollar. You buy it on an exchange such as Coinbase, or receive it from another wallet. |
+| Base | The blockchain network Snapflow uses. USDC exists on several networks, and Snapflow accepts it only on Base. |
+| Wallet | An account on a blockchain, known by its address (a string that starts with `0x`). Whoever holds its keys can move its funds. |
+| Passkey | A sign-in key stored on your device or password manager. Members' passkeys own the team wallet. |
+| Network fee | The small fee, also called gas, that every blockchain transaction pays to the network. |
+| Escrow | The Snapflow contract on Base that holds your balance and pays Snapflow for your usage from it. |
+
+## Before you begin
+
+You need a browser that supports passkeys. To add funds, your role needs permission to manage billing. The **Owner**, **Admin** and **Billing admin** roles have it. See [Members and roles](/docs/organization/members-and-roles/).
+
+## Finish setting up billing
+
+Until billing is set up, the **Billing** page shows a **Finish setting up billing** checklist instead of your balance. The checklist has three items: create the wallet, add funds and turn on automatic payments. Sandboxes and services start only after all three are done:
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Select **Open wallet**, then **Create wallet**, and confirm with your passkey. See [Manage the team wallet](/docs/billing/team-wallet/#create-the-team-wallet).
+3. Back on **Billing**, select **Add funds** and follow [Add funds](#add-funds).
+4. Select **Turn on** and follow [Turn on automatic payments](#turn-on-automatic-payments).
+
+</Steps>
+
+Creating the wallet and turning on automatic payments need a passkey, so you can only do them in the dashboard.
+
+## Add funds
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Select **Add funds**. It is on the **Available balance** card, or on the setup checklist until billing is set up.
+3. Choose where the USDC comes from. The table below describes each choice.
+4. For **Team wallet** or **Browser wallet**, enter the **Amount**, check **After this** and approve the transaction.
+
+</Steps>
+
+| Choice | What it does |
+|---|---|
+| **Team wallet** | Moves USDC that is already waiting in the team wallet. It shows only when there is some. |
+| **Browser wallet** | Pays from a wallet extension such as MetaMask or Rabby. That wallet pays the network fee in ETH, the native token of Base. |
+| **Exchange or another wallet** | Shows the team wallet's address and a QR code. Withdraw USDC from your exchange to that address, on the Base network. |
+
+</Method>
+<Method slot="sdk">
+
+Pay from a wallet you control, like the dashboard's **Browser wallet** choice. Build `walletClient` and `publicClient` with [viem](https://viem.sh) (`npm install viem`), then call `escrow.depositFor()` with the team wallet's address. The wallet needs the USDC and some ETH on Base for the network fee.
+
+<CodeSample id="billing/deposit-from-wallet" />
+
+Amounts are in USDC base units, which equal micro-USD, so `50_000_000n` is 50 USDC. Keep the wallet's private key in an environment variable or a secret store, never in code.
+
+</Method>
+</Methods>
+
+<Aside type="caution">Send only USDC on Base to the team wallet. Other tokens, or USDC sent on another network, are lost.</Aside>
+
+## Follow a deposit
+
+A deposit shows in your balance once the escrow records it and the chain has confirmed it.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Find the deposit in the **Pending** list. USDC sent to the team wallet shows **Arriving in your wallet**. A deposit to the escrow shows **Processing**.
+
+</Steps>
+
+The **Add funds** dialog also shows the progress of its deposit. It reads **Confirming on Base**, then **Finalizing** for a large deposit, then **Added to your balance**.
+
+</Method>
+<Method slot="sdk">
+
+Pass the deposit's transaction hash, the ID a blockchain gives every transaction, to `settlement.deposit()`:
+
+<CodeSample id="billing/deposit-status" />
+
+The status is `confirming`, `finalizing`, `credited` or `not_found`.
+
+</Method>
+</Methods>
+
+## Check the balance
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Read the **Available balance** card. Under the amount it shows how long the balance lasts at your current spend, or **Nothing running**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `settlement.escrowAccount()`. The API key needs the billing read permission.
+
+<CodeSample id="billing/check-balance" />
+
+</Method>
+</Methods>
+
+<Partial id="micro-usd" />
+
+## Move USDC sent to the team wallet
+
+USDC you send straight to the team wallet stays there until it moves into the escrow. To have Snapflow move it for you:
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Under **Payments**, find **Move wallet USDC to balance** and select **Turn on**.
+3. Confirm with your passkey.
+
+</Steps>
+
+The row then shows how much the wallet keeps back for its network fees, and the smallest amount it moves at a time. Turning on automatic payments also turns this on. To stop it, open the row's menu and select **Turn off**. You can only change this in the dashboard.
+
+## Turn on automatic payments
+
+Sandboxes and services start only after you turn on automatic payments. They let Snapflow collect your charges from your balance as your work runs, within limits you set.
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Under **Payments**, find **Automatic payments** and select **Turn on**.
+3. Set the **Hourly limit**, the **Total limit** and **Valid for**. The dashboard suggests values from what you run now.
+4. Select **Turn on** and confirm with your passkey.
+
+</Steps>
+
+Automatic payments are signed by the team wallet, so you can only turn them on in the dashboard. [Spending limits](/docs/billing/spending-limits/) explains the limits and how to change or stop them. [Escrow and payment channels](/docs/billing/escrow/) explains how the payments work.
+
+## Beta deposit limits
+
+During the beta, the escrow caps how much one team wallet may hold and how much all organizations may hold together. The **Billing** page shows how much room is left. USDC above the cap waits in the team wallet and moves in as you spend your balance.
+
+## Next steps
+
+- [Manage the team wallet](/docs/billing/team-wallet/)
+- [Automatic top-up](/docs/billing/automatic-top-up/)
+- [Running out of funds](/docs/billing/running-out-of-funds/)
+- [Withdrawals](/docs/billing/withdrawals/)
