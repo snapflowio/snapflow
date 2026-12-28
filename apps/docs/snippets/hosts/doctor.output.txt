@@ -1,0 +1,27 @@
+snapflow: Machine doctor (production)
+  ok    KVM virtualization        /dev/kvm is readable and writable
+  ok    Kernel                    Linux 6.8+ runs the pinned Cloud Hypervisor release
+  ok    nftables network policy   nftables is available for workload network isolation
+  ok    IPv4 forwarding           net.ipv4.ip_forward=1 lets workload traffic reach the uplink
+  ok    Filesystem tools          mkfs.ext4 is installed
+  ok    VM resource limits        cgroup v2 can limit every microVM's CPU, memory and processes
+  ok    systemd scopes            systemd places every microVM in its own resource-limited scope
+  ok    Copy-on-write clones      copy-on-write clones are available for prepared workload templates and volume backups
+  ok    clock-sync                the system clock is synchronized, so payout signature and usage timestamps are accepted
+  ok    Disk space                90.5 GiB free on /var/lib/snapflow/workloads
+  ok    Huge page defrag          guest page faults never wait for synchronous memory compaction
+  ok    Landlock sandboxing       Linux 6.2+ with Landlock enabled confines every Cloud Hypervisor process
+  ok    Kernel same-page merging  KSM is off, so microVMs never share merged memory pages
+  ok    CPU mitigations           the kernel reports every CPU vulnerability as mitigated or not affected
+  warn  Isolation probe           not run; it builds throwaway workload networks, so it only runs on request
+          -> stop Snapflow so no workload is running, then run `sudo snapflow doctor --isolation`
+  ok    Verified release          version=1.4.0 digest=sha256:527470a3998ba815d2a41ecb1948887516297b0ba76eb412b20f3f67e81c2ed6 protocol=1
+  ok    Readiness contract        installed release maps to the canonical machine readiness payload
+  ok    Enrollment                machine=44adec54-df45-4fda-8e05-bf8ff45bced3 organization=251670da-3725-4ddc-8624-f49253543332 host=0xd110a22Ade00452908af7F7eb09ddbAcc6518Cb4
+  ok    Control-plane profile     https://snapflow.io/api
+  ok    Snapflow API              https://snapflow.io/api
+  ok    Guest image registry      ghcr.io/snapflowio/snapflow/platform@sha256:f57a37a36ee073377b0d782e6128bc84915b4faec9e14ab972bbe55b2484c65b
+  ok    Edge                      Edge assignment is fetched after each authenticated machine session
+  ok    Benchmark                 /var/lib/snapflow/workloads/benchmarks/latest.json
+
+All required checks passed

@@ -1,0 +1,21 @@
+layer: "library"
+stack: "systems"
+tags: ["contracts", "payments"]
+
+tasks:
+  generate:
+    description: "Generates the Go supplier payouts binding from the compiled contract ABI"
+    command: "go"
+    args: ["generate", "./..."]
+    deps: ["contracts:build"]
+    inputs:
+      - "payouts/generate.go"
+      - "go.mod"
+      - "/dist/apps/contracts/out/SnapflowSupplierPayouts.sol/SnapflowSupplierPayouts.abi.json"
+    outputs: ["payouts/snapflow_supplier_payouts.gen.go"]
+
+  test:
+    description: "Checks the Go payouts hashing against the contract vectors"
+    command: "go"
+    args: ["test", "./..."]
+    inputs: ["**/*.go", "/apps/contracts/test/vectors/vouchers.json"]

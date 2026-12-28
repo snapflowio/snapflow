@@ -1,0 +1,208 @@
+---
+title: Databases
+description: Create a database, connect to it from your services or the internet, and import a dump.
+type: guide
+audience: customer
+sources:
+  - libs/api-client/src/types.gen.ts
+  - libs/sdk-typescript/src/paas/services/databases.ts
+  - libs/sdk-typescript/src/paas/services/database-imports.ts
+  - libs/sdk-typescript/src/paas/environment-services.ts
+  - libs/sdk-typescript/src/paas/variables.ts
+  - libs/schemas/src/database/constants/database-engine.constants.ts
+  - libs/schemas/src/backup/constants/backup.constants.ts
+  - apps/api/src/database/controllers/database.controller.ts
+  - apps/api/src/database/dto/database.dto.ts
+  - apps/api/src/service-backup/services/database-import.service.ts
+  - apps/api/src/service-backup/dumps
+  - apps/api/src/service-backup/utils/dump-inspection.util.ts
+  - apps/api/src/object-storage/constants/object-storage.constants.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/projects/*/environments/*/databases/*/external-access
+  - apps/dashboard/src/lib/features/environments/components/new-service-view.svelte
+  - apps/dashboard/src/lib/features/services/lib/database-engine.ts
+  - apps/dashboard/src/lib/features/databases/components/new-database-view.svelte
+  - apps/dashboard/src/lib/features/databases/components/overview/database-connection-card.svelte
+  - apps/dashboard/src/lib/features/databases/components/external-access
+  - apps/dashboard/src/lib/features/backups/components/database-backups-view.svelte
+  - apps/dashboard/src/lib/features/backups/components/import-dump-modal.svelte
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/features/services/lib/service-settings.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A [database](/docs/get-started/glossary/#database) service runs one database server with its own data volume. Snapflow generates its credentials, and the services of the same [environment](/docs/get-started/glossary/#environment) reach it over the environment's private network.
+
+## Engines
+
+| Engine | Default image | Port | Default user |
+|---|---|---|---|
+| PostgreSQL | `postgres:18` | 5432 | `postgres` |
+| MySQL | `mysql:8.4` | 3306 | `mysql` |
+| MariaDB | `mariadb:11.8` | 3306 | `mariadb` |
+| MongoDB | `mongo:8.0` | 27017 | `mongo` |
+| Redis | `redis:8` | 6379 | `default`, which you cannot change |
+| libSQL | `ghcr.io/tursodatabase/libsql-server:v0.24.32` | 8080 | `libsql` |
+
+The image tag sets the version. You can choose another image of the same engine when you create the database.
+
+## Create a database
+
+A new database starts only when you deploy it. The data volume is 10 GiB unless you choose another size. You can make it larger later, but not smaller. You can change the password later, but not the database name or the user.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select **New service**.
+2. Under **Databases**, select the engine, such as **PostgreSQL**.
+3. Enter a **Name**. Optional: change the **Image** or the **Data volume size**.
+4. Optional: under **Credentials**, change the **Database name**, the **User** or the **Password**. Snapflow generates the password when you leave it empty.
+5. Select **Create database**, then **Deploy** on the database's page.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`createDatabase()` takes the name, the engine and optional settings:
+
+<CodeSample id="deploy/databases-create" />
+
+| Setting | Description |
+|---|---|
+| `image` | The Docker image to run. It defaults to the engine's image. |
+| `dataVolumeGiB` | The size of the data volume in GiB. It defaults to 10. |
+| `databaseName`, `databaseUser` | The names of the database and its user |
+| `password` | The user's password. Snapflow generates one when you leave it out. |
+| `rootPassword` | The root password of MySQL and MariaDB, generated when left out |
+| `replicaSets` | MongoDB only: run a replica set of one member, which transactions and change streams need |
+| `sqldNode`, `sqldPrimaryUrl` | libSQL only: run a `primary` or a `replica` of a primary |
+
+</Method>
+</Methods>
+
+## Connect from your services
+
+Services in the same environment reach the database at its app name and port, such as `db-x8k2pq:5432`. The app name is the database's name plus a random suffix. Pass the connection URL to a service in a variable, such as `DATABASE_URL`.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the database. The **Connection** card on its **Overview** page shows the **Host**, **Port**, **User** and **Internal URL**.
+2. Copy the **Internal URL**.
+3. Open the service that connects, such as `api`, and select **Variables**.
+4. Add `DATABASE_URL=` followed by the URL you copied, and select **Save**.
+5. Select **Reload** in the notice at the top of the page.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`database.credentials()` returns the passwords and the connection URLs. This sample saves the internal URL as the `DATABASE_URL` variable of the application `api`, then reloads it so it reads the new value:
+
+<CodeSample id="deploy/databases-connect" />
+
+</Method>
+</Methods>
+
+Reading credentials needs permission to read services and environment variables. Each read of the credentials is recorded in the audit log.
+
+## Connect from the internet
+
+A database is closed to the internet until you open a public port. The port opens at once, without a deploy.
+
+<Aside type="caution">An open port lets anyone on the internet try to sign in. Use a strong password, and turn on TLS (Transport Layer Security) so the connection is encrypted.</Aside>
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the database and select **External access**.
+2. Under **Public port**, enter the **Port** you want and select **Open port**. When that port is taken, Snapflow reserves another one.
+3. Copy the **External URL** from the **External address** card.
+4. Optional: under **TLS**, turn on **Serve TLS**. The external URL then requires TLS.
+
+</Steps>
+
+Select **Close port** to close it again.
+
+</Method>
+<Method slot="sdk">
+
+Call `saveExternalPort()` with a port, or with `null` to close it:
+
+<CodeSample id="deploy/databases-external" />
+
+`credentials().external` stays `null` until the public port is open and routed.
+
+</Method>
+</Methods>
+
+### Verify the server certificate
+
+With TLS on, the credentials include the file `ca.crt`, the certificate authority of your organization. The server certificate is issued for the internal name of the database, not for the public host name. So let the client check that the certificate comes from your certificate authority, and do not let it compare the host name. A client that compares the host name refuses the connection.
+
+| Engine | Client options |
+| --- | --- |
+| PostgreSQL | `sslmode=verify-ca` and `sslrootcert=ca.crt`. Do not use `verify-full`. |
+| MySQL | `--ssl-mode=VERIFY_CA --ssl-ca=ca.crt`. Do not use `VERIFY_IDENTITY`. |
+| MariaDB | Connect with the MySQL 8 client, `mysql`, and the same two options. The `mariadb` client has no `--ssl-mode`, and its certificate check always compares the host name too. |
+| MongoDB | `--tls --tlsCAFile ca.crt --tlsAllowInvalidHostnames`. The external URL already carries `tls=true` and `tlsAllowInvalidHostnames=true`, so only the CA file is missing. |
+| Redis | `--tls --cacert ca.crt --no-verify-hostname`. A `redis-cli` that does not know the last option does not compare the host name, so leave it out there. |
+| Redis in Node.js with `ioredis` | `tls: { ca, checkServerIdentity: () => undefined }` |
+| Redis in Node.js with `redis` (node-redis) | `socket: { tls: true, ca, checkServerIdentity: () => undefined }` |
+| libSQL | libSQL does not serve TLS, so an open port is not encrypted. |
+
+Without the CA file the connection is still encrypted where the client allows it, but the client cannot tell your database from another server.
+
+## Import a dump
+
+You can load a dump file into a PostgreSQL, MySQL, MariaDB or MongoDB database. Redis and libSQL do not take dumps.
+
+| Engine | Dump format |
+|---|---|
+| PostgreSQL | A `pg_dump` file of one database, in the custom (`-Fc`) or plain format |
+| MySQL, MariaDB | An SQL dump of one database |
+| MongoDB | A `mongodump` file made with `--archive` |
+
+A dump can be gzip-compressed and can be at most 5 GiB.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the database and select **Backups**.
+2. Open the actions menu next to **Add backup** and select **Import a dump**.
+3. Select **Choose file** and pick the dump file.
+4. Optional: in **Import into database**, enter another database. Snapflow creates it when it does not exist.
+5. Optional: turn on **Replace existing data**. Without it, the import stops when the database already holds data.
+6. Select **Import**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+An import has three steps. `imports.create()` returns an upload URL. You upload the file to it with one `PUT` request of exactly the size you announced, within 1 hour. Then `import(importId).start()` loads it as a deployment:
+
+<CodeSample id="deploy/databases-import" />
+
+Pass `replaceExisting: true` to `start()` to replace data the database already holds, and `databaseName` to load into another database.
+
+</Method>
+</Methods>
+
+## Next steps
+
+- [Backups](/docs/deploy/backups/) to back up a database on a schedule
+- [Environment variables](/docs/deploy/variables/) to pass the connection URL to your services
+- [Networking and ports](/docs/deploy/networking/) for the private network of an environment
+- [Resources and placement](/docs/deploy/resources/) to size the database

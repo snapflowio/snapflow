@@ -1,0 +1,171 @@
+name: Images
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 4 * * 2"
+  workflow_dispatch:
+    inputs:
+      application:
+        description: Application image to build and deploy
+        required: true
+        default: marketing
+        type: choice
+        options:
+          - marketing
+          - docs
+          - dashboard
+          - api
+          - snapshot-manager
+          - edge
+          - origin
+          - sandbox
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
+  changes:
+    name: Select applications
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      applications: >-
+        ${{ github.event_name == 'schedule' && '["sandbox"]' ||
+            inputs.application && format('["{0}"]', inputs.application) ||
+            steps.base.outputs.applications ||
+            steps.paths.outputs.changes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'push'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - id: base
+        name: Find the last commit that main deployed
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deployed="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow images.yml --event push --branch main --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // empty')"
+          if [[ -n "$deployed" ]] && git merge-base --is-ancestor "$deployed" HEAD; then
+            echo "sha=${deployed}" >>"$GITHUB_OUTPUT"
+          else
+            echo "applications=$(yq --output-format json --indent 0 'keys' .github/filters/images.yml)" >>"$GITHUB_OUTPUT"
+          fi
+      - id: paths
+        name: Detect application changes
+        if: steps.base.outputs.sha
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          base: ${{ steps.base.outputs.sha }}
+          filters: .github/filters/images.yml
+
+  publish:
+    name: Publish ${{ matrix.application }} image
+    needs: [ci, changes]
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.applications != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        application: ${{ fromJSON(needs.changes.outputs.applications) }}
+    concurrency:
+      group: images-${{ matrix.application }}
+      cancel-in-progress: false
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: image
+        uses: ./.github/actions/image
+        with:
+          application: ${{ matrix.application }}
+          push: true
+
+      - name: Sign the provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+
+      - name: Record the digest
+        env:
+          APPLICATION: ${{ matrix.application }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          jq --null-input '{(env.APPLICATION): env.DIGEST}' >"${RUNNER_TEMP}/${APPLICATION}.json"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.application }}
+          path: ${{ runner.temp }}/${{ matrix.application }}.json
+          retention-days: 7
+
+  deploy:
+    name: Deploy
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: automation
+    permissions: {}
+    env:
+      CHARTS_REPOSITORY: snapflowio/charts
+      CHARTS_WORKFLOW: deploy.yml
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          merge-multiple: true
+          path: images
+
+      - id: token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.SNAPFLOW_AUTOMATION_CLIENT_ID }}
+          private-key: ${{ secrets.SNAPFLOW_AUTOMATION_PRIVATE_KEY }}
+          owner: snapflowio
+          repositories: charts
+          permission-actions: write
+          permission-checks: read
+
+      - name: Start the deploy and wait for it
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          images="$(jq --slurp --compact-output add images/*.json)"
+          run="$(jq --null-input --arg images "$images" '{commit: env.GITHUB_SHA, images: $images}' |
+            gh workflow run "$CHARTS_WORKFLOW" --repo "$CHARTS_REPOSITORY" --ref main --json |
+            grep --only-matching --extended-regexp --max-count 1 'https://[^ ]+/runs/[0-9]+')"
+          echo "Deploying ${images} in ${run}" >>"$GITHUB_STEP_SUMMARY"
+          gh run watch "${run##*/}" --repo "$CHARTS_REPOSITORY" --exit-status

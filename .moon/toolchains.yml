@@ -1,0 +1,12 @@
+javascript:
+  packageManager: "pnpm"
+  installDependencies: false
+  inferTasksFromScripts: false
+  syncProjectWorkspaceDependencies: false
+
+node: {}
+
+pnpm: {}
+
+go:
+  installDependencies: false

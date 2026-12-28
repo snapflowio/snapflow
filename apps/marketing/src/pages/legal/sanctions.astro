@@ -1,0 +1,20 @@
+---
+import { SanctionsPage } from '@/components/legal/sanctions-page';
+import {
+	SANCTIONED_COUNTRIES,
+	SANCTIONED_SUBDIVISIONS,
+} from '@/config/sanctioned-regions';
+import { Path } from '@/constants/paths';
+import LegalLayout from '@/layouts/legal-layout.astro';
+---
+
+<LegalLayout
+	title="Sanctioned countries and regions | Snapflow"
+	description="The countries and regions where Snapflow is not available."
+	canonicalPath={Path.SANCTIONS}
+>
+	<SanctionsPage
+		countries={SANCTIONED_COUNTRIES}
+		subdivisions={SANCTIONED_SUBDIVISIONS}
+	/>
+</LegalLayout>

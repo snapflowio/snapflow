@@ -1,0 +1,1339 @@
+---
+title: Services
+description: SDK reference for services and their sub-collections, templates, Git providers, destinations and SSH keys.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/services
+  - libs/sdk-typescript/src/paas/environment-services.ts
+  - libs/sdk-typescript/src/paas/environments.ts
+  - libs/sdk-typescript/src/paas/templates.ts
+  - libs/sdk-typescript/src/paas/git-providers.ts
+  - libs/sdk-typescript/src/paas/destinations.ts
+  - libs/sdk-typescript/src/paas/ssh-keys.ts
+  - libs/sdk-typescript/src/paas/log-stream.ts
+  - libs/sdk-typescript/src/client.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/common/fields/query.field.ts
+  - apps/api/openapi.json
+status: written
+---
+
+import { Aside, CodeSample } from '@/components/mdx';
+
+A [service](/docs/get-started/glossary/#service) is one app, [Compose](/docs/get-started/glossary/#compose) stack or [database](/docs/get-started/glossary/#database) in an environment. You create services through `environment.services` and reach one through `environment.service(nameOrId)` or `snapflow.service(serviceId)`.
+
+In the dashboard: [Deploy from Git](/docs/deploy/git/), [Deploy a Docker image](/docs/deploy/docker-image/), [Deploy a Compose stack](/docs/deploy/compose/), [Databases](/docs/deploy/databases/) and [Templates](/docs/deploy/templates/) create services. [Build settings](/docs/deploy/build-settings/), [Storage and mounts](/docs/deploy/storage/), [Health checks](/docs/deploy/health-checks/), [Patches](/docs/deploy/patches/), [Networking and ports](/docs/deploy/networking/) and [Metrics and terminal](/docs/deploy/metrics-and-terminal/) change and watch them.
+
+<CodeSample id="sdk/services/overview" />
+
+The sample creates an application from the `nginx:1.27` image, deploys it, prints its state and domains, then deletes it.
+
+Every method on this page takes optional `RequestOptions` (`signal` and `timeout`) as its last argument. The tables leave it out. Calls that change a service need the matching permission of the API key; see [API keys](/docs/organization/api-keys/).
+
+## Services
+
+`snapflow.services` lists services across every project you can access.
+
+### `list(query?, options?)`
+
+Lists the services of your organization with their tags and domains, newest first.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.limit` | `number` | No | Services per page |
+| `query.q` | `string` | No | Partial match on name, app name or description |
+| `query.kinds` | `ServiceKind[]` | No | Only these kinds: `application`, `compose`, `database` |
+| `query.statuses` | `ServiceStatus[]` | No | Only services whose last deployment has one of these statuses |
+| `query.runtimeStates` | `ServiceRuntimeState[]` | No | Only services in one of these runtime states, such as `running` or `crashed` |
+| `query.machineIds` | `string[]` | No | Only services that deploy to one of these machines |
+| `query.tagIds` | `string[]` | No | Only services with at least one of these tags |
+
+Returns `PagePromise<ServiceListItem>`. See [Pagination](/docs/sdk/pagination/).
+
+## Environment services
+
+`environment.services` lists, creates and acts on the services of one environment. The `create` methods return a `Service` handle. A new service deploys nothing until you call `deploy()`.
+
+### `list(query?, options?)`
+
+Lists the services of this environment. It takes the same `query` fields as `snapflow.services.list()`.
+
+Returns `PagePromise<ServiceListItem>`.
+
+### `createApplication(name, settings?, options?)`
+
+Creates an [application](/docs/get-started/glossary/#application). Set its source with `service.application`, then deploy it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | Yes | The service name |
+| `settings.appName` | `string` | No | Base of the app name, the service's DNS name on the environment network. Snapflow adds a random suffix. |
+| `settings.description` | `string` or `null` | No | A description |
+| `settings.generateDomain` | `boolean` | No | Add a free host on the Snapflow domain. It sends traffic to port 3000 of the container; for another port, use `domains.create()` instead. |
+
+Returns `Promise<Service>`.
+
+### `createCompose(name, settings?, options?)`
+
+Creates a Compose stack. All its containers run together in one microVM. Write its file with `service.compose.saveFile()` or pick a repository, then deploy it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | Yes | The service name |
+| `settings.appName` | `string` | No | Base of the app name |
+| `settings.description` | `string` or `null` | No | A description |
+
+Returns `Promise<Service>`.
+
+<CodeSample id="sdk/services/compose" />
+
+### `createDatabase(name, engine, settings?, options?)`
+
+Creates a database with generated credentials and a data volume. Deploy it to start it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | Yes | The service name |
+| `engine` | `DatabaseEngine` | Yes | `postgres`, `mysql`, `mariadb`, `mongo`, `redis` or `libsql` |
+| `settings.appName` | `string` | No | Base of the app name |
+| `settings.description` | `string` or `null` | No | A description |
+| `settings.image` | `string` | No | The Docker image to run. Defaults to the engine's image. |
+| `settings.databaseName` | `string` | No | The database to create |
+| `settings.databaseUser` | `string` | No | The database user |
+| `settings.password` | `string` | No | The user's password. Generated when left out. |
+| `settings.rootPassword` | `string` | No | The root password of MySQL and MariaDB. Generated when left out. |
+| `settings.replicaSets` | `boolean` | No | Run MongoDB as a replica set of one member |
+| `settings.sqldNode` | `SqldNode` | No | The libSQL node role |
+| `settings.sqldPrimaryUrl` | `string` | No | The gRPC URL of the libSQL primary a replica follows |
+| `settings.enableNamespaces` | `boolean` | No | Serve several databases from one libSQL server |
+| `settings.dataVolumeGiB` | `number` | No | Size of the data volume in GiB. Defaults to 10 and can grow later. |
+
+Returns `Promise<Service>`.
+
+<CodeSample id="sdk/services/database" />
+
+### `createFromTemplate(templateId, settings?, options?)`
+
+Creates a Compose stack from a [template](/docs/get-started/glossary/#template), with its Compose file, variables, file mounts and generated domains. Generated passwords are stored in its variables. Nothing is deployed until you call `deploy()`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `templateId` | `string` | Yes | The template's ID, from `snapflow.templates.list()` |
+| `settings.name` | `string` | No | The service name. Defaults to the template's name. |
+
+Returns `Promise<Service>`.
+
+### `deploy(serviceIds, options?)`
+
+Queues a deployment of each given service. A service that cannot be deployed does not stop the rest.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `serviceIds` | `string[]` | Yes | The services to deploy, all in this environment |
+
+Returns `Promise<BulkServiceActionResult>`. Its `results` list `serviceId` and `error` for each service, in the order you gave. `error` is `null` when the action worked.
+
+### `start(serviceIds, options?)`
+
+Starts the stopped workloads of each given service, one after the other. A service that fails does not stop the rest.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `serviceIds` | `string[]` | Yes | The services to start |
+
+Returns `Promise<BulkServiceActionResult>`.
+
+### `stop(serviceIds, options?)`
+
+Stops every workload of each given service, one after the other. A service that fails does not stop the rest.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `serviceIds` | `string[]` | Yes | The services to stop |
+
+Returns `Promise<BulkServiceActionResult>`.
+
+## Service
+
+A `Service` handle has collections for everything a service holds, and kind accessors for its settings:
+
+| Property | Class | Covered in |
+|---|---|---|
+| `application` | `ServiceApplication` | [Application settings](#application-settings) |
+| `compose` | `ServiceCompose` | [Compose settings](#compose-settings) |
+| `database` | `ServiceDatabase` | [Database settings](#database-settings) |
+| `variables` | `Variables` | [Variables](/docs/sdk/projects/#variables) |
+| `deployments` | `ServiceDeployments` | [Service deployments](#service-deployments) |
+| `metrics` | `ServiceMetrics` | [Metrics](#metrics) |
+| `ports`, `redirects`, `basicAuthUsers`, `patches`, `containers`, `previews`, `rollbacks` | one class each | the sections below |
+| `storage` | `ServiceStorage` | [Storage](#storage) |
+| `domains` | `ServiceDomains` | [Deployments](/docs/sdk/deployments/#service-domains) |
+| `backups`, `volumeBackups`, `schedules` | `ServiceBackups`, `ServiceVolumeArchives`, `ServiceSchedules` | [Deployments](/docs/sdk/deployments/) |
+
+Use the accessor that matches the service's kind: `application` for an application, and so on. Calls on another kind's accessor fail with an API error.
+
+The handle methods `port(id)`, `redirect(id)`, `basicAuthUser(id)`, `patch(id)`, `preview(id)`, `rollback(id)`, `container(name)`, `domain(id)`, `backup(id)`, `volumeBackup(id)` and `schedule(id)` return a handle to one item without a request. `id()` resolves the service's ID.
+
+### `get(options?)`
+
+Reads the service.
+
+Returns `Promise<ServiceInfo>` with `kind`, `name`, `appName`, `status`, `runtimeState`, `stateReason`, `resources`, `replicas`, `machineId` and `runningMachineId`.
+
+### `delete(query?, options?)`
+
+Stops and removes the service with its workloads, domains and deployments. By default its data volume stays as a detached volume, and its backup files stay in their destinations.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.deleteVolumes` | `string` | No | `'true'` also deletes the data volume |
+| `query.deleteBackupFiles` | `string` | No | `'true'` also deletes the files its backups wrote |
+
+Returns `Promise<void>`.
+
+<Aside type="danger">With `deleteVolumes: 'true'` the service's data is gone for good. Take a backup first if you may need it.</Aside>
+
+### `deploy(body?, options?)`
+
+Queues a deployment that fetches the source, builds or pulls it and rolls the new version out.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.title` | `string` | No | The deployment's title. Defaults to `Manual deployment`. |
+| `body.description` | `string` | No | A description |
+| `body.commit` | `string` | No | A commit to deploy instead of the branch's latest. Refused for services without a Git source. |
+| `body.freshVolumes` | `boolean` | No | Delete the volumes of a Compose stack and start with empty ones. Refused for other kinds. |
+
+Returns `Promise<Deployment>`, a handle you can `wait()` on. See [Deployments](/docs/sdk/deployments/#deployment).
+
+### `redeploy(body?, options?)`
+
+Queues a rebuild of the last fetched source, with the enabled patches, without fetching it again. It takes the same `body` as `deploy()`, except `commit`.
+
+Returns `Promise<Deployment>`.
+
+### `reload(options?)`
+
+Applies the current variables, mounts and resources to the deployed image without a deployment. It resolves when the new version runs.
+
+Returns `Promise<ServiceInfo>`.
+
+### `start(options?)`
+
+Starts the stopped workloads of every replica.
+
+Returns `Promise<ServiceInfo>`.
+
+### `stop(options?)`
+
+Stops every workload of the service. Their disks are kept, so `start()` resumes them.
+
+Returns `Promise<ServiceInfo>`.
+
+### `move(body, options?)`
+
+Moves the service to another environment, in any project. It keeps its name, app name, domains and data. A running service whose new environment uses another machine is redeployed there.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.environmentId` | `string` | Yes | The environment to move to |
+
+Returns `Promise<ServiceInfo>`.
+
+### `changes(options?)`
+
+Lists what differs between the saved settings and the ones the running version was deployed with. Variables are listed by name, never with their values.
+
+Returns `Promise<ServiceChanges>` with `deployed` and a `changes` array.
+
+### `replaceTags(body, options?)`
+
+Replaces every tag of the service.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.tagIds` | `string[]` | Yes | Every tag the service should have |
+
+Returns `Promise<TagInfo[]>`.
+
+### `logs(query?, options?)`
+
+Reads the service's recent output, or follows it live. It returns a `LogStream`: `await` it for the stored lines, or loop over it with `for await` to follow new lines. Following never ends on its own; `break` or abort it. See [Follow logs](/docs/sdk/waiting-and-cancellation/#follow-logs).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.container` | `string` | No | Only lines of this container |
+| `query.tail` | `number` | No | The number of most recent lines |
+| `query.since` | `string` | No | Only lines newer than this duration, such as `30m` or `6h` |
+| `query.search` | `string` | No | Text the lines must contain, ignoring case |
+| `query.deploymentId` | `string` | No | Only lines of the version this deployment started |
+| `options.signal` | `AbortSignal` | No | Stops following |
+
+Returns `LogStream`, a `Followable<LogLine[], LogLine>`.
+
+### `maintenance(options?)`
+
+Reads the maintenance page settings.
+
+Returns `Promise<ServiceMaintenance>` with `enabled` and `html`.
+
+### `saveMaintenance(body, options?)`
+
+Turns the maintenance page on or off for every domain of the service. It applies at once, without a deployment, and also while the service is stopped. Send `enabled`, `html` or both; a field you leave out keeps its value.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.enabled` | `boolean` | No | Answer every request to the service's domains with a 503 page. The service keeps running. |
+| `body.html` | `string` or `null` | No | A self-contained HTML page of at most 32 KiB, or `null` for the default page |
+
+Returns `Promise<ServiceMaintenance>`.
+
+### `repositoryTree(query?, options?)`
+
+Lists one folder of the Git repository the service deploys from, at the latest commit of its branch. The first call for a repository without a connected Git provider can take a minute.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.path` | `string` | No | The folder, relative to the repository root. Left out lists the root. |
+
+Returns `Promise<RepositoryDirectory>` with `commit`, `entries` and `truncated`.
+
+### `repositoryFile(query, options?)`
+
+Reads one file of the service's Git repository, with the patch the service has for it. Reading the content needs the permission to read variables.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.path` | `string` | Yes | The file, relative to the repository root |
+
+Returns `Promise<RepositoryFile>` with `content`, `size` and `patch`.
+
+### `openTerminal(body?, options?)`
+
+Creates a single-use link to a shell in the container of one running replica.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.workloadId` | `string` | No | The replica, from `containers.list()`. Defaults to the first one. |
+
+Returns `Promise<ProtectedAccessGrant>` with `url`, `expiresAt` and `sessionExpiresAt`. When the service runs several containers, add a `container` query parameter to the link.
+
+### `openFiles(body?, options?)`
+
+Creates a single-use link to the file system of one running replica's container. The link reaches file operations only. It takes the same `body` as `openTerminal()`.
+
+Returns `Promise<ProtectedAccessGrant>`.
+
+### `openLiveLogs(body?, options?)`
+
+Creates a single-use link to a stream of new log records of one running replica, as newline-delimited JSON. It takes the same `body` as `openTerminal()`.
+
+Returns `Promise<ProtectedAccessGrant>`.
+
+## Application settings
+
+`service.application` holds the settings of an application: its source, build, resources and variables. Changes apply with the next deployment unless a method says otherwise.
+
+### `get(options?)`
+
+Reads the application's settings.
+
+Returns `Promise<Application>`.
+
+### `update(body, options?)`
+
+Changes the application's name, resources, runtime settings, deploy target and preview settings. The app name never changes. Fields you leave out stay as they are.
+
+| Group | Fields | Guide |
+|---|---|---|
+| Name | `name`, `description`, `icon` | |
+| Resources | `cpu`, `cpuClass`, `memoryGiB`, `diskGiB`, `gpu`, `gpuType`, `replicas` | [Resources and placement](/docs/deploy/resources/) |
+| Runtime | `command`, `args`, `healthCheck`, `restartPolicy`, `stopGracePeriodSeconds`, `shmSizeBytes`, `ulimits`, `preDeployCommand`, `postDeployCommand` | [Health checks](/docs/deploy/health-checks/) |
+| Placement | `deployTargetOverride`, `machineId`, `placementOverride`, `detachFromEnvironmentNetwork` | [Networking and ports](/docs/deploy/networking/) |
+| Deploys | `autoDeploy`, `triggerType`, `cancelPreviousDeployments`, `rollbackActive` | [Automatic deploys](/docs/deploy/automatic-deploys/) |
+| Previews | `isPreviewDeploymentsActive`, `previewLabels`, `previewPort`, `previewPath`, `previewHttps`, `previewLimit`, `previewRequireCollaboratorPermissions`, `previewJoinsEnvironmentNetwork` | [Deployments](/docs/deploy/deployments/) |
+
+Returns `Promise<Application>`. The field types are in `UpdateApplication`.
+
+### `saveEnvironment(body, options?)`
+
+Replaces the service variables, build arguments and build secrets, and those of preview deployments. Fields you leave out stay as they are. For one variable at a time, use `service.variables`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.env` | `string` | No | Service variables in dotenv format. Values may reference `project.KEY`, `environment.KEY`, `KEY` and `secret.NAME` inside `${{ }}`. |
+| `body.buildArgs` | `string` | No | Build arguments in dotenv format |
+| `body.buildSecrets` | `string` | No | Build secrets in dotenv format |
+| `body.previewEnv`, `body.previewBuildArgs`, `body.previewBuildSecrets` | `string` | No | The same for preview deployments. Previews never get the service variables. |
+| `body.expectedEnv` and the other `expected` fields | `string` | No | The text you read before. If the stored text differs, the call fails with `SnapflowConflictError`. |
+| `body.createEnvFile` | `boolean` | No | Write the variables to a `.env` file next to the Dockerfile before the build. They can end up in image layers. |
+
+Returns `Promise<Application>`.
+
+### `saveBuild(body, options?)`
+
+Sets how the application is built.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.buildType` | `BuildType` | Yes | The builder to use |
+| `body.dockerfile` | `string` or `null` | Yes | Path of the Dockerfile, relative to the build path |
+| `body.dockerContextPath` | `string` or `null` | Yes | The Docker build context. Empty uses the Dockerfile's folder. |
+| `body.dockerBuildStage` | `string` or `null` | Yes | The Dockerfile stage to build. Empty builds the last one. |
+| `body.publishDirectory` | `string` or `null` | Yes | The folder of static files to serve |
+| `body.isStaticSpa` | `boolean` | Yes | Serve `index.html` for paths without a file |
+| `body.cleanCache` | `boolean` | Yes | Build without the cache of earlier builds |
+
+Returns `Promise<Application>`. See [Build settings](/docs/deploy/build-settings/).
+
+### `saveDockerSource(body, options?)`
+
+Deploys the application from a Docker image.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.dockerImage` | `string` | Yes | The image, such as `nginx:1.27` |
+| `body.registryUrl` | `string` or `null` | No | The registry, for a private image |
+| `body.username` | `string` or `null` | No | The registry user |
+| `body.password` | `string` or `null` | No | The registry password or token |
+
+Returns `Promise<Application>`. See [Deploy a Docker image](/docs/deploy/docker-image/).
+
+### `saveDockerfileSource(body, options?)`
+
+Builds the application from the content of a Dockerfile, with an empty build context.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.dockerfileContent` | `string` | Yes | The Dockerfile |
+| `body.expectedDockerfileContent` | `string` | No | The content you read before. A different stored content fails with `SnapflowConflictError`. |
+
+Returns `Promise<Application>`.
+
+### `saveGitSource(body, options?)`
+
+Builds the application from an HTTPS or SSH repository address, without a Git provider.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.url` | `string` | Yes | The repository address |
+| `body.branch` | `string` | Yes | The branch |
+| `body.sshKeyId` | `string` or `null` | No | The SSH key to connect with. Required for SSH addresses. |
+| `body.enableSubmodules` | `boolean` | No | Also download submodules |
+| `body.enableLfs` | `boolean` | No | Also download Git LFS (Large File Storage) files |
+| `body.watchPaths` | `string[]` or `null` | No | Glob patterns. A push deploys only when it changes a matching file. |
+| `body.buildPath` | `string` | No | The application's folder in the repository |
+
+Returns `Promise<Application>`. See [Deploy from Git](/docs/deploy/git/).
+
+### `saveGitProviderSource(provider, body, options?)`
+
+Builds the application from a branch of a repository that a connected Git provider can read.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `provider` | `GitProviderType` | Yes | `github`, `gitlab`, `gitea` or `bitbucket` |
+| `body.gitProviderId` | `string` | Yes | The Git provider's ID |
+| `body.repository` | `string` | Yes | The repository's full name, with its groups |
+| `body.branch` | `string` | Yes | The branch |
+| `body.enableSubmodules`, `body.enableLfs`, `body.watchPaths`, `body.buildPath` | | No | As in `saveGitSource()` |
+
+Returns `Promise<Application>`.
+
+### `disconnectGitSource(options?)`
+
+Removes the saved repositories, branches and credential references of every Git source.
+
+Returns `Promise<Application>`.
+
+### `uploadSource(archive, options?)`
+
+Uploads a zip file and builds the application from it. The SDK computes the file's SHA-256 hash, uploads it and saves it as the source. A single folder at the top of the zip is skipped, unless a build setting names it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `archive.zip` | `Blob` | Yes | The zip file |
+| `archive.buildPath` | `string` | No | The application's folder inside the zip |
+
+Returns `Promise<Application>`. A failed upload rejects with a `SnapflowError` whose `code` is `sdk_source_upload_failed`.
+
+### `cleanQueue(options?)`
+
+Cancels the application's queued deployments. A running deployment continues.
+
+Returns `Promise<void>`.
+
+### `deployWebhook(options?)`
+
+Reads the deploy webhook URL that Git providers and image registries call on a push. Anyone with the URL can deploy the application.
+
+Returns `Promise<DeployWebhook>` with `url`.
+
+### `refreshDeployWebhook(options?)`
+
+Replaces the token in the deploy webhook URL. The old URL stops working.
+
+Returns `Promise<DeployWebhook>`.
+
+## Compose settings
+
+`service.compose` holds the settings of a Compose stack. The source methods work like the application ones, with `composePath`, the path of the Compose file, instead of `buildPath`.
+
+### `get(options?)`
+
+Reads the stack's settings.
+
+Returns `Promise<Compose>`.
+
+### `update(body, options?)`
+
+Changes the name, resources, deploy target and automatic deploys. The fields are `name`, `description`, `icon`, `cpu`, `cpuClass`, `memoryGiB`, `diskGiB`, `gpu`, `gpuType`, `deployTargetOverride`, `machineId`, `placementOverride`, `detachFromEnvironmentNetwork`, `autoDeploy`, `triggerType` and `cancelPreviousDeployments`.
+
+Returns `Promise<Compose>`. The services of a stack share its `gpu` count.
+
+### `saveEnvironment(body, options?)`
+
+Replaces the variables the Compose file can use.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.env` | `string` | No | Variables in dotenv format |
+| `body.expectedEnv` | `string` | No | The text you read before, to catch concurrent changes |
+| `body.createEnvFile` | `boolean` | No | Write the variables to a `.env` file next to the Compose file |
+
+Returns `Promise<Compose>`.
+
+### `saveFile(body, options?)`
+
+Writes the Compose file. The stack deploys from this content instead of a repository.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.composeFile` | `string` | Yes | The Compose file |
+| `body.expectedComposeFile` | `string` | No | The content you read before. A different stored content fails with `SnapflowConflictError`. |
+
+Returns `Promise<Compose>`. See [Deploy a Compose stack](/docs/deploy/compose/).
+
+### `saveGitSource(body, options?)`
+
+Deploys the Compose file of an HTTPS or SSH repository address. It takes the fields of the application's `saveGitSource()`, with `composePath` instead of `buildPath`.
+
+Returns `Promise<Compose>`.
+
+### `saveGitProviderSource(provider, body, options?)`
+
+Deploys the Compose file of a branch a connected Git provider can read. It takes the fields of the application's `saveGitProviderSource()`, with `composePath` instead of `buildPath`.
+
+Returns `Promise<Compose>`.
+
+### `disconnectGitSource(options?)`
+
+Removes the saved repositories, branches and credential references of every Git source.
+
+Returns `Promise<Compose>`.
+
+### `services(query?, options?)`
+
+Lists the service names in the Compose file, to use for domains, ports and mounts. A stack from a repository answers with its last deployed file.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.latest` | `string` | No | `'true'` reads the newest Compose file instead |
+
+Returns `Promise<ComposeServices>` with a `services` array.
+
+### `databases(options?)`
+
+Lists the deployed Compose services whose image is a PostgreSQL, MySQL, MariaDB or MongoDB server. The list is empty before the first deployment.
+
+Returns `Promise<ComposeDatabase[]>`.
+
+### `converted(options?)`
+
+Reads the Compose file of the last deployment with its variables filled in, and the containers the machine runs.
+
+Returns `Promise<ComposeConverted>` with `config`, `pod` and `warnings`. Variable values in `config` are hidden.
+
+### `cleanQueue(options?)`
+
+Cancels the stack's queued deployments. A running deployment continues.
+
+Returns `Promise<void>`.
+
+### `deployWebhook(options?)`
+
+Reads the stack's deploy webhook URL.
+
+Returns `Promise<DeployWebhook>`.
+
+### `refreshDeployWebhook(options?)`
+
+Replaces the token in the deploy webhook URL. The old URL stops working.
+
+Returns `Promise<DeployWebhook>`.
+
+## Database settings
+
+`service.database` holds the settings of a database. It also has the `imports` collection and the `import(importId)` handle.
+
+### `import(importId)`
+
+Returns a `DatabaseImport` handle for an upload made with `database.imports.create()`. It sends no request.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `importId` | `string` | Yes | The `importId` from `imports.create()` |
+
+Returns `DatabaseImport`.
+
+### `get(options?)`
+
+Reads the database's settings.
+
+Returns `Promise<Database>`.
+
+### `update(body, options?)`
+
+Changes the name, image, resources, runtime settings and deploy target. The app name, database name and user never change. Fields are those of the application's `update()` without the deploy and preview groups, plus `image`, `rollbackActive` and `tlsEnabled`.
+
+Returns `Promise<Database>`. A deployment refuses an `image` version that cannot read the existing data.
+
+### `credentials(options?)`
+
+Reads the passwords, the connection URLs and, while TLS (Transport Layer Security) is on, the certificate authority that signed the server certificate. Every call is recorded in the audit log.
+
+Returns `Promise<DatabaseCredentials>`. `internal` holds `host`, `port` and `url` for services in the same environment. `external` is `null` until the public port is open.
+
+### `saveEnvironment(body, options?)`
+
+Replaces the extra variables of the database container. The variables that hold the credentials cannot be replaced.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.env` | `string` | Yes | Variables in dotenv format |
+| `body.expectedEnv` | `string` | No | The text you read before, to catch concurrent changes |
+
+Returns `Promise<Database>`.
+
+### `saveExternalPort(body, options?)`
+
+Opens the database on a public port, or closes it. It applies to the running database without a deployment.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.externalPort` | `number` or `null` | Yes | The preferred public port. Another free port is used when it is taken. `null` closes it. |
+
+Returns `Promise<Database>`.
+
+### `changePassword(body, options?)`
+
+Changes a password inside the running database and stores it. Redis and libSQL restart to apply it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.account` | `DatabaseAccount` | Yes | `user`, or `root` for MySQL and MariaDB |
+| `body.password` | `string` | No | The new password. Generated when left out. |
+
+Returns `Promise<void>`.
+
+### `rebuild(body, options?)`
+
+Stops the database, detaches its data volume and deploys it again with an empty one.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.appName` | `string` | Yes | The database's app name, to confirm the data loss |
+| `body.deleteVolume` | `boolean` | Yes | `true` deletes the old data volume. `false` keeps it as a detached volume. |
+
+Returns `Promise<DeploymentInfo>`.
+
+### `usableVolumes(options?)`
+
+Lists detached volumes that hold data of a database of the same engine, newest first.
+
+Returns `Promise<VolumeInfo[]>`.
+
+### `changeVolume(body, options?)`
+
+Stops the database and deploys it again on a detached volume from `usableVolumes()`. The current volume is kept as a detached volume. The users and passwords in the data must match this database's.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.volumeId` | `string` | Yes | The detached volume |
+
+Returns `Promise<DeploymentInfo>`.
+
+### `restore(body, options?)`
+
+Loads a dump from a backup destination into this database. It also works with a dump made by a service that no longer exists. A database refuses a dump of a newer server version.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.destinationId` | `string` | Yes | The destination that holds the dump |
+| `body.file` | `string` | Yes | The file's key in the bucket, from `destination.files()` |
+| `body.databaseName` | `string` | No | The database to load into. It is created when missing. |
+| `body.replaceExisting` | `boolean` | No | Replace data the database holds. Without it, the restore stops when the database is not empty. |
+
+Returns `Promise<DeploymentInfo>`. The fields `serviceName`, `engine`, `databaseUser` and `databasePassword` apply only to databases inside a Compose stack.
+
+## Database imports
+
+`service.database.imports` prepares the upload of a dump file. `service.database.import(importId)` loads it.
+
+### `create(body, options?)`
+
+Returns a link that accepts one dump file of the given size. Upload the file to `url` with one `PUT` request and the returned `contentType`, then call `start()`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.sizeBytes` | `number` | Yes | The dump file's size in bytes |
+
+Returns `Promise<DatabaseImportInfo>` with `importId`, `url`, `contentType` and `expiresAt`. The fields `serviceName`, `engine`, `databaseUser` and `databasePassword` apply only to databases inside a Compose stack.
+
+### `start(body, options?)`
+
+Checks the format of the uploaded file and loads it into the running database. The file is deleted afterwards.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.databaseName` | `string` | No | The database to load into. It is created when missing. |
+| `body.replaceExisting` | `boolean` | No | Replace data the database holds |
+
+Returns `Promise<DeploymentInfo>`.
+
+## Service deployments
+
+`service.deployments` lists the service's deployments. The `Deployment` handle is on [Deployments](/docs/sdk/deployments/).
+
+### `list(query?, options?)`
+
+Lists the service's deployments, newest first.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.limit` | `number` | No | Deployments per page |
+| `query.kind` | `DeploymentKind` | No | Only this kind |
+| `query.status` | `DeploymentStatus` | No | Only this status |
+| `query.q` | `string` | No | Partial match on the title |
+
+Returns `PagePromise<DeploymentListItem>`.
+
+### `clear(options?)`
+
+Deletes the service's finished deployments and their logs. Queued and running deployments and the rollbacks stay.
+
+Returns `Promise<void>`.
+
+## Metrics
+
+`service.metrics` reads usage samples of the running version.
+
+### `resources(query?, options?)`
+
+Reads CPU, memory, block IO and network samples of every container.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.container` | `string` | No | Only samples of this container |
+| `query.since` | `string` | No | Only samples newer than this duration, such as `30m` or `6h` |
+
+Returns `Promise<WorkloadMetrics>`.
+
+### `requests(query?, options?)`
+
+Reads how many requests the service's domains answered, by status class, and how long the service took. Nothing about visitors is stored.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.since` | `string` | No | Only samples newer than this duration |
+
+Returns `Promise<RequestMetrics>`. See [Metrics and terminal](/docs/deploy/metrics-and-terminal/).
+
+## Ports
+
+`service.ports` reserves public TCP and UDP ports on the Snapflow [edge](/docs/get-started/glossary/#edge). `service.port(portId)` returns a `ServicePort` handle. Changes apply to the running version at once.
+
+<CodeSample id="sdk/services/sub-collections" />
+
+### `list(options?)`
+
+Lists the service's ports.
+
+Returns `Promise<ServicePortInfo[]>`.
+
+### `create(body, options?)`
+
+Reserves a public port and routes it to the service.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.targetPort` | `number` | Yes | The port the service listens on in its container |
+| `body.publishedPort` | `number` | No | The preferred public port. Another free reserved port is used when it is taken. |
+| `body.protocol` | `ServicePortProtocol` | No | `tcp` or `udp` |
+| `body.serviceName` | `string` | No | The Compose service the port belongs to |
+
+Returns `Promise<ServicePortInfo>`.
+
+### `update(body, options?)`
+
+Changes the port. It takes the fields of `create()`, all optional.
+
+Returns `Promise<ServicePortInfo>`.
+
+### `delete(options?)`
+
+Releases the port.
+
+Returns `Promise<void>`.
+
+## Redirects
+
+`service.redirects` adds regex redirects to every domain of the service. `service.redirect(redirectId)` returns a `ServiceRedirect` handle. Changes apply at once.
+
+### `list(options?)`
+
+Lists the service's redirects.
+
+Returns `Promise<ServiceRedirectInfo[]>`.
+
+### `create(body, options?)`
+
+Adds a redirect.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.regex` | `string` | Yes | A regular expression in RE2 syntax, the Go flavor, matched against the full URL, `scheme://host/path?query` |
+| `body.replacement` | `string` | Yes | The target URL. `$1`, `$2` and so on insert the groups. |
+| `body.permanent` | `boolean` | No | Answer 301 (308 for non-GET requests) instead of 302 (307) |
+
+Returns `Promise<ServiceRedirectInfo>`.
+
+### `update(body, options?)`
+
+Changes the redirect. It takes the fields of `create()`, all optional.
+
+Returns `Promise<ServiceRedirectInfo>`.
+
+### `delete(options?)`
+
+Removes the redirect.
+
+Returns `Promise<void>`.
+
+## Basic auth users
+
+`service.basicAuthUsers` adds HTTP basic auth that every domain of the service asks for. `service.basicAuthUser(basicAuthId)` returns a `ServiceBasicAuthUser` handle.
+
+### `list(options?)`
+
+Lists the basic auth users.
+
+Returns `Promise<ServiceBasicAuth[]>`.
+
+### `create(body, options?)`
+
+Adds a user. It applies to the running version at once.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.username` | `string` | Yes | The username visitors enter |
+| `body.password` | `string` | Yes | The password. It is stored as a bcrypt hash and never returned. |
+
+Returns `Promise<ServiceBasicAuth>`.
+
+### `update(body, options?)`
+
+Changes the username or password.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.username` | `string` | No | A new username |
+| `body.password` | `string` | No | A new password |
+
+Returns `Promise<ServiceBasicAuth>`.
+
+### `delete(options?)`
+
+Removes the user.
+
+Returns `Promise<void>`.
+
+## Patches
+
+`service.patches` holds source patches: files the build creates, replaces or deletes before it runs. `service.patch(patchId)` returns a `ServicePatch` handle. Patches apply at the next deployment, and previews build without them.
+
+### `list(options?)`
+
+Lists the patches.
+
+Returns `Promise<ServicePatchInfo[]>`.
+
+### `create(body, options?)`
+
+Adds an enabled patch.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.type` | `ServicePatchType` | Yes | `create`, `update` or `delete` |
+| `body.filePath` | `string` | Yes | The file, relative to the repository root. One patch per file. |
+| `body.content` | `string` | No | The whole new content. Ignored for `delete`. |
+
+Returns `Promise<ServicePatchInfo>`. See [Patches](/docs/deploy/patches/).
+
+### `update(body, options?)`
+
+Changes the patch. It takes the fields of `create()`, all optional, plus `enabled` and `expectedContent` to catch concurrent changes.
+
+Returns `Promise<ServicePatchInfo>`.
+
+### `delete(options?)`
+
+Removes the patch.
+
+Returns `Promise<void>`.
+
+## Containers
+
+`service.containers` lists the containers of every replica. `service.container(name)` returns a `ServiceContainer` handle for one container by name.
+
+### `list(options?)`
+
+Reads the state of every container of every replica.
+
+Returns `Promise<ServiceContainers>` with a `containers` array.
+
+### `restart(body, options?)`
+
+Stops the container of one running replica with its stop signal and grace period, then starts it again. It resolves when the machine has restarted it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.workloadId` | `string` | Yes | The replica, from `containers.list()` |
+
+Returns `Promise<unknown>`. It rejects with the reason when the machine could not restart the container.
+
+## Previews
+
+`service.previews` lists the pull request previews of an application. `service.preview(previewId)` returns a `ServicePreview` handle. Other kinds of services have no previews, and the calls fail with `SnapflowNotFoundError`.
+
+### `list(options?)`
+
+Lists the application's previews with their deployments, newest first.
+
+Returns `Promise<PreviewDeploymentList>` with an `items` array.
+
+### `get(options?)`
+
+Reads the preview.
+
+Returns `Promise<PreviewDeployment>`.
+
+### `redeploy(options?)`
+
+Builds the pull request's last known commit again, with the application's current preview settings and variables.
+
+Returns `Promise<DeploymentInfo>`.
+
+### `delete(options?)`
+
+Stops the preview and deletes it with its host and deployments. The next push to the pull request creates a new one.
+
+Returns `Promise<void>`.
+
+## Rollbacks
+
+`service.rollbacks` lists the versions you can roll back to. `service.rollback(rollbackId)` returns a `ServiceRollback` handle.
+
+### `list(options?)`
+
+Lists the rollbacks, newest version first.
+
+Returns `Promise<RollbackList>` with an `items` array.
+
+### `restore(options?)`
+
+Queues a rollback deployment that restores the service to this version.
+
+Returns `Promise<DeploymentInfo>`.
+
+### `delete(options?)`
+
+Deletes this version so you can no longer roll back to it.
+
+Returns `Promise<void>`.
+
+## Storage
+
+`service.storage` covers the service's data volume and its mounts. It has the `mounts` collection and the `mount(mountId)` handle method.
+
+### `mount(mountId)`
+
+Returns a `ServiceMount` handle for one mount. It sends no request.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `mountId` | `string` | Yes | The mount's ID |
+
+Returns `ServiceMount`.
+
+### `volumes(options?)`
+
+Lists the names of the service's volume mounts and of the volumes its deployed Compose file declares.
+
+Returns `Promise<ServiceVolume[]>`.
+
+### `restoreVolume(body, options?)`
+
+Replaces a volume of the service with a volume backup from a destination. The containers stop during the swap.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.destinationId` | `string` | Yes | The destination that holds the backup |
+| `body.file` | `string` | Yes | The file's key in the bucket |
+| `body.volumeName` | `string` | Yes | The volume's name, as set on the mount |
+
+Returns `Promise<DeploymentInfo>`.
+
+### `dataVolume(options?)`
+
+Reads the volume that holds the service's data.
+
+Returns `Promise<ServiceDataVolume>`. Its `volume` is `null` until a deployment or a size change creates it.
+
+### `growDataVolume(body, options?)`
+
+Grows the data volume. Snapflow checks the free disk and your balance, then queues a deployment that stops the service, grows the volume and starts it again.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.sizeGiB` | `number` | Yes | The new size in GiB. Volumes cannot shrink. |
+
+Returns `Promise<ServiceDataVolumeGrowth>` with the `deployment`, or `null` when no restart is needed. It rejects with `SnapflowPaymentRequiredError` when the balance does not cover the larger volume. See [Storage and mounts](/docs/deploy/storage/).
+
+## Mounts
+
+`service.storage.mounts` lists and creates mounts. A volume mount binds a folder of the data volume into the container; a file mount writes a file with given content. Mounts apply at the next deployment or reload.
+
+### `list(options?)`
+
+Lists the service's mounts.
+
+Returns `Promise<ServiceMountInfo[]>`.
+
+### `create(body, options?)`
+
+Adds a mount.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.type` | `ServiceMountType` | Yes | `volume` or `file` |
+| `body.mountPath` | `string` | Yes | The path inside the container |
+| `body.volumeName` | `string` | No | For a volume mount, the folder on the data volume. Mounts with the same name share data. |
+| `body.filePath` | `string` | No | For a file mount, its name, unique per service |
+| `body.content` | `string` | No | For a file mount, its content |
+| `body.serviceName` | `string` | No | The Compose service the mount belongs to |
+
+Returns `Promise<ServiceMountInfo>`.
+
+### `update(body, options?)`
+
+Changes the mount. It takes the fields of `create()`, all optional, plus `expectedContent` to catch concurrent changes.
+
+Returns `Promise<ServiceMountInfo>`.
+
+### `delete(options?)`
+
+Removes the mount.
+
+Returns `Promise<void>`.
+
+## Templates
+
+`snapflow.templates` reads the template catalog. `snapflow.template(templateId)` returns a `Template` handle. To deploy one, use `environment.services.createFromTemplate()`.
+
+### `list(query?, options?)`
+
+Lists the catalog, best name matches first, then by name.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.search` | `string` | No | Text to find in the name, description or tags |
+| `query.tags` | `string[]` | No | Only templates with one of these tags |
+| `query.bookmarked` | `string` | No | `'true'` lists only your bookmarks |
+
+Returns `Promise<TemplateSummary[]>`, a plain array.
+
+### `tags(options?)`
+
+Lists the catalog's tags by name, with how many templates have each.
+
+Returns `Promise<TemplateTag[]>`.
+
+### `get(options?)`
+
+Reads the template with its Compose file, `template.toml`, instructions, services and domains.
+
+Returns `Promise<TemplateInfo>`.
+
+### `bookmark(options?)`
+
+Adds the template to your bookmarks.
+
+Returns `Promise<void>`.
+
+### `unbookmark(options?)`
+
+Removes the template from your bookmarks.
+
+Returns `Promise<void>`.
+
+### `logo(query?, options?)`
+
+Downloads the template's logo. SVG logos come from the catalog and are not trusted, so show them only in an `img` element.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.variant` | `'default'` or `'dark'` | No | The variant for dark backgrounds, or the default one |
+| `query.v` | `string` | No | The logo version. It only changes the URL. |
+
+Returns `Promise<Blob | File>`. See [Templates](/docs/deploy/templates/).
+
+## Git providers
+
+`snapflow.gitProviders` lists and adds Git providers. `snapflow.gitProvider(gitProviderId)` returns a `GitProvider` handle. Credentials are never returned.
+
+### `list(options?)`
+
+Lists your Git providers and those shared with the organization, newest first.
+
+Returns `Promise<GitProviderInfo[]>`.
+
+### `create(body, options?)`
+
+Adds a GitLab, Gitea or Bitbucket provider from an OAuth application you created on the Git server. Connect it in the dashboard afterwards to grant access.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.type` | `'gitlab'`, `'gitea'` or `'bitbucket'` | Yes | The Git server type |
+| `body.name` | `string` | Yes | A name |
+| `body.clientId` | `string` | Yes | The OAuth application's client ID |
+| `body.clientSecret` | `string` | Yes | The OAuth application's secret |
+| `body.url` | `string` | No | The server's web address, reachable from the internet. It cannot change later. |
+| `body.namespaces` | `string[]` | No | Groups or organizations to limit repositories to. Required for Bitbucket: the workspace. |
+| `body.sharedWithOrganization` | `boolean` | No | Let every member use the provider |
+
+Returns `Promise<GitProviderInfo>`.
+
+### `oauthApplication(options?)`
+
+Reads the redirect URL and the scopes to enter when you create the OAuth application on the Git server.
+
+Returns `Promise<GitOauthApplication>`.
+
+### `remoteBranches(body, options?)`
+
+Lists branches of an HTTPS or SSH repository address without a Git provider. The first SSH connection to a server saves its host key.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.url` | `string` | Yes | The repository address |
+| `body.sshKeyId` | `string` or `null` | No | The SSH key. Required for SSH addresses. |
+| `body.search` | `string` | No | Part of the branch name |
+| `body.page` | `number` | No | The page to load, from `nextPage` of the previous result |
+
+Returns `Promise<GitBranchPage>` with `items` and `nextPage`.
+
+### `get(options?)`
+
+Reads the Git provider.
+
+Returns `Promise<GitProviderInfo>`. `connected` is `false` until the provider is connected.
+
+### `update(body, options?)`
+
+Changes the name, sharing, repository filter or OAuth application. New OAuth credentials disconnect the provider until you connect it again.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | No | A new name |
+| `body.sharedWithOrganization` | `boolean` | No | Let every member use it |
+| `body.clientId`, `body.clientSecret` | `string` | No | New OAuth credentials |
+| `body.namespaces` | `string[]` | No | Groups or organizations to limit repositories to |
+
+Returns `Promise<GitProviderInfo>`.
+
+### `delete(options?)`
+
+Deletes the Git provider. It fails while services deploy from it. The app on the Git server stays until you delete it there.
+
+Returns `Promise<void>`.
+
+### `test(options?)`
+
+Lists repositories with the saved access, to check it works.
+
+Returns `Promise<GitProviderTest>` with `repositoryCount` and `hasMore`.
+
+### `repositories(query?, options?)`
+
+Lists the repositories the provider can read.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.search` | `string` | No | Part of the repository name |
+| `query.page` | `number` | No | The page to load, from `nextPage` |
+
+Returns `Promise<GitRepositoryPage>` with `items` and `nextPage`.
+
+### `branches(query, options?)`
+
+Lists the branches of one repository.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.repository` | `string` | Yes | The repository's full name, with its groups |
+| `query.search` | `string` | No | Part of the branch name |
+| `query.page` | `number` | No | The page to load, from `nextPage` |
+
+Returns `Promise<GitBranchPage>`.
+
+## Destinations
+
+`snapflow.destinations` manages backup destinations: buckets on Amazon S3, or on storage that speaks the same protocol (S3-compatible), that backups are written to. `snapflow.destination(destinationId)` returns a `Destination` handle. Keys are never returned.
+
+### `list(options?)`
+
+Lists the destinations, newest first.
+
+Returns `Promise<DestinationInfo[]>`.
+
+### `create(body, options?)`
+
+Checks that the keys can list, write and delete in the bucket, then stores the destination.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | Yes | A name |
+| `body.endpoint` | `string` | Yes | The provider's S3 API endpoint, without the bucket |
+| `body.bucket` | `string` | Yes | An existing bucket |
+| `body.accessKeyId` | `string` | Yes | The access key |
+| `body.secretAccessKey` | `string` | Yes | The secret key |
+| `body.region` | `string` | No | The S3 signing region |
+| `body.encryptionEnabled` | `boolean` | No | Encrypt new backups on the machine before upload |
+| `body.encryptionKey` | `string` | No | The age identity that decrypts backups. Snapflow generates one when left out. |
+
+Returns `Promise<DestinationInfo>`.
+
+### `test(body, options?)`
+
+Lists the bucket, then writes and deletes an empty test object with the given keys. Nothing is stored. It takes `endpoint`, `bucket`, `accessKeyId`, `secretAccessKey` and `region` as in `create()`.
+
+Returns `Promise<void>`. It rejects when the keys cannot reach the bucket.
+
+### `get(options?)`
+
+Reads the destination.
+
+Returns `Promise<DestinationInfo>`.
+
+### `update(body, options?)`
+
+Changes the destination. Snapflow checks the connection again when the endpoint, region, bucket or keys change. The encryption key cannot be replaced. It takes the fields of `create()`, all optional; leave out both keys to keep the stored ones.
+
+Returns `Promise<DestinationInfo>`.
+
+### `delete(query?, options?)`
+
+Deletes the destination, its keys and its encryption key. Files in the bucket stay. It fails while backups use the destination.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.abandonFileDeletion` | `string` | No | `'true'` deletes it although files of deleted backups are still being removed. Those files stay in the bucket. |
+
+Returns `Promise<void>`.
+
+### `test(options?)`
+
+On a `Destination` handle, runs the same check as `destinations.test()` with the stored keys.
+
+Returns `Promise<void>`.
+
+### `files(query?, options?)`
+
+Lists the newest files in the bucket, to restore a backup whose service no longer exists.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.search` | `string` | No | A folder and part of a file name. Everything up to the last slash is the folder. |
+
+Returns `Promise<BackupFileList>` with `files` and `truncated`.
+
+## SSH keys
+
+`snapflow.sshKeys` holds the SSH keys services clone private repositories with. `snapflow.sshKey(sshKeyId)` returns an `SshKey` handle. Private keys are never returned.
+
+### `list(options?)`
+
+Lists the SSH keys, newest first.
+
+Returns `Promise<SshKeyInfo[]>`.
+
+### `create(body, options?)`
+
+Generates a key, or imports the private key you give. Add the returned `publicKey` to your Git server, for example as a deploy key.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | Yes | A name |
+| `body.description` | `string` | No | A description |
+| `body.type` | `'ed25519'` or `'rsa'` | No | The algorithm of a generated key. Defaults to `ed25519`. |
+| `body.privateKey` | `string` | No | A private key to import, in OpenSSH or PEM (Privacy-Enhanced Mail) text format, without a passphrase |
+
+Returns `Promise<SshKeyInfo>` with `publicKey` and `fingerprint`.
+
+### `get(options?)`
+
+Reads the SSH key.
+
+Returns `Promise<SshKeyInfo>`.
+
+### `update(body, options?)`
+
+Changes the name or description. The key itself cannot be replaced.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | No | A new name |
+| `body.description` | `string` | No | A new description |
+
+Returns `Promise<SshKeyInfo>`.
+
+### `delete(options?)`
+
+Deletes the SSH key. It fails while services use it.
+
+Returns `Promise<void>`.
+
+## SSH known hosts
+
+`snapflow.sshKnownHosts` lists Git servers whose host key Snapflow saved on the first connection. GitHub, GitLab.com and Bitbucket are checked against their published keys and are not listed. `snapflow.sshKnownHost(knownHostId)` returns an `SshKnownHost` handle.
+
+### `list(options?)`
+
+Lists the known hosts with their `host`, `port`, `algorithm` and `fingerprint`.
+
+Returns `Promise<SshKnownHostInfo[]>`.
+
+### `delete(options?)`
+
+Forgets the saved host key. The next connection saves the key the server shows then. Use it only after your server got a new host key.
+
+Returns `Promise<void>`.
+
+## Related
+
+- [Projects and environments](/docs/sdk/projects/)
+- [Deployments](/docs/sdk/deployments/)
+- [Deploy a Compose stack](/docs/deploy/compose/)
+- [Databases](/docs/deploy/databases/)

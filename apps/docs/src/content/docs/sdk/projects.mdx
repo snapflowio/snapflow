@@ -1,0 +1,363 @@
+---
+title: Projects and environments
+description: SDK reference for projects, environments, variables and tags.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/projects.ts
+  - libs/sdk-typescript/src/paas/environments.ts
+  - libs/sdk-typescript/src/paas/variables.ts
+  - libs/sdk-typescript/src/paas/tags.ts
+  - libs/sdk-typescript/src/core/scope.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/tag/schemas/tag-fields.schema.ts
+  - apps/api/openapi.json
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+A [project](/docs/get-started/glossary/#project) groups the [environments](/docs/get-started/glossary/#environment) of one app, such as `production` and `staging`, and each environment holds [services](/docs/get-started/glossary/#service). You reach projects through `snapflow.projects` and `snapflow.project(nameOrId)`, and tags through `snapflow.tags` and `snapflow.tag(tagId)`.
+
+In the dashboard: [Deploy an app](/docs/get-started/quickstart-app/), [Projects, environments and services](/docs/concepts/projects-environments-services/), [Environment variables](/docs/deploy/variables/) and [Resources and placement](/docs/deploy/resources/).
+
+<CodeSample id="sdk/projects/overview" />
+
+The sample creates the `shop` project and a `staging` environment, lists the environments, then deletes the project.
+
+## Projects
+
+`snapflow.projects` lists and creates projects.
+
+### `list(query?, options?)`
+
+Lists the projects of your organization, newest first.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `query.limit` | `number` | No | Projects per page |
+| `query.q` | `string` | No | Partial match on name or description |
+| `query.name` | `string` | No | Partial match on name |
+| `query.description` | `string` | No | Partial match on description |
+| `options` | `RequestOptions` | No | Request options: `signal` and `timeout` |
+
+Returns `PagePromise<ProjectSummary>`. See [Pagination](/docs/sdk/pagination/).
+
+### `create(name, settings?, options?)`
+
+Creates a project with its default `production` environment.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | Yes | The project name |
+| `settings.description` | `string` | No | A description |
+| `settings.env` | `string` | No | Project variables in dotenv format. Services reference them as `project.KEY`. |
+| `settings.tagIds` | `string[]` | No | IDs of the tags to put on the project |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<Project>`, a handle to the new project.
+
+### `statistics(options?)`
+
+Counts the projects, environments, services, sandboxes and recent deployments you can access.
+
+Returns `Promise<ProjectStatistics>`. It has `projects`, `environments` and `sandboxes` counts, `services` counted per kind and runtime state, and `deployments.recent` and `deployments.previous` for the last 7 days and the 7 days before.
+
+### `previewImport(body, options?)`
+
+Reads an exported project file and tells you what an import would create. It creates nothing.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.file` | `string` | Yes | The content of a file made by `project.export()` |
+| `body.passphrase` | `string` | Yes | The passphrase the file was exported with |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<ProjectImportPreview>` with `projectName`, `exportedAt`, the `environments` and their services, and `warnings` about what needs attention after the import.
+
+### `import(body, options?)`
+
+Creates a project from an exported file. It deploys nothing, and domains already in use elsewhere are added switched off.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.file` | `string` | Yes | The content of a file made by `project.export()` |
+| `body.passphrase` | `string` | Yes | The passphrase the file was exported with |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<ImportedProject>` with `projectId`, `projectName` and `warnings`.
+
+## Project
+
+`snapflow.project(nameOrId)` returns a `Project` handle. It has two collections: `environments` and `variables`. `id()` resolves the project's ID, looking up the name on the first call.
+
+### `environment(nameOrId)`
+
+Returns an `Environment` handle for an environment of this project, by name or ID. It sends no request. When no environment has that name, the first call on the handle rejects with `SnapflowNotFoundError`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `nameOrId` | `string` | Yes | The environment's name, such as `production`, or its ID |
+
+Returns `Environment`.
+
+### `get(options?)`
+
+Reads the project with its variables, tags and environments.
+
+Returns `Promise<ProjectInfo>`. `env` is `null` when the API key or user lacks the permission to read variables.
+
+### `update(body, options?)`
+
+Changes the project's name, description, variables or tags. Fields you leave out stay as they are.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | No | A new name |
+| `body.description` | `string` or `null` | No | A new description, or `null` to remove it |
+| `body.env` | `string` | No | All project variables in dotenv format. It replaces the current text. |
+| `body.expectedEnv` | `string` | No | The variables text you read before. If the stored text differs, the call fails with `SnapflowConflictError`. |
+| `body.tagIds` | `string[]` | No | Every tag of the project. It replaces the current tags. |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<ProjectInfo>`. To change one variable, use `project.variables` instead.
+
+### `delete(options?)`
+
+Deletes the project and its environments. Only a project without services and sandboxes can be deleted; otherwise the call rejects with an API error.
+
+Returns `Promise<void>`.
+
+### `duplicate(body, options?)`
+
+Copies services of one environment of this project into a new project, or into an existing environment of any project. A copied service whose name is taken there gets ` (copy)` added to its name.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.sourceEnvironmentId` | `string` | Yes | The environment of this project to copy from |
+| `body.name` | `string` | Yes | The name of the new project. Ignored when you copy into an existing environment. |
+| `body.description` | `string` | No | The new project's description |
+| `body.includeServices` | `boolean` | No | Whether to copy services. Defaults to `true` |
+| `body.selectedServices` | `{ id: string }[]` | No | The services to copy. Leave it out to copy every service you can access |
+| `body.targetEnvironmentId` | `string` or `null` | No | An existing environment to copy into. `null` or left out creates a new project. |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<Project>`, a handle to the project that received the services.
+
+### `replaceTags(body, options?)`
+
+Replaces every tag of the project.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.tagIds` | `string[]` | Yes | Every tag the project should have |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<ProjectInfo>`.
+
+### `export(body, options?)`
+
+Exports the project's settings as an encrypted file, with variables and passwords. Data in volumes and databases, backups and schedules are not included.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.passphrase` | `string` | Yes | Encrypts the file. Snapflow does not store it, and you need it to import the file. |
+| `body.serviceIds` | `string[]` | No | The services to export. Left out, every service you can access is exported. |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<ProjectFile>` with `fileName` and the encrypted `content`.
+
+## Project environments
+
+`project.environments` lists and creates the environments of one project.
+
+### `list(options?)`
+
+Lists the project's environments, oldest first.
+
+Returns `Promise<EnvironmentSummary[]>`, a plain array. Each item has `id`, `name`, `isDefault`, `deployTarget`, `machineId`, `serviceCount` and `sandboxCount`.
+
+### `create(name, settings?, options?)`
+
+Creates an environment in the project.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | Yes | The environment name, unique in the project |
+| `settings.description` | `string` | No | A description |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<Environment>`, a handle to the new environment.
+
+## Environment
+
+`project.environment(nameOrId)` returns an `Environment` handle. It has two collections: `services` and `variables`. The `services` collection is covered on [Services](/docs/sdk/services/#environment-services).
+
+### `service(nameOrId)`
+
+Returns a `Service` handle for a service of this environment. A name matches the service's name or its app name. It sends no request; when nothing matches, the first call on the handle rejects with `SnapflowNotFoundError`.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `nameOrId` | `string` | Yes | The service's name, app name or ID |
+
+Returns `Service`. See [Services](/docs/sdk/services/).
+
+### `get(options?)`
+
+Reads the environment with its variables and placement settings.
+
+Returns `Promise<EnvironmentInfo>`.
+
+### `update(body, options?)`
+
+Renames the environment, replaces its variables or changes where its services deploy. The default `production` environment cannot be renamed.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | No | A new name, unique in the project |
+| `body.description` | `string` | No | A new description |
+| `body.env` | `string` | No | All environment variables in dotenv format. Services reference them as `environment.KEY`. |
+| `body.expectedEnv` | `string` | No | The variables text you read before. If the stored text differs, the call fails with `SnapflowConflictError`. |
+| `body.deployTarget` | `DeployTarget` | No | `auto` lets [placement](/docs/get-started/glossary/#placement) pick a machine for the first workload and keep it. `machine` uses `machineId`. |
+| `body.machineId` | `string` or `null` | No | The machine services deploy to when `deployTarget` is `machine` |
+| `body.placement` | `PlacementPreferencesInput` | No | `locations`, `interruptible`, `maxHourlyPriceMicroUsd` and `minimumTier` for automatic placement |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<EnvironmentInfo>`. [Machines and placement](/docs/concepts/machines-and-placement/) explains the placement settings.
+
+### `delete(options?)`
+
+Deletes an environment without services and sandboxes. The default environment cannot be deleted.
+
+Returns `Promise<void>`.
+
+### `duplicate(name, settings?, options?)`
+
+Creates an environment in the same project with a copy of this one's variables and deploy target. Services are not copied.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | Yes | The new environment's name |
+| `settings.description` | `string` | No | A description |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<Environment>`, a handle to the new environment.
+
+### `relocate(body, options?)`
+
+Moves every service that follows the environment's deploy target to another machine. Each running service is redeployed there.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.machineId` | `string` or `null` | No | The machine to move to. `null` or left out lets placement pick a new machine. |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<EnvironmentInfo>`.
+
+## Variables
+
+`project.variables`, `environment.variables` and `service.variables` read and change one variable at a time. They work like a `Map` on top of the dotenv text that `get()` returns as `env`. Each change reads the current text and writes it back with `expectedEnv`. Changes made through the same `variables` object run one after another. A change someone else made in between fails with `SnapflowConflictError` instead of being lost.
+
+<CodeSample id="sdk/projects/variables" />
+
+When the API key or user lacks the permission to read variables, `list()` returns an empty object and `get()` returns `undefined`.
+
+### `list(options?)`
+
+Reads every variable.
+
+Returns `Promise<Record<string, string>>`. When a key appears twice, the last value wins.
+
+### `get(key, options?)`
+
+Reads one variable.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `key` | `string` | Yes | The variable name |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<string | undefined>`: the value, or `undefined` when the variable is not set.
+
+### `set(key, value, options?)`
+
+Sets one variable. It changes the last line for the key if it exists, and adds a line otherwise.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `key` | `string` | Yes | The variable name |
+| `value` | `string` | Yes | The new value |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<void>`. It rejects with `SnapflowValidationError` when the value has line breaks and every kind of quote, because dotenv cannot hold it.
+
+### `delete(key, options?)`
+
+Removes every line for the key. When the key is not set, it does nothing and sends no write.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `key` | `string` | Yes | The variable name |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<void>`.
+
+## Tags
+
+`snapflow.tags` lists and creates the tags you put on projects and services.
+
+<CodeSample id="sdk/projects/tags" />
+
+### `list(options?)`
+
+Lists the organization's tags by name.
+
+Returns `Promise<TagListItem[]>`, a plain array. Each item has `id`, `name`, `color`, and `projectCount` and `serviceCount` for the projects and services you can access that use it.
+
+### `create(body, options?)`
+
+Creates a tag.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | Yes | The tag name, unique in the organization |
+| `body.color` | `string` | No | A hex color, such as `#7c3aed` |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<TagInfo>`.
+
+## Tag
+
+`snapflow.tag(tagId)` returns a `Tag` handle. `update()` and `delete()` are refused when a project or service you cannot access uses the tag.
+
+### `get(options?)`
+
+Reads the tag.
+
+Returns `Promise<TagInfo>` with `id`, `name`, `color` and `createdAt`.
+
+### `update(body, options?)`
+
+Renames the tag or changes its color.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `body.name` | `string` | No | A new name |
+| `body.color` | `string` | No | A new hex color |
+| `options` | `RequestOptions` | No | Request options |
+
+Returns `Promise<TagInfo>`.
+
+### `delete(options?)`
+
+Deletes the tag and removes it from every project and service.
+
+Returns `Promise<void>`.
+
+## Related
+
+- [Projects, environments and services](/docs/concepts/projects-environments-services/)
+- [Environment variables](/docs/deploy/variables/)
+- [Services](/docs/sdk/services/)
+- [Handles and collections](/docs/sdk/handles/)

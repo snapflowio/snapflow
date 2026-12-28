@@ -1,0 +1,32 @@
+<!--
+  ~ Copyright (c) 2026 Snapflow. All rights reserved.
+  ~
+  ~ Snapflow is licensed under the GNU Affero General Public License v3.0.
+  ~ You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+  ~
+  ~ SPDX-License-Identifier: AGPL-3.0
+-->
+
+<script lang="ts" module>
+export { cores, gibibytes, mebibytes, seconds };
+</script>
+
+{#snippet unit(label: string)}
+	<span class="shrink-0 text-(--text-muted) text-xs">{label}</span>
+{/snippet}
+
+{#snippet cores()}
+	{@render unit('vCPU')}
+{/snippet}
+
+{#snippet gibibytes()}
+	{@render unit('GiB')}
+{/snippet}
+
+{#snippet mebibytes()}
+	{@render unit('MiB')}
+{/snippet}
+
+{#snippet seconds()}
+	{@render unit('seconds')}
+{/snippet}

@@ -1,0 +1,18 @@
+{
+  "id": "passbolt",
+  "name": "Passbolt",
+  "version": "latest-ce",
+  "description": "Passbolt is an open-source password manager built for teams.",
+  "logo": "passbolt.svg",
+  "links": {
+    "github": "https://github.com/passbolt/passbolt_api",
+    "website": "https://www.passbolt.com/",
+    "docs": "https://www.passbolt.com/docs/"
+  },
+  "tags": [
+    "password-manager",
+    "security",
+    "team-collaboration",
+    "encryption"
+  ]
+}

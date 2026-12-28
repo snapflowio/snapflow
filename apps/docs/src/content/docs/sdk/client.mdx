@@ -1,0 +1,265 @@
+---
+title: Snapflow client
+description: The Snapflow class and every collection, handle method and namespace it exposes.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/client.ts
+  - libs/sdk-typescript/src/core/client-options.ts
+  - libs/sdk-typescript/src/core/scope.ts
+  - libs/sdk-typescript/src/index.ts
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+The `Snapflow` class is the entry point of the SDK. Create it once with `new Snapflow()` and reach every part of the API through its properties and handle methods.
+
+<CodeSample id="sdk/client/overview" />
+
+The sample prints the user the API key acts as, lists your projects, then reads one project and one sandbox by name.
+
+## Constructor
+
+`new Snapflow(options?)` reads your API key and builds the client. It sends no request. It throws `SnapflowConfigurationError` when it finds no API key or the API URL is not absolute.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `options` | `ClientOptions` | No | `apiKey`, `apiUrl`, `timeout`, `maxRetries` and `fetch`. See [Client options](/docs/sdk/#client-options). |
+
+## Collections and namespaces
+
+Each property is a [collection](/docs/get-started/glossary/#collection) or a namespace. A collection lists and creates things across your organization. A namespace groups calls about the organization itself.
+
+| Property | Class | Reference |
+|---|---|---|
+| `sandboxes` | `Sandboxes` | [Sandboxes](/docs/sdk/sandboxes/) |
+| `snapshots` | `Snapshots` | [Snapshots and images](/docs/sdk/snapshots/) |
+| `volumes` | `Volumes` | [Volumes, secrets and registries](/docs/sdk/storage-and-secrets/) |
+| `secrets` | `Secrets` | [Volumes, secrets and registries](/docs/sdk/storage-and-secrets/) |
+| `registries` | `Registries` | [Volumes, secrets and registries](/docs/sdk/storage-and-secrets/) |
+| `projects` | `Projects` | [Projects and environments](/docs/sdk/projects/) |
+| `tags` | `Tags` | [Projects and environments](/docs/sdk/projects/) |
+| `services` | `Services` | [Services](/docs/sdk/services/) |
+| `templates` | `Templates` | [Services](/docs/sdk/services/) |
+| `destinations` | `Destinations` | [Services](/docs/sdk/services/) |
+| `gitProviders` | `GitProviders` | [Services](/docs/sdk/services/) |
+| `sshKeys` | `SshKeys` | [Services](/docs/sdk/services/) |
+| `sshKnownHosts` | `SshKnownHosts` | [Services](/docs/sdk/services/) |
+| `deployments` | `Deployments` | [Deployments](/docs/sdk/deployments/) |
+| `domains` | `Domains` | [Deployments](/docs/sdk/deployments/) |
+| `backups` | `Backups` | [Deployments](/docs/sdk/deployments/) |
+| `volumeArchives` | `VolumeArchives` | [Deployments](/docs/sdk/deployments/) |
+| `webhooks` | `Webhooks` | [Webhooks](/docs/sdk/webhooks/) |
+| `notificationChannels` | `NotificationChannels` | [Account](/docs/sdk/account/) |
+| `organization` | `Organization` | [Account](/docs/sdk/account/) |
+| `users` | `Users` | [Account](/docs/sdk/account/) |
+| `auditLogs` | `AuditLogs` | [Account](/docs/sdk/account/) |
+| `machines` | `Machines` | [Marketplace](/docs/sdk/marketplace/) |
+| `listings` | `Listings` | [Marketplace](/docs/sdk/marketplace/) |
+| `host` | `Host` | [Marketplace](/docs/sdk/marketplace/) |
+| `billing` | `Billing` | [Billing and settlement](/docs/sdk/billing-and-settlement/) |
+| `settlement` | `SettlementService` | [Billing and settlement](/docs/sdk/billing-and-settlement/) |
+
+## Handle methods
+
+Each method returns a [handle](/docs/get-started/glossary/#handle) to one thing at once, without a request. The first method you call on the handle sends one. When the thing does not exist, that call rejects with `SnapflowNotFoundError`.
+
+Methods that take `nameOrId` treat a UUID, the standard 36-character random ID format, as an ID and anything else as a name. The SDK looks the name up on the first call and reuses the ID after that. See [Names and IDs](/docs/sdk/handles/#names-and-ids).
+
+### `sandbox(nameOrId)`
+
+Returns a `Sandbox` handle for the [sandbox](/docs/get-started/glossary/#sandbox) with this name or ID. See [Sandboxes](/docs/sdk/sandboxes/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `nameOrId` | `string` | Yes | The sandbox's name or ID |
+
+Returns `Sandbox`.
+
+### `snapshot(nameOrId)`
+
+Returns a `Snapshot` handle for the [snapshot](/docs/get-started/glossary/#snapshot) with this name or ID. See [Snapshots and images](/docs/sdk/snapshots/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `nameOrId` | `string` | Yes | The snapshot's name or ID |
+
+Returns `Snapshot`.
+
+### `volume(nameOrId)`
+
+Returns a `Volume` handle for the [volume](/docs/get-started/glossary/#volume) with this name or ID. See [Volumes, secrets and registries](/docs/sdk/storage-and-secrets/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `nameOrId` | `string` | Yes | The volume's name or ID |
+
+Returns `Volume`.
+
+### `secret(secretId)`
+
+Returns a `Secret` handle for one secret. See [Volumes, secrets and registries](/docs/sdk/storage-and-secrets/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `secretId` | `string` | Yes | The secret's ID |
+
+Returns `Secret`.
+
+### `registry(registryId)`
+
+Returns a `Registry` handle for the login to one container registry. See [Volumes, secrets and registries](/docs/sdk/storage-and-secrets/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `registryId` | `string` | Yes | The registry's ID |
+
+Returns `Registry`.
+
+### `project(nameOrId)`
+
+Returns a `Project` handle for the [project](/docs/get-started/glossary/#project) with this name or ID. See [Projects and environments](/docs/sdk/projects/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `nameOrId` | `string` | Yes | The project's name or ID |
+
+Returns `Project`.
+
+### `service(serviceId)`
+
+Returns a `Service` handle for one [service](/docs/get-started/glossary/#service). To reach a service by name, go through its environment: `snapflow.project('shop').environment('production').service('web')`. See [Services](/docs/sdk/services/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `serviceId` | `string` | Yes | The service's ID |
+
+Returns `Service`.
+
+### `deployment(deploymentId)`
+
+Returns a `Deployment` handle for one deployment. See [Deployments](/docs/sdk/deployments/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `deploymentId` | `string` | Yes | The deployment's ID |
+
+Returns `Deployment`.
+
+### `destination(destinationId)`
+
+Returns a `Destination` handle for one backup destination, storage that speaks the Amazon S3 protocol (S3-compatible), where backups are written. See [Services](/docs/sdk/services/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `destinationId` | `string` | Yes | The destination's ID |
+
+Returns `Destination`.
+
+### `template(templateId)`
+
+Returns a `Template` handle for one [template](/docs/get-started/glossary/#template). See [Services](/docs/sdk/services/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `templateId` | `string` | Yes | The template's ID |
+
+Returns `Template`.
+
+### `gitProvider(gitProviderId)`
+
+Returns a `GitProvider` handle for one connected Git provider. See [Services](/docs/sdk/services/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `gitProviderId` | `string` | Yes | The Git provider's ID |
+
+Returns `GitProvider`.
+
+### `sshKey(sshKeyId)`
+
+Returns an `SshKey` handle for one SSH key that services clone private repositories with. See [Services](/docs/sdk/services/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `sshKeyId` | `string` | Yes | The SSH key's ID |
+
+Returns `SshKey`.
+
+### `sshKnownHost(knownHostId)`
+
+Returns an `SshKnownHost` handle for one Git server whose SSH host key Snapflow saved. See [Services](/docs/sdk/services/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `knownHostId` | `string` | Yes | The known host's ID |
+
+Returns `SshKnownHost`.
+
+### `tag(tagId)`
+
+Returns a `Tag` handle for one tag. See [Projects and environments](/docs/sdk/projects/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `tagId` | `string` | Yes | The tag's ID |
+
+Returns `Tag`.
+
+### `webhook(endpointId)`
+
+Returns a `Webhook` handle for one webhook endpoint. See [Webhooks](/docs/sdk/webhooks/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `endpointId` | `string` | Yes | The webhook endpoint's ID |
+
+Returns `Webhook`.
+
+### `notificationChannel(channelId)`
+
+Returns a `NotificationChannel` handle for one notification channel. See [Account](/docs/sdk/account/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `channelId` | `string` | Yes | The channel's ID |
+
+Returns `NotificationChannel`.
+
+### `machine(machineId)`
+
+Returns a `Machine` handle for one [machine](/docs/get-started/glossary/#machine) in the marketplace. See [Marketplace](/docs/sdk/marketplace/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `machineId` | `string` | Yes | The machine's ID |
+
+Returns `Machine`.
+
+### `listing(machineId)`
+
+Returns a `Listing` handle for the [listing](/docs/get-started/glossary/#listing) of one machine. See [Marketplace](/docs/sdk/marketplace/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `machineId` | `string` | Yes | The ID of the listed machine |
+
+Returns `Listing`.
+
+### `apiKey(apiKeyId)`
+
+Returns an `ApiKey` handle for one API key of your organization. See [Account](/docs/sdk/account/).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `apiKeyId` | `string` | Yes | The API key's ID |
+
+Returns `ApiKey`.
+
+## Related
+
+- [SDK overview and configuration](/docs/sdk/)
+- [Handles and collections](/docs/sdk/handles/)
+- [Authentication and API keys](/docs/sdk/authentication/)
+- [Pagination](/docs/sdk/pagination/)

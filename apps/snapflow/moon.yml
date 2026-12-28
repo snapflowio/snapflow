@@ -1,0 +1,55 @@
+layer: "application"
+stack: "systems"
+tags: ["scope-runtime", "go-app"]
+
+dependsOn: ["api-client-go", "common-go", "contracts-go", "microvm-go", "tunnel-go"]
+
+tasks:
+  generate:
+    description: "Writes packaging/THIRD_PARTY_NOTICES.md from the module licences"
+    command: "go"
+    args:
+      - "run"
+      - "./cmd/snapflow-release"
+      - "notices"
+      - "--workspace-root"
+      - "$workspaceRoot"
+      - "--template"
+      - "packaging/notices/upstream.md"
+      - "--output"
+      - "packaging/THIRD_PARTY_NOTICES.md"
+    inputs:
+      - "packaging/notices/upstream.md"
+      - "internal/supplychain/releaser/notices.go"
+      - "internal/supplychain/releaser/notices/**/*.go"
+      - "go.{mod,sum}"
+      - "/libs/microvm-go/go.{mod,sum}"
+    outputs: ["packaging/THIRD_PARTY_NOTICES.md"]
+
+  serve:
+    description: "Runs the Snapflow daemon on the development stack as a transient systemd service with the production unit's settings; installs the development release first when it is missing and enrolls the machine itself"
+    command: "bash"
+    args: ["scripts/serve-development.sh"]
+    deps: ["edge:prepare-development-tls"]
+    preset: "server"
+    options:
+      envFile: ".env"
+
+  dev-bootstrap:
+    description: "Builds the development release (daemon, guest platform images and kernel) and installs it into /opt/snapflow-development; add -- --gpu-driver on a machine with a dedicated GPU"
+    command: "bash"
+    args: ["scripts/release-development.sh", "prepare"]
+    deps: ["generate"]
+    preset: "utility"
+
+  release-reset:
+    description: "Removes the installed development release and its runtime state"
+    command: "bash"
+    args: ["scripts/release-development.sh", "reset"]
+    preset: "utility"
+
+  cli:
+    description: "Runs the snapflow CLI as root with the development profile; pass the command after --, for example -- status, -- doctor --benchmark --samples 20 or -- release verify"
+    command: "bash"
+    args: ["scripts/cli-development.sh"]
+    preset: "utility"

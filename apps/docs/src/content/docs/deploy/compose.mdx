@@ -1,0 +1,180 @@
+---
+title: Deploy a Compose stack
+description: Create a Compose service, save its file, deploy it and see its containers.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/services/compose.ts
+  - libs/sdk-typescript/src/paas/services/containers.ts
+  - libs/sdk-typescript/src/paas/environment-services.ts
+  - libs/sdk-typescript/src/paas/services/service.ts
+  - libs/sdk-typescript/src/paas/domains.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/compose
+  - apps/api/src/workload/constants/workload-pod.constants.ts
+  - apps/api/src/domain/controllers/domain.controller.ts
+  - libs/schemas/src/service/constants/service-port.constants.ts
+  - apps/dashboard/src/lib/features/environments/components/new-service-view.svelte
+  - apps/dashboard/src/lib/features/compose/lib/new-compose-source.ts
+  - apps/dashboard/src/lib/features/compose/components/new-compose-view.svelte
+  - apps/dashboard/src/lib/features/compose/components/compose-file-card.svelte
+  - apps/dashboard/src/lib/features/compose/components/compose-general-view.svelte
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/components/form/form-card.svelte
+  - apps/dashboard/src/lib/features/compose/components/compose-delete-section.svelte
+  - apps/dashboard/src/lib/features/services/components/containers/service-containers-table.svelte
+  - apps/dashboard/src/lib/features/services/components/compose-service-field.svelte
+  - apps/dashboard/src/lib/features/domains/components/domain-modal.svelte
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A [Compose](/docs/get-started/glossary/#compose) service runs the containers of a Docker Compose file together on one [machine](/docs/get-started/glossary/#machine). Use it for an app made of several containers, such as a web server with a cache. The dashboard calls a Compose service a project, as Docker Compose does.
+
+## Create and deploy a Compose service
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the [environment](/docs/get-started/glossary/#environment), then select **New service**.
+2. Under **Docker Compose**, select **Compose file**.
+3. Enter a **Name** and select **Create project**. The dashboard opens its **General** page.
+4. Paste your file into **Compose file** in the **Source** card and select **Save**.
+5. Select **Deploy** at the top of the page.
+
+</Steps>
+
+To read the Compose file from a repository instead, select **Compose from git** in step 2. [Deploy from Git](/docs/deploy/git/) explains how to connect a repository.
+
+</Method>
+<Method slot="sdk">
+
+`createCompose()` creates the service and `compose.saveFile()` stores the file. This sample deploys a `web` container and a `cache` container with a volume, and prints the deployment's logs:
+
+<CodeSample id="deploy/compose-create" />
+
+`deployment.wait()` throws `SnapflowDeploymentError` when the deployment fails.
+
+</Method>
+</Methods>
+
+## Start again with empty volumes
+
+A deployment with empty volumes stops the Compose service, deletes everything stored in its volumes and deploys it again.
+
+<Aside type="danger">The data in the volumes is deleted and cannot be restored, unless you have a [backup](/docs/deploy/backups/).</Aside>
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the Compose service and select **General** in its side menu.
+2. At the bottom of the page, next to **Deploy with empty volumes**, select **Delete data and deploy**.
+3. Select **Delete data and deploy** again to confirm.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Deploy with `freshVolumes` set to `true`: `service.deploy({ freshVolumes: true })`. Other kinds of service refuse it.
+
+</Method>
+</Methods>
+
+## See and restart the containers
+
+The **Containers** page lists every running container of the Compose service. It shows the **Status**, the number of **Restarts** and since when each container is ready.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the Compose service and select **Containers** in its side menu.
+2. To restart one container, open its menu and select **Restart**.
+
+</Steps>
+
+The **General** page shows warnings for parts of your file that have no effect. **Converted file** opens the file the last deployment ran.
+
+</Method>
+<Method slot="sdk">
+
+`containers.list()` returns each container with its `name`, its `state` (`created`, `running`, `restarting` or `exited`) and its number of `restarts`. `compose.converted()` returns the Compose file the last deployment ran and the `warnings` for parts of your file that have no effect:
+
+<CodeSample id="deploy/compose-containers" />
+
+To restart one container, call `restart()` on `container(name)` with the `workloadId` from the list:
+
+<CodeSample id="deploy/compose-restart-container" />
+
+</Method>
+</Methods>
+
+## Send traffic to a container
+
+A domain of a Compose service routes to one container and port. The change applies to the running service at once, without a deploy.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the Compose service and select **Domains**, then **Generate domain** or **Add domain**.
+2. Choose the **Compose service**, the service in the Compose file that receives the traffic.
+3. Enter the **Container port** it listens on and select **Create**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Name the container with `serviceName`, the name of the service in the Compose file:
+
+<CodeSample id="deploy/compose-domain" />
+
+</Method>
+</Methods>
+
+A port that is not in the Compose file works after the next deployment. [Domains and HTTPS](/docs/deploy/domains/) covers domains you own.
+
+A port under `ports:` in the Compose file opens a public TCP or UDP port instead. It shows under **Ports** on the service's page. See [Ports and networking](/docs/deploy/networking/).
+
+## How Snapflow runs a Compose file
+
+Snapflow reads a standard Compose file, with some differences from Docker on your computer:
+
+| In the Compose file | What Snapflow does |
+|---|---|
+| Several `networks` | All services share one private network. The separate networks are ignored. |
+| `deploy.replicas` and other replica counts | Refused. Each service runs once. |
+| Resource limits | Ignored. Set the size of the whole Compose service under **Resources**. |
+| `build:` | Needs a Git source, or the Dockerfile in `dockerfile_inline` |
+| A bind mount of a folder | Becomes a volume of the Compose service. It starts with the files of that folder in the Git source, or empty. |
+| A bind mount of a file | Works for a file in the Git source, and for a file mount under **Storage** as `../files/<name>`. Any other file is refused. |
+| A bind mount of a system path, such as `/etc` or `/var/lib/docker` | Refused |
+| `network_mode: host` | Ignored. The service uses the Compose service's network. |
+| `pull_policy` | Ignored. Every deployment uses the newest image of the tag. |
+| No `restart:` policy on any service | The Compose service stays stopped after its containers end. Add `restart: unless-stopped`. |
+
+Variables of the Compose service are available to the file by name, such as `${DB_PASSWORD}`. [Environment variables](/docs/deploy/variables/) explains how to set them.
+
+## Limits
+
+| Limit | Value |
+|---|---|
+| Services in one Compose file | 32 |
+| Ports the containers listen on | 256 |
+| Public ports, from `ports:` and the ports you add | 16 |
+
+## Next steps
+
+- [Templates](/docs/deploy/templates/) to start from a ready-made Compose file
+- [Storage and mounts](/docs/deploy/storage/) for volumes and file mounts
+- [Resources and placement](/docs/deploy/resources/) to size the Compose service
+- [Deployments](/docs/deploy/deployments/) to follow, cancel and roll back deployments

@@ -1,0 +1,28 @@
+inheritedBy:
+  toolchains:
+    or: ["javascript"]
+    not: ["go"]
+
+fileGroups:
+  sources:
+    - "src/**/*"
+    - "package.json"
+    - "tsconfig*.json"
+
+tasks:
+  typecheck:
+    description: "Typechecks the project with its tsconfig.json"
+    command: "tsc"
+    args: ["-p", "tsconfig.json"]
+    inputs: ["@group(sources)"]
+
+  lint:
+    description: "Checks formatting and lint rules with Biome"
+    command: "biome"
+    args: ["ci", ".", "--error-on-warnings"]
+
+  format:
+    description: "Formats and fixes the project with Biome"
+    command: "biome"
+    args: ["check", ".", "--write"]
+    preset: "utility"

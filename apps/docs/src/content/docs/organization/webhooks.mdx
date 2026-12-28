@@ -1,0 +1,239 @@
+---
+title: Webhooks
+description: Receive events at your own endpoint, verify their signatures and read the delivery history.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/webhooks
+  - libs/sdk-typescript/src/client.ts
+  - libs/sdk-typescript/src/errors/error-catalog.ts
+  - libs/schemas/src/webhook/constants/webhook.constants.ts
+  - apps/api/src/webhook
+  - apps/api/src/delivery/constants/delivery.constants.ts
+  - apps/api/src/delivery/utils/delivery-outcome.util.ts
+  - apps/api/src/delivery/services/delivery-dispatcher.service.ts
+  - apps/api/src/delivery/queries/delivery-target-failure.query.ts
+  - apps/api/src/infra/outbox/services/outbox-http-client.service.ts
+  - apps/api/src/infra/outbox/constants/outbox-http.constants.ts
+  - apps/api/src/deployment/utils/deployment-webhook.util.ts
+  - apps/api/src/config/environment/namespaces/webhook.environment.ts
+  - apps/dashboard/src/lib/features/webhooks
+  - apps/dashboard/src/lib/features/deliveries/lib/delivery-display.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+status: verified
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A webhook sends an HTTP POST request to your own URL each time something happens in your [organization](/docs/get-started/glossary/#organization), such as a failed [deployment](/docs/get-started/glossary/#deployment). Your code verifies the signature, then reacts to the event.
+
+Snapflow signs every request with the [Standard Webhooks](https://www.standardwebhooks.com/) scheme, so any Standard Webhooks library can check it. The TypeScript SDK has `verifyWebhook()` for this.
+
+## Create an endpoint
+
+An endpoint is the URL Snapflow sends events to, plus the list of event types it receives. Your role needs write access to webhooks to add, change or rotate an endpoint, and delete access to remove one.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Webhooks**. **Webhooks** is under **Organization**.
+2. Select **Add endpoint**.
+3. Enter the **Endpoint URL**. Optional: enter a **Description (optional)**, which the dashboard shows as the endpoint's name.
+4. Next to **Events**, select **Change**, tick the events you want and select **Done**.
+5. Select **Add endpoint**.
+6. Copy the signing secret. **Done** stays disabled until you copy it.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `webhooks.create()`. This sample creates an endpoint for deployment results:
+
+<CodeSample id="organization/webhook-create" />
+
+`create()` resolves to the new endpoint and its signing secret.
+
+</Method>
+</Methods>
+
+The signing secret starts with `whsec_`. Snapflow shows it only once, so store it in your receiver's secret store now.
+
+### Rules for the URL
+
+| Rule | Value |
+|---|---|
+| Scheme | `https://` only |
+| Destination | A public address. Private and loopback addresses are rejected with `webhook_url_rejected`. |
+| Length | At most 2,048 characters |
+| Endpoints per organization | At most 50. One more fails with `webhook_endpoint_limit_reached`. |
+| Event types | At least one, from the list below |
+
+## Choose event types
+
+Pass the types in `eventTypes`. In TypeScript, use the `WebhookSubscribableEventType` constants the SDK exports.
+
+Each event type below is sent when the thing in the second column happens. The dashboard groups them under the same names when you pick events for an endpoint.
+
+| Event type | Sent when |
+|---|---|
+| `project.created` | A project is created |
+| `project.deleted` | A project is deleted |
+| `environment.created` | An environment is created in a project |
+| `environment.deleted` | An environment is deleted |
+| `service.created` | A service is created |
+| `service.updated` | A service's settings or tags are saved |
+| `service.deleted` | A service is deleted |
+| `service.started` | A service is running |
+| `service.stopped` | A service is stopped |
+| `service.crashed` | A service stopped without being asked to |
+| `service.unhealthy` | A service fails its health check, cannot be reached or runs fewer replicas than it should |
+| `service.machine_unavailable` | The machine that runs a service stopped responding |
+| `deployment.queued` | A deployment joins the queue |
+| `deployment.started` | A deployment starts to run |
+| `deployment.succeeded` | A deployment finishes without errors |
+| `deployment.failed` | A deployment fails |
+| `deployment.cancelled` | A deployment is cancelled |
+| `deployment.rolled_back` | A rollback finishes, so the service runs an earlier version. Snapflow sends it in place of `deployment.succeeded` for a rollback. |
+| `backup.succeeded` | A database backup is uploaded to its destination |
+| `backup.failed` | A database backup fails |
+| `volume_archive.succeeded` | A volume backup is uploaded to its destination |
+| `volume_archive.failed` | A volume backup fails |
+| `schedule.succeeded` | A run of a scheduled job succeeds |
+| `schedule.failed` | A run of a scheduled job fails |
+| `schedule.disabled` | Snapflow turned a scheduled job off because it failed 10 times in a row over at least a day |
+| `preview_deployment.created` | A pull request gets a preview deployment |
+| `preview_deployment.deleted` | A preview deployment is removed, for example after its pull request closes |
+| `domain.verified` | A custom domain passes its DNS check and serves traffic |
+| `domain.failed` | A custom domain fails its DNS check |
+| `sandbox.created` | A sandbox is created |
+| `sandbox.started` | A sandbox is running |
+| `sandbox.stopped` | A sandbox is stopped |
+| `sandbox.archived` | A stopped sandbox is archived |
+| `sandbox.deleted` | A sandbox is deleted |
+| `sandbox.error` | A sandbox fails, or its image fails to build |
+| `sandbox.machine_unavailable` | The machine that runs a sandbox stopped responding |
+| `sandbox.paused` | A sandbox is paused |
+| `sandbox.paused_for_payment` | Snapflow paused a sandbox because its payments to the host fell behind. It resumes once payments cover it. |
+| `sandbox.preempted` | An interruptible sandbox was stopped. `cause` says whether on-demand work needed the room or the host took the GPU back. |
+| `sandbox.state_updated` | A sandbox changes state. Snapflow sends it for every change, next to the more specific event when there is one. |
+| `snapshot.ready` | A snapshot is ready to use |
+| `snapshot.failed` | A snapshot fails, or its image fails to build |
+| `snapshot.deleted` | A snapshot is deleted |
+| `volume.created` | A volume is created |
+| `volume.ready` | A volume is ready to attach |
+| `volume.deleted` | A volume is deleted |
+| `volume.error` | A volume fails, a restore into it fails or its disk is released |
+| `billing.low_balance` | The balance covers about a day, then about an hour, of what your organization runs |
+| `billing.workloads_stopped_for_funds` | The balance ran out, so Snapflow stopped your sandboxes and services |
+| `billing.auto_top_up_failed` | An [automatic top-up](/docs/billing/automatic-top-up/) failed |
+| `billing.disk_release_scheduled` | The balance is still too low, and the disks of stopped work will be released |
+| `billing.stored_data_deletion_scheduled` | The balance is still too low, and stored data above the free amount will be deleted |
+| `billing.signer_expiring` | Automatic payments end soon |
+| `billing.signer_expired` | Automatic payments ended |
+| `billing.signer_revoked` | Automatic payments were turned off |
+| `billing.spend_limit_warning` | Spending this month is close to the monthly [spend limit](/docs/billing/spending-limits/) |
+| `billing.spend_limit_reached` | Spending this month reached the monthly spend limit |
+| `billing.account_suspended` | Snapflow suspended payments from the team wallet while it reviews possible fraud. Sandboxes and services stop. |
+| `billing.service_refused` | Snapflow cannot serve your organization. Its sandboxes and services stop, and its data is kept. |
+| `billing.refund_paid` | Snapflow paid a refund to a wallet or credited it to your balance |
+| `billing.sanctions_review_pending` | Snapflow has to check your organization's details. New payments and new work wait, and running work continues. |
+| `billing.sanctions_case_cleared` | That check ended with nothing to change. Payments and withdrawals work again. |
+| `billing.vat_number_rejected` | The official VAT register does not list the VAT number on your billing details, so VAT is added to charges from now on |
+| `usage.api_key_budget_exhausted` | An [API key](/docs/organization/api-keys/) reached its compute spend limit for the last 30 days. Snapflow stops the sandboxes it started and refuses new ones. |
+
+A test event has the type `webhook.test`. You cannot subscribe to it. Snapflow sends it only when you ask for a test.
+
+## What a request contains
+
+Each request is a POST with a JSON body and these headers:
+
+| Header | Value |
+|---|---|
+| `webhook-id` | The message ID. It stays the same on every retry of the same event, so use it to skip duplicates. |
+| `webhook-timestamp` | When Snapflow sent this attempt, in Unix seconds |
+| `webhook-signature` | One or more signatures in the form `v1,<base64>`, separated by spaces |
+| `content-type` | `application/json` |
+| `user-agent` | `Snapflow-Webhooks/1.0` |
+
+The body has three fields: `type` (the event type), `timestamp` (when the event happened, in ISO 8601) and `data`. The fields in `data` depend on the event. A deployment event, for example, carries `deploymentId`, `serviceId`, `status`, `title` and `errorMessage`.
+
+## Verify signatures
+
+`verifyWebhook(payload, headers, secret)` checks the signature and the timestamp, then resolves to the parsed event. Pass the raw request body as a string or bytes. A body that was parsed and serialized again no longer matches the signature.
+
+This sample runs a small Node.js server that verifies each request, answers first and then handles the event:
+
+<CodeSample id="organization/webhook-verify" />
+
+`verifyWebhook()` rejects with `SnapflowWebhookVerificationError` in these cases:
+
+| `code` | Cause |
+|---|---|
+| `sdk_webhook_signature_invalid` | A header is missing, no signature matches the secret, or the body is not a Snapflow event |
+| `sdk_webhook_timestamp_out_of_range` | `webhook-timestamp` is more than 300 seconds away from your server's clock, so the request may be a replay. Pass `{ toleranceSeconds }` as the fourth argument to change the window. |
+
+Answer with a 2xx status as soon as the signature checks out, and do slow work after that. Snapflow counts a request that runs past its time limit as a failed attempt.
+
+## Retries and automatic disabling
+
+Only a 2xx answer counts as delivered. Snapflow does not follow redirects, so a 3xx answer is a failure too.
+
+After a failure, Snapflow tries again after about 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. It adds up to 10% random delay to each. That makes 8 attempts in total over about 28 hours.
+
+When an endpoint fails without a single success for several days in a row, Snapflow disables it. The endpoint's page then shows "Stopped after repeated failures. Fix the endpoint, then enable it." Fix your receiver, then turn on the **Enabled** switch on the endpoint's page, or call `webhook.update({ enabled: true })`. Changing the URL also clears the failure count.
+
+<Aside type="caution">A disabled endpoint receives nothing, including new events. Events that happen while it is disabled are not sent later.</Aside>
+
+## Read the delivery history
+
+Each event sent to an endpoint is a delivery, and each try is an attempt.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Webhooks** and select the endpoint.
+2. In **Deliveries**, filter by status, HTTP response or event. Each delivery shows as **Queued**, **Retrying**, **Delivered** or **Failed**.
+3. Select a delivery to see its payload and attempts.
+4. Optional: select **Redeliver** to send it again.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+This sample lists failed deliveries, prints the latest attempt of each and queues one more attempt:
+
+<CodeSample id="organization/webhook-deliveries" />
+
+`deliveries.list()` takes `status` (`pending`, `succeeded` or `failed`), `eventType` and `responseClass` (`2xx`, `3xx`, `4xx`, `5xx` or `none`). Each attempt has `succeeded`, `responseStatus`, `responseBody` (the first 4 KiB), `error`, `durationMilliseconds` and `trigger` (`scheduled` or `manual`).
+
+</Method>
+</Methods>
+
+Sending a delivery again fails with `webhook_delivery_in_flight` while an attempt of that delivery is running. Wait for it to finish, then try again.
+
+## Manage an endpoint
+
+Use `snapflow.webhook(endpointId)` for one endpoint:
+
+| Method | Dashboard action | What it does |
+|---|---|---|
+| `get()` | Open the endpoint | Reads the endpoint, including `enabled`, `disabledReason`, `failingSince` and `lastSucceededAt` |
+| `update(changes)` | **Edit**, or the **Enabled** switch | Changes `url`, `description`, `eventTypes` or `enabled` |
+| `sendTestEvent()` | **Send test event** | Queues a `webhook.test` event. It fails with "Enable the endpoint before sending a test event" while the endpoint is disabled. |
+| `rotateSecret()` | **Rotate secret** | Creates a new signing secret and returns it once |
+| `delete()` | **Delete** | Deletes the endpoint |
+
+After you rotate the secret, Snapflow signs each request with both the new and the previous secret for 24 hours. Switch your receiver to the new secret within that time.
+
+## Next steps
+
+- [Notifications](/docs/organization/notifications/) to send alerts to Slack, email or other chat tools instead of your own code
+- [Webhooks in the SDK reference](/docs/sdk/webhooks/)
+- [Audit logs](/docs/organization/audit-logs/) to see who changed an endpoint
+- [Errors](/docs/troubleshooting/errors/) for the SDK error classes

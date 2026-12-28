@@ -1,0 +1,32 @@
+{
+	"name": "@snapflow/templates",
+	"version": "0.0.0-dev",
+	"description": "Snapflow one-click template catalog and its variable processor",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/snapflowio/snapflow.git"
+	},
+	"license": "Apache-2.0",
+	"private": true,
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"dependencies": {
+		"jose": "catalog:",
+		"smol-toml": "catalog:",
+		"yaml": "catalog:"
+	},
+	"peerDependencies": {
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"image-dimensions": "catalog:",
+		"sax": "catalog:",
+		"tsx": "catalog:",
+		"typescript": "catalog:",
+		"zod": "catalog:"
+	}
+}

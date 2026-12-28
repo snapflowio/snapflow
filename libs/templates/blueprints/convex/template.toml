@@ -1,0 +1,27 @@
+[variables]
+dashboard_domain = "${domain}"
+backend_domain = "${domain}"
+actions_domain = "${domain}"
+
+[config]
+env = [
+  "NEXT_PUBLIC_DEPLOYMENT_URL=https://${backend_domain}",
+  "CONVEX_CLOUD_ORIGIN=https://${backend_domain}",
+  "CONVEX_SITE_ORIGIN=https://${actions_domain}",
+]
+mounts = []
+
+[[config.domains]]
+serviceName = "dashboard"
+port = 6_791
+host = "${dashboard_domain}"
+
+[[config.domains]]
+serviceName = "backend"
+port = 3_210
+host = "${backend_domain}"
+
+[[config.domains]]
+serviceName = "backend"
+port = 3_211
+host = "${actions_domain}"

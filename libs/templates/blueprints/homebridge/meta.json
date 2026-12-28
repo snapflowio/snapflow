@@ -1,0 +1,19 @@
+{
+  "id": "homebridge",
+  "name": "Homebridge",
+  "version": "latest",
+  "description": "Homebridge is a tool that brings Apple HomeKit support to smart home devices that don't support it natively.",
+  "logo": "homebridge.svg",
+  "links": {
+    "github": "https://github.com/homebridge/homebridge",
+    "website": "https://homebridge.io/",
+    "docs": "https://github.com/homebridge/homebridge/wiki"
+  },
+  "tags": [
+    "iot",
+    "homekit",
+    "internet-of-things",
+    "self-hosted",
+    "server"
+  ]
+}

@@ -1,0 +1,122 @@
+---
+title: Networking and ports
+description: Open TCP and UDP ports and connect services in the same environment.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/services/ports.ts
+  - libs/sdk-typescript/src/paas/services/service.ts
+  - libs/schemas/src/service/constants/service-port.constants.ts
+  - libs/schemas/src/service/enums/service-port-protocol.enum.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/service/dto/service-port.dto.ts
+  - apps/api/src/service/dto/service.dto.ts
+  - apps/api/src/service/dto/service-settings.dto.ts
+  - apps/api/src/service/services/configuration/service-port.service.ts
+  - apps/api/src/networking/constants/public-port.constants.ts
+  - apps/api/src/networking/services/exposure/public-port-reservation.service.ts
+  - apps/api/src/application/dto/application-preview.dto.ts
+  - apps/dashboard/src/lib/features/services/components/advanced/service-port-modal.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-ports-section.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-network-section.svelte
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/features/services/components/overview/service-access-card.svelte
+  - apps/dashboard/src/lib/features/services/components/overview/service-identity.svelte
+  - apps/dashboard/src/lib/features/services/components/general/service-details-card.svelte
+status: verified
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+Web traffic reaches a service through [domains](/docs/deploy/domains/). Open a port for anything else, such as a game server, a mail server or a database client. Services in one [environment](/docs/get-started/glossary/#environment) also reach each other over a private network, without any public port.
+
+## Open a public port
+
+A public port forwards TCP or UDP traffic from the Snapflow [edge](/docs/get-started/glossary/#edge) to a port inside your container. The change takes effect without a new deployment.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Ports**, then **Add port**.
+2. Enter the port your service listens on inside the container in **Target port**.
+3. Choose **TCP** or **UDP** in **Protocol**. TCP is the default.
+4. Optional: enter a **Published port**. Leave it empty to get a free one.
+5. Select **Create**.
+
+</Steps>
+
+The **Published port** column shows the public port that clients connect to.
+
+</Method>
+<Method slot="sdk">
+
+This sample opens TCP port 25565 of a Minecraft server and prints the published port:
+
+<CodeSample id="deploy/networking-add-port" />
+
+</Method>
+</Methods>
+
+Snapflow reserves the published port for your service. When the published port you ask for is taken or outside the reserved range, Snapflow assigns another free one.
+
+In a [Compose](/docs/get-started/glossary/#compose) service, each port also names the container that receives the traffic, in `serviceName`. Ports that the Compose file publishes appear with **Added by** set to **Compose file**. Each deployment adds and removes those ports to match the file.
+
+## Reach other services in the environment
+
+Every service has an app name, such as `api-x8k2pq`: its name with a random suffix. The app name is the service's DNS name on the environment network. Another service in the same environment connects to it at that name and the port the service listens on, such as `http://api-x8k2pq:8080`.
+
+<Methods>
+<Method slot="dashboard">
+
+Open the service. The app name is under **App name** in the **Access** card of the **Overview** page, and on the **General** page.
+
+</Method>
+<Method slot="sdk">
+
+<CodeSample id="deploy/networking-internal-name" />
+
+</Method>
+</Methods>
+
+Traffic on the environment network does not pass through the edge, so you do not need a domain or a public port for it.
+
+## Take a service off the environment network
+
+A service off the network cannot reach the other services of its environment, and they cannot reach it.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Placement**.
+2. In **Environment network**, turn off **Join the environment network**.
+3. Select **Save**. The change applies at once, without a deployment.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `update({ detachFromEnvironmentNetwork: true })` on the settings of the service kind, such as `service.application`.
+
+</Method>
+</Methods>
+
+Pull request previews run code nobody reviewed yet. They stay off the environment network unless you turn on **Join the environment network** in their settings. See [Automatic deploys](/docs/deploy/automatic-deploys/).
+
+## Limits
+
+| Item | Limit |
+|---|---|
+| Ports for one service | 16 |
+| Reserved public ports in one organization | 20 |
+| Port numbers | 1 to 65535 |
+
+## Next steps
+
+- [Domains and HTTPS](/docs/deploy/domains/) for web traffic
+- [Resources and placement](/docs/deploy/resources/) to choose where the environment runs
+- [Projects, environments and services](/docs/concepts/projects-environments-services/) for how environments group services

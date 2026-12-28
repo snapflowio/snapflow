@@ -1,0 +1,172 @@
+---
+title: Your account
+description: Create an account, join the waitlist, finish setup, add passkeys, turn on two-factor sign-in, sign out other devices and delete your account.
+type: guide
+audience: both
+sources:
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/dashboard/components/sidebar/sidebar-account-menu.svelte
+  - apps/dashboard/src/routes/(app)/(dashboard)/account
+  - apps/dashboard/src/lib/features/account/components/account-page-view.svelte
+  - apps/dashboard/src/lib/features/account/components/profile-section.svelte
+  - apps/dashboard/src/lib/features/account/components/security-page-view.svelte
+  - apps/dashboard/src/lib/features/account/components/passkey-settings.svelte
+  - apps/dashboard/src/lib/features/account/components/add-passkey-modal.svelte
+  - apps/dashboard/src/lib/features/account/components/session-settings.svelte
+  - apps/dashboard/src/lib/features/account/components/delete-account-settings.svelte
+  - apps/dashboard/src/lib/features/account/components/two-factor
+  - apps/dashboard/src/lib/features/auth/components/sign-in/auth-alternative-sign-in.svelte
+  - apps/dashboard/src/lib/features/auth/components/sign-in/auth-email-otp-form.svelte
+  - apps/dashboard/src/lib/features/auth/components/layout/auth-entry-panel.svelte
+  - apps/dashboard/src/lib/features/auth/components/signup/signup-passkey-panel.svelte
+  - apps/dashboard/src/lib/features/onboarding
+  - apps/dashboard/src/routes/(app)/signup
+  - apps/dashboard/src/routes/(app)/(dashboard)/setup
+  - apps/api/src/settings/enums/signup-mode.enum.ts
+  - apps/api/src/user/constants/user-access.constants.ts
+  - apps/api/src/user/services/user-access.service.ts
+  - apps/api/src/account-closure/controllers/account-deletion.controller.ts
+  - apps/api/src/auth/dto/deletion-blockers.dto.ts
+  - libs/sdk-typescript/src/account/users.ts
+status: written
+---
+
+import { Aside, Steps } from '@/components/mdx';
+
+Your account is how you sign in to the [dashboard](/docs/get-started/glossary/#dashboard). It can belong to several [organizations](/docs/get-started/glossary/#organization). Account settings are under **Settings** > **Profile** and **Settings** > **Security**, or in the account menu at the bottom of the sidebar.
+
+You can only change account settings in the dashboard. The SDK reads the user an API key acts as with `snapflow.users.me()`.
+
+## Create an account
+
+<Steps>
+
+1. Open the dashboard and select **Sign up**, or go to the sign-up page from the Snapflow website.
+2. Enter your **Full name** and **Email**, then select **Create account**. To use a Google or GitHub account instead, select **Continue with Google** or **Continue with GitHub**.
+3. Enter the 6-digit code from the email and select **Verify email**. If no email comes, check your spam folder or select **Resend**.
+4. On **Create your passkey**, select **Create passkey** and confirm the prompt of your browser or device. Select **Skip for now** to add one later.
+
+</Steps>
+
+The passkey signs you in and owns your organization's [team wallet](/docs/get-started/glossary/#team-wallet), so creating it also creates the wallet. You need the wallet before you can [fund it](/docs/billing/fund-team-wallet/).
+
+Your new account comes with a personal [organization](/docs/get-started/glossary/#organization). You are its Owner.
+
+### Join the waitlist
+
+While Snapflow lets people in a few at a time, the sign-up page says **Join the waitlist** instead of **Create an account**. Fill it in the same way. After you verify your email, the page says **You're on the waitlist** and you get an email with the subject "You're on the Snapflow waitlist".
+
+You cannot sign in until Snapflow approves the account. Snapflow then sends "Your Snapflow account is ready" with a link to the dashboard. If an organization invited you, open the link in the invitation email instead: an invitation lets you in without waiting.
+
+When the page says **Sign-ups are closed**, Snapflow takes no new accounts for now. Only people with an invitation can join.
+
+## Finish setup
+
+The first time an Owner or Admin opens the dashboard, **Set up Snapflow** asks a few questions and shows the next step for your answer. Under **What do you want to do first?**, choose one goal:
+
+| Goal | Next questions |
+|---|---|
+| **Deploy an app or database** | **Add funds**, which shows your team wallet, then **First deploy**, which offers a template or your own code |
+| **Run sandboxes from my code** | **Add funds**, then **First sandbox**, which shows how to make an API key and run a first snippet |
+| **Earn by hosting** | **Connect your machine** with the install command, then **Get paid** to set a payout wallet and rates |
+
+**Done** lists what usually comes next. The checklist on **Home** keeps track of anything left. To leave the setup early, select **Skip setup**.
+
+## Sign in
+
+You sign in with a one-time code sent to your email address, or with a passkey. The sign-in page can also offer **Continue with Google** or **Continue with GitHub**. After you add a passkey, **Continue with passkey** signs you in without an email code.
+
+## Change your name
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Profile**. **Profile** is under **Account**.
+2. In **Personal information**, change the **Name**.
+3. Select **Save**.
+
+</Steps>
+
+The **Email** row shows whether your email address is verified. Verify it to get higher limits and account recovery. An organization stays at quota tier 0 until an Owner verifies their email, as [Limits and quotas](/docs/organization/limits/#how-your-tier-rises) explains.
+
+## Add a passkey
+
+A passkey is a sign-in key stored on your device, in a password manager or on a security key. When your organization has no [team wallet](/docs/get-started/glossary/#team-wallet) yet, adding a passkey also creates it.
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Security**. **Security** is under **Account**.
+2. In **Passkeys**, select **Add passkey**.
+3. Enter a **Name** for the passkey, such as `MacBook Touch ID`, and select **Continue**.
+4. Confirm the prompt of your browser or device.
+
+</Steps>
+
+To rename or remove a passkey, open its menu and select **Rename** or **Remove**. You cannot remove the last key on the team wallet until an Owner or Admin approves another member key. See [Members and roles](/docs/organization/members-and-roles/#give-members-a-key-to-the-team-wallet).
+
+## Turn on two-factor sign-in
+
+Two-factor sign-in asks for a one-time code from an authenticator app each time you sign in.
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Security**.
+2. In **Two-factor**, select **Set up** next to **Authenticator app**, then **Continue**.
+3. Scan the QR code with your authenticator app, or enter the setup key.
+4. Enter the six-digit **Authenticator code** and select **Verify**.
+5. Copy the recovery codes with **Copy all** and keep them somewhere safe, then select **Done**.
+
+</Steps>
+
+Each recovery code signs you in once if you lose your authenticator app. Snapflow shows them only once.
+
+To make new recovery codes, select **Manage** > **Regenerate recovery codes**. The old codes stop working at once. To turn two-factor sign-in off, select **Manage** > **Turn off**. Administrator actions then need a passkey to confirm it is you.
+
+## Sign out other devices
+
+The **Sessions** card on **Settings** > **Security** lists every device signed in to your account, with its IP address. **This device** marks the one you use now.
+
+- To sign out one device, open its menu and select **Sign out**.
+- To sign out every device except this one, select **Sign out other devices**.
+- To sign out here, select **Sign out** in the account menu at the bottom of the sidebar.
+
+## Accept invitations
+
+Invitations to join an organization show up on **Settings** > **Invitations**. Select **Accept** or **Decline**. [Members and roles](/docs/organization/members-and-roles/#accept-an-invitation) has the steps.
+
+## Download your data
+
+On **Settings** > **Profile**, select **Download** next to **Download my data**. You get a JSON file with your profile, memberships and activity.
+
+## Delete your account
+
+<Aside type="danger">Deleting your account removes it and every resource it owns. You cannot undo it.</Aside>
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Profile**.
+2. Select **Delete** next to **Delete account**.
+3. Read the list of what blocks the deletion, and clear it first.
+4. Type your email address and select **Delete account**.
+
+</Steps>
+
+Snapflow refuses the deletion while your personal organization still has resources or funds, the same ones that block [deleting an organization](/docs/organization/settings/#delete-an-organization). It also refuses while you are the only Owner of an organization other than your personal one. Give someone else the **Owner** role there, or delete that organization first.
+
+### When money is left in the account
+
+The dialog changes when the only thing left is your own money: the escrow balance, a pending withdrawal or USDC in the team wallet.
+
+- **A small amount left.** The dialog shows the exact amount. If it is $1 or less, tick the box to give it up and select **Give up ... and delete** to delete at once.
+- **More than $1.** Enter the wallet to withdraw to and select **Withdraw everything and delete**. Snapflow emails you that the deletion is scheduled and opens **Billing** so you can ask for the withdrawal. Once the [withdrawal delay](/docs/billing/withdrawals/) has passed, complete the withdrawal to that wallet. Snapflow deletes the account once $1 or less is left, gives up what remains and emails you when it is done.
+
+While a deletion is scheduled, **Settings** > **Profile** shows what is left to do and the date the request ends. Select **Cancel deletion** to keep the account. A withdrawal you already asked for still goes ahead.
+
+A scheduled deletion stays open for 30 days. If more than $1 is still left then, Snapflow cancels the request, keeps the account and emails you. Start the deletion again when you are ready.
+
+Goodwill credit that Snapflow granted you does not block the deletion and ends with the account; the dialog warns you about it. Credit from a refund or a corrected metering error is money Snapflow owes you, so it still blocks the deletion until Snapflow pays it.
+
+## Next steps
+
+- [Organization settings](/docs/organization/settings/) for the settings everyone in the organization shares
+- [API keys](/docs/organization/api-keys/) to let code act as you
+- [Audit logs](/docs/organization/audit-logs/) to see what was done with your account

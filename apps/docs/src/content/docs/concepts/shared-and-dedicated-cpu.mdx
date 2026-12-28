@@ -1,0 +1,70 @@
+---
+title: Shared and dedicated CPU
+description: The difference between shared and dedicated CPU, which workloads use each by default, and how each is priced.
+type: concept
+audience: customer
+sources:
+  - apps/api/openapi.json
+  - apps/api/src/placement
+  - apps/api/src/machine/enums/cpu-class.enum.ts
+  - apps/api/src/machine/utils/cpu-class.util.ts
+  - apps/api/src/marketplace/utils/pricing/pricing.util.ts
+  - libs/schemas/src/marketplace/constants/pricing.constants.ts
+  - apps/api/src/service/entities/service.entity.ts
+  - apps/api/src/sandbox/dto/create-sandbox.dto.ts
+  - apps/api/src/workload/services/admission/workload-admission.service.ts
+  - apps/api/src/snapshot/services/creation/snapshot-creation.service.ts
+  - apps/api/src/volume/services/volume-restore-placement.service.ts
+  - apps/dashboard/src/lib/features/workloads/lib/cpu-class.ts
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-overview.svelte
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+Each service and sandbox asks for a number of [vCPUs](/docs/get-started/glossary/#vcpu) (virtual CPUs). The CPU class decides how those vCPUs map to the machine's cores, and what they cost. There are two classes: shared and dedicated.
+
+## The two classes
+
+| Class | What you get | Price of each vCPU |
+|---|---|---|
+| Shared | A guaranteed quarter of a vCPU, plus more while the machine has room | A quarter of the machine's vCPU price |
+| Dedicated | Cores that nothing else runs on | The machine's full vCPU price |
+
+Only the vCPU part of the price changes. Memory, disk and GPU cost the same in both classes.
+
+Shared CPU suits work that is idle most of the time, such as a web app or an API with light traffic. Dedicated CPU suits work that keeps the CPU busy, such as builds, tests or data processing.
+
+This sample quotes the same size in both classes:
+
+<CodeSample id="concepts/quote-cpu-classes" />
+
+## Defaults
+
+| Workload | Default class |
+|---|---|
+| Services | Shared |
+| Sandboxes and sandbox quotes | Dedicated |
+| Snapshot builds | Dedicated |
+| Volume restores | Dedicated |
+
+Set `cpuClass` in `resources` to choose the class of a sandbox. In the [dashboard](/docs/get-started/glossary/#dashboard), the **CPU type** field offers **Shared** and **Dedicated**. It appears when you create a sandbox, on a sandbox's **Resources** page and in a service's **Resources** settings.
+
+A workload with a GPU, or one that rents a whole machine, always runs on dedicated CPU, whatever class you ask for.
+
+## How shared CPU is scheduled
+
+Each organization's shared vCPUs on a machine form one pool. The pool is guaranteed a quarter of a vCPU for each shared vCPU in it. When other work on the machine is idle, a shared workload can use more.
+
+The machine's operating system decides whether shared workloads of different organizations can use the same cores. For a machine your organization added, the machine's page in the dashboard shows this as **Shared CPU**:
+
+| Value | Meaning |
+|---|---|
+| **Within each team** | Each organization with shared CPU gets cores of its own |
+| **Across teams** | Shared workloads of different organizations can run on the same cores. On Linux, core scheduling never runs two organizations on one core at the same time. On Windows, they can run on the two threads of one core. |
+
+## Related
+
+- [Machines and placement](/docs/concepts/machines-and-placement/)
+- [Placement and prices](/docs/sandboxes/placement-and-prices/)
+- [Security and isolation](/docs/concepts/security-and-isolation/)

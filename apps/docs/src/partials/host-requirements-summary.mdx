@@ -1,0 +1,8 @@
+A Linux machine needs four things before Snapflow can run on it:
+
+- Linux on an x86_64 (amd64) or arm64 (aarch64) CPU.
+- Hardware virtualization turned on in the firmware, with the KVM kernel module loaded.
+- systemd as the init system, because snapflowd runs as a systemd service.
+- Root access through sudo, to install Snapflow.
+
+Disk, network and GPU needs are on [Requirements](/docs/hosts/requirements/). A Windows 11 PC needs an x64 CPU with virtualization turned on; see [Windows machines (beta)](/docs/hosts/windows/).

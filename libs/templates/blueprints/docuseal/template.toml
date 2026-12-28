@@ -1,0 +1,16 @@
+[variables]
+main_domain = "${domain}"
+db_password = "${password:32}"
+
+[config]
+env = [
+  "POSTGRES_USER=postgres",
+  "POSTGRES_PASSWORD=${db_password}",
+  "POSTGRES_DB=docuseal",
+]
+mounts = []
+
+[[config.domains]]
+serviceName = "app"
+port = 3_000
+host = "${main_domain}"

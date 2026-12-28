@@ -1,0 +1,77 @@
+---
+title: How Snapflow works
+description: "How a request becomes a running workload on a host's machine, and how money moves from the team wallet to the host."
+type: concept
+audience: both
+sources:
+  - apps/api/src/placement
+  - apps/api/src/environment/dto/environment.dto.ts
+  - apps/api/src/workload/dto/placement.dto.ts
+  - apps/api/src/settlement/constants/payment-channel.constants.ts
+  - apps/api/src/common/constants/openapi.constants.ts
+  - apps/snapflow/internal/workloads/reconcile
+  - apps/snapflow/internal/network/tunnel
+  - apps/snapflow/internal/billing/settlement
+  - apps/edge
+  - apps/contracts/src/SnapflowEscrow.sol
+  - apps/contracts/src/SnapflowSupplierPayouts.sol
+  - libs/schemas/src/billing/constants/public-pricing.constants.ts
+  - apps/marketing/src/data/faqs.ts
+  - libs/schemas/src/environment/enums/deploy-target.enum.ts
+status: written
+---
+
+import { Value } from '@/components/mdx';
+
+Snapflow runs your apps, databases and [sandboxes](/docs/get-started/glossary/#sandbox) on [machines](/docs/get-started/glossary/#machine) that independent [hosts](/docs/get-started/glossary/#host) rent out. You describe what to run, Snapflow picks a machine and the machine starts it. You pay Snapflow in [USDC](/docs/get-started/glossary/#usdc) through an on-chain [escrow](/docs/get-started/glossary/#escrow), and Snapflow pays the host.
+
+## From request to running workload
+
+![Your code calls the Snapflow API. snapflowd on a host machine asks the API what to run and starts microVMs. Internet traffic reaches them through an edge.](/docs/diagrams/request-flow.svg)
+
+You create a service or a sandbox in the [dashboard](/docs/get-started/glossary/#dashboard) or with the SDK. Both call the Snapflow API, which checks your [API key](/docs/get-started/glossary/#api-key), your limits and your balance.
+
+The API then places the work on a machine. It filters the machines by the size you asked for and by your placement settings. It ranks the rest by location, price, reliability and load. [Machines and placement](/docs/concepts/machines-and-placement/) explains the ranking.
+
+Each machine runs [snapflowd](/docs/get-started/glossary/#snapflowd), the Snapflow service for hosts. snapflowd asks the API what should run on its machine and starts or stops [microVMs](/docs/get-started/glossary/#microvm) to match. Every service and sandbox gets its own microVM, with its own kernel, disk and network.
+
+## How traffic reaches your workload
+
+Each machine keeps a tunnel open to an [edge](/docs/get-started/glossary/#edge), a Snapflow server on the public internet. The machine opens the tunnel itself. When someone visits your domain or connects to a published port, the edge receives the request. It forwards the request through the tunnel to the right microVM.
+
+Services get domains, and sandboxes publish ports as [exposures](/docs/get-started/glossary/#exposure). Both go through an edge.
+
+## How money moves
+
+![The team wallet deposits USDC into the escrow. Snapflow collects your charges into its payouts contract and pays each host from there.](/docs/diagrams/money-flow.svg)
+
+Snapflow sells you the machine time, and Snapflow pays the hosts. You see one Snapflow price for each machine. The host sets what Snapflow pays it for the machine. Snapflow adds its fee on top, and the sum is the price you see. [Pricing](/docs/billing/pricing/#the-snapflow-fee) lists the fees.
+
+Your organization pays from its [team wallet](/docs/get-started/glossary/#team-wallet). You deposit USDC from the team wallet into the escrow, a contract on the Base network. The escrow holds your balance, and only your team wallet can withdraw it.
+
+Your organization has one [payment channel](/docs/get-started/glossary/#payment-channel) with Snapflow. While your work runs, Snapflow signs [vouchers](/docs/get-started/glossary/#voucher) for it. Each voucher states the total you owe Snapflow so far. Snapflow collects the vouchers from the escrow into its [supplier payouts](/docs/get-started/glossary/#supplier-payouts) contract.
+
+Snapflow then posts each host's earnings to that contract. Each posting is locked for <Value name="SUPPLIER_EARNINGS_LOCK_HOURS" />, then paid to the host's payout wallet.
+
+Network traffic is included in every price, so it is never billed on its own.
+
+## The choices you make
+
+| Choice | Options | Where to read more |
+|---|---|---|
+| What to run | An application, a Compose stack, a database or a sandbox | [Projects, environments and services](/docs/concepts/projects-environments-services/) |
+| Where it runs | Any matching machine, or one machine you name | [Machines and placement](/docs/concepts/machines-and-placement/) |
+| How you pay | USDC in the team wallet | [How billing works](/docs/billing/how-billing-works/) |
+
+## Limits and failures
+
+A host can reach what runs on its own machine. The microVM keeps your workload apart from the host's system and from other customers. Still, do not run anything that must stay secret from the host. See [Security and isolation](/docs/concepts/security-and-isolation/).
+
+When a machine goes offline, its workloads stop with it. [Machines and placement](/docs/concepts/machines-and-placement/) describes what Snapflow does next for services and sandboxes.
+
+## Related
+
+- [Glossary](/docs/get-started/glossary/)
+- [Machines and placement](/docs/concepts/machines-and-placement/)
+- [How billing works](/docs/billing/how-billing-works/)
+- [Become a host](/docs/hosts/)

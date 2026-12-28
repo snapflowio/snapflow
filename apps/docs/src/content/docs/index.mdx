@@ -1,0 +1,45 @@
+---
+title: Snapflow documentation
+description: Run apps, databases and sandboxes on machines rented from independent hosts, or rent out your own machine.
+type: concept
+audience: both
+sources:
+  - apps/marketing/src/data/faqs.ts
+  - apps/api/src/common/constants/openapi.constants.ts
+  - apps/docs/src/config/sidebar/docs.ts
+  - apps/docs/src/config/sections.ts
+status: written
+---
+
+import { CardGrid, LinkCard } from '@/components/mdx';
+
+Snapflow runs your apps, databases and sandboxes on [machines](/docs/get-started/glossary/#machine) that independent [hosts](/docs/get-started/glossary/#host) rent out on a compute marketplace. You deploy from Git, a Docker image or a Compose file, in the dashboard or with the TypeScript SDK. You pay by the second in [USDC](/docs/get-started/glossary/#usdc). If you have a Linux machine, you can become a host: list the machine and earn USDC for the work it runs.
+
+<CardGrid>
+<LinkCard title="Deploy an app" href="/docs/get-started/quickstart-app/" description="Create a project and deploy a public Docker image to a machine." />
+<LinkCard title="Run code in a sandbox" href="/docs/get-started/quickstart-sandbox/" description="Create a sandbox, run a command in it and delete it." />
+<LinkCard title="Add your machine" href="/docs/hosts/quickstart/" description="Install Snapflow on Linux or Windows (beta) and list it for rent." />
+</CardGrid>
+
+## Sections
+
+| Section | What it covers |
+|---|---|
+| [Concepts](/docs/concepts/how-snapflow-works/) | How Snapflow places work, runs it and pays hosts |
+| [Deploy apps](/docs/deploy/git/) | Projects, applications, Compose stacks, databases, domains, backups and deployments |
+| [Sandboxes](/docs/sandboxes/overview/) | Isolated computers for running code: commands, files, previews and snapshots |
+| [Billing](/docs/billing/how-billing-works/) | The team wallet, the escrow, prices and spending limits |
+| [Organization](/docs/organization/members-and-roles/) | Members, API keys, limits, webhooks and audit logs |
+| [Troubleshooting](/docs/troubleshooting/errors/) | Error codes and fixes for deployments, sandboxes and payments |
+| [Hosts](/docs/hosts/) | Requirements, setup, pricing and earnings for people who rent out machines |
+| [SDK](/docs/sdk/) | Reference for every class and method of `@snapflow/sdk` |
+
+New terms are defined in the [Glossary](/docs/get-started/glossary/).
+
+AI tools can read the whole docs site as plain text from `/docs/llms.txt`.
+
+## Related
+
+- [How Snapflow works](/docs/concepts/how-snapflow-works/)
+- [Glossary](/docs/get-started/glossary/)
+- [SDK overview and configuration](/docs/sdk/)

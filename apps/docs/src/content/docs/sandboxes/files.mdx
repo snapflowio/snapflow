@@ -1,0 +1,126 @@
+---
+title: Files
+description: Upload, download, list, search and replace files in a sandbox.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/file-system
+  - libs/sdk-typescript/src/utils/timeout.ts
+  - libs/toolbox-api-client/src/types.gen.ts
+  - apps/guest/internal/toolbox/fs
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-navigation.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/files/sandbox-files-view.svelte
+  - apps/dashboard/src/lib/features/workloads/components/files
+  - apps/dashboard/src/lib/features/workloads/state/files/filesystem-explorer.svelte.ts
+  - apps/dashboard/src/lib/api/workloads/files-queries.ts
+status: verified
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+You move files between your computer and a running [sandbox](/docs/get-started/glossary/#sandbox), and list, search and edit files inside it. The dashboard does this on the sandbox's **Files** page. The SDK does it through `sandbox.fs`. The sandbox must be running.
+
+## Before you begin
+
+For the dashboard, your role needs permission to change sandboxes. For the SDK, you need the SDK installed and an [API key](/docs/get-started/glossary/#api-key) in `SNAPFLOW_API_KEY`. [Run code in a sandbox](/docs/get-started/quickstart-sandbox/) sets both up.
+
+<Aside type="caution">Run this code on your own server and keep the API key there. Never upload the key into a sandbox, because anything that runs in it can read it.</Aside>
+
+## Upload and download a file
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Sandboxes**, select the sandbox and select **Files**.
+2. Select the folder to upload into, then select **Upload** and choose one or more files.
+3. To download, select a file and select **Download**. For a folder, select **Download as zip**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`uploadFile(source, remotePath)` writes a file into the sandbox and creates missing folders on the way. `downloadFile(remotePath)` returns the file as a `Buffer`:
+
+<CodeSample id="sandboxes/upload-download" />
+
+The `source` of an upload is a `Buffer` with the contents, or a string with the path of a local file on your server. A string is never used as the file's text. To write text, wrap it in `Buffer.from()`.
+
+</Method>
+</Methods>
+
+Use absolute paths in the sandbox. A new file belongs to the sandbox's user. Overwriting a file keeps its owner and mode.
+
+## Move many files or large files
+
+The methods in this section are SDK only.
+
+| Method | Use it for |
+|---|---|
+| `uploadFiles(files)` | Several uploads in one request. Each item has `source` and `destination` |
+| `downloadFiles(files)` | Several downloads in one request. Each item has `source` and an optional local `destination` |
+| `downloadFileTo(remotePath, localPath)` | Saving a download straight to a local file |
+| `uploadFileStream(source, remotePath)` | A large upload from a stream, with `onProgress` |
+| `downloadFileStream(remotePath)` | A large download as a Node.js `Readable`, with `onProgress` |
+
+`downloadFiles()` does not reject when one file fails. Check `error` on each result instead. `uploadFileStream()` is not available in browsers, Deno and serverless runtimes.
+
+Every transfer takes `timeout` in seconds and `signal`. A transfer that moves no data for 2 minutes fails with `SnapflowTimeoutError`, even without a timeout.
+
+## List, inspect, move and delete
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the sandbox and select **Files**. The tree shows the folders, and a bar lists the paths where volumes are mounted.
+2. To create something, select **New file** or **New folder** and enter a **Name**.
+3. To change a file or folder, select it and open its actions menu: **Rename**, **Permissions** or **Delete**. **Permissions** sets the **Mode**, **Owner** and **Group**.
+4. To move a file, drag it onto another folder.
+5. To edit a text file, select it, select **Edit**, change the text and select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call these methods on `sandbox.fs`:
+
+| Method | What it does |
+|---|---|
+| `listFiles(path)` | Lists a folder. Each entry has `name`, `isDir`, `size`, `mode`, `owner`, `group` and `modifiedAt` |
+| `getFileDetails(path)` | Returns the same fields for one file or folder |
+| `createFolder(path, mode?)` | Creates a folder and its parents. `mode` is octal and defaults to `'755'` |
+| `moveFiles(source, destination)` | Moves or renames a file or folder |
+| `deleteFile(path, { recursive })` | Deletes a file. Pass `recursive: true` for a folder |
+| `setFilePermissions(path, { mode, owner, group })` | Changes the mode, owner or group |
+
+</Method>
+</Methods>
+
+## Search and replace
+
+In the dashboard, type at least 3 characters in **Search files** on the **Files** page to find files by name. Searching inside files and replacing text are SDK only.
+
+Three methods search and edit text across files:
+
+| Method | Matches | Returns |
+|---|---|---|
+| `searchFiles(path, pattern)` | File names against a glob, such as `*.env` | `{ files }`, a list of paths |
+| `findFiles(path, text)` | Lines that contain the exact text | A list of `{ file, line, content }` |
+| `replaceInFiles(files, text, newText)` | Every occurrence of the exact text in the listed files | One `{ file, success, error }` per file |
+
+<CodeSample id="sandboxes/search-replace" />
+
+The search text is plain text, not a regular expression. `findFiles()` skips binary files. Both searches skip `/proc`, `/sys` and `/dev`, and stop after about 16 MiB of results.
+
+`replaceInFiles()` only works on files up to 32 MiB. A file it cannot change gets `success: false` and an `error`, and the other files are still changed.
+
+## Next steps
+
+- [Git in a sandbox](/docs/sandboxes/git/)
+- [Volumes](/docs/sandboxes/volumes/)
+- [File system SDK reference](/docs/sdk/files/)

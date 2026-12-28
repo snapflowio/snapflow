@@ -1,0 +1,169 @@
+---
+title: Computer use
+description: SDK reference for controlling a sandbox desktop with the mouse, keyboard, screenshots and the accessibility tree.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/computer-use
+  - libs/sdk-typescript/src/sandbox/sandbox-params.ts
+  - libs/toolbox-api-client/src/types.gen.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/computer-use/plugin/types.go
+  - libs/computer-use/pkg/computeruse
+  - apps/guest/internal/toolbox/computeruse
+status: written
+---
+
+import { CodeSample } from '@/components/mdx';
+
+`sandbox.computerUse` is a `ComputerUse` that runs a Linux desktop in a [sandbox](/docs/get-started/glossary/#sandbox). A program or an AI agent then clicks, types and takes screenshots through it. Create the sandbox with `capabilities: ['desktop']` to turn the desktop on.
+
+In the dashboard: [Computer use](/docs/sandboxes/computer-use/).
+
+<CodeSample id="sdk/computer-use/overview" />
+
+The desktop is 1024 by 768 pixels. Coordinates count from the top-left corner. The sandbox must be `started`, and these methods take no `RequestOptions`.
+
+## Desktop
+
+### `start()`
+
+Starts the desktop processes. Returns `Promise<ComputerUseStartResponse>` with `message` and the `status` of each process.
+
+### `stop()`
+
+Stops the desktop processes. Returns `Promise<ComputerUseStopResponse>`.
+
+### `getStatus()`
+
+Reads the status of the desktop processes. Returns `Promise<ComputerUseStatusResponse>` with `status`.
+
+### `getSystemStatus()`
+
+Reads the status of computer use itself. While it is not ready, `status` reports `loading`, `unavailable` or `error` instead of rejecting. Returns `Promise<ComputerUseStatusResponse>`.
+
+### `getDesktopLink(options?)`
+
+Opens the desktop to a browser through the edge and returns a link with a single-use access token. `options.sessionLifetimeSeconds` sets how long the session stays valid while idle. `options.idempotencyKey` makes a retry safe. `options.signal` and `options.timeout` work like the [per-request options](/docs/sdk/#per-request-options). Returns `Promise<DesktopLink>` with `url`, `token`, `expiresAt` and `sessionExpiresAt`.
+
+### `getProcessStatus(processName)`
+
+Checks one desktop process: `'dbus'`, `'kasmvnc'` or `'xfce4'`. Returns `Promise<ProcessStatusResponse>` with `processName` and `running`.
+
+### `restartProcess(processName)`
+
+Restarts one desktop process. Returns `Promise<ProcessRestartResponse>`.
+
+### `getProcessLogs(processName)`
+
+Reads the log of one desktop process. Returns `Promise<ProcessLogsResponse>` with `logs`.
+
+### `getProcessErrors(processName)`
+
+Reads the error output of one desktop process. Returns `Promise<ProcessErrorsResponse>` with `errors`.
+
+## Mouse
+
+`computerUse.mouse` is a `Mouse`.
+
+### `getPosition()`
+
+Reads the cursor position. Returns `Promise<MousePositionResponse>` with `x` and `y`.
+
+### `move(x, y)`
+
+Moves the cursor. Returns `Promise<MousePositionResponse>`.
+
+### `click(x, y, options?)`
+
+Clicks at `x`, `y`. `options.button` is `'left'` (default), `'right'` or `'middle'`. Set `options.double` to `true` for a double click. Returns `Promise<MouseClickResponse>`.
+
+### `drag(startX, startY, endX, endY, options?)`
+
+Presses the button at the start point, moves to the end point and releases it. `options.button` defaults to `'left'`. Returns `Promise<MouseDragResponse>`.
+
+### `scroll(x, y, direction, options?)`
+
+Scrolls at `x`, `y`. `direction` is `'up'` or `'down'`. `options.amount` is the number of steps, 1 by default and at most 100. Returns `Promise<boolean>`, `true` when the scroll worked.
+
+## Keyboard
+
+`computerUse.keyboard` is a `Keyboard`.
+
+### `type(text, options?)`
+
+Types `text`. `options.delay` waits that many milliseconds between keystrokes, up to 1000. Returns `Promise<void>`.
+
+### `press(key, modifiers?)`
+
+Presses one key, such as `'Return'`, while holding `modifiers`, such as `['ctrl']`. Returns `Promise<void>`.
+
+### `hotkey(keys)`
+
+Presses a key combination written with `+`, such as `'ctrl+c'`. Returns `Promise<void>`.
+
+## Screenshots
+
+`computerUse.screenshot` is a `Screenshot`. Each method returns `Promise<ScreenshotResponse>` with `screenshot`, the image as a Base64 string, plus `sizeBytes` and `cursorPosition`.
+
+### `takeFullScreen(options?)`
+
+Takes a PNG of the whole screen. Set `options.showCursor` to `true` to draw the cursor.
+
+### `takeRegion(region, options?)`
+
+Takes a PNG of `region`, given as `x`, `y`, `width` and `height`. `options.showCursor` draws the cursor.
+
+### `takeCompressed(options?)`
+
+Takes a smaller image of the whole screen. `options.format` is `'png'` or `'jpeg'`, `options.quality` is the JPEG quality from 1 to 100, `options.scale` shrinks the image by a factor from 0.1 to 1, and `options.showCursor` draws the cursor.
+
+### `takeCompressedRegion(region, options?)`
+
+Takes a smaller image of `region`, with the same options as `takeCompressed()`.
+
+## Display
+
+`computerUse.display` is a `Display`.
+
+### `getInfo()`
+
+Lists the displays with their ID, position, size and `isActive`. Returns `Promise<DisplayInfoResponse>` with `displays`.
+
+### `getWindows()`
+
+Lists the open windows. Returns `Promise<WindowsResponse>` with `windows`.
+
+## Accessibility
+
+`computerUse.accessibility` is an `Accessibility`. It reads the accessibility tree: the buttons, fields and labels that apps publish for screen readers. You can then act on a control by name instead of by position.
+
+<CodeSample id="sdk/computer-use/accessibility" />
+
+### `getTree(options?)`
+
+Reads the tree. `options.scope` is `'focused'` (default), `'pid'` or `'all'`. `options.pid` picks the process when the scope is `'pid'`. `options.maxDepth` limits the depth, where `-1` (default) means no limit.
+
+Returns `Promise<AccessibilityTreeResponse>` with `root` and `truncated`.
+
+### `findNodes(options?)`
+
+Finds nodes that match `role`, `name`, `nameMatch` or `states`, within `scope` and `pid`. `options.limit` caps the number of results. Returns `Promise<AccessibilityNodesResponse>` with `matches` and `truncated`.
+
+### `focusNode(id)`
+
+Moves keyboard focus to the node with `id`. Returns `Promise<void>`.
+
+### `invokeNode(id, options?)`
+
+Runs an action of the node, such as pressing a button. `options.action` names the action. Left out, the node's first action runs. Returns `Promise<void>`.
+
+### `setNodeValue(id, value)`
+
+Sets the text of a field, or the value of a numeric control. Returns `Promise<void>`.
+
+## Related
+
+- [Generated signatures for `ComputerUse`](/docs/sdk/generated/classes/computeruse/)
+- [Computer use guide](/docs/sandboxes/computer-use/)
+- [Sandboxes](/docs/sdk/sandboxes/)

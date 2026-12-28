@@ -1,0 +1,136 @@
+---
+title: Deploy a Docker image
+description: Deploy an application from a public or private Docker image.
+type: guide
+audience: customer
+sources:
+  - libs/api-client/src/types.gen.ts
+  - libs/sdk-typescript/src/registries.ts
+  - libs/sdk-typescript/src/paas/services/applications.ts
+  - libs/sdk-typescript/src/paas/environment-services.ts
+  - libs/sdk-typescript/src/paas/domains.ts
+  - libs/schemas/src/domain/constants/domain.constants.ts
+  - apps/api/src/application/services/application-registry.service.ts
+  - apps/api/src/application/services/application.service.ts
+  - apps/api/src/registry/controllers/registry.controller.ts
+  - apps/dashboard/src/lib/features/environments/components/new-service-view.svelte
+  - apps/dashboard/src/lib/features/applications/components/new-docker-application-view.svelte
+  - apps/dashboard/src/lib/features/applications/components/docker-source-card.svelte
+  - apps/dashboard/src/lib/features/domains/lib/domain-form.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/registries/state/registries-settings.svelte.ts
+  - apps/dashboard/src/lib/features/registries/components/create-registry-modal.svelte
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+An [application](/docs/get-started/glossary/#application) can run an image that is already built, from Docker Hub or another OCI (Open Container Initiative) registry. Use this when your own pipeline builds and pushes the image.
+
+## Deploy a public image
+
+Include the registry's hostname in the image name unless the image is on Docker Hub, such as `ghcr.io/acme/web:1.2.3`.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the [environment](/docs/get-started/glossary/#environment), then select **New service**.
+2. Under **Applications**, select **Docker image**.
+3. Enter the **Image**, such as `nginx:1.27`, and a **Name**.
+4. Optional: turn on **Add a free domain** for a generated HTTPS address.
+5. Select **Create application**, then **Deploy** on the application's page.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Create the application and save the image as its source with `application.saveDockerSource()`. This sample also adds a generated domain for port 80, deploys and prints the address:
+
+<CodeSample id="deploy/docker-image-public" />
+
+</Method>
+</Methods>
+
+A domain sends traffic to port 3000 of the container unless you choose another port. If your image listens on another port, change **Container port** under **Domains** on the application's page. [Domains and HTTPS](/docs/deploy/domains/) covers the options.
+
+## Deploy a private image
+
+Snapflow signs in to a private registry with credentials from one of two places:
+
+| Credentials | Where you save them | Used for |
+|---|---|---|
+| A registry of your organization | **Organization settings** > **Registries** | Every application whose image is on that registry |
+| Credentials of the application | The **Source** card of the application, with **Other credentials** | This application only |
+
+When an application has its own credentials for the image's registry, Snapflow uses them. Otherwise it uses the organization's registry for that hostname. With neither, it pulls the image without signing in.
+
+### Save a registry for the organization
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the organization menu at the top of the sidebar and select **Organization settings**.
+2. Under **Integrations**, select **Registries**, then **Add registry**.
+3. Choose the kind of registry, enter a **Name** and fill in the login fields the dialog shows for it.
+4. Select **Create**. Snapflow signs in to the registry before it saves it.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `snapflow.registries.create()`. This sample saves a GitHub Container Registry login and reads the token from the `REGISTRY_TOKEN` environment variable, so the token stays out of your code:
+
+<CodeSample id="deploy/docker-image-registry" />
+
+The call fails when the registry rejects the login.
+
+</Method>
+</Methods>
+
+Then deploy an image from that registry as in [Deploy a public image](#deploy-a-public-image). The SDK sample is the same apart from the image name:
+
+<CodeSample id="deploy/docker-image-private" />
+
+### Save credentials on one application
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the application and select **General** in its side menu.
+2. In the **Source** card, choose **Docker image**.
+3. Set **Registry** to **Other credentials**, and enter the **Registry URL**, **Username** and **Password**.
+4. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Pass the credentials to `saveDockerSource()`:
+
+<CodeSample id="deploy/docker-image-credentials" />
+
+| Field | Required | Description |
+|---|---|---|
+| `dockerImage` | Yes | The image, with the registry's hostname unless it is on Docker Hub |
+| `registryUrl` | No | The registry to sign in to. It defaults to the hostname in `dockerImage`. |
+| `username` | No | The user name for the registry |
+| `password` | No | The password or access token for the registry |
+
+</Method>
+</Methods>
+
+## Next steps
+
+- [Automatic deploys](/docs/deploy/automatic-deploys/) to deploy when you push a new image
+- [Environment variables](/docs/deploy/variables/) to configure the container
+- [Domains and HTTPS](/docs/deploy/domains/) to add your own domain
+- [Deploy from Git](/docs/deploy/git/) to build from source instead

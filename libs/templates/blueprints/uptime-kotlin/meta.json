@@ -1,0 +1,15 @@
+{
+  "id": "uptime-kotlin",
+  "name": "Uptime Kotlin",
+  "version": "1.5.0",
+  "description": "Uptime Kotlin is an open-source monitoring tool that tracks the uptime of your websites and services.",
+  "logo": "uptime-kotlin.png",
+  "links": {
+    "github": "https://github.com/TheoMeunier/uptime-kotlin",
+    "website": "https://uptime-kotlin.com/",
+    "docs": "https://uptime-kotlin.com/docs"
+  },
+  "tags": [
+    "monitoring"
+  ]
+}

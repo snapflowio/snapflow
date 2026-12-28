@@ -1,0 +1,83 @@
+---
+title: Production checklist
+description: Check domains, health checks, backups, budgets, webhooks and placement before you go to production.
+type: guide
+audience: customer
+sources:
+  - apps/docs/src/content/docs/deploy/domains.mdx
+  - apps/docs/src/content/docs/deploy/health-checks.mdx
+  - apps/docs/src/content/docs/deploy/resources.mdx
+  - apps/docs/src/content/docs/deploy/variables.mdx
+  - apps/docs/src/content/docs/deploy/backups.mdx
+  - apps/docs/src/content/docs/deploy/storage.mdx
+  - apps/docs/src/content/docs/deploy/automatic-deploys.mdx
+  - apps/docs/src/content/docs/concepts/machines-and-placement.mdx
+  - apps/docs/src/content/docs/concepts/shared-and-dedicated-cpu.mdx
+  - apps/docs/src/content/docs/billing/automatic-top-up.mdx
+  - apps/docs/src/content/docs/billing/spending-limits.mdx
+  - apps/docs/src/content/docs/billing/running-out-of-funds.mdx
+  - apps/docs/src/content/docs/organization/webhooks.mdx
+  - apps/docs/src/content/docs/organization/notifications.mdx
+  - apps/docs/src/content/docs/organization/api-keys.mdx
+  - apps/docs/src/content/docs/organization/members-and-roles.mdx
+  - apps/docs/src/content/docs/deploy/deployments.mdx
+status: written
+---
+
+Work through this list before real users depend on a [service](/docs/get-started/glossary/#service). Each item links to the page with the dashboard and SDK steps.
+
+## Serve the app on your own domain
+
+Add a subdomain you own, such as `app.example.com`, and add its DNS records. It gets its own HTTPS certificate once the records are in place. See [Add a domain you own](/docs/deploy/domains/#add-a-domain-you-own).
+
+## Set a health check
+
+A health check tells Snapflow when a new version is ready to take traffic. Without any check, a container counts as ready once it has run 5 seconds without a restart. Set a check on a path that proves the app works, and choose a restart policy so a crashed container comes back. See [Health checks](/docs/deploy/health-checks/).
+
+## Size the service and choose its CPU type
+
+Give the service enough memory and disk for its peak load. A database may also need higher process limits, such as open files.
+
+Shared CPU suits a web app or API with light traffic. Dedicated CPU suits work that keeps the CPU busy. See [Set the size of a service](/docs/deploy/resources/#set-the-size-of-a-service) and [Shared and dedicated CPU](/docs/concepts/shared-and-dedicated-cpu/).
+
+## Choose where the service runs
+
+Pick the locations and machine tier that suit your users and your budget. See [Machines and placement](/docs/concepts/machines-and-placement/) and [Choose where a service runs](/docs/deploy/resources/#choose-where-a-service-runs).
+
+## Keep secrets in variables
+
+Put passwords, tokens and connection strings in variables, not in your code or image. Share values across services with project and environment variables. See [Environment variables](/docs/deploy/variables/).
+
+## Keep data on volumes and back it up
+
+Files a container writes outside a mount are lost on the next deploy. Store data on a volume mount, then back up databases and volumes to a bucket you own and test a restore. See [Storage and mounts](/docs/deploy/storage/) and [Backups](/docs/deploy/backups/).
+
+## Keep the balance funded
+
+Your work stops when the balance runs low. Set up automatic top-up so the balance refills from a wallet. See [Automatic top-up](/docs/billing/automatic-top-up/) and [Running out of funds](/docs/billing/running-out-of-funds/).
+
+## Cap what you spend
+
+Set a monthly spend limit for the organization and a budget for each API key that starts work. See [Spending limits](/docs/billing/spending-limits/) and [API keys](/docs/organization/api-keys/).
+
+## Get told when something fails
+
+Add a notification channel, such as Slack or email, for failed builds, crashed services and a low balance. To react from your own code, add a webhook endpoint. See [Notifications](/docs/organization/notifications/) and [Webhooks](/docs/organization/webhooks/).
+
+## Keep earlier versions to roll back to
+
+Turn on rollbacks on the service's **Rollback** page. Snapflow then keeps the images of recent versions, so you can go back in one step when a release breaks. See [Roll back to an earlier version](/docs/deploy/deployments/#roll-back-to-an-earlier-version).
+
+## Limit who can change production
+
+Give each person the smallest role that does their work, and limit Members to the projects they need. Give each API key only the permissions and projects its code uses. See [Members and roles](/docs/organization/members-and-roles/) and [API keys](/docs/organization/api-keys/).
+
+## Decide how new versions ship
+
+Deploy on every push to a branch, or only when you start a deployment. [Pull request previews](/docs/get-started/glossary/#pull-request-preview) let you test a pull request before it merges. See [Automatic deploys](/docs/deploy/automatic-deploys/).
+
+## Next steps
+
+- [Deployment problems](/docs/troubleshooting/deployments/)
+- [Payment problems](/docs/troubleshooting/payments/)
+- [Audit logs](/docs/organization/audit-logs/)

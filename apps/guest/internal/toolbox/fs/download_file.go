@@ -1,0 +1,56 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Snapflow is licensed under the GNU Affero General Public License v3.0.
+// You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+//
+// SPDX-License-Identifier: AGPL-3.0
+
+package fs
+
+import (
+	"errors"
+	"fmt"
+	"mime"
+	"net/http"
+	"path/filepath"
+
+	"github.com/labstack/echo/v5"
+)
+
+// @Summary		Download a file
+// @Description	Download a file by providing its path
+// @Tags			File system
+// @Produce		octet-stream
+// @Param			path		query	string	true	"File path to download"
+// @Param			container	query	string	false	"Container to work in; required when several containers are running"
+// @Success		200			{file}	binary
+// @Router			/files/download [get]
+// @id				DownloadFile
+func DownloadFile(c *echo.Context) (returnErr error) {
+	requestedPath := c.QueryParam("path")
+	if requestedPath == "" {
+		return echo.NewHTTPError(http.StatusBadRequest, errors.New("path is required").Error())
+	}
+
+	absPath, err := filepath.Abs(requestedPath)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Errorf("invalid path: %w", err).Error())
+	}
+
+	file, fileInfo, err := openRegularFile(absPath)
+	if err != nil {
+		return pathError(err)
+	}
+	defer func() {
+		returnErr = errors.Join(returnErr, file.Close())
+	}()
+
+	header := c.Response().Header()
+	header.Set(echo.HeaderContentType, echo.MIMEOctetStream)
+	filename := filepath.Base(absPath)
+	header.Set(echo.HeaderContentDisposition, mime.FormatMediaType("attachment", map[string]string{"filename": filename}))
+	header.Set(echo.HeaderCacheControl, "must-revalidate")
+
+	http.ServeContent(c.Response(), c.Request(), filename, fileInfo.ModTime(), file)
+	return nil
+}

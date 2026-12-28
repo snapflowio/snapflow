@@ -1,0 +1,171 @@
+---
+title: Authentication and API keys
+description: Authenticate the SDK with an API key and see how errors, retries, rate limits and idempotency keys work.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/core/client-options.ts
+  - libs/sdk-typescript/src/core/retrying-fetch.ts
+  - libs/sdk-typescript/src/core/api-resource.ts
+  - libs/sdk-typescript/src/utils/idempotency.ts
+  - libs/sdk-typescript/src/utils/http.ts
+  - libs/sdk-typescript/src/errors/error-mapping.ts
+  - libs/sdk-typescript/src/errors/snapflow-error.ts
+  - libs/sdk-typescript/src/errors/error-catalog.ts
+  - libs/sdk-typescript/src/volumes.ts
+  - libs/schemas/src/common/constants/idempotency.constants.ts
+  - apps/api/src/idempotency
+  - apps/api/src/common/constants/retention-policy.constants.ts
+  - apps/api/src/infra/rate-limit
+status: written
+---
+
+import { CodeSample, Partial } from '@/components/mdx';
+
+The SDK signs every request with one [API key](/docs/get-started/glossary/#api-key). Learn how the SDK finds the key and how failures, retries, rate limits and idempotency keys show up in your code.
+
+In the dashboard: [API keys](/docs/organization/api-keys/).
+
+## Set the API key
+
+<Partial id="set-api-key" />
+
+`new Snapflow()` reads the key once, when you create the client. You can also pass it as the `apiKey` option, for example when you load it from your own secret store. [SDK overview and configuration](/docs/sdk/#client-options) lists every client option.
+
+A key belongs to one [organization](/docs/get-started/glossary/#organization) and acts as the user who created it. Its permissions, project scope, expiry and budget are set in the dashboard. See [API keys](/docs/organization/api-keys/).
+
+## What the SDK sends
+
+Each request carries these headers:
+
+| Header | Value |
+|---|---|
+| `Authorization` | `Bearer` followed by your API key |
+| `User-Agent` | `sdk-typescript/` followed by the SDK version |
+| `X-Snapflow-Source` | `sdk-typescript` |
+| `X-Snapflow-SDK-Version` | The SDK version |
+| `Idempotency-Key` | Only on requests that take one, see [Idempotency keys](#idempotency-keys) |
+
+## Authentication errors
+
+| Situation | Error | `code` |
+|---|---|---|
+| No key in `apiKey` or `SNAPFLOW_API_KEY` | `SnapflowConfigurationError`, thrown by `new Snapflow()` | `sdk_configuration_missing` |
+| The API URL is not an absolute URL | `SnapflowConfigurationError`, thrown by `new Snapflow()` | `sdk_configuration_invalid` |
+| The key is wrong, disabled, expired or revoked | `SnapflowAuthenticationError`, HTTP 401 | from the API |
+| The key lacks a permission or does not reach the project | `SnapflowPermissionError`, HTTP 403 | from the API |
+| The key's budget or the balance does not cover the work | `SnapflowPaymentRequiredError`, HTTP 402 | from the API |
+
+In a browser the SDK does not read environment variables, so `new Snapflow()` throws `SnapflowConfigurationError` unless you pass `apiKey`. Every error class, status and code is listed in [Errors](/docs/troubleshooting/errors/).
+
+## How errors reach your code
+
+A failed call rejects with a subclass of `SnapflowError`. It holds `status`, `code`, `headers` and `nextStep`, a short hint on what to do. Branch on the class or on `code`, not on the message.
+
+| Failure | Error |
+|---|---|
+| The API answered with an error status | The class for that status, with the API's `code` |
+| The request ran past its `timeout` | `SnapflowTimeoutError` with `code` `sdk_request_timeout` |
+| The SDK could not reach the API | `SnapflowConnectionError` with `code` `sdk_connection_failed` |
+| You aborted the call with your own `AbortSignal` | The signal's reason, usually an `AbortError`, not wrapped |
+
+`isAbortError(error)` tells you whether an error came from your own signal. See [Waiting and cancellation](/docs/sdk/waiting-and-cancellation/).
+
+## Error helpers
+
+The SDK exports the helpers it uses to build errors. Use them when your own code needs the same mapping, for example behind a proxy that returns its own statuses.
+
+<CodeSample id="sdk/authentication/error-helpers" />
+
+The sample reads a sandbox by name and prints a plain message when it does not exist. It then prints the class the SDK uses for HTTP 429 and the hint for a request timeout.
+
+### `errorClassFor(status?)`
+
+Returns the `SnapflowError` subclass the SDK uses for an HTTP status.
+
+| Status | Class |
+|---|---|
+| 400, 422 | `SnapflowValidationError` |
+| 401 | `SnapflowAuthenticationError` |
+| 402 | `SnapflowPaymentRequiredError` |
+| 403 | `SnapflowPermissionError` |
+| 404 | `SnapflowNotFoundError` |
+| 408 | `SnapflowTimeoutError` |
+| 409 | `SnapflowConflictError` |
+| 429 | `SnapflowRateLimitError` |
+| 500 or higher | `SnapflowServerError` |
+| Any other status, or none | `SnapflowError` |
+
+Returns `typeof SnapflowError`.
+
+### `nextStepFor(errorCode, statusCode)`
+
+Returns the hint the SDK puts in an error's `nextStep`. It looks up the error code first, then the HTTP status. Any status of 500 or higher gets a hint to retry after a short delay.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `errorCode` | `string` or `undefined` | Yes | The error's `code` |
+| `statusCode` | `number` or `undefined` | Yes | The HTTP status |
+
+Returns `string | undefined`: `undefined` when there is no hint.
+
+### `isAbortError(error)`
+
+Returns `true` when `error` is an `Error` named `AbortError`, which is what an aborted `AbortSignal` rejects with by default.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `error` | `unknown` | Yes | The caught value |
+
+Returns `boolean`.
+
+### Error constants
+
+| Name | Description |
+|---|---|
+| `SdkErrorCode` | The codes the SDK sets itself, such as `SdkErrorCode.REQUEST_TIMEOUT` for `sdk_request_timeout`. [Errors](/docs/troubleshooting/errors/) lists them all. |
+| `HttpStatus` | Names for the HTTP statuses the SDK handles, such as `HttpStatus.TOO_MANY_REQUESTS` for 429 |
+| `SnapflowErrorCode` | A type: every API error code and every `SdkErrorCode` |
+
+## Retries
+
+The client retries a failed request only when sending it twice is safe. That means `GET`, `HEAD`, `PUT` and `DELETE` requests, and requests that carry an idempotency key. A `POST` or `PATCH` without a key is sent once.
+
+It retries a failed connection, HTTP 408, 425, 429, 502, 503 and 504, and HTTP 409 with `idempotency_request_in_progress`. It does not retry HTTP 500 or a request that ran past its `timeout`. The default is 2 retries; set `maxRetries` on the client to change it. [Retries](/docs/sdk/#retries) has the full table and the wait times.
+
+## Rate limits
+
+When your organization sends too many requests in a short time, the API answers with HTTP 429. Every API key and member of the organization shares the same count.
+
+The client retries a 429 like the other retryable statuses. When the last attempt also gets 429, the call rejects with `SnapflowRateLimitError`. Its `headers` hold the response headers, and `nextStep` says to back off.
+
+<CodeSample id="sdk/authentication/rate-limit" />
+
+Spread bursts of calls out over time, and reuse one client so the retry settings apply everywhere.
+
+## Idempotency keys
+
+An idempotency key is a string that makes a repeated request safe. When the API gets the same key and the same request again, it returns the first response instead of doing the work twice.
+
+Some create calls declare an idempotency key, such as `sandboxes.create()`, `volumes.create()`, `secrets.create()` and `snapshots.create()`. On these the SDK sends a random key when you leave `idempotencyKey` out, so its own retries never create a second resource. Pass your own key in `RequestOptions` when your code may send the same call again after a crash or a restart.
+
+<CodeSample id="sdk/authentication/idempotency-key" />
+
+The sample creates a volume twice with the same key and gets the same volume back both times, then deletes it.
+
+| Rule | Detail |
+|---|---|
+| Format | 16 to 128 letters, digits or `.` `_` `~` `:` `+` `-`. A UUID, the standard 36-character random ID format, works. A bad key fails with `SnapflowValidationError` before the request is sent. |
+| Scope | A key counts for one organization, one API key or user, and one operation |
+| Kept for | 24 hours after the first request |
+| Same key, different request | HTTP 422 with `idempotency_key_reused` |
+| First request still running | HTTP 409 with `idempotency_request_in_progress`. The client waits and retries. |
+
+Calls whose API operation takes no idempotency key ignore `idempotencyKey`. That includes the project, service and deployment calls.
+
+## Related
+
+- [API keys](/docs/organization/api-keys/)
+- [Errors](/docs/troubleshooting/errors/)
+- [SDK overview and configuration](/docs/sdk/)
+- [Waiting and cancellation](/docs/sdk/waiting-and-cancellation/)

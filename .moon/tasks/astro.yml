@@ -1,0 +1,40 @@
+inheritedBy:
+  tag: "astro"
+
+fileGroups:
+  sources:
+    - "public/**/*"
+    - "astro.config.mjs"
+    - "/libs/{api-client,consent,contracts,legal,schemas,sdk-typescript,theme,toolbox-api-client}/src/**/*"
+    - "/libs/theme/fonts/**/*"
+
+taskOptions:
+  envFile: ".env"
+
+tasks:
+  serve:
+    description: "Runs the Astro dev server"
+    command: "astro"
+    args: ["dev"]
+    preset: "server"
+
+  preview:
+    description: "Serves the production build locally"
+    command: "astro"
+    args: ["preview"]
+    deps: ["build"]
+    preset: "server"
+
+  build:
+    description: "Builds the site into dist/<project>"
+    command: "astro"
+    args: ["build"]
+    inputs: ["@group(sources)", "$PUBLIC_SITE_URL"]
+    outputs: ["/dist/$projectSource/**/*"]
+
+  typecheck:
+    description: "Typechecks the site with astro check"
+    command: "astro"
+    args: ["check"]
+    options:
+      mergeArgs: "replace"

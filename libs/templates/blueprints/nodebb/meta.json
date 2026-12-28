@@ -1,0 +1,17 @@
+{
+  "description": "NodeBB is a modern forum platform built on Node.js: real-time posting and notifications, categories, tags, chats, plugins and themes — designed as a successor to classic forum software.",
+  "id": "nodebb",
+  "links": {
+    "docs": "https://docs.nodebb.org",
+    "github": "https://github.com/NodeBB/NodeBB",
+    "website": "https://nodebb.org"
+  },
+  "logo": "nodebb.png",
+  "name": "NodeBB",
+  "tags": [
+    "forum",
+    "community",
+    "discussion"
+  ],
+  "version": "4.16.9"
+}

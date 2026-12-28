@@ -1,0 +1,19 @@
+{
+  "id": "affinepro",
+  "name": "Affine Pro",
+  "version": "stable",
+  "description": "AFFiNE is a workspace for notes, docs, and whiteboards, and an alternative to Notion.",
+  "logo": "logo.png",
+  "logoDark": "affinepro-dark.png",
+  "links": {
+    "github": "https://github.com/toeverything/Affine",
+    "website": "https://affine.pro/",
+    "docs": "https://docs.affine.pro/"
+  },
+  "tags": [
+    "collaboration",
+    "self-hosted",
+    "productivity",
+    "project-management"
+  ]
+}

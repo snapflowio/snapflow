@@ -1,0 +1,17 @@
+{
+  "id": "supabase",
+  "name": "SupaBase",
+  "version": "2026.08.03-3",
+  "description": "Supabase is a Postgres-based backend platform and an open-source alternative to Firebase.",
+  "links": {
+    "github": "https://github.com/supabase/supabase",
+    "website": "https://supabase.com/",
+    "docs": "https://supabase.com/docs/guides/self-hosting"
+  },
+  "logo": "supabase.svg",
+  "tags": [
+    "database",
+    "firebase",
+    "postgres"
+  ]
+}

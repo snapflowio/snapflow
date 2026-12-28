@@ -1,0 +1,233 @@
+---
+title: Members and roles
+description: Invite people to your organization, give them roles, limit the projects they reach and add passkeys as team wallet co-owners.
+type: guide
+audience: both
+sources:
+  - apps/api/src/organization/better-auth/role-definition.ts
+  - apps/api/src/organization/better-auth/organization-plugin.ts
+  - apps/api/src/organization/constants/organization.constants.ts
+  - apps/api/src/settlement/constants/team-wallet.constants.ts
+  - libs/organization-access/src/organization-roles.ts
+  - libs/organization-access/src/organization-access-control.ts
+  - libs/organization-access/src/organization-limits.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/members
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/utils/organization-roles.ts
+  - apps/dashboard/src/lib/features/organizations/components/members
+  - apps/dashboard/src/lib/features/organizations/components/roles
+  - apps/dashboard/src/lib/features/organizations/components/invitations/user-invitations-view.svelte
+  - apps/dashboard/src/lib/features/organizations/state/members-page.svelte.ts
+  - apps/dashboard/src/lib/features/organizations/state/roles-page.svelte.ts
+  - apps/dashboard/src/lib/features/organizations/lib/members-page.ts
+  - apps/dashboard/src/lib/features/wallet/components/team-wallet-owners-section.svelte
+  - apps/dashboard/src/lib/features/wallet/state/team-wallet-owners.svelte.ts
+  - apps/api/src/settlement/services/wallets/member-wallet-revocation.service.ts
+  - apps/api/src/organization/services/member-access.service.ts
+  - apps/api/src/organization/utils/organization-permissions.util.ts
+  - apps/api/src/auth/services/member-access-editor.service.ts
+  - apps/api/src/auth/controllers/member-access.controller.ts
+  - apps/dashboard/src/lib/features/organizations/state/member-project-access.svelte.ts
+  - libs/sdk-typescript/src/account/organization.ts
+  - libs/sdk-typescript/src/account/members.ts
+  - libs/sdk-typescript/src/account/invitations.ts
+  - apps/api/src/auth/controllers/organization-member.controller.ts
+  - apps/api/src/auth/controllers/organization-invitation.controller.ts
+  - apps/api/src/auth/controllers/organization-role.controller.ts
+  - apps/api/src/auth/services/member-role-assignment.service.ts
+  - apps/api/src/auth/services/organization-invitation-directory.service.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+Members are the people in your [organization](/docs/get-started/glossary/#organization). Each member has one base role and can have more roles that add permissions. An organization can have up to 100 members.
+
+You manage members in the dashboard or with the SDK. The SDK lists members and roles, sends and cancels invitations, changes roles, removes members and sets the projects a member reaches. The Owner role, accepting invitations and custom roles stay in the dashboard.
+
+With an [API key](/docs/organization/api-keys/), you can only change a member, or give a role, whose permissions the key holds itself. Keys never hold the permission to create API keys, so a key cannot make anyone an Admin or change an Admin.
+
+## Roles
+
+Every member has one of three base roles:
+
+| Role | What it can do |
+|---|---|
+| **Owner** | Everything, including deleting the organization. Only an Owner can make someone else an Owner. |
+| **Admin** | Everything an Owner can, except deleting the organization |
+| **Member** | Read projects, services and sandboxes, deploy services, and manage variables, domains and backups, in the projects it can reach. Add more roles for other permissions. |
+
+A Member can also hold additional roles. These built-in roles each add one set of permissions:
+
+| Role | Adds |
+|---|---|
+| **Developer** | Create and manage projects, services, sandboxes, snapshots, volumes and registries |
+| **Viewer** | Read projects, services, sandboxes and other resources |
+| **Projects admin** | Every permission on projects, services and their integrations |
+| **Sandboxes admin** | Every permission on sandboxes |
+| **Snapshots admin** | Every permission on snapshots |
+| **Registries admin** | Every permission on registries |
+| **Volumes admin** | Every permission on volumes |
+| **Infrastructure admin** | Manage machines and their listings, for hosts |
+| **Secrets admin** | Every permission on secrets |
+| **Auditor** | Read resources, audit logs, billing and host payouts |
+| **Billing admin** | Manage billing and host payouts |
+
+New invitations default to **Member** with **Developer**.
+
+## Invite members
+
+You need the **Owner** or **Admin** role. An API key needs the **Invitations** create permission.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Members**. **Members** is under **Organization**.
+2. Select **Invite**.
+3. In **Emails**, enter one or more email addresses.
+4. Choose a **Role**. For a Member, pick **Additional roles** too.
+5. Select **Send invites**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `organization.invitations.create()` with the email address and the roles. Give exactly one of `admin` or `member`, plus any other roles:
+
+<CodeSample id="organization/members-invite" />
+
+</Method>
+</Methods>
+
+Each person gets an email with a link. An invitation expires after 7 days.
+
+## Resend or cancel an invitation
+
+<Methods>
+<Method slot="dashboard">
+
+On the **Members** page, open the invitation's menu and select **Resend** or **Revoke**.
+
+</Method>
+<Method slot="sdk">
+
+Find the invitation with `organization.invitations.list()`, then call `resend()` or `cancel()` on `organization.invitation(invitationId)`:
+
+<CodeSample id="organization/members-resend-invitation" />
+
+</Method>
+</Methods>
+
+Resending starts the 7 days again. A cancelled invitation's link stops working.
+
+## Accept an invitation
+
+<Steps>
+
+1. Open the link in the invitation email, or open **Settings** > **Invitations** in the dashboard. **Invitations** is under **Account**.
+2. Select **Accept** next to the organization. Select **Decline** to refuse it.
+
+</Steps>
+
+To work in the new organization, pick it in the organization menu at the top of the sidebar. Only the invited person can accept, so there is no SDK call for it.
+
+## Change a member's role
+
+An API key needs the **Members** update permission.
+
+<Methods>
+<Method slot="dashboard">
+
+On the **Members** page, open the member's menu:
+
+| Action | What it does |
+|---|---|
+| **Change role** | Changes the base role and additional roles |
+| **Project access** | Chooses the projects, environments and services a Member reaches |
+| **View activity** | Opens the audit log filtered to this member |
+
+</Method>
+<Method slot="sdk">
+
+Find the member with `organization.members.list()`, then call `setRoles()` on `organization.member(memberId)`. The list replaces every role the member has:
+
+<CodeSample id="organization/members-change-role" />
+
+`organization.roles.list()` lists the built-in roles and your custom roles.
+
+</Method>
+</Methods>
+
+## Remove a member
+
+The member loses access at once, and the API keys they created stop working. An API key needs the **Members** delete permission.
+
+<Methods>
+<Method slot="dashboard">
+
+On the **Members** page, open the member's menu and select **Remove from organization**.
+
+</Method>
+<Method slot="sdk">
+
+Call `remove()` on `organization.member(memberId)`:
+
+<CodeSample id="organization/members-remove" />
+
+</Method>
+</Methods>
+
+To leave an organization yourself, open your own row's menu and select **Leave organization**. Only an Owner or Admin can invite you back.
+
+## Choose which projects a member reaches
+
+Owners and Admins always reach every project. A Member reaches only the projects you give them access to, plus the projects, environments and services they create themselves.
+
+<Steps>
+
+1. On the **Members** page, open the member's menu and select **Project access**.
+2. Tick each project the member may reach. Expand a project to limit access to some of its environments or services.
+3. Select **Save access**.
+
+</Steps>
+
+With the SDK, `snapflow.organization.member(memberId).access()` reads the same list and `replaceAccess()` replaces it. `organization.members.list()` gives each member's ID. See [Account](/docs/sdk/account/#organization-member).
+
+## Create a custom role
+
+A custom role grants a set of permissions you pick, on top of the Member role. An organization can have up to 50 custom roles.
+
+<Steps>
+
+1. On the **Members** page, select **Roles**.
+2. Select **Create role**.
+3. Enter a **Name** in lowercase letters, numbers and hyphens, and an optional **Description**.
+4. Choose the permissions.
+5. Select **Create**.
+
+</Steps>
+
+A custom role then shows under **Additional roles** when you invite or change a member. You create, change and delete custom roles in the dashboard only; the SDK lists them with `organization.roles.list()` and gives them by name.
+
+## Give members a key to the team wallet
+
+The [team wallet](/docs/get-started/glossary/#team-wallet) is owned by the passkeys of approved members. A passkey is a sign-in key stored on your device or password manager. Any one approved key can sign team wallet transactions, such as deposits and withdrawals.
+
+<Steps>
+
+1. The member opens **Billing** > **Member keys** in the dashboard and selects **Request a key**.
+2. An **Owner** or **Admin** opens the same page, opens the key's menu and selects **Approve key**.
+3. The Owner or Admin confirms with their own passkey.
+
+</Steps>
+
+To take a key away, open its menu and select **Remove key**. When you remove a member from the organization, Snapflow stops sending transactions for their key at once. The key stays an owner of the wallet until an Owner or Admin selects **Remove key**.
+
+## Next steps
+
+- [API keys](/docs/organization/api-keys/) to let code act for a member
+- [Your account](/docs/organization/account/) to add a passkey or turn on two-factor sign-in
+- [Audit logs](/docs/organization/audit-logs/) to see what each member did

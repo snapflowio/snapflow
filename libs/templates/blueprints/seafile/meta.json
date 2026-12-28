@@ -1,0 +1,17 @@
+{
+  "id": "seafile",
+  "name": "Seafile",
+  "version": "14.0.9",
+  "description": "Seafile is an open-source file sync and sharing platform.",
+  "logo": "seafile.svg",
+  "links": {
+    "github": "https://github.com/haiwen/seafile",
+    "website": "https://seafile.com",
+    "docs": "https://manual.seafile.com/14.0"
+  },
+  "tags": [
+    "file-manager",
+    "file-sharing",
+    "storage"
+  ]
+}

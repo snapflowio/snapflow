@@ -1,0 +1,21 @@
+{
+  "id": "authelia",
+  "name": "Authelia",
+  "version": "latest",
+  "description": "Authelia is an open-source authentication portal for single sign-on (SSO) and two-factor authentication.",
+  "logo": "authelia.svg",
+  "links": {
+    "github": "https://github.com/authelia/authelia",
+    "website": "https://www.authelia.com/",
+    "docs": "https://www.authelia.com/overview/prologue/introduction/"
+  },
+  "tags": [
+    "authentication",
+    "authorization",
+    "2fa",
+    "sso",
+    "security",
+    "reverse-proxy",
+    "ldap"
+  ]
+}

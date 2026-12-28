@@ -1,0 +1,76 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package reconnect
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+)
+
+const UnlimitedAttempts = 0
+
+type permanentError struct {
+	err error
+}
+
+func (e *permanentError) Error() string {
+	return e.err.Error()
+}
+
+func (e *permanentError) Unwrap() error {
+	return e.err
+}
+
+func Permanent(err error) error {
+	return &permanentError{err: err}
+}
+
+type retryAfterError struct {
+	delay time.Duration
+}
+
+func (e *retryAfterError) Error() string {
+	return fmt.Sprintf("retry after %s", e.delay)
+}
+
+func RetryAfter(delay time.Duration) error {
+	return &retryAfterError{delay: delay}
+}
+
+func Retry[T any](ctx context.Context, attempts int, next func() time.Duration, operation func() (T, error)) (T, error) {
+	for attempt := 1; ; attempt++ {
+		result, err := operation()
+		if err == nil {
+			return result, nil
+		}
+		var permanent *permanentError
+		if errors.As(err, &permanent) {
+			return result, permanent.err
+		}
+		if attempts != UnlimitedAttempts && attempt >= attempts {
+			return result, err
+		}
+		delay := next()
+		var after *retryAfterError
+		if errors.As(err, &after) {
+			delay = after.delay
+		}
+		if !Wait(ctx, delay) {
+			return result, errors.Join(context.Cause(ctx), err)
+		}
+	}
+}

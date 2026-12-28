@@ -1,0 +1,55 @@
+---
+import {
+	ErrorTableKind,
+	errorCodeRows,
+	errorStatusRows,
+} from '@/lib/error-codes';
+
+interface Props {
+	kind: ErrorTableKind;
+}
+
+const { kind } = Astro.props;
+---
+
+{kind === ErrorTableKind.STATUS ? (
+	<table>
+		<thead>
+			<tr>
+				<th>HTTP status</th>
+				<th>Error class</th>
+				<th>Next step</th>
+			</tr>
+		</thead>
+		<tbody>
+			{errorStatusRows().map((row) => (
+				<tr>
+					<td>{row.status}</td>
+					<td>
+						<code>{row.errorClass}</code>
+					</td>
+					<td>{row.nextStep}</td>
+				</tr>
+			))}
+		</tbody>
+	</table>
+) : (
+	<table>
+		<thead>
+			<tr>
+				<th>Code</th>
+				<th>Next step</th>
+			</tr>
+		</thead>
+		<tbody>
+			{errorCodeRows(kind).map((row) => (
+				<tr>
+					<td>
+						<code>{row.code}</code>
+					</td>
+					<td>{row.nextStep}</td>
+				</tr>
+			))}
+		</tbody>
+	</table>
+)}

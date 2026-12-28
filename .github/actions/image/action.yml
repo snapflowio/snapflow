@@ -1,0 +1,118 @@
+name: Build an application image
+description: Builds one application image from docker-bake.hcl, fails on fixable critical and high vulnerabilities, and checks that the image starts
+
+inputs:
+  application:
+    description: Target of docker-bake.hcl to build
+    required: true
+  push:
+    description: Whether to push the image and its build cache to the registry; otherwise the image stays on the runner and is built for its platform only
+    required: false
+    default: "false"
+
+outputs:
+  name:
+    description: Image name without a tag or digest
+    value: ${{ steps.build.outputs.name }}
+  digest:
+    description: Digest of the pushed image
+    value: ${{ steps.build.outputs.digest }}
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/deploy-tools
+
+    - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      if: inputs.push == 'true'
+      with:
+        image: docker.io/tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+        platforms: arm64
+
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - id: build
+      name: Build
+      shell: bash
+      env:
+        APPLICATION: ${{ inputs.application }}
+        PUSH: ${{ inputs.push }}
+        RUNNER_PLATFORM: linux/amd64
+        IMAGE_TAG: ${{ github.sha }}
+        SNAPFLOW_SOURCE_REVISION: ${{ github.sha }}
+      run: |
+        set -euo pipefail
+        name="ghcr.io/snapflowio/snapflow/${APPLICATION}"
+        options=()
+        if [[ "$PUSH" != true ]]; then
+          options+=(--set "*.platform=${RUNNER_PLATFORM}")
+        fi
+        platforms="$(docker buildx bake --print "${options[@]}" "$APPLICATION" |
+          jq --exit-status --raw-output --arg target "$APPLICATION" '.target[$target].platforms | join(" ")')"
+        if [[ "$PUSH" == true ]]; then
+          metadata="${RUNNER_TEMP}/image-metadata.json"
+          docker buildx bake --push --metadata-file "$metadata" \
+            --set "${APPLICATION}.cache-to=type=registry,ref=${name}:buildcache,mode=max" \
+            --set "${APPLICATION}.attest=type=provenance,mode=max" \
+            --set "${APPLICATION}.attest=type=sbom" \
+            "$APPLICATION"
+          digest="$(jq --exit-status --raw-output --arg target "$APPLICATION" '.[$target]["containerimage.digest"]' "$metadata")"
+          reference="${name}@${digest}"
+        else
+          docker buildx bake --load "${options[@]}" "$APPLICATION"
+          digest=""
+          reference="${name}:${IMAGE_TAG}"
+        fi
+        {
+          echo "name=${name}"
+          echo "digest=${digest}"
+          echo "reference=${reference}"
+          echo "platforms=${platforms}"
+        } >>"$GITHUB_OUTPUT"
+
+    - name: Scan
+      shell: bash
+      env:
+        REFERENCE: ${{ steps.build.outputs.reference }}
+        PLATFORMS: ${{ steps.build.outputs.platforms }}
+        TRIVY_SEVERITY: CRITICAL,HIGH
+        TRIVY_SCANNERS: vuln
+        TRIVY_IGNOREFILE: .trivyignore.yaml
+      run: |
+        set -euo pipefail
+        for platform in $PLATFORMS; do
+          trivy image --platform "$platform" "$REFERENCE"
+          trivy image --platform "$platform" --ignore-unfixed --exit-code 1 --quiet "$REFERENCE"
+        done
+
+    - name: Start
+      shell: bash
+      env:
+        APPLICATION: ${{ inputs.application }}
+        REFERENCE: ${{ steps.build.outputs.reference }}
+        SITE_PORT: "8080"
+        MISSING_CONFIGURATION_STATUS: "2"
+      run: |
+        set -euo pipefail
+        case "$APPLICATION" in
+          marketing | docs | dashboard)
+            container="$(docker run --detach --publish "127.0.0.1::${SITE_PORT}" "$REFERENCE")"
+            trap 'docker logs "$container"; docker rm --force "$container" >/dev/null' EXIT
+            address="$(docker port "$container" "$SITE_PORT")"
+            curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors "http://${address}/healthz"
+            ;;
+          edge | origin | snapshot-manager)
+            status=0
+            docker run --rm "$REFERENCE" || status=$?
+            if [[ "$status" != "$MISSING_CONFIGURATION_STATUS" ]]; then
+              echo "::error::${APPLICATION} exited with ${status} without its settings, expected ${MISSING_CONFIGURATION_STATUS}"
+              exit 1
+            fi
+            ;;
+          api) docker run --rm "$REFERENCE" node dist/apps/api/cli.mjs --help ;;
+          sandbox) docker run --rm --entrypoint bash "$REFERENCE" -c "node --version && python3 --version && git --version" ;;
+          *)
+            echo "::error::${APPLICATION} has no start check"
+            exit 1
+            ;;
+        esac

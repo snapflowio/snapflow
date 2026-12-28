@@ -1,0 +1,73 @@
+---
+title: Git in a sandbox
+description: Clone a repository into a sandbox, check its status, commit and push with credentials.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/toolbox/git.ts
+  - libs/toolbox-api-client/src/types.gen.ts
+  - apps/guest/internal/toolbox/git
+  - apps/guest/internal/gitrepo/command.go
+  - apps/guest/internal/gitrepo/remote.go
+  - apps/guest/internal/gitrepo/branch.go
+  - apps/guest/internal/gitrepo/changes.go
+status: written
+---
+
+import { Aside, CodeSample } from '@/components/mdx';
+
+`sandbox.git` runs Git inside a running [sandbox](/docs/get-started/glossary/#sandbox): clone, branch, commit, pull and push. Snapflow brings its own Git, so your image does not need Git installed.
+
+You can only do this with the SDK. The dashboard has no Git page, but its **Terminal** can run `git` when the image has Git installed.
+
+## Before you begin
+
+You need the SDK installed and an [API key](/docs/get-started/glossary/#api-key) in `SNAPFLOW_API_KEY`. [Run code in a sandbox](/docs/get-started/quickstart-sandbox/) sets both up.
+
+## Clone a repository
+
+`clone()` copies a repository into `path`. It creates the folder if it does not exist. Without `branch`, Git checks out the repository's default branch.
+
+<CodeSample id="sandboxes/git-clone" />
+
+| Field | Required | Description |
+|---|---|---|
+| `url` | Yes | Address of the repository, such as an HTTPS URL |
+| `path` | Yes | Folder in the sandbox to clone into |
+| `branch` | No | Branch to check out |
+| `commit_id` | No | Commit to check out after cloning, as a detached HEAD |
+| `username`, `password` | No | Credentials for a private repository |
+| `insecure_skip_tls` | No | Skips TLS (Transport Layer Security) certificate checks. Use only for a server you trust |
+
+A clone fetches only the chosen branch. If a clone into a new folder fails, Snapflow removes the partial folder.
+
+## Check status and history
+
+`status(path)` returns `currentBranch`, `ahead`, `behind`, `branchPublished` and `fileStatus`, one entry per changed file. `history({ path, limit, offset })` returns commits with `hash`, `author`, `email`, `message` and `timestamp`. It returns 50 commits by default and at most 500.
+
+`branches(path)` returns `{ branches }`, the names of the local branches.
+
+## Commit and push with credentials
+
+Pass both `username` and `password` to `clone()`, `pull()` and `push()` for a private repository. With GitHub and most other hosts, the password is an access token.
+
+<CodeSample id="sandboxes/git-commit-push" />
+
+<Aside type="caution">Load the token from your own secret store on your server. Snapflow passes it to Git for that one call and does not save it in the sandbox, but code running in the sandbox could still see it while Git runs.</Aside>
+
+The calls in the sample do this:
+
+| Method | Git command it runs |
+|---|---|
+| `createBranch({ path, name })` | Creates the branch and switches to it |
+| `add({ path, files })` | Stages the listed paths. Paths are literal, not globs |
+| `commit({ path, message, author, email })` | Commits with that author and committer. Returns `{ hash }`. Set `allow_empty` to commit with no changes |
+| `push({ path })` | Pushes the current branch to `origin` under the same name |
+
+`pull({ path })` pulls from `origin` and only fast-forwards. `checkout({ path, branch })` switches to a branch or commit. `deleteBranch({ path, name })` deletes a local branch even if it has unmerged commits.
+
+## Next steps
+
+- [Files](/docs/sandboxes/files/)
+- [Run commands](/docs/sandboxes/commands/)
+- [Git and code interpreter SDK reference](/docs/sdk/git-and-code/)

@@ -1,0 +1,299 @@
+---
+title: Manage a sandbox
+description: Find a sandbox, stop, start, pause, archive and delete it, change its settings and size, and read its logs, metrics and cost.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/sandbox/sandbox-base.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-lifecycle.ts
+  - libs/sdk-typescript/src/sandbox/sandboxes.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-params.ts
+  - libs/schemas/src/workload/constants/workload.constants.ts
+  - apps/api/src/sandbox/controllers/sandbox-telemetry.controller.ts
+  - apps/api/src/sandbox/controllers/sandbox-environment.controller.ts
+  - apps/api/src/workload/services/runtime/workload-runtime-operation.service.ts
+  - apps/api/src/workload/dto/resize-workload.dto.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-navigation.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/sandboxes-list-view.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/sandboxes-table.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/sandbox-list-filters.svelte
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-list-schema.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-list-actions.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-action-confirm.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-detail-actions.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-state.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-stop.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-configuration.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-environment.ts
+  - apps/dashboard/src/lib/features/sandboxes/state/sandbox-detail-actions.svelte.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/sandbox-detail-view.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/sandbox-environment-modal.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/general/sandbox-lifecycle-card.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/general/sandbox-labels-card.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/general/sandbox-delete-section.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/resources/sandbox-resources-view.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/logs/sandbox-logs-view.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/metrics/sandbox-metrics-view.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/overview/sandbox-cost-card.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/overview/sandbox-stat-tiles.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/recovery/recursive-delete-sandbox-modal.svelte
+  - apps/dashboard/src/lib/components/ui/modal/confirm-view.svelte
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Partial, Steps } from '@/components/mdx';
+
+After you [create a sandbox](/docs/sandboxes/create/), you change its state, settings and size on its dashboard page or through an SDK sandbox handle. Get a handle with `snapflow.sandbox(nameOrId)`. [Sandbox overview](/docs/sandboxes/overview/) explains the states these actions move a sandbox through.
+
+## Find a sandbox
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Sandboxes**.
+2. Optional: pick a view: **All**, **Running**, **Stopped** or **Needs attention**.
+3. Optional: type in the search box, or open the filter to narrow the list by **Status**, **Project**, **Environment**, **Location**, **Snapshot**, **Recoverable**, **Resources**, **Created**, **Last event** or **Labels**. Enter labels as one `key=value` on each line.
+4. Select a sandbox to open its page.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `snapflow.sandboxes.list()` with filters. It pages through every match:
+
+<CodeSample id="sandboxes/list-filter" />
+
+</Method>
+</Methods>
+
+A sandbox page has a side menu with **Overview**, **Logs**, **Metrics**, **Terminal**, **Files** and **Desktop**, then the groups **Configuration**, **Networking** and **Recovery**. The **More actions** menu at the top of the page holds the actions that are not buttons.
+
+## Stop, start, pause and archive
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Sandboxes** and select the sandbox.
+2. To stop it, select **Stop**. Optional: enter a **Grace period (seconds)**, then select **Stop** to confirm.
+3. To start a stopped, paused or archived sandbox, select **Start**.
+4. To pause a running sandbox, open **More actions** and select **Pause**.
+5. To archive a stopped sandbox, open **More actions**, select **Archive** and confirm.
+
+</Steps>
+
+The same actions are in each row's menu on the **Sandboxes** list. Select several rows to run one action on all of them.
+
+</Method>
+<Method slot="sdk">
+
+Call `pause()`, `start()`, `stop()` and `archive()` on the handle:
+
+<CodeSample id="sandboxes/manage-states" />
+
+</Method>
+</Methods>
+
+| Action | Works when the sandbox is | What happens |
+| --- | --- | --- |
+| Stop | Running, paused or on an unavailable machine | Processes get the grace period to exit, then end. An ephemeral sandbox is deleted |
+| Start | Stopped, paused or archived | It runs again. An archived sandbox first comes back from Snapflow storage, so it takes longer |
+| Pause | Running | Processes freeze with their memory. Not possible with a GPU or secrets |
+| Archive | Stopped | The disk moves to Snapflow storage and frees the machine |
+
+The grace period is 30 seconds unless the sandbox sets its own, and at most 300 seconds. The SDK methods wait for the new state, except `archive()`, which returns once Snapflow accepts the request.
+
+## Change automatic stop, archive and delete
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the sandbox and select **General** under **Configuration**.
+2. In the **Lifecycle** card, choose **Stop after inactivity**, **Archive after stopping** and, for a persistent sandbox, **Delete after stopping**. You can also type a number of minutes.
+3. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `setAutoStopInterval()`, `setAutoArchiveInterval()` and `setAutoDeleteInterval()`. Each takes minutes:
+
+<CodeSample id="sandboxes/manage-lifecycle" />
+
+</Method>
+</Methods>
+
+[Sandbox overview](/docs/sandboxes/overview/#automatic-stop-archive-and-delete) lists the defaults and what counts as activity. A temporary sandbox has no **Delete after stopping** field, because it is deleted when it stops.
+
+## Add labels
+
+Labels are key and value pairs, such as `team=platform`. Use them to filter the sandbox list.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the sandbox and select **General** under **Configuration**.
+2. In the **Labels** card, add one row under **Assigned labels** for each label.
+3. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `setLabels()`. It replaces all labels of the sandbox with the ones you pass:
+
+<CodeSample id="sandboxes/manage-labels" />
+
+</Method>
+</Methods>
+
+## Resize a sandbox
+
+The sandbox must be stopped. The machine it is on needs room for the new size.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the sandbox and stop it.
+2. Select **Resources** under **Configuration**, or open **More actions** and select **Resize**.
+3. In the **Size** card, change **CPU type**, **CPU**, **Memory** or **Disk**.
+4. Select **Save**, then **Start** the sandbox.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Stop the sandbox, call `resize()`, then start it:
+
+<CodeSample id="sandboxes/manage-resize" />
+
+</Method>
+</Methods>
+
+The disk can only grow. A resize cannot add, remove or change a GPU: create a new sandbox for that. When the machine has no room, [move the sandbox](/docs/sandboxes/placement-and-prices/#move-a-sandbox-to-another-machine) and resize it there.
+
+## Change its environment
+
+A sandbox can belong to one [environment](/docs/get-started/glossary/#environment) of a project, or to no project. Changing it does not restart the sandbox.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the sandbox, open **More actions** and select **Change environment**.
+2. Choose the **Project** and the **Environment**, or **Outside projects**.
+3. Optional: turn **Join the environment network** on or off.
+4. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `setEnvironment()`. Pass `environmentId: null` to take the sandbox out of its project:
+
+<CodeSample id="sandboxes/manage-environment" />
+
+</Method>
+</Methods>
+
+The sandbox keeps running on its machine. Open SSH access ends, and its costs count under the new environment from then on.
+
+## Read logs and metrics
+
+Logs hold the output of the sandbox's entrypoint, the command its image starts with. Metrics hold CPU, memory, disk and network use. Snapflow keeps logs for 14 days and metrics for 24 hours, then deletes them. Send logs you need for longer to a log service of your own.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the sandbox and select **Logs**. Choose the time range and the number of lines, and search the text.
+2. Select **Metrics** and choose the time range.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `logs()` and `metrics()`. Both take `since`, such as `30m`, and `logs()` also takes `tail`, `search` and `container`:
+
+<CodeSample id="sandboxes/manage-logs-metrics" />
+
+</Method>
+</Methods>
+
+Metrics appear about a minute after the sandbox starts. Output of commands you run with `exec()` or a session is not in the logs: read it from the command, see [Run commands](/docs/sandboxes/commands/).
+
+## See what a sandbox costs
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the sandbox. **Overview** shows the **Current rate**.
+2. The **Cost** card shows **Cost so far**. Select **View charges** for each charge.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `pricing()` for the hourly price and `usage()` for the total so far:
+
+<CodeSample id="sandboxes/manage-cost" />
+
+</Method>
+</Methods>
+
+<Partial id="micro-usd" />
+
+## Delete a sandbox
+
+Deleting destroys the sandbox and its disk. Snapflow keeps its billing and audit records.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the sandbox, open **More actions** and select **Delete**. **General** under **Configuration** also has a **Delete sandbox** button.
+2. Select **I understand this can't be undone**, then **Delete**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `delete()` on the handle. A sandbox created with `await using` is deleted when its block ends:
+
+<CodeSample id="sandboxes/manage-delete" />
+
+</Method>
+</Methods>
+
+<Aside type="danger">A deleted sandbox cannot be restored. Take a [snapshot](/docs/sandboxes/snapshots/#capture-a-sandbox-as-a-snapshot) first if you need its files later.</Aside>
+
+A sandbox with forks also has **Delete sandbox and forks** in **More actions**. It deletes every fork first, then the sandbox, after you type the sandbox's name and select **Delete all**. You can only do this in the dashboard. With the SDK, delete each fork from `forks()`, then the sandbox.
+
+## Next steps
+
+- [Run commands](/docs/sandboxes/commands/) in the sandbox
+- [Recovery](/docs/sandboxes/recovery/) for backups, forks and failed sandboxes
+- [Placement and prices](/docs/sandboxes/placement-and-prices/) to move a sandbox to another machine

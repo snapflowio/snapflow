@@ -1,0 +1,17 @@
+{
+  "id": "anythingllm",
+  "name": "AnythingLLM",
+  "version": "latest",
+  "description": "AnythingLLM is a private AI chat app for working with your own documents.",
+  "logo": "logo.png",
+  "links": {
+    "github": "https://github.com/Mintplex-Labs/anything-llm",
+    "website": "https://anythingllm.com/",
+    "docs": "https://docs.anythingllm.com/"
+  },
+  "tags": [
+    "ai",
+    "llm",
+    "chatbot"
+  ]
+}

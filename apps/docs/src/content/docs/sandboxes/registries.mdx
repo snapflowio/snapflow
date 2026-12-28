@@ -1,0 +1,111 @@
+---
+title: Private registries
+description: Pull sandbox images and build snapshots from private container registries.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/registries.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/registry/schemas/registry-fields.schema.ts
+  - libs/schemas/src/registry/utils/registry-match.util.ts
+  - apps/api/src/registry/controllers/registry.controller.ts
+  - apps/api/src/registry/dto/fields/registry.field.ts
+  - apps/api/src/registry/services/registry.service.ts
+  - apps/api/src/registry/services/registry-source.service.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/registries/components/registries-settings-view.svelte
+  - apps/dashboard/src/lib/features/registries/components/create-registry-modal.svelte
+  - apps/dashboard/src/lib/features/registries/lib/registry-provider-specs.ts
+  - apps/dashboard/src/lib/features/registries/state/registries-settings.svelte.ts
+  - apps/dashboard/src/lib/features/registries/components/edit-registry-modal.svelte
+  - apps/dashboard/src/lib/features/registries/lib/registry-confirm-copy.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A registry in Snapflow is a saved login for a private container registry, such as GitHub packages or Docker Hub. Snapflow uses it when a [sandbox](/docs/get-started/glossary/#sandbox) image or a [snapshot](/docs/get-started/glossary/#snapshot) image comes from that registry's host. Public images need no registry.
+
+## Add a registry
+
+Snapflow logs in to the registry before it saves the login. If the registry rejects it, nothing is saved.
+
+<Methods>
+<Method slot="dashboard">
+
+The dashboard has forms for common registries, including Amazon ECR (Elastic Container Registry) and Google Artifact Registry.
+
+<Steps>
+
+1. In the [dashboard](/docs/get-started/glossary/#dashboard), open the organization menu at the top of the sidebar and select **Organization settings**.
+2. Under **Integrations**, select **Registries**.
+3. Select **Add registry**.
+4. Choose **Docker Hub**, **Amazon ECR**, **Google Artifact**, **Generic** or **GitHub**.
+5. Fill in the fields the form asks for. Amazon ECR asks for a **Role ARN**, the Amazon Resource Name of the role Snapflow signs in as. Google Artifact asks for a **Service account JSON key** and a **Google Cloud project ID**.
+6. To check the login first, select **Test login**.
+7. Select **Create**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`snapflow.registries.create()` takes these fields:
+
+| Field | Meaning |
+|---|---|
+| `registryName` | A name you choose, such as `GitHub packages` |
+| `registryUrl` | The registry host, or `host:port`, such as `ghcr.io`. An empty string means Docker Hub |
+| `username` | The registry user name |
+| `password` | The password or access token |
+| `registryType` | Always `'cloud'` |
+| `imagePrefix` | Optional. The namespace your images are under, such as `my-team` |
+
+`snapflow.registries.test()` takes the same fields and checks the login without saving it.
+
+<CodeSample id="sandboxes/registry-create" />
+
+</Method>
+</Methods>
+
+After you save the login, use the private image by its full name, such as `ghcr.io/example-org/agent-base:1.4.0`. This works for new sandboxes and for new snapshots. When you saved several registries for the same host, Snapflow uses the one whose image prefix is the start of the image path. For Google Artifact, the prefix is the project ID. If no prefix matches, it uses a registry without a prefix. If several still match, it uses the newest one. Builds pick the login for each private base image by the same rule.
+
+## Change a registry
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open **Organization settings** > **Registries**.
+2. Open the registry's actions menu.
+3. Select **Test login** to check that the saved login still works.
+4. Select **Edit** to change the fields, then **Save**. Leave the password empty to keep the stored one, as long as the URL stays the same.
+5. Select **Delete** and confirm with **Delete** to remove the login.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`snapflow.registry(id)` returns a handle to one saved registry.
+
+<CodeSample id="sandboxes/registry-manage" />
+
+| Method | What it does |
+|---|---|
+| `get()` | Returns the saved registry, without the password |
+| `update(fields)` | Changes any field. Leave out `password` to keep the stored one |
+| `test()` | Logs in with the stored login to check that it still works |
+| `delete()` | Deletes the saved login |
+
+`snapflow.registries.list()` returns every saved registry of your [organization](/docs/get-started/glossary/#organization).
+
+</Method>
+</Methods>
+
+## Next steps
+
+- [Build a snapshot](/docs/sandboxes/snapshots/)
+- [Deploy a private Docker image as a service](/docs/deploy/docker-image/)
+- [Secrets](/docs/sandboxes/secrets/)

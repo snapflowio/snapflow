@@ -1,0 +1,329 @@
+---
+title: Host troubleshooting
+description: Every FAIL message from the status and doctor commands and how to fix it.
+type: troubleshooting
+audience: host
+sources:
+  - apps/snapflow/internal/ui/cli/text/earning.go
+  - apps/snapflow/internal/ui/cli/text/checks.go
+  - apps/snapflow/internal/ui/cli/text/enroll.go
+  - apps/snapflow/internal/ui/cli/text/status.go
+  - apps/snapflow/internal/ui/cli/text/platform_linux.go
+  - apps/snapflow/internal/ui/console/enroll.go
+  - apps/snapflow/internal/ui/console/enroll_token.go
+  - apps/snapflow/internal/ui/console/local/enroll.go
+  - apps/snapflow/internal/ui/console/local/earning.go
+  - apps/snapflow/internal/ui/console/view/checks.go
+  - apps/snapflow/internal/network/control/enrollment.go
+  - apps/snapflow/internal/agent/doctor/doctor.go
+  - apps/snapflow/internal/agent/doctor/machine.go
+  - apps/snapflow/internal/agent/doctor/machine_linux.go
+  - apps/snapflow/internal/agent/doctor/clock_linux.go
+  - apps/snapflow/internal/agent/doctor/landlock_linux.go
+  - apps/snapflow/internal/agent/doctor/isolation_linux.go
+  - apps/snapflow/internal/agent/doctor/isolation_probe.go
+  - apps/snapflow/internal/agent/doctor/isolation_text_linux.go
+  - apps/snapflow/internal/agent/doctor/remote_checks.go
+  - libs/microvm-go/preflight/machine_linux.go
+  - libs/microvm-go/preflight/kvm_linux.go
+  - libs/microvm-go/preflight/kernel_linux.go
+  - libs/microvm-go/preflight/tools_linux.go
+  - libs/microvm-go/preflight/transparent_hugepage_linux.go
+  - libs/microvm-go/internal/fs/ext4/tools_linux.go
+  - apps/api/src/verification/constants/benchmark-guidance.constants.ts
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-listing.svelte
+  - apps/dashboard/src/lib/features/machines/components/listing/machine-verification-sections.svelte
+  - apps/dashboard/src/lib/features/machines/lib/detail/machine-health.ts
+  - apps/snapflow/internal/billing/settlement/watchdog.go
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-diagnostics-section.svelte
+status: written
+---
+
+import { Aside, CodeSample } from '@/components/mdx';
+
+Fix problems on a host's [machine](/docs/get-started/glossary/#machine): enrollment errors, failed checks from `sudo snapflow doctor` and blocked items in `sudo snapflow status`.
+
+Start with these two commands. `status` lists what still keeps the machine from earning. `doctor` runs every readiness check and prints a fix under each line marked `FAIL`.
+
+A line marked `warn` is not required, but fixing it helps. The machine's **Health** page in the dashboard shows the same checks under **Diagnostics**. See [Status and doctor](/docs/hosts/status-and-doctor/) for how to read both commands.
+
+<CodeSample id="hosts/troubleshooting-status" />
+
+<CodeSample id="hosts/troubleshooting-doctor" />
+
+## `the enrollment key is invalid, expired or revoked`
+
+`sudo snapflow enroll` or the install command stops with `enrollment stopped:` and this message.
+
+**Cause:** the key from the dashboard expired, was revoked or was copied wrong.
+
+**Fix:** create a new key on the dashboard's **Add machine** page and run the install command it shows again.
+
+## `the enrollment key was already used to enroll a machine`
+
+**Cause:** a single-use key enrolls only one machine.
+
+**Fix:** create a new key on the **Add machine** page and run the install command again.
+
+## `an enrollment key is required to enroll this machine`
+
+**Cause:** the machine is not enrolled yet and the command found no key.
+
+**Fix:** run the install command from the **Add machine** page, which passes the key for you.
+
+## `the enrollment key file is readable by other users`
+
+**Cause:** the file you passed with `--token-file` can be read by other users, so Snapflow refuses it. A path that is a folder or link gives `the enrollment key file is not a regular file`.
+
+**Fix:** make the file readable only by its owner, then enroll again.
+
+<CodeSample id="hosts/troubleshooting-key-file" />
+
+## `this machine conflicts with one already enrolled`
+
+**Cause:** your organization already has a machine with this name.
+
+**Fix:** delete the old machine in the dashboard, or enroll with another `--name`.
+
+## `this machine's host key is already registered to another machine`
+
+**Cause:** the machine's stored host key belongs to another enrolled machine, for example after you copied a disk.
+
+**Fix:** erase the machine's Snapflow state with `sudo snapflow uninstall --purge`, then enroll again. Save your withdrawal call first, as [Uninstall](/docs/hosts/uninstall/) explains.
+
+## `the API refused this machine's enrollment`
+
+**Cause:** the text after the message names what is wrong. A machine name may contain only letters, numbers and the characters `_`, `.` and `-`. If it names a timestamp or a signature, the machine's clock is wrong.
+
+**Fix:** pass another name with `--name`, or turn on time synchronization as shown under [`clock-sync`](#clock-sync), then enroll again.
+
+## `this machine is no longer enrolled: it was withdrawn, revoked or deleted in the dashboard`
+
+The same fix applies to `this machine's stored keys can no longer be read`, which usually follows a reinstalled operating system or a disk moved to another computer.
+
+**Cause:** the machine's identity is no longer valid.
+
+**Fix:** create a new key on the **Add machine** page and run the install command again. The earnings of the old host key stay in the payouts contract, and Snapflow keeps paying them to your payout wallet.
+
+## `revoked; Snapflow is required by law to stop service on this machine`
+
+`sudo snapflow status` shows this on its **State** line, and the service log says "Snapflow revoked this machine".
+
+**Cause:** the law requires Snapflow to stop serving your organization, for example because of a sanctions match. Snapflow first holds the machine: it takes no new work, customers' work moves to other machines and their volumes get a final backup. There is no fixed time for this. It goes on while work keeps moving. If nothing moves for a while, Snapflow stops the customer workloads that are left so their data can still be saved, and it ends the move after a day at the latest. The machine erases nothing until a person at Snapflow has confirmed the case. Only then it erases everything it holds, removes its keys and stops. A machine that is offline at that moment erases the next time it connects.
+
+**Fix:** if you think this is a mistake, act at once. Open the **Account check** page at `/dashboard/account-check` and send a request under **Correct an error**, or write to support@snapflow.io. Keep the machine online so customers' data can be saved. If Snapflow clears the case before the machine has erased itself, it withdraws the revocation, even when the erase was already ordered: the machine goes back to how you had it. If the machine had stopped serving by then, start Snapflow on it to connect it again. Once the machine has erased itself, that cannot be undone.
+
+A machine that has erased itself must be enrolled again before you can use it, and it cannot be enrolled again before it has erased. The earnings of the old host key stay in the payouts contract.
+
+## `this machine does not meet Snapflow's requirements`
+
+**Cause:** one or more machine checks failed during enrollment. Each failed check is printed above this message with its fix.
+
+**Fix:** apply each fix, then run `sudo snapflow enroll --token-file -` again. The sections below explain each check.
+
+## KVM virtualization fails
+
+The doctor line reads `/dev/kvm is missing` with one of these endings:
+
+| Ending | Meaning |
+|---|---|
+| `the kvm module is not loaded or virtualization is disabled` | KVM is off or not loaded |
+| `although the CPU supports virtualization; the kvm module is not loaded` | The CPU can do it, but the kernel module is not loaded |
+| `the CPU reports no vmx or svm flag, so virtualization is off in the firmware or not passed through to this VM` | Virtualization is off in the BIOS or UEFI, or the machine is itself a cloud virtual machine without nested virtualization |
+
+**Cause:** Snapflow runs every workload in a microVM, which needs hardware virtualization through `/dev/kvm`.
+
+**Fix:** turn on Intel VT-x or AMD-V in the firmware settings, then load KVM for your CPU. A cloud virtual machine needs an instance type with nested virtualization.
+
+<CodeSample id="hosts/troubleshooting-kvm-intel" />
+
+<CodeSample id="hosts/troubleshooting-kvm-amd" />
+
+## CPU mitigations fails
+
+The line reads `unmitigated CPU vulnerabilities:` followed by each vulnerability and its kernel status.
+
+**Cause:** the kernel reports a CPU security flaw as `Vulnerable`. A workload could then read data from other workloads on the same CPU.
+
+**Fix:** install the latest CPU microcode and kernel, for example the `intel-microcode` or `amd64-microcode` package on Ubuntu and Debian, and restart. Remove `mitigations=off` from the kernel command line if it is there. This command shows each flaw and its status:
+
+<CodeSample id="hosts/troubleshooting-cpu-vulnerabilities" />
+
+## Landlock sandboxing fails
+
+The line reads `the kernel is built without Landlock`, `the kernel has Landlock built in but disabled at boot`, or names a Landlock version that is too old.
+
+**Cause:** Snapflow confines every hypervisor process with Landlock, a Linux security feature, and the hypervisor refuses to start without it.
+
+**Fix:** use Linux 6.8 or newer, the minimum for Snapflow, with Landlock turned on. If the feature is built in but off, add `landlock` to the `lsm=` kernel parameter and restart. This command lists the security modules that are on:
+
+<CodeSample id="hosts/troubleshooting-lsm" />
+
+## Kernel same-page merging fails
+
+The line reads `KSM is merging pages`.
+
+**Cause:** kernel same-page merging (KSM) shares identical memory pages between programs. One workload could then learn about another's memory through timing.
+
+**Fix:** stop KSM. If the machine has the `ksmtuned` or `ksm` service, also turn it off with `sudo systemctl disable --now` and the service name.
+
+<CodeSample id="hosts/troubleshooting-ksm-stop" />
+
+## `clock-sync`
+
+The line reads `the system clock is not synchronized to a time source`.
+
+**Cause:** time synchronization is off. The Snapflow API refuses a machine whose clock is more than 30 seconds off, so the machine cannot connect.
+
+**Fix:** turn on time synchronization and wait until `timedatectl status` shows `System clock synchronized: yes`. You can also run chrony or ntpd instead.
+
+<CodeSample id="hosts/troubleshooting-clock-sync" />
+
+<Aside type="caution">Snapflow pays only for usage its receipts prove, so a wrong clock can cost you earnings. Fix this check before you list the machine.</Aside>
+
+## Disk space fails
+
+The line reads `... GiB free on /var/lib/...; at least 10.0 GiB required`.
+
+**Cause:** the filesystem that holds Snapflow's workload data, `/var/lib/snapflow/workloads`, has less than 10 GiB free.
+
+**Fix:** free at least 10 GiB on that filesystem. Listing needs more disk; see [Machine requirements](/docs/hosts/requirements/).
+
+## Other machine checks
+
+| Check | Message | Fix |
+|---|---|---|
+| **Kernel** | `kernel ... is older than 6.8, the minimum that Cloud Hypervisor supports` | Upgrade to Linux 6.8 or newer. |
+| **IPv4 forwarding** | `IPv4 forwarding is disabled; set net.ipv4.ip_forward=1` | Run `sudo sysctl --system` to apply the setting Snapflow installed. |
+| **nftables network policy** | `machine network policy requires nftables netlink access` | Run `sudo modprobe nf_tables`. |
+| **Filesystem tools** | `mkfs.ext4 was not found; install e2fsprogs` | Run `sudo apt install e2fsprogs` (Debian, Ubuntu) or `sudo dnf install e2fsprogs` (Fedora, Red Hat Enterprise Linux). |
+| **VM resource limits** | `cgroup v2 is unavailable` or `VM resource limits require the cgroup v2 ... controller` | Boot with the unified cgroup v2 hierarchy, `systemd.unified_cgroup_hierarchy=1`, so the cpu, memory and pids controllers are on. |
+| **systemd scopes** | `systemd is unreachable on D-Bus` | Run Snapflow on a machine that uses systemd with D-Bus. |
+| **Verified release** | `load the verified release from ...` | Run `sudo snapflow enroll`. It installs the verified release again and keeps the enrollment. |
+| **Readiness contract** | Any message | Run `sudo snapflow enroll` to install the verified release again. |
+| **Enrollment** | `not enrolled` or a read error | Create a key on the **Add machine** page and run the install command it shows. |
+| **Control-plane profile** | Any message | Enroll again with the install command from the dashboard. |
+| **Snapflow API** | `cannot reach the API` or `returned HTTP ...` | Check the machine's internet access, DNS and any proxy or firewall rule for the API address shown on the line. |
+| **Guest image registry** | `look up guest image ...` | Check the machine's internet access, DNS and any proxy or firewall rule for Snapflow's image registry. |
+
+The checks for GPUs are on [GPU hosting](/docs/hosts/gpu/).
+
+## Checks marked warn
+
+| Check | Message | What to do |
+|---|---|---|
+| **Huge page defrag** | `transparent huge page defrag mode ... compacts memory synchronously` | Run the command below. The setting resets when the machine restarts, so apply it again at every boot. |
+| **Copy-on-write clones** | `prepared templates require copy-on-write reflink support` | Optional: put `/var/lib/snapflow/workloads` on XFS with reflink or on Btrfs. Without it, volume backups pause the workload's writes while the whole volume is read. |
+| **Benchmark** | `no benchmark report yet` | Optional: run `sudo snapflow doctor --benchmark` to record a local benchmark. |
+| **Isolation probe** | `not run; it builds throwaway workload networks, so it only runs on request` | Optional: run the isolation probe as shown on the [CLI reference](/docs/hosts/cli/). |
+
+<CodeSample id="hosts/troubleshooting-hugepage-defer" />
+
+## Isolation probe finds an open boundary
+
+`sudo snapflow doctor --isolation` prints a `FAIL` line that reads `guest reached ..., which its network must block`.
+
+**Cause:** a test workload could reach an address its network must block.
+
+**Fix:** do not run workloads on this machine. Update Snapflow and run the probe again. If it still fails, send the output of `sudo snapflow doctor --isolation --json` to support. A line that reads `guest could not reach ...` for the internet means a firewall on the machine drops traffic forwarded from `sfh*` interfaces.
+
+## Snapflow service is not running
+
+`status` shows the **Snapflow service** item as `snapflow.service is inactive (dead)` or `not reachable`.
+
+**Cause:** the service stopped or failed to start.
+
+**Fix:** start it, then read its log to see why it stopped.
+
+<CodeSample id="hosts/troubleshooting-service-start" />
+
+<CodeSample id="hosts/troubleshooting-service-logs" />
+
+If the item reads `running, but does not start on boot`, run `sudo systemctl enable snapflow`.
+
+## The control plane is unreachable
+
+The **Control plane** item reads `the control plane is unreachable`, `unresponsive; the control plane has not heard from it recently` or `disabled by Snapflow`.
+
+**Cause:** the machine cannot reach Snapflow, or Snapflow turned the machine off.
+
+**Fix:** check the machine's internet access, DNS and any proxy or firewall rule for Snapflow's API. If the machine is disabled, its page in the dashboard says why.
+
+## The benchmark failed
+
+The **Qualification** item reads `the benchmark failed` with a short reason. In the dashboard, open the machine's **Listing** page and select **Details** in the **Verification** section to see the same reason. After a fix, select **Run benchmark** in that panel.
+
+| Reason | Fix |
+|---|---|
+| `CPU score below the community tier minimum` | Turn off CPU power saving and thermal throttling and stop other heavy programs. Slower CPUs cannot be listed. |
+| `Memory access is too slow, so memory is overcommitted or swapping` | Turn off swap and stop programs that use much memory. |
+| `Less memory is usable than the machine reports` | Stop programs that hold memory outside Snapflow. |
+| `The benchmark could not measure the disk` | Make sure the Snapflow data disk is mounted and writable. |
+| `The network speed test did not finish` | Check the machine's internet connection. Snapflow retries on its own. |
+| `The benchmark was signed outside its time window` | Turn on clock synchronization. |
+| `The CPU proof of work is invalid` | Check the CPU and memory for instability such as overclocking or faulty memory. |
+| `The benchmark saw a different number of CPU threads than the machine reports` | Remove CPU limits, pinning or hotplug changes that apply to Snapflow. |
+| `The hardware changed while the benchmark ran` | Leave the hardware as it is. Snapflow benchmarks the new hardware on its own. |
+| `The benchmark job failed on the machine` | Run `sudo snapflow doctor`, fix each failed check, then run the benchmark again. |
+| `The benchmark was signed with a different machine key` | Enroll the machine again with `sudo snapflow enroll`. |
+| `The benchmark ran from an image Snapflow does not trust`, `The benchmark signature is invalid` or another proof error | Run `sudo snapflow enroll` so the verified release runs the benchmark, then run it again. |
+
+GPU reasons and their fixes are on [GPU hosting](/docs/hosts/gpu/).
+
+## The benchmark was deferred or expired
+
+The **Qualification** item reads `the benchmark was deferred` with a reason and a retry time, or `the passed benchmark expired, so the machine is no longer listed`.
+
+**Cause:** a benchmark needs the whole machine. It waits while sandboxes run, while disk or memory is short, or while the speed test cannot run.
+
+**Fix:** keep the machine online and free of other heavy work so the benchmark can run. To start it now, open the machine's **Listing** page, select **Details** under **Verification** and select **Run benchmark**. See [Trust and tiers](/docs/hosts/trust-and-tiers/).
+
+## Snapflow restricted this machine
+
+The **Qualification** item reads `Snapflow restricted this machine`.
+
+**Cause:** the machine's recent work fell below Snapflow's reliability or evidence bar.
+
+**Fix:** open the machine's **Trust** page. It shows the restriction and when it ends. The restriction lifts on its own; see [Trust and tiers](/docs/hosts/trust-and-tiers/).
+
+## Workloads on payment hold
+
+The machine's **Overview** page shows workloads on payment hold, and the **Health** page lists them under **Payment holds** with a reason. `sudo snapflow status` shows them on its **Payment holds** line.
+
+| Reason code | Cause |
+|---|---|
+| `funding_lapsed` | The customer's payment has not covered the workload for longer than the grace period. Snapflow does not ask a machine to run work nobody pays for. |
+| `unposted_exceeded` | Snapflow owes the machine more unpaid earnings than its unpaid earnings limit. The machine pauses all its workloads and takes no new ones. |
+| `earnings_unreadable` | The machine has not received its earnings from Snapflow for too long, or its earnings did not match the payouts contract |
+
+**Fix:** nothing for `funding_lapsed` and `unposted_exceeded`. A held workload resumes on its own once the customer pays or Snapflow posts your earnings. Posting also waits for a missing tax form or payout wallet, which the **Earnings** page shows. To pause less often, raise the **Unpaid earnings limit**, as shown on [Manage your machines](/docs/hosts/manage-machines/#set-the-unpaid-earnings-limit).
+
+For `earnings_unreadable`, check the machine's internet access with `sudo snapflow doctor`, and contact support if it stays.
+
+The machine also compares what Snapflow reports as posted with the payouts contract itself. It reads the contract through the public Base RPC endpoint (`https://mainnet.base.org`). Work pauses only when two reads one minute apart both show less than Snapflow reports.
+
+On a Linux host you can read through your own Base node or provider instead. Set `SNAPFLOW_CHAIN_RPC_URL` to its `http`, `https`, `ws` or `wss` URL for the `snapflow` service and restart the service:
+
+<CodeSample id="hosts/troubleshooting-chain-rpc" title="Use your own Base RPC endpoint" />
+
+## Listing and payout items
+
+| Item | Message | Fix |
+|---|---|---|
+| **Marketplace listing** | `no listing yet` | Set a price and list the machine. See [Listing and availability](/docs/hosts/listing/). |
+| **Marketplace listing** | `the machine is paused or withdrawn, so customers cannot rent it` | Select **Resume machine** or, for a decommissioning machine, **Return to service** in the dashboard. |
+| **Payouts** | `no payout wallet is set up, so earnings cannot be paid out` | Add a payout wallet. See [Earnings and payouts](/docs/hosts/earnings/). |
+| **Payouts** | `payouts are paused: the organization's payout wallet is now ...` | See [Change your payout wallet](/docs/hosts/earnings/#change-your-payout-wallet). |
+| **Payouts** | `ALARM: a payout change to an address that is not the organization's payout wallet is scheduled on-chain` | Act now; see [Cancel a payout wallet change](/docs/hosts/earnings/#cancel-a-payout-wallet-change). |
+| **Payouts** | `earnings checks are paused: Snapflow names payouts contract ...` | See [Payout contract changes](/docs/hosts/earnings/#payout-contract-changes). |
+| **Snapflow release** | `the last update failed: ...` | The machine's **Software** page shows the update log. See [Updates](/docs/hosts/updates/). |
+
+## Contact support
+
+Write to support@snapflow.io when a problem stays after the fix. Include the machine ID from the **Machine** line of `sudo snapflow status` and the time the problem started. Also include the output of `sudo snapflow status --json` and `sudo snapflow doctor --json`.
+
+## Related
+
+- [Status and doctor](/docs/hosts/status-and-doctor/)
+- [Machine requirements](/docs/hosts/requirements/)
+- [CLI reference](/docs/hosts/cli/)

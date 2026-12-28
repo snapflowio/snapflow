@@ -1,0 +1,43 @@
+---
+import { render } from 'astro:content';
+import { CHANGELOG } from '@/config/changelog';
+import {
+	changelogDetails,
+	changelogMonths,
+	publishedChangelog,
+} from '@/lib/changelog/changelog-entries';
+
+const entries = await publishedChangelog();
+const months = await Promise.all(
+	changelogMonths(entries).map(async (month) => ({
+		label: month.label,
+		entries: await Promise.all(
+			month.entries.map(async (entry) => ({
+				entry,
+				Content: (await render(entry)).Content,
+			}))
+		),
+	}))
+);
+---
+
+{months.length === 0 ? (
+	<p>{CHANGELOG.EMPTY_MESSAGE}</p>
+) : (
+	months.map((month) => (
+		<section>
+			<h2>{month.label}</h2>
+			{month.entries.map(({ entry, Content }) => (
+				<article id={entry.id}>
+					<h3>{entry.data.title}</h3>
+					<p>
+						<time datetime={entry.data.date.toISOString()}>
+							{changelogDetails(entry)}
+						</time>
+					</p>
+					<Content />
+				</article>
+			))}
+		</section>
+	))
+)}

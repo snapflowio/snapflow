@@ -1,0 +1,10 @@
+{
+	"pageActions.copy": "Copy page",
+	"pageActions.copied": "Copied",
+	"pageActions.copyFailed": "Copy failed",
+	"pageActions.more": "More page actions",
+	"pageActions.viewMarkdown": "View as Markdown",
+	"pageActions.openInChatGpt": "Open in ChatGPT",
+	"pageActions.openInClaude": "Open in Claude",
+	"pageActions.assistantPrompt": "Read {{pageUrl}} so I can ask questions about it."
+}

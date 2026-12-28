@@ -1,0 +1,141 @@
+---
+title: Build and run settings
+description: Choose how Snapflow builds an application from source and which command starts its container.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/services/applications.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/application/fields/build-setting.field.ts
+  - libs/schemas/src/application/constants/application.constants.ts
+  - apps/api/src/application/entities/application.entity.ts
+  - apps/api/src/application/dto/application.dto.ts
+  - apps/api/src/application/services/application-build.service.ts
+  - apps/api/src/application/utils/application-build-kind.util.ts
+  - apps/dashboard/src/lib/features/applications/lib/application-build-form.ts
+  - apps/dashboard/src/lib/features/applications/components/application-build-card.svelte
+  - apps/dashboard/src/lib/features/applications/components/application-general-view.svelte
+  - apps/dashboard/src/lib/features/applications/components/application-environment-view.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-command-section.svelte
+  - apps/dashboard/src/lib/features/services/components/general/service-details-card.svelte
+  - apps/dashboard/src/lib/features/services/components/general/service-delete-section.svelte
+  - apps/dashboard/src/lib/features/services/lib/forms/container-arguments.ts
+  - apps/dashboard/src/lib/features/services/lib/service-settings.ts
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+Build settings tell Snapflow how to turn the source of an [application](/docs/get-started/glossary/#application) into an image. The run command decides what starts when the container starts. Both live on the service's **General** page in the dashboard.
+
+An application that runs a Docker image has no build, so it has no **Build** card. An application whose source is a Dockerfile written in the dashboard always builds with that Dockerfile, so it has no **Build type** field.
+
+## Choose how the application builds
+
+Build changes apply on the next deploy.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select the service.
+2. Select **General** in the service's side menu.
+3. In the **Build** card, choose the **Build type** and fill in the fields it shows. The tables below explain each one.
+4. Select **Save**.
+5. Deploy the service.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `application.saveBuild()`. It replaces every build field at once, so send all seven. This sample builds the `production` stage of `docker/Dockerfile` and starts a deployment:
+
+<CodeSample id="deploy/build-dockerfile" />
+
+This sample builds a single-page app with Nixpacks and serves its `dist` folder:
+
+<CodeSample id="deploy/build-static-site" />
+
+</Method>
+</Methods>
+
+### Build types
+
+| Build type in the dashboard | SDK value | What it does |
+|---|---|---|
+| Railpack | `railpack` | Detects the language and builds it. The dashboard recommends it, and new applications start with it. |
+| Nixpacks | `nixpacks` | Detects the language and builds it with Nix packages. |
+| Heroku buildpacks | `heroku_buildpacks` | Detects the language and builds it the way Heroku does. |
+| Paketo buildpacks | `paketo_buildpacks` | Detects the language and builds it with Paketo. |
+| Dockerfile | `dockerfile` | Runs the Dockerfile in your source. |
+| Static site | `static` | Serves the files as they are, without a build. |
+
+In the SDK, the same values are on the `BuildType` constant, such as `BuildType.Railpack`.
+
+### Build fields
+
+| Field in the dashboard | SDK field | Used by | Description |
+|---|---|---|---|
+| **Build type** | `buildType` | All | One of the build types above. |
+| **Dockerfile path** | `dockerfile` | Dockerfile | Path of the Dockerfile, relative to the build path. Empty uses `Dockerfile`. |
+| **Build context (optional)** | `dockerContextPath` | Dockerfile | Docker build context, relative to the root of the source. Empty uses the directory of the Dockerfile. |
+| **Build stage (optional)** | `dockerBuildStage` | Dockerfile | Stage of a multi-stage Dockerfile to build. Empty builds the last stage. |
+| **Publish directory** | `publishDirectory` | Static site, Railpack, Nixpacks | Directory of static files to serve, relative to the build path. For a static site, empty serves the build path. For Railpack and Nixpacks, leave it empty when your app runs its own server. |
+| **Single-page app** | `isStaticSpa` | Static site, Nixpacks with a publish directory | Serves `index.html` for paths without a file, so a client-side router handles them. |
+| **Clean cache** | `cleanCache` | All | Builds without the cache of earlier builds. Every build takes longer while this is on. |
+
+Paths may contain letters, digits and `.`, `_`, `-`, `@`, `+` and `/`. They cannot contain spaces or `..`, and they cannot start with `-`. A build stage may contain letters, digits and `.`, `_` and `-`.
+
+The build path itself, the folder of your repository that the build starts in, is part of the source settings. See [Deploy from Git](/docs/deploy/git/).
+
+## Pass build arguments and secrets
+
+The service's **Variables** page also holds **Build arguments** and **Build secrets**. A Dockerfile build receives build arguments as `ARG` values and build secrets as Docker build secrets. The detecting build types (Railpack, Nixpacks and both buildpacks) receive the service variables, build arguments and build secrets as build secrets. A static site has no build, so it uses none of them.
+
+[Environment variables](/docs/deploy/variables/#pass-values-to-a-build) explains how to set them.
+
+## Set the run command
+
+By default, the container runs the entrypoint and command of its image. The run command replaces them. It applies when you reload or deploy the service.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **General**.
+2. In the **Run command** card, enter the **Command**, such as `node server.js`. Leave it empty to keep the image's own entrypoint.
+3. Optional: enter the **Arguments**, separated by spaces. Put quotes around an argument that contains spaces or line breaks.
+4. Select **Save**.
+5. Reload or deploy the service.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Set `command` and `args` with `application.update()`, then reload:
+
+<CodeSample id="deploy/build-run-command" />
+
+</Method>
+</Methods>
+
+Snapflow splits the command into words with shell quoting rules, but it does not run it in a shell. Wrap shell syntax such as `&&` or `$VAR` in `sh -c '...'`. Set `command` or `args` to `null` to go back to the image's own.
+
+The **Deployment commands** card on the same page runs a command once in each new version, such as a database migration. [Deployments](/docs/deploy/deployments/) explains it.
+
+## Rename, tag or delete the service
+
+The **Service details** card at the top of the **General** page holds the service's **Name**, **Description**, icon and **Tags**. It also shows identifiers you can copy: the **App name**, which is the service's address on the environment network, and the **Service ID**. In the SDK, `application.update()` changes `name`, `description` and `icon`, and `service.replaceTags()` sets the tags. [Organization settings](/docs/organization/settings/#organize-services-with-tags) explains tags.
+
+To delete the service, select **Delete service** at the bottom of the **General** page. With the SDK, call `delete()` on the service handle.
+
+## Next steps
+
+- [Deploy from Git](/docs/deploy/git/) to set the source and the build path
+- [Deployments](/docs/deploy/deployments/) to start a build and read its log
+- [Patches](/docs/deploy/patches/) to change a file of your source before each build

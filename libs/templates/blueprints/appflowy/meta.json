@@ -1,0 +1,19 @@
+{
+  "id": "appflowy",
+  "name": "App Flowy",
+  "version": "0.9.3",
+  "description": "AppFlowy is a workspace app for notes, docs, and projects, and an open-source alternative to Notion.",
+  "links": {
+    "github": "https://github.com/AppFlowy-IO/AppFlowy",
+    "website": "https://appflowy.io/",
+    "docs": "https://docs.appflowy.io/docs"
+  },
+  "logo": "appflowy.png",
+  "tags": [
+    "productivity",
+    "self-hosted",
+    "notes",
+    "knowledge-base",
+    "notion-alternative"
+  ]
+}

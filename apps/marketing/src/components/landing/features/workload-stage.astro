@@ -1,0 +1,40 @@
+---
+import './workload-stage.css';
+import { STAGE, STAGE_PART, StageScene } from './stage-config';
+import { SDK_CODE } from './stage-content';
+
+interface Props {
+	scene: StageScene;
+	label: string;
+}
+
+const { scene, label } = Astro.props;
+const stageStyle = `aspect-ratio: ${STAGE.width} / ${STAGE.height}; --stage-width: ${STAGE.width}px; --stage-height: ${STAGE.height}px`;
+---
+
+<figure
+	class="workload-stage"
+	data-workload-stage={scene}
+	role="img"
+	aria-label={label}
+	style={stageStyle}
+>
+	<canvas class="stage-field" data-part={STAGE_PART.field}></canvas>
+	<div class="stage-inner" data-part={STAGE_PART.inner} aria-hidden="true">
+		{scene === StageScene.Sdk && (
+			<div class="stage-code" data-part={STAGE_PART.code}>
+				{SDK_CODE.map((block) => (
+					<div
+						class="stage-code-block"
+						data-part={STAGE_PART.codeBlock}
+						data-state="idle"
+					>
+						{block.map((line) => (
+							<div>{line}</div>
+						))}
+					</div>
+				))}
+			</div>
+		)}
+	</div>
+</figure>

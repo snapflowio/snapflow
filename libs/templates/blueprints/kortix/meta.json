@@ -1,0 +1,19 @@
+{
+  "id": "kortix",
+  "name": "Kortix",
+  "version": "0.14.19",
+  "description": "Kortix is an open source AI Operating System: AI agents that do real work for your team, with your own models and tools.",
+  "logo": "kortix.svg",
+  "logoDark": "kortix-dark.svg",
+  "links": {
+    "github": "https://github.com/kortix-ai/suna",
+    "website": "https://kortix.com",
+    "docs": "https://kortix.com/docs/developers#self-hosting"
+  },
+  "tags": [
+    "ai",
+    "agents",
+    "automation",
+    "self-hosted"
+  ]
+}

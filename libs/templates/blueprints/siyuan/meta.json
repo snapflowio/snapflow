@@ -1,0 +1,18 @@
+{
+  "description": "SiYuan is a privacy-first, self-hosted personal knowledge management system: block-based notes with bidirectional links, a visual graph, flashcards and rich export — your own local-first notebook, synced through your server.",
+  "id": "siyuan",
+  "links": {
+    "docs": "https://siyuan.io",
+    "github": "https://github.com/siyuan-note/siyuan",
+    "website": "https://siyuan.io"
+  },
+  "logo": "siyuan.svg",
+  "name": "SiYuan",
+  "tags": [
+    "notes",
+    "knowledge-management",
+    "productivity",
+    "pkm"
+  ],
+  "version": "3.8.12"
+}

@@ -1,0 +1,18 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import { OUTPUT_SNIPPET } from '@/config/code-languages';
+
+interface Props {
+	code: string;
+}
+
+const { code } = Astro.props;
+---
+
+<div class="code-output" data-code-output>
+	<Code
+		code={code}
+		lang={OUTPUT_SNIPPET.highlight}
+		title={OUTPUT_SNIPPET.title}
+	/>
+</div>

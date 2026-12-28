@@ -1,0 +1,116 @@
+---
+title: Automatic top-up
+description: Move USDC from a wallet to the escrow automatically when the balance runs low.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/settlement/escrow.ts
+  - libs/sdk-typescript/src/settlement/settlement.ts
+  - libs/contracts/src/escrow/limits.ts
+  - apps/api/src/settlement/services/auto-top-up
+  - apps/api/src/settlement/constants/auto-top-up.constants.ts
+  - apps/api/src/settlement/dto/auto-top-up/auto-top-up.dto.ts
+  - apps/api/src/settlement/controllers/escrow.controller.ts
+  - apps/api/src/billing/constants/funding.constants.ts
+  - apps/api/src/notification/utils/funding-notice-copy.util.ts
+  - apps/dashboard/src/lib/features/billing/components/funding/auto-top-up-modal.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/payments/auto-top-up-rows.svelte
+  - apps/dashboard/src/lib/features/billing/lib/funding/auto-top-up-row.ts
+  - apps/dashboard/src/lib/features/billing/lib/funding/auto-top-up-state.ts
+status: verified
+---
+
+import { CodeSample, Method, Methods, Partial, Steps } from '@/components/mdx';
+
+Automatic top-up refills your escrow balance from a wallet when the balance drops below a level you choose. Use it so sandboxes and services keep running without manual deposits. Each top-up pays a small relay fee that covers its network fee, also called gas.
+
+## How it works
+
+You pick a paying wallet: the [team wallet](/docs/get-started/glossary/#team-wallet) or a browser wallet you own. The paying wallet signs three terms on Base, so Snapflow can never pull more:
+
+| Term | Meaning |
+|---|---|
+| Top-up amount | The most one top-up pulls from the paying wallet |
+| Times a day | The most top-ups a day. Top-ups are at least one hour apart, so at most 24 a day. |
+| Relay fee | The most one top-up pays the relayer, the Snapflow service that sends the transaction, for its network fee. It comes out of the top-up. |
+
+The level that starts a top-up is a Snapflow setting, so changing it needs no wallet signature. When your balance drops below the level, the relayer moves the amount into the [escrow](/docs/get-started/glossary/#escrow).
+
+## Set up automatic top-up
+
+You need permission to manage billing. See [Members and roles](/docs/organization/members-and-roles/). The paying wallet signs the terms and a dashboard session turns them on, so you can only set up automatic top-up in the dashboard.
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Under **Payments**, find **Auto top-up** and select **Set up**.
+3. Choose **Browser wallet** or **Team wallet** as the source.
+4. In **Top up**, enter the amount of each top-up.
+5. Under **When the balance drops below**, choose **Automatic** or **Own amount**.
+6. Optional: select **Limits** to set **At most** (top-ups a day) and, for a browser wallet, the **USDC allowance**. Select **Done**.
+7. Select **Turn on** and approve the transaction with your passkey or browser wallet.
+
+</Steps>
+
+**Automatic** follows your usage. It keeps about one day of your current spend above what your running work needs. **Own amount** stays the same when your usage changes.
+
+Snapflow never lets the level fall below what keeps your work running. If your level is lower, the dialog says so and tops up at the higher level for now.
+
+A browser wallet also approves a USDC allowance. That is the total the deposit router, the Snapflow contract that moves deposits into the escrow, may pull from it. The team wallet uses the same approval that moves USDC sent to it.
+
+## Pause, change or turn off
+
+Each paying wallet has its own row under **Payments**. The team wallet's row is **Auto top-up · Snapflow wallet**, and a browser wallet's row ends with its address. Use the row's button and menu:
+
+| Action | What it does |
+|---|---|
+| **Change** | Opens the dialog to change the amount, level or limits. Changing only the level needs no wallet request. |
+| **Pause** | Stops top-ups without a wallet transaction. **Resume** starts them again. A paused wallet stays paused when its amount or limits change on chain, until you resume it. |
+| **Turn off** | Removes the terms on chain. Only the paying wallet can turn them off. |
+
+## Check top-ups
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing**.
+2. Under **Payments**, read each **Auto top-up** row. Its status is **On** with the amount and level, **Not turned on**, **Paused by you** or **Failing**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`settlement.autoTopUps()` lists every paying wallet with its status and terms. The API key needs the billing read permission.
+
+<CodeSample id="billing/list-auto-top-ups" />
+
+The status is `off`, `not_enabled`, `on`, `paused` or `failing`. `not_enabled` means the wallet signed terms, but nobody in the organization turned it on yet.
+
+</Method>
+</Methods>
+
+<Partial id="micro-usd" />
+
+An API key cannot turn top-ups on, pause them or change the level. The SDK's `autoTopUp(payerAddress).update()` needs a dashboard session and is refused with an API key.
+
+## When a top-up fails
+
+A failing row shows **Failing** with the reason in its info tip, and its button reads **Fix**. Snapflow also sends a notice. The most common reasons are:
+
+| Reason | Fix |
+|---|---|
+| The paying wallet holds less USDC than one top-up | Add USDC to the paying wallet |
+| The allowance is below one top-up | Save auto top-up again to raise it |
+| Gas costs more than the relay fee allows right now | None. It retries once gas is cheaper. |
+| The balance is at the deposit limit | None. It retries once part of the balance is spent. |
+| The top-up transaction failed | None. It retries in a few minutes. |
+| This wallet cannot be used to pay Snapflow | Pay from another wallet. Snapflow cannot accept payments from this one. |
+
+## Next steps
+
+- [Fund the team wallet](/docs/billing/fund-team-wallet/)
+- [Running out of funds](/docs/billing/running-out-of-funds/)
+- [Spending limits](/docs/billing/spending-limits/)

@@ -1,0 +1,19 @@
+{
+  "description": "Logseq is a privacy-first, open-source knowledge base and outliner that works on top of local Markdown and Org-mode files: daily journals, blocks with references and backlinks, tasks, queries and a graph view — an open alternative to Roam Research and Obsidian.",
+  "id": "logseq",
+  "links": {
+    "docs": "https://docs.logseq.com/",
+    "github": "https://github.com/logseq/logseq",
+    "website": "https://logseq.com/"
+  },
+  "logo": "logseq.svg",
+  "logoDark": "logseq-dark.png",
+  "name": "Logseq",
+  "tags": [
+    "notes",
+    "knowledge-base",
+    "outliner",
+    "productivity"
+  ],
+  "version": "latest"
+}

@@ -1,0 +1,115 @@
+---
+title: Limits and quotas
+description: Quota tiers, per-workload maximums, how deposits raise your tier, and how to request an increase.
+type: reference
+audience: customer
+sources:
+  - apps/api/src/organization/constants/organization-quota-tier.constants.ts
+  - apps/api/src/organization/dto/organization-quota-tier.dto.ts
+  - apps/api/src/organization/dto/quota-tier.dto.ts
+  - apps/api/src/organization/dto/organization-limits.dto.ts
+  - apps/api/src/organization/controllers/organization-quota-tier.controller.ts
+  - apps/api/src/organization/controllers/organization-usage.controller.ts
+  - apps/api/src/settings/constants/settings.constants.ts
+  - apps/api/src/workload/constants/workload-resource-hold.constants.ts
+  - apps/api/src/egress/utils/egress-tier.util.ts
+  - apps/api/src/egress/queries/organization-egress-month.query.ts
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-egress-section.svelte
+  - libs/schemas/src/organization/constants/quota-increase-request.constants.ts
+  - libs/sdk-typescript/src/account/organization.ts
+  - libs/organization-access/src/organization-limits.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/settings/limits
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-limits-view.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-limits-section.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-tier-section.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-tier-ladder.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-usage-rows.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/quota-increase-request-modal.svelte
+  - apps/dashboard/src/lib/features/organizations/components/settings/organization-defaults-form.svelte
+  - apps/api/src/organization/services/organization-settings.service.ts
+status: verified
+---
+
+import { CodeSample, Steps } from '@/components/mdx';
+
+This page lists the limits on what your [organization](/docs/get-started/glossary/#organization) can run at once, and how they grow. To see yours, open **Settings** > **Limits** in the dashboard.
+
+## Quota tiers
+
+Your organization holds a quota tier. Each tier sets how many resources your sandboxes and services may use together, and how large one of them may be.
+
+vCPU, memory and GPUs count while the work runs. Disk also counts while it is stopped. Archived sandboxes do not count.
+
+| Limit | What it caps |
+|---|---|
+| vCPU | vCPUs used in total |
+| Memory | GiB of memory used in total |
+| Disk | GiB of disk used in total |
+| GPU | GPUs used in total |
+| Per workload | vCPUs, memory and disk one sandbox or service may use |
+
+The numbers for each tier are Snapflow settings and can change. Select **Compare tiers** on the **Limits** page to see them, or read them from code as shown below.
+
+## How your tier rises
+
+Tiers rise on their own. Snapflow looks at three things:
+
+| Requirement | Meaning |
+|---|---|
+| Verified email | An Owner of the organization has verified their email address. Until then the organization is at tier 0. |
+| Lifetime deposits | The total USDC the organization has deposited into the escrow |
+| Recent deposits | The USDC deposited in the last 30 days. The highest tier asks for this. |
+
+Your limits never drop below a tier you earned, except the highest tier, which needs fresh deposits to keep. The **Tier** section on the **Limits** page shows your progress to the next tier.
+
+## Outbound traffic
+
+Outbound traffic is never billed, but it is limited. It is everything your sandboxes and services send: to the internet, and in replies to visitors of your websites and ports. Your organization has an egress tier. The tier sets how fast each sandbox or service can send and how much your organization can send in a calendar month.
+
+| Egress tier | How you get it | Limits |
+|---|---|---|
+| **New** | Every new organization starts here | The lowest speed and monthly volume |
+| **Trusted** | Snapflow moves you up on its own when your organization is old enough, was charged enough and has no open abuse case | A higher speed and monthly volume |
+| **Verified** | Snapflow sets it after it verified your organization. Write to support@snapflow.io to ask for it. | The speed of the machine, with no monthly volume |
+
+When the monthly volume is used up, Snapflow slows the outbound traffic of all your sandboxes and services until the month ends in UTC. It emails your Owners and Admins, stops nothing and charges nothing extra. Moving up a tier lifts the slowdown earlier.
+
+The **Egress** section on the **Limits** page shows your tier, the numbers for each tier, this month's use and what the next tier needs.
+
+## Other organization limits
+
+| Limit | Value |
+|---|---|
+| Storage cap | The most Snapflow storage your organization may use. **Platform default** unless Snapflow set one for you. |
+| Limited egress | When **Enforced**, every new sandbox starts with limited outbound network access. Owners and Admins turn it on or off with **Limited network egress** under **Settings** > **Defaults**. See [Organization settings](/docs/organization/settings/#set-defaults-for-new-sandboxes). |
+| Members | 100 per organization |
+| Custom roles | 50 per organization |
+
+## Request higher limits
+
+When you need more than the highest tier, ask Snapflow for custom limits. You need the **Owner** or **Admin** role.
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Limits** and select **Request higher limits**.
+2. Enter the totals you need: **vCPUs in total**, **Memory in total (GiB)**, **Disk in total (GiB)** and **GPUs in total**. GPUs are coming soon, so leave that total as it is. Select **Next**.
+3. In **Use case**, describe what you run and why you need more, in at least 20 characters.
+4. Select **Send request**.
+
+</Steps>
+
+Snapflow reviews the request and sends you a notice with the decision. The **Requests** section of the **Limits** page shows each request and its status. Your limits are then your tier's or your custom limits, whichever is higher.
+
+## Read your limits from code
+
+The SDK returns your tier, every tier's limits and your current usage:
+
+<CodeSample id="organization/read-limits" />
+
+`snapflow.organization.quotaIncreaseRequests.list()` lists your requests. Sending a request needs a dashboard session.
+
+## Related
+
+- [Members and roles](/docs/organization/members-and-roles/)
+- [Fund the team wallet](/docs/billing/fund-team-wallet/)
+- [Sandbox troubleshooting](/docs/troubleshooting/sandboxes/)

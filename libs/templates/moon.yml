@@ -1,0 +1,13 @@
+layer: "library"
+stack: "backend"
+tags: ["scope-api"]
+
+fileGroups:
+  blueprints: ["blueprints/**/*"]
+
+tasks:
+  validate:
+    description: "Parses every blueprint, checks its meta, logo, domains, mount paths and text, and dry-runs the variable processor over it"
+    command: "tsx"
+    args: ["src/validate.ts"]
+    inputs: ["@group(sources)", "@group(blueprints)"]

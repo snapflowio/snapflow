@@ -1,0 +1,18 @@
+{
+  "id": "languagetool",
+  "name": "LanguageTool",
+  "version": "6.6",
+  "description": "LanguageTool is an open-source grammar, spelling, and style checker.",
+  "logo": "languagetool.svg",
+  "links": {
+    "github": "https://github.com/languagetool-org/languagetool",
+    "website": "https://languagetool.org/",
+    "docs": "https://dev.languagetool.org/http-server"
+  },
+  "tags": [
+    "writing",
+    "grammar",
+    "spellcheck",
+    "api"
+  ]
+}

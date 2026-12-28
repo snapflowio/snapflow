@@ -1,0 +1,28 @@
+---
+import { ANALYTICS } from '@/config/analytics';
+import { Path } from '@/config/site';
+
+const links = [
+	{ href: Path.TERMS, label: 'Terms' },
+	{ href: Path.PRIVACY, label: 'Privacy' },
+	{ href: Path.ACCESSIBILITY, label: 'Accessibility' },
+	{ href: Path.ABUSE, label: 'Report abuse' },
+] as const;
+---
+
+<nav aria-label="Legal" class="sidebar-legal print:hidden">
+	<ul>
+		{links.map(({ href, label }) => (
+			<li>
+				<a href={href}>{label}</a>
+			</li>
+		))}
+		{ANALYTICS && (
+			<li>
+				<button type="button" data-consent-settings>
+					Cookie settings
+				</button>
+			</li>
+		)}
+	</ul>
+</nav>

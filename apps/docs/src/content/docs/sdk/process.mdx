@@ -1,0 +1,228 @@
+---
+title: Process
+description: SDK reference for running commands, background processes, shell sessions, terminals and code in a sandbox.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/process
+  - libs/sdk-typescript/src/core/followable.ts
+  - libs/sdk-typescript/src/sandbox/sandbox.ts
+  - libs/sdk-typescript/src/types/charts.ts
+  - libs/sdk-typescript/src/errors/error-catalog.ts
+  - libs/toolbox-api-client/src/types.gen.ts
+  - apps/guest/internal/toolbox/process
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+`sandbox.process` runs commands and code in a [sandbox](/docs/get-started/glossary/#sandbox), and `sandbox.ptys` opens interactive terminals. You reach both from a `Sandbox` [handle](/docs/get-started/glossary/#handle), such as `snapflow.sandbox('build-runner')`.
+
+In the dashboard: [Run commands](/docs/sandboxes/commands/) and [Code interpreter](/docs/sandboxes/code-interpreter/).
+
+<CodeSample id="sdk/process/exec" />
+
+The methods on this page talk to the sandbox itself, so it must be `started`. They take no `RequestOptions`. Where a method accepts `signal`, aborting it stops the wait in your code.
+
+## Commands
+
+`sandbox.process` is a `Process`.
+
+### `exec(command, options?)`
+
+Runs a shell command, waits for it to exit and returns its output.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `command` | `string` | Yes | Shell command to run. |
+| `options.cwd` | `string` | No | Folder to run it in. |
+| `options.env` | `Record<string, string>` | No | Extra environment variables. |
+| `options.user` | `string` | No | Operating system user that runs it. |
+| `options.timeout` | `number` | No | Seconds before the command is stopped. |
+| `options.signal` | `AbortSignal` | No | Stops waiting for the response. |
+
+Returns `Promise<CommandResult>` with `exitCode`, `stdout` and `stderr`. A command that hits `timeout` rejects with `SnapflowTimeoutError` and code `sdk_command_timeout`. A non-zero exit code does not reject: check `exitCode`.
+
+### `spawn(command, options?)`
+
+Starts a command in the background and returns at once. The SDK opens a new session for it. Disposing the returned handle with `await using` deletes that session.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `command` | `string` | Yes | Shell command to run. |
+| `options.cwd` | `string` | No | Folder to run it in. |
+| `options.env` | `Record<string, string>` | No | Extra environment variables. |
+
+Returns `Promise<CommandHandle>`.
+
+<CodeSample id="sdk/process/spawn" />
+
+### `session(sessionId)`
+
+Returns a `ProcessSession` handle for a session that already exists. It sends no request.
+
+## Command handles
+
+`spawn()` and `ProcessSession.run()` return a `CommandHandle`. Its `id` property holds the command ID.
+
+### `get()`
+
+Reads the command: `command`, `id` and `exitCode`, which is missing while the command runs. Returns `Promise<Command>`.
+
+### `logs(options?)`
+
+Returns a `Followable` of the command output. Await it to read the output so far, as `{ stdout, stderr, output }`. Loop over it with `for await` to follow the output live, as `CommandOutput` items with `stream` (`'stdout'` or `'stderr'`) and `data`. `options.signal` stops following.
+
+See [Waiting and cancellation](/docs/sdk/waiting-and-cancellation/).
+
+### `wait(options?)`
+
+Follows the output until the command exits, then returns `Promise<CommandResult>` with `exitCode`, `stdout` and `stderr`. When the output ends with no exit code reported, it rejects with code `sdk_command_exit_unknown`. `options.signal` stops the wait.
+
+### `sendInput(data)`
+
+Writes `data` to the standard input of the running command. Returns `Promise<void>`.
+
+## Sessions
+
+A session is a shell that keeps its state, such as the current folder and exported variables, between commands. `sandbox.process.sessions` is a `ProcessSessions`.
+
+<CodeSample id="sdk/process/session" />
+
+### `create(sessionId?)`
+
+Opens a new session. `sessionId` defaults to a random ID that starts with `session-`. Returns `Promise<ProcessSession>`. Delete the session with `delete()` when you are done.
+
+### `list()`
+
+Lists the active sessions with their commands. Returns `Promise<Session[]>`.
+
+### `entrypoint()`
+
+Reads the session that runs the sandbox entrypoint, with its commands. Returns `Promise<Session>`.
+
+### `entrypointLogs(options?)`
+
+Returns a `Followable` of the entrypoint output. Await it for the output so far, or loop over it with `for await` to follow it live. `options.signal` stops following.
+
+### `run(command, settings?, signal?)`
+
+Runs `command` in the session without waiting for it to exit. `settings.suppressInputEcho` hides input you send with `sendInput()` from the output. Returns `Promise<CommandHandle>`. When the sandbox refuses the command, it rejects with the matching `SnapflowError`.
+
+### `command(commandId)`
+
+Returns a `CommandHandle` for a command that already ran in this session. It sends no request.
+
+### `get()`
+
+Reads the session: `sessionId` and its `commands`. Returns `Promise<Session>`.
+
+### `delete()`
+
+Closes the session. Returns `Promise<void>`.
+
+## PTY sessions
+
+A PTY (pseudo-terminal) session is an interactive terminal in the sandbox, like an SSH window. `sandbox.ptys` is a `PtySessions`, and `sandbox.pty(sessionId)` returns a `PtySession` handle to one session.
+
+<CodeSample id="sdk/process/pty" />
+
+### `create(options)`
+
+Starts a terminal and connects to it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `options.onData` | `(data: Uint8Array) => void \| Promise<void>` | Yes | Receives terminal output in order. |
+| `options.id` | `string` | No | Session ID. Defaults to a random ID that starts with `pty-`. |
+| `options.cwd` | `string` | No | Starting folder. |
+| `options.env` | `Record<string, string>` | No | Extra environment variables. |
+| `options.cols`, `options.rows` | `number` | No | Terminal size. |
+| `options.signal` | `AbortSignal` | No | Stops connecting. |
+
+Returns `Promise<PtyHandle>`. If the connection fails, the SDK removes the session and rejects. Declare the handle with `await using` to end the terminal at the end of the block.
+
+### `list()`
+
+Lists the terminal sessions. Returns `Promise<PtySessionInfo[]>` with `id`, `active`, `cols`, `rows`, `cwd` and `createdAt`.
+
+### `connect(options)`
+
+Connects to an existing session. `options.onData` receives the output and `options.signal` stops connecting. Returns `Promise<PtyHandle>`.
+
+### `get()`
+
+Reads the session. Returns `Promise<PtySessionInfo>`.
+
+### `resize(cols, rows)`
+
+Changes the terminal size. Returns `Promise<PtySessionInfo>`.
+
+### `kill()`
+
+Ends the terminal session. Returns `Promise<void>`.
+
+## PTY handles
+
+`create()` and `connect()` return a `PtyHandle`, an open connection to the terminal. Its `sessionId` property holds the session ID.
+
+### `write(data)`
+
+Sends keystrokes, as a `string` or `Uint8Array`. Rejects with `SnapflowConnectionError` when the terminal is not connected. Returns `Promise<void>`.
+
+### `resize(cols, rows)`
+
+Changes the terminal size. Returns `Promise<PtySessionInfo>`.
+
+### `wait(options?)`
+
+Waits until the terminal exits. Returns `Promise<PtyResult>` with `exitCode` and an optional `error`. Rejects with `SnapflowConnectionError` when the connection drops before an exit. `options.signal` stops the wait.
+
+### `waitForConnection()`
+
+Waits until the terminal confirms the connection. `create()` and `connect()` call it for you. Rejects with `SnapflowTimeoutError` after 10 seconds. Returns `Promise<void>`.
+
+### `isConnected()`
+
+Returns `true` while the connection is open. It sends no request.
+
+### `exitCode`
+
+The exit code after the terminal exits, otherwise `undefined`.
+
+### `error`
+
+The exit reason or connection error message, otherwise `undefined`.
+
+### `disconnect()`
+
+Closes the connection and leaves the session running. Returns `Promise<void>`.
+
+### `kill()`
+
+Ends the terminal session. Returns `Promise<void>`.
+
+## Run code
+
+### `runCode(code, options?)`
+
+Runs a piece of code in the sandbox language you set with `language` at create time: `'python'`, `'typescript'` or `'javascript'`. Each call starts fresh. For state that carries over between runs, use the [code interpreter](/docs/sdk/git-and-code/#code-interpreter).
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `code` | `string` | Yes | Code to run. |
+| `options.argv` | `string[]` | No | Command-line arguments. |
+| `options.env` | `Record<string, string>` | No | Extra environment variables. |
+| `options.timeout` | `number` | No | Seconds before the run is stopped. |
+| `options.signal` | `AbortSignal` | No | Stops waiting for the response. |
+
+Returns `Promise` of `exitCode`, `stdout`, `stderr` and `charts`, the charts the code drew. Each chart's `type` is a `ChartType` value: `line`, `scatter`, `bar`, `pie`, `box_and_whisker`, `composite_chart` or `unknown`. A run that hits `timeout` rejects with `SnapflowTimeoutError` and code `sdk_command_timeout`.
+
+<CodeSample id="sdk/process/run-code" />
+
+## Related
+
+- [Generated signatures for `Process`](/docs/sdk/generated/classes/process/)
+- [Run commands in a sandbox](/docs/sandboxes/commands/)
+- [Sandboxes](/docs/sdk/sandboxes/)
+- [Waiting and cancellation](/docs/sdk/waiting-and-cancellation/)

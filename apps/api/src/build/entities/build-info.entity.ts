@@ -1,0 +1,103 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+import { Collection } from '@mikro-orm/core';
+import {
+	Entity,
+	OneToMany,
+	PrimaryKey,
+	Property,
+} from '@mikro-orm/decorators/legacy';
+import { SimpleArrayTextType } from '../../common/types/simple-array-text.types';
+import { sha256Hex } from '../../common/utils/sha256.util';
+import { Snapshot } from '../../snapshot/entities/snapshot.entity';
+import { Workload } from '../../workload/entities/workload.entity';
+
+export const BUILD_INFO_REFERENCE_PREFIX = 'snapflow-build-';
+const BUILD_INFO_REFERENCE_SUFFIX = ':snapflow';
+
+export function generateBuildInfoHash(
+	organizationId: string | null,
+	dockerfileContent: string,
+	contextHashes: readonly string[] = []
+): string {
+	const sortedContextHashes = [...contextHashes].sort();
+	const combined = JSON.stringify([
+		organizationId,
+		dockerfileContent,
+		sortedContextHashes,
+	]);
+	const hash = sha256Hex(combined);
+	return `${BUILD_INFO_REFERENCE_PREFIX}${hash}${BUILD_INFO_REFERENCE_SUFFIX}`;
+}
+
+@Entity({ tableName: 'build_info' })
+export class BuildInfo {
+	@PrimaryKey({
+		type: 'string',
+		columnType: 'varchar',
+		fieldName: 'snapshotRef',
+	})
+	snapshotRef: string;
+
+	@Property({
+		type: 'string',
+		columnType: 'text',
+		fieldName: 'dockerfileContent',
+		nullable: true,
+	})
+	dockerfileContent?: string | null;
+
+	@Property({
+		type: SimpleArrayTextType,
+		columnType: 'text',
+		fieldName: 'contextHashes',
+		nullable: true,
+	})
+	contextHashes?: string[] | null;
+
+	@OneToMany({
+		entity: () => Snapshot,
+		mappedBy: 'buildInfo',
+	})
+	snapshots = new Collection<Snapshot>(this);
+
+	@OneToMany({
+		entity: () => Workload,
+		mappedBy: 'buildInfo',
+	})
+	workloads = new Collection<Workload>(this);
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'lastUsedAt',
+		defaultRaw: 'CURRENT_TIMESTAMP',
+	})
+	lastUsedAt: Date;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'createdAt',
+		defaultRaw: 'now()',
+		onCreate: () => new Date(),
+	})
+	createdAt: Date;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'updatedAt',
+		defaultRaw: 'now()',
+		onCreate: () => new Date(),
+		onUpdate: () => new Date(),
+	})
+	updatedAt: Date;
+}

@@ -1,0 +1,131 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+import starlight from '@astrojs/starlight';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig, envField } from 'astro/config';
+import starlightLinksValidator from 'starlight-links-validator';
+import starlightLlmsTxt from 'starlight-llms-txt';
+import { LLMS_CUSTOM_SETS, LLMS_GENERATED_PAGES } from './src/config/llms.ts';
+import { SIDEBAR } from './src/config/sidebar/index.ts';
+import { DOCS_BASE, SITE } from './src/config/site.ts';
+import { SNAPFLOW_CODE_THEME } from './src/lib/code-theme.ts';
+import { sdkReference } from './src/lib/sdk-reference-plugin.ts';
+
+function isValidatedDocsLink(link) {
+	return !link.startsWith('/') || link.startsWith(DOCS_BASE);
+}
+
+export default defineConfig({
+	site: process.env.PUBLIC_SITE_URL,
+	base: DOCS_BASE,
+	outDir: '../../dist/apps/docs',
+	output: 'static',
+	trailingSlash: 'ignore',
+	compressHTML: true,
+	devToolbar: { enabled: false },
+	env: {
+		schema: {
+			PUBLIC_SITE_URL: envField.string({
+				context: 'client',
+				access: 'public',
+				url: true,
+			}),
+			PUBLIC_POSTHOG_PROJECT_KEY: envField.string({
+				context: 'client',
+				access: 'public',
+				optional: true,
+			}),
+			PUBLIC_POSTHOG_HOST: envField.string({
+				context: 'client',
+				access: 'public',
+				url: true,
+				optional: true,
+			}),
+		},
+	},
+	integrations: [
+		starlight({
+			title: SITE.TITLE,
+			description: SITE.DESCRIPTION,
+			favicon: '/favicon.svg',
+			editLink: { baseUrl: SITE.EDIT_URL },
+			pagination: true,
+			disable404Route: true,
+			tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
+			sidebar: SIDEBAR,
+			routeMiddleware: './src/route-middleware.ts',
+			customCss: ['./src/styles/theme.css'],
+			expressiveCode: {
+				themes: [SNAPFLOW_CODE_THEME],
+				useStarlightDarkModeSwitch: false,
+				useStarlightUiThemeColors: false,
+				styleOverrides: {
+					borderRadius: 'var(--radius-2xl)',
+					borderColor: 'var(--border)',
+					codeFontFamily: 'var(--sl-font-mono)',
+					codeFontSize: 'var(--sl-text-code)',
+					codeBackground: 'var(--surface-1)',
+					uiFontFamily: 'var(--sl-font)',
+					frames: {
+						editorBackground: 'var(--surface-1)',
+						terminalBackground: 'var(--surface-1)',
+						editorTabBarBackground: 'var(--surface-1)',
+						editorActiveTabBackground: 'var(--surface-1)',
+						editorActiveTabIndicatorTopColor: 'transparent',
+						editorActiveTabIndicatorBottomColor: 'transparent',
+						terminalTitlebarBackground: 'var(--surface-1)',
+						terminalTitlebarBorderBottomColor: 'var(--border)',
+						frameBoxShadowCssValue: 'none',
+						inlineButtonBorder: 'var(--border)',
+						tooltipSuccessBackground: 'var(--brand-accent)',
+					},
+				},
+			},
+			components: {
+				Head: './src/components/starlight/head.astro',
+				Header: './src/components/starlight/header.astro',
+				PageFrame: './src/components/starlight/page-frame.astro',
+				Sidebar: './src/components/starlight/sidebar.astro',
+				ThemeProvider: './src/components/starlight/theme-provider.astro',
+				ThemeSelect: './src/components/starlight/theme-select.astro',
+				PageTitle: './src/components/starlight/page-title.astro',
+				MobileMenuFooter: './src/components/starlight/mobile-menu-footer.astro',
+			},
+			plugins: [
+				sdkReference(),
+				starlightLlmsTxt({
+					projectName: SITE.NAME,
+					description: SITE.DESCRIPTION,
+					exclude: [LLMS_GENERATED_PAGES],
+					demote: [LLMS_GENERATED_PAGES],
+					customSets: LLMS_CUSTOM_SETS,
+				}),
+				starlightLinksValidator({
+					exclude: ({ link }) => !isValidatedDocsLink(link),
+				}),
+			],
+		}),
+	],
+	server: {
+		host: true,
+		port: 4322,
+	},
+	vite: {
+		plugins: [tailwindcss()],
+		server: {
+			strictPort: true,
+		},
+		build: {
+			sourcemap: false,
+			minify: 'oxc',
+			cssMinify: 'lightningcss',
+		},
+	},
+});

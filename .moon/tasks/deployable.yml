@@ -1,0 +1,10 @@
+inheritedBy:
+  tag: "deployable"
+
+tasks:
+  image:
+    description: "Builds the application image from docker-bake.hcl into the local Docker engine"
+    script: 'IMAGE_TAG=local SNAPFLOW_SOURCE_REVISION="$(git rev-parse HEAD)" docker buildx bake --load $project'
+    options:
+      cache: false
+      runFromWorkspaceRoot: true

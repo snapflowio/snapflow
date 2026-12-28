@@ -1,0 +1,12 @@
+---
+import { partialComponent } from '@/lib/partials/partial-modules';
+
+interface Props {
+	id: string;
+}
+
+const { id } = Astro.props;
+const Content = partialComponent(id);
+---
+
+<Content />

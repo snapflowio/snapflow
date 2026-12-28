@@ -1,0 +1,18 @@
+{
+  "id": "matomo",
+  "name": "Matomo",
+  "version": "5.1-apache",
+  "description": "Matomo is an open-source web analytics platform that gives you full ownership of your data.",
+  "logo": "matomo.png",
+  "links": {
+    "github": "https://github.com/matomo-org/matomo",
+    "website": "https://matomo.org",
+    "docs": "https://matomo.org/docs"
+  },
+  "tags": [
+    "analytics",
+    "metrics",
+    "privacy",
+    "self-hosted"
+  ]
+}

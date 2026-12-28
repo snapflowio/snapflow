@@ -1,0 +1,16 @@
+layer: "library"
+stack: "backend"
+tags: ["scope-sdk"]
+
+workspace:
+  inheritedTasks:
+    exclude: ["lint", "format"]
+
+tasks:
+  generate:
+    description: "Generates the TypeScript API client from the API's OpenAPI document"
+    command: "openapi-ts"
+    args: ["-i", "../../apps/api/openapi.json", "-o", "src"]
+    deps: ["api:generate"]
+    inputs: ["/apps/api/openapi.json", "openapi-ts.config.ts"]
+    outputs: ["src"]

@@ -1,0 +1,17 @@
+{
+  "id": "kimai",
+  "name": "Kimai",
+  "version": "2.31.0",
+  "description": "Kimai is a time-tracking app for freelancers and teams.",
+  "logo": "kimai.svg",
+  "links": {
+    "github": "https://github.com/kimai/kimai",
+    "website": "https://www.kimai.org",
+    "docs": "https://www.kimai.org/documentation"
+  },
+  "tags": [
+    "invoice",
+    "business",
+    "finance"
+  ]
+}

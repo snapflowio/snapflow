@@ -1,0 +1,18 @@
+{
+  "id": "gitlab-ce",
+  "name": "GitLab CE",
+  "version": "19.1.2",
+  "description": "GitLab CE is a platform for Git repositories, CI/CD, and project management.",
+  "logo": "gitlab-ce.svg",
+  "links": {
+    "github": "https://gitlab.com/gitlab-org/gitlab-ce",
+    "website": "https://gitlab.com/",
+    "docs": "https://docs.gitlab.com/ee/"
+  },
+  "tags": [
+    "git",
+    "ci-cd",
+    "version-control",
+    "project-management"
+  ]
+}

@@ -1,0 +1,25 @@
+---
+import {
+	CODE_LANGUAGES,
+	CODE_SYNC_KEY,
+	LANGUAGE_QUERY_PARAMETER,
+	SYNCED_TABS_STORAGE_PREFIX,
+} from '@/config/code-languages';
+
+const labels = Object.fromEntries(
+	CODE_LANGUAGES.map(({ id, label }) => [id, label])
+);
+const storageKey = `${SYNCED_TABS_STORAGE_PREFIX}${CODE_SYNC_KEY}`;
+const queryParameter = LANGUAGE_QUERY_PARAMETER;
+---
+
+<script define:vars={{ labels, storageKey, queryParameter }}>
+const requested = new URLSearchParams(location.search).get(queryParameter);
+if (
+	requested !== null &&
+	Object.hasOwn(labels, requested) &&
+	typeof localStorage !== 'undefined'
+) {
+	localStorage.setItem(storageKey, labels[requested]);
+}
+</script>

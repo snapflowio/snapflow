@@ -1,0 +1,84 @@
+---
+title: Templates
+description: Deploy a ready-made app from a template in one call and see what it creates.
+type: guide
+audience: customer
+sources:
+  - libs/templates/blueprints/ghost
+  - libs/templates/src/process-template.ts
+  - libs/sdk-typescript/src/paas/templates.ts
+  - libs/sdk-typescript/src/paas/environment-services.ts
+  - libs/sdk-typescript/src/paas/domains.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/template/controllers/template.controller.ts
+  - apps/api/src/template/services/template-deploy.service.ts
+  - apps/dashboard/src/lib/features/environments/components/new-service-view.svelte
+  - apps/dashboard/src/lib/features/environments/lib/project-navigation.ts
+  - apps/dashboard/src/lib/features/templates/components/featured-templates-section.svelte
+  - apps/dashboard/src/lib/features/templates/components/template-gallery-view.svelte
+  - apps/dashboard/src/lib/features/templates/components/template-sheet.svelte
+  - apps/dashboard/src/lib/features/templates/components/template-details.svelte
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A [template](/docs/get-started/glossary/#template) is a ready-made Compose file for a known app, such as Ghost or Uptime Kuma, from the Snapflow catalog. Creating a service from a template gives you a [Compose](/docs/get-started/glossary/#compose) service that you can deploy and then change like any other.
+
+## What a template creates
+
+Creating a service from a template creates one Compose service in the [environment](/docs/get-started/glossary/#environment) you choose. It holds:
+
+- the template's Compose file, with all its containers
+- the template's variables, with generated passwords and secrets filled in once
+- the template's file mounts
+- a generated HTTPS domain for each web container the template names
+
+Nothing runs until you deploy the service. Each deployment costs machine time like any other Compose service.
+
+## Deploy a template
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select **New service**.
+2. Under **Templates**, pick a template, or select **All templates** to search the catalog by name or tag. **Templates** in the environment's side menu opens the same catalog.
+3. Read the template's **Services**, **Domains** and **Instructions**.
+4. Optional: enter a **Service name**. Leave it empty to use the template's name.
+5. Select **Create service**. The dashboard opens the new service's **General** page.
+6. Select **Deploy** at the top of the page.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Find a template by searching the catalog. `templates.list()` matches the search text against the name, description and tags. `template(id).get()` returns one template with its Compose file, its services and its domains:
+
+<CodeSample id="deploy/templates-find" />
+
+The sample prints each template's ID first, such as `ghost`. Pass the ID to `createFromTemplate()` on an environment's `services`, then deploy the new service:
+
+<CodeSample id="deploy/templates-deploy" />
+
+The sample prints the generated domains once the deployment is done. `name` is optional.
+
+</Method>
+</Methods>
+
+Without a name, the service takes the template's name, with `-2`, `-3` and so on added if that name is taken in the environment.
+
+Creating a service from a template needs permission to read templates and to write services, environment variables and domains.
+
+## Change a deployed template
+
+The service from a template is an ordinary Compose service. Edit its Compose file on the **General** page, its variables under **Variables** and its domains under **Domains**, then deploy again. The **General** page links to the template the service came from.
+
+## Next steps
+
+- [Deploy a Compose stack](/docs/deploy/compose/) for how Snapflow runs a Compose file
+- [Domains and HTTPS](/docs/deploy/domains/) to replace the generated domain with your own
+- [Environment variables](/docs/deploy/variables/) to change the generated settings
+- [Backups](/docs/deploy/backups/) to back up a template's database

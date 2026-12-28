@@ -1,0 +1,11 @@
+---
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import SectionLinks from '@/components/section-links.astro';
+import SidebarLegal from '@/components/sidebar-legal.astro';
+---
+
+<div class="sidebar-sections print:hidden">
+	<SectionLinks />
+</div>
+<Default />
+<SidebarLegal />

@@ -1,0 +1,13 @@
+name: Install deploy tools
+description: Installs the deploy tools of the dev container (kubectl, Helm, Flux, kubeconform, Trivy, OpenTofu, yq, promtool, amtool and uv) from the versions its Dockerfile pins
+
+runs:
+  using: composite
+  steps:
+    - name: Export the deploy tools of the dev container
+      shell: bash
+      run: | # zizmor: ignore[github-env]
+        set -euo pipefail
+        tools="${RUNNER_TEMP}/deploy-tools"
+        docker buildx build --target deploy-tools --output "type=local,dest=${tools}" .devcontainer
+        echo "${tools}" >>"${GITHUB_PATH}"

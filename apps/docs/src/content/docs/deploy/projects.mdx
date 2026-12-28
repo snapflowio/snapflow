@@ -1,0 +1,313 @@
+---
+title: Manage projects and environments
+description: Create, rename, copy, export, import, tag and delete projects and environments.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/projects.ts
+  - libs/sdk-typescript/src/paas/environments.ts
+  - libs/sdk-typescript/src/paas/environment-services.ts
+  - libs/sdk-typescript/src/paas/tags.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/project/constants/project-transfer.constants.ts
+  - libs/schemas/src/environment/constants/environment.constants.ts
+  - apps/api/src/project/controllers/project.controller.ts
+  - apps/api/src/project/services/project-duplication.service.ts
+  - apps/api/src/project-transfer/constants/project-transfer.constants.ts
+  - apps/api/src/project-transfer/utils/imported-names.util.ts
+  - apps/api/src/environment/controllers/environment.controller.ts
+  - apps/api/src/environment/services/environment.service.ts
+  - apps/api/src/service/services/relocation/service-resource-duplicator.service.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/projects/components/projects-view.svelte
+  - apps/dashboard/src/lib/features/projects/state/projects-list.svelte.ts
+  - apps/dashboard/src/lib/features/projects/lib/projects-list.ts
+  - apps/dashboard/src/lib/features/projects/lib/project-transfer.ts
+  - apps/dashboard/src/lib/features/projects/components/project-modal.svelte
+  - apps/dashboard/src/lib/features/projects/components/duplicate-project-modal.svelte
+  - apps/dashboard/src/lib/features/projects/components/export-project-modal.svelte
+  - apps/dashboard/src/lib/features/projects/components/import-project-modal.svelte
+  - apps/dashboard/src/lib/features/environments/components/project-environments-view.svelte
+  - apps/dashboard/src/lib/features/environments/components/environment-view.svelte
+  - apps/dashboard/src/lib/features/environments/components/environment-modal.svelte
+  - apps/dashboard/src/lib/features/environments/components/environment-target-fields.svelte
+  - apps/dashboard/src/lib/features/environments/state/project-environments.svelte.ts
+  - apps/dashboard/src/lib/features/environments/lib/project-navigation.ts
+  - apps/dashboard/src/lib/features/tags/components/tag-modal.svelte
+  - apps/dashboard/src/lib/features/tags/state/tags-settings.svelte.ts
+  - apps/dashboard/src/lib/features/services/components/general/service-details-card.svelte
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A [project](/docs/get-started/glossary/#project) groups everything that belongs to one product. It holds [environments](/docs/get-started/glossary/#environment), such as `production` and `staging`, and each environment holds [services](/docs/get-started/glossary/#service). Projects and environments cost nothing on their own: you pay for the services and sandboxes in them.
+
+[Projects, environments and services](/docs/concepts/projects-environments-services/) explains how the levels fit together.
+
+## Create a project
+
+Every new project starts with one environment named `production`. You cannot rename or delete it.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects** and select **New project**.
+2. Enter a **Name**. Optional: enter a **Description (optional)** and choose **Tags**.
+3. Select **Create**. The dashboard opens the `production` environment of the new project.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `projects.create()` with the name. This sample also adds a `staging` environment, as described in the next section:
+
+<CodeSample id="deploy/projects-create" />
+
+</Method>
+</Methods>
+
+## Add an environment
+
+An environment name must be unique in its project. A new environment starts empty, with no services and no variables.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects** and select the project.
+2. Select **New environment**.
+3. Enter a **Name**, such as `staging`. Optional: enter a **Description (optional)**.
+4. Select **Create**.
+
+</Steps>
+
+To switch between environments, use the environment menu next to the environment's name, or the **Environments** list in the side menu.
+
+</Method>
+<Method slot="sdk">
+
+Call `environments.create()` on the project, as in the sample above. `environments.list()` returns every environment of the project.
+
+</Method>
+</Methods>
+
+## Rename a project or an environment
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects** and select the project.
+2. To rename the project, select **Project settings** next to its name. Change the **Name** or the **Description (optional)** and select **Update**.
+3. To rename an environment, open the menu of its card and select **Edit**. Change the **Name** and select **Update**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `update()` on the project or the environment:
+
+<CodeSample id="deploy/projects-update" />
+
+</Method>
+</Methods>
+
+The `production` environment has no **Edit** item, because you cannot rename it.
+
+## Copy an environment
+
+Duplicating an environment creates a new environment in the same project. It copies the environment variables and the deploy target, the setting that decides which [machine](/docs/get-started/glossary/#machine) its services use. It does not copy services or sandboxes.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects** and select the project.
+2. Open the menu of the environment's card and select **Duplicate**.
+3. Change the **Name** if you want another one than the suggested name.
+4. Select **Duplicate**. The dashboard opens the new environment.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `duplicate()` on the environment with the new name:
+
+<CodeSample id="deploy/projects-duplicate-environment" />
+
+</Method>
+</Methods>
+
+To copy services as well, duplicate the project, as described next.
+
+## Copy a project or its services
+
+Duplicating a project copies the services of one environment. You choose which services, and whether they go into a new project or into an existing environment of any project.
+
+Each copy keeps the service's settings, variables, ports, file and volume mounts, patches, redirects, basic auth users and tags. Domains, deployments and the data in volumes are not copied, so deploy each copy before you use it. Other environments and shared variables of the project are not copied.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**. Open the menu of the project and select **Duplicate**.
+2. Choose **New project** or **Existing environment**.
+3. For a new project, enter a **Name** and, optionally, a **Description (optional)**. For an existing environment, choose the **Project** and the **Environment**.
+4. If the project has several environments, choose the **Environment to copy**.
+5. Under **Services to duplicate**, select the services to copy.
+6. Select **Duplicate**.
+
+</Steps>
+
+In an existing environment, a copy whose name is already taken gets the name `<name> (copy)`.
+
+</Method>
+<Method slot="sdk">
+
+Call `duplicate()` on the project with the source environment's ID and the services to copy. Leave out `targetEnvironmentId` to create a new project:
+
+<CodeSample id="deploy/projects-duplicate" />
+
+</Method>
+</Methods>
+
+To copy only some services from an environment page, see [Copy a service](/docs/deploy/manage-services/#copy-a-service).
+
+## Export a project to a file
+
+An export saves a project to an encrypted `.snapflow` file. You can import the file into any organization, including one that belongs to another account.
+
+| In the file | Not in the file |
+|---|---|
+| Every environment and its shared variables | The data in volumes and databases |
+| Settings, variables, passwords, files and domains of the services you choose | Deployments, backups and schedules |
+| | Git provider connections and uploaded zip files |
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**. Open the menu of the project and select **Export**. On the project's page, the **Export** button does the same.
+2. Under **Services to export**, select the services and select **Next**.
+3. Enter a **Passphrase** of at least 12 characters, or select **Generate**. Enter it again in **Confirm passphrase**.
+4. Select **Export**. Your browser downloads the file.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `export()` on the project with a passphrase. Leave out `serviceIds` to export every service. This sample reads the passphrase from the `PROJECT_PASSPHRASE` environment variable and saves the file:
+
+<CodeSample id="deploy/projects-export" />
+
+</Method>
+</Methods>
+
+<Aside type="caution">Snapflow does not store the passphrase. Without it, nobody can open the file, including you.</Aside>
+
+## Import a project from a file
+
+An import creates a new project from an exported file. Nothing runs until you deploy its services. Each service gets a new app name, and each generated domain gets a new hostname.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects** and select **Import**.
+2. In **Project file**, drop the `.snapflow` file or choose it. The file can be at most 6 MiB.
+3. Enter the **Passphrase** and select **Continue**.
+4. Check the environments and services under **Contents**, and read any points under **Needs your attention after the import**.
+5. Select **Import**. When the import has points to check, select **Open project** after you read them.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`projects.previewImport()` reads the file without creating anything. `projects.import()` creates the project and returns the points to check:
+
+<CodeSample id="deploy/projects-import" />
+
+</Method>
+</Methods>
+
+The points to check list what the file could not bring over:
+
+- a service that deployed from a connected repository, which you connect again
+- a service that deployed an uploaded zip file, which you upload again
+- an environment that ran on a chosen machine, which now uses automatic placement
+- a domain already in use, which is added but switched off
+- a database public port already taken, which gets another port
+
+## Tag projects and services
+
+A tag is a colored label that you put on projects and services, so you can filter long lists. Tags belong to the [organization](/docs/get-started/glossary/#organization).
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the organization menu at the top of the sidebar and select **Organization settings**.
+2. Select **Tags**, then **Create tag**. Enter a **Name**, pick a **Color** and select **Create**.
+3. To tag a project, open **Projects**, open the menu of the project and select **Update**. Choose the **Tags** and select **Update**.
+4. To tag a service, open the service and select **General** in its side menu. In **Service details**, choose the **Tags** and select **Save**.
+
+</Steps>
+
+The **Projects** list and the environment page filter by tag.
+
+</Method>
+<Method slot="sdk">
+
+Create the tag with `tags.create()`, then call `replaceTags()` on the project or the service. It replaces all of their tags:
+
+<CodeSample id="deploy/projects-tags" />
+
+</Method>
+</Methods>
+
+## Delete an environment or a project
+
+You cannot delete a project or an environment that still holds services or sandboxes. Delete the services first, and delete or move the sandboxes. You cannot delete the `production` environment; it goes when you delete the project.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**.
+2. To delete an environment, select the project, open the menu of the environment's card and select **Delete**. Select **Delete** again to confirm.
+3. To delete a project, open the menu of the project in the **Projects** list and select **Delete**. Select **Delete** again to confirm.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `delete()` on the environment or the project. This sample deletes the services of every environment first, then the project:
+
+<CodeSample id="deploy/projects-delete" />
+
+</Method>
+</Methods>
+
+## Next steps
+
+- [Deploy from Git](/docs/deploy/git/) to add your first service
+- [Environment variables](/docs/deploy/variables/) to set project and environment variables
+- [Manage a service](/docs/deploy/manage-services/) to start, stop, move and delete services
+- [Resources and placement](/docs/deploy/resources/) to choose the machine of an environment

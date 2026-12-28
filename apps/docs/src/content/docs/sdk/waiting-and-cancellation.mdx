@@ -1,0 +1,113 @@
+---
+title: Waiting and cancellation
+description: Wait for operations to finish, follow logs, cancel with an AbortSignal, set timeouts and use idempotency keys.
+type: reference
+audience: customer
+sources:
+  - libs/sdk-typescript/src/core/followable.ts
+  - libs/sdk-typescript/src/core/api-resource.ts
+  - libs/sdk-typescript/src/paas/log-stream.ts
+  - libs/sdk-typescript/src/paas/deployments.ts
+  - libs/sdk-typescript/src/paas/services/service.ts
+  - libs/sdk-typescript/src/utils/http.ts
+  - libs/sdk-typescript/src/utils/timeout.ts
+  - libs/sdk-typescript/src/utils/async.ts
+  - libs/sdk-typescript/src/utils/idempotency.ts
+  - libs/sdk-typescript/src/errors/snapflow-error.ts
+status: verified
+---
+
+import { CodeSample } from '@/components/mdx';
+
+Some SDK calls finish later than the request that starts them, such as a [deployment](/docs/get-started/glossary/#deployment). You can wait for them, follow their logs, stop waiting and limit how long each call may take.
+
+In the dashboard: [Deployments](/docs/deploy/deployments/) shows how to follow a deployment, read its logs and cancel it.
+
+<CodeSample id="sdk/waiting-and-cancellation/deploy-and-wait" />
+
+The sample deploys the `web` service, then waits up to 10 minutes for the deployment to finish.
+
+## Wait for a deployment
+
+`deployment.wait()` checks the deployment's status every 2 seconds until it is no longer `queued` or `running`. It resolves with the deployment when the status is `done`.
+
+| Outcome | Result |
+|---|---|
+| Status `done` | Resolves with the deployment |
+| Status `error` or `cancelled` | Rejects with `SnapflowDeploymentError`. Its `deployment` holds the record, including `errorMessage`. |
+| `timeout` passes first | Rejects with `SnapflowWaitTimeoutError`, `code` `sdk_deployment_timeout`. Its `state` holds the last status seen. |
+| Your `signal` aborts | Rejects with the signal's reason |
+
+The `timeout` of `wait()` defaults to `0`, which means no limit. Set one so a stuck deployment does not block your code. A timed-out wait does not cancel the deployment; call `deployment.cancel()` for that. See [Deployments](/docs/sdk/deployments/).
+
+Sandboxes have their own waits, covered on [Sandboxes](/docs/sdk/sandboxes/).
+
+## Follow logs
+
+`deployment.logs()` and `service.logs()` return a `Followable`. It works two ways:
+
+| How you use it | What you get |
+|---|---|
+| `await deployment.logs()` | The lines stored now, as an array of `LogLine` |
+| `for await (const line of deployment.logs())` | Each line as it arrives, starting with the stored ones |
+
+When you follow, the SDK asks for new lines every 2 seconds and skips lines it already gave you. It starts with up to 10,000 stored lines; pass `tail` to start with fewer. Deployment logs stop when the deployment finishes. Service logs never stop on their own, so `break` out of the loop or abort it with a signal.
+
+<CodeSample id="sdk/waiting-and-cancellation/follow-logs" />
+
+Each `LogLine` has these fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Identifies the line. It stays the same when you read the log again. |
+| `seq` | `number` | The position in its container's output of the write the line came from. Lines of one write share it. |
+| `time` | `string` | When the line was written |
+| `container` | `string` | The container that wrote it |
+| `stream` | `LogStream` | `stdout`, `stderr` or `system` |
+| `text` | `string` | The line itself |
+
+Command output in a sandbox uses the same `Followable` type. See [Process](/docs/sdk/process/).
+
+## Followable methods
+
+### `then(onfulfilled?, onrejected?)`
+
+Makes a `Followable` awaitable. `await followable` calls it and resolves with the current output, read once. Awaiting the same `Followable` again reuses that result.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `onfulfilled` | `(value: TSnapshot) => TResult1` | No | Called with the current output |
+| `onrejected` | `(reason: unknown) => TResult2` | No | Called when the read fails |
+
+Returns `Promise<TResult1 | TResult2>`. For logs, `TSnapshot` is `LogLine[]`. It rejects with a `SnapflowError` subclass when the request fails.
+
+A `Followable` is also async-iterable: each `for await` loop starts a new follow from the beginning.
+
+## Cancel with an abort signal
+
+Every API method takes `signal` in its `RequestOptions`. Log methods take it in their second argument, `{ signal }`. When the signal aborts, the SDK stops the request or the wait and rejects with the signal's reason.
+
+<CodeSample id="sdk/waiting-and-cancellation/abort-signal" />
+
+The sample follows the service's logs for 30 seconds, then stops. `isAbortError(error)` returns `true` for an abort from your own signal, so you can tell it apart from a real failure. Aborting stops waiting on your side only. It does not cancel work the API already started.
+
+## Set a timeout
+
+Every API method also takes `timeout` in its `RequestOptions`: the seconds that one call may take, retries included. It replaces the client's `timeout`, which defaults to 60 seconds. Calls that wait until a new version of a service runs (`reload()`, `rebuild()`, `changePassword()`, `changeVolume()` and `restart()` of a container) default to 660 seconds. `0` means no limit, and the highest value is 2,147,483 seconds.
+
+<CodeSample id="sdk/waiting-and-cancellation/request-timeout" />
+
+A call that runs past its timeout rejects with `SnapflowTimeoutError`, `code` `sdk_request_timeout`. The client does not retry it.
+
+Prefer the `timeout` option to a signal from `AbortSignal.timeout()`. Such a signal can reject with `SnapflowTimeoutError` or with the signal's own `TimeoutError`, depending on when it fires.
+
+## Use idempotency keys
+
+`RequestOptions` also holds `idempotencyKey`. On create calls that declare one, such as `sandboxes.create()`, it makes a repeated call return the first result instead of creating a second resource. [Idempotency keys](/docs/sdk/authentication/#idempotency-keys) explains the format, how long Snapflow keeps a key and which calls use it.
+
+## Related
+
+- [Deployments](/docs/sdk/deployments/)
+- [Authentication and API keys](/docs/sdk/authentication/)
+- [SDK overview and configuration](/docs/sdk/)
+- [Errors](/docs/troubleshooting/errors/)

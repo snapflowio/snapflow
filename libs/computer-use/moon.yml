@@ -1,0 +1,13 @@
+layer: "library"
+stack: "systems"
+tags: ["scope-runtime"]
+
+dependsOn: ["common-go", "microvm-go"]
+
+tasks:
+  build:
+    description: "Builds the computer-use plugin and its desktop launcher into dist/libs/"
+    script: >-
+      go build -o "$workspaceRoot/dist/libs/computer-use" ./main.go &&
+      CGO_ENABLED=0 go build -o "$workspaceRoot/dist/libs/computer-use-launcher" ./cmd/desktop-launcher
+    outputs: ["/dist/libs/computer-use", "/dist/libs/computer-use-launcher"]

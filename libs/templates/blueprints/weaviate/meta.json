@@ -1,0 +1,17 @@
+{
+  "description": "Weaviate is an open-source vector database that stores both objects and vectors, letting you build semantic search, RAG and recommendation features with GraphQL and REST APIs.",
+  "id": "weaviate",
+  "links": {
+    "docs": "https://docs.weaviate.io",
+    "github": "https://github.com/weaviate/weaviate",
+    "website": "https://weaviate.io"
+  },
+  "logo": "weaviate.svg",
+  "name": "Weaviate",
+  "tags": [
+    "vector-database",
+    "ai",
+    "search"
+  ],
+  "version": "1.41.0"
+}

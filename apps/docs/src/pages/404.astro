@@ -1,0 +1,23 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { DOCS_BASE } from '@/config/site';
+
+const frontmatter = {
+	title: 'Page not found',
+	description: 'There is no Snapflow docs page at this address.',
+	template: 'doc',
+	editUrl: false,
+	tableOfContents: false,
+	pagefind: false,
+	prev: false,
+	next: false,
+} as const;
+---
+
+<StarlightPage frontmatter={frontmatter}>
+	<p>It may have moved or been renamed.</p>
+	<p>
+		Start from the <a href={`${DOCS_BASE}/`}>docs overview</a> or search the
+		docs.
+	</p>
+</StarlightPage>

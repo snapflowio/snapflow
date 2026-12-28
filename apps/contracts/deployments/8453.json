@@ -1,0 +1,63 @@
+{
+  "chainId": 8453,
+  "createX": "0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed",
+  "escrow": {
+    "address": "0xaf7B98fD80D4cCBa3CB5e247A162ff9012e2809e",
+    "blockNumber": 76015803,
+    "codeHash": "0xae28dfcd6023dae8a3077bfb957ec93970f34b031e1ab8a6169f6dda0e326a44",
+    "constructorArgs": {
+      "claimLimits": {
+        "customerHourly": 250000000,
+        "globalHourly": 500000000
+      },
+      "collector": "0xcc3943F4Bc04C97BED5dcafBbbeABa587fb8913e",
+      "depositCaps": {
+        "perAccount": 250000000,
+        "total": 5000000000
+      },
+      "roles": {
+        "admin": "0x50ceb256C0Ff711313E7b80e26e4527D58FaeA1e",
+        "guardian": "0x86336Dce5B118968e918b6cD7582448e39C92d37"
+      },
+      "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "windows": {
+        "claimWindow": 172800,
+        "signerThawPeriod": 172800,
+        "withdrawalDelay": 172800
+      }
+    },
+    "deployer": "0x3F177c07683b4010a9eF47F5dcc81cFAec1501e9",
+    "salt": "0x3f177c07683b4010a9ef47f5dcc81cfaec1501e900657363726f772e76330000",
+    "saltLabel": "escrow.v3"
+  },
+  "router": {
+    "address": "0xdc307Ca00D7bC5f0251f1820a5f140479AE3CB22",
+    "blockNumber": 76015803,
+    "codeHash": "0x61e5e587561640c5f35fdefdb95b3841bcd46df7f04f6074119059ab56ee9f4b",
+    "deployer": "0x3F177c07683b4010a9eF47F5dcc81cFAec1501e9",
+    "salt": "0x3f177c07683b4010a9ef47f5dcc81cfaec1501e900726f757465722e76350000",
+    "saltLabel": "router.v5"
+  },
+  "supplierPayouts": {
+    "address": "0xcc3943F4Bc04C97BED5dcafBbbeABa587fb8913e",
+    "blockNumber": 76015803,
+    "codeHash": "0xd8866ec9d84770af60ca865fcebcf7332cecb2106ce309c7eed69b9e1b61e975",
+    "constructorArgs": {
+      "postingLimitDaily": 1000000000,
+      "roles": {
+        "admin": "0x50ceb256C0Ff711313E7b80e26e4527D58FaeA1e",
+        "guardian": "0x86336Dce5B118968e918b6cD7582448e39C92d37",
+        "poster": "0x71F0Eaa142CBEF22774156C57c159253fa435e41",
+        "treasury": "0x5037eF03787ebdd04945a44a623e32e96f3D5F2e"
+      },
+      "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "windows": {
+        "payoutChangeDelay": 259200,
+        "releaseDelay": 172800
+      }
+    },
+    "deployer": "0x3F177c07683b4010a9eF47F5dcc81cFAec1501e9",
+    "salt": "0x3f177c07683b4010a9ef47f5dcc81cfaec1501e9007061796f7574732e763100",
+    "saltLabel": "payouts.v1"
+  }
+}

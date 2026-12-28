@@ -1,0 +1,61 @@
+---
+import Search from '@astrojs/starlight/components/Search.astro';
+import { buttonClass, TAP_TARGET } from '@snapflow/theme/site';
+import logo from '@/assets/snapflow-logo.svg';
+import { APP_LINK_REL, DOCS_BASE, Path, SITE_NAV } from '@/config/site';
+import { SITE_NAV_LINK } from '@/lib/styles';
+---
+
+<nav
+	aria-label="Main navigation"
+	class="header-bar flex h-full items-center gap-4 px-(--sl-nav-pad-x)"
+>
+	<div
+		class="flex shrink-0 items-center gap-2 min-[50rem]:w-[calc(var(--sl-sidebar-width)-var(--sl-nav-pad-x))]"
+	>
+		<a
+			href={Path.HOME}
+			class={`${TAP_TARGET} -m-2 flex items-center justify-center rounded-lg`}
+		>
+			<img
+				src={logo.src}
+				width={logo.width}
+				height={logo.height}
+				alt="Snapflow home"
+				class="size-7"
+			>
+		</a>
+		<span aria-hidden="true" class="text-sm text-(--text-disabled)">/</span>
+		<a
+			href={`${DOCS_BASE}/`}
+			class="rounded-lg px-1 text-sm font-medium text-(--text-primary) no-underline"
+		>
+			Docs
+		</a>
+	</div>
+	<div class="flex min-w-0 flex-1 max-[50rem]:justify-end print:hidden">
+		<Search class="w-full max-w-72" />
+	</div>
+	<ul
+		class="m-0 hidden list-none items-center gap-1 p-0 min-[64rem]:flex print:hidden"
+	>
+		{SITE_NAV.map(({ href, label }) => (
+			<li class="m-0">
+				<a
+					href={href}
+					aria-current={href === Path.DOCS ? 'page' : undefined}
+					class={SITE_NAV_LINK}
+				>
+					{label}
+				</a>
+			</li>
+		))}
+	</ul>
+	<a
+		href={Path.DASHBOARD}
+		rel={APP_LINK_REL}
+		class={buttonClass('primary', 'default', 'max-[50rem]:hidden print:hidden')}
+	>
+		Open app
+	</a>
+</nav>

@@ -1,0 +1,18 @@
+{
+  "id": "habitica",
+  "name": "Habitica",
+  "version": "latest",
+  "description": "Habitica is a habit and productivity tracker that works like a role-playing game.",
+  "logo": "image.png",
+  "links": {
+    "github": "https://github.com/HabitRPG/habitica",
+    "website": "https://habitica.com/",
+    "docs": "https://habitica.fandom.com/wiki/Setting_up_Habitica_Locally"
+  },
+  "tags": [
+    "productivity",
+    "gamification",
+    "habits",
+    "self-hosted"
+  ]
+}

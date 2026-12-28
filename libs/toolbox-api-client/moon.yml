@@ -1,0 +1,16 @@
+layer: "library"
+stack: "backend"
+tags: ["scope-sdk"]
+
+workspace:
+  inheritedTasks:
+    exclude: ["lint", "format"]
+
+tasks:
+  generate:
+    description: "Generates the TypeScript toolbox client from the guest toolbox OpenAPI document"
+    command: "openapi-ts"
+    args: ["-i", "../../apps/guest/internal/toolbox/docs/swagger.json", "-o", "src"]
+    deps: ["guest:generate"]
+    inputs: ["/apps/guest/internal/toolbox/docs/swagger.json", "openapi-ts.config.ts"]
+    outputs: ["src"]

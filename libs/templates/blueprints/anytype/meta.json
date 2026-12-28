@@ -1,0 +1,17 @@
+{
+  "id": "anytype",
+  "name": "Anytype",
+  "version": "latest",
+  "description": "Anytype is a private, offline-first app for notes and personal knowledge.",
+  "logo": "logo.png",
+  "links": {
+    "github": "https://github.com/grishy/any-sync-bundle",
+    "docs": "https://doc.anytype.io/anytype-docs",
+    "website": "https://anytype.io/"
+  },
+  "tags": [
+    "note-taking",
+    "local-first",
+    "peer-to-peer"
+  ]
+}

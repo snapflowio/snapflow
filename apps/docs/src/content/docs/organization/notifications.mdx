@@ -1,0 +1,159 @@
+---
+title: Notifications
+description: Set up notification channels, choose which events they receive and see which emails Snapflow sends to members.
+type: guide
+audience: customer
+sources:
+  - apps/api/src/notification-channel
+  - apps/api/src/delivery/constants/delivery.constants.ts
+  - apps/api/src/delivery/services/delivery-dispatcher.service.ts
+  - libs/schemas/src/notification-channel
+  - libs/sdk-typescript/src/account/notification-channels.ts
+  - libs/sdk-typescript/src/client.ts
+  - libs/sdk-typescript/src/marketplace/machines.ts
+  - apps/dashboard/src/lib/features/notifications
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-usage-alerts-section.svelte
+  - apps/dashboard/src/lib/features/machines/lib/machine-navigation.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/api/src/notification/constants/notice.constants.ts
+  - apps/api/src/notification/utils
+  - apps/api/src/notification/services/notice-email-sender.service.ts
+  - apps/api/src/infra/email/services/email.service.ts
+  - apps/api/src/user/constants/user-access.constants.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A notification channel sends short, readable messages to a place the people of your organization watch, such as a Slack channel or an email inbox. Use it to hear about failed deployments, crashed services or a low balance.
+
+Channels are for people. To send events to your own code, use [webhooks](/docs/organization/webhooks/) instead: they carry signed JSON that a program can check.
+
+## Add a channel
+
+Your role needs write access to notifications to add or change a channel, and delete access to remove one. An organization can have at most 50 channels.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Notifications**. **Notifications** is under **Integrations**.
+2. Select **Add notification**.
+3. Choose the provider, such as **Slack** or **Email**.
+4. Enter a **Name** and the provider's settings, then select **Next**.
+5. Under **Notify me when**, turn on the events you want, then select **Create**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `notificationChannels.create()`, then `test()` on the new channel. This sample adds a Slack channel for failed deployments, crashed services and billing problems. It reads the Slack incoming webhook URL from the `SLACK_WEBHOOK_URL` environment variable.
+
+<CodeSample id="organization/notification-channel-create" />
+
+Each event is off unless you turn it on, so pass `true` for every event the channel should receive. `test()` sends a test message at once and rejects if the channel does not accept it.
+
+</Method>
+</Methods>
+
+## Channel types
+
+Set `channel.type` to one of these values and pass the settings the type needs:
+
+| Dashboard label | `type` | Settings |
+|---|---|---|
+| **Slack** | `slack` | `webhookUrl`, optional `channel` |
+| **Telegram** | `telegram` | `botToken`, `chatId`, optional `messageThreadId` for a topic in a forum chat |
+| **Discord** | `discord` | `webhookUrl`, optional `decoration` |
+| **Lark** | `lark` | `webhookUrl` |
+| **Teams** | `teams` | `webhookUrl` (Microsoft Teams) |
+| **Email** | `email` | `toAddresses`: 1 to 50 addresses, each the verified email of a member of the organization |
+| **Gotify** | `gotify` | `serverUrl`, `appToken`, optional `priority` from 1 to 10 (default 5), optional `decoration` |
+| **ntfy** | `ntfy` | `serverUrl`, `topic`, optional `accessToken`, optional `priority` from 1 to 5 (default 3) |
+| **Mattermost** | `mattermost` | `webhookUrl`, optional `channel` and `username` |
+| **Pushover** | `pushover` | `userKey`, `apiToken`, optional `priority` from -2 to 2 (default 0). Priority 2 also needs `retry` (at least 30 seconds) and `expire` (at most 10,800 seconds). |
+| **Webhook** | `custom` | `endpoint`, the URL Snapflow posts a JSON message to, and up to 50 extra `headers` |
+
+`decoration` adds emoji to titles and fields. It is on by default.
+
+A channel keeps its type. To move to another provider, create a new channel and delete the old one.
+
+## Events
+
+Each event is a boolean field on the channel. In the dashboard, they are the switches under **Notify me when**.
+
+| Dashboard label | Field | Sent when |
+|---|---|---|
+| **Deployed** | `appDeploy` | A deployment finishes successfully |
+| **Deployment failed** | `appBuildError` | A build or rollout fails |
+| **Service crashed** | `serviceCrashed` | A running service stops unexpectedly |
+| **Service unhealthy** | `serviceUnhealthy` | A service loses replicas or its machine is unavailable |
+| **Machine offline** | `machineOffline` | A [machine](/docs/get-started/glossary/#machine) your organization hosts goes offline or fails |
+| **Machine threshold** | `serverThreshold` | A machine your organization hosts stays at or above its CPU, memory or disk limit for 5 minutes |
+| **Schedule failed** | `scheduleFailed` | A scheduled command starts to fail, is turned off or works again |
+| **Database backup** | `databaseBackup` | A database backup succeeds or fails |
+| **Volume backup** | `volumeBackup` | A volume backup succeeds or fails |
+| **Backup missing** | `backupMissing` | A backup has not succeeded for too many days |
+| **Billing problem** | `billingLowBalance` | Your balance runs low, a payment fails or workloads stop for missing funds |
+
+The limits for **Machine threshold** belong to each machine. Set them on the machine's **Settings** page under **Usage alerts**, or with `snapflow.machine(machineId).setThresholds()`. Leave a limit empty, or pass `null`, to turn that alert off.
+
+## Change, test or remove a channel
+
+Use `snapflow.notificationChannel(channelId)` for one channel, or open it from the **Notifications** page:
+
+| Method | Dashboard action | What it does |
+|---|---|---|
+| `update(changes)` | **Edit** | Changes the name, the settings, the events or `enabled` |
+| `test()` | **Send test** | Sends a test message now |
+| `delete()` | **Delete** | Deletes the channel |
+| `deliveries.list()` | The channel's page | Lists the messages sent to the channel, newest first |
+| `delivery(deliveryId).resend()` | The delivery's details | Queues one more attempt |
+
+`snapflow.notificationChannels.list()` returns every channel of the organization. Without permission to change channels, `channel` and `lastError` are `null` in the result, because they hold the channel's credentials.
+
+## When a channel fails
+
+Snapflow retries a failed message on the same schedule as [webhooks](/docs/organization/webhooks/#retries-and-automatic-disabling). An answer of HTTP 401, 404 or 410 is not retried, because the address or credentials are wrong.
+
+While messages fail, the **Notifications** page shows "Notifications have not reached" with the channel name and the time of the first failure. When a channel fails for several days without a success, Snapflow turns it off. The page then shows that it "was turned off after repeated failures. Fix it, then enable it."
+
+<Aside type="tip">Turning a channel back on clears its failure, so fix the settings first, then select **Send test** before you enable it again.</Aside>
+
+These errors come from adding, changing or testing a channel:
+
+| Code | Message |
+|---|---|
+| `notification_channel_test_failed` | "Error testing the notification" followed by the reason, such as the HTTP status the provider answered |
+| `notification_channel_type_immutable` | "The channel type cannot change. Create a new channel of the other type instead." |
+| `notification_channel_recipient_not_verified` | The address "is not a verified email of a member of this organization". Invite the person, or ask them to verify their email. |
+| `notification_channel_limit_reached` | "An organization can have at most 50 notification channels." |
+| `notification_channel_destination_rejected` | The reason the URL was refused, such as a private address or a hostname that does not resolve, then "Use a public address the channel can reach." |
+
+## Emails Snapflow sends
+
+Some messages do not depend on channels. Snapflow emails them to the members whose role must act on them, at the email address of their account. You cannot turn these emails off, because each one asks for an action or reports a change to money or access. Most of them link to the right page of the dashboard.
+
+| Email | Sent to | Sent when |
+|---|---|---|
+| Sign-in code | You | You sign up or sign in with your email address |
+| Waitlist and "Your Snapflow account is ready" | You | You join the [waitlist](/docs/organization/account/#join-the-waitlist), and when Snapflow approves the account |
+| Organization invitation | The person invited | A member [invites](/docs/organization/members-and-roles/#invite-members) someone |
+| Billing notices | Owners, Admins and Billing admins | The balance runs low, work stops for missing funds, disks or stored data will be deleted, an automatic top-up fails, automatic payments end or are turned off, the monthly spend limit is near or reached, a sandbox is paused for payment, a refund is paid, the account is suspended, Snapflow has to check your details or that check ends, or your VAT number is not confirmed |
+| API key spend limit | Owners, Admins and the person who created the key | An API key reaches its compute spend limit |
+| Limits | Owners and Admins; for a request, Owners and the person who sent it | Your [quota tier](/docs/organization/limits/) rises, a request for higher limits is approved or declined, stored data reaches its limit, or the month's [outbound traffic](/docs/organization/limits/#outbound-traffic) is used up |
+| Sandboxes, services and volumes | Owners and Admins | A machine running your sandboxes stops responding, a host raises a sandbox's price, Snapflow stops a sandbox or service, a host withdraws the machine a service runs on, or a machine that stored your volumes is retired |
+| Daily log limit | Owners and Admins | Your organization stored its daily amount of logs, so new lines wait until 00:00 UTC |
+| Channel or endpoint turned off | Owners and Admins | Snapflow turned off a notification channel or a [webhook](/docs/organization/webhooks/) endpoint after repeated failures |
+| Abuse notices | Owners | Snapflow acts on a report or detection about your work. See [Acceptable use](/docs/organization/acceptable-use/#notices-and-appeals). |
+| Host notices | Owners | A machine you host goes offline, fails its checks, was rarely rented this week or connects from a region Snapflow cannot serve, a payout is sent, no payout wallet is set, or earnings are blocked |
+| Payout and tax notices | Owners, Admins and Billing admins | The payout wallet changes, a payout address change is scheduled or cancelled, earnings are reduced, a tax form is needed or holds your earnings, or a Form 1099 copy is ready |
+| Contract ended | Owners and Admins | The only Owner ended their Snapflow contract, so the organization is stopped and will be deleted |
+
+## Next steps
+
+- [Webhooks](/docs/organization/webhooks/) for signed events your own code receives
+- [Members and roles](/docs/organization/members-and-roles/) to invite the people an email channel sends to
+- [Running out of funds](/docs/billing/running-out-of-funds/) for what the billing alerts warn about

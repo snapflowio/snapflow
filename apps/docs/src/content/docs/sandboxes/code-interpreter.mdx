@@ -1,0 +1,88 @@
+---
+title: Code interpreter
+description: Run Python, TypeScript and JavaScript code in a sandbox and get text and chart output.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/process/process.ts
+  - libs/sdk-typescript/src/toolbox/code-interpreter.ts
+  - libs/sdk-typescript/src/types/code-interpreter.ts
+  - libs/sdk-typescript/src/types/charts.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-params.ts
+  - libs/sdk-typescript/src/sandbox/create-sandbox-request.ts
+  - libs/sdk-typescript/src/image/image.ts
+  - libs/sdk-typescript/src/image/python.ts
+  - libs/toolbox-api-client/src/types.gen.ts
+  - apps/guest/internal/toolbox/process/coderun
+  - apps/guest/internal/toolbox/process/interpreter
+status: written
+---
+
+import { Aside, CodeSample } from '@/components/mdx';
+
+A [sandbox](/docs/get-started/glossary/#sandbox) can run a snippet of code for you without a file or a shell command. `sandbox.process.runCode()` runs Python, TypeScript or JavaScript once and returns charts drawn with matplotlib. `sandbox.codeInterpreter` keeps Python variables between runs, like a notebook.
+
+You can only do this with the SDK.
+
+## Before you begin
+
+You need the SDK installed and an [API key](/docs/get-started/glossary/#api-key) in `SNAPFLOW_API_KEY`. [Run code in a sandbox](/docs/get-started/quickstart-sandbox/) sets both up.
+
+The image must contain the language's runtime. Snapflow does not install it for you.
+
+| Language | `language` value | The image needs |
+|---|---|---|
+| Python | `CodeLanguage.PYTHON` (the default) | `python3` |
+| JavaScript | `CodeLanguage.JAVASCRIPT` | `node` |
+| TypeScript | `CodeLanguage.TYPESCRIPT` | `node`, and `tsx` or `npx`, which downloads `tsx` |
+
+<Aside type="caution">Code you run here can read anything in the sandbox. Keep your API key on your own server and never pass it into the sandbox.</Aside>
+
+## Run code and get a chart
+
+Set `language` when you create the sandbox, then pass code to `runCode()`. Each call starts a new process, so variables do not carry over.
+
+<CodeSample id="sandboxes/run-code" />
+
+This sample builds an image with matplotlib through the [image builder](/docs/sandboxes/snapshots/). The build adds time to the first create, so the sample raises the create `timeout` to 600 seconds.
+
+`runCode()` returns `exitCode`, `stdout`, `stderr` and `charts`. It takes `argv`, `env`, `timeout` in seconds and `signal` as options. A run past its `timeout` rejects with `SnapflowTimeoutError`. Without a timeout, the code runs until it ends.
+
+## Read chart output
+
+When Python code imports matplotlib, each figure shown with `plt.show()` becomes one chart in `charts`. The image needs matplotlib, NumPy and Pillow installed. Installing matplotlib with pip brings the other two.
+
+| Field | Description |
+|---|---|
+| `type` | `line`, `scatter`, `bar`, `pie`, `box_and_whisker`, `composite_chart` or `unknown` |
+| `title` | The chart title |
+| `png` | The figure as a base64-encoded PNG image |
+| `x_label`, `y_label` | Axis labels, for charts with axes |
+| `elements` | The plotted data, such as bars with `label` and `value` or lines with `points` |
+| `charts` | The subplots of a `composite_chart`, each with the fields above |
+
+JavaScript and TypeScript runs return an empty `charts` list.
+
+## Keep Python state between runs
+
+`sandbox.codeInterpreter.run()` sends code to a Python process that stays alive. Code in the same context sees the variables, imports and functions of earlier runs.
+
+<CodeSample id="sandboxes/interpreter-context" />
+
+`createContext({ cwd })` starts a separate Python process with its own variables. Without `context`, runs share one default context. `listContexts()` lists them and `deleteContext(context)` ends one.
+
+| Option | Description |
+|---|---|
+| `context` | The context to run in |
+| `envs` | Environment variables for this run |
+| `timeout` | Seconds before the run is stopped, 600 by default |
+| `onStdout`, `onStderr` | Called with each chunk of output as it arrives |
+| `onError` | Called when the code raises an exception |
+
+The result has `stdout`, `stderr` and, if the code raised an exception, `error` with `name`, `value` and `traceback`. An exception does not reject the call. The code interpreter supports Python only. It needs `python3` or `python` in the image.
+
+## Next steps
+
+- [Run commands](/docs/sandboxes/commands/)
+- [Snapshots](/docs/sandboxes/snapshots/)
+- [Git and code interpreter SDK reference](/docs/sdk/git-and-code/)

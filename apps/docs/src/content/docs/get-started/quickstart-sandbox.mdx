@@ -1,0 +1,114 @@
+---
+title: Run code in a sandbox
+description: Create a sandbox in the dashboard or with the TypeScript SDK, run commands in it and delete it.
+type: quickstart
+audience: customer
+sources:
+  - libs/sdk-typescript/src/sandbox/sandboxes.ts
+  - libs/sdk-typescript/src/sandbox/sandbox.ts
+  - libs/sdk-typescript/src/sandbox/create-sandbox-request.ts
+  - libs/sdk-typescript/src/process/process.ts
+  - libs/sdk-typescript/src/file-system/file-system.ts
+  - libs/sdk-typescript/src/utils/timeout.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/workload/constants/workload.constants.ts
+  - apps/guest/internal/toolbox/process/execute.go
+  - apps/api/src/workload/entities/workload.entity.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/sandboxes/state/sandboxes-list.svelte.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-flow.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-basics-fields.svelte
+  - apps/dashboard/src/lib/features/sandboxes/lib/create/create-sandbox-schema.ts
+  - apps/dashboard/src/lib/features/sandboxes/state/sandbox-creation.svelte.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-navigation.ts
+  - apps/dashboard/src/lib/features/sandboxes/state/sandbox-detail-actions.svelte.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-detail-actions.ts
+status: verified
+---
+
+import { CodeSample, Method, Methods, Partial, Steps } from '@/components/mdx';
+
+You create a [sandbox](/docs/get-started/glossary/#sandbox), run a command in it, write a file and read it back, then delete the sandbox. You can do it in the dashboard or with one TypeScript file. It takes about 10 minutes, most of it for setup.
+
+## Before you begin
+
+<Partial id="customer-prerequisites" />
+
+## 1. Create a sandbox and run a command
+
+The sandbox starts from the `ubuntu:24.04` Docker image. Snapflow first builds a [snapshot](/docs/get-started/glossary/#snapshot) from the image, so the first start can take a few minutes.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Sandboxes** and select **New sandbox**.
+2. Select **Container image**.
+3. Enter `ubuntu:24.04` as the **Image** and select **Review**.
+4. Select **Create sandbox**. The dashboard opens the sandbox's page.
+5. When the sandbox runs, select **Terminal** in its side menu.
+6. Run `uname -s`. The terminal prints `Linux`.
+7. Run `echo "Hello from Snapflow" > /tmp/greeting.txt`, then `cat /tmp/greeting.txt`. The terminal prints `Hello from Snapflow`.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Create a folder for this quickstart and install the SDK in it:
+
+<Partial id="install-sdk" />
+
+<Partial id="set-api-key" />
+
+Save this code as `sandbox.ts` in the same folder:
+
+<CodeSample id="get-started/quickstart-sandbox" />
+
+Here is what each call does:
+
+- `snapflow.sandboxes.create()` starts the sandbox and waits until it runs. The script allows 5 minutes for the snapshot build instead of the default 60 seconds.
+- `sandbox.process.exec()` runs `uname -s` in a shell inside the sandbox and returns the exit code and the output.
+- `sandbox.fs.uploadFile()` writes a file into the sandbox, and `sandbox.fs.downloadFile()` reads it back.
+- `await using` deletes the sandbox when the script ends, also when a step throws an error.
+
+Run the file with `tsx`, which runs TypeScript files directly:
+
+<CodeSample id="get-started/quickstart-sandbox-run" />
+
+The last line is the text the script wrote into the file and read back. Your sandbox ID differs.
+
+</Method>
+</Methods>
+
+The sandbox is ephemeral, the default [sandbox mode](/docs/get-started/glossary/#sandbox-mode), so Snapflow also deletes it when it stops. It gets the default size: 2 vCPUs, 4 GiB of memory and 10 GiB of disk.
+
+The sandbox runs on a [machine](/docs/get-started/glossary/#machine) from the marketplace, and you pay for the time it runs. If creating it fails because no machine matches or your balance is too low, [Errors](/docs/troubleshooting/errors/) explains the error and what to do.
+
+## 2. Delete the sandbox
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. On the sandbox's page, open **More actions** at the top and select **Delete**.
+2. Select **Delete** to confirm.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+The script already deleted the sandbox: `await using` deletes it when the script ends.
+
+</Method>
+</Methods>
+
+## Next steps
+
+- [Sandbox overview](/docs/sandboxes/overview/) for modes, states and automatic stop
+- [Run commands](/docs/sandboxes/commands/) to stream output and run long processes
+- [Files](/docs/sandboxes/files/) to upload, download and search files
+- [Placement and prices](/docs/sandboxes/placement-and-prices/) to choose the machine and see the price first

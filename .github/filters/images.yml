@@ -1,0 +1,87 @@
+marketing:
+  - "apps/marketing/**"
+  - "libs/api-client/**"
+  - "libs/consent/**"
+  - "libs/contracts/**"
+  - "libs/legal/**"
+  - "libs/schemas/**"
+  - "libs/theme/**"
+  - "biome.json"
+  - &image
+    - ".dockerignore"
+    - ".github/actions/deploy-tools/**"
+    - ".github/actions/image/**"
+    - ".github/filters/images.yml"
+    - ".github/workflows/images.yml"
+    - "docker-bake.hcl"
+  - &node
+    - "package.json"
+    - "patches/**"
+    - "pnpm-lock.yaml"
+    - "pnpm-workspace.yaml"
+    - "tsconfig.base.json"
+docs:
+  - "apps/docs/**"
+  - "libs/api-client/**"
+  - "libs/consent/**"
+  - "libs/contracts/**"
+  - "libs/legal/**"
+  - "libs/schemas/**"
+  - "libs/sdk-typescript/**"
+  - "libs/theme/**"
+  - "libs/toolbox-api-client/**"
+  - "biome.json"
+  - *image
+  - *node
+dashboard:
+  - "apps/dashboard/**"
+  - "libs/api-client/**"
+  - "libs/consent/**"
+  - "libs/contracts/**"
+  - "libs/legal/**"
+  - "libs/organization-access/**"
+  - "libs/schemas/**"
+  - "libs/sdk-typescript/**"
+  - "libs/theme/**"
+  - "libs/toolbox-api-client/**"
+  - "biome.json"
+  - *image
+  - *node
+api:
+  - "apps/api/**"
+  - "apps/snapflow/**"
+  - "images/platform/benchmark/**"
+  - "libs/api-client-go/**"
+  - "libs/common-go/**"
+  - "libs/contracts/**"
+  - "libs/contracts-go/**"
+  - "libs/legal/**"
+  - "libs/microvm-go/**"
+  - "libs/organization-access/**"
+  - "libs/schemas/**"
+  - "libs/templates/**"
+  - "libs/toolbox-api-client/**"
+  - "libs/tunnel-go/**"
+  - *image
+  - *node
+snapshot-manager:
+  - "apps/snapshot-manager/**"
+  - "libs/common-go/**"
+  - "go.work"
+  - *image
+origin:
+  - "apps/origin/**"
+  - "libs/common-go/**"
+  - "libs/tunnel-go/**"
+  - "go.work"
+  - *image
+edge:
+  - "apps/edge/**"
+  - "libs/api-client-go/**"
+  - "libs/common-go/**"
+  - "libs/tunnel-go/**"
+  - "go.work"
+  - *image
+sandbox:
+  - "images/sandbox/**"
+  - *image

@@ -1,0 +1,25 @@
+---
+import { buttonClass } from '@/components/ui/button';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { Path } from '@/constants/paths';
+import PageLayout from '@/layouts/page-layout.astro';
+import { ACTIONS_GAP, META, PAGE_CONTAINER } from '@/lib/marketing-styles';
+---
+
+<PageLayout
+	title="Page not found | Snapflow"
+	canonicalPath="/404"
+	noIndex
+	mainClass={`${PAGE_CONTAINER} flex flex-col justify-center py-section`}
+>
+	<p class={META}>404 // Signal lost</p>
+	<TwoToneHeading
+		as="h1"
+		size="display"
+		statement="Page not found."
+		class="mt-6"
+	/>
+	<div class={ACTIONS_GAP}>
+		<a href={Path.HOME} class={buttonClass('primary', 'lg')}>Return home</a>
+	</div>
+</PageLayout>

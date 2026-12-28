@@ -1,0 +1,12 @@
+layer: "library"
+stack: "systems"
+tags: ["scope-sdk"]
+
+tasks:
+  generate:
+    description: "Generates the Go API client from the API's OpenAPI document"
+    command: "go"
+    args: ["tool", "oapi-codegen", "-config", "oapi-codegen.yaml", "../../apps/api/openapi.json"]
+    deps: ["api:generate"]
+    inputs: ["/apps/api/openapi.json", "oapi-codegen.yaml"]
+    outputs: ["apiclient/client.gen.go"]

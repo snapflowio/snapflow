@@ -1,0 +1,22 @@
+---
+import { SDK_REFERENCE } from '@/config/sdk-reference';
+
+const PAGE_TITLE_ID = '_top';
+const WRITTEN_PAGE_SEARCH_WEIGHT = '10';
+
+const { entry, id } = Astro.locals.starlightRoute;
+const isGenerated = id.startsWith(`${SDK_REFERENCE.output}/`);
+---
+
+<h1
+	id={PAGE_TITLE_ID}
+	data-pagefind-weight={isGenerated ? undefined : WRITTEN_PAGE_SEARCH_WEIGHT}
+	class="m-0 text-(length:--sl-text-h1) leading-(--display-leading) font-normal text-balance text-(--text-primary)"
+>
+	{entry.data.title}
+</h1>
+{entry.data.description && (
+	<p class="mt-3 mb-0 max-w-[40rem] text-base leading-relaxed text-(--text-muted)">
+		{entry.data.description}
+	</p>
+)}

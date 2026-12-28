@@ -1,0 +1,827 @@
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag (vX.Y.Z) of the draft release created by Start release
+        required: true
+        type: string
+      version:
+        description: Release version (X.Y.Z)
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag (vX.Y.Z) of an existing release to build, publish and verify again
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag }}
+  BUILDKIT_IMAGE: moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+  GUEST_REPOSITORY: ghcr.io/snapflowio/snapflow/platform
+  SIGNER_IDENTITY: ^https://github\.com/snapflowio/snapflow/\.github/workflows/release\.yml@refs/heads/main$
+  SIGNER_ISSUER: https://token.actions.githubusercontent.com
+  WINDOWS_ARCH: amd64
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prepare:
+    name: Prepare ${{ inputs.tag }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      revision: ${{ steps.release.outputs.revision }}
+      source-date-epoch: ${{ steps.release.outputs.source-date-epoch }}
+      built-at: ${{ steps.release.outputs.built-at }}
+      draft: ${{ steps.state.outputs.draft }}
+    steps:
+      - id: state
+        name: Check whether the release is still a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          draft="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"
+          echo "draft=${draft}" >>"$GITHUB_OUTPUT"
+          if [ "$draft" != true ]; then
+            echo "::notice::${RELEASE_TAG} is already published; its assets and guest images are immutable and are only verified"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: release
+        name: Resolve the release commit
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::release tag must look like vX.Y.Z, got ${RELEASE_TAG}"
+            exit 1
+          fi
+          version="${RELEASE_TAG#v}"
+          if [ -n "$INPUT_VERSION" ] && [ "$INPUT_VERSION" != "$version" ]; then
+            echo "::error::version ${INPUT_VERSION} does not match tag ${RELEASE_TAG}"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::${RELEASE_TAG} is not on main"
+            exit 1
+          fi
+          epoch="$(git show -s --format=%ct HEAD)"
+          {
+            echo "version=${version}"
+            echo "revision=$(git rev-parse HEAD)"
+            echo "source-date-epoch=${epoch}"
+            echo "built-at=$(date -u -d "@${epoch}" +%Y-%m-%dT%H:%M:%SZ)"
+          } >>"$GITHUB_OUTPUT"
+
+  erofs-utils:
+    name: mkfs.erofs ${{ matrix.arch }}
+    needs: prepare
+    if: needs.prepare.outputs.draft == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - name: Build mkfs.erofs and the guest filesystem tools
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          docker buildx build --file images/guest/erofs-utils/Dockerfile --platform "linux/${TARGET_ARCH}" --output "type=local,dest=${RUNNER_TEMP}/erofs-utils" .
+          for tool in mkfs.erofs e2fsck resize2fs tune2fs ldconfig; do test -x "${RUNNER_TEMP}/erofs-utils/${tool}"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mkfs-erofs-${{ matrix.arch }}
+          path: ${{ runner.temp }}/erofs-utils/
+          if-no-files-found: error
+          retention-days: 7
+
+  guest-kernel:
+    name: Guest kernel ${{ matrix.hypervisor }} ${{ matrix.arch }}
+    needs: prepare
+    if: needs.prepare.outputs.draft == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            hypervisor: kvm
+            build-argument: ""
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            hypervisor: kvm
+            build-argument: ""
+          - arch: amd64
+            runner: ubuntu-24.04
+            hypervisor: hyperv
+            build-argument: hyperv
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - name: Build the guest kernel from the pinned source and the Snapflow config fragments
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          KERNEL_HYPERVISOR: ${{ matrix.build-argument }}
+        run: |
+          docker buildx build --file images/guest/kernel/Dockerfile --platform "linux/${TARGET_ARCH}" --build-arg "KERNEL_HYPERVISOR=${KERNEL_HYPERVISOR}" --output "type=local,dest=${RUNNER_TEMP}/guest-kernel" .
+          test -s "${RUNNER_TEMP}/guest-kernel/kernel"
+          test -s "${RUNNER_TEMP}/guest-kernel/kernel-version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guest-kernel-${{ matrix.hypervisor }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/guest-kernel/
+          if-no-files-found: error
+          retention-days: 7
+
+  guest-platform:
+    name: Guest platform ${{ matrix.arch }}
+    needs: prepare
+    if: needs.prepare.outputs.draft == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            targets: guest-platform,guest-gpu
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            targets: guest-platform
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=${{ env.BUILDKIT_IMAGE }}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build guest platform children with SBOM and provenance
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        env:
+          GUEST_VERSION: ${{ needs.prepare.outputs.version }}
+          GUEST_ARCH: ${{ matrix.arch }}
+        with:
+          source: .
+          files: docker-bake.hcl
+          targets: ${{ matrix.targets }}
+
+  guest-release:
+    name: Guest release index
+    needs:
+      - prepare
+      - erofs-utils
+      - guest-platform
+    if: needs.prepare.outputs.draft == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    outputs:
+      reference: ${{ steps.release.outputs.reference }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.work
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mkfs-erofs-amd64
+          path: ${{ runner.temp }}/erofs-utils
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - id: release
+        name: Build disk artifacts and create and sign the immutable guest release
+        env:
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_REVISION: ${{ needs.prepare.outputs.revision }}
+        run: |
+          chmod 0755 "${RUNNER_TEMP}/erofs-utils/mkfs.erofs"
+          reference="$(go run ./apps/snapflow/cmd/snapflow-release guest --repository "$GUEST_REPOSITORY" --revision "$RELEASE_REVISION" --version "$RELEASE_VERSION" --mkfs-erofs "${RUNNER_TEMP}/erofs-utils/mkfs.erofs")"
+          cosign sign --yes "$reference"
+          echo "reference=$reference" >>"$GITHUB_OUTPUT"
+
+  bundle:
+    name: Runtime bundle ${{ matrix.arch }}
+    needs:
+      - prepare
+      - erofs-utils
+      - guest-kernel
+      - guest-release
+    if: needs.prepare.outputs.draft == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    env:
+      TARGET_ARCH: ${{ matrix.arch }}
+      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+      RELEASE_REVISION: ${{ needs.prepare.outputs.revision }}
+      SOURCE_DATE_EPOCH: ${{ needs.prepare.outputs.source-date-epoch }}
+      BUILT_AT: ${{ needs.prepare.outputs.built-at }}
+      GUEST_RELEASE: ${{ needs.guest-release.outputs.reference }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.work
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mkfs-erofs-${{ matrix.arch }}
+          path: ${{ runner.temp }}/erofs-utils
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guest-kernel-kvm-${{ matrix.arch }}
+          path: ${{ runner.temp }}/guest-kernel
+      - name: Build the binaries and assemble the runtime bundle
+        run: |
+          stage="${RUNNER_TEMP}/stage"
+          output="${RUNNER_TEMP}/release"
+          mkdir -p "$stage/assets" "$output"
+          CGO_ENABLED=0 GOOS=linux GOARCH="$TARGET_ARCH" go build -trimpath -ldflags "-s -w -buildid= -X main.version=${RELEASE_VERSION}" -o "$stage/snapflow" ./apps/snapflow/cmd/snapflow
+          CGO_ENABLED=0 GOOS=linux GOARCH="$TARGET_ARCH" go build -trimpath -ldflags "-s -w -buildid=" -o "$stage/guest-init" ./libs/microvm-go/cmd/guest-init
+          chmod 0755 "${RUNNER_TEMP}"/erofs-utils/*
+          go run ./libs/microvm-go/cmd/build-initrd --init "$stage/guest-init" --tools "${RUNNER_TEMP}/erofs-utils" --output "$stage/initrd"
+          go run ./apps/snapflow/cmd/snapflow-release fetch-assets --architecture "$TARGET_ARCH" --output "$stage/assets"
+          go run ./apps/snapflow/cmd/snapflow-release bundle \
+            --version "$RELEASE_VERSION" \
+            --revision "$RELEASE_REVISION" \
+            --built-at "$BUILT_AT" \
+            --architecture "$TARGET_ARCH" \
+            --guest-release "$GUEST_RELEASE" \
+            --snapflow "$stage/snapflow" \
+            --cloud-hypervisor "$stage/assets/cloud-hypervisor" \
+            --kernel "${RUNNER_TEMP}/guest-kernel/kernel" \
+            --kernel-version "$(cat "${RUNNER_TEMP}/guest-kernel/kernel-version")" \
+            --initrd "$stage/initrd" \
+            --notices apps/snapflow/packaging/THIRD_PARTY_NOTICES.md \
+            --output-directory "$output"
+          test -s "$output/snapflow-runtime-${RELEASE_VERSION}-linux-${TARGET_ARCH}.tar.zst"
+      - name: Package the CLI reproducibly
+        run: |
+          cli="${RUNNER_TEMP}/cli"
+          mkdir -p "$cli"
+          install -m 0755 "${RUNNER_TEMP}/stage/snapflow" "$cli/snapflow"
+          install -m 0644 apps/snapflow/packaging/THIRD_PARTY_NOTICES.md "$cli/THIRD_PARTY_NOTICES.md"
+          tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner \
+            -C "$cli" -cf - snapflow THIRD_PARTY_NOTICES.md |
+            gzip -n -9 >"${RUNNER_TEMP}/release/snapflow-${RELEASE_VERSION}-linux-${TARGET_ARCH}.tar.gz"
+      - name: Package the edge reproducibly
+        run: |
+          edge="${RUNNER_TEMP}/edge"
+          mkdir -p "$edge"
+          CGO_ENABLED=0 GOOS=linux GOARCH="$TARGET_ARCH" go build -trimpath -ldflags "-s -w -buildid= -X main.version=${RELEASE_VERSION}" -o "$edge/snapflow-edge" ./apps/edge/cmd/edge
+          chmod 0755 "$edge/snapflow-edge"
+          tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner \
+            -C "$edge" -cf - snapflow-edge |
+            gzip -n -9 >"${RUNNER_TEMP}/release/snapflow-edge-${RELEASE_VERSION}-linux-${TARGET_ARCH}.tar.gz"
+      - name: Generate the runtime bundle SBOM
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          path: ${{ runner.temp }}/stage
+          format: spdx-json
+          output-file: ${{ runner.temp }}/release/snapflow-runtime-${{ needs.prepare.outputs.version }}-linux-${{ matrix.arch }}.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+          syft-version: v1.57.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.arch }}
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  guest-sources:
+    name: Guest corresponding source
+    needs: prepare
+    if: needs.prepare.outputs.draft == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+      SOURCE_DATE_EPOCH: ${{ needs.prepare.outputs.source-date-epoch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - name: Collect the source of the GPL components shipped to hosts
+        run: |
+          set -u
+          bundle="snapflow-guest-sources-${RELEASE_VERSION}"
+          sources="${RUNNER_TEMP}/guest-sources"
+          root="${sources}/${bundle}"
+          mkdir -p "$root/build" "${RUNNER_TEMP}/release"
+          eval "$(grep -E '^(WSL_KERNEL_SOURCE_REPOSITORY|KERNEL_SOURCE_REPOSITORY|DXGKRNL_SOURCES)=' images/guest/kernel/build-guest-kernel.sh)"
+          kernel_tag="$(sed -n 's/^ARG KERNEL_SOURCE_TAG=//p' images/guest/kernel/Dockerfile)"
+          kernel_commit="$(sed -n 's/^ARG KERNEL_SOURCE_COMMIT=//p' images/guest/kernel/Dockerfile)"
+          wsl_kernel_tag="$(sed -n 's/^ARG WSL_KERNEL_SOURCE_TAG=//p' images/guest/kernel/Dockerfile)"
+          wsl_kernel_commit="$(sed -n 's/^ARG WSL_KERNEL_SOURCE_COMMIT=//p' images/guest/kernel/Dockerfile)"
+          read -ra dxgkrnl_sources <<<"$DXGKRNL_SOURCES"
+          kernel="${RUNNER_TEMP}/linux"
+          git init -q "$kernel"
+          archive_kernel() {
+            local repository="$1" tag="$2" commit="$3" name="$4"
+            shift 4
+            git -C "$kernel" fetch -q --depth 1 "$repository" "refs/tags/${tag}"
+            test "$(git -C "$kernel" rev-parse 'FETCH_HEAD^{commit}')" = "$commit"
+            git -C "$kernel" archive --format=tar --prefix="${name}/" --output="$root/${name}.tar" "$commit" "$@"
+          }
+          archive_kernel "$KERNEL_SOURCE_REPOSITORY" "$kernel_tag" "$kernel_commit" "linux-${kernel_tag}"
+          archive_kernel "$WSL_KERNEL_SOURCE_REPOSITORY" "$wsl_kernel_tag" "$wsl_kernel_commit" "dxgkrnl-${wsl_kernel_tag}" "${dxgkrnl_sources[@]}"
+          eval "$(grep -E '^E2FSPROGS_(VERSION|SHA256|URL)=' .devcontainer/scripts/build-e2fsprogs.sh)"
+          pinned=("${E2FSPROGS_SHA256} ${E2FSPROGS_URL}")
+          mapfile -t -O 1 pinned < <(awk '
+            /^ARG [A-Z_]+=/ { split($2, argument, "="); versions["${" argument[1] "}"] = argument[2] }
+            /^ADD --checksum=sha256:/ {
+              sub(/^ADD --checksum=sha256:/, ""); checksum = $1; getline; url = $1
+              for (name in versions) if (at = index(url, name)) url = substr(url, 1, at - 1) versions[name] substr(url, at + length(name))
+              print checksum, url
+            }' images/platform/core/Dockerfile)
+          test "${#pinned[@]}" -gt 1
+          for entry in "${pinned[@]}"; do
+            read -r checksum url <<<"$entry"
+            archive="$root/$(basename "$url")"
+            curl -fsSL --retry 5 --retry-all-errors -o "$archive" "$url"
+            echo "${checksum}  ${archive}" | sha256sum --check --strict
+          done
+          cp --parents -r images/guest/kernel images/guest/erofs-utils/Dockerfile images/platform/core/Dockerfile .devcontainer/scripts/build-e2fsprogs.sh "$root/build/"
+          tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner -C "$sources" -cf - "$bundle" |
+            zstd -q -T0 -19 -o "${RUNNER_TEMP}/release/${bundle}.tar.zst"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-guest-sources
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-sign:
+    name: Build and sign the Windows files
+    needs: prepare
+    if: needs.prepare.outputs.draft == 'true'
+    runs-on: ubuntu-24.04
+    environment: windows-signing
+    outputs:
+      signed: ${{ steps.settings.outputs.signed }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARTIFACT_SIGNING_ENDPOINT: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+      ARTIFACT_SIGNING_ACCOUNT: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+      ARTIFACT_SIGNING_PROFILE: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+      WINDOWS_SIGNING_PUBLISHER: ${{ vars.WINDOWS_SIGNING_PUBLISHER }}
+      JSIGN_VERSION: "7.7"
+      JSIGN_SHA256: 61045bff112a523422fc0a8aa90b45c3606666608ad07b180809adc25dea4db1
+      AZURE_FEDERATED_AUDIENCE: api://AzureADTokenExchange
+      ARTIFACT_SIGNING_SCOPE: https://codesigning.azure.net/.default
+      TIMESTAMP_URL: http://timestamp.acs.microsoft.com
+      PUBLISHER_SYMBOL: github.com/snapflowio/snapflow/internal/foundation/hostservice.publisher
+    steps:
+      - id: settings
+        name: Check the Azure Artifact Signing settings
+        run: |
+          names=(AZURE_TENANT_ID AZURE_CLIENT_ID ARTIFACT_SIGNING_ENDPOINT ARTIFACT_SIGNING_ACCOUNT ARTIFACT_SIGNING_PROFILE WINDOWS_SIGNING_PUBLISHER)
+          missing=()
+          for name in "${names[@]}"; do
+            if [ -z "${!name}" ]; then
+              missing+=("$name")
+            fi
+          done
+          if [ "${#missing[@]}" -eq "${#names[@]}" ]; then
+            echo "signed=false" >>"$GITHUB_OUTPUT"
+            echo "::notice title=No Windows files in this release::Code signing is not set up in the windows-signing environment, and unsigned Windows files are never published."
+            exit 0
+          fi
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error title=Windows files are not code signed::The release stops because these variables of the windows-signing environment are not set: ${missing[*]}. Unsigned Windows files are never published."
+            exit 1
+          fi
+          case "$WINDOWS_SIGNING_PUBLISHER" in
+          *"'"*) echo "::error::WINDOWS_SIGNING_PUBLISHER must not contain a single quote"; exit 1 ;;
+          esac
+          echo "signed=true" >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.settings.outputs.signed == 'true'
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        if: steps.settings.outputs.signed == 'true'
+        with:
+          go-version-file: go.work
+          cache: false
+      - name: Build snapflow.exe with the signing publisher for its Apps & features entry
+        if: steps.settings.outputs.signed == 'true'
+        env:
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          publisher_name="$(perl -e 'exit 1 unless $ENV{WINDOWS_SIGNING_PUBLISHER} =~ /^CN=(?:"([^"]+)"|([^,]+))/; print $1 // $2')"
+          mkdir -p "${RUNNER_TEMP}/windows"
+          CGO_ENABLED=0 GOOS=windows GOARCH="$WINDOWS_ARCH" go build -trimpath \
+            -ldflags "-s -w -buildid= -X main.version=${RELEASE_VERSION} -X '${PUBLISHER_SYMBOL}=${publisher_name}'" \
+            -o "${RUNNER_TEMP}/windows/snapflow.exe" ./apps/snapflow/cmd/snapflow
+          install -m 0644 apps/snapflow/packaging/install.ps1 "${RUNNER_TEMP}/windows/install.ps1"
+      - name: Record the expected publisher in install.ps1
+        if: steps.settings.outputs.signed == 'true'
+        working-directory: ${{ runner.temp }}/windows
+        run: |
+          grep -qx "\$SnapflowWindowsPublisher = ''" install.ps1
+          PUBLISHER="$WINDOWS_SIGNING_PUBLISHER" perl -pi -e 's/^\$SnapflowWindowsPublisher = .*$/\$SnapflowWindowsPublisher = '"'"'$ENV{PUBLISHER}'"'"'/' install.ps1
+          grep -qxF "\$SnapflowWindowsPublisher = '${WINDOWS_SIGNING_PUBLISHER}'" install.ps1
+      - name: Sign snapflow.exe and install.ps1 with Azure Artifact Signing
+        if: steps.settings.outputs.signed == 'true'
+        working-directory: ${{ runner.temp }}/windows
+        run: |
+          jsign="${RUNNER_TEMP}/jsign.jar"
+          curl -fsSL --retry 5 --retry-all-errors -o "$jsign" "https://repo1.maven.org/maven2/net/jsign/jsign/${JSIGN_VERSION}/jsign-${JSIGN_VERSION}.jar"
+          echo "${JSIGN_SHA256}  ${jsign}" | sha256sum --check --strict
+          github_token="$(curl -fsSL -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${AZURE_FEDERATED_AUDIENCE}" | jq -er .value)"
+          echo "::add-mask::${github_token}"
+          access_token="$(curl -fsSL "https://login.microsoftonline.com/${AZURE_TENANT_ID}/oauth2/v2.0/token" \
+            --data-urlencode "client_id=${AZURE_CLIENT_ID}" \
+            --data-urlencode "scope=${ARTIFACT_SIGNING_SCOPE}" \
+            --data-urlencode "grant_type=client_credentials" \
+            --data-urlencode "client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer" \
+            --data-urlencode "client_assertion=${github_token}" | jq -er .access_token)"
+          echo "::add-mask::${access_token}"
+          java -jar "$jsign" \
+            --storetype TRUSTEDSIGNING \
+            --keystore "$ARTIFACT_SIGNING_ENDPOINT" \
+            --storepass "$access_token" \
+            --alias "${ARTIFACT_SIGNING_ACCOUNT}/${ARTIFACT_SIGNING_PROFILE}" \
+            --tsaurl "$TIMESTAMP_URL" \
+            --tsmode RFC3161 \
+            snapflow.exe install.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.settings.outputs.signed == 'true'
+        with:
+          name: windows-signed
+          path: ${{ runner.temp }}/windows/
+          if-no-files-found: error
+          retention-days: 7
+
+  bundle-windows:
+    name: Runtime bundle windows
+    needs:
+      - prepare
+      - erofs-utils
+      - guest-kernel
+      - guest-release
+      - windows-sign
+    if: needs.prepare.outputs.draft == 'true' && needs.windows-sign.outputs.signed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+      RELEASE_REVISION: ${{ needs.prepare.outputs.revision }}
+      SOURCE_DATE_EPOCH: ${{ needs.prepare.outputs.source-date-epoch }}
+      BUILT_AT: ${{ needs.prepare.outputs.built-at }}
+      GUEST_RELEASE: ${{ needs.guest-release.outputs.reference }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.work
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mkfs-erofs-${{ env.WINDOWS_ARCH }}
+          path: ${{ runner.temp }}/erofs-utils
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guest-kernel-hyperv-${{ env.WINDOWS_ARCH }}
+          path: ${{ runner.temp }}/guest-kernel
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-signed
+          path: ${{ runner.temp }}/windows
+      - name: Build the guest initrd and assemble the Windows runtime bundle
+        run: |
+          stage="${RUNNER_TEMP}/stage"
+          output="${RUNNER_TEMP}/release"
+          mkdir -p "$stage" "$output"
+          CGO_ENABLED=0 GOOS=linux GOARCH="$WINDOWS_ARCH" go build -trimpath -ldflags "-s -w -buildid=" -o "$stage/guest-init" ./libs/microvm-go/cmd/guest-init
+          chmod 0755 "${RUNNER_TEMP}"/erofs-utils/*
+          go run ./libs/microvm-go/cmd/build-initrd --init "$stage/guest-init" --tools "${RUNNER_TEMP}/erofs-utils" --output "$stage/initrd"
+          install -m 0644 "${RUNNER_TEMP}/windows/snapflow.exe" "$stage/snapflow.exe"
+          go run ./apps/snapflow/cmd/snapflow-release bundle \
+            --os windows \
+            --version "$RELEASE_VERSION" \
+            --revision "$RELEASE_REVISION" \
+            --built-at "$BUILT_AT" \
+            --architecture "$WINDOWS_ARCH" \
+            --guest-release "$GUEST_RELEASE" \
+            --snapflow "$stage/snapflow.exe" \
+            --kernel "${RUNNER_TEMP}/guest-kernel/kernel" \
+            --kernel-version "$(cat "${RUNNER_TEMP}/guest-kernel/kernel-version")" \
+            --initrd "$stage/initrd" \
+            --notices apps/snapflow/packaging/THIRD_PARTY_NOTICES.md \
+            --output-directory "$output"
+          test -s "$output/snapflow-runtime-${RELEASE_VERSION}-windows-${WINDOWS_ARCH}.tar.zst"
+          install -m 0644 "${RUNNER_TEMP}/windows/install.ps1" "$output/install.ps1"
+      - name: Package the Windows CLI reproducibly
+        run: |
+          cli="${RUNNER_TEMP}/cli"
+          mkdir -p "$cli"
+          install -m 0644 "${RUNNER_TEMP}/windows/snapflow.exe" "$cli/snapflow.exe"
+          install -m 0644 apps/snapflow/packaging/THIRD_PARTY_NOTICES.md "$cli/THIRD_PARTY_NOTICES.md"
+          touch -d "@${SOURCE_DATE_EPOCH}" "$cli/snapflow.exe" "$cli/THIRD_PARTY_NOTICES.md"
+          (cd "$cli" && TZ=UTC zip -X -9 "${RUNNER_TEMP}/release/snapflow-${RELEASE_VERSION}-windows-${WINDOWS_ARCH}.zip" snapflow.exe THIRD_PARTY_NOTICES.md)
+      - name: Generate the Windows runtime bundle SBOM
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          path: ${{ runner.temp }}/stage
+          format: spdx-json
+          output-file: ${{ runner.temp }}/release/snapflow-runtime-${{ needs.prepare.outputs.version }}-windows-${{ env.WINDOWS_ARCH }}.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+          syft-version: v1.57.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-windows-${{ env.WINDOWS_ARCH }}
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  sdk:
+    name: Build the TypeScript SDK
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      published: ${{ steps.registry.outputs.published }}
+    env:
+      MOON_TOOLCHAIN_FORCE_GLOBALS: true
+      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+      SDK_MANIFEST: libs/sdk-typescript/package.json
+      SDK_PACKAGE: dist/packages/sdk-typescript.tgz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - uses: ./.github/actions/node-workspace
+      - name: Build and pack the SDK as the release version
+        env:
+          pnpm_config_verify_deps_before_run: "false"
+        run: |
+          npm pkg set "version=${RELEASE_VERSION}" --prefix "$(dirname "$SDK_MANIFEST")"
+          pnpm exec moon run sdk-typescript:build
+          test "$(tar --extract --gzip --to-stdout --file "$SDK_PACKAGE" package/package.json | jq --exit-status --raw-output .version)" = "$RELEASE_VERSION"
+      - id: registry
+        name: Check whether npm already has this package
+        run: |
+          name="$(jq --exit-status --raw-output .name "$SDK_MANIFEST")"
+          integrity="sha512-$(openssl dgst -sha512 -binary "$SDK_PACKAGE" | base64 --wrap=0)"
+          versions="$(npm view "$name" versions --json)"
+          published=false
+          if jq --exit-status --arg version "$RELEASE_VERSION" '[.] | flatten | index($version) != null' <<<"$versions" >/dev/null; then
+            if [ "$(npm view "${name}@${RELEASE_VERSION}" dist.integrity)" != "$integrity" ]; then
+              echo "::error title=The SDK version is taken::npm already has ${name}@${RELEASE_VERSION} with other contents than this build. A published version can never be replaced, so this release needs a higher version."
+              exit 1
+            fi
+            published=true
+            echo "::notice::${name}@${RELEASE_VERSION} is already on npm with exactly these contents and is not published again"
+          fi
+          echo "published=${published}" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sdk-package
+          path: ${{ env.SDK_PACKAGE }}
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish ${{ inputs.tag }}
+    needs:
+      - prepare
+      - bundle
+      - windows-sign
+      - bundle-windows
+      - guest-sources
+      - sdk
+    if: >-
+      !cancelled() &&
+      needs.prepare.outputs.draft == 'true' &&
+      needs.bundle.result == 'success' &&
+      needs.guest-sources.result == 'success' &&
+      needs.sdk.result == 'success' &&
+      needs.windows-sign.result == 'success' &&
+      (needs.bundle-windows.result == 'success' || needs.windows-sign.outputs.signed == 'false')
+    runs-on: ubuntu-24.04
+    environment: beta
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+      WINDOWS_SIGNED: ${{ needs.windows-sign.outputs.signed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/release
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.work
+          cache: false
+      - name: Check the third-party notices against every SBOM
+        run: |
+          sboms=()
+          for sbom in "${RUNNER_TEMP}"/release/*.spdx.json; do
+            sboms+=(--sbom "$sbom")
+          done
+          go run ./apps/snapflow/cmd/snapflow-release check-notices --notices apps/snapflow/packaging/THIRD_PARTY_NOTICES.md "${sboms[@]}"
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - name: Write and sign SHA256SUMS
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          install -m 0755 "${GITHUB_WORKSPACE}/apps/snapflow/packaging/install.sh" install.sh
+          assets=(install.sh)
+          for arch in amd64 arm64; do
+            assets+=(
+              "snapflow-${RELEASE_VERSION}-linux-${arch}.tar.gz"
+              "snapflow-edge-${RELEASE_VERSION}-linux-${arch}.tar.gz"
+              "snapflow-runtime-${RELEASE_VERSION}-linux-${arch}.tar.zst"
+              "snapflow-runtime-${RELEASE_VERSION}-linux-${arch}.spdx.json"
+            )
+          done
+          assets+=("snapflow-guest-sources-${RELEASE_VERSION}.tar.zst")
+          if [ "$WINDOWS_SIGNED" = true ]; then
+            assets+=(
+              install.ps1
+              "snapflow-${RELEASE_VERSION}-windows-${WINDOWS_ARCH}.zip"
+              "snapflow-runtime-${RELEASE_VERSION}-windows-${WINDOWS_ARCH}.tar.zst"
+              "snapflow-runtime-${RELEASE_VERSION}-windows-${WINDOWS_ARCH}.spdx.json"
+            )
+          fi
+          for asset in "${assets[@]}"; do
+            test -s "$asset"
+          done
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq "${#assets[@]}"
+          sha256sum -- "${assets[@]}" >SHA256SUMS
+          cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/release/SHA256SUMS
+      - name: Upload the assets and publish the release as a prerelease
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          mapfile -t assets < <(awk '{print $2}' SHA256SUMS)
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber -- "${assets[@]}" SHA256SUMS SHA256SUMS.sigstore.json
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+
+  publish-sdk:
+    name: Publish the TypeScript SDK to npm
+    needs:
+      - prepare
+      - sdk
+      - publish
+    if: >-
+      !cancelled() &&
+      needs.sdk.result == 'success' &&
+      needs.sdk.outputs.published != 'true' &&
+      (needs.publish.result == 'success' || needs.prepare.outputs.draft != 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: sdk-publishing
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sdk-package
+          path: ${{ runner.temp }}/sdk
+      - name: Publish with npm trusted publishing
+        run: npm publish "${RUNNER_TEMP}/sdk/sdk-typescript.tgz" --access public
+
+  verify:
+    name: Verify ${{ inputs.tag }}
+    needs:
+      - prepare
+      - publish
+    if: >-
+      !cancelled() &&
+      needs.prepare.result == 'success' &&
+      (needs.publish.result == 'success' || needs.prepare.outputs.draft != 'true')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - name: Download the published assets anonymously
+        run: |
+          directory="${RUNNER_TEMP}/verify"
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}"
+          mkdir -p "$directory"
+          cd "$directory"
+          for file in SHA256SUMS SHA256SUMS.sigstore.json; do
+            curl -fsSL --retry 5 --retry-all-errors -o "$file" "${base}/${file}"
+          done
+          awk '{print $2}' SHA256SUMS | while read -r asset; do
+            curl -fsSL --retry 5 --retry-all-errors -o "$asset" "${base}/${asset}"
+          done
+      - name: Verify checksums, signature, provenance and the release attestation
+        working-directory: ${{ runner.temp }}/verify
+        run: |
+          sha256sum --check --strict SHA256SUMS
+          cosign verify-blob \
+            --bundle SHA256SUMS.sigstore.json \
+            --certificate-identity-regexp "$SIGNER_IDENTITY" \
+            --certificate-oidc-issuer "$SIGNER_ISSUER" \
+            SHA256SUMS
+          gh release verify "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
+          awk '{print $2}' SHA256SUMS | while read -r asset; do
+            gh attestation verify "$asset" \
+              --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yml" \
+              --source-ref refs/heads/main
+            gh release verify-asset "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY"
+          done

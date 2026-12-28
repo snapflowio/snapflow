@@ -1,0 +1,19 @@
+{
+  "id": "clickhouse",
+  "name": "ClickHouse",
+  "version": "latest",
+  "description": "ClickHouse is a fast, open-source columnar database built for real-time analytics.",
+  "logo": "clickhouse_logo.png",
+  "links": {
+    "github": "https://github.com/ClickHouse/ClickHouse",
+    "website": "https://clickhouse.com/",
+    "docs": "https://clickhouse.com/docs"
+  },
+  "tags": [
+    "self-hosted",
+    "open-source",
+    "database",
+    "olap",
+    "analytics"
+  ]
+}

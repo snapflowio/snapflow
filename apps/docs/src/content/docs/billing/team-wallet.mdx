@@ -1,0 +1,155 @@
+---
+title: Manage the team wallet
+description: Create the team wallet, approve member keys, set up recovery, send and receive USDC and see the wallet's transactions.
+type: guide
+audience: customer
+sources:
+  - libs/organization-access/src/organization-access-control.ts
+  - libs/sdk-typescript/src/settlement/settlement.ts
+  - libs/sdk-typescript/src/wallet/wallet-service.ts
+  - apps/api/src/settlement/controllers/team-wallet.controller.ts
+  - apps/api/src/settlement/constants/team-wallet.constants.ts
+  - apps/api/src/settlement/utils/wallets/wallet-call-policy.util.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/billing/lib/funding/billing-wallet.ts
+  - apps/dashboard/src/lib/features/billing/components/wallet/billing-wallet-view.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/team-wallet-stat.svelte
+  - apps/dashboard/src/lib/features/wallet/components/create-wallet-state.svelte
+  - apps/dashboard/src/lib/features/wallet/components/wallet-summary.svelte
+  - apps/dashboard/src/lib/features/wallet/components/team-wallet-owners-section.svelte
+  - apps/dashboard/src/lib/features/wallet/state/team-wallet-owners.svelte.ts
+  - apps/dashboard/src/lib/features/wallet/lib/wallet-status.ts
+  - apps/dashboard/src/lib/features/wallet/components/recovery-section.svelte
+  - apps/dashboard/src/lib/features/wallet/components/recovery-modal.svelte
+  - apps/dashboard/src/lib/features/wallet/components/receive-usdc-modal.svelte
+  - apps/dashboard/src/lib/features/wallet/components/send-usdc-modal.svelte
+  - apps/dashboard/src/lib/features/wallet/components/usdc-send-footer.svelte
+  - apps/dashboard/src/lib/features/wallet/components/wallet-activity-section.svelte
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+The [team wallet](/docs/get-started/glossary/#team-wallet) is your [organization's](/docs/get-started/glossary/#organization) USDC wallet on Base, the blockchain network Snapflow uses. It is a self-custodial smart wallet, a Safe. The passkeys of members you approve own it, and Snapflow is never an owner, so Snapflow cannot move its USDC.
+
+Most tasks on this page sign a transaction with your passkey, so you can only do them in the dashboard. An API key can read the wallet's address and its balance in the escrow.
+
+## Before you begin
+
+You need a browser that supports passkeys, the sign-in keys stored on your device or in your password manager. Creating the wallet and sending USDC need permission to manage billing, which the **Owner**, **Admin** and **Billing admin** roles have. Approving and removing member keys and setting up recovery also need permission to change members, which the **Owner** and **Admin** roles have. See [Members and roles](/docs/organization/members-and-roles/).
+
+## Create the team wallet
+
+Each organization has one team wallet.
+
+<Steps>
+
+1. In the dashboard, open **Billing** > **Team wallet**.
+2. Select **Create wallet** and confirm with your passkey. If you have no passkey yet, the browser asks you to make one.
+
+</Steps>
+
+The wallet is recorded on Base with its first transaction, and Snapflow pays the network fee for that one. Later transactions pay their network fee in USDC from the wallet.
+
+## Find the team wallet address
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing** > **Team wallet**.
+2. Read the full address under **Balance**. Select **Receive** to copy it or show it as a QR code.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`settlement.escrowAccount()` returns the address as `teamWalletAddress`:
+
+<CodeSample id="billing/team-wallet-address" />
+
+</Method>
+</Methods>
+
+## Add a member key
+
+Every member who signs for the team wallet needs their own key on it. The member who created the wallet has one already.
+
+<Steps>
+
+1. The member opens **Billing** > **Member keys** in the dashboard and selects **Request a key**. The key shows **Waiting for approval**.
+2. An Owner or Admin opens **Billing** > **Member keys**, opens the menu of that key and selects **Approve key**.
+3. The Owner or Admin confirms with their own passkey.
+
+</Steps>
+
+The key then shows **Active**, and that member's passkey can sign for the wallet.
+
+## Remove a member key
+
+When a member leaves the organization, their key shows **Left the team**. Remove it so the passkey can no longer sign.
+
+<Steps>
+
+1. In the dashboard, open **Billing** > **Member keys**.
+2. Open the menu of the key and select **Remove key**.
+3. Confirm with your passkey.
+
+</Steps>
+
+You cannot remove your own key or the last key. Another Owner or Admin removes your key.
+
+## Set up recovery
+
+A recovery owner lets your organization get the wallet back if every member passkey is lost. Until the wallet has one, no USDC can leave it, so you cannot send USDC or complete a [withdrawal](/docs/billing/withdrawals/).
+
+<Steps>
+
+1. In the dashboard, open **Billing** > **Recovery**.
+2. Select **Set up recovery**.
+3. Choose **Recovery phrase** or **Existing wallet**. The table below compares them.
+4. For a recovery phrase, write down the 12 words, check **I wrote down all 12 words**, then enter the words the dialog asks for. For an existing wallet, connect it and sign the message.
+5. Select **Continue**, check the network fee, then select **Approve with passkey**.
+
+</Steps>
+
+| Recovery owner | What it is |
+|---|---|
+| **Recovery phrase** | 12 words created in your browser and never sent to Snapflow. Keep them offline. |
+| **Existing wallet** | A wallet you already control, such as a hardware wallet |
+
+<Aside type="caution">Anyone with the recovery phrase or the recovery wallet controls the team wallet. Snapflow cannot show the phrase again or recover it for you.</Aside>
+
+The **Recovery** page then shows **Recovery is set up**. Snapflow pays the network fee of the first recovery owner.
+
+## Receive and send USDC
+
+USDC you send to the team wallet waits there until it moves into your escrow balance. [Fund the team wallet](/docs/billing/fund-team-wallet/) shows how to move it.
+
+To send USDC out of the team wallet, for example back to an exchange:
+
+<Steps>
+
+1. In the dashboard, open **Billing** > **Team wallet**.
+2. Select **Send**.
+3. In **To**, paste an address that accepts USDC on Base, such as your exchange deposit address.
+4. Enter the **Amount** and select **Review**.
+5. Check the network fee, then select **Approve with passkey**.
+
+</Steps>
+
+<Aside type="danger">A transfer cannot be undone. Send only to an address that accepts USDC on Base.</Aside>
+
+To take USDC out of your escrow balance instead, see [Withdrawals](/docs/billing/withdrawals/).
+
+## See the wallet's transactions
+
+In the dashboard, open **Billing** > **Wallet activity**. Each transaction the team wallet sent shows its status, the network fee it paid, its time and its transaction hash. A failed transaction shows its error.
+
+## Next steps
+
+- [Fund the team wallet](/docs/billing/fund-team-wallet/)
+- [Withdrawals](/docs/billing/withdrawals/)
+- [Escrow and payment channels](/docs/billing/escrow/)

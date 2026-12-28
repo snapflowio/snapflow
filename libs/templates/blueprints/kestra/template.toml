@@ -1,0 +1,16 @@
+[variables]
+main_domain = "${domain}"
+db_password = "${password:32}"
+basic_auth_password = "${password:32}"
+
+[config]
+mounts = []
+[[config.domains]]
+serviceName = "kestra"
+port = 8080
+host = "${main_domain}"
+
+
+[config.env]
+DB_PASSWORD = "${db_password}"
+BASIC_AUTH_PASSWORD = "${basic_auth_password}"

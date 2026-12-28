@@ -1,0 +1,81 @@
+---
+import { SnapflowMark } from '@/components/ui/brand-marks';
+import { Button } from '@/components/ui/button';
+import { Path } from '@/constants/paths';
+import { HERO_COPY } from '@/data/landing-copy';
+---
+
+<aside
+	aria-label={HERO_COPY.primaryAction}
+	data-cta-bar
+	inert
+	class="fixed inset-x-4 bottom-4 z-9999 mx-auto flex w-fit max-w-[calc(100%-2rem)] translate-y-[calc(100%+2rem)] items-center gap-3 rounded-full border border-white/8 bg-bg/85 py-1.5 pr-1.5 pl-2 opacity-0 shadow-(--cta-bar-shadow) backdrop-blur-xl transition-[translate,opacity] duration-(--motion-emphasis) ease-(--ease-out) data-visible:translate-y-0 data-visible:opacity-100 motion-reduce:transition-none sm:gap-4"
+>
+	<span
+		class="grid size-8 shrink-0 place-items-center rounded-full bg-white/5 text-brand"
+		aria-hidden="true"
+	>
+		<SnapflowMark className="size-4.5" />
+	</span>
+	<p class="m-0 min-w-0 truncate font-medium text-(--text-primary) text-base">
+		{HERO_COPY.statement}
+		<span class="text-(--text-tertiary) max-sm:hidden"
+			>{HERO_COPY.qualifier}</span
+		>
+	</p>
+	<Button href={Path.DASHBOARD_SIGNUP} variant="primary">
+		{HERO_COPY.primaryAction}
+	</Button>
+</aside>
+
+<script>
+const VISIBLE_ATTRIBUTE = 'data-visible';
+const HIDE_ZONE_SELECTOR = '[data-cta-bar-hide]';
+const SCROLL_THRESHOLD_PX = 6;
+const IDLE_SHOW_MS = 700;
+
+function setupCtaBar(bar: HTMLElement) {
+	const zones = new Set<Element>();
+	let lastY = window.scrollY;
+	let readingDown = false;
+	let idleTimer = 0;
+
+	const render = () => {
+		const visible = zones.size === 0 && !readingDown;
+		bar.toggleAttribute(VISIBLE_ATTRIBUTE, visible);
+		bar.inert = !visible;
+	};
+
+	const observer = new IntersectionObserver((entries) => {
+		for (const entry of entries) {
+			if (entry.isIntersecting) zones.add(entry.target);
+			else zones.delete(entry.target);
+		}
+		render();
+	});
+	for (const zone of document.querySelectorAll(HIDE_ZONE_SELECTOR)) {
+		observer.observe(zone);
+	}
+
+	window.addEventListener(
+		'scroll',
+		() => {
+			const y = window.scrollY;
+			const delta = y - lastY;
+			if (Math.abs(delta) < SCROLL_THRESHOLD_PX) return;
+			lastY = y;
+			readingDown = delta > 0;
+			render();
+			window.clearTimeout(idleTimer);
+			idleTimer = window.setTimeout(() => {
+				readingDown = false;
+				render();
+			}, IDLE_SHOW_MS);
+		},
+		{ passive: true }
+	);
+}
+
+const bar = document.querySelector<HTMLElement>('[data-cta-bar]');
+if (bar) setupCtaBar(bar);
+</script>

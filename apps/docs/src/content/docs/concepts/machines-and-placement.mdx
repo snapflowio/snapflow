@@ -1,0 +1,125 @@
+---
+title: Machines and placement
+description: "How Snapflow picks a machine for your workload: categories, tiers, locations and pinned machines."
+type: concept
+audience: customer
+sources:
+  - apps/api/src/placement
+  - apps/api/src/marketplace/constants/marketplace.constants.ts
+  - apps/api/src/marketplace/constants/pricing.constants.ts
+  - apps/api/src/marketplace/enums/machine-tier.enum.ts
+  - apps/api/src/marketplace/enums/machine-category.enum.ts
+  - apps/api/src/marketplace/enums/machine-unavailable-reason.enum.ts
+  - apps/api/src/marketplace/utils/listings/machine-category.util.ts
+  - apps/api/src/marketplace/utils/listings/listing-offer.util.ts
+  - apps/api/src/verification/utils/tier-evaluation.util.ts
+  - apps/api/src/verification/constants/machine-tier.constants.ts
+  - apps/api/src/workload/dto/placement.dto.ts
+  - apps/api/src/workload/enums/when-machine-unavailable.enum.ts
+  - apps/api/src/environment/dto/fields/placement-preferences.field.ts
+  - apps/api/src/location/constants/location.constants.ts
+  - apps/api/src/service/services/relocation/lost-machine-relocation.service.ts
+  - apps/api/src/service/constants/service.constants.ts
+  - apps/api/src/workload/services/draining-machine/lost-machine-eviction.service.ts
+  - libs/schemas/src/location/constants/location.constants.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-params.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/dashboard/src/lib/features/listings/lib/listing-format.ts
+status: verified
+---
+
+import { CodeSample, Partial } from '@/components/mdx';
+
+Every service and sandbox runs on one [machine](/docs/get-started/glossary/#machine) that a [host](/docs/get-started/glossary/#host) rents out. [Placement](/docs/get-started/glossary/#placement) is how Snapflow picks that machine. You either let Snapflow pick from the machines that match your filters, or you name the machine.
+
+## How Snapflow picks a machine
+
+Snapflow first drops every machine that cannot take the work. A machine stays in the running only when all of these hold:
+
+- It has room for the CPU, memory, disk and GPU you asked for.
+- It matches your filters: category, lowest tier, locations, GPU memory and your highest hourly price.
+- Its host offers it for rent, and the host is not your own organization. Your work never runs on machines your organization hosts.
+
+Snapflow then ranks the machines that are left. The table lists what it compares, most important first. A later row only decides between machines that tie on every row above it.
+
+| Rank | Compared | Detail |
+|---|---|---|
+| First | GPU type | The GPU types you prefer, in the order you listed them |
+| Second | Location | The locations you listed, in the order you listed them |
+| Third | Distance from you | Measured in bands of 500 km. Without a location list, the nearest machines win. |
+| Fourth | Price and reliability | A machine that often fails counts as more expensive than its price |
+| Fifth | Load | Less busy machines win |
+
+A random tie-break spreads work across machines that still come out equal.
+
+## Flexible and pinned placement
+
+| Placement | You set | Snapflow does |
+|---|---|---|
+| Flexible (the default) | Filters, or nothing | Picks the best matching machine at create time and again whenever the work has to move |
+| Pinned | `machineId` | Uses that machine only. Pass `expectedPriceCardId` from a [quote](/docs/get-started/glossary/#quote) to fail instead of accepting a changed price. |
+
+Flexible placement accepts these filters:
+
+| Filter | What it does |
+|---|---|
+| `category` | Keeps machines of one [category](/docs/get-started/glossary/#category): `general`, `high_memory` or `gpu` |
+| `minimumTier` | Keeps machines at this [tier](/docs/get-started/glossary/#tier) or higher |
+| `locations` | Keeps machines in these continents or countries, up to 16 entries, most preferred first. Countries are ISO 3166-1 alpha-2 codes such as `DE`. |
+| `interruptible` | Runs on idle capacity at the interruptible price |
+| `maxHourlyPriceMicroUsd` | Keeps machines at or below this all-in hourly price |
+| `minimumGpuMemoryGiB` | Keeps machines whose GPUs have at least this much memory each |
+
+<Partial id="micro-usd" />
+
+This sample asks for a quote on a general machine in Germany or elsewhere in Europe. The machine must be Verified or higher and cost at most $0.25 an hour. A quote is an estimate and does not reserve a machine.
+
+<CodeSample id="concepts/quote-flexible-placement" />
+
+Sandboxes take a `placement` object when you create them. Services use the placement settings of their [environment](/docs/get-started/glossary/#environment), and one service can override them. See [Placement and prices](/docs/sandboxes/placement-and-prices/) for sandboxes, [Resources and placement](/docs/deploy/resources/) for services and [Projects, environments and services](/docs/concepts/projects-environments-services/) for environments.
+
+## Categories and tiers
+
+Snapflow measures each machine and sets its category:
+
+| Category | Dashboard label | Rule |
+|---|---|---|
+| `gpu` | **GPU** | The machine has at least one GPU |
+| `high_memory` | **High memory** | At least 8 GiB of memory per vCPU |
+| `general` | **General** | Every other machine |
+
+A tier is a trust level that Snapflow sets from the machine's checks and history. Each tier requires everything from the tier below it.
+
+| Tier | Dashboard label | What the machine has done |
+|---|---|---|
+| `private` | **Not yet eligible** | Does not meet the conditions for Community. Nobody can rent it. |
+| `community` | **Community** | Listed, payout wallet set, a current benchmark, network and disk at the listing minimums, and no restriction |
+| `verified` | **Verified** | Listed for at least 30 days, at least 99% uptime, at least 2 passed spot checks and no failed spot check |
+| `datacenter` | **Datacenter** | Approved by Snapflow as a datacenter machine |
+
+Host-facing details are on [Trust and tiers](/docs/hosts/trust-and-tiers/).
+
+## Interruptible work
+
+Interruptible work runs on a host's idle capacity at a lower price, if the host allows it. When on-demand work needs the capacity, Snapflow stops the interruptible work. A host can also stop interruptible GPU work to use the GPU again. An interruptible sandbox is stopped and archived, and it can start again on any machine.
+
+## When a machine goes offline
+
+A machine can go offline, pause new work or leave the marketplace. What happens depends on what runs on it:
+
+| Workload | What happens |
+|---|---|
+| Services in an environment on the automatic deploy target | Snapflow moves them to another machine and deploys them there. The deployment is titled "Moved because the machine went offline". A service whose data lives only on the offline machine waits for it. |
+| Services on a machine you chose | Snapflow does not move them. Relocate the environment to move them. |
+| Sandbox with a finished backup | Snapflow archives it, so it can start again on another machine from the backup |
+| Sandbox without a finished backup | It waits for the machine. If the host withdraws the machine, the sandbox's disk is lost. Ephemeral sandboxes have no backup. |
+| Pinned sandbox you start again | `whenMachineUnavailable` on `start()` decides: `fail` (the default), `wait` for the machine, or `move` to a matching machine |
+
+A pinned request for a machine that cannot take it fails with `machine_unavailable`. The error names the reason (`full`, `too_small`, `offline`, `paused`, `not_qualified`, `not_offered`, `exposure_limited`, `outside_placement_policy` or `volume_elsewhere`) and lists other machines you can use. [Errors](/docs/troubleshooting/errors/) shows how to read them.
+
+## Related
+
+- [How Snapflow works](/docs/concepts/how-snapflow-works/)
+- [Placement and prices](/docs/sandboxes/placement-and-prices/)
+- [Recover a sandbox](/docs/sandboxes/recovery/)
+- [Errors](/docs/troubleshooting/errors/)

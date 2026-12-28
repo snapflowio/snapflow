@@ -1,0 +1,161 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+import {
+	type PortRange,
+	parsePort,
+	parsePortRanges,
+} from '@snapflow/schemas/networking/utils/port-range.util';
+import { Command, CommandRunner, Option } from 'nest-commander';
+import * as z from 'zod';
+import { EDGE_DEFAULTS } from '../../networking/constants/edge.constants';
+import {
+	type CreateEdgeDto,
+	createEdgeSchema,
+} from '../../networking/dto/edge.dto';
+import {
+	NETWORK_PROTOCOL,
+	type NetworkProtocol,
+} from '../../networking/enums/network-protocol.enum';
+import { EdgeService } from '../../networking/services/edge/edge.service';
+import { withCliApplication } from '../utils/cli-application.util';
+import { writeLine } from '../utils/cli-output.util';
+
+const LIST_SEPARATOR = ',';
+
+type CreateEdgeOptions = Readonly<{
+	name?: string;
+	publicHost?: string;
+	publicAddress?: string;
+	tunnelPort?: number;
+	protocols?: NetworkProtocol[];
+	tcpPorts?: PortRange[];
+	udpPorts?: PortRange[];
+}>;
+
+@Command({
+	name: 'create-edge',
+	description:
+		'Create an Edge and print its ID and one-time enrollment secret as JSON',
+})
+export class CreateEdgeCommand extends CommandRunner {
+	@Option({ flags: '--name <name>', description: 'Edge name' })
+	parseName(value: string): string {
+		return value.trim();
+	}
+
+	@Option({
+		flags: '--public-host <host>',
+		description: 'Hostname the Edge serves sandboxes and tunnels on',
+	})
+	parsePublicHost(value: string): string {
+		return value.trim().toLowerCase();
+	}
+
+	@Option({
+		flags: '--public-address <address>',
+		description: 'Public IP address the public host resolves to',
+	})
+	parsePublicAddress(value: string): string {
+		return value.trim();
+	}
+
+	@Option({
+		flags: '--tunnel-port <port>',
+		description: `Machine tunnel port (default ${EDGE_DEFAULTS.tunnelPort})`,
+	})
+	parseTunnelPort(value: string): number {
+		return parsePort(value);
+	}
+
+	@Option({
+		flags: '--protocols <list>',
+		description: `Comma-separated protocols from ${Object.values(NETWORK_PROTOCOL).join(', ')} (default ${NETWORK_PROTOCOL.HTTP})`,
+	})
+	parseProtocols(value: string): NetworkProtocol[] {
+		const protocols = splitList(value);
+		const known = new Set<string>(Object.values(NETWORK_PROTOCOL));
+		const unknown = protocols.filter((protocol) => !known.has(protocol));
+		if (unknown.length > 0) {
+			throw new Error(`Unknown protocols: ${unknown.join(', ')}`);
+		}
+		return protocols as NetworkProtocol[];
+	}
+
+	@Option({
+		flags: '--tcp-ports <ranges>',
+		description:
+			'Comma-separated TCP port ranges for TCP exposures, such as 20000-29999; the range must include NETWORKING_RESERVED_TCP_PORTS',
+	})
+	parseTcpPorts(value: string): PortRange[] {
+		return parsePortRanges(value);
+	}
+
+	@Option({
+		flags: '--udp-ports <ranges>',
+		description:
+			'Comma-separated UDP port ranges for UDP exposures, such as 20000-29999; the range must include NETWORKING_RESERVED_UDP_PORTS',
+	})
+	parseUdpPorts(value: string): PortRange[] {
+		return parsePortRanges(value);
+	}
+
+	public async run(): Promise<void> {
+		const input = this.input(this.command.opts<CreateEdgeOptions>());
+		const edge = await withCliApplication((app) =>
+			app.get(EdgeService).create(input)
+		);
+		writeLine(
+			JSON.stringify({
+				id: edge.id,
+				name: edge.name,
+				publicHost: edge.publicHost,
+				enrollmentSecret: edge.enrollmentSecret,
+				enrollmentSecretExpiresAt: edge.enrollmentSecretExpiresAt,
+			})
+		);
+	}
+
+	private input(options: CreateEdgeOptions): CreateEdgeDto {
+		const { name, publicHost, publicAddress } = options;
+		if (!name || !publicHost || !publicAddress) {
+			throw new Error(
+				'--name, --public-host and --public-address are required'
+			);
+		}
+		const protocols = options.protocols ?? [NETWORK_PROTOCOL.HTTP];
+		const result = createEdgeSchema.safeParse({
+			name,
+			publicHost,
+			tunnelAddress: {
+				host: publicHost,
+				port: options.tunnelPort ?? EDGE_DEFAULTS.tunnelPort,
+			},
+			publicAddresses: [
+				{ host: publicHost, address: publicAddress, protocols },
+			],
+			portInventory: {
+				tcp: options.tcpPorts ?? [],
+				udp: options.udpPorts ?? [],
+			},
+			supportedProtocols: protocols,
+		});
+		if (!result.success) {
+			throw new Error(z.prettifyError(result.error));
+		}
+		return result.data;
+	}
+}
+
+function splitList(value: string): string[] {
+	return value
+		.split(LIST_SEPARATOR)
+		.map((item) => item.trim().toLowerCase())
+		.filter((item) => item.length > 0);
+}

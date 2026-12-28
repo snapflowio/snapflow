@@ -1,0 +1,42 @@
+---
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import { CODE_SYNC_KEY } from '@/config/code-languages';
+import { snippetFiles } from '@/lib/snippets/snippet-files';
+import CodeOutput from './code-output.astro';
+
+interface Props {
+	id: string;
+	title?: string;
+}
+
+const { id, title } = Astro.props;
+const { languages, shell, output } = snippetFiles(id);
+const [onlyLanguage] = languages;
+---
+
+{languages.length > 1 ? (
+	<Tabs syncKey={CODE_SYNC_KEY}>
+		{languages.map(({ language, code, fileName }) => (
+			<TabItem label={language.label}>
+				<Code code={code} lang={language.highlight} title={title ?? fileName} />
+			</TabItem>
+		))}
+	</Tabs>
+) : (
+	onlyLanguage && (
+		<Code
+			code={onlyLanguage.code}
+			lang={onlyLanguage.language.highlight}
+			title={title ?? onlyLanguage.fileName}
+		/>
+	)
+)}
+{shell && (
+	<Code
+		code={shell.code}
+		lang={shell.highlight}
+		frame="terminal"
+		title={title}
+	/>
+)}
+{output && <CodeOutput code={output.code} />}

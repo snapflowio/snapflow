@@ -1,0 +1,144 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+.sidebar-content ul {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sidebar-content li {
+	margin: 0;
+	border: 0;
+	padding: 0;
+}
+
+.sidebar-content .top-level {
+	gap: var(--docs-group-gap);
+}
+
+.sidebar-content li > a,
+.sidebar-content ul ul summary {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+	min-height: var(--docs-item-height);
+	border: var(--border-width) solid transparent;
+	border-radius: var(--item-radius);
+	padding: 0.3125rem var(--docs-item-pad);
+	font-size: var(--docs-text-sm);
+	font-weight: var(--font-weight-medium);
+	line-height: 1.25rem;
+	color: var(--text-subtle);
+	text-decoration: none;
+	transition: color var(--motion-quick) ease;
+}
+
+.sidebar-content li > a .large,
+.sidebar-content ul ul summary .large {
+	font-size: inherit;
+	font-weight: inherit;
+	color: inherit;
+}
+
+.sidebar-content ul ul summary {
+	justify-content: space-between;
+	font-weight: var(--font-weight-semibold);
+	color: var(--text-secondary);
+	cursor: pointer;
+}
+
+.sidebar-content ul ul summary .caret {
+	width: 1rem;
+	height: 1rem;
+	color: var(--text-icon-muted);
+}
+
+.sidebar-content li > a:hover,
+.sidebar-content ul ul summary:hover {
+	background: transparent;
+	color: var(--text-secondary);
+}
+
+.sidebar-content li > a[aria-current="page"],
+.sidebar-content li > a[aria-current="page"]:hover {
+	border-color: var(--border-subtle);
+	background: var(--surface-1);
+	box-shadow: var(--shadow-subtle);
+	color: var(--text-primary);
+}
+
+.docs-sections a[aria-current="true"],
+.docs-sections a[aria-current="true"]:hover {
+	background: var(--surface-1);
+	color: var(--text-primary);
+}
+
+.sidebar-content .top-level > li > details > summary {
+	display: flex;
+	align-items: center;
+	height: var(--docs-group-label-height);
+	margin-bottom: 0.125rem;
+	padding: 0 var(--docs-item-pad);
+	cursor: pointer;
+}
+
+.sidebar-content .top-level > li > details > summary .caret {
+	display: none;
+}
+
+.sidebar-content .top-level > li > details > summary .large {
+	font-size: var(--docs-text-sm);
+	font-weight: var(--font-weight-semibold);
+	line-height: 1.25rem;
+	color: var(--text-primary);
+}
+
+.sidebar-content ul ul ul {
+	gap: 0.5rem;
+	margin: 0.5rem 0.875rem;
+	border-inline-start: var(--border-width) solid var(--border);
+	padding: 0.125rem 0.625rem;
+}
+
+.sidebar-content ul ul ul a {
+	min-height: 1.5rem;
+	border: 0;
+	padding: 0;
+	padding-inline-start: 0.5rem;
+}
+
+.sidebar-content ul ul ul a[aria-current="page"],
+.sidebar-content ul ul ul a[aria-current="page"]:hover {
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-primary);
+}
+
+.sidebar-content ul ul ul ul {
+	margin-inline: 0.5rem 0;
+}
+
+.sidebar-sections {
+	display: flex;
+	flex-direction: column;
+	gap: var(--shell-gap);
+}
+
+.sidebar-sections::after {
+	content: "";
+	height: var(--border-width);
+	margin-top: var(--shell-gap);
+	background: var(--border);
+}

@@ -1,0 +1,161 @@
+---
+title: API keys
+description: Create an API key, set its permissions, project scope, expiry and budget, and keep it secret.
+type: guide
+audience: customer
+sources:
+  - apps/api/src/auth/dto/api-key.dto.ts
+  - apps/api/src/auth/constants/api-key.constants.ts
+  - apps/api/src/auth/controllers/api-key.controller.ts
+  - apps/api/src/billing/dto/api-key-budget.dto.ts
+  - apps/api/src/billing/controllers/api-key-budget.controller.ts
+  - apps/api/src/billing/constants/funding.constants.ts
+  - libs/organization-access/src/organization-access-control.ts
+  - apps/dashboard/src/lib/features/organizations/lib/organization-resources.ts
+  - libs/sdk-typescript/src/account/api-keys.ts
+  - libs/sdk-typescript/src/account/users.ts
+  - libs/sdk-typescript/src/core/client-options.ts
+  - libs/sdk-typescript/src/errors/error-catalog.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/settings/api-keys
+  - apps/dashboard/src/lib/features/organizations/components/create-api-key-modal.svelte
+  - apps/dashboard/src/lib/features/organizations/components/api-keys
+  - apps/dashboard/src/lib/features/organizations/lib/api-key-form.ts
+  - apps/dashboard/src/lib/features/organizations/lib/api-key-display.ts
+  - apps/dashboard/src/lib/features/organizations/lib/api-keys-page.ts
+  - apps/dashboard/src/lib/features/organizations/state/api-keys-page.svelte.ts
+  - apps/dashboard/src/lib/features/organizations/state/api-key-creation.svelte.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/dashboard/components/sidebar/sidebar-org-switcher.svelte
+status: verified
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+An API key lets your code call Snapflow through the SDK. Each key belongs to one [organization](/docs/get-started/glossary/#organization) and acts as the user who created it. You can only give a key permissions that you have yourself.
+
+You create, change and revoke keys in the [dashboard](/docs/get-started/glossary/#dashboard) only. An API key cannot create or change keys, and it cannot change a key's budget.
+
+<Aside type="caution">Keep API keys on your server. Anyone with a key can start paid work and spend your organization's balance, up to the key's budget if it has one.</Aside>
+
+## Create an API key
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **API keys**. **API keys** is under **Organization**.
+2. Select **Create API key**.
+3. Enter a **Name**, such as `Production deploys`.
+4. Choose when the key expires in **Expires after**: **30 days**, **90 days**, **1 year** or **Never**. The default is **90 days**.
+5. Select **Access** to choose the projects and permissions. The next sections explain the choices.
+6. Select **Create API key**.
+7. Copy the key. Snapflow shows it only once, and **Done** stays disabled until you copy it.
+
+</Steps>
+
+To create keys, your role in the organization needs permission to create API keys. If it does not, **Create API key** is disabled and says why.
+
+## Choose the projects a key reaches
+
+Under **Projects**, pick one option:
+
+| Option | What the key reaches |
+|---|---|
+| **All projects** | Every project you can reach, now and in the future |
+| **Selected projects** | Only the projects you pick under **Choose projects** |
+
+A key limited to projects cannot hold permissions that reach the whole organization, such as webhooks, notifications, billing or audit logs.
+
+## Choose the permissions
+
+Under **Permissions**, pick one option:
+
+| Option | What the key can do |
+|---|---|
+| **Full access** | Everything you can do in the organization, or in the chosen projects |
+| **Restricted** | Only the permissions you tick |
+
+With **Restricted**, you grant actions per resource, such as read, write and delete for sandboxes, or deploy for services. You can only grant permissions your own role has.
+
+Some permissions reach the whole organization rather than its projects:
+
+| Resource | Actions | What a key can do with them |
+|---|---|---|
+| **Members** | read, update, delete | List members, change their roles and remove them. See [Members and roles](/docs/organization/members-and-roles/). |
+| **Invitations** | read, create, cancel | List, send, resend and cancel invitations |
+| **Roles** | read | List the roles members can hold |
+| **Payouts** | read | Read host earnings, payouts and the escrow balance. See [Earnings and payouts](/docs/hosts/earnings/). |
+
+A key never holds the permission to manage payouts, so it cannot change payout wallets or move host earnings. It also never holds the permission to create API keys, so it cannot give anyone the Admin or Owner role.
+
+## Use the key with the SDK
+
+Set the key as the `SNAPFLOW_API_KEY` environment variable in the shell that runs your code. The SDK reads it when you call `new Snapflow()`. The dashboard also offers this command with the key filled in, under **Use it from a shell**.
+
+<CodeSample id="organization/export-api-key" />
+
+To check that the key works, ask for the user it acts as:
+
+<CodeSample id="organization/check-api-key" />
+
+The sample prints the email address of the user who created the key. A missing key fails with `SnapflowConfigurationError`, and a revoked or expired key fails with `SnapflowAuthenticationError`.
+
+## Set a budget for a key
+
+A budget caps what the work started with one key may cost. It counts compute: what that work costs while it runs. The disk of stopped sandboxes is billed to the organization and does not count. You can only set a budget in the dashboard.
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **API keys**.
+2. Open the menu of the key's row and select **Budget**.
+3. Optional: in **Spend limit per 30 days**, enter the most this key may spend on compute over the last 30 days, in dollars. Leave it empty for no limit.
+4. Optional: in **Sandboxes running at once**, enter the most sandboxes the key may run at the same time. Leave it empty for no limit.
+5. Select **Save**.
+
+</Steps>
+
+When a key reaches its budget, Snapflow refuses new sandboxes and deployments it starts with HTTP status 402. Its running sandboxes stop once the remaining budget would no longer cover them until the next check. Running services keep running.
+
+## Check what a key has spent
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **API keys**.
+2. Open the menu of the key's row and select **Budget**.
+3. Read **Usage**: **Compute, last 30 days**, **Running sandboxes** and **Compute burn**, the cost per hour of what the key runs now.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Pass the key's ID to `snapflow.apiKey()` and call `budget()`. This needs the billing read permission.
+
+<CodeSample id="organization/read-api-key-budget" />
+
+The amounts are strings of micro-USD, millionths of a US dollar.
+
+</Method>
+</Methods>
+
+## Disable or revoke a key
+
+Open the menu of the key's row on the **API keys** page:
+
+| Action | What it does |
+|---|---|
+| **Disable** | Stops the key from working until you select **Enable** |
+| **Revoke** | Deletes the key. Anything using it loses access at once, and you cannot undo it. |
+| **Rename** | Changes the name shown in the list |
+| **View activity** | Opens the audit log filtered to this key |
+| **Copy prefix** | Copies the first characters of the key, so you can match it to a key in your code |
+
+The **Status** column shows **Active**, **Expires soon** (less than 14 days left), **Expired** or **Disabled**.
+
+## Next steps
+
+- [Authentication and API keys](/docs/sdk/authentication/) for how the SDK sends the key and handles errors
+- [Members and roles](/docs/organization/members-and-roles/) for the permissions a role grants
+- [Spending limits](/docs/billing/spending-limits/) for budgets across the whole organization
+- [Audit logs](/docs/organization/audit-logs/)

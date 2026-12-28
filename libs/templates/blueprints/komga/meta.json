@@ -1,0 +1,17 @@
+{
+  "description": "Komga is a media server for comics and mangas — it serves CBZ, CBR, EPUB and PDF libraries with a web reader, OPDS support and smart collections.",
+  "id": "komga",
+  "links": {
+    "docs": "https://komga.org/docs/introduction/",
+    "github": "https://github.com/gotson/komga",
+    "website": "https://komga.org"
+  },
+  "logo": "komga.png",
+  "name": "Komga",
+  "tags": [
+    "media",
+    "comics",
+    "books"
+  ],
+  "version": "1.30.1"
+}

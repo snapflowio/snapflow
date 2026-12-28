@@ -1,0 +1,45 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Snapflow is licensed under the GNU Affero General Public License v3.0.
+// You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+//
+// SPDX-License-Identifier: AGPL-3.0
+
+package registry
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/distribution/distribution/v3/registry/storage/driver/factory"
+	"github.com/distribution/distribution/v3/registry/storage/driver/s3-aws"
+	"github.com/snapflowio/snapshot-manager/internal/directupload"
+	"github.com/snapflowio/snapshot-manager/internal/objectcredential"
+)
+
+func (server *Server) newDirectUploads(ctx context.Context) (*directupload.Service, error) {
+	storage := server.distribution.Storage
+	driver, err := factory.Create(ctx, storage.Type(), storage.Parameters())
+	if err != nil {
+		return nil, fmt.Errorf("open direct upload storage: %w", err)
+	}
+	objectStorage, ok := driver.(*s3.Driver)
+	if !ok {
+		return nil, ErrDirectUploadDriver
+	}
+	settings := server.config.Storage
+	issuer, err := objectcredential.New(ctx, settings.S3RegionEndpoint, settings.S3Region)
+	if err != nil {
+		return nil, err
+	}
+	return directupload.New(directupload.Config{
+		Storage:  objectStorage,
+		Issuer:   issuer,
+		Access:   server.access,
+		Gate:     server.writes,
+		Endpoint: settings.S3RegionEndpoint,
+		Region:   settings.S3Region,
+		Bucket:   settings.S3Bucket,
+		Logger:   server.logger,
+	}), nil
+}

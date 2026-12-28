@@ -1,0 +1,150 @@
+---
+title: Windows machines (beta)
+description: Install Snapflow on a Windows 11 PC, list it and check, update or remove it.
+type: host-setup
+audience: host
+sources:
+  - apps/snapflow/packaging/install.ps1
+  - apps/marketing/nginx.conf
+  - apps/api/src/machine/utils/enrollment/machine-install-command.util.ts
+  - apps/api/src/machine/constants/machine-enrollment.constants.ts
+  - apps/api/src/config/environment/namespaces/machine.environment.ts
+  - apps/dashboard/src/lib/features/machines/components/enroll/enrollment-install-command.svelte
+  - apps/dashboard/src/lib/features/machines/components/enroll/add-machine-view.svelte
+  - apps/dashboard/src/lib/features/machines/lib/enroll/install-platform.ts
+  - apps/snapflow/internal/foundation/hostservice/files_windows.go
+  - apps/snapflow/internal/foundation/hostservice/update_task_windows.go
+  - apps/snapflow/internal/foundation/config/locations_windows.go
+  - apps/snapflow/internal/ui/console/local/uninstall.go
+  - apps/dashboard/src/lib/features/machines/components/machines-list-view.svelte
+  - libs/microvm-go/internal/gpu/manager_windows.go
+  - libs/microvm-go/internal/snapshots/platform_windows.go
+  - libs/microvm-go/internal/vmm/backends/hcsvmm/backend_windows.go
+  - .github/workflows/release.yml
+  - apps/snapflow/internal/agent/doctor/isolation_windows.go
+  - libs/microvm-go/preflight
+  - apps/api/src/machine/enums
+status: written
+---
+
+import { Aside, CodeSample, Steps } from '@/components/mdx';
+
+A Windows 11 PC can be a Snapflow [machine](/docs/get-started/glossary/#machine), the same as a Linux one. You list it for rent and earn USDC. Snapflow runs each workload in its own small virtual machine through Hyper-V, the Windows feature that WSL 2 also uses.
+
+<Aside type="note">Windows machines are in beta. The dashboard shows them as **Windows (beta)**.</Aside>
+
+## Requirements
+
+| Item | Minimum | How to check |
+|---|---|---|
+| Windows | Windows 11 (Home, Pro or Enterprise) or Windows Server 2025, 64-bit | **Settings > System > About** |
+| Processor | Intel or AMD (x64) with virtualization. ARM PCs are not supported yet | **Task Manager > Performance > CPU** shows **Virtualization: Enabled** |
+| Windows feature | Virtual Machine Platform. The installer turns it on for you | The installer checks it |
+| Free disk | 10 GiB on the system drive | **Settings > System > Storage** |
+| Account | An administrator account on the PC | Windows asks for approval during the install |
+| Dashboard role | A member who manages machines and API keys | The **Add a machine** page shows **Create install command** |
+
+If **Virtualization** shows **Disabled**, restart the PC and open the firmware settings, often with F2, F10, Del or Esc while it starts. Turn on Intel VT-x or AMD SVM Mode, save and restart.
+
+## Install Snapflow
+
+<Steps>
+
+1. In the dashboard, open **Machines**, then **Add machine**, and select **Create install command**.
+
+2. Choose **Windows (beta)** and select **Copy command**. The command has this shape, with your key in place of the placeholder:
+
+   <CodeSample id="hosts/windows-install-command" title="Windows install command" />
+
+3. On the PC, open **PowerShell** from the Start menu. Paste the command and press Enter.
+
+4. Windows asks whether to allow changes. Choose **Yes**. The install continues in a new administrator window.
+
+5. If the installer turns on Virtual Machine Platform, it asks you to restart. Restart the PC, then paste the same command again. The key is used only in the last step, so it still works.
+
+6. When the window says the install is done, go back to the dashboard. The machine appears and runs its benchmark.
+
+</Steps>
+
+The installer checks the PC and downloads Snapflow from GitHub. It checks the download against the published checksums and checks that `snapflow.exe` is signed by Snapflow. It then enrolls the machine and starts the **Snapflow** service.
+
+A single-use key enrolls one machine. A fleet key enrolls several.
+
+After the benchmark passes, set a payout wallet, set rates and list the machine as on Linux. [Add your machine](/docs/hosts/quickstart/) has the steps.
+
+## Rent it to customers
+
+Customers can rent a Windows machine once it passes the isolation check, on top of the [checks every machine takes](/docs/hosts/trust-and-tiers/).
+
+The isolation check runs on its own as part of the qualification. It proves that workloads cannot reach each other, the PC or your network, and that every limit a Linux machine enforces works on this PC. The pass is tied to the machine, the Snapflow version and the Windows build, so Snapflow repeats the check after an update of either one.
+
+Until the check passes, or after it fails, the machine cannot be rented, even when it is listed. The dashboard shows what blocks it. Snapflow tries again on its own after you fix the cause.
+
+The most common cause is the CPU protection of Windows. `snapflow doctor` shows it as **CPU mitigations** with the fix:
+
+- Install the latest Windows updates and the firmware updates of the PC.
+- Turn on the CPU protections that Windows leaves off by default. The doctor prints the registry values.
+
+Windows decides which CPU cores a workload runs on, so workloads of different customers can run on the two threads of one core. If you want to rule that out, turn off SMT (called Hyper-Threading on Intel) in the firmware settings. Snapflow does not require it.
+
+## What gets installed
+
+| Path or name | What it is |
+|---|---|
+| `C:\Program Files\Snapflow` | Snapflow releases and the active `snapflow.exe` |
+| `C:\ProgramData\Snapflow` | Machine identity, release state and workload disks. Only SYSTEM and Administrators can read it |
+| **Snapflow** service | Runs as Local System, starts with Windows and restarts after a failure |
+| `\Snapflow\Update` scheduled task | Checks for verified updates every 15 minutes |
+
+## Updates
+
+Snapflow updates itself. Each update is checked against the signed release before it runs, and the previous release is kept so a failed update rolls back. Windows Update restarts stop the service cleanly, and workloads start again after the PC comes back.
+
+## Check that it worked
+
+Open PowerShell with **Run as administrator** and run:
+
+<CodeSample id="hosts/windows-status" title="Check the machine" />
+
+Each line marked `FAIL` or `warn` says what is missing.
+
+## Keep the PC awake
+
+Workloads stop when the PC sleeps. In **Settings > System > Power**, set **When plugged in, put my device to sleep after** to **Never**. Laptops on battery may sleep anyway.
+
+## Remove Snapflow
+
+<Aside type="danger">This deletes every workload disk on the PC. It cannot be undone.</Aside>
+
+Open PowerShell with **Run as administrator** and run:
+
+<CodeSample id="hosts/windows-uninstall" title="Remove Snapflow" />
+
+This removes the service, the update task, the event log source, the releases and all workload data. Then remove the machine in the dashboard.
+
+If the machine's host key is owed earnings but has no payout wallet registered on-chain, the command stops before it erases anything. Save your withdrawal call first, as [Uninstall](/docs/hosts/uninstall/) describes.
+
+## If something fails
+
+The installer stops at the first problem and prints a fix under it. After you apply the fix, paste the same command again.
+
+| Message | Fix |
+|---|---|
+| Virtualization is turned off in this PC's firmware (BIOS/UEFI). | Turn on Intel VT-x or AMD SVM Mode in the firmware settings |
+| Snapflow does not run on ARM-based Windows PCs yet. | Use a PC with an Intel or AMD (x64) processor |
+| Administrator approval was not given, so nothing was installed. | Paste the command again and choose **Yes** when Windows asks |
+| Windows needs a restart to finish turning on Virtual Machine Platform. | Restart the PC, then paste the same command again |
+
+## Limits in the beta
+
+| Feature | On Windows |
+|---|---|
+| GPU hosting | Coming soon, as a [shared card](/docs/hosts/gpu/) |
+| Pause, fork and memory snapshots | Not supported |
+| CPU limits | May not apply on Windows client editions, so a workload can use all of its vCPUs |
+
+## Next steps
+
+- [Set your prices](/docs/hosts/pricing/)
+- [Listing and availability](/docs/hosts/listing/)
+- [Status and doctor](/docs/hosts/status-and-doctor/)

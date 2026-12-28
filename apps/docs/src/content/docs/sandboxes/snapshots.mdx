@@ -1,0 +1,196 @@
+---
+title: Snapshots
+description: Build a sandbox image, capture a running sandbox and read build logs.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/snapshot
+  - libs/sdk-typescript/src/image/image.ts
+  - libs/sdk-typescript/src/image/python.ts
+  - libs/sdk-typescript/src/sandbox/sandbox.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-params.ts
+  - libs/sdk-typescript/src/errors/error-catalog.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/registry/fields/image-reference.field.ts
+  - libs/schemas/src/snapshot/fields/snapshot-name.field.ts
+  - apps/api/src/snapshot/controllers
+  - apps/api/src/snapshot/dto/create-snapshot.dto.ts
+  - apps/api/src/snapshot/managers/snapshot-retirement.manager.ts
+  - apps/api/src/snapshot/queries/snapshot-maintenance.query.ts
+  - apps/api/src/sandbox/services/lifecycle/sandbox-capture.service.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/snapshots/components/snapshots-list-view.svelte
+  - apps/dashboard/src/lib/features/snapshots/components/snapshot-details-body.svelte
+  - apps/dashboard/src/lib/features/snapshots/components/create
+  - apps/dashboard/src/lib/features/snapshots/lib/create-snapshot-form.ts
+  - apps/dashboard/src/lib/features/snapshots/state/snapshots-list.svelte.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-navigation.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-recovery.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-state.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/recovery/sandbox-recovery-view.svelte
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A [snapshot](/docs/get-started/glossary/#snapshot) is a named image that [sandboxes](/docs/get-started/glossary/#sandbox) start from. Build one when many sandboxes need the same tools, so each sandbox starts ready instead of installing them.
+
+## Build a snapshot from an image
+
+A snapshot starts from a container image with a fixed tag such as `python:3.12-slim-bookworm`, or a digest. Snapflow rejects `:latest` and images without a tag. Snapshot names can use letters, digits, dots, colons, slashes, dashes and the `_` character.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the [dashboard](/docs/get-started/glossary/#dashboard), open **Snapshots** under **Storage**.
+2. Select **New snapshot**.
+3. Enter a **Name** and the **Container image**, then select **Next**.
+4. Optional: set a **Startup command**, **vCPUs**, **Memory (GiB)** and **Storage (GiB)**. Turn on **Require a GPU** and pick a **GPU type** if the image needs one. Select **Next**.
+5. Check the summary and select **Create**.
+
+</Steps>
+
+The snapshot shows in the list with its **Status**. Select it to see the details and the **Build output**.
+
+</Method>
+<Method slot="sdk">
+
+Pass a name and the image to `snapflow.snapshots.create()`. It resolves when the snapshot is `active`. It waits as long as the build takes, unless you pass `timeout` in seconds. The `onLogs` callback receives the build output line by line.
+
+<CodeSample id="sandboxes/snapshot-from-image" />
+
+If the build fails, `create()` throws a `SnapflowError` with the code `sdk_snapshot_failed` and the reason from the build.
+
+</Method>
+</Methods>
+
+The resources you set become the default size of sandboxes created from the snapshot. A sandbox can still ask for its own size when you create it. If a build fails, fix the cause, delete the failed snapshot, then create it again.
+
+## Build an image in code
+
+The `Image` class writes a Dockerfile for you. You can only do this with the SDK. Start from one of these:
+
+| Start | What it gives you |
+|---|---|
+| `Image.base(image)` | Any container image with a fixed tag |
+| `Image.debianSlim(version)` | Debian with Python. `version` is `'3.10'` to `'3.14'`; the default is `'3.14'`. |
+| `Image.fromDockerfile(path)` | A Dockerfile on your disk, with the files it copies |
+
+Then add steps. Each method returns the image, so you can chain them.
+
+| Method | Adds |
+|---|---|
+| `pipInstall(packages)` | Python packages |
+| `pipInstallFromRequirements(path)` | The packages in a `requirements.txt` file |
+| `pipInstallFromPyproject(path)` | The dependencies in a `pyproject.toml` file |
+| `runCommands(...commands)` | Shell commands, one `RUN` step each |
+| `env(variables)` | Environment variables |
+| `workdir(path)` | The working directory |
+| `addLocalFile(localPath, remotePath)` | A file from your disk |
+| `addLocalDir(localPath, remotePath)` | A folder from your disk |
+| `entrypoint(command)` and `cmd(command)` | The command the image runs |
+| `dockerfileCommands(lines)` | Raw Dockerfile lines |
+
+The SDK uploads local files and folders with the build. These methods read your disk, so they work in Node.js.
+
+<CodeSample id="sandboxes/snapshot-image-builder" />
+
+You can also pass an image name or an `Image` straight to `snapflow.sandboxes.create()`. A snapshot is better when you start many sandboxes from the same image, because you refer to it by name.
+
+## Capture a sandbox as a snapshot
+
+A sandbox you set up by hand can become a snapshot. The sandbox must be stopped, and its machine must be online. Stopping keeps the disk only for a standard sandbox, so use [sandbox mode](/docs/get-started/glossary/#sandbox-mode) `standard` for a sandbox you want to capture.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Stop the sandbox.
+2. In the sandbox, open **Snapshots and forks** under **Recovery**.
+3. Select **Create snapshot**. The same item is in the **More actions** menu.
+4. Enter a **Name** and select **Create**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`sandbox.snapshot()` resolves when the sandbox has finished saving.
+
+<CodeSample id="sandboxes/snapshot-capture" />
+
+</Method>
+</Methods>
+
+The new snapshot shows the state `capturing` until it is ready to use.
+
+## Read build logs
+
+Build logs exist for snapshots that Snapflow built from an image.
+
+<Methods>
+<Method slot="dashboard">
+
+Open **Snapshots**, open the snapshot's actions menu and select **Build logs**. The details panel also shows the end of the **Build output**.
+
+</Method>
+<Method slot="sdk">
+
+`snapflow.snapshot(nameOrId)` returns a handle to one snapshot. `buildLogs()` returns the lines of its latest build. Filter them with `tail` (the number of recent lines), `since` (such as `30m`), `search` or `container`.
+
+<CodeSample id="sandboxes/snapshot-manage" />
+
+</Method>
+</Methods>
+
+## Activate, deactivate or delete a snapshot
+
+An inactive snapshot is kept, but new sandboxes cannot start from it. A deleted snapshot is gone for good.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open **Snapshots** under **Storage**.
+2. Open the snapshot's actions menu.
+3. Select **Activate**, **Deactivate** or **Delete**. A delete asks you to confirm with **Delete**.
+
+</Steps>
+
+To change many snapshots at once, select their rows and pick the action for the selection. **New sandbox from snapshot** in an active snapshot's row opens the sandbox form with that snapshot.
+
+</Method>
+<Method slot="sdk">
+
+Call `deactivate()`, `activate()` or `delete()` on the snapshot's handle. The sample activates one. `get()` returns the snapshot and its state.
+
+<CodeSample id="sandboxes/snapshot-activate" />
+
+</Method>
+</Methods>
+
+Snapflow deactivates a snapshot of your organization that no sandbox used for 14 days. Activate it before you use it again. A snapshot cannot be activated again until 10 minutes after it was deactivated.
+
+## Snapshot states
+
+| State | Meaning |
+|---|---|
+| `pending` | Waiting for a machine to build it |
+| `pulling` | Downloading the image |
+| `building` | Running the build steps |
+| `capturing` | Saving a stopped sandbox |
+| `active` | Ready for new sandboxes |
+| `inactive` | Kept, but new sandboxes cannot use it |
+| `build_failed` | The build failed; `errorReason` says why |
+| `error` | Something else failed; `errorReason` says why |
+| `removing` | Being deleted |
+
+## Next steps
+
+- [Pull images from private registries](/docs/sandboxes/registries/)
+- [Keep files in a volume](/docs/sandboxes/volumes/)
+- [Sandbox overview](/docs/sandboxes/overview/)

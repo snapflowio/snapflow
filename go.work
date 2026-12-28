@@ -1,0 +1,15 @@
+go 1.27.5
+
+use (
+	./apps/edge
+	./apps/guest
+	./apps/origin
+	./apps/snapflow
+	./apps/snapshot-manager
+	./libs/api-client-go
+	./libs/common-go
+	./libs/computer-use
+	./libs/contracts-go
+	./libs/microvm-go
+	./libs/tunnel-go
+)

@@ -1,0 +1,283 @@
+---
+title: Domains and HTTPS
+description: Use a generated domain or add your own, with DNS records, HTTPS, path routing, redirects, basic authentication and a maintenance page.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/domains.ts
+  - libs/sdk-typescript/src/paas/services/service.ts
+  - libs/sdk-typescript/src/paas/services/redirects.ts
+  - libs/sdk-typescript/src/paas/services/basic-auth.ts
+  - libs/schemas/src/domain/constants/domain.constants.ts
+  - libs/schemas/src/domain/enums/domain-verification-state.enum.ts
+  - libs/schemas/src/domain/enums/domain-certificate-type.enum.ts
+  - libs/schemas/src/service/constants/service-redirect.constants.ts
+  - libs/schemas/src/service/constants/service-basic-auth.constants.ts
+  - libs/schemas/src/service/constants/service-maintenance.constants.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/domain/dto/domain.dto.ts
+  - apps/api/src/domain/constants/domain.constants.ts
+  - apps/api/src/domain/exceptions/domain.exception.ts
+  - apps/api/src/domain/utils/domain-host.util.ts
+  - apps/api/src/domain/services/domain.service.ts
+  - apps/api/src/service/services/configuration/service-redirect.service.ts
+  - apps/dashboard/src/lib/features/domains/components/service-domains-view.svelte
+  - apps/dashboard/src/lib/features/domains/components/domain-modal.svelte
+  - apps/dashboard/src/lib/features/domains/components/domain-panel.svelte
+  - apps/dashboard/src/lib/features/domains/components/domains-table.svelte
+  - apps/dashboard/src/lib/features/domains/components/maintenance-section.svelte
+  - apps/dashboard/src/lib/features/domains/components/maintenance-page-modal.svelte
+  - apps/dashboard/src/lib/features/domains/state/owned-domains.svelte.ts
+  - apps/dashboard/src/lib/features/overview/components/domains-overview.svelte
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/services/components/advanced/service-redirect-modal.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-redirects-section.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-basic-auth-modal.svelte
+  - apps/dashboard/src/lib/features/services/components/advanced/service-basic-auth-section.svelte
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A domain sends web traffic from a hostname to a port of your [service](/docs/get-started/glossary/#service). A change to a domain takes effect without a new deployment.
+
+Every domain is served over HTTPS by the Snapflow [edge](/docs/get-started/glossary/#edge). A generated domain uses a certificate Snapflow already has. A domain you own gets its own certificate once its DNS records are in place.
+
+## Add a generated domain
+
+A generated domain is a free hostname on the Snapflow domain, built from the service's name, such as `web-x8k2pq-1a2b3c.snapflow.run`. It works as soon as you save it.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Domains**.
+2. Select **Generate domain**. The **Add domain** window opens with a free hostname in **Host**.
+3. Enter the port your app listens on in **Container port**.
+4. Select **Create**.
+
+</Steps>
+
+To pick another free hostname, select **Generate a free domain** next to **Host**.
+
+</Method>
+<Method slot="sdk">
+
+`domains.generate()` returns a free hostname, and `domains.create()` saves it. Set `port` to the port your app listens on inside the container. It defaults to 3000.
+
+<CodeSample id="deploy/domains-generate" />
+
+</Method>
+</Methods>
+
+## Add a domain you own
+
+Use a subdomain such as `app.example.com`. Root domains such as `example.com` are not supported.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Domains**, then **Add domain**.
+2. Enter the hostname in **Host** and the port your app listens on in **Container port**.
+3. Optional: select **HTTPS and routing** to set a path, as described in [Route a path](#route-a-path).
+4. Select **Create**. The domain panel lists the DNS records to publish under **DNS configuration**.
+5. Publish each record at your DNS provider.
+6. Wait while the state changes from **Waiting for DNS** to **Validating** to **Active**. To check at once, select **Validate DNS**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`domains.create()` returns the records in `verificationRecords`:
+
+<CodeSample id="deploy/domains-custom" />
+
+To check a domain without waiting, call `validate()` on its handle. It returns `isValid`, the reason in `error` when it fails, and the updated domain:
+
+<CodeSample id="deploy/domains-validate" />
+
+</Method>
+</Methods>
+
+The records are:
+
+| Type | Name | Purpose |
+|---|---|---|
+| TXT | `_snapflow-challenge.<your hostname>` | Proves that you control the domain. Its value starts with `snapflow-domain-verification=`. |
+| CNAME | your hostname | Sends the traffic to Snapflow. |
+| Other records, if listed | As shown | Let the certificate authority issue the HTTPS certificate. |
+
+Snapflow checks the records on its own and issues the certificate. DNS changes often take 15 to 30 minutes to reach everyone.
+
+<Aside type="caution">Keep the TXT record after the domain is active. If it is gone and another organization proves control of the same hostname, your domain loses it until you publish the record again.</Aside>
+
+## Route a path
+
+These settings are in the **HTTPS and routing** step of the domain form and are fields of `domains.create()` and `update()`:
+
+| Field in the dashboard | SDK field | Default | What it does |
+|---|---|---|---|
+| **Container port** | `port` | `3000` | Port inside the container that receives the traffic. |
+| **Path** | `path` | `/` | Only requests under this path reach the service. |
+| **Internal path** | `internalPath` | `/` | Added in front of the request path before it reaches the service. Turn on **Strip path** as well to replace the external path. |
+| **Strip path** | `stripPath` | Off | Removes the external path before the request reaches the service. Needs a path other than `/`. |
+| **HTTPS** | `https` | On | Redirects plain HTTP to HTTPS. Always on for domains you own. |
+| **Hide from search engines** | `noIndex` | Off | Adds an `X-Robots-Tag: noindex` header to every response. |
+
+For a [Compose](/docs/get-started/glossary/#compose) service, the domain also names the container that receives the traffic, in `serviceName`. Two enabled domains cannot route the same hostname and path.
+
+## Turn off, edit or delete a domain
+
+A domain that is turned off keeps its settings but stops routing traffic.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Domains**.
+2. To stop routing a domain, turn off its switch in the **Enabled** column.
+3. To change a domain, open the row actions and select **Edit**. Change the fields, then select **Update**.
+4. To remove a domain, open the row actions and select **Delete**, then confirm.
+
+</Steps>
+
+The row menu also has **Open**, **Validate DNS** and **DNS records**.
+
+</Method>
+<Method slot="sdk">
+
+Call `update({ enabled: false })` on a domain handle to stop routing it:
+
+<CodeSample id="deploy/domains-manage" />
+
+Call `delete()` on a domain handle to remove it:
+
+<CodeSample id="deploy/domains-delete" />
+
+</Method>
+</Methods>
+
+## See every domain
+
+<Methods>
+<Method slot="dashboard">
+
+Select **Domains** in the sidebar. The list shows every domain of the [organization](/docs/get-started/glossary/#organization) with its service, path, port, certificate state and whether it is enabled. Use **Search domains** to filter it.
+
+</Method>
+<Method slot="sdk">
+
+`snapflow.domains.list()` returns every domain of the organization, one page at a time:
+
+<CodeSample id="deploy/domains-list-all" />
+
+</Method>
+</Methods>
+
+## Redirect requests
+
+A redirect sends visitors whose URL matches a pattern to another URL.
+
+| Field | SDK field | What it does |
+|---|---|---|
+| **Regex** | `regex` | Pattern matched against the full URL, such as `https://www.example.com/shop?id=1`. It uses RE2 syntax, which has no lookarounds or backreferences. |
+| **Replacement** | `replacement` | Target URL. `$1`, `$2` and so on insert the groups of the pattern. |
+| **Permanent** | `permanent` | Answers with 301 (308 for requests other than GET) instead of 302 (307). Browsers remember a permanent redirect. |
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Redirects**, then **Add redirect**.
+2. Fill in **Regex** and **Replacement**, or select **Redirect to www** or **Redirect to non-www** to fill them in.
+3. Optional: turn on **Permanent**.
+4. Select **Create**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+This sample sends `www` visitors to the same URL without `www`:
+
+<CodeSample id="deploy/domains-redirect" />
+
+</Method>
+</Methods>
+
+## Ask for a password
+
+Basic authentication makes browsers ask for a username and password before they show the service. Snapflow stores each password as a bcrypt hash and never returns it. With no users, anyone with the URL can open the service.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Basic auth**, then **Add user**.
+2. Enter a **Username** and a **Password**, then select **Create**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+<CodeSample id="deploy/domains-basic-auth" />
+
+</Method>
+</Methods>
+
+## Show a maintenance page
+
+A maintenance page answers every request to the domains of the service with status 503 while you work on it. The service keeps running, and the page shows even while the service is stopped. By default, visitors see a plain "Down for maintenance" page.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the service and select **Domains**.
+2. In the **Maintenance page** card, turn on **Show the maintenance page**, then select **Show page**.
+3. Optional: select **Use your own HTML**, paste your page, then select **Save**.
+4. To bring the service back, turn **Show the maintenance page** off.
+
+</Steps>
+
+To go back to the plain page, select **Use the default page**. Your own HTML is deleted.
+
+</Method>
+<Method slot="sdk">
+
+`saveMaintenance()` turns the page on or off and sets its HTML. A field you leave out keeps its value, and `html: null` brings back the plain page. `maintenance()` reads the current settings.
+
+<CodeSample id="deploy/domains-maintenance" />
+
+</Method>
+</Methods>
+
+Your own page is one HTML document of at most 32 KiB. Put styles and images inside it, because your service does not answer while the page is shown.
+
+## Limits
+
+| Item | Limit |
+|---|---|
+| Domains for one service | 32 |
+| Domains you own in one organization | 200 |
+| Domains you own that wait for their TXT record, in one organization | 25 |
+| Redirects for one service | 32 |
+| Basic auth users for one service | 32 |
+| Basic auth password | 72 bytes |
+| Maintenance page HTML | 32 KiB |
+
+## Next steps
+
+- [Networking and ports](/docs/deploy/networking/) for traffic that is not HTTP
+- [Health checks](/docs/deploy/health-checks/) to see how Snapflow decides that a domain is reachable
+- [Errors](/docs/troubleshooting/errors/) for the codes a domain request can return

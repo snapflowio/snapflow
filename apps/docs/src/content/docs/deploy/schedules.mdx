@@ -1,0 +1,111 @@
+---
+title: Scheduled jobs
+description: Run commands in a service on a cron schedule and read the logs of each run.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/schedules.ts
+  - libs/sdk-typescript/src/paas/deployments.ts
+  - libs/schemas/src/schedule/constants/schedule.constants.ts
+  - libs/schemas/src/schedule/enums/schedule-shell.enum.ts
+  - libs/schemas/src/common/constants/cron.constants.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/schedule/constants/schedule.constants.ts
+  - apps/api/src/schedule/dto/schedule.dto.ts
+  - apps/api/src/schedule/controllers
+  - apps/dashboard/src/lib/features/schedules
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+status: written
+---
+
+import { CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A schedule runs a command inside a running container of a service, such as a cleanup script every hour. You set the times with a cron expression. Applications and Compose services have schedules. Each run counts as a [deployment](/docs/get-started/glossary/#deployment) with its own status and log.
+
+## Add a schedule
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select the service.
+2. Select **Schedules** in the service's side menu, then **Add schedule**.
+3. Enter a **Name** and, optionally, a **Description**. For a Compose service, choose the **Compose service** whose container runs the command.
+4. Enter the **Command** and choose the **Shell**. Choose `sh` when the image has no `bash`. Select **Next**.
+5. Set the **Schedule** and its **Time zone**.
+6. Optional: change **Timeout (seconds)**. A run that takes longer is stopped and marked as failed.
+7. Select **Create**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `schedules.create()` on the service:
+
+<CodeSample id="deploy/schedules-create" />
+
+</Method>
+</Methods>
+
+| Field | SDK field | Default |
+|---|---|---|
+| **Command** | `command` | Required. The shell runs it with `-c`. |
+| **Shell** | `shell` | `sh` |
+| **Schedule** | `cronExpression` | Required. Five fields: minute, hour, day of month, month and day of week. |
+| **Time zone** | `timezone` | `UTC` |
+| **Timeout (seconds)** | `timeoutSeconds` | 3600 |
+| **Run on schedule** | `enabled` | On. When off, the command only runs when you start it. |
+
+To change, turn off or delete a schedule, open its actions menu on the **Schedules** page. With the SDK, call `update()` or `delete()` on `service.schedule(scheduleId)`.
+
+## Run a schedule now and read its logs
+
+Starting a run by hand does not change the next scheduled time, and it works while the schedule is off.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **Schedules**.
+2. Open the actions menu of the schedule and select **Run now**.
+3. Select the schedule to open its panel. **Recent runs** lists each run with its status. Select a run to read its log.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`run()` returns the deployment of the new run. Read its output with that deployment's `logs()`. `runs()` lists the latest runs, newest first.
+
+<CodeSample id="deploy/schedules-run" />
+
+</Method>
+</Methods>
+
+## When a run is skipped or a schedule turns off
+
+| Case | What happens |
+|---|---|
+| The service is not running | The run is skipped. |
+| Snapflow was unavailable when a run was due | The run is skipped, and the schedule continues at its next time. |
+| The organization is suspended | The run is skipped. |
+| At least 10 runs in a row failed over more than 24 hours | Snapflow turns the schedule off. The list shows **Turned off**, and the schedule's panel says why. Fix the command, then turn the schedule on again. |
+
+The **Status** column shows **On**, **Off** or **Turned off**. After failed runs it shows a count such as **Failed 3x**, which resets at the next successful run.
+
+## Limits
+
+| Item | Limit |
+|---|---|
+| Schedules for one service | 50 |
+| Timeout | 1 to 86400 seconds |
+| Command | 64 KiB |
+
+## Next steps
+
+- [Deployments](/docs/deploy/deployments/) explains statuses and logs
+- [Backups](/docs/deploy/backups/) for scheduled database and volume backups
+- [Notifications](/docs/organization/notifications/) to hear about failures

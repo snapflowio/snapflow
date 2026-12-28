@@ -1,0 +1,24 @@
+---
+import { GPU_CATALOG } from '@snapflow/schemas/gpu/constants/gpu-catalog.constants';
+---
+
+<table>
+	<thead>
+		<tr>
+			<th>Card</th>
+			<th>Memory</th>
+			<th><code>gpuType</code></th>
+		</tr>
+	</thead>
+	<tbody>
+		{GPU_CATALOG.map(({ type, name, memoryGib }) => (
+			<tr>
+				<td>{name}</td>
+				<td>{memoryGib} GiB</td>
+				<td>
+					<code>{type}</code>
+				</td>
+			</tr>
+		))}
+	</tbody>
+</table>

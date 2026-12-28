@@ -1,0 +1,218 @@
+---
+title: Listing and availability
+description: List a machine or take it off the marketplace, pause it, decommission it and return it to service.
+type: guide
+audience: host
+sources:
+  - apps/api/src/marketplace/utils/listings/listing-offer.util.ts
+  - apps/api/src/marketplace/services/machine-listing.service.ts
+  - apps/api/src/marketplace/constants/marketplace.constants.ts
+  - apps/dashboard/src/routes/(app)/(dashboard)/machines/*/listing
+  - apps/dashboard/src/lib/features/machines/components/detail/machine-listing.svelte
+  - apps/dashboard/src/lib/features/machines/components/listing/list-machine-modal.svelte
+  - apps/dashboard/src/lib/features/machines/state/machine-listing.svelte.ts
+  - apps/dashboard/src/lib/features/machines/state/machine-detail.svelte.ts
+  - apps/dashboard/src/lib/features/machines/lib/listing/machine-listing-status.ts
+  - apps/dashboard/src/lib/features/machines/lib/listing/host-listing.ts
+  - apps/dashboard/src/lib/features/machines/lib/list/machine-list-params.ts
+  - apps/dashboard/src/lib/features/machines/lib/list/machine-row-actions.ts
+  - apps/dashboard/src/lib/features/machines/lib/list/machine-confirm-copy.ts
+  - apps/dashboard/src/lib/features/machines/lib/machine-format.ts
+  - libs/sdk-typescript/src/marketplace/host.ts
+  - libs/sdk-typescript/src/marketplace/host-machine.ts
+  - libs/sdk-typescript/src/marketplace/machines.ts
+  - apps/api/src/marketplace/utils/listings/listing-transition.util.ts
+  - apps/api/src/marketplace/enums/marketplace-error-code.enum.ts
+  - apps/dashboard/src/lib/features/machines/lib/detail/machine-utilization.ts
+  - apps/dashboard/src/lib/features/machines/lib/detail/machine-attention.ts
+  - apps/dashboard/src/lib/features/machines/components/machine-list-filters.svelte
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+Your [listing](/docs/get-started/glossary/#listing) decides whether customers can rent a machine. They can rent it only when all of these hold:
+
+- The machine is listed.
+- The machine is not paused and not being decommissioned.
+- The machine passed its checks, so its [tier](/docs/get-started/glossary/#tier) is **Community** or higher.
+- Snapflow has not restricted or disabled the machine.
+
+Your own organization does not see the machine in its **Marketplace** and cannot rent it.
+
+You manage all of it on the machine's **Listing** page. In the dashboard sidebar, under **Host**, select **Machines**, select the machine, then select **Listing** under **Marketplace**.
+
+## Read the listing status
+
+The **Status** row in the **Access** section shows one of these labels:
+
+| Status | Meaning |
+|---|---|
+| **Listed** | Customers can run sandboxes and services on this machine |
+| **Not yet eligible** | Listed, but customers cannot use it until the machine passes its verification checks. The tooltip names what is missing. |
+| **Paused** | Listed, but the machine is paused or being decommissioned. What already runs on it keeps running. |
+| **Not listed** | Nobody can rent the machine until you list it |
+| **Under review** | Snapflow restricted the machine. The tooltip gives the reason. |
+
+## List the machine
+
+A machine can be listed only when it has rates, a payout wallet registered on-chain and your organization accepted the host terms. The **Listing** page shows a notice for whichever is missing. A restricted machine cannot be listed, and neither can any machine while Snapflow checks your details under sanctions law. A missing tax form does not stop a listing.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. On the **Listing** page, select **List machine**, or set **Listing** to **Listed**.
+2. Check the **Whole machine** amount, what Snapflow pays you for one hour of the whole machine.
+3. If the box appears, tick it to accept the host terms.
+4. Select **List machine**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Read the listing with `snapflow.host.machine(machineId).get()`, then call `updateListing()` with the listing you read and `ListingVisibility.Public`. The listing you read carries a version number, so a change someone else made in between is not overwritten.
+
+<CodeSample id="hosts/listing-public" title="List a machine" />
+
+The SDK cannot accept the host terms. Accept them once in the dashboard; until then the call fails with the error code `host_terms_required`.
+
+</Method>
+</Methods>
+
+## Stop listing the machine
+
+A machine that is not listed takes no new work and does not appear in the **Marketplace**. To stop new work for a short time, [pause the machine](#pause-the-machine) instead.
+
+<Methods>
+<Method slot="dashboard">
+
+On the **Listing** page, set **Listing** to **Not listed**.
+
+</Method>
+<Method slot="sdk">
+
+Call `updateListing()` with `ListingVisibility.Private`:
+
+<CodeSample id="hosts/listing-private" title="Stop listing a machine" />
+
+</Method>
+</Methods>
+
+## Pause the machine
+
+Pausing stops new work from arriving, for short maintenance such as a reboot. A paused machine takes no new sandboxes or services. What already runs on it keeps running. Pausing does not change whether the machine is listed.
+
+Snapflow can also pause a machine, for example during a review. The machine's **Overview** page then shows the reason, and only Snapflow can resume it.
+
+<Methods>
+<Method slot="dashboard">
+
+On the **Listing** page, set **Availability** to **Paused**, or select **Pause machine** at the top of the machine's pages. To resume, set **Availability** to **Available**, or select **Resume machine**.
+
+</Method>
+<Method slot="sdk">
+
+Call `setScheduling()` on the machine. `unschedulable: true` pauses it and `false` resumes it.
+
+<CodeSample id="hosts/pause-machine" title="Pause a machine" />
+
+</Method>
+</Methods>
+
+## Decommission the machine
+
+Decommissioning takes a machine out of service for good, or until you return it.
+
+<Aside type="caution">Keep the machine online until decommissioning finishes. Volumes stored on it that have no final backup yet are lost if it goes offline first.</Aside>
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the machine's actions menu, labelled **Machine actions**.
+2. Select **Decommission**.
+3. Read the confirmation, type the machine's name, then select **Decommission**.
+
+</Steps>
+
+To stop decommissioning before it finishes, open the menu and select **Return to service**.
+
+</Method>
+<Method slot="sdk">
+
+Call `setDraining()` on the machine. `draining: true` starts decommissioning and `false` returns the machine to service.
+
+<CodeSample id="hosts/decommission-machine" title="Decommission a machine" />
+
+</Method>
+</Methods>
+
+The machine stops being offered and takes no new work. Its listing settings are kept. Snapflow then empties it:
+
+- Sandboxes are stopped and archived to Snapflow storage. Their owners are told and can restore them on other machines.
+- Services move to another machine with their data. Services pinned to this machine stop, and their owners are told.
+- Volumes stored on the machine get a final backup first.
+
+Once the machine is empty and its volumes are backed up, Snapflow revokes its identity. You must enroll it again before it can reconnect.
+
+## Set rental options
+
+The **Rental** section of the **Listing** page has these settings:
+
+| Setting | Effect |
+|---|---|
+| **Interruptible sandboxes** | Rents idle capacity at your interruptible share. On-demand sandboxes stop them when they need the machine. |
+| **Monthly traffic cap** | After this many GB of traffic in a month, the machine takes no new sandboxes or services. Leave it empty for no cap. The smallest cap is 1 GB. |
+
+<Methods>
+<Method slot="dashboard">
+
+On the **Listing** page, turn the switches in **Rental** on or off, or type the **Monthly traffic cap** and press Enter. Each change saves at once.
+
+</Method>
+<Method slot="sdk">
+
+Call `updateListing()` with `interruptibleEnabled` and `monthlyTrafficCapGb`. Pass the current `visibility` to keep it. `null` removes the traffic cap.
+
+<CodeSample id="hosts/listing-rental-options" title="Set rental options" />
+
+</Method>
+</Methods>
+
+## Read utilization
+
+The **Listing** page also shows how the machine is used:
+
+| Section | Rows |
+|---|---|
+| **Utilization** | The share of the machine renters used while it was listed, for the **Last 7 days** and **Last 30 days**, and **Egress this month**. **Cap reached** appears in **Rental** with the date once the machine hits its traffic cap. |
+| **Verification** | The machine's **Tier**. **Details** opens the checks and the benchmark. See [Trust and tiers](/docs/hosts/trust-and-tiers/). |
+
+## Check your listings
+
+<Methods>
+<Method slot="dashboard">
+
+In the dashboard sidebar, under **Host**, select **Machines**. The **Listing** column shows each machine's status. To see only machines customers can rent now, open the filter and turn on **Listed only**.
+
+</Method>
+<Method slot="sdk">
+
+Call `snapflow.host.machines.list()`. Each machine has its visibility, whether customers can rent it now and its tier:
+
+<CodeSample id="hosts/list-host-machines" title="List your machines" />
+
+The `offered` field is `true` only when every condition at the top of this page holds.
+
+</Method>
+</Methods>
+
+## Next steps
+
+- [Set your prices](/docs/hosts/pricing/)
+- [Trust and tiers](/docs/hosts/trust-and-tiers/)
+- [Earnings and payouts](/docs/hosts/earnings/)

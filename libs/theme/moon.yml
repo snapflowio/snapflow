@@ -1,0 +1,7 @@
+layer: "library"
+stack: "frontend"
+tags: ["scope-frontend"]
+
+workspace:
+  inheritedTasks:
+    exclude: ["typecheck"]

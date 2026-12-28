@@ -1,0 +1,18 @@
+[variables]
+main_domain = "${domain}"
+db_password = "${password:32}"
+
+[config]
+env = [
+    "USER_UID=1000",
+    "USER_GID=1000",
+    "FORGEJO_DOMAIN=${main_domain}",
+    "FORGEJO_SSH_DOMAIN=${main_domain}",
+    "DB_PASSWORD=${db_password}"
+]
+mounts = []
+
+[[config.domains]]
+serviceName = "forgejo"
+port = 3_000
+host = "${main_domain}"

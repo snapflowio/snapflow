@@ -1,0 +1,12 @@
+[variables]
+main_domain = "${domain}"
+db_password = "${password:32}"
+
+[config]
+env = ["GHOST_HOST=${main_domain}", "DB_PASSWORD=${db_password}"]
+mounts = []
+
+[[config.domains]]
+serviceName = "ghost"
+port = 2_368
+host = "${main_domain}"

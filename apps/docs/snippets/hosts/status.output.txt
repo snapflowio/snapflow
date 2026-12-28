@@ -1,0 +1,30 @@
+snapflow: Machine status (production)
+
+  Machine        rack-04 - 44adec54-df45-4fda-8e05-bf8ff45bced3
+  Organization   251670da-3725-4ddc-8624-f49253543332
+  Host key       0xd110a22Ade00452908af7F7eb09ddbAcc6518Cb4
+  Control plane  https://snapflow.io/api
+  State          online
+  Scheduling     accepting new sandboxes
+  Workloads      1 running
+  CPU            9% used, 2 of 8 vCPU allocated
+  Memory         13% used, 4360 of 6412 MiB allocated
+  Disk           0% used, 22 of 80 GiB allocated
+  Health         microvm ok
+  Daemon         daemon 1.4.0 answering
+  Service        active, starts on boot
+  Release        1.4.0 - verified
+  Updates        ready, stable channel
+  Payment holds  none
+  Earnings       1.42 USDC not yet posted, 3.18 locked, 0.65 available
+  Dashboard      https://snapflow.io/dashboard/machines/44adec54-df45-4fda-8e05-bf8ff45bced3
+
+Earning
+  ok    Snapflow service          daemon 1.4.0 answering
+  ok    Snapflow release          1.4.0 - verified
+  ok    Control plane             online
+  ok    Qualification             benchmarked and approved - the benchmark expires at 2027-01-19 21:48 UTC
+  ok    Marketplace listing       listed, public, community tier - listed_days_below_minimum, uptime_below_minimum, spot_checks_below_minimum
+  ok    Payouts                   payouts go to 0xa0Ee7A142d267C1f36714E4a8F75612F20a79720, pinned on this machine and registered on-chain for host key 0xd110a22Ade00452908af7F7eb09ddbAcc6518Cb4
+
+Ready to earn: online, qualified, listed and paid out to a ready wallet

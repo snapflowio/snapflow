@@ -1,0 +1,52 @@
+diff --git a/schema/DatabaseTable.js b/schema/DatabaseTable.js
+index a3a63ac..6a878e2 100644
+--- a/schema/DatabaseTable.js
++++ b/schema/DatabaseTable.js
+@@ -122,21 +122,28 @@ export class DatabaseTable {
+             const isStringEnum = !!prop.nativeEnumName || !!prop.items?.every(item => typeof item === 'string');
+             const type = prop.enum && isStringEnum ? 'enum' : prop.columnTypes[idx];
+             const mappedType = this.#platform.getMappedType(type);
++            const composite = prop.fieldNames.length > 1;
++            const size = composite
++                ? { length: undefined, precision: undefined, scale: undefined }
++                : { length: prop.length, precision: prop.precision, scale: prop.scale };
+             if (mappedType instanceof DecimalType) {
+                 const match = /\w+\((\d+), ?(\d+)\)/.exec(prop.columnTypes[idx]);
+                 /* v8 ignore next */
+                 if (match) {
+-                    prop.precision ??= +match[1];
+-                    prop.scale ??= +match[2];
+-                    prop.length = undefined;
++                    size.precision ??= +match[1];
++                    size.scale ??= +match[2];
++                    size.length = undefined;
+                 }
+             }
+-            if (prop.length == null && prop.columnTypes[idx]) {
+-                prop.length = this.#platform.getSchemaHelper().inferLengthFromColumnType(prop.columnTypes[idx]);
++            if (size.length == null && prop.columnTypes[idx]) {
++                size.length = this.#platform.getSchemaHelper().inferLengthFromColumnType(prop.columnTypes[idx]);
+                 if (typeof mappedType.getDefaultLength !== 'undefined') {
+-                    prop.length ??= mappedType.getDefaultLength(this.#platform);
++                    size.length ??= mappedType.getDefaultLength(this.#platform);
+                 }
+             }
++            if (!composite) {
++                Object.assign(prop, size);
++            }
+             const primary = !meta.compositePK && prop.fieldNames.length === 1 && !!prop.primary;
+             this.#columns[field] = {
+                 name: prop.fieldNames[idx],
+@@ -151,9 +158,9 @@ export class DatabaseTable {
+                 primary,
+                 nullable: this.#columns[field]?.nullable ?? !!prop.nullable,
+                 nativeEnumName: prop.nativeEnumName,
+-                length: prop.length,
+-                precision: prop.precision,
+-                scale: prop.scale,
++                length: size.length,
++                precision: size.precision,
++                scale: size.scale,
+                 default: prop.defaultRaw,
+                 enumItems: prop.nativeEnumName || ((prop.enum || prop.array) && prop.items?.every(i => typeof i === 'string'))
+                     ? prop.items

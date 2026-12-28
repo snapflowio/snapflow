@@ -1,0 +1,10 @@
+layer: "application"
+stack: "frontend"
+tags: ["scope-frontend", "deployable", "astro"]
+
+tasks:
+  social-images:
+    description: "Renders the link preview images for the marketing site and docs from the landing components with a headless Chromium or Edge at CHROME_PATH"
+    command: "node"
+    args: ["scripts/render-social-images.ts"]
+    preset: "utility"

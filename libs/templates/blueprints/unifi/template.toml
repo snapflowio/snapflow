@@ -1,0 +1,23 @@
+[variables]
+mongo_password = "${password:32}"
+
+[config]
+domains = []
+env = ["MONGO_PASS=${mongo_password}"]
+
+[[config.mounts]]
+filePath = "init-mongo.sh"
+content = """
+#!/bin/bash
+mongo <<EOF
+use unifi
+db.createUser({
+user: "unifi",
+pwd: "${mongo_password}",
+roles: [
+    { db: "unifi", role: "dbOwner" },
+    { db: "unifi_stat", role: "dbOwner" }
+]
+})
+EOF 
+"""

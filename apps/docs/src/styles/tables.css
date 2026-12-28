@@ -1,0 +1,64 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+.sl-markdown-content table {
+	display: table;
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	border: var(--border-width) solid var(--border);
+	border-radius: var(--panel-radius);
+	background: var(--surface-1);
+	font-size: var(--docs-text-sm);
+	line-height: 1.25rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.sl-markdown-content :is(th, td) {
+	border: 0;
+	border-bottom: var(--border-width) solid var(--border);
+	padding: 0.75rem 1rem;
+	text-align: start;
+	vertical-align: top;
+}
+
+.sl-markdown-content th {
+	height: 3rem;
+	background: var(--surface-3);
+	vertical-align: middle;
+	font-weight: var(--font-weight-medium);
+	color: var(--text-subtle);
+}
+
+.sl-markdown-content thead tr:first-child th:first-child {
+	border-start-start-radius: var(--panel-radius);
+}
+
+.sl-markdown-content thead tr:first-child th:last-child {
+	border-start-end-radius: var(--panel-radius);
+}
+
+.sl-markdown-content td {
+	color: var(--text-primary);
+}
+
+.sl-markdown-content tbody tr:last-child td {
+	border-bottom: 0;
+}
+
+.sl-markdown-content tbody tr:nth-child(2n) {
+	background: transparent;
+}
+
+@media (max-width: 50rem) {
+	.sl-markdown-content table {
+		display: block;
+		overflow-x: auto;
+	}
+}

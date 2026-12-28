@@ -1,0 +1,223 @@
+---
+title: Backups
+description: Back up databases and volumes to an S3-compatible destination, set retention and restore.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/paas/backups.ts
+  - libs/sdk-typescript/src/paas/destinations.ts
+  - libs/sdk-typescript/src/paas/volume-archives.ts
+  - libs/sdk-typescript/src/paas/services/storage.ts
+  - libs/schemas/src/backup/constants/backup.constants.ts
+  - libs/schemas/src/destination/constants/destination.constants.ts
+  - libs/schemas/src/common/constants/cron.constants.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/backup/constants/backup.constants.ts
+  - apps/api/src/backup/dto/backup.dto.ts
+  - apps/api/src/backup/exceptions/backup.exception.ts
+  - apps/api/src/service-backup/controllers/service-backup.controller.ts
+  - apps/api/src/volume-archive/constants/volume-archive.constants.ts
+  - apps/dashboard/src/lib/features/backups
+  - apps/dashboard/src/lib/features/destinations
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/services/lib/navigation/service-navigation.ts
+  - apps/dashboard/src/lib/features/overview/components/backups-overview.svelte
+  - apps/api/src/volume-archive/controllers/volume-archive.controller.ts
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+Snapflow backs up your data to a bucket that you own, on Amazon S3 or any storage service that speaks the same protocol (S3-compatible). It runs on a schedule you set. There are two kinds of backup:
+
+| Kind | Page | What it uploads |
+|---|---|---|
+| Database backup | **Backups** of a database or Compose service | A dump of one database. |
+| Volume backup | **Volume backups** of any service | An archive of the files of one volume. |
+
+The **Backups** page in the dashboard's main sidebar lists the backups of every service. With the SDK, `snapflow.backups.list()` and `snapflow.volumeArchives.list()` return the same lists.
+
+## Add a destination
+
+A destination is the bucket your backups go to. It belongs to the [organization](/docs/get-started/glossary/#organization), so every service can use it.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Destinations**. **Destinations** is under **Integrations**.
+2. Select **Add destination**.
+3. Enter a **Name**, the **Endpoint** without the bucket name, the **Bucket** and the **Region**. The region defaults to `us-east-1`. Select **Next**.
+4. Enter the **Access key** and **Secret access key** of a key that can write to the bucket.
+5. Optional: turn on **Encrypt new backups**.
+6. Select **Create**.
+
+</Steps>
+
+To check that Snapflow can write to the bucket, open the destination's actions menu and select **Test connection**.
+
+</Method>
+<Method slot="sdk">
+
+Create a destination with `destinations.create()`, then check that Snapflow can write to the bucket with `test()`:
+
+<CodeSample id="deploy/backups-destination" />
+
+</Method>
+</Methods>
+
+With **Encrypt new backups** on, files are encrypted on the machine with an [age](https://age-encryption.org) key before they are uploaded. Leave **Encryption key** empty to let Snapflow generate one, or enter your own to read backups from an earlier destination. Files you already have stay as they are.
+
+<Aside type="caution">Keep a copy of the encryption key outside Snapflow. Select **Show encryption key** in the actions menu of the destination. API keys cannot read it. You need it to read the files outside Snapflow.</Aside>
+
+## Back up a database
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Projects**, select the project and the environment, then select the database service.
+2. Select **Backups** in the service's side menu, then **Add backup**.
+3. Fill in the **Database** to dump and, optionally, a **Name** that is added to the file names.
+4. Choose the **Destination** and a **Folder** in the bucket. `/` is the top level. Select **Next**.
+5. Set the **Schedule** as a cron expression and its **Time zone**.
+6. Optional: select **Retention and alerts** and set the fields described below.
+7. Select **Create**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `backups.create()` on the database service. This sample also starts the first backup with `run()`:
+
+<CodeSample id="deploy/backups-database" />
+
+</Method>
+</Methods>
+
+For a database inside a [Compose](/docs/get-started/glossary/#compose) service, also choose the **Compose service** whose container runs it. Snapflow detects the engine from the image and signs in with the user and password from the container's variables. Turn on **Use another user** to enter others.
+
+## Back up a volume
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **Volume backups**, then **Add backup**.
+2. Enter a **Name**, then choose the **Volume**, the **Destination** and a **Folder**. Select **Next**.
+3. Set the **Schedule** and its **Time zone**.
+4. Turn on **Stop the service during the backup** for consistent files. The service is offline while the files are copied. Database volumes require it.
+5. Optional: select **Retention and alerts** and set the fields described below.
+6. Select **Create**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `volumeBackups.create()` on the service:
+
+<CodeSample id="deploy/backups-volume" />
+
+</Method>
+</Methods>
+
+## Keep only recent files
+
+Each backup has its own retention. Leave a field empty for no limit. The newest file always stays.
+
+| Field | SDK field | What it does |
+|---|---|---|
+| **Files to keep** | `keepLatestCount` | Keeps this many newest files and deletes older ones. |
+| **Delete after (days)** | `maximumAgeDays` | Deletes files older than this. |
+| **Space limit (GiB)** | `maximumTotalSizeGiB` | Deletes the oldest files when the files take more space than this. |
+| **Alert when missing (days)** | `missingAlertDays` | Notifies you after this many days without a successful backup. |
+| **Run on schedule** | `enabled` | When off, the backup runs only when you start it. |
+
+The time zone defaults to UTC, and the folder defaults to `/`. A run is skipped when the service is not running.
+
+## Run a backup now
+
+Starting a backup by hand does not change the schedule.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **Backups** or **Volume backups**.
+2. Open the actions menu of the backup and select **Back up now**.
+3. Select the backup to open its panel. **Recent runs** lists each run, and **Files** lists the files in the bucket.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `run()` on the backup handle. It returns the deployment of the run. `runs()` lists the runs as deployments, and `snapflow.deployment(id).logs()` reads the log of one.
+
+<CodeSample id="deploy/backups-run" />
+
+</Method>
+</Methods>
+
+## Restore a backup
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open the service and select **Backups** or **Volume backups**.
+2. Select the backup to open its panel.
+3. Under **Files**, open the menu of a file and select **Restore**. To restore a file this service did not write, select **Restore from a destination** at the top of the page instead and pick the **Destination** and the file.
+4. For a database, choose **Restore into database** and whether to **Replace existing data**. For a volume, choose **Restore into volume**.
+5. Select **Restore**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `files()` to list the files of a backup, then `restore()` with the file's key:
+
+<CodeSample id="deploy/backups-restore" />
+
+The SDK restores a volume with `volumeBackup(id).restore()`, or a file from any destination with `storage.restoreVolume()`.
+
+</Method>
+</Methods>
+
+| Restore | What happens |
+|---|---|
+| Database | Loads the file into a database on the same server. **Restore into database** is created when it does not exist. Without **Replace existing data**, the restore stops when the database is not empty. |
+| Volume | Replaces every file of the volume with the files of the backup. The service is offline during the restore. The volume ends up with either its old content or the whole backup, never a mix. |
+
+A database restore brings back the users and passwords it was saved with. If a password changed since then, your services can no longer sign in with the new one.
+
+**Download** in the menu of a file gives a short-lived link to that file. With the SDK, call `downloadUrl()` on the backup handle. Every download is recorded in the [audit log](/docs/organization/audit-logs/).
+
+## Delete a backup or a destination
+
+Open the actions menu of the backup and select **Delete**. Turn on **Delete its files from the destination** to remove the files too. Without it, the files stay in your bucket and can still be restored. With the SDK, call `delete()` on the backup handle.
+
+A destination is deleted from its actions menu under **Settings** > **Destinations**, or with `snapflow.destination(id).delete()`.
+
+## Limits
+
+| Item | Limit |
+|---|---|
+| Backups for one service | 20 |
+| Files to keep | 10000 |
+| Delete after | 3650 days |
+| Alert when missing | 365 days |
+
+## Next steps
+
+- [Storage and mounts](/docs/deploy/storage/) to add the volumes you back up
+- [Databases](/docs/deploy/databases/) for database services
+- [Notifications](/docs/organization/notifications/) to receive missing-backup alerts

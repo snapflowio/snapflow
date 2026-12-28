@@ -1,0 +1,41 @@
+---
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<button
+	type="button"
+	data-motion-toggle
+	aria-pressed="false"
+	class:list={['group/motion cursor-pointer motion-reduce:hidden', className]}
+>
+	Pause animations
+	<span class="hidden group-aria-pressed/motion:inline" aria-hidden="true">
+		(on)
+	</span>
+</button>
+
+<script>
+import {
+	motionPaused,
+	onMotionChange,
+	setMotionPaused,
+} from '@/lib/motion-preference';
+
+const toggles = document.querySelectorAll('[data-motion-toggle]');
+
+function reflect() {
+	for (const toggle of toggles) {
+		toggle.setAttribute('aria-pressed', String(motionPaused()));
+	}
+}
+
+for (const toggle of toggles) {
+	toggle.addEventListener('click', () => setMotionPaused(!motionPaused()));
+}
+onMotionChange(reflect);
+reflect();
+</script>

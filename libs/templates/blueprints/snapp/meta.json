@@ -1,0 +1,18 @@
+{
+  "id": "snapp",
+  "name": "Snapp",
+  "version": "0.9-rc-020",
+  "description": "Snapp is a self-hosted URL shortener with user management and authentication.",
+  "logo": "snapp.svg",
+  "links": {
+    "github": "https://github.com/urania-dev/snapp",
+    "website": "https://snapp.li",
+    "docs": "https://github.com/urania-dev/snapp"
+  },
+  "tags": [
+    "url-shortener",
+    "links",
+    "self-hosted",
+    "authentication"
+  ]
+}

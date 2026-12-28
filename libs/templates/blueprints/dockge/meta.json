@@ -1,0 +1,17 @@
+{
+  "id": "dockge",
+  "name": "Dockge",
+  "version": "1",
+  "description": "Dockge is a web interface for managing Docker Compose stacks.",
+  "logo": "dockge.svg",
+  "links": {
+    "github": "https://github.com/louislam/dockge",
+    "website": "https://dockge.kuma.pet/",
+    "docs": "https://github.com/louislam/dockge"
+  },
+  "tags": [
+    "docker",
+    "compose",
+    "management"
+  ]
+}

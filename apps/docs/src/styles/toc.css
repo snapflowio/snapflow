@@ -1,0 +1,138 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+@media (min-width: 72rem) {
+	.right-sidebar-container {
+		flex-shrink: 0;
+		width: var(--toc-width);
+		margin-inline-end: var(--docs-content-pad);
+	}
+
+	.right-sidebar {
+		position: sticky;
+		top: var(--sl-nav-height);
+		width: 100%;
+		height: calc(100vh - var(--sl-nav-height));
+		border-inline-start: 0;
+		padding-top: var(--docs-content-pad);
+	}
+
+	:root[data-has-sidebar]:not([data-has-toc]) .main-pane {
+		padding-inline-end: calc(
+			var(--docs-content-pad) +
+			var(--toc-width) +
+			var(--docs-content-pad)
+		);
+	}
+
+	:root[data-has-sidebar][data-has-toc] .main-pane {
+		--sl-content-margin-inline: auto;
+
+		flex: 1;
+		width: auto;
+		min-width: 0;
+	}
+}
+
+.right-sidebar-panel {
+	padding: 0;
+}
+
+.right-sidebar h2 {
+	display: flex;
+	align-items: center;
+	height: var(--docs-group-label-height);
+	margin-bottom: 0.5rem;
+	font-size: var(--docs-text-xs);
+	font-weight: var(--font-weight-medium);
+	color: var(--text-subtle);
+}
+
+.right-sidebar-panel nav > ul {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	border-inline-start: var(--border-width) solid var(--border);
+	padding-inline-start: 0.625rem;
+}
+
+.right-sidebar-panel ul ul {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin-top: 0.25rem;
+	padding-inline-start: 0.75rem;
+}
+
+.right-sidebar a {
+	position: relative;
+	padding: 0.125rem 0;
+	font-size: var(--docs-text-sm);
+	font-weight: var(--font-weight-medium);
+	line-height: 1.25rem;
+	color: var(--text-subtle);
+	transition: color var(--motion-quick) ease;
+}
+
+.right-sidebar a:hover {
+	color: var(--text-secondary);
+}
+
+.right-sidebar a[aria-current="true"] {
+	color: var(--text-primary);
+}
+
+mobile-starlight-toc nav {
+	top: calc(var(--sl-nav-height) - 1px);
+	border-top: 0;
+	background-color: var(--surface-1);
+}
+
+@media (min-width: 50rem) {
+	mobile-starlight-toc nav {
+		inset-inline: calc(var(--sl-sidebar-width) + var(--border-width))
+			calc(var(--shell-gap) + var(--border-width));
+		border-start-start-radius: var(--shell-radius);
+		border-start-end-radius: var(--shell-radius);
+	}
+}
+
+mobile-starlight-toc summary {
+	border-bottom: var(--border-width) solid var(--border);
+	padding-inline: var(--sl-nav-pad-x);
+	font-size: var(--docs-text-sm);
+	color: var(--text-subtle);
+}
+
+mobile-starlight-toc .toggle,
+mobile-starlight-toc details[open] .toggle,
+mobile-starlight-toc details .toggle:hover {
+	border: var(--border-width) solid var(--border-raised);
+	border-radius: 9999px;
+	background-color: var(--surface-5);
+	color: var(--text-primary);
+	transition: background-color var(--motion-quick) ease;
+}
+
+mobile-starlight-toc details .toggle:hover,
+mobile-starlight-toc details[open] .toggle {
+	background-color: var(--surface-7);
+}
+
+mobile-starlight-toc .display-current {
+	color: var(--text-primary);
+}
+
+mobile-starlight-toc .dropdown {
+	margin-top: 0.5rem;
+	border: var(--border-width) solid var(--border);
+	border-radius: var(--field-radius);
+	background-color: var(--surface-3);
+	box-shadow: var(--shadow-overlay);
+}

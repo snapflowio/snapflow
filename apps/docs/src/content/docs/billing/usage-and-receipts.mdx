@@ -1,0 +1,266 @@
+---
+title: Usage, statements and receipts
+description: See what each project and sandbox costs, export usage, follow transactions, read monthly statements and download receipts.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/billing
+  - libs/sdk-typescript/src/settlement/settlement.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/billing/controllers/billing.controller.ts
+  - apps/api/src/billing/controllers/billing-statement.controller.ts
+  - apps/api/src/billing/controllers/billing-receipt.controller.ts
+  - apps/api/src/billing/controllers/billing-profile.controller.ts
+  - apps/api/src/billing/dto/billing-project-usage.dto.ts
+  - apps/api/src/settlement/controllers/escrow.controller.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/home/components/home-overview.svelte
+  - apps/dashboard/src/lib/features/home/components/cells/balance-widget.svelte
+  - apps/dashboard/src/lib/features/home/components/cells/spend-this-month-widget.svelte
+  - apps/dashboard/src/lib/features/home/components/cells/top-sandboxes-widget.svelte
+  - apps/dashboard/src/lib/features/home/components/cells/monthly-spend-widget.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/billing-overview.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/recent-activity-section.svelte
+  - apps/dashboard/src/lib/features/billing/components/usage/usage-page.svelte
+  - apps/dashboard/src/lib/features/billing/components/usage/project-usage-view.svelte
+  - apps/dashboard/src/lib/features/billing/components/usage/sandbox-usage-view.svelte
+  - apps/dashboard/src/lib/features/billing/components/usage/sandbox-usage-charges-view.svelte
+  - apps/dashboard/src/lib/features/billing/components/details/charge-details.svelte
+  - apps/dashboard/src/lib/features/billing/components/usage-export.svelte
+  - apps/dashboard/src/lib/features/billing/lib/usage/usage-period.ts
+  - apps/dashboard/src/lib/features/billing/lib/usage/project-usage.ts
+  - apps/dashboard/src/lib/features/billing/components/history/transactions-view.svelte
+  - apps/dashboard/src/lib/features/billing/components/history/escrow-event-details.svelte
+  - apps/dashboard/src/lib/features/billing/components/overview/charges-section.svelte
+  - apps/dashboard/src/lib/features/billing/lib/escrow/escrow-event.ts
+  - apps/dashboard/src/lib/features/billing/components/history/statements-view.svelte
+  - apps/dashboard/src/lib/features/billing/components/details/statement-details.svelte
+  - apps/dashboard/src/lib/features/billing/state/receipt-download.svelte.ts
+  - apps/dashboard/src/lib/features/billing/components/details/billing-details-view.svelte
+  - apps/dashboard/src/lib/features/billing/components/details/billing-details-modal.svelte
+status: written
+---
+
+import { CodeSample, Method, Methods, Partial, Steps } from '@/components/mdx';
+
+Snapflow records every charge to your [organization](/docs/get-started/glossary/#organization) as a usage line. The dashboard and the SDK group those lines by project and by sandbox. They also list the money that moved through the [escrow](/docs/get-started/glossary/#escrow) and close each calendar month with a statement and a receipt.
+
+## Before you begin
+
+You need the billing read permission. Adding billing details also needs permission to manage billing. See [Members and roles](/docs/organization/members-and-roles/).
+
+<Partial id="micro-usd" />
+
+## Check spend on the home page
+
+The dashboard's **Home** page shows four spend widgets. The SDK has no widgets, but `snapflow.settlement.escrowAccount()`, `snapflow.billing.overview()` and `snapflow.billing.monthlySpend()` return the same numbers.
+
+| Widget | Shows |
+|---|---|
+| **Balance** | Your available balance, the **Runway** it lasts and how fast you are **Spending** now |
+| **Spend** | What you spent this month, with a chart of daily spend |
+| **Top sandboxes** | The sandboxes that cost the most this month |
+| **Monthly spend** | What you spent in each of the last 6 months |
+
+The **Billing** page shows the same balance and this month's spend at the top. Below them are a daily spend chart and the 5 latest transactions under **Recent activity**.
+
+## See what each project costs
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing** > **Project usage**.
+2. Pick a period: **Today**, **Last 7 days**, **Last 30 days**, **All time** or **Custom range**. To step through calendar months, use the arrows next to the month name.
+3. Select a project to see its cost by environment, service and sandbox.
+
+</Steps>
+
+The table also has a **Sandboxes outside projects** row and an **Other charges** row. Other charges belong to no service or sandbox, such as volumes no service uses and snapshot builds.
+
+</Method>
+<Method slot="sdk">
+
+Call `billing.projectUsage()` with the start and end of the period:
+
+<CodeSample id="billing/project-usage" />
+
+</Method>
+</Methods>
+
+## See what each sandbox costs
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing** > **Sandbox usage**.
+2. Pick a period the same way as on **Project usage**.
+3. Select a sandbox to see its **Charges**. Select a charge to see what it was for, its amount and its service window.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Iterate over `billing.sandboxUsage()`. It fetches the next page as you go:
+
+<CodeSample id="billing/sandbox-usage" />
+
+</Method>
+</Methods>
+
+## Export usage
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing** > **Project usage** or **Sandbox usage**.
+2. Pick the period you want to export.
+3. Open the menu next to the period and select **CSV** or **JSON**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Call `billing.exportUsage()` with a format and a period:
+
+<CodeSample id="billing/export-usage" />
+
+</Method>
+</Methods>
+
+The file has one row for each usage line in the period.
+
+## Follow deposits, withdrawals and payments
+
+The transactions list shows money that moved in or out of your escrow balance: deposits, top-ups, withdrawals and the charges Snapflow collected for your work.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing** > **Transactions**.
+2. Optional: select **Filter** and turn on **Account changes** to also see changes to your limits and settings.
+3. Select a transaction to see its amount, date, transaction hash and block. A **Charge** is a payment Snapflow collected through your [payment channel](/docs/get-started/glossary/#payment-channel).
+
+</Steps>
+
+Each row's menu copies the transaction hash, opens it on the block explorer or downloads the receipt of its month as a PDF.
+
+</Method>
+<Method slot="sdk">
+
+Call `settlement.events()` with the customer role and the event kinds you want:
+
+<CodeSample id="billing/list-transactions" />
+
+</Method>
+</Methods>
+
+## Add billing details
+
+Billing details are the name, address and tax ID printed on your receipts. You need them before you can download a receipt. Changes apply to new receipts only.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Settings** > **Billing details**.
+2. Select **Add details**, or **Edit details** if you added them before.
+3. Under **Who is paying?**, select **Consumer** for personal use or **Business**. A business enters its **Legal name** and, optionally, its **Tax ID**. A consumer can add a **Name**. Select **Continue**.
+4. Select the **Country**, plus any address fields you want on your receipts. Select **Save**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Choose **Consumer** or **Business** and the country in the dashboard first. An API key cannot set or change these two. Then call `billing.profile.update()` with the same customer type and country to change the name, the address or the tax ID. A field you leave out or set to `null` is cleared:
+
+<CodeSample id="billing/update-billing-details" />
+
+</Method>
+</Methods>
+
+### VAT
+
+Who pays and the country you choose decide whether Snapflow adds VAT to your charges:
+
+- **Consumers in the EU or the UK** pay the VAT of their country on top of every price.
+- **Businesses in the EU or the UK** pay VAT until their VAT number is confirmed. After that Snapflow charges no VAT and the business accounts for it (reverse charge). The receipt of such a month says so and shows the VAT number.
+- **Everyone else** pays no VAT.
+
+When you save the details, Snapflow also records the country of your browser. If it differs from the country you chose and either one charges VAT, VAT is added.
+
+Snapflow checks an EU VAT number in VIES and a UK VAT number with HMRC. **Billing details** shows the result:
+
+- **Confirmed by the VAT register.** No VAT is charged. The number is checked again every 90 days.
+- **Check pending.** The register could not be reached. Snapflow tries again every hour and charges VAT until the number is confirmed.
+- **Not known to the VAT register.** A later check did not find the number. VAT is charged until you save the details again with a valid number.
+
+Saving a number the register does not know fails. Each change of the customer type, the country, the tax ID or the result of a check is kept as history, so earlier charges keep the details they were charged under.
+
+## Read a monthly statement
+
+Each calendar month, in UTC, gets a statement. It shows your opening and closing balance, deposits, withdrawals, usage, Snapflow storage, VAT where Snapflow charges it, and refunds. Usage and storage are shown before VAT. Amounts change until the month ends.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing** > **Statements**.
+2. Select a month. Its status is **In progress** until the month ends, then **Closed**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+List the statements, then read one month with `billing.statement(month).get()`:
+
+<CodeSample id="billing/read-statement" />
+
+</Method>
+</Methods>
+
+## Download a receipt
+
+A receipt is available once a month is closed. It needs your billing details.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Billing** > **Statements**.
+2. Open the menu of a closed month.
+3. Select **Download receipt (PDF)** or **Download receipt (CSV)**.
+
+</Steps>
+
+If the menu says **Add billing details first**, follow [Add billing details](#add-billing-details).
+
+</Method>
+<Method slot="sdk">
+
+Create the receipt with `billing.receipts.create()`, then download it with `billing.receipt(id).download()`:
+
+<CodeSample id="billing/download-receipt" />
+
+</Method>
+</Methods>
+
+## Next steps
+
+- [How billing works](/docs/billing/how-billing-works/)
+- [Spending limits](/docs/billing/spending-limits/)
+- [Billing and settlement in the SDK](/docs/sdk/billing-and-settlement/)

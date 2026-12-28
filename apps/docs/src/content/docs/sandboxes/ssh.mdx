@@ -1,0 +1,113 @@
+---
+title: SSH access
+description: Grant time-limited SSH access to a sandbox, connect and revoke the grant.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/sandbox/sandbox-ssh.ts
+  - libs/sdk-typescript/src/sandbox/sandbox.ts
+  - libs/schemas/src/sandbox/constants/ssh-access.constants.ts
+  - apps/api/src/sandbox/constants/ssh-access.constants.ts
+  - apps/api/src/sandbox/constants/sandbox.constants.ts
+  - apps/api/src/sandbox/controllers/ssh-access.controller.ts
+  - apps/api/src/sandbox/dto/ssh-access.dto.ts
+  - apps/api/src/sandbox/services/ssh/ssh-access.service.ts
+  - apps/api/src/sandbox/services/ssh/ssh-relay.service.ts
+  - apps/api/src/networking/services/protected-access/access-principal-standing.service.ts
+  - apps/snapflow/internal/network/sshgateway
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-navigation.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/networking/create-ssh-access-modal.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/networking/sandbox-ssh-access-view.svelte
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+An SSH grant lets you open a shell in a running [sandbox](/docs/get-started/glossary/#sandbox) with your own SSH client, for 1 minute to 8 hours. The connection goes through an [edge](/docs/get-started/glossary/#edge), so the sandbox needs no public port. Your image needs no SSH server either, because Snapflow provides one.
+
+## Before you begin
+
+You need a sandbox in the `started` state and an SSH client such as OpenSSH. Your role needs permission to change sandboxes. For the SDK, you also need an [API key](/docs/get-started/glossary/#api-key) in `SNAPFLOW_API_KEY`.
+
+## Create a grant
+
+A grant is 60 minutes long by default. You can set 1 to 480 minutes.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Sandboxes** and select the sandbox.
+2. Select **SSH access** under **Networking**.
+3. Select **Create temporary access**.
+4. Enter **Expires after (minutes)**, then select **Create**.
+5. Copy the **SSH command** and the **Host key**. The dashboard shows them once.
+6. Select **I copied the SSH command**, then **Done**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`sandbox.sshGrants.create()` returns the command to connect with. Set the length with `expiresInMinutes`.
+
+<CodeSample id="sandboxes/ssh-grant" />
+
+The result has these fields:
+
+| Field | Description |
+|---|---|
+| `sshCommand` | The command to run, such as `ssh -p 2222 <token>@<host>` |
+| `token` | The secret part of the command. It is also the SSH user name |
+| `hostPublicKey` | The server key your client should expect |
+| `id` | The grant ID, for revoking |
+| `expiresAt` | When the grant ends |
+
+</Method>
+</Methods>
+
+<Aside type="caution">Anyone with the command can open a shell in the sandbox until the grant ends. Snapflow shows the token only once, so treat it like a password.</Aside>
+
+A grant belongs to the member who created it. Each member has one active grant per sandbox: creating a new grant replaces your earlier grant for this sandbox, and your old command stops working. Grants of other members stay as they are. A grant made with an API key belongs to the member who created the key.
+
+## Connect
+
+Add the host key to your `known_hosts` file, then run the command. Replace the placeholders with the host and port from the SSH command and the host key.
+
+<CodeSample id="sandboxes/ssh-connect" />
+
+Pinning the key lets your client check that it talks to Snapflow and not to someone in between. The token is the only credential, so you need no password or key pair. The shell runs as the sandbox's user. An open SSH connection counts as activity, so [auto-stop](/docs/sandboxes/overview/#automatic-stop-archive-and-delete) does not stop the sandbox while you are connected. The SSH server in the sandbox also supports SFTP (SSH File Transfer Protocol), so `sftp` connects with the same token, host and port.
+
+## Revoke a grant
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the sandbox and select **SSH access**.
+2. Select **Revoke** on the grant.
+3. Confirm with **Revoke**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`sandbox.sshGrants.list()` lists the active grants without their tokens. Each grant has a `createdBy` field with the member it belongs to. `sandbox.sshGrant(id).revoke()` ends one.
+
+<CodeSample id="sandboxes/ssh-revoke" />
+
+</Method>
+</Methods>
+
+When a grant expires, its open connections close. After a revoke, open connections close within half a minute.
+
+A grant also ends early when its member can no longer change the sandbox: the member leaves the team or is suspended, their role loses the permission, the dashboard session that created the grant is signed out, or the API key that created it is revoked or expires. Open connections close within half a minute, as after a revoke.
+
+## Next steps
+
+- [Run commands](/docs/sandboxes/commands/)
+- [Previews and exposures](/docs/sandboxes/previews/)
+- [Sandbox problems](/docs/troubleshooting/sandboxes/)

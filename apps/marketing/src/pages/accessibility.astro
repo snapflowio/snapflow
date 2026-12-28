@@ -1,0 +1,21 @@
+---
+import {
+	AccessibilityPage,
+	type AccessibilityReview,
+} from '@/components/legal/accessibility-page';
+import { Path } from '@/constants/paths';
+import LegalLayout from '@/layouts/legal-layout.astro';
+
+const REVIEWED: AccessibilityReview = {
+	dateTime: '2026-12-25',
+	label: 'December 25, 2026',
+};
+---
+
+<LegalLayout
+	title="Accessibility | Snapflow"
+	description="How Snapflow meets WCAG 2.2 AA, known limits and how to report an accessibility problem."
+	canonicalPath={Path.ACCESSIBILITY}
+>
+	<AccessibilityPage reviewed={REVIEWED} />
+</LegalLayout>

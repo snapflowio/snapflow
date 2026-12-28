@@ -1,0 +1,21 @@
+[variables]
+main_domain = "${domain}"
+compeng_db_password = "${password:32}"
+us_db_password = "${password:32}"
+us_master_token = "${password:48}"
+crypto_key = "${base64:32}"
+
+[config]
+env = [
+  "HC=1",
+  "COMPENG_DB_PASSWORD=${compeng_db_password}",
+  "US_DB_PASSWORD=${us_db_password}",
+  "US_MASTER_TOKEN=${us_master_token}",
+  "DL_CRY_KEY=${crypto_key}",
+]
+mounts = []
+
+[[config.domains]]
+serviceName = "datalens"
+port = 8_080
+host = "${main_domain}"

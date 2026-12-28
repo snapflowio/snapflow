@@ -1,0 +1,186 @@
+---
+title: Volumes
+description: Keep files after a sandbox is deleted by mounting a volume.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/volumes.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-params.ts
+  - libs/api-client/src/types.gen.ts
+  - libs/schemas/src/volume/constants/volume.constants.ts
+  - apps/api/src/volume/controllers
+  - apps/api/src/volume/constants/volume.constants.ts
+  - apps/api/src/volume/constants/volume-backup.constants.ts
+  - apps/api/src/volume/services/volume-attachment.service.ts
+  - apps/api/src/volume/services/volume-resize.service.ts
+  - apps/api/src/volume/managers/volume.manager.ts
+  - apps/api/src/placement/queries/machine-candidate-gates.query.ts
+  - apps/api/src/workload/constants/workload-state-machine.constants.ts
+  - apps/api/src/workload/repositories/workload.repository.ts
+  - apps/api/src/workload/utils/runtime/volume-mount-path-validation.util.ts
+  - apps/api/src/sandbox/utils/sandbox-fork.util.ts
+  - apps/api/src/billing/utils/volume-usage-charge.util.ts
+  - apps/dashboard/src/lib/features/dashboard/lib/navigation-groups.ts
+  - apps/dashboard/src/lib/features/volumes/components/volumes-list-view.svelte
+  - apps/dashboard/src/lib/features/volumes/components/create-volume-modal.svelte
+  - apps/dashboard/src/lib/features/volumes/lib/volume-backup.ts
+  - apps/dashboard/src/lib/features/volumes/lib/volume-confirm-copy.ts
+  - apps/dashboard/src/lib/features/volumes/components/grow-volume-modal.svelte
+  - apps/dashboard/src/lib/features/volumes/components/volume-details-panel.svelte
+  - apps/dashboard/src/lib/features/volumes/state/volumes-list.svelte.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/create/create-sandbox-data-fields.svelte
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A [volume](/docs/get-started/glossary/#volume) is a disk that you mount into a [sandbox](/docs/get-started/glossary/#sandbox). Its files stay after the sandbox is deleted, so the next sandbox can use them. Snapflow bills a volume for its size at the disk price of the machine that stores it.
+
+## Create a volume
+
+Give the volume a name and a size in GiB. A new volume can be 1 to 2,048 GiB.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the [dashboard](/docs/get-started/glossary/#dashboard), open **Volumes** under **Storage**.
+2. Select **New volume**.
+3. Enter a **Name** and a **Size (GiB)**.
+4. Leave **Back up automatically** on to back the volume up on a schedule.
+5. Select **Create**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Set `backupEnabled` to back the volume up on a schedule. The volume is ready to mount when `create()` returns.
+
+<CodeSample id="sandboxes/volume-create" />
+
+</Method>
+</Methods>
+
+## Mount a volume in a sandbox
+
+You choose the volumes when you create the sandbox. The mount path is where the files appear inside the sandbox.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open **Sandboxes** and select **New sandbox**.
+2. Fill in the first step as in [Create a sandbox](/docs/sandboxes/create/).
+3. Open **More settings** and select **Variables and storage**.
+4. Under **Volumes**, enter the volume name and the mount path, such as `/data`. Then select **Done**.
+5. Select **Review**, then **Create sandbox**.
+
+</Steps>
+
+The hint under **Volumes** lists the volumes that are ready.
+
+</Method>
+<Method slot="sdk">
+
+List the volumes in `volumes`. `volumeId` takes the volume's ID or name.
+
+<CodeSample id="sandboxes/volume-mount" />
+
+Add `subpath` to mount one folder of the volume instead of all of it. You can only do this with the SDK.
+
+</Method>
+</Methods>
+
+The mount path must be absolute. It cannot be `/`, contain `..` or `//`, or sit under `/proc`, `/sys`, `/dev`, `/boot`, `/etc`, `/bin`, `/sbin`, `/lib` or `/lib64`.
+
+## Where a volume lives
+
+A volume is stored on one [machine](/docs/get-started/glossary/#machine): the machine of the first sandbox that mounts it. Every later sandbox that mounts the volume runs on that machine too.
+
+One sandbox or service can use a volume at a time. A sandbox lets go of its volumes when it is deleted or archived. A stopped sandbox keeps them, so another sandbox cannot mount them until you delete or archive the first one.
+
+<Aside type="caution">If the volume's machine leaves Snapflow, the volume keeps only the data of its latest backup. A volume without backups loses its files. Turn on backups for data you need.</Aside>
+
+## Back up and restore a volume
+
+With scheduled backups on, Snapflow copies the volume to Snapflow storage on a schedule. Snapflow also backs up every volume before its machine retires, even with scheduled backups off. It keeps the 3 most recent finished backups.
+
+On some machines, a backup pauses writes to the volume while Snapflow reads it. `backupPausesWrites` is `true` for those volumes, and the dashboard shows a notice.
+
+When a volume's disk is gone from its machine, its state becomes `released` and its data is only in the backup. Restore it when no sandbox mounts it. Snapflow restores it onto a machine with room, and later sandboxes that mount it run there.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open **Volumes** under **Storage** and select the volume.
+2. In the details panel, turn **Back up automatically** on or off. **Last backup** shows when the latest one finished.
+3. To restore, open the volume's actions menu and select **Restore latest backup**. Confirm with **Restore backup**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`update({ backupEnabled })` turns scheduled backups on or off. `restore()` brings back the latest backup, so it needs one that has finished.
+
+<CodeSample id="sandboxes/volume-backup" />
+
+</Method>
+</Methods>
+
+If the old machine comes back with newer data than the backup, Snapflow keeps the old disk. Delete it once you no longer need it: select **Delete old disk** in the volume's details panel, or call `deleteOldDisk()`.
+
+## Grow, list and delete volumes
+
+Volumes can grow up to 4,096 GiB but cannot shrink. No sandbox can have the volume mounted while it grows. Deleting a volume deletes its data and fails while a sandbox uses it.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open **Volumes** under **Storage**. The list shows each volume's **Status**, **Size** and **Last used** time.
+2. To grow a volume, open its actions menu and select **Grow**. Enter the new **Size** and select **Grow**.
+3. To delete a volume, open its actions menu and select **Delete**. Confirm with **Delete**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+`snapflow.volume(nameOrId)` returns a handle to one volume.
+
+<CodeSample id="sandboxes/volume-manage" />
+
+| Method | What it does |
+|---|---|
+| `get()` | Returns the volume, its state and its backup state |
+| `update({ targetSizeGiB })` | Grows the volume |
+| `update({ backupEnabled })` | Turns scheduled backups on or off |
+| `restore()` | Restores a volume that no sandbox mounts from its latest backup |
+| `deleteOldDisk()` | Deletes the old disk left on a machine the volume moved away from |
+| `delete()` | Deletes the volume and its data |
+
+</Method>
+</Methods>
+
+## Limits
+
+| Item | Limit |
+|---|---|
+| Size when created | 1 to 2,048 GiB |
+| Size after growing | Up to 4,096 GiB |
+| Sandboxes or services using it at once | 1 |
+| Forks | A sandbox with volumes cannot be forked |
+| Filesystem | ext4 |
+
+## Next steps
+
+- [Build a snapshot](/docs/sandboxes/snapshots/)
+- [Recover a sandbox](/docs/sandboxes/recovery/)
+- [Storage for services](/docs/deploy/storage/)

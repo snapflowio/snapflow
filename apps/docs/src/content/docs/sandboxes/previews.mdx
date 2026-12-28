@@ -1,0 +1,198 @@
+---
+title: Previews and exposures
+description: Open a sandbox port with a preview URL, expose TCP and UDP ports and add custom domains.
+type: guide
+audience: customer
+sources:
+  - libs/sdk-typescript/src/sandbox/sandbox-previews.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-exposures.ts
+  - libs/sdk-typescript/src/sandbox/sandbox-domains.ts
+  - libs/sdk-typescript/src/sandbox/sandbox.ts
+  - libs/sdk-typescript/src/toolbox/ports.ts
+  - libs/api-client/src/types.gen.ts
+  - apps/api/src/sandbox/controllers/system-exposure.controller.ts
+  - apps/api/src/sandbox/controllers/exposure-access-grant.controller.ts
+  - apps/api/src/networking/dto/exposure.dto.ts
+  - apps/api/src/networking/dto/exposure-policy.dto.ts
+  - apps/api/src/networking/dto/protected-access.dto.ts
+  - apps/api/src/networking/constants/protected-access.constants.ts
+  - apps/api/src/networking/constants/exposure.constants.ts
+  - apps/api/src/networking/constants/networking.constants.ts
+  - apps/api/src/networking/enums/exposure-observed-state.enum.ts
+  - apps/api/src/networking/services/exposure/exposure-provisioning.service.ts
+  - apps/api/src/networking/services/protected-access/protected-access-grant.service.ts
+  - apps/api/src/networking/utils/exposure/user-exposure-target-port.util.ts
+  - apps/api/src/networking/utils/exposure/organization-exposure-limit.util.ts
+  - apps/api/src/domain/controllers/sandbox-domain.controller.ts
+  - apps/dashboard/src/lib/features/sandboxes/lib/sandbox-navigation.ts
+  - apps/dashboard/src/lib/features/sandboxes/components/networking/sandbox-ports-view.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/networking/sandbox-port-state-badge.svelte
+  - apps/dashboard/src/lib/features/sandboxes/components/networking/sandbox-domains-view.svelte
+  - apps/dashboard/src/lib/features/domains/components/domain-modal.svelte
+  - apps/dashboard/src/lib/features/domains/components/domain-panel.svelte
+  - apps/edge
+status: written
+---
+
+import { Aside, CodeSample, Method, Methods, Steps } from '@/components/mdx';
+
+A server inside a [sandbox](/docs/get-started/glossary/#sandbox) is not reachable from the internet until you publish its port. A published port is an [exposure](/docs/get-started/glossary/#exposure): traffic reaches it through an [edge](/docs/get-started/glossary/#edge), a Snapflow server on the public internet.
+
+You publish a port in one of three ways:
+
+| Way | Who can reach it | Protocol |
+|---|---|---|
+| A [preview](/docs/get-started/glossary/#preview) | Only people who open a link you share | HTTP |
+| A TCP or UDP exposure | Anyone who knows the address | TCP or UDP |
+| A custom domain | Anyone who knows the domain | HTTP |
+
+## Before you begin
+
+You need a running sandbox with a server listening on the port. For the SDK, you also need it installed and an [API key](/docs/get-started/glossary/#api-key) in `SNAPFLOW_API_KEY`. [Run code in a sandbox](/docs/get-started/quickstart-sandbox/) sets both up.
+
+## Share a preview of a port
+
+A preview publishes the port as a protected HTTP exposure. The first preview of a port creates the exposure, and later ones reuse it.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. In the dashboard, open **Sandboxes** and select the sandbox.
+2. Select **Ports and previews**.
+3. Enter the **Port** your server listens on.
+4. Select **Open preview**.
+
+</Steps>
+
+The preview opens in a new tab, signed in for your browser. The port then shows in the table with its **Status**. Select **Open** in a row's actions to open it again.
+
+</Method>
+<Method slot="sdk">
+
+`sandbox.preview(port).share()` returns a link for one person.
+
+<CodeSample id="sandboxes/preview-share" />
+
+The sample starts a web server on port 8000 and shares it. It creates a standard sandbox without `await using`, so the sandbox keeps running after the script ends. Delete it with `snapflow.sandbox(id).delete()` when you are done.
+
+</Method>
+</Methods>
+
+`share()` returns these fields:
+
+| Field | Description |
+|---|---|
+| `url` | The link to open. It contains a single-use token |
+| `token` | The token in the link, for `revoke()` |
+| `expiresAt` | Open the link before this time. A link lasts 60 seconds |
+| `sessionExpiresAt` | When the browser session ends if nobody uses it |
+| `backendId` | The edge backend that serves the preview |
+
+Opening the link starts a session in that browser. The session stays open while it carries requests and ends after `sessionLifetimeSeconds` without any, 1 hour by default. You can set 60 seconds to 8 hours. No session lasts longer than 8 hours in total.
+
+Call `share()` again for each person or browser, because each link works once.
+
+## Revoke a preview link
+
+`revoke(token)` cancels a link. If somebody already opened it, their session ends within a few seconds. You can only do this with the SDK.
+
+<CodeSample id="sandboxes/preview-revoke" />
+
+## Close a port
+
+Closing a port deletes its exposure. Open preview sessions stop working, and the port disappears from the edge.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the sandbox and select **Ports and previews**.
+2. In the port's row, open the actions menu and select **Close port**.
+3. Confirm with **Close port**.
+
+</Steps>
+
+</Method>
+<Method slot="sdk">
+
+Find the exposure in `sandbox.exposures.list()` and call `sandbox.exposure(id).delete()`:
+
+<CodeSample id="sandboxes/exposure-close" />
+
+</Method>
+</Methods>
+
+## Expose a TCP or UDP port
+
+`sandbox.exposures.create()` publishes a port for any client, such as a database or a game server. You can only create these with the SDK. The dashboard's **Ports and previews** page lists them and can close them. Give the exposure a `name` of lowercase letters, digits and hyphens, the `targetPort` in the sandbox and a `policy`.
+
+<CodeSample id="sandboxes/tcp-exposure" />
+
+<Aside type="caution">A TCP or UDP exposure has no sign-in. Anyone who finds the address can connect, so protect the server with its own password or keys.</Aside>
+
+When `observedState` is `active`, `endpoint` holds the public `host` and `port`. Other states are `pending`, `degraded`, `failed`, `deleting` and `deleted`. `lastError` explains a failure.
+
+| TCP policy field | Required | Description |
+|---|---|---|
+| `protocol` | Yes | `'tcp'` |
+| `proxyProtocol` | Yes | `ProxyProtocol.Disabled`, or `ProxyProtocol.V2` to pass the client address to your server |
+| `idleTimeoutSeconds` | Yes | Seconds before an idle connection closes, up to 3,600 |
+| `connectionLimit` | Yes | Most connections at the same time |
+| `connectionsPerSource` | No | Most connections from one client address. Defaults to `connectionLimit` |
+| `reservePublicPort` | No | Keeps the same public port when the edge or the machine changes |
+
+A UDP policy has `protocol: 'udp'`, `idleTimeoutSeconds`, `flowLimit`, `packetsPerSecond` and `maximumDatagramPayloadBytes`, up to 32,768 bytes. It also takes `reservePublicPort`, `flowsPerSource` and `packetsPerSecondPerSource`.
+
+`sandbox.exposure(id).update({ targetPort, policy })` changes an exposure, and `delete()` removes it.
+
+## Add a custom domain
+
+A custom domain routes a hostname you own to a port of the sandbox. The domain is public: anyone can open it without signing in.
+
+<Methods>
+<Method slot="dashboard">
+
+<Steps>
+
+1. Open the sandbox and select **Domains**.
+2. Select **Add domain**.
+3. Enter the **Host**, such as `app.example.com`, and the **Port** your server listens on.
+4. To route only part of the site, select **HTTPS and routing** and set **Path**, **Internal path**, **Strip path** or **Hide from search engines**.
+5. Select **Create**.
+
+</Steps>
+
+Select the domain in the list to see its **DNS configuration**.
+
+</Method>
+<Method slot="sdk">
+
+Call `sandbox.domains.create()`:
+
+<CodeSample id="sandboxes/sandbox-domain" />
+
+`sandbox.domains.list()` lists the sandbox's domains.
+
+</Method>
+</Methods>
+
+The domain serves traffic once you publish its DNS records. Each is a `CNAME` or `TXT` record with a name and a value. [Domains](/docs/deploy/domains/) explains the records, certificates and the other fields.
+
+## Limits
+
+| Limit | Value |
+|---|---|
+| Exposures per sandbox | 64 |
+| Routes per organization, counting domains, ports and previews | 1,000 |
+| Ports you cannot publish | 2280, 6080 and 22222, which Snapflow uses inside the sandbox |
+| Preview link lifetime | 60 seconds, single use |
+| Preview session | 60 seconds to 8 hours idle, 8 hours at most |
+
+## Next steps
+
+- [SSH access](/docs/sandboxes/ssh/)
+- [Network rules](/docs/sandboxes/network-rules/)
+- [Sandboxes SDK reference](/docs/sdk/sandboxes/)

@@ -1,0 +1,31 @@
+layer: "application"
+stack: "systems"
+tags: ["scope-runtime", "go-app"]
+
+dependsOn: ["common-go", "computer-use", "microvm-go"]
+
+tasks:
+  generate:
+    description: "Generates the toolbox OpenAPI document"
+    script: |
+      set -euo pipefail
+      cd internal/toolbox
+      go tool swag fmt
+      go tool swag init --parseDependency --parseInternal --parseDepth 1 -o docs -g server.go
+    inputs: ["@group(sources)"]
+    outputs: ["internal/toolbox/docs/**/*"]
+
+  vendor-terminal-assets:
+    description: "Downloads the pinned web terminal scripts from the CDN and copies the terminal font into internal/terminal/static/"
+    command: "go"
+    args: ["run", "./tools/terminal_assets.go"]
+    inputs: ["tools/terminal_assets.go", "/libs/theme/fonts/ChivoMono-latin.woff2"]
+    outputs: ["internal/terminal/static/**/*"]
+    options:
+      runInCI: false
+
+  serve:
+    description: "Runs the guest daemon locally with the development build tag, rebuilding on changes"
+    command: "gow"
+    args: ["run", "-tags", "development", "./cmd/snapflow-guest"]
+    preset: "server"
