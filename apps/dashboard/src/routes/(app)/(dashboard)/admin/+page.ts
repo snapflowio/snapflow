@@ -14,5 +14,5 @@ import { resolve } from '$app/paths';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = () => {
-	redirect(HttpStatus.TEMPORARY_REDIRECT, resolve(Path.ADMIN_SETTINGS));
+	redirect(HttpStatus.TEMPORARY_REDIRECT, resolve(Path.ADMIN_ORGANIZATIONS));
 };

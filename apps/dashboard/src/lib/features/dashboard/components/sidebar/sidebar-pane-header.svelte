@@ -23,8 +23,8 @@ import SidebarTooltip from './sidebar-tooltip.svelte';
 let { pane }: { pane: SidebarPane } = $props();
 </script>
 
-<div class="flex shrink-0 flex-col gap-0.5 px-3 pt-1 pb-2">
-	<SidebarTooltip label={pane.back.label}>
+<div class="shrink-0 px-3 pt-1 pb-3">
+	<SidebarTooltip label={`Back to ${pane.back.label}`}>
 		{#snippet child({ props })}
 			<a
 				{...props}
@@ -33,13 +33,11 @@ let { pane }: { pane: SidebarPane } = $props();
 				class={cn(SIDEBAR_ROW_CLASS, SIDEBAR_IDLE_CLASS)}
 			>
 				<ArrowLeft aria-hidden="true" class={SIDEBAR_ICON_CLASS} />
-				<span class={SIDEBAR_LABEL_CLASS}>{pane.back.label}</span>
+				<span class={cn(SIDEBAR_LABEL_CLASS, 'text-(--text-primary)')}
+					>{pane.label}</span
+				>
+				<span class="sr-only">, back to {pane.back.label}</span>
 			</a>
 		{/snippet}
 	</SidebarTooltip>
-	<p
-		class="truncate px-(--sidebar-inset) font-semibold text-(--text-primary) text-sm leading-(--sidebar-row) in-data-[collapsible=icon]:hidden"
-	>
-		{pane.label}
-	</p>
 </div>

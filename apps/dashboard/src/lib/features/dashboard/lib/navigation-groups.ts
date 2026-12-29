@@ -206,115 +206,202 @@ export const settingsNavigationGroups = [
 
 export const adminNavigationGroups = [
 	{
-		id: 'adminPlatform',
-		label: 'Platform',
+		id: 'adminCustomers',
+		label: 'Customers',
 		items: [
-			{ id: 'adminSettings', label: 'General', path: Path.ADMIN_SETTINGS },
 			{
-				id: 'adminSettingsMarketplace',
-				label: 'Marketplace',
-				path: Path.ADMIN_SETTINGS_MARKETPLACE,
+				id: 'adminOrganizationsArea',
+				label: 'Organizations',
+				path: Path.ADMIN_ORGANIZATIONS,
+				subs: [
+					{
+						id: 'adminOrganizations',
+						label: 'All organizations',
+						path: Path.ADMIN_ORGANIZATIONS,
+					},
+					{
+						id: 'adminQuotaRequests',
+						label: 'Quota requests',
+						path: Path.ADMIN_QUOTA_REQUESTS,
+					},
+				],
 			},
-			{
-				id: 'adminSettingsNetwork',
-				label: 'Network',
-				path: Path.ADMIN_SETTINGS_NETWORK,
-			},
-			{
-				id: 'adminSettingsMachines',
-				label: 'Machine policy',
-				path: Path.ADMIN_SETTINGS_MACHINES,
-			},
-			{
-				id: 'adminSettingsOperations',
-				label: 'Operations',
-				path: Path.ADMIN_SETTINGS_OPERATIONS,
-			},
-			{ id: 'adminAlerts', label: 'Alerts', path: Path.ADMIN_ALERTS },
+			{ id: 'adminUsers', label: 'Users', path: Path.ADMIN_USERS },
 		],
 	},
 	{
-		id: 'adminTenants',
-		label: 'Tenants',
+		id: 'adminTrust',
+		label: 'Trust and safety',
 		items: [
 			{
-				id: 'adminOrganizations',
-				label: 'Organizations',
-				path: Path.ADMIN_ORGANIZATIONS,
+				id: 'adminAbuseArea',
+				label: 'Abuse',
+				path: Path.ADMIN_ABUSE,
+				subs: [
+					{ id: 'adminAbuse', label: 'Abuse reports', path: Path.ADMIN_ABUSE },
+					{
+						id: 'adminAbuseCases',
+						label: 'Abuse cases',
+						path: Path.ADMIN_ABUSE_CASES,
+					},
+				],
 			},
 			{
-				id: 'adminQuotaRequests',
-				label: 'Quota requests',
-				path: Path.ADMIN_QUOTA_REQUESTS,
-			},
-			{ id: 'adminUsers', label: 'Users', path: Path.ADMIN_USERS },
-			{ id: 'adminAbuse', label: 'Abuse reports', path: Path.ADMIN_ABUSE },
-			{
-				id: 'adminAbuseCases',
-				label: 'Abuse cases',
-				path: Path.ADMIN_ABUSE_CASES,
-			},
-			{ id: 'adminRefunds', label: 'Refunds', path: Path.ADMIN_REFUNDS },
-			{
-				id: 'adminSettlement',
-				label: 'Collections',
-				path: Path.ADMIN_SETTLEMENT,
-			},
-			{
-				id: 'adminEarningsPostings',
-				label: 'Earnings postings',
-				path: Path.ADMIN_SETTLEMENT_POSTINGS,
-			},
-			{
-				id: 'adminEarningsReductions',
-				label: 'Earnings reductions',
-				path: Path.ADMIN_EARNINGS_REDUCTIONS,
-			},
-			{
-				id: 'adminSanctionsCases',
-				label: 'Sanctions cases',
+				id: 'adminSanctionsArea',
+				label: 'Sanctions',
 				path: Path.ADMIN_SANCTIONS_CASES,
+				subs: [
+					{
+						id: 'adminSanctionsCases',
+						label: 'Sanctions cases',
+						path: Path.ADMIN_SANCTIONS_CASES,
+					},
+					{
+						id: 'adminSanctionsLists',
+						label: 'Sanctions lists',
+						path: Path.ADMIN_SANCTIONS_LISTS,
+					},
+					{
+						id: 'adminOfacReports',
+						label: 'OFAC reports',
+						path: Path.ADMIN_OFAC_REPORTS,
+					},
+				],
+			},
+		],
+	},
+	{
+		id: 'adminMoney',
+		label: 'Money',
+		items: [
+			{
+				id: 'adminPaymentsArea',
+				label: 'Payments',
+				path: Path.ADMIN_SETTLEMENT,
+				subs: [
+					{
+						id: 'adminSettlement',
+						label: 'Collections',
+						path: Path.ADMIN_SETTLEMENT,
+					},
+					{ id: 'adminRefunds', label: 'Refunds', path: Path.ADMIN_REFUNDS },
+					{
+						id: 'adminEarningsPostings',
+						label: 'Earnings postings',
+						path: Path.ADMIN_SETTLEMENT_POSTINGS,
+					},
+					{
+						id: 'adminEarningsReductions',
+						label: 'Earnings reductions',
+						path: Path.ADMIN_EARNINGS_REDUCTIONS,
+					},
+				],
 			},
 			{
-				id: 'adminSanctionsLists',
-				label: 'Sanctions lists',
-				path: Path.ADMIN_SANCTIONS_LISTS,
+				id: 'adminTaxArea',
+				label: 'Tax',
+				path: Path.ADMIN_TAX,
+				subs: [
+					{ id: 'adminTaxYears', label: 'Tax years', path: Path.ADMIN_TAX },
+					{
+						id: 'adminVatPayments',
+						label: 'VAT payments',
+						path: Path.ADMIN_VAT,
+					},
+				],
 			},
-			{
-				id: 'adminOfacReports',
-				label: 'OFAC reports',
-				path: Path.ADMIN_OFAC_REPORTS,
-			},
-			{ id: 'adminTaxYears', label: 'Tax years', path: Path.ADMIN_TAX },
-			{ id: 'adminVatPayments', label: 'VAT payments', path: Path.ADMIN_VAT },
 		],
 	},
 	{
 		id: 'adminInfrastructure',
 		label: 'Infrastructure',
 		items: [
-			{ id: 'adminMachines', label: 'Machines', path: Path.ADMIN_MACHINES },
-			{ id: 'adminListings', label: 'Listings', path: Path.ADMIN_LISTINGS },
 			{
-				id: 'adminListingReviews',
-				label: 'Listing reviews',
-				path: Path.ADMIN_LISTING_REVIEWS,
+				id: 'adminMachinesArea',
+				label: 'Machines',
+				path: Path.ADMIN_MACHINES,
+				subs: [
+					{
+						id: 'adminMachines',
+						label: 'All machines',
+						path: Path.ADMIN_MACHINES,
+					},
+					{
+						id: 'adminHostVerifications',
+						label: 'Host verification',
+						path: Path.ADMIN_HOST_VERIFICATIONS,
+					},
+					{
+						id: 'adminBannedHardware',
+						label: 'Banned hardware',
+						path: Path.ADMIN_BANNED_HARDWARE,
+					},
+				],
 			},
 			{
-				id: 'adminHostVerifications',
-				label: 'Host verification',
-				path: Path.ADMIN_HOST_VERIFICATIONS,
+				id: 'adminListingsArea',
+				label: 'Listings',
+				path: Path.ADMIN_LISTINGS,
+				subs: [
+					{
+						id: 'adminListings',
+						label: 'All listings',
+						path: Path.ADMIN_LISTINGS,
+					},
+					{
+						id: 'adminListingReviews',
+						label: 'Listing reviews',
+						path: Path.ADMIN_LISTING_REVIEWS,
+					},
+				],
 			},
 			{
-				id: 'adminBannedHardware',
-				label: 'Banned hardware',
-				path: Path.ADMIN_BANNED_HARDWARE,
+				id: 'adminEdgesArea',
+				label: 'Edges',
+				path: Path.ADMIN_EDGES,
+				subs: [
+					{ id: 'adminEdges', label: 'All edges', path: Path.ADMIN_EDGES },
+					{
+						id: 'adminCutovers',
+						label: 'Edge cutovers',
+						path: Path.ADMIN_CUTOVERS,
+					},
+				],
 			},
-			{ id: 'adminEdges', label: 'Edges', path: Path.ADMIN_EDGES },
+		],
+	},
+	{
+		id: 'adminPlatform',
+		label: 'Platform',
+		items: [
+			{ id: 'adminAlerts', label: 'Alerts', path: Path.ADMIN_ALERTS },
 			{
-				id: 'adminCutovers',
-				label: 'Edge cutovers',
-				path: Path.ADMIN_CUTOVERS,
+				id: 'adminSettingsArea',
+				label: 'Settings',
+				path: Path.ADMIN_SETTINGS,
+				subs: [
+					{ id: 'adminSettings', label: 'General', path: Path.ADMIN_SETTINGS },
+					{
+						id: 'adminSettingsMarketplace',
+						label: 'Marketplace',
+						path: Path.ADMIN_SETTINGS_MARKETPLACE,
+					},
+					{
+						id: 'adminSettingsNetwork',
+						label: 'Network',
+						path: Path.ADMIN_SETTINGS_NETWORK,
+					},
+					{
+						id: 'adminSettingsMachines',
+						label: 'Machine policy',
+						path: Path.ADMIN_SETTINGS_MACHINES,
+					},
+					{
+						id: 'adminSettingsOperations',
+						label: 'Operations',
+						path: Path.ADMIN_SETTINGS_OPERATIONS,
+					},
+				],
 			},
 		],
 	},
@@ -355,4 +442,12 @@ export interface DashboardNavigationGroupView {
 	id: NavigationGroup['id'];
 	items: readonly DashboardNavigationItemView[];
 	label: string | null;
+}
+
+export function navigationPages(
+	groups: readonly DashboardNavigationGroupView[]
+): readonly DashboardNavigationItemView[] {
+	return groups.flatMap(({ items }) =>
+		items.flatMap((item) => item.subs ?? [item])
+	);
 }

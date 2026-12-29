@@ -25,6 +25,7 @@ import {
 	type DashboardNavigationItemView,
 	HOME_ITEM,
 	mainNavigationGroups,
+	navigationPages,
 	settingsNavigationGroups,
 } from '#lib/features/dashboard/lib/navigation-groups.ts';
 import {
@@ -43,12 +44,6 @@ const SidebarArea = {
 } as const;
 
 type SidebarArea = (typeof SidebarArea)[keyof typeof SidebarArea];
-
-function withSubs(
-	group: DashboardNavigationGroupView
-): readonly DashboardNavigationItemView[] {
-	return group.items.flatMap((item) => [item, ...(item.subs ?? [])]);
-}
 
 const EXACT_ACTIVE_PATHS: ReadonlySet<string> = new Set([
 	Path.HOME,
@@ -90,12 +85,15 @@ function longestMatch<T extends { path: Path }>(
 		.toSorted((left, right) => right.path.length - left.path.length)[0];
 }
 
-function areaItems(
-	area: DashboardNavigationAreaView
-): readonly { path: Path; area: DashboardNavigationAreaView }[] {
-	return area.groups.flatMap((group) =>
-		group.items.map((item) => ({ path: item.path, area }))
-	);
+function navigationMatches(
+	groups: readonly DashboardNavigationGroupView[]
+): readonly NavigationMatch[] {
+	return groups
+		.flatMap((group) => group.items)
+		.flatMap((item) => [
+			{ path: item.path, owner: item.path },
+			...(item.subs ?? []).map((sub) => ({ path: sub.path, owner: item.path })),
+		]);
 }
 
 export class DashboardNavigation {
@@ -167,20 +165,13 @@ export class DashboardNavigation {
 		})
 	);
 
-	readonly #topMatches: readonly NavigationMatch[] = $derived(
-		this.allPages
-			.flatMap((group) => group.items)
-			.flatMap((item) => [
-				{ path: item.path, owner: item.path },
-				...(item.subs ?? []).map((sub) => ({
-					path: sub.path,
-					owner: item.path,
-				})),
-			])
-	);
-
 	readonly area: DashboardNavigationAreaView | null = $derived(
-		longestMatch(page.url.pathname, this.areas.flatMap(areaItems))?.area ?? null
+		longestMatch(
+			page.url.pathname,
+			this.areas.flatMap((area) =>
+				navigationPages(area.groups).map(({ path }) => ({ path, area }))
+			)
+		)?.area ?? null
 	);
 
 	readonly pane: SidebarPane | null = $derived(
@@ -188,13 +179,11 @@ export class DashboardNavigation {
 	);
 
 	readonly #activePath: Path | undefined = $derived(
-		this.area
-			? longestMatch(
-					page.url.pathname,
-					this.area.groups.flatMap((group) => group.items),
-					isExactPath
-				)?.path
-			: longestMatch(page.url.pathname, this.#topMatches)?.owner
+		longestMatch(
+			page.url.pathname,
+			navigationMatches(this.area?.groups ?? this.allPages),
+			this.area ? isExactPath : isHomePath
+		)?.owner
 	);
 
 	get #areaPane(): SidebarPane | null {
@@ -267,12 +256,12 @@ export class DashboardNavigation {
 	pageAt = (pathname: string): DashboardNavigationItemView | undefined =>
 		longestMatch(
 			pathname,
-			[
+			navigationPages([
 				...this.allPages,
 				...this.billing,
 				...this.settings,
 				...this.admin,
-			].flatMap(withSubs),
+			]),
 			isExactPath
 		);
 }

@@ -58,6 +58,7 @@ import {
 	CREATE_COMMANDS,
 	createCommandHref,
 } from '#lib/features/dashboard/lib/create-commands.ts';
+import { navigationPages } from '#lib/features/dashboard/lib/navigation-groups.ts';
 import { DASHBOARD_ITEM_ICONS } from '#lib/features/dashboard/lib/navigation-item-details.ts';
 import {
 	PALETTE_SCOPES,
@@ -178,7 +179,7 @@ const pageCommands: readonly PaletteCommand[] = $derived([
 		...navigation.settings,
 		...navigation.admin,
 	].flatMap((group) =>
-		group.items.map((item) =>
+		navigationPages([group]).map((item) =>
 			navigationCommand(item, group.label ?? PAGES_GROUP, group.label)
 		)
 	),
@@ -186,14 +187,16 @@ const pageCommands: readonly PaletteCommand[] = $derived([
 
 const paneCommands: readonly PaletteCommand[] = $derived(
 	(sidebarPane.current?.groups ?? []).flatMap((group) =>
-		group.items.map((item) => ({
-			id: item.href,
-			label: item.label,
-			group: sidebarPane.current?.label ?? PAGES_GROUP,
-			icon: item.icon,
-			keywords: group.label ? [group.label] : undefined,
-			run: () => void goto(item.href),
-		}))
+		group.items.flatMap(({ icon, subs, ...item }) =>
+			(subs ?? [item]).map(({ href, label }) => ({
+				id: href,
+				label,
+				group: sidebarPane.current?.label ?? PAGES_GROUP,
+				icon,
+				keywords: group.label ? [group.label] : undefined,
+				run: () => void goto(href),
+			}))
+		)
 	)
 );
 
