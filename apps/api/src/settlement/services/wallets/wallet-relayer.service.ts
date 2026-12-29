@@ -139,6 +139,7 @@ export class WalletRelayerService {
 		if (
 			sponsored &&
 			!sponsoredActivation(state, []) &&
+			!this.fees.movesNoFunds(call) &&
 			!(await this.transactions.sponsoredRecovery(
 				manager,
 				wallet,
@@ -149,7 +150,7 @@ export class WalletRelayerService {
 		) {
 			return this.fail(
 				transaction,
-				'Snapflow sponsors only the activation and the first recovery owner; prepare it again'
+				'Snapflow pays the network fee only for the activation, the first recovery owner and transactions that move no USDC; prepare it again'
 			);
 		}
 		const refusal = await this.transactions.refusal({
