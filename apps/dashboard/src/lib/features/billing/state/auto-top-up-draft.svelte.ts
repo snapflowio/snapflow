@@ -20,7 +20,7 @@ import {
 	MIN_AUTO_TOP_UPS_PER_DAY,
 } from '@snapflow/contracts/escrow';
 import { type AutoTopUpSetup, autoTopUpInterval } from '@snapflow/sdk';
-import { type Address, maxUint256 } from 'viem';
+import type { Address } from 'viem';
 import { parseWholeNumber } from '#lib/utils/format.ts';
 import {
 	formatMicroUsdAmount,
@@ -78,7 +78,6 @@ export interface AutoTopUpDraftInputs {
 	current: () => AutoTopUp | null;
 	autoTopUps: () => AutoTopUps;
 	minimum: () => bigint | null;
-	unlimitedAllowance: () => boolean;
 }
 
 export class AutoTopUpDraft {
@@ -91,11 +90,7 @@ export class AutoTopUpDraft {
 	readonly #amount = $derived(usdcInputUnits(this.amount));
 	readonly #threshold = $derived(usdcInputUnits(this.ownThreshold));
 	readonly #times = $derived(validTimes(this.timesPerDay));
-	readonly #allowance = $derived.by(() =>
-		this.#inputs.unlimitedAllowance()
-			? maxUint256
-			: usdcInputUnits(this.allowance)
-	);
+	readonly #allowance = $derived(usdcInputUnits(this.allowance));
 	readonly #terms = $derived.by((): AutoTopUpTerms => {
 		const current = this.#inputs.current();
 		return (
@@ -153,8 +148,7 @@ export class AutoTopUpDraft {
 		return (
 			this.#amount !== BigInt(current.terms.amount) ||
 			this.#times !== current.terms.timesPerDay ||
-			(!this.#inputs.unlimitedAllowance() &&
-				this.#allowance !== dailyTotal(current.terms))
+			this.#allowance !== dailyTotal(current.terms)
 		);
 	});
 	readonly coverage = $derived.by((): AutoTopUpCoverage | null => {

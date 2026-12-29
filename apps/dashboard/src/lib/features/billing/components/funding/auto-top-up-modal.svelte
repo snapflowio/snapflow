@@ -12,27 +12,16 @@ import { AutoTopUpField } from '#lib/features/billing/state/auto-top-up-draft.sv
 import { FundingPayer } from '#lib/features/billing/state/funding-source.svelte.ts';
 
 const AutoTopUpStep = {
-	Source: 'source',
 	Settings: 'settings',
 	Limits: 'limits',
 } as const;
 
 type AutoTopUpStep = (typeof AutoTopUpStep)[keyof typeof AutoTopUpStep];
 
-const PAYER_TITLES = {
-	[FundingPayer.Safe]: 'Top up from the team wallet',
-	[FundingPayer.Connected]: 'Top up from a browser wallet',
-} as const satisfies Record<FundingPayer, string>;
-
-const PAYER_SOURCES = {
-	[FundingPayer.Safe]: 'Team wallet',
-	[FundingPayer.Connected]: 'Browser wallet',
-} as const satisfies Record<FundingPayer, string>;
-
 const STEP_TITLES = {
-	[AutoTopUpStep.Source]: 'Auto top-up',
+	[AutoTopUpStep.Settings]: 'Auto top-up',
 	[AutoTopUpStep.Limits]: 'Top-up limits',
-} as const satisfies Record<Exclude<AutoTopUpStep, 'settings'>, string>;
+} as const satisfies Record<AutoTopUpStep, string>;
 
 const LIMIT_FIELDS: readonly AutoTopUpField[] = [
 	AutoTopUpField.TimesPerDay,
@@ -48,13 +37,9 @@ const RUNNING_STATUSES: ReadonlySet<AutoTopUpStatus> = new Set([
 ]);
 const TURN_OFF_NOTE =
 	'Stop it at any time with Pause under Billing, or with the link in the confirmation email. Neither needs a wallet request.';
-const SAFE_ALLOWANCE_NOTE =
-	'The team wallet lets the deposit router pull any amount, the same allowance that moves USDC sent to it into your balance. The router only pulls on these terms.';
 </script>
 
 <script lang="ts">
-import Globe from '@lucide/svelte/icons/globe';
-import Wallet from '@lucide/svelte/icons/wallet';
 import { AutoTopUpStatus, type AutoTopUps } from '@snapflow/api-client';
 import {
 	MAX_AUTO_TOP_UPS_PER_DAY,
@@ -80,7 +65,6 @@ import ChipRadioCards, {
 	type ChipRadioCard,
 } from '#lib/components/ui/chip/chip-radio-cards.svelte';
 import ModalBody from '#lib/components/ui/modal/modal-body.svelte';
-import ModalChoice from '#lib/components/ui/modal/modal-choice.svelte';
 import { useModal } from '#lib/components/ui/modal/modal-entry.svelte.ts';
 import ModalField from '#lib/components/ui/modal/modal-field.svelte';
 import ModalFooter from '#lib/components/ui/modal/modal-footer.svelte';
@@ -99,12 +83,10 @@ import {
 } from '#lib/features/billing/state/auto-top-up-draft.svelte.ts';
 import type { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import ConnectWalletMenu from '#lib/features/wallet/components/connect-wallet-menu.svelte';
-import WalletTrackingStatus from '#lib/features/wallet/components/wallet-tracking-status.svelte';
 import {
 	sameAddress,
 	shortAddress,
 } from '#lib/features/wallet/lib/payment-wallet.ts';
-import { ApprovalMark } from '#lib/features/wallet/state/approval-mark.svelte.ts';
 import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
 
@@ -123,7 +105,6 @@ const target = untrack(() => funding.autoTopUpTarget);
 const edited = target
 	? target.autoTopUp
 	: untrack(() => autoTopUpToFix(autoTopUps.items));
-const chosen = edited === null;
 
 const fieldId = $props.id();
 const ids = {
@@ -132,17 +113,12 @@ const ids = {
 	timesPerDay: `${fieldId}-times-per-day`,
 	allowance: `${fieldId}-allowance`,
 };
-const steps = new ModalSteps<AutoTopUpStep>(
-	edited ? AutoTopUpStep.Settings : AutoTopUpStep.Source
-);
-let payer = $state<FundingPayer>(
-	edited?.payerIsTeamWallet ? FundingPayer.Safe : FundingPayer.Connected
-);
-const editedPayer: Address | null =
-	edited && !edited.payerIsTeamWallet ? getAddress(edited.payerAddress) : null;
+const steps = new ModalSteps<AutoTopUpStep>(AutoTopUpStep.Settings);
+const editedPayer: Address | null = edited
+	? getAddress(edited.payerAddress)
+	: null;
 const payerAddress = $derived(
-	source.payerAddress(payer) ??
-		(payer === FundingPayer.Connected ? editedPayer : null)
+	source.payerAddress(FundingPayer.Connected) ?? editedPayer
 );
 const current = $derived(
 	payerAddress
@@ -151,35 +127,26 @@ const current = $derived(
 			) ?? null)
 		: null
 );
-const payingFromSafe = $derived(payer === FundingPayer.Safe);
 const draft = new AutoTopUpDraft({
 	current: () => current,
 	autoTopUps: () => autoTopUps,
 	minimum: () => funding.minimumDeposit,
-	unlimitedAllowance: () => payingFromSafe,
 });
 const save = createMutation(() => setAutoTopUpMutationOptions());
 const update = createMutation(() => updateAutoTopUpMutationOptions());
-const approval = new ApprovalMark(() => funding.source.approvals);
 const unsaved = $derived(
 	save.error instanceof AutoTopUpNotTurnedOnError ? save.error.settings : null
 );
 const pending = $derived(save.isPending || update.isPending);
-const tracking = $derived(save.isPending && approval.approved);
-const dismissLocked = $derived(pending && !tracking);
 const locked = $derived(pending || unsaved !== null);
 const coverageNote = $derived(autoTopUpCoverageNote(draft.coverage));
 const needsWallet = $derived(unsaved === null && draft.changesTerms);
-const payerReason = $derived(needsWallet ? source.payerReason(payer) : null);
-const title = $derived(
-	steps.current === AutoTopUpStep.Settings
-		? PAYER_TITLES[payer]
-		: STEP_TITLES[steps.current]
+const payerReason = $derived(
+	needsWallet ? source.payerReason(FundingPayer.Connected) : null
 );
-const payerDetail = $derived.by(() => {
-	const address = source.payerAddress(payer) ?? editedPayer;
-	return address ? shortAddress(address) : 'Not connected';
-});
+const payerDetail = $derived(
+	payerAddress ? shortAddress(payerAddress) : 'Not connected'
+);
 const levels = $derived<ChipRadioCard<TopUpLevel>[]>([
 	{
 		value: TopUpLevel.Automatic,
@@ -250,9 +217,8 @@ const gap = $derived(
 );
 
 modal.guard({
-	pending: () => dismissLocked,
-	dirty: () =>
-		steps.current !== AutoTopUpStep.Source && draft.reveal.dirty && !pending,
+	pending: () => pending,
+	dirty: () => draft.reveal.dirty && !pending,
 });
 
 onDestroy(() => {
@@ -269,21 +235,8 @@ watch(
 	{ lazy: true }
 );
 
-function choose(next: FundingPayer): void {
-	payer = next;
-	draft.reset();
-	save.reset();
-	update.reset();
-	steps.go(AutoTopUpStep.Settings);
-}
-
-function back(): void {
-	if (pending) return;
-	steps.back();
-}
-
 function submit(): void {
-	if (pending || steps.current === AutoTopUpStep.Source) return;
+	if (pending) return;
 	if (steps.current === AutoTopUpStep.Limits) {
 		steps.back();
 		return;
@@ -309,9 +262,13 @@ function submit(): void {
 	const customer = source.customer;
 	const setup = customer ? draft.setup(customer) : null;
 	if (!setup || payerReason) return;
-	approval.start();
 	save.mutate(
-		{ funder: source.payerFunder(payer), setup, threshold, consent },
+		{
+			funder: source.payerFunder(FundingPayer.Connected),
+			setup,
+			threshold,
+			consent,
+		},
 		done
 	);
 }
@@ -325,10 +282,6 @@ function submit(): void {
 	<ChipInputSuffix>times a day</ChipInputSuffix>
 {/snippet}
 
-{#snippet backAction()}
-	<Chip disabled={pending} onclick={back}>Back</Chip>
-{/snippet}
-
 {#snippet limitsAction()}
 	<Chip
 		variant="ghost"
@@ -339,28 +292,10 @@ function submit(): void {
 	</Chip>
 {/snippet}
 
-<ModalHeader>{title}</ModalHeader>
+<ModalHeader>{STEP_TITLES[steps.current]}</ModalHeader>
 <ModalBody>
 	<ModalViewport key={steps.current} direction={steps.direction}>
-		{#if steps.current === AutoTopUpStep.Source}
-			<div class="flex flex-col gap-2">
-				<ModalChoice
-					icon={Globe}
-					title={PAYER_SOURCES[FundingPayer.Connected]}
-					meta={source.connected.address
-						? `Pay from ${shortAddress(source.connected.address)}`
-						: 'Pay from MetaMask, Rabby or another wallet'}
-					onSelect={() => choose(FundingPayer.Connected)}
-				/>
-				<ModalChoice
-					icon={Wallet}
-					title={PAYER_SOURCES[FundingPayer.Safe]}
-					meta="Tops up from USDC kept in the team wallet"
-					disabledReason={source.payerReason(FundingPayer.Safe)}
-					onSelect={() => choose(FundingPayer.Safe)}
-				/>
-			</div>
-		{:else if steps.current === AutoTopUpStep.Limits}
+		{#if steps.current === AutoTopUpStep.Limits}
 			<ModalField
 				label="At most"
 				for={ids.timesPerDay}
@@ -380,29 +315,25 @@ function submit(): void {
 					endAdornment={timesSuffix}
 				/>
 			</ModalField>
-			{#if payingFromSafe}
-				<p class="text-(--text-subtle) text-xs">{SAFE_ALLOWANCE_NOTE}</p>
-			{:else}
-				<ModalField
-					label="USDC allowance"
-					for={ids.allowance}
-					hint="Total the deposit router may pull from the connected wallet."
-					error={errors.allowance}
-					errorId={`${ids.allowance}-error`}
-					hintId={`${ids.allowance}-hint`}
-				>
-					<ChipInput
-						aria-describedby={`${ids.allowance}-error ${ids.allowance}-hint`}
-						id={ids.allowance}
-						error={errors.allowance !== null}
-						required
-						inputmode="decimal"
-						disabled={locked}
-						bind:value={draft.allowance}
-						startAdornment={dollarPrefix}
-					/>
-				</ModalField>
-			{/if}
+			<ModalField
+				label="USDC allowance"
+				for={ids.allowance}
+				hint="Total the deposit router may pull from the connected wallet."
+				error={errors.allowance}
+				errorId={`${ids.allowance}-error`}
+				hintId={`${ids.allowance}-hint`}
+			>
+				<ChipInput
+					aria-describedby={`${ids.allowance}-error ${ids.allowance}-hint`}
+					id={ids.allowance}
+					error={errors.allowance !== null}
+					required
+					inputmode="decimal"
+					disabled={locked}
+					bind:value={draft.allowance}
+					startAdornment={dollarPrefix}
+				/>
+			</ModalField>
 		{:else}
 			{#if depositLimit?.notice}
 				<Notice
@@ -411,13 +342,9 @@ function submit(): void {
 				/>
 			{/if}
 			<ModalReviewSection title="From">
-				<KeyValueRow
-					align="end"
-					label={PAYER_SOURCES[payer]}
-					value={payerDetail}
-				/>
+				<KeyValueRow align="end" label="Browser wallet" value={payerDetail} />
 			</ModalReviewSection>
-			{#if payer === FundingPayer.Connected && !source.connected.ready}
+			{#if !source.connected.ready}
 				<div class="flex justify-end">
 					<ConnectWalletMenu connected={source.connected} />
 				</div>
@@ -495,29 +422,20 @@ function submit(): void {
 					{AUTO_TOP_UP_CONSENT_TEXT}
 				</LabeledCheckbox>
 			{/if}
-			{#if payerReason && (source.connected.connected || payingFromSafe)}
+			{#if payerReason && source.connected.connected}
 				<p class="text-(--text-muted) text-sm">{payerReason}</p>
-			{/if}
-			{#if tracking}
-				<WalletTrackingStatus />
 			{/if}
 		{/if}
 	</ModalViewport>
 </ModalBody>
-{#if steps.current === AutoTopUpStep.Source}
-	<ModalFooter />
-{:else if steps.current === AutoTopUpStep.Limits}
+{#if steps.current === AutoTopUpStep.Limits}
 	<ModalFooter cancel={false}>
 		{#snippet primary()}
 			<Chip variant="primary" onclick={submit}>Done</Chip>
 		{/snippet}
 	</ModalFooter>
 {:else}
-	<ModalFooter
-		cancelLabel={tracking ? 'Close' : 'Cancel'}
-		secondary={chosen && !tracking ? backAction : undefined}
-		leading={limitsAction}
-	>
+	<ModalFooter leading={limitsAction}>
 		{#snippet primary()}
 			<Chip
 				variant="primary"

@@ -83,6 +83,13 @@ export class BillingFunding {
 		() => this.#canManage() && this.source.canSign
 	);
 
+	readonly signReason: string | null = $derived.by(() =>
+		this.signing ? null : this.source.hintFor(this.canManage)
+	);
+	readonly asksPermissionNext = $derived.by(
+		() => this.signing && this.delegation.data?.delegatedSigner === null
+	);
+
 	constructor(canManage: () => boolean) {
 		this.#canManage = canManage;
 	}

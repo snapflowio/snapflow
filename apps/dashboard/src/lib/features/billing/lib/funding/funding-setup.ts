@@ -43,6 +43,12 @@ function dialogStep(
 	};
 }
 
+export function spendingAllowed(
+	delegation: VoucherDelegation | undefined
+): boolean {
+	return delegation?.delegatedSigner?.status === EscrowSignerStatus.Active;
+}
+
 export function fundingSetupSteps(
 	account: EscrowAccount,
 	delegation: VoucherDelegation | undefined,
@@ -66,17 +72,17 @@ export function fundingSetupSteps(
 			done: account.teamWalletAddress !== null,
 		},
 		dialogStep(
+			FundingDialog.AutomaticPayments,
+			'Allow spending',
+			'Allow',
+			spendingAllowed(delegation)
+		),
+		dialogStep(
 			FundingDialog.Deposit,
 			'Add funds',
 			'Add funds',
 			BigInt(escrowDepositedMicroUsd(account)) > 0n ||
 				BigInt(account.autoSweep.movingMicroUsd) > 0n
-		),
-		dialogStep(
-			FundingDialog.AutomaticPayments,
-			'Allow spending',
-			'Allow',
-			delegation?.delegatedSigner?.status === EscrowSignerStatus.Active
 		),
 	];
 }

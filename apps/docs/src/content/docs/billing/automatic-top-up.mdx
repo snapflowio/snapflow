@@ -22,11 +22,11 @@ status: verified
 
 import { CodeSample, Method, Methods, Partial, Steps } from '@/components/mdx';
 
-Automatic top-up refills your escrow balance from a wallet when the balance drops below a level you choose. Use it so sandboxes and services keep running without manual deposits. Each top-up pays a small relay fee that covers its network fee, also called gas.
+Automatic top-up refills your escrow balance from a browser wallet when the balance drops below a level you choose. Use it so sandboxes and services keep running without manual deposits. Each top-up pays a small relay fee that covers its network fee, also called gas.
 
 ## How it works
 
-You pick a paying wallet: the [team wallet](/docs/get-started/glossary/#team-wallet) or a browser wallet you own. The paying wallet signs three terms on Base, so Snapflow can never pull more:
+You connect a browser wallet you own. It pays straight into your balance, not into the [team wallet](/docs/get-started/glossary/#team-wallet). The paying wallet signs three terms on Base, so Snapflow can never pull more:
 
 | Term | Meaning |
 |---|---|
@@ -44,11 +44,11 @@ You need permission to manage billing. See [Members and roles](/docs/organizatio
 
 1. In the dashboard, open **Billing**.
 2. Under **Payments**, find **Auto top-up** and select **Set up**.
-3. Choose **Browser wallet** or **Team wallet** as the source.
+3. Connect the browser wallet that pays, if it is not connected yet.
 4. In **Top up**, enter the amount of each top-up.
 5. Under **When the balance drops below**, choose **Automatic** or **Own amount**.
-6. Optional: select **Limits** to set **At most** (top-ups a day) and, for a browser wallet, the **USDC allowance**. Select **Done**.
-7. Select **Turn on** and approve the transaction with your passkey or browser wallet.
+6. Optional: select **Limits** to set **At most** (top-ups a day) and the **USDC allowance**. Select **Done**.
+7. Select **Turn on** and approve the transaction in your browser wallet.
 
 </Steps>
 
@@ -56,11 +56,11 @@ You need permission to manage billing. See [Members and roles](/docs/organizatio
 
 Snapflow never lets the level fall below what keeps your work running. If your level is lower, the dialog says so and tops up at the higher level for now.
 
-A browser wallet also approves a USDC allowance. That is the total the deposit router, the Snapflow contract that moves deposits into the escrow, may pull from it. The team wallet uses the same approval that moves USDC sent to it.
+The browser wallet also approves a USDC allowance. That is the total the deposit router, the Snapflow contract that moves deposits into the escrow, may pull from it.
 
 ## Pause, change or turn off
 
-Each paying wallet has its own row under **Payments**. The team wallet's row is **Auto top-up · Snapflow wallet**, and a browser wallet's row ends with its address. Use the row's button and menu:
+Each paying wallet has its own row under **Payments**. The row ends with the wallet's address. Use the row's button and menu:
 
 | Action | What it does |
 |---|---|

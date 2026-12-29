@@ -30,7 +30,6 @@ import {
 	autoTopUpInfo,
 	autoTopUpRows,
 	autoTopUpStatus,
-	payerLabel,
 } from '#lib/features/billing/lib/funding/auto-top-up-row.ts';
 import { AutoTopUpState } from '#lib/features/billing/lib/funding/auto-top-up-state.ts';
 import {
@@ -50,13 +49,13 @@ import PaymentRow from './payment-row.svelte';
 interface AutoTopUpRowsProps {
 	funding: BillingFunding;
 	dialogs: BillingDialogs;
-	signReason: string | null;
 }
 
-let { funding, dialogs, signReason }: AutoTopUpRowsProps = $props();
+let { funding, dialogs }: AutoTopUpRowsProps = $props();
 
 const LABEL = 'Auto top-up';
-const DESCRIPTION = 'Refills your balance from a wallet when it runs low.';
+const DESCRIPTION =
+	'Refills your balance from a browser wallet when it runs low.';
 const { chainId } = getPublicConfig().settlement;
 const disable = createMutation(() => disableAutoTopUpMutationOptions());
 const update = createMutation(() => updateAutoTopUpMutationOptions());
@@ -75,9 +74,7 @@ function rowInfo(row: AutoTopUpRow): string | undefined {
 
 function turnOffReason(autoTopUp: AutoTopUp): string | undefined {
 	if (funding.source.controlsPayer(autoTopUp.payerAddress)) return undefined;
-	return autoTopUp.payerIsTeamWallet
-		? (signReason ?? undefined)
-		: `Connect ${shortAddress(autoTopUp.payerAddress)} to remove the terms from the chain. Pause stops top-ups without a wallet.`;
+	return `Connect ${shortAddress(autoTopUp.payerAddress)} to remove the terms from the chain. Pause stops top-ups without a wallet.`;
 }
 
 function autoTopUpActions(row: AutoTopUpRow): ResourceRowAction[] {
@@ -139,7 +136,7 @@ function turnOff(autoTopUp: AutoTopUp): void {
 	void confirm({
 		title: 'Turn off auto top-up',
 		text: [
-			`Snapflow stops refilling your balance from ${payerLabel(autoTopUp)}. `,
+			`Snapflow stops refilling your balance from ${shortAddress(autoTopUp.payerAddress)}. `,
 			{
 				text: 'Sandboxes and services stop when the balance runs out unless you add funds.',
 				error: true,

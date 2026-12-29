@@ -32,9 +32,8 @@ const { consumerInformationHref, termsHref, cancelHref } = getWebsiteLinks();
 <div class="flex flex-col gap-3">
 	{#if needsRequest}
 		<p class="text-(--text-secondary) text-sm">
-			You have {WITHDRAWAL_PERIOD_DAYS} days to withdraw from the contract.
-			Snapflow starts the service as soon as you fund your balance or deploy, so
-			we need your request to start now.
+			You have {WITHDRAWAL_PERIOD_DAYS} days to withdraw from the contract. To
+			start before they end, we need your request.
 		</p>
 		<LabeledCheckbox bind:checked={requested} {disabled}>
 			{IMMEDIATE_PERFORMANCE_REQUEST_TEXT}

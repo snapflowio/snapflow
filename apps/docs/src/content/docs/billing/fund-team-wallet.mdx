@@ -56,14 +56,15 @@ You need a browser that supports passkeys. To add funds, your role needs permiss
 
 ## Finish setting up billing
 
-Until billing is set up, the **Billing** page shows a **Finish setting up billing** checklist instead of your balance. The checklist has three items: create the wallet, add funds and allow spending. Sandboxes and services start only after all three are done:
+Until billing is set up, the **Billing** page shows a **Finish setting up billing** checklist instead of your balance. The checklist has four items: say who is paying, create the wallet, allow spending and add funds. Sandboxes and services start only after all four are done:
 
 <Steps>
 
 1. In the dashboard, open **Billing**.
-2. Select **Open wallet**, then **Create wallet**, and confirm with your passkey. See [Manage the team wallet](/docs/billing/team-wallet/#create-the-team-wallet).
-3. Back on **Billing**, select **Add funds** and follow [Add funds](#add-funds).
-4. Select **Allow** and follow [Allow spending](#allow-spending).
+2. Select **Answer**, then choose who is paying and the country.
+3. Select **Open wallet**, then **Create wallet**, and confirm with your passkey. If you signed up with a passkey, the wallet already exists. See [Manage the team wallet](/docs/billing/team-wallet/#create-the-team-wallet).
+4. Back on **Billing**, select **Allow** and follow [Allow spending](#allow-spending).
+5. Select **Add funds** and follow [Add funds](#add-funds).
 
 </Steps>
 
@@ -157,17 +158,19 @@ Call `settlement.escrowAccount()`. The API key needs the billing read permission
 
 ## Move USDC sent to the team wallet
 
-USDC you send straight to the team wallet stays there until it moves into the escrow. To have Snapflow move it for you:
+Once you allow spending, Snapflow moves USDC sent to the team wallet into your balance on its own. The wallet keeps $2 for its network fees and moves $5 or more at a time, so an empty wallet needs at least $7 before anything moves.
+
+To turn this on or off yourself:
 
 <Steps>
 
-1. In the dashboard, open **Billing**.
-2. Under **Payments**, find **Move wallet USDC to balance** and select **Turn on**.
+1. In the dashboard, open **Billing** > **Team wallet**.
+2. Under **Deposits**, find **Move wallet USDC to balance**. Select **Turn on**, or open the row's menu and select **Turn off**.
 3. Confirm with your passkey.
 
 </Steps>
 
-The row then shows how much the wallet keeps back for its network fees, and the smallest amount it moves at a time. Allowing spending also turns this on. To stop it, open the row's menu and select **Turn off**. You can only change this in the dashboard.
+If moving is off or fails, the row also shows under **Payments** on the **Billing** page. You can only change this in the dashboard.
 
 ## Allow spending
 
@@ -177,7 +180,7 @@ Sandboxes and services start only after you allow spending. This lets Snapflow c
 
 1. In the dashboard, open **Billing**.
 2. Under **Payments**, find **Spending permission** and select **Allow spending**.
-3. Set the **Hourly limit**, the **Total limit** and **Valid for**. The dashboard suggests values from what you run now.
+3. Check the **Hourly limit**, the **Total limit** and the end date. The dashboard suggests them from what you run now. To use other values, select **Change limits**.
 4. Select **Allow spending** and confirm with your passkey.
 
 </Steps>

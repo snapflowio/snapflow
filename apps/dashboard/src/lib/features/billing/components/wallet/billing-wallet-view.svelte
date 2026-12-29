@@ -11,6 +11,7 @@
 import { RecoveryStatus } from '@snapflow/api-client';
 import { watch } from 'runed';
 import { tick } from 'svelte';
+import SectionCard from '#lib/components/detail/section-card.svelte';
 import QueryView from '#lib/components/feedback/query-view.svelte';
 import { focusMainContent } from '#lib/components/layouts/main-content.ts';
 import PageColumn from '#lib/components/page/page-column.svelte';
@@ -25,7 +26,9 @@ import {
 	WalletSection,
 	walletSectionHref,
 } from '#lib/features/billing/lib/funding/billing-wallet.ts';
+import { spendingAllowed } from '#lib/features/billing/lib/funding/funding-setup.ts';
 import { getBillingActions } from '#lib/features/billing/state/billing-actions.svelte.ts';
+import { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import CreateWalletState from '#lib/features/wallet/components/create-wallet-state.svelte';
 import ReceiveUsdcModal from '#lib/features/wallet/components/receive-usdc-modal.svelte';
@@ -35,8 +38,7 @@ import SendUsdcModal from '#lib/features/wallet/components/send-usdc-modal.svelt
 import TeamWalletOwnersSection from '#lib/features/wallet/components/team-wallet-owners-section.svelte';
 import WalletActivitySection from '#lib/features/wallet/components/wallet-activity-section.svelte';
 import WalletSummary from '#lib/features/wallet/components/wallet-summary.svelte';
-import { ConnectedWallet } from '#lib/features/wallet/state/connected-wallet.svelte.ts';
-import { TeamWalletState } from '#lib/features/wallet/state/team-wallet.svelte.ts';
+import AutoSweepRow from '../overview/payments/auto-sweep-row.svelte';
 
 interface BillingWalletViewProps {
 	section: WalletSection;
@@ -47,8 +49,13 @@ let { section }: BillingWalletViewProps = $props();
 const billing = getBillingActions();
 const permission = getOrganizationPermission();
 const meta = $derived(WALLET_SECTION_META[section]);
-const wallet = new TeamWalletState();
-const connected = new ConnectedWallet();
+const funding = new BillingFunding(() => billing.canManage);
+const { wallet, connected } = funding;
+const sweep = $derived(funding.account.data?.autoSweep ?? null);
+const signReason = $derived(funding.signReason);
+const showsSweep = $derived(
+	sweep?.enabled || spendingAllowed(funding.delegation.data)
+);
 const canManageKeys = $derived(
 	permission.can({ member: ['update'], billing: ['manage'] })
 );
@@ -123,6 +130,11 @@ function send(): void {
 					onReceive={() => receive(account.safeAddress)}
 					onSend={send}
 				/>
+				{#if sweep && showsSweep}
+					<SectionCard title="Deposits">
+						<AutoSweepRow {funding} {sweep} {signReason} />
+					</SectionCard>
+				{/if}
 			{:else if section === WalletSection.Keys}
 				<TeamWalletOwnersSection {wallet} {canManageKeys} />
 			{:else if section === WalletSection.Recovery}

@@ -93,6 +93,7 @@ const pendingDeposits = $derived(
 		<FundingSetupChecklist
 			steps={funding.steps}
 			canManage={funding.canManage}
+			signReason={funding.signReason}
 			onAction={dialogs.show}
 		/>
 	{/if}

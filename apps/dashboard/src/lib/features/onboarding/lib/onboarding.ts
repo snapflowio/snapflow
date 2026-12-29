@@ -48,14 +48,14 @@ const GOAL_COPY: OnboardingStepCopy = {
 const RUNTIME_COPY = {
 	[OnboardingGoal.Deploy]: {
 		title: 'Add funds',
-		description: 'Team wallet and USDC',
-		heading: 'Fund your team wallet',
+		description: 'Your balance in USDC',
+		heading: 'Add funds to your balance',
 		lead: 'Your services run on marketplace machines. Snapflow picks one for you, or you choose one for each service later.',
 	},
 	[OnboardingGoal.Sandboxes]: {
 		title: 'Add funds',
-		description: 'Team wallet and USDC',
-		heading: 'Fund your team wallet',
+		description: 'Your balance in USDC',
+		heading: 'Add funds to your balance',
 		lead: 'Your sandboxes run on marketplace machines. Snapflow picks one for you, or you choose one for each sandbox later.',
 	},
 	[OnboardingGoal.Host]: {

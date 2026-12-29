@@ -112,7 +112,7 @@ const ErrorAction = {
 	OPEN_REGISTRIES: { label: 'Open registries', path: Path.REGISTRIES },
 	OPEN_SECRETS: { label: 'Open secrets', path: Path.SECRETS },
 	TURN_ON_AUTOMATIC_PAYMENTS: {
-		label: 'Allow spending',
+		label: 'Open spending permission',
 		path: Path.BILLING,
 		search: { [FUNDING_DIALOG_PARAM]: FundingDialog.AutomaticPayments },
 	},
@@ -202,9 +202,9 @@ const ERROR_CATALOG: Readonly<Partial<Record<ErrorCode, ErrorCatalogEntry>>> = {
 	[ApiErrorCode.RequestFailed]: { fallback: REQUEST_FAILED_MESSAGE },
 	...BILLING_RESTRICTION_NOTICES,
 	[ApiErrorCode.AutomaticPaymentsRequired]: {
-		title: 'Spending permission is needed',
+		title: 'Check your spending permission',
 		message:
-			'Allow Snapflow to charge your balance for what you run, or raise your limits, then try again.',
+			'Your spending permission is off or its limit is too low for what you run. Allow spending or raise the limit, then try again.',
 		action: ErrorAction.TURN_ON_AUTOMATIC_PAYMENTS,
 	},
 	[ApiErrorCode.BillingProfileRequired]: {

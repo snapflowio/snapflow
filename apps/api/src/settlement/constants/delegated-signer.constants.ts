@@ -24,5 +24,6 @@ export const DELEGATION_SUGGESTION = {
 	proofLifetimeSeconds: HOURS_PER_DAY * SECONDS_PER_HOUR,
 	hourlyCapHeadroomBasisPoints: 20_000n,
 	expiryDays: 30,
-	minimumHourlyCapCents: 100,
+	minimumHourlyCapCents: 500,
+	minimumSpendCapCents: 25_000,
 } as const;
