@@ -23,11 +23,9 @@ const MENU_COLLAPSED_ALIGN = 'end';
 
 <script lang="ts">
 import Accessibility from '@lucide/svelte/icons/accessibility';
-import BookOpen from '@lucide/svelte/icons/book-open';
 import Cookie from '@lucide/svelte/icons/cookie';
 import FileX from '@lucide/svelte/icons/file-x';
 import Flag from '@lucide/svelte/icons/flag';
-import LifeBuoy from '@lucide/svelte/icons/life-buoy';
 import LogOut from '@lucide/svelte/icons/log-out';
 import { openConsentSettings } from '@snapflow/consent';
 import { createMutation } from '@tanstack/svelte-query';
@@ -40,7 +38,7 @@ import DropdownMenuItem from '#lib/components/ui/dropdown-menu/dropdown-menu-ite
 import DropdownMenuLabel from '#lib/components/ui/dropdown-menu/dropdown-menu-label.svelte';
 import DropdownMenuSeparator from '#lib/components/ui/dropdown-menu/dropdown-menu-separator.svelte';
 import { MENU_LABEL_CLASS } from '#lib/components/ui/dropdown-menu/dropdown-menu-styles.ts';
-import { SUPPORT_HREF } from '#lib/config/support.ts';
+import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
 import { openAbuseReport } from '#lib/features/abuse/lib/abuse-report-dialog.ts';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 import { DASHBOARD_ITEM_ICONS } from '#lib/features/dashboard/lib/navigation-item-details.ts';
@@ -50,8 +48,8 @@ import {
 } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { getSidebar } from '#lib/features/dashboard/state/sidebar.svelte.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
+import SidebarAction from './sidebar-action.svelte';
 import SidebarAvatar from './sidebar-avatar.svelte';
-import SidebarMenuTrigger from './sidebar-menu-trigger.svelte';
 
 interface MenuLink {
 	id: keyof typeof DASHBOARD_ITEM_ICONS;
@@ -69,8 +67,7 @@ const ACCOUNT_LINKS: readonly MenuLink[] = [
 const auth = getAuth();
 const sidebar = getSidebar();
 const signingOut = createMutation(() => signOutMutationOptions());
-const { abuseHref, accessibilityHref, cancelHref, docsHref } =
-	getWebsiteLinks();
+const { abuseHref, accessibilityHref, cancelHref } = getWebsiteLinks();
 const { analytics } = getPublicConfig();
 const menuId = $props.id();
 const accountLabelId = `${menuId}-${ACCOUNT_GROUP_SUFFIX}`;
@@ -99,7 +96,13 @@ function signOutOfAccount(): void {
 {/snippet}
 
 <DropdownMenu>
-	<SidebarMenuTrigger name={accountName} purpose={ACCOUNT_LABEL} />
+	<DropdownMenuTrigger>
+		{#snippet child({ props })}
+			<SidebarAction {...props} label={ACCOUNT_LABEL}>
+				<SidebarAvatar name={accountName} class="size-5 text-[9px]" />
+			</SidebarAction>
+		{/snippet}
+	</DropdownMenuTrigger>
 	<DropdownMenuContent
 		align={sidebar.collapsed ? MENU_COLLAPSED_ALIGN : MENU_ALIGN}
 		side={sidebar.collapsed ? MENU_COLLAPSED_SIDE : MENU_SIDE}
@@ -130,27 +133,6 @@ function signOutOfAccount(): void {
 		<DropdownMenuSeparator />
 		<DropdownMenuPrimitive.Group aria-labelledby={helpLabelId}>
 			<DropdownMenuLabel id={helpLabelId}>{HELP_GROUP_LABEL}</DropdownMenuLabel>
-			<DropdownMenuItem size={MENU_ITEM_SIZE} class={SIDEBAR_MENU_ITEM_CLASS}>
-				{#snippet child({ props })}
-					<a
-						{...props}
-						href={docsHref}
-						target={EXTERNAL_TARGET}
-						rel={EXTERNAL_REL}
-					>
-						<BookOpen aria-hidden="true" />
-						<span class={MENU_LABEL_CLASS}>Documentation</span>
-					</a>
-				{/snippet}
-			</DropdownMenuItem>
-			<DropdownMenuItem size={MENU_ITEM_SIZE} class={SIDEBAR_MENU_ITEM_CLASS}>
-				{#snippet child({ props })}
-					<a {...props} href={SUPPORT_HREF}>
-						<LifeBuoy aria-hidden="true" />
-						<span class={MENU_LABEL_CLASS}>Support</span>
-					</a>
-				{/snippet}
-			</DropdownMenuItem>
 			<DropdownMenuItem size={MENU_ITEM_SIZE} class={SIDEBAR_MENU_ITEM_CLASS}>
 				{#snippet child({ props })}
 					<a

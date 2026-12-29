@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts" module>
-const BRAND_MARK_SIZE = 32;
+const BRAND_MARK_SIZE = 28;
 const NAVIGATION_TITLE = 'Navigation';
 const TOGGLE_LABEL = 'Toggle sidebar';
 const PIXEL_SUFFIX = 'px';
@@ -19,7 +19,6 @@ const LINK_SELECTOR = 'a[href]';
 import PanelLeft from '@lucide/svelte/icons/panel-left';
 import { Dialog } from 'bits-ui';
 import BrandMark from '#lib/components/brand/brand-mark.svelte';
-import IconButton from '#lib/components/ui/icon-button.svelte';
 import {
 	ANIMATION_CLASSES,
 	MODAL_ANIMATION_DURATION_CLASS,
@@ -34,6 +33,7 @@ import { Path } from '#lib/routing/paths.ts';
 import { cn } from '#lib/utils/utils.ts';
 import { resolve } from '$app/paths';
 import Sidebar from './sidebar.svelte';
+import SidebarAction from './sidebar-action.svelte';
 import SidebarFind from './sidebar-find.svelte';
 
 const sidebar = getSidebar();
@@ -54,7 +54,7 @@ function closeOnLink(event: MouseEvent): void {
 </script>
 
 <header
-	class="sticky top-0 z-20 flex w-full shrink-0 flex-row items-center justify-between bg-surface-1 p-4"
+	class="sticky top-0 z-20 flex h-14 w-full shrink-0 flex-row items-center justify-between bg-surface-1 px-3"
 >
 	<a
 		href={resolve(Path.HOME)}
@@ -63,14 +63,11 @@ function closeOnLink(event: MouseEvent): void {
 	>
 		<BrandMark size={BRAND_MARK_SIZE} />
 	</a>
-	<div class="flex flex-row items-center gap-x-6">
+	<div class="flex items-center gap-0.5">
 		<SidebarFind />
-		<IconButton
-			variant="ghost"
-			size="md"
+		<SidebarAction
 			label={TOGGLE_LABEL}
 			icon={PanelLeft}
-			tooltip={false}
 			aria-haspopup="dialog"
 			aria-expanded={sidebar.mobileOpen}
 			onclick={sidebar.toggle}

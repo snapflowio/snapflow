@@ -14,20 +14,18 @@ const EXPAND_LABEL = 'Expand sidebar';
 
 <script lang="ts">
 import PanelLeft from '@lucide/svelte/icons/panel-left';
-import IconButton from '#lib/components/ui/icon-button.svelte';
 import {
 	SIDEBAR_KEYSHORTCUTS,
 	SIDEBAR_NAVIGATION_ID,
 	SIDEBAR_SHORTCUT,
 } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { getSidebar } from '#lib/features/dashboard/state/sidebar.svelte.ts';
+import SidebarAction from './sidebar-action.svelte';
 
 const sidebar = getSidebar();
 </script>
 
-<IconButton
-	variant="quiet"
-	size="md"
+<SidebarAction
 	label={sidebar.collapsed ? EXPAND_LABEL : COLLAPSE_LABEL}
 	icon={PanelLeft}
 	shortcut={SIDEBAR_SHORTCUT}

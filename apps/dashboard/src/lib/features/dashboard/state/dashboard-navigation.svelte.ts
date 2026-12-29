@@ -9,11 +9,15 @@
 
 import { createContext } from 'svelte';
 import {
+	type SidebarHint,
 	type SidebarPane,
+	type SidebarPaneGroup,
+	type SidebarPaneItem,
 	sidebarPane,
 } from '#lib/components/page/sidebar-pane.svelte.ts';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 import {
+	AREA_GROUP_LABEL,
 	AREA_PARENTS,
 	adminNavigationGroups,
 	billingNavigationGroups,
@@ -63,6 +67,7 @@ interface NavigationMatch {
 	owner: Path;
 }
 
+const AREA_GROUP_ID = 'areas';
 const NO_NAVIGATION_GROUPS: readonly DashboardNavigationGroupView[] = [];
 
 function isExactPath(path: Path): boolean {
@@ -201,16 +206,55 @@ export class DashboardNavigation {
 			groups: area.groups.map(({ id, label, items }) => ({
 				id,
 				label,
-				items: items.map((item) => ({
-					id: item.id,
-					label: item.label,
-					icon: DASHBOARD_ITEM_ICONS[item.id],
-					href: resolvePath(item.path),
-					active: this.isActive(item),
-				})),
+				items: items.map(this.#paneItem),
 			})),
 		};
 	}
+
+	#paneItem = (item: DashboardNavigationItemView): SidebarPaneItem => {
+		const active = this.isActive(item);
+		const activeSub = active ? this.activeSub(item) : undefined;
+		return {
+			id: item.id,
+			label: item.label,
+			icon: DASHBOARD_ITEM_ICONS[item.id],
+			href: resolvePath(item.path),
+			active,
+			subs: item.subs?.map((sub) => ({
+				id: sub.id,
+				label: sub.label,
+				href: resolvePath(sub.path),
+				active: sub.id === activeSub?.id,
+			})),
+		};
+	};
+
+	mainGroups = (
+		hintOf: (id: DashboardNavigationItemView['id']) => SidebarHint | undefined
+	): readonly SidebarPaneGroup[] => {
+		const pages = this.allPages.map(({ id, label, items }) => ({
+			id,
+			label,
+			items: items.map((item) => ({
+				...this.#paneItem(item),
+				hint: hintOf(item.id),
+			})),
+		}));
+		if (this.areaParents.length === 0) return pages;
+		return [
+			...pages,
+			{
+				id: AREA_GROUP_ID,
+				label: AREA_GROUP_LABEL,
+				items: this.areaParents.map((item) => ({
+					...this.#paneItem(item),
+					hint: hintOf(item.id),
+					active: false,
+					opensPane: true,
+				})),
+			},
+		];
+	};
 
 	isActive = (item: DashboardNavigationItemView): boolean =>
 		item.path === this.#activePath;

@@ -11,13 +11,15 @@
 import type { SidebarHint } from '#lib/components/page/sidebar-pane.svelte.ts';
 
 const ERROR_VALUE_CLASS = 'text-(--text-error)';
+const COUNT_BADGE_CLASS =
+	'h-4.5 min-w-4.5 justify-center rounded-sm bg-surface-3 px-1';
 const COUNT_VALUE_CLASS = 'text-(--text-subtle)';
 </script>
 
 <script lang="ts">
 import { SidebarHintTone } from '#lib/components/page/sidebar-pane.svelte.ts';
 import StatusRing from '#lib/components/ui/status/status-ring.svelte';
-import { SIDEBAR_COUNT_CLASS } from '#lib/features/dashboard/lib/sidebar-constants.ts';
+import { SIDEBAR_COLLAPSED_FADE_CLASS } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { cn } from '#lib/utils/utils.ts';
 
 let { hint }: { hint: SidebarHint } = $props();
@@ -25,8 +27,9 @@ let { hint }: { hint: SidebarHint } = $props();
 
 <span
 	class={cn(
-		'ml-auto flex shrink-0 items-center text-xs tabular-nums leading-none',
-		SIDEBAR_COUNT_CLASS,
+		'flex shrink-0 items-center text-xs tabular-nums leading-none',
+		SIDEBAR_COLLAPSED_FADE_CLASS,
+		hint.value !== undefined && COUNT_BADGE_CLASS,
 		hint.tone === SidebarHintTone.Error ? ERROR_VALUE_CLASS : COUNT_VALUE_CLASS
 	)}
 >

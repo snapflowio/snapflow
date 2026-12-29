@@ -15,6 +15,7 @@ export interface TooltipProps {
 	shortcut?: string | readonly string[];
 	disabled?: boolean;
 	preferAbove?: boolean;
+	side?: 'top' | 'right' | 'bottom';
 	tapToShow?: boolean;
 	child: Snippet<[{ props: Record<string, unknown> }]>;
 }
@@ -47,6 +48,7 @@ let {
 	shortcut,
 	disabled = false,
 	preferAbove = false,
+	side = preferAbove ? 'top' : 'bottom',
 	tapToShow = false,
 	child: renderChild,
 }: TooltipProps = $props();
@@ -82,7 +84,7 @@ function toggleOnTap(event: PointerEvent): void {
 		<TooltipPrimitive.Portal>
 			<TooltipPrimitive.Content
 				role="tooltip"
-				side={preferAbove ? 'top' : 'bottom'}
+				{side}
 				sideOffset={SIDE_OFFSET}
 				collisionPadding={COLLISION_PADDING}
 				class={cn(

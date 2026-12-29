@@ -7,6 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DISCORD_URL } from '@snapflow/schemas/common/constants/support.constants';
+
 export const DOCS_BASE = '/docs';
 
 export const SITE = {
@@ -17,7 +19,7 @@ export const SITE = {
 	TAGLINE:
 		'Run apps, databases and sandboxes on machines from independent hosts.',
 	EDIT_URL: 'https://github.com/snapflowio/snapflow/edit/main/apps/docs/',
-	DISCORD_URL: 'https://discord.gg/v7u3ed4bTC',
+	DISCORD_URL,
 	SOCIAL_IMAGE: {
 		PATH: '/docs/assets/snapflow-docs-social.jpg',
 		TYPE: 'image/jpeg',

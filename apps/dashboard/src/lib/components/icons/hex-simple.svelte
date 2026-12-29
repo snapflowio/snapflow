@@ -23,6 +23,7 @@ let props: IconProps = $props();
 	{...props}
 >
 	<path
+		vector-effect="non-scaling-stroke"
 		d="M12 2L20.66 7V17L12 22L3.34 17V7L12 2Z"
 		fill="none"
 		stroke="currentColor"
@@ -30,6 +31,7 @@ let props: IconProps = $props();
 		stroke-linejoin="round"
 	/>
 	<circle
+		vector-effect="non-scaling-stroke"
 		cx="12"
 		cy="12"
 		r="4"

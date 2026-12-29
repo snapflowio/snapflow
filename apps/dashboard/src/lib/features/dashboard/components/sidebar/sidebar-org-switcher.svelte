@@ -28,10 +28,13 @@ function compareOrganizations(
 </script>
 
 <script lang="ts">
+import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 import Plus from '@lucide/svelte/icons/plus';
 import { createMutation } from '@tanstack/svelte-query';
+import { mergeProps } from 'bits-ui';
 import { watch } from 'runed';
 import { setActiveOrganizationMutationOptions } from '#lib/api/auth/organization.ts';
+import BrandMark from '#lib/components/brand/brand-mark.svelte';
 import DropdownMenu from '#lib/components/ui/dropdown-menu/dropdown-menu.svelte';
 import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-content.svelte';
 import DropdownMenuItem from '#lib/components/ui/dropdown-menu/dropdown-menu-item.svelte';
@@ -41,22 +44,28 @@ import DropdownMenuSearchContent from '#lib/components/ui/dropdown-menu/dropdown
 import { SEARCH_RESULT_PROPS } from '#lib/components/ui/dropdown-menu/dropdown-menu-search-input.svelte';
 import DropdownMenuSeparator from '#lib/components/ui/dropdown-menu/dropdown-menu-separator.svelte';
 import { MENU_LABEL_CLASS } from '#lib/components/ui/dropdown-menu/dropdown-menu-styles.ts';
+import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 import { DASHBOARD_ITEM_ICONS } from '#lib/features/dashboard/lib/navigation-item-details.ts';
 import {
 	ORG_SEARCH_THRESHOLD,
+	SIDEBAR_COLLAPSED_FADE_CLASS,
+	SIDEBAR_ICON_CLASS,
+	SIDEBAR_IDLE_CLASS,
 	SIDEBAR_MENU_CONTENT_CLASS,
 	SIDEBAR_MENU_ICON_SLOT_CLASS,
 	SIDEBAR_MENU_ITEM_CLASS,
+	SIDEBAR_ROW_CLASS,
 } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { getSidebar } from '#lib/features/dashboard/state/sidebar.svelte.ts';
 import { openCreateOrganization } from '#lib/features/organizations/lib/organization-dialogs.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import { cn } from '#lib/utils/utils.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import SidebarAvatar from './sidebar-avatar.svelte';
-import SidebarMenuTrigger from './sidebar-menu-trigger.svelte';
+import SidebarTooltip from './sidebar-tooltip.svelte';
 
 const SettingsIcon = DASHBOARD_ITEM_ICONS.settings;
 
@@ -161,11 +170,41 @@ function openCreate(): void {
 {/snippet}
 
 <DropdownMenu bind:open={menuOpen}>
-	<SidebarMenuTrigger
-		name={activeName}
-		purpose={SWITCH_ORGANIZATION_LABEL}
-		busy={switchOrganization.isPending}
-	/>
+	<DropdownMenuTrigger>
+		{#snippet child({ props: menuProps })}
+			<SidebarTooltip label={activeName}>
+				{#snippet child({ props: tooltipProps })}
+					<button
+						{...mergeProps(menuProps, tooltipProps)}
+						type="button"
+						aria-busy={switchOrganization.isPending || undefined}
+						class={cn(
+							SIDEBAR_ROW_CLASS,
+							SIDEBAR_IDLE_CLASS,
+							'w-auto shrink in-data-[collapsible=icon]:w-full in-data-[collapsible=icon]:shrink-0'
+						)}
+					>
+						<BrandMark class={cn(SIDEBAR_ICON_CLASS, 'scale-125')} />
+						<span class="sr-only">{SWITCH_ORGANIZATION_LABEL}</span>
+						<span
+							class={cn(
+								'min-w-0 truncate text-(--text-primary)',
+								SIDEBAR_COLLAPSED_FADE_CLASS
+							)}
+							>{activeName}</span
+						>
+						<ChevronsUpDown
+							aria-hidden="true"
+							class={cn(
+								'-ml-1 size-3.5 shrink-0',
+								SIDEBAR_COLLAPSED_FADE_CLASS
+							)}
+						/>
+					</button>
+				{/snippet}
+			</SidebarTooltip>
+		{/snippet}
+	</DropdownMenuTrigger>
 	{#if searchable}
 		<DropdownMenuSearchContent
 			label={SWITCH_ORGANIZATION_LABEL}

@@ -9,19 +9,17 @@
 
 <script lang="ts">
 import Search from '@lucide/svelte/icons/search';
-import IconButton from '#lib/components/ui/icon-button.svelte';
 import {
 	SIDEBAR_FIND_KEYSHORTCUTS,
 	SIDEBAR_FIND_SHORTCUT,
 } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { getGlobalCommands } from '#lib/features/dashboard/state/global-commands.svelte.ts';
+import SidebarAction from './sidebar-action.svelte';
 
 const commands = getGlobalCommands();
 </script>
 
-<IconButton
-	variant="quiet"
-	size="md"
+<SidebarAction
 	label="Search"
 	icon={Search}
 	shortcut={SIDEBAR_FIND_SHORTCUT}

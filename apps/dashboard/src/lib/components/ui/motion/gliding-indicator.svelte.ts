@@ -26,6 +26,21 @@ interface IndicatorRect {
 	height: number;
 }
 
+function offsetWithin(
+	container: HTMLElement,
+	element: HTMLElement
+): Pick<IndicatorRect, 'left' | 'top'> {
+	let left = 0;
+	let top = 0;
+	let current: Element | null = element;
+	while (current instanceof HTMLElement && current !== container) {
+		left += current.offsetLeft;
+		top += current.offsetTop;
+		current = current.offsetParent;
+	}
+	return { left, top };
+}
+
 export class GlidingIndicator {
 	readonly #activeKey: () => unknown;
 	readonly #selector: string;
@@ -89,8 +104,7 @@ export class GlidingIndicator {
 		}
 		const hadRect = this.#rect !== null;
 		this.#rect = {
-			left: active.offsetLeft,
-			top: active.offsetTop,
+			...offsetWithin(container, active),
 			width: active.offsetWidth,
 			height: active.offsetHeight,
 		};
