@@ -12477,7 +12477,7 @@ export type PreparedWalletTransaction = {
     to: string;
     value: string;
     /**
-     * multiSend calldata: the call, or the calls of its batch, then the fee transfer; the sponsored activation transaction is the call alone
+     * multiSend calldata: the call, or the calls of its batch, then the fee transfer; a transaction Snapflow pays for is the call alone
      */
     data: string;
     /**

@@ -29275,7 +29275,7 @@
             "session": []
           }
         ],
-        "summary": "Relay a passkey-signed team wallet transaction exactly as it was prepared; Snapflow deploys the Safe with the sponsored activation transaction and later batches pay their USDC fee only when they succeed",
+        "summary": "Relay a passkey-signed team wallet transaction exactly as it was prepared; Snapflow deploys the Safe with the activation transaction, and batches that carry a USDC fee pay it only when they succeed",
         "tags": [
           "Team wallet"
         ]
@@ -29343,7 +29343,7 @@
             "session": []
           }
         ],
-        "summary": "Quote and prepare a team wallet transaction for your key to sign: a MultiSendCallOnly batch of the call followed by its exact USDC fee to the relayer, the nonce and the safeTxHash challenge. The activation transaction that deploys the Safe is sponsored and carries no fee. Refused when the call fails or the wallet cannot cover it and the fee",
+        "summary": "Quote and prepare a team wallet transaction for your key to sign: a MultiSendCallOnly batch of the call followed by its exact USDC fee to the relayer, the nonce and the safeTxHash challenge. Snapflow pays for the activation transaction that deploys the Safe, the first recovery owner and, while the wallet cannot pay, a few transactions a month that move no USDC; those carry no fee. Refused when the call fails or the wallet cannot cover it and the fee",
         "tags": [
           "Team wallet"
         ]
@@ -60904,7 +60904,7 @@
           "data": {
             "type": "string",
             "pattern": "^0x([0-9a-fA-F]{2})*$",
-            "description": "multiSend calldata: the call, or the calls of its batch, then the fee transfer; the sponsored activation transaction is the call alone"
+            "description": "multiSend calldata: the call, or the calls of its batch, then the fee transfer; a transaction Snapflow pays for is the call alone"
           },
           "operation": {
             "type": "number",

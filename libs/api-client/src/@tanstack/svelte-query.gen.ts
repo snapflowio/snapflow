@@ -11718,7 +11718,7 @@ export const listTeamWalletTransactionsOptions = (options?: Options<ListTeamWall
 });
 
 /**
- * Relay a passkey-signed team wallet transaction exactly as it was prepared; Snapflow deploys the Safe with the sponsored activation transaction and later batches pay their USDC fee only when they succeed
+ * Relay a passkey-signed team wallet transaction exactly as it was prepared; Snapflow deploys the Safe with the activation transaction, and batches that carry a USDC fee pay it only when they succeed
  */
 export const submitTeamWalletTransactionMutation = (options?: Partial<Options<SubmitTeamWalletTransactionData>>): MutationOptions<SubmitTeamWalletTransactionResponse, DefaultError, Options<SubmitTeamWalletTransactionData>> => {
     const mutationOptions: MutationOptions<SubmitTeamWalletTransactionResponse, DefaultError, Options<SubmitTeamWalletTransactionData>> = {
@@ -11735,7 +11735,7 @@ export const submitTeamWalletTransactionMutation = (options?: Partial<Options<Su
 };
 
 /**
- * Quote and prepare a team wallet transaction for your key to sign: a MultiSendCallOnly batch of the call followed by its exact USDC fee to the relayer, the nonce and the safeTxHash challenge. The activation transaction that deploys the Safe is sponsored and carries no fee. Refused when the call fails or the wallet cannot cover it and the fee
+ * Quote and prepare a team wallet transaction for your key to sign: a MultiSendCallOnly batch of the call followed by its exact USDC fee to the relayer, the nonce and the safeTxHash challenge. Snapflow pays for the activation transaction that deploys the Safe, the first recovery owner and, while the wallet cannot pay, a few transactions a month that move no USDC; those carry no fee. Refused when the call fails or the wallet cannot cover it and the fee
  */
 export const prepareTeamWalletTransactionMutation = (options?: Partial<Options<PrepareTeamWalletTransactionData>>): MutationOptions<PrepareTeamWalletTransactionResponse, DefaultError, Options<PrepareTeamWalletTransactionData>> => {
     const mutationOptions: MutationOptions<PrepareTeamWalletTransactionResponse, DefaultError, Options<PrepareTeamWalletTransactionData>> = {

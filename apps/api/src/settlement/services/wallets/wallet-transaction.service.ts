@@ -60,6 +60,7 @@ import { WalletTransactionStatus } from '../../enums/wallets/wallet-transaction-
 import { hasOpenSanctionsCase } from '../../queries/sanctions/open-sanctions-case.query';
 import { snapflowControlledAmong } from '../../queries/wallets/snapflow-controlled-addresses.query';
 import { sponsoredRecoveryRelayed } from '../../queries/wallets/sponsored-recovery.query';
+import { sponsoredUpkeepLeft } from '../../queries/wallets/sponsored-upkeep.query';
 import {
 	configuredEscrow,
 	configuredPayouts,
@@ -626,10 +627,23 @@ export class WalletTransactionService {
 		{ call, recovery }: SponsoredCall
 	): Promise<boolean> {
 		if (sponsoredActivation(state, open)) return true;
-		return (
+		if (
 			recovery !== null &&
 			wallet.recoveryStatus === RecoveryStatus.NONE &&
-			this.sponsoredRecovery(manager, wallet, call, recovery.address, null)
+			(await this.sponsoredRecovery(
+				manager,
+				wallet,
+				call,
+				recovery.address,
+				null
+			))
+		) {
+			return true;
+		}
+		return (
+			this.fees.movesNoFunds(call) &&
+			(await this.fees.cannotPayFee(wallet.safeAddress)) &&
+			(await sponsoredUpkeepLeft(manager, wallet.id))
 		);
 	}
 

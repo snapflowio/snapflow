@@ -23,6 +23,7 @@ import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { RELAY_FEE_POLICY } from '../../constants/settlement.constants';
 import {
+	SPONSORED_UPKEEP,
 	TeamWalletErrorCode,
 	WALLET_GAS,
 } from '../../constants/team-wallet.constants';
@@ -113,6 +114,24 @@ export class WalletFeeService {
 			usdc: this.config.get('settlement.usdcAddress'),
 			relayer: this.config.get('settlement.relayerAddress'),
 		};
+	}
+
+	movesNoFunds(call: SafeCall): boolean {
+		return (
+			walletFeeBatch(call, this.payee()) === null &&
+			!walletCompletesWithdrawal(
+				call,
+				this.config.get('settlement.escrowAddress')
+			) &&
+			this.outflow(call) === 0n
+		);
+	}
+
+	async cannotPayFee(safe: Address): Promise<boolean> {
+		return (
+			(await this.chain.usdcBalance(safe)) <
+			MicroUsd.fromCents(SPONSORED_UPKEEP.WALLET_BELOW_CENTS).toBigInt()
+		);
 	}
 
 	async quote(request: WalletFeeRequest): Promise<WalletFeeQuoteResult> {
