@@ -47,13 +47,13 @@ While your work runs, Snapflow signs a [voucher](/docs/get-started/glossary/#vou
 
 A collection moves the new part of the total out of your account and into Snapflow's [supplier payouts](/docs/get-started/glossary/#supplier-payouts) contract. Snapflow pays the hosts who ran your work from that contract. You never pay a host directly.
 
-## Automatic payments and their limits
+## Spending permission and its limits
 
-Snapflow signs vouchers with its own key, the delegated signer. The team wallet must first authorize that key in the escrow, which the dashboard calls turning on **Automatic payments**. The authorization carries limits that the escrow enforces on every collection:
+Snapflow signs vouchers with its own key, the delegated signer. The team wallet must first authorize that key in the escrow, which the dashboard calls **Spending permission**. The authorization carries limits that the escrow enforces on every collection:
 
 | Limit | What it caps |
 |---|---|
-| **Hourly limit** | How much the key may authorize per hour. It refills at this rate and holds at most <Value name="ESCROW_SIGNER_BURST_HOURS" /> of it. |
+| **Hourly limit** | How much the key may authorize per hour. It starts empty, refills at this rate and holds at most <Value name="ESCROW_SIGNER_BURST_HOURS" /> of it. |
 | **Total limit** | How much the key may authorize in total. You can raise it but never lower it. |
 | **Valid for** | When the key stops working. You can extend it but not shorten it. |
 
@@ -61,7 +61,7 @@ A higher limit applies once the transaction confirms. Two delays make sure work 
 
 | Delay | What it does |
 |---|---|
-| Signer thaw period | When you turn off **Automatic payments** or lower the hourly limit, the change takes effect only after this period. Until then, Snapflow can collect the vouchers it signed. It is at least the withdrawal delay and at most <Value name="ESCROW_MAX_SIGNER_THAW_DAYS" />. |
+| Signer thaw period | When you turn off **Spending permission** or lower the hourly limit, the change takes effect only after this period. Until then, Snapflow can collect the vouchers it signed. It is at least the withdrawal delay and at most <Value name="ESCROW_MAX_SIGNER_THAW_DAYS" />. |
 | Claim window | Vouchers signed before the key expires stay collectable for this long after it expires. It is <Value name="ESCROW_MIN_CLAIM_WINDOW_DAYS" /> to <Value name="ESCROW_MAX_CLAIM_WINDOW_DAYS" />. |
 
 Snapflow sets both when it deploys the escrow, within these bounds, and nobody can change them afterwards.

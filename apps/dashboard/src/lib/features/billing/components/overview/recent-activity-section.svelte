@@ -95,7 +95,7 @@ const rows = $derived(events.data?.items ?? []);
 			<EmptyState
 				icon={ArrowLeftRight}
 				title="No transactions yet"
-				description="Deposits, withdrawals and automatic payments show up here."
+				description="Deposits, withdrawals and charges show up here."
 			/>
 		{/if}
 	</QueryView>

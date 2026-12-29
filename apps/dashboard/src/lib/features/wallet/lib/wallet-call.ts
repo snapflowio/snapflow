@@ -117,7 +117,7 @@ function escrowAction(call: EscrowCall): WalletCallAction {
 		case 'authorizeSigner': {
 			const [, scope] = call.args;
 			return action(
-				'Turn on automatic payments',
+				'Allow spending',
 				`${limits(scope.hourlyCap, scope.spendCap)} until ${formatDateTime(unixSecondsDate(scope.expiry))}`,
 				WalletCallDetail.Limit
 			);
@@ -125,7 +125,7 @@ function escrowAction(call: EscrowCall): WalletCallAction {
 		case 'raiseSignerLimit': {
 			const [, hourlyCap, spendCap, expiry] = call.args;
 			return action(
-				'Raise or extend automatic payments',
+				'Raise or extend spending permission',
 				`${limits(hourlyCap, spendCap)} until ${formatDateTime(unixSecondsDate(expiry))}`,
 				WalletCallDetail.Limit
 			);
@@ -137,9 +137,9 @@ function escrowAction(call: EscrowCall): WalletCallAction {
 				WalletCallDetail.Limit
 			);
 		case 'thawSigner':
-			return action('Stop automatic payments');
+			return action('Turn off spending permission');
 		case 'revokeSigner':
-			return action('Revoke the automatic payments key');
+			return action('Remove spending permission');
 		default:
 			return action(
 				ESCROW_CALL_LABEL,

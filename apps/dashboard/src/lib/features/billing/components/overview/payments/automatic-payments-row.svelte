@@ -8,9 +8,8 @@
 -->
 
 <script lang="ts" module>
-const LABEL = 'Automatic payments';
-const STOP_PAYMENTS_LEAD =
-	'Snapflow stops charging your balance with this key now.';
+const LABEL = 'Spending permission';
+const ALLOW_LABEL = 'Allow spending';
 </script>
 
 <script lang="ts">
@@ -53,17 +52,17 @@ const delegation = $derived(funding.delegation.data);
 const grant = $derived(delegation?.delegatedSigner ?? null);
 const active = $derived(grant?.status === EscrowSignerStatus.Active);
 const thawing = $derived(grant?.status === EscrowSignerStatus.Thawing);
-const changeLabel = $derived(active || thawing ? 'Change' : 'Turn on');
+const changeLabel = $derived(active || thawing ? 'Change' : ALLOW_LABEL);
 const info = $derived.by((): string | undefined => {
 	if (!delegation) return undefined;
 	const thaw = `Lowering the hourly limit takes ${formatDuration(delegation.windows.signerThawSeconds, DurationStyle.Long)}.`;
 	return grant && active
-		? `${signerSpentLabel(grant)}. Expires ${formatDate(grant.expiresAt)}. ${thaw}`
+		? `${signerSpentLabel(grant)}. Ends ${formatDate(grant.expiresAt)}. ${thaw}`
 		: thaw;
 });
 const actions = $derived<ResourceRowAction[]>([
 	{
-		label: 'Stop automatic payments',
+		label: 'Turn off',
 		icon: Power,
 		destructive: true,
 		visible: funding.canManage && active,
@@ -71,14 +70,14 @@ const actions = $derived<ResourceRowAction[]>([
 		onSelect: stop,
 	},
 	{
-		label: 'Revoke key',
+		label: 'Remove permission',
 		icon: Trash,
 		destructive: true,
 		visible:
 			funding.canManage &&
 			(thawing || grant?.status === EscrowSignerStatus.Revocable),
 		disabledReason: thawing
-			? 'Available once the key stops'
+			? 'Available once it is off'
 			: (signReason ?? undefined),
 		onSelect: revokeKey,
 	},
@@ -88,15 +87,15 @@ function stop(): void {
 	if (!(grant && delegation)) return;
 	const signer = getAddress(grant.signerAddress);
 	void confirm({
-		title: 'Stop automatic payments',
+		title: 'Turn off spending permission',
 		text: [
-			`${STOP_PAYMENTS_LEAD} `,
+			'Snapflow stops charging your balance for new usage. ',
 			{
-				text: `Running sandboxes and services are held once payments fall behind. You can turn payments on again or revoke the key after ${formatDuration(delegation.windows.signerThawSeconds, DurationStyle.Long)}.`,
+				text: `Running sandboxes and services soon pause. You can allow spending again after ${formatDuration(delegation.windows.signerThawSeconds, DurationStyle.Long)}.`,
 				error: true,
 			},
 		],
-		confirmLabel: 'Stop payments',
+		confirmLabel: 'Turn off',
 		tone: ConfirmTone.Danger,
 		action: () => thaw.mutateAsync({ funder: funding.source.funder, signer }),
 	});
@@ -106,15 +105,15 @@ function revokeKey(): void {
 	if (!(funding.signing && grant)) return;
 	const signer = getAddress(grant.signerAddress);
 	void confirm({
-		title: 'Revoke the payment key',
+		title: 'Remove spending permission',
 		text: [
-			'The key can never pay again. ',
+			'Snapflow can no longer charge your balance. ',
 			{
-				text: 'Running sandboxes and services are held once their payments fall behind.',
+				text: 'Nothing can run until you allow spending again.',
 				error: true,
 			},
 		],
-		confirmLabel: 'Revoke key',
+		confirmLabel: 'Remove permission',
 		tone: ConfirmTone.Danger,
 		action: () => revoke.mutateAsync({ funder: funding.source.funder, signer }),
 	});
@@ -123,7 +122,7 @@ function revokeKey(): void {
 
 <PaymentRow
 	label={LABEL}
-	description="Pays Snapflow from your balance, up to an hourly and a total limit."
+	description="Lets Snapflow charge your balance for what you run, up to your limits."
 	{info}
 	status={delegation ? signerStatus(grant) : null}
 	query={funding.delegation}

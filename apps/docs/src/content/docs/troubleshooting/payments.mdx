@@ -32,7 +32,7 @@ status: verified
 
 import { CodeSample, Value } from '@/components/mdx';
 
-Fix errors about funds, automatic payments, deposits, top-ups and withdrawals. Each heading is the message you see, or the start of it. For how billing works, see [How billing works](/docs/billing/how-billing-works/).
+Fix errors about funds, spending permission, deposits, top-ups and withdrawals. Each heading is the message you see, or the start of it. For how billing works, see [How billing works](/docs/billing/how-billing-works/).
 
 ## Insufficient escrow balance
 
@@ -64,24 +64,24 @@ An API key budget can stop a start with one of three errors:
 
 **Fix:** raise the key's limit on the **API keys** page, stop some of the services or sandboxes it started, or use another key. See [Set a budget for an API key](/docs/billing/spending-limits/#set-a-budget-for-an-api-key).
 
-## Automatic payments are off for this organization
+## Spending permission is off for this organization
 
-The message starts with "Automatic payments are off for this organization". The code is `automatic_payments_required`, with HTTP status 402. The dashboard shows **Automatic payments are needed**, and its button is **Turn on payments**.
+The message starts with "Spending permission is off for this organization". The code is `automatic_payments_required`, with HTTP status 402. The dashboard shows **Spending permission is needed**, and its button is **Allow spending**.
 
-**Cause:** Snapflow collects your charges from your [escrow](/docs/get-started/glossary/#escrow) balance with automatic payments from the [team wallet](/docs/get-started/glossary/#team-wallet). Work needs them. The same code comes with other messages:
+**Cause:** nothing runs until the [team wallet](/docs/get-started/glossary/#team-wallet) lets Snapflow charge your [escrow](/docs/get-started/glossary/#escrow) balance. The same code comes with other messages:
 
 | Message starts with | Fix |
 |---|---|
-| The automatic payment key of this organization was revoked | Turn on automatic payments again |
-| Automatic payments are being turned off for this organization | Wait until they are off, then turn them on again. The **Billing** page shows when |
-| Automatic payments for this organization expired | Turn on automatic payments again |
-| The automatic payment limit | Raise the hourly limit |
-| The automatic payment key spent its total limit | Raise the total limit |
+| Spending permission was removed for this organization | Allow spending again |
+| Spending permission is turning off for this organization | Wait until it is off, then allow spending again. The **Billing** page shows when |
+| Spending permission expired for this organization | Allow spending again |
+| The hourly spending limit | Raise the hourly limit |
+| The total spending limit | Raise the total limit |
 | Payments from the team wallet are suspended for now | Wait for the fraud suspension to end, or contact support. See [This account's payments are suspended](#this-accounts-payments-are-suspended). |
 | The team wallet can no longer be used to pay for workloads | Contact support |
 | Payments for this organization are paused while a compliance review is open | See [We need to check your details](#we-need-to-check-your-details) |
 
-**Fix:** select **Turn on payments**, or follow [Turn on automatic payments](/docs/billing/fund-team-wallet/#turn-on-automatic-payments). To raise a limit, see [Change the automatic payment limits](/docs/billing/spending-limits/#change-the-automatic-payment-limits).
+**Fix:** select **Allow spending**, or follow [Allow spending](/docs/billing/fund-team-wallet/#allow-spending). To raise a limit, see [Change the spending permission limits](/docs/billing/spending-limits/#change-the-spending-permission-limits).
 
 ## Create the team wallet to pay for workloads on this machine
 

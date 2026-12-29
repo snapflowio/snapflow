@@ -201,7 +201,7 @@ async function authorizeAutomaticPayments({
 		autoSweep: autoSweep ?? undefined,
 	});
 	const hash = hashes.at(-1);
-	if (!hash) throw new Error('Automatic payments sent no transaction');
+	if (!hash) throw new Error('Spending permission sent no transaction');
 	const receipt = await clients.publicClient
 		.getTransactionReceipt({ hash })
 		.catch(() => null);
@@ -394,8 +394,8 @@ export function delegatedSignerMutationOptions() {
 			sentUnlessUnconfirmed(() => authorizeAutomaticPayments(change))
 		),
 		meta: {
-			success: confirmedOrSent(`Automatic payments are on. ${INDEXING_NOTE}`),
-			failure: walletFailure('Automatic payments could not be turned on'),
+			success: confirmedOrSent(`Spending is allowed. ${INDEXING_NOTE}`),
+			failure: walletFailure('Spending could not be allowed'),
 			invalidates: escrowQueryKeys(),
 		},
 	});
@@ -408,8 +408,8 @@ export function raiseSignerLimitMutationOptions() {
 				(await escrowOf(funder)).raiseSignerLimit(signer, raise)
 		),
 		meta: {
-			success: confirmedOrSent(`Automatic payments updated. ${INDEXING_NOTE}`),
-			failure: walletFailure('Automatic payments could not be updated'),
+			success: confirmedOrSent(`Spending permission updated. ${INDEXING_NOTE}`),
+			failure: walletFailure('Spending permission could not be updated'),
 			invalidates: escrowQueryKeys(),
 		},
 	});
@@ -438,9 +438,9 @@ export function thawSignerMutationOptions() {
 		),
 		meta: {
 			success: confirmedOrSent(
-				`Automatic payments are stopping. ${INDEXING_NOTE}`
+				`Spending permission is turning off. ${INDEXING_NOTE}`
 			),
-			failure: walletFailure('Automatic payments could not be stopped'),
+			failure: walletFailure('Spending permission could not be turned off'),
 			invalidates: escrowQueryKeys(),
 		},
 	});
@@ -452,10 +452,8 @@ export function revokeSignerMutationOptions() {
 			(await escrowOf(funder)).revokeSigner(signer)
 		),
 		meta: {
-			success: confirmedOrSent(
-				`Automatic payments key revoked. ${INDEXING_NOTE}`
-			),
-			failure: walletFailure('The automatic payments key could not be revoked'),
+			success: confirmedOrSent(`Spending permission removed. ${INDEXING_NOTE}`),
+			failure: walletFailure('Spending permission could not be removed'),
 			invalidates: escrowQueryKeys(),
 		},
 	});

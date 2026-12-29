@@ -112,7 +112,7 @@ const ErrorAction = {
 	OPEN_REGISTRIES: { label: 'Open registries', path: Path.REGISTRIES },
 	OPEN_SECRETS: { label: 'Open secrets', path: Path.SECRETS },
 	TURN_ON_AUTOMATIC_PAYMENTS: {
-		label: 'Turn on payments',
+		label: 'Allow spending',
 		path: Path.BILLING,
 		search: { [FUNDING_DIALOG_PARAM]: FundingDialog.AutomaticPayments },
 	},
@@ -202,9 +202,9 @@ const ERROR_CATALOG: Readonly<Partial<Record<ErrorCode, ErrorCatalogEntry>>> = {
 	[ApiErrorCode.RequestFailed]: { fallback: REQUEST_FAILED_MESSAGE },
 	...BILLING_RESTRICTION_NOTICES,
 	[ApiErrorCode.AutomaticPaymentsRequired]: {
-		title: 'Automatic payments are needed',
+		title: 'Spending permission is needed',
 		message:
-			'Snapflow pays hosts through automatic payments from the team wallet. Turn them on, or renew or raise them, then try again.',
+			'Allow Snapflow to charge your balance for what you run, or raise your limits, then try again.',
 		action: ErrorAction.TURN_ON_AUTOMATIC_PAYMENTS,
 	},
 	[ApiErrorCode.BillingProfileRequired]: {

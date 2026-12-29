@@ -26,11 +26,11 @@ export const CONTRACT_REFUSAL_REASON: Partial<
 	DepositRefused: 'deposits are closed for this team wallet',
 	Suspended: 'payments from this team wallet are suspended',
 	InvalidSignerScope:
-		'the spend limits or the end date of automatic payments are not valid',
+		'the limits or the end date of the spending permission are not valid',
 	SignerAlreadyBound: 'the payment key already belongs to another team wallet',
-	SignerAlreadyThawing: 'automatic payments are already being turned off',
-	SignerNotThawing: 'automatic payments are not being turned off',
-	SignerStillThawing: 'automatic payments are still being turned off',
+	SignerAlreadyThawing: 'spending permission is already turning off',
+	SignerNotThawing: 'spending permission is not turning off',
+	SignerStillThawing: 'spending permission is still turning off',
 	AutoTopUpIntervalTooShort: 'the time between automatic top-ups is too short',
 	NothingToWithdraw: 'nothing is ready to withdraw',
 };

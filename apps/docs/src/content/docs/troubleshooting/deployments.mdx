@@ -145,13 +145,13 @@ The service shows **Stopped for funds** in the dashboard. A service that was wai
 
 **Fix:** add funds. Snapflow starts the work again after the top-up. See [Running out of funds](/docs/billing/running-out-of-funds/).
 
-## Automatic payments are off for this organization
+## Spending permission is off for this organization
 
-The code is `automatic_payments_required`, with HTTP 402. Other messages with the same code say that automatic payments were revoked, expired or reached their limit.
+The code is `automatic_payments_required`, with HTTP 402. Other messages with the same code say that the permission was removed, expired or reached its limit.
 
-**Cause:** Snapflow collects your charges from your escrow balance with automatic payments, and they are off or their limits are too low for the work.
+**Cause:** Snapflow needs your permission to charge your balance for what you run. It is off, or its limits are too low for the work.
 
-**Fix:** turn on, renew or raise **Automatic payments** on the **Billing** page, then deploy again.
+**Fix:** allow spending or raise the limits under **Spending permission** on the **Billing** page, then deploy again.
 
 ## This service already has 25 queued deployments
 

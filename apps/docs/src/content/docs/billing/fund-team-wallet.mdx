@@ -56,18 +56,18 @@ You need a browser that supports passkeys. To add funds, your role needs permiss
 
 ## Finish setting up billing
 
-Until billing is set up, the **Billing** page shows a **Finish setting up billing** checklist instead of your balance. The checklist has three items: create the wallet, add funds and turn on automatic payments. Sandboxes and services start only after all three are done:
+Until billing is set up, the **Billing** page shows a **Finish setting up billing** checklist instead of your balance. The checklist has three items: create the wallet, add funds and allow spending. Sandboxes and services start only after all three are done:
 
 <Steps>
 
 1. In the dashboard, open **Billing**.
 2. Select **Open wallet**, then **Create wallet**, and confirm with your passkey. See [Manage the team wallet](/docs/billing/team-wallet/#create-the-team-wallet).
 3. Back on **Billing**, select **Add funds** and follow [Add funds](#add-funds).
-4. Select **Turn on** and follow [Turn on automatic payments](#turn-on-automatic-payments).
+4. Select **Allow** and follow [Allow spending](#allow-spending).
 
 </Steps>
 
-Creating the wallet and turning on automatic payments need a passkey, so you can only do them in the dashboard.
+Creating the wallet and allowing spending need a passkey, so you can only do them in the dashboard.
 
 ## Add funds
 
@@ -167,22 +167,22 @@ USDC you send straight to the team wallet stays there until it moves into the es
 
 </Steps>
 
-The row then shows how much the wallet keeps back for its network fees, and the smallest amount it moves at a time. Turning on automatic payments also turns this on. To stop it, open the row's menu and select **Turn off**. You can only change this in the dashboard.
+The row then shows how much the wallet keeps back for its network fees, and the smallest amount it moves at a time. Allowing spending also turns this on. To stop it, open the row's menu and select **Turn off**. You can only change this in the dashboard.
 
-## Turn on automatic payments
+## Allow spending
 
-Sandboxes and services start only after you turn on automatic payments. They let Snapflow collect your charges from your balance as your work runs, within limits you set.
+Sandboxes and services start only after you allow spending. This lets Snapflow charge your balance for what you run, up to limits you set.
 
 <Steps>
 
 1. In the dashboard, open **Billing**.
-2. Under **Payments**, find **Automatic payments** and select **Turn on**.
+2. Under **Payments**, find **Spending permission** and select **Allow spending**.
 3. Set the **Hourly limit**, the **Total limit** and **Valid for**. The dashboard suggests values from what you run now.
-4. Select **Turn on** and confirm with your passkey.
+4. Select **Allow spending** and confirm with your passkey.
 
 </Steps>
 
-Automatic payments are signed by the team wallet, so you can only turn them on in the dashboard. [Spending limits](/docs/billing/spending-limits/) explains the limits and how to change or stop them. [Escrow and payment channels](/docs/billing/escrow/) explains how the payments work.
+The team wallet signs this permission, so you can only allow spending in the dashboard. [Spending limits](/docs/billing/spending-limits/) explains the limits and how to change them or turn the permission off. [Escrow and payment channels](/docs/billing/escrow/) explains how the payments work.
 
 ## Beta deposit limits
 

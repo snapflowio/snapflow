@@ -36,11 +36,11 @@ export function signerStatus(grant: EscrowSignerGrant | null): PaymentStatus {
 				tone: 'success',
 			};
 		case EscrowSignerStatus.Thawing:
-			return { label: 'Stopping', shape: 'paused', tone: 'warning' };
+			return { label: 'Turning off', shape: 'paused', tone: 'warning' };
 		case EscrowSignerStatus.Revocable:
-			return { label: 'Stopped', shape: 'paused', tone: 'warning' };
+			return { label: 'Off', shape: 'paused', tone: 'warning' };
 		case EscrowSignerStatus.Revoked:
-			return { label: 'Off · key revoked', shape: 'empty', tone: 'neutral' };
+			return { label: 'Off · removed', shape: 'empty', tone: 'neutral' };
 		case EscrowSignerStatus.Expired:
 			return { label: 'Expired', shape: 'cross', tone: 'error' };
 	}

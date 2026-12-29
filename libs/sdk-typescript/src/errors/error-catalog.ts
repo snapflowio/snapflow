@@ -110,7 +110,7 @@ const NEXT_STEPS: Readonly<Partial<Record<SnapflowErrorCode, string>>> = {
 	[ApiErrorCode.InsufficientCredit]: ADD_FUNDS_NEXT_STEP,
 	[ApiErrorCode.PaymentRequired]: ADD_FUNDS_NEXT_STEP,
 	[ApiErrorCode.AutomaticPaymentsRequired]:
-		"Snapflow signs the vouchers that pay for usage with the organization's delegated signer. Turn on automatic payments (or renew or raise them, as the reason says) on the Billing page of the dashboard.",
+		'Allow spending, or raise its limits, on the Billing page of the dashboard.',
 	[ApiErrorCode.MonthlyBudgetExhausted]:
 		'Raise the monthly spend limit on the Billing page of the dashboard, or wait for the next billing period.',
 	[ApiErrorCode.ApiKeyBudgetExhausted]:

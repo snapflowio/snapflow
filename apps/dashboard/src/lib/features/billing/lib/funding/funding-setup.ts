@@ -74,8 +74,8 @@ export function fundingSetupSteps(
 		),
 		dialogStep(
 			FundingDialog.AutomaticPayments,
-			'Turn on automatic payments',
-			'Turn on',
+			'Allow spending',
+			'Allow',
 			delegation?.delegatedSigner?.status === EscrowSignerStatus.Active
 		),
 	];

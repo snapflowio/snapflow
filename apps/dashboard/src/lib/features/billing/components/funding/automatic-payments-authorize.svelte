@@ -8,8 +8,10 @@
 -->
 
 <script lang="ts" module>
+const INTRO =
+	'Snapflow charges your balance for what you run, at the listed prices and never above these limits.';
 const AUTO_SWEEP_NOTE =
-	'The same approval lets the team wallet move USDC sent to it into your balance, keeping a little for its network fees.';
+	'This also moves USDC sent to your team wallet into your balance, except a little kept for network fees.';
 </script>
 
 <script lang="ts">
@@ -49,9 +51,7 @@ let {
 }: AutomaticPaymentsAuthorizeProps = $props();
 
 const modal = useModal();
-const title = $derived(
-	replacing ? 'Turn automatic payments on again' : 'Turn on automatic payments'
-);
+const title = $derived(replacing ? 'Allow spending again' : 'Allow spending');
 
 const fieldId = $props.id();
 const ids = {
@@ -70,7 +70,7 @@ const pending = $derived(authorize.isPending);
 const tracking = $derived(pending && approval.approved);
 const locked = $derived(pending && !tracking);
 const finePrint = $derived(
-	`The hourly limit starts empty, refills at this rate and holds at most ${SIGNER_BURST_HOURS} hours of it. Lowering it later takes effect after ${formatDuration(delegation.windows.signerThawSeconds, DurationStyle.Long)}. Each payment pays Snapflow for your usage at its listed prices.${autoSweep.enabled ? '' : ` ${AUTO_SWEEP_NOTE}`}`
+	`Unused hourly limit carries over for up to ${SIGNER_BURST_HOURS} hours. Lowering it or turning this off takes ${formatDuration(delegation.windows.signerThawSeconds, DurationStyle.Long)}.${autoSweep.enabled ? '' : ` ${AUTO_SWEEP_NOTE}`}`
 );
 
 const errors = $derived({
@@ -114,10 +114,11 @@ function submit(): void {
 
 <ModalHeader>{title}</ModalHeader>
 <ModalBody>
+	<p class="text-(--text-muted) text-sm">{INTRO}</p>
 	<ModalField
 		label="Hourly limit"
 		for={ids.hourlyCap}
-		hint={`Running now: ${formatHourlyPrice(delegation.hourlySpendMicroUsd)}. Suggested: ${formatHourlyPrice(suggested.hourlyCap)}.`}
+		hint={`You use ${formatHourlyPrice(delegation.hourlySpendMicroUsd)} now. We suggest ${formatHourlyPrice(suggested.hourlyCap)}.`}
 		error={errors.hourlyCap}
 		errorId={`${ids.hourlyCap}-error`}
 		hintId={`${ids.hourlyCap}-hint`}
@@ -137,7 +138,7 @@ function submit(): void {
 	<ModalField
 		label="Total limit"
 		for={ids.spendCap}
-		hint={`You can raise it later but never lower it. Suggested: ${formatUsd(suggested.spendCap)}.`}
+		hint={`You can raise it later, but not lower it. We suggest ${formatUsd(suggested.spendCap)}.`}
 		error={errors.spendCap}
 		errorId={`${ids.spendCap}-error`}
 		hintId={`${ids.spendCap}-hint`}
@@ -156,7 +157,7 @@ function submit(): void {
 	<ModalField
 		label="Valid for"
 		for={ids.days}
-		hint="Turn them on again before then."
+		hint="Extend it before then to keep your work running."
 		error={errors.days}
 		errorId={`${ids.days}-error`}
 		hintId={`${ids.days}-hint`}
@@ -179,6 +180,8 @@ function submit(): void {
 </ModalBody>
 <ModalFooter cancelLabel={tracking ? 'Close' : 'Cancel'}>
 	{#snippet primary()}
-		<Chip variant="primary" loading={pending} onclick={submit}>Turn on</Chip>
+		<Chip variant="primary" loading={pending} onclick={submit}
+			>Allow spending</Chip
+		>
 	{/snippet}
 </ModalFooter>

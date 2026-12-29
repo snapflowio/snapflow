@@ -2702,7 +2702,7 @@ export type BillingFunding = {
      */
     storageMicroUsdPerHour: string;
     /**
-     * Snapflow storage that is due and not paid yet: the fees of the time compute was stopped, taken once the balance is funded again, and charges that automatic payments have not covered
+     * Snapflow storage that is due and not paid yet: the fees of the time compute was stopped, taken once the balance is funded again, and charges that the spending permission has not covered
      */
     storageOwedMicroUsd: string;
     /**
@@ -2811,7 +2811,7 @@ export type BillingOverview = {
     month: BillingMoneyBreakdown;
     admissionBlockers: Array<'funding_required' | 'funding_exhausted' | 'monthly_budget_exhausted' | 'automatic_payments_required'>;
     /**
-     * Why new sandboxes cannot start or be funded automatically; null while automatic payments cover them or the team has no wallet
+     * Why new sandboxes cannot start or be paid for; null while the spending permission covers them or the team has no wallet
      */
     automaticPayments: AutomaticPaymentsGap | null;
     daily: Array<BillingDailyCost>;
@@ -14276,7 +14276,7 @@ export type Sandbox = {
      */
     pausedForPayment: boolean;
     /**
-     * Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again
+     * Why the vouchers of a sandbox paused for payment stopped covering it: spending permission off, removed, turning off, expired, out of scope, its hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again
      */
     pauseReason: VoucherLimit | null;
     /**
@@ -14439,7 +14439,7 @@ export type SandboxListItem = {
      */
     pausedForPayment: boolean;
     /**
-     * Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again
+     * Why the vouchers of a sandbox paused for payment stopped covering it: spending permission off, removed, turning off, expired, out of scope, its hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again
      */
     pauseReason: VoucherLimit | null;
     /**
@@ -28481,7 +28481,7 @@ export type CreateSandboxData = {
 
 export type CreateSandboxErrors = {
     /**
-     * The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox
+     * The start would exceed what the organization or the API key may spend, or the spending permission does not cover the sandbox
      */
     402: BillingRestrictedError | AutomaticPaymentsRequiredError;
     /**
@@ -28888,7 +28888,7 @@ export type ForkSandboxData = {
 
 export type ForkSandboxErrors = {
     /**
-     * The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox
+     * The start would exceed what the organization or the API key may spend, or the spending permission does not cover the sandbox
      */
     402: BillingRestrictedError | AutomaticPaymentsRequiredError;
     /**
@@ -29070,7 +29070,7 @@ export type MoveSandboxData = {
 
 export type MoveSandboxErrors = {
     /**
-     * The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox
+     * The start would exceed what the organization or the API key may spend, or the spending permission does not cover the sandbox
      */
     402: BillingRestrictedError | AutomaticPaymentsRequiredError;
     /**
@@ -29268,7 +29268,7 @@ export type CreateSandboxSnapshotData = {
 
 export type CreateSandboxSnapshotErrors = {
     /**
-     * The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox
+     * The start would exceed what the organization or the API key may spend, or the spending permission does not cover the sandbox
      */
     402: BillingRestrictedError | AutomaticPaymentsRequiredError;
     /**
@@ -29392,7 +29392,7 @@ export type StartSandboxData = {
 
 export type StartSandboxErrors = {
     /**
-     * The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox
+     * The start would exceed what the organization or the API key may spend, or the spending permission does not cover the sandbox
      */
     402: BillingRestrictedError | AutomaticPaymentsRequiredError;
     /**
@@ -30394,7 +30394,7 @@ export type GrowServiceDataVolumeData = {
 
 export type GrowServiceDataVolumeErrors = {
     /**
-     * The balance of the organization or its automatic payments cannot cover the storage this volume would use
+     * The balance of the organization or its spending permission cannot cover the storage this volume would use
      */
     402: BillingRestrictedError | AutomaticPaymentsRequiredError;
     /**
@@ -33310,7 +33310,7 @@ export type UpdateVolumeData = {
 
 export type UpdateVolumeErrors = {
     /**
-     * The balance of the organization or its automatic payments cannot cover the storage this volume would use
+     * The balance of the organization or its spending permission cannot cover the storage this volume would use
      */
     402: BillingRestrictedError | AutomaticPaymentsRequiredError;
     /**
@@ -33374,7 +33374,7 @@ export type RestoreVolumeData = {
 
 export type RestoreVolumeErrors = {
     /**
-     * The balance of the organization or its automatic payments cannot cover the storage this volume would use
+     * The balance of the organization or its spending permission cannot cover the storage this volume would use
      */
     402: BillingRestrictedError | AutomaticPaymentsRequiredError;
     /**

@@ -20502,7 +20502,7 @@
             }
           },
           "402": {
-            "description": "The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox",
+            "description": "The start would exceed what the organization or the API key may spend, or the spending permission does not cover the sandbox",
             "content": {
               "application/json": {
                 "schema": {
@@ -21307,7 +21307,7 @@
             }
           },
           "402": {
-            "description": "The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox",
+            "description": "The start would exceed what the organization or the API key may spend, or the spending permission does not cover the sandbox",
             "content": {
               "application/json": {
                 "schema": {
@@ -21704,7 +21704,7 @@
             }
           },
           "402": {
-            "description": "The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox",
+            "description": "The start would exceed what the organization or the API key may spend, or the spending permission does not cover the sandbox",
             "content": {
               "application/json": {
                 "schema": {
@@ -22093,7 +22093,7 @@
             }
           },
           "402": {
-            "description": "The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox",
+            "description": "The start would exceed what the organization or the API key may spend, or the spending permission does not cover the sandbox",
             "content": {
               "application/json": {
                 "schema": {
@@ -22368,7 +22368,7 @@
             }
           },
           "402": {
-            "description": "The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox",
+            "description": "The start would exceed what the organization or the API key may spend, or the spending permission does not cover the sandbox",
             "content": {
               "application/json": {
                 "schema": {
@@ -24707,7 +24707,7 @@
             }
           },
           "402": {
-            "description": "The balance of the organization or its automatic payments cannot cover the storage this volume would use",
+            "description": "The balance of the organization or its spending permission cannot cover the storage this volume would use",
             "content": {
               "application/json": {
                 "schema": {
@@ -30822,7 +30822,7 @@
             }
           },
           "402": {
-            "description": "The balance of the organization or its automatic payments cannot cover the storage this volume would use",
+            "description": "The balance of the organization or its spending permission cannot cover the storage this volume would use",
             "content": {
               "application/json": {
                 "schema": {
@@ -30986,7 +30986,7 @@
             }
           },
           "402": {
-            "description": "The balance of the organization or its automatic payments cannot cover the storage this volume would use",
+            "description": "The balance of the organization or its spending permission cannot cover the storage this volume would use",
             "content": {
               "application/json": {
                 "schema": {
@@ -37400,7 +37400,7 @@
           },
           "storageOwedMicroUsd": {
             "type": "string",
-            "description": "Snapflow storage that is due and not paid yet: the fees of the time compute was stopped, taken once the balance is funded again, and charges that automatic payments have not covered"
+            "description": "Snapflow storage that is due and not paid yet: the fees of the time compute was stopped, taken once the balance is funded again, and charges that the spending permission has not covered"
           },
           "returnMicroUsd": {
             "description": "What the spendable balance must hold to start compute again: an hour of what was running, the reserve for the kept disks and the storage owed; absent while compute is not stopped",
@@ -37739,7 +37739,7 @@
           },
           "automaticPayments": {
             "nullable": true,
-            "description": "Why new sandboxes cannot start or be funded automatically; null while automatic payments cover them or the team has no wallet",
+            "description": "Why new sandboxes cannot start or be paid for; null while the spending permission covers them or the team has no wallet",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AutomaticPaymentsGap"
@@ -65127,7 +65127,7 @@
           },
           "pauseReason": {
             "nullable": true,
-            "description": "Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again",
+            "description": "Why the vouchers of a sandbox paused for payment stopped covering it: spending permission off, removed, turning off, expired, out of scope, its hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again",
             "allOf": [
               {
                 "$ref": "#/components/schemas/VoucherLimit"
@@ -65460,7 +65460,7 @@
           },
           "pauseReason": {
             "nullable": true,
-            "description": "Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again",
+            "description": "Why the vouchers of a sandbox paused for payment stopped covering it: spending permission off, removed, turning off, expired, out of scope, its hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again",
             "allOf": [
               {
                 "$ref": "#/components/schemas/VoucherLimit"
