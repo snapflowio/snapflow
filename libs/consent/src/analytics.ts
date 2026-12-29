@@ -16,6 +16,7 @@
 
 import type { PostHog } from 'posthog-js/dist/module.no-external.js';
 import type { ConsentState } from './consent-store';
+import { PRIVATE_SESSION_RECORDING } from './session-recording';
 
 const POSTHOG_STORAGE_PREFIX = 'ph_';
 const AUTOCAPTURE_IGNORED_ATTRIBUTES = [
@@ -30,14 +31,19 @@ const SECRET_URL_PARAMETERS = ['token'] as const;
 export interface AnalyticsConfig {
 	readonly projectKey: string;
 	readonly host: string;
+	readonly sessionRecording?: boolean;
 }
 
 let client: PostHog | undefined;
 let pendingSync: Promise<void> = Promise.resolve();
 
 async function startAnalytics(config: AnalyticsConfig): Promise<PostHog> {
-	const { posthog } = await import('posthog-js/dist/module.no-external.js');
+	const [{ posthog }] = await Promise.all([
+		import('posthog-js/dist/module.no-external.js'),
+		config.sessionRecording && import('posthog-js/dist/posthog-recorder.js'),
+	]);
 	posthog.init(config.projectKey, {
+		...(config.sessionRecording && PRIVATE_SESSION_RECORDING),
 		api_host: config.host,
 		person_profiles: 'identified_only',
 		persistence: 'localStorage+cookie',
@@ -69,9 +75,9 @@ async function clearAnalyticsStorage(): Promise<void> {
 				: []
 		)
 	);
-	for (const key of Object.keys(window.localStorage)) {
-		if (key.startsWith(POSTHOG_STORAGE_PREFIX)) {
-			window.localStorage.removeItem(key);
+	for (const storage of [window.localStorage, window.sessionStorage]) {
+		for (const key of Object.keys(storage)) {
+			if (key.startsWith(POSTHOG_STORAGE_PREFIX)) storage.removeItem(key);
 		}
 	}
 }
@@ -83,9 +89,11 @@ async function applyAnalytics(
 	if (consent?.analytics) {
 		client ??= await startAnalytics(config);
 		client.opt_in_capturing({ captureEventName: false });
+		if (config.sessionRecording) client.startSessionRecording();
 		return;
 	}
 	if (client) {
+		client.stopSessionRecording();
 		client.opt_out_capturing();
 		client.reset();
 	}

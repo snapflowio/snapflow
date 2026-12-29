@@ -24,6 +24,6 @@ export const CONSENT_BANNER: ConsentBannerSource = {
 		"acceptLabel": "Accept",
 		"declineLabel": "Decline"
 	},
-	"text": "We use essential cookies to keep you signed in. With your permission, we use PostHog analytics, hosted in the United States, to see which pages and features are used so we can improve Snapflow.",
-	"sha256": "b7ca973a2e2a1ffa37fc99017c16d2c7a5c223d80b72dbbfcfa97e59938dc139"
+	"text": "We use essential cookies to keep you signed in. With your permission, we use PostHog analytics, hosted in the United States, to see which pages and features are used so we can improve Snapflow. In the dashboard, this includes recordings of how you use the pages, with all text and everything you type hidden.",
+	"sha256": "ce5724a2528658dd31bd166cc58adbb3d5f93494a7076c6aa713eeee1eeacd2f"
 };

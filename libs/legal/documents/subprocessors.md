@@ -2,7 +2,7 @@
 title: Sub-processors
 description: The companies that process personal data for Snapflow, and how we announce changes.
 version: "2026-12-24"
-effectiveAt: "2026-12-24"
+effectiveAt: "2026-12-28"
 summary:
   - The service providers that process personal data for Snapflow, where they process it and why.
   - Hosts run Workloads as a category of sub-processor in the country of each machine.
@@ -18,7 +18,7 @@ This page lists the third parties that process personal data for {{entity.name}}
 |---|---|---|---|---|
 | Cloudflare | Global network; object storage (R2) in the EU | Website delivery and protection, DNS, custom domains, Turnstile bot checks, uptime checks, and R2 object storage for logs, images, volume backups and database backups | IP addresses and request data, browser signals for bot checks, and stored Customer Data and backups | 2026-12-21 |
 | Resend | United States | Sending account, billing and notice emails | Name, email address and email content | 2026-12-21 |
-| PostHog (US cloud) | United States | Product analytics, only with your consent | Pseudonymous ID, pages and features used, browser, device and approximate location | 2026-12-21 |
+| PostHog (US cloud) | United States | Product analytics and dashboard session recordings with text and input hidden, only with your consent | Pseudonymous ID, pages and features used, clicks, scrolling and mouse movements, browser, device and approximate location | 2026-12-21 |
 | Base node provider {{entity.rpcProvider}} | Global network | Reading the Base blockchain and sending Snapflow's transactions | Wallet addresses and transactions, which are public on the blockchain anyway | 2026-12-21 |
 | Google Workspace | United States | The mailboxes that receive email sent to snapflow.io addresses | What you send us by email | 2026-12-21 |
 | Reown (WalletConnect) | Global network | Connecting an outside wallet to the dashboard, only if you choose WalletConnect | Wallet address, IP address and connection details | 2026-12-21 |
@@ -40,5 +40,6 @@ We publish a new sub-processor on this page at least {{policy.subprocessorNotice
 
 ## Change Log {#change-log}
 
+- **2026-12-28:** PostHog also records dashboard sessions, with text and input hidden, only with your consent.
 - **2026-12-24:** Corrected where PostHog processes analytics data: the United States, not the European Union.
 - **2026-12-21:** First published list.

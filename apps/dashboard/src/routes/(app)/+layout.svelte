@@ -34,7 +34,11 @@ watch(
 
 const { analytics } = getPublicConfig();
 
-onMount(() => mountConsent({ analytics }));
+onMount(() =>
+	mountConsent({
+		analytics: analytics && { ...analytics, sessionRecording: true },
+	})
+);
 </script>
 
 <UnsavedChangesGuard>{@render children()}</UnsavedChangesGuard>

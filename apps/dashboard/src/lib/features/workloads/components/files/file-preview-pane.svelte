@@ -205,7 +205,7 @@ function closeEditor(): void {
 					errorMessage={PREVIEW_FAILED_MESSAGE}
 				>
 					{#snippet children(loaded)}
-						<div class="min-h-0 flex-1">
+						<div class="ph-no-capture min-h-0 flex-1">
 							{#if loaded.kind === 'binary'}
 								<FeedbackState
 									class="h-full"

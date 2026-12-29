@@ -74,7 +74,7 @@ const saveShortcut: Attachment<HTMLElement> = (node) =>
 </script>
 
 <div
-	class={cn('relative flex min-h-0 flex-col', className)}
+	class={cn('ph-no-capture relative flex min-h-0 flex-col', className)}
 	{@attach saveShortcut}
 >
 	{#if table}

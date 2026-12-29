@@ -2,7 +2,7 @@
 title: Privacy Policy
 description: How Snapflow collects, uses, shares and keeps personal data.
 version: "2026-12-24"
-effectiveAt: "2026-12-24"
+effectiveAt: "2026-12-28"
 summary:
   - What personal data Snapflow collects and why, including sanctions screening, consumer and tax records, and acceptance records.
   - What a host's machine receives when it runs your workload, and what hosts never see.
@@ -49,7 +49,7 @@ This Policy does not cover third-party services you connect to the Services, suc
 - **Machine data.** For Hosts: every public IP address a machine reports, with when it was first and last seen, hashed hardware identifiers, hardware details, benchmark results, network latency, uptime and reliability events.
 - **Network connection records.** To detect and answer abuse such as attacks, spam, scanning and proxying, we record the destination address, port and protocol of connections made by Workloads, grouped by hour.
 - **Usage and billing records.** Metered usage of compute, disk and storage, the signed usage evidence from machines, ledger entries and receipts.
-- **Analytics.** Only if you allow it, PostHog records the pages you view, the features you use, your browser and device type, and your approximate location from your IP address. Text on the page is masked, and we do not record sessions or screens. See "Cookies and Similar Technologies".
+- **Analytics.** Only if you allow it, PostHog records the pages you view, the features you use, your browser and device type, and your approximate location from your IP address. In the dashboard, PostHog also records your sessions: page layout, mouse movements, clicks, scrolling and the pages you open. Before anything leaves your browser, all text on the page and everything you type is replaced with asterisks, and images, code and environment variable editors, file previews, logs, terminals and remote desktops are left out. We do not record sessions on our website or documentation. See "Cookies and Similar Technologies".
 - **Bot protection.** When you request an email sign-in code or use the cancellation page, Cloudflare Turnstile checks your browser to confirm you are a person, using signals such as your IP address and browser characteristics, as described in the [Cloudflare Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/).
 
 ### Data We Receive From Others {#information-from-third-parties}
@@ -121,11 +121,11 @@ Payments on Snapflow use USDC on the Base public blockchain. Transactions and wa
 
 **Essential storage** keeps you signed in, protects your account, and remembers your cookie choice. It is always on, because the Services cannot work without it. Your cookie choice is stored in the `snapflow_consent` cookie for 180 days, after which we ask again.
 
-**Analytics storage** is set by PostHog, which processes analytics data for us on its servers in the United States. PostHog stores an anonymous identifier in cookies and local storage whose names start with `ph_`. It is used only after you select "Accept" in the cookie banner. Declining analytics does not limit your access to any part of the Services.
+**Analytics storage** is set by PostHog, which processes analytics data for us on its servers in the United States. PostHog stores an anonymous identifier in cookies and local storage whose names start with `ph_`. It and session recording are used only after you select "Accept" in the cookie banner. Declining analytics does not limit your access to any part of the Services.
 
 **Browser privacy signals.** If your browser sends a [Global Privacy Control](https://globalprivacycontrol.org) signal, we treat it as declining analytics: PostHog does not load and we do not ask you, unless you choose to accept analytics yourself in the cookie settings. The older Do Not Track setting has no common standard, so we do not respond to it separately. We do not track you across other websites in any case.
 
-You can change or withdraw your choice at any time through "Cookie settings" in the footer of our website and documentation, or in the account menu of the dashboard. Withdrawing consent stops analytics and deletes the PostHog cookies and storage from your browser.
+You can change or withdraw your choice at any time through "Cookie settings" in the footer of our website and documentation, or in the account menu of the dashboard. Withdrawing consent stops analytics and session recording, and deletes the PostHog cookies and storage from your browser.
 
 ## Data Security {#data-security}
 
@@ -153,7 +153,7 @@ We keep personal data only as long as we need it for the purposes above:
 - **Host tax forms** are kept for 4 years after the last year they were needed for.
 - **Sanctions records** (cases, refused transactions, reports, and the profile, tax form and IP history tied to a case) are kept for 10 years after the case closes or the report is filed, as US law requires. Evidence uploaded for a sanctions review is kept for 365 days after the decision.
 - **Customer Data** is kept until the customer deletes it. If an organization runs out of funds, compute stops, disks on Hosts are kept for 7 days, and data in Snapflow storage is kept for 30 days, after which only the newest {{pricing.storageFreeGib}} GiB is kept. Environment variables and secrets of destroyed Workloads are erased. The 3 most recent backups of each volume are kept.
-- **Analytics data** is kept for no longer than 12 months.
+- **Analytics data** is kept for no longer than 12 months, and **session recordings** for no longer than 30 days.
 - **Database backups** are kept for 30 days, with a locked copy kept for up to 35 days. Deleted data can remain in these backups until they expire, and cannot be removed from them earlier.
 
 ## Your Rights and Choices {#your-rights}
