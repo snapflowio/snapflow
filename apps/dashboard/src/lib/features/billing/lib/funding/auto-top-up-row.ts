@@ -40,12 +40,6 @@ const NOT_ENABLED_INFO =
 	'The terms are saved on chain, but Snapflow does not top up from this wallet until you turn it on.';
 const CONFIRMING_INFO = 'Waiting for the transaction to confirm.';
 
-export function payerLabel(autoTopUp: AutoTopUp): string {
-	return autoTopUp.payerIsTeamWallet
-		? 'team wallet'
-		: shortAddress(autoTopUp.payerAddress);
-}
-
 export function autoTopUpStatus({
 	autoTopUp,
 	state,
@@ -154,7 +148,7 @@ export function autoTopUpRows(
 			pending,
 			state: autoTopUpState(item, pending),
 			coverageNote: autoTopUpCoverageNote(item.coverage),
-			label: `Auto top-up · ${payerLabel(item)}`,
+			label: `Auto top-up · ${shortAddress(item.payerAddress)}`,
 		};
 	});
 }

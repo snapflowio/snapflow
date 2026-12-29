@@ -22,13 +22,14 @@ const dialogs = new BillingDialogs(funding);
 
 <div class="flex flex-col gap-y-4">
 	<p class="text-(--text-muted) text-sm">
-		Services and sandboxes are paid by the second from your team wallet in USDC.
+		Services and sandboxes are paid by the second from your balance, in USDC.
 		You only pay while they run.
 	</p>
 	{#if funding.steps}
 		<FundingSetupChecklist
 			steps={funding.steps}
 			canManage={funding.canManage}
+			signReason={funding.signReason}
 			onAction={dialogs.show}
 		/>
 	{/if}

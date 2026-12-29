@@ -9,7 +9,7 @@
 
 <script lang="ts">
 import Wallet from '@lucide/svelte/icons/wallet';
-import type { FundingDialog } from '@snapflow/schemas/billing/constants/funding-dialog.constants';
+import { FundingDialog } from '@snapflow/schemas/billing/constants/funding-dialog.constants';
 import SetupChecklistCard from '#lib/components/detail/setup-checklist-card.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import {
@@ -21,19 +21,24 @@ import AskBillingManager from './ask-billing-manager.svelte';
 interface FundingSetupChecklistProps {
 	steps: readonly FundingSetupStep[];
 	canManage: boolean;
+	signReason: string | null;
 	onAction: (dialog: FundingDialog) => void;
 }
 
-let { steps, canManage, onAction }: FundingSetupChecklistProps = $props();
+let { steps, canManage, signReason, onAction }: FundingSetupChecklistProps =
+	$props();
 
 const current = $derived(currentSetupStep(steps));
+const blockedReason = $derived(
+	current?.dialog === FundingDialog.AutomaticPayments ? signReason : null
+);
 const position = $derived(current ? steps.indexOf(current) + 1 : steps.length);
 </script>
 
 <SetupChecklistCard
 	icon={Wallet}
 	title="Finish setting up billing"
-	summary={`Step ${position} of ${steps.length}. Sandboxes and services start once the funded team wallet pays Snapflow automatically.`}
+	summary={`Step ${position} of ${steps.length}. Sandboxes and services start once you allow spending and add funds.`}
 	{steps}
 	{current}
 >
@@ -43,9 +48,21 @@ const position = $derived(current ? steps.indexOf(current) + 1 : steps.length);
 				<Chip variant="primary" href={current.href}>{current.action}</Chip>
 			{:else if canManage}
 				{const dialog = $derived(current.dialog)}
-				<Chip variant="primary" onclick={() => onAction(dialog)}>
+				<Chip
+					variant="primary"
+					disabledReason={blockedReason}
+					onclick={() => onAction(dialog)}
+				>
 					{current.action}
 				</Chip>
+				{#if blockedReason}
+					<Chip
+						variant="secondary"
+						onclick={() => onAction(FundingDialog.Deposit)}
+					>
+						Add funds
+					</Chip>
+				{/if}
 			{:else}
 				<AskBillingManager />
 			{/if}

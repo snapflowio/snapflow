@@ -29,9 +29,12 @@ const settlement = getPublicConfig().settlement;
 const turnOn = createMutation(() => enableAutoSweepMutationOptions());
 const sweep = $derived(funding.account.data?.autoSweep ?? null);
 const moving = $derived(Boolean(sweep?.enabled && sweep.terms));
-const signReason = $derived(
-	funding.signing ? null : funding.source.hintFor(funding.canManage)
+const movesAt = $derived(
+	sweep?.terms
+		? BigInt(sweep.terms.reserve) + BigInt(sweep.terms.minAmount)
+		: 0n
 );
+const signReason = $derived(funding.signReason);
 
 function enable(): void {
 	if (!funding.signing || turnOn.isPending) return;
@@ -42,7 +45,7 @@ function enable(): void {
 <ReceiveUsdcDetails {address} chainId={settlement.chainId}>
 	{#if moving && sweep?.terms}
 		<p class="text-center text-(--text-muted) text-sm">
-			{`It reaches your balance on its own once ${formatUsd(sweep.terms.minAmount)} or more arrives. ${formatUsd(sweep.terms.reserve)} stays behind to pay network fees.`}
+			{`It reaches your balance on its own once the wallet holds ${formatUsd(movesAt.toString())} or more. ${formatUsd(sweep.terms.reserve)} stays behind to pay network fees.`}
 		</p>
 	{/if}
 </ReceiveUsdcDetails>

@@ -75,13 +75,11 @@ import Check from '@lucide/svelte/icons/check';
 import Copy from '@lucide/svelte/icons/copy';
 import Globe from '@lucide/svelte/icons/globe';
 import Wallet from '@lucide/svelte/icons/wallet';
-import { LegalDocumentKind } from '@snapflow/api-client';
 import { BILLING_PROFILE_LIMITS } from '@snapflow/schemas/billing/constants/billing-profile.constants';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { onDestroy } from 'svelte';
-import { acceptImmediatePerformanceMutationOptions } from '#lib/api/account/terms.ts';
 import { updateBillingProfileMutationOptions } from '#lib/api/billing/receipts.ts';
-import { getPublicConfig, legalDocument } from '#lib/api/public-config.ts';
+import { getPublicConfig } from '#lib/api/public-config.ts';
 import QueryFeedbackState from '#lib/components/feedback/query-feedback-state.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -101,7 +99,6 @@ import { ModalSteps } from '#lib/components/ui/modal/modal-steps.svelte.ts';
 import ModalViewport from '#lib/components/ui/modal/modal-viewport.svelte';
 import Notice from '#lib/components/ui/notice.svelte';
 import Skeleton from '#lib/components/ui/skeleton/skeleton.svelte';
-import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 import {
 	DEPOSIT_PRESETS_MICRO_USD,
 	presetDisabledReason,
@@ -135,18 +132,12 @@ const modal = useModal();
 const steps = new ModalSteps<AddFundsStep>(AddFundsStep.Method);
 
 const amountId = $props.id();
-const publicConfig = getPublicConfig();
-const settlement = publicConfig.settlement;
-const auth = getAuth();
+const { settlement } = getPublicConfig();
 const declaration = new ConsumerDeclaration();
 const saveProfile = createMutation(() => updateBillingProfileMutationOptions());
-const acceptImmediatePerformance = createMutation(() =>
-	acceptImmediatePerformanceMutationOptions()
-);
 let customerType = $state<CustomerType>(CustomerType.Consumer);
 let country = $state('');
 let legalName = $state('');
-let immediatePerformance = $state(false);
 const askPayer = $derived(declaration.loaded && !declaration.declared);
 const business = $derived(customerType === CustomerType.Business);
 const payerReady = $derived(
@@ -154,7 +145,6 @@ const payerReady = $derived(
 );
 const consumerProtected = $derived(declaration.consumerProtected);
 const needsRequest = $derived(declaration.needsImmediatePerformance);
-const requestReady = $derived(!needsRequest || immediatePerformance);
 const vatNote = $derived(
 	declaration.consumptionTax
 		? `Prices for usage include ${consumptionTaxLabel(declaration.consumptionTax)}. The balance is paid in USDC and is yours until it pays for usage.`
@@ -248,35 +238,23 @@ function back(): void {
 
 function savePayer(): void {
 	if (!payerReady) return;
-	saveProfile.mutate({
-		customerType,
-		country,
-		...(business && { legalName: legalName.trim() }),
-	});
-}
-
-function requestImmediatePerformance(onRequested?: () => void): void {
-	if (!needsRequest) {
-		onRequested?.();
-		return;
-	}
-	const organizationId = auth.activeOrganizationId;
-	if (!(immediatePerformance && organizationId)) return;
-	acceptImmediatePerformance.mutate(
+	saveProfile.mutate(
 		{
-			organizationId,
-			version: legalDocument(
-				publicConfig,
-				LegalDocumentKind.ConsumerInformation
-			).current.version,
+			customerType,
+			country,
+			...(business && { legalName: legalName.trim() }),
 		},
-		{ onSuccess: () => onRequested?.() }
+		{
+			onSuccess: () => {
+				if (funding.asksPermissionNext) modal.settle();
+			},
+		}
 	);
 }
 
 function submit(): void {
 	if (steps.current !== AddFundsStep.Amount || tracking) return;
-	requestImmediatePerformance(startDeposit);
+	declaration.request(startDeposit);
 }
 
 function startDeposit(): void {
@@ -392,7 +370,7 @@ function startDeposit(): void {
 			</ModalField>
 		{:else if steps.current === AddFundsStep.Method}
 			<ModalIntro
-				description="Add USDC to your balance. It pays hosts while your services and sandboxes run."
+				description="Add USDC to your balance. Snapflow charges it while your services and sandboxes run."
 			/>
 			{#if funding.depositLimit?.notice}
 				<Notice
@@ -438,9 +416,9 @@ function startDeposit(): void {
 		{:else if steps.current === AddFundsStep.Transfer}
 			{#if needsRequest}
 				<ConsumerOrderTerms
-					bind:requested={immediatePerformance}
+					bind:requested={declaration.requested}
 					needsRequest
-					disabled={acceptImmediatePerformance.isPending}
+					disabled={declaration.requesting}
 				/>
 			{:else if teamWallet}
 				<AddFundsTransfer {funding} address={teamWallet} />
@@ -518,9 +496,9 @@ function startDeposit(): void {
 					<p class="text-(--text-muted) text-sm">{vatNote}</p>
 				{/if}
 				<ConsumerOrderTerms
-					bind:requested={immediatePerformance}
+					bind:requested={declaration.requested}
 					{needsRequest}
-					disabled={pending || acceptImmediatePerformance.isPending}
+					disabled={pending || declaration.requesting}
 				/>
 			{/if}
 		{/if}
@@ -553,9 +531,9 @@ function startDeposit(): void {
 			{#if needsRequest}
 				<Chip
 					variant="primary"
-					loading={acceptImmediatePerformance.isPending}
-					disabled={!immediatePerformance}
-					onclick={() => requestImmediatePerformance()}
+					loading={declaration.requesting}
+					disabled={!declaration.requested}
+					onclick={() => declaration.request()}
 				>
 					Continue
 				</Chip>
@@ -575,8 +553,8 @@ function startDeposit(): void {
 		{#snippet primary()}
 			<Chip
 				variant="primary"
-				loading={pending || acceptImmediatePerformance.isPending}
-				disabled={!(deposit.ready && requestReady)}
+				loading={pending || declaration.requesting}
+				disabled={!(deposit.ready && declaration.ready)}
 				onclick={submit}
 			>
 				{submitLabel}

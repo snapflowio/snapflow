@@ -158,6 +158,9 @@ export class VoucherDelegationService {
 		return {
 			hourlyCap: hourlyCap.toString(),
 			spendCap: maxBigInt(
+				MicroUsd.fromCents(
+					DELEGATION_SUGGESTION.minimumSpendCapCents
+				).toBigInt(),
 				signerBudgetCapacity(hourlyCap),
 				microUsd(account?.freeMicroUsd ?? ZERO_MICRO_USD)
 			).toString(),

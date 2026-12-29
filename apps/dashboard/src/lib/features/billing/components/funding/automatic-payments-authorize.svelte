@@ -9,14 +9,17 @@
 
 <script lang="ts" module>
 const INTRO =
-	'Snapflow charges your balance for what you run, at the listed prices and never above these limits.';
+	'Snapflow charges your balance only for what you run, at the listed prices. It can never take more than your balance or go above these limits.';
 const AUTO_SWEEP_NOTE =
 	'This also moves USDC sent to your team wallet into your balance, except a little kept for network fees.';
 </script>
 
 <script lang="ts">
 import type { AutoSweep, VoucherDelegation } from '@snapflow/api-client';
-import { SIGNER_BURST_HOURS } from '@snapflow/contracts/escrow';
+import {
+	SIGNER_BURST_HOURS,
+	type SignerScope,
+} from '@snapflow/contracts/escrow';
 import { createMutation } from '@tanstack/svelte-query';
 import { delegatedSignerMutationOptions } from '#lib/api/settlement/escrow-writes.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -29,12 +32,14 @@ import ModalField from '#lib/components/ui/modal/modal-field.svelte';
 import ModalFooter from '#lib/components/ui/modal/modal-footer.svelte';
 import ModalHeader from '#lib/components/ui/modal/modal-header.svelte';
 import { AUTO_SWEEP_SETUP } from '#lib/features/billing/lib/funding/auto-sweep.ts';
+import { ConsumerDeclaration } from '#lib/features/billing/state/consumer-declaration.svelte.ts';
 import type { FundingSource } from '#lib/features/billing/state/funding-source.svelte.ts';
 import { SignerScopeDraft } from '#lib/features/billing/state/signer-scope-draft.svelte.ts';
 import WalletTrackingStatus from '#lib/features/wallet/components/wallet-tracking-status.svelte';
 import { ApprovalMark } from '#lib/features/wallet/state/approval-mark.svelte.ts';
 import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatHourlyPrice, formatUsd } from '#lib/utils/usd.ts';
+import ConsumerOrderTerms from './consumer-order-terms.svelte';
 
 interface AutomaticPaymentsAuthorizeProps {
 	delegation: VoucherDelegation;
@@ -65,6 +70,7 @@ const draft = new SignerScopeDraft(
 	() => delegation.chainNowSeconds
 );
 const authorize = createMutation(() => delegatedSignerMutationOptions());
+const declaration = new ConsumerDeclaration();
 const approval = new ApprovalMark(() => source.approvals);
 const pending = $derived(authorize.isPending);
 const tracking = $derived(pending && approval.approved);
@@ -87,7 +93,11 @@ modal.guard({
 function submit(): void {
 	draft.reveal.attempt();
 	const scope = draft.scope();
-	if (!scope || pending) return;
+	if (!(scope && declaration.ready) || pending) return;
+	declaration.request(() => allow(scope));
+}
+
+function allow(scope: SignerScope): void {
 	approval.start();
 	authorize.mutate(
 		{
@@ -173,6 +183,13 @@ function submit(): void {
 			endAdornment={daysSuffix}
 		/>
 	</ModalField>
+	{#if declaration.needsImmediatePerformance}
+		<ConsumerOrderTerms
+			bind:requested={declaration.requested}
+			needsRequest
+			disabled={pending || declaration.requesting}
+		/>
+	{/if}
 	{#if tracking}
 		<WalletTrackingStatus />
 	{/if}
@@ -180,7 +197,11 @@ function submit(): void {
 </ModalBody>
 <ModalFooter cancelLabel={tracking ? 'Close' : 'Cancel'}>
 	{#snippet primary()}
-		<Chip variant="primary" loading={pending} onclick={submit}
+		<Chip
+			variant="primary"
+			loading={pending || declaration.requesting}
+			disabled={!(declaration.loaded && declaration.ready)}
+			onclick={submit}
 			>Allow spending</Chip
 		>
 	{/snippet}

@@ -9,6 +9,8 @@
 
 <script lang="ts">
 import SectionCard from '#lib/components/detail/section-card.svelte';
+import { autoSweepNeedsFix } from '#lib/features/billing/lib/funding/auto-sweep.ts';
+import { spendingAllowed } from '#lib/features/billing/lib/funding/funding-setup.ts';
 import type { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import type { BillingDialogs } from '#lib/features/billing/state/funding-dialog-request.svelte.ts';
 import AutoSweepRow from './payments/auto-sweep-row.svelte';
@@ -24,19 +26,20 @@ interface PaymentsSectionProps {
 let { funding, dialogs }: PaymentsSectionProps = $props();
 
 const sweep = $derived(funding.account.data?.autoSweep ?? null);
-const signReason = $derived(
-	funding.signing ? null : funding.source.hintFor(funding.canManage)
+const showsSweep = $derived(
+	spendingAllowed(funding.delegation.data) && autoSweepNeedsFix(sweep)
 );
+const signReason = $derived(funding.signReason);
 </script>
 
 <SectionCard
 	title="Payments"
 	description={funding.canManage ? (signReason ?? undefined) : undefined}
 >
-	{#if sweep}
+	{#if sweep && showsSweep}
 		<AutoSweepRow {funding} {sweep} {signReason} />
 	{/if}
-	<AutoTopUpRows {funding} {dialogs} {signReason} />
+	<AutoTopUpRows {funding} {dialogs} />
 	<AutomaticPaymentsRow {funding} {dialogs} {signReason} />
 	<SpendLimitRow {funding} {dialogs} />
 </SectionCard>

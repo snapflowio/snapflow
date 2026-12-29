@@ -7,12 +7,26 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { AcceptableLegalAcceptanceKind } from '@snapflow/api-client';
-import { createQuery } from '@tanstack/svelte-query';
-import { legalAcceptancesQueryOptions } from '#lib/api/account/terms.ts';
+import {
+	AcceptableLegalAcceptanceKind,
+	LegalDocumentKind,
+} from '@snapflow/api-client';
+import { createMutation, createQuery } from '@tanstack/svelte-query';
+import {
+	acceptImmediatePerformanceMutationOptions,
+	legalAcceptancesQueryOptions,
+} from '#lib/api/account/terms.ts';
 import { billingProfileQueryOptions } from '#lib/api/billing/receipts.ts';
+import { getPublicConfig, legalDocument } from '#lib/api/public-config.ts';
+import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 
 export class ConsumerDeclaration {
+	readonly #auth = getAuth();
+	readonly #config = getPublicConfig();
+	readonly #accept = createMutation(() =>
+		acceptImmediatePerformanceMutationOptions()
+	);
+	requested = $state(false);
 	readonly profile = createQuery(() => billingProfileQueryOptions());
 	readonly acceptances = createQuery(() => legalAcceptancesQueryOptions());
 	readonly loaded = $derived(
@@ -39,4 +53,28 @@ export class ConsumerDeclaration {
 	readonly needsImmediatePerformance = $derived(
 		this.consumerProtected && !this.immediatePerformanceRequested
 	);
+	readonly ready = $derived(!this.needsImmediatePerformance || this.requested);
+
+	get requesting(): boolean {
+		return this.#accept.isPending;
+	}
+
+	request(onRequested?: () => void): void {
+		if (!this.needsImmediatePerformance) {
+			onRequested?.();
+			return;
+		}
+		const organizationId = this.#auth.activeOrganizationId;
+		if (!(this.requested && organizationId)) return;
+		this.#accept.mutate(
+			{
+				organizationId,
+				version: legalDocument(
+					this.#config,
+					LegalDocumentKind.ConsumerInformation
+				).current.version,
+			},
+			{ onSuccess: () => onRequested?.() }
+		);
+	}
 }

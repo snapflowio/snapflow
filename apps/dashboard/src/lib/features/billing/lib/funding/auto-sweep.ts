@@ -40,6 +40,10 @@ export interface AutoSweepStatus extends PaymentStatus {
 	info: string | undefined;
 }
 
+export function autoSweepNeedsFix(sweep: AutoSweep | null): boolean {
+	return sweep !== null && (!sweep.enabled || sweep.failure !== null);
+}
+
 export function autoSweepStatus(sweep: AutoSweep): AutoSweepStatus {
 	if (!sweep.enabled || !sweep.terms) {
 		return {

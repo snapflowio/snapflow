@@ -42,7 +42,7 @@ async function skip(): Promise<void> {
 		You can finish it any time from the checklist on Home.
 	</p>
 	<p class="text-(--text-subtle) text-xs">
-		Nothing can deploy until you fund the team wallet.
+		Nothing can deploy until you allow spending and add funds.
 	</p>
 </ModalBody>
 <ModalFooter cancelLabel="Keep going">
