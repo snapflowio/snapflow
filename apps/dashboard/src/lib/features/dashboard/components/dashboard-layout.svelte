@@ -191,14 +191,14 @@ provideModalContext();
 			{:else}
 				<div
 					id={SIDEBAR_NAVIGATION_ID}
-					class="relative h-full min-w-0 shrink-0 p-2 transition-[width] duration-(--motion-standard) ease-(--ease-standard) motion-reduce:transition-none"
+					class="relative h-full min-w-0 shrink-0 transition-[width] duration-(--motion-standard) ease-(--ease-standard) motion-reduce:transition-none"
 					style:width={`${sidebar.width}${PIXEL_SUFFIX}`}
 				>
 					<Sidebar />
 				</div>
 			{/if}
 		</div>
-		<div class="flex min-h-0 min-w-0 flex-1 flex-row gap-x-2 md:p-2">
+		<div class="flex min-h-0 min-w-0 flex-1 flex-row gap-x-2 md:py-2 md:pr-2">
 			<main
 				bind:this={mainContent}
 				id={MAIN_CONTENT_ID}

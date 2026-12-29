@@ -32,6 +32,7 @@ export class SidebarState {
 	readonly state = $derived(
 		this.collapsed ? SIDEBAR_STATE.COLLAPSED : SIDEBAR_STATE.EXPANDED
 	);
+	readonly tooltipSide = $derived(this.collapsed ? 'right' : 'bottom');
 	readonly width = $derived.by(() => {
 		if (this.isMobile) return SIDEBAR_WIDTH.HIDDEN;
 		return this.collapsed ? SIDEBAR_WIDTH.COLLAPSED : SIDEBAR_WIDTH.DESKTOP;

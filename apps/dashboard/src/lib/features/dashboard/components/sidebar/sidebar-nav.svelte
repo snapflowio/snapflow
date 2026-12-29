@@ -12,116 +12,87 @@ const MAIN_LABEL = 'Main';
 </script>
 
 <script lang="ts">
+import type { Attachment } from 'svelte/attachments';
+import type { SidebarPaneGroup } from '#lib/components/page/sidebar-pane.svelte.ts';
 import { GlidingIndicator } from '#lib/components/ui/motion/gliding-indicator.svelte.ts';
 import { scrollEdges } from '#lib/components/ui/overflow/scroll-fade.ts';
-import { AREA_GROUP_LABEL } from '#lib/features/dashboard/lib/navigation-groups.ts';
-import { DASHBOARD_ITEM_ICONS } from '#lib/features/dashboard/lib/navigation-item-details.ts';
 import {
+	SIDEBAR_CURRENT_SELECTOR,
 	SIDEBAR_GROUP_DIVIDER_CLASS,
 	SIDEBAR_GROUP_HEADING_CLASS,
 	SIDEBAR_GROUP_LABEL_CLASS,
+	SIDEBAR_GROUPS_CLASS,
 	SIDEBAR_LIST_CLASS,
-	SIDEBAR_PANE_CURRENT_SELECTOR,
-	SIDEBAR_PANE_MARKER_CLASS,
-	SIDEBAR_SUB_MARKER_MOTION_CLASS,
+	SIDEBAR_MARKER_CLASS,
+	SIDEBAR_MARKER_MOTION_CLASS,
 } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { getDashboardNavigation } from '#lib/features/dashboard/state/dashboard-navigation.svelte.ts';
+import { getSidebar } from '#lib/features/dashboard/state/sidebar.svelte.ts';
 import { SidebarNavCounts } from '#lib/features/dashboard/state/sidebar-nav-counts.svelte.ts';
-import { resolvePath } from '#lib/routing/paths.ts';
 import { cn } from '#lib/utils/utils.ts';
-import SidebarNavChip from './sidebar-nav-chip.svelte';
-import SidebarNavSubs from './sidebar-nav-subs.svelte';
-import SidebarPaneNav from './sidebar-pane-nav.svelte';
+import SidebarNavItem from './sidebar-nav-item.svelte';
 
 const navigation = getDashboardNavigation();
+const sidebar = getSidebar();
 const counts = new SidebarNavCounts();
-const pane = $derived(navigation.pane);
+const { pane } = $derived(navigation);
+const groups: readonly SidebarPaneGroup[] = $derived(
+	pane?.groups ?? navigation.mainGroups(counts.of)
+);
+const activeItem = $derived(
+	groups.flatMap(({ items }) => items).find(({ active }) => active)
+);
 const activeId = $derived(
-	navigation.allPages
-		.flatMap((group) => group.items)
-		.find((item) => navigation.isActive(item))?.id
+	activeItem?.subs?.find(({ active }) => active)?.id ?? activeItem?.id
 );
 const marker = new GlidingIndicator(
-	() => activeId,
-	SIDEBAR_PANE_CURRENT_SELECTOR
+	() => [activeId, sidebar.collapsed],
+	SIDEBAR_CURRENT_SELECTOR
 );
+
+const revealCurrent: Attachment<HTMLElement> = (list) => {
+	if (!activeId) return;
+	list
+		.querySelector(SIDEBAR_CURRENT_SELECTOR)
+		?.scrollIntoView({ block: 'nearest' });
+};
 </script>
 
 <nav
 	{@attach scrollEdges}
 	aria-label={pane?.label ?? MAIN_LABEL}
-	class="scroll-fade scrollbar-none flex min-h-0 flex-1 scroll-py-12 flex-col overflow-y-auto overflow-x-hidden p-2"
+	class="scroll-fade scrollbar-none min-h-0 flex-1 scroll-py-12 overflow-y-auto overflow-x-hidden px-3 py-1"
 >
-	{#if pane}
-		<SidebarPaneNav groups={pane.groups} />
-	{:else}
-		<div class="relative flex w-full flex-col gap-3" {@attach marker.attach}>
-			{#if marker.visible}
-				<span
-					aria-hidden="true"
-					class={cn(
-						SIDEBAR_PANE_MARKER_CLASS,
-						marker.animates && SIDEBAR_SUB_MARKER_MOTION_CLASS
-					)}
-					style:translate={`0 ${marker.y}`}
-					style:height={marker.height}
-				></span>
-			{/if}
-			{#each navigation.allPages as group (group.id)}
-				<div class="flex w-full flex-col gap-1">
-					{#if group.label}
-						<div class={SIDEBAR_GROUP_HEADING_CLASS}>
-							<span
-								aria-hidden="true"
-								class={SIDEBAR_GROUP_DIVIDER_CLASS}
-							></span>
-							<span class={SIDEBAR_GROUP_LABEL_CLASS}>{group.label}</span>
-						</div>
-					{/if}
-					<ul aria-label={group.label ?? undefined} class={SIDEBAR_LIST_CLASS}>
-						{#each group.items as item (item.id)}
-							{const active = $derived(navigation.isActive(item))}
-							<SidebarNavChip
-								href={resolvePath(item.path)}
-								icon={DASHBOARD_ITEM_ICONS[item.id]}
-								label={item.label}
-								{active}
-								marked
-								expanded={active && item.subs !== undefined}
-								hint={counts.of(item.id)}
-							>
-								{#if item.subs}
-									<SidebarNavSubs
-										subs={item.subs}
-										open={active}
-										activeSub={active ? navigation.activeSub(item) : undefined}
-									/>
-								{/if}
-							</SidebarNavChip>
-						{/each}
-					</ul>
-				</div>
-			{/each}
-			{#if navigation.areaParents.length > 0}
-				<div class="flex w-full flex-col gap-1">
+	<div
+		class={SIDEBAR_GROUPS_CLASS}
+		{@attach marker.attach}
+		{@attach revealCurrent}
+	>
+		{#if marker.visible}
+			<span
+				aria-hidden="true"
+				class={cn(
+					SIDEBAR_MARKER_CLASS,
+					marker.animates && SIDEBAR_MARKER_MOTION_CLASS
+				)}
+				style:translate={`0 ${marker.y}`}
+				style:height={marker.height}
+			></span>
+		{/if}
+		{#each groups as group (group.id)}
+			<div>
+				{#if group.label}
 					<div class={SIDEBAR_GROUP_HEADING_CLASS}>
 						<span aria-hidden="true" class={SIDEBAR_GROUP_DIVIDER_CLASS}></span>
-						<span class={SIDEBAR_GROUP_LABEL_CLASS}>{AREA_GROUP_LABEL}</span>
+						<span class={SIDEBAR_GROUP_LABEL_CLASS}>{group.label}</span>
 					</div>
-					<ul aria-label={AREA_GROUP_LABEL} class={SIDEBAR_LIST_CLASS}>
-						{#each navigation.areaParents as item (item.id)}
-							<SidebarNavChip
-								href={resolvePath(item.path)}
-								icon={DASHBOARD_ITEM_ICONS[item.id]}
-								label={item.label}
-								active={false}
-								keepOpen
-								hint={counts.of(item.id)}
-							/>
-						{/each}
-					</ul>
-				</div>
-			{/if}
-		</div>
-	{/if}
+				{/if}
+				<ul aria-label={group.label ?? undefined} class={SIDEBAR_LIST_CLASS}>
+					{#each group.items as item (item.id)}
+						<SidebarNavItem {item} />
+					{/each}
+				</ul>
+			</div>
+		{/each}
+	</div>
 </nav>

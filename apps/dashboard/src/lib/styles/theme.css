@@ -40,8 +40,17 @@
 .dark {
 	--refetch-sweep-duration: 1200ms;
 	--live-pulse-duration: 1600ms;
-	--sidebar-default-width: 224px;
+	--sidebar-default-width: 228px;
+	--sidebar-row: --spacing(7);
+	--sidebar-icon: --spacing(4);
+	--sidebar-gap: --spacing(2.5);
 	--sidebar-width: var(--sidebar-default-width);
+	--sidebar-inset: calc((var(--sidebar-row) - var(--sidebar-icon)) / 2);
+	--sidebar-label-start: calc(
+		var(--sidebar-inset) +
+		var(--sidebar-icon) +
+		var(--sidebar-gap)
+	);
 	--content-offset: 0px;
 	--border-width: 1px;
 	--shell-gap: --spacing(2);
@@ -78,6 +87,7 @@
 @media (max-width: 799px) {
 	:root[data-app-shell] {
 		--content-offset: 0px;
+		--sidebar-row: --spacing(9);
 	}
 }
 

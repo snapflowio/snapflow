@@ -15,3 +15,4 @@
  */
 
 export const SUPPORT_EMAIL = 'support@snapflow.io';
+export const DISCORD_URL = 'https://discord.gg/v7u3ed4bTC';

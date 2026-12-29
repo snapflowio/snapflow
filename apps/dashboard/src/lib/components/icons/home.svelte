@@ -27,7 +27,8 @@ let props: IconProps = $props();
 	{...props}
 >
 	<path
-		d="M3.75 10.25 12 3.75l8.25 6.5V18.5a1.75 1.75 0 0 1-1.75 1.75h-13A1.75 1.75 0 0 1 3.75 18.5Z"
+		vector-effect="non-scaling-stroke"
+		d="M3 10l9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"
 	/>
-	<path d="M9.75 20.25v-5.5h4.5v5.5" />
+	<path vector-effect="non-scaling-stroke" d="M9 21v-7h6v7" />
 </svg>

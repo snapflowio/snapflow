@@ -24,13 +24,22 @@ export interface SidebarHint {
 	value?: number;
 }
 
+export interface SidebarPaneSubItem {
+	id: string;
+	label: string;
+	href: string;
+	active: boolean;
+}
+
 export interface SidebarPaneItem {
 	id: string;
 	label: string;
 	icon: IconComponent;
 	href: string;
 	active: boolean;
-	hint?: SidebarHint;
+	hint?: SidebarHint | undefined;
+	subs?: readonly SidebarPaneSubItem[] | undefined;
+	opensPane?: boolean;
 }
 
 export interface SidebarPaneGroup {

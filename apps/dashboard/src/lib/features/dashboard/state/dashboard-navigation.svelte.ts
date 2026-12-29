@@ -9,11 +9,15 @@
 
 import { createContext } from 'svelte';
 import {
+	type SidebarHint,
 	type SidebarPane,
+	type SidebarPaneGroup,
+	type SidebarPaneItem,
 	sidebarPane,
 } from '#lib/components/page/sidebar-pane.svelte.ts';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 import {
+	AREA_GROUP_LABEL,
 	AREA_PARENTS,
 	adminNavigationGroups,
 	billingNavigationGroups,
@@ -21,6 +25,7 @@ import {
 	type DashboardNavigationItemView,
 	HOME_ITEM,
 	mainNavigationGroups,
+	navigationPages,
 	settingsNavigationGroups,
 } from '#lib/features/dashboard/lib/navigation-groups.ts';
 import {
@@ -40,12 +45,6 @@ const SidebarArea = {
 
 type SidebarArea = (typeof SidebarArea)[keyof typeof SidebarArea];
 
-function withSubs(
-	group: DashboardNavigationGroupView
-): readonly DashboardNavigationItemView[] {
-	return group.items.flatMap((item) => [item, ...(item.subs ?? [])]);
-}
-
 const EXACT_ACTIVE_PATHS: ReadonlySet<string> = new Set([
 	Path.HOME,
 	Path.SETTINGS,
@@ -63,6 +62,7 @@ interface NavigationMatch {
 	owner: Path;
 }
 
+const AREA_GROUP_ID = 'areas';
 const NO_NAVIGATION_GROUPS: readonly DashboardNavigationGroupView[] = [];
 
 function isExactPath(path: Path): boolean {
@@ -85,12 +85,15 @@ function longestMatch<T extends { path: Path }>(
 		.toSorted((left, right) => right.path.length - left.path.length)[0];
 }
 
-function areaItems(
-	area: DashboardNavigationAreaView
-): readonly { path: Path; area: DashboardNavigationAreaView }[] {
-	return area.groups.flatMap((group) =>
-		group.items.map((item) => ({ path: item.path, area }))
-	);
+function navigationMatches(
+	groups: readonly DashboardNavigationGroupView[]
+): readonly NavigationMatch[] {
+	return groups
+		.flatMap((group) => group.items)
+		.flatMap((item) => [
+			{ path: item.path, owner: item.path },
+			...(item.subs ?? []).map((sub) => ({ path: sub.path, owner: item.path })),
+		]);
 }
 
 export class DashboardNavigation {
@@ -162,20 +165,13 @@ export class DashboardNavigation {
 		})
 	);
 
-	readonly #topMatches: readonly NavigationMatch[] = $derived(
-		this.allPages
-			.flatMap((group) => group.items)
-			.flatMap((item) => [
-				{ path: item.path, owner: item.path },
-				...(item.subs ?? []).map((sub) => ({
-					path: sub.path,
-					owner: item.path,
-				})),
-			])
-	);
-
 	readonly area: DashboardNavigationAreaView | null = $derived(
-		longestMatch(page.url.pathname, this.areas.flatMap(areaItems))?.area ?? null
+		longestMatch(
+			page.url.pathname,
+			this.areas.flatMap((area) =>
+				navigationPages(area.groups).map(({ path }) => ({ path, area }))
+			)
+		)?.area ?? null
 	);
 
 	readonly pane: SidebarPane | null = $derived(
@@ -183,13 +179,11 @@ export class DashboardNavigation {
 	);
 
 	readonly #activePath: Path | undefined = $derived(
-		this.area
-			? longestMatch(
-					page.url.pathname,
-					this.area.groups.flatMap((group) => group.items),
-					isExactPath
-				)?.path
-			: longestMatch(page.url.pathname, this.#topMatches)?.owner
+		longestMatch(
+			page.url.pathname,
+			navigationMatches(this.area?.groups ?? this.allPages),
+			this.area ? isExactPath : isHomePath
+		)?.owner
 	);
 
 	get #areaPane(): SidebarPane | null {
@@ -201,16 +195,55 @@ export class DashboardNavigation {
 			groups: area.groups.map(({ id, label, items }) => ({
 				id,
 				label,
-				items: items.map((item) => ({
-					id: item.id,
-					label: item.label,
-					icon: DASHBOARD_ITEM_ICONS[item.id],
-					href: resolvePath(item.path),
-					active: this.isActive(item),
-				})),
+				items: items.map(this.#paneItem),
 			})),
 		};
 	}
+
+	#paneItem = (item: DashboardNavigationItemView): SidebarPaneItem => {
+		const active = this.isActive(item);
+		const activeSub = active ? this.activeSub(item) : undefined;
+		return {
+			id: item.id,
+			label: item.label,
+			icon: DASHBOARD_ITEM_ICONS[item.id],
+			href: resolvePath(item.path),
+			active,
+			subs: item.subs?.map((sub) => ({
+				id: sub.id,
+				label: sub.label,
+				href: resolvePath(sub.path),
+				active: sub.id === activeSub?.id,
+			})),
+		};
+	};
+
+	mainGroups = (
+		hintOf: (id: DashboardNavigationItemView['id']) => SidebarHint | undefined
+	): readonly SidebarPaneGroup[] => {
+		const pages = this.allPages.map(({ id, label, items }) => ({
+			id,
+			label,
+			items: items.map((item) => ({
+				...this.#paneItem(item),
+				hint: hintOf(item.id),
+			})),
+		}));
+		if (this.areaParents.length === 0) return pages;
+		return [
+			...pages,
+			{
+				id: AREA_GROUP_ID,
+				label: AREA_GROUP_LABEL,
+				items: this.areaParents.map((item) => ({
+					...this.#paneItem(item),
+					hint: hintOf(item.id),
+					active: false,
+					opensPane: true,
+				})),
+			},
+		];
+	};
 
 	isActive = (item: DashboardNavigationItemView): boolean =>
 		item.path === this.#activePath;
@@ -223,12 +256,12 @@ export class DashboardNavigation {
 	pageAt = (pathname: string): DashboardNavigationItemView | undefined =>
 		longestMatch(
 			pathname,
-			[
+			navigationPages([
 				...this.allPages,
 				...this.billing,
 				...this.settings,
 				...this.admin,
-			].flatMap(withSubs),
+			]),
 			isExactPath
 		);
 }

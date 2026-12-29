@@ -8,7 +8,10 @@
  */
 
 import { PUBLIC_SITE_URL } from 'astro:env/client';
-import { SUPPORT_EMAIL } from '@snapflow/schemas/common/constants/support.constants';
+import {
+	DISCORD_URL,
+	SUPPORT_EMAIL,
+} from '@snapflow/schemas/common/constants/support.constants';
 import {
 	SOCIAL_IMAGE_FORMAT,
 	SOCIAL_IMAGE_SIZE,
@@ -28,7 +31,7 @@ export const SITE_CONFIG = {
 	URL: siteUrl.origin,
 	SUPPORT_EMAIL,
 	ABUSE_EMAIL: 'abuse@snapflow.io',
-	DISCORD_URL: 'https://discord.gg/v7u3ed4bTC',
+	DISCORD_URL,
 	THEME_COLOR: '#0a0a0a',
 	BACKGROUND_COLOR: '#0a0a0a',
 	COLOR_SCHEME: 'dark',

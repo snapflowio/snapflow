@@ -248,6 +248,20 @@ export class Attention {
 
 	readonly setupSteps: readonly SetupStep[] = $derived(this.#setup.steps);
 
+	readonly setupSettled = $derived(
+		(
+			[
+				this.#account,
+				this.#delegation,
+				this.#profile,
+				this.#statistics,
+				this.#machines,
+				this.#payout.query,
+				this.#wallet,
+			] satisfies readonly LoadingQuery[]
+		).every((query) => !query.isLoading)
+	);
+
 	readonly global: readonly AttentionItem[] = $derived(
 		this.items.filter((item) => item.global)
 	);

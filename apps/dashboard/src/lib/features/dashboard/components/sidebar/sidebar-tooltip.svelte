@@ -26,4 +26,10 @@ let { label, shortcut, child }: SidebarTooltipProps = $props();
 const sidebar = getSidebar();
 </script>
 
-<Tooltip content={label} {shortcut} disabled={!sidebar.collapsed} {child} />
+<Tooltip
+	content={label}
+	{shortcut}
+	side={sidebar.tooltipSide}
+	disabled={!sidebar.collapsed}
+	{child}
+/>
