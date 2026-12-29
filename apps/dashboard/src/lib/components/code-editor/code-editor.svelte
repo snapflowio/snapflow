@@ -49,7 +49,7 @@ let {
 <div
 	class={cn(
 		chipFieldSurfaceClass,
-		'min-h-0 overflow-hidden rounded-xl py-2 focus-within:border-(--accent-fill) focus-within:ring-[3px] focus-within:ring-(--accent-fill)/40',
+		'ph-no-capture min-h-0 overflow-hidden rounded-xl py-2 focus-within:border-(--accent-fill) focus-within:ring-[3px] focus-within:ring-(--accent-fill)/40',
 		invalid && 'border-(--text-error)/60',
 		className
 	)}

@@ -37,7 +37,11 @@ const code = $derived(
 );
 </script>
 
-<div class="w-fit rounded-lg bg-white p-3" role="img" aria-label={label}>
+<div
+	class="ph-no-capture w-fit rounded-lg bg-white p-3"
+	role="img"
+	aria-label={label}
+>
 	<svg
 		aria-hidden="true"
 		class="block fill-black"

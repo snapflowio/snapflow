@@ -19,9 +19,9 @@
 		"kind": "privacy",
 		"variant": "current",
 		"version": "2026-12-24",
-		"effectiveAt": "2026-12-24",
+		"effectiveAt": "2026-12-28",
 		"publishedAt": null,
-		"textSha256": "1b7d511800502d00541b5692a5f7d35f0da6f899988f1c825cc05cba702c0f7f"
+		"textSha256": "1807b8df296f89f89664c4c3b66247d1e901e577bc4d4269d93ec3e38b388866"
 	},
 	{
 		"kind": "consumer-information",
@@ -43,9 +43,9 @@
 		"kind": "subprocessors",
 		"variant": "current",
 		"version": "2026-12-24",
-		"effectiveAt": "2026-12-24",
+		"effectiveAt": "2026-12-28",
 		"publishedAt": null,
-		"textSha256": "41f743e6cd0c3dd3c9af9be90fcabf4af3ea37837c780cab3215dfd40cf3292e"
+		"textSha256": "f2b511f922899e4bb13d54687e36d19e444138a1a18434acfd0c1f8870d699fb"
 	},
 	{
 		"kind": "consent-banner",
@@ -53,6 +53,6 @@
 		"version": "2026-12-24",
 		"effectiveAt": "2026-12-24",
 		"publishedAt": null,
-		"textSha256": "b7ca973a2e2a1ffa37fc99017c16d2c7a5c223d80b72dbbfcfa97e59938dc139"
+		"textSha256": "ce5724a2528658dd31bd166cc58adbb3d5f93494a7076c6aa713eeee1eeacd2f"
 	}
 ]

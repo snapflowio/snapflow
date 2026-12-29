@@ -192,7 +192,7 @@ function allText(): string {
 			bind:this={body}
 			{...scrollRegion('Log output')}
 			onscroll={trackReader}
-			class="min-h-0 flex-1 overflow-auto py-2 font-mono text-(--text-body) text-xs leading-5 outline-none focus-visible:focus-ring-inset"
+			class="ph-no-capture min-h-0 flex-1 overflow-auto py-2 font-mono text-(--text-body) text-xs leading-5 outline-none focus-visible:focus-ring-inset"
 		>
 			{#if status === 'error'}
 				<p role="alert" class="px-3 py-2 text-(--text-error)">
