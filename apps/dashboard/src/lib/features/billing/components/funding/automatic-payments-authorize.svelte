@@ -36,12 +36,8 @@ import { delegatedSignerMutationOptions } from '#lib/api/settlement/escrow-write
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
-import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
-import ChipInputPrefix from '#lib/components/ui/chip/chip-input-prefix.svelte';
-import ChipInputSuffix from '#lib/components/ui/chip/chip-input-suffix.svelte';
 import ModalBody from '#lib/components/ui/modal/modal-body.svelte';
 import { useModal } from '#lib/components/ui/modal/modal-entry.svelte.ts';
-import ModalField from '#lib/components/ui/modal/modal-field.svelte';
 import ModalFooter from '#lib/components/ui/modal/modal-footer.svelte';
 import ModalHeader from '#lib/components/ui/modal/modal-header.svelte';
 import { ModalSteps } from '#lib/components/ui/modal/modal-steps.svelte.ts';
@@ -60,6 +56,7 @@ import {
 import { formatUsd } from '#lib/utils/usd.ts';
 import ModalIntro from '../finance/modal-intro.svelte';
 import ConsumerOrderTerms from './consumer-order-terms.svelte';
+import SpendingLimitFields from './spending-limit-fields.svelte';
 
 interface AutomaticPaymentsAuthorizeProps {
 	delegation: VoucherDelegation;
@@ -83,12 +80,6 @@ const title = $derived.by(() => {
 	return replacing ? 'Allow spending again' : 'Allow spending';
 });
 
-const fieldId = $props.id();
-const ids = {
-	hourlyCap: `${fieldId}-hourly-cap`,
-	spendCap: `${fieldId}-spend-cap`,
-	days: `${fieldId}-days`,
-};
 const suggested = $derived(delegation.suggestedSignerScope);
 const draft = new SignerScopeDraft(
 	() => suggested,
@@ -104,12 +95,6 @@ const thaw = $derived(
 	formatDuration(delegation.windows.signerThawSeconds, DurationStyle.Long)
 );
 const scope = $derived(draft.scope());
-
-const errors = $derived({
-	hourlyCap: draft.reveal.shown('hourlyCap', draft.errors.hourlyCap),
-	spendCap: draft.reveal.shown('spendCap', draft.errors.spendCap),
-	days: draft.reveal.shown('days', draft.errors.days),
-});
 
 modal.guard({
 	pending: () => locked,
@@ -144,18 +129,6 @@ function allow(scope: SignerScope): void {
 }
 </script>
 
-{#snippet dollarPrefix()}
-	<ChipInputPrefix>$</ChipInputPrefix>
-{/snippet}
-
-{#snippet hourSuffix()}
-	<ChipInputSuffix>/h</ChipInputSuffix>
-{/snippet}
-
-{#snippet daysSuffix()}
-	<ChipInputSuffix>days</ChipInputSuffix>
-{/snippet}
-
 {#snippet backAction()}
 	<Chip disabled={pending || declaration.requesting} onclick={steps.back}>
 		Back
@@ -180,57 +153,10 @@ function allow(scope: SignerScope): void {
 <ModalBody>
 	<ModalViewport key={steps.current} direction={steps.direction}>
 		{#if steps.current === AuthorizeStep.Limits}
-			<ModalField
-				label="Hourly limit"
-				for={ids.hourlyCap}
-				error={errors.hourlyCap}
-				errorId={`${ids.hourlyCap}-error`}
-			>
-				<ChipInput
-					aria-describedby={`${ids.hourlyCap}-error`}
-					id={ids.hourlyCap}
-					error={errors.hourlyCap !== null}
-					required
-					inputmode="decimal"
-					bind:value={draft.hourlyCap}
-					startAdornment={dollarPrefix}
-					endAdornment={hourSuffix}
-				/>
-			</ModalField>
-			<ModalField
-				label="Total limit"
-				for={ids.spendCap}
-				hint="You can raise it later, but not lower it."
-				error={errors.spendCap}
-				errorId={`${ids.spendCap}-error`}
-				hintId={`${ids.spendCap}-hint`}
-			>
-				<ChipInput
-					aria-describedby={`${ids.spendCap}-error ${ids.spendCap}-hint`}
-					id={ids.spendCap}
-					error={errors.spendCap !== null}
-					required
-					inputmode="decimal"
-					bind:value={draft.spendCap}
-					startAdornment={dollarPrefix}
-				/>
-			</ModalField>
-			<ModalField
-				label="Valid for"
-				for={ids.days}
-				error={errors.days}
-				errorId={`${ids.days}-error`}
-			>
-				<ChipInput
-					aria-describedby={`${ids.days}-error`}
-					id={ids.days}
-					error={errors.days !== null}
-					required
-					inputmode="numeric"
-					bind:value={draft.days}
-					endAdornment={daysSuffix}
-				/>
-			</ModalField>
+			<SpendingLimitFields
+				{draft}
+				totalHint="You can raise it later, but not lower it."
+			/>
 		{:else if steps.current === AuthorizeStep.Start}
 			<ConsumerOrderTerms
 				bind:requested={declaration.requested}
