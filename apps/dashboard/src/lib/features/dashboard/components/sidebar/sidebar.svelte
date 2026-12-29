@@ -30,6 +30,7 @@ import SidebarFooter from './sidebar-footer.svelte';
 import SidebarNav from './sidebar-nav.svelte';
 import SidebarOrgSwitcher from './sidebar-org-switcher.svelte';
 import SidebarPaneHeader from './sidebar-pane-header.svelte';
+import SidebarStatus from './sidebar-status.svelte';
 
 const navigation = getDashboardNavigation();
 const sidebar = getSidebar();
@@ -76,5 +77,6 @@ function slide(node: Element) {
 			<SidebarNav />
 		</div>
 	{/key}
+	<SidebarStatus />
 	<SidebarFooter />
 </aside>

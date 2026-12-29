@@ -12,6 +12,7 @@ import { Collapsible } from 'bits-ui';
 import type { SidebarPaneItem } from '#lib/components/page/sidebar-pane.svelte.ts';
 import {
 	SIDEBAR_CURRENT_CLASS,
+	SIDEBAR_CURRENT_ICON_CLASS,
 	SIDEBAR_ICON_CLASS,
 	SIDEBAR_IDLE_CLASS,
 	SIDEBAR_KEEP_OPEN_ATTRIBUTE,
@@ -51,7 +52,10 @@ const current = $derived(
 					item.active ? SIDEBAR_CURRENT_CLASS : SIDEBAR_IDLE_CLASS
 				)}
 			>
-				<Icon aria-hidden="true" class={SIDEBAR_ICON_CLASS} />
+				<Icon
+					aria-hidden="true"
+					class={item.active ? SIDEBAR_CURRENT_ICON_CLASS : SIDEBAR_ICON_CLASS}
+				/>
 				<span class={SIDEBAR_LABEL_CLASS}>{item.label}</span>
 				{#if item.hint}
 					<SidebarHintView hint={item.hint} />

@@ -14,8 +14,8 @@ import type { DashboardNavigationItemView } from '#lib/features/dashboard/lib/na
 interface PaletteCommand {
 	id: string;
 	label: string;
-	group: string;
 	icon: IconComponent;
+	detail?: string;
 	keywords?: readonly string[];
 	shortcut?: readonly string[];
 	opensScope?: boolean;
@@ -26,15 +26,18 @@ const ACTIONS_GROUP = 'Actions';
 const RECENT_GROUP = 'Recent';
 const PAGES_GROUP = 'Pages';
 const RESULTS_GROUP = 'Results';
+const ALL_SCOPES = 'all';
+const ALL_SCOPES_LABEL = 'All';
 const BACKSPACE_KEY = 'Backspace';
-const PALETTE_HALF_WIDTH = '280px';
-const DEFAULT_PLACEHOLDER = 'Search pages, projects, services and sandboxes';
+const ENTER_KEY = 'Enter';
+const PALETTE_HALF_WIDTH = 'min(320px, 50% - 16px)';
+const DEFAULT_PLACEHOLDER = 'Search or jump to…';
 const SEARCH_FAILED_MESSAGE = 'The search failed. Try again.';
-const SCOPE_SEPARATOR = '›';
+const TRAIL_SEPARATOR = ' › ';
 const ITEM_CLASS =
-	'group flex h-9 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm scroll-my-1 outline-none transition-none data-selected:bg-surface-3 data-disabled:pointer-events-none data-disabled:opacity-50';
+	'group flex h-10 w-full cursor-pointer scroll-my-1.5 items-center gap-3 rounded-xl px-2.5 text-left text-sm outline-none transition-none data-disabled:pointer-events-none data-selected:bg-surface-active data-disabled:opacity-50';
 const GROUP_HEADING_CLASS =
-	'flex scroll-mt-1 items-center px-2 py-1.5 font-medium text-(--text-subtle) text-xs';
+	'flex h-8 scroll-mt-1.5 items-center px-2.5 text-(--text-subtle) text-xs';
 const LEGEND_CLASS = 'flex items-center gap-1.5';
 </script>
 
@@ -46,19 +49,26 @@ import Plus from '@lucide/svelte/icons/plus';
 import Search from '@lucide/svelte/icons/search';
 import X from '@lucide/svelte/icons/x';
 import { Command, Dialog } from 'bits-ui';
+import type { Attachment } from 'svelte/attachments';
+import { on } from 'svelte/events';
+import Loader from '#lib/components/icons/loader.svelte';
 import { sidebarPane } from '#lib/components/page/sidebar-pane.svelte.ts';
 import {
 	DOUBLE_FRAME_INNER_CLASS,
 	DOUBLE_FRAME_OUTER_CLASS,
 } from '#lib/components/ui/chip/chip-chrome.ts';
+import ChipSwitch from '#lib/components/ui/chip/chip-switch.svelte';
 import Kbd from '#lib/components/ui/kbd.svelte';
+import {
+	ANIMATION_CLASSES,
+	OVERLAY_ANIMATION_DURATION_CLASS,
+} from '#lib/components/ui/modal/modal-animation.ts';
 import { scrollEdges } from '#lib/components/ui/overflow/scroll-fade.ts';
 import { rankCommands } from '#lib/features/dashboard/lib/command-ranking.ts';
 import {
 	CREATE_COMMANDS,
 	createCommandHref,
 } from '#lib/features/dashboard/lib/create-commands.ts';
-import { navigationPages } from '#lib/features/dashboard/lib/navigation-groups.ts';
 import { DASHBOARD_ITEM_ICONS } from '#lib/features/dashboard/lib/navigation-item-details.ts';
 import {
 	PALETTE_SCOPES,
@@ -77,12 +87,22 @@ import { resolvePath } from '#lib/routing/paths.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import { cn } from '#lib/utils/utils.ts';
 import { goto } from '$app/navigation';
+import { page } from '$app/state';
 
 const navigation = getDashboardNavigation();
 const commands = getGlobalCommands();
 const sidebar = getSidebar();
 const palette = new PaletteSearch();
 const recents = getPaletteRecents();
+
+let input = $state<HTMLElement | null>(null);
+
+const searching = $derived(palette.search.trim().length > 0);
+const scoped = $derived(palette.activeScope);
+const scopeOptions = $derived([
+	{ value: ALL_SCOPES, label: ALL_SCOPES_LABEL },
+	...palette.scopes.map(({ id, label }) => ({ value: id, label })),
+]);
 
 function visit(recent: PaletteRecent): () => void {
 	return () => {
@@ -93,16 +113,16 @@ function visit(recent: PaletteRecent): () => void {
 
 function navigationCommand(
 	item: DashboardNavigationItemView,
-	group: string,
-	parent: string | null
+	...parents: readonly (string | null)[]
 ): PaletteCommand {
+	const trail = parents.filter((parent) => parent !== null);
 	const landing = item.subs?.find(({ path }) => path === item.path);
 	return {
 		id: item.path,
 		label: item.label,
-		group,
 		icon: DASHBOARD_ITEM_ICONS[item.id],
-		keywords: [parent, landing?.label].filter((keyword) => keyword != null),
+		detail: trail.join(TRAIL_SEPARATOR) || undefined,
+		keywords: landing ? [...trail, landing.label] : trail,
 		run: visit({
 			id: item.path,
 			label: item.label,
@@ -113,12 +133,10 @@ function navigationCommand(
 }
 
 function scopeItemCommand(item: PaletteScopeItem): PaletteCommand {
-	const scope = PALETTE_SCOPES[item.scope];
 	return {
 		id: item.id,
 		label: item.label,
-		group: scope.label,
-		icon: scope.icon,
+		icon: PALETTE_SCOPES[item.scope].icon,
 		run: visit({
 			id: item.id,
 			label: item.label,
@@ -134,25 +152,14 @@ const actionCommands: readonly PaletteCommand[] = $derived([
 		.map((command) => ({
 			id: command.id,
 			label: command.label,
-			group: ACTIONS_GROUP,
 			icon: Plus,
 			run: () => void goto(createCommandHref(command)),
 		})),
-	...palette.scopes.map((scope) => ({
-		id: `scope-${scope.id}`,
-		label: `Search ${scope.label.toLowerCase()}`,
-		group: ACTIONS_GROUP,
-		icon: scope.icon,
-		keywords: [scope.label],
-		opensScope: true,
-		run: () => palette.enter(scope.id),
-	})),
 	...(sidebar.isMobile
 		? [
 				{
 					id: 'toggle-sidebar',
 					label: 'Toggle sidebar',
-					group: ACTIONS_GROUP,
 					icon: PanelLeft,
 					shortcut: SIDEBAR_SHORTCUT,
 					run: sidebar.toggle,
@@ -161,26 +168,39 @@ const actionCommands: readonly PaletteCommand[] = $derived([
 		: []),
 ]);
 
+const scopeCommands: readonly PaletteCommand[] = $derived(
+	palette.scopes.map((scope) => ({
+		id: `scope-${scope.id}`,
+		label: `Search ${scope.label.toLowerCase()}`,
+		icon: scope.icon,
+		keywords: [scope.label],
+		opensScope: true,
+		run: () => palette.enter(scope.id),
+	}))
+);
+
 const pages = $derived(navigation.allPages.flatMap((group) => group.items));
 const pagePaths: ReadonlySet<string> = $derived(
 	new Set(pages.map(({ path }) => path))
 );
 const pageCommands: readonly PaletteCommand[] = $derived([
 	...navigation.allPages.flatMap((group) =>
-		group.items.map((item) => navigationCommand(item, PAGES_GROUP, group.label))
+		group.items.map((item) => navigationCommand(item, group.label))
 	),
 	...pages.flatMap(({ label, subs = [] }) =>
 		subs
 			.filter(({ path }) => !pagePaths.has(path))
-			.map((sub) => navigationCommand(sub, PAGES_GROUP, label))
+			.map((sub) => navigationCommand(sub, label))
 	),
-	...[
-		...navigation.billing,
-		...navigation.settings,
-		...navigation.admin,
-	].flatMap((group) =>
-		navigationPages([group]).map((item) =>
-			navigationCommand(item, group.label ?? PAGES_GROUP, group.label)
+	...navigation.areas.flatMap((area) =>
+		area.groups.flatMap((group) =>
+			group.items.flatMap((item) =>
+				item.subs
+					? item.subs.map((sub) =>
+							navigationCommand(sub, area.label, item.label)
+						)
+					: [navigationCommand(item, area.label, group.label)]
+			)
 		)
 	),
 ]);
@@ -191,8 +211,8 @@ const paneCommands: readonly PaletteCommand[] = $derived(
 			(subs ?? [item]).map(({ href, label }) => ({
 				id: href,
 				label,
-				group: sidebarPane.current?.label ?? PAGES_GROUP,
 				icon,
+				detail: searching ? sidebarPane.current?.label : undefined,
 				keywords: group.label ? [group.label] : undefined,
 				run: () => void goto(href),
 			}))
@@ -200,24 +220,26 @@ const paneCommands: readonly PaletteCommand[] = $derived(
 	)
 );
 
-const pageIcons = $derived(
-	new Map(pageCommands.map((command) => [command.id, command.icon]))
+const pagesById = $derived(
+	new Map(pageCommands.map((command) => [command.id, command]))
 );
 
 const recentCommands: readonly PaletteCommand[] = $derived(
-	recents.current.map((recent) => ({
-		id: `recent-${recent.href}`,
-		label: recent.label,
-		group: RECENT_GROUP,
-		icon: recent.scope
-			? PALETTE_SCOPES[recent.scope].icon
-			: (pageIcons.get(recent.id) ?? FileText),
-		run: visit(recent),
-	}))
+	recents.current
+		.filter(({ href }) => href !== page.url.pathname)
+		.map((recent) => {
+			const scope = recent.scope ? PALETTE_SCOPES[recent.scope] : null;
+			const visited = pagesById.get(recent.id);
+			return {
+				id: `recent-${recent.href}`,
+				label: recent.label,
+				icon: scope?.icon ?? visited?.icon ?? FileText,
+				detail: scope?.label ?? visited?.detail,
+				run: visit(recent),
+			};
+		})
 );
 
-const searching = $derived(palette.search.trim().length > 0);
-const scoped = $derived(palette.activeScope);
 const scopeGroups = $derived(
 	palette.results.map(({ scope, items }) => ({
 		id: scope.id,
@@ -236,7 +258,12 @@ const groups = $derived.by(() => {
 				id: RESULTS_GROUP,
 				heading: RESULTS_GROUP,
 				items: rankCommands(
-					[...paneCommands, ...actionCommands, ...pageCommands],
+					[
+						...paneCommands,
+						...actionCommands,
+						...scopeCommands,
+						...pageCommands,
+					],
 					palette.search
 				),
 			},
@@ -271,7 +298,8 @@ const statusMessage = $derived.by(() => {
 	return pluralize(resultCount, 'result');
 });
 const placeholder = $derived(scoped?.placeholder ?? DEFAULT_PLACEHOLDER);
-const escapeHint = $derived(scoped || searching ? 'Clear' : 'Close');
+const busy = $derived((searching || scoped !== null) && palette.fetching);
+const dismissLabel = $derived(searching || scoped ? 'Clear search' : 'Close');
 
 function handleOpenChange(open: boolean): void {
 	commands.paletteOpen = open;
@@ -287,17 +315,41 @@ function runCommand(command: PaletteCommand): void {
 	command.run();
 }
 
-function handleEscape(event: KeyboardEvent): void {
+function stepBack(): boolean {
 	if (palette.search) {
-		event.preventDefault();
 		palette.search = '';
-		return;
+		return true;
 	}
 	if (palette.scope) {
-		event.preventDefault();
 		palette.scope = null;
+		return true;
 	}
+	return false;
 }
+
+function handleEscape(event: KeyboardEvent): void {
+	if (stepBack()) event.preventDefault();
+}
+
+function dismiss(): void {
+	if (stepBack()) input?.focus();
+	else handleOpenChange(false);
+}
+
+function filterBy(value: string): void {
+	palette.scope = palette.scopes.find(({ id }) => id === value)?.id ?? null;
+}
+
+const filterRow: Attachment<HTMLElement> = (row) => {
+	const removeKeydown = on(row, 'keydown', (event) => {
+		if (event.key === ENTER_KEY) event.stopPropagation();
+	});
+	const removePointerUp = on(row, 'pointerup', () => input?.focus());
+	return () => {
+		removeKeydown();
+		removePointerUp();
+	};
+};
 
 function handleInputKeydown(event: KeyboardEvent): void {
 	if (event.key === BACKSPACE_KEY && !palette.search && palette.scope) {
@@ -309,132 +361,140 @@ function handleInputKeydown(event: KeyboardEvent): void {
 
 <Dialog.Root open={commands.paletteOpen} onOpenChange={handleOpenChange}>
 	<Dialog.Portal>
-		<Dialog.Overlay class="fixed inset-0 z-(--z-modal) bg-black/70" />
+		<Dialog.Overlay
+			class={cn(
+				'fixed inset-0 z-(--z-modal) bg-black/70',
+				ANIMATION_CLASSES,
+				OVERLAY_ANIMATION_DURATION_CLASS
+			)}
+		/>
 		<Dialog.Content aria-label="Search" onEscapeKeydown={handleEscape}>
 			{#snippet child({ props })}
 				<div
 					{...props}
 					class={cn(
-						'fixed top-[15%] z-(--z-modal) w-[min(560px,calc(100%-32px))] -translate-x-1/2 outline-none',
-						DOUBLE_FRAME_OUTER_CLASS
+						'fixed top-4 z-(--z-modal) w-[min(640px,calc(100%-32px))] -translate-x-1/2 shadow-(--shadow-overlay) outline-none md:top-[14%]',
+						DOUBLE_FRAME_OUTER_CLASS,
+						ANIMATION_CLASSES,
+						OVERLAY_ANIMATION_DURATION_CLASS
 					)}
 					style:left={`clamp(calc(16px + ${PALETTE_HALF_WIDTH}), calc(var(--content-offset) / 2 + 50%), calc(100% - 16px - ${PALETTE_HALF_WIDTH}))`}
 				>
 					<Dialog.Title class="sr-only">Search</Dialog.Title>
-					<div class={DOUBLE_FRAME_INNER_CLASS}>
-						<Command.Root label="Search" shouldFilter={false} loop>
-							<div class="relative">
-								<div
-									class="flex h-11 cursor-text items-center gap-2 border-border border-b px-3.5 has-[input:focus-visible]:border-(--accent)"
-								>
-									<Search class="size-4 shrink-0 text-(--text-subtle)" />
-									{#if scoped}
-										<span
-											class="inline-flex h-6.5 shrink-0 items-center gap-2 rounded-lg bg-surface-3 pr-0.5 pl-2 text-(--text-primary) text-xs"
-										>
-											{scoped.label}
-											<span aria-hidden="true" class="text-(--text-subtle)">
-												{SCOPE_SEPARATOR}
-											</span>
-											<button
-												type="button"
-												aria-label={`Leave ${scoped.label} search`}
-												class="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-(--text-icon) outline-none hover-hover:text-(--text-primary) focus-visible:focus-ring-inset"
-												onclick={() => (palette.scope = null)}
-											>
-												<X class="size-3" />
-											</button>
-										</span>
-									{/if}
-									<Command.Input
-										bind:value={palette.search}
-										{placeholder}
-										aria-label={placeholder}
-										onkeydown={handleInputKeydown}
-										class="h-11 min-w-0 flex-1 cursor-text bg-transparent text-(--text-primary) text-sm outline-none placeholder:text-(--text-subtle)"
-									/>
-								</div>
-								<Command.List
-									{@attach scrollEdges}
-									class="scroll-fade max-h-[min(420px,calc(85dvh-96px))] overflow-y-auto overflow-x-hidden p-1.5 scrollbar-none"
-								>
-									<Command.Viewport>
-										<Command.Empty
-											class="flex items-center justify-center px-4 py-6 text-(--text-subtle) text-sm"
-										>
-											{emptyMessage}
-										</Command.Empty>
-										{#each groups as group, index (group.id)}
-											<Command.Group class={index > 0 ? 'mt-2' : undefined}>
-												{#if group.id !== RESULTS_GROUP}
-													<Command.GroupHeading class={GROUP_HEADING_CLASS}>
-														{group.heading}
-													</Command.GroupHeading>
-												{/if}
-												<Command.GroupItems class="flex flex-col gap-px">
-													{#each group.items as command (command.id)}
-														<Command.Item
-															value={command.id}
-															onSelect={() => runCommand(command)}
-															class={ITEM_CLASS}
-														>
-															<command.icon
-																class="size-4 shrink-0 text-(--text-subtle) group-data-selected:text-(--text-primary)"
-															/>
-															<span
-																class="min-w-0 truncate text-(--text-body) group-data-selected:text-(--text-primary)"
-															>
-																{command.label}
-															</span>
-															{#if command.shortcut}
-																<Kbd
-																	keys={command.shortcut}
-																	class="ml-auto pl-2"
-																/>
-															{:else if command.opensScope}
-																<ChevronRight
-																	class="ml-auto size-3.5 shrink-0 text-(--text-subtle)"
-																/>
-															{:else if searching && !scoped}
-																<span
-																	class="ml-auto shrink-0 pl-2 text-(--text-subtle) text-xs"
-																>
-																	{command.group}
-																</span>
-															{/if}
-														</Command.Item>
-													{/each}
-												</Command.GroupItems>
-											</Command.Group>
-										{/each}
-									</Command.Viewport>
-								</Command.List>
-								{#if palette.failed && groups.length > 0}
-									<p class="px-3.5 py-1.5 text-(--text-subtle) text-xs">
-										{SEARCH_FAILED_MESSAGE}
-									</p>
-								{/if}
-								<p role="status" class="sr-only">{statusMessage}</p>
-							</div>
-						</Command.Root>
-						<div
-							class="flex h-9 items-center justify-between border-border border-t px-3.5 text-(--text-subtle) text-xs pointer-coarse:hidden"
-						>
-							<span class={LEGEND_CLASS}>
-								<Kbd keys={['up', 'down']} />
-								Navigate
-							</span>
-							<span class="flex items-center gap-3">
-								<span class={LEGEND_CLASS}>
-									<Kbd keys={['enter']} />
-									Open
-								</span>
-								<span class={LEGEND_CLASS}>
-									<Kbd keys={['esc']} />
-									{escapeHint}
-								</span>
-							</span>
+					<Command.Root label="Search" shouldFilter={false} loop>
+						<div class="flex h-12 cursor-text items-center gap-3 pr-2 pl-4">
+							{#if busy}
+								<Loader animate class="size-4 shrink-0 text-(--text-subtle)" />
+							{:else}
+								<Search
+									aria-hidden="true"
+									class="size-4 shrink-0 text-(--text-subtle)"
+								/>
+							{/if}
+							<Command.Input
+								bind:ref={input}
+								bind:value={palette.search}
+								{placeholder}
+								aria-label={placeholder}
+								onkeydown={handleInputKeydown}
+								class="h-12 min-w-0 flex-1 cursor-text bg-transparent text-(--text-primary) text-base caret-(--accent) outline-none placeholder:text-(--text-subtle)"
+							/>
+							<button
+								type="button"
+								aria-label={dismissLabel}
+								class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--text-subtle) outline-none hover-hover:text-(--text-primary) focus-visible:focus-ring-inset"
+								onclick={dismiss}
+							>
+								<Kbd keys={['esc']} />
+								<X
+									aria-hidden="true"
+									class="hidden size-4 pointer-coarse:block"
+								/>
+							</button>
 						</div>
+						{#if palette.scopes.length > 0}
+							<div class="flex px-2 pb-2" {@attach filterRow}>
+								<ChipSwitch
+									size="compact"
+									aria-label="Search in"
+									options={scopeOptions}
+									value={palette.scope ?? ALL_SCOPES}
+									onChange={filterBy}
+								/>
+							</div>
+						{/if}
+						<div class={DOUBLE_FRAME_INNER_CLASS}>
+							<Command.List
+								{@attach scrollEdges}
+								class="scroll-fade scrollbar-none max-h-[min(440px,calc(80dvh-144px))] overflow-y-auto overflow-x-hidden overscroll-contain p-1.5"
+							>
+								<Command.Viewport>
+									<Command.Empty
+										class="flex min-h-32 items-center justify-center px-4 text-(--text-subtle) text-sm"
+									>
+										{emptyMessage}
+									</Command.Empty>
+									{#each groups as group, index (group.id)}
+										<Command.Group class={index > 0 ? 'mt-1.5' : undefined}>
+											{#if group.id !== RESULTS_GROUP}
+												<Command.GroupHeading class={GROUP_HEADING_CLASS}>
+													{group.heading}
+												</Command.GroupHeading>
+											{/if}
+											<Command.GroupItems class="flex flex-col gap-0.5">
+												{#each group.items as command (command.id)}
+													<Command.Item
+														value={command.id}
+														onSelect={() => runCommand(command)}
+														class={ITEM_CLASS}
+													>
+														<command.icon
+															class="size-4 shrink-0 text-(--text-subtle) group-data-selected:text-(--accent)"
+														/>
+														<span
+															class="min-w-0 flex-1 truncate text-(--text-body) group-data-selected:text-(--text-primary)"
+														>
+															{command.label}
+														</span>
+														{#if command.shortcut}
+															<Kbd keys={command.shortcut} class="shrink-0" />
+														{:else if command.opensScope}
+															<ChevronRight
+																class="size-3.5 shrink-0 text-(--text-subtle)"
+															/>
+														{:else if command.detail}
+															<span
+																class="max-w-[45%] shrink-0 truncate text-(--text-subtle) text-xs"
+															>
+																{command.detail}
+															</span>
+														{/if}
+													</Command.Item>
+												{/each}
+											</Command.GroupItems>
+										</Command.Group>
+									{/each}
+								</Command.Viewport>
+							</Command.List>
+							{#if palette.failed && groups.length > 0}
+								<p class="px-4 pb-3 text-(--text-subtle) text-xs">
+									{SEARCH_FAILED_MESSAGE}
+								</p>
+							{/if}
+						</div>
+						<p role="status" class="sr-only">{statusMessage}</p>
+					</Command.Root>
+					<div
+						class="flex h-9 items-center justify-between px-3.5 text-(--text-subtle) text-xs pointer-coarse:hidden"
+					>
+						<span class={LEGEND_CLASS}>
+							<Kbd keys={['up', 'down']} />
+							Navigate
+						</span>
+						<span class={LEGEND_CLASS}>
+							Open
+							<Kbd keys={['enter']} />
+						</span>
 					</div>
 				</div>
 			{/snippet}

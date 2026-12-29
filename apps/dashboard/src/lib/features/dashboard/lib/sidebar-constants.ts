@@ -7,6 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { MILLISECONDS_PER_MINUTE } from '@snapflow/schemas/common/constants/time.constants';
+
 export const SIDEBAR_WIDTH = {
 	DESKTOP: 228,
 	COLLAPSED: 52,
@@ -26,6 +28,10 @@ export const SIDEBAR_NAVIGATION_ID = 'app-navigation';
 export const SIDEBAR_FIND_SHORTCUT = ['mod', 'K'] as const;
 export const SIDEBAR_FIND_KEYSHORTCUTS = 'Meta+K Control+K';
 
+const SIDEBAR_BALANCE_REFRESH_MINUTES = 5;
+export const SIDEBAR_BALANCE_REFRESH_MS =
+	SIDEBAR_BALANCE_REFRESH_MINUTES * MILLISECONDS_PER_MINUTE;
+
 export const SIDEBAR_KEEP_OPEN_ATTRIBUTE = 'data-sidebar-keep-open';
 export const SIDEBAR_CURRENT_SELECTOR = '[data-sidebar-current]';
 
@@ -42,6 +48,7 @@ export const SIDEBAR_ROW_CLASS = `relative flex h-(--sidebar-row) w-full min-w-0
 export const SIDEBAR_SUB_ROW_CLASS = `${SIDEBAR_ROW_CLASS} pl-(--sidebar-label-start)`;
 export const SIDEBAR_ACTION_CLASS = `flex size-(--sidebar-row) shrink-0 items-center justify-center ${SIDEBAR_INTERACTIVE_CLASS} ${SIDEBAR_IDLE_CLASS}`;
 export const SIDEBAR_ICON_CLASS = 'size-(--sidebar-icon) shrink-0';
+export const SIDEBAR_CURRENT_ICON_CLASS = `${SIDEBAR_ICON_CLASS} text-(--accent)`;
 export const SIDEBAR_LABEL_CLASS = `min-w-0 flex-1 truncate ${SIDEBAR_COLLAPSED_FADE_CLASS}`;
 
 export const SIDEBAR_GROUPS_CLASS =
