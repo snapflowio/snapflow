@@ -1,6 +1,6 @@
 ---
 title: Spending limits
-description: Cap spending with a monthly limit for the organization, budgets for API keys and limits on automatic payments.
+description: Cap spending with a monthly limit for the organization, budgets for API keys and limits on what Snapflow may charge.
 type: guide
 audience: customer
 sources:
@@ -33,7 +33,7 @@ Spending limits cap what your [organization](/docs/get-started/glossary/#organiz
 |---|---|---|
 | Monthly spend limit | The whole organization, per calendar month in UTC | Snapflow warns you, or pauses rented work and blocks new starts |
 | API key budget | Work started with one [API key](/docs/get-started/glossary/#api-key) | The key cannot start new sandboxes or deployments |
-| Automatic payment limits | What Snapflow may collect from your balance per hour and in total | Snapflow collects nothing beyond them, and your work pauses |
+| Spending permission limits | What Snapflow may collect from your balance per hour and in total | Snapflow collects nothing beyond them, and your work pauses |
 
 ## Set the monthly spend limit
 
@@ -109,14 +109,14 @@ Pass the key's ID to `snapflow.apiKey()` and read its budget. This needs the bil
 </Method>
 </Methods>
 
-## Change the automatic payment limits
+## Change the spending permission limits
 
-Automatic payments let Snapflow collect your charges from your balance. They carry an **Hourly limit**, a **Total limit** and an expiry, which the escrow enforces. The team wallet signs every change, so you can only change them in the dashboard.
+Spending permission lets Snapflow charge your balance for what you run. It has an **Hourly limit**, a **Total limit** and an expiry, which the escrow enforces. The team wallet signs every change, so you can only change them in the dashboard.
 
 <Steps>
 
 1. In the dashboard, open **Billing**.
-2. Under **Payments**, find **Automatic payments** and select **Change**.
+2. Under **Payments**, find **Spending permission** and select **Change**.
 3. Raise the **Hourly limit** or the **Total limit**, or extend **Valid for**. You can also lower the **Hourly limit**.
 4. Select the button the dialog shows: **Raise**, **Extend** or **Schedule lower limit**. Approve the transaction with your passkey.
 
@@ -124,21 +124,21 @@ Automatic payments let Snapflow collect your charges from your balance. They car
 
 A raised limit applies as soon as the transaction confirms. A lower hourly limit takes effect only after a waiting period, so Snapflow can still collect charges for work that already ran. The total limit can only go up.
 
-If a limit is reached, Snapflow cannot collect your charges, and the machine pauses your work. It resumes once payments cover it again. [Escrow and payment channels](/docs/billing/escrow/#automatic-payments-and-their-limits) explains why.
+If a limit is reached, Snapflow cannot collect your charges, and the machine pauses your work. It resumes once payments cover it again. [Escrow and payment channels](/docs/billing/escrow/#spending-permission-and-its-limits) explains why.
 
-## Stop automatic payments
+## Turn off spending permission
 
-Stopping automatic payments stops Snapflow from collecting charges with its key. Running sandboxes and services are held once their payments fall behind.
+Snapflow then stops charging your balance for new usage. Running sandboxes and services soon pause.
 
 <Steps>
 
 1. In the dashboard, open **Billing**.
-2. Under **Payments**, open the menu of **Automatic payments** and select **Stop automatic payments**.
-3. Select **Stop payments** and approve with your passkey.
+2. Under **Payments**, open the menu of **Spending permission** and select **Turn off**.
+3. Select **Turn off** and approve with your passkey.
 
 </Steps>
 
-After the waiting period the row's menu offers **Revoke key**, which retires the key for good. You can also turn automatic payments on again after that period, as in [Turn on automatic payments](/docs/billing/fund-team-wallet/#turn-on-automatic-payments).
+After a waiting period, you can [allow spending](/docs/billing/fund-team-wallet/#allow-spending) again. The row's menu then also offers **Remove permission**, which retires the key Snapflow signs with for good.
 
 ## Next steps
 

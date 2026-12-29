@@ -46,8 +46,8 @@ const grant = $derived(delegation.delegatedSigner);
 const step = untrack(() => signerStep(grant));
 const restartNote = $derived(
 	grant?.thawEndsAt
-		? `You can turn them on again from ${formatDateTime(grant.thawEndsAt)}.`
-		: 'You can turn them on again once they have stopped.'
+		? `You can allow spending again from ${formatDateTime(grant.thawEndsAt)}.`
+		: 'You can allow spending again once it is off.'
 );
 </script>
 
@@ -61,10 +61,10 @@ const restartNote = $derived(
 {:else if step === SignerStep.Extend}
 	<AutomaticPaymentsLimits {grant} {delegation} {source} />
 {:else}
-	<ModalHeader>Automatic payments are stopping</ModalHeader>
+	<ModalHeader>Spending permission is turning off</ModalHeader>
 	<ModalBody>
 		<p class="text-(--text-muted) text-sm">
-			{`${restartNote} Until then new rentals cannot start, and running sandboxes and services are held once payments fall behind.`}
+			{`${restartNote} Until then, nothing new can start, and what is running soon pauses.`}
 		</p>
 	</ModalBody>
 	<ModalFooter cancel={false}>

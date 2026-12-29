@@ -16,7 +16,7 @@ export class PaymentHoldException extends ConflictException {
 		super(
 			apiError(
 				WorkloadErrorCode.STATE_INVALID,
-				'It is paused for payment and continues by itself once it can be paid again. Check the balance, the monthly spend limit and automatic payments on the Billing page.'
+				'It is paused for payment and continues by itself once it can be paid again. Check the balance, the monthly spend limit and the spending permission on the Billing page.'
 			)
 		);
 	}

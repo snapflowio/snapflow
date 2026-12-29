@@ -39,7 +39,7 @@ const RUNWAY_HEADING = {
 const DEPOSIT_NOTE =
 	'Deposit USDC or turn on auto top-up to keep your sandboxes and services running.';
 
-const AUTO_PAY_NOTE = 'Turn automatic payments back on to keep them running.';
+const SPENDING_NOTE = 'Allow spending to keep them running.';
 
 function fundingAction(label: string, dialog: FundingDialog): NoticeAction {
 	return {
@@ -56,13 +56,13 @@ const CHECK_AUTO_TOP_UP = fundingAction(
 	FundingDialog.AutoTopUp
 );
 
-const ENABLE_AUTO_PAY = fundingAction(
-	'Turn on automatic payments',
+const ALLOW_SPENDING = fundingAction(
+	'Allow spending',
 	FundingDialog.AutomaticPayments
 );
 
-const EXTEND_AUTO_PAY = fundingAction(
-	'Extend automatic payments',
+const EXTEND_SPENDING = fundingAction(
+	'Extend spending permission',
 	FundingDialog.AutomaticPayments
 );
 
@@ -82,12 +82,12 @@ const OPEN_BILLING: NoticeAction = {
 };
 
 const PAYMENT_HOLD_CAUSE = {
-	[VoucherLimit.SIGNER_MISSING]: 'automatic payments are off',
-	[VoucherLimit.SIGNER_REVOKED]: 'the automatic payment key was revoked',
-	[VoucherLimit.SIGNER_THAWING]: 'automatic payments are being turned off',
-	[VoucherLimit.SIGNER_EXPIRED]: 'automatic payments expired',
-	[VoucherLimit.SIGNER_CAP]: 'the hourly automatic payment limit was reached',
-	[VoucherLimit.SIGNER_BUDGET]: 'the total automatic payment limit was reached',
+	[VoucherLimit.SIGNER_MISSING]: 'spending permission is off',
+	[VoucherLimit.SIGNER_REVOKED]: 'spending permission was removed',
+	[VoucherLimit.SIGNER_THAWING]: 'spending permission is turning off',
+	[VoucherLimit.SIGNER_EXPIRED]: 'spending permission expired',
+	[VoucherLimit.SIGNER_CAP]: 'the hourly spending limit was reached',
+	[VoucherLimit.SIGNER_BUDGET]: 'the total spending limit was reached',
 	[VoucherLimit.CUSTOMER_BALANCE]: 'the escrow balance ran out',
 	[VoucherLimit.MONTHLY_BUDGET]: 'the monthly spend limit was reached',
 	[VoucherLimit.ACCOUNT_SUSPENDED]:
@@ -100,12 +100,12 @@ const PAYMENT_HOLD_CAUSE = {
 const PAYMENT_HOLD_CATCHING_UP = 'its payments fell behind';
 
 const PAYMENT_HOLD_FIX = {
-	[VoucherLimit.SIGNER_MISSING]: ENABLE_AUTO_PAY,
-	[VoucherLimit.SIGNER_REVOKED]: ENABLE_AUTO_PAY,
-	[VoucherLimit.SIGNER_THAWING]: ENABLE_AUTO_PAY,
+	[VoucherLimit.SIGNER_MISSING]: ALLOW_SPENDING,
+	[VoucherLimit.SIGNER_REVOKED]: ALLOW_SPENDING,
+	[VoucherLimit.SIGNER_THAWING]: ALLOW_SPENDING,
 	[VoucherLimit.SIGNER_EXPIRED]: {
-		...ENABLE_AUTO_PAY,
-		label: 'Renew automatic payments',
+		...ALLOW_SPENDING,
+		label: 'Allow spending again',
 	},
 	[VoucherLimit.SIGNER_CAP]: RAISE_SIGNER_LIMIT,
 	[VoucherLimit.SIGNER_BUDGET]: RAISE_SIGNER_LIMIT,
@@ -251,36 +251,36 @@ export function fundingNoticeCopy(
 			};
 		case FundingNoticeKind.SIGNER_EXPIRING:
 			return {
-				subject: `${organizationName}: automatic payments end soon`,
-				heading: 'Automatic payments end soon',
+				subject: `${organizationName}: spending permission ends soon`,
+				heading: 'Spending permission ends soon',
 				paragraphs: [
-					`Automatic payments for ${organizationName} stop on ${formatNoticeDate(notice.expiresAt)}.`,
-					'Sandboxes and services need them to keep running.',
+					`Spending permission for ${organizationName} ends on ${formatNoticeDate(notice.expiresAt)}.`,
+					'Without it, Snapflow cannot charge your balance, so your sandboxes and services pause.',
 				],
-				note: AUTO_PAY_NOTE,
-				action: EXTEND_AUTO_PAY,
+				note: 'Extend it before then to keep them running.',
+				action: EXTEND_SPENDING,
 			};
 		case FundingNoticeKind.SIGNER_EXPIRED:
 			return {
-				subject: `${organizationName}: automatic payments expired`,
-				heading: 'Automatic payments expired',
+				subject: `${organizationName}: spending permission expired`,
+				heading: 'Spending permission expired',
 				paragraphs: [
-					`Automatic payments for ${organizationName} expired on ${formatNoticeDate(notice.expiresAt)}.`,
-					'Sandboxes and services need them to keep running.',
+					`Spending permission for ${organizationName} expired on ${formatNoticeDate(notice.expiresAt)}.`,
+					'Without it, Snapflow cannot charge your balance, so your sandboxes and services pause.',
 				],
-				note: AUTO_PAY_NOTE,
-				action: ENABLE_AUTO_PAY,
+				note: SPENDING_NOTE,
+				action: ALLOW_SPENDING,
 			};
 		case FundingNoticeKind.SIGNER_REVOKED:
 			return {
-				subject: `${organizationName}: automatic payments turned off`,
-				heading: 'Automatic payments were turned off',
+				subject: `${organizationName}: spending permission removed`,
+				heading: 'Spending permission was removed',
 				paragraphs: [
-					`The automatic payment key of ${organizationName} was revoked.`,
-					'Sandboxes and services need automatic payments to keep running.',
+					`Spending permission for ${organizationName} was removed.`,
+					'Without it, Snapflow cannot charge your balance, so your sandboxes and services pause.',
 				],
-				note: AUTO_PAY_NOTE,
-				action: ENABLE_AUTO_PAY,
+				note: SPENDING_NOTE,
+				action: ALLOW_SPENDING,
 			};
 		case FundingNoticeKind.SPEND_LIMIT_WARNING:
 			return {
@@ -318,7 +318,7 @@ export function fundingNoticeCopy(
 				note: 'It resumes on its own once payments cover it again.',
 				action: notice.reason
 					? PAYMENT_HOLD_FIX[notice.reason]
-					: ENABLE_AUTO_PAY,
+					: ALLOW_SPENDING,
 			};
 		case FundingNoticeKind.ACCOUNT_SUSPENDED:
 			return {

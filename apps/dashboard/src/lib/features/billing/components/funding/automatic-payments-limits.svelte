@@ -78,14 +78,14 @@ const changeNote = $derived.by(() => {
 	switch (draft.change) {
 		case SignerLimitChange.Raise:
 			return grant.pendingHourlyCap
-				? 'Higher limits apply as soon as the transaction lands and cancel the scheduled lowering.'
-				: 'Higher limits apply as soon as the transaction lands.';
+				? 'Higher limits apply once the transaction confirms. This cancels the lower limit you scheduled.'
+				: 'Higher limits apply once the transaction confirms.';
 		case SignerLimitChange.Extend:
 			return grant.pendingHourlyCap
-				? `Automatic payments keep running until the new date. Extending cancels the scheduled lowering, so the hourly limit stays ${formatHourlyPrice(grant.hourlyCap)}.`
-				: 'Automatic payments keep running until the new date. Both limits stay as they are.';
+				? `This cancels the lower limit you scheduled, so the hourly limit stays ${formatHourlyPrice(grant.hourlyCap)}.`
+				: 'Both limits stay the same.';
 		case SignerLimitChange.Lower:
-			return `A lower hourly limit takes effect after ${formatDuration(delegation.windows.signerThawSeconds, DurationStyle.Long)}, so payments already signed can still settle.`;
+			return `The lower limit starts after ${formatDuration(delegation.windows.signerThawSeconds, DurationStyle.Long)}, so work that already ran still gets paid.`;
 		default:
 			return null;
 	}
@@ -145,12 +145,12 @@ function submit(): void {
 	<ChipInputSuffix>days</ChipInputSuffix>
 {/snippet}
 
-<ModalHeader>Automatic payments</ModalHeader>
+<ModalHeader>Spending permission</ModalHeader>
 <ModalBody>
 	<ModalField
 		label="Hourly limit"
 		for={ids.hourlyCap}
-		hint={`Now ${formatHourlyPrice(grant.hourlyCap)}. Running sandboxes and services cost ${formatHourlyPrice(delegation.hourlySpendMicroUsd)}.`}
+		hint={`Now ${formatHourlyPrice(grant.hourlyCap)}. You use ${formatHourlyPrice(delegation.hourlySpendMicroUsd)}.`}
 		error={errors.hourlyCap}
 		errorId={`${ids.hourlyCap}-error`}
 		hintId={`${ids.hourlyCap}-hint`}
@@ -189,7 +189,7 @@ function submit(): void {
 	<ModalField
 		label="Valid for"
 		for={ids.days}
-		hint={`From today. They expire on ${formatDate(grant.expiresAt)} now and can only be extended.`}
+		hint={`Counted from today. It ends on ${formatDate(grant.expiresAt)} now, and you can only extend it.`}
 		error={errors.days}
 		errorId={`${ids.days}-error`}
 		hintId={`${ids.days}-hint`}
@@ -210,7 +210,7 @@ function submit(): void {
 	{/if}
 	<p class="text-(--text-subtle) text-xs">
 		{changeNote ??
-			`The hourly limit refills at this rate and holds at most ${SIGNER_BURST_HOURS} hours of it.`}
+			`Unused hourly limit carries over for up to ${SIGNER_BURST_HOURS} hours.`}
 	</p>
 </ModalBody>
 <ModalFooter cancelLabel={tracking ? 'Close' : 'Cancel'}>

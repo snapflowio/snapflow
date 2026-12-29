@@ -45,11 +45,11 @@ type SignerSuggestion = Pick<
 >;
 
 const SPEND_CAP_ONLY_RISES =
-	'The total limit can only go up. Stop automatic payments to end them.';
+	'The total limit can only go up. To stop spending, turn off the permission.';
 const EXPIRY_ONLY_EXTENDS =
-	'Automatic payments can only be extended. Stop them to end them sooner.';
+	'You can only extend this. To end it sooner, turn off the permission.';
 const LOWER_HOURLY_ALONE =
-	'Lower the hourly limit on its own, then raise the total limit or extend the payments.';
+	'Lower the hourly limit first, then change the rest.';
 
 export class SignerLimitDraft {
 	readonly #current: () => SignerLimits;

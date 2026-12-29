@@ -107,7 +107,7 @@ When no machine matches a placement without a fixed machine, the call fails with
 | `api_key_budget_exhausted` | `SnapflowPaymentRequiredError` | This key reached its budget | Raise the key's budget, or use another key |
 | `api_key_budget_would_be_exceeded` | `SnapflowPaymentRequiredError` | The new work would take the key past its budget | Raise the budget, or stop work this key started |
 | `api_key_concurrency_exhausted` | `SnapflowPaymentRequiredError` | The key runs as many sandboxes as it may | Stop one, or raise the limit |
-| `automatic_payments_required` | `SnapflowPaymentRequiredError` | Snapflow cannot collect your charges with automatic payments | Turn on **Automatic payments** on the **Billing** page of the dashboard |
+| `automatic_payments_required` | `SnapflowPaymentRequiredError` | Snapflow does not have permission to charge your balance | Select **Allow spending** on the **Billing** page of the dashboard |
 | `team_wallet_required` | `SnapflowConflictError` | The organization has no team wallet yet | Create the team wallet under **Billing** > **Team wallet** in the dashboard |
 | `workload_quota_exceeded` | `SnapflowValidationError` | The organization reached one of its limits | Stop or delete work you no longer need. See [Limits and quotas](/docs/organization/limits/). |
 | `workload_resource_limit_exceeded` | `SnapflowValidationError` | One service or sandbox asked for more than one may have | Ask for fewer resources |

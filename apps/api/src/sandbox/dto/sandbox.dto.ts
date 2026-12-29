@@ -186,7 +186,7 @@ export const sandboxFields = z.object({
 	),
 	pauseReason: voucherLimitSchema.nullable().meta({
 		description:
-			'Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again',
+			'Why the vouchers of a sandbox paused for payment stopped covering it: spending permission off, removed, turning off, expired, out of scope, its hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again',
 	}),
 	errorReason: z.string().optional().meta({
 		description: 'The error reason of the sandbox',

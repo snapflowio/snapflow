@@ -57,8 +57,8 @@ export type BillingFix = (typeof BillingFix)[keyof typeof BillingFix];
 export const BILLING_FIX_LABELS = {
 	[BillingFix.Funding]: 'Add funds',
 	[BillingFix.SignerLimit]: 'Raise limit',
-	[BillingFix.ExtendSigner]: 'Extend payments',
-	[BillingFix.Signer]: 'Turn on payments',
+	[BillingFix.ExtendSigner]: 'Extend permission',
+	[BillingFix.Signer]: 'Allow spending',
 	[BillingFix.AutoTopUp]: 'Check auto top-up',
 	[BillingFix.AutoTopUpAgain]: 'Set up again',
 	[BillingFix.SpendLimits]: 'Spend limits',
@@ -249,7 +249,7 @@ function outOfFundsNotice(
 			AttentionSeverity.Action,
 			'New rentals are blocked',
 			withMonthlyLimit(
-				'Funds or a spend limit ran out, or automatic payments are off.',
+				'Funds or a spend limit ran out, or spending permission is off.',
 				overview
 			),
 			BillingFix.SpendLimits
@@ -260,23 +260,23 @@ function outOfFundsNotice(
 
 export const PAYMENT_HOLD_COPY = {
 	[VoucherLimit.SignerMissing]: {
-		title: 'Automatic payments are off',
-		paused: 'automatic payments are off',
+		title: 'Spending permission is off',
+		paused: 'spending permission is off',
 		fix: BillingFix.Signer,
 	},
 	[VoucherLimit.SignerRevoked]: {
-		title: 'Automatic payments were revoked',
-		paused: 'automatic payments were revoked',
+		title: 'Spending permission was removed',
+		paused: 'spending permission was removed',
 		fix: BillingFix.Signer,
 	},
 	[VoucherLimit.SignerThawing]: {
-		title: 'Automatic payments are stopping',
-		paused: 'automatic payments are stopping',
+		title: 'Spending permission is turning off',
+		paused: 'spending permission is turning off',
 		fix: BillingFix.Signer,
 	},
 	[VoucherLimit.SignerExpired]: {
-		title: 'Automatic payments expired',
-		paused: 'automatic payments expired',
+		title: 'Spending permission expired',
+		paused: 'spending permission expired',
 		fix: BillingFix.Signer,
 	},
 	[VoucherLimit.SignerCap]: {
@@ -327,16 +327,16 @@ export function automaticPaymentsDescription(
 	switch (gap.reason) {
 		case VoucherLimit.SignerExpired:
 			return gap.expiresAt
-				? `They expired on ${formatDateTime(gap.expiresAt)}. Turn them on again before starting billable sandboxes or services.`
-				: 'Turn them on again before starting billable sandboxes or services.';
+				? `It expired on ${formatDateTime(gap.expiresAt)}. Allow spending again to start sandboxes and services.`
+				: 'Allow spending again to start sandboxes and services.';
 		case VoucherLimit.SignerCap:
 			return `Running sandboxes and services cost ${formatHourlyPrice(gap.hourlySpendMicroUsd)} but the limit is ${gap.hourlyCapMicroUsd === null ? 'lower' : formatHourlyPrice(gap.hourlyCapMicroUsd)}.`;
 		case VoucherLimit.SignerBudget:
 			return gap.spendCapMicroUsd === null
-				? 'Raise the total limit so Snapflow can keep paying for your usage.'
-				: `The total limit of ${formatUsd(gap.spendCapMicroUsd)} is nearly spent. Raise it so Snapflow can keep paying for your usage.`;
+				? 'Raise the total limit to keep your work running.'
+				: `The total limit of ${formatUsd(gap.spendCapMicroUsd)} is nearly spent. Raise it to keep your work running.`;
 		default:
-			return 'Billable sandboxes and services cannot start and running ones pause once payments fall behind.';
+			return 'Sandboxes and services cannot start, and running ones soon pause.';
 	}
 }
 
@@ -457,7 +457,7 @@ function signerNotice(
 			'warning',
 			AttentionSeverity.Action,
 			'The total spending limit is running out',
-			`${signerSpentLabel(grant)}. Raise it before automatic payments stop.`,
+			`${signerSpentLabel(grant)}. Raise it to keep your work running.`,
 			BillingFix.SignerLimit
 		);
 	}
@@ -468,8 +468,8 @@ function signerNotice(
 		BillingNoticeId.SignerExpiring,
 		'warning',
 		AttentionSeverity.Action,
-		`Automatic payments stop on ${formatDate(grant.expiresAt)}`,
-		'Extend them before then so your usage keeps getting paid.',
+		`Spending permission ends on ${formatDate(grant.expiresAt)}`,
+		'Extend it before then to keep your work running.',
 		BillingFix.ExtendSigner
 	);
 }

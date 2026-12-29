@@ -69,7 +69,7 @@ const billingFundingSchema = contract(
 		}),
 		storageOwedMicroUsd: z.string().meta({
 			description:
-				'Snapflow storage that is due and not paid yet: the fees of the time compute was stopped, taken once the balance is funded again, and charges that automatic payments have not covered',
+				'Snapflow storage that is due and not paid yet: the fees of the time compute was stopped, taken once the balance is funded again, and charges that the spending permission has not covered',
 		}),
 		returnMicroUsd: z.string().optional().meta({
 			description:
@@ -115,7 +115,7 @@ export const billingOverviewSchema = contract(
 		admissionBlockers: z.array(z.enum(BillingAdmissionBlocker)),
 		automaticPayments: automaticPaymentsGapSchema.nullable().meta({
 			description:
-				'Why new sandboxes cannot start or be funded automatically; null while automatic payments cover them or the team has no wallet',
+				'Why new sandboxes cannot start or be paid for; null while the spending permission covers them or the team has no wallet',
 		}),
 		daily: z.array(billingDailyCostSchema),
 		observedAt: z.iso.datetime(),

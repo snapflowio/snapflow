@@ -135,7 +135,7 @@ const filterTags = $derived<ResourceFilterTag[]>(
 		bordered={false}
 		title="No transactions yet"
 	>
-		<p>Deposits, withdrawals and automatic payments show up here.</p>
+		<p>Deposits, withdrawals and charges show up here.</p>
 	</EmptyState>
 {/snippet}
 

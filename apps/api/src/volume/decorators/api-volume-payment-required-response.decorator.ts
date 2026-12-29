@@ -15,7 +15,7 @@ export function ApiVolumePaymentRequiredResponse(): MethodDecorator {
 	return ApiResponse({
 		status: HttpStatus.PAYMENT_REQUIRED,
 		description:
-			'The balance of the organization or its automatic payments cannot cover the storage this volume would use',
+			'The balance of the organization or its spending permission cannot cover the storage this volume would use',
 		standardSchema: paymentRequiredErrorSchema,
 	});
 }

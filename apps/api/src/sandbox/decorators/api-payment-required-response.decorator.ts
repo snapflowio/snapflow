@@ -15,7 +15,7 @@ export function ApiPaymentRequiredResponse(): MethodDecorator & ClassDecorator {
 	return ApiResponse({
 		status: HttpStatus.PAYMENT_REQUIRED,
 		description:
-			'The start would exceed what the organization or the API key may spend, or automatic payments cannot pay for the sandbox',
+			'The start would exceed what the organization or the API key may spend, or the spending permission does not cover the sandbox',
 		standardSchema: paymentRequiredErrorSchema,
 	});
 }

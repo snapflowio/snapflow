@@ -10,7 +10,7 @@
 <script lang="ts" module>
 const CHARGES_TITLE = 'Charges';
 const CHARGES_INFO =
-	'What your usage costs at Snapflow prices. Pending charges settle from your balance through automatic payments.';
+	'What your usage costs at Snapflow prices. Pending charges are taken from your balance.';
 </script>
 
 <script lang="ts">
