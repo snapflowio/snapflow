@@ -26,18 +26,16 @@ const ACTIONS_GROUP = 'Actions';
 const RECENT_GROUP = 'Recent';
 const PAGES_GROUP = 'Pages';
 const RESULTS_GROUP = 'Results';
-const ALL_SCOPES = 'all';
-const ALL_SCOPES_LABEL = 'All';
 const BACKSPACE_KEY = 'Backspace';
-const ENTER_KEY = 'Enter';
-const PALETTE_HALF_WIDTH = 'min(320px, 50% - 16px)';
-const DEFAULT_PLACEHOLDER = 'Search or jump to…';
+const PALETTE_HALF_WIDTH = 'min(280px, 50% - 16px)';
+const DEFAULT_PLACEHOLDER = 'Search pages, projects, services and sandboxes';
 const SEARCH_FAILED_MESSAGE = 'The search failed. Try again.';
-const TRAIL_SEPARATOR = ' › ';
+const SCOPE_SEPARATOR = '›';
+const TRAIL_SEPARATOR = ` ${SCOPE_SEPARATOR} `;
 const ITEM_CLASS =
-	'group flex h-10 w-full cursor-pointer scroll-my-1.5 items-center gap-3 rounded-xl px-2.5 text-left text-sm outline-none transition-none data-disabled:pointer-events-none data-selected:bg-surface-active data-disabled:opacity-50';
+	'group flex h-9 w-full cursor-pointer scroll-my-1.5 items-center gap-2 rounded-lg px-2 text-left text-sm outline-none transition-none data-disabled:pointer-events-none data-selected:bg-surface-3 data-disabled:opacity-50';
 const GROUP_HEADING_CLASS =
-	'flex h-8 scroll-mt-1.5 items-center px-2.5 text-(--text-subtle) text-xs';
+	'flex scroll-mt-1.5 items-center px-2 py-1.5 font-medium text-(--text-subtle) text-xs';
 const LEGEND_CLASS = 'flex items-center gap-1.5';
 </script>
 
@@ -49,15 +47,12 @@ import Plus from '@lucide/svelte/icons/plus';
 import Search from '@lucide/svelte/icons/search';
 import X from '@lucide/svelte/icons/x';
 import { Command, Dialog } from 'bits-ui';
-import type { Attachment } from 'svelte/attachments';
-import { on } from 'svelte/events';
 import Loader from '#lib/components/icons/loader.svelte';
 import { sidebarPane } from '#lib/components/page/sidebar-pane.svelte.ts';
 import {
 	DOUBLE_FRAME_INNER_CLASS,
 	DOUBLE_FRAME_OUTER_CLASS,
 } from '#lib/components/ui/chip/chip-chrome.ts';
-import ChipSwitch from '#lib/components/ui/chip/chip-switch.svelte';
 import Kbd from '#lib/components/ui/kbd.svelte';
 import {
 	ANIMATION_CLASSES,
@@ -99,11 +94,6 @@ let input = $state<HTMLElement | null>(null);
 
 const searching = $derived(palette.search.trim().length > 0);
 const scoped = $derived(palette.activeScope);
-const scopeOptions = $derived([
-	{ value: ALL_SCOPES, label: ALL_SCOPES_LABEL },
-	...palette.scopes.map(({ id, label }) => ({ value: id, label })),
-]);
-
 function visit(recent: PaletteRecent): () => void {
 	return () => {
 		recents.remember(recent);
@@ -299,7 +289,7 @@ const statusMessage = $derived.by(() => {
 });
 const placeholder = $derived(scoped?.placeholder ?? DEFAULT_PLACEHOLDER);
 const busy = $derived((searching || scoped !== null) && palette.fetching);
-const dismissLabel = $derived(searching || scoped ? 'Clear search' : 'Close');
+const escapeHint = $derived(scoped || searching ? 'Clear' : 'Close');
 
 function handleOpenChange(open: boolean): void {
 	commands.paletteOpen = open;
@@ -331,25 +321,15 @@ function handleEscape(event: KeyboardEvent): void {
 	if (stepBack()) event.preventDefault();
 }
 
+function leaveScope(): void {
+	palette.scope = null;
+	input?.focus();
+}
+
 function dismiss(): void {
 	if (stepBack()) input?.focus();
 	else handleOpenChange(false);
 }
-
-function filterBy(value: string): void {
-	palette.scope = palette.scopes.find(({ id }) => id === value)?.id ?? null;
-}
-
-const filterRow: Attachment<HTMLElement> = (row) => {
-	const removeKeydown = on(row, 'keydown', (event) => {
-		if (event.key === ENTER_KEY) event.stopPropagation();
-	});
-	const removePointerUp = on(row, 'pointerup', () => input?.focus());
-	return () => {
-		removeKeydown();
-		removePointerUp();
-	};
-};
 
 function handleInputKeydown(event: KeyboardEvent): void {
 	if (event.key === BACKSPACE_KEY && !palette.search && palette.scope) {
@@ -373,7 +353,7 @@ function handleInputKeydown(event: KeyboardEvent): void {
 				<div
 					{...props}
 					class={cn(
-						'fixed top-4 z-(--z-modal) w-[min(640px,calc(100%-32px))] -translate-x-1/2 shadow-(--shadow-overlay) outline-none md:top-[14%]',
+						'fixed top-4 z-(--z-modal) w-[min(560px,calc(100%-32px))] -translate-x-1/2 outline-none md:top-[15%]',
 						DOUBLE_FRAME_OUTER_CLASS,
 						ANIMATION_CLASSES,
 						OVERLAY_ANIMATION_DURATION_CLASS
@@ -381,67 +361,75 @@ function handleInputKeydown(event: KeyboardEvent): void {
 					style:left={`clamp(calc(16px + ${PALETTE_HALF_WIDTH}), calc(var(--content-offset) / 2 + 50%), calc(100% - 16px - ${PALETTE_HALF_WIDTH}))`}
 				>
 					<Dialog.Title class="sr-only">Search</Dialog.Title>
-					<Command.Root label="Search" shouldFilter={false} loop>
-						<div class="flex h-12 cursor-text items-center gap-3 pr-2 pl-4">
-							{#if busy}
-								<Loader animate class="size-4 shrink-0 text-(--text-subtle)" />
-							{:else}
-								<Search
-									aria-hidden="true"
-									class="size-4 shrink-0 text-(--text-subtle)"
-								/>
-							{/if}
-							<Command.Input
-								bind:ref={input}
-								bind:value={palette.search}
-								{placeholder}
-								aria-label={placeholder}
-								onkeydown={handleInputKeydown}
-								class="h-12 min-w-0 flex-1 cursor-text bg-transparent text-(--text-primary) text-base caret-(--accent) outline-none placeholder:text-(--text-subtle)"
-							/>
-							<button
-								type="button"
-								aria-label={dismissLabel}
-								class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--text-subtle) outline-none hover-hover:text-(--text-primary) focus-visible:focus-ring-inset"
-								onclick={dismiss}
+					<div class={DOUBLE_FRAME_INNER_CLASS}>
+						<Command.Root label="Search" shouldFilter={false} loop>
+							<div
+								class="flex h-11 cursor-text items-center gap-2 border-border border-b px-3.5"
 							>
-								<Kbd keys={['esc']} />
-								<X
-									aria-hidden="true"
-									class="hidden size-4 pointer-coarse:block"
+								{#if busy}
+									<Loader
+										animate
+										class="size-4 shrink-0 text-(--text-subtle)"
+									/>
+								{:else}
+									<Search
+										aria-hidden="true"
+										class="size-4 shrink-0 text-(--text-subtle)"
+									/>
+								{/if}
+								{#if scoped}
+									<span
+										class="inline-flex h-6.5 shrink-0 items-center gap-2 rounded-lg bg-surface-3 pr-0.5 pl-2 text-(--text-primary) text-xs"
+									>
+										{scoped.label}
+										<span aria-hidden="true" class="text-(--text-subtle)">
+											{SCOPE_SEPARATOR}
+										</span>
+										<button
+											type="button"
+											aria-label={`Leave ${scoped.label} search`}
+											class="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-(--text-icon) outline-none hover-hover:text-(--text-primary) focus-visible:focus-ring-inset"
+											onclick={leaveScope}
+										>
+											<X aria-hidden="true" class="size-3" />
+										</button>
+									</span>
+								{/if}
+								<Command.Input
+									bind:ref={input}
+									bind:value={palette.search}
+									{placeholder}
+									aria-label={placeholder}
+									onkeydown={handleInputKeydown}
+									class="h-11 min-w-0 flex-1 cursor-text bg-transparent text-(--text-primary) text-base caret-(--accent) outline-none placeholder:text-(--text-subtle) md:text-sm"
 								/>
-							</button>
-						</div>
-						{#if palette.scopes.length > 0}
-							<div class="flex px-2 pb-2" {@attach filterRow}>
-								<ChipSwitch
-									size="compact"
-									aria-label="Search in"
-									options={scopeOptions}
-									value={palette.scope ?? ALL_SCOPES}
-									onChange={filterBy}
-								/>
+								<button
+									type="button"
+									aria-label={escapeHint}
+									class="-mr-1.5 hidden size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--text-subtle) outline-none focus-visible:focus-ring-inset pointer-coarse:flex"
+									onclick={dismiss}
+								>
+									<X aria-hidden="true" class="size-4" />
+								</button>
 							</div>
-						{/if}
-						<div class={DOUBLE_FRAME_INNER_CLASS}>
 							<Command.List
 								{@attach scrollEdges}
-								class="scroll-fade scrollbar-none max-h-[min(440px,calc(80dvh-144px))] overflow-y-auto overflow-x-hidden overscroll-contain p-1.5"
+								class="scroll-fade scrollbar-none max-h-[min(420px,calc(80dvh-96px))] overflow-y-auto overflow-x-hidden overscroll-contain p-1.5"
 							>
 								<Command.Viewport>
 									<Command.Empty
-										class="flex min-h-32 items-center justify-center px-4 text-(--text-subtle) text-sm"
+										class="flex items-center justify-center px-4 py-6 text-(--text-subtle) text-sm"
 									>
 										{emptyMessage}
 									</Command.Empty>
 									{#each groups as group, index (group.id)}
-										<Command.Group class={index > 0 ? 'mt-1.5' : undefined}>
+										<Command.Group class={index > 0 ? 'mt-2' : undefined}>
 											{#if group.id !== RESULTS_GROUP}
 												<Command.GroupHeading class={GROUP_HEADING_CLASS}>
 													{group.heading}
 												</Command.GroupHeading>
 											{/if}
-											<Command.GroupItems class="flex flex-col gap-0.5">
+											<Command.GroupItems class="flex flex-col gap-px">
 												{#each group.items as command (command.id)}
 													<Command.Item
 														value={command.id}
@@ -477,24 +465,30 @@ function handleInputKeydown(event: KeyboardEvent): void {
 								</Command.Viewport>
 							</Command.List>
 							{#if palette.failed && groups.length > 0}
-								<p class="px-4 pb-3 text-(--text-subtle) text-xs">
+								<p class="px-3.5 py-1.5 text-(--text-subtle) text-xs">
 									{SEARCH_FAILED_MESSAGE}
 								</p>
 							{/if}
+							<p role="status" class="sr-only">{statusMessage}</p>
+						</Command.Root>
+						<div
+							class="flex h-9 items-center justify-between border-border border-t px-3.5 text-(--text-subtle) text-xs pointer-coarse:hidden"
+						>
+							<span class={LEGEND_CLASS}>
+								<Kbd keys={['up', 'down']} />
+								Navigate
+							</span>
+							<span class="flex items-center gap-3">
+								<span class={LEGEND_CLASS}>
+									<Kbd keys={['enter']} />
+									Open
+								</span>
+								<span class={LEGEND_CLASS}>
+									<Kbd keys={['esc']} />
+									{escapeHint}
+								</span>
+							</span>
 						</div>
-						<p role="status" class="sr-only">{statusMessage}</p>
-					</Command.Root>
-					<div
-						class="flex h-9 items-center justify-between px-3.5 text-(--text-subtle) text-xs pointer-coarse:hidden"
-					>
-						<span class={LEGEND_CLASS}>
-							<Kbd keys={['up', 'down']} />
-							Navigate
-						</span>
-						<span class={LEGEND_CLASS}>
-							Open
-							<Kbd keys={['enter']} />
-						</span>
 					</div>
 				</div>
 			{/snippet}
