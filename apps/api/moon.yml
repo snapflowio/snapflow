@@ -54,7 +54,7 @@ tasks:
       cache: false
 
   migration:
-    description: "Manages migrations; pass create, revert or check after --"
+    description: "Manages migrations; pass create (regenerates the initial migration), revert or check after --"
     command: "bash"
     args: ["scripts/migration.sh"]
     deps: ["build"]
