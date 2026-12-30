@@ -936,6 +936,10 @@ export type AdminUser = {
      * End of the export period of an ended contract; the account is deleted after it
      */
     contractExportUntil: string | null;
+    /**
+     * When the user last logged in, not counting impersonation; null when no login is recorded
+     */
+    lastLoginAt: string | null;
     createdAt: string;
 };
 

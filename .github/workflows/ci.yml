@@ -216,7 +216,7 @@ jobs:
         with:
           go-version-file: go.work
           cache: false
-      - name: Apply the initial migration to an empty database
+      - name: Apply the migrations to an empty database
         run: pnpm exec moon run api:migrate
       - name: Reject drift between the migrated database and the entities
         run: pnpm exec moon run api:cli -- verify-migrations

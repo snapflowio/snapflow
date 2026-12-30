@@ -46,6 +46,7 @@ import ChipDropdown from '#lib/components/ui/chip/chip-dropdown.svelte';
 import { ADMIN_PANEL_GROUP_CLASS } from '#lib/features/admin/lib/admin-layout.ts';
 import {
 	CONTRACT_ENDED_LABEL,
+	NEVER_LOGGED_IN_LABEL,
 	userStatusBadge,
 } from '#lib/features/admin/lib/lists/users-list.ts';
 import {
@@ -107,6 +108,12 @@ watch(
 				value={user.emailVerified ? YES : NO}
 			/>
 			<KeyValueRow label="Second factor" value={secondFactorLabel(user)} />
+			<KeyValueRow
+				label="Last login"
+				value={user.lastLoginAt
+					? formatDateTime(user.lastLoginAt)
+					: NEVER_LOGGED_IN_LABEL}
+			/>
 			<KeyValueRow label="Joined" value={formatDateTime(user.createdAt)} />
 		</KeyValueList>
 	</PanelSection>

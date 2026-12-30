@@ -58939,6 +58939,23 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
+        "lastLoginAt": {
+          "name": "lastLoginAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "name": {
           "name": "name",
           "type": "varchar",

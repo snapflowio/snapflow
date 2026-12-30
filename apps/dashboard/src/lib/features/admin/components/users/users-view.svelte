@@ -48,7 +48,10 @@ import {
 	adminLoadErrorMessage,
 	adminTableError,
 } from '#lib/features/admin/lib/admin-load-error.ts';
-import { userStatusBadge } from '#lib/features/admin/lib/lists/users-list.ts';
+import {
+	NEVER_LOGGED_IN_LABEL,
+	userStatusBadge,
+} from '#lib/features/admin/lib/lists/users-list.ts';
 import {
 	isAdminUser,
 	secondFactorLabel,
@@ -101,6 +104,12 @@ const columns = [
 		header: 'Second factor',
 		meta: { ...LABEL_COLUMN, visibleFrom: 'xl' },
 		cell: ({ getValue }) => resourceTextCell({ label: getValue() }),
+	}),
+	column.accessor('lastLoginAt', {
+		id: 'lastLogin',
+		header: 'Last login',
+		meta: { ...TIME_COLUMN, visibleFrom: 'md' },
+		cell: ({ getValue }) => timestampCell(getValue(), NEVER_LOGGED_IN_LABEL),
 	}),
 	column.accessor('createdAt', {
 		id: 'created',
