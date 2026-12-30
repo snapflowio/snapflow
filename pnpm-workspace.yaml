@@ -29,7 +29,7 @@ overrides:
   'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0
   'engine.io@<6.6.12': ^6.6.12
   'ws@>=8.0.0 <8.23.0': ^8.23.0
-  'minimatch@>=7.0.0 <11.0.10': ^11.0.10
+  'minimatch@>=7.0.0 <11.0.25': ^11.0.25
   'zod@<4.6.6': ^4.6.7
   'dompurify@<3.5.0': ^3.5.0
   'protobufjs@>=7.0.0 <7.6.6': ^7.6.6
@@ -37,6 +37,7 @@ overrides:
   'domutils@<4.1.0': ^4.1.0
   'es-toolkit@<1.53.1': ^1.53.1
   'axios@>=1.0.0 <1.22.0': ^1.22.0
+  '@grpc/grpc-js@>=1.14.0 <1.14.6': ^1.14.6
 
 allowBuilds:
   '@reown/appkit': false
@@ -249,7 +250,7 @@ catalog:
   'isomorphic-ws': ^5.0.0
   'pathe': ^2.0.3
   'shell-quote': ^1.12.0
-  'tar': ^8.0.3
+  'tar': ^8.2.1
   'ws': ^8.23.1
   '@react-pdf/renderer': 4.9.2
   '@expo-google-fonts/ibm-plex-sans-arabic': 0.4.2
