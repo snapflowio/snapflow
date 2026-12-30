@@ -9,6 +9,7 @@
 
 import { Global, Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { AdminOnlineUserController } from './controllers/admin-online-user.controller';
 import { NotificationGateway } from './gateways/notification.gateway';
 import { NotificationEmitter } from './gateways/notification-emitter.abstract';
 import { NotificationTransportModule } from './notification-transport.module';
@@ -16,6 +17,7 @@ import { NotificationTransportModule } from './notification-transport.module';
 @Global()
 @Module({
 	imports: [NotificationTransportModule, AuthModule],
+	controllers: [AdminOnlineUserController],
 	providers: [
 		NotificationGateway,
 		{ provide: NotificationEmitter, useExisting: NotificationGateway },

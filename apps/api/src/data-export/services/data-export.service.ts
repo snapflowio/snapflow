@@ -97,6 +97,7 @@ export class DataExportService {
 			'onboardingGoal',
 			'onboardingStep',
 			'onboardingCompletedAt',
+			'lastLoginAt',
 			'createdAt',
 			'updatedAt',
 		]);

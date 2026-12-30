@@ -936,6 +936,10 @@ export type AdminUser = {
      * End of the export period of an ended contract; the account is deleted after it
      */
     contractExportUntil: string | null;
+    /**
+     * When the user last logged in, not counting impersonation; null when no login is recorded
+     */
+    lastLoginAt: string | null;
     createdAt: string;
 };
 
@@ -11754,6 +11758,13 @@ export const OnboardingStep = {
 
 export type OnboardingStep = typeof OnboardingStep[keyof typeof OnboardingStep];
 
+export type OnlineUsers = {
+    /**
+     * Users with the dashboard open right now, not counting impersonation
+     */
+    userIds: Array<string>;
+};
+
 export type OpenServiceSession = {
     /**
      * Running replica to open, from the containers list; defaults to the first one
@@ -20426,6 +20437,19 @@ export type UpdateAdminMachineTierResponses = {
 };
 
 export type UpdateAdminMachineTierResponse = UpdateAdminMachineTierResponses[keyof UpdateAdminMachineTierResponses];
+
+export type AdminListOnlineUsersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/online-users';
+};
+
+export type AdminListOnlineUsersResponses = {
+    200: OnlineUsers;
+};
+
+export type AdminListOnlineUsersResponse = AdminListOnlineUsersResponses[keyof AdminListOnlineUsersResponses];
 
 export type AdminListOrganizationsData = {
     body?: never;

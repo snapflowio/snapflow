@@ -157,6 +157,14 @@ export class User {
 	@Property({
 		type: 'datetime',
 		columnType: 'timestamptz(3)',
+		fieldName: 'lastLoginAt',
+		nullable: true,
+	})
+	lastLoginAt: Date | null = null;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
 		fieldName: 'createdAt',
 		defaultRaw: 'now()',
 		onCreate: () => new Date(),

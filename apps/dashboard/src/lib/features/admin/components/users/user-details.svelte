@@ -46,6 +46,9 @@ import ChipDropdown from '#lib/components/ui/chip/chip-dropdown.svelte';
 import { ADMIN_PANEL_GROUP_CLASS } from '#lib/features/admin/lib/admin-layout.ts';
 import {
 	CONTRACT_ENDED_LABEL,
+	NEVER_LOGGED_IN_LABEL,
+	OFFLINE_LABEL,
+	ONLINE_LABEL,
 	userStatusBadge,
 } from '#lib/features/admin/lib/lists/users-list.ts';
 import {
@@ -59,10 +62,11 @@ import { formatDateTime } from '#lib/utils/format.ts';
 
 interface UserDetailsProps {
 	user: AdminUser;
+	online: boolean | null;
 	actions: AdminUserActions;
 }
 
-let { user, actions }: UserDetailsProps = $props();
+let { user, online, actions }: UserDetailsProps = $props();
 
 const roleLabelId = $props.id();
 let accessGroup = $state<HTMLElement | null>(null);
@@ -107,6 +111,18 @@ watch(
 				value={user.emailVerified ? YES : NO}
 			/>
 			<KeyValueRow label="Second factor" value={secondFactorLabel(user)} />
+			{#if online !== null}
+				<KeyValueRow
+					label="Presence"
+					value={online ? ONLINE_LABEL : OFFLINE_LABEL}
+				/>
+			{/if}
+			<KeyValueRow
+				label="Last login"
+				value={user.lastLoginAt
+					? formatDateTime(user.lastLoginAt)
+					: NEVER_LOGGED_IN_LABEL}
+			/>
 			<KeyValueRow label="Joined" value={formatDateTime(user.createdAt)} />
 		</KeyValueList>
 	</PanelSection>

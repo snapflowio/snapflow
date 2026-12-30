@@ -122,6 +122,12 @@ export class UserService {
 		return user;
 	}
 
+	async recordLogin(userId: string): Promise<void> {
+		await this.entityManager
+			.fork()
+			.nativeUpdate(User, { id: userId }, { lastLoginAt: new Date() });
+	}
+
 	notifyAuthenticationDeleted(userId: string): void {
 		this.eventEmitter.emit(UserEvents.DELETED, new UserDeletedEvent(userId));
 	}

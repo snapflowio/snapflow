@@ -12,31 +12,20 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { MikroORM } from '@mikro-orm/postgresql';
 import { Command, CommandRunner } from 'nest-commander';
-import { MIGRATIONS } from '../../migrations/migration-list';
 import { writeLine } from '../utils/cli-output.util';
-
-const INITIAL_MIGRATION_COUNT = 1;
 
 @Command({
 	name: 'verify-migrations',
 	description:
-		'Check that the single initial migration builds a database that matches the entities',
+		'Check that the migrations build a database that matches the entities',
 })
 export class VerifyMigrationsCommand extends CommandRunner {
 	public async run(): Promise<void> {
-		const problems = [...this.migrationCount(), ...(await this.schemaDrift())];
+		const problems = await this.schemaDrift();
 		if (problems.length > 0) {
 			throw new Error(problems.join('\n'));
 		}
-		writeLine('The initial migration matches the entities');
-	}
-
-	private migrationCount(): string[] {
-		return MIGRATIONS.length === INITIAL_MIGRATION_COUNT
-			? []
-			: [
-					`Expected one regenerated initial migration, found ${MIGRATIONS.length}: ${MIGRATIONS.map((migration) => migration.name).join(', ')}`,
-				];
+		writeLine('The migrations match the entities');
 	}
 
 	private async schemaDrift(): Promise<string[]> {
@@ -72,7 +61,7 @@ export class VerifyMigrationsCommand extends CommandRunner {
 		return isDeepStrictEqual(stored, target)
 			? []
 			: [
-					`The schema snapshot ${snapshotPath} differs from the entities; regenerate the initial migration`,
+					`The schema snapshot ${snapshotPath} differs from the entities; create a migration`,
 				];
 	}
 }

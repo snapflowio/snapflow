@@ -94,6 +94,10 @@ export const adminUserSchema = contract(
 			description:
 				'End of the export period of an ended contract; the account is deleted after it',
 		}),
+		lastLoginAt: nullableTimestamp.meta({
+			description:
+				'When the user last logged in, not counting impersonation; null when no login is recorded',
+		}),
 		createdAt: z.iso.datetime(),
 	})
 );
@@ -125,6 +129,7 @@ export function toAdminUserDto(
 		banExpires: toIsoStringOrNull(user.banExpires),
 		contractEndedAt: toIsoStringOrNull(contractEnd?.contractEndedAt),
 		contractExportUntil: toIsoStringOrNull(contractEnd?.exportUntil),
+		lastLoginAt: toIsoStringOrNull(user.lastLoginAt),
 		createdAt: user.createdAt.toISOString(),
 	};
 }

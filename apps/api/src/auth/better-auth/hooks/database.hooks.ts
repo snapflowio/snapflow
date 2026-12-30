@@ -115,6 +115,7 @@ export function createAuthDatabaseHooks({
 				},
 				after: async (session, context) => {
 					if (session.impersonatedBy) return;
+					await userService.recordLogin(session.userId);
 					await recordSignInCountry(
 						{ eventEmitter, geoIp },
 						session.userId,

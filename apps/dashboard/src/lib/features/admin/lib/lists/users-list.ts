@@ -65,6 +65,12 @@ export const usersSearchSchema = z.object({
 	user: z.string().optional().catch(undefined),
 });
 
+export const ONLINE_LABEL = 'Online';
+
+export const OFFLINE_LABEL = 'Offline';
+
+export const NEVER_LOGGED_IN_LABEL = 'Never';
+
 export const CONTRACT_ENDED_LABEL = 'Contract ended';
 
 export function contractEnded(

@@ -14,6 +14,7 @@ import {
 	keepPreviousData,
 } from '@tanstack/svelte-query';
 import {
+	adminOnlineUsersQueryOptions,
 	adminUserQueryOptions,
 	adminUsersInfiniteQueryOptions,
 	adminWaitlistQueryOptions,
@@ -92,6 +93,15 @@ export class UsersList {
 	}));
 	readonly actions = new AdminUserActions(() => this.panel.close());
 	readonly waitlistQuery = createQuery(() => adminWaitlistQueryOptions());
+
+	readonly onlineQuery = createQuery(() => adminOnlineUsersQueryOptions());
+	readonly #onlineIds = $derived.by(() =>
+		this.onlineQuery.data ? new Set(this.onlineQuery.data.userIds) : null
+	);
+	readonly onlineCount = $derived.by(() => this.#onlineIds?.size ?? null);
+
+	isOnline = (user: AdminUser): boolean | null =>
+		this.#onlineIds?.has(user.id) ?? null;
 
 	showWaitlist = (): void =>
 		void this.#params.update({ access: [UserAccessStatus.Pending] });
