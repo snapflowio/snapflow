@@ -2364,6 +2364,33 @@
         ]
       }
     },
+    "/admin/online-users": {
+      "get": {
+        "operationId": "adminListOnlineUsers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineUsers"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List the users who have the dashboard open",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/admin/organizations": {
       "get": {
         "operationId": "adminListOrganizations",
@@ -59129,6 +59156,24 @@
           "first-run",
           "done"
         ]
+      },
+      "OnlineUsers": {
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "Users with the dashboard open right now, not counting impersonation"
+          }
+        },
+        "required": [
+          "userIds"
+        ],
+        "additionalProperties": false
       },
       "OpenServiceSession": {
         "type": "object",

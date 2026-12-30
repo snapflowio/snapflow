@@ -33,6 +33,7 @@ import { COMMON_ERROR_MESSAGES } from '../../common/constants/api-error-code.con
 import { CommonErrorCode } from '../../common/enums/common-error-code.enum';
 import {
 	AUTH_CREDENTIAL_TYPES,
+	impersonatorOf,
 	isOrganizationAuthContext,
 	type OrganizationAuthContext,
 } from '../../common/types/organization-auth-context.types';
@@ -54,6 +55,7 @@ import { holdsOwnerRole } from '../../settlement/queries/sanctions/member-organi
 import { personAccessSuspended } from '../../settlement/queries/sanctions/person-access.query';
 import {
 	NOTIFICATION_LIMITS,
+	ONLINE_USERS_ROOM,
 	REALTIME_RESOURCE_READ_PERMISSIONS,
 } from '../constants/notification.constants';
 import {
@@ -181,12 +183,18 @@ export class NotificationGateway
 				userRoom(context.userId),
 				credentialRoom(credential),
 				...organizationRooms,
+				...(isOwnDashboardSession(context) ? [ONLINE_USERS_ROOM] : []),
 			]);
 		} catch (error) {
 			stopRevalidation?.();
 			releaseConnection?.();
 			throw error;
 		}
+	}
+
+	async onlineUserIds(): Promise<string[]> {
+		const sockets = await this.server.in(ONLINE_USERS_ROOM).fetchSockets();
+		return [...new Set<string>(sockets.map(({ data }) => data.userId))];
 	}
 
 	protected broadcast(room: string): NotificationBroadcast {
@@ -304,6 +312,15 @@ function notificationCredential({
 	credential,
 }: OrganizationAuthContext): NotificationCredential {
 	return { type: credential.type, id: credential.id };
+}
+
+function isOwnDashboardSession({
+	credential,
+}: OrganizationAuthContext): boolean {
+	return (
+		credential.type === AUTH_CREDENTIAL_TYPES.SESSION &&
+		impersonatorOf(credential) === null
+	);
 }
 
 function sameIdentity(

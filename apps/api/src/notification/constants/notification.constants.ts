@@ -29,6 +29,8 @@ export const NOTIFICATION_ROOM_PREFIXES = {
 	CREDENTIAL: 'credential',
 } as const;
 
+export const ONLINE_USERS_ROOM = 'online-users';
+
 export const REALTIME_RESOURCE_READ_PERMISSIONS = {
 	sandboxes: ['read', 'write', 'delete'],
 	snapshots: ['read', 'write', 'delete'],

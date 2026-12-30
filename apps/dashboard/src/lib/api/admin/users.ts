@@ -26,18 +26,22 @@ import {
 	adminGetUserQueryKey,
 	adminGetWaitlistOptions,
 	adminGetWaitlistQueryKey,
+	adminListOnlineUsersOptions,
 	adminListUsersInfiniteOptions,
 	adminListUsersQueryKey,
 } from '@snapflow/api-client/svelte-query';
 import {
 	type MutationFunctionContext,
 	mutationOptions,
+	queryOptions,
 } from '@tanstack/svelte-query';
 import { authClient } from '#lib/api/auth/client.ts';
 import { unwrapAuthResult } from '#lib/api/auth/result.ts';
 import { AUTH_ROLE, type AuthRole } from '#lib/api/auth/role.ts';
 import { appMutationOptions } from '#lib/api/client/mutation-meta.ts';
 import { pluralize } from '#lib/utils/text.ts';
+
+const ONLINE_USERS_REFRESH_MILLISECONDS = 15_000;
 
 export interface AdminUserBan {
 	banExpiresIn?: number;
@@ -63,6 +67,13 @@ const accessInvalidates = () => [
 
 export function adminWaitlistQueryOptions() {
 	return adminGetWaitlistOptions();
+}
+
+export function adminOnlineUsersQueryOptions() {
+	return queryOptions({
+		...adminListOnlineUsersOptions(),
+		refetchInterval: ONLINE_USERS_REFRESH_MILLISECONDS,
+	});
 }
 
 const DECISION_VERB = {

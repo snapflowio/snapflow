@@ -50,6 +50,8 @@ import {
 } from '#lib/features/admin/lib/admin-load-error.ts';
 import {
 	NEVER_LOGGED_IN_LABEL,
+	OFFLINE_LABEL,
+	ONLINE_LABEL,
 	userStatusBadge,
 } from '#lib/features/admin/lib/lists/users-list.ts';
 import {
@@ -99,6 +101,12 @@ const columns = [
 		meta: STATUS_COLUMN,
 		cell: ({ row }) => renderSnippet(statusCell, row.original),
 	}),
+	column.display({
+		id: 'presence',
+		header: 'Presence',
+		meta: { ...STATUS_COLUMN, visibleFrom: 'md' },
+		cell: ({ row }) => renderSnippet(presenceCell, row.original),
+	}),
 	column.accessor(secondFactorLabel, {
 		id: 'secondFactor',
 		header: 'Second factor',
@@ -108,7 +116,7 @@ const columns = [
 	column.accessor('lastLoginAt', {
 		id: 'lastLogin',
 		header: 'Last login',
-		meta: { ...TIME_COLUMN, visibleFrom: 'md' },
+		meta: { ...TIME_COLUMN, visibleFrom: 'lg' },
 		cell: ({ getValue }) => timestampCell(getValue(), NEVER_LOGGED_IN_LABEL),
 	}),
 	column.accessor('createdAt', {
@@ -139,7 +147,19 @@ const columns = [
 	<Badge size="sm" variant={status.variant}>{status.label}</Badge>
 {/snippet}
 
-{#snippet waitlistControls()}
+{#snippet presenceCell(user: AdminUser)}
+	{const online = $derived(list.isOnline(user))}
+	{#if online}
+		<Badge size="sm" variant="success" dot>{ONLINE_LABEL}</Badge>
+	{:else if online === false}
+		<span class="text-(--text-muted)">{OFFLINE_LABEL}</span>
+	{/if}
+{/snippet}
+
+{#snippet headerControls()}
+	{#if list.onlineCount !== null}
+		<Badge size="sm" variant="success" dot>{list.onlineCount} online</Badge>
+	{/if}
 	{#if waitlistPending > 0}
 		<Chip variant="secondary" size="compact" onclick={list.showWaitlist}>
 			{countLabel(waitlistPending, 'person', 'people')}
@@ -209,7 +229,11 @@ const columns = [
 		actions={panelActions}
 	>
 		{#if list.openUser}
-			<UserDetails user={list.openUser} actions={list.actions} />
+			<UserDetails
+				user={list.openUser}
+				online={list.isOnline(list.openUser)}
+				actions={list.actions}
+			/>
 		{:else if list.userQuery.isError}
 			{#if isNotFoundError(list.userQuery.error)}
 				<FeedbackState variant="inline" message="User not found" />
@@ -232,7 +256,7 @@ const columns = [
 	title="Users"
 	controls={list.controls}
 	searchPlaceholder="Search users"
-	trailing={waitlistControls}
+	trailing={headerControls}
 	actions={waitlistActions}
 >
 	<ResourceRowContextMenu
