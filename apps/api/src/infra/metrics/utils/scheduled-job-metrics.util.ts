@@ -40,8 +40,8 @@ export function registerScheduledJob(jobName: string): void {
 	scheduledJobNames.add(jobName);
 }
 
-export function isScheduledJob(jobName: string): boolean {
-	return scheduledJobNames.has(jobName);
+export function registeredScheduledJobs(): ReadonlySet<string> {
+	return scheduledJobNames;
 }
 
 export function recordScheduledJobOutcomesWith(

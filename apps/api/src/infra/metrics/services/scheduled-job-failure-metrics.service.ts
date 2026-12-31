@@ -26,10 +26,12 @@ import {
 	SCHEDULED_JOB_FAILING_SINCE_KEY,
 } from '../constants/metrics.constants';
 import {
-	isScheduledJob,
 	recordScheduledJobOutcomesWith,
+	registeredScheduledJobs,
 } from '../utils/scheduled-job-metrics.util';
 import { lazyInstrument } from '../utils/snapflow-meter.util';
+
+const NOT_FAILING = 0;
 
 const failureInstruments = lazyInstrument((meter) => ({
 	meter,
@@ -37,7 +39,7 @@ const failureInstruments = lazyInstrument((meter) => ({
 		METRIC_NAME.SCHEDULED_JOB_FAILING_SINCE,
 		{
 			description:
-				'Unix time of the first failed run of a scheduled job that has not succeeded since; no series while its latest run succeeded',
+				'Unix time of the first failed run of a scheduled job that has not succeeded since; 0 while its latest run succeeded',
 			unit: METRIC_UNIT.SECONDS,
 		}
 	),
@@ -75,9 +77,8 @@ export class ScheduledJobFailureMetricsService
 	private readonly observe: BatchObservableCallback = async (result) => {
 		const { failingSince } = failureInstruments();
 		const failing = await this.redis.hgetall(SCHEDULED_JOB_FAILING_SINCE_KEY);
-		for (const [jobName, since] of Object.entries(failing)) {
-			if (!isScheduledJob(jobName)) continue;
-			result.observe(failingSince, Number(since), {
+		for (const jobName of registeredScheduledJobs()) {
+			result.observe(failingSince, Number(failing[jobName] ?? NOT_FAILING), {
 				[METRIC_ATTRIBUTE.JOB_NAME]: jobName,
 			});
 		}
