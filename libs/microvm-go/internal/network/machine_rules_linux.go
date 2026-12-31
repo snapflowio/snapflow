@@ -79,14 +79,14 @@ func (m *Manager) applyMachine(_ context.Context, force bool) error {
 	if err != nil {
 		return err
 	}
-	denied, err := m.currentDenied()
+	protected, err := m.currentProtected()
 	if err != nil {
 		return err
 	}
 	machine := nftrules.Machine{
 		VethPrefix: VethPrefix, Transit: m.transit, Environments: environments,
 		ServicePorts: m.config.MachineServicePorts, ResolverPort: ResolverGuardPort, Uplinks: uplinks,
-		Denied: denied,
+		Denied: protected.denied, WebOnly: protected.webOnly,
 	}
 	return errors.Join(m.applyMachineRulesLocked(machine, force), m.applyMachineUploadCapLocked(traffic, force))
 }
@@ -122,7 +122,8 @@ func sameMachineRules(left, right nftrules.Machine) bool {
 		slices.EqualFunc(left.Environments, right.Environments, slices.Equal) &&
 		slices.Equal(left.ServicePorts, right.ServicePorts) &&
 		slices.Equal(left.Uplinks, right.Uplinks) &&
-		slices.Equal(left.Denied, right.Denied)
+		slices.Equal(left.Denied, right.Denied) &&
+		slices.Equal(left.WebOnly, right.WebOnly)
 }
 
 func defaultRouteInterfaces() ([]string, error) {

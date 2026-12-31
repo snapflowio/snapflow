@@ -36,13 +36,20 @@ func (m *Manager) ensureMachine(ctx context.Context, force bool) error {
 	return nil
 }
 
-func (m *Manager) SetPublicAddresses(ctx context.Context, addresses []netip.Addr) error {
-	public := slices.Clone(addresses)
-	slices.SortFunc(public, netip.Addr.Compare)
-	public = slices.Compact(public)
+type protectedDestinations struct {
+	denied  []netip.Prefix
+	webOnly []netip.Addr
+}
+
+func (protected *protectedDestinations) equal(other *protectedDestinations) bool {
+	return other != nil && slices.Equal(protected.denied, other.denied) && slices.Equal(protected.webOnly, other.webOnly)
+}
+
+func (m *Manager) SetPublicAddresses(ctx context.Context, addresses, edgeAddresses []netip.Addr) error {
+	public, edges := sortedAddresses(addresses), sortedAddresses(edgeAddresses)
 	m.mu.Lock()
-	unchanged := slices.Equal(public, m.public)
-	m.public = public
+	unchanged := slices.Equal(public, m.public) && slices.Equal(edges, m.edges)
+	m.public, m.edges = public, edges
 	m.mu.Unlock()
 	if unchanged {
 		return nil
@@ -50,14 +57,25 @@ func (m *Manager) SetPublicAddresses(ctx context.Context, addresses []netip.Addr
 	return m.Maintain(ctx)
 }
 
-func deniedDestinations(public []netip.Addr) ([]netip.Prefix, error) {
+func sortedAddresses(addresses []netip.Addr) []netip.Addr {
+	sorted := slices.Clone(addresses)
+	slices.SortFunc(sorted, netip.Addr.Compare)
+	return slices.Compact(sorted)
+}
+
+func protectDestinations(public, edges []netip.Addr) (*protectedDestinations, error) {
 	addresses, err := machineAddresses()
 	if err != nil {
 		return nil, err
 	}
 	protected := netpolicy.ProtectedDestinations()
 	candidates := make([]netip.Prefix, 0, len(public)+len(addresses))
+	var webOnly []netip.Addr
 	for _, address := range public {
+		if slices.Contains(edges, address) {
+			webOnly = append(webOnly, address)
+			continue
+		}
 		candidates = append(candidates, netip.PrefixFrom(address, address.BitLen()))
 	}
 	for _, address := range addresses {
@@ -70,7 +88,7 @@ func deniedDestinations(public []netip.Addr) ([]netip.Prefix, error) {
 		}
 	}
 	slices.SortFunc(denied, func(left, right netip.Prefix) int { return strings.Compare(left.String(), right.String()) })
-	return slices.Compact(denied), nil
+	return &protectedDestinations{denied: slices.Compact(denied), webOnly: webOnly}, nil
 }
 
 func coveredByAny(prefixes []netip.Prefix, candidate netip.Prefix) bool {
@@ -81,9 +99,9 @@ func coveredByAny(prefixes []netip.Prefix, candidate netip.Prefix) bool {
 
 func (m *Manager) refreshDenied() error {
 	m.mu.Lock()
-	public := m.public
+	public, edges := m.public, m.edges
 	m.mu.Unlock()
-	denied, err := deniedDestinations(public)
+	protected, err := protectDestinations(public, edges)
 	if err != nil {
 		return err
 	}
@@ -91,8 +109,8 @@ func (m *Manager) refreshDenied() error {
 	defer m.applyMu.Unlock()
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if !slices.Equal(denied, m.denied) {
-		m.denied = denied
+	if !protected.equal(m.protected) {
+		m.protected = protected
 		m.markUnenforcedLocked()
 	}
 	return nil

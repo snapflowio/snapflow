@@ -59,7 +59,7 @@ func ProbeIsolation(ctx context.Context, config IsolationConfig) (outcomes []Iso
 	probe(BoundaryMachineTransit, "", joinPort(first.allocation.TransitMachine, setup.machinePort), false)
 	probe(BoundaryGateway, "", joinPort(network.GatewayIP, setup.gatewayPort), false)
 	probe(BoundaryOtherSandbox, "", peerTarget, false)
-	if err := manager.SetPublicAddresses(ctx, config.PublicAddresses); err != nil {
+	if err := manager.SetPublicAddresses(ctx, config.PublicAddresses, config.EdgeAddresses); err != nil {
 		return outcomes, fmt.Errorf("protect the machine's public addresses: %w", err)
 	}
 	for _, address := range config.PublicAddresses {

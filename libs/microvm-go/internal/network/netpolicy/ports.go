@@ -14,6 +14,8 @@
 
 package netpolicy
 
+import "math"
+
 const (
 	DoTPort          = 853
 	HTTPPort         = 80
@@ -67,6 +69,18 @@ func SinglePort(port uint16) PortRange {
 
 func (ports PortRange) Contains(port uint16) bool {
 	return port >= ports.First && port <= ports.Last
+}
+
+func WebPorts() []uint16 {
+	return []uint16{HTTPPort, HTTPSPort}
+}
+
+func NonWebPorts() []PortRange {
+	return []PortRange{
+		{First: 0, Last: HTTPPort - 1},
+		{First: HTTPPort + 1, Last: HTTPSPort - 1},
+		{First: HTTPSPort + 1, Last: math.MaxUint16},
+	}
 }
 
 func MiningPorts() []uint16 {

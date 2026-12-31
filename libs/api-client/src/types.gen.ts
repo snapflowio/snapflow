@@ -9942,6 +9942,10 @@ export type MachineHostSettingsDocument = {
      */
     publicAddresses: Array<string>;
     /**
+     * The public addresses above that also belong to an Edge; sandboxes may reach only its web ports there
+     */
+    edgeAddresses: Array<string>;
+    /**
      * What the machine should run its workloads with; the machine restarts its service when this differs from its session
      */
     runtimePolicy: MachineRuntimePolicy;

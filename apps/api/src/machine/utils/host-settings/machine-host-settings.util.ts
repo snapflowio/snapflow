@@ -66,6 +66,7 @@ export function machineHostSettingsDocument(
 	}: Pick<Machine, 'hostSettings' | 'stoppedGpuCards'>,
 	traffic: MachineTrafficPolicyDto,
 	publicAddresses: string[],
+	edgeAddresses: string[],
 	runtimePolicy: MachineRuntimePolicyDto
 ): MachineHostSettingsDocumentDto {
 	const { offer, rentGpu, rentGpuOnlyWhenIdle, maxUnpostedMicroUsd } =
@@ -78,6 +79,7 @@ export function machineHostSettingsDocument(
 		maxUnpostedMicroUsd,
 		traffic,
 		publicAddresses,
+		edgeAddresses,
 		runtimePolicy,
 	};
 	return {

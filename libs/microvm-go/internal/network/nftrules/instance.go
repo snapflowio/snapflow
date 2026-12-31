@@ -169,6 +169,11 @@ func addForwardRules(batch *rulesetBatch, table *nftables.Table, chain, prerouti
 	for _, prefix := range instance.Denied {
 		batch.addRule(rule(table, chain, addressMatch(ipv4DestinationOffset, prefix, expr.CmpOpEq), verdict(drop())))
 	}
+	for _, address := range instance.WebOnly {
+		for _, blocked := range nonWebMatches() {
+			batch.addRule(rule(table, chain, addressMatch(ipv4DestinationOffset, hostPrefix(address), expr.CmpOpEq), blocked, verdict(drop())))
+		}
+	}
 	addBlockRules(batch, table, chain)
 	for _, port := range netpolicy.BlockedTCPPorts() {
 		batch.addRule(rule(table, chain, portMatch(unix.IPPROTO_TCP, port), verdict(drop())))

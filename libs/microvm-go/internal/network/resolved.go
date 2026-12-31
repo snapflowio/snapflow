@@ -125,11 +125,11 @@ func (m *Manager) allowResolved(instanceID string, request, response *dns.Msg) e
 	if !m.resolvesFor(instanceID, request) {
 		return nil
 	}
-	denied, err := m.currentDenied()
+	protected, err := m.currentProtected()
 	if err != nil {
 		return err
 	}
-	addresses, ttl := resolvedAddresses(request.Question[0].Name, response, denied)
+	addresses, ttl := resolvedAddresses(request.Question[0].Name, response, protected.denied)
 	if len(addresses) == 0 {
 		return nil
 	}

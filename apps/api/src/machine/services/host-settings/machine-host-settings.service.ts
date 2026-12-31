@@ -22,6 +22,7 @@ import { errorMessage } from '../../../common/utils/error/error.util';
 import { publicIpv4Address } from '../../../common/utils/ip-address.util';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import { listingTrafficCapGb } from '../../../marketplace/queries/listing-traffic-cap.query';
+import { isEdgeAddress } from '../../../networking/queries/edge-address.query';
 import { SettingsEvents } from '../../../settings/constants/settings.constants';
 import type { SettingsChangedEvent } from '../../../settings/events/settings-changed.event';
 import { SettingsService } from '../../../settings/services/settings.service';
@@ -136,6 +137,9 @@ export class MachineHostSettingsService {
 			machine,
 			machineTrafficPolicy(machine, settings, monthlyTrafficCapGb),
 			publicAddress ? [publicAddress] : [],
+			publicAddress && (await isEdgeAddress(manager, publicAddress))
+				? [publicAddress]
+				: [],
 			this.runtimePolicy.forSession(session)
 		);
 	}

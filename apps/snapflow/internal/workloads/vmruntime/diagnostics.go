@@ -227,6 +227,6 @@ func (runtime *Runtime) SetEnvironments(ctx context.Context, environments []micr
 	return runtime.engine.Network().SetEnvironments(ctx, environments)
 }
 
-func (runtime *Runtime) SetPublicAddresses(ctx context.Context, addresses []netip.Addr) error {
-	return runtime.engine.Network().SetPublicAddresses(ctx, addresses)
+func (runtime *Runtime) SetPublicAddresses(ctx context.Context, addresses, edgeAddresses []netip.Addr) error {
+	return runtime.engine.Network().SetPublicAddresses(ctx, addresses, edgeAddresses)
 }

@@ -201,7 +201,7 @@ func (s *Sandbox) admit(incoming packet) (flowKind, verdict) {
 			return flowResolver, verdictDrop
 		}
 		return flowResolver, verdictForward
-	case contains(s.policy.Denied, address):
+	case s.policy.Denies(address, incoming.protocol, port):
 		return flowInternet, verdictDrop
 	}
 	if decision, blocked := s.blockedDestination(incoming); blocked {

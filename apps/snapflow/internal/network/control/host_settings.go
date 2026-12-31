@@ -49,6 +49,9 @@ func HostSettingsFromDocument(document *apiclient.MachineHostSettingsDocument) (
 	if settings.PublicAddresses, err = publicAddresses(document.PublicAddresses); err != nil {
 		return state.HostSettings{}, err
 	}
+	if settings.EdgeAddresses, err = publicAddresses(document.EdgeAddresses); err != nil {
+		return state.HostSettings{}, err
+	}
 	settings.RentGPU, settings.RentGPUWhenIdle = document.RentGpu, document.RentGpuOnlyWhenIdle
 	settings.StoppedGPUCards = document.StoppedGpuCards
 	return settings, nil

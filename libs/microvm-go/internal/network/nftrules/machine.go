@@ -43,6 +43,7 @@ type Machine struct {
 	ResolverPort uint16
 	Uplinks      []string
 	Denied       []netip.Prefix
+	WebOnly      []netip.Addr
 }
 
 type machineChains struct {
@@ -126,6 +127,12 @@ func addMachineForwardRules(batch *rulesetBatch, chains machineChains, machine M
 		if prefix.Addr().Is4() {
 			batch.addRule(rule(table, forward, fromInstance,
 				addressMatch(ipv4DestinationOffset, prefix, expr.CmpOpEq), verdict(drop())))
+		}
+	}
+	for _, address := range machine.WebOnly {
+		for _, blocked := range nonWebMatches() {
+			batch.addRule(rule(table, forward, fromInstance,
+				addressMatch(ipv4DestinationOffset, hostPrefix(address), expr.CmpOpEq), blocked, verdict(drop())))
 		}
 	}
 	batch.addRule(rule(table, forward, fromInstance, addressMatch(ipv4SourceOffset, machine.Transit, expr.CmpOpEq), verdict(accept())))
