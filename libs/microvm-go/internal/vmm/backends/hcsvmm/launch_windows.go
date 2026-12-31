@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"syscall"
 
+	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"golang.org/x/sys/windows"
@@ -41,6 +42,9 @@ const (
 func launch(ctx context.Context, config vmm.Config) (_ vmm.Process, returnErr error) {
 	if config.Logger == nil {
 		return vmm.Process{}, fmt.Errorf("%s logger is required", hostName)
+	}
+	if err := admission.RequireFreeMemory(uint64(config.MemoryBytes)); err != nil {
+		return vmm.Process{}, err
 	}
 	if err := prepareSockets(ctx, config); err != nil {
 		return vmm.Process{}, err

@@ -29,7 +29,7 @@ const (
 	PhasePreflight  = "Checking machine requirements"
 	PhaseRelease    = "Installing the verified Snapflow release"
 	PhaseEnrollment = "Enrolling this machine"
-	PhaseService    = "Starting the Snapflow service"
+	PhaseService    = "Starting the Snapflow service; the first start downloads what workloads need, which can take a few minutes"
 
 	NoteReleaseVerified = "already installed and verified"
 	NoteAlreadyEnrolled = "already enrolled; no enrollment key needed"

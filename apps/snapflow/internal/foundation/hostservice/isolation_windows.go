@@ -57,7 +57,7 @@ func verifyServiceAccount(scope AccountScope) error {
 	if scope == RunningService {
 		return fmt.Errorf("the daemon runs as %s instead of LocalSystem", user.User.Sid)
 	}
-	return withService(ServiceUnit, func(service *mgr.Service) error {
+	err = withService(ServiceUnit, func(service *mgr.Service) error {
 		configuration, err := service.Config()
 		if err != nil {
 			return fmt.Errorf("read the configuration of the %s service: %w", ServiceUnit, err)
@@ -67,6 +67,10 @@ func verifyServiceAccount(scope AccountScope) error {
 		}
 		return nil
 	})
+	if errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
+		return nil
+	}
+	return err
 }
 
 func verifyPrivateDirectories(directories []string) error {
