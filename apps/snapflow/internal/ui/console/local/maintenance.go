@@ -44,6 +44,7 @@ type MaintenanceConfig struct {
 	Service           *ServiceManager
 	ReleaseFilesInUse update.ReleaseFilesInUse
 	Log               io.Writer
+	Progress          update.Progress
 	Version           string
 }
 
@@ -161,7 +162,7 @@ func (cfg MaintenanceConfig) updateConfig() (update.Config, error) {
 	return update.Config{
 		Profile: profile, Release: cfg.Release, StateDirectory: configuration.Machine.StateDirectory,
 		WorkloadDataDirectory: configuration.Runtime.DataDirectory, ReleaseFilesInUse: cfg.ReleaseFilesInUse,
-		Service: cfg.Service, Stderr: cfg.Log, Version: cfg.Version,
+		Service: cfg.Service, Stderr: cfg.Log, Progress: cfg.Progress, Version: cfg.Version,
 		SystemFiles: func(ctx context.Context) error {
 			return SyncActiveSystemFiles(ctx, profile, cfg.Log)
 		},

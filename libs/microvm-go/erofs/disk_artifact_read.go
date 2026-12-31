@@ -69,18 +69,19 @@ func (a DiskArtifact) CompressedBytes() int64 {
 	return a.layer.Size
 }
 
-func (a DiskArtifact) WriteDisk(diskPath string) (written int64, resultErr error) {
+func (a DiskArtifact) WriteDisk(diskPath string, received io.Writer) (written int64, resultErr error) {
 	layer, err := a.image.LayerByDigest(a.layer.Digest)
 	if err != nil {
 		return 0, fmt.Errorf("read disk artifact layer: %w", err)
 	}
-	compressed, err := layer.Compressed()
+	download, err := layer.Compressed()
 	if err != nil {
 		return 0, fmt.Errorf("download filesystem layer: %w", err)
 	}
 	defer func() {
-		resultErr = errors.Join(resultErr, fileio.Close(compressed, "filesystem layer"))
+		resultErr = errors.Join(resultErr, fileio.Close(download, "filesystem layer"))
 	}()
+	compressed := io.TeeReader(download, received)
 	decoder, err := zstd.NewReader(compressed, zstd.WithDecoderConcurrency(1))
 	if err != nil {
 		return 0, fmt.Errorf("open zstd filesystem layer: %w", err)

@@ -22,9 +22,10 @@ const (
 	GPURoute     = "/gpu"
 	GPUCardRoute = "/gpu/card"
 
-	UnixNetwork       = "unix"
-	ContentTypeHeader = "Content-Type"
-	ContentTypeJSON   = "application/json"
+	UnixNetwork          = "unix"
+	ContentTypeHeader    = "Content-Type"
+	ContentTypeJSON      = "application/json"
+	ContentTypeJSONLines = "application/x-ndjson"
 )
 
 type FailureResponse struct {
@@ -34,6 +35,19 @@ type FailureResponse struct {
 type PrepareUpdateRequest struct {
 	GuestReference  string `json:"guestReference"`
 	ControlProtocol int    `json:"controlProtocol"`
+}
+
+type GuestDownload struct {
+	Number          int   `json:"number"`
+	Count           int   `json:"count"`
+	DownloadedBytes int64 `json:"downloadedBytes"`
+	TotalBytes      int64 `json:"totalBytes"`
+}
+
+type PrepareUpdateEvent struct {
+	Download *GuestDownload `json:"download,omitempty"`
+	Prepared bool           `json:"prepared,omitempty"`
+	Failure  string         `json:"failure,omitempty"`
 }
 
 type DrainedJobsResponse struct {

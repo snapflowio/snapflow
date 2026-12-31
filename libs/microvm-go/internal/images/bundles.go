@@ -59,13 +59,17 @@ func (s *Store) PrepareBundles(ctx context.Context, platform string, capabilitie
 	return prepared, nil
 }
 
-func (s *Store) PrepareGuest(ctx context.Context, platform string, bundles []guest.Bundle, capabilities []guest.Feature) error {
+func (s *Store) PrepareGuest(ctx context.Context, platform string, bundles []guest.Bundle, capabilities []guest.Feature, report func(microvm.BundleDownload)) error {
 	selected, err := guest.SelectBundles(cloneBundles(bundles), capabilities)
 	if err != nil {
 		return BundleSelectionError(err)
 	}
-	for _, bundle := range selected {
-		if _, err := s.ResolveBundle(ctx, bundle, platform); err != nil {
+	for index, bundle := range selected {
+		if _, err := s.fetchBundle(ctx, bundle, platform, func(downloadedBytes, totalBytes int64) {
+			report(microvm.BundleDownload{
+				Number: index + 1, Count: len(selected), DownloadedBytes: downloadedBytes, TotalBytes: totalBytes,
+			})
+		}); err != nil {
 			return err
 		}
 	}
@@ -128,7 +132,11 @@ func (s *Store) pinnedDigests(platform string) ([]Record, error) {
 }
 
 func (s *Store) ResolveBundle(ctx context.Context, bundle guest.Bundle, platform string) (Record, error) {
-	record, err := s.ensureDiskArtifact(ctx, bundle.Image, cloneRegistry(s.bundleRegistry), platform)
+	return s.fetchBundle(ctx, bundle, platform, unreportedDownload)
+}
+
+func (s *Store) fetchBundle(ctx context.Context, bundle guest.Bundle, platform string, report downloadReport) (Record, error) {
+	record, err := s.ensureDiskArtifact(ctx, bundle.Image, cloneRegistry(s.bundleRegistry), platform, report)
 	if err != nil {
 		return Record{}, microvm.WithCause(
 			microvm.CodePlatformBundleFetchFailed,

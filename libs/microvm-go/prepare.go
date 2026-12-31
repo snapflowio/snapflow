@@ -22,6 +22,13 @@ type Prepared struct {
 	Bundles    []PreparedBundle
 }
 
+type BundleDownload struct {
+	Number          int
+	Count           int
+	DownloadedBytes int64
+	TotalBytes      int64
+}
+
 type PreparedBundle struct {
 	Name         string          `json:"name"`
 	Reference    string          `json:"reference"`

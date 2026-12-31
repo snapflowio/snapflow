@@ -15,8 +15,12 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/agent/localapi/contract"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
@@ -24,6 +28,7 @@ import (
 const (
 	updateSocketFileMode = 0o600
 	maximumUpdateBytes   = 64 << 10
+	downloadReportPeriod = 200 * time.Millisecond
 )
 
 type machineUpdates interface {
@@ -31,7 +36,7 @@ type machineUpdates interface {
 }
 
 type guestPreparer interface {
-	PrepareGuest(ctx context.Context, guestReference string, controlProtocol int) error
+	PrepareGuest(ctx context.Context, guestReference string, controlProtocol int, report func(microvm.BundleDownload)) error
 }
 
 type jobDrainer interface {
@@ -69,11 +74,57 @@ func (handlers *handlers) prepareUpdate(writer http.ResponseWriter, request *htt
 	if !handlers.decodeUpdate(writer, request, &prepare) {
 		return
 	}
-	if err := handlers.guests.PrepareGuest(request.Context(), prepare.GuestReference, prepare.ControlProtocol); err != nil {
-		handlers.writeFailure(writer, request, err)
-		return
+	ctx := request.Context()
+	writer.Header().Set(contract.ContentTypeHeader, contract.ContentTypeJSONLines)
+	outcome := contract.PrepareUpdateEvent{Prepared: true}
+	reportErr, err := reportingDownloads(writer, func(report func(microvm.BundleDownload)) error {
+		return handlers.guests.PrepareGuest(ctx, prepare.GuestReference, prepare.ControlProtocol, report)
+	})
+	if err != nil {
+		handlers.logger.WarnContext(ctx, "Snapflow update request failed", "path", request.URL.Path, "error", err)
+		outcome = contract.PrepareUpdateEvent{Failure: err.Error()}
 	}
-	writer.WriteHeader(http.StatusNoContent)
+	if err := errors.Join(reportErr, json.NewEncoder(writer).Encode(outcome)); err != nil && ctx.Err() == nil {
+		handlers.logger.WarnContext(ctx, "Failed to report the Snapflow update's download", "error", err)
+	}
+}
+
+func reportingDownloads(
+	writer http.ResponseWriter, prepare func(report func(microvm.BundleDownload)) error,
+) (reportErr, prepareErr error) {
+	var latest atomic.Pointer[microvm.BundleDownload]
+	var reports sync.WaitGroup
+	prepared := make(chan struct{})
+	reports.Go(func() { reportErr = writeDownloads(writer, &latest, prepared) })
+	func() {
+		defer reports.Wait()
+		defer close(prepared)
+		prepareErr = prepare(func(download microvm.BundleDownload) { latest.Store(&download) })
+	}()
+	return reportErr, prepareErr
+}
+
+func writeDownloads(writer http.ResponseWriter, latest *atomic.Pointer[microvm.BundleDownload], prepared <-chan struct{}) error {
+	ticker := time.NewTicker(downloadReportPeriod)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-prepared:
+			return nil
+		case <-ticker.C:
+		}
+		download := latest.Swap(nil)
+		if download == nil {
+			continue
+		}
+		current := contract.GuestDownload(*download)
+		if err := json.NewEncoder(writer).Encode(contract.PrepareUpdateEvent{Download: &current}); err != nil {
+			return fmt.Errorf("write the download progress: %w", err)
+		}
+		if err := http.NewResponseController(writer).Flush(); err != nil {
+			return fmt.Errorf("send the download progress: %w", err)
+		}
+	}
 }
 
 func (handlers *handlers) drainJobs(writer http.ResponseWriter, request *http.Request) {

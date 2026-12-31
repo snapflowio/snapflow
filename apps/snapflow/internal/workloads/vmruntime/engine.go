@@ -141,12 +141,14 @@ func DataErased(dataDirectory string) (bool, error) {
 	return !slices.ContainsFunc(entries, func(entry os.DirEntry) bool { return entry.Name() != guestReleaseDirectory }), nil
 }
 
-func (runtime *Runtime) PrepareGuest(ctx context.Context, guestReference string, controlProtocol int) error {
+func (runtime *Runtime) PrepareGuest(
+	ctx context.Context, guestReference string, controlProtocol int, report func(microvm.BundleDownload),
+) error {
 	guestRelease, err := runtime.guestReleases.Resolve(ctx, guestReference, controlProtocol)
 	if err != nil {
 		return err
 	}
-	return runtime.engine.Images().PrepareGuest(ctx, guestRelease.Platform, guestRelease.Bundles, runtime.supportedCapabilities)
+	return runtime.engine.Images().PrepareGuest(ctx, guestRelease.Platform, guestRelease.Bundles, runtime.supportedCapabilities, report)
 }
 
 func engineConfig(

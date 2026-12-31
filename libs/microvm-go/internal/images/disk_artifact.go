@@ -24,7 +24,23 @@ import (
 	"github.com/snapflowio/microvm-go/erofs"
 )
 
-func (s *Store) ensureDiskArtifact(ctx context.Context, reference string, registry *microvm.Registry, platform string) (Record, error) {
+type downloadReport func(downloadedBytes, totalBytes int64)
+
+func unreportedDownload(int64, int64) {}
+
+type downloadCounter struct {
+	downloaded int64
+	total      int64
+	report     downloadReport
+}
+
+func (counter *downloadCounter) Write(content []byte) (int, error) {
+	counter.downloaded += int64(len(content))
+	counter.report(counter.downloaded, counter.total)
+	return len(content), nil
+}
+
+func (s *Store) ensureDiskArtifact(ctx context.Context, reference string, registry *microvm.Registry, platform string, report downloadReport) (Record, error) {
 	ref, err := ParseReference(reference)
 	if err != nil {
 		return Record{}, err
@@ -43,11 +59,11 @@ func (s *Store) ensureDiskArtifact(ctx context.Context, reference string, regist
 		if record, err := s.cachedDigest(ref.Repository(), ref.Digest(), wanted); err == nil {
 			return record, nil
 		}
-		return s.installDiskArtifact(ctx, ref, registry, wanted)
+		return s.installDiskArtifact(ctx, ref, registry, wanted, report)
 	})
 }
 
-func (s *Store) installDiskArtifact(ctx context.Context, ref Reference, registry *microvm.Registry, platform Platform) (Record, error) {
+func (s *Store) installDiskArtifact(ctx context.Context, ref Reference, registry *microvm.Registry, platform Platform, report downloadReport) (Record, error) {
 	startedAt := time.Now()
 	registryRef, err := parseRegistryReference(ref.String(), registry)
 	if err != nil {
@@ -62,7 +78,9 @@ func (s *Store) installDiskArtifact(ctx context.Context, ref Reference, registry
 		return Record{}, fmt.Errorf("disk artifact %s: %w", ref, err)
 	}
 	diskPath := s.paths.ImageDisk(ref.Repository(), ref.DigestHex())
-	diskSize, err := installDisk(diskPath, disk.WriteDisk)
+	diskSize, err := installDisk(diskPath, func(temporaryPath string) (int64, error) {
+		return disk.WriteDisk(temporaryPath, &downloadCounter{total: disk.CompressedBytes(), report: report})
+	})
 	if err != nil {
 		return Record{}, fmt.Errorf("install disk artifact %s: %w", ref, err)
 	}
