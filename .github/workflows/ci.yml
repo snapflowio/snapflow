@@ -262,6 +262,11 @@ jobs:
           go list -m -f '{{.Dir}}' | while read -r module; do
             (cd "$module" && GOWORK=off go mod tidy -diff)
           done
+      - name: Check the third-party notices are current
+        run: |
+          go -C apps/snapflow run ./cmd/snapflow-release notices --workspace-root "$GITHUB_WORKSPACE" \
+            --template packaging/notices/upstream.md --output packaging/THIRD_PARTY_NOTICES.md
+          git diff --exit-code --stat -- apps/snapflow/packaging/THIRD_PARTY_NOTICES.md
       - name: Check the Go payouts hashing against the contract vectors
         run: go test ./libs/contracts-go/...
       - name: Check the Go clock tolerance against the shared machine clock constant
