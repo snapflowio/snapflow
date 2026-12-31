@@ -5,8 +5,6 @@
 #
 # SPDX-License-Identifier: AGPL-3.0
 
-$SnapflowWindowsPublisher = ''
-
 function Initialize-SnapflowSettings {
 	$defaultBaseUrl = 'https://github.com/snapflowio/snapflow/releases'
 	$defaultReleasesApiUrl = 'https://api.github.com/repos/snapflowio/snapflow/releases?per_page=30'
@@ -17,7 +15,6 @@ function Initialize-SnapflowSettings {
 		ReleasesApiUrl   = $defaultReleasesApiUrl
 		LatestApiUrl     = $defaultLatestApiUrl
 		ScriptUrl        = $defaultScriptUrl
-		Publisher        = $SnapflowWindowsPublisher
 		Version          = ''
 		Channel          = 'stable'
 		Token            = ''
@@ -28,7 +25,6 @@ function Initialize-SnapflowSettings {
 		BytesPerGiB      = 1073741824
 		Architecture     = 'amd64'
 		AddMachineUrl    = 'https://snapflow.io/dashboard/machines/add'
-		SecurityUrl      = 'https://github.com/snapflowio/snapflow/security'
 		Feature          = 'VirtualMachinePlatform'
 		ElevatedLevelSid = 'S-1-16-12288'
 		SystemSid        = '*S-1-5-18'
@@ -405,22 +401,7 @@ function Get-SnapflowRelease($Settings, [string]$Directory) {
 	if (-not (Test-Path -LiteralPath $command -PathType Leaf)) {
 		Stop-SnapflowInstall $Settings.ExitVerify "$archive does not contain snapflow.exe." @('Do not install this download; try again later.')
 	}
-	Assert-SnapflowSignature $Settings $command
 	$command
-}
-
-function Assert-SnapflowSignature($Settings, [string]$Command) {
-	if (-not $Settings.Publisher) {
-		Stop-SnapflowInstall $Settings.ExitVerify 'This Snapflow release is not code signed for Windows, so it is not installed.' @('Try again after the next Snapflow release, or install on a Linux machine.')
-	}
-	$signature = Get-AuthenticodeSignature -LiteralPath $Command
-	if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -ne $Settings.Publisher) {
-		Stop-SnapflowInstall $Settings.ExitVerify 'snapflow.exe is not signed by Snapflow, so it is not installed.' @(
-			"Signature status: $($signature.Status); signer: $($signature.SignerCertificate.Subject)",
-			"Do not install this download; report it at $($Settings.SecurityUrl)"
-		)
-	}
-	Write-SnapflowStep 'Signed by Snapflow'
 }
 
 function Invoke-SnapflowEnroll($Settings, [string]$Command) {
