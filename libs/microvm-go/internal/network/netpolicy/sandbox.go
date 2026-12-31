@@ -17,6 +17,7 @@ package netpolicy
 import (
 	"net"
 	"net/netip"
+	"slices"
 	"time"
 )
 
@@ -41,6 +42,7 @@ type Sandbox struct {
 	GuestIP        netip.Addr
 	TransitIP      netip.Addr
 	Denied         []netip.Prefix
+	WebOnly        []netip.Addr
 	Peers          []netip.Addr
 	Policy         Egress
 	ServicePorts   []uint16
@@ -51,6 +53,13 @@ type Sandbox struct {
 	ResolverPort   uint16
 	StratumQueue   *uint16
 	Resolvers      []netip.Addr
+}
+
+func (sandbox Sandbox) Denies(destination netip.Addr, protocol uint8, port uint16) bool {
+	if slices.Contains(sandbox.WebOnly, destination) && (protocol != ProtocolTCP || !slices.Contains(WebPorts(), port)) {
+		return true
+	}
+	return containedIn(sandbox.Denied, destination)
 }
 
 func (sandbox Sandbox) ReachableServicePorts() []uint16 {

@@ -54541,6 +54541,13 @@
             },
             "description": "Public IPv4 addresses the platform sees this machine connect from; sandboxes must not reach them, since they lead back to the host's router and its port forwards"
           },
+          "edgeAddresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The public addresses above that also belong to an Edge; sandboxes may reach only its web ports there"
+          },
           "runtimePolicy": {
             "description": "What the machine should run its workloads with; the machine restarts its service when this differs from its session",
             "allOf": [
@@ -54562,6 +54569,7 @@
           "stoppedGpuCards",
           "traffic",
           "publicAddresses",
+          "edgeAddresses",
           "runtimePolicy",
           "digest"
         ],

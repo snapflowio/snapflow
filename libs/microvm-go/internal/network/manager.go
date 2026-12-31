@@ -43,8 +43,9 @@ type Manager struct {
 	environmentMembers     map[string][]string
 	appliedPeers           map[string][]netip.Addr
 	resolved               map[string]*resolvedState
-	denied                 []netip.Prefix
+	protected              *protectedDestinations
 	public                 []netip.Addr
+	edges                  []netip.Addr
 	traffic                microvm.TrafficPolicy
 	resolver               *resolverGuard
 	pool                   []netip.Addr

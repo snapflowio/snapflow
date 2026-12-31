@@ -188,6 +188,10 @@ export const machineHostSettingsDocumentSchema = contract(
 			description:
 				"Public IPv4 addresses the platform sees this machine connect from; sandboxes must not reach them, since they lead back to the host's router and its port forwards",
 		}),
+		edgeAddresses: z.array(z.string()).meta({
+			description:
+				'The public addresses above that also belong to an Edge; sandboxes may reach only its web ports there',
+		}),
 		runtimePolicy: machineRuntimePolicySchema.meta({
 			description:
 				'What the machine should run its workloads with; the machine restarts its service when this differs from its session',

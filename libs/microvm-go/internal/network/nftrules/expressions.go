@@ -178,6 +178,17 @@ func protocolMatch(protocol byte) []expr.Any {
 	}
 }
 
+func nonWebMatches() [][]expr.Any {
+	matches := [][]expr.Any{{
+		&expr.Meta{Key: expr.MetaKeyL4PROTO, Register: matchRegister},
+		&expr.Cmp{Op: expr.CmpOpNeq, Register: matchRegister, Data: []byte{unix.IPPROTO_TCP}},
+	}}
+	for _, ports := range netpolicy.NonWebPorts() {
+		matches = append(matches, portMatch(unix.IPPROTO_TCP, ports))
+	}
+	return matches
+}
+
 func transportByteMatch(offset uint32, mask byte, operation expr.CmpOp, value byte) []expr.Any {
 	return []expr.Any{
 		&expr.Payload{DestRegister: matchRegister, Base: expr.PayloadBaseTransportHeader, Offset: offset, Len: 1},

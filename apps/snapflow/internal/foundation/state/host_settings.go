@@ -28,6 +28,7 @@ type HostSettings struct {
 	MaxUnpostedFloat *int64           `json:"maxUnpostedFloat,omitempty"`
 	Traffic          *TrafficSettings `json:"traffic,omitempty"`
 	PublicAddresses  []netip.Addr     `json:"publicAddresses,omitempty"`
+	EdgeAddresses    []netip.Addr     `json:"edgeAddresses,omitempty"`
 	RentGPU          bool             `json:"rentGpu,omitempty"`
 	RentGPUWhenIdle  bool             `json:"rentGpuOnlyWhenIdle,omitempty"`
 	StoppedGPUCards  []string         `json:"stoppedGpuCards,omitempty"`

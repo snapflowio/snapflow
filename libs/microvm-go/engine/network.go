@@ -29,9 +29,9 @@ func (s Network) SetTrafficPolicy(ctx context.Context, policy microvm.TrafficPol
 	return s.engine.networks.SetTrafficPolicy(ctx, policy)
 }
 
-func (s Network) SetPublicAddresses(ctx context.Context, addresses []netip.Addr) error {
+func (s Network) SetPublicAddresses(ctx context.Context, addresses, edgeAddresses []netip.Addr) error {
 	s.engine.images.DenyRegistryAddresses(addresses)
-	return s.engine.networks.SetPublicAddresses(ctx, addresses)
+	return s.engine.networks.SetPublicAddresses(ctx, addresses, edgeAddresses)
 }
 
 func (s Network) SetEnvironments(ctx context.Context, environments []microvm.Environment) error {

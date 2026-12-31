@@ -24,7 +24,7 @@ const (
 
 type machineNetworkApplier interface {
 	SetTrafficPolicy(context.Context, microvm.TrafficPolicy) error
-	SetPublicAddresses(context.Context, []netip.Addr) error
+	SetPublicAddresses(ctx context.Context, addresses, edgeAddresses []netip.Addr) error
 }
 
 func (daemon *Daemon) bindMachineNetwork(ctx context.Context, target machineNetworkApplier) error {
@@ -42,7 +42,7 @@ func (daemon *Daemon) applyMachineNetwork(ctx context.Context) error {
 		return nil
 	}
 	var failures []error
-	if err := target.SetPublicAddresses(ctx, settings.PublicAddresses); err != nil {
+	if err := target.SetPublicAddresses(ctx, settings.PublicAddresses, settings.EdgeAddresses); err != nil {
 		failures = append(failures, fmt.Errorf("protect the machine's public addresses from workloads: %w", err))
 	}
 	if err := target.SetTrafficPolicy(ctx, trafficPolicy(settings.Traffic)); err != nil {

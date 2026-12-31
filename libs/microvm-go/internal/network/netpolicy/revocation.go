@@ -34,7 +34,7 @@ func (revocation Revocation) Admits(destination netip.Addr, protocol uint8, port
 		return true
 	case slices.Contains(sandbox.Peers, destination):
 		return true
-	case containedIn(sandbox.Denied, destination), slices.Contains(sandbox.PoolAddresses, destination):
+	case sandbox.Denies(destination, protocol, port), slices.Contains(sandbox.PoolAddresses, destination):
 		return false
 	case containedIn(sandbox.Policy.Allowed, destination):
 		return true

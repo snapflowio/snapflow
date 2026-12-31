@@ -37,6 +37,7 @@ type IsolationConfig struct {
 	DataDir             string
 	MachineServicePorts []uint16
 	PublicAddresses     []netip.Addr
+	EdgeAddresses       []netip.Addr
 	Logger              *slog.Logger
 }
 

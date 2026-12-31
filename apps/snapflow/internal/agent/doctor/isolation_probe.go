@@ -61,6 +61,7 @@ func probeBoundaries(ctx context.Context, cfg *config.Config) ([]preflight.Isola
 		DataDir:             cfg.Runtime.DataDirectory,
 		MachineServicePorts: cfg.Runtime.MachineServicePorts,
 		PublicAddresses:     settings.PublicAddresses,
+		EdgeAddresses:       settings.EdgeAddresses,
 		Logger:              slog.Default(),
 	})
 }

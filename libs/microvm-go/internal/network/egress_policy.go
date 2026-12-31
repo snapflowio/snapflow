@@ -110,7 +110,7 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (netpo
 		}
 		allowed = append(allowed, prefix)
 	}
-	denied, err := m.currentDenied()
+	protected, err := m.currentProtected()
 	if err != nil {
 		return netpolicy.Sandbox{}, err
 	}
@@ -135,7 +135,8 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (netpo
 		ResolverPort:  ResolverGuardPort,
 		TAP:           TAPName, Uplink: namespaceUplink, GuestMAC: mac,
 		GuestIP: netip.MustParseAddr(GuestIP), TransitIP: transit,
-		Denied:         denied,
+		Denied:         protected.denied,
+		WebOnly:        protected.webOnly,
 		ServicePorts:   m.config.MachineServicePorts,
 		Gateway:        netip.MustParseAddr(GatewayIP),
 		TransitMachine: machineTransit,
@@ -148,19 +149,19 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (netpo
 	}, nil
 }
 
-func (m *Manager) currentDenied() ([]netip.Prefix, error) {
+func (m *Manager) currentProtected() (*protectedDestinations, error) {
 	m.mu.Lock()
-	denied, public := m.denied, m.public
+	protected, public, edges := m.protected, m.public, m.edges
 	m.mu.Unlock()
-	if denied != nil {
-		return denied, nil
+	if protected != nil {
+		return protected, nil
 	}
-	computed, err := deniedDestinations(public)
+	computed, err := protectDestinations(public, edges)
 	if err != nil {
 		return nil, err
 	}
 	m.mu.Lock()
-	m.denied = computed
+	m.protected = computed
 	m.mu.Unlock()
 	return computed, nil
 }
