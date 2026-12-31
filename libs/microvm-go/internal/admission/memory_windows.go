@@ -20,7 +20,15 @@ import (
 	"fmt"
 	"unsafe"
 
+	"github.com/docker/go-units"
 	"golang.org/x/sys/windows"
+
+	"github.com/snapflowio/microvm-go"
+)
+
+const (
+	requiredFreeShare          = 80
+	operationRequireFreeMemory = "find free machine memory"
 )
 
 type memoryStatus struct {
@@ -35,11 +43,32 @@ type memoryStatus struct {
 	availableExtendedVirtual uint64
 }
 
-func TotalMemory() (uint64, error) {
+func readMemory() (memoryStatus, error) {
 	status := memoryStatus{}
 	status.length = uint32(unsafe.Sizeof(status))
 	if succeeded, _, err := windows.NewLazySystemDLL("kernel32.dll").NewProc("GlobalMemoryStatusEx").Call(uintptr(unsafe.Pointer(&status))); succeeded == 0 {
-		return 0, fmt.Errorf("read machine memory: %w", err)
+		return memoryStatus{}, fmt.Errorf("read machine memory: %w", err)
 	}
-	return status.totalPhysical, nil
+	return status, nil
+}
+
+func TotalMemory() (uint64, error) {
+	status, err := readMemory()
+	return status.totalPhysical, err
+}
+
+func RequireFreeMemory(guestBytes uint64) error {
+	status, err := readMemory()
+	if err != nil {
+		return err
+	}
+	required := guestBytes / percent * requiredFreeShare
+	if status.availablePhysical >= required {
+		return nil
+	}
+	return microvm.Errorf(
+		microvm.CodeInsufficientMemory, operationRequireFreeMemory,
+		"%s of memory must be free and %s is; close programs that use a lot of memory",
+		units.BytesSize(float64(required)), units.BytesSize(float64(status.availablePhysical)),
+	)
 }
