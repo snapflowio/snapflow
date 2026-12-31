@@ -110,6 +110,16 @@ const (
 	UpdateStoppedHint           = "`" + elevation.CommandPrefix + "snapflow status` shows the update state; the update timer retries in the next maintenance window, except for a release that failed on this machine"
 )
 
+const (
+	UpdateStepRelease = "Downloading and checking the new release"
+	UpdateStepGuest   = "Downloading what workloads need, this can take a few minutes"
+	UpdateStepJobs    = "Waiting for running jobs to finish"
+	UpdateStepRestart = "Restarting Snapflow on the new release"
+	UpdateStepReady   = "Checking that the machine is ready"
+	Working           = "Working"
+	UpdateStepRestore = "The update failed; putting the previous release back"
+)
+
 func WorkloadCount(count int) string {
 	if count == 1 {
 		return "1 running"
@@ -130,6 +140,10 @@ func UpdateOutsideWindow(startMinuteUTC, durationMinutes int) string {
 	closes := opens.Add(time.Duration(durationMinutes) * time.Minute)
 	return fmt.Sprintf("outside the maintenance window %s-%s UTC",
 		opens.Format(windowClockLayout), closes.Format(windowClockLayout))
+}
+
+func DownloadFile(number, count int) string {
+	return fmt.Sprintf("File %d of %d", number, count)
 }
 
 func UpdateFailedBefore(version string) string {

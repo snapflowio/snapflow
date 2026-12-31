@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"time"
@@ -71,7 +72,7 @@ func stage(
 	if err != nil || present {
 		return record, err
 	}
-	downloaded, err := client.Download(ctx, selected)
+	downloaded, err := client.Download(ctx, selected, io.Discard)
 	if err != nil {
 		return install.ReleaseRecord{}, err
 	}

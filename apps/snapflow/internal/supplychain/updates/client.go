@@ -144,7 +144,7 @@ func (client *Client) latestStableVersion(ctx context.Context) (version string, 
 	return latestReleaseVersion(location)
 }
 
-func (client *Client) Download(ctx context.Context, selected ChannelRelease) (Download, error) {
+func (client *Client) Download(ctx context.Context, selected ChannelRelease, received io.Writer) (Download, error) {
 	if err := selected.validate(); err != nil {
 		return Download{}, err
 	}
@@ -158,14 +158,14 @@ func (client *Client) Download(ctx context.Context, selected ChannelRelease) (Do
 	if err != nil {
 		return Download{}, err
 	}
-	path, err := client.fetchVerified(ctx, selected)
+	path, err := client.fetchVerified(ctx, selected, received)
 	if err != nil {
 		return Download{}, errors.Join(err, lock.Close())
 	}
 	return Download{Path: path, lock: lock}, nil
 }
 
-func (client *Client) fetchVerified(ctx context.Context, selected ChannelRelease) (string, error) {
+func (client *Client) fetchVerified(ctx context.Context, selected ChannelRelease, received io.Writer) (string, error) {
 	if err := requireAvailableStorage(client.downloads, uint64(selected.Length)+selected.Product.downloadHeadroom()); err != nil {
 		return "", err
 	}
@@ -173,7 +173,7 @@ func (client *Client) fetchVerified(ctx context.Context, selected ChannelRelease
 	if err != nil {
 		return "", fmt.Errorf("create Snapflow release URL: %w", err)
 	}
-	return client.fetchAsset(ctx, remoteURL, selected)
+	return client.fetchAsset(ctx, remoteURL, selected, received)
 }
 
 func (client *Client) listReleases(ctx context.Context) (releases []githubRelease, resultErr error) {
@@ -228,7 +228,9 @@ func (client *Client) fetchReleaseFile(ctx context.Context, version, name string
 	return content, nil
 }
 
-func (client *Client) fetchAsset(ctx context.Context, remoteURL string, selected ChannelRelease) (filePath string, resultErr error) {
+func (client *Client) fetchAsset(
+	ctx context.Context, remoteURL string, selected ChannelRelease, received io.Writer,
+) (filePath string, resultErr error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, remoteURL, nil)
 	if err != nil {
 		return "", fmt.Errorf("create Snapflow release request: %w", err)
@@ -248,7 +250,7 @@ func (client *Client) fetchAsset(ctx context.Context, remoteURL string, selected
 	if err != nil {
 		return "", fmt.Errorf("create Snapflow release download: %w", err)
 	}
-	err = writeVerified(file, response.Body, selected.Length, selected.SHA256)
+	err = writeVerified(file, io.TeeReader(response.Body, received), selected.Length, selected.SHA256)
 	if err = errors.Join(err, file.Close()); err != nil {
 		return "", errors.Join(err, os.Remove(file.Name()))
 	}

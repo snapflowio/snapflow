@@ -48,6 +48,7 @@ type Config struct {
 	Service               Service
 	SystemFiles           func(context.Context) error
 	Stderr                io.Writer
+	Progress              Progress
 	Version               string
 }
 
@@ -61,7 +62,8 @@ func Apply(ctx context.Context, cfg Config) (result Result, resultErr error) {
 	if err := cfg.validate(); err != nil {
 		return Result{}, err
 	}
-	candidate, err := install.Download(ctx, cfg.Profile, cfg.Release)
+	cfg.Progress.StepStarted(StepRelease)
+	candidate, err := install.Download(ctx, cfg.Profile, cfg.Release, &releaseDownload{total: cfg.Release.Length, progress: cfg.Progress})
 	if errors.Is(err, processlock.ErrHeld) {
 		return Result{}, err
 	}
@@ -82,11 +84,12 @@ func Apply(ctx context.Context, cfg Config) (result Result, resultErr error) {
 	if err := controlPlane.publishStatus(ctx, cfg.Profile, install.UpdatePhaseStaged, record, ""); err != nil {
 		return Result{}, err
 	}
+	cfg.Progress.StepStarted(StepGuest)
 	guest, err := install.InspectGuestChange(cfg.Profile, staged)
 	if err != nil {
 		return Result{}, err
 	}
-	if err := controlPlane.prepareGuest(ctx, guest, cfg.Stderr); err != nil {
+	if err := controlPlane.prepareGuest(ctx, guest, cfg); err != nil {
 		return Result{}, err
 	}
 	return transact(ctx, cfg, controlPlane, record)
@@ -118,6 +121,7 @@ func transact(
 	controlPlane *controlPlaneConnection,
 	record *install.ReleaseRecord,
 ) (Result, error) {
+	cfg.Progress.StepStarted(StepJobs)
 	if err := controlPlane.publishStatus(ctx, cfg.Profile, install.UpdatePhaseWaiting, record, ""); err != nil {
 		return Result{}, err
 	}
@@ -126,6 +130,7 @@ func transact(
 		return Result{}, err
 	}
 	defer resumeJobs()
+	cfg.Progress.StepStarted(StepRestart)
 	if err := cfg.Service.Stop(ctx); err != nil {
 		return Result{}, fmt.Errorf("stop the Snapflow service: %w", err)
 	}
@@ -169,6 +174,7 @@ func startReady(ctx context.Context, cfg Config, controlPlane *controlPlaneConne
 	if err := cfg.Service.Start(ctx); err != nil {
 		return fmt.Errorf("start updated machine: %w", err)
 	}
+	cfg.Progress.StepStarted(StepReady)
 	return awaitReadiness(ctx, controlPlane)
 }
 
@@ -210,6 +216,7 @@ func restoreService(
 	rollbackRelease bool,
 	cause error,
 ) error {
+	cfg.Progress.StepStarted(StepRestore)
 	recoveryContext := context.WithoutCancel(ctx)
 	stopErr := cfg.Service.Stop(recoveryContext)
 	controlPlane.serviceStopped()

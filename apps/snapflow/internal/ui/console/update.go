@@ -77,13 +77,16 @@ func runUpdate(
 	if err != nil {
 		return err
 	}
+	progress := newUpdateProgress(console, options.json)
+	defer progress.stop()
 	result, err := local.ApplyUpdate(ctx, local.MaintenanceConfig{
 		Profile: profile, Release: check.Release, Service: manager, ReleaseFilesInUse: application.ReleaseFilesInUse,
-		Log: console.Err, Version: application.Version,
+		Log: progress, Progress: progress, Version: application.Version,
 	})
 	if err != nil {
 		return maintenanceError(err)
 	}
+	progress.stop()
 	if options.json {
 		return writeJSON(console.Out, result)
 	}
@@ -96,7 +99,7 @@ func resumeStoppedService(ctx context.Context, console *cli.Console, selection c
 	manager, err := systemService(selection)
 	if err == nil {
 		err = local.ResumeStoppedService(ctx, local.MaintenanceConfig{
-			Profile: profile, Service: manager, Log: console.Err, Version: version,
+			Profile: profile, Service: manager, Log: console.Err, Progress: newUpdateProgress(console, true), Version: version,
 		})
 	}
 	if err != nil {

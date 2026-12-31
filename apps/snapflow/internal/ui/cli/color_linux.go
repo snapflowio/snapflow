@@ -9,6 +9,6 @@ package cli
 
 import "os"
 
-func enableColorSequences(*os.File) error {
+func enableTerminalSequences(*os.File) error {
 	return nil
 }

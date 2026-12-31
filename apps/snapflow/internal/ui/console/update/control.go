@@ -183,12 +183,12 @@ func (connection *controlPlaneConnection) finish(ctx context.Context, profile co
 	return errors.Join(resultErr, connection.close(context.WithoutCancel(ctx)))
 }
 
-func (connection *controlPlaneConnection) prepareGuest(ctx context.Context, guest install.GuestChange, stderr io.Writer) error {
+func (connection *controlPlaneConnection) prepareGuest(ctx context.Context, guest install.GuestChange, cfg Config) error {
 	switch {
 	case connection.daemonRunning:
-		err := connection.daemon.prepareGuest(ctx, guest)
+		err := connection.daemon.prepareGuest(ctx, guest, cfg.Progress)
 		if err != nil && guest.ProtocolChanged && ctx.Err() == nil {
-			fmt.Fprintln(stderr, guestDownloadedLaterMessage, err)
+			fmt.Fprintln(cfg.Stderr, guestDownloadedLaterMessage, err)
 			return nil
 		}
 		return err

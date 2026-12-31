@@ -32,7 +32,7 @@ func ColorWriter(console *Console, environ []string, columns int) (io.Writer, bo
 		return nil, false
 	}
 	writer := colorprofile.NewWriter(output, environ)
-	if writer.Profile <= colorprofile.ASCII || enableColorSequences(output) != nil {
+	if writer.Profile <= colorprofile.ASCII || enableTerminalSequences(output) != nil {
 		return nil, false
 	}
 	return writer, true

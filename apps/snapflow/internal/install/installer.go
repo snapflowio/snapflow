@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,7 +43,9 @@ func LatestVersion(ctx context.Context, profile config.Profile, channel updates.
 	return client.LatestVersion(ctx, channel)
 }
 
-func Download(ctx context.Context, profile config.Profile, selected updates.ChannelRelease) (Candidate, error) {
+func Download(
+	ctx context.Context, profile config.Profile, selected updates.ChannelRelease, received io.Writer,
+) (Candidate, error) {
 	if selected.Product != updates.ProductRuntime {
 		return Candidate{}, fmt.Errorf("the selected %s release is not a Snapflow runtime release", selected.Product)
 	}
@@ -50,7 +53,7 @@ func Download(ctx context.Context, profile config.Profile, selected updates.Chan
 	if err != nil {
 		return Candidate{}, err
 	}
-	download, err := client.Download(ctx, selected)
+	download, err := client.Download(ctx, selected, received)
 	if err != nil {
 		return Candidate{}, err
 	}
@@ -92,7 +95,7 @@ func Install(ctx context.Context, profile config.Profile, channel updates.Channe
 	if err != nil {
 		return ReleaseRecord{}, err
 	}
-	candidate, err := Download(ctx, profile, selected)
+	candidate, err := Download(ctx, profile, selected, io.Discard)
 	if err != nil {
 		return ReleaseRecord{}, err
 	}

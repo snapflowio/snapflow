@@ -32,9 +32,11 @@ func (s Images) Pull(ctx context.Context, name string, registry *microvm.Registr
 	return err
 }
 
-func (s Images) PrepareGuest(ctx context.Context, platform string, bundles []guest.Bundle, capabilities []guest.Feature) error {
+func (s Images) PrepareGuest(
+	ctx context.Context, platform string, bundles []guest.Bundle, capabilities []guest.Feature, report func(microvm.BundleDownload),
+) error {
 	defer s.engine.admission.RequestSample()
-	return s.engine.images.PrepareGuest(ctx, platform, bundles, capabilities)
+	return s.engine.images.PrepareGuest(ctx, platform, bundles, capabilities, report)
 }
 
 func (s Images) Push(ctx context.Context, tag string, registry *microvm.Registry) error {

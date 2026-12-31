@@ -62,9 +62,39 @@ func (channel *daemonChannel) reachable(ctx context.Context) error {
 	return channel.call(probe, http.MethodGet, contract.HealthRoute, probeDaemonOperation, nil, nil)
 }
 
-func (channel *daemonChannel) prepareGuest(ctx context.Context, guest install.GuestChange) error {
-	return channel.call(ctx, http.MethodPost, contract.UpdatePrepareRoute, prepareGuestOperation,
-		contract.PrepareUpdateRequest{GuestReference: guest.Reference, ControlProtocol: guest.ControlProtocol}, nil)
+func (channel *daemonChannel) prepareGuest(ctx context.Context, guest install.GuestChange, progress Progress) (resultErr error) {
+	encoded, err := json.Marshal(contract.PrepareUpdateRequest{GuestReference: guest.Reference, ControlProtocol: guest.ControlProtocol})
+	if err != nil {
+		return fmt.Errorf("%s: encode request: %w", prepareGuestOperation, err)
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, daemonBaseURL+contract.UpdatePrepareRoute, bytes.NewReader(encoded))
+	if err != nil {
+		return fmt.Errorf("%s: %w", prepareGuestOperation, err)
+	}
+	request.Header.Set(contract.ContentTypeHeader, contract.ContentTypeJSON)
+	response, err := channel.http.Do(request)
+	if err != nil {
+		return apierror.CheckResponse(prepareGuestOperation, nil, err)
+	}
+	defer func() { resultErr = errors.Join(resultErr, response.Body.Close()) }()
+	if err := apierror.CheckResponse(prepareGuestOperation, daemonResponse{status: response.StatusCode}, nil); err != nil {
+		return err
+	}
+	events := json.NewDecoder(response.Body)
+	for {
+		var event contract.PrepareUpdateEvent
+		if err := events.Decode(&event); err != nil {
+			return fmt.Errorf("%s: read progress: %w", prepareGuestOperation, err)
+		}
+		switch {
+		case event.Failure != "":
+			return fmt.Errorf("%s: %s", prepareGuestOperation, event.Failure)
+		case event.Prepared:
+			return nil
+		case event.Download != nil:
+			progress.Downloaded(*event.Download)
+		}
+	}
 }
 
 func (channel *daemonChannel) holdDrained(ctx context.Context, drained func()) (resultErr error) {

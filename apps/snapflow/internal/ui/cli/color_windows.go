@@ -14,14 +14,14 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func enableColorSequences(output *os.File) error {
+func enableTerminalSequences(output *os.File) error {
 	handle := windows.Handle(output.Fd())
 	var mode uint32
 	if err := windows.GetConsoleMode(handle, &mode); err != nil {
 		return fmt.Errorf("read the console mode: %w", err)
 	}
 	if err := windows.SetConsoleMode(handle, mode|windows.ENABLE_VIRTUAL_TERMINAL_PROCESSING); err != nil {
-		return fmt.Errorf("turn on color sequences: %w", err)
+		return fmt.Errorf("turn on terminal sequences: %w", err)
 	}
 	return nil
 }

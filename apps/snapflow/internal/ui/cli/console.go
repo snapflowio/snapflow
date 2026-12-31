@@ -34,6 +34,11 @@ func NewConsole(cfg ConsoleConfig) *Console {
 	}
 }
 
+func (console *Console) CanRedraw() bool {
+	output, isFile := console.Out.(*os.File)
+	return isFile && console.Interactive && enableTerminalSequences(output) == nil
+}
+
 func isTerminal(stream any) bool {
 	file, isFile := stream.(*os.File)
 	if !isFile {
