@@ -47,7 +47,7 @@
 	"bugs": {
 		"url": "https://github.com/snapflowio/snapflow/issues"
 	},
-	"homepage": "https://www.snapflow.io/docs",
+	"homepage": "https://snapflow.io",
 	"keywords": [
 		"snapflow",
 		"paas",
