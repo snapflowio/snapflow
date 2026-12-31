@@ -32,7 +32,7 @@ type updateOptions struct {
 func newUpdateCommand(application *App) *cobra.Command {
 	options := updateOptions{}
 	help := text.HelpUpdate()
-	command := &cobra.Command{Use: help.Use, Short: help.Short, Hidden: true, Args: cobra.NoArgs}
+	command := &cobra.Command{Use: help.Use, Short: help.Short, Long: help.Long, Example: help.Example, Args: cobra.NoArgs}
 	command.RunE = application.action(command, func(console *cli.Console) error {
 		return runUpdate(command.Context(), console, options, application.cfg)
 	})

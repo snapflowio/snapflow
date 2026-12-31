@@ -25,7 +25,8 @@ func HelpRoot() Help {
 Add the machine on the dashboard's Host mode "Add machine" page, which shows
 the install command with an enrollment key. Rates, listing, maintenance
 windows, benchmarks, diagnostics, earnings and payouts are all managed in the
-dashboard. Updates install automatically and logs go to ` + logDestination + `.
+dashboard. Updates install automatically, or right away with "snapflow update".
+Logs go to ` + logDestination + `.
 
 Start with "` + elevation.CommandPrefix + `snapflow status": it lists what still stands between this
 machine and ` + hostGoal + `, and the dashboard page or command that fixes each item.
@@ -115,7 +116,19 @@ the machine in the dashboard afterwards. Both forms are safe to rerun.`,
 }
 
 func HelpUpdate() Help {
-	return Help{Use: "update", Short: "Apply the newest verified release; run by the update timer"}
+	return Help{
+		Use:   "update",
+		Short: "Install the newest verified release now",
+		Long: `Update installs the newest verified release without waiting for the
+maintenance window, and retries a release that failed on this machine before.
+It waits up to 15 minutes for running jobs, then restarts the service. If the
+new release does not start, it puts the previous one back.
+
+You only need it to update early: the update timer runs it with --scheduled,
+which updates only when Snapflow allows it.`,
+		Example: `  ` + elevation.CommandPrefix + `snapflow update
+  ` + elevation.CommandPrefix + `snapflow update --channel beta`,
+	}
 }
 
 func HelpRelease() Help {
