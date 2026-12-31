@@ -442,6 +442,11 @@ function Remove-SnapflowTokenTraces($Settings) {
 	Write-SnapflowStep 'Removed the enrollment key from the PowerShell history file'
 }
 
+function Add-SnapflowToSessionPath($Settings) {
+	$folder = Join-Path $Settings.InstallFolder 'current\bin'
+	if (($env:Path -split ';') -notcontains $folder) { $env:Path = "$env:Path;$folder" }
+}
+
 function Install-Snapflow($Settings) {
 	Write-SnapflowBanner $Settings
 	Assert-SnapflowArguments $Settings
@@ -461,6 +466,7 @@ function Install-Snapflow($Settings) {
 			Stop-SnapflowInstall $code 'The install did not finish; the administrator window showed why.' @('Fix it, then paste the same command again.')
 		}
 		Remove-SnapflowTokenTraces $Settings
+		Add-SnapflowToSessionPath $Settings
 		Write-SnapflowSection 'Done: the administrator window finished the install.'
 		return
 	}
@@ -476,9 +482,9 @@ function Install-Snapflow($Settings) {
 		Remove-Item -LiteralPath $directory -Recurse -Force -ErrorAction SilentlyContinue
 	}
 	if (-not $Settings.Relaunched) { Remove-SnapflowTokenTraces $Settings }
-	$installed = Join-Path $Settings.InstallFolder 'current\bin\snapflow.exe'
+	Add-SnapflowToSessionPath $Settings
 	Write-SnapflowSection 'Snapflow is installed and runs as the Snapflow service.'
-	Write-SnapflowNote "Check it any time from PowerShell with Run as administrator: & '$installed' status"
+	Write-SnapflowNote 'Check it any time from PowerShell with Run as administrator: snapflow status'
 }
 
 function Start-SnapflowInstaller {
