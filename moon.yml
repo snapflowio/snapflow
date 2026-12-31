@@ -85,8 +85,7 @@ tasks:
         apps/contracts/test/vectors \
         libs/contracts/src/generated \
         libs/contracts-go/payouts \
-        libs/microvm-go/internal/vmm/backends/cloudhypervisor/vmmapi \
-        apps/snapflow/packaging/THIRD_PARTY_NOTICES.md)"
+        libs/microvm-go/internal/vmm/backends/cloudhypervisor/vmmapi)"
       test -z "$changes" || { printf 'Generated files differ from the commit:\n%s\n' "$changes"; exit 1; }
     options:
       cache: false

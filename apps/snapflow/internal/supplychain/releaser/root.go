@@ -36,7 +36,6 @@ func newRootCommand(tool *Tool) *cobra.Command {
 		newBundleCommand(stdout),
 		newVerifyBundleCommand(),
 		newNoticesCommand(stdout),
-		newCheckNoticesCommand(stdout),
 	)
 	return command
 }

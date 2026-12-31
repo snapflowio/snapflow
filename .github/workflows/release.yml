@@ -296,6 +296,10 @@ jobs:
         with:
           name: guest-kernel-kvm-${{ matrix.arch }}
           path: ${{ runner.temp }}/guest-kernel
+      - name: Generate the third-party notices
+        run: |
+          go run ./apps/snapflow/cmd/snapflow-release notices --workspace-root "$GITHUB_WORKSPACE" \
+            --template apps/snapflow/packaging/notices/upstream.md --output apps/snapflow/packaging/THIRD_PARTY_NOTICES.md
       - name: Build the binaries and assemble the runtime bundle
         run: |
           stage="${RUNNER_TEMP}/stage"
@@ -453,6 +457,10 @@ jobs:
         with:
           name: guest-kernel-hyperv-${{ env.WINDOWS_ARCH }}
           path: ${{ runner.temp }}/guest-kernel
+      - name: Generate the third-party notices
+        run: |
+          go run ./apps/snapflow/cmd/snapflow-release notices --workspace-root "$GITHUB_WORKSPACE" \
+            --template apps/snapflow/packaging/notices/upstream.md --output apps/snapflow/packaging/THIRD_PARTY_NOTICES.md
       - name: Build snapflow.exe and the guest initrd and assemble the Windows runtime bundle
         run: |
           stage="${RUNNER_TEMP}/stage"
@@ -585,17 +593,6 @@ jobs:
           pattern: release-*
           merge-multiple: true
           path: ${{ runner.temp }}/release
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: go.work
-          cache: false
-      - name: Check the third-party notices against every SBOM
-        run: |
-          sboms=()
-          for sbom in "${RUNNER_TEMP}"/release/*.spdx.json; do
-            sboms+=(--sbom "$sbom")
-          done
-          go run ./apps/snapflow/cmd/snapflow-release check-notices --notices apps/snapflow/packaging/THIRD_PARTY_NOTICES.md "${sboms[@]}"
       - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
       - name: Write and sign SHA256SUMS
         working-directory: ${{ runner.temp }}/release

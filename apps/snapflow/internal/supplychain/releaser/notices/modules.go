@@ -17,6 +17,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"os/exec"
 	"slices"
 	"strings"
 )
@@ -64,9 +66,11 @@ func listModules(ctx context.Context, workspaceRoot string) ([]Module, error) {
 }
 
 func (shipped target) modules(ctx context.Context, workspaceRoot string) ([]Module, error) {
-	environment := []string{"CGO_ENABLED=0", "GOOS=" + shipped.system, "GOARCH=" + shipped.architecture}
-	arguments := append([]string{"list", "-deps", "-json=Module"}, shipped.packages...)
-	output, err := commandOutput(ctx, workspaceRoot, environment, "go", arguments...)
+	command := exec.CommandContext(ctx, "go", append([]string{"list", "-deps", "-json=Module"}, shipped.packages...)...)
+	command.Dir = workspaceRoot
+	command.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS="+shipped.system, "GOARCH="+shipped.architecture)
+	command.Stderr = os.Stderr
+	output, err := command.Output()
 	if err != nil {
 		return nil, fmt.Errorf("list %s/%s dependencies: %w", shipped.system, shipped.architecture, err)
 	}

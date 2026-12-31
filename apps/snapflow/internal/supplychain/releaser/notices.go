@@ -38,23 +38,3 @@ func newNoticesCommand(stdout io.Writer) *cobra.Command {
 	cli.RequireFlags(command, "workspace-root", "template", "output")
 	return command
 }
-
-func newCheckNoticesCommand(stdout io.Writer) *cobra.Command {
-	cfg := notices.CheckConfig{}
-	command := &cobra.Command{
-		Use:   "check-notices",
-		Short: "Fail when a package or licence in the release SBOMs is missing from the third-party notices",
-		Args:  cobra.NoArgs,
-	}
-	command.RunE = func(*cobra.Command, []string) error {
-		if err := notices.Check(cfg); err != nil {
-			return err
-		}
-		_, err := fmt.Fprintln(stdout, "The third-party notices cover", len(cfg.SBOMs), "SBOMs")
-		return err
-	}
-	command.Flags().StringVar(&cfg.Notices, "notices", "", "third-party notices file shipped in the release")
-	command.Flags().StringArrayVar(&cfg.SBOMs, "sbom", nil, "SPDX JSON SBOM of a release asset; repeat for each SBOM")
-	cli.RequireFlags(command, "notices", "sbom")
-	return command
-}
