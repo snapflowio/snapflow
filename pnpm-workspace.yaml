@@ -25,10 +25,10 @@ minimumReleaseAge: 2880
 overrides:
   vite: 8.3.8
   'semver@>=7.0.0 <7.8.6': ^7.8.6
-  'js-yaml@>=4.0.0 <4.3.2': 4.3.2
+  'js-yaml@>=4.0.0 <4.3.3': 4.3.3
   'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0
   'engine.io@<6.6.12': ^6.6.12
-  'ws@>=8.0.0 <8.23.0': ^8.23.0
+  'ws@>=8.0.0 <8.23.4': ^8.23.4
   'minimatch@>=7.0.0 <11.0.25': ^11.0.25
   'zod@<4.6.6': ^4.6.7
   'dompurify@<3.5.0': ^3.5.0
@@ -251,7 +251,7 @@ catalog:
   'pathe': ^2.0.3
   'shell-quote': ^1.12.0
   'tar': ^8.2.1
-  'ws': ^8.23.1
+  'ws': ^8.23.4
   '@react-pdf/renderer': 4.9.2
   '@expo-google-fonts/ibm-plex-sans-arabic': 0.4.2
   '@expo-google-fonts/noto-sans-devanagari': 0.4.2
