@@ -12,6 +12,8 @@ package notices
 import (
 	"fmt"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -20,6 +22,10 @@ const (
 	textBlockOpen   = "```text\n"
 	textBlockClose  = "\n```\n\n"
 	headingFormat   = "### %s %s\n\n"
+	apacheTitle     = "Apache License"
+	apacheVersion   = "Version 2.0"
+	gplTitle        = "GNU GENERAL PUBLIC LICENSE"
+	gplTwoVersion   = "Version 2, June 1991"
 )
 
 func renderModules(modules []Module) (string, error) {
@@ -38,18 +44,21 @@ func renderModule(module Module) (string, error) {
 	if module.Dir == "" {
 		return "", fmt.Errorf("module %s@%s has no local directory; run go mod download", module.Path, module.Version)
 	}
-	license, err := readModuleFile(module, licensePrefixes())
+	license, err := readModuleFile(module, "license", "licence", "copying")
 	if err != nil {
 		return "", err
 	}
 	if license == "" {
 		return "", fmt.Errorf("module %s@%s has no license file", module.Path, module.Version)
 	}
-	heading := moduleHeading(module.Path, module.Version)
-	if !isApacheLicense(license) {
+	if strings.Contains(license, gplTitle) && strings.Contains(license, gplTwoVersion) {
+		return "", fmt.Errorf("module %s@%s is GPL-2.0, which cannot be linked into an AGPL-3.0 program", module.Path, module.Version)
+	}
+	heading := fmt.Sprintf(headingFormat, module.Path, module.Version)
+	if !strings.Contains(license, apacheTitle) || !strings.Contains(license, apacheVersion) {
 		return heading + textBlock(license), nil
 	}
-	notice, err := readModuleFile(module, noticePrefixes())
+	notice, err := readModuleFile(module, "notice")
 	if err != nil {
 		return "", err
 	}
@@ -59,20 +68,24 @@ func renderModule(module Module) (string, error) {
 	return heading + apacheReference + textBlock(notice), nil
 }
 
-func readModuleFile(module Module, prefixes []string) (string, error) {
-	path, err := findFile(module.Dir, prefixes)
-	if err != nil || path == "" {
-		return "", err
-	}
-	contents, err := os.ReadFile(path)
+func readModuleFile(module Module, prefixes ...string) (string, error) {
+	entries, err := os.ReadDir(module.Dir)
 	if err != nil {
-		return "", fmt.Errorf("read %s of module %s@%s: %w", path, module.Path, module.Version, err)
+		return "", fmt.Errorf("read module %s@%s: %w", module.Path, module.Version, err)
+	}
+	index := slices.IndexFunc(entries, func(entry os.DirEntry) bool {
+		return entry.Type().IsRegular() && slices.ContainsFunc(prefixes, func(prefix string) bool {
+			return strings.HasPrefix(strings.ToLower(entry.Name()), prefix)
+		})
+	})
+	if index < 0 {
+		return "", nil
+	}
+	contents, err := os.ReadFile(filepath.Join(module.Dir, entries[index].Name()))
+	if err != nil {
+		return "", fmt.Errorf("read module %s@%s: %w", module.Path, module.Version, err)
 	}
 	return string(contents), nil
-}
-
-func moduleHeading(path, version string) string {
-	return fmt.Sprintf(headingFormat, path, version)
 }
 
 func textBlock(contents string) string {

@@ -13,9 +13,13 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 )
 
-const outputMode = 0o644
+const (
+	outputMode  = 0o644
+	placeholder = "@@GO_MODULES@@\n"
+)
 
 type Config struct {
 	WorkspaceRoot string
@@ -28,6 +32,10 @@ func Generate(ctx context.Context, cfg Config) error {
 	if err != nil {
 		return fmt.Errorf("read notices template: %w", err)
 	}
+	before, after, found := strings.Cut(string(template), placeholder)
+	if !found {
+		return fmt.Errorf("notices template %s has no %s line", cfg.Template, strings.TrimSpace(placeholder))
+	}
 	modules, err := listModules(ctx, cfg.WorkspaceRoot)
 	if err != nil {
 		return err
@@ -36,11 +44,7 @@ func Generate(ctx context.Context, cfg Config) error {
 	if err != nil {
 		return err
 	}
-	notices, err := fillTemplate(string(template), rendered)
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(cfg.Output, []byte(notices), outputMode); err != nil {
+	if err := os.WriteFile(cfg.Output, []byte(before+rendered+after), outputMode); err != nil {
 		return fmt.Errorf("write third-party notices: %w", err)
 	}
 	return nil
