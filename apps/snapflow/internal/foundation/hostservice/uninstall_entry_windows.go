@@ -18,11 +18,9 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-//nolint:gochecknoglobals // the release build sets the signing publisher with -X
-var publisher string
-
 const (
 	uninstallKey                     = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\` + ServiceUnit
+	publisher                        = "Snapflow"
 	uninstallEntryDescription        = "Apps & features entry " + ServiceUnit
 	bytesPerKibibyte                 = 1024
 	settingOn                 uint32 = 1
