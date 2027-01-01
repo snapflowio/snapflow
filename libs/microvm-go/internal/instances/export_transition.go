@@ -175,6 +175,9 @@ func (m *Manager) captureQuiescedExportMetadata(
 	ctx context.Context,
 	metadata instancestore.Record,
 ) (instancestore.Record, func() error, error) {
+	if err := microvm.RequireFeature(m.features.Pause || m.features.DiskFreeze, operationExportImage, "copying the disk of a running workload"); err != nil {
+		return instancestore.Record{}, nil, err
+	}
 	snapshotID := uuid.NewString()
 	reservation, err := m.reserveExportSnapshotDisk(ctx, snapshotID, metadata)
 	if err != nil {
@@ -184,12 +187,9 @@ func (m *Manager) captureQuiescedExportMetadata(
 	if err := m.quiesceGuestForSnapshot(ctx, &metadata, operationExportImage); err != nil {
 		return instancestore.Record{}, nil, err
 	}
-	if err := m.holdSnapshotSource(ctx, &metadata); err != nil {
-		resumeErr := m.resumeSnapshotSource(context.WithoutCancel(ctx), &metadata)
-		return instancestore.Record{}, nil, errors.Join(err, resumeErr)
-	}
-
-	snapshotErr := m.createExportSnapshot(ctx, snapshotID, metadata)
+	snapshotErr := m.whileSourceHeld(ctx, &metadata, func(ctx context.Context) error {
+		return m.createExportSnapshot(ctx, snapshotID, metadata)
+	})
 	resumeErr := m.resumeSnapshotSource(context.WithoutCancel(ctx), &metadata)
 	if snapshotErr != nil || resumeErr != nil {
 		cleanupErr := m.deleteTemporaryExportSnapshot(snapshotID)

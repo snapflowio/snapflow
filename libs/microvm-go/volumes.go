@@ -62,6 +62,7 @@ type VolumeBackupStats struct {
 	PackSizeBytes         int64    `json:"packSizeBytes"`
 	ManifestSizeBytes     int64    `json:"manifestSizeBytes"`
 	ChangedBytes          int64    `json:"changedBytes"`
+	HostMounted           bool     `json:"hostMounted"`
 	ReferencedArtifactIDs []string `json:"referencedArtifactIds"`
 }
 

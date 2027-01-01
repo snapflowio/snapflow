@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/volumes"
@@ -32,6 +33,7 @@ func (m *Manager) reconcileLiveProcess(
 	process vmm.Process,
 ) (vmm.Process, microvm.State, error) {
 	nextState := metadata.State
+	m.thawInterruptedCopy(ctx, *metadata, process)
 	if metadata.TemplateSeed || unfinishedTemplateStart(*metadata) || nextState == microvm.StateCreating || nextState == microvm.StateStarting {
 		return m.terminateInterruptedStartup(ctx, *metadata, process)
 	}
@@ -50,6 +52,20 @@ func (m *Manager) reconcileLiveProcess(
 		nextState = metadata.State
 	}
 	return m.settleLiveState(ctx, metadata, process, nextState)
+}
+
+func (m *Manager) thawInterruptedCopy(ctx context.Context, metadata instancestore.Record, process vmm.Process) {
+	if !m.features.DiskFreeze {
+		return
+	}
+	attachments := mountedVolumes(metadata.VolumeAttachments)
+	serials := volumes.DiskSerials(attachments, volumes.WritableMountPaths(attachments))
+	if metadata.SnapshotIdentityQuiesced {
+		serials = append(serials, guestconfig.OverlayDiskSerial)
+	}
+	if err := m.launcher.VM(vmSpec(metadata)).ThawDisks(process, serials); err != nil {
+		m.logger.ErrorContext(ctx, "could not thaw the disks of an interrupted copy; the workload cannot write to them", "instance_id", metadata.ID, "error", err)
+	}
 }
 
 func (m *Manager) terminateInterruptedStartup(
@@ -90,11 +106,6 @@ func (m *Manager) settleLiveState(ctx context.Context, metadata *instancestore.R
 		metadata.StoppedAt = nil
 		return process, microvm.StateStarted, nil
 	case microvm.StateStarted, microvm.StatePaused:
-		attachments := mountedVolumes(metadata.VolumeAttachments)
-		serials := volumes.DiskSerials(attachments, volumes.WritableMountPaths(attachments))
-		if err := m.launcher.VM(vmSpec(*metadata)).ThawDisks(process, serials); err != nil {
-			return process, nextState, fmt.Errorf("release the volumes of an interrupted backup: %w", err)
-		}
 		return process, nextState, nil
 	default:
 		if err := m.launcher.Terminate(ctx, process); err != nil {

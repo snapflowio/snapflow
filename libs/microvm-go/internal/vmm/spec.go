@@ -48,7 +48,7 @@ type GuestMemoryConfig struct {
 type DiskFormat string
 
 const (
-	DiskFormatRaw   DiskFormat = ""
+	DiskFormatRaw   DiskFormat = "raw"
 	DiskFormatEROFS DiskFormat = "erofs"
 	DiskFormatEXT4  DiskFormat = "ext4"
 )

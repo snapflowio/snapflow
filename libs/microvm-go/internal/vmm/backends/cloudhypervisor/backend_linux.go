@@ -21,6 +21,7 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmm/jailed"
 )
@@ -72,6 +73,8 @@ func (b Backend) Features() microvm.Features {
 		WritebackObservation: true,
 		MemoryReserve:        true,
 		FileAttributes:       true,
+		Docker:               true,
+		IdentitySpan:         jail.SingleIdentity,
 	}
 }
 

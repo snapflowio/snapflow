@@ -105,7 +105,7 @@ func (m *Manager) prepareBackup(ctx context.Context, items []microvm.VolumeBacku
 	if err != nil {
 		return nil, backupRemote{}, err
 	}
-	remote := newBackupRemote(m.transfers, m.hostMounted)
+	remote := newBackupRemote(m.transfers, m.features.HostMountedDisks)
 	return work, remote, remote.loadBases(ctx, work)
 }
 
@@ -142,6 +142,7 @@ func publishAll(work []*backupWork, publish func(*backupWork) (Published, error)
 				PackSizeBytes:         published.PackSizeBytes,
 				ManifestSizeBytes:     published.ManifestSizeBytes,
 				ChangedBytes:          published.ChangedBytes,
+				HostMounted:           published.HostMounted,
 				ReferencedArtifactIDs: published.ReferencedArtifactIDs,
 			},
 		})

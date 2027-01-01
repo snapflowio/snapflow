@@ -38,15 +38,15 @@ func (m *Manager) RestoreBackup(ctx context.Context, volumeID string, request mi
 	if err != nil {
 		return err
 	}
-	remote := newBackupRemote(m.transfers, m.hostMounted)
+	remote := newBackupRemote(m.transfers, m.features.HostMountedDisks)
 	manifest, err := remote.FetchManifest(ctx, backupObject(request.Manifest), volumeID, request.ExpectedVolumeSizeBytes)
 	if err != nil {
 		return fmt.Errorf("read volume backup %s: %w", request.Manifest.ArtifactID, err)
 	}
-	if m.hostMounted && !manifest.HostMounted {
+	if m.features.HostMountedDisks && !manifest.HostMounted {
 		return microvm.Errorf(
 			microvm.CodeUnsupported, operationRestoreBackup,
-			"this backup was made on a machine with microVMs; container machines only restore backups made on container machines",
+			"this machine runs containers with gVisor and only takes volumes it wrote itself; pick a machine that runs virtual machines",
 		)
 	}
 	scratchBytes := restoreScratchBytes(manifest, volume.SizeGiB*units.GiB)

@@ -27,7 +27,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/gpu"
 	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/instances"
-	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/templates"
 	"github.com/snapflowio/microvm-go/internal/vm"
@@ -64,11 +63,7 @@ func Open(ctx context.Context, cfg Config, opts ...Option) (*Engine, error) {
 	if err := adoptIsolation(paths, cfg.Assets.Isolation); err != nil {
 		return nil, err
 	}
-	identities, err := jail.OpenIdentityRegistry(paths.SystemJailIdentitiesDir(), identitySpan(cfg.Assets))
-	if err != nil {
-		return nil, err
-	}
-	launcher, err := newLauncher(cfg, paths, identities, logger)
+	launcher, err := newLauncher(cfg, paths, logger)
 	if err != nil {
 		return nil, err
 	}

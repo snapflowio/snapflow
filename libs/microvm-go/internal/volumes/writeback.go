@@ -33,7 +33,7 @@ type vmmWriteback struct {
 
 func (m *Manager) observeWriteback(ctx context.Context, instanceVM VM, process vmm.Process, budget int64) *vmmWriteback {
 	writeback := &vmmWriteback{logger: m.logger, vm: instanceVM, process: process, budget: budget}
-	if !m.writeback || !process.Running() {
+	if !m.features.WritebackObservation || !process.Running() {
 		return writeback
 	}
 	written, err := instanceVM.WrittenBytes(ctx, process)

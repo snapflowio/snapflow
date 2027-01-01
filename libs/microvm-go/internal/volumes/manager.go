@@ -50,8 +50,7 @@ type Config struct {
 	Hold           Holder
 	Transfers      transfer.Policy
 	CloneAvailable bool
-	Writeback      bool
-	HostMounted    bool
+	Features       microvm.Features
 	Logger         *slog.Logger
 }
 
@@ -66,8 +65,7 @@ type Manager struct {
 	hold             Holder
 	transfers        transfer.Policy
 	cloneAvailable   bool
-	writeback        bool
-	hostMounted      bool
+	features         microvm.Features
 	overlayTemplates singleflight.Group
 	recordsMu        sync.RWMutex
 	locksMu          sync.Mutex
@@ -78,7 +76,7 @@ func NewManager(config Config) *Manager {
 	return &Manager{
 		paths: config.Paths, store: newLocalBlockStore(config.Paths, config.Filesystems), filesystems: config.Filesystems,
 		admission: config.Admission, reserveDisk: config.ReserveDisk, reclaimDisk: config.ReclaimDisk, hold: config.Hold,
-		transfers: config.Transfers, cloneAvailable: config.CloneAvailable, writeback: config.Writeback, hostMounted: config.HostMounted,
+		transfers: config.Transfers, cloneAvailable: config.CloneAvailable, features: config.Features,
 		logger: config.Logger,
 		locks:  make(map[string]*volumeLock),
 	}
