@@ -73,7 +73,7 @@ func (b Backend) Monitor(socketPath string) vmm.Monitor {
 }
 
 func (b Backend) Features() microvm.Features {
-	return microvm.Features{CPUAccounting: true, ScopeCheck: true}
+	return microvm.Features{CPUAccounting: true, ScopeCheck: true, FileAttributes: true}
 }
 
 func (b Backend) Scope() vmm.ResourceScope {

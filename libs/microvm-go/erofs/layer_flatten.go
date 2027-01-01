@@ -38,13 +38,14 @@ func ignoredXattr(name string) bool {
 }
 
 type layerFlattener struct {
-	output *tar.Writer
-	tree   *flattenedTree
-	layer  int
+	output         *tar.Writer
+	tree           *flattenedTree
+	layer          int
+	keepAttributes bool
 }
 
-func newLayerFlattener(output io.Writer) *layerFlattener {
-	return &layerFlattener{output: tar.NewWriter(output), tree: newFlattenedTree()}
+func newLayerFlattener(output io.Writer, keepAttributes bool) *layerFlattener {
+	return &layerFlattener{output: tar.NewWriter(output), tree: newFlattenedTree(), keepAttributes: keepAttributes}
 }
 
 func (f *layerFlattener) writeRoot() error {
@@ -150,6 +151,9 @@ func (f *layerFlattener) copyEntry(header *tar.Header, name string, content io.R
 		}
 	}
 	entry := flattenedHeader(header, name)
+	if f.keepAttributes {
+		entry.PAXRecords = xattrRecords(header.PAXRecords)
+	}
 	link, err := f.resolveLink(entry)
 	if err != nil {
 		return err
@@ -212,7 +216,7 @@ func flattenedHeader(header *tar.Header, name string) *tar.Header {
 		Size: header.Size, Mode: header.Mode, Uid: header.Uid, Gid: header.Gid,
 		Uname: header.Uname, Gname: header.Gname, ModTime: header.ModTime,
 		Devmajor: header.Devmajor, Devminor: header.Devminor,
-		PAXRecords: xattrRecords(header.PAXRecords), Format: tar.FormatPAX,
+		Format: tar.FormatPAX,
 	}
 	if name == rootPath {
 		entry.Name = rootEntryName

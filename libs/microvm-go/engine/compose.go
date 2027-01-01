@@ -126,7 +126,7 @@ func (e *Engine) subsystems(plan composition, hooks instances.Hooks) (instances.
 		cache.ReclaimDisk(ctx, diskGiB, protectedIDs...)
 	}
 	workspaces := scratch.NewStore(scratch.Config{Paths: plan.paths, Admission: controller, ReclaimDisk: reclaimDisk})
-	formatter := erofs.NewIsolatedFormatter(builds.NewErofsBuilder(controller, reclaimDisk, hooks.Instances))
+	formatter := erofs.NewIsolatedFormatter(builds.NewErofsBuilder(controller, reclaimDisk, hooks.Instances), e.features.FileAttributes)
 	store, err := newImageStore(plan, formatter, hooks.Instances, workspaces)
 	if err != nil {
 		return instances.Subsystems{}, err

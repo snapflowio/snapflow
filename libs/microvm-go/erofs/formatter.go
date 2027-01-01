@@ -59,7 +59,8 @@ type Config struct {
 }
 
 type Formatter struct {
-	builder Builder
+	builder        Builder
+	keepAttributes bool
 }
 
 type machineBuilder struct {
@@ -82,11 +83,11 @@ func NewFormatter(ctx context.Context, cfg Config) (*Formatter, error) {
 	if semver.Compare(semverPrefix+version, semverPrefix+MinimumUtilsVersion) < 0 {
 		return nil, fmt.Errorf("mkfs.erofs %s is erofs-utils %s; at least %s is required", path, version, MinimumUtilsVersion)
 	}
-	return &Formatter{builder: machineBuilder{path: path}}, nil
+	return &Formatter{builder: machineBuilder{path: path}, keepAttributes: true}, nil
 }
 
-func NewIsolatedFormatter(builder Builder) *Formatter {
-	return &Formatter{builder: builder}
+func NewIsolatedFormatter(builder Builder, keepAttributes bool) *Formatter {
+	return &Formatter{builder: builder, keepAttributes: keepAttributes}
 }
 
 func (f *Formatter) Build(ctx context.Context, build BuildRequest) error {

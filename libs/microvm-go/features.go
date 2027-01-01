@@ -25,6 +25,7 @@ type Features struct {
 	ScopeCheck           bool
 	WritebackObservation bool
 	MemoryReserve        bool
+	FileAttributes       bool
 }
 
 type FeatureAvailability struct {

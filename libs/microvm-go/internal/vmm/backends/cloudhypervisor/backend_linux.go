@@ -71,6 +71,7 @@ func (b Backend) Features() microvm.Features {
 		ScopeCheck:           true,
 		WritebackObservation: true,
 		MemoryReserve:        true,
+		FileAttributes:       true,
 	}
 }
 

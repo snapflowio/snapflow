@@ -110,7 +110,7 @@ func (f *Formatter) convertWithin(
 		ContentLimit: bounds.stream,
 		Stream: func(output io.Writer) error {
 			var streamErr error
-			report.Layers, streamErr = streamLayers(output, layers, diffIDs, bounds)
+			report.Layers, streamErr = f.streamLayers(output, layers, diffIDs, bounds)
 			report.StreamDuration = time.Since(startedAt)
 			return streamErr
 		},
@@ -121,9 +121,9 @@ func (f *Formatter) convertWithin(
 	return report, nil
 }
 
-func streamLayers(output io.Writer, layers []v1.Layer, diffIDs []v1.Hash, bounds contentBounds) ([]LayerConversion, error) {
+func (f *Formatter) streamLayers(output io.Writer, layers []v1.Layer, diffIDs []v1.Hash, bounds contentBounds) ([]LayerConversion, error) {
 	buffered := bufio.NewWriterSize(&boundedWriter{output: output, remaining: bounds.stream}, formatterStreamBufferBytes)
-	flattener := newLayerFlattener(buffered)
+	flattener := newLayerFlattener(buffered, f.keepAttributes)
 	if err := flattener.writeRoot(); err != nil {
 		return nil, fmt.Errorf("write image root: %w", err)
 	}
