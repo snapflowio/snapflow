@@ -105,7 +105,7 @@ func startPlatformComponents(cfg *guestconfig.Boot, children *childReaper) (*run
 
 func (r *runningPlatformComponents) WaitForLifecycleSockets(ctx context.Context) error {
 	for _, component := range r.components {
-		if err := fileio.WaitExists(ctx, component.manifest.LifecycleSocket); err != nil {
+		if err := waitComponentSocket(ctx, component.manifest.LifecycleSocket); err != nil {
 			return fmt.Errorf("wait for platform component %q lifecycle socket: %w", component.manifest.Name, err)
 		}
 	}
@@ -168,7 +168,7 @@ func (c *runningPlatformComponent) deliverContainers(ctx context.Context, proces
 }
 
 func (c *runningPlatformComponent) redeliverWorkload(ctx context.Context) error {
-	if err := fileio.WaitExists(ctx, c.manifest.LifecycleSocket); err != nil {
+	if err := waitComponentSocket(ctx, c.manifest.LifecycleSocket); err != nil {
 		return fmt.Errorf("wait for restarted platform component %q lifecycle socket: %w", c.manifest.Name, err)
 	}
 	c.mu.Lock()
