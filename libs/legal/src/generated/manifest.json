@@ -5,7 +5,7 @@
 		"version": "2026-11-25",
 		"effectiveAt": "2026-12-24",
 		"publishedAt": null,
-		"textSha256": "f2f04209f0adef5b6eabbf91b3db2f286d3862b7d609a24caa2385bc0e354f4a"
+		"textSha256": "bf48c96c19d371122fd3c697899de485dc1a4bc99011db3def47ef9e5d247415"
 	},
 	{
 		"kind": "host-terms",
@@ -21,7 +21,7 @@
 		"version": "2026-12-24",
 		"effectiveAt": "2026-12-28",
 		"publishedAt": null,
-		"textSha256": "1807b8df296f89f89664c4c3b66247d1e901e577bc4d4269d93ec3e38b388866"
+		"textSha256": "1a5bb35455c4b632e7ab68449562d1de3c10268c5423e5210993cef02b54ae66"
 	},
 	{
 		"kind": "consumer-information",
@@ -37,7 +37,7 @@
 		"version": "2026-12-21",
 		"effectiveAt": "2026-12-21",
 		"publishedAt": null,
-		"textSha256": "3a0f7fb29e51a801b4479986bb0516ef7d7ec2069c868a7924f3603633092fba"
+		"textSha256": "5f918a6a7f84240e6983a09dc29a6178eead0c0b99c512ff2f9ba6055554f5d2"
 	},
 	{
 		"kind": "subprocessors",

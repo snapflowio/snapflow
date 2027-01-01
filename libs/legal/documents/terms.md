@@ -32,7 +32,7 @@ Snapflow is {{entity.name}}, a {{entity.form}} organized in {{entity.state}}, {{
 - **"Fees"** means the prices you pay Snapflow for the Services, including compute, disk and storage charges.
 - **"Host"** means an independent person or company that operates a machine on which Snapflow runs Workloads. Hosts supply capacity to Snapflow. They are not parties to these Terms and are never the seller.
 - **"Platform"** means the Snapflow platform for deploying applications, databases, compose stacks and Sandboxes, and its infrastructure.
-- **"Sandbox"** means an isolated environment that runs a container image inside a hardware-isolated microVM.
+- **"Sandbox"** means an isolated environment that runs a container image inside a hardware-isolated microVM or, only where you allow container isolation or choose a machine that uses it, inside a gVisor sandbox on the machine's Linux kernel.
 - **"Services"** means everything Snapflow provides to you under these Terms, including the Platform, Workloads, Volumes and related features.
 - **"Users"** means the people you allow to access the Services under your account or organization.
 - **"Volume"** means persistent storage attached to a Workload that is kept independently of the Workload's lifecycle.
@@ -106,7 +106,7 @@ You allow Snapflow to store, copy, transmit and otherwise process Customer Data 
 
 ### 3.3 Security {#data-security}
 
-Snapflow uses reasonable measures to protect the Services and Customer Data. Workloads run in hardware-isolated virtual machines with resource limits and network controls. No security boundary is absolute: isolation relies on the hypervisor, the host operating system and the hardware. You are responsible for any extra controls your threat model needs.
+Snapflow uses reasonable measures to protect the Services and Customer Data. Workloads run in hardware-isolated virtual machines or, only where you allow container isolation or choose a machine that uses it, in gVisor sandboxes that share the machine's Linux kernel, which is weaker isolation. Both have resource limits and network controls. No security boundary is absolute: isolation relies on the hypervisor or gVisor, the host operating system and the hardware. You are responsible for any extra controls your threat model needs.
 
 ### 3.4 Hosts' Machines {#third-party-hosts}
 
