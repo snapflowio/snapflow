@@ -108,7 +108,7 @@ Snapflow checks that the machine can keep workloads apart. `snapflow doctor` sho
 |---|---|---|---|
 | **Landlock sandboxing** | Yes, for microVMs | The kernel offers Landlock version 3 or newer | Add `landlock` to the `lsm=` kernel parameter, then reboot |
 | **Kernel same-page merging** | Yes | Kernel same-page merging (KSM) is off, so workloads never share memory pages | `echo 2 \| sudo tee /sys/kernel/mm/ksm/run`, and turn off `ksmtuned` or the `ksm` service |
-| **CPU mitigations** | Yes | The kernel reports every CPU vulnerability as mitigated or not affected | Install the latest CPU microcode and kernel, and do not boot with `mitigations=off` |
+| **CPU mitigations** | Yes | The kernel reports every CPU vulnerability as mitigated or not affected | Install the latest CPU microcode and kernel, and do not boot with `mitigations=off`. On a rented server, only the provider can update the microcode |
 | **nftables network policy** | Yes | nftables works | `sudo modprobe nf_tables` |
 | **VM resource limits** | Yes | cgroup v2 can limit each workload's CPU, memory and processes | Boot with `systemd.unified_cgroup_hierarchy=1` |
 | **Huge page defrag** | No | Guest page faults never wait for memory compaction | `echo defer \| sudo tee /sys/kernel/mm/transparent_hugepage/defrag`, and keep it after reboots |

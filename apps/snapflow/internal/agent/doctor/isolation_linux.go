@@ -37,7 +37,10 @@ const (
 		"if it is built but inactive); Cloud Hypervisor refuses to start without it"
 	ksmRemediation = "stop KSM with `echo 2 | sudo tee /sys/kernel/mm/ksm/run` and disable ksmtuned or the ksm service; " +
 		"merged pages let one workload observe another's memory through timing"
-	mitigationsRemediation = "install the latest CPU microcode and kernel, and do not boot with `mitigations=off`"
+	mitigationsRemediation             = "install the latest CPU microcode and kernel, and do not boot with `mitigations=off`"
+	rentedServerMitigationsRemediation = "install the latest kernel and do not boot with `mitigations=off`; " +
+		"if a flaw still says `no microcode`, ask your server provider to update the microcode and pass the new CPU features to your server, " +
+		"because a virtual machine cannot do this itself"
 )
 
 const (
@@ -52,10 +55,14 @@ func (report *Diagnosis) checkMachineIsolation(ctx context.Context, isolation mi
 		report.add(CheckLandlock, true, checkLandlock(), landlockDetail, landlockRemediation)
 	}
 	report.add(CheckKSM, true, checkKSM(), ksmDetail, ksmRemediation)
+	remediation := mitigationsRemediation
+	if isolation == microvm.IsolationGVisor {
+		remediation = rentedServerMitigationsRemediation
+	}
 	if productionSecurity {
-		report.add(CheckCPUMitigations, true, checkCPUMitigations(), mitigationsDetail, mitigationsRemediation)
+		report.add(CheckCPUMitigations, true, checkCPUMitigations(), mitigationsDetail, remediation)
 	} else {
-		report.add(CheckCPUMitigations, true, nil, mitigationsSkipped, mitigationsRemediation)
+		report.add(CheckCPUMitigations, true, nil, mitigationsSkipped, remediation)
 	}
 	if isolation == microvm.IsolationMicroVM {
 		report.checkGPUs(ctx)

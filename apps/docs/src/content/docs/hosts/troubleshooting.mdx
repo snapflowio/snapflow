@@ -150,6 +150,8 @@ The line reads `unmitigated CPU vulnerabilities:` followed by each vulnerability
 
 <CodeSample id="hosts/troubleshooting-cpu-vulnerabilities" />
 
+On a rented server that is a virtual machine, a flaw can still say `no microcode` after that. Only the server provider can fix this, by updating the microcode and passing the new CPU features to your server. Until then, customers cannot rent the machine. An older kernel may not list the flaw, but that does not fix it.
+
 ## Landlock sandboxing fails
 
 The line reads `the kernel is built without Landlock`, `the kernel has Landlock built in but disabled at boot`, or names a Landlock version that is too old.
