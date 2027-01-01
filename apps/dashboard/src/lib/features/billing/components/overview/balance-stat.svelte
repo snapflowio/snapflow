@@ -91,7 +91,9 @@ const withdrawingLine = $derived.by(() => {
 >
 	{#snippet actions()}
 		{#if canManage}
-			<Chip variant="primary" onclick={onAddFunds}>Add funds</Chip>
+			<Chip variant="primary" size="compact" onclick={onAddFunds}
+				>Add funds</Chip
+			>
 		{:else}
 			<AskBillingManager />
 		{/if}

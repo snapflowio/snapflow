@@ -14,7 +14,13 @@ export const EMPTY_CELL_PLACEHOLDER = '—';
 export type ResourceColumnVariant = 'data' | 'actions' | 'selection';
 export type ResourceColumnAlign = 'start' | 'end';
 
-export type ResourceTableBreakpoint = 'md' | 'lg' | 'xl' | '2xl' | '3xl';
+export type ResourceTableBreakpoint =
+	| 'md'
+	| 'lg'
+	| 'xl'
+	| '2xl'
+	| '3xl'
+	| '4xl';
 
 const RESOURCE_TABLE_BREAKPOINT_PX: Record<ResourceTableBreakpoint, number> = {
 	md: 640,
@@ -22,6 +28,7 @@ const RESOURCE_TABLE_BREAKPOINT_PX: Record<ResourceTableBreakpoint, number> = {
 	xl: 920,
 	'2xl': 1024,
 	'3xl': 1200,
+	'4xl': 1360,
 };
 
 export interface ResourceColumnMeta {

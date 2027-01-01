@@ -88,6 +88,7 @@ const explorerHref = $derived(
 >
 	{#snippet actions()}
 		<Chip
+			size="compact"
 			variant="secondary"
 			href={walletSectionHref(WalletSection.Overview)}
 			aria-label={address ? 'Manage team wallet' : 'Create team wallet'}

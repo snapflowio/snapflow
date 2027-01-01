@@ -141,6 +141,7 @@ const columns = [
 
 {#snippet yearPicker()}
 	<ChipDropdown
+		size="compact"
 		aria-label="Tax year"
 		options={list.yearOptions}
 		value={String(list.year)}

@@ -17,6 +17,7 @@ import {
 import {
 	MONEY_COLUMN,
 	STATUS_COLUMN,
+	TAG_COLUMN,
 	TIME_COLUMN,
 } from '#lib/components/resource/table/resource-columns.ts';
 import type { ResourceTableBreakpoint } from '#lib/components/resource/table/resource-table.ts';
@@ -42,7 +43,6 @@ const COLUMN_PX = {
 	listing: 168,
 } as const;
 const NAME_COLUMN_GROW = 3;
-const LOCATION_COLUMN_GROW = 2;
 
 const column = resourceColumnHelper<Machine>();
 
@@ -89,7 +89,7 @@ export const machineLocationColumn = (visibleFrom?: ResourceTableBreakpoint) =>
 	column.accessor((machine) => locationLabel(machine.location), {
 		id: 'location',
 		header: 'Location',
-		meta: { grow: LOCATION_COLUMN_GROW, visibleFrom },
+		meta: { ...TAG_COLUMN, visibleFrom },
 		cell: ({ getValue }) => resourceTextCell({ label: getValue() }),
 	});
 

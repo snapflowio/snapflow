@@ -13,7 +13,6 @@ import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
 import { getSandboxDetailActions } from '#lib/features/sandboxes/state/sandbox-detail-actions.svelte.ts';
-import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
 
 const detail = getSandboxDetail();
 const actions = getSandboxDetailActions();
@@ -22,7 +21,7 @@ const actions = getSandboxDetailActions();
 {#snippet deleteButton(label: string, onclick: () => void)}
 	<Chip
 		variant="destructive-secondary"
-		leftIcon={Bin2}
+		size="compact"
 		disabled={actions.deleteBlockedReason !== null}
 		disabledReason={actions.deleteBlockedReason ?? undefined}
 		{onclick}

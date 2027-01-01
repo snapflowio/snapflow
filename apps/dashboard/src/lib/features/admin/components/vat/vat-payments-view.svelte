@@ -130,6 +130,7 @@ const columns = [
 			{list.quarterQuery.data?.filedAt === null ? 'File return' : 'View return'}
 		</Chip>
 		<ChipDropdown
+			size="compact"
 			aria-label="VAT quarter"
 			options={list.quarterOptions}
 			value={list.quarter.value}

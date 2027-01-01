@@ -41,7 +41,6 @@ const actions: readonly HeaderAction[] = $derived([
 	},
 	{
 		id: 'add',
-		kind: 'primary',
 		label: 'Add domain',
 		icon: Plus,
 		visible: list.canWrite,

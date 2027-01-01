@@ -62,7 +62,12 @@ const activeKeys = $derived(
 			loading={wallet.balance.isLoading}
 		>
 			{#snippet actions()}
-				<Chip variant="secondary" leftIcon={ArrowDownLeft} onclick={onReceive}>
+				<Chip
+					variant="secondary"
+					size="compact"
+					leftIcon={ArrowDownLeft}
+					onclick={onReceive}
+				>
 					Receive
 				</Chip>
 			{/snippet}

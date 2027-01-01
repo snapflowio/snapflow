@@ -25,6 +25,7 @@ import {
 } from '#lib/api/settlement/host-earnings.ts';
 import { fetchHostWithdrawalsIn } from '#lib/api/settlement/host-withdrawals.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import IconButton from '#lib/components/ui/icon-button.svelte';
 import ModalBody from '#lib/components/ui/modal/modal-body.svelte';
 import { useModal } from '#lib/components/ui/modal/modal-entry.svelte.ts';
 import ModalFooter from '#lib/components/ui/modal/modal-footer.svelte';
@@ -82,27 +83,28 @@ async function download(): Promise<void> {
 <ModalBody>
 	<div class="flex items-center justify-between gap-3">
 		<span id={monthLabelId} class="text-(--text-primary) text-sm">Month</span>
-		<fieldset aria-labelledby={monthLabelId} class="flex min-w-0 items-center">
-			<Chip
-				variant="secondary"
-				size="compact"
-				class="rounded-r-none border-r-0"
-				aria-label="Previous month"
-				leftIcon={ChevronLeft}
+		<fieldset
+			aria-labelledby={monthLabelId}
+			class="flex min-w-0 items-center gap-1"
+		>
+			<IconButton
+				variant="ghost"
+				size="md"
+				label="Previous month"
+				icon={ChevronLeft}
 				onclick={() => step(PREVIOUS_MONTH)}
 			/>
 			<span
-				class="flex h-8 min-w-24 items-center justify-center border-border-control border-y bg-well px-3 font-mono text-(--text-primary) text-sm tabular-nums"
+				class="min-w-20 text-center text-(--text-primary) text-sm tabular-nums"
 				aria-live="polite"
 			>
 				{statementMonthLabel(month)}
 			</span>
-			<Chip
-				variant="secondary"
-				size="compact"
-				class="rounded-l-none border-l-0"
-				aria-label="Next month"
-				leftIcon={ChevronRight}
+			<IconButton
+				variant="ghost"
+				size="md"
+				label="Next month"
+				icon={ChevronRight}
 				disabledReason={atLatest ? LATEST_MONTH_REASON : null}
 				onclick={() => step(NEXT_MONTH)}
 			/>

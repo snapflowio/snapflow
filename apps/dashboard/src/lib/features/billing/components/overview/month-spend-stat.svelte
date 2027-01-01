@@ -58,7 +58,7 @@ const summary = $derived.by(() => {
 <Stat size="lg" label="This month" loading={!month}>
 	{#snippet actions()}
 		{#if canManage && month}
-			<Chip variant="secondary" onclick={onEditLimit}>
+			<Chip variant="secondary" size="compact" onclick={onEditLimit}>
 				{limit === null ? 'Set limit' : 'Edit limit'}
 			</Chip>
 		{/if}
