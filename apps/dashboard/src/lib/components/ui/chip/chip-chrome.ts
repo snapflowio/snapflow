@@ -50,7 +50,7 @@ export const POPOVER_ANIMATION_CLASS =
 
 export const SEGMENTED_TRACK_CLASS =
 	'inline-flex w-fit max-w-full shrink-0 items-center gap-x-1 overflow-x-auto rounded-full bg-well p-1 shadow-well scrollbar-none';
-export const SEGMENTED_ITEM_CLASS = `inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 font-medium text-xs outline-none transition-colors duration-(--motion-quick) ${FOCUS_RING_INSET_CLASS} disabled:cursor-not-allowed disabled:opacity-50`;
+export const SEGMENTED_ITEM_CLASS = `inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-xs outline-none transition-colors duration-(--motion-quick) ${FOCUS_RING_INSET_CLASS} disabled:cursor-not-allowed disabled:opacity-50`;
 export const SEGMENTED_ITEM_ACTIVE_CLASS = 'text-(--text-primary)';
 export const SEGMENTED_ITEM_INACTIVE_CLASS =
 	'text-(--text-subtle) hover-hover:text-(--text-primary)';

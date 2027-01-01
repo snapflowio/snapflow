@@ -104,7 +104,8 @@ function handleValueChange(next: string): void {
 			class={cn(
 				SEGMENTED_ITEM_CLASS,
 				'relative',
-				size === 'compact' && 'h-6 py-0',
+				size === 'compact' && 'h-6',
+				option.count !== undefined && 'pr-1',
 				isActive ? SEGMENTED_ITEM_ACTIVE_CLASS : SEGMENTED_ITEM_INACTIVE_CLASS
 			)}
 		>
