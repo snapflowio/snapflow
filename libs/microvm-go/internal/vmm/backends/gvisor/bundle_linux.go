@@ -32,6 +32,7 @@ const (
 	portsDirectory       = runDirectory + "/ports"
 	networkSocket        = runDirectory + "/network.sock"
 	runtimeLog           = runDirectory + "/runtime.log"
+	panicLog             = runDirectory + "/panic.log"
 	bundleFile           = "config.json"
 	guestInit            = "/init"
 	guestPath            = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -48,6 +49,7 @@ func runtimeArguments(request sandboxRequest) []string {
 	arguments := []string{
 		"--root=" + stateDirectory,
 		"--log=" + runtimeLog,
+		"--panic-log=" + panicLog,
 		"--platform=systrap",
 		"--directfs=false",
 		"--ignore-cgroups",

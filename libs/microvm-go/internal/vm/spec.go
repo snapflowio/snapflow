@@ -121,6 +121,7 @@ func (l *Launcher) HypervisorConfig(ctx context.Context, spec Spec, assets Asset
 	bootPolicy := l.instanceBootPolicy(spec)
 	return vmm.Config{
 		ID:               spec.ID,
+		GenerationID:     spec.GenerationID,
 		Binary:           hypervisorBinary,
 		VCPUs:            int(max(1, spec.CPUQuota)),
 		OfferedVCPUs:     l.offeredVCPUs,

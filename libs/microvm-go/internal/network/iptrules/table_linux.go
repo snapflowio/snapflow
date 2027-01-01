@@ -22,190 +22,106 @@ import (
 	"net/netip"
 
 	"golang.org/x/sys/unix"
+	"gvisor.dev/gvisor/pkg/abi/linux"
 )
 
 const (
-	tableNameBytes     = 32
-	hookCount          = 5
-	interfaceNameBytes = unix.IFNAMSIZ
-	targetNameBytes    = 29
-	errorNameBytes     = 30
 	structureAlignment = 8
-	replaceTableOption = 64
-	entryHeaderBytes   = 112
-	targetHeaderBytes  = 32
 	errorTargetName    = "ERROR"
-	verdictDrop        = -1
-	verdictAccept      = -2
+	verdictDrop        = -linux.NF_DROP - 1
+	verdictAccept      = -linux.NF_ACCEPT - 1
 )
 
-type hook int
-
-const (
-	hookPrerouting  hook = 0
-	hookInput       hook = 1
-	hookForward     hook = 2
-	hookOutput      hook = 3
-	hookPostrouting hook = 4
-)
-
-type replaceHeader struct {
-	Name         [tableNameBytes]byte
-	ValidHooks   uint32
-	EntryCount   uint32
-	Size         uint32
-	HookEntries  [hookCount]uint32
-	Underflows   [hookCount]uint32
-	CounterCount uint32
-	Counters     uint64
-}
-
-type packetMatch struct {
-	Source          [net.IPv4len]byte
-	Destination     [net.IPv4len]byte
-	SourceMask      [net.IPv4len]byte
-	DestinationMask [net.IPv4len]byte
-	Input           [interfaceNameBytes]byte
-	Output          [interfaceNameBytes]byte
-	InputMask       [interfaceNameBytes]byte
-	OutputMask      [interfaceNameBytes]byte
-	Protocol        uint16
-	Flags           uint8
-	Inverse         uint8
-}
-
-type entryHeader struct {
-	Match        packetMatch
-	Cache        uint32
-	TargetOffset uint16
-	NextOffset   uint16
-	Comeback     uint32
-	Packets      uint64
-	Bytes        uint64
-}
-
-type extensionHeader struct {
-	Size     uint16
-	Name     [targetNameBytes]byte
-	Revision uint8
+type structure interface {
+	SizeBytes() int
+	MarshalBytes(destination []byte) []byte
 }
 
 type extension struct {
 	name     string
 	revision uint8
-	body     any
+	body     []byte
 }
 
 type rule struct {
-	packet  packetMatch
+	packet  linux.IPTIP
 	matches []extension
 	target  extension
 }
 
 type chain struct {
-	hook  hook
+	hook  int
 	rules []rule
 }
 
 func replaceTable(name string, chains []chain) (returnErr error) {
-	encoded, err := encodeTable(name, chains)
-	if err != nil {
-		return fmt.Errorf("encode the %s table: %w", name, err)
-	}
 	socket, err := unix.Socket(unix.AF_INET, unix.SOCK_RAW|unix.SOCK_CLOEXEC, unix.IPPROTO_RAW)
 	if err != nil {
 		return fmt.Errorf("open a firewall socket: %w", err)
 	}
 	defer func() { returnErr = errors.Join(returnErr, unix.Close(socket)) }()
-	if err := unix.SetsockoptString(socket, unix.IPPROTO_IP, replaceTableOption, string(encoded)); err != nil {
+	if err := unix.SetsockoptString(socket, unix.IPPROTO_IP, linux.IPT_SO_SET_REPLACE, string(encodeTable(name, chains))); err != nil {
 		return fmt.Errorf("replace the %s table: %w", name, err)
 	}
 	return nil
 }
 
-func encodeTable(name string, chains []chain) ([]byte, error) {
-	var header replaceHeader
+func encodeTable(name string, chains []chain) []byte {
+	var header linux.IPTReplace
 	copy(header.Name[:], name)
 	var entries []byte
-	add := func(added rule) error {
-		encoded, err := added.encode()
-		if err != nil {
-			return err
-		}
-		entries = append(entries, encoded...)
-		header.EntryCount++
-		return nil
+	add := func(added rule) {
+		entries = append(entries, added.encode()...)
+		header.NumEntries++
 	}
 	for _, chain := range chains {
 		header.ValidHooks |= 1 << chain.hook
-		header.HookEntries[chain.hook] = uint32(len(entries))
+		header.HookEntry[chain.hook] = uint32(len(entries))
 		for _, added := range chain.rules {
-			if err := add(added); err != nil {
-				return nil, err
-			}
+			add(added)
 		}
-		header.Underflows[chain.hook] = uint32(len(entries))
-		if err := add(rule{target: verdict(verdictAccept)}); err != nil {
-			return nil, err
-		}
+		header.Underflow[chain.hook] = uint32(len(entries))
+		add(rule{target: verdict(verdictAccept)})
 	}
-	var message [errorNameBytes]byte
+	var message linux.ErrorName
 	copy(message[:], errorTargetName)
-	if err := add(rule{target: extension{name: errorTargetName, body: message}}); err != nil {
-		return nil, err
-	}
+	add(rule{target: extension{name: errorTargetName, body: marshal(&message)}})
 	header.Size = uint32(len(entries))
-	encoded, err := binary.Append(nil, binary.NativeEndian, header)
-	if err != nil {
-		return nil, err
-	}
-	return append(encoded, entries...), nil
+	return append(marshal(&header), entries...)
 }
 
-func (encoding rule) encode() ([]byte, error) {
-	var matches []byte
+func (encoding rule) encode() []byte {
+	var extensions []byte
 	for _, match := range encoding.matches {
-		encoded, err := match.encode()
-		if err != nil {
-			return nil, err
-		}
-		matches = append(matches, encoded...)
+		extensions = append(extensions, match.encode()...)
 	}
-	target, err := encoding.target.encode()
-	if err != nil {
-		return nil, err
-	}
-	targetOffset := entryHeaderBytes + len(matches)
-	encoded, err := binary.Append(nil, binary.NativeEndian, entryHeader{
-		Match: encoding.packet, TargetOffset: uint16(targetOffset), NextOffset: uint16(targetOffset + len(target)),
-	})
-	if err != nil {
-		return nil, err
-	}
-	return append(append(encoded, matches...), target...), nil
+	targetOffset := linux.SizeOfIPTEntry + len(extensions)
+	extensions = append(extensions, encoding.target.encode()...)
+	return append(marshal(&linux.IPTEntry{
+		IP: encoding.packet, TargetOffset: uint16(targetOffset), NextOffset: uint16(linux.SizeOfIPTEntry + len(extensions)),
+	}), extensions...)
 }
 
-func (encoding extension) encode() ([]byte, error) {
-	body, err := binary.Append(nil, binary.NativeEndian, encoding.body)
-	if err != nil {
-		return nil, fmt.Errorf("encode %q: %w", encoding.name, err)
-	}
-	size := (targetHeaderBytes + len(body) + structureAlignment - 1) / structureAlignment * structureAlignment
-	header := extensionHeader{Size: uint16(size), Revision: encoding.revision}
+func (encoding extension) encode() []byte {
+	size := (linux.SizeOfXTEntryTarget + len(encoding.body) + structureAlignment - 1) / structureAlignment * structureAlignment
+	header := linux.XTEntryTarget{TargetSize: uint16(size), Revision: encoding.revision}
 	copy(header.Name[:], encoding.name)
-	encoded, err := binary.Append(make([]byte, 0, size), binary.NativeEndian, header)
-	if err != nil {
-		return nil, err
-	}
-	encoded = append(encoded, body...)
-	return encoded[:size], nil
+	encoded := make([]byte, size)
+	copy(header.MarshalBytes(encoded), encoding.body)
+	return encoded
+}
+
+func marshal(value structure) []byte {
+	encoded := make([]byte, value.SizeBytes())
+	value.MarshalBytes(encoded)
+	return encoded
 }
 
 func verdict(value int32) extension {
-	return extension{body: value}
+	return extension{body: binary.NativeEndian.AppendUint32(nil, uint32(value))}
 }
 
-func interfaceName(name string) (encoded, mask [interfaceNameBytes]byte) {
+func interfaceName(name string) (encoded, mask [linux.IFNAMSIZ]byte) {
 	copy(encoded[:], name)
 	for index := range len(name) + 1 {
 		mask[index] = 0xff
@@ -213,7 +129,7 @@ func interfaceName(name string) (encoded, mask [interfaceNameBytes]byte) {
 	return encoded, mask
 }
 
-func prefixMatch(prefix netip.Prefix) (address, mask [net.IPv4len]byte) {
+func prefixMatch(prefix netip.Prefix) (address, mask linux.InetAddr) {
 	copy(mask[:], net.CIDRMask(prefix.Bits(), prefix.Addr().BitLen()))
 	return prefix.Masked().Addr().As4(), mask
 }

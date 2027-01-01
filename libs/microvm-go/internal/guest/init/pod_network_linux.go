@@ -53,10 +53,10 @@ type podNetwork struct {
 	mtu        int
 	containers map[string]*containerNetwork
 	resolver   *podResolver
-	provided   bool
+	platform   guestconfig.Platform
 }
 
-func startPodNetwork(ctx context.Context, cfg *guestconfig.Boot) (*podNetwork, error) {
+func startPodNetwork(ctx context.Context, platform guestconfig.Platform, cfg *guestconfig.Boot) (*podNetwork, error) {
 	if !cfg.Pod.NetworkIsolated() {
 		return nil, nil
 	}
@@ -64,14 +64,10 @@ func startPodNetwork(ctx context.Context, cfg *guestconfig.Boot) (*podNetwork, e
 	if err != nil {
 		return nil, fmt.Errorf("find the uplink of the pod network: %w", err)
 	}
-	provided, err := guestconfig.HostProvided()
-	if err != nil {
-		return nil, err
-	}
 	subnet := netip.MustParsePrefix(podSubnet)
 	network := &podNetwork{
 		subnet: subnet, gateway: subnet.Addr().Next(), mtu: uplink.Attrs().MTU,
-		containers: make(map[string]*containerNetwork, len(cfg.Pod.Containers)), provided: provided,
+		containers: make(map[string]*containerNetwork, len(cfg.Pod.Containers)), platform: platform,
 	}
 	if err := network.connect(cfg.Pod.Containers); err != nil {
 		return nil, err
@@ -154,7 +150,7 @@ func (network *podNetwork) createBridge() (netlink.Link, error) {
 	if err := writeSysctl(forwardingSysctl, sysctlEnabled); err != nil {
 		return nil, err
 	}
-	if !network.provided {
+	if !network.platform.HostProvided {
 		if err := writeSysctl(bridgeFilterSysctl, sysctlDisabled); err != nil {
 			return nil, err
 		}
@@ -178,7 +174,7 @@ func (network *podNetwork) createBridge() (netlink.Link, error) {
 }
 
 func (network *podNetwork) disableIPv6(link string) error {
-	if network.provided {
+	if network.platform.HostProvided {
 		return nil
 	}
 	return writeSysctl(fmt.Sprintf(disableIPv6Template, link), sysctlEnabled)
@@ -211,7 +207,7 @@ func (network *podNetwork) applyRules(uplink string, cfg *guestconfig.Boot) erro
 	pod := nftrules.Pod{
 		Bridge: podBridgeName, Uplink: uplink, Subnet: network.subnet, Gateway: network.gateway, GuestIP: guestIP, Ports: ports,
 	}
-	if network.provided {
+	if network.platform.HostProvided {
 		return iptrules.ApplyPod(pod)
 	}
 	return nftrules.ApplyPod(pod)

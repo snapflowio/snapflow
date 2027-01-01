@@ -217,15 +217,38 @@ func wireNamespace(ns netns.NsHandle, owner tapOwner, allocation Allocation) err
 	if err := handle.RouteReplace(&netlink.Route{Gw: net.IP(gateway.AsSlice())}); err != nil {
 		return fmt.Errorf("route sandbox traffic to the machine: %w", err)
 	}
-	return InNamespace(ns, func() error {
-		if err := createTAP(owner); err != nil {
-			return err
-		}
-		if err := ConfigureLink(nil, TAPName, gatewayAddress); err != nil {
-			return err
-		}
-		return writeSysctls(namespaceSysctls())
-	})
+	return InNamespace(ns, func() error { return wireTAP(owner, allocation, gatewayAddress) })
+}
+
+func wireTAP(owner tapOwner, allocation Allocation, gateway *netlink.Addr) error {
+	if err := createTAP(owner); err != nil {
+		return err
+	}
+	if err := ConfigureLink(nil, TAPName, gateway); err != nil {
+		return err
+	}
+	if err := pinGuestNeighbor(allocation); err != nil {
+		return err
+	}
+	return writeSysctls(namespaceSysctls())
+}
+
+func pinGuestNeighbor(allocation Allocation) error {
+	link, err := netlink.LinkByName(TAPName)
+	if err != nil {
+		return fmt.Errorf("find guest TAP: %w", err)
+	}
+	address, err := net.ParseMAC(allocation.MAC)
+	if err != nil {
+		return fmt.Errorf("parse the guest MAC: %w", err)
+	}
+	if err := netlink.NeighSet(&netlink.Neigh{
+		LinkIndex: link.Attrs().Index, Family: netlink.FAMILY_V4, State: netlink.NUD_PERMANENT,
+		IP: net.ParseIP(allocation.IP), HardwareAddr: address,
+	}); err != nil {
+		return fmt.Errorf("pin the guest address to its MAC: %w", err)
+	}
+	return nil
 }
 
 type tapOwner struct {

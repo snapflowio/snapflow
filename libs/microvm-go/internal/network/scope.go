@@ -23,7 +23,7 @@ const (
 	liveTransit          = "100.79.0.0/16"
 	ProbeNamespacePrefix = "sfprobe-"
 	probeSandboxPrefix   = ProbeNamespacePrefix + "sandbox-"
-	probeVethPrefix      = "sfp"
+	probeVethPrefix      = "sfprb"
 	probeMachineTable    = "snapflow_probe"
 	probeTransit         = "100.78.0.0/28"
 )

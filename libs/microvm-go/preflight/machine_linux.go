@@ -22,9 +22,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 )
 
@@ -35,6 +37,9 @@ const (
 		"with `sudo modprobe kvm_intel` or `sudo modprobe kvm_amd`"
 	nestedRemediation = "ask the provider for nested virtualization or a plan that has it, or accept weaker isolation in gVisor containers " +
 		"by enrolling with `--accept-container-isolation`"
+	heldRemediation = "this machine holds workloads or volumes made for virtual machines; ask the provider to turn nested virtualization back on, " +
+		"or delete them before you accept container isolation"
+	architectureRemediation  = "use a machine whose kernel offers /dev/kvm; container isolation with gVisor runs on x86-64 machines only"
 	networkPolicyRemediation = "load nftables support with `sudo modprobe nf_tables` and run Snapflow as root"
 	ipv4Remediation          = "run `sudo sysctl --system` to apply /etc/sysctl.d/60-snapflow.conf, " +
 		"or set net.ipv4.ip_forward=1"
@@ -60,30 +65,56 @@ var errDataDirPending = errors.New("checked once the runtime data directory exis
 
 func (report *Report) checkMachine(ctx context.Context, config Config) {
 	report.applyRequirements(machineRequirements(ctx, config))
-	report.HypervisorAvailable = report.met(isolationRequirement(config.Isolation).check)
+	report.HypervisorAvailable = report.met(isolationRequirement(config).check)
 	report.CgroupV2Available = report.passes(checkCgroupV2())
 	report.warn(checkDataDirStorage(report.DataDir))
 	report.warn(CheckTransparentHugePages())
+	if config.Isolation == microvm.IsolationGVisor {
+		return
+	}
 	report.SnapshotAvailable = report.passes(CheckSnapshots(report.DataDir))
 	report.TemplateAvailable = report.SnapshotAvailable && report.met(RequirementReflink)
 }
 
-func isolationRequirement(isolation microvm.Isolation) requirementCheck {
-	if isolation == microvm.IsolationGVisor {
+func isolationRequirement(config Config) requirementCheck {
+	if config.Isolation == microvm.IsolationGVisor {
 		return requirementCheck{
 			check: RequirementGVisor, required: true, detail: gvisorDetail, remediation: gvisorRemediation, run: checkGVisor,
 		}
 	}
-	remediation := kvmRemediation
-	if lacking, err := LacksNestedVirtualization(); err == nil && lacking {
-		remediation = nestedRemediation
+	return requirementCheck{check: RequirementKVM, required: true, detail: kvmDetail, remediation: virtualizationRemediation(config.DataDir), run: CheckKVM}
+}
+
+func virtualizationRemediation(dataDir string) string {
+	if runtime.GOARCH != containerArchitecture {
+		return architectureRemediation
 	}
-	return requirementCheck{check: RequirementKVM, required: true, detail: kvmDetail, remediation: remediation, run: CheckKVM}
+	if lacking, err := LacksNestedVirtualization(); err != nil || !lacking {
+		return kvmRemediation
+	}
+	if held, err := HoldsWorkloads(dataDir); err == nil && held {
+		return heldRemediation
+	}
+	return nestedRemediation
+}
+
+func HoldsWorkloads(dataDir string) (bool, error) {
+	paths := datadir.New(dataDir)
+	for _, directory := range []string{paths.InstancesDir(), paths.VolumesDir()} {
+		entries, err := os.ReadDir(directory)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return false, fmt.Errorf("look for workloads: %w", err)
+		}
+		if len(entries) > 0 {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func machineRequirements(ctx context.Context, config Config) []Requirement {
 	return evaluate([]requirementCheck{
-		isolationRequirement(config.Isolation),
+		isolationRequirement(config),
 		{check: RequirementKernel, required: true, detail: kernelDetail(), remediation: kernelRemediation(), run: CheckKernel},
 		{
 			check: RequirementNetworkPolicy, required: true, detail: networkPolicyDetail,

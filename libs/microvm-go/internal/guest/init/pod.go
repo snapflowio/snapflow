@@ -51,6 +51,7 @@ type workloadOutcome struct {
 }
 
 type podSupervisor struct {
+	platform      guestconfig.Platform
 	children      *childReaper
 	stopRequested chan struct{}
 	finished      chan struct{}
@@ -78,8 +79,9 @@ type podSupervisor struct {
 	cancel       context.CancelCauseFunc
 }
 
-func newPodSupervisor(children *childReaper, output *logging.Ring, identity podIdentity, gpu *guestGPU) *podSupervisor {
+func newPodSupervisor(platform guestconfig.Platform, children *childReaper, output *logging.Ring, identity podIdentity, gpu *guestGPU) *podSupervisor {
 	return &podSupervisor{
+		platform:      platform,
 		children:      children,
 		output:        output,
 		stopRequested: make(chan struct{}),
@@ -204,7 +206,7 @@ func (p *podSupervisor) finish(ctx context.Context, record *guestlog.Exit) workl
 	if record != nil {
 		line := guestlog.FormatExit(*record)
 		logging.Log("%s", line)
-		if err := publishRecord(line); err != nil {
+		if err := publishRecord(p.platform, line); err != nil {
 			logging.Log("publish workload exit record: %v", err)
 		}
 	}
@@ -342,11 +344,4 @@ func (p *podSupervisor) processes() []guest.ContainerProcess {
 		}
 	}
 	return processes
-}
-
-func (outcome workloadOutcome) exitCode() int {
-	if outcome.exit == nil {
-		return 0
-	}
-	return outcome.exit.Code
 }

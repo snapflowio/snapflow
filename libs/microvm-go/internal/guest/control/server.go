@@ -34,6 +34,7 @@ type Server struct {
 	secretPaths      secretEnvironmentPaths
 	workloadMu       sync.Mutex
 	quiesceMu        sync.Mutex
+	system           guestSystem
 	filesystem       filesystemQuiescer
 	filesystemFrozen bool
 	rootFreeze       rootFreezeGuard
@@ -62,7 +63,7 @@ func defaultSecretEnvironmentPaths() secretEnvironmentPaths {
 	}
 }
 
-func NewServer(config *guestconfig.Store, logger *slog.Logger, pod PodController, logs LogReader) (*Server, error) {
+func NewServer(platform guestconfig.Platform, config *guestconfig.Store, logger *slog.Logger, pod PodController, logs LogReader) (*Server, error) {
 	if config == nil {
 		return nil, fmt.Errorf("guest init config store is required")
 	}
@@ -74,16 +75,14 @@ func NewServer(config *guestconfig.Store, logger *slog.Logger, pod PodController
 	if err != nil {
 		return nil, err
 	}
-	overlay, err := hostSystem().podOverlayQuiescer()
-	if err != nil {
-		return nil, err
-	}
+	system := platformSystem{platform: platform}
 	return &Server{
 		buildDigest:     buildDigest,
 		logger:          logger,
 		config:          config,
 		secretPaths:     defaultSecretEnvironmentPaths(),
-		filesystem:      overlay,
+		system:          system,
+		filesystem:      system.quiescer(PodOverlayMountPath),
 		guestSessions:   make(map[string]guestSession),
 		guestPublicKey:  publicKey,
 		guestPrivateKey: privateKey,

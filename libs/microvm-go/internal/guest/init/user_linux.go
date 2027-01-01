@@ -19,9 +19,11 @@ package guestinit
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/moby/sys/user"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 )
 
 const (
@@ -36,7 +38,7 @@ type workloadIdentity struct {
 	home   string
 }
 
-func resolveWorkloadIdentity(userSpec string) (workloadIdentity, error) {
+func resolveWorkloadIdentity(platform guestconfig.Platform, userSpec string) (workloadIdentity, error) {
 	spec := strings.TrimSpace(userSpec)
 	if spec == "" {
 		return workloadIdentity{}, fmt.Errorf("workload OS user is required")
@@ -52,6 +54,9 @@ func resolveWorkloadIdentity(userSpec string) (workloadIdentity, error) {
 	}
 	if resolved.Uid < 0 || resolved.Gid < 0 {
 		return workloadIdentity{}, fmt.Errorf("workload OS user %q resolved to a negative user or group identifier", spec)
+	}
+	if err := checkIdentity(platform, spec, resolved.Uid, resolved.Gid); err != nil {
+		return workloadIdentity{}, err
 	}
 	groups := make([]uint32, 0, len(resolved.Sgids))
 	seen := make(map[int]struct{}, len(resolved.Sgids))
@@ -82,6 +87,26 @@ func resolveWorkloadIdentity(userSpec string) (workloadIdentity, error) {
 		groups: groups,
 		home:   home,
 	}, nil
+}
+
+func checkNumericUser(platform guestconfig.Platform, userSpec string) error {
+	for identifier := range strings.SplitSeq(userSpec, ":") {
+		number, err := strconv.Atoi(identifier)
+		if err != nil {
+			continue
+		}
+		if err := checkIdentity(platform, userSpec, number); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func checkIdentity(platform guestconfig.Platform, userSpec string, identifiers ...int) error {
+	if platform.HostProvided && slices.Max(identifiers) >= guestconfig.ProvidedIdentityLimit {
+		return fmt.Errorf("workload OS user %q is not supported: this machine runs containers with gVisor, where user and group IDs go up to %d", userSpec, guestconfig.ProvidedIdentityLimit-1)
+	}
+	return nil
 }
 
 func environmentWithDefault(environment []string, name, value string) []string {

@@ -19,21 +19,18 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"os"
 	"os/exec"
 	"os/signal"
 	"syscall"
 
-	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"golang.org/x/sys/unix"
 )
 
 const (
 	sandboxCreationMask    = 0o022
 	sandboxFailureExitCode = 1
-	runtimeFailureExitCode = 128
 	sandboxArgumentCount   = 2
 	privateMountOptions    = "mode=0700,size=64m"
 	scratchMountOptions    = "mode=1777,size=16m"
@@ -41,7 +38,6 @@ const (
 	scratchMountFlags      = unix.MS_NOSUID | unix.MS_NODEV
 	temporaryFilesystem    = "tmpfs"
 	cgroupFilesystem       = "cgroup2"
-	runtimeLogTailBytes    = 4096
 	consoleOpenFlags       = os.O_WRONLY | os.O_APPEND
 )
 
@@ -92,7 +88,7 @@ func supervise(ctx context.Context, logger *slog.Logger) (returnErr error) {
 	if err != nil {
 		return errors.Join(err, running.stop())
 	}
-	err = running.wait()
+	err = running.wait(request, console)
 	return errors.Join(err, serving.close(ctx))
 }
 
@@ -148,56 +144,4 @@ func (running *runningSandbox) requestStop() {
 	case running.requests <- unix.SIGTERM:
 	default:
 	}
-}
-
-func (running *runningSandbox) wait() error {
-	exited := make(chan error, 1)
-	go func() { exited <- running.command.Wait() }()
-	select {
-	case <-running.requests:
-		return errors.Join(running.stop(), ignoreExit(<-exited))
-	case err := <-exited:
-		return explainExit(err)
-	}
-}
-
-func ignoreExit(err error) error {
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
-		return nil
-	}
-	return err
-}
-
-func explainExit(err error) error {
-	if err == nil {
-		return nil
-	}
-	var exit *exec.ExitError
-	if !errors.As(err, &exit) {
-		return fmt.Errorf("wait for gVisor: %w", err)
-	}
-	if exit.Exited() && exit.ExitCode() != runtimeFailureExitCode {
-		return nil
-	}
-	tail, readErr := runtimeLogTail()
-	return errors.Join(fmt.Errorf("gVisor failed: %w: %s", err, tail), readErr)
-}
-
-func runtimeLogTail() (_ string, returnErr error) {
-	log, err := os.Open(runtimeLog)
-	if err != nil {
-		return "", fmt.Errorf("open the gVisor log: %w", err)
-	}
-	defer func() { returnErr = errors.Join(returnErr, fileio.Close(log, "the gVisor log")) }()
-	info, err := log.Stat()
-	if err != nil {
-		return "", fmt.Errorf("inspect the gVisor log: %w", err)
-	}
-	offset := max(0, info.Size()-runtimeLogTailBytes)
-	tail, err := io.ReadAll(io.NewSectionReader(log, offset, runtimeLogTailBytes))
-	if err != nil {
-		return "", fmt.Errorf("read the gVisor log: %w", err)
-	}
-	return string(tail), nil
 }

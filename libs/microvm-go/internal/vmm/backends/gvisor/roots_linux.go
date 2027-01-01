@@ -89,14 +89,14 @@ func (roots *guestRoots) discardUnused() error {
 	}
 	for _, entry := range entries {
 		root := filepath.Join(roots.directory, entry.Name())
-		if err := discardRoot(root); err != nil {
+		if err := roots.discard(root); err != nil {
 			return fmt.Errorf("discard the guest root %s: %w", root, err)
 		}
 	}
 	return nil
 }
 
-func discardRoot(root string) (returnErr error) {
+func (roots *guestRoots) discard(root string) (returnErr error) {
 	lock, err := lockRoot(root, unix.LOCK_EX)
 	if errors.Is(err, unix.EWOULDBLOCK) {
 		return nil
@@ -105,7 +105,17 @@ func discardRoot(root string) (returnErr error) {
 		return err
 	}
 	defer func() { returnErr = errors.Join(returnErr, unix.Close(lock)) }()
-	return os.RemoveAll(root)
+	staging, err := os.MkdirTemp(roots.directory, rootPattern)
+	if err != nil {
+		return fmt.Errorf("create a staging directory: %w", err)
+	}
+	if err := unix.Rename(root, staging); err != nil {
+		return errors.Join(fmt.Errorf("take the guest root out of use: %w", err), os.Remove(staging))
+	}
+	if err := fileio.SyncParent(staging); err != nil {
+		return err
+	}
+	return os.RemoveAll(staging)
 }
 
 func lockRoot(root string, mode int) (int, error) {

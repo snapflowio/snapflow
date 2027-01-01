@@ -15,7 +15,6 @@
 package gvisor
 
 import (
-	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -37,26 +36,15 @@ const (
 	networkSocketBuffer   = 4 << 20
 	maximumPacketBytes    = 1 << 16
 	macBytes              = 6
-	ipv4Bytes             = 4
 	ethernetHeaderBytes   = 14
 	etherTypeOffset       = 12
 	etherTypeIPv4         = 0x0800
-	etherTypeARP          = 0x0806
-	arpPacketBytes        = 28
-	arpOperationOffset    = 6
-	arpSenderMACOffset    = 8
-	arpSenderIPOffset     = 14
-	arpTargetMACOffset    = 18
-	arpTargetIPOffset     = 24
-	arpRequest            = 1
-	arpReply              = 2
 	threadNamespaceFormat = "/proc/%d/task/%d/ns/net"
 )
 
 type networkLink struct {
 	device  *os.File
 	network sandboxNetwork
-	address netip.Addr
 	logger  *slog.Logger
 }
 
@@ -76,7 +64,7 @@ func connectNetwork(network *sandboxNetwork, logger *slog.Logger) (string, error
 	if err != nil {
 		return "", errors.Join(fmt.Errorf("listen for the sandbox network: %w", err), device.Close())
 	}
-	link := &networkLink{device: device, network: *network, address: address, logger: logger}
+	link := &networkLink{device: device, network: *network, logger: logger}
 	go link.serve(listener)
 	return describeInterface(*network, address)
 }
@@ -197,43 +185,11 @@ func (link *networkLink) receive(sandbox *net.UnixConn) error {
 		if err != nil {
 			return fmt.Errorf("read a frame from the guest TAP: %w", err)
 		}
-		if size <= ethernetHeaderBytes {
+		if size <= ethernetHeaderBytes || binary.BigEndian.Uint16(frame[etherTypeOffset:]) != etherTypeIPv4 {
 			continue
 		}
-		switch binary.BigEndian.Uint16(frame[etherTypeOffset:]) {
-		case etherTypeIPv4:
-			if _, err := sandbox.Write(frame[ethernetHeaderBytes:size]); err != nil {
-				return fmt.Errorf("hand a packet to the sandbox: %w", err)
-			}
-		case etherTypeARP:
-			if err := link.answer(frame[:size]); err != nil {
-				return err
-			}
+		if _, err := sandbox.Write(frame[ethernetHeaderBytes:size]); err != nil {
+			return fmt.Errorf("hand a packet to the sandbox: %w", err)
 		}
 	}
-}
-
-func (link *networkLink) answer(frame []byte) error {
-	question := frame[ethernetHeaderBytes:]
-	if len(question) < arpPacketBytes || binary.BigEndian.Uint16(question[arpOperationOffset:]) != arpRequest {
-		return nil
-	}
-	address := link.address.AsSlice()
-	if !bytes.Equal(question[arpTargetIPOffset:arpTargetIPOffset+ipv4Bytes], address) {
-		return nil
-	}
-	sender := question[arpSenderMACOffset : arpSenderMACOffset+macBytes]
-	reply := bytes.Clone(frame[:ethernetHeaderBytes+arpPacketBytes])
-	copy(reply, sender)
-	copy(reply[macBytes:], link.network.GuestMAC)
-	body := reply[ethernetHeaderBytes:]
-	binary.BigEndian.PutUint16(body[arpOperationOffset:], arpReply)
-	copy(body[arpTargetMACOffset:], sender)
-	copy(body[arpTargetIPOffset:], question[arpSenderIPOffset:arpSenderIPOffset+ipv4Bytes])
-	copy(body[arpSenderMACOffset:], link.network.GuestMAC)
-	copy(body[arpSenderIPOffset:], address)
-	if _, err := link.device.Write(reply); err != nil {
-		return fmt.Errorf("answer an address request: %w", err)
-	}
-	return nil
 }

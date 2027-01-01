@@ -35,16 +35,12 @@ type diskMount struct {
 	timeout    time.Duration
 }
 
-func mountDisk(ctx context.Context, disk diskMount) error {
-	source, err := resolveDisk(ctx, disk.serial, disk.timeout)
+func mountDisk(ctx context.Context, platform guestconfig.Platform, disk diskMount) error {
+	source, err := resolveDisk(ctx, platform, disk.serial, disk.timeout)
 	if err != nil {
 		return fmt.Errorf("wait for the %s disk: %w", disk.serial, err)
 	}
-	provided, err := guestconfig.HostProvided()
-	if err != nil {
-		return err
-	}
-	if !provided {
+	if !platform.HostProvided {
 		return mount(source, disk.target, disk.filesystem, disk.flags, disk.options)
 	}
 	if err := bindMount(source, disk.target); err != nil {
@@ -56,12 +52,8 @@ func mountDisk(ctx context.Context, disk diskMount) error {
 	return mount("", disk.target, "", unix.MS_BIND|unix.MS_REMOUNT|disk.flags, "")
 }
 
-func resolveDisk(ctx context.Context, serial string, timeout time.Duration) (string, error) {
-	provided, err := guestconfig.HostProvided()
-	if err != nil {
-		return "", err
-	}
-	if provided {
+func resolveDisk(ctx context.Context, platform guestconfig.Platform, serial string, timeout time.Duration) (string, error) {
+	if platform.HostProvided {
 		return guestconfig.ProvidedDiskPath(serial), nil
 	}
 	waitContext, cancel := context.WithTimeout(ctx, timeout)

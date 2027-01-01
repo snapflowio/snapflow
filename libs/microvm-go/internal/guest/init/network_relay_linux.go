@@ -23,6 +23,7 @@ import (
 	"os"
 	"sync"
 
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
 	"github.com/snapflowio/microvm-go/internal/guest/net"
@@ -40,12 +41,12 @@ type networkRelay struct {
 	link net.Conn
 }
 
-func startNetworkRelay() error {
+func startNetworkRelay(platform guestconfig.Platform) error {
 	device, err := openTunnel(guestnet.InterfaceName)
 	if err != nil {
 		return err
 	}
-	listener, err := guestcontrol.Listen(guestnet.Port)
+	listener, err := guestcontrol.Listen(platform, guestnet.Port)
 	if err != nil {
 		return errors.Join(fmt.Errorf("listen for the network link: %w", err), device.Close())
 	}

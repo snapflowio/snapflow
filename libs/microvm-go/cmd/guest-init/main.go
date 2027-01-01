@@ -17,8 +17,7 @@
 package main
 
 import (
-	"os"
-
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/init"
 )
 
@@ -27,9 +26,12 @@ func init() { //nolint:gochecknoinits // container setup must stay on the main t
 }
 
 func main() {
-	if err := guestinit.Run(); err != nil {
-		guestinit.ReportFailure(err)
-		guestinit.Poweroff(1)
-		os.Exit(1)
+	platform, err := guestconfig.DetectPlatform()
+	if err == nil {
+		err = guestinit.Run(platform)
+	}
+	if err != nil {
+		guestinit.ReportFailure(platform, err)
+		guestinit.Poweroff(platform)
 	}
 }

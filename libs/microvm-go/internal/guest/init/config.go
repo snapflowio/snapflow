@@ -28,8 +28,8 @@ import (
 
 const configDeviceWaitTimeout = 2 * time.Second
 
-func readConfig() (*guestconfig.Boot, []byte, error) {
-	configDevice, err := resolveDisk(context.Background(), guestconfig.ConfigDiskSerial, configDeviceWaitTimeout)
+func readConfig(platform guestconfig.Platform) (*guestconfig.Boot, []byte, error) {
+	configDevice, err := resolveDisk(context.Background(), platform, guestconfig.ConfigDiskSerial, configDeviceWaitTimeout)
 	if err != nil {
 		return nil, nil, fmt.Errorf("wait for config disk: %w", err)
 	}

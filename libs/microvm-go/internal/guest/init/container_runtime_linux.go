@@ -34,6 +34,7 @@ import (
 const containerNamespaceFlags = unix.CLONE_NEWNS | unix.CLONE_NEWPID | unix.CLONE_NEWUTS | unix.CLONE_NEWIPC
 
 type containerRuntime struct {
+	platform     guestconfig.Platform
 	config       guestconfig.ContainerConfig
 	paths        containerPaths
 	cgroup       cgroup
@@ -45,7 +46,7 @@ type containerRuntime struct {
 	generationID string
 }
 
-func newContainerRuntime(container guestconfig.ContainerConfig, network *containerNetwork, secretEnv map[string]string, generationID string) (*containerRuntime, error) {
+func newContainerRuntime(platform guestconfig.Platform, container guestconfig.ContainerConfig, network *containerNetwork, secretEnv map[string]string, generationID string) (*containerRuntime, error) {
 	capabilities, err := resolveCapabilities(container.Privileged, container.CapAdd, container.CapDrop)
 	if err != nil {
 		return nil, fmt.Errorf("resolve the capabilities of container %q: %w", container.Name, err)
@@ -53,15 +54,20 @@ func newContainerRuntime(container guestconfig.ContainerConfig, network *contain
 	if err := validateSysctls(container.Sysctls); err != nil {
 		return nil, fmt.Errorf("validate container %q: %w", container.Name, err)
 	}
+	if err := checkNumericUser(platform, container.User); err != nil {
+		return nil, fmt.Errorf("validate container %q: %w", container.Name, err)
+	}
 	return &containerRuntime{
-		config: container,
-		paths:  containerPaths{name: container.Name},
-		cgroup: containerCgroup(container.Name),
+		platform: platform,
+		config:   container,
+		paths:    containerPaths{name: container.Name},
+		cgroup:   containerCgroup(container.Name),
 		launch: processLaunch{
-			Args:    commandArgs(container, secretEnv),
-			Env:     buildWorkloadEnv(container, secretEnv),
-			Workdir: container.Workdir,
-			User:    container.User,
+			Args:     commandArgs(container, secretEnv),
+			Env:      buildWorkloadEnv(container, secretEnv),
+			Workdir:  container.Workdir,
+			User:     container.User,
+			Platform: platform,
 			Security: processSecurity{
 				Capabilities: capabilities,
 				Privileged:   container.Privileged,

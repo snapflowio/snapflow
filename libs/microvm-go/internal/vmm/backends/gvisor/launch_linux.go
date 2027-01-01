@@ -43,14 +43,15 @@ const (
 )
 
 type sandboxRequest struct {
-	ID          string          `json:"id"`
-	Runtime     string          `json:"runtime"`
-	Root        string          `json:"root"`
-	MemoryBytes int64           `json:"memoryBytes"`
-	Disks       []sandboxDisk   `json:"disks"`
-	Network     *sandboxNetwork `json:"network,omitempty"`
-	GuestSocket string          `json:"guestSocket"`
-	ConsolePath string          `json:"consolePath"`
+	ID           string          `json:"id"`
+	GenerationID string          `json:"generationId"`
+	Runtime      string          `json:"runtime"`
+	Root         string          `json:"root"`
+	MemoryBytes  int64           `json:"memoryBytes"`
+	Disks        []sandboxDisk   `json:"disks"`
+	Network      *sandboxNetwork `json:"network,omitempty"`
+	GuestSocket  string          `json:"guestSocket"`
+	ConsolePath  string          `json:"consolePath"`
 }
 
 type sandboxDisk struct {
@@ -118,7 +119,7 @@ func describe(config vmm.Config, root string) (sandboxRequest, jail.Spec, error)
 		Expendable:       config.Expendable,
 	}
 	request := sandboxRequest{
-		ID: config.ID, Runtime: config.Binary, Root: root, MemoryBytes: config.MemoryBytes,
+		ID: config.ID, GenerationID: config.GenerationID, Runtime: config.Binary, Root: root, MemoryBytes: config.MemoryBytes,
 		Network: network, GuestSocket: config.VsockSocket, ConsolePath: config.SerialLogPath,
 	}
 	for _, disk := range config.Disks {

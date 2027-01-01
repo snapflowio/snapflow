@@ -41,19 +41,19 @@ const (
 	memorySizeBits       = 64
 )
 
-func cleanGPU(ctx context.Context, cfg *guestconfig.Boot) fsmaintenance.Result {
-	report, err := cleanAttachedGPU(ctx, cfg)
+func cleanGPU(ctx context.Context, platform guestconfig.Platform, cfg *guestconfig.Boot) fsmaintenance.Result {
+	report, err := cleanAttachedGPU(ctx, platform, cfg)
 	if err != nil {
 		return fsmaintenance.Result{Error: err.Error()}
 	}
 	return fsmaintenance.Result{GPU: report}
 }
 
-func cleanAttachedGPU(ctx context.Context, cfg *guestconfig.Boot) (report fsmaintenance.GPUReport, returnErr error) {
-	if err := mountPlatformBundles(ctx, cfg); err != nil {
+func cleanAttachedGPU(ctx context.Context, platform guestconfig.Platform, cfg *guestconfig.Boot) (report fsmaintenance.GPUReport, returnErr error) {
+	if err := mountPlatformBundles(ctx, platform, cfg); err != nil {
 		return report, err
 	}
-	gpu, err := prepareGPU(ctx, cfg.GPUConnection)
+	gpu, err := prepareGPU(ctx, platform, cfg.GPUConnection)
 	if err != nil {
 		return report, err
 	}
