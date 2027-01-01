@@ -19,7 +19,6 @@ package guestinit
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/moby/sys/user"
@@ -87,19 +86,6 @@ func resolveWorkloadIdentity(platform guestconfig.Platform, userSpec string) (wo
 		groups: groups,
 		home:   home,
 	}, nil
-}
-
-func checkNumericUser(platform guestconfig.Platform, userSpec string) error {
-	for identifier := range strings.SplitSeq(userSpec, ":") {
-		number, err := strconv.Atoi(identifier)
-		if err != nil {
-			continue
-		}
-		if err := checkIdentity(platform, userSpec, number); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func checkIdentity(platform guestconfig.Platform, userSpec string, identifiers ...int) error {

@@ -54,9 +54,6 @@ func newContainerRuntime(platform guestconfig.Platform, container guestconfig.Co
 	if err := validateSysctls(container.Sysctls); err != nil {
 		return nil, fmt.Errorf("validate container %q: %w", container.Name, err)
 	}
-	if err := checkNumericUser(platform, container.User); err != nil {
-		return nil, fmt.Errorf("validate container %q: %w", container.Name, err)
-	}
 	return &containerRuntime{
 		platform: platform,
 		config:   container,

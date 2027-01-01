@@ -18,11 +18,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
+	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vm"
 )
 
@@ -46,7 +49,30 @@ func (m *Manager) resolveCreateImages(ctx context.Context, request microvm.Creat
 		platform = recordPlatform
 		records = append(records, record)
 	}
+	if err := checkContainerUsers(request.Pod, records, m.launcher.Features().IdentitySpan); err != nil {
+		return nil, images.Platform{}, err
+	}
 	return records, platform, nil
+}
+
+func checkContainerUsers(pod microvm.PodSpec, records []images.Record, identitySpan uint32) error {
+	if identitySpan == jail.SingleIdentity {
+		return nil
+	}
+	for index, container := range pod.Containers {
+		user := records[index].ConfigDriveImage().ResolveUser(container.User)
+		for identifier := range strings.SplitSeq(user, ":") {
+			number, err := strconv.ParseUint(identifier, 10, 64)
+			if err == nil && number >= uint64(identitySpan) {
+				return microvm.Errorf(
+					microvm.CodeInvalidRequest, operationCreate,
+					"container %q runs as user %q, but this machine runs containers with gVisor, where user and group IDs go up to %d",
+					container.Name, user, identitySpan-1,
+				)
+			}
+		}
+	}
+	return nil
 }
 
 func (m *Manager) resolveCreateImage(
