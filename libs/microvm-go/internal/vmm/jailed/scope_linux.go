@@ -24,7 +24,9 @@ import (
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
-type Scope struct{}
+type Scope struct {
+	WritesOutsideProcess bool
+}
 
 var _ vmm.ResourceScope = Scope{}
 
@@ -44,8 +46,12 @@ func (Scope) CPUUsageMicros(_ context.Context, target vmm.ScopeTarget) (uint64, 
 	return usage, nil
 }
 
-func (Scope) WrittenBytes(_ context.Context, target vmm.ScopeTarget) (int64, error) {
-	written, err := jail.WrittenBytes(target.Process.PID)
+func (scope Scope) WrittenBytes(_ context.Context, target vmm.ScopeTarget) (int64, error) {
+	count := jail.WrittenBytes
+	if scope.WritesOutsideProcess {
+		count = jail.ScopeWrittenBytes
+	}
+	written, err := count(target.Process.PID)
 	if err != nil {
 		return 0, fmt.Errorf("read the disk writes of microVM %s: %w", target.ID, err)
 	}
