@@ -52,7 +52,6 @@ import {
 import Badge from '#lib/components/ui/badge.svelte';
 import Money from '#lib/components/ui/money.svelte';
 import {
-	CONTAINER_ISOLATION_INFO,
 	CONTAINER_ISOLATION_LABEL,
 	formatGpu,
 	MACHINE_TIER_LABELS,
@@ -159,16 +158,14 @@ function preload(machineId: string): void {
 		{#if machine.hostVerified}
 			<Badge size="sm" variant="success" icon={BadgeCheck}>Verified</Badge>
 		{/if}
-		{#if machine.containerIsolation}
-			<Badge size="sm" variant="warning" tooltip={CONTAINER_ISOLATION_INFO}>
-				{CONTAINER_ISOLATION_LABEL}
-			</Badge>
-		{/if}
 	{/snippet}
 	<NameCell
 		name={machine.name}
 		href={detailHref(machine)}
 		tile={{ icon: ServerIcon }}
+		secondary={machine.containerIsolation
+			? CONTAINER_ISOLATION_LABEL
+			: undefined}
 		{badge}
 	/>
 {/snippet}

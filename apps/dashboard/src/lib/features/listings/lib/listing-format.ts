@@ -97,6 +97,7 @@ export const MACHINE_UNAVAILABLE_REASON_LABELS: Record<
 	[MachineUnavailableReason.GpuStopped]: 'The host stopped renting its GPU',
 };
 
+export const VIRTUAL_MACHINE_ISOLATION_LABEL = 'Virtual machines';
 export const VIRTUAL_MACHINE_ISOLATION_INFO =
 	'Every workload runs in its own virtual machine with its own kernel.';
 export const CONTAINER_ISOLATION_LABEL = 'Container isolation';

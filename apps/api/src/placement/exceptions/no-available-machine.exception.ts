@@ -15,7 +15,7 @@ import { WorkloadErrorCode } from '../../workload/enums/workload-error-code.enum
 
 const NO_AVAILABLE_MACHINES_MESSAGE = 'No machine has room for this now';
 const NEXT_STEP_MESSAGE =
-	'Pick another listing, widen the location, price or GPU filters, or try again in a few minutes.';
+	'Pick another listing, widen the location, price or GPU filters, allow container isolation, or try again in a few minutes.';
 const LIST_SEPARATOR = ', ';
 
 type UnmetRequest = Partial<

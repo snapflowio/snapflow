@@ -32,6 +32,7 @@ import {
 	GPU_CONNECTION_LABELS,
 	MACHINE_CATEGORY_LABELS,
 	VIRTUAL_MACHINE_ISOLATION_INFO,
+	VIRTUAL_MACHINE_ISOLATION_LABEL,
 } from '#lib/features/listings/lib/listing-format.ts';
 import { ListingPage } from '#lib/features/listings/lib/listing-navigation.ts';
 import { getListingDetail } from '#lib/features/listings/state/listing-detail.svelte.ts';
@@ -77,7 +78,9 @@ const specs = $derived([
 					? CONTAINER_ISOLATION_INFO
 					: VIRTUAL_MACHINE_ISOLATION_INFO}
 			>
-				{listing.containerIsolation ? 'gVisor containers' : 'Virtual machines'}
+				{listing.containerIsolation
+					? 'gVisor containers'
+					: VIRTUAL_MACHINE_ISOLATION_LABEL}
 			</SettingsRow>
 			{#if listing.gpuConnection}
 				<SettingsRow
