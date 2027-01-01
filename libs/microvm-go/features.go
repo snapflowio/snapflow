@@ -28,6 +28,7 @@ type Features struct {
 	FileAttributes       bool
 	HostMountedDisks     bool
 	DiskFreeze           bool
+	MemoryKillEndsPod    bool
 	Docker               bool
 	ConfinementProof     bool
 	IdentitySpan         uint32

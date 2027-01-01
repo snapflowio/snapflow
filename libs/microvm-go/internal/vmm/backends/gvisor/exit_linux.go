@@ -27,7 +27,6 @@ import (
 
 const (
 	runtimeLogTailBytes = 4096
-	killedExitCode      = 137
 	killedSignal        = "SIGKILL"
 	outOfMemoryMessage  = "killed by signal 9 (SIGKILL) - out of memory"
 )
@@ -83,7 +82,7 @@ func recordOutOfMemory(request sandboxRequest, console io.Writer) error {
 		return nil
 	}
 	record := guestlog.FormatExit(guestlog.Exit{
-		Code: killedExitCode, GenerationID: request.GenerationID, Message: outOfMemoryMessage,
+		Code: guest.KilledExitCode, GenerationID: request.GenerationID, Message: outOfMemoryMessage,
 		Signal: killedSignal, Reason: guest.TerminationOOMKilled,
 	})
 	if _, err := fmt.Fprintf(console, "\n%s\n", record); err != nil {

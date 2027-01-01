@@ -105,6 +105,7 @@ func (b Backend) Features() microvm.Features {
 		WritebackObservation: true,
 		HostMountedDisks:     true,
 		DiskFreeze:           true,
+		MemoryKillEndsPod:    true,
 		ConfinementProof:     true,
 		IdentitySpan:         jail.IdentityRange,
 	}

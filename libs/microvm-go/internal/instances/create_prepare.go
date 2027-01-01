@@ -136,7 +136,20 @@ func (m *Manager) newInstanceMetadata(spec createSpec) instancestore.Record {
 	m.assignInstancePaths(&metadata)
 	metadata.VsockCID = vmsocket.GuestCID
 	metadata.State = microvm.StateCreating
+	metadata.RestartPolicy = m.instanceRestartPolicy(request)
 	return metadata
+}
+
+func (m *Manager) instanceRestartPolicy(request microvm.CreateRequest) *microvm.RestartPolicy {
+	if request.RestartPolicy == nil || !m.launcher.Features().MemoryKillEndsPod {
+		return request.RestartPolicy
+	}
+	policy := *request.RestartPolicy
+	policy.OnMemoryKill = slices.ContainsFunc(request.Pod.Containers, func(container microvm.ContainerSpec) bool {
+		exitCode := guest.KilledExitCode
+		return container.Workload.EffectiveRestartPolicy().ShouldRestart(guest.TerminationOOMKilled, &exitCode)
+	})
+	return &policy
 }
 
 func (m *Manager) assignInstancePaths(metadata *instancestore.Record) {

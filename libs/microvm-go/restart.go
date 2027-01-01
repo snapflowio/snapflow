@@ -40,10 +40,11 @@ const (
 )
 
 type RestartPolicy struct {
-	Backoff     time.Duration `json:"backoff"`
-	MaxBackoff  time.Duration `json:"maxBackoff"`
-	MaxAttempts int           `json:"maxAttempts,omitempty"`
-	StableAfter time.Duration `json:"stableAfter"`
+	Backoff      time.Duration `json:"backoff"`
+	MaxBackoff   time.Duration `json:"maxBackoff"`
+	MaxAttempts  int           `json:"maxAttempts,omitempty"`
+	StableAfter  time.Duration `json:"stableAfter"`
+	OnMemoryKill bool          `json:"onMemoryKill,omitempty"`
 }
 
 type RestartStatus struct {
@@ -92,7 +93,11 @@ func (p *RestartPolicy) Pending(status RestartStatus, termination *guest.Termina
 }
 
 func (p *RestartPolicy) ShouldRestart(termination *guest.Termination) bool {
-	return p != nil && (termination == nil || termination.Reason == guest.TerminationCrashed)
+	if p == nil {
+		return false
+	}
+	return termination == nil || termination.Reason == guest.TerminationCrashed ||
+		(p.OnMemoryKill && termination.Reason == guest.TerminationOOMKilled)
 }
 
 func (p *RestartPolicy) PrepareAttempt(status RestartStatus, now time.Time) (RestartStatus, bool) {
