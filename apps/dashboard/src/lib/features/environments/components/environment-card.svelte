@@ -21,10 +21,10 @@ const FALLBACK_DESCRIPTION = 'Environment';
 </script>
 
 <script lang="ts">
-import Layers from '@lucide/svelte/icons/layers';
 import ResourceCard from '#lib/components/resource/resource-card.svelte';
 import Badge from '#lib/components/ui/badge.svelte';
 import { workloadCountsLabel } from '#lib/features/environments/lib/workload-counts.ts';
+import Layers from '~icons/keyline-icons/layers-two-tone';
 
 let { environment, href, actions }: EnvironmentCardProps = $props();
 </script>

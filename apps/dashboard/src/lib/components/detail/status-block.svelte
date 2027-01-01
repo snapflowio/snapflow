@@ -20,10 +20,7 @@ const TILE_CLASS: Record<Exclude<StatusBlockTone, 'neutral'>, string> = {
 <script lang="ts">
 import type { Snippet } from 'svelte';
 import type { ClassValue } from 'svelte/elements';
-import {
-	ICON_STROKE_WIDTH,
-	type IconComponent,
-} from '#lib/components/icons/icon-component.ts';
+import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import { cn } from '#lib/utils/utils.ts';
 
 interface StatusBlockProps {
@@ -62,7 +59,7 @@ let {
 			aria-hidden="true"
 			class="flex items-center justify-center text-(--text-icon)"
 		>
-			<Icon class="size-6" strokeWidth={ICON_STROKE_WIDTH} />
+			<Icon class="size-6" />
 		</span>
 	{:else}
 		<span
@@ -72,7 +69,7 @@ let {
 				TILE_CLASS[tone]
 			)}
 		>
-			<Icon class="size-5" strokeWidth={ICON_STROKE_WIDTH} />
+			<Icon class="size-5" />
 		</span>
 	{/if}
 	<div class="flex flex-col items-center">

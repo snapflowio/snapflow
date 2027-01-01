@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import CircuitBoard from '@lucide/svelte/icons/circuit-board';
-import Database from '@lucide/svelte/icons/database';
-import Globe from '@lucide/svelte/icons/globe';
 import {
 	type DatabaseEngine,
 	type Service,
@@ -17,6 +14,9 @@ import {
 } from '@snapflow/api-client';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import type { TileVisual } from '#lib/components/ui/avatar/icon-tile.svelte';
+import CircuitBoard from '~icons/keyline-icons/circuit-board-two-tone';
+import Database from '~icons/keyline-icons/database-two-tone';
+import Globe from '~icons/keyline-icons/globe-two-tone';
 import {
 	DATABASE_ENGINE_ICON,
 	DATABASE_ENGINE_LABEL,

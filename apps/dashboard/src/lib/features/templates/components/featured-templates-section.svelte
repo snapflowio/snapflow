@@ -15,8 +15,6 @@ interface FeaturedTemplatesSectionProps {
 </script>
 
 <script lang="ts">
-import LayoutGrid from '@lucide/svelte/icons/layout-grid';
-import LayoutTemplate from '@lucide/svelte/icons/layout-template';
 import { createQuery } from '@tanstack/svelte-query';
 import { templatesQueryOptions } from '#lib/api/templates.ts';
 import SectionCard from '#lib/components/detail/section-card.svelte';
@@ -24,6 +22,8 @@ import NewServiceOption from '#lib/features/environments/components/new-service-
 import { newTemplateHref } from '#lib/features/environments/lib/environment-routes.ts';
 import { featuredTemplates } from '#lib/features/templates/lib/template-gallery.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import GridSquares from '~icons/keyline-icons/grid-squares-two-tone';
+import LayoutBento from '~icons/keyline-icons/layout-bento-two-tone';
 import TemplateLogo from './template-logo.svelte';
 
 let { projectId, environmentId }: FeaturedTemplatesSectionProps = $props();
@@ -34,7 +34,7 @@ const catalogSize = $derived(templatesQuery.data?.length);
 </script>
 
 <SectionCard
-	icon={LayoutTemplate}
+	icon={LayoutBento}
 	title="Templates"
 	description="Start from a ready-made Compose project, then change anything you like."
 >
@@ -52,7 +52,7 @@ const catalogSize = $derived(templatesQuery.data?.length);
 			/>
 		{/each}
 		<NewServiceOption
-			tile={{ icon: LayoutGrid }}
+			tile={{ icon: GridSquares }}
 			title="All templates"
 			source={catalogSize === undefined
 				? 'Catalog'

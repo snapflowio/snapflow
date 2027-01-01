@@ -19,7 +19,6 @@ interface WalletPairingViewProps extends ModalResult<boolean> {
 </script>
 
 <script lang="ts">
-import Smartphone from '@lucide/svelte/icons/smartphone';
 import { untrack } from 'svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipCopyInput from '#lib/components/ui/chip/chip-copy-input.svelte';
@@ -31,6 +30,7 @@ import ModalHeader from '#lib/components/ui/modal/modal-header.svelte';
 import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
 import QrCode from '#lib/components/ui/qr-code.svelte';
 import type { ConnectedWallet } from '#lib/features/wallet/state/connected-wallet.svelte.ts';
+import Smartphone from '~icons/keyline-icons/smartphone-two-tone';
 
 let { connected, finished }: WalletPairingViewProps = $props();
 

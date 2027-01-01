@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Cpu from '@lucide/svelte/icons/cpu';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import type { ResourceSortConfig } from '#lib/components/resource/resource-options.ts';
@@ -24,6 +23,7 @@ import {
 	LISTING_SEGMENTS,
 	MachineBrowser,
 } from '#lib/features/listings/state/machine-browser.svelte.ts';
+import Cpu from '~icons/keyline-icons/cpu-two-tone';
 
 const browser = new MachineBrowser();
 const query = $derived(browser.listingsQuery);

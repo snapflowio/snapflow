@@ -34,8 +34,6 @@ interface VatReturnModalProps {
 </script>
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
-import FileCheck from '@lucide/svelte/icons/file-check';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	adminVatReturnQueryOptions,
@@ -65,6 +63,8 @@ import {
 } from '#lib/features/admin/lib/lists/vat-payments-list.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
 import { formatMicroUsd } from '#lib/utils/usd.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
+import FileCheck from '~icons/keyline-icons/file-check-two-tone';
 
 let { quarter, quarterLabel }: VatReturnModalProps = $props();
 

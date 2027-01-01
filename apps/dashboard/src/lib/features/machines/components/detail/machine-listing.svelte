@@ -16,9 +16,6 @@ const MACHINE_HOUR_UNIT = 'hour';
 </script>
 
 <script lang="ts">
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
-import Globe from '@lucide/svelte/icons/globe';
-import Store from '@lucide/svelte/icons/store';
 import { getWebsiteLinks } from '#lib/api/public-config.ts';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import StatusBlock from '#lib/components/detail/status-block.svelte';
@@ -68,6 +65,9 @@ import {
 	MachineListingState,
 } from '#lib/features/machines/state/machine-listing.svelte.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
+import ArrowRight from '~icons/keyline-icons/arrow-right-two-tone';
+import Globe from '~icons/keyline-icons/globe-two-tone';
+import Store from '~icons/keyline-icons/store-two-tone';
 
 const detail = getMachineDetail();
 const listing = new MachineListingState();

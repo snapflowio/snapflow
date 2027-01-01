@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts" module>
-import Cloud from '@lucide/svelte/icons/cloud';
-import Container from '@lucide/svelte/icons/container';
-import Server from '@lucide/svelte/icons/server';
 import type { TestRegistry } from '@snapflow/api-client';
 import { DOCKER_HUB_URL } from '@snapflow/schemas/registry/constants/docker-hub.constants';
 import Docker from '#lib/components/icons/docker.svelte';
@@ -18,6 +15,9 @@ import Github from '#lib/components/icons/github.svelte';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import type { RegistryValues } from '#lib/features/registries/lib/registry-form.ts';
 import type { RegistryProvider } from '#lib/features/registries/lib/registry-provider-specs.ts';
+import Cloud from '~icons/keyline-icons/cloud-two-tone';
+import Container from '~icons/keyline-icons/container-two-tone';
+import Server from '~icons/keyline-icons/server-two-tone';
 
 const TITLE = 'Add registry';
 

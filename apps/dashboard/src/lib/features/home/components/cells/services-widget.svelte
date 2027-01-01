@@ -17,10 +17,8 @@ interface ServicesWidgetProps {
 </script>
 
 <script lang="ts">
-import Layers from '@lucide/svelte/icons/layers';
 import { createQuery } from '@tanstack/svelte-query';
 import { projectStatisticsQueryOptions } from '#lib/api/projects.ts';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import Stat from '#lib/components/stat/stat.svelte';
 import { WidgetAccess } from '#lib/features/home/lib/home-widgets.ts';
 import {
@@ -34,6 +32,8 @@ import {
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { formatCount } from '#lib/utils/format.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import Layers from '~icons/keyline-icons/layers-two-tone';
 import WidgetListRow from '../widgets/widget-list-row.svelte';
 import WidgetState from '../widgets/widget-state.svelte';
 
@@ -84,7 +84,7 @@ const data = $derived(statistics.data);
 					{/each}
 					<WidgetListRow href={resolvePath(Path.SANDBOXES)}>
 						<span class="flex min-w-0 items-center gap-2 text-(--text-primary)">
-							<TerminalWindow
+							<AppWindowTerminal
 								aria-hidden="true"
 								class="size-4 text-(--text-icon)"
 							/>

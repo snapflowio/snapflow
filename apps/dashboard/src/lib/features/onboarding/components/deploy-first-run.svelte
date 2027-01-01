@@ -43,8 +43,6 @@ const NOT_STARTED = {
 </script>
 
 <script lang="ts">
-import Container from '@lucide/svelte/icons/container';
-import GitBranch from '@lucide/svelte/icons/git-branch';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { watch } from 'runed';
 import { tick } from 'svelte';
@@ -75,6 +73,8 @@ import {
 } from '#lib/features/services/lib/navigation/service-routes.ts';
 import TemplateLogo from '#lib/features/templates/components/template-logo.svelte';
 import { featuredTemplates } from '#lib/features/templates/lib/template-gallery.ts';
+import Container from '~icons/keyline-icons/container-two-tone';
+import GitBranch from '~icons/keyline-icons/git-branch-two-tone';
 import type { OnboardingWizard } from '../state/onboarding-wizard.svelte.ts';
 import OnboardingActions from './onboarding-actions.svelte';
 import OnboardingTask from './onboarding-task.svelte';

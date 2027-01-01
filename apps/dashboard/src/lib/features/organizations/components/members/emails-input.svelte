@@ -28,12 +28,12 @@ function normalizeEmail(value: string): string {
 </script>
 
 <script lang="ts">
-import Plus from '@lucide/svelte/icons/plus';
-import X from '@lucide/svelte/icons/x';
 import { watch } from 'runed';
 import { FIELD_ERROR_CLASS } from '#lib/components/form/field-layout.ts';
 import { announcer } from '#lib/components/ui/announcer/announcer.svelte.ts';
 import { cn } from '#lib/utils/utils.ts';
+import Plus from '~icons/keyline-icons/plus-two-tone';
+import X from '~icons/keyline-icons/x-two-tone';
 
 interface EmailsInputProps {
 	value: string[];

@@ -16,8 +16,6 @@ interface ServiceChangesBannerProps {
 </script>
 
 <script lang="ts">
-import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-import Rocket from '@lucide/svelte/icons/rocket';
 import { watch } from 'runed';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
@@ -27,6 +25,8 @@ import { recoverFocus } from '#lib/features/services/lib/recover-focus.ts';
 import { changesSummary } from '#lib/features/services/lib/service-changes.ts';
 import { ServiceChanges } from '#lib/features/services/state/service-changes.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
+import Rocket from '~icons/keyline-icons/rocket-two-tone';
 
 let { detail }: ServiceChangesBannerProps = $props();
 

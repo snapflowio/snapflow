@@ -18,9 +18,6 @@ const MARGIN_UNREAD =
 </script>
 
 <script lang="ts">
-import ArrowUpFromLine from '@lucide/svelte/icons/arrow-up-from-line';
-import ListTree from '@lucide/svelte/icons/list-tree';
-import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import { createQuery } from '@tanstack/svelte-query';
 import { adminSettlementMarginQueryOptions } from '#lib/api/admin/settlement.ts';
 import InfoTooltip from '#lib/components/page/info-tooltip.svelte';
@@ -36,6 +33,9 @@ import {
 	marginShort,
 	marginWithdrawable,
 } from '#lib/features/admin/lib/settlement-margin.ts';
+import ArrowUpToLine from '~icons/keyline-icons/arrow-up-to-line-two-tone';
+import ListNested from '~icons/keyline-icons/list-nested-two-tone';
+import TriangleAlert from '~icons/keyline-icons/triangle-alert-two-tone';
 
 const margin = createQuery(() => adminSettlementMarginQueryOptions());
 
@@ -107,12 +107,12 @@ function openWithdrawal(): void {
 				{/if}
 			</div>
 		</dl>
-		<Chip size="compact" leftIcon={ListTree} onclick={openBreakdown}>
+		<Chip size="compact" leftIcon={ListNested} onclick={openBreakdown}>
 			Breakdown
 		</Chip>
 		<Chip
 			size="compact"
-			leftIcon={ArrowUpFromLine}
+			leftIcon={ArrowUpToLine}
 			disabled={!marginWithdrawable(margin.data)}
 			onclick={openWithdrawal}
 		>

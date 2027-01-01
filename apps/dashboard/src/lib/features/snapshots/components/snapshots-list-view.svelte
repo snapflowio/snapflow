@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import ImageUp from '@lucide/svelte/icons/image';
 import ResourceFilterPanel from '#lib/components/resource/filter/resource-filter-panel.svelte';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
@@ -22,6 +21,7 @@ import {
 } from '#lib/features/snapshots/lib/snapshots-list.ts';
 import { SnapshotsList } from '#lib/features/snapshots/state/snapshots-list.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import ImageUp from '~icons/keyline-icons/image-two-tone';
 
 const list = new SnapshotsList();
 const create = $derived<ResourceCreateAction>({

@@ -27,13 +27,11 @@ const COLUMN_WIDTH = { network: 144 } as const;
 </script>
 
 <script lang="ts">
-import Plus from '@lucide/svelte/icons/plus';
 import type { SandboxListItem } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { renderSnippet } from '@tanstack/svelte-table';
 import { sandboxListQueryOptions } from '#lib/api/sandboxes/sandboxes.ts';
 import PageSection from '#lib/components/detail/page-section.svelte';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import {
 	resourceNameCell,
 	resourceTextCell,
@@ -54,6 +52,8 @@ import {
 } from '#lib/features/sandboxes/lib/sandbox-routes.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 let { projectId, environmentId, count, canCreate }: EnvironmentSandboxesProps =
 	$props();
@@ -80,7 +80,7 @@ const columns: ResourceColumnDefs<SandboxListItem> = [
 			resourceNameCell({
 				name: row.original.name,
 				href: sandboxHref(row.original.id),
-				tile: { icon: TerminalWindow },
+				tile: { icon: AppWindowTerminal },
 			}),
 	}),
 	column.accessor('state', {
@@ -149,7 +149,7 @@ const columns: ResourceColumnDefs<SandboxListItem> = [
 		errorMessage={query.isError ? "Couldn't load sandboxes" : undefined}
 		onRetry={() => void query.refetch()}
 		emptyMessage="No sandboxes in this environment"
-		emptyIcon={TerminalWindow}
+		emptyIcon={AppWindowTerminal}
 		footer={pluralize(total, 'sandbox', 'sandboxes')}
 		onRowClick={(sandboxId) => void goto(sandboxHref(sandboxId))}
 	/>

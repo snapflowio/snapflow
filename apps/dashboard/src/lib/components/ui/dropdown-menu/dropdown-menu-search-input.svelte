@@ -32,9 +32,9 @@ function editsInput(event: KeyboardEvent): boolean {
 </script>
 
 <script lang="ts">
-import Search from '@lucide/svelte/icons/search';
 import type { HTMLInputAttributes } from 'svelte/elements';
 import { cn } from '#lib/utils/utils.ts';
+import Search from '~icons/keyline-icons/search-two-tone';
 
 interface DropdownMenuSearchInputProps extends HTMLInputAttributes {
 	ref?: HTMLInputElement | null;

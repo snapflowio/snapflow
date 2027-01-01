@@ -70,11 +70,6 @@ const STEP_TITLES = {
 </script>
 
 <script lang="ts">
-import ArrowDownToLine from '@lucide/svelte/icons/arrow-down-to-line';
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
-import Globe from '@lucide/svelte/icons/globe';
-import Wallet from '@lucide/svelte/icons/wallet';
 import { BILLING_PROFILE_LIMITS } from '@snapflow/schemas/billing/constants/billing-profile.constants';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { onDestroy } from 'svelte';
@@ -117,6 +112,11 @@ import { usdcBalanceQueryOptions } from '#lib/integrations/wallet/usdc-balance.t
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
 import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatUsd, INVALID_USDC_AMOUNT_MESSAGE } from '#lib/utils/usd.ts';
+import ArrowDownToLine from '~icons/keyline-icons/arrow-down-to-line-two-tone';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Globe from '~icons/keyline-icons/globe-two-tone';
+import Wallet from '~icons/keyline-icons/wallet-two-tone';
 import ModalIntro from '../finance/modal-intro.svelte';
 import AddFundsTransfer from './add-funds-transfer.svelte';
 import ConsumerOrderTerms from './consumer-order-terms.svelte';

@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import type {
 	ApiError,
 	Application,
@@ -27,6 +26,7 @@ import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipCopyInput from '#lib/components/ui/chip/chip-copy-input.svelte';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
 import { webhookSetup } from '#lib/features/auto-deploy/lib/auto-deploy.ts';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
 
 interface DeployWebhookCardProps {
 	service: Application | Compose;

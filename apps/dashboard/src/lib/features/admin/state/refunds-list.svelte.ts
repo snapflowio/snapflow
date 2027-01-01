@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Ban from '@lucide/svelte/icons/ban';
-import Copy from '@lucide/svelte/icons/copy';
-import FileDown from '@lucide/svelte/icons/file-down';
 import type { CustomerRefund } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -44,6 +41,9 @@ import { AdminListControls } from '#lib/features/admin/state/admin-list-controls
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import FileArrowDown from '~icons/keyline-icons/file-arrow-down-two-tone';
 
 export class RefundsList {
 	readonly #params = new SearchParams(refundsSearchSchema);
@@ -103,7 +103,7 @@ export class RefundsList {
 
 	refundActions = (refund: CustomerRefund): ResourceRowAction[] => [
 		{
-			icon: FileDown,
+			icon: FileArrowDown,
 			label: 'Download Safe batch',
 			onSelect: () => this.downloadBatch(refund),
 			visible: refund.safeTransaction !== null,

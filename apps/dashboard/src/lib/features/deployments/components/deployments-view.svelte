@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import SquareStack from '@lucide/svelte/icons/square-stack';
 import ResourceFilterPanel from '#lib/components/resource/filter/resource-filter-panel.svelte';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
@@ -20,6 +19,7 @@ import {
 	DEPLOYMENT_STATUS_OPTIONS,
 } from '#lib/features/deployments/lib/deployment-status.ts';
 import { DeploymentsList } from '#lib/features/deployments/state/deployments-list.svelte.ts';
+import Rocket from '~icons/keyline-icons/rocket-two-tone';
 
 const list = new DeploymentsList();
 </script>
@@ -47,7 +47,7 @@ const list = new DeploymentsList();
 
 {#snippet emptyState()}
 	<ResourceListEmpty
-		icon={SquareStack}
+		icon={Rocket}
 		message="No deployments yet"
 		description="Deployments from applications and compose will appear here."
 		search={list.search.value}

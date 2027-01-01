@@ -28,8 +28,8 @@ const GHOST_CLASS =
 </script>
 
 <script lang="ts">
-import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 import { cn } from '#lib/utils/utils.ts';
+import ChevronsUpDown from '~icons/keyline-icons/chevrons-up-down-two-tone';
 import { chipIconSlotClass } from './chip-chrome.ts';
 
 let {

@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts">
-import ArrowDownToLine from '@lucide/svelte/icons/arrow-down-to-line';
-import Wallet from '@lucide/svelte/icons/wallet';
 import {
 	type HostEarningsSummary,
 	HostWithdrawalState,
@@ -41,6 +39,8 @@ import {
 	walletReadiness,
 } from '#lib/features/earnings/lib/earnings-status.ts';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
+import ArrowDownToLine from '~icons/keyline-icons/arrow-down-to-line-two-tone';
+import Wallet from '~icons/keyline-icons/wallet-two-tone';
 
 const BASE_STAT_COUNT = 6;
 

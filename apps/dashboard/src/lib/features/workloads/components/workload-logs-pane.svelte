@@ -30,7 +30,6 @@ interface WorkloadLogsPaneProps {
 </script>
 
 <script lang="ts">
-import Clock from '@lucide/svelte/icons/clock';
 import {
 	LOG_SINCE_PRESETS,
 	LOG_TAIL_PRESETS,
@@ -42,6 +41,7 @@ import LogViewer, {
 import ChipDropdown from '#lib/components/ui/chip/chip-dropdown.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import { formatCount } from '#lib/utils/format.ts';
+import Clock from '~icons/keyline-icons/clock-two-tone';
 
 const TAIL_OPTIONS = LOG_TAIL_PRESETS.map((lines) => ({
 	value: String(lines),

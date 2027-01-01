@@ -12,12 +12,12 @@ const COPY_LABEL = 'Copy error details';
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import type { ClassValue } from 'svelte/elements';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import ScrollArea from '#lib/components/ui/scroll-area.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 
 interface ErrorDetailsProps {
 	class?: ClassValue;

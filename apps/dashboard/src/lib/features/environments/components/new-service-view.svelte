@@ -36,17 +36,9 @@ const ENGINE_DESCRIPTION: Readonly<Record<DatabaseEngine, string>> = {
 </script>
 
 <script lang="ts">
-import Box from '@lucide/svelte/icons/box';
-import CircuitBoard from '@lucide/svelte/icons/circuit-board';
-import Database from '@lucide/svelte/icons/database';
-import FileArchive from '@lucide/svelte/icons/file-archive';
-import FileCode from '@lucide/svelte/icons/file-code';
-import GitBranch from '@lucide/svelte/icons/git-branch';
-import Globe from '@lucide/svelte/icons/globe';
 import { DATABASE_ENGINE_PROFILES } from '@snapflow/schemas/database/constants/database-engine.constants';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import {
 	NEW_APPLICATION_SOURCES,
 	type NewApplicationSource,
@@ -71,6 +63,14 @@ import {
 } from '#lib/features/services/lib/database-engine.ts';
 import FeaturedTemplatesSection from '#lib/features/templates/components/featured-templates-section.svelte';
 import { TEMPLATE_READ_PERMISSION } from '#lib/features/templates/lib/template-gallery.ts';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import Box from '~icons/keyline-icons/box-two-tone';
+import CircuitBoard from '~icons/keyline-icons/circuit-board-two-tone';
+import Database from '~icons/keyline-icons/database-two-tone';
+import FileCode from '~icons/keyline-icons/file-code-two-tone';
+import FileZip from '~icons/keyline-icons/file-zip-two-tone';
+import GitBranch from '~icons/keyline-icons/git-branch-two-tone';
+import Globe from '~icons/keyline-icons/globe-two-tone';
 import NewServiceOption from './new-service-option.svelte';
 
 let { projectId, environmentId }: NewServiceViewProps = $props();
@@ -114,7 +114,7 @@ const permission = getOrganizationPermission();
 				href={newDockerImageHref(projectId, environmentId)}
 			/>
 			{@render newApplication(ApplicationSourceType.Dockerfile, FileCode)}
-			{@render newApplication(ApplicationSourceType.Drop, FileArchive)}
+			{@render newApplication(ApplicationSourceType.Drop, FileZip)}
 		</ul>
 	</SectionCard>
 	<SectionCard
@@ -149,13 +149,13 @@ const permission = getOrganizationPermission();
 	</SectionCard>
 	{#if permission.can({ sandboxes: ['write'] })}
 		<SectionCard
-			icon={TerminalWindow}
+			icon={AppWindowTerminal}
 			title="Sandboxes"
 			description="Start an isolated machine for agents, tests or a quick look around."
 		>
 			<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				<NewServiceOption
-					tile={{ icon: TerminalWindow }}
+					tile={{ icon: AppWindowTerminal }}
 					title="Sandbox"
 					source="Snapshot or container image"
 					description="A machine you control through the API, a terminal or SSH. It can join the environment network."

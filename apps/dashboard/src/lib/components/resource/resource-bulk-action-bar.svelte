@@ -24,11 +24,11 @@ export interface ResourceBulkAction {
 </script>
 
 <script lang="ts">
-import X from '@lucide/svelte/icons/x';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import Tooltip from '#lib/components/ui/tooltip/tooltip.svelte';
 import { isEditableTarget } from '#lib/utils/keyboard.ts';
+import X from '~icons/keyline-icons/x-two-tone';
 
 interface ResourceBulkActionBarProps {
 	selectedIds: readonly string[];

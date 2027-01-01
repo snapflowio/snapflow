@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import Pencil from '@lucide/svelte/icons/pencil';
-import PlugZap from '@lucide/svelte/icons/plug-zap';
 import type { ContainerRegistry } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -18,7 +15,6 @@ import {
 	testStoredRegistryMutationOptions,
 	updateRegistryMutationOptions,
 } from '#lib/api/registries.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
@@ -34,6 +30,10 @@ import { getOrganizationPermission } from '#lib/features/organizations/state/org
 import CreateRegistryModal from '#lib/features/registries/components/create-registry-modal.svelte';
 import EditRegistryModal from '#lib/features/registries/components/edit-registry-modal.svelte';
 import { deleteRegistryCopy } from '#lib/features/registries/lib/registry-confirm-copy.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import PlugZap from '~icons/keyline-icons/plug-zap-two-tone';
 
 const CREATE_OPTIONS = { size: ModalSize.Lg } as const;
 
@@ -93,13 +93,13 @@ export class RegistriesSettings {
 			onSelect: () => void copyWithToast(registry.id, 'registry ID'),
 		},
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Edit',
 			visible: this.canWrite,
 			onSelect: () => this.edit(registry),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			visible: this.canDelete,

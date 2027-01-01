@@ -20,7 +20,6 @@ interface RecentDeploymentsCardProps {
 </script>
 
 <script lang="ts">
-import SquareStack from '@lucide/svelte/icons/square-stack';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import { EMPTY_CELL_PLACEHOLDER } from '#lib/components/resource/table/resource-table.ts';
@@ -32,6 +31,7 @@ import {
 	deploymentKindLabel,
 } from '#lib/features/deployments/lib/deployment-status.ts';
 import { secondClock } from '#lib/utils/clock.svelte.ts';
+import Rocket from '~icons/keyline-icons/rocket-two-tone';
 
 let {
 	deployments,
@@ -49,7 +49,7 @@ let {
 <SectionCard title="Recent deployments" body="flush" {actions} {loading}>
 	{#if failed}
 		<EmptyState
-			icon={SquareStack}
+			icon={Rocket}
 			title="Couldn't load deployments"
 			size="sm"
 			bordered={false}
@@ -57,7 +57,7 @@ let {
 		/>
 	{:else if deployments.length === 0}
 		<EmptyState
-			icon={SquareStack}
+			icon={Rocket}
 			title="No deployments yet"
 			description="Deployments of this service will appear here."
 			size="sm"

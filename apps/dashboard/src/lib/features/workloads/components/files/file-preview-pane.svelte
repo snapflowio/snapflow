@@ -20,7 +20,6 @@ const contentsLabel = (file: FilesystemNode) => `Contents of ${file.name}`;
 </script>
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
 import { formatBytes } from '@snapflow/schemas/common/utils/format-bytes.util';
 import { createQuery } from '@tanstack/svelte-query';
 import { tick } from 'svelte';
@@ -39,6 +38,7 @@ import WorkloadPaneError from '#lib/features/workloads/components/workload-pane-
 import WorkloadPaneQuery from '#lib/features/workloads/components/workload-pane-query.svelte';
 import { survivesEditing } from '#lib/features/workloads/lib/files/file-edit.ts';
 import { getCodeLanguage } from '#lib/features/workloads/lib/files/highlighter.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
 import DirectoryUpload from './directory-upload.svelte';
 import FileEditor from './file-editor.svelte';
 import FilePreviewHeader from './file-preview-header.svelte';

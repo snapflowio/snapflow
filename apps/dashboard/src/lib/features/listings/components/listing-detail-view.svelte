@@ -12,7 +12,6 @@ const PENDING_LABEL = 'Machine';
 </script>
 
 <script lang="ts">
-import ServerIcon from '@lucide/svelte/icons/server';
 import type { Snippet } from 'svelte';
 import { isNotFoundError } from '#lib/api/errors/snapflow-error.ts';
 import SectionError from '#lib/components/app/section-error.svelte';
@@ -32,6 +31,7 @@ import {
 	ListingDetail,
 	setListingDetail,
 } from '#lib/features/listings/state/listing-detail.svelte.ts';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
 
 let { machineId, children }: { machineId: string; children: Snippet } =
 	$props();

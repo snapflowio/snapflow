@@ -14,7 +14,6 @@ const NO_ENVIRONMENT_DESCRIPTION =
 </script>
 
 <script lang="ts">
-import Network from '@lucide/svelte/icons/network';
 import { createQuery } from '@tanstack/svelte-query';
 import { environmentQueryOptions } from '#lib/api/environments.ts';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
@@ -25,6 +24,7 @@ import SandboxPageFrame from '#lib/features/sandboxes/components/sandbox-page-fr
 import { SandboxPage } from '#lib/features/sandboxes/lib/sandbox-routes.ts';
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
 import { getSandboxDetailActions } from '#lib/features/sandboxes/state/sandbox-detail-actions.svelte.ts';
+import Network from '~icons/keyline-icons/network-two-tone';
 
 const detail = getSandboxDetail();
 const { openEnvironment } = getSandboxDetailActions();

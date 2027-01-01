@@ -8,11 +8,11 @@
 -->
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import type { ClassValue } from 'svelte/elements';
 import MiddleTruncate from '#lib/components/ui/overflow/middle-truncate.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 import { CopyToClipboard } from './copy-to-clipboard.svelte.ts';
 
 interface CopyableTextProps {

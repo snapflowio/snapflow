@@ -8,11 +8,11 @@
 -->
 
 <script lang="ts">
-import ExternalLink from '@lucide/svelte/icons/external-link';
 import ChipMenu from '#lib/components/ui/chip/chip-menu.svelte';
 import { domainUrl } from '#lib/features/domains/lib/domain-form.ts';
 import type { ServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
 import { openNewTab } from '#lib/utils/open-new-tab.ts';
+import SquareArrowOutUpRight from '~icons/keyline-icons/square-arrow-out-up-right-two-tone';
 
 let { detail }: { detail: ServiceDetail } = $props();
 
@@ -20,7 +20,7 @@ const links = $derived(
 	detail.domains
 		.filter(({ enabled }) => enabled)
 		.map((domain) => ({
-			icon: ExternalLink,
+			icon: SquareArrowOutUpRight,
 			label: domain.host,
 			onSelect: () => openNewTab(domainUrl(domain)),
 		}))

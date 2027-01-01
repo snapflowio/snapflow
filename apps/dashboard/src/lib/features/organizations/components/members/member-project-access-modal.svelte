@@ -20,10 +20,8 @@ const SEARCH_PLACEHOLDER = 'Search projects';
 </script>
 
 <script lang="ts">
-import Search from '@lucide/svelte/icons/search';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import QueryFeedbackState from '#lib/components/feedback/query-feedback-state.svelte';
-import Folder from '#lib/components/icons/folder.svelte';
 import IdentityTile from '#lib/components/ui/avatar/identity-tile.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
@@ -35,6 +33,8 @@ import Notice from '#lib/components/ui/notice.svelte';
 import MemberProjectAccessProject from '#lib/features/organizations/components/members/member-project-access-project.svelte';
 import { MemberProjectAccess } from '#lib/features/organizations/state/member-project-access.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Folder from '~icons/keyline-icons/folder-two-tone';
+import Search from '~icons/keyline-icons/search-two-tone';
 
 let { member }: MemberProjectAccessModalProps = $props();
 

@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import ServerIcon from '@lucide/svelte/icons/server';
 import type { HostMachine, Machine } from '@snapflow/api-client';
 import { renderComponent } from '@tanstack/svelte-table';
 import ResourceStateBadge from '#lib/components/resource/resource-state-badge.svelte';
@@ -26,6 +25,7 @@ import { timestampCell } from '#lib/components/resource/table/rich-cells.ts';
 import { locationLabel } from '#lib/features/locations/lib/location-format.ts';
 import MachineListingCell from '#lib/features/machines/components/cells/machine-listing-cell.svelte';
 import MachineMoneyCell from '#lib/features/machines/components/cells/machine-money-cell.svelte';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
 import {
 	MachineListingStatus,
 	machineListingStatus,

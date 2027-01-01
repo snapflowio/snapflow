@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import { createQuery } from '@tanstack/svelte-query';
 import { hostTaxProfileQueryOptions } from '#lib/api/host-tax-profile.ts';
 import SectionCard from '#lib/components/detail/section-card.svelte';
@@ -23,6 +22,7 @@ import {
 	TAX_PROFILE_STATUS_STATES,
 } from '#lib/features/tax/lib/tax-profile.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
+import ArrowRight from '~icons/keyline-icons/arrow-right-two-tone';
 
 const permission = getOrganizationPermission();
 const readable = $derived(permission.can({ payouts: ['read'] }));

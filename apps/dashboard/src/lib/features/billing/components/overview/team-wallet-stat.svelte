@@ -37,7 +37,6 @@ const KEY_STATUS = {
 </script>
 
 <script lang="ts">
-import ExternalLink from '@lucide/svelte/icons/external-link';
 import { getPublicConfig } from '#lib/api/public-config.ts';
 import Stat from '#lib/components/stat/stat.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -55,6 +54,7 @@ import {
 } from '#lib/features/wallet/lib/explorer.ts';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
+import SquareArrowOutUpRight from '~icons/keyline-icons/square-arrow-out-up-right-two-tone';
 
 interface TeamWalletStatProps {
 	funding: BillingFunding;
@@ -114,7 +114,7 @@ const explorerHref = $derived(
 			<Chip
 				variant="ghost"
 				size="compact"
-				leftIcon={ExternalLink}
+				leftIcon={SquareArrowOutUpRight}
 				class={WELL_FOOTER_LINK_CLASS}
 				onclick={() => openExplorer(explorerHref)}
 			>

@@ -7,10 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Globe from '@lucide/svelte/icons/globe';
-import Network from '@lucide/svelte/icons/network';
-import Pencil from '@lucide/svelte/icons/pencil';
-import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import type { Domain } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -21,7 +17,6 @@ import {
 	updateDomainMutationOptions,
 	validateDomainMutationOptions,
 } from '#lib/api/domains.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
 import { ModalSize } from '#lib/components/ui/modal/modal-entry.svelte.ts';
@@ -33,6 +28,11 @@ import { deleteRecordCopy } from '#lib/features/services/lib/forms/advanced-form
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { openNewTab } from '#lib/utils/open-new-tab.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Globe from '~icons/keyline-icons/globe-two-tone';
+import Network from '~icons/keyline-icons/network-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
 
 const DOMAIN_PANEL_PARAM = 'domain';
 const DOMAIN_NOUN = 'domain';
@@ -125,13 +125,13 @@ export class OwnedDomains {
 
 	rowActions = (domain: Domain): ResourceRowAction[] => [
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: `Edit ${domain.host}`,
 			visible: this.canWrite,
 			onSelect: () => this.edit(domain),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: `Delete ${domain.host}`,
 			destructive: true,
 			visible: this.canDelete,

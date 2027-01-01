@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Landmark from '@lucide/svelte/icons/landmark';
 import type { AdminCollectionRun } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceStateBadge from '#lib/components/resource/resource-state-badge.svelte';
@@ -35,6 +34,7 @@ import AdminListPage from '#lib/features/admin/components/shared/admin-list-page
 import { adminTableError } from '#lib/features/admin/lib/admin-load-error.ts';
 import { CollectionRunsList } from '#lib/features/admin/state/settlement-lists.svelte.ts';
 import { countLabel, formatCount } from '#lib/utils/format.ts';
+import Landmark from '~icons/keyline-icons/landmark-two-tone';
 
 const list = new CollectionRunsList();
 

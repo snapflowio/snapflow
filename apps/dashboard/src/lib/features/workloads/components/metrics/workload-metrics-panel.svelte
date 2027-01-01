@@ -13,7 +13,6 @@ const SMALLEST_CPU_SCALE_PERCENT = 1.5;
 </script>
 
 <script lang="ts">
-import ChartLine from '@lucide/svelte/icons/chart-line';
 import type { ContainerMetricSeries } from '@snapflow/api-client';
 import {
 	formatByteRate,
@@ -31,6 +30,7 @@ import {
 	metricCharts,
 	selectedMetricSeries,
 } from '#lib/features/workloads/lib/workload-metrics.ts';
+import ChartLine from '~icons/keyline-icons/chart-line-two-tone';
 
 interface WorkloadMetricsPanelProps {
 	query: ViewedQuery;

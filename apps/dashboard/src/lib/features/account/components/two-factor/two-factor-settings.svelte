@@ -19,9 +19,6 @@ const CONFIRM_SIZES: Record<TwoFactorAction, ModalSize> = {
 </script>
 
 <script lang="ts">
-import ChevronDown from '@lucide/svelte/icons/chevron-down';
-import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-import ShieldOff from '@lucide/svelte/icons/shield-off';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import Badge from '#lib/components/ui/badge.svelte';
@@ -34,6 +31,9 @@ import { MENU_LABEL_CLASS } from '#lib/components/ui/dropdown-menu/dropdown-menu
 import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
 import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
+import ChevronDown from '~icons/keyline-icons/chevron-down-two-tone';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
+import ShieldOff from '~icons/keyline-icons/shield-off-two-tone';
 import TwoFactorModal from './two-factor-modal.svelte';
 
 const auth = getAuth();

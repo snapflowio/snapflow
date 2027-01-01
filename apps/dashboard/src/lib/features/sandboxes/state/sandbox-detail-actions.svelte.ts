@@ -7,17 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Archive from '@lucide/svelte/icons/archive';
-import Copy from '@lucide/svelte/icons/copy';
-import DatabaseBackup from '@lucide/svelte/icons/database-backup';
-import GitFork from '@lucide/svelte/icons/git-fork';
-import ImageUp from '@lucide/svelte/icons/image-up';
-import ListTree from '@lucide/svelte/icons/list-tree';
-import Maximize2 from '@lucide/svelte/icons/maximize-2';
-import Pause from '@lucide/svelte/icons/pause';
-import ScrollText from '@lucide/svelte/icons/scroll-text';
-import ServerIcon from '@lucide/svelte/icons/server';
-import Square from '@lucide/svelte/icons/square';
 import type { Sandbox } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { createContext } from 'svelte';
@@ -27,11 +16,6 @@ import {
 	type SandboxLifecycleAction,
 	sandboxActionMutationOptions,
 } from '#lib/api/sandboxes/sandbox-lifecycle.ts';
-import Folder from '#lib/components/icons/folder.svelte';
-import Play from '#lib/components/icons/play.svelte';
-import Redo from '#lib/components/icons/redo.svelte';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
 import type { ResourceCrumb } from '#lib/components/resource/resource-breadcrumbs.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
@@ -82,6 +66,22 @@ import { SandboxStartFlow } from '#lib/features/sandboxes/state/sandbox-start-fl
 import { Path } from '#lib/routing/paths.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import Archive from '~icons/keyline-icons/archive-two-tone';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import BinaryTree from '~icons/keyline-icons/binary-tree-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import DatabaseArrowUp from '~icons/keyline-icons/database-arrow-up-two-tone';
+import Folder from '~icons/keyline-icons/folder-two-tone';
+import GitFork from '~icons/keyline-icons/git-fork-two-tone';
+import ImageArrowUp from '~icons/keyline-icons/image-arrow-up-two-tone';
+import Maximize2 from '~icons/keyline-icons/maximize-2-two-tone';
+import Pause from '~icons/keyline-icons/pause-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
+import RotateCw from '~icons/keyline-icons/rotate-cw-two-tone';
+import Scroll from '~icons/keyline-icons/scroll-two-tone';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
+import Square from '~icons/keyline-icons/square-two-tone';
 
 export class SandboxDetailActions {
 	readonly #detail = getSandboxDetail();
@@ -93,7 +93,7 @@ export class SandboxDetailActions {
 	readonly #sandboxesCrumb = {
 		label: 'Sandboxes',
 		href: this.sandboxesHref,
-		icon: TerminalWindow,
+		icon: AppWindowTerminal,
 	};
 	readonly startFlow = new SandboxStartFlow();
 	readonly recovery = new SandboxRecovery();
@@ -168,7 +168,7 @@ export class SandboxDetailActions {
 				id: 'recover',
 				kind: 'primary',
 				label: 'Recover',
-				icon: Redo,
+				icon: RotateCw,
 				visible: this.#primaryAction === 'recover',
 				disabled: pending,
 				disabledReason: SANDBOX_ACTION_PENDING_REASON,
@@ -206,7 +206,7 @@ export class SandboxDetailActions {
 			},
 			{
 				label: 'Create snapshot',
-				icon: ImageUp,
+				icon: ImageArrowUp,
 				visible: this.#detail.canWrite,
 				disabled: recovery.snapshotBlockedReason !== null,
 				disabledReason: recovery.snapshotBlockedReason ?? undefined,
@@ -222,7 +222,7 @@ export class SandboxDetailActions {
 			},
 			{
 				label: 'Back up',
-				icon: DatabaseBackup,
+				icon: DatabaseArrowUp,
 				visible: this.#detail.canWrite,
 				disabled:
 					recovery.backupBlockedReason !== null ||
@@ -257,13 +257,13 @@ export class SandboxDetailActions {
 			},
 			{
 				label: 'Fork tree',
-				icon: ListTree,
+				icon: BinaryTree,
 				separated: true,
 				onSelect: recovery.openForkTree,
 			},
 			{
 				label: 'Build logs',
-				icon: ScrollText,
+				icon: Scroll,
 				visible: Boolean(sandbox.buildInfo?.snapshotRef),
 				onSelect: () => void this.#openBuildLogs(sandbox),
 			},
@@ -274,7 +274,7 @@ export class SandboxDetailActions {
 			},
 			{
 				label: 'Delete',
-				icon: Trash,
+				icon: Bin2,
 				destructive: true,
 				visible: canDelete,
 				disabled: this.#detail.pending,
@@ -283,7 +283,7 @@ export class SandboxDetailActions {
 			},
 			{
 				label: 'Delete sandbox and forks',
-				icon: Trash,
+				icon: Bin2,
 				destructive: true,
 				visible: canDelete && this.#detail.liveForkCount > 0,
 				disabled: this.#detail.pending,

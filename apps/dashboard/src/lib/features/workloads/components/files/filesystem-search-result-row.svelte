@@ -8,11 +8,11 @@
 -->
 
 <script lang="ts">
-import File from '@lucide/svelte/icons/file';
 import type { FilesystemNode } from '#lib/api/workloads/filesystem-path.ts';
-import ChevronRight from '#lib/components/icons/chevron-right.svelte';
-import Folder from '#lib/components/icons/folder.svelte';
 import { FILE_TREE_EDGE_PADDING } from '#lib/features/workloads/state/files/filesystem-tree-state.svelte.ts';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import File from '~icons/keyline-icons/file-two-tone';
+import Folder from '~icons/keyline-icons/folder-two-tone';
 
 interface FilesystemSearchResultRowProps {
 	node: FilesystemNode;

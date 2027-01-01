@@ -32,10 +32,10 @@ const HOVER_REVEAL_CLASS =
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 import InfoTooltip from './info-tooltip.svelte';
 import { keyValueListScope } from './key-value-list-context.ts';
 

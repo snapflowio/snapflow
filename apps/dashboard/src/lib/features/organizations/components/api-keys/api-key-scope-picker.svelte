@@ -31,8 +31,6 @@ interface ApiKeyScopePickerProps {
 </script>
 
 <script lang="ts">
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
-import Search from '@lucide/svelte/icons/search';
 import { Collapsible } from 'bits-ui';
 import { SvelteSet } from 'svelte/reactivity';
 import { focusFirstControl } from '#lib/components/page/focus-first-control.ts';
@@ -45,6 +43,8 @@ import Label from '#lib/components/ui/label.svelte';
 import { permissionKey } from '#lib/features/organizations/lib/organization-resources.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
 import { cn } from '#lib/utils/utils.ts';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import Search from '~icons/keyline-icons/search-two-tone';
 
 let {
 	resources,

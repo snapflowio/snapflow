@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts" module>
-import ArrowDown from '@lucide/svelte/icons/arrow-down';
-import ArrowUp from '@lucide/svelte/icons/arrow-up';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import type { ResourceSortState } from '#lib/components/resource/table/resource-table-sort.ts';
+import ArrowDown from '~icons/keyline-icons/arrow-down-two-tone';
+import ArrowUp from '~icons/keyline-icons/arrow-up-two-tone';
 
 function sortDirectionIcon(
 	active: ResourceSortState | null,
@@ -23,8 +23,6 @@ function sortDirectionIcon(
 </script>
 
 <script lang="ts">
-import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
-import X from '@lucide/svelte/icons/x';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import DropdownMenu from '#lib/components/ui/dropdown-menu/dropdown-menu.svelte';
 import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-content.svelte';
@@ -32,6 +30,8 @@ import DropdownMenuItem from '#lib/components/ui/dropdown-menu/dropdown-menu-ite
 import DropdownMenuSeparator from '#lib/components/ui/dropdown-menu/dropdown-menu-separator.svelte';
 import { MENU_LABEL_CLASS } from '#lib/components/ui/dropdown-menu/dropdown-menu-styles.ts';
 import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
+import ArrowUpDown from '~icons/keyline-icons/arrow-up-down-two-tone';
+import X from '~icons/keyline-icons/x-two-tone';
 import {
 	MENU_OFFSET_PX,
 	nextSortDirection,

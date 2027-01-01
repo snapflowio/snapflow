@@ -10,7 +10,6 @@
 <script lang="ts">
 import type { Edge } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
-import Connections from '#lib/components/icons/connections.svelte';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
 import ResourceRowContextMenu from '#lib/components/resource/resource-row-context-menu.svelte';
@@ -33,6 +32,7 @@ import { adminTableError } from '#lib/features/admin/lib/admin-load-error.ts';
 import { NEVER_HEARTBEAT_LABEL } from '#lib/features/admin/lib/lists/edges-list.ts';
 import { EdgesList } from '#lib/features/admin/state/edges-list.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import Workflow from '~icons/keyline-icons/workflow-two-tone';
 
 const list = new EdgesList();
 
@@ -45,7 +45,7 @@ const columns = [
 		cell: ({ row }) =>
 			resourceNameCell({
 				name: row.original.name,
-				tile: { icon: Connections },
+				tile: { icon: Workflow },
 				secondary: row.original.publicHost,
 			}),
 	}),

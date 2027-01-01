@@ -8,9 +8,9 @@
 -->
 
 <script lang="ts">
-import X from '@lucide/svelte/icons/x';
 import type { ResourceFilterTag } from '#lib/components/resource/resource-options.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import X from '~icons/keyline-icons/x-two-tone';
 
 interface ResourceFilterChipsProps {
 	filterTags: readonly ResourceFilterTag[];

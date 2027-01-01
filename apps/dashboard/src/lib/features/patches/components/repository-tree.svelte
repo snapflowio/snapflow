@@ -14,12 +14,12 @@ import {
 	repositoryDirectoryQueryOptions,
 } from '#lib/api/services/repository.ts';
 import RefreshNotice from '#lib/components/feedback/refresh-notice.svelte';
-import Redo from '#lib/components/icons/redo.svelte';
 import CopyableText from '#lib/components/ui/clipboard/copyable-text.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import { shortCommit } from '#lib/features/git-sources/lib/git-source.ts';
 import { getPatchWorkspace } from '#lib/features/patches/state/patch-workspace.svelte.ts';
 import WorkloadPaneError from '#lib/features/workloads/components/workload-pane-error.svelte';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
 import RepositoryDirectory from './repository-directory.svelte';
 import RepositoryLoading from './repository-loading.svelte';
 
@@ -48,7 +48,7 @@ const root = createQuery(() =>
 		</div>
 		<IconButton
 			label="Refresh files"
-			icon={Redo}
+			icon={RefreshCw}
 			disabled={root.isFetching}
 			onclick={() => void workspace.refreshRepository()}
 		/>

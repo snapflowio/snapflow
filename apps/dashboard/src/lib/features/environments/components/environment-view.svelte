@@ -17,10 +17,6 @@ interface EnvironmentViewProps {
 </script>
 
 <script lang="ts">
-import Layers from '@lucide/svelte/icons/layers';
-import Plus from '@lucide/svelte/icons/plus';
-import Server from '@lucide/svelte/icons/server';
-import SettingsIcon from '@lucide/svelte/icons/settings';
 import PageSection from '#lib/components/detail/page-section.svelte';
 import QueryView from '#lib/components/feedback/query-view.svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
@@ -48,6 +44,10 @@ import ServiceCard from '#lib/features/services/components/service-card.svelte';
 import { serviceHref } from '#lib/features/services/lib/navigation/service-routes.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Layers from '~icons/keyline-icons/layers-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
+import Server from '~icons/keyline-icons/server-two-tone';
+import SettingsIcon from '~icons/keyline-icons/settings-two-tone';
 
 let { projectId, environmentId }: EnvironmentViewProps = $props();
 

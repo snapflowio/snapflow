@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts">
-import FileText from '@lucide/svelte/icons/file-text';
-import Landmark from '@lucide/svelte/icons/landmark';
 import type { ConsumptionTaxRemittance } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
@@ -52,6 +50,8 @@ import {
 } from '#lib/features/admin/lib/lists/vat-payments-list.ts';
 import { VatPaymentsList } from '#lib/features/admin/state/vat-payments-list.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import FileText from '~icons/keyline-icons/file-text-two-tone';
+import Landmark from '~icons/keyline-icons/landmark-two-tone';
 
 const list = new VatPaymentsList();
 

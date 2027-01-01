@@ -8,14 +8,14 @@
 -->
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import type { PublicSettlementConfig } from '@snapflow/api-client';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import ModalBody from '#lib/components/ui/modal/modal-body.svelte';
 import ModalFooter from '#lib/components/ui/modal/modal-footer.svelte';
 import ModalHeader from '#lib/components/ui/modal/modal-header.svelte';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 import ReceiveUsdcDetails from './receive-usdc-details.svelte';
 
 interface ReceiveUsdcModalProps {

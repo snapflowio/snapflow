@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Pencil from '@lucide/svelte/icons/pencil';
 import {
 	isStaticOrganizationRole,
 	ORGANIZATION_CUSTOM_ROLE_LIMIT,
@@ -22,7 +21,6 @@ import {
 	organizationRolesQueryOptions,
 	updateRoleMutationOptions,
 } from '#lib/api/organizations/roles.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
@@ -38,6 +36,8 @@ import {
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { ORGANIZATION_ROLE_LABEL } from '#lib/utils/organization-roles.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
 
 const ROLE_LIMIT_REASON = `Organizations can have up to ${ORGANIZATION_CUSTOM_ROLE_LIMIT} custom roles`;
 const NO_ROLE_PERMISSION_REASON = 'Needs the Admin or Owner role';
@@ -124,13 +124,13 @@ export class RolesPage {
 		custom
 			? [
 					{
-						icon: Pencil,
+						icon: Pen,
 						label: 'Edit',
 						visible: this.canUpdate,
 						onSelect: () => this.openEditor(custom),
 					},
 					{
-						icon: Trash,
+						icon: Bin2,
 						label: 'Delete',
 						destructive: true,
 						visible: this.canDelete,

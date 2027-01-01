@@ -7,14 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import FolderInput from '@lucide/svelte/icons/folder-input';
-import GitCommitHorizontal from '@lucide/svelte/icons/git-commit-horizontal';
-import Hammer from '@lucide/svelte/icons/hammer';
-import Play from '@lucide/svelte/icons/play';
-import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-import Rocket from '@lucide/svelte/icons/rocket';
-import Square from '@lucide/svelte/icons/square';
 import {
 	type DatabaseEngine,
 	type Deployment,
@@ -48,8 +40,6 @@ import {
 	type EnvReferenceSources,
 	EnvScope,
 } from '#lib/components/env-editor/env-completion.ts';
-
-import Trash from '#lib/components/icons/trash.svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
 import {
 	type SidebarHint,
@@ -67,7 +57,6 @@ import {
 } from '#lib/features/deployments/lib/deployment-status.ts';
 import { domainsHint } from '#lib/features/domains/lib/domains-hint.ts';
 import { environmentHref } from '#lib/features/environments/lib/environment-routes.ts';
-
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import DeleteServicesModal from '#lib/features/services/components/modals/delete-services-modal.svelte';
 import DeployCommitModal from '#lib/features/services/components/modals/deploy-commit-modal.svelte';
@@ -88,6 +77,15 @@ import {
 } from '#lib/features/services/lib/service-lifecycle.ts';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import FolderArrowRight from '~icons/keyline-icons/folder-arrow-right-two-tone';
+import GitCommitHorizontal from '~icons/keyline-icons/git-commit-horizontal-two-tone';
+import Hammer from '~icons/keyline-icons/hammer-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
+import Rocket from '~icons/keyline-icons/rocket-two-tone';
+import Square from '~icons/keyline-icons/square-two-tone';
 import { ServiceBreadcrumbs } from './service-breadcrumbs.svelte.ts';
 
 interface ServiceDetailArgs {
@@ -270,13 +268,13 @@ export class ServiceDetail {
 			},
 		},
 		{
-			icon: FolderInput,
+			icon: FolderArrowRight,
 			label: 'Move',
 			visible: this.canMove,
 			onSelect: () => this.openMove(),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			visible: this.canDelete,

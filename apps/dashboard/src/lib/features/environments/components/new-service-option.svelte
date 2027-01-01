@@ -21,8 +21,8 @@ interface NewServiceOptionProps {
 </script>
 
 <script lang="ts">
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import IconTile from '#lib/components/ui/avatar/icon-tile.svelte';
+import ArrowRight from '~icons/keyline-icons/arrow-right-two-tone';
 
 let { tile, title, source, description, href }: NewServiceOptionProps =
 	$props();

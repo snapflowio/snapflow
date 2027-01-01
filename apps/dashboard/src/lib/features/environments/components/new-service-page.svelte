@@ -29,7 +29,6 @@ const NEW_SERVICE_LABEL = 'New service';
 </script>
 
 <script lang="ts">
-import Folder from '@lucide/svelte/icons/folder';
 import { createQuery } from '@tanstack/svelte-query';
 import { environmentQueryOptions } from '#lib/api/environments.ts';
 import { projectQueryOptions } from '#lib/api/projects.ts';
@@ -47,6 +46,7 @@ import {
 	projectHref,
 } from '#lib/features/environments/lib/environment-routes.ts';
 import { useEnvironmentPane } from '#lib/features/environments/state/project-pane.svelte.ts';
+import Folder from '~icons/keyline-icons/folder-two-tone';
 
 let {
 	projectId,

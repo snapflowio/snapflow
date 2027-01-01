@@ -14,7 +14,6 @@ import type { ServiceDetail } from '#lib/features/services/state/service-detail.
 </script>
 
 <script lang="ts">
-import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	deleteServiceBasicAuthMutationOptions,
@@ -28,6 +27,7 @@ import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
 import ServiceRecordsView from '#lib/features/services/components/service-records-view.svelte';
 import { deleteRecordCopy } from '#lib/features/services/lib/forms/advanced-forms.ts';
 import { ServicePage } from '#lib/features/services/lib/navigation/service-routes.ts';
+import Lock from '~icons/keyline-icons/lock-two-tone';
 import ServiceBasicAuthModal from './service-basic-auth-modal.svelte';
 
 let { detail }: { detail: ServiceDetail } = $props();
@@ -79,7 +79,7 @@ const columns = [
 	onDelete={confirmDelete}
 	recordLabel={(credential) => credential.username}
 	addLabel="Add user"
-	icon={LockKeyhole}
+	icon={Lock}
 	emptyTitle="No users yet"
 	emptyDescription="Anyone with the URL can open the service."
 	errorMessage="Couldn't load the basic auth users"

@@ -14,7 +14,6 @@ const COLUMN_GROW = { name: 3, usage: 2 } as const;
 </script>
 
 <script lang="ts">
-import TagIcon from '@lucide/svelte/icons/tag';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import ResourceRecordTable from '#lib/components/resource/resource-record-table.svelte';
@@ -26,6 +25,7 @@ import {
 import OverflowText from '#lib/components/ui/overflow/overflow-text.svelte';
 import { TagsSettings } from '#lib/features/tags/state/tags-settings.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import TagIcon from '~icons/keyline-icons/tag-two-tone';
 
 const settings = new TagsSettings();
 

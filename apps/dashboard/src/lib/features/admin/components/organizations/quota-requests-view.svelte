@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts">
-import Copy from '@lucide/svelte/icons/copy';
-import Gauge from '@lucide/svelte/icons/gauge';
 import {
 	type AdminQuotaIncreaseRequest,
 	QuotaIncreaseRequestStatus,
@@ -80,6 +78,8 @@ import { AdminListControls } from '#lib/features/admin/state/admin-list-controls
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { countLabel, formatDateTime } from '#lib/utils/format.ts';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Gauge from '~icons/keyline-icons/gauge-two-tone';
 import QuotaRequestDecisionModal from './quota-request-decision-modal.svelte';
 
 const params = new SearchParams(quotaRequestsSearchSchema);

@@ -8,9 +8,9 @@
 -->
 
 <script lang="ts" module>
-import Plus from '@lucide/svelte/icons/plus';
 import type { Snippet } from 'svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 import { CollectionView } from './collection-view.ts';
 import type { ResourceCrumb } from './resource-breadcrumbs.svelte';
 import type {

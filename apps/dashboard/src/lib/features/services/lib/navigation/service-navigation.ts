@@ -7,31 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Activity from '@lucide/svelte/icons/activity';
-import CalendarClock from '@lucide/svelte/icons/calendar-clock';
-import Container from '@lucide/svelte/icons/container';
-import CornerUpRight from '@lucide/svelte/icons/corner-up-right';
-import Cpu from '@lucide/svelte/icons/cpu';
-import DatabaseBackup from '@lucide/svelte/icons/database-backup';
-import EthernetPort from '@lucide/svelte/icons/ethernet-port';
-import FileDiff from '@lucide/svelte/icons/file-diff';
-import FolderTree from '@lucide/svelte/icons/folder-tree';
-import GitBranch from '@lucide/svelte/icons/git-branch';
-import GitPullRequest from '@lucide/svelte/icons/git-pull-request';
-import Globe from '@lucide/svelte/icons/globe';
-import HardDrive from '@lucide/svelte/icons/hard-drive';
-import HardDriveUpload from '@lucide/svelte/icons/hard-drive-upload';
-import HeartPulse from '@lucide/svelte/icons/heart-pulse';
-import History from '@lucide/svelte/icons/history';
-import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
-import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
-import RadioTower from '@lucide/svelte/icons/radio-tower';
-import ScrollText from '@lucide/svelte/icons/scroll-text';
-import ServerIcon from '@lucide/svelte/icons/server';
-import SettingsIcon from '@lucide/svelte/icons/settings';
-import SquareStack from '@lucide/svelte/icons/square-stack';
-import SquareTerminal from '@lucide/svelte/icons/square-terminal';
-import Variable from '@lucide/svelte/icons/variable';
 import { ServiceKind } from '@snapflow/api-client';
 import { DEPLOYMENTS_RETAINED_PER_OWNER } from '@snapflow/schemas/deployment/constants/deployment.constants';
 import type {
@@ -43,6 +18,31 @@ import {
 	type ResourcePageMeta,
 	resourcePaneGroups,
 } from '#lib/components/resource/resource-navigation.ts';
+import Activity from '~icons/keyline-icons/activity-two-tone';
+import Broadcast from '~icons/keyline-icons/broadcast-two-tone';
+import CalendarClock from '~icons/keyline-icons/calendar-clock-two-tone';
+import CloudUpload from '~icons/keyline-icons/cloud-upload-two-tone';
+import Container from '~icons/keyline-icons/container-two-tone';
+import Cpu from '~icons/keyline-icons/cpu-two-tone';
+import DatabaseArrowUp from '~icons/keyline-icons/database-arrow-up-two-tone';
+import EthernetPort from '~icons/keyline-icons/ethernet-port-two-tone';
+import FileDiff from '~icons/keyline-icons/file-diff-two-tone';
+import FolderTree from '~icons/keyline-icons/folder-tree-two-tone';
+import GitBranch from '~icons/keyline-icons/git-branch-two-tone';
+import GitPullRequest from '~icons/keyline-icons/git-pull-request-two-tone';
+import Globe from '~icons/keyline-icons/globe-two-tone';
+import HardDrive from '~icons/keyline-icons/hard-drive-two-tone';
+import HeartPulse from '~icons/keyline-icons/heart-pulse-two-tone';
+import History from '~icons/keyline-icons/history-two-tone';
+import LayoutDashboard from '~icons/keyline-icons/layout-dashboard-two-tone';
+import Lock from '~icons/keyline-icons/lock-two-tone';
+import Redirect from '~icons/keyline-icons/redirect-two-tone';
+import Rocket from '~icons/keyline-icons/rocket-two-tone';
+import Scroll from '~icons/keyline-icons/scroll-two-tone';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
+import SettingsIcon from '~icons/keyline-icons/settings-two-tone';
+import SquareTerminal from '~icons/keyline-icons/square-terminal-two-tone';
+import Variable from '~icons/keyline-icons/variable-two-tone';
 import {
 	type ServiceLocation,
 	ServicePage,
@@ -60,7 +60,7 @@ const PAGE_META: Readonly<Record<ServicePage, ResourcePageMeta>> = {
 	[ServicePage.Deployments]: {
 		label: 'Deployments',
 		description: `The last ${DEPLOYMENTS_RETAINED_PER_OWNER} deployments of this service.`,
-		icon: SquareStack,
+		icon: Rocket,
 	},
 	[ServicePage.Containers]: {
 		label: 'Containers',
@@ -70,7 +70,7 @@ const PAGE_META: Readonly<Record<ServicePage, ResourcePageMeta>> = {
 	[ServicePage.Logs]: {
 		label: 'Logs',
 		description: 'Output of the containers, also from earlier versions.',
-		icon: ScrollText,
+		icon: Scroll,
 	},
 	[ServicePage.Metrics]: {
 		label: 'Metrics',
@@ -141,27 +141,27 @@ const PAGE_META: Readonly<Record<ServicePage, ResourcePageMeta>> = {
 	[ServicePage.Redirects]: {
 		label: 'Redirects',
 		description: 'Rules that send visitors to another URL.',
-		icon: CornerUpRight,
+		icon: Redirect,
 	},
 	[ServicePage.BasicAuth]: {
 		label: 'Basic auth',
 		description: 'Ask visitors for a username and password.',
-		icon: LockKeyhole,
+		icon: Lock,
 	},
 	[ServicePage.ExternalAccess]: {
 		label: 'External access',
 		description: 'Reach this database from outside Snapflow.',
-		icon: RadioTower,
+		icon: Broadcast,
 	},
 	[ServicePage.Backups]: {
 		label: 'Backups',
 		description: 'Database dumps uploaded to your own bucket.',
-		icon: DatabaseBackup,
+		icon: DatabaseArrowUp,
 	},
 	[ServicePage.VolumeBackups]: {
 		label: 'Volume backups',
 		description: 'Copies of a volume uploaded to your own bucket.',
-		icon: HardDriveUpload,
+		icon: CloudUpload,
 	},
 	[ServicePage.Schedules]: {
 		label: 'Schedules',

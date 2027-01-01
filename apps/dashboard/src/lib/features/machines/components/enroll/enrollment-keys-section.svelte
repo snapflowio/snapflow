@@ -25,9 +25,6 @@ function keyMeta(key: MachineEnrollmentKey): string {
 </script>
 
 <script lang="ts">
-import Ban from '@lucide/svelte/icons/ban';
-import Eye from '@lucide/svelte/icons/eye';
-import KeyRound from '@lucide/svelte/icons/key-round';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import QueryView from '#lib/components/feedback/query-view.svelte';
@@ -38,6 +35,9 @@ import Skeleton, {
 } from '#lib/components/ui/skeleton/skeleton.svelte';
 import { enrollmentKeyBadge } from '#lib/features/machines/lib/enroll/enrollment-key.ts';
 import type { MachineEnrollment } from '#lib/features/machines/state/machine-enrollment.svelte.ts';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import Eye from '~icons/keyline-icons/eye-two-tone';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
 
 interface EnrollmentKeysSectionProps {
 	enrollment: MachineEnrollment;

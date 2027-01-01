@@ -12,8 +12,8 @@ const CONNECTING_LABEL = 'Connecting';
 </script>
 
 <script lang="ts">
-import Loader from '#lib/components/icons/loader.svelte';
 import { DelayedReveal } from '#lib/components/ui/skeleton/delayed-reveal.svelte.ts';
+import LoaderCircle from '~icons/keyline-icons/loader-circle-two-tone';
 
 interface PaneConnectingProps {
 	label?: string;
@@ -30,7 +30,9 @@ const reveal = new DelayedReveal();
 >
 	{#if reveal.visible}
 		<span class="inline-flex items-center gap-2 text-(--text-muted) text-sm">
-			<Loader animate aria-hidden="true" class="size-4 text-(--text-icon)" />
+			<LoaderCircle
+				class="size-4 text-(--text-icon) animate-spin motion-reduce:animate-none"
+			/>
 			{label}
 		</span>
 	{/if}

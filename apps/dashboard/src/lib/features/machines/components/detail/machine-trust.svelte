@@ -57,7 +57,6 @@ function restrictionTitle(trust: MachineTrust, now: number): string {
 </script>
 
 <script lang="ts">
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import StatusBlock from '#lib/components/detail/status-block.svelte';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
@@ -78,6 +77,7 @@ import { getMachineDetail } from '#lib/features/machines/state/machine-detail.sv
 import { minuteClock } from '#lib/utils/clock.svelte.ts';
 import { formatBasisPointsPercent, formatCount } from '#lib/utils/format.ts';
 import { sentenceCase } from '#lib/utils/text.ts';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
 
 const detail = getMachineDetail();
 const trust = $derived(detail.trust.data);

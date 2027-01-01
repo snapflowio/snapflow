@@ -12,7 +12,6 @@ const DEFAULT_SNIPPET = 'ssh';
 </script>
 
 <script lang="ts">
-import Plug from '@lucide/svelte/icons/plug';
 import { scrollRegion } from '#lib/components/detail/scroll-region.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipSwitch from '#lib/components/ui/chip/chip-switch.svelte';
@@ -26,6 +25,7 @@ import {
 	sandboxPageHref,
 } from '#lib/features/sandboxes/lib/sandbox-routes.ts';
 import { page } from '$app/state';
+import Plug from '~icons/keyline-icons/plug-two-tone';
 
 interface SandboxConnectPopoverProps {
 	sandboxId: string;

@@ -19,10 +19,10 @@ interface ServiceDeleteSectionProps {
 
 <script lang="ts">
 import SectionCard from '#lib/components/detail/section-card.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { deleteServiceDescription } from '#lib/features/services/lib/service-lifecycle.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
 
 let { detail, children }: ServiceDeleteSectionProps = $props();
 </script>
@@ -36,7 +36,7 @@ let { detail, children }: ServiceDeleteSectionProps = $props();
 		>
 			<Chip
 				variant="destructive-secondary"
-				leftIcon={Trash}
+				leftIcon={Bin2}
 				onclick={detail.openDelete}
 			>
 				Delete service

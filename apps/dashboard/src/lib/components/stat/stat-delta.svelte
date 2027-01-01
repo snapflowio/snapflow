@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts" module>
-import ArrowDownRight from '@lucide/svelte/icons/arrow-down-right';
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
+import ArrowDownRight from '~icons/keyline-icons/arrow-down-right-two-tone';
+import ArrowRight from '~icons/keyline-icons/arrow-right-two-tone';
+import ArrowUpRight from '~icons/keyline-icons/arrow-up-right-two-tone';
 import type { ChangeDirection, PeriodChange } from './period-change.ts';
 
 const DIRECTION_ICONS: Record<ChangeDirection, IconComponent> = {

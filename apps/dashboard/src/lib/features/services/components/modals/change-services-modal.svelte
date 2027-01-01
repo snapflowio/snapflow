@@ -43,8 +43,6 @@ const ACTION_COPY = {
 </script>
 
 <script lang="ts">
-import CircleCheck from '@lucide/svelte/icons/circle-check';
-import CircleX from '@lucide/svelte/icons/circle-x';
 import { createMutation } from '@tanstack/svelte-query';
 import { changeServicesMutationOptions } from '#lib/api/services/services.ts';
 import IconTile from '#lib/components/ui/avatar/icon-tile.svelte';
@@ -58,6 +56,8 @@ import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
 import ServiceStateBadge from '#lib/features/services/components/service-state-badge.svelte';
 import { serviceTile } from '#lib/features/services/lib/service-kind.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import CircleCheck from '~icons/keyline-icons/circle-check-two-tone';
+import CircleX from '~icons/keyline-icons/circle-x-two-tone';
 
 let { action, environmentId, services, onChanged }: ChangeServicesModalProps =
 	$props();
@@ -125,10 +125,17 @@ async function submit(): Promise<void> {
 					{:else if failure === null}
 						<CircleCheck
 							class="size-4 text-(--success)"
+							role="img"
+							aria-hidden={false}
 							aria-label="Succeeded"
 						/>
 					{:else}
-						<CircleX class="size-4 text-(--text-error)" aria-label="Failed" />
+						<CircleX
+							class="size-4 text-(--text-error)"
+							role="img"
+							aria-hidden={false}
+							aria-label="Failed"
+						/>
 					{/if}
 				</span>
 			</li>

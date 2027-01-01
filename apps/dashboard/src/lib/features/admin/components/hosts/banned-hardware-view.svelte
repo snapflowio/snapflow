@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts">
-import Copy from '@lucide/svelte/icons/copy';
-import Fingerprint from '@lucide/svelte/icons/fingerprint-pattern';
-import Undo2 from '@lucide/svelte/icons/undo-2';
 import type { BannedHardware } from '@snapflow/api-client';
 import {
 	createInfiniteQuery,
@@ -63,6 +60,9 @@ import {
 import { AdminListControls } from '#lib/features/admin/state/admin-list-controls.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Fingerprint from '~icons/keyline-icons/fingerprint-pattern-two-tone';
+import Undo from '~icons/keyline-icons/undo-two-tone';
 
 const params = new SearchParams(bannedHardwareSearchSchema);
 const controls = new AdminListControls(params, {
@@ -154,7 +154,7 @@ function banActions(ban: BannedHardware): ResourceRowAction[] {
 	const source = bannedHardwareSource(ban);
 	const machineId = ban.machineId;
 	return [
-		{ icon: Undo2, label: 'Lift ban', onSelect: () => startLift(ban) },
+		{ icon: Undo, label: 'Lift ban', onSelect: () => startLift(ban) },
 		{
 			icon: Copy,
 			label: 'Copy machine ID',

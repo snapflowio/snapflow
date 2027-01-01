@@ -12,7 +12,6 @@ const DEFAULT_VARIANT = 'default';
 </script>
 
 <script lang="ts">
-import X from '@lucide/svelte/icons/x';
 import type { Attachment } from 'svelte/attachments';
 import { on } from 'svelte/events';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -20,6 +19,7 @@ import IconButton from '#lib/components/ui/icon-button.svelte';
 import Spinner from '#lib/components/ui/spinner.svelte';
 import ToneTile from '#lib/components/ui/tone-tile.svelte';
 import { goto } from '$app/navigation';
+import X from '~icons/keyline-icons/x-two-tone';
 import type { ToastAction, ToastInput } from './toast-model.ts';
 import { VARIANT_INDICATOR } from './toast-variants.ts';
 

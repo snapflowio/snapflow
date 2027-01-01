@@ -19,9 +19,6 @@ interface ExportStatementModalProps {
 </script>
 
 <script lang="ts">
-import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
-import Download from '@lucide/svelte/icons/download';
 import {
 	fetchHostPostingsIn,
 	fetchHostReductionsIn,
@@ -45,6 +42,9 @@ import {
 import { Path } from '#lib/routing/paths.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
 import { resolve } from '$app/paths';
+import ChevronLeft from '~icons/keyline-icons/chevron-left-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import Download from '~icons/keyline-icons/download-two-tone';
 
 let { machineName }: ExportStatementModalProps = $props();
 

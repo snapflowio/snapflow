@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Power from '@lucide/svelte/icons/power';
 import type { AutoSweep } from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
 import {
@@ -24,6 +23,7 @@ import {
 } from '#lib/features/billing/lib/funding/auto-sweep.ts';
 import { withNote } from '#lib/features/billing/lib/funding/payment-status.ts';
 import type { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
+import Power from '~icons/keyline-icons/power-two-tone';
 import PaymentRow from './payment-row.svelte';
 
 const LABEL = 'Move wallet USDC to balance';

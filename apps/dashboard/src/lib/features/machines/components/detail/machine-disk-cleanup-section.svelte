@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import HardDrive from '@lucide/svelte/icons/hard-drive';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { watch } from 'runed';
 import {
@@ -31,6 +30,7 @@ import {
 	diskCleanupSummary,
 	freeDiskSpaceCopy,
 } from '#lib/features/machines/lib/detail/disk-cleanup.ts';
+import HardDrive from '~icons/keyline-icons/hard-drive-two-tone';
 
 const CLEANUP_INFO =
 	'Snapflow deletes cached data on its own when the disk fills up. Free disk space deletes all of it now.';

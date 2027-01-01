@@ -15,8 +15,6 @@ const ACCESS_DESCRIPTION =
 </script>
 
 <script lang="ts">
-import ExternalLink from '@lucide/svelte/icons/external-link';
-import Globe from '@lucide/svelte/icons/globe';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import IconTile from '#lib/components/ui/avatar/icon-tile.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -27,6 +25,8 @@ import {
 	ServicePage,
 	servicePageHref,
 } from '#lib/features/services/lib/navigation/service-routes.ts';
+import Globe from '~icons/keyline-icons/globe-two-tone';
+import SquareArrowOutUpRight from '~icons/keyline-icons/square-arrow-out-up-right-two-tone';
 
 let { detail }: { detail: ServiceDetail } = $props();
 
@@ -72,7 +72,9 @@ const domains = $derived(detail.domains);
 							class="inline-flex min-w-0 items-center gap-2 rounded-sm text-(--text-primary) text-sm outline-none hover-hover:underline focus-visible:focus-ring"
 						>
 							<span class="truncate">{domainUrl(domain)}</span>
-							<ExternalLink class="size-3.5 shrink-0 text-(--text-icon)" />
+							<SquareArrowOutUpRight
+								class="size-3.5 shrink-0 text-(--text-icon)"
+							/>
 						</a>
 						<span class="ml-auto flex shrink-0">
 							<DomainStateBadge {domain} />

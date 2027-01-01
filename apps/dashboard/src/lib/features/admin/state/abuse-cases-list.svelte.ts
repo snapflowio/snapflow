@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import CircleCheck from '@lucide/svelte/icons/circle-check';
-import Copy from '@lucide/svelte/icons/copy';
-import ShieldBan from '@lucide/svelte/icons/shield-ban';
 import {
 	type AbuseCaseListItem,
 	BannedHardwareSource,
@@ -46,6 +43,9 @@ import { AdminListControls } from '#lib/features/admin/state/admin-list-controls
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import CircleCheck from '~icons/keyline-icons/circle-check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import ShieldX from '~icons/keyline-icons/shield-x-two-tone';
 
 export class AbuseCasesList {
 	readonly #params = new SearchParams(abuseCasesSearchSchema);
@@ -116,7 +116,7 @@ export class AbuseCasesList {
 			visible: isOpenCase(abuseCase),
 		},
 		{
-			icon: ShieldBan,
+			icon: ShieldX,
 			label: 'Ban hardware',
 			onSelect: () => this.banHardware(abuseCase),
 			visible: abuseCase.machineId !== null,

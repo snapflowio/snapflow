@@ -36,7 +36,6 @@ const SIZE_CLASS: Record<
 </script>
 
 <script lang="ts">
-import { ICON_STROKE_WIDTH } from '#lib/components/icons/icon-component.ts';
 import { cn } from '#lib/utils/utils.ts';
 
 let {
@@ -66,7 +65,7 @@ const tileClass = $derived(
 	{:else if logo}
 		<Icon class={SIZE_CLASS[size].logo} />
 	{:else}
-		<Icon class={SIZE_CLASS[size].icon} strokeWidth={ICON_STROKE_WIDTH} />
+		<Icon class={SIZE_CLASS[size].icon} />
 	{/if}
 {/snippet}
 

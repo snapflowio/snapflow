@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import ListFilter from '@lucide/svelte/icons/list-filter';
 import type { SanctionsListStatus } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
@@ -34,6 +33,7 @@ import { heldUpdateLabel } from '#lib/features/admin/lib/lists/sanctions-lists-l
 import { SANCTIONS_LIST_LABEL } from '#lib/features/admin/lib/sanctions-labels.ts';
 import { SanctionsLists } from '#lib/features/admin/state/sanctions-lists.svelte.ts';
 import { countLabel, formatCount } from '#lib/utils/format.ts';
+import ListFilter from '~icons/keyline-icons/list-filter-two-tone';
 
 const lists = new SanctionsLists();
 

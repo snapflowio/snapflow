@@ -51,10 +51,9 @@ export type SettingsResourceRowProps =
 </script>
 
 <script lang="ts">
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
-
 import { cn } from '#lib/utils/utils.ts';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
 
 let props: SettingsResourceRowProps = $props();
 const {

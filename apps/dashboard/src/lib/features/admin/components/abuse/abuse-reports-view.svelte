@@ -14,8 +14,6 @@ const OVERDUE_TIMESTAMP_CLASS = 'text-(--warning)';
 </script>
 
 <script lang="ts">
-import ShieldAlert from '@lucide/svelte/icons/shield-alert';
-import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import type { AbuseReport } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
@@ -53,6 +51,8 @@ import {
 import { AbuseReportsList } from '#lib/features/admin/state/abuse-reports-list.svelte.ts';
 import { Clock } from '#lib/utils/clock.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import ShieldAlert from '~icons/keyline-icons/shield-alert-two-tone';
+import TriangleAlert from '~icons/keyline-icons/triangle-alert-two-tone';
 
 const list = new AbuseReportsList();
 const clock = new Clock(DUE_CLOCK_TICK_MILLISECONDS);

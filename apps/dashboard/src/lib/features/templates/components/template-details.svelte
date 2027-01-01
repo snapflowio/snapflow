@@ -19,8 +19,6 @@ const SECTION_CLASS = 'flex flex-col gap-y-2';
 </script>
 
 <script lang="ts">
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-import Globe from '@lucide/svelte/icons/globe';
 import CodeEditor from '#lib/components/code-editor/code-editor.svelte';
 import { CodeEditorLanguage } from '#lib/components/code-editor/code-editor.svelte.ts';
 import DetailDisclosure from '#lib/components/detail/detail-disclosure.svelte';
@@ -28,6 +26,8 @@ import Badge from '#lib/components/ui/badge.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { templateLinks } from '#lib/features/templates/lib/template-links.ts';
 import MarkdownPreview from '#lib/features/workloads/components/files/markdown-preview.svelte';
+import ArrowUpRight from '~icons/keyline-icons/arrow-up-right-two-tone';
+import Globe from '~icons/keyline-icons/globe-two-tone';
 import TemplateLogo from './template-logo.svelte';
 import TemplateTags from './template-tags.svelte';
 

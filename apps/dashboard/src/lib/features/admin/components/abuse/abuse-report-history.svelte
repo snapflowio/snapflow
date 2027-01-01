@@ -8,13 +8,13 @@
 -->
 
 <script lang="ts">
-import History from '@lucide/svelte/icons/history';
 import type { AbuseCaseActionRecord } from '@snapflow/api-client';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import Timestamp from '#lib/components/ui/timestamp.svelte';
 import AdminDetailCard from '#lib/features/admin/components/shared/admin-detail-card.svelte';
 import AdminDetailRow from '#lib/features/admin/components/shared/admin-detail-row.svelte';
 import { ABUSE_CASE_ACTION_LABEL } from '#lib/features/admin/lib/lists/abuse-reports-list.ts';
+import History from '~icons/keyline-icons/history-two-tone';
 
 interface AbuseReportHistoryProps {
 	actions: readonly AbuseCaseActionRecord[];

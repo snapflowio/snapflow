@@ -20,8 +20,6 @@ const DETAILS_TITLE = 'Unapplied changes';
 </script>
 
 <script lang="ts">
-import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-import Rocket from '@lucide/svelte/icons/rocket';
 import Badge from '#lib/components/ui/badge.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ModalBody from '#lib/components/ui/modal/modal-body.svelte';
@@ -34,6 +32,8 @@ import {
 	changeFieldLabel,
 	changeId,
 } from '#lib/features/services/lib/service-changes.ts';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
+import Rocket from '~icons/keyline-icons/rocket-two-tone';
 
 let { detail, changes }: ServiceChangesModalProps = $props();
 

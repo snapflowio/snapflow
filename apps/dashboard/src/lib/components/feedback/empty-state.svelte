@@ -21,14 +21,11 @@ const SIZE_CLASS: Record<EmptyStateSize, { root: string; icon: string }> = {
 </script>
 
 <script lang="ts">
-import Inbox from '@lucide/svelte/icons/inbox';
 import type { Snippet } from 'svelte';
 import type { ClassValue } from 'svelte/elements';
-import {
-	ICON_STROKE_WIDTH,
-	type IconComponent,
-} from '#lib/components/icons/icon-component.ts';
+import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import { cn } from '#lib/utils/utils.ts';
+import Inbox from '~icons/keyline-icons/inbox-two-tone';
 
 interface EmptyStateProps {
 	title: string;
@@ -75,7 +72,7 @@ const grows = $derived(fill ?? (!bordered || size === 'lg'));
 		aria-hidden="true"
 		class="flex items-center justify-center text-(--text-icon)"
 	>
-		<Icon class={SIZE_CLASS[size].icon} strokeWidth={ICON_STROKE_WIDTH} />
+		<Icon class={SIZE_CLASS[size].icon} />
 	</div>
 	<div
 		class="flex flex-col items-center text-center text-(--text-muted) text-sm [&_p]:max-w-md [&_p]:text-balance"

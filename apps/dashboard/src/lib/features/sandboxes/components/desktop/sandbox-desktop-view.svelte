@@ -8,11 +8,9 @@
 -->
 
 <script lang="ts">
-import SquareArrowUpRight from '@lucide/svelte/icons/square-arrow-up-right';
 import { watch } from 'runed';
 import FeedbackState from '#lib/components/feedback/feedback-state.svelte';
 import PaneConnecting from '#lib/components/feedback/pane-connecting.svelte';
-import Play from '#lib/components/icons/play.svelte';
 import ResourceOptionsBar from '#lib/components/resource/resource-options-bar.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import SandboxPageFrame from '#lib/features/sandboxes/components/sandbox-page-frame.svelte';
@@ -27,6 +25,8 @@ import { SandboxDesktop } from '#lib/features/sandboxes/state/sandbox-desktop.sv
 import { recoverFocus } from '#lib/features/services/lib/recover-focus.ts';
 import WorkloadPaneBox from '#lib/features/workloads/components/workload-pane-box.svelte';
 import WorkloadPaneError from '#lib/features/workloads/components/workload-pane-error.svelte';
+import Play from '~icons/keyline-icons/play-two-tone';
+import SquareArrowUpRight from '~icons/keyline-icons/square-arrow-up-right-two-tone';
 
 const desktop = new SandboxDesktop();
 const { detail, toolbox, computerUse, session } = desktop;

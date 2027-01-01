@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import CircleCheck from '@lucide/svelte/icons/circle-check';
 import type { SanctionsListStatus } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -28,6 +27,7 @@ import { SANCTIONS_LIST_LABEL } from '#lib/features/admin/lib/sanctions-labels.t
 import { AdminListControls } from '#lib/features/admin/state/admin-list-controls.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import CircleCheck from '~icons/keyline-icons/circle-check-two-tone';
 
 export class SanctionsLists {
 	readonly #params = new SearchParams(sanctionsListsSearchSchema);

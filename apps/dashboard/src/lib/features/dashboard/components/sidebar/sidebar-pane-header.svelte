@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import type { SidebarPane } from '#lib/components/page/sidebar-pane.svelte.ts';
 import {
 	SIDEBAR_ICON_CLASS,
@@ -18,6 +17,7 @@ import {
 	SIDEBAR_ROW_CLASS,
 } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { cn } from '#lib/utils/utils.ts';
+import ArrowLeft from '~icons/keyline-icons/arrow-left-two-tone';
 import SidebarTooltip from './sidebar-tooltip.svelte';
 
 let { pane }: { pane: SidebarPane } = $props();

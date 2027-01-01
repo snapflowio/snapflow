@@ -38,7 +38,6 @@ const UNSUPPORTED_VALUE_MESSAGE =
 </script>
 
 <script lang="ts">
-import Plus from '@lucide/svelte/icons/plus';
 import { ENV_NAME_PATTERN } from '@snapflow/schemas/service/fields/env-file.field';
 import {
 	appendEnvEntry,
@@ -53,10 +52,11 @@ import {
 } from '@snapflow/schemas/service/utils/env-file.util';
 import type { Attachment } from 'svelte/attachments';
 import FieldMessage from '#lib/components/form/field-message.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
 import ChipTextarea from '#lib/components/ui/chip/chip-textarea.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 type EntryField = 'name' | 'value';
 type ValueElement = HTMLInputElement | HTMLTextAreaElement;
@@ -276,7 +276,7 @@ function rowMessage(
 						size="md"
 						class="mt-1"
 						label={`Remove ${entry.key}`}
-						icon={Trash}
+						icon={Bin2}
 						disabled={editor.pending}
 						onclick={() => remove(entry)}
 					/>

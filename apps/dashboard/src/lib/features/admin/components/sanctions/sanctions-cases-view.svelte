@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Scale from '@lucide/svelte/icons/scale';
 import type { SanctionsCase } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
@@ -47,6 +46,7 @@ import {
 } from '#lib/features/admin/lib/sanctions-labels.ts';
 import { SanctionsCasesList } from '#lib/features/admin/state/sanctions-cases-list.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import Scale from '~icons/keyline-icons/scale-two-tone';
 
 const list = new SanctionsCasesList();
 

@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Calculator from '@lucide/svelte/icons/calculator';
 import type {
 	CreatePriceCard,
 	HostMachine,
@@ -52,6 +51,7 @@ import {
 	marketRateHint,
 } from '#lib/features/host-pricing/lib/rate-fields.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
+import Calculator from '~icons/keyline-icons/calculator-two-tone';
 import MachinePriceHistory from './machine-price-history.svelte';
 
 const PUBLISH_FAILED = 'Could not publish the rates';

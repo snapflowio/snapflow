@@ -28,8 +28,6 @@ function compareOrganizations(
 </script>
 
 <script lang="ts">
-import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
-import Plus from '@lucide/svelte/icons/plus';
 import { createMutation } from '@tanstack/svelte-query';
 import { mergeProps } from 'bits-ui';
 import { watch } from 'runed';
@@ -64,6 +62,8 @@ import { matchesSearch } from '#lib/utils/text.ts';
 import { cn } from '#lib/utils/utils.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
+import ChevronsUpDown from '~icons/keyline-icons/chevrons-up-down-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 import SidebarAvatar from './sidebar-avatar.svelte';
 import SidebarTooltip from './sidebar-tooltip.svelte';
 

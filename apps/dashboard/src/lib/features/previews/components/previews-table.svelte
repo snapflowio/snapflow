@@ -26,7 +26,6 @@ interface PreviewsTableProps {
 </script>
 
 <script lang="ts">
-import GitPullRequest from '@lucide/svelte/icons/git-pull-request';
 import { renderSnippet } from '@tanstack/svelte-table';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
@@ -46,6 +45,7 @@ import {
 	previewSource,
 	pullRequestTerms,
 } from '#lib/features/previews/lib/preview.ts';
+import GitPullRequest from '~icons/keyline-icons/git-pull-request-two-tone';
 import PreviewHostLink from './preview-host-link.svelte';
 import PreviewStatusBadge from './preview-status-badge.svelte';
 import PullRequestLink from './pull-request-link.svelte';

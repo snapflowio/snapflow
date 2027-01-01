@@ -8,10 +8,6 @@
 -->
 
 <script lang="ts">
-import BadgeCheck from '@lucide/svelte/icons/badge-check';
-import Ban from '@lucide/svelte/icons/ban';
-import Copy from '@lucide/svelte/icons/copy';
-import Store from '@lucide/svelte/icons/store';
 import {
 	type AdminHostVerification,
 	HostVerificationStatus,
@@ -86,6 +82,10 @@ import {
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { countLabel, formatDateTime } from '#lib/utils/format.ts';
+import BadgeCheck from '~icons/keyline-icons/badge-check-two-tone';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Store from '~icons/keyline-icons/store-two-tone';
 
 const params = new SearchParams(hostVerificationsSearchSchema);
 const controls = new AdminListControls(params, {

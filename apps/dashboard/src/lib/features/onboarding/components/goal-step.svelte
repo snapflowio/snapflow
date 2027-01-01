@@ -8,11 +8,11 @@
 -->
 
 <script lang="ts" module>
-import Rocket from '@lucide/svelte/icons/rocket';
-import ServerIcon from '@lucide/svelte/icons/server';
-import SquareTerminal from '@lucide/svelte/icons/square-terminal';
 import { OnboardingGoal } from '@snapflow/api-client';
 import type { ChipRadioCard } from '#lib/components/ui/chip/chip-radio-cards.svelte';
+import Rocket from '~icons/keyline-icons/rocket-two-tone';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
+import SquareTerminal from '~icons/keyline-icons/square-terminal-two-tone';
 
 const GOAL_OPTIONS = [
 	{

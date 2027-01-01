@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts">
-import ArrowDownLeft from '@lucide/svelte/icons/arrow-down-left';
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 import { type TeamWallet, TeamWalletOwnerStatus } from '@snapflow/api-client';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
@@ -26,6 +24,8 @@ import {
 } from '#lib/features/wallet/state/team-wallet.svelte.ts';
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
 import { formatDate } from '#lib/utils/format.ts';
+import ArrowDownLeft from '~icons/keyline-icons/arrow-down-left-two-tone';
+import ArrowUpRight from '~icons/keyline-icons/arrow-up-right-two-tone';
 
 interface WalletSummaryProps {
 	wallet: TeamWalletState;

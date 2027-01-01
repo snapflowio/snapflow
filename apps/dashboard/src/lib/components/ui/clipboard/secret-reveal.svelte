@@ -13,11 +13,11 @@ const ONE_TIME_NOTE = "Copy this now. You won't see it again.";
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Duplicate from '@lucide/svelte/icons/copy';
 import { chipFieldTextClass } from '#lib/components/ui/chip/chip-chrome.ts';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Duplicate from '~icons/keyline-icons/copy-two-tone';
 import { CopyToClipboard } from './copy-to-clipboard.svelte.ts';
 
 interface SecretRevealProps {

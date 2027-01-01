@@ -25,7 +25,6 @@ function apiKeyName({ name, id }: ApiKeyListItem): string {
 </script>
 
 <script lang="ts">
-import KeyRound from '@lucide/svelte/icons/key-round';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import ResourceRecordTable from '#lib/components/resource/resource-record-table.svelte';
@@ -47,6 +46,7 @@ import {
 } from '#lib/features/organizations/lib/api-key-display.ts';
 import { ApiKeysPage } from '#lib/features/organizations/state/api-keys-page.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
 
 const page = new ApiKeysPage();
 

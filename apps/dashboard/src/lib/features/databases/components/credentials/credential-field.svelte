@@ -31,15 +31,15 @@ const LOADING_LABEL = 'Loading';
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
-import Eye from '@lucide/svelte/icons/eye';
-import EyeOff from '@lucide/svelte/icons/eye-off';
 import FieldFrame from '#lib/components/form/field-frame.svelte';
 import { submitMutation } from '#lib/components/form/submit.ts';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import IconButton from '#lib/components/ui/icon-button.svelte';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import EyeOff from '~icons/keyline-icons/eye-off-two-tone';
+import Eye from '~icons/keyline-icons/eye-two-tone';
 
 let {
 	label,

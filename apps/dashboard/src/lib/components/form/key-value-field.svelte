@@ -8,13 +8,13 @@
 -->
 
 <script lang="ts">
-import Plus from '@lucide/svelte/icons/plus';
 import { watch } from 'runed';
 import { tick } from 'svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 import type { FieldContent } from './field-content.svelte';
 import FieldContentView from './field-content.svelte';
 import FieldError from './field-error.svelte';
@@ -202,7 +202,7 @@ const wrapperClass = fieldClass();
 					{disabled}
 					onclick={() => removeRow(row.id, index)}
 				>
-					<Trash class="size-3.5" />
+					<Bin2 class="size-3.5" />
 				</IconButton>
 			</div>
 		{/each}

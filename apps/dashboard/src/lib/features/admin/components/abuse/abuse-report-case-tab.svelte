@@ -8,9 +8,9 @@
 -->
 
 <script lang="ts">
-import ShieldOff from '@lucide/svelte/icons/shield-off';
 import type { AbuseCase } from '@snapflow/api-client';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
+import ShieldOff from '~icons/keyline-icons/shield-off-two-tone';
 import AbuseCaseDetails from './abuse-case-details.svelte';
 
 interface AbuseReportCaseTabProps {

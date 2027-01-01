@@ -7,11 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import Download from '@lucide/svelte/icons/download';
-import Pencil from '@lucide/svelte/icons/pencil';
-import SquareTerminal from '@lucide/svelte/icons/square-terminal';
-import Upload from '@lucide/svelte/icons/upload';
 import type { ProjectSummary } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { PersistedState } from 'runed';
@@ -20,7 +15,6 @@ import {
 	deleteProjectMutationOptions,
 } from '#lib/api/projects.ts';
 import { tagsQueryOptions } from '#lib/api/tags.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
 import { CollectionView } from '#lib/components/resource/collection-view.ts';
 import {
@@ -56,6 +50,12 @@ import {
 } from '#lib/features/projects/lib/projects-list.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { afterNavigate, goto } from '$app/navigation';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Download from '~icons/keyline-icons/download-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import SquareTerminal from '~icons/keyline-icons/square-terminal-two-tone';
+import Upload from '~icons/keyline-icons/upload-two-tone';
 
 const VIEW_STORAGE_KEY = 'snapflow-projects-view';
 const NO_WRITE_REASON = 'You need project write access';
@@ -177,7 +177,7 @@ export class ProjectsList {
 			visible: this.canReadEnv,
 		},
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Update',
 			onSelect: () => {
 				void modals.open(ProjectModal, { project });
@@ -205,7 +205,7 @@ export class ProjectsList {
 			visible: this.canExport,
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			onSelect: () => this.requestDelete(project),

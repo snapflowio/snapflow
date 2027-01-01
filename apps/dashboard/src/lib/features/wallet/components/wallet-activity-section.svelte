@@ -28,7 +28,6 @@ const TRANSACTION_STATUS = {
 </script>
 
 <script lang="ts">
-import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import type { PublicSettlementConfig } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { walletTransactionsQueryOptions } from '#lib/api/settlement/team-wallet-queries.ts';
@@ -45,6 +44,7 @@ import {
 	walletTransactionFee,
 	walletTransactionLabel,
 } from '#lib/features/wallet/lib/wallet-transaction.ts';
+import ArrowLeftRight from '~icons/keyline-icons/arrow-left-right-two-tone';
 
 interface WalletActivitySectionProps {
 	settlement: PublicSettlementConfig;

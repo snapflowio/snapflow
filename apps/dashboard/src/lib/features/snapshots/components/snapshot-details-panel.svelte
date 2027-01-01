@@ -22,13 +22,13 @@ interface SnapshotDetailsPanelProps {
 </script>
 
 <script lang="ts">
-import MoreHorizontal from '@lucide/svelte/icons/ellipsis';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
 import ResourceRowActionItems from '#lib/components/resource/resource-row-action-items.svelte';
 import DropdownMenu from '#lib/components/ui/dropdown-menu/dropdown-menu.svelte';
 import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-content.svelte';
 import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
+import MoreHorizontal from '~icons/keyline-icons/more-horizontal-two-tone';
 import SnapshotDetailsBody from './snapshot-details-body.svelte';
 
 let {

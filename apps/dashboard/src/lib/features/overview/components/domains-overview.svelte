@@ -19,7 +19,6 @@ const COLUMN_WIDTH = {
 </script>
 
 <script lang="ts">
-import Globe from '@lucide/svelte/icons/globe';
 import type { DomainListItem } from '@snapflow/api-client';
 import { renderComponent } from '@tanstack/svelte-table';
 import ResourceFilterPanel from '#lib/components/resource/filter/resource-filter-panel.svelte';
@@ -39,6 +38,7 @@ import { DomainsOverview } from '#lib/features/overview/state/domains-overview.s
 import ServiceSummaryCell from '#lib/features/services/components/service-summary-cell.svelte';
 import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
+import Globe from '~icons/keyline-icons/globe-two-tone';
 
 const list = new DomainsOverview();
 

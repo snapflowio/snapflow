@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Play from '@lucide/svelte/icons/play';
 import type { Deployment } from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
 import {
@@ -22,6 +21,7 @@ import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
 import DeleteBackupModal from '#lib/features/backups/components/delete-backup-modal.svelte';
 import type { ServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
 import { goto } from '$app/navigation';
+import Play from '~icons/keyline-icons/play-two-tone';
 import { BackupAccess } from './backup-access.svelte.ts';
 
 interface BackupRemoval<TBackup extends RecurringBackup> {

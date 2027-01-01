@@ -50,8 +50,6 @@ export type ChipComboboxProps<T extends string = string> =
 </script>
 
 <script lang="ts" generics="T extends string = string">
-import Check from '@lucide/svelte/icons/check';
-import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 import { Combobox } from 'bits-ui';
 import {
 	MENU_CONTENT_CLASS,
@@ -60,6 +58,8 @@ import {
 } from '#lib/components/ui/dropdown-menu/dropdown-menu-styles.ts';
 import Skeleton from '#lib/components/ui/skeleton/skeleton.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import ChevronsUpDown from '~icons/keyline-icons/chevrons-up-down-two-tone';
 import { chipFieldTextClass, chipIconSlotClass } from './chip-chrome.ts';
 import {
 	filterOptions,

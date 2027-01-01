@@ -9,7 +9,6 @@
 
 <script lang="ts">
 import QueryView from '#lib/components/feedback/query-view.svelte';
-import Folder from '#lib/components/icons/folder.svelte';
 import { CollectionView } from '#lib/components/resource/collection-view.ts';
 import ResourceFilterPanel from '#lib/components/resource/filter/resource-filter-panel.svelte';
 import ResourceCardGrid from '#lib/components/resource/resource-card-grid.svelte';
@@ -20,6 +19,7 @@ import ProjectCard from '#lib/features/projects/components/project-card.svelte';
 import ProjectsTable from '#lib/features/projects/components/projects-table.svelte';
 import { PROJECT_SEARCH_PLACEHOLDER } from '#lib/features/projects/lib/projects-list.ts';
 import { ProjectsList } from '#lib/features/projects/state/projects-list.svelte.ts';
+import Folder from '~icons/keyline-icons/folder-two-tone';
 
 const NEW_PROJECT_LABEL = 'New project';
 const EMPTY_DESCRIPTION =

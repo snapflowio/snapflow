@@ -8,14 +8,14 @@
 -->
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import ModalBody from '#lib/components/ui/modal/modal-body.svelte';
 import { useModal } from '#lib/components/ui/modal/modal-entry.svelte.ts';
 import ModalField from '#lib/components/ui/modal/modal-field.svelte';
 import ModalFooter from '#lib/components/ui/modal/modal-footer.svelte';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 
 const CODE_SEPARATOR = '\n';
 

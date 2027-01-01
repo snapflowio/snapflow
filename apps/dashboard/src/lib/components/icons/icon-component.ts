@@ -7,12 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { LucideProps } from '@lucide/svelte';
 import type { Component } from 'svelte';
 import type { SVGAttributes } from 'svelte/elements';
 
-export const ICON_STROKE_WIDTH = 1.55;
-
 export type IconProps = SVGAttributes<SVGSVGElement>;
 
-export type IconComponent = Component<LucideProps>;
+export type IconComponent = Component<IconProps>;

@@ -13,7 +13,6 @@ const ALLOW_LABEL = 'Allow spending';
 </script>
 
 <script lang="ts">
-import Power from '@lucide/svelte/icons/power';
 import { EscrowSignerStatus } from '@snapflow/api-client';
 import { FundingDialog } from '@snapflow/schemas/billing/constants/funding-dialog.constants';
 import { createMutation } from '@tanstack/svelte-query';
@@ -22,7 +21,6 @@ import {
 	revokeSignerMutationOptions,
 	thawSignerMutationOptions,
 } from '#lib/api/settlement/escrow-writes.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
@@ -35,6 +33,8 @@ import {
 	formatDate,
 	formatDuration,
 } from '#lib/utils/format.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Power from '~icons/keyline-icons/power-two-tone';
 import PaymentRow from './payment-row.svelte';
 
 interface AutomaticPaymentsRowProps {
@@ -71,7 +71,7 @@ const actions = $derived<ResourceRowAction[]>([
 	},
 	{
 		label: 'Remove permission',
-		icon: Trash,
+		icon: Bin2,
 		destructive: true,
 		visible:
 			funding.canManage &&

@@ -20,7 +20,6 @@ function imagesLabel({ images }: Rollback): string {
 </script>
 
 <script lang="ts">
-import History from '@lucide/svelte/icons/history';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { renderSnippet } from '@tanstack/svelte-table';
 import {
@@ -31,7 +30,6 @@ import {
 import PageSection from '#lib/components/detail/page-section.svelte';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
-
 import ResourceDataTable from '#lib/components/resource/table/resource-data-table.svelte';
 import {
 	type ResourceColumnDefs,
@@ -44,6 +42,7 @@ import {
 	ROLLBACK_COPY_BADGE,
 	rollbackVersionCopy,
 } from '#lib/features/deployments/lib/deployment-status.ts';
+import History from '~icons/keyline-icons/history-two-tone';
 
 let { serviceId }: { serviceId: string } = $props();
 

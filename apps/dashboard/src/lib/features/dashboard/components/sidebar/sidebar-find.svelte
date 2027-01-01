@@ -8,12 +8,12 @@
 -->
 
 <script lang="ts">
-import Search from '@lucide/svelte/icons/search';
 import {
 	SIDEBAR_FIND_KEYSHORTCUTS,
 	SIDEBAR_FIND_SHORTCUT,
 } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { getGlobalCommands } from '#lib/features/dashboard/state/global-commands.svelte.ts';
+import Search from '~icons/keyline-icons/search-two-tone';
 import SidebarAction from './sidebar-action.svelte';
 
 const commands = getGlobalCommands();

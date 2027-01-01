@@ -26,7 +26,6 @@ interface WithdrawMarginModalProps {
 </script>
 
 <script lang="ts">
-import FileDown from '@lucide/svelte/icons/file-down';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipMoneyInput from '#lib/components/ui/chip/chip-money-input.svelte';
 import ModalBody from '#lib/components/ui/modal/modal-body.svelte';
@@ -39,6 +38,7 @@ import { MarginWithdrawal } from '#lib/features/admin/state/margin-withdrawal.sv
 import ConnectWalletMenu from '#lib/features/wallet/components/connect-wallet-menu.svelte';
 import FullAddress from '#lib/features/wallet/components/full-address.svelte';
 import { formatMicroUsd, INVALID_USDC_AMOUNT_MESSAGE } from '#lib/utils/usd.ts';
+import FileArrowDown from '~icons/keyline-icons/file-arrow-down-two-tone';
 
 let { margin }: WithdrawMarginModalProps = $props();
 
@@ -141,7 +141,7 @@ modal.guard({ pending: () => withdrawal.pending });
 		{#if withdrawal.needsMoreSigners}
 			<Chip
 				variant="primary"
-				leftIcon={FileDown}
+				leftIcon={FileArrowDown}
 				loading={withdrawal.pending}
 				disabled={!withdrawal.amountReady}
 				onclick={withdrawal.download}

@@ -8,9 +8,9 @@
 -->
 
 <script lang="ts">
-import CircleAlert from '@lucide/svelte/icons/circle-alert';
 import type { HTMLAttributes } from 'svelte/elements';
 import { cn } from '#lib/utils/utils.ts';
+import CircleAlert from '~icons/keyline-icons/circle-alert-two-tone';
 import { FIELD_ERROR_CLASS } from './field-layout.ts';
 
 interface FieldMessageProps extends HTMLAttributes<HTMLParagraphElement> {

@@ -57,7 +57,6 @@ const formatNanos = (nanos: number) =>
 </script>
 
 <script lang="ts">
-import Gauge from '@lucide/svelte/icons/gauge';
 import PageSection from '#lib/components/detail/page-section.svelte';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
@@ -70,6 +69,7 @@ import ListingPageFrame from '#lib/features/listings/components/listing-page-fra
 import { formatResourceShape } from '#lib/features/listings/lib/listing-format.ts';
 import { ListingPage } from '#lib/features/listings/lib/listing-navigation.ts';
 import { getListingDetail } from '#lib/features/listings/state/listing-detail.svelte.ts';
+import Gauge from '~icons/keyline-icons/gauge-two-tone';
 
 const detail = getListingDetail();
 const listing = $derived(detail.loaded);

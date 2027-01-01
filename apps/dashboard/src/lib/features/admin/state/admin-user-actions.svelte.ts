@@ -7,17 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Ban from '@lucide/svelte/icons/ban';
-import CircleCheck from '@lucide/svelte/icons/circle-check';
-import CircleX from '@lucide/svelte/icons/circle-x';
-import Copy from '@lucide/svelte/icons/copy';
-import FileLock from '@lucide/svelte/icons/file-lock';
-import LogOut from '@lucide/svelte/icons/log-out';
-import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
-import ShieldOff from '@lucide/svelte/icons/shield-off';
-import Undo2 from '@lucide/svelte/icons/undo-2';
-import VenetianMask from '@lucide/svelte/icons/venetian-mask';
 import {
 	type AdminUser,
 	UserAccessDecision,
@@ -38,7 +27,6 @@ import {
 	unbanUserMutationOptions,
 } from '#lib/api/admin/users.ts';
 import { AUTH_ROLE, hasAuthRole } from '#lib/api/auth/role.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
 import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
@@ -50,6 +38,18 @@ import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import CircleCheck from '~icons/keyline-icons/circle-check-two-tone';
+import CircleX from '~icons/keyline-icons/circle-x-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import FileLock from '~icons/keyline-icons/file-lock-two-tone';
+import HatGlasses from '~icons/keyline-icons/hat-glasses-two-tone';
+import LogOut from '~icons/keyline-icons/log-out-two-tone';
+import RotateCcw from '~icons/keyline-icons/rotate-ccw-two-tone';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
+import ShieldOff from '~icons/keyline-icons/shield-off-two-tone';
+import Undo from '~icons/keyline-icons/undo-two-tone';
 
 export type AdminUserDialogKind = 'ban' | 'role' | 'revokeSessions' | 'remove';
 
@@ -248,7 +248,7 @@ export class AdminUserActions {
 				visible: canRejectAccess(user),
 			},
 			{
-				icon: VenetianMask,
+				icon: HatGlasses,
 				label: 'Impersonate',
 				onSelect: () => this.startImpersonation(user),
 				disabled: this.impersonatingId !== null,
@@ -294,14 +294,14 @@ export class AdminUserActions {
 						visible: !self,
 					},
 			{
-				icon: Undo2,
+				icon: Undo,
 				label: 'Reinstate ended contract',
 				onSelect: () => this.confirmReinstateContract(user),
 				visible: !self && contractEnded(user),
 			},
 			{ icon: Copy, label: 'Copy ID', onSelect: () => copyId(user.id) },
 			{
-				icon: Trash,
+				icon: Bin2,
 				label: 'Delete',
 				onSelect: () => this.open('remove', user),
 				separated: true,

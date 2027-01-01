@@ -8,9 +8,9 @@
 -->
 
 <script lang="ts">
-import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import type { Snippet } from 'svelte';
 import { PAGE_TITLE_CLASS } from '#lib/components/page/page-layout.ts';
+import TriangleAlert from '~icons/keyline-icons/triangle-alert-two-tone';
 
 interface ErrorShellProps {
 	title: string;

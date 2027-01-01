@@ -26,9 +26,9 @@ interface ResourceListEmptyProps {
 </script>
 
 <script lang="ts">
-import Plus from '@lucide/svelte/icons/plus';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 import ResourceNoResults from './resource-no-results.svelte';
 
 let {

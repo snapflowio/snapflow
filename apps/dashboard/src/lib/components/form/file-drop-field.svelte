@@ -18,11 +18,11 @@ interface FileDropFieldProps {
 </script>
 
 <script lang="ts">
-import Upload from '@lucide/svelte/icons/upload';
 import { formatBytes } from '@snapflow/schemas/common/utils/format-bytes.util';
 import { announcer } from '#lib/components/ui/announcer/announcer.svelte.ts';
 import IconTile from '#lib/components/ui/avatar/icon-tile.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import Upload from '~icons/keyline-icons/upload-two-tone';
 import FieldFrame from './field-frame.svelte';
 import { useFieldContext } from './form-context.ts';
 

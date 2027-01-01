@@ -12,10 +12,10 @@ const CONCEALED_VALUE = '••••••••••••••••';
 </script>
 
 <script lang="ts">
-import Eye from '@lucide/svelte/icons/eye';
-import EyeOff from '@lucide/svelte/icons/eye-off';
 import CopyCodeButton from '#lib/components/ui/clipboard/copy-code-button.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
+import EyeOff from '~icons/keyline-icons/eye-off-two-tone';
+import Eye from '~icons/keyline-icons/eye-two-tone';
 import SettingsRow from './settings-row.svelte';
 
 interface SettingsCopyRowProps {

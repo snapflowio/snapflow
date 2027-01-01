@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
 
 interface ModalChoiceProps {
 	icon: IconComponent;

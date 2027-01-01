@@ -21,8 +21,6 @@ export interface ResourceQuickFilterField<TValue extends string = string> {
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import { Accordion } from 'bits-ui';
 import { toggleSelection } from '#lib/components/ui/chip/chip-selection.ts';
 import {
@@ -31,6 +29,8 @@ import {
 	MENU_ROW_SIZES,
 } from '#lib/components/ui/dropdown-menu/dropdown-menu-styles.ts';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
 
 interface ResourceFilterPanelProps {
 	children?: Snippet;

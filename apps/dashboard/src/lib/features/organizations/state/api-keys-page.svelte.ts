@@ -7,12 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Ban from '@lucide/svelte/icons/ban';
-import Copy from '@lucide/svelte/icons/copy';
-import Gauge from '@lucide/svelte/icons/gauge';
-import History from '@lucide/svelte/icons/history';
-import Pause from '@lucide/svelte/icons/pause';
-import Pencil from '@lucide/svelte/icons/pencil';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	type ApiKeyChange,
@@ -21,7 +15,6 @@ import {
 	deleteApiKeyMutationOptions,
 	updateApiKeyMutationOptions,
 } from '#lib/api/organizations/api-keys.ts';
-import Play from '#lib/components/icons/play.svelte';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
@@ -44,6 +37,13 @@ import { ApiKeyCreation } from '#lib/features/organizations/state/api-key-creati
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { afterNavigate, goto } from '$app/navigation';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Gauge from '~icons/keyline-icons/gauge-two-tone';
+import History from '~icons/keyline-icons/history-two-tone';
+import Pause from '~icons/keyline-icons/pause-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
 
 function expiredRank(apiKey: ApiKeyListItem): number {
 	return Number(apiKeyStatus(apiKey) === 'expired');
@@ -143,7 +143,7 @@ export class ApiKeysPage {
 			onSelect: () => void copyWithToast(apiKey.start ?? '', 'key prefix'),
 		},
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Rename',
 			onSelect: () => this.openRename(apiKey),
 			visible: this.#canUpdate,

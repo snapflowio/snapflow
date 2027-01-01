@@ -12,8 +12,8 @@ const ROLE_REQUIRED = 'Needs billing: manage';
 </script>
 
 <script lang="ts">
-import Lock from '@lucide/svelte/icons/lock';
 import Tooltip from '#lib/components/ui/tooltip/tooltip.svelte';
+import Lock from '~icons/keyline-icons/lock-two-tone';
 </script>
 
 <Tooltip content={ROLE_REQUIRED} tapToShow>

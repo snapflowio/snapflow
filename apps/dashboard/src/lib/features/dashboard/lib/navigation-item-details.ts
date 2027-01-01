@@ -7,70 +7,70 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Activity from '@lucide/svelte/icons/activity';
-import ArchiveRestore from '@lucide/svelte/icons/archive-restore';
-import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
-import BadgeCheck from '@lucide/svelte/icons/badge-check';
-import Bell from '@lucide/svelte/icons/bell';
-import BellRing from '@lucide/svelte/icons/bell-ring';
-import Boxes from '@lucide/svelte/icons/boxes';
-import Calculator from '@lucide/svelte/icons/calculator';
-import CircleMinus from '@lucide/svelte/icons/circle-minus';
-import Cpu from '@lucide/svelte/icons/cpu';
-import CreditCard from '@lucide/svelte/icons/credit-card';
-import Database from '@lucide/svelte/icons/database';
-import FileKey from '@lucide/svelte/icons/file-key';
-import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
-import FileText from '@lucide/svelte/icons/file-text';
-import Flag from '@lucide/svelte/icons/flag';
-import Gauge from '@lucide/svelte/icons/gauge';
-import GitBranch from '@lucide/svelte/icons/git-branch';
-import Globe from '@lucide/svelte/icons/globe';
-import HandCoins from '@lucide/svelte/icons/hand-coins';
-import HardDriveUpload from '@lucide/svelte/icons/hard-drive-upload';
-import History from '@lucide/svelte/icons/history';
-import IdCard from '@lucide/svelte/icons/id-card';
-import ImageUp from '@lucide/svelte/icons/image';
-import Key from '@lucide/svelte/icons/key';
-import KeyRound from '@lucide/svelte/icons/key-round';
-import Landmark from '@lucide/svelte/icons/landmark';
-import Layers from '@lucide/svelte/icons/layers';
-import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
-import LifeBuoy from '@lucide/svelte/icons/life-buoy';
-import ListChecks from '@lucide/svelte/icons/list-checks';
-import ListFilter from '@lucide/svelte/icons/list-filter';
-import ListOrdered from '@lucide/svelte/icons/list-ordered';
-import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
-import Mail from '@lucide/svelte/icons/mail';
-import Percent from '@lucide/svelte/icons/percent';
-import ReceiptText from '@lucide/svelte/icons/receipt-text';
-import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-import Scale from '@lucide/svelte/icons/scale';
-import ServerIcon from '@lucide/svelte/icons/server';
-import Settings from '@lucide/svelte/icons/settings';
-import ShieldAlert from '@lucide/svelte/icons/shield-alert';
-import ShieldBan from '@lucide/svelte/icons/shield-ban';
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
-import ShieldQuestion from '@lucide/svelte/icons/shield-question';
-import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
-import Store from '@lucide/svelte/icons/store';
-import Tags from '@lucide/svelte/icons/tags';
-import User from '@lucide/svelte/icons/user';
-import Users from '@lucide/svelte/icons/users';
-import WalletIcon from '@lucide/svelte/icons/wallet';
-import Webhook from '@lucide/svelte/icons/webhook';
-import Connections from '#lib/components/icons/connections.svelte';
-import Folder from '#lib/components/icons/folder.svelte';
-import HexSimple from '#lib/components/icons/hex-simple.svelte';
-import Home from '#lib/components/icons/home.svelte';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import {
 	type OrganizationAccess,
 	type OrganizationPermission,
 	SANDBOX_ACCESS,
 	SNAPSHOT_ACCESS,
 } from '#lib/features/organizations/lib/organization-permission.ts';
+import Activity from '~icons/keyline-icons/activity-two-tone';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import Archive from '~icons/keyline-icons/archive-two-tone';
+import ArrowLeftRight from '~icons/keyline-icons/arrow-left-right-two-tone';
+import BadgeCheck from '~icons/keyline-icons/badge-check-two-tone';
+import BellRing from '~icons/keyline-icons/bell-ring-two-tone';
+import Bell from '~icons/keyline-icons/bell-two-tone';
+import Calculator from '~icons/keyline-icons/calculator-two-tone';
+import CircleMinus from '~icons/keyline-icons/circle-minus-two-tone';
+import CloudUpload from '~icons/keyline-icons/cloud-upload-two-tone';
+import Container from '~icons/keyline-icons/container-two-tone';
+import Cpu from '~icons/keyline-icons/cpu-two-tone';
+import CreditCard from '~icons/keyline-icons/credit-card-two-tone';
+import Database from '~icons/keyline-icons/database-two-tone';
+import FileSpreadsheet from '~icons/keyline-icons/file-spreadsheet-two-tone';
+import FileText from '~icons/keyline-icons/file-text-two-tone';
+import Flag from '~icons/keyline-icons/flag-two-tone';
+import Folder from '~icons/keyline-icons/folder-two-tone';
+import Gauge from '~icons/keyline-icons/gauge-two-tone';
+import GitBranch from '~icons/keyline-icons/git-branch-two-tone';
+import Globe from '~icons/keyline-icons/globe-two-tone';
+import HandCoins from '~icons/keyline-icons/hand-coins-two-tone';
+import History from '~icons/keyline-icons/history-two-tone';
+import House from '~icons/keyline-icons/house-two-tone';
+import IdCard from '~icons/keyline-icons/id-card-two-tone';
+import ImageUp from '~icons/keyline-icons/image-two-tone';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
+import KeySquare from '~icons/keyline-icons/key-square-two-tone';
+import Key from '~icons/keyline-icons/key-two-tone';
+import Landmark from '~icons/keyline-icons/landmark-two-tone';
+import Layers from '~icons/keyline-icons/layers-two-tone';
+import LayoutDashboard from '~icons/keyline-icons/layout-dashboard-two-tone';
+import Lifebuoy from '~icons/keyline-icons/lifebuoy-two-tone';
+import ListChecks from '~icons/keyline-icons/list-checks-two-tone';
+import ListFilter from '~icons/keyline-icons/list-filter-two-tone';
+import ListOrdered from '~icons/keyline-icons/list-ordered-two-tone';
+import Lock from '~icons/keyline-icons/lock-two-tone';
+import Mail from '~icons/keyline-icons/mail-two-tone';
+import Percent from '~icons/keyline-icons/percent-two-tone';
+import Receipt from '~icons/keyline-icons/receipt-two-tone';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
+import Rocket from '~icons/keyline-icons/rocket-two-tone';
+import Scale from '~icons/keyline-icons/scale-two-tone';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
+import Settings from '~icons/keyline-icons/settings-two-tone';
+import ShieldAlert from '~icons/keyline-icons/shield-alert-two-tone';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
+import ShieldQuestion from '~icons/keyline-icons/shield-question-two-tone';
+import ShieldX from '~icons/keyline-icons/shield-x-two-tone';
+import SlidersHorizontal from '~icons/keyline-icons/sliders-horizontal-two-tone';
+import Store from '~icons/keyline-icons/store-two-tone';
+import Tags from '~icons/keyline-icons/tags-two-tone';
+import User from '~icons/keyline-icons/user-two-tone';
+import Users from '~icons/keyline-icons/users-two-tone';
+import WalletIcon from '~icons/keyline-icons/wallet-two-tone';
+import Webhook from '~icons/keyline-icons/webhook-two-tone';
+import Workflow from '~icons/keyline-icons/workflow-two-tone';
 import type { DashboardNavigationItemId } from './navigation-groups.ts';
 
 const BILLING_READ: OrganizationPermission = { billing: ['read'] };
@@ -118,52 +118,52 @@ export const NAVIGATION_READ_PERMISSIONS: Partial<
 };
 
 export const DASHBOARD_ITEM_ICONS = {
-	home: Home,
+	home: House,
 	projects: Folder,
 	services: Layers,
 	domains: Globe,
-	backups: ArchiveRestore,
-	deployments: Boxes,
-	deploymentsList: Boxes,
+	backups: Archive,
+	deployments: Rocket,
+	deploymentsList: Rocket,
 	deploymentsQueue: ListOrdered,
-	sandboxes: TerminalWindow,
+	sandboxes: AppWindowTerminal,
 	listings: Cpu,
 	snapshots: ImageUp,
 	volumes: Database,
-	registries: HexSimple,
+	registries: Container,
 	secrets: Key,
 	machines: ServerIcon,
 	hostPricing: Calculator,
 	wallet: WalletIcon,
 	walletKeys: KeyRound,
-	walletRecovery: LifeBuoy,
+	walletRecovery: Lifebuoy,
 	walletActivity: History,
 	audit: ShieldCheck,
 	members: Users,
 	billing: CreditCard,
 	billingOverview: LayoutDashboard,
 	billingProjectUsage: Folder,
-	billingSandboxUsage: TerminalWindow,
+	billingSandboxUsage: AppWindowTerminal,
 	billingTransactions: ArrowLeftRight,
-	billingStatements: ReceiptText,
+	billingStatements: Receipt,
 	earnings: HandCoins,
 	hostProfile: IdCard,
 	settings: Settings,
 	settingsArea: Settings,
 	account: User,
-	accountSecurity: LockKeyhole,
+	accountSecurity: Lock,
 	accountCheck: ShieldQuestion,
 	invitations: Mail,
 	settingsDefaults: SlidersHorizontal,
 	settingsLimits: Gauge,
-	settingsBilling: ReceiptText,
+	settingsBilling: Receipt,
 	settingsApiKeys: KeyRound,
 	settingsWebhooks: Webhook,
 	settingsTags: Tags,
 	settingsNotifications: Bell,
-	settingsDestinations: HardDriveUpload,
+	settingsDestinations: CloudUpload,
 	settingsGitProviders: GitBranch,
-	settingsSshKeys: FileKey,
+	settingsSshKeys: KeySquare,
 	adminArea: ShieldCheck,
 	adminOrganizationsArea: Users,
 	adminAbuseArea: Flag,
@@ -172,7 +172,7 @@ export const DASHBOARD_ITEM_ICONS = {
 	adminTaxArea: Percent,
 	adminMachinesArea: ServerIcon,
 	adminListingsArea: Cpu,
-	adminEdgesArea: Connections,
+	adminEdgesArea: Workflow,
 	adminSettingsArea: Settings,
 	adminSettings: Settings,
 	adminSettingsMarketplace: Store,
@@ -187,12 +187,12 @@ export const DASHBOARD_ITEM_ICONS = {
 	adminListings: Cpu,
 	adminListingReviews: ListChecks,
 	adminHostVerifications: BadgeCheck,
-	adminBannedHardware: ShieldBan,
-	adminEdges: Connections,
+	adminBannedHardware: ShieldX,
+	adminEdges: Workflow,
 	adminCutovers: RefreshCw,
 	adminAbuse: Flag,
 	adminAbuseCases: ShieldAlert,
-	adminRefunds: ReceiptText,
+	adminRefunds: Receipt,
 	adminSettlement: Landmark,
 	adminEarningsPostings: HandCoins,
 	adminEarningsReductions: CircleMinus,

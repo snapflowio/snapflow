@@ -8,16 +8,16 @@
 -->
 
 <script lang="ts">
-import FilePlus from '@lucide/svelte/icons/file-plus';
-import FolderPlus from '@lucide/svelte/icons/folder-plus';
-import ListCollapse from '@lucide/svelte/icons/list-collapse';
-import Upload from '@lucide/svelte/icons/upload';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
-import Redo from '#lib/components/icons/redo.svelte';
 import ResourceOptionsBar from '#lib/components/resource/resource-options-bar.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import type { FilesystemExplorer } from '#lib/features/workloads/state/files/filesystem-explorer.svelte.ts';
+import FilePlus from '~icons/keyline-icons/file-plus-two-tone';
+import FolderPlus from '~icons/keyline-icons/folder-plus-two-tone';
+import ListCollapse from '~icons/keyline-icons/list-collapse-two-tone';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
+import Upload from '~icons/keyline-icons/upload-two-tone';
 
 interface FilesystemToolbarProps {
 	busy: boolean;
@@ -58,7 +58,7 @@ let uploadInput = $state<HTMLInputElement | null>(null);
 	<IconButton
 		size="md"
 		label="Refresh"
-		icon={Redo}
+		icon={RefreshCw}
 		disabled={busy}
 		onclick={onRefresh}
 	/>

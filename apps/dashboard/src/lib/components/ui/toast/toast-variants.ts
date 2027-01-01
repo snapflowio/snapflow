@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Bell from '@lucide/svelte/icons/bell';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import type { NoticeTone } from '#lib/components/ui/notice-tone.ts';
+import Bell from '~icons/keyline-icons/bell-two-tone';
 import type { ToastVariant } from './toast-model.ts';
 
 export interface ToastIndicator {

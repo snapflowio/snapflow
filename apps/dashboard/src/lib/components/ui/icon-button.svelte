@@ -33,7 +33,7 @@ export const iconButtonVariants = cva(
 				'filled-destructive': `${FILLED_BASE_CLASS} hover-hover:bg-destructive hover-hover:text-white focus-visible:bg-destructive focus-visible:text-white`,
 			},
 			size: {
-				sm: "size-6 rounded-full p-0 max-md:pointer-coarse:before:absolute max-md:pointer-coarse:before:-inset-2.5 max-md:pointer-coarse:before:content-[''] [&_svg]:stroke-[1.25]",
+				sm: "size-6 rounded-full p-0 max-md:pointer-coarse:before:absolute max-md:pointer-coarse:before:-inset-2.5 max-md:pointer-coarse:before:content-['']",
 				md: "size-8 rounded-full p-0 max-md:pointer-coarse:before:absolute max-md:pointer-coarse:before:-inset-1.5 max-md:pointer-coarse:before:content-['']",
 			},
 		},

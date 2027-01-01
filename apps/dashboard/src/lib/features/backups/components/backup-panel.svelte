@@ -36,8 +36,6 @@ const META_SEPARATOR = ' · ';
 </script>
 
 <script lang="ts">
-import ArchiveRestore from '@lucide/svelte/icons/archive-restore';
-import Download from '@lucide/svelte/icons/download';
 import { formatBytes } from '@snapflow/schemas/common/utils/format-bytes.util';
 import {
 	createMutation,
@@ -68,6 +66,8 @@ import RunList from '#lib/features/deployments/components/run-list.svelte';
 import { SEARCH_DEBOUNCE_MILLISECONDS } from '#lib/routing/search-params.svelte.ts';
 import { cronLabel } from '#lib/utils/cron.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
+import RotateCcw from '~icons/keyline-icons/rotate-ccw-two-tone';
 
 let {
 	kind,
@@ -181,7 +181,7 @@ function downloadFile(file: BackupFile): void {
 									rowName={file.name}
 									quick={[
 										{
-											icon: ArchiveRestore,
+											icon: RotateCcw,
 											label: 'Restore',
 											onSelect: () => onRestore(file),
 										},

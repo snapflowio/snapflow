@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
-import Plus from '@lucide/svelte/icons/plus';
-import ShieldAlert from '@lucide/svelte/icons/shield-alert';
 import type { IspComplaint } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
@@ -42,6 +39,9 @@ import { getMachineDetail } from '#lib/features/machines/state/machine-detail.sv
 import { MachineIspComplaints } from '#lib/features/machines/state/machine-isp-complaints.svelte.ts';
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { pluralize, sentenceCase } from '#lib/utils/text.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
+import ShieldAlert from '~icons/keyline-icons/shield-alert-two-tone';
 
 const WRITE_REQUIRED = 'Ask a member who manages machines';
 const PANEL_PARAM = 'id';

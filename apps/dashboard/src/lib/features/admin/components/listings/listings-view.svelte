@@ -14,9 +14,6 @@ const FLAG_SEPARATOR = ' · ';
 </script>
 
 <script lang="ts">
-import Copy from '@lucide/svelte/icons/copy';
-import Pencil from '@lucide/svelte/icons/pencil';
-import ServerIcon from '@lucide/svelte/icons/server';
 import type {
 	AdminListing,
 	UpdateAdminMachineTier,
@@ -100,6 +97,9 @@ import {
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { countLabel, formatDateTime } from '#lib/utils/format.ts';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
 import MachineTierModal from './machine-tier-modal.svelte';
 
 const params = new SearchParams(listingsSearchSchema);
@@ -224,7 +224,7 @@ function startEdit(listing: AdminListing): void {
 function listingActions(listing: AdminListing): ResourceRowAction[] {
 	return [
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Edit tier',
 			onSelect: () => startEdit(listing),
 		},
@@ -289,7 +289,7 @@ function listingRowActions(machineId: string): ResourceRowAction[] {
 		<IconButton
 			variant="ghost"
 			label="Edit tier"
-			icon={Pencil}
+			icon={Pen}
 			onclick={() => startEdit(listing)}
 		/>
 	{/if}

@@ -28,9 +28,9 @@ interface ResourceRefreshControlProps {
 </script>
 
 <script lang="ts">
-import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipDropdown from '#lib/components/ui/chip/chip-dropdown.svelte';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
 
 let {
 	isRefreshing,

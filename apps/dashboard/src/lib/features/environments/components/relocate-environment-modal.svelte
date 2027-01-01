@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts" module>
-import MapPin from '@lucide/svelte/icons/map-pin';
-import Server from '@lucide/svelte/icons/server';
 import { DeployTarget, type EnvironmentSummary } from '@snapflow/api-client';
 import * as z from 'zod';
+import MapPin from '~icons/keyline-icons/map-pin-two-tone';
+import Server from '~icons/keyline-icons/server-two-tone';
 
 const TARGET_CHOICES = [
 	{

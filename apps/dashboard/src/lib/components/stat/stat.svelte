@@ -35,13 +35,13 @@ const LINK_CLASS =
 </script>
 
 <script lang="ts">
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 import type { Snippet } from 'svelte';
 import type { ClassValue } from 'svelte/elements';
 import InfoTooltip from '#lib/components/page/info-tooltip.svelte';
 import EmptyCell from '#lib/components/resource/table/empty-cell.svelte';
 import Skeleton from '#lib/components/ui/skeleton/skeleton.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import ArrowUpRight from '~icons/keyline-icons/arrow-up-right-two-tone';
 
 interface StatProps {
 	label: string;

@@ -8,9 +8,9 @@
 -->
 
 <script lang="ts">
-import Search from '@lucide/svelte/icons/search';
-import X from '@lucide/svelte/icons/x';
 import type { ClassValue } from 'svelte/elements';
+import Search from '~icons/keyline-icons/search-two-tone';
+import X from '~icons/keyline-icons/x-two-tone';
 
 interface ResourceSearchFieldProps {
 	value?: string;

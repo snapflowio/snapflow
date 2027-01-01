@@ -16,7 +16,6 @@ const LINK_SELECTOR = 'a[href]';
 </script>
 
 <script lang="ts">
-import PanelLeft from '@lucide/svelte/icons/panel-left';
 import { Dialog } from 'bits-ui';
 import BrandMark from '#lib/components/brand/brand-mark.svelte';
 import {
@@ -32,6 +31,7 @@ import { getSidebar } from '#lib/features/dashboard/state/sidebar.svelte.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { cn } from '#lib/utils/utils.ts';
 import { resolve } from '$app/paths';
+import PanelLeft from '~icons/keyline-icons/panel-left-two-tone';
 import Sidebar from './sidebar.svelte';
 import SidebarAction from './sidebar-action.svelte';
 import SidebarFind from './sidebar-find.svelte';

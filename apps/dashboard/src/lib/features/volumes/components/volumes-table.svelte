@@ -44,7 +44,6 @@ interface VolumesTableProps {
 </script>
 
 <script lang="ts">
-import Database from '@lucide/svelte/icons/database';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
 import ResourceStateBadge from '#lib/components/resource/resource-state-badge.svelte';
@@ -58,6 +57,7 @@ import {
 	resourceColumnHelper,
 } from '#lib/components/resource/table/resource-table-model.ts';
 import { timestampCell } from '#lib/components/resource/table/rich-cells.ts';
+import Database from '~icons/keyline-icons/database-two-tone';
 
 let {
 	volumes,

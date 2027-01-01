@@ -24,8 +24,8 @@ import {
 } from '#lib/api/compose.ts';
 import { useFieldContext } from '#lib/components/form/form-context.ts';
 import SelectField from '#lib/components/form/select-field.svelte';
-import Redo from '#lib/components/icons/redo.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
 
 let { composeId, hint }: ComposeServiceFieldProps = $props();
 
@@ -60,7 +60,7 @@ const message = $derived(query.error?.message ?? hint);
 	<IconButton
 		class="mt-7"
 		label="Read the latest Compose file"
-		icon={Redo}
+		icon={RefreshCw}
 		disabledReason={latest.isPending || query.isPending
 			? READING_LABEL
 			: undefined}

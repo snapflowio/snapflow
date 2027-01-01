@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts" module>
-import FolderTree from '@lucide/svelte/icons/folder-tree';
-import ScrollText from '@lucide/svelte/icons/scroll-text';
-import SquareTerminal from '@lucide/svelte/icons/square-terminal';
 import { ContainerState, type ServiceContainer } from '@snapflow/api-client';
 import {
 	COUNT_COLUMN,
@@ -18,9 +15,12 @@ import {
 	TIME_COLUMN,
 } from '#lib/components/resource/table/resource-columns.ts';
 import { ServicePage } from '#lib/features/services/lib/navigation/service-routes.ts';
+import FolderTree from '~icons/keyline-icons/folder-tree-two-tone';
+import Scroll from '~icons/keyline-icons/scroll-two-tone';
+import SquareTerminal from '~icons/keyline-icons/square-terminal-two-tone';
 
 const CONTAINER_PAGES = [
-	{ page: ServicePage.Logs, icon: ScrollText },
+	{ page: ServicePage.Logs, icon: Scroll },
 	{ page: ServicePage.Terminal, icon: SquareTerminal },
 	{ page: ServicePage.Files, icon: FolderTree },
 ] as const;
@@ -35,8 +35,6 @@ function containerStatus({ state, health }: ServiceContainer): string {
 </script>
 
 <script lang="ts">
-import Container from '@lucide/svelte/icons/container';
-import RotateCw from '@lucide/svelte/icons/rotate-cw';
 import {
 	createMutation,
 	createQuery,
@@ -68,6 +66,8 @@ import {
 import { servicePageLabel } from '#lib/features/services/lib/navigation/service-navigation.ts';
 import { getServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
 import { goto } from '$app/navigation';
+import Container from '~icons/keyline-icons/container-two-tone';
+import RotateCw from '~icons/keyline-icons/rotate-cw-two-tone';
 
 const detail = getServiceDetail();
 const query = createQuery(() => ({

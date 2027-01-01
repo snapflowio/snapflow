@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import ServerIcon from '@lucide/svelte/icons/server';
 import { createQuery } from '@tanstack/svelte-query';
 import { unmetDemandQueryOptions } from '#lib/api/listings.ts';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
@@ -20,6 +19,7 @@ import MachineListFilters from '#lib/features/machines/components/machine-list-f
 import MachinesTable from '#lib/features/machines/components/machines-table.svelte';
 import { unmetDemandLine } from '#lib/features/machines/lib/listing/unmet-demand.ts';
 import { MachinesList } from '#lib/features/machines/state/machines-list.svelte.ts';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
 
 const WRITE_REQUIRED = 'Ask a member who manages machines';
 const FIRST_RUN_LINE =

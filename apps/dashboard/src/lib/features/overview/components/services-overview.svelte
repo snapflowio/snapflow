@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts">
-import Copy from '@lucide/svelte/icons/copy';
-import FolderOpen from '@lucide/svelte/icons/folder-open';
-import Layers from '@lucide/svelte/icons/layers';
 import type { ServiceListItem } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { allServicesQueryOptions } from '#lib/api/services/services.ts';
@@ -28,6 +25,9 @@ import { SERVICE_SEARCH_PLACEHOLDER } from '#lib/features/environments/lib/envir
 import { ServiceCollection } from '#lib/features/environments/state/service-collection.svelte.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { goto } from '$app/navigation';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import FolderOpen from '~icons/keyline-icons/folder-open-two-tone';
+import Layers from '~icons/keyline-icons/layers-two-tone';
 
 const query = createQuery(() => allServicesQueryOptions());
 const list = new ServiceCollection(() => ({

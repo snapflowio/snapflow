@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts">
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import { Collapsible } from 'bits-ui';
 import type { Snippet } from 'svelte';
 import { cn } from '#lib/utils/utils.ts';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
 
 interface DetailDisclosureProps {
 	showLabel: string;

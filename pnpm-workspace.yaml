@@ -107,7 +107,8 @@ catalog:
   'remark-parse': 11.0.0
   'remark-rehype': 11.1.2
   'runed': 0.38.0
-  '@lucide/svelte': 1.72.0
+  '@iconify-json/keyline-icons': 1.2.33
+  'unplugin-icons': 24.0.1
   'shiki': 4.6.0
   '@shikijs/themes': 4.6.0
   'smol-toml': 1.9.1

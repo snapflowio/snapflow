@@ -42,8 +42,8 @@ const checkboxIconVariants = cva(
 	{
 		variants: {
 			size: {
-				sm: 'size-2.5 [stroke-width:3.5]',
-				md: 'size-3 [stroke-width:3]',
+				sm: 'size-2.5 *:[stroke-width:4]',
+				md: 'size-3 *:[stroke-width:3.5]',
 			},
 			shown: {
 				true: 'scale-100 opacity-100',
@@ -59,11 +59,11 @@ const checkboxIconVariants = cva(
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Minus from '@lucide/svelte/icons/minus';
 import { Checkbox as CheckboxPrimitive } from 'bits-ui';
 import type { VariantProps } from 'class-variance-authority';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Minus from '~icons/keyline-icons/minus-two-tone';
 
 interface CheckboxProps
 	extends Omit<

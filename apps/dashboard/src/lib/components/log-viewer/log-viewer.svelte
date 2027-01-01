@@ -40,7 +40,6 @@ const JUMP_TO_LATEST_LABEL = 'Jump to latest';
 </script>
 
 <script lang="ts">
-import ArrowDown from '@lucide/svelte/icons/arrow-down';
 import { watch } from 'runed';
 import { cubicOut } from 'svelte/easing';
 import { prefersReducedMotion } from 'svelte/motion';
@@ -52,6 +51,7 @@ import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.
 import { MotionToken, motionDuration } from '#lib/components/ui/motion.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
 import { cn } from '#lib/utils/utils.ts';
+import ArrowDown from '~icons/keyline-icons/arrow-down-two-tone';
 import {
 	countLevels,
 	filterLogLines,

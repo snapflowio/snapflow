@@ -24,7 +24,6 @@ function snapshotResourcesLabel(snapshot: Snapshot): string {
 </script>
 
 <script lang="ts">
-import ScrollText from '@lucide/svelte/icons/scroll-text';
 import { formatCommandWords } from '@snapflow/schemas/common/utils/command-words.util';
 import { createQuery } from '@tanstack/svelte-query';
 import { snapshotBuildLogsQueryOptions } from '#lib/api/logs.ts';
@@ -49,6 +48,7 @@ import {
 	matchesSnapshotView,
 	SnapshotView,
 } from '#lib/features/snapshots/lib/snapshots-list.ts';
+import Scroll from '~icons/keyline-icons/scroll-two-tone';
 
 interface SnapshotDetailsBodyProps {
 	snapshot: Snapshot;
@@ -85,7 +85,7 @@ const entrypoint = $derived(
 </script>
 
 {#snippet logsAction()}
-	<Chip size="compact" leftIcon={ScrollText} onclick={() => void openLogs()}>
+	<Chip size="compact" leftIcon={Scroll} onclick={() => void openLogs()}>
 		Full logs
 	</Chip>
 {/snippet}

@@ -8,11 +8,11 @@
 -->
 
 <script lang="ts">
-import Lock from '@lucide/svelte/icons/lock';
 import type { ClassValue } from 'svelte/elements';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
+import Lock from '~icons/keyline-icons/lock-two-tone';
 
 interface ResourceNoAccessProps {
 	resource: string;

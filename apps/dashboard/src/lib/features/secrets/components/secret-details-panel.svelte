@@ -13,7 +13,6 @@ const MASKED_VALUE_INFO = "Secret values can't be shown again";
 </script>
 
 <script lang="ts">
-import MoreHorizontal from '@lucide/svelte/icons/ellipsis';
 import type { Secret } from '@snapflow/api-client';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
@@ -25,6 +24,7 @@ import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-
 import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import Timestamp from '#lib/components/ui/timestamp.svelte';
+import MoreHorizontal from '~icons/keyline-icons/more-horizontal-two-tone';
 import SecretVersionsSection from './secret-versions-section.svelte';
 
 interface SecretDetailsPanelProps {

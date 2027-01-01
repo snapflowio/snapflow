@@ -8,13 +8,13 @@
 -->
 
 <script lang="ts">
-import PlugZap from '@lucide/svelte/icons/plug-zap';
 import { getPublicConfig } from '#lib/api/public-config.ts';
 import StatusBlock from '#lib/components/detail/status-block.svelte';
 import EnrollmentInstallCommand from '#lib/features/machines/components/enroll/enrollment-install-command.svelte';
 import EnrollmentProgressSection from '#lib/features/machines/components/enroll/enrollment-progress-section.svelte';
 import { machineRequirement } from '#lib/features/machines/lib/enroll/install-platform.ts';
 import { MachineEnrollment } from '#lib/features/machines/state/machine-enrollment.svelte.ts';
+import PlugZap from '~icons/keyline-icons/plug-zap-two-tone';
 
 const enrollment = new MachineEnrollment();
 const { windowsMachinesEnabled } = getPublicConfig();

@@ -12,7 +12,6 @@ const PAYLOAD_INDENT = 2;
 </script>
 
 <script lang="ts">
-import FileArchive from '@lucide/svelte/icons/file-archive';
 import type { AbuseEvidence } from '@snapflow/api-client';
 import { scrollRegion } from '#lib/components/detail/scroll-region.ts';
 import SectionCard from '#lib/components/detail/section-card.svelte';
@@ -26,6 +25,7 @@ import {
 	WITHHELD_DESCRIPTION,
 } from '#lib/features/admin/lib/lists/abuse-reports-list.ts';
 import { formatDate } from '#lib/utils/format.ts';
+import FileZip from '~icons/keyline-icons/file-zip-two-tone';
 
 interface AbuseReportEvidenceProps {
 	evidence: readonly AbuseEvidence[];
@@ -37,7 +37,7 @@ const hasRestricted = $derived(evidence.some((item) => item.restricted));
 </script>
 
 {#if evidence.length === 0}
-	<EmptyState icon={FileArchive} title="No evidence preserved" />
+	<EmptyState icon={FileZip} title="No evidence preserved" />
 {:else}
 	{#if hasRestricted}
 		<Notice

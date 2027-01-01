@@ -26,11 +26,11 @@ export interface ChipInputProps extends Omit<HTMLInputAttributes, 'size'> {
 </script>
 
 <script lang="ts">
-import Eye from '@lucide/svelte/icons/eye';
-import EyeOff from '@lucide/svelte/icons/eye-off';
-import X from '@lucide/svelte/icons/x';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import EyeOff from '~icons/keyline-icons/eye-off-two-tone';
+import Eye from '~icons/keyline-icons/eye-two-tone';
+import X from '~icons/keyline-icons/x-two-tone';
 import { chipFieldTextClass } from './chip-chrome.ts';
 
 let {

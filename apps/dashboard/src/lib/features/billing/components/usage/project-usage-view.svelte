@@ -15,7 +15,6 @@ const SHARE_COLUMN_WIDTH = 152;
 </script>
 
 <script lang="ts">
-import Gauge from '@lucide/svelte/icons/gauge';
 import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 import { renderComponent } from '@tanstack/svelte-table';
 import { projectUsageQueryOptions } from '#lib/api/billing/usage.ts';
@@ -46,6 +45,7 @@ import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
+import Gauge from '~icons/keyline-icons/gauge-two-tone';
 import ProjectUsageBreakdown from './project-usage-breakdown.svelte';
 import UsagePage from './usage-page.svelte';
 import UsageShare from './usage-share.svelte';

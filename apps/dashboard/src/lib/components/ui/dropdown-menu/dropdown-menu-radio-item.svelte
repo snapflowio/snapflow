@@ -8,13 +8,13 @@
 -->
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
 import {
 	DropdownMenu as DropdownMenuPrimitive,
 	type DropdownMenuRadioItemProps,
 } from 'bits-ui';
 import type { Snippet } from 'svelte';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
 import {
 	MENU_ROW_BASE_CLASS,
 	MENU_ROW_CHECKED_CLASS,

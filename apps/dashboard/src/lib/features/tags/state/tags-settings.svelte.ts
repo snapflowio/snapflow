@@ -7,12 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Pencil from '@lucide/svelte/icons/pencil';
 import type { Tag, TagListItem } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import * as z from 'zod';
 import { deleteTagMutationOptions, tagsQueryOptions } from '#lib/api/tags.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import {
@@ -25,6 +23,8 @@ import { getOrganizationPermission } from '#lib/features/organizations/state/org
 import TagModal from '#lib/features/tags/components/tag-modal.svelte';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
 
 const NO_WRITE_REASON = 'You need project write access';
 const tagsSearchSchema = z.object({ search: z.string().catch('') });
@@ -76,13 +76,13 @@ export class TagsSettings {
 
 	rowActions = (tag: Tag): ResourceRowAction[] => [
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Edit',
 			visible: this.canWrite,
 			onSelect: () => this.openModal(tag),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			visible: this.canWrite,

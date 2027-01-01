@@ -19,7 +19,6 @@ interface EnvironmentVariablesViewProps {
 </script>
 
 <script lang="ts">
-import Folder from '@lucide/svelte/icons/folder';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	environmentQueryOptions,
@@ -33,6 +32,7 @@ import {
 } from '#lib/features/environments/lib/environment-routes.ts';
 import { useEnvironmentPane } from '#lib/features/environments/state/project-pane.svelte.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
+import Folder from '~icons/keyline-icons/folder-two-tone';
 
 let { projectId, environmentId }: EnvironmentVariablesViewProps = $props();
 

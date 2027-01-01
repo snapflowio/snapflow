@@ -7,12 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import ExternalLink from '@lucide/svelte/icons/external-link';
-import FolderGit from '@lucide/svelte/icons/folder-git';
-import Pencil from '@lucide/svelte/icons/pencil';
-import PlugZap from '@lucide/svelte/icons/plug-zap';
-import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-import Users from '@lucide/svelte/icons/users';
 import type { GitProvider } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -22,7 +16,6 @@ import {
 	testGitProviderMutationOptions,
 	updateGitProviderMutationOptions,
 } from '#lib/api/git-providers.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
@@ -37,6 +30,13 @@ import {
 } from '#lib/features/git-providers/lib/git-provider-return.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import FolderCode from '~icons/keyline-icons/folder-code-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import PlugZap from '~icons/keyline-icons/plug-zap-two-tone';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
+import SquareArrowOutUpRight from '~icons/keyline-icons/square-arrow-out-up-right-two-tone';
+import Users from '~icons/keyline-icons/users-two-tone';
 
 const MODAL_OPTIONS = { size: ModalSize.Lg } as const;
 
@@ -144,10 +144,10 @@ export class GitProvidersSettings {
 			},
 			pageAction(
 				'Choose repositories on GitHub',
-				FolderGit,
+				FolderCode,
 				provider.installationUrl
 			),
-			pageAction('Open the GitHub App', ExternalLink, provider.appUrl),
+			pageAction('Open the GitHub App', SquareArrowOutUpRight, provider.appUrl),
 			{
 				icon: Users,
 				label: shared ? 'Stop sharing' : 'Share with the organization',
@@ -159,13 +159,13 @@ export class GitProvidersSettings {
 					}),
 			},
 			{
-				icon: Pencil,
+				icon: Pen,
 				label: 'Edit',
 				visible: provider.canManage && this.canWrite,
 				onSelect: () => void this.openEditor(provider),
 			},
 			{
-				icon: Trash,
+				icon: Bin2,
 				label: 'Delete',
 				destructive: true,
 				visible: provider.canManage && this.canDelete,

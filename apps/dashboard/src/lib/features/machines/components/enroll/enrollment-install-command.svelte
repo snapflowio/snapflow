@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Terminal from '@lucide/svelte/icons/terminal';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipCopyInput from '#lib/components/ui/chip/chip-copy-input.svelte';
 import ChipSwitch from '#lib/components/ui/chip/chip-switch.svelte';
@@ -21,6 +20,7 @@ import {
 	windowsOffered as offersWindows,
 } from '#lib/features/machines/lib/enroll/install-platform.ts';
 import type { MachineEnrollment } from '#lib/features/machines/state/machine-enrollment.svelte.ts';
+import Terminal from '~icons/keyline-icons/terminal-two-tone';
 
 let { enrollment }: { enrollment: MachineEnrollment } = $props();
 

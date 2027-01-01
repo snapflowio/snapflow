@@ -46,7 +46,6 @@ interface CreateApiKeyModalProps {
 </script>
 
 <script lang="ts">
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import QueryView from '#lib/components/feedback/query-view.svelte';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
@@ -87,6 +86,7 @@ import {
 } from '#lib/features/organizations/lib/api-key-form.ts';
 import { isProjectCredentialScope } from '#lib/features/organizations/lib/api-key-permissions.ts';
 import { cn } from '#lib/utils/utils.ts';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
 
 let { creation }: CreateApiKeyModalProps = $props();
 

@@ -7,10 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import History from '@lucide/svelte/icons/history';
-import Plus from '@lucide/svelte/icons/plus';
-import Scaling from '@lucide/svelte/icons/scaling';
 import type { Volume } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
@@ -24,7 +20,6 @@ import {
 	restoreVolumeMutationOptions,
 	updateVolumeMutationOptions,
 } from '#lib/api/volumes.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceBulkAction } from '#lib/components/resource/resource-bulk-action-bar.svelte';
 import { ClientPagination } from '#lib/components/resource/resource-client-pagination.svelte.ts';
 import {
@@ -76,6 +71,11 @@ import {
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { pluralize, sentenceCase } from '#lib/utils/text.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import History from '~icons/keyline-icons/history-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
+import Scaling from '~icons/keyline-icons/scaling-two-tone';
 
 const GROW_COPY = {
 	title: 'Grow volume',
@@ -173,7 +173,7 @@ export class VolumesList {
 					{
 						id: 'delete',
 						label: 'Delete',
-						icon: Trash,
+						icon: Bin2,
 						destructive: true,
 						shortcut: 'del',
 						onSelect: () => void this.confirmBulkDelete(),
@@ -287,7 +287,7 @@ export class VolumesList {
 			visible: this.canWrite && canRestoreVolume(volume),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			onSelect: () => void this.confirmDelete(volume),

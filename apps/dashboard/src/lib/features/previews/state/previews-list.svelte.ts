@@ -7,11 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import ExternalLink from '@lucide/svelte/icons/external-link';
-import GitPullRequest from '@lucide/svelte/icons/git-pull-request';
-import Hammer from '@lucide/svelte/icons/hammer';
-import ScrollText from '@lucide/svelte/icons/scroll-text';
-import SquareStack from '@lucide/svelte/icons/square-stack';
 import type { Deployment, PreviewDeployment } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -19,7 +14,6 @@ import {
 	deletePreviewMutationOptions,
 	redeployPreviewMutationOptions,
 } from '#lib/api/previews.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
 import {
@@ -31,6 +25,12 @@ import type { ServiceDetail } from '#lib/features/services/state/service-detail.
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { openNewTab } from '#lib/utils/open-new-tab.ts';
 import { goto } from '$app/navigation';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import GitPullRequest from '~icons/keyline-icons/git-pull-request-two-tone';
+import Hammer from '~icons/keyline-icons/hammer-two-tone';
+import Rocket from '~icons/keyline-icons/rocket-two-tone';
+import Scroll from '~icons/keyline-icons/scroll-two-tone';
+import SquareArrowOutUpRight from '~icons/keyline-icons/square-arrow-out-up-right-two-tone';
 
 export class PreviewsList {
 	readonly #detail: ServiceDetail;
@@ -60,7 +60,7 @@ export class PreviewsList {
 
 	openActions = ({ url }: PreviewDeployment): ResourceRowAction[] => [
 		{
-			icon: ExternalLink,
+			icon: SquareArrowOutUpRight,
 			label: 'Open preview',
 			visible: url !== null,
 			onSelect: () => {
@@ -78,12 +78,12 @@ export class PreviewsList {
 				onSelect: () => openNewTab(preview.pullRequestUrl),
 			},
 			{
-				icon: SquareStack,
+				icon: Rocket,
 				label: 'View deployments',
 				onSelect: () => this.panel.open(preview.id),
 			},
 			{
-				icon: ScrollText,
+				icon: Scroll,
 				label: 'View latest logs',
 				visible: latest !== null,
 				onSelect: () => {
@@ -99,7 +99,7 @@ export class PreviewsList {
 					this.redeploy.mutate(preview, { onSuccess: this.#showLogs }),
 			},
 			{
-				icon: Trash,
+				icon: Bin2,
 				label: 'Delete',
 				destructive: true,
 				visible: this.#detail.canClearDeployments,

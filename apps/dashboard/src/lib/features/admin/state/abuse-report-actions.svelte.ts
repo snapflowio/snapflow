@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Gavel from '@lucide/svelte/icons/gavel';
-import MailCheck from '@lucide/svelte/icons/mail-check';
-import Scale from '@lucide/svelte/icons/scale';
 import type {
 	AbuseCase,
 	AbuseCaseAction,
@@ -40,6 +37,9 @@ import {
 	isDecidedReport,
 	isOpenAbuseCase,
 } from '#lib/features/admin/lib/lists/abuse-reports-list.ts';
+import Gavel from '~icons/keyline-icons/gavel-two-tone';
+import MailCheck from '~icons/keyline-icons/mail-check-two-tone';
+import Scale from '~icons/keyline-icons/scale-two-tone';
 
 export interface PendingCaseAction {
 	abuseCase: AbuseCase;

@@ -29,7 +29,6 @@ function absoluteUrl(path: string): string {
 </script>
 
 <script lang="ts">
-import Fingerprint from '@lucide/svelte/icons/fingerprint-pattern';
 import { signInWithPasskey, signInWithSocial } from '#lib/api/auth/sign-in.ts';
 import { userErrorMessage } from '#lib/api/errors/api-error-details.ts';
 import { getPublicConfig } from '#lib/api/public-config.ts';
@@ -40,6 +39,7 @@ import { authEntryHref } from '#lib/features/auth/lib/auth-return-to.ts';
 import { AUTH_BUTTON_CLASS } from '#lib/features/auth/lib/sign-in/auth-form-styles.ts';
 import { supportsPasskeys } from '#lib/features/auth/lib/sign-in/passkey-support.ts';
 import { Path } from '#lib/routing/paths.ts';
+import Fingerprint from '~icons/keyline-icons/fingerprint-pattern-two-tone';
 import AuthLastUsedBadge from './auth-last-used-badge.svelte';
 import SocialProviderIcon from './social-provider-icon.svelte';
 

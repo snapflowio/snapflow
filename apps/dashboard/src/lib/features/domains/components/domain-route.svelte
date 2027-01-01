@@ -8,8 +8,8 @@
 -->
 
 <script lang="ts">
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import type { Domain } from '@snapflow/api-client';
+import ArrowRight from '~icons/keyline-icons/arrow-right-two-tone';
 
 let { domain }: { domain: Domain } = $props();
 </script>
