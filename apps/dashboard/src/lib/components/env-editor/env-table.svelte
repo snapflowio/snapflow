@@ -52,7 +52,7 @@ import {
 	parseEnvFileEntries,
 } from '@snapflow/schemas/service/utils/env-file.util';
 import type { Attachment } from 'svelte/attachments';
-import { FIELD_ERROR_CLASS } from '#lib/components/form/field-layout.ts';
+import FieldMessage from '#lib/components/form/field-message.svelte';
 import Trash from '#lib/components/icons/trash.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
 import ChipTextarea from '#lib/components/ui/chip/chip-textarea.svelte';
@@ -282,13 +282,12 @@ function rowMessage(
 					/>
 				{/if}
 				{#if message}
-					<p
+					<FieldMessage
 						id={messageId}
-						role={failed ? 'alert' : undefined}
-						class={[FIELD_ERROR_CLASS, 'col-span-full']}
-					>
+						role={failed ? 'alert' : null}
+						class="col-span-full"
 						{message}
-					</p>
+					/>
 				{/if}
 			</div>
 		{:else}
@@ -337,9 +336,7 @@ function rowMessage(
 				/>
 			</div>
 			{#if draftError}
-				<p id={draftErrorId} role="alert" class={FIELD_ERROR_CLASS}>
-					{draftError.message}
-				</p>
+				<FieldMessage id={draftErrorId} message={draftError.message} />
 			{/if}
 		</div>
 	{/if}

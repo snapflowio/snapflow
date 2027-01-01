@@ -27,7 +27,7 @@ export interface MeterProps {
 export const QUOTA_WARNING_RATIO = 0.8;
 
 const TRACK_CLASS: Record<MeterVariant, string> = {
-	default: 'h-1 rounded-full bg-surface-7',
+	default: 'h-1.5 rounded-full bg-surface-7',
 	compact: 'h-0.5 rounded-full bg-surface-7',
 	gauge: 'h-1.5 rounded-full bg-surface-7',
 };

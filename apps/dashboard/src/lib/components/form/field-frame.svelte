@@ -42,11 +42,7 @@ import Label from '#lib/components/ui/label.svelte';
 import FieldContentView from './field-content.svelte';
 import FieldError from './field-error.svelte';
 import { firstFieldError } from './field-errors.ts';
-import {
-	FIELD_HINT_CLASS,
-	fieldClass,
-	fieldLabelClass,
-} from './field-layout.ts';
+import { FIELD_HINT_CLASS, fieldClass } from './field-layout.ts';
 import { hasFieldRows } from './field-rows.ts';
 
 let {
@@ -105,9 +101,7 @@ const controlState = $derived.by((): FieldControlState => {
 {:else}
 	<div class={[fieldClass(), className]}>
 		<div class="flex items-center justify-between gap-3">
-			<Label id={labelId} for={id} class={fieldLabelClass(controlState.invalid)}
-				><FieldContentView content={label} /></Label
-			>
+			<Label id={labelId} for={id}><FieldContentView content={label} /></Label>
 			{@render labelExtra?.()}
 		</div>
 		{@render control(controlState)}

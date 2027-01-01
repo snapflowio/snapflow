@@ -51,7 +51,7 @@ export type ChipComboboxProps<T extends string = string> =
 
 <script lang="ts" generics="T extends string = string">
 import Check from '@lucide/svelte/icons/check';
-import ChevronDown from '@lucide/svelte/icons/chevron-down';
+import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 import { Combobox } from 'bits-ui';
 import {
 	MENU_CONTENT_CLASS,
@@ -60,12 +60,7 @@ import {
 } from '#lib/components/ui/dropdown-menu/dropdown-menu-styles.ts';
 import Skeleton from '#lib/components/ui/skeleton/skeleton.svelte';
 import { cn } from '#lib/utils/utils.ts';
-import {
-	chipFieldSurfaceClass,
-	chipFieldTextClass,
-	chipIconSlotClass,
-	FIELD_FOCUS_WITHIN_CLASS,
-} from './chip-chrome.ts';
+import { chipFieldTextClass, chipIconSlotClass } from './chip-chrome.ts';
 import {
 	filterOptions,
 	multiSelectionLabel,
@@ -121,12 +116,8 @@ function handleOpenChange(next: boolean): void {
 {#snippet field()}
 	<div
 		class={cn(
-			chipFieldSurfaceClass,
-			'relative flex h-10 items-center gap-2 px-3',
+			'field-surface relative flex h-10 items-center gap-2 px-3',
 			props.fullWidth ? 'w-full' : 'w-60 max-w-full',
-			!props.disabled && FIELD_FOCUS_WITHIN_CLASS,
-			props.error && 'border-(--text-error)/60',
-			props.disabled && 'opacity-50',
 			props.class
 		)}
 	>
@@ -150,9 +141,9 @@ function handleOpenChange(next: boolean): void {
 		{/if}
 		<Combobox.Trigger
 			aria-label="Show options"
-			class={cn(chipIconSlotClass, 'size-6 cursor-pointer opacity-70')}
+			class={cn(chipIconSlotClass, 'size-6 cursor-pointer text-(--text-muted)')}
 		>
-			<ChevronDown class="size-4" />
+			<ChevronsUpDown class="size-3.5" />
 		</Combobox.Trigger>
 	</div>
 {/snippet}

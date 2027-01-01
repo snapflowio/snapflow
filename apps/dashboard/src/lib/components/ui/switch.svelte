@@ -8,6 +8,7 @@
 -->
 
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
 import { Switch as SwitchPrimitives } from 'bits-ui';
 import { cn } from '#lib/utils/utils.ts';
 
@@ -26,12 +27,20 @@ let {
 	bind:ref
 	bind:checked
 	class={cn(
-		'peer relative inline-flex h-[18px] w-[37px] shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-surface-6 transition-colors duration-(--motion-quick) before:absolute before:-inset-3 before:content-[""] focus-visible:focus-ring disabled:cursor-not-allowed data-[state=unchecked]:inset-ring data-[state=unchecked]:inset-ring-border-control data-[state=checked]:bg-(--accent-fill) disabled:opacity-50 forced-colors:data-[state=checked]:bg-[Highlight]',
+		'group/switch peer relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-[background-color,box-shadow] duration-(--motion-quick) before:absolute before:-inset-3 before:content-[""] focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50',
+		'data-[state=unchecked]:bg-well data-[state=unchecked]:inset-ring data-[state=unchecked]:inset-ring-border-control',
+		'data-[state=checked]:bg-(--accent-fill) data-[state=checked]:shadow-button-accent hover-hover:data-[state=checked]:bg-(--accent-fill-hover)',
+		'forced-colors:border forced-colors:border-[ButtonText] forced-colors:p-px forced-colors:data-[state=checked]:bg-[Highlight]',
 		className
 	)}
 	{...props}
 >
 	<SwitchPrimitives.Thumb
-		class="pointer-events-none block size-2 rounded-full ring-0 transition-[translate,background-color] duration-(--motion-quick) ease-out data-[state=checked]:translate-x-[22px] data-[state=checked]:bg-(--text-on-accent) data-[state=unchecked]:translate-x-1 data-[state=unchecked]:bg-(--text-primary) forced-colors:data-[state=checked]:bg-[HighlightText] forced-colors:data-[state=unchecked]:bg-[ButtonText]"
-	/>
+		class="pointer-events-none flex h-4 w-4 items-center justify-center rounded-full shadow-button transition-[translate,width,background-color] duration-(--motion-quick) ease-out group-enabled/switch:group-active/switch:w-5 data-[state=checked]:translate-x-4 data-[state=checked]:bg-(--text-on-accent) data-[state=unchecked]:bg-(--text-muted) group-enabled/switch:group-active/switch:data-[state=checked]:translate-x-3 forced-colors:data-[state=checked]:bg-[HighlightText] forced-colors:data-[state=unchecked]:bg-[ButtonText]"
+	>
+		<Check
+			aria-hidden="true"
+			class="size-2.5 text-(--accent-fill) opacity-0 transition-opacity duration-(--motion-quick) [stroke-width:4] group-data-[state=checked]/switch:opacity-100 forced-colors:text-[Highlight]"
+		/>
+	</SwitchPrimitives.Thumb>
 </SwitchPrimitives.Root>

@@ -117,7 +117,7 @@ const INVERSE_VARIANTS: ReadonlySet<ChipVariant> = new Set([
 const SINGLE_CLICK = 1;
 const NO_PROPS: Record<string, unknown> = {};
 const NOTICE_ACTION_CLASS =
-	'h-7 px-3 text-xs border-0 bg-transparent text-(--text-primary) hover-hover:bg-surface-active';
+	'h-8 border-0 bg-surface-active px-3 text-xs text-(--text-primary) shadow-button hover-hover:bg-(--text-primary)/14';
 </script>
 
 <script lang="ts">

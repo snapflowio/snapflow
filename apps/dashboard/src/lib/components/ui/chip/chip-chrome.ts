@@ -12,8 +12,6 @@ export const chipFilledFillTokens =
 export const chipPrimaryFillTokens =
 	'bg-(--accent-fill) text-(--text-on-accent) shadow-button-accent hover-hover:bg-(--accent-fill-hover)';
 export const chipRadiusClass = 'rounded-full';
-export const fieldRadiusClass = 'rounded-xl';
-export const chipFieldSurfaceClass = `${fieldRadiusClass} border border-border-control bg-well shadow-(--shadow-field) transition-[border-color,box-shadow,background-color] duration-(--motion-quick)`;
 export const DISABLED_STATE_CLASS =
 	'disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 export const chipOpenSurfaceClass = 'data-[state=open]:bg-surface-active';
@@ -27,8 +25,6 @@ export const chipContentLabelClass =
 export const chipHoverSurfaceClass = 'hover-hover:bg-surface-active';
 export const FOCUS_RING_INSET_CLASS = 'focus-visible:focus-ring-inset';
 export const FOCUS_RING_CLASS = 'focus-visible:focus-ring';
-export const FIELD_FOCUS_WITHIN_CLASS =
-	'has-[:focus-visible]:border-(--accent-fill) has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-(--accent-fill)/40';
 export const chipActiveSurfaceClass =
 	'bg-surface-active text-(--text-primary) cursor-default hover-hover:bg-surface-active';
 export const disclosureChevronClass =
@@ -53,7 +49,7 @@ export const POPOVER_ANIMATION_CLASS =
 	'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=open]:animate-in duration-(--motion-quick) ease-out motion-reduce:animate-none';
 
 export const SEGMENTED_TRACK_CLASS =
-	'inline-flex w-fit max-w-full shrink-0 items-center gap-x-1 overflow-x-auto rounded-full bg-surface-hover p-1 scrollbar-none';
+	'inline-flex w-fit max-w-full shrink-0 items-center gap-x-1 overflow-x-auto rounded-full bg-well p-1 shadow-well scrollbar-none';
 export const SEGMENTED_ITEM_CLASS = `inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 font-medium text-xs outline-none transition-colors duration-(--motion-quick) ${FOCUS_RING_INSET_CLASS} disabled:cursor-not-allowed disabled:opacity-50`;
 export const SEGMENTED_ITEM_ACTIVE_CLASS = 'text-(--text-primary)';
 export const SEGMENTED_ITEM_INACTIVE_CLASS =

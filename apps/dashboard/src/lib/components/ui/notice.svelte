@@ -29,11 +29,11 @@ export interface NoticeProps {
 import InfoTooltip from '#lib/components/page/info-tooltip.svelte';
 import { cn } from '#lib/utils/utils.ts';
 import {
-	NOTICE_SURFACE_CLASS,
 	NOTICE_TONE_STYLES,
 	noticeRole,
 	setNoticeTone,
 } from './notice-tone.ts';
+import ToneTile from './tone-tile.svelte';
 
 let {
 	action,
@@ -45,41 +45,46 @@ let {
 	class: className,
 }: NoticeProps = $props();
 
-const toneStyle = $derived(NOTICE_TONE_STYLES[tone]);
 setNoticeTone(() => tone);
 </script>
 
 <div
 	role={announce ? noticeRole(tone) : undefined}
 	class={cn(
-		'flex min-h-11 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 py-1.5 pr-2 pl-3.5 text-sm leading-5',
-		NOTICE_SURFACE_CLASS,
+		'tone-surface flex shrink-0 items-start gap-3 py-2.5 pr-2.5 pl-3 text-sm leading-5',
+		NOTICE_TONE_STYLES[tone].toneClass,
 		className
 	)}
 >
-	<toneStyle.icon class={cn('size-4 shrink-0', toneStyle.iconColor)} />
-	<div class="flex min-w-0 flex-1 basis-48 items-center gap-1.5 py-1">
-		<p class="min-w-0 text-pretty">
-			<span class="font-medium">
-				{#if typeof title === 'string'}
-					{title}
-				{:else}
-					{@render title()}
+	<ToneTile {tone} />
+	<div
+		class="flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2"
+	>
+		<div class="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
+			<div class="flex min-w-0 items-center gap-1.5">
+				<p class="min-w-0 text-pretty font-medium text-(--text-primary)">
+					{#if typeof title === 'string'}
+						{title}
+					{:else}
+						{@render title()}
+					{/if}
+				</p>
+				{#if info}
+					<InfoTooltip content={info} />
 				{/if}
-			</span>
+			</div>
 			{#if typeof description === 'string'}
-				<span class="text-(--text-muted)">{description}</span>
+				<p class="text-pretty text-(--text-secondary)">{description}</p>
 			{:else if description}
-				<span class="text-(--text-muted)">{@render description()}</span>
+				<div class="text-pretty text-(--text-secondary)">
+					{@render description()}
+				</div>
 			{/if}
-		</p>
-		{#if info}
-			<InfoTooltip content={info} />
+		</div>
+		{#if action}
+			<div class="flex shrink-0 flex-wrap items-center gap-1.5">
+				{@render action()}
+			</div>
 		{/if}
 	</div>
-	{#if action}
-		<div class="flex shrink-0 flex-wrap items-center gap-1">
-			{@render action()}
-		</div>
-	{/if}
 </div>

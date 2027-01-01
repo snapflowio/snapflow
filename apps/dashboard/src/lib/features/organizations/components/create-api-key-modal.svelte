@@ -54,10 +54,7 @@ import FieldError from '#lib/components/form/field-error.svelte';
 import { firstFieldError } from '#lib/components/form/field-errors.ts';
 import { formSubmitHandler } from '#lib/components/form/submit.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
-import {
-	chipFieldSurfaceClass,
-	chipFieldTextClass,
-} from '#lib/components/ui/chip/chip-chrome.ts';
+import { chipFieldTextClass } from '#lib/components/ui/chip/chip-chrome.ts';
 import ChipRadioCards from '#lib/components/ui/chip/chip-radio-cards.svelte';
 import CopyCodeButton from '#lib/components/ui/clipboard/copy-code-button.svelte';
 import SecretReveal from '#lib/components/ui/clipboard/secret-reveal.svelte';
@@ -289,10 +286,7 @@ function isGrantable(resource: string, action: string): boolean {
 				<SecretReveal value={secret} onCopied={() => (copied = true)} />
 				<ModalField label="Use it from a shell">
 					<div
-						class={cn(
-							'flex h-10 w-full items-center gap-2 overflow-hidden pr-1 pl-3',
-							chipFieldSurfaceClass
-						)}
+						class="surface-well flex h-10 w-full items-center gap-2 overflow-hidden pr-1 pl-3"
 					>
 						<code class={cn(chipFieldTextClass, 'flex-1 truncate font-mono')}>
 							export {API_KEY_VARIABLE}=…

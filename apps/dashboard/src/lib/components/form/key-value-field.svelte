@@ -19,11 +19,8 @@ import type { FieldContent } from './field-content.svelte';
 import FieldContentView from './field-content.svelte';
 import FieldError from './field-error.svelte';
 import { firstFieldError } from './field-errors.ts';
-import {
-	FIELD_HINT_CLASS,
-	fieldClass,
-	fieldLabelClass,
-} from './field-layout.ts';
+import { FIELD_HINT_CLASS, fieldClass } from './field-layout.ts';
+import FieldMessage from './field-message.svelte';
 import { useFieldContext } from './form-context.ts';
 import {
 	emptyRow,
@@ -156,7 +153,7 @@ const wrapperClass = fieldClass();
 	<div class="flex items-center justify-between gap-3">
 		<span
 			id={labelId}
-			class={['font-medium text-sm leading-none', fieldLabelClass(hasError)]}
+			class="font-medium text-(--text-primary) text-sm leading-none"
 			>{label}</span
 		>
 		<Chip
@@ -236,9 +233,7 @@ const wrapperClass = fieldClass();
 		{/if}
 	</p>
 	{#if fileError}
-		<p role="alert" class="font-medium text-(--text-error) text-sm">
-			{fileError}
-		</p>
+		<FieldMessage message={fileError} />
 	{/if}
 	<FieldError id={errorId} errors={field.state.meta.errors} />
 </fieldset>

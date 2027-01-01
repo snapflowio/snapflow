@@ -33,10 +33,6 @@ import X from '@lucide/svelte/icons/x';
 import { watch } from 'runed';
 import { FIELD_ERROR_CLASS } from '#lib/components/form/field-layout.ts';
 import { announcer } from '#lib/components/ui/announcer/announcer.svelte.ts';
-import {
-	chipFieldSurfaceClass,
-	FIELD_FOCUS_WITHIN_CLASS,
-} from '#lib/components/ui/chip/chip-chrome.ts';
 import { cn } from '#lib/utils/utils.ts';
 
 interface EmailsInputProps {
@@ -195,11 +191,7 @@ function handlePaste(event: ClipboardEvent): void {
 
 <label
 	for={id}
-	class={cn(
-		chipFieldSurfaceClass,
-		'relative flex max-h-48 min-h-28 w-full cursor-text flex-wrap content-start items-start gap-2 overflow-y-auto px-3 py-2.5',
-		!disabled && FIELD_FOCUS_WITHIN_CLASS
-	)}
+	class="field-surface relative flex max-h-48 min-h-28 w-full cursor-text flex-wrap content-start items-start gap-2 overflow-y-auto px-3 py-2.5"
 >
 	{#each tags as tag, index (tag.value)}
 		{@render tagChip(tag, index)}

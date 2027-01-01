@@ -16,14 +16,14 @@ export type CheckboxState = boolean | typeof INDETERMINATE;
 
 const checkboxVariants = cva(
 	[
-		'peer relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xs border outline-none transition-[background-color,border-color] duration-(--motion-quick)',
-		'border-border-control bg-well text-(--text-on-accent) hover-hover:border-(--text-subtle)',
+		'peer relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[5px] border outline-none transition-[background-color,border-color] duration-(--motion-quick)',
+		'border-border-control bg-well text-(--text-on-accent) shadow-(--shadow-field) aria-invalid:border-(--error) hover-hover:border-(--text-subtle)',
 		'before:absolute before:-inset-1.5 before:content-[""] pointer-coarse:before:-inset-3',
 		'focus-visible:focus-ring',
 		'data-disabled:cursor-not-allowed data-disabled:opacity-50',
-		'data-[state=checked]:border-(--accent-fill) data-[state=checked]:bg-(--accent-fill)',
+		'data-[state=checked]:border-(--accent-fill) data-[state=checked]:bg-(--accent-fill) data-[state=checked]:shadow-button-accent',
 		'hover-hover:data-[state=checked]:border-(--accent-fill-hover) hover-hover:data-[state=checked]:bg-(--accent-fill-hover)',
-		'data-[state=indeterminate]:border-(--accent-fill) data-[state=indeterminate]:text-(--accent)',
+		'data-[state=indeterminate]:border-(--accent-fill) data-[state=indeterminate]:bg-(--accent-fill) data-[state=indeterminate]:shadow-button-accent',
 	].join(' '),
 	{
 		variants: {

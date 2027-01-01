@@ -14,7 +14,7 @@ export const TEXT_COUNTER_THRESHOLD = 0.8;
 <script lang="ts">
 import type { HTMLTextareaAttributes } from 'svelte/elements';
 import { cn } from '#lib/utils/utils.ts';
-import { chipFieldSurfaceClass, chipFieldTextClass } from './chip-chrome.ts';
+import { chipFieldTextClass } from './chip-chrome.ts';
 
 interface ChipTextareaProps extends HTMLTextareaAttributes {
 	error?: boolean;
@@ -46,11 +46,9 @@ const showsCounter = $derived(
 		bind:value
 		{maxlength}
 		class={cn(
-			chipFieldSurfaceClass,
 			chipFieldTextClass,
-			'block min-h-30 w-full overflow-auto rounded-xl px-3 py-2.5 text-sm md:text-sm focus-visible:border-(--accent-fill) focus-visible:ring-[3px] focus-visible:ring-(--accent-fill)/40 disabled:cursor-not-allowed disabled:opacity-50',
+			'field-surface block min-h-30 w-full overflow-auto px-3 py-2.5 text-sm md:text-sm disabled:cursor-not-allowed disabled:text-(--text-subtle)',
 			resizable ? 'resize-y' : 'resize-none',
-			invalid && 'border-(--text-error)/60',
 			showsCounter && 'pb-7',
 			className
 		)}

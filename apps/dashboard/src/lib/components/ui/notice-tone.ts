@@ -18,18 +18,15 @@ export type NoticeTone = 'info' | 'warning' | 'error' | 'success';
 
 export interface NoticeToneStyle {
 	icon: IconComponent;
-	iconColor: string;
+	toneClass: string;
 }
 
 export const NOTICE_TONE_STYLES = {
-	info: { icon: Info, iconColor: 'text-(--text-muted)' },
-	success: { icon: CircleCheck, iconColor: 'text-(--success)' },
-	warning: { icon: TriangleAlert, iconColor: 'text-(--warning)' },
-	error: { icon: CircleAlert, iconColor: 'text-(--error)' },
+	info: { icon: Info, toneClass: '[--tone:var(--text-muted)]' },
+	success: { icon: CircleCheck, toneClass: '[--tone:var(--success)]' },
+	warning: { icon: TriangleAlert, toneClass: '[--tone:var(--warning)]' },
+	error: { icon: CircleAlert, toneClass: '[--tone:var(--error)]' },
 } as const satisfies Record<NoticeTone, NoticeToneStyle>;
-
-export const NOTICE_SURFACE_CLASS =
-	'surface-card rounded-xl text-(--text-primary)';
 
 const NOTICE_TONE_KEY = Symbol('notice-tone');
 

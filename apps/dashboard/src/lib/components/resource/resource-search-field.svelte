@@ -11,7 +11,6 @@
 import Search from '@lucide/svelte/icons/search';
 import X from '@lucide/svelte/icons/x';
 import type { ClassValue } from 'svelte/elements';
-import { FIELD_FOCUS_WITHIN_CLASS } from '#lib/components/ui/chip/chip-chrome.ts';
 
 interface ResourceSearchFieldProps {
 	value?: string;
@@ -40,8 +39,7 @@ function clear(): void {
 
 <div
 	class={[
-		'relative flex h-8 min-w-[min(100%,10rem)] flex-1 items-center rounded-full border border-border-control bg-well transition-[border-color,box-shadow] duration-(--motion-quick) sm:w-76 sm:min-w-40 sm:flex-[0_1_auto]',
-		FIELD_FOCUS_WITHIN_CLASS,
+		'relative flex h-8 min-w-[min(100%,10rem)] flex-1 items-center rounded-full field-surface sm:w-76 sm:min-w-40 sm:flex-[0_1_auto]',
 		className,
 	]}
 >

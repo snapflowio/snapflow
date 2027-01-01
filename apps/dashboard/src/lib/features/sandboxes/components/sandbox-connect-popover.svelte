@@ -15,7 +15,6 @@ const DEFAULT_SNIPPET = 'ssh';
 import Plug from '@lucide/svelte/icons/plug';
 import { scrollRegion } from '#lib/components/detail/scroll-region.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
-import { chipFieldSurfaceClass } from '#lib/components/ui/chip/chip-chrome.ts';
 import ChipSwitch from '#lib/components/ui/chip/chip-switch.svelte';
 import CopyCodeButton from '#lib/components/ui/clipboard/copy-code-button.svelte';
 import Popover from '#lib/components/ui/popover/popover.svelte';
@@ -79,7 +78,7 @@ const snippet = $derived(
 			>
 		</div>
 		{#if snippet}
-			<div class={['relative', chipFieldSurfaceClass]}>
+			<div class="surface-well relative">
 				<pre
 					{...scrollRegion(`${snippet.label} snippet`)}
 					class="max-h-56 overflow-auto py-3 pr-10 pl-3 font-mono text-(--text-body) text-xs leading-5 outline-none focus-visible:focus-ring-inset"

@@ -21,6 +21,7 @@ interface FileDropFieldProps {
 import Upload from '@lucide/svelte/icons/upload';
 import { formatBytes } from '@snapflow/schemas/common/utils/format-bytes.util';
 import { announcer } from '#lib/components/ui/announcer/announcer.svelte.ts';
+import IconTile from '#lib/components/ui/avatar/icon-tile.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import FieldFrame from './field-frame.svelte';
 import { useFieldContext } from './form-context.ts';
@@ -59,7 +60,7 @@ function choose(file: File | null | undefined): void {
 				'flex min-w-0 flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-8 text-center transition-colors duration-(--motion-quick)',
 				dragging
 					? 'border-(--accent) bg-(--accent-surface)'
-					: 'border-border-control bg-well',
+					: 'border-border-control bg-well hover-hover:border-(--text-subtle)',
 			]}
 			ondragover={(event) => {
 				event.preventDefault();
@@ -74,7 +75,8 @@ function choose(file: File | null | undefined): void {
 				choose(event.dataTransfer?.files.item(0));
 			}}
 		>
-			<p class="max-w-full truncate text-(--text-primary) text-sm">
+			<IconTile icon={Upload} size="sm" />
+			<p class="max-w-full truncate font-medium text-(--text-primary) text-sm">
 				{field.state.value
 					? `${field.state.value.name} (${formatBytes(field.state.value.size)})`
 					: prompt}
@@ -82,7 +84,6 @@ function choose(file: File | null | undefined): void {
 			<Chip
 				variant="secondary"
 				size="compact"
-				leftIcon={Upload}
 				{disabled}
 				aria-describedby={describedBy}
 				aria-invalid={invalid || undefined}

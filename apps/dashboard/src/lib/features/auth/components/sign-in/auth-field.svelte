@@ -9,6 +9,7 @@
 
 <script lang="ts">
 import type { Snippet } from 'svelte';
+import FieldMessage from '#lib/components/form/field-message.svelte';
 import Label from '#lib/components/ui/label.svelte';
 
 interface AuthFieldProps {
@@ -29,13 +30,9 @@ let { id, label, errors = [], action, children }: AuthFieldProps = $props();
 	</div>
 	{@render children()}
 	{#if errors.length > 0}
-		<div
-			id={`${id}-error`}
-			role="alert"
-			class="space-y-1 font-medium text-(--text-error) text-sm"
-		>
+		<div id={`${id}-error`} class="space-y-1">
 			{#each errors as message (message)}
-				<p>{message}</p>
+				<FieldMessage {message} />
 			{/each}
 		</div>
 	{/if}

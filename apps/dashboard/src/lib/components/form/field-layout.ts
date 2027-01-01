@@ -8,8 +8,6 @@
  */
 
 const FIELD_CLASS = 'flex flex-col gap-2';
-const FIELD_LABEL_CLASS = 'text-(--text-primary)';
-const FIELD_LABEL_INVALID_CLASS = 'text-(--text-error)';
 export const FIELD_HINT_CLASS = 'text-(--text-muted) text-sm';
 export const FIELD_ERROR_CLASS = 'font-medium text-(--text-error) text-sm';
 
@@ -19,10 +17,6 @@ export const FIELD_WIDTH_CLASS: Record<FieldWidth, string> = {
 	short: 'w-32 max-w-full',
 	medium: 'w-56',
 };
-
-export function fieldLabelClass(invalid: boolean): string {
-	return invalid ? FIELD_LABEL_INVALID_CLASS : FIELD_LABEL_CLASS;
-}
 
 export function fieldClass(): string {
 	return FIELD_CLASS;

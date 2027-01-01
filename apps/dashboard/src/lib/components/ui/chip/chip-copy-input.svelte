@@ -21,14 +21,11 @@ interface ChipCopyInputProps
 }
 
 const COPY_TEXT = 'Copy';
-const COPIED_LABEL = 'Copied';
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
+import CopyCodeButton from '#lib/components/ui/clipboard/copy-code-button.svelte';
 import { cn } from '#lib/utils/utils.ts';
-import Chip from './chip.svelte';
 import ChipInput from './chip-input.svelte';
 
 let {
@@ -39,24 +36,12 @@ let {
 	ref = $bindable(null),
 	...props
 }: ChipCopyInputProps = $props();
-
-const clipboard = new CopyToClipboard();
 </script>
 
 {#snippet endAdornment()}
-	<Chip
-		variant="ghost"
-		size="compact"
-		class="-mr-2 shrink-0 font-sans"
-		aria-label={clipboard.copied ? COPIED_LABEL : copyLabel}
-		onclick={() => clipboard.copy(value)}
-	>
-		{#if clipboard.copied}
-			<Check class="size-4" />
-		{:else}
-			{COPY_TEXT}
-		{/if}
-	</Chip>
+	<div class="-mr-1.5 flex shrink-0">
+		<CopyCodeButton code={value} label={copyLabel} />
+	</div>
 {/snippet}
 
 <ChipInput

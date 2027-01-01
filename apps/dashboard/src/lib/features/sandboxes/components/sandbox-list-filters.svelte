@@ -78,7 +78,7 @@ import { createQuery } from '@tanstack/svelte-query';
 import { Collapsible } from 'bits-ui';
 import { machineLocationsQueryOptions } from '#lib/api/locations.ts';
 import { allSnapshotsQueryOptions } from '#lib/api/snapshots.ts';
-import { FIELD_ERROR_CLASS } from '#lib/components/form/field-layout.ts';
+import FieldMessage from '#lib/components/form/field-message.svelte';
 import ResourceFilterField from '#lib/components/resource/filter/resource-filter-field.svelte';
 import ResourceFilterPanel, {
 	type ResourceQuickFilterField,
@@ -302,9 +302,7 @@ function filter(patch: Partial<SandboxListValues>): void {
 					aria-describedby={labelError ? labelErrorId : undefined}
 				/>
 				{#if labelError}
-					<p id={labelErrorId} class={FIELD_ERROR_CLASS} role="alert">
-						{labelError}
-					</p>
+					<FieldMessage id={labelErrorId} message={labelError} />
 				{/if}
 			</ResourceFilterField>
 			<ResourceFilterToggle

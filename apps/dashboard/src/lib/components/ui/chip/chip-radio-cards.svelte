@@ -66,12 +66,16 @@ function select(next: string): void {
 			<span
 				aria-hidden="true"
 				class={cn(
-					'mt-0.75 flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors group-data-disabled:opacity-50',
-					checked ? 'border-(--accent)' : 'border-(--text-subtle)'
+					'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors group-data-disabled:opacity-50',
+					checked
+						? 'border-(--accent-fill) bg-(--accent-fill) shadow-button-accent'
+						: 'border-border-control bg-well shadow-(--shadow-field)'
 				)}
 			>
 				{#if checked}
-					<span class="size-1.5 rounded-full bg-(--accent)"></span>
+					<span
+						class="size-1.5 rounded-full bg-(--text-on-accent) forced-colors:bg-[Highlight]"
+					></span>
 				{/if}
 			</span>
 			{#if option.icon}

@@ -99,5 +99,6 @@ useUnsavedChanges(() => ({ dirty: draft.dirty }));
 	language={editorLanguage(path)}
 	ariaLabel={`Contents of ${path}`}
 	readOnly={draft.saving || !workspace.canWrite}
-	class="flex-1 rounded-none border-0 bg-transparent focus-within:ring-1 focus-within:ring-(--focus-ring) focus-within:ring-inset"
+	framed={false}
+	class="flex-1"
 />

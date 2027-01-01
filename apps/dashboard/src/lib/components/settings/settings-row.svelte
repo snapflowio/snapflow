@@ -60,6 +60,7 @@ const CONTROL_CLASS: Record<SettingsRowLayout, string> = {
 
 <script lang="ts">
 import FieldContentView from '#lib/components/form/field-content.svelte';
+import FieldMessage from '#lib/components/form/field-message.svelte';
 import InfoTooltip from '#lib/components/page/info-tooltip.svelte';
 import Label from '#lib/components/ui/label.svelte';
 import { cn } from '#lib/utils/utils.ts';
@@ -146,13 +147,7 @@ const detail = $derived(
 				</p>
 			{/if}
 			{#if errorText}
-				<p
-					id={messageId}
-					role="alert"
-					class="font-medium text-(--text-error) text-sm"
-				>
-					{errorText}
-				</p>
+				<FieldMessage id={messageId} message={errorText} />
 			{/if}
 		</div>
 		<div class={CONTROL_CLASS[layout]}>

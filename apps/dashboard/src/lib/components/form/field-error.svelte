@@ -10,7 +10,7 @@
 <script lang="ts">
 import type { ClassValue } from 'svelte/elements';
 import { firstFieldError } from './field-errors.ts';
-import { FIELD_ERROR_CLASS } from './field-layout.ts';
+import FieldMessage from './field-message.svelte';
 
 interface FieldErrorProps {
 	class?: ClassValue;
@@ -24,7 +24,5 @@ const message = $derived(firstFieldError(errors));
 </script>
 
 {#if message}
-	<p {id} role="alert" class={[FIELD_ERROR_CLASS, className]}>
-		{message}
-	</p>
+	<FieldMessage {id} {message} class={className} />
 {/if}
