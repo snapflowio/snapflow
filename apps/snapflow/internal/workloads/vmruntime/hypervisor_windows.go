@@ -8,14 +8,11 @@
 package vmruntime
 
 import (
-	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
-func hypervisorKind(microvm.Isolation) apiclient.MachineHypervisorKind {
-	return apiclient.MachineHypervisorKindHyperV
-}
+const releaseHypervisorKind = apiclient.MachineHypervisorKindHyperV
 
 func hostHypervisorVersion(string) (string, error) {
 	return preflight.KernelRelease()

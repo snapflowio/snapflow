@@ -17,6 +17,7 @@ import (
 	"os"
 
 	"github.com/snapflowio/common-go/pkg/elevation"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
@@ -65,13 +66,14 @@ func proveIsolation(ctx context.Context, cfg Config, request *apiclient.MachineQ
 	if err != nil {
 		return fmt.Errorf("inspect runtime capabilities: %w", err)
 	}
-	if capabilities.Hypervisor.Kind != apiclient.MachineHypervisorKindGvisor {
+	if !capabilities.ConfinementProof {
 		return nil
 	}
-	if err := proveConfinement(ctx, cfg, request); err != nil {
+	err = proveConfinement(ctx, cfg, request)
+	if errors.Is(err, microvm.ErrConfinementViolated) {
 		return &isolationError{blockedBy: blockedByConfinement, cause: err}
 	}
-	return nil
+	return err
 }
 
 type isolationError struct {

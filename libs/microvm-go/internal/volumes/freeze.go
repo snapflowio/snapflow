@@ -29,17 +29,14 @@ import (
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
-const freezeRenewalsPerLease = 3
-
-var errFreezeLapsed = errors.New("guest volume freeze lease lapsed before the thaw; the copy may be torn")
+var errFreezeLapsed = errors.New("the volume freeze lapsed before the thaw; the copy may be torn")
 
 type VM interface {
 	Process(ctx context.Context) vmm.Process
 	ResumeIfPaused(ctx context.Context) (bool, error)
 	WithWorkloadSaved(ctx context.Context, operation string, run func() error) error
 	WrittenBytes(ctx context.Context, process vmm.Process) (int64, error)
-	FreezeDisks(process vmm.Process, serials []string) error
-	ThawDisks(process vmm.Process, serials []string) error
+	FreezeDisks(process vmm.Process, serials []string) (vmm.DiskFreeze, error)
 }
 
 type Instance struct {
@@ -63,14 +60,14 @@ func (m *Manager) freeze(ctx context.Context, instance Instance, mountPaths []st
 	if err != nil {
 		return nil, nil, err
 	}
-	process, serials := instance.VM.Process(ctx), DiskSerials(instance.Attachments, mountPaths)
+	process := instance.VM.Process(ctx)
+	frozen := frozenVolumes{client: client}
 	frozenAt, err := m.RetryWhileWriteback(ctx, instance, func() error { return client.FreezeVolumes(ctx, mountPaths) })
-	if err == nil {
-		err = instance.VM.FreezeDisks(process, serials)
+	if err == nil && m.features.HostMountedDisks {
+		frozen.disks, err = instance.VM.FreezeDisks(process, DiskSerials(instance.Attachments, mountPaths))
 	}
 	if err != nil {
-		defer client.Close()
-		thawErr := thaw(ctx, client)
+		thawErr := frozen.thaw(ctx)
 		if thawErr != nil {
 			thawErr = fmt.Errorf("thaw guest volumes after failed freeze: %w", thawErr)
 		}
@@ -80,29 +77,23 @@ func (m *Manager) freeze(ctx context.Context, instance Instance, mountPaths []st
 	renewCtx, stopRenewing := context.WithCancel(ctx)
 	leaseEnd := make(chan time.Time, 1)
 	go func() {
-		leaseEnd <- m.renewFreeze(renewCtx, client, frozenAt.Add(guestcontrol.VolumeFreezeLease), cancelCopy)
+		leaseEnd <- m.renewFreeze(renewCtx, frozen, frozenAt.Add(guestcontrol.VolumeFreezeLease), cancelCopy)
 	}()
 	return copyCtx, func() error {
-		defer client.Close()
 		stopRenewing()
 		heldUntil := <-leaseEnd
 		cancelCopy(context.Canceled)
 		lapsed := time.Now().After(heldUntil)
-		diskErr := instance.VM.ThawDisks(process, serials)
-		thawErr := thaw(ctx, client)
-		if freezeLapsed(thawErr) {
-			lapsed, thawErr = true, nil
-		}
-		thawErr = errors.Join(diskErr, thawErr)
-		if lapsed {
+		thawErr := frozen.thaw(ctx)
+		if lapsed || freezeLapsed(thawErr) {
 			return errors.Join(errFreezeLapsed, thawErr)
 		}
 		return thawErr
 	}, nil
 }
 
-func (m *Manager) renewFreeze(ctx context.Context, client *guestcontrol.Client, heldUntil time.Time, lapse context.CancelCauseFunc) time.Time {
-	ticker := time.NewTicker(guestcontrol.VolumeFreezeLease / freezeRenewalsPerLease)
+func (m *Manager) renewFreeze(ctx context.Context, frozen frozenVolumes, heldUntil time.Time, lapse context.CancelCauseFunc) time.Time {
+	ticker := time.NewTicker(guestcontrol.VolumeFreezeLease / vmm.FreezeRenewalsPerLease)
 	defer ticker.Stop()
 	for {
 		select {
@@ -111,7 +102,7 @@ func (m *Manager) renewFreeze(ctx context.Context, client *guestcontrol.Client, 
 		case <-ticker.C:
 		}
 		sentAt := time.Now()
-		err := client.RenewVolumeFreeze(ctx)
+		err := frozen.renew(ctx)
 		switch {
 		case err == nil:
 			heldUntil = sentAt.Add(guestcontrol.VolumeFreezeLease)
@@ -121,7 +112,7 @@ func (m *Manager) renewFreeze(ctx context.Context, client *guestcontrol.Client, 
 			lapse(errFreezeLapsed)
 			return time.Time{}
 		default:
-			m.logger.WarnContext(ctx, "could not renew the guest volume freeze lease", "error", err)
+			m.logger.WarnContext(ctx, "could not renew the volume freeze lease", "error", err)
 			if time.Now().After(heldUntil) {
 				lapse(errFreezeLapsed)
 			}
@@ -129,9 +120,25 @@ func (m *Manager) renewFreeze(ctx context.Context, client *guestcontrol.Client, 
 	}
 }
 
-func thaw(ctx context.Context, client *guestcontrol.Client) error {
-	defer client.Close()
-	return client.ThawVolumes(context.WithoutCancel(ctx))
+type frozenVolumes struct {
+	client *guestcontrol.Client
+	disks  vmm.DiskFreeze
+}
+
+func (frozen frozenVolumes) renew(ctx context.Context) error {
+	if err := frozen.client.RenewVolumeFreeze(ctx); err != nil || frozen.disks == nil {
+		return err
+	}
+	return frozen.disks.Renew()
+}
+
+func (frozen frozenVolumes) thaw(ctx context.Context) error {
+	defer frozen.client.Close()
+	var diskErr error
+	if frozen.disks != nil {
+		diskErr = frozen.disks.Thaw()
+	}
+	return errors.Join(diskErr, frozen.client.ThawVolumes(context.WithoutCancel(ctx)))
 }
 
 func ThawAfterSnapshot(ctx context.Context, client *guestcontrol.Client) error {
@@ -143,7 +150,7 @@ func ThawAfterSnapshot(ctx context.Context, client *guestcontrol.Client) error {
 
 func freezeLapsed(err error) bool {
 	var problem *guest.ControlProblem
-	return errors.As(err, &problem) && problem.Code == guestcontrol.VolumeFreezeLapsedCode
+	return errors.Is(err, vmm.ErrFreezeLapsed) || errors.As(err, &problem) && problem.Code == guestcontrol.VolumeFreezeLapsedCode
 }
 
 func (m *Manager) FlushBestEffort(ctx context.Context, instance Instance, state microvm.State, operation string) {

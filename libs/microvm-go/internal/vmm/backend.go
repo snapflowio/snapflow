@@ -16,12 +16,19 @@ package vmm
 
 import (
 	"context"
+	"errors"
+	"time"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/jail"
 )
 
-const SerialConsole = "ttyS0"
+const (
+	SerialConsole          = "ttyS0"
+	FreezeRenewalsPerLease = 3
+)
+
+var ErrFreezeLapsed = errors.New("the disks were thawed before the copy ended; the copy may be torn")
 
 type Backend interface {
 	Version() string
@@ -46,6 +53,11 @@ type ConfinementInspector interface {
 }
 
 type DiskFreezer interface {
-	FreezeDisks(process Process, serials []string) error
+	FreezeDisks(process Process, serials []string, lease time.Duration) (DiskFreeze, error)
 	ThawDisks(process Process, serials []string) error
+}
+
+type DiskFreeze interface {
+	Renew() error
+	Thaw() error
 }

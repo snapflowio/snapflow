@@ -18,21 +18,28 @@ package engine
 
 import (
 	"fmt"
+	"log/slog"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/datadir"
-	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmm/backends/hcsvmm"
 )
 
-func newBackend(assets Assets, _ datadir.Layout) (vmm.Backend, error) {
+func IsolationFeatures(isolation microvm.Isolation) (microvm.Features, error) {
+	if isolation != microvm.IsolationMicroVM {
+		return microvm.Features{}, unavailableIsolation(isolation)
+	}
+	return hcsvmm.Backend{}.Features(), nil
+}
+
+func newBackend(assets Assets, _ datadir.Layout, _ *slog.Logger) (vmm.Backend, error) {
 	if assets.Isolation != microvm.IsolationMicroVM {
-		return nil, fmt.Errorf("the %s isolation is not available on Windows", assets.Isolation)
+		return nil, unavailableIsolation(assets.Isolation)
 	}
 	return hcsvmm.NewBackend(), nil
 }
 
-func identitySpan(Assets) uint32 {
-	return jail.SingleIdentity
+func unavailableIsolation(isolation microvm.Isolation) error {
+	return fmt.Errorf("the %s isolation is not available on Windows", isolation)
 }

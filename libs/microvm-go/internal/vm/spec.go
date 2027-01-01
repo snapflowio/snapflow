@@ -191,7 +191,7 @@ func (s Spec) disks() ([]vmm.Disk, error) {
 
 func (s Spec) workloadDisks() []vmm.Disk {
 	disks := []vmm.Disk{
-		{Path: s.ConfigDisk, Serial: guestconfig.ConfigDiskSerial, Readonly: true},
+		{Path: s.ConfigDisk, Serial: guestconfig.ConfigDiskSerial, Format: vmm.DiskFormatRaw, Readonly: true},
 		{Path: s.OverlayDisk, Serial: guestconfig.OverlayDiskSerial, Format: vmm.DiskFormatEXT4, Private: true, Direct: s.Request.DirectIO},
 	}
 	if s.DockerDisk != "" {
@@ -204,7 +204,7 @@ func (s Spec) workloadDisks() []vmm.Disk {
 }
 
 func (s Spec) maintenanceDisks() []vmm.Disk {
-	return append([]vmm.Disk{{Path: s.ConfigDisk, Serial: guestconfig.ConfigDiskSerial, Readonly: true}}, s.AdditionalDisks...)
+	return append([]vmm.Disk{{Path: s.ConfigDisk, Serial: guestconfig.ConfigDiskSerial, Format: vmm.DiskFormatRaw, Readonly: true}}, s.AdditionalDisks...)
 }
 
 func (s Spec) networks() []vmm.NetworkDevice {

@@ -26,6 +26,11 @@ type Features struct {
 	WritebackObservation bool
 	MemoryReserve        bool
 	FileAttributes       bool
+	HostMountedDisks     bool
+	DiskFreeze           bool
+	Docker               bool
+	ConfinementProof     bool
+	IdentitySpan         uint32
 }
 
 type FeatureAvailability struct {

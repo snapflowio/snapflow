@@ -79,7 +79,11 @@ func recordedIsolation(paths datadir.Layout) (microvm.Isolation, error) {
 	if err != nil {
 		return "", fmt.Errorf("read the isolation of this machine: %w", err)
 	}
-	return microvm.Isolation(strings.TrimSpace(string(content))), nil
+	recorded := microvm.Isolation(strings.TrimSpace(string(content)))
+	if err := recorded.Validate(); err != nil {
+		return "", fmt.Errorf("read the isolation of this machine from %s: %w", paths.SystemIsolation(), err)
+	}
+	return recorded, nil
 }
 
 func discardPreparedState(paths datadir.Layout, recorded, wanted microvm.Isolation) error {
@@ -92,6 +96,7 @@ func discardPreparedState(paths datadir.Layout, recorded, wanted microvm.Isolati
 	}
 	for _, prepared := range []string{
 		paths.ImagesDir(), paths.SystemBuildersDir(), paths.SystemTemplatesDir(), paths.SystemGPUDriverDir(), paths.SystemJailIdentitiesDir(),
+		paths.SystemSandboxRoots(),
 	} {
 		if err := os.RemoveAll(prepared); err != nil {
 			return fmt.Errorf("discard what %s prepared: %w", recorded, err)

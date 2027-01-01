@@ -27,6 +27,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"golang.org/x/sys/unix"
@@ -69,7 +70,7 @@ func (b Backend) InspectConfinement(process vmm.Process, identity jail.Identity)
 	if err != nil {
 		return err
 	}
-	filtered := map[string]bool{kernelProcessName: false, fileProcessName: false}
+	found := make(map[string]bool)
 	for _, pid := range processes {
 		confinement, err := readConfinement(pid)
 		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, unix.ESRCH) {
@@ -79,22 +80,38 @@ func (b Backend) InspectConfinement(process vmm.Process, identity jail.Identity)
 			return err
 		}
 		if err := confinement.check(identity); err != nil {
-			return fmt.Errorf("sandbox process %d (%s): %w", pid, confinement.name, err)
-		}
-		if _, required := filtered[confinement.name]; !required {
+			if err := confirmFailure(process.PID, pid, err); err != nil {
+				return fmt.Errorf("sandbox process %d (%s): %w", pid, confinement.name, err)
+			}
 			continue
 		}
-		if confinement.status[statusFilterField] != filterActive {
-			return fmt.Errorf("sandbox process %d (%s) runs without a system call filter", pid, confinement.name)
-		}
-		filtered[confinement.name] = true
+		found[confinement.name] = true
 	}
-	for name, found := range filtered {
-		if !found {
+	return requireProcesses(found)
+}
+
+func requireProcesses(found map[string]bool) error {
+	for _, name := range []string{kernelProcessName, fileProcessName} {
+		if !found[name] {
 			return fmt.Errorf("the sandbox has no %s process", name)
 		}
 	}
 	return nil
+}
+
+func confirmFailure(sandbox, pid int, failure error) error {
+	processes, err := jail.ScopeProcesses(sandbox)
+	if err != nil {
+		return fmt.Errorf("check again whether the process belongs to the sandbox: %w", err)
+	}
+	if !slices.Contains(processes, pid) {
+		return nil
+	}
+	return failure
+}
+
+func breach(reason string) error {
+	return fmt.Errorf("%w: %s", microvm.ErrConfinementViolated, reason)
 }
 
 func readConfinement(pid int) (processConfinement, error) {
@@ -148,10 +165,13 @@ func (confinement processConfinement) check(identity jail.Identity) error {
 		return err
 	}
 	if confinement.status[statusPrivilegesField] != privilegesRefused {
-		return errors.New("may gain privileges")
+		return breach("may gain privileges")
 	}
 	if !confinement.ownFilesystems {
-		return errors.New("sees the file systems of the machine")
+		return breach("sees the file systems of the machine")
+	}
+	if confinement.filterRequired() && confinement.status[statusFilterField] != filterActive {
+		return breach("runs without a system call filter")
 	}
 	if confinement.ownUsers {
 		return nil
@@ -162,10 +182,14 @@ func (confinement processConfinement) check(identity jail.Identity) error {
 			return fmt.Errorf("parse the capabilities %q: %w", confinement.status[field], err)
 		}
 		if capabilities != 0 {
-			return errors.New("holds capabilities on the machine")
+			return breach("holds capabilities on the machine")
 		}
 	}
 	return nil
+}
+
+func (confinement processConfinement) filterRequired() bool {
+	return confinement.name == kernelProcessName || confinement.name == fileProcessName
 }
 
 func (confinement processConfinement) checkIdentity(identity jail.Identity) error {
@@ -183,7 +207,7 @@ func (confinement processConfinement) checkIdentity(identity jail.Identity) erro
 			return fmt.Errorf("parse the identity %q: %w", id, err)
 		}
 		if number < uint64(identity.UID) || number >= uint64(identity.UID)+uint64(jail.IdentityRange) {
-			return fmt.Errorf("runs as %d, outside the identities of its sandbox", number)
+			return breach(fmt.Sprintf("runs as %d, outside the identities of its sandbox", number))
 		}
 	}
 	return nil
