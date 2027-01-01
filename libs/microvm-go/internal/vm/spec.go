@@ -192,13 +192,13 @@ func (s Spec) disks() ([]vmm.Disk, error) {
 func (s Spec) workloadDisks() []vmm.Disk {
 	disks := []vmm.Disk{
 		{Path: s.ConfigDisk, Serial: guestconfig.ConfigDiskSerial, Readonly: true},
-		{Path: s.OverlayDisk, Serial: guestconfig.OverlayDiskSerial, Private: true, Direct: s.Request.DirectIO},
+		{Path: s.OverlayDisk, Serial: guestconfig.OverlayDiskSerial, Format: vmm.DiskFormatEXT4, Private: true, Direct: s.Request.DirectIO},
 	}
 	if s.DockerDisk != "" {
-		disks = append(disks, vmm.Disk{Path: s.DockerDisk, Serial: guestconfig.DockerDiskSerial, Private: true, Direct: s.Request.DirectIO})
+		disks = append(disks, vmm.Disk{Path: s.DockerDisk, Serial: guestconfig.DockerDiskSerial, Format: vmm.DiskFormatEXT4, Private: true, Direct: s.Request.DirectIO})
 	}
 	for index, path := range s.ImageDisks {
-		disks = append(disks, vmm.Disk{Path: path, Serial: guestconfig.ImageDiskSerial(index), Readonly: true})
+		disks = append(disks, vmm.Disk{Path: path, Serial: guestconfig.ImageDiskSerial(index), Format: vmm.DiskFormatEROFS, Readonly: true})
 	}
 	return append(disks, s.AdditionalDisks...)
 }
@@ -213,9 +213,11 @@ func (s Spec) networks() []vmm.NetworkDevice {
 		return nil
 	}
 	return []vmm.NetworkDevice{{
-		TAPDevice: allocation.TAPDevice,
-		IP:        allocation.IP,
-		MAC:       allocation.MAC,
-		Netmask:   allocation.Netmask,
+		TAPDevice:  allocation.TAPDevice,
+		IP:         allocation.IP,
+		MAC:        allocation.MAC,
+		Netmask:    allocation.Netmask,
+		Gateway:    allocation.Gateway,
+		GatewayMAC: network.GatewayMAC,
 	}}
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vmm"
+	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
 func (m *Manager) reconcileLiveProcess(
@@ -89,6 +90,11 @@ func (m *Manager) settleLiveState(ctx context.Context, metadata *instancestore.R
 		metadata.StoppedAt = nil
 		return process, microvm.StateStarted, nil
 	case microvm.StateStarted, microvm.StatePaused:
+		attachments := mountedVolumes(metadata.VolumeAttachments)
+		serials := volumes.DiskSerials(attachments, volumes.WritableMountPaths(attachments))
+		if err := m.launcher.VM(vmSpec(*metadata)).ThawDisks(process, serials); err != nil {
+			return process, nextState, fmt.Errorf("release the volumes of an interrupted backup: %w", err)
+		}
 		return process, nextState, nil
 	default:
 		if err := m.launcher.Terminate(ctx, process); err != nil {

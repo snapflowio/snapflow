@@ -104,7 +104,7 @@ func (machineBuilder) ContentCapacity(context.Context, int64) int64 {
 func (builder machineBuilder) Build(ctx context.Context, build BuildRequest) (int64, error) {
 	commandContext, cancel := context.WithCancel(ctx)
 	defer cancel()
-	command := exec.CommandContext(commandContext, builder.path, fsmaintenance.MkfsErofsTarArguments(build.FilesystemUUID, build.DiskPath)...)
+	command := exec.CommandContext(commandContext, builder.path, fsmaintenance.MkfsErofsTarArguments(build.FilesystemUUID, build.DiskPath, false)...)
 	command.Env = []string{temporaryDirectoryEnv + build.WorkDir}
 	diagnostics := fsmaintenance.NewBoundedOutput()
 	command.Stdout, command.Stderr = diagnostics, diagnostics

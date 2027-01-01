@@ -28,6 +28,8 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/fs/blockdevice"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"golang.org/x/sys/unix"
 )
 
 const (
@@ -38,6 +40,8 @@ const (
 	writesCompletedField   = 4
 	counterBase            = 10
 	counterBits            = 64
+	processCountersPattern = "/proc/[0-9]*/io"
+	processCountersFormat  = "rchar: %d\nwchar: %d\n"
 )
 
 func reportProgress(ctx context.Context, writer io.Writer, flush func() error) error {
@@ -71,6 +75,13 @@ func reportProgress(ctx context.Context, writer io.Writer, flush func() error) e
 }
 
 func deviceActivity() (uint64, error) {
+	provided, err := guestconfig.HostProvided()
+	if err != nil {
+		return 0, err
+	}
+	if provided {
+		return processActivity()
+	}
 	var completed uint64
 	for _, serial := range []string{TargetSerial, ScratchSerial} {
 		device, found, err := blockdevice.Lookup(serial)
@@ -87,6 +98,29 @@ func deviceActivity() (uint64, error) {
 		completed += operations
 	}
 	return completed, nil
+}
+
+func processActivity() (uint64, error) {
+	counters, err := filepath.Glob(processCountersPattern)
+	if err != nil {
+		return 0, fmt.Errorf("list the process I/O counters: %w", err)
+	}
+	var transferred uint64
+	for _, counter := range counters {
+		content, err := os.ReadFile(counter)
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, unix.ESRCH) {
+			continue
+		}
+		if err != nil {
+			return 0, fmt.Errorf("read %s: %w", counter, err)
+		}
+		var read, written uint64
+		if _, err := fmt.Sscanf(string(content), processCountersFormat, &read, &written); err != nil {
+			return 0, fmt.Errorf("parse %s: %w", counter, err)
+		}
+		transferred += read + written
+	}
+	return transferred, nil
 }
 
 func completedOperations(device string) (uint64, error) {

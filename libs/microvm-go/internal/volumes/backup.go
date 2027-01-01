@@ -25,9 +25,10 @@ import (
 )
 
 type BackupRequest struct {
-	VolumeID   string
-	ArtifactID string
-	DataKey    string
+	VolumeID    string
+	ArtifactID  string
+	DataKey     string
+	HostMounted bool
 }
 
 type BackupResult struct {
@@ -69,7 +70,7 @@ func (c volumeChanges) pack(ctx context.Context, source io.ReaderAt, pack io.Wri
 	return BackupResult{
 		Manifest: BackupManifest{
 			FormatVersion: FormatVersion, VolumeID: request.VolumeID, ArtifactID: request.ArtifactID,
-			VolumeSizeBytes: c.sizeBytes, BlockSizeBytes: BlockSize, Entries: entries,
+			VolumeSizeBytes: c.sizeBytes, BlockSizeBytes: BlockSize, HostMounted: request.HostMounted, Entries: entries,
 		},
 		PackSizeBytes: writer.writtenBytes,
 		ChangedBytes:  c.changedBytes,

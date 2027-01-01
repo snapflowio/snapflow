@@ -17,10 +17,22 @@
 package engine
 
 import (
+	"fmt"
+
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/fs/datadir"
+	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmm/backends/hcsvmm"
 )
 
-func newBackend(Assets) (vmm.Backend, error) {
+func newBackend(assets Assets, _ datadir.Layout) (vmm.Backend, error) {
+	if assets.Isolation != microvm.IsolationMicroVM {
+		return nil, fmt.Errorf("the %s isolation is not available on Windows", assets.Isolation)
+	}
 	return hcsvmm.NewBackend(), nil
+}
+
+func identitySpan(Assets) uint32 {
+	return jail.SingleIdentity
 }

@@ -39,7 +39,6 @@ import (
 const (
 	maintenanceScratchMount  = "/scratch"
 	maintenanceScratchFlags  = syscall.MS_NOSUID | syscall.MS_NODEV | syscall.MS_NOEXEC
-	maintenanceFilesystem    = "ext4"
 	temporaryDirectoryEnv    = "TMPDIR="
 	fsckPreenMaximumExit     = 1
 	fsckRepairCorrectedExits = 1 | 2
@@ -75,7 +74,7 @@ func runFilesystemMaintenance(bootStarted time.Time, cfg *guestconfig.Boot) erro
 
 func maintainFilesystem(operation fsmaintenance.Operation, request *http.Request) fsmaintenance.Result {
 	ctx := request.Context()
-	target, err := resolveDiskContext(ctx, fsmaintenance.TargetSerial, blockDeviceWaitTimeout)
+	target, err := resolveDisk(ctx, fsmaintenance.TargetSerial, blockDeviceWaitTimeout)
 	if err != nil {
 		return fsmaintenance.Result{Error: err.Error()}
 	}
@@ -124,6 +123,10 @@ func buildErofs(request *http.Request, target string) fsmaintenance.Result {
 	if err != nil {
 		return fsmaintenance.Result{Error: fmt.Sprintf("invalid filesystem UUID: %v", err)}
 	}
+	provided, err := guestconfig.HostProvided()
+	if err != nil {
+		return fsmaintenance.Result{Error: err.Error()}
+	}
 	if err := mountMaintenanceScratch(request.Context()); err != nil {
 		return fsmaintenance.Result{Error: err.Error()}
 	}
@@ -132,7 +135,7 @@ func buildErofs(request *http.Request, target string) fsmaintenance.Result {
 		request.Body,
 		[]string{temporaryDirectoryEnv + maintenanceScratchMount},
 		fsmaintenance.MkfsErofs,
-		fsmaintenance.MkfsErofsTarArguments(filesystemUUID.String(), target)...,
+		fsmaintenance.MkfsErofsTarArguments(filesystemUUID.String(), target, !provided)...,
 	)
 	if err != nil || exit != 0 {
 		return toolFailure("build the EROFS filesystem", exit, output, err)
@@ -148,14 +151,13 @@ func buildErofs(request *http.Request, target string) fsmaintenance.Result {
 }
 
 func mountMaintenanceScratch(ctx context.Context) error {
-	scratch, err := resolveDiskContext(ctx, fsmaintenance.ScratchSerial, blockDeviceWaitTimeout)
-	if err != nil {
-		return err
-	}
 	if err := os.MkdirAll(maintenanceScratchMount, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create %s: %w", maintenanceScratchMount, err)
 	}
-	return mount(scratch, maintenanceScratchMount, maintenanceFilesystem, maintenanceScratchFlags, "")
+	return mountDisk(ctx, diskMount{
+		serial: fsmaintenance.ScratchSerial, target: maintenanceScratchMount, filesystem: ext4Filesystem,
+		flags: maintenanceScratchFlags, timeout: blockDeviceWaitTimeout,
+	})
 }
 
 func runTool(ctx context.Context, stdin io.Reader, environment []string, name string, arguments ...string) (int, string, error) {

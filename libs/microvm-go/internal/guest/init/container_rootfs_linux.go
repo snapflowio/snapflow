@@ -17,6 +17,7 @@
 package guestinit
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -24,6 +25,7 @@ import (
 	"syscall"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 )
@@ -44,16 +46,15 @@ type containerFiles struct {
 }
 
 func (rt *containerRuntime) prepareRootfs() error {
-	device, err := resolveDisk(rt.config.ImageSerial, blockDeviceWaitTimeout)
-	if err != nil {
-		return fmt.Errorf("wait for the image disk of container %q: %w", rt.name(), err)
-	}
 	for _, directory := range []string{rt.paths.lower(), rt.paths.rootfs(), rt.paths.upper(), rt.paths.work()} {
 		if err := os.MkdirAll(directory, fileio.SharedDirectory); err != nil {
 			return fmt.Errorf("create %s: %w", directory, err)
 		}
 	}
-	if err := mount(device, rt.paths.lower(), "erofs", mountReadOnly, ""); err != nil {
+	if err := mountDisk(context.Background(), diskMount{
+		serial: rt.config.ImageSerial, target: rt.paths.lower(), filesystem: string(guest.FilesystemEROFS),
+		flags: mountReadOnly, timeout: blockDeviceWaitTimeout,
+	}); err != nil {
 		return fmt.Errorf("mount the image of container %q: %w", rt.name(), err)
 	}
 	var flags uintptr

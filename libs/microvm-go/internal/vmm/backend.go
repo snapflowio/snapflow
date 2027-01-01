@@ -18,6 +18,7 @@ import (
 	"context"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/jail"
 )
 
 const SerialConsole = "ttyS0"
@@ -38,4 +39,13 @@ type Monitor interface {
 	Resume(ctx context.Context) error
 	Shutdown(ctx context.Context) error
 	Snapshot(ctx context.Context, destination string) error
+}
+
+type ConfinementInspector interface {
+	InspectConfinement(process Process, identity jail.Identity) error
+}
+
+type DiskFreezer interface {
+	FreezeDisks(process Process, serials []string) error
+	ThawDisks(process Process, serials []string) error
 }

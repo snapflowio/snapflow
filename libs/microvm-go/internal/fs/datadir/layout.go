@@ -309,3 +309,11 @@ func (p Layout) SnapshotMetadata(id string) string {
 func (p Layout) SnapshotPayloadDir(id string) string {
 	return filepath.Join(p.SnapshotDir(id), "payload")
 }
+
+func (p Layout) SystemIsolation() string {
+	return filepath.Join(p.SystemDir(), "isolation")
+}
+
+func (p Layout) SystemSandboxRoots() string {
+	return filepath.Join(p.SystemDir(), "sandbox-roots")
+}

@@ -42,6 +42,10 @@ func (s Instances) Stop(ctx context.Context, id string, request microvm.StopRequ
 	return s.engine.manager.Stop(ctx, id, request)
 }
 
+func (s Instances) VerifyConfinement(ctx context.Context, id string) error {
+	return s.engine.manager.VerifyConfinement(ctx, id)
+}
+
 func (s Instances) Pause(ctx context.Context, id string) error {
 	return s.engine.manager.Pause(ctx, id)
 }

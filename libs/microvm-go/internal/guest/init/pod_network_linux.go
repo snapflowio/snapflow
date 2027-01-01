@@ -30,6 +30,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/network/iptrules"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/vishvananda/netlink"
 	"golang.org/x/sys/unix"
@@ -52,6 +53,7 @@ type podNetwork struct {
 	mtu        int
 	containers map[string]*containerNetwork
 	resolver   *podResolver
+	provided   bool
 }
 
 func startPodNetwork(ctx context.Context, cfg *guestconfig.Boot) (*podNetwork, error) {
@@ -62,10 +64,14 @@ func startPodNetwork(ctx context.Context, cfg *guestconfig.Boot) (*podNetwork, e
 	if err != nil {
 		return nil, fmt.Errorf("find the uplink of the pod network: %w", err)
 	}
+	provided, err := guestconfig.HostProvided()
+	if err != nil {
+		return nil, err
+	}
 	subnet := netip.MustParsePrefix(podSubnet)
 	network := &podNetwork{
 		subnet: subnet, gateway: subnet.Addr().Next(), mtu: uplink.Attrs().MTU,
-		containers: make(map[string]*containerNetwork, len(cfg.Pod.Containers)),
+		containers: make(map[string]*containerNetwork, len(cfg.Pod.Containers)), provided: provided,
 	}
 	if err := network.connect(cfg.Pod.Containers); err != nil {
 		return nil, err
@@ -148,8 +154,10 @@ func (network *podNetwork) createBridge() (netlink.Link, error) {
 	if err := writeSysctl(forwardingSysctl, sysctlEnabled); err != nil {
 		return nil, err
 	}
-	if err := writeSysctl(bridgeFilterSysctl, sysctlDisabled); err != nil {
-		return nil, err
+	if !network.provided {
+		if err := writeSysctl(bridgeFilterSysctl, sysctlDisabled); err != nil {
+			return nil, err
+		}
 	}
 	attributes := netlink.NewLinkAttrs()
 	attributes.Name, attributes.MTU = podBridgeName, network.mtu
@@ -157,7 +165,7 @@ func (network *podNetwork) createBridge() (netlink.Link, error) {
 	if err := netlink.LinkAdd(bridge); err != nil {
 		return nil, fmt.Errorf("create the pod bridge: %w", err)
 	}
-	if err := writeSysctl(fmt.Sprintf(disableIPv6Template, podBridgeName), sysctlEnabled); err != nil {
+	if err := network.disableIPv6(podBridgeName); err != nil {
 		return nil, err
 	}
 	if err := netlink.AddrAdd(bridge, network.interfaceAddress(network.gateway)); err != nil {
@@ -167,6 +175,13 @@ func (network *podNetwork) createBridge() (netlink.Link, error) {
 		return nil, fmt.Errorf("bring up the pod bridge: %w", err)
 	}
 	return bridge, nil
+}
+
+func (network *podNetwork) disableIPv6(link string) error {
+	if network.provided {
+		return nil
+	}
+	return writeSysctl(fmt.Sprintf(disableIPv6Template, link), sysctlEnabled)
 }
 
 func (network *podNetwork) interfaceAddress(address netip.Addr) *netlink.Addr {
@@ -193,9 +208,13 @@ func (network *podNetwork) applyRules(uplink string, cfg *guestconfig.Boot) erro
 			Target: netip.AddrPortFrom(target.address, uint16(port.ContainerPort)),
 		})
 	}
-	return nftrules.ApplyPod(nftrules.Pod{
+	pod := nftrules.Pod{
 		Bridge: podBridgeName, Uplink: uplink, Subnet: network.subnet, Gateway: network.gateway, GuestIP: guestIP, Ports: ports,
-	})
+	}
+	if network.provided {
+		return iptrules.ApplyPod(pod)
+	}
+	return nftrules.ApplyPod(pod)
 }
 
 func (network *podNetwork) resolverContent(container string, searchDomains []string) []byte {

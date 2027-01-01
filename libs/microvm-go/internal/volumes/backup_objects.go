@@ -100,7 +100,7 @@ func (r backupRemote) streamPack(ctx context.Context, item *backupWork) (result 
 	defer func() {
 		returnErr = errors.Join(returnErr, fileio.Close(source, "volume backup source"))
 	}()
-	request := BackupRequest{VolumeID: item.volumeID, ArtifactID: item.artifactID, DataKey: item.dataKey}
+	request := BackupRequest{VolumeID: item.volumeID, ArtifactID: item.artifactID, DataKey: item.dataKey, HostMounted: r.hostMounted}
 	err = r.uploader.Stream(ctx, objectUploadTarget(item.packUpload), changes.maximumPackBytes(), item.workDir, func(ctx context.Context, pack io.Writer) error {
 		packed, err := changes.pack(ctx, source, pack, request)
 		result = packed

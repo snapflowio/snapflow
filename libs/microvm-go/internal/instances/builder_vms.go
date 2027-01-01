@@ -160,7 +160,7 @@ func (m *Manager) prepareBuilder(
 		}
 	}
 	metadata.BuildTenant = spec.Tenant
-	metadata.AdditionalDisks = []instancestore.Disk{{Path: spec.StateDisk, Serial: guestconfig.BuilderStateDiskSerial, Readonly: false}}
+	metadata.AdditionalDisks = []instancestore.Disk{{Path: spec.StateDisk, Serial: guestconfig.BuilderStateDiskSerial, Format: vmm.DiskFormatEXT4, Readonly: false}}
 	metadata.AdditionalDiskQuota = stateGiB
 	if err := spec.WriteConfigDrive(metadata, record.ConfigDriveImage()); err != nil {
 		return instancestore.Record{}, err

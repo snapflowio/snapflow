@@ -181,6 +181,7 @@ func (e *Engine) subsystems(plan composition, hooks instances.Hooks) (instances.
 			Transfers:      plan.valid.transfers,
 			CloneAvailable: plan.clones,
 			Writeback:      e.features.WritebackObservation,
+			HostMounted:    plan.cfg.Assets.Isolation == microvm.IsolationGVisor,
 			Logger:         plan.logger,
 		}),
 		Forks: forks.NewManager(forks.Config{

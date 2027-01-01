@@ -33,13 +33,14 @@ const (
 )
 
 type backupRemote struct {
-	policy   transfer.Policy
-	client   *http.Client
-	uploader transfer.Uploader
+	hostMounted bool
+	policy      transfer.Policy
+	client      *http.Client
+	uploader    transfer.Uploader
 }
 
-func newBackupRemote(policy transfer.Policy) backupRemote {
-	return backupRemote{policy: policy, client: transfer.NewClient(), uploader: transfer.NewUploader(policy)}
+func newBackupRemote(policy transfer.Policy, hostMounted bool) backupRemote {
+	return backupRemote{hostMounted: hostMounted, policy: policy, client: transfer.NewClient(), uploader: transfer.NewUploader(policy)}
 }
 
 func (r backupRemote) Put(ctx context.Context, current func() string, body io.ReaderAt, sizeBytes int64) error {

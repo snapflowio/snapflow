@@ -59,6 +59,7 @@ type DiskConfig struct {
 }
 
 type Assets struct {
+	Isolation         microvm.Isolation
 	Hypervisor        string
 	HypervisorVersion string
 	Kernel            string
@@ -100,7 +101,7 @@ type TransferConfig struct {
 }
 
 func newLauncher(cfg Config, paths datadir.Layout, identities *jail.IdentityRegistry, logger *slog.Logger) (*vm.Launcher, error) {
-	backend, err := newBackend(cfg.Assets)
+	backend, err := newBackend(cfg.Assets, paths)
 	if err != nil {
 		return nil, fmt.Errorf("configure immutable machine assets: %w", err)
 	}
@@ -165,6 +166,9 @@ func (c DiskConfig) withDefaults() DiskConfig {
 }
 
 func validateAssets(assets Assets) error {
+	if err := assets.Isolation.Validate(); err != nil {
+		return err
+	}
 	for _, candidate := range []struct {
 		name  string
 		value string

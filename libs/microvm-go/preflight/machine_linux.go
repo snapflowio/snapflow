@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 )
 
@@ -55,9 +56,9 @@ const (
 
 var errDataDirPending = errors.New("checked once the runtime data directory exists")
 
-func (report *Report) checkMachine(ctx context.Context) {
-	report.applyRequirements(machineRequirements(ctx, report.DataDir))
-	report.HypervisorAvailable = report.met(RequirementKVM)
+func (report *Report) checkMachine(ctx context.Context, config Config) {
+	report.applyRequirements(machineRequirements(ctx, config))
+	report.HypervisorAvailable = report.met(isolationRequirement(config.Isolation).check)
 	report.CgroupV2Available = report.passes(checkCgroupV2())
 	report.warn(checkDataDirStorage(report.DataDir))
 	report.warn(CheckTransparentHugePages())
@@ -65,9 +66,18 @@ func (report *Report) checkMachine(ctx context.Context) {
 	report.TemplateAvailable = report.SnapshotAvailable && report.met(RequirementReflink)
 }
 
-func machineRequirements(ctx context.Context, dataDir string) []Requirement {
+func isolationRequirement(isolation microvm.Isolation) requirementCheck {
+	if isolation == microvm.IsolationGVisor {
+		return requirementCheck{
+			check: RequirementGVisor, required: true, detail: gvisorDetail, remediation: gvisorRemediation, run: checkGVisor,
+		}
+	}
+	return requirementCheck{check: RequirementKVM, required: true, detail: kvmDetail, remediation: kvmRemediation, run: CheckKVM}
+}
+
+func machineRequirements(ctx context.Context, config Config) []Requirement {
 	return evaluate([]requirementCheck{
-		{check: RequirementKVM, required: true, detail: kvmDetail, remediation: kvmRemediation, run: CheckKVM},
+		isolationRequirement(config.Isolation),
 		{check: RequirementKernel, required: true, detail: kernelDetail(), remediation: kernelRemediation(), run: CheckKernel},
 		{
 			check: RequirementNetworkPolicy, required: true, detail: networkPolicyDetail,
@@ -85,7 +95,7 @@ func machineRequirements(ctx context.Context, dataDir string) []Requirement {
 		},
 		{
 			check: RequirementReflink, detail: reflinkDetail, remediation: reflinkRemediation,
-			run: func() error { return checkExistingTemplateClones(dataDir) },
+			run: func() error { return checkExistingTemplateClones(config.DataDir) },
 		},
 	})
 }

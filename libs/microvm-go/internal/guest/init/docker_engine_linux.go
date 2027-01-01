@@ -120,16 +120,14 @@ func dockerComponent(cfg *guestconfig.Boot) (guestconfig.PlatformBundle, guest.M
 }
 
 func prepareDockerRoot(image string, resolver []byte) error {
-	device, err := resolveDisk(guestconfig.DockerDiskSerial, blockDeviceWaitTimeout)
-	if err != nil {
-		return fmt.Errorf("wait for the Docker disk: %w", err)
-	}
 	for _, directory := range []string{dockerDiskPath, dockerScratchPath} {
 		if err := os.MkdirAll(directory, fileio.PrivateDirectory); err != nil {
 			return fmt.Errorf("create %s: %w", directory, err)
 		}
 	}
-	if err := mount(device, dockerDiskPath, "ext4", 0, ""); err != nil {
+	if err := mountDisk(context.Background(), diskMount{
+		serial: guestconfig.DockerDiskSerial, target: dockerDiskPath, filesystem: ext4Filesystem, timeout: blockDeviceWaitTimeout,
+	}); err != nil {
 		return fmt.Errorf("mount the Docker disk: %w", err)
 	}
 	if err := mount(tmpfsFilesystem, dockerScratchPath, tmpfsFilesystem, 0, ""); err != nil {

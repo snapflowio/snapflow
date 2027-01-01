@@ -93,7 +93,7 @@ func prove(ctx context.Context, arguments []string) (returnErr error) {
 func newProof(workspace string, options proveOptions) (*proof, error) {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	paths := datadir.New(workspace)
-	identities, err := jail.OpenIdentityRegistry(paths.SystemJailIdentitiesDir())
+	identities, err := jail.OpenIdentityRegistry(paths.SystemJailIdentitiesDir(), jail.SingleIdentity)
 	if err != nil {
 		return nil, err
 	}

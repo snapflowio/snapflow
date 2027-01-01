@@ -20,6 +20,7 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
@@ -77,6 +78,26 @@ func (m *Manager) quiesceGuestForSnapshot(ctx context.Context, metadata *instanc
 	return nil
 }
 
+func (m *Manager) holdSnapshotSource(ctx context.Context, metadata *instancestore.Record) error {
+	source := m.launcher.VM(vmSpec(*metadata))
+	if !m.features.Pause {
+		return source.FreezeDisks(source.Process(ctx), []string{guestconfig.OverlayDiskSerial})
+	}
+	if err := source.Pause(ctx); err != nil {
+		return err
+	}
+	return m.persistSnapshotPause(metadata)
+}
+
+func (m *Manager) releaseSnapshotSource(ctx context.Context, metadata instancestore.Record) error {
+	source := m.launcher.VM(vmSpec(metadata))
+	if !m.features.Pause {
+		return source.ThawDisks(source.Process(ctx), []string{guestconfig.OverlayDiskSerial})
+	}
+	_, err := source.ResumeIfPaused(ctx)
+	return err
+}
+
 func (m *Manager) persistSnapshotPause(metadata *instancestore.Record) error {
 	if metadata == nil {
 		return fmt.Errorf("instance metadata is required")
@@ -96,7 +117,7 @@ func (m *Manager) resumeSnapshotSource(ctx context.Context, metadata *instancest
 	if metadata == nil {
 		return fmt.Errorf("instance metadata is required")
 	}
-	if _, err := m.launcher.VM(vmSpec(*metadata)).ResumeIfPaused(ctx); err != nil {
+	if err := m.releaseSnapshotSource(ctx, *metadata); err != nil {
 		return fmt.Errorf("resume snapshot source VM: %w", err)
 	}
 	guestErr := m.resumeGuestAfterSnapshot(ctx, *metadata)

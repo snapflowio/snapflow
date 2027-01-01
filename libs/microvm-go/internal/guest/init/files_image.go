@@ -17,6 +17,7 @@
 package guestinit
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -24,6 +25,7 @@ import (
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 )
 
@@ -31,14 +33,13 @@ func mountFilesImage(serial string) error {
 	if serial == "" {
 		return nil
 	}
-	device, err := resolveDisk(serial, blockDeviceWaitTimeout)
-	if err != nil {
-		return fmt.Errorf("wait for the files image disk: %w", err)
-	}
 	if err := os.MkdirAll(filesImageMountPath, fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create the mount point of the files image: %w", err)
 	}
-	if err := mount(device, filesImageMountPath, "erofs", mountReadOnly, ""); err != nil {
+	if err := mountDisk(context.Background(), diskMount{
+		serial: serial, target: filesImageMountPath, filesystem: string(guest.FilesystemEROFS),
+		flags: mountReadOnly, timeout: blockDeviceWaitTimeout,
+	}); err != nil {
 		return fmt.Errorf("mount the files image: %w", err)
 	}
 	return nil

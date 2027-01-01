@@ -105,7 +105,7 @@ func (m *Manager) prepareBackup(ctx context.Context, items []microvm.VolumeBacku
 	if err != nil {
 		return nil, backupRemote{}, err
 	}
-	remote := newBackupRemote(m.transfers)
+	remote := newBackupRemote(m.transfers, m.hostMounted)
 	return work, remote, remote.loadBases(ctx, work)
 }
 

@@ -25,8 +25,8 @@ type filesystemQuiescer interface {
 }
 
 type guestSystem interface {
-	podOverlayQuiescer() filesystemQuiescer
-	volumeQuiescer(path string) filesystemQuiescer
+	podOverlayQuiescer() (filesystemQuiescer, error)
+	volumeQuiescer(path string) (filesystemQuiescer, error)
 	reseedRandom(seed []byte) error
 	syncClock(machineTime time.Time) error
 	applyIdentity(hostname, machineID string) error

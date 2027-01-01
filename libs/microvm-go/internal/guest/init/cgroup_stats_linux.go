@@ -84,7 +84,7 @@ func (group cgroup) workingSet() (uint64, error) {
 	if err != nil {
 		return 0, err
 	}
-	inactive, err := group.counterField(cgroupMemoryStatFile, cgroupInactiveFileField)
+	inactive, err := optionalCounter(group.counterField(cgroupMemoryStatFile, cgroupInactiveFileField))
 	if err != nil {
 		return 0, err
 	}

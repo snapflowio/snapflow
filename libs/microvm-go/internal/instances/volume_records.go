@@ -21,6 +21,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
+	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
@@ -54,7 +55,7 @@ func (m *Manager) prepareVolumeAttachments(ctx context.Context, metadata *instan
 	firstVolume := len(metadata.VolumeAttachments) - len(attached)
 	for index, mounted := range attached {
 		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{
-			Path: mounted.DiskPath, Serial: guestconfig.VolumeDiskSerial(firstVolume + index), Readonly: mounted.ReadOnly,
+			Path: mounted.DiskPath, Serial: guestconfig.VolumeDiskSerial(firstVolume + index), Format: vmm.DiskFormatEXT4, Readonly: mounted.ReadOnly,
 		})
 	}
 	return nil

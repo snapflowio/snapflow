@@ -21,9 +21,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
 )
 
@@ -33,6 +35,7 @@ const (
 	cgroupKillFile           = "cgroup.kill"
 	cgroupSubtreeControlFile = "cgroup.subtree_control"
 	cgroupMemoryEventsFile   = "memory.events"
+	cgroupPidsMaximumFile    = "pids.max"
 	podCgroupPath            = "/sys/fs/cgroup/pod"
 	dockerCgroupPath         = "/sys/fs/cgroup/docker"
 	dockerEngineCgroupPath   = "/sys/fs/cgroup/docker/engine"
@@ -69,6 +72,18 @@ func setupCgroups() error {
 		return err
 	}
 	enableControllers(podCgroupPath)
+	return limitProvidedTasks()
+}
+
+func limitProvidedTasks() error {
+	provided, err := guestconfig.HostProvided()
+	if err != nil || !provided {
+		return err
+	}
+	limit := strconv.Itoa(guestconfig.ProvidedTaskLimit)
+	if err := os.WriteFile(filepath.Join(podCgroupPath, cgroupPidsMaximumFile), []byte(limit), cgroupWriteMode); err != nil {
+		return fmt.Errorf("limit the tasks of the pod: %w", err)
+	}
 	return nil
 }
 

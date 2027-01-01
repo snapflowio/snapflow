@@ -15,6 +15,7 @@
 package main
 
 import (
+	"cmp"
 	"flag"
 	"fmt"
 	"io"
@@ -22,11 +23,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/engine"
 )
 
 const (
 	envImage                            = "MICROVMCTL_IMAGE"
+	envIsolation                        = "MICROVMCTL_ISOLATION"
 	envHypervisor                       = "MICROVMCTL_HYPERVISOR"
 	envHypervisorVersion                = "MICROVMCTL_HYPERVISOR_VERSION"
 	envKernel                           = "MICROVMCTL_KERNEL"
@@ -92,6 +95,7 @@ func (common *commonFlags) absoluteDataDir() (string, error) {
 
 func (session *sessionFlags) register(flags *flag.FlagSet) {
 	session.commonFlags.register(flags)
+	flags.StringVar((*string)(&session.assets.Isolation), "isolation", cmp.Or(os.Getenv(envIsolation), string(microvm.IsolationMicroVM)), "workload isolation: microvm or gvisor")
 	flags.StringVar(&session.assets.Hypervisor, "hypervisor", os.Getenv(envHypervisor), "hypervisor binary")
 	flags.StringVar(&session.assets.HypervisorVersion, "hypervisor-version", os.Getenv(envHypervisorVersion), "hypervisor version")
 	flags.StringVar(&session.assets.Kernel, "kernel", os.Getenv(envKernel), "guest kernel")

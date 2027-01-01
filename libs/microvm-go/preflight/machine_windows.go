@@ -51,20 +51,20 @@ const (
 
 var errDataDirRequired = errors.New("the workload data folder is not configured")
 
-func (report *Report) checkMachine(ctx context.Context) {
-	report.applyRequirements(machineRequirements(ctx, report.DataDir))
+func (report *Report) checkMachine(ctx context.Context, config Config) {
+	report.applyRequirements(machineRequirements(ctx, config))
 	report.HypervisorAvailable = report.met(RequirementWindowsBuild) && report.met(RequirementHyperV)
 	report.SnapshotAvailable = report.passes(CheckSnapshots(report.DataDir))
 	report.TemplateAvailable = report.passes(CheckTemplateClones(report.DataDir))
 }
 
-func machineRequirements(ctx context.Context, dataDir string) []Requirement {
+func machineRequirements(ctx context.Context, config Config) []Requirement {
 	return evaluate([]requirementCheck{
 		{check: RequirementWindowsBuild, required: true, detail: buildDetail, remediation: buildRemediation, run: hcs.CheckBuild},
 		{check: RequirementHyperV, required: true, detail: hyperVDetail, remediation: hyperVRemediation, run: CheckHypervisor},
 		{
 			check: RequirementPrivateData, required: true, detail: privateDataDetail, remediation: privateDataRemediation,
-			run: func() error { return CheckPrivateData(dataDir) },
+			run: func() error { return CheckPrivateData(config.DataDir) },
 		},
 		{
 			check: RequirementNetworkProcess, required: true, detail: networkDetail, remediation: networkRemediation,

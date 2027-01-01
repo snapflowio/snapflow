@@ -26,10 +26,11 @@ import (
 )
 
 const (
-	cgroupMountRoot = "/sys/fs/cgroup"
-	cgroupRootPath  = "/"
-	counterBase     = 10
-	counterBits     = 64
+	cgroupProcessesFile = "cgroup.procs"
+	cgroupMountRoot     = "/sys/fs/cgroup"
+	cgroupRootPath      = "/"
+	counterBase         = 10
+	counterBits         = 64
 )
 
 func scopeCgroup(pid int) (string, error) {
@@ -63,4 +64,24 @@ func readCounter(file, key string) (uint64, error) {
 		return count, nil
 	}
 	return 0, fmt.Errorf("%s has no %s", file, key)
+}
+
+func ScopeProcesses(pid int) ([]int, error) {
+	scope, err := scopeCgroup(pid)
+	if err != nil {
+		return nil, err
+	}
+	data, err := os.ReadFile(filepath.Join(scope, cgroupProcessesFile))
+	if err != nil {
+		return nil, fmt.Errorf("list the processes of the scope: %w", err)
+	}
+	var processes []int
+	for field := range strings.FieldsSeq(string(data)) {
+		process, err := strconv.Atoi(field)
+		if err != nil {
+			return nil, fmt.Errorf("parse the process %q: %w", field, err)
+		}
+		processes = append(processes, process)
+	}
+	return processes, nil
 }

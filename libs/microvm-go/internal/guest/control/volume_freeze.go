@@ -66,8 +66,11 @@ func (s *Server) freezeVolumes(c *echo.Context) error {
 	s.volumes.lapsed = false
 	s.armVolumeLeaseLocked()
 	for _, path := range request.MountPaths {
-		quiescer := hostSystem().volumeQuiescer(s.volumeMountSource(path))
-		if err := quiescer.Freeze(); err != nil {
+		quiescer, err := hostSystem().volumeQuiescer(s.volumeMountSource(path))
+		if err == nil {
+			err = quiescer.Freeze()
+		}
+		if err != nil {
 			return internalError(errors.Join(fmt.Errorf("freeze volume %s: %w", path, err), s.thawVolumesLocked()))
 		}
 		s.volumes.frozen = append(s.volumes.frozen, frozenVolume{path: path, quiescer: quiescer})

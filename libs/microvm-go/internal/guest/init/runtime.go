@@ -272,6 +272,11 @@ func waitForShutdown(ctx context.Context) error {
 
 func Poweroff(code int) {
 	syscall.Sync()
+	if provided, err := guestconfig.HostProvided(); err != nil {
+		logging.Log("%v", err)
+	} else if provided {
+		os.Exit(code)
+	}
 	if err := syscall.Reboot(syscall.LINUX_REBOOT_CMD_POWER_OFF); err != nil {
 		logging.Log("poweroff failed: %v", err)
 	}

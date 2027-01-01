@@ -65,15 +65,13 @@ func prepareGPU(ctx context.Context, connection microvm.GPUConnection) (*guestGP
 }
 
 func prepareSharedGPU(ctx context.Context) (*guestGPU, error) {
-	device, err := resolveDiskContext(ctx, guestconfig.GPUDriverDiskSerial, blockDeviceWaitTimeout)
-	if err != nil {
-		return nil, fmt.Errorf("wait for the GPU driver disk: %w", err)
-	}
 	if err := os.MkdirAll(gpuDriverSource, mountpointMode); err != nil {
 		return nil, fmt.Errorf("create the GPU driver mountpoint: %w", err)
 	}
-	flags := uintptr(syscall.MS_RDONLY | syscall.MS_NODEV | syscall.MS_NOSUID)
-	if err := mount(device, gpuDriverSource, string(guest.FilesystemEROFS), flags, ""); err != nil {
+	if err := mountDisk(ctx, diskMount{
+		serial: guestconfig.GPUDriverDiskSerial, target: gpuDriverSource, filesystem: string(guest.FilesystemEROFS),
+		flags: syscall.MS_RDONLY | syscall.MS_NODEV | syscall.MS_NOSUID, timeout: blockDeviceWaitTimeout,
+	}); err != nil {
 		return nil, err
 	}
 	if err := awaitDevice(ctx, sharedGPUDevice); err != nil {

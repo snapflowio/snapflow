@@ -29,6 +29,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
+	"golang.org/x/sys/unix"
 )
 
 const (
@@ -80,9 +81,7 @@ func (network *podNetwork) attach(container *containerNetwork, bridge netlink.Li
 	if err := netlink.LinkSetUp(veth); err != nil {
 		return fmt.Errorf("bring up the pod side of the interface pair: %w", err)
 	}
-	if err := container.run(func() error {
-		return writeSysctl(fmt.Sprintf(disableIPv6Template, containerInterfaceName), sysctlEnabled)
-	}); err != nil {
+	if err := container.run(func() error { return network.disableIPv6(containerInterfaceName) }); err != nil {
 		return err
 	}
 	container.address = address
@@ -105,7 +104,7 @@ func (network *podNetwork) attach(container *containerNetwork, bridge netlink.Li
 }
 
 func (network *containerNetwork) configure(operation func(*netlink.Handle) error) error {
-	handle, err := netlink.NewHandleAt(network.namespace)
+	handle, err := netlink.NewHandleAt(network.namespace, unix.NETLINK_ROUTE)
 	if err != nil {
 		return fmt.Errorf("open the container network namespace: %w", err)
 	}

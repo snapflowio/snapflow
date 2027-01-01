@@ -18,8 +18,10 @@ package reexec
 
 import (
 	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/vmm/backends/gvisor"
 )
 
 func Init() {
 	jail.Init()
+	gvisor.Init()
 }

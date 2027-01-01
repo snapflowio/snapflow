@@ -17,6 +17,7 @@
 package guestinit
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"syscall"
@@ -68,14 +69,13 @@ func mountImageExportRoot(container string) error {
 		return err
 	}
 	paths := containerPaths{name: container}
-	device, err := resolveDisk(guestconfig.ImageDiskSerial(exportedImageIndex), rootDeviceWaitTimeout)
-	if err != nil {
-		return fmt.Errorf("wait for the exported image disk: %w", err)
-	}
 	if err := os.MkdirAll(paths.lower(), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create %s: %w", paths.lower(), err)
 	}
-	if err := mount(device, paths.lower(), "erofs", mountReadOnly, ""); err != nil {
+	if err := mountDisk(context.Background(), diskMount{
+		serial: guestconfig.ImageDiskSerial(exportedImageIndex), target: paths.lower(), filesystem: string(guest.FilesystemEROFS),
+		flags: mountReadOnly, timeout: rootDeviceWaitTimeout,
+	}); err != nil {
 		return fmt.Errorf("mount the exported image: %w", err)
 	}
 	if err := os.MkdirAll(imageExportRoot, fileio.SharedDirectory); err != nil {

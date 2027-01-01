@@ -24,6 +24,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
+	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
 func (m *Manager) preparePlatformBundles(ctx context.Context, metadata *instancestore.Record, platform string) error {
@@ -60,7 +61,7 @@ func attachPlatformBundles(metadata *instancestore.Record, disks []images.Bundle
 	for _, disk := range disks {
 		bundle := disk.Bundle
 		serial := guestconfig.BundleDiskSerial(len(metadata.PlatformBundles))
-		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{Path: disk.Path, Serial: serial, Readonly: true})
+		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{Path: disk.Path, Serial: serial, Format: vmm.DiskFormatEROFS, Readonly: true})
 		metadata.PlatformBundles = append(metadata.PlatformBundles, instancestore.PlatformBundle{
 			Name: bundle.Name, Version: bundle.Version, ReleaseDigest: bundle.ReleaseDigest,
 			Required:  bundle.Required,

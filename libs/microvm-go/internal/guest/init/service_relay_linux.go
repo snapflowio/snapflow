@@ -27,9 +27,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mdlayher/vsock"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
 	"github.com/snapflowio/tunnel-go/reconnect"
 	"github.com/snapflowio/tunnel-go/streamio"
@@ -69,10 +69,10 @@ func startPlatformServiceRelays(cfg *guestconfig.Boot) (*platformServiceRelays, 
 		errors: make(chan error, len(services)),
 	}
 	for _, service := range services {
-		listener, err := vsock.Listen(service.Port, nil)
+		listener, err := guestcontrol.ListenPort(service.Port)
 		if err != nil {
 			return nil, errors.Join(
-				fmt.Errorf("listen for platform service %q on vsock port %d: %w", service.Name, service.Port, err),
+				fmt.Errorf("listen for platform service %q on port %d: %w", service.Name, service.Port, err),
 				relays.Close(),
 			)
 		}

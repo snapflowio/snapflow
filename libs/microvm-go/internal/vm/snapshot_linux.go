@@ -24,6 +24,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmm/backends/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/vmm/jailed"
 )
 
 func (v *VM) Snapshot(ctx context.Context, path string) (returnErr error) {
@@ -31,7 +32,7 @@ func (v *VM) Snapshot(ctx context.Context, path string) (returnErr error) {
 	if err := v.launcher.PrepareSnapshotDirectory(v.spec.ID, path); err != nil {
 		return err
 	}
-	if err := cloudhypervisor.LiftDiskWriteLimits(ctx, v.spec.ID); err != nil {
+	if err := jailed.LiftDiskWriteLimits(ctx, v.spec.ID); err != nil {
 		return fmt.Errorf("lift VMM disk write limits for the snapshot: %w", err)
 	}
 	defer func() {
@@ -59,7 +60,7 @@ func (v *VM) RestoreSnapshotWriteLimits(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := cloudhypervisor.RestoreDiskWriteLimits(ctx, vmm.Config{
+	if err := jailed.RestoreDiskWriteLimits(ctx, vmm.Config{
 		ID:    v.spec.ID,
 		VCPUs: int(max(1, v.spec.CPUQuota)),
 		Disks: disks,

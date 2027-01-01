@@ -17,6 +17,7 @@
 package guestinit
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -28,7 +29,7 @@ import (
 const configDeviceWaitTimeout = 2 * time.Second
 
 func readConfig() (*guestconfig.Boot, []byte, error) {
-	configDevice, err := resolveDisk(guestconfig.ConfigDiskSerial, configDeviceWaitTimeout)
+	configDevice, err := resolveDisk(context.Background(), guestconfig.ConfigDiskSerial, configDeviceWaitTimeout)
 	if err != nil {
 		return nil, nil, fmt.Errorf("wait for config disk: %w", err)
 	}

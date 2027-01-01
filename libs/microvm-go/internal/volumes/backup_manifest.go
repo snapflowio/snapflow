@@ -37,6 +37,7 @@ type BackupManifest struct {
 	ArtifactID      string        `json:"artifactId"`
 	VolumeSizeBytes int64         `json:"volumeSizeBytes"`
 	BlockSizeBytes  int64         `json:"blockSizeBytes"`
+	HostMounted     bool          `json:"hostMounted,omitempty"`
 	Entries         []BackupEntry `json:"entries"`
 }
 

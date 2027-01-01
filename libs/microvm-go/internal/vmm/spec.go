@@ -45,19 +45,30 @@ type GuestMemoryConfig struct {
 	TransparentHugePages bool
 }
 
+type DiskFormat string
+
+const (
+	DiskFormatRaw   DiskFormat = ""
+	DiskFormatEROFS DiskFormat = "erofs"
+	DiskFormatEXT4  DiskFormat = "ext4"
+)
+
 type Disk struct {
 	Path     string
 	Serial   string
+	Format   DiskFormat
 	Readonly bool
 	Direct   bool
 	Private  bool
 }
 
 type NetworkDevice struct {
-	TAPDevice string
-	IP        string
-	MAC       string
-	Netmask   string
+	TAPDevice  string
+	IP         string
+	MAC        string
+	Netmask    string
+	Gateway    string
+	GatewayMAC string
 }
 
 type Config struct {

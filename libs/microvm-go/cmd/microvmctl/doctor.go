@@ -21,6 +21,7 @@ import (
 	"os"
 	"text/tabwriter"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/preflight"
 )
 
@@ -54,7 +55,7 @@ func doctor(ctx context.Context, arguments []string) error {
 	if err != nil {
 		return err
 	}
-	report, err := preflight.Run(ctx, preflight.Config{DataDir: dataDir})
+	report, err := preflight.Run(ctx, preflight.Config{DataDir: dataDir, Isolation: microvm.IsolationMicroVM})
 	if err != nil {
 		return err
 	}

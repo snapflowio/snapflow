@@ -21,12 +21,9 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/snapflowio/microvm-go/internal/fs/fsfreeze"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"golang.org/x/sys/unix"
-)
-
-const (
-	freezeFilesystemRequest uint = 0xC0045877
-	thawFilesystemRequest   uint = 0xC0045878
 )
 
 type pathFilesystemQuiescer struct {
@@ -37,12 +34,39 @@ type pathFilesystemQuiescer struct {
 
 var _ filesystemQuiescer = (*pathFilesystemQuiescer)(nil)
 
-func (platformSystem) podOverlayQuiescer() filesystemQuiescer {
-	return &pathFilesystemQuiescer{path: PodOverlayMountPath, separateFromRoot: true}
+func (system platformSystem) podOverlayQuiescer() (filesystemQuiescer, error) {
+	return system.volumeQuiescer(PodOverlayMountPath)
 }
 
-func (platformSystem) volumeQuiescer(path string) filesystemQuiescer {
-	return &pathFilesystemQuiescer{path: path, separateFromRoot: true}
+func (platformSystem) volumeQuiescer(path string) (filesystemQuiescer, error) {
+	provided, err := guestconfig.HostProvided()
+	if err != nil {
+		return nil, err
+	}
+	if provided {
+		return hostFrozenFilesystem{path: path}, nil
+	}
+	return &pathFilesystemQuiescer{path: path, separateFromRoot: true}, nil
+}
+
+type hostFrozenFilesystem struct {
+	path string
+}
+
+func (filesystem hostFrozenFilesystem) Freeze() (returnErr error) {
+	file, err := os.Open(filesystem.path)
+	if err != nil {
+		return fmt.Errorf("open filesystem %s: %w", filesystem.path, err)
+	}
+	defer func() { returnErr = errors.Join(returnErr, file.Close()) }()
+	if err := unix.Syncfs(int(file.Fd())); err != nil {
+		return fmt.Errorf("write filesystem %s to the host: %w", filesystem.path, err)
+	}
+	return nil
+}
+
+func (hostFrozenFilesystem) Thaw() error {
+	return nil
 }
 
 func (quiescer *pathFilesystemQuiescer) Freeze() error {
@@ -58,14 +82,8 @@ func (quiescer *pathFilesystemQuiescer) Freeze() error {
 			return errors.Join(err, file.Close())
 		}
 	}
-	if err := unix.IoctlSetPointerInt(int(file.Fd()), freezeFilesystemRequest, 0); err != nil {
-		var filesystem unix.Statfs_t
-		statErr := unix.Fstatfs(int(file.Fd()), &filesystem)
-		return errors.Join(
-			fmt.Errorf("issue FIFREEZE on %s filesystem type %#x: %w", quiescer.path, filesystem.Type, err),
-			statErr,
-			file.Close(),
-		)
+	if err := fsfreeze.Freeze(file); err != nil {
+		return errors.Join(err, file.Close())
 	}
 	quiescer.file = file
 	return nil
@@ -76,9 +94,9 @@ func (quiescer *pathFilesystemQuiescer) Thaw() error {
 		return nil
 	}
 	file := quiescer.file
-	thawErr := unix.IoctlSetPointerInt(int(file.Fd()), thawFilesystemRequest, 0)
-	if thawErr != nil && !errors.Is(thawErr, unix.EINVAL) {
-		return fmt.Errorf("issue FITHAW on %s: %w", quiescer.path, thawErr)
+	thawErr := fsfreeze.Thaw(file)
+	if thawErr != nil && !errors.Is(thawErr, fsfreeze.ErrNotFrozen) {
+		return thawErr
 	}
 	quiescer.file = nil
 	if thawErr != nil {

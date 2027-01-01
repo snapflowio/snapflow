@@ -14,7 +14,7 @@
 
 //go:build linux
 
-package cloudhypervisor
+package jailed
 
 import (
 	"context"
@@ -24,11 +24,11 @@ import (
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
 
-type resourceScope struct{}
+type Scope struct{}
 
-var _ vmm.ResourceScope = resourceScope{}
+var _ vmm.ResourceScope = Scope{}
 
-func (resourceScope) Contains(_ context.Context, target vmm.ScopeTarget) (bool, error) {
+func (Scope) Contains(_ context.Context, target vmm.ScopeTarget) (bool, error) {
 	running, err := jail.ProcessInScope(target.Process.PID, target.ID)
 	if err != nil {
 		return false, fmt.Errorf("check the resource scope of microVM %s: %w", target.ID, err)
@@ -36,7 +36,7 @@ func (resourceScope) Contains(_ context.Context, target vmm.ScopeTarget) (bool, 
 	return running, nil
 }
 
-func (resourceScope) CPUUsageMicros(_ context.Context, target vmm.ScopeTarget) (uint64, error) {
+func (Scope) CPUUsageMicros(_ context.Context, target vmm.ScopeTarget) (uint64, error) {
 	usage, err := jail.CPUUsageMicros(target.Process.PID)
 	if err != nil {
 		return 0, fmt.Errorf("read the CPU usage of microVM %s: %w", target.ID, err)
@@ -44,7 +44,7 @@ func (resourceScope) CPUUsageMicros(_ context.Context, target vmm.ScopeTarget) (
 	return usage, nil
 }
 
-func (resourceScope) WrittenBytes(_ context.Context, target vmm.ScopeTarget) (int64, error) {
+func (Scope) WrittenBytes(_ context.Context, target vmm.ScopeTarget) (int64, error) {
 	written, err := jail.WrittenBytes(target.Process.PID)
 	if err != nil {
 		return 0, fmt.Errorf("read the disk writes of microVM %s: %w", target.ID, err)
@@ -52,7 +52,7 @@ func (resourceScope) WrittenBytes(_ context.Context, target vmm.ScopeTarget) (in
 	return written, nil
 }
 
-func (resourceScope) LimitTotalMemory(ctx context.Context, bytes uint64) error {
+func (Scope) LimitTotalMemory(ctx context.Context, bytes uint64) error {
 	if err := jail.LimitSliceMemory(ctx, bytes); err != nil {
 		return fmt.Errorf("limit the memory of all microVMs: %w", err)
 	}

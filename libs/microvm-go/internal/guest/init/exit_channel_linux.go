@@ -23,6 +23,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
 	"github.com/snapflowio/microvm-go/internal/guest/log"
 )
@@ -33,6 +34,16 @@ const (
 )
 
 func publishRecord(line string) (returnErr error) {
+	provided, err := guestconfig.HostProvided()
+	if err != nil {
+		return err
+	}
+	if provided {
+		if _, err := fmt.Fprintln(os.Stdout, line); err != nil {
+			return fmt.Errorf("write record to the host: %w", err)
+		}
+		return nil
+	}
 	device, err := os.OpenFile(hostExitChannelPath, os.O_WRONLY|unix.O_NOCTTY, 0)
 	if err != nil {
 		return fmt.Errorf("open host exit channel %s: %w", hostExitChannelPath, err)

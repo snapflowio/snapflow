@@ -29,6 +29,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
@@ -161,7 +162,7 @@ func (m *Manager) assignGPUs(ctx context.Context, metadata *instancestore.Record
 		return errors.Join(err, m.releaseGPUDevices(context.WithoutCancel(ctx), metadata))
 	}
 	if disk != "" {
-		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{Path: disk, Serial: guestconfig.GPUDriverDiskSerial, Readonly: true})
+		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{Path: disk, Serial: guestconfig.GPUDriverDiskSerial, Format: vmm.DiskFormatEROFS, Readonly: true})
 	}
 	return nil
 }

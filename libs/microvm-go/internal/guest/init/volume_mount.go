@@ -17,6 +17,7 @@
 package guestinit
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -46,10 +47,6 @@ func mountConfiguredVolume(configured guestconfig.VolumeMount) error {
 	if err := validateVolumePath(configured.Path); err != nil {
 		return err
 	}
-	device, err := resolveDisk(configured.Serial, blockDeviceWaitTimeout)
-	if err != nil {
-		return fmt.Errorf("wait for volume %s: %w", configured.Serial, err)
-	}
 	flags, err := volumeMountFlags(configured.Mode)
 	if err != nil {
 		return err
@@ -58,7 +55,10 @@ func mountConfiguredVolume(configured guestconfig.VolumeMount) error {
 	if err := os.MkdirAll(target, privateMountpointMode); err != nil {
 		return fmt.Errorf("create volume mountpoint %s: %w", target, err)
 	}
-	if err := mount(device, target, "ext4", flags, volumeMountOptions(configured.Serial)); err != nil {
+	if err := mountDisk(context.Background(), diskMount{
+		serial: configured.Serial, target: target, filesystem: ext4Filesystem,
+		flags: flags, options: volumeMountOptions(configured.Serial), timeout: blockDeviceWaitTimeout,
+	}); err != nil {
 		return fmt.Errorf("mount volume %s: %w", configured.Serial, err)
 	}
 	if configured.Path == guest.ServiceDataVolumePath && flags&mountReadOnly == 0 {

@@ -184,11 +184,7 @@ func (m *Manager) captureQuiescedExportMetadata(
 	if err := m.quiesceGuestForSnapshot(ctx, &metadata, operationExportImage); err != nil {
 		return instancestore.Record{}, nil, err
 	}
-	if err := m.launcher.VM(vmSpec(metadata)).Pause(ctx); err != nil {
-		recoveryErr := m.resumeSnapshotSource(context.WithoutCancel(ctx), &metadata)
-		return instancestore.Record{}, nil, errors.Join(err, recoveryErr)
-	}
-	if err := m.persistSnapshotPause(&metadata); err != nil {
+	if err := m.holdSnapshotSource(ctx, &metadata); err != nil {
 		resumeErr := m.resumeSnapshotSource(context.WithoutCancel(ctx), &metadata)
 		return instancestore.Record{}, nil, errors.Join(err, resumeErr)
 	}

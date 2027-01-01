@@ -18,10 +18,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
@@ -36,6 +38,8 @@ type VM interface {
 	ResumeIfPaused(ctx context.Context) (bool, error)
 	WithWorkloadSaved(ctx context.Context, operation string, run func() error) error
 	WrittenBytes(ctx context.Context, process vmm.Process) (int64, error)
+	FreezeDisks(process vmm.Process, serials []string) error
+	ThawDisks(process vmm.Process, serials []string) error
 }
 
 type Instance struct {
@@ -59,7 +63,11 @@ func (m *Manager) freeze(ctx context.Context, instance Instance, mountPaths []st
 	if err != nil {
 		return nil, nil, err
 	}
+	process, serials := instance.VM.Process(ctx), DiskSerials(instance.Attachments, mountPaths)
 	frozenAt, err := m.RetryWhileWriteback(ctx, instance, func() error { return client.FreezeVolumes(ctx, mountPaths) })
+	if err == nil {
+		err = instance.VM.FreezeDisks(process, serials)
+	}
 	if err != nil {
 		defer client.Close()
 		thawErr := thaw(ctx, client)
@@ -80,10 +88,12 @@ func (m *Manager) freeze(ctx context.Context, instance Instance, mountPaths []st
 		heldUntil := <-leaseEnd
 		cancelCopy(context.Canceled)
 		lapsed := time.Now().After(heldUntil)
+		diskErr := instance.VM.ThawDisks(process, serials)
 		thawErr := thaw(ctx, client)
 		if freezeLapsed(thawErr) {
 			lapsed, thawErr = true, nil
 		}
+		thawErr = errors.Join(diskErr, thawErr)
 		if lapsed {
 			return errors.Join(errFreezeLapsed, thawErr)
 		}
@@ -204,6 +214,16 @@ func (m *Manager) RetryWhileWriteback(ctx context.Context, instance Instance, op
 		},
 	)
 	return sentAt, err
+}
+
+func DiskSerials(attachments []MountedVolume, mountPaths []string) []string {
+	var serials []string
+	for index, attachment := range attachments {
+		if slices.Contains(mountPaths, attachment.MountPath) {
+			serials = append(serials, guestconfig.VolumeDiskSerial(index))
+		}
+	}
+	return serials
 }
 
 func WritableMountPaths(attachments []MountedVolume) []string {

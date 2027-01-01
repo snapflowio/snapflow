@@ -29,10 +29,14 @@ import (
 )
 
 const (
-	uidFirst         = uint32(0x70000000)
-	uidLast          = uint32(0x7FFDFFFF)
-	uidRange         = uidLast - uidFirst + 1
-	maxProbes        = 1 << 16
+	uidFirst  = uint32(0x70000000)
+	uidLast   = uint32(0x7FFDFFFF)
+	uidRange  = uidLast - uidFirst + 1
+	maxProbes = uint32(1 << 16)
+
+	SingleIdentity = uint32(1)
+	IdentityRange  = uint32(1 << 16)
+
 	claimFileMode    = 0o600
 	claimDirectory   = 0o700
 	decimalBase      = 10
@@ -48,13 +52,17 @@ type Identity struct {
 
 type IdentityRegistry struct {
 	directory string
+	span      uint32
 
 	mu         sync.Mutex
 	owners     map[uint32]string
 	byInstance map[string]uint32
 }
 
-func OpenIdentityRegistry(directory string) (*IdentityRegistry, error) {
+func OpenIdentityRegistry(directory string, span uint32) (*IdentityRegistry, error) {
+	if span == 0 || uidRange%span != 0 {
+		return nil, fmt.Errorf("VMM identities cannot be handed out in ranges of %d", span)
+	}
 	if err := os.MkdirAll(directory, claimDirectory); err != nil {
 		return nil, fmt.Errorf("create the VMM identity registry: %w", err)
 	}
@@ -62,7 +70,7 @@ func OpenIdentityRegistry(directory string) (*IdentityRegistry, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list the VMM identity registry: %w", err)
 	}
-	registry := &IdentityRegistry{directory: directory, owners: make(map[uint32]string), byInstance: make(map[string]uint32)}
+	registry := &IdentityRegistry{directory: directory, span: span, owners: make(map[uint32]string), byInstance: make(map[string]uint32)}
 	for _, entry := range entries {
 		uid, ok := claimedUID(entry.Name())
 		if !ok || !entry.Type().IsRegular() {
@@ -99,9 +107,10 @@ func (registry *IdentityRegistry) Assign(instanceID string) (Identity, error) {
 	if uid, assigned := registry.byInstance[instanceID]; assigned {
 		return Identity{UID: uid, GID: uid}, nil
 	}
-	start := binary.BigEndian.Uint32(identifier[:4]) % uidRange
-	for probe := range uint32(maxProbes) {
-		uid := uidFirst + (start+probe)%uidRange
+	slots := uidRange / registry.span
+	start := binary.BigEndian.Uint32(identifier[:4]) % slots
+	for probe := range min(slots, maxProbes) {
+		uid := uidFirst + (start+probe)%slots*registry.span
 		if _, taken := registry.owners[uid]; taken {
 			continue
 		}
@@ -113,7 +122,7 @@ func (registry *IdentityRegistry) Assign(instanceID string) (Identity, error) {
 			return Identity{UID: uid, GID: uid}, nil
 		}
 	}
-	return Identity{}, fmt.Errorf("no free VMM identity after %d probes", maxProbes)
+	return Identity{}, fmt.Errorf("no free VMM identity after %d probes", min(slots, maxProbes))
 }
 
 func (registry *IdentityRegistry) claim(uid uint32, instanceID string) (bool, error) {

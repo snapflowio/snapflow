@@ -46,6 +46,18 @@ type Spec struct {
 	LockedMemoryBytes uint64   `json:"lockedMemoryBytes"`
 	IsolateSiblings   bool     `json:"isolateSiblings"`
 	Expendable        bool     `json:"expendable"`
+
+	Name        string       `json:"name,omitempty"`
+	IDSpan      uint32       `json:"idSpan,omitempty"`
+	Filesystems []Filesystem `json:"filesystems,omitempty"`
+	Directories []string     `json:"directories,omitempty"`
+}
+
+type Filesystem struct {
+	Image    string `json:"image"`
+	Target   string `json:"target"`
+	ReadOnly bool   `json:"readOnly"`
+	Discard  bool   `json:"discard"`
 }
 
 type Limits struct {
@@ -68,7 +80,10 @@ func (spec Spec) Validate() error {
 	if spec.UID == 0 || spec.GID == 0 {
 		return ErrRootIdentity
 	}
-	paths := slices.Concat([]string{spec.Root, spec.Executable}, spec.ReadOnly, spec.Writable, spec.Devices)
+	paths := slices.Concat([]string{spec.Root, spec.Executable}, spec.ReadOnly, spec.Writable, spec.Devices, spec.Directories)
+	for _, filesystem := range spec.Filesystems {
+		paths = append(paths, filesystem.Image, filesystem.Target)
+	}
 	if spec.NetworkNamespace != "" {
 		paths = append(paths, spec.NetworkNamespace)
 	}
@@ -76,6 +91,9 @@ func (spec Spec) Validate() error {
 		if !filepath.IsAbs(path) || filepath.Clean(path) != path {
 			return fmt.Errorf("%w: %q must be an absolute clean path", ErrInvalidSpec, path)
 		}
+	}
+	if len(spec.Filesystems) > 0 && spec.IDSpan == 0 {
+		return fmt.Errorf("%w: a mounted filesystem needs a range of identities", ErrInvalidSpec)
 	}
 	if spec.OpenFiles == 0 {
 		return fmt.Errorf("%w: an open file limit is required", ErrInvalidSpec)

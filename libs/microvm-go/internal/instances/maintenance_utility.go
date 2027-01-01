@@ -24,6 +24,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
+	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
@@ -71,7 +72,7 @@ func (m *Manager) prepareFilesystemMaintainer(ctx context.Context, id string, ma
 	metadata.AdditionalDiskQuota = maintenance.DiskGiB
 	metadata.AdditionalDisks = []instancestore.Disk{{Path: maintenance.Target, Serial: fsmaintenance.TargetSerial, Private: true}}
 	if maintenance.Operation.UsesScratch() {
-		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{Path: maintenance.Scratch, Serial: fsmaintenance.ScratchSerial, Private: true})
+		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{Path: maintenance.Scratch, Serial: fsmaintenance.ScratchSerial, Format: vmm.DiskFormatEXT4, Private: true})
 	}
 	if err := m.writeUtilityConfig(metadata, vm.UtilityBoot{InitMode: guestconfig.InitModeFilesystemMaintenance}); err != nil {
 		return instancestore.Record{}, err

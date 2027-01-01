@@ -74,12 +74,16 @@ func NewServer(config *guestconfig.Store, logger *slog.Logger, pod PodController
 	if err != nil {
 		return nil, err
 	}
+	overlay, err := hostSystem().podOverlayQuiescer()
+	if err != nil {
+		return nil, err
+	}
 	return &Server{
 		buildDigest:     buildDigest,
 		logger:          logger,
 		config:          config,
 		secretPaths:     defaultSecretEnvironmentPaths(),
-		filesystem:      hostSystem().podOverlayQuiescer(),
+		filesystem:      overlay,
 		guestSessions:   make(map[string]guestSession),
 		guestPublicKey:  publicKey,
 		guestPrivateKey: privateKey,

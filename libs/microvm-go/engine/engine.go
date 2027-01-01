@@ -61,7 +61,10 @@ func Open(ctx context.Context, cfg Config, opts ...Option) (*Engine, error) {
 	if err := trustedpath.Create(paths.DataDir(), dataDirMode); err != nil {
 		return nil, fmt.Errorf("create microvm data dir: %w", err)
 	}
-	identities, err := jail.OpenIdentityRegistry(paths.SystemJailIdentitiesDir())
+	if err := adoptIsolation(paths, cfg.Assets.Isolation); err != nil {
+		return nil, err
+	}
+	identities, err := jail.OpenIdentityRegistry(paths.SystemJailIdentitiesDir(), identitySpan(cfg.Assets))
 	if err != nil {
 		return nil, err
 	}

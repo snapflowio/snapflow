@@ -88,11 +88,29 @@ func ListenServicePort() (net.Listener, error) {
 }
 
 func Listen(port uint32) (net.Listener, error) {
+	listener, err := ListenPort(port)
+	if err != nil {
+		return nil, err
+	}
+	if _, provided := listener.(*net.UnixListener); provided {
+		return listener, nil
+	}
+	return machineOnlyListener{Listener: listener}, nil
+}
+
+func ListenPort(port uint32) (net.Listener, error) {
+	provided, err := guestconfig.HostProvided()
+	if err != nil {
+		return nil, err
+	}
+	if provided {
+		return (&net.ListenConfig{}).Listen(context.Background(), "unix", guestconfig.ProvidedPortPath(port))
+	}
 	listener, err := vsock.Listen(port, nil)
 	if err != nil {
 		return nil, fmt.Errorf("listen on vsock port %d: %w", port, err)
 	}
-	return machineOnlyListener{Listener: listener}, nil
+	return listener, nil
 }
 
 type machineOnlyListener struct {

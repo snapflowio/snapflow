@@ -27,7 +27,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/fs/blockdevice"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
@@ -51,15 +50,13 @@ func mountPlatformBundle(ctx context.Context, bundle *guestconfig.PlatformBundle
 	if !bundle.Filesystem.Valid() {
 		return platformMountFailure(fmt.Errorf("unsupported filesystem %q", bundle.Filesystem))
 	}
-	device, err := resolveDiskContext(ctx, bundle.Serial, blockDeviceWaitTimeout)
-	if err != nil {
-		return platformMountFailure(err)
-	}
 	if err := os.MkdirAll(bundle.MountPath, mountpointMode); err != nil {
 		return platformMountFailure(fmt.Errorf("create mountpoint: %w", err))
 	}
-	flags := uintptr(syscall.MS_RDONLY | syscall.MS_NODEV | syscall.MS_NOSUID)
-	if err := mount(device, bundle.MountPath, string(bundle.Filesystem), flags, ""); err != nil {
+	if err := mountDisk(ctx, diskMount{
+		serial: bundle.Serial, target: bundle.MountPath, filesystem: string(bundle.Filesystem),
+		flags: syscall.MS_RDONLY | syscall.MS_NODEV | syscall.MS_NOSUID, timeout: blockDeviceWaitTimeout,
+	}); err != nil {
 		return platformMountFailure(fmt.Errorf("mount bundle %q: %w", bundle.Name, err))
 	}
 	for _, component := range bundle.Components {
@@ -126,6 +123,7 @@ const (
 	mountpointMode         = 0o755
 	privateMountpointMode  = 0o700
 	executableBits         = 0o111
+	ext4Filesystem         = "ext4"
 	blockDeviceWaitTimeout = 5 * time.Second
 	rootDeviceWaitTimeout  = 2 * time.Second
 )
@@ -166,14 +164,13 @@ func mountEssentials() error {
 }
 
 func mountPodOverlay(flags uintptr) error {
-	device, err := resolveDisk(guestconfig.OverlayDiskSerial, rootDeviceWaitTimeout)
-	if err != nil {
-		return fmt.Errorf("wait for the pod overlay disk: %w", err)
-	}
 	if err := os.MkdirAll(guestcontrol.PodOverlayMountPath, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create the pod overlay mountpoint: %w", err)
 	}
-	if err := mount(device, guestcontrol.PodOverlayMountPath, "ext4", flags, ""); err != nil {
+	if err := mountDisk(context.Background(), diskMount{
+		serial: guestconfig.OverlayDiskSerial, target: guestcontrol.PodOverlayMountPath, filesystem: ext4Filesystem,
+		flags: flags, timeout: rootDeviceWaitTimeout,
+	}); err != nil {
 		return fmt.Errorf("mount the pod overlay disk: %w", err)
 	}
 	return nil
@@ -195,14 +192,4 @@ func mount(source, target, fstype string, flags uintptr, data string) error {
 
 func bindMount(source, target string) error {
 	return mount(source, target, "", syscall.MS_BIND|syscall.MS_REC, "")
-}
-
-func resolveDisk(serial string, timeout time.Duration) (string, error) {
-	return resolveDiskContext(context.Background(), serial, timeout)
-}
-
-func resolveDiskContext(ctx context.Context, serial string, timeout time.Duration) (string, error) {
-	waitContext, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-	return blockdevice.Resolve(waitContext, serial)
 }
