@@ -82,7 +82,7 @@ func Receive(ctx context.Context, logger *slog.Logger, conn net.Conn, destinatio
 
 func receiveBody(response *http.Response, destination io.Writer, budget DiskBudget) (Archive, error) {
 	if response.StatusCode != http.StatusOK {
-		return Archive{}, fmt.Errorf("%w: guest answered %s", ErrExportFailed, response.Status)
+		return Archive{}, rejection(response)
 	}
 	contentBytes, err := strconv.ParseInt(response.Header.Get(ContentBytesHeader), 10, 64)
 	if err != nil || contentBytes <= 0 {
@@ -122,6 +122,14 @@ func receiveBody(response *http.Response, destination io.Writer, budget DiskBudg
 	compressedHash.Sum(archive.CompressedSHA256[:0])
 	uncompressedHash.Sum(archive.UncompressedSHA256[:0])
 	return archive, nil
+}
+
+func rejection(response *http.Response) error {
+	reason, err := io.ReadAll(io.LimitReader(response.Body, statusTrailerBytes))
+	if err != nil {
+		return fmt.Errorf("%w: guest answered %s: %w", ErrExportFailed, response.Status, err)
+	}
+	return fmt.Errorf("%w: guest answered %s: %s", ErrExportFailed, response.Status, guestlog.Line(string(reason), statusTrailerBytes))
 }
 
 func exportError(ctx context.Context, err error) error {
