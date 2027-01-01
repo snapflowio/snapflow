@@ -15,6 +15,8 @@ readonly app_root
 workspace_root="$(cd -- "${app_root}/../.." && pwd -P)"
 readonly workspace_root
 readonly unit_file="${app_root}/internal/foundation/hostservice/files/snapflow.service"
+readonly gvisor_settings_file="${app_root}/internal/foundation/hostservice/files/snapflow-gvisor.conf"
+readonly container_isolation=gvisor
 readonly unit_name="snapflow-development.service"
 readonly snapflow="/opt/snapflow-development/current/bin/snapflow"
 readonly workloads_mount="/var/lib/snapflow-development/workloads"
@@ -35,7 +37,14 @@ if [[ ! -x "${snapflow}" ]]; then
 	bash "${app_root}/scripts/release-development.sh" prepare
 fi
 
-unit_settings="$(sed -n '/^\[Service\]/,/^\[/{/^[A-Za-z]/p}' "${unit_file}" | grep -Ev "${skipped_settings}")"
+isolation="$(sudo "${snapflow}" release prepare-engine --profile development)"
+readonly isolation
+settings_files=("${unit_file}")
+if [[ "${isolation}" == "${container_isolation}" ]]; then
+	settings_files+=("${gvisor_settings_file}")
+fi
+
+unit_settings="$(sed -s -n '/^\[Service\]/,/^\[/{/^[A-Za-z]/p}' "${settings_files[@]}" | grep -Ev "${skipped_settings}")"
 readonly unit_settings
 mapfile -t properties < <(printf -- '--property=%s\n' "${unit_settings//$'\n'/$'\n'--property=}")
 
