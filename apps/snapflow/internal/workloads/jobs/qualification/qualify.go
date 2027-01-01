@@ -30,6 +30,7 @@ const (
 type Runtime interface {
 	Health(context.Context) []vmruntime.ServiceHealth
 	Capabilities(context.Context) (vmruntime.Capabilities, error)
+	VerifyConfinement(context.Context, string) error
 	canary.Runtime
 }
 

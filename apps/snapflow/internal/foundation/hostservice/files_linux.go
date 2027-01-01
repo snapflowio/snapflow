@@ -66,6 +66,20 @@ func kernelSettings() installedFile {
 	return installedFile{source: "60-snapflow.conf", destination: sysctlFile}
 }
 
+func gvisorUnit() installedFile {
+	return installedFile{
+		source: "snapflow-gvisor.conf", destination: path.Join(unitDirectory, ServiceUnit+".d", "50-gvisor.conf"),
+	}
+}
+
+func installGVisorUnit(wanted bool) error {
+	unit := gvisorUnit()
+	if wanted {
+		return installFile(unit)
+	}
+	return writeOptional(unit.destination, nil)
+}
+
 func ApplyKernelSettings(ctx context.Context, stdout, stderr io.Writer) error {
 	if err := installFile(kernelSettings()); err != nil {
 		return err
@@ -86,11 +100,14 @@ func run(ctx context.Context, stdout, stderr io.Writer, name string, arguments .
 	return nil
 }
 
-func InstallFiles(ctx context.Context, _ Installation, stdout, stderr io.Writer) error {
+func InstallFiles(ctx context.Context, installation Installation, stdout, stderr io.Writer) error {
 	for _, file := range installedFiles() {
 		if err := installFile(file); err != nil {
 			return err
 		}
+	}
+	if err := installGVisorUnit(installation.ContainerIsolation); err != nil {
+		return err
 	}
 	if err := Reload(ctx); err != nil {
 		return fmt.Errorf("apply Snapflow system files: %w", err)
@@ -104,7 +121,7 @@ func InstallFiles(ctx context.Context, _ Installation, stdout, stderr io.Writer)
 func RemoveFiles(ctx context.Context, _ Installation) ([]string, error) {
 	removed := []string{}
 	reservationErr := ReserveGPUs(ctx, false)
-	for _, file := range installedFiles() {
+	for _, file := range append(installedFiles(), gvisorUnit()) {
 		destination := file.destination
 		err := os.Remove(destination)
 		if errors.Is(err, os.ErrNotExist) {

@@ -39,6 +39,21 @@ type canaryNames struct {
 }
 
 func RunCanaryMicroVM(ctx context.Context, cfg Config, request *apiclient.MachineQualificationRequest) error {
+	return runCanary(ctx, cfg, request, func(ctx context.Context, session *canary.Session, names canaryNames) error {
+		return verifyCanarySecret(ctx, session, names, request.Nonce)
+	})
+}
+
+func proveConfinement(ctx context.Context, cfg Config, request *apiclient.MachineQualificationRequest) error {
+	return runCanary(ctx, cfg, request, func(ctx context.Context, session *canary.Session, _ canaryNames) error {
+		return cfg.Runtime.VerifyConfinement(ctx, session.WorkloadID())
+	})
+}
+
+func runCanary(
+	ctx context.Context, cfg Config, request *apiclient.MachineQualificationRequest,
+	verify func(context.Context, *canary.Session, canaryNames) error,
+) error {
 	names, err := newCanaryNames()
 	if err != nil {
 		return err
@@ -47,7 +62,7 @@ func RunCanaryMicroVM(ctx context.Context, cfg Config, request *apiclient.Machin
 		Runtime: cfg.Runtime, LocalRuntimes: cfg.LocalRuntimes, Converger: cfg.Converger,
 		Environment: map[string]string{names.variable: request.Nonce},
 	}, canarySpec(request, names), func(ctx context.Context, session *canary.Session) error {
-		return verifyCanarySecret(ctx, session, names, request.Nonce)
+		return verify(ctx, session, names)
 	})
 }
 

@@ -14,6 +14,8 @@ import (
 )
 
 const (
+	CheckIsolation           = "Workload isolation"
+	CheckGVisor              = "gVisor requirements"
 	CheckKVM                 = "KVM virtualization"
 	CheckHyperV              = "Hyper-V virtualization"
 	CheckWindowsBuild        = "Windows build"

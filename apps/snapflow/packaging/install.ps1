@@ -26,6 +26,8 @@ function Initialize-SnapflowSettings {
 		Architecture     = 'amd64'
 		AddMachineUrl    = 'https://snapflow.io/dashboard/machines/add'
 		Feature          = 'VirtualMachinePlatform'
+		FeatureInstalled = 1
+		VirtualMachinePattern = 'QEMU|KVM|VMware|Xen|innotek|VirtualBox|Parallels|Virtual Machine|OpenStack|Google Compute|Amazon EC2|DigitalOcean|UpCloud|Hetzner'
 		ElevatedLevelSid = 'S-1-16-12288'
 		SystemSid        = '*S-1-5-18'
 		AdministratorsSid = '*S-1-5-32-544'
@@ -219,11 +221,22 @@ function Assert-SnapflowPlatform($Settings) {
 
 function Assert-SnapflowVirtualization($Settings) {
 	$computer = Get-CimInstance -ClassName Win32_ComputerSystem
+	$processor = Get-CimInstance -ClassName Win32_Processor | Select-Object -First 1
+	$virtualMachine = "$($computer.Manufacturer) $($computer.Model)" -match $Settings.VirtualMachinePattern
+	if ($virtualMachine -and -not $processor.VMMonitorModeExtensions) {
+		$feature = Get-CimInstance -ClassName Win32_OptionalFeature -Filter "Name='$($Settings.Feature)'"
+		if ($feature.InstallState -ne $Settings.FeatureInstalled) {
+			Stop-SnapflowInstall $Settings.ExitUnsupported 'This is a virtual machine without nested virtualization, so Snapflow cannot run on Windows here.' @(
+				'Snapflow for Windows runs workloads in Hyper-V virtual machines. WSL 2 needs the same virtualization, and gVisor runs only on Linux.',
+				'Turn on nested virtualization for this virtual machine, or ask the provider for a plan that has it, then run the command again.',
+				'Or install Linux on this server and use the Linux install command, which can run workloads in gVisor containers with weaker isolation.'
+			)
+		}
+	}
 	if ($computer.HypervisorPresent) {
 		Write-SnapflowStep 'Virtualization is on'
 		return
 	}
-	$processor = Get-CimInstance -ClassName Win32_Processor | Select-Object -First 1
 	if (-not $processor.VMMonitorModeExtensions) {
 		Stop-SnapflowInstall $Settings.ExitUnsupported "This processor ($($processor.Name.Trim())) does not support hardware virtualization." @('Snapflow runs workloads in virtual machines, so it needs a processor with Intel VT-x or AMD-V.')
 	}

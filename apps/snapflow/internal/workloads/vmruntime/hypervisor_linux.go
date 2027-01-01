@@ -7,12 +7,17 @@
 
 package vmruntime
 
-import "github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-
-const (
-	HypervisorName     = "KVM"
-	HostHypervisorKind = apiclient.MachineHypervisorKindKvm
+import (
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
+
+func hypervisorKind(isolation microvm.Isolation) apiclient.MachineHypervisorKind {
+	if isolation == microvm.IsolationGVisor {
+		return apiclient.MachineHypervisorKindGvisor
+	}
+	return apiclient.MachineHypervisorKindKvm
+}
 
 func hostHypervisorVersion(bundled string) (string, error) {
 	return bundled, nil

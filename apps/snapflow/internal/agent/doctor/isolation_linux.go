@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/preflight"
 )
 
@@ -29,13 +30,13 @@ const (
 	vulnerablePrefix    = "Vulnerable"
 
 	landlockDetail       = "Linux 6.2+ with Landlock enabled confines every Cloud Hypervisor process"
-	ksmDetail            = "KSM is off, so microVMs never share merged memory pages"
+	ksmDetail            = "KSM is off, so workloads never share merged memory pages"
 	mitigationsDetail    = "the kernel reports every CPU vulnerability as mitigated or not affected"
 	hugePageDefragDetail = "guest page faults never wait for synchronous memory compaction"
 	landlockRemediation  = "boot Linux 6.2 or newer with Landlock enabled (add landlock to the `lsm=` kernel parameter " +
 		"if it is built but inactive); Cloud Hypervisor refuses to start without it"
 	ksmRemediation = "stop KSM with `echo 2 | sudo tee /sys/kernel/mm/ksm/run` and disable ksmtuned or the ksm service; " +
-		"merged pages let one guest observe another's memory through timing"
+		"merged pages let one workload observe another's memory through timing"
 	mitigationsRemediation = "install the latest CPU microcode and kernel, and do not boot with `mitigations=off`"
 )
 
@@ -45,20 +46,24 @@ const (
 	filesystemRoot = "/"
 )
 
-func (report *Diagnosis) checkMachineIsolation(ctx context.Context, productionSecurity bool) {
+func (report *Diagnosis) checkMachineIsolation(ctx context.Context, isolation microvm.Isolation, productionSecurity bool) {
 	report.add(CheckHugePageDefrag, false, preflight.CheckTransparentHugePages(), hugePageDefragDetail, hugePageDefragRemediation())
-	report.add(CheckLandlock, true, checkLandlock(), landlockDetail, landlockRemediation)
+	if isolation == microvm.IsolationMicroVM {
+		report.add(CheckLandlock, true, checkLandlock(), landlockDetail, landlockRemediation)
+	}
 	report.add(CheckKSM, true, checkKSM(), ksmDetail, ksmRemediation)
 	if productionSecurity {
 		report.add(CheckCPUMitigations, true, checkCPUMitigations(), mitigationsDetail, mitigationsRemediation)
 	} else {
 		report.add(CheckCPUMitigations, true, nil, mitigationsSkipped, mitigationsRemediation)
 	}
-	report.checkGPUs(ctx)
+	if isolation == microvm.IsolationMicroVM {
+		report.checkGPUs(ctx)
+	}
 }
 
 func hugePageDefragRemediation() string {
-	return fmt.Sprintf("run `echo %s | sudo tee %s` and persist it across reboots; the default modes stall microVM page faults on memory compaction",
+	return fmt.Sprintf("run `echo %s | sudo tee %s` and persist it across reboots; the default modes stall workload page faults on memory compaction",
 		preflight.TransparentHugePageDefragDefer, preflight.TransparentHugePageDefragPath)
 }
 

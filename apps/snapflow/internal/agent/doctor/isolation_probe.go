@@ -68,8 +68,9 @@ func probeBoundaries(ctx context.Context, cfg *config.Config) ([]preflight.Isola
 
 func ProveIsolation(ctx context.Context, cfg *config.Config) (blockedBy string, err error) {
 	var report Diagnosis
-	report.addRequirements(ctx, cfg, hostservice.RunningService)
-	report.checkMachineIsolation(ctx, true)
+	isolation := report.selectIsolation(cfg)
+	report.addRequirements(ctx, cfg, isolation, hostservice.RunningService)
+	report.checkMachineIsolation(ctx, isolation, true)
 	for _, check := range report.Checks {
 		if check.Status == CheckFailed {
 			return check.Name, errors.New(check.Detail)

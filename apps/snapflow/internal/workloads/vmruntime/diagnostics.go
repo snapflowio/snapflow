@@ -72,7 +72,7 @@ func (runtime *Runtime) DialPort(
 func (runtime *Runtime) Health(ctx context.Context) []ServiceHealth {
 	health := ServiceHealth{Name: "microvm", Healthy: runtime.preflight.HypervisorAvailable}
 	if !runtime.preflight.HypervisorAvailable {
-		health.Error = errors.New(HypervisorName + " is unavailable on this machine")
+		health.Error = fmt.Errorf("%s is unavailable on this machine", HostHypervisor(runtime.hypervisor, false).Name())
 		return []ServiceHealth{health}
 	}
 	if _, err := runtime.engine.Allocated(ctx); err != nil {
@@ -114,6 +114,10 @@ func (runtime *Runtime) Inventory(ctx context.Context) ([]microvm.Observation, e
 	return runtime.engine.Instances().List(ctx)
 }
 
+func (runtime *Runtime) VerifyConfinement(ctx context.Context, id string) error {
+	return runtime.engine.Instances().VerifyConfinement(ctx, id)
+}
+
 func (runtime *Runtime) StatusChanged() <-chan struct{} {
 	return runtime.engine.Instances().StatusChanged()
 }
@@ -131,14 +135,12 @@ func (runtime *Runtime) Capabilities(ctx context.Context) (Capabilities, error) 
 	if err != nil {
 		return Capabilities{}, err
 	}
-	hypervisorVersion, err := hostHypervisorVersion(runtime.hypervisorVersion)
-	if err != nil {
+	hypervisor := HostHypervisor(runtime.hypervisor, runtime.preflight.HypervisorAvailable)
+	if hypervisor.Version, err = hostHypervisorVersion(hypervisor.Version); err != nil {
 		return Capabilities{}, err
 	}
 	return Capabilities{
-		Hypervisor: HostHypervisor(
-			runtime.preflight.HypervisorAvailable, hypervisorVersion, runtime.hypervisorIdentity,
-		),
+		Hypervisor:             hypervisor,
 		CgroupV2Available:      runtime.preflight.CgroupV2Available,
 		MachineReleaseVersion:  runtime.machineReleaseVersion,
 		MachineReleaseDigest:   runtime.machineReleaseDigest,

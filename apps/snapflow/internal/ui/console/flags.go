@@ -28,6 +28,8 @@ const (
 	jsonIndent    = "  "
 	jsonNoPrefix  = ""
 
+	acceptContainerIsolationFlag = "accept-container-isolation"
+
 	tokenEnvironment = "SNAPFLOW_ENROLLMENT_TOKEN"
 	defaultSamples   = 20
 )

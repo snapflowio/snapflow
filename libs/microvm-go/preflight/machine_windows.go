@@ -37,7 +37,8 @@ const (
 const (
 	buildRemediation  = "update to Windows 11 or later through Windows Update"
 	hyperVRemediation = "enable hardware virtualization (Intel VT-x or AMD-V) in the firmware, turn on the Windows feature " +
-		"Virtual Machine Platform, restart Windows, and run doctor from an elevated terminal"
+		"Virtual Machine Platform, restart Windows, and run doctor from an elevated terminal; on a virtual machine, turn on nested virtualization at the provider " +
+		"or hypervisor, or install Linux on the server, where Snapflow can run gVisor containers with weaker isolation"
 	privateDataRemediation = "run Snapflow as the LocalSystem service; if the folder was created by another account, " +
 		"remove it so Snapflow can create it again"
 	networkRemediation = "run doctor from an elevated terminal; a workload never starts without the confined Snapflow network process"

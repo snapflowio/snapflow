@@ -7,7 +7,11 @@
 
 package vmruntime
 
-import "github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+import (
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
+)
 
 type Hypervisor struct {
 	Kind      apiclient.MachineHypervisorKind
@@ -16,6 +20,39 @@ type Hypervisor struct {
 	Identity  string
 }
 
-func HostHypervisor(available bool, version, identity string) Hypervisor {
-	return Hypervisor{Kind: HostHypervisorKind, Available: available, Version: version, Identity: identity}
+type HypervisorAsset struct {
+	Isolation microvm.Isolation
+	Path      string
+	Version   string
+	Identity  string
+}
+
+func ReleaseHypervisor(verified release.VerifiedRelease) HypervisorAsset {
+	return HypervisorAsset{
+		Isolation: microvm.IsolationMicroVM, Path: verified.Assets.Hypervisor,
+		Version: verified.Manifest.HypervisorVersion(), Identity: verified.Manifest.HypervisorIdentity(),
+	}
+}
+
+func GVisorHypervisor(fetched release.GVisor) HypervisorAsset {
+	return HypervisorAsset{
+		Isolation: microvm.IsolationGVisor, Path: fetched.Runtime, Version: fetched.Version, Identity: fetched.Identity,
+	}
+}
+
+func HostHypervisor(asset HypervisorAsset, available bool) Hypervisor {
+	return Hypervisor{
+		Kind: hypervisorKind(asset.Isolation), Available: available, Version: asset.Version, Identity: asset.Identity,
+	}
+}
+
+func (hypervisor Hypervisor) Name() string {
+	switch hypervisor.Kind {
+	case apiclient.MachineHypervisorKindGvisor:
+		return "gVisor"
+	case apiclient.MachineHypervisorKindHyperV:
+		return "Hyper-V"
+	default:
+		return "KVM"
+	}
 }

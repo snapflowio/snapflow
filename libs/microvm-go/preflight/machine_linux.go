@@ -32,7 +32,9 @@ const cgroupV2Root = "/sys/fs/cgroup"
 
 const (
 	kvmRemediation = "enable hardware virtualization (Intel VT-x or AMD-V) in the firmware and load KVM " +
-		"with `sudo modprobe kvm_intel` or `sudo modprobe kvm_amd`; cloud VMs need an instance type with nested virtualization"
+		"with `sudo modprobe kvm_intel` or `sudo modprobe kvm_amd`"
+	nestedRemediation = "ask the provider for nested virtualization or a plan that has it, or accept weaker isolation in gVisor containers " +
+		"by enrolling with `--accept-container-isolation`"
 	networkPolicyRemediation = "load nftables support with `sudo modprobe nf_tables` and run Snapflow as root"
 	ipv4Remediation          = "run `sudo sysctl --system` to apply /etc/sysctl.d/60-snapflow.conf, " +
 		"or set net.ipv4.ip_forward=1"
@@ -40,7 +42,7 @@ const (
 		"or `sudo dnf install e2fsprogs` (Fedora/RHEL)"
 	cgroupRemediation = "boot with the unified cgroup v2 hierarchy (systemd.unified_cgroup_hierarchy=1) so the cpu, " +
 		"memory and pids controllers are available; development containers must run with --cgroupns=host"
-	systemdRemediation = "run Snapflow on a systemd machine with D-Bus; every microVM runs in a transient systemd scope"
+	systemdRemediation = "run Snapflow on a systemd machine with D-Bus; every workload runs in a transient systemd scope"
 	reflinkRemediation = "place the runtime data directory on XFS (reflink=1) or Btrfs for faster workload starts and backups; " +
 		"on other filesystems every volume backup pauses the writes of the workload while the whole volume is read, " +
 		"which takes minutes for a large database"
@@ -49,8 +51,8 @@ const (
 	networkPolicyDetail = "nftables is available for workload network isolation"
 	ipv4Detail          = "net.ipv4.ip_forward=1 lets workload traffic reach the uplink"
 	ext4ToolsDetail     = "mkfs.ext4 is installed"
-	cgroupDetail        = "cgroup v2 can limit every microVM's CPU, memory and processes"
-	systemdDetail       = "systemd places every microVM in its own resource-limited scope"
+	cgroupDetail        = "cgroup v2 can limit every workload's CPU, memory and processes"
+	systemdDetail       = "systemd places every workload in its own resource-limited scope"
 	reflinkDetail       = "copy-on-write clones are available for prepared workload templates and volume backups"
 )
 
@@ -72,7 +74,11 @@ func isolationRequirement(isolation microvm.Isolation) requirementCheck {
 			check: RequirementGVisor, required: true, detail: gvisorDetail, remediation: gvisorRemediation, run: checkGVisor,
 		}
 	}
-	return requirementCheck{check: RequirementKVM, required: true, detail: kvmDetail, remediation: kvmRemediation, run: CheckKVM}
+	remediation := kvmRemediation
+	if lacking, err := LacksNestedVirtualization(); err == nil && lacking {
+		remediation = nestedRemediation
+	}
+	return requirementCheck{check: RequirementKVM, required: true, detail: kvmDetail, remediation: remediation, run: CheckKVM}
 }
 
 func machineRequirements(ctx context.Context, config Config) []Requirement {
@@ -101,11 +107,11 @@ func machineRequirements(ctx context.Context, config Config) []Requirement {
 }
 
 func kernelDetail() string {
-	return fmt.Sprintf("Linux %d.%d+ runs the pinned Cloud Hypervisor release", MinimumKernelMajor, MinimumKernelMinor)
+	return fmt.Sprintf("Linux %d.%d+ runs the pinned workload engine", MinimumKernelMajor, MinimumKernelMinor)
 }
 
 func kernelRemediation() string {
-	return fmt.Sprintf("upgrade the machine to Linux %d.%d or newer; Cloud Hypervisor refuses older kernels",
+	return fmt.Sprintf("upgrade the machine to Linux %d.%d or newer; the workload engine refuses older kernels",
 		MinimumKernelMajor, MinimumKernelMinor)
 }
 

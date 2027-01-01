@@ -10,12 +10,14 @@ package daemon
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/engine"
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/agent/presence"
 	"github.com/snapflowio/snapflow/internal/agent/telemetry"
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	"github.com/snapflowio/snapflow/internal/workloads/logship"
 	"github.com/snapflowio/snapflow/internal/workloads/podmetrics"
 	"github.com/snapflowio/snapflow/internal/workloads/reconcile"
@@ -26,16 +28,21 @@ const (
 	templateCacheEntries = 64
 	templateCacheBytes   = 128 << 30
 	templateBuildLimit   = 4
+	gvisorDirectoryName  = "gvisor"
 )
 
 func (daemon *Daemon) openRuntime(ctx context.Context, ready *foundation, prepared *services) error {
 	runtimeConfig, policy := daemon.cfg.Runtime, ready.session.RuntimePolicy()
-	gpus, err := preflight.DetectGPUs(ctx, daemon.logger)
+	hypervisor, err := daemon.selectHypervisor(ctx, ready)
 	if err != nil {
-		return fmt.Errorf("find this machine's GPUs: %w", err)
+		return err
+	}
+	gpus, err := daemon.offeredGPUs(ctx, ready.isolation)
+	if err != nil {
+		return err
 	}
 	vmRuntime, err := vmruntime.Open(ctx, vmruntime.Config{
-		DataDir: runtimeConfig.DataDirectory, Release: ready.release,
+		DataDir: runtimeConfig.DataDirectory, Release: ready.release, Hypervisor: hypervisor,
 		GuestRegistryURL:     policy.GuestRegistryUrl,
 		SerialConsoleEnabled: policy.SerialConsoleEnabled,
 		MachineServicePorts:  runtimeConfig.MachineServicePorts,
@@ -73,6 +80,33 @@ func (daemon *Daemon) openRuntime(ctx context.Context, ready *foundation, prepar
 	})
 	prepared.runtime = vmRuntime
 	return nil
+}
+
+func (daemon *Daemon) selectHypervisor(ctx context.Context, ready *foundation) (vmruntime.HypervisorAsset, error) {
+	if ready.isolation != microvm.IsolationGVisor {
+		return vmruntime.ReleaseHypervisor(ready.release), nil
+	}
+	referenced, err := engine.ReferencedAssets(daemon.cfg.Runtime.DataDirectory)
+	if err != nil {
+		return vmruntime.HypervisorAsset{}, fmt.Errorf("list the engine files running workloads use: %w", err)
+	}
+	directory := filepath.Join(daemon.cfg.Machine.StateDirectory, gvisorDirectoryName)
+	fetched, err := release.FetchGVisor(ctx, ready.release.Manifest.Architecture, directory, referenced)
+	if err != nil {
+		return vmruntime.HypervisorAsset{}, err
+	}
+	return vmruntime.GVisorHypervisor(fetched), nil
+}
+
+func (daemon *Daemon) offeredGPUs(ctx context.Context, isolation microvm.Isolation) ([]microvm.GPU, error) {
+	if isolation == microvm.IsolationGVisor {
+		return nil, nil
+	}
+	gpus, err := preflight.DetectGPUs(ctx, daemon.logger)
+	if err != nil {
+		return nil, fmt.Errorf("find this machine's GPUs: %w", err)
+	}
+	return gpus, nil
 }
 
 func (daemon *Daemon) prepareRuntime(ctx context.Context, prepared *services) error {

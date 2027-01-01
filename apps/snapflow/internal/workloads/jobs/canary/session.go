@@ -25,6 +25,8 @@ type Session struct {
 	workloadID string
 }
 
+func (session *Session) WorkloadID() string { return session.workloadID }
+
 func (session *Session) Execute(ctx context.Context, request toolboxapi.ExecuteRequest) (toolboxapi.ExecuteResponse, error) {
 	target, err := session.runtime.GuestServiceTarget(ctx, session.workloadID, guestspec.ToolboxService)
 	if err != nil {

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/foundation/hostservice"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -27,6 +28,7 @@ import (
 
 type foundation struct {
 	release   release.VerifiedRelease
+	isolation microvm.Isolation
 	preflight preflight.Report
 	database  *state.Database
 	store     *state.Store
@@ -51,7 +53,11 @@ func (daemon *Daemon) bootstrap(ctx context.Context) (*foundation, error) {
 		}},
 		{PhasePreflight, func() error {
 			var err error
-			ready.preflight, err = daemon.preflight(ctx, ready.release)
+			ready.isolation, err = state.SelectIsolation(daemon.cfg.Machine.StateDirectory, daemon.cfg.Runtime.DataDirectory)
+			if err != nil {
+				return err
+			}
+			ready.preflight, err = daemon.preflight(ctx, ready.isolation)
 			return err
 		}},
 		{PhaseOpenState, func() error { return daemon.openState(ctx, ready) }},
@@ -79,8 +85,8 @@ func (daemon *Daemon) acquireLease() error {
 	return nil
 }
 
-func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRelease) (preflight.Report, error) {
-	report, err := preflight.Run(ctx, preflight.Config{DataDir: daemon.cfg.Runtime.DataDirectory})
+func (daemon *Daemon) preflight(ctx context.Context, isolation microvm.Isolation) (preflight.Report, error) {
+	report, err := preflight.Run(ctx, preflight.Config{DataDir: daemon.cfg.Runtime.DataDirectory, Isolation: isolation})
 	if err != nil {
 		return preflight.Report{}, err
 	}
@@ -91,7 +97,7 @@ func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRe
 	if err := requireMicroVMSupport(report); err != nil {
 		return preflight.Report{}, err
 	}
-	if !report.TemplateAvailable {
+	if isolation == microvm.IsolationMicroVM && !report.TemplateAvailable {
 		daemon.logger.Warn(
 			"Prepared workload templates are unavailable; workloads will use cold boot",
 			"reason", strings.Join(report.Warnings, preflightWarningSeparator),

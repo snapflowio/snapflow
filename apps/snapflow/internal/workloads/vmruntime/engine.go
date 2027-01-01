@@ -40,6 +40,7 @@ func GuestPlatform(architecture string) string {
 type Config struct {
 	DataDir              string
 	Release              release.VerifiedRelease
+	Hypervisor           HypervisorAsset
 	GuestRegistryURL     string
 	SerialConsoleEnabled bool
 	MachineServicePorts  []uint16
@@ -68,7 +69,7 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 	if err != nil {
 		return nil, err
 	}
-	supported := supportedCapabilities(cfg.GPUs)
+	supported := supportedCapabilities(cfg.Hypervisor.Isolation, cfg.GPUs)
 	for _, artifact := range requiredArtifacts(supported) {
 		if !releaseSupportsArtifact(guestRelease, artifact) {
 			return nil, fmt.Errorf("the signed guest release has no %s artifact", artifact)
@@ -92,12 +93,11 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 		GuestReleaseDigest: guestRelease.Digest, PlatformArtifacts: selectArtifacts(guestRelease, prepared.Bundles),
 		SupportedCapabilities: supported,
 		KernelIdentity:        kernelIdentity, InitrdIdentity: initrdIdentity,
-		HypervisorVersion:      manifest.HypervisorVersion(),
+		Hypervisor:             cfg.Hypervisor,
 		MachineReleaseVersion:  manifest.Version,
 		MachineReleaseDigest:   cfg.Release.BundleDigest,
 		ControlProtocolVersion: manifest.Guest.ControlProtocolVersion,
 		MachineIdentity:        manifest.FileIdentity(release.RoleSnapflow),
-		HypervisorIdentity:     manifest.HypervisorIdentity(),
 		GuestPlatforms:         []string{platform},
 		BuilderImage:           microvm.DefaultBuilderImage,
 		BenchmarkImage:         guestRelease.BenchmarkImage,
@@ -159,8 +159,9 @@ func engineConfig(
 	return engine.Config{
 		DataDir: cfg.DataDir,
 		Assets: engine.Assets{
-			Hypervisor:        cfg.Release.Assets.Hypervisor,
-			HypervisorVersion: cfg.Release.Manifest.HypervisorVersion(),
+			Isolation:         cfg.Hypervisor.Isolation,
+			Hypervisor:        cfg.Hypervisor.Path,
+			HypervisorVersion: cfg.Hypervisor.Version,
 			Kernel:            cfg.Release.Assets.Kernel,
 			Initrd:            cfg.Release.Assets.Initrd,
 		},
@@ -193,8 +194,11 @@ func engineConfig(
 	}
 }
 
-func supportedCapabilities(gpus []microvm.GPU) []guest.Feature {
-	supported := []guest.Feature{guest.FeatureDesktop, guest.FeatureDocker}
+func supportedCapabilities(isolation microvm.Isolation, gpus []microvm.GPU) []guest.Feature {
+	supported := []guest.Feature{guest.FeatureDesktop}
+	if isolation != microvm.IsolationGVisor {
+		supported = append(supported, guest.FeatureDocker)
+	}
 	if len(gpus) > 0 {
 		supported = append(supported, engine.GPUFeatures()...)
 	}
@@ -203,7 +207,10 @@ func supportedCapabilities(gpus []microvm.GPU) []guest.Feature {
 }
 
 func requiredArtifacts(capabilities []guest.Feature) []string {
-	required := []string{guestspec.DesktopArtifactName, guestspec.DockerArtifactName}
+	required := []string{guestspec.DesktopArtifactName}
+	if slices.Contains(capabilities, guest.FeatureDocker) {
+		required = append(required, guestspec.DockerArtifactName)
+	}
 	if slices.Contains(capabilities, guest.FeatureGPU) {
 		required = append(required, guestspec.GPUArtifactName)
 	}

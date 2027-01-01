@@ -61,7 +61,7 @@ func validateReadinessPayload(ctx context.Context, verified release.VerifiedRele
 func releaseCapabilities(verified release.VerifiedRelease) vmruntime.Capabilities {
 	manifest := verified.Manifest
 	return vmruntime.Capabilities{
-		Hypervisor:             vmruntime.HostHypervisor(true, manifest.HypervisorVersion(), manifest.HypervisorIdentity()),
+		Hypervisor:             vmruntime.HostHypervisor(vmruntime.ReleaseHypervisor(verified), true),
 		MachineReleaseVersion:  verified.Manifest.Version,
 		MachineReleaseDigest:   verified.BundleDigest,
 		ControlProtocolVersion: verified.Manifest.Guest.ControlProtocolVersion,

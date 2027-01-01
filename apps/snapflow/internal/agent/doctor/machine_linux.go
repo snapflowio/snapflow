@@ -22,9 +22,10 @@ const (
 
 func (report *Diagnosis) checkMachine(ctx context.Context, cfg *config.Config) {
 	dataDirectory := cfg.Runtime.DataDirectory
-	report.addRequirements(ctx, cfg, hostservice.InstalledService)
+	isolation := report.selectIsolation(cfg)
+	report.addRequirements(ctx, cfg, isolation, hostservice.InstalledService)
 	report.add(CheckClock, true, clockSynchronized(ctx), clockDetail, clockRemediation())
 	storageDetail, storageErr := storage(dataDirectory)
 	report.add(CheckStorage, true, storageErr, storageDetail, storageRemediation)
-	report.checkMachineIsolation(ctx, cfg.Profile.ProductionSecurity)
+	report.checkMachineIsolation(ctx, isolation, cfg.Profile.ProductionSecurity)
 }

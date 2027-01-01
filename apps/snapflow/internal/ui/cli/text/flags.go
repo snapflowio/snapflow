@@ -8,11 +8,13 @@
 package text
 
 const (
-	FlagProfile        = "deployment profile: production or development"
-	FlagJSON           = "print stable JSON instead of plain text"
-	FlagYes            = "confirm without a prompt"
-	FlagTokenFile      = "file holding the enrollment key from the dashboard's Add machine page, readable only by its owner; - reads it from standard input"
-	FlagAPIURL         = "control-plane API URL; defaults to the selected profile's API"
+	FlagProfile                  = "deployment profile: production or development"
+	FlagJSON                     = "print stable JSON instead of plain text"
+	FlagYes                      = "confirm without a prompt"
+	FlagTokenFile                = "file holding the enrollment key from the dashboard's Add machine page, readable only by its owner; - reads it from standard input"
+	FlagAPIURL                   = "control-plane API URL; defaults to the selected profile's API"
+	FlagAcceptContainerIsolation = "on a Linux server without nested virtualization, run workloads in gVisor containers instead of virtual machines; " +
+		"containers of different customers share the server, and the isolation between them is weaker"
 	FlagName           = "machine name shown in the dashboard; defaults to the hostname"
 	FlagChannel        = "release channel to install: stable or beta; defaults to stable"
 	FlagUpdateChannel  = "release channel to follow: stable or beta; defaults to the installed release's channel"

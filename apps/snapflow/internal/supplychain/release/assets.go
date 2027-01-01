@@ -26,7 +26,7 @@ import (
 
 const (
 	CloudHypervisorVersion = "v55.0"
-	maximumDownloadBytes   = 64 * 1024 * 1024
+	maximumDownloadBytes   = 128 * 1024 * 1024
 	maximumRedirects       = 5
 
 	cloudHypervisorReleases = "https://github.com/cloud-hypervisor/cloud-hypervisor/releases/download"
@@ -40,6 +40,7 @@ type upstreamAsset struct {
 
 type platformAssets struct {
 	CloudHypervisor upstreamAsset
+	GVisor          upstreamAsset
 }
 
 type FetchedAssets struct {
@@ -53,11 +54,19 @@ func linuxPlatforms() map[string]platformAssets {
 				URL:    releaseURL(cloudHypervisorReleases, CloudHypervisorVersion, "cloud-hypervisor-static"),
 				SHA256: "ce7133bf535ed5a4e2a63ea1f26025445a5b1241f73ddfb81ff2fbcb2e803a59",
 			},
+			GVisor: upstreamAsset{
+				URL:    releaseURL(gvisorReleases, GVisorVersion, "gvisor-x86_64.tar.zstd"),
+				SHA256: "f1346018cb01f52c412548a429525a3dbe4bf20a95dafbfc7ae428f0e973e585",
+			},
 		},
 		"arm64": {
 			CloudHypervisor: upstreamAsset{
 				URL:    releaseURL(cloudHypervisorReleases, CloudHypervisorVersion, "cloud-hypervisor-static-aarch64"),
 				SHA256: "446de7552dacc83bc86d1137e7ffa7c2d204cdda4850eac4f2d2666d63c0f697",
+			},
+			GVisor: upstreamAsset{
+				URL:    releaseURL(gvisorReleases, GVisorVersion, "gvisor-aarch64.tar.zstd"),
+				SHA256: "64525449f6b7abbe043b51f4d5ee4a818ae8dcf291918bfecc71f12abc77f857",
 			},
 		},
 	}
@@ -83,16 +92,7 @@ func FetchAssets(ctx context.Context, architecture, outputRoot string) (FetchedA
 	if err := os.MkdirAll(root, releaseDirectoryMode); err != nil {
 		return FetchedAssets{}, fmt.Errorf("create release asset directory: %w", err)
 	}
-	client := &http.Client{
-		Transport: stallwatch.Transport(stallwatch.DefaultTransport()),
-		CheckRedirect: func(request *http.Request, via []*http.Request) error {
-			if len(via) >= maximumRedirects {
-				return errors.New("too many upstream release redirects")
-			}
-			return validateUpstreamURL(request.URL)
-		},
-	}
-	cloudHypervisor, err := downloadAsset(ctx, client, assets.CloudHypervisor)
+	cloudHypervisor, err := downloadAsset(ctx, upstreamClient(), assets.CloudHypervisor)
 	if err != nil {
 		return FetchedAssets{}, fmt.Errorf("fetch Cloud Hypervisor release: %w", err)
 	}
@@ -101,6 +101,18 @@ func FetchAssets(ctx context.Context, architecture, outputRoot string) (FetchedA
 		return FetchedAssets{}, err
 	}
 	return paths, nil
+}
+
+func upstreamClient() *http.Client {
+	return &http.Client{
+		Transport: stallwatch.Transport(stallwatch.DefaultTransport()),
+		CheckRedirect: func(request *http.Request, via []*http.Request) error {
+			if len(via) >= maximumRedirects {
+				return errors.New("too many upstream release redirects")
+			}
+			return validateUpstreamURL(request.URL)
+		},
+	}
 }
 
 func downloadAsset(ctx context.Context, client *http.Client, asset upstreamAsset) (result []byte, resultErr error) {

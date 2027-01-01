@@ -10,6 +10,7 @@ package doctor
 import (
 	"context"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/preflight"
 )
 
@@ -21,7 +22,7 @@ const (
 	gpuDiscoveryRemediation = "restart the computer; the GPU checks run only once Windows can list its display adapters"
 )
 
-func (report *Diagnosis) checkMachineIsolation(_ context.Context, productionSecurity bool) {
+func (report *Diagnosis) checkMachineIsolation(_ context.Context, _ microvm.Isolation, productionSecurity bool) {
 	if productionSecurity {
 		report.add(CheckCPUMitigations, true, preflight.CheckCPUMitigations(), mitigationsDetail, mitigationsRemediation)
 	} else {

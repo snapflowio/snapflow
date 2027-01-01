@@ -18,7 +18,6 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/elevation"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
-	"github.com/snapflowio/snapflow/internal/workloads/vmruntime"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
@@ -29,6 +28,7 @@ const (
 	storageSampleBlockBytes = 64 * 1024
 	cpuIterationsMetric     = "cpuIterations"
 	diskSampleBytesMetric   = "diskSampleBytes"
+	blockedByConfinement    = "workload-confinement"
 )
 
 func executeCheck(
@@ -50,14 +50,28 @@ func executeCheck(
 	case apiclient.MachineQualificationCheckCanaryMicrovm:
 		return RunCanaryMicroVM(ctx, cfg, request)
 	case apiclient.MachineQualificationCheckIsolationProbe:
-		blockedBy, err := cfg.ProveIsolation(ctx)
-		if err != nil {
-			return &isolationError{blockedBy: blockedBy, cause: err}
-		}
-		return nil
+		return proveIsolation(ctx, cfg, request)
 	default:
 		return fmt.Errorf("unsupported machine qualification check %q", checkID)
 	}
+}
+
+func proveIsolation(ctx context.Context, cfg Config, request *apiclient.MachineQualificationRequest) error {
+	blockedBy, err := cfg.ProveIsolation(ctx)
+	if err != nil {
+		return &isolationError{blockedBy: blockedBy, cause: err}
+	}
+	capabilities, err := cfg.Runtime.Capabilities(ctx)
+	if err != nil {
+		return fmt.Errorf("inspect runtime capabilities: %w", err)
+	}
+	if capabilities.Hypervisor.Kind != apiclient.MachineHypervisorKindGvisor {
+		return nil
+	}
+	if err := proveConfinement(ctx, cfg, request); err != nil {
+		return &isolationError{blockedBy: blockedByConfinement, cause: err}
+	}
+	return nil
 }
 
 type isolationError struct {
@@ -87,8 +101,8 @@ func checkRuntime(ctx context.Context, cfg Config) error {
 	if err != nil {
 		return fmt.Errorf("inspect runtime capabilities: %w", err)
 	}
-	if !capabilities.Hypervisor.Available || capabilities.Hypervisor.Kind != vmruntime.HostHypervisorKind {
-		return errors.New("the runtime reports " + vmruntime.HypervisorName + " as unavailable")
+	if !capabilities.Hypervisor.Available {
+		return fmt.Errorf("the runtime reports %s as unavailable", capabilities.Hypervisor.Name())
 	}
 	if capabilities.MachineReleaseDigest != cfg.ReleaseDigest {
 		return fmt.Errorf("the runtime serves release %s, but the session was qualified for %s",
@@ -105,7 +119,7 @@ type checkGuidance struct {
 func guidance(checkID apiclient.MachineQualificationCheck) checkGuidance {
 	known := map[apiclient.MachineQualificationCheck]checkGuidance{
 		apiclient.MachineQualificationCheckRuntimeHealth: {
-			requirement: "every microVM runtime service is healthy and " + vmruntime.HypervisorName + " is available",
+			requirement: "every workload runtime service is healthy and the machine's workload isolation is available",
 			fix:         "run `" + elevation.CommandPrefix + "snapflow doctor` and fix each failed check",
 		},
 		apiclient.MachineQualificationCheckStorageIo: {
