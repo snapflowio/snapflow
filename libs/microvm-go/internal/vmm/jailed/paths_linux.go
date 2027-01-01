@@ -23,6 +23,9 @@ import (
 
 func EnsureFiles(paths ...string) error {
 	for _, path := range NonEmpty(paths...) {
+		if err := os.MkdirAll(filepath.Dir(path), logDirectoryMode); err != nil {
+			return fmt.Errorf("create the directory of %s: %w", path, err)
+		}
 		file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, logFileMode)
 		if err != nil {
 			return fmt.Errorf("create %s: %w", path, err)
