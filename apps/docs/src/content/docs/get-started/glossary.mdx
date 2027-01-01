@@ -75,7 +75,7 @@ A deployment is one attempt to build and start a service. It has a status and lo
 
 ### Sandbox
 
-A sandbox is an isolated computer that you create in the dashboard or with the SDK to run commands, edit files and start processes. Each sandbox runs in its own microVM.
+A sandbox is an isolated computer that you create in the dashboard or with the SDK to run commands, edit files and start processes. Each sandbox runs in its own microVM, or in gVisor containers if you allow container isolation.
 
 ### Sandbox mode
 
@@ -83,7 +83,11 @@ An ephemeral sandbox is deleted when it stops. A standard sandbox is kept when i
 
 ### MicroVM
 
-A microVM is a small virtual machine with its own kernel. Snapflow runs every service and sandbox in microVMs on host machines.
+A microVM is a small virtual machine with its own kernel. Snapflow runs services and sandboxes in microVMs on host machines.
+
+### Container isolation
+
+Container isolation is how machines without hardware virtualization run services and sandboxes: in gVisor containers instead of microVMs. It is weaker, so your work uses these machines only if you allow it. See [Security and isolation](/docs/concepts/security-and-isolation/#container-isolation).
 
 ### Snapshot
 
@@ -113,7 +117,7 @@ A host is a person or company that rents out machines on Snapflow.
 
 ### Machine
 
-A machine is a computer a host installs Snapflow on. It runs services and sandboxes in microVMs.
+A machine is a computer a host installs Snapflow on. It runs services and sandboxes in microVMs, or in gVisor containers when it has no hardware virtualization.
 
 ### Listing
 
@@ -145,11 +149,11 @@ A quote is an estimate of what a sandbox would cost on the machine Snapflow woul
 
 ### snapflowd
 
-snapflowd is the Snapflow service that runs on a host's machine. It starts and stops microVMs and reports to Snapflow. Its command-line tool is `snapflow`.
+snapflowd is the Snapflow service that runs on a host's machine. It starts and stops workloads and reports to Snapflow. Its command-line tool is `snapflow`.
 
 ### Guest
 
-The guest is the Snapflow code that runs inside each microVM.
+The guest is the Snapflow code that runs inside each microVM or gVisor sandbox.
 
 ### Edge
 

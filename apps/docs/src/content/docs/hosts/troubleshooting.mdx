@@ -129,11 +129,12 @@ The doctor line reads `/dev/kvm is missing` with one of these endings:
 |---|---|
 | `the kvm module is not loaded or virtualization is disabled` | KVM is off or not loaded |
 | `although the CPU supports virtualization; the kvm module is not loaded` | The CPU can do it, but the kernel module is not loaded |
-| `the CPU reports no vmx or svm flag, so virtualization is off in the firmware or not passed through to this VM` | Virtualization is off in the BIOS or UEFI, or the machine is itself a cloud virtual machine without nested virtualization |
+| `the CPU reports no vmx or svm flag, so virtualization is off in the firmware` | Virtualization is off in the BIOS or UEFI |
+| `the CPU reports no vmx or svm flag, because this is a virtual machine without nested virtualization` | The machine is a rented VPS or another virtual machine, and its provider or hypervisor does not pass virtualization through |
 
 **Cause:** Snapflow runs every workload in a microVM, which needs hardware virtualization through `/dev/kvm`.
 
-**Fix:** turn on Intel VT-x or AMD-V in the firmware settings, then load KVM for your CPU. A cloud virtual machine needs an instance type with nested virtualization.
+**Fix:** turn on Intel VT-x or AMD-V in the firmware settings, then load KVM for your CPU. On a rented VPS, ask the provider for nested virtualization or a plan that has it, because no setting inside the server adds it. If there is none, run the install command again and accept [container isolation](/docs/hosts/requirements/#servers-without-nested-virtualization). On your own hypervisor, turn on nested virtualization for the virtual machine. On Proxmox, set its CPU type to `host`.
 
 <CodeSample id="hosts/troubleshooting-kvm-intel" />
 

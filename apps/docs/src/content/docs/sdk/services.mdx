@@ -76,7 +76,7 @@ Returns `Promise<Service>`.
 
 ### `createCompose(name, settings?, options?)`
 
-Creates a Compose stack. All its containers run together in one microVM. Write its file with `service.compose.saveFile()` or pick a repository, then deploy it.
+Creates a Compose stack. All its containers run together in one microVM, or in one gVisor sandbox on a machine with [container isolation](/docs/concepts/security-and-isolation/#container-isolation). Write its file with `service.compose.saveFile()` or pick a repository, then deploy it.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

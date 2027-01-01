@@ -37,6 +37,7 @@ Every service and sandbox runs on one [machine](/docs/get-started/glossary/#mach
 Snapflow first drops every machine that cannot take the work. A machine stays in the running only when all of these hold:
 
 - It has room for the CPU, memory, disk and GPU you asked for.
+- It runs microVMs, or you allow [container isolation](/docs/concepts/security-and-isolation/#container-isolation).
 - It matches your filters: category, lowest tier, locations, GPU memory and your highest hourly price.
 - Its host offers it for rent, and the host is not your own organization. Your work never runs on machines your organization hosts.
 
@@ -57,7 +58,7 @@ A random tie-break spreads work across machines that still come out equal.
 | Placement | You set | Snapflow does |
 |---|---|---|
 | Flexible (the default) | Filters, or nothing | Picks the best matching machine at create time and again whenever the work has to move |
-| Pinned | `machineId` | Uses that machine only. Pass `expectedPriceCardId` from a [quote](/docs/get-started/glossary/#quote) to fail instead of accepting a changed price. |
+| Pinned | `machineId` | Uses that machine only, including when it has container isolation. Pass `expectedPriceCardId` from a [quote](/docs/get-started/glossary/#quote) to fail instead of accepting a changed price. |
 
 Flexible placement accepts these filters:
 
@@ -69,6 +70,7 @@ Flexible placement accepts these filters:
 | `interruptible` | Runs on idle capacity at the interruptible price |
 | `maxHourlyPriceMicroUsd` | Keeps machines at or below this all-in hourly price |
 | `minimumGpuMemoryGiB` | Keeps machines whose GPUs have at least this much memory each |
+| `allowContainerIsolation` | Also allows machines that run work in gVisor containers, which is [weaker isolation](/docs/concepts/security-and-isolation/#container-isolation). Off by default. |
 
 <Partial id="micro-usd" />
 

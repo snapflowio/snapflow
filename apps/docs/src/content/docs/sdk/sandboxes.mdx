@@ -100,6 +100,7 @@ Creates a sandbox and resolves once it is `started`. It rejects when the sandbox
 | `minimumTier` | `'private' \| 'community' \| 'verified' \| 'datacenter'` | Flexible | Lowest [tier](/docs/get-started/glossary/#tier) to accept. |
 | `interruptible` | `boolean` | Flexible | Runs at the [interruptible](/docs/get-started/glossary/#interruptible) price. |
 | `minimumGpuMemoryGiB` | `number` | Both | Least memory of each GPU, in GiB. |
+| `allowContainerIsolation` | `boolean` | Flexible | Also allows machines with [container isolation](/docs/concepts/security-and-isolation/#container-isolation). Defaults to `false`. |
 | `maxHourlyPriceMicroUsd` | `string` | Flexible or whole machine | Highest all-in hourly price you accept. |
 
 Returns `Promise<Sandbox>`, a handle. Placement and funding errors such as `no_available_machine` and `insufficient_credit` are listed under [placement errors](/docs/troubleshooting/errors/#placement-errors).

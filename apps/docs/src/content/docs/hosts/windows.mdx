@@ -46,6 +46,8 @@ A Windows 11 PC can be a Snapflow [machine](/docs/get-started/glossary/#machine)
 
 If **Virtualization** shows **Disabled**, restart the PC and open the firmware settings, often with F2, F10, Del or Esc while it starts. Turn on Intel VT-x or AMD SVM Mode, save and restart.
 
+A rented Windows server is often a virtual machine without nested virtualization. Snapflow cannot run on Windows there: Hyper-V and WSL 2 both need virtualization, and gVisor runs only on Linux. Turn on nested virtualization or choose a plan that has it. Otherwise install Linux on the server and use the Linux install command, which can run workloads with [container isolation](/docs/hosts/requirements/#servers-without-nested-virtualization).
+
 ## Install Snapflow
 
 <Steps>
@@ -131,6 +133,7 @@ The installer stops at the first problem and prints a fix under it. After you ap
 | Message | Fix |
 |---|---|
 | Virtualization is turned off in this PC's firmware (BIOS/UEFI). | Turn on Intel VT-x or AMD SVM Mode in the firmware settings |
+| This is a virtual machine without nested virtualization, so Snapflow cannot run on Windows here. | Turn on nested virtualization, choose a plan that has it, or install Linux on the server and accept [container isolation](/docs/hosts/requirements/#servers-without-nested-virtualization) |
 | Snapflow does not run on ARM-based Windows PCs yet. | Use a PC with an Intel or AMD (x64) processor |
 | Administrator approval was not given, so nothing was installed. | Paste the command again and choose **Yes** when Windows asks |
 | Windows needs a restart to finish turning on Virtual Machine Platform. | Restart the PC, then paste the same command again |

@@ -140,7 +140,7 @@ Each line of the doctor output has a status, a check name and a detail. `ok` pas
 |---|---|
 | `--benchmark` | Also measures release verification, storage read and write speed and API latency, and keeps the report for the **Benchmark** check |
 | `--samples` | How many samples `--benchmark` takes, from 5 to 100. The default is 20. |
-| `--isolation` | Also runs the isolation probe, which builds two test networks and proves they cannot reach each other. Snapflow must be stopped, and the probe refuses to run while workloads exist. |
+| `--isolation` | Also runs the isolation probe, which builds two test networks and proves they cannot reach each other. It is safe to run while workloads run. |
 | `--json` | Prints the result as JSON |
 
 This command records a benchmark report:

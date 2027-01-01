@@ -72,6 +72,7 @@ The install command from the dashboard downloads `install.sh` and runs it with `
 | Option | Description |
 |---|---|
 | `--version X.Y.Z` | Install this release instead of the newest one. Also `SNAPFLOW_VERSION`. |
+| `--accept-container-isolation` | On a server without nested virtualization, accept [container isolation](/docs/hosts/requirements/#servers-without-nested-virtualization) without a question |
 | `--channel NAME` | `stable` (the default) or `beta`. Also `SNAPFLOW_CHANNEL`. |
 | `--dry-run` | Download and check the release, then print every change instead of making it |
 | `--cli-only` | Install only the `snapflow` command and skip the machine checks, for example on an edge server |
@@ -99,6 +100,7 @@ Enroll never asks questions and is safe to run again: an enrolled machine keeps 
 |---|---|---|---|
 | `--token-file` | path | none | File that holds the enrollment key. Only its owner may read it. `-` reads the key from standard input. |
 | `--name` | text | the hostname | Machine name shown in the dashboard |
+| `--accept-container-isolation` | flag | off | On a Linux server without nested virtualization, run workloads in [gVisor containers](/docs/hosts/requirements/#servers-without-nested-virtualization) instead of virtual machines |
 | `--channel` | `stable` or `beta` | `stable` | Release channel to install |
 | `--api-url` | URL | Snapflow's API | Snapflow API the machine talks to |
 | `--json` | flag | off | Print JSON |
@@ -123,12 +125,12 @@ Runs every readiness check without changing the machine and prints a fix under e
 |---|---|---|---|
 | `--benchmark` | flag | off | Also measure release verification, storage speed and API latency, and keep the report for the benchmark check |
 | `--samples` | number | `20` | Benchmark samples, from 5 to 100 |
-| `--isolation` | flag | off | Also build two throwaway workload networks and prove that every network boundary holds. Snapflow must be stopped. |
+| `--isolation` | flag | off | Also build two throwaway workload networks and prove that every network boundary holds |
 | `--json` | flag | off | Print JSON |
 
 <CodeSample id="hosts/cli-doctor-benchmark" />
 
-The isolation probe refuses to run while workloads exist, so stop Snapflow first and start it again after. Stopping Snapflow ends running sandboxes.
+The isolation probe has its own networks and firewall rules, so it is safe to run while Snapflow and workloads run. It removes them when it finishes.
 
 <CodeSample id="hosts/troubleshooting-doctor-isolation" />
 

@@ -214,6 +214,7 @@ The preferences for **Automatic** go into `placementOverride`:
 | **Minimum tier** | `minimumTier` | The lowest [tier](/docs/get-started/glossary/#tier) a machine may have. |
 | **Max $/h** | `maxHourlyPriceMicroUsd` | The highest hourly price you accept. |
 | **Interruptible** | `interruptible` | Runs on a host's idle capacity at a lower price. Snapflow stops it when on-demand work needs the capacity. See [interruptible](/docs/get-started/glossary/#interruptible). |
+| **Allow container isolation** | `allowContainerIsolation` | Also uses machines that run work in gVisor containers, which is [weaker isolation](/docs/concepts/security-and-isolation/#container-isolation). Off by default. |
 
 <Partial id="micro-usd" />
 

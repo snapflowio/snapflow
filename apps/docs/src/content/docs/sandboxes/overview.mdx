@@ -43,7 +43,7 @@ status: verified
 
 import { CodeSample, Value } from '@/components/mdx';
 
-A [sandbox](/docs/get-started/glossary/#sandbox) is an isolated computer that your code creates to run commands, edit files and start processes. Each sandbox runs in its own [microVM](/docs/get-started/glossary/#microvm), a small virtual machine with its own kernel, on a host's [machine](/docs/get-started/glossary/#machine). You create one from a container image or a [snapshot](/docs/get-started/glossary/#snapshot) in the [dashboard](/docs/get-started/glossary/#dashboard) or with the SDK. [Create a sandbox](/docs/sandboxes/create/) shows both ways, and [Manage a sandbox](/docs/sandboxes/manage/) covers every action on this page.
+A [sandbox](/docs/get-started/glossary/#sandbox) is an isolated computer that your code creates to run commands, edit files and start processes. Each sandbox runs in its own [microVM](/docs/get-started/glossary/#microvm), a small virtual machine with its own kernel, or in gVisor containers if you [allow container isolation](/docs/concepts/security-and-isolation/#container-isolation), on a host's [machine](/docs/get-started/glossary/#machine). You create one from a container image or a [snapshot](/docs/get-started/glossary/#snapshot) in the [dashboard](/docs/get-started/glossary/#dashboard) or with the SDK. [Create a sandbox](/docs/sandboxes/create/) shows both ways, and [Manage a sandbox](/docs/sandboxes/manage/) covers every action on this page.
 
 ## How a sandbox moves through its states
 

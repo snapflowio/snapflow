@@ -46,7 +46,7 @@ On a Windows 11 PC, install with [Windows machines (beta)](/docs/hosts/windows/)
 | Item | Minimum | How to check |
 |---|---|---|
 | Kernel | Linux 6.8 | `uname -r` |
-| KVM | `/dev/kvm` exists | `ls -l /dev/kvm` |
+| KVM | `/dev/kvm` exists. A rented server without it can use [container isolation](/docs/hosts/requirements/#servers-without-nested-virtualization) | `ls -l /dev/kvm` |
 | Free disk | 10 GiB for `/var/lib/snapflow` | `df -h /var/lib` |
 | Clock | Synchronized | `timedatectl show -p NTPSynchronized` prints `NTPSynchronized=yes` |
 | Dashboard role | A member who manages machines and API keys | The **Add machine** page shows **Create install command** |
@@ -117,7 +117,7 @@ The installer asks for your `sudo` password. It needs root to install the `snapf
 
 The installer then does these things in order:
 
-1. It checks the operating system, CPU, kernel, KVM, free disk and any NVIDIA GPU.
+1. It checks the operating system, CPU, kernel, KVM, free disk and any NVIDIA GPU. On a virtual machine without nested virtualization, it explains container isolation and asks whether you accept it.
 2. It downloads the newest stable Snapflow release from GitHub and checks its checksums, and its signature when `cosign` is installed.
 3. It runs `snapflow enroll`, which checks the machine again, enrolls it with your key and starts the service.
 
