@@ -20,12 +20,12 @@ interface ServiceReplicaViewProps {
 </script>
 
 <script lang="ts">
-import PowerOff from '@lucide/svelte/icons/power-off';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import ChipDropdown from '#lib/components/ui/chip/chip-dropdown.svelte';
 import ServicePageFrame from '#lib/features/services/components/service-page-frame.svelte';
 import WorkloadPaneBox from '#lib/features/workloads/components/workload-pane-box.svelte';
 import WorkloadPaneQuery from '#lib/features/workloads/components/workload-pane-query.svelte';
+import PowerOff from '~icons/keyline-icons/power-off-two-tone';
 
 let { page, replicas, children }: ServiceReplicaViewProps = $props();
 </script>

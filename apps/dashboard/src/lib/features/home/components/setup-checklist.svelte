@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts">
-import ListChecks from '@lucide/svelte/icons/list-checks';
 import SetupChecklistCard from '#lib/components/detail/setup-checklist-card.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import type { SetupStep } from '#lib/features/home/lib/setup-attention.ts';
+import ListChecks from '~icons/keyline-icons/list-checks-two-tone';
 
 let { steps }: { steps: readonly SetupStep[] } = $props();
 

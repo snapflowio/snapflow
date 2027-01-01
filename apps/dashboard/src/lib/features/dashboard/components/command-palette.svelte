@@ -33,21 +33,14 @@ const SEARCH_FAILED_MESSAGE = 'The search failed. Try again.';
 const SCOPE_SEPARATOR = '›';
 const TRAIL_SEPARATOR = ` ${SCOPE_SEPARATOR} `;
 const ITEM_CLASS =
-	'group flex h-9 w-full cursor-pointer scroll-my-1.5 items-center gap-2 rounded-lg px-2 text-left text-sm outline-none transition-none data-disabled:pointer-events-none data-selected:bg-surface-3 data-disabled:opacity-50';
+	'group flex h-9 w-full cursor-pointer scroll-my-1.5 items-center gap-2 rounded-lg px-2 text-left text-sm outline-none transition-none data-disabled:pointer-events-none data-selected:bg-surface-active data-disabled:opacity-50';
 const GROUP_HEADING_CLASS =
 	'flex scroll-mt-1.5 items-center px-2 py-1.5 font-medium text-(--text-subtle) text-xs';
 const LEGEND_CLASS = 'flex items-center gap-1.5';
 </script>
 
 <script lang="ts">
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
-import FileText from '@lucide/svelte/icons/file-text';
-import PanelLeft from '@lucide/svelte/icons/panel-left';
-import Plus from '@lucide/svelte/icons/plus';
-import Search from '@lucide/svelte/icons/search';
-import X from '@lucide/svelte/icons/x';
 import { Command, Dialog } from 'bits-ui';
-import Loader from '#lib/components/icons/loader.svelte';
 import { sidebarPane } from '#lib/components/page/sidebar-pane.svelte.ts';
 import {
 	DOUBLE_FRAME_INNER_CLASS,
@@ -83,6 +76,13 @@ import { pluralize } from '#lib/utils/text.ts';
 import { cn } from '#lib/utils/utils.ts';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import FileText from '~icons/keyline-icons/file-text-two-tone';
+import LoaderCircle from '~icons/keyline-icons/loader-circle-two-tone';
+import PanelLeft from '~icons/keyline-icons/panel-left-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
+import Search from '~icons/keyline-icons/search-two-tone';
+import X from '~icons/keyline-icons/x-two-tone';
 
 const navigation = getDashboardNavigation();
 const commands = getGlobalCommands();
@@ -367,9 +367,8 @@ function handleInputKeydown(event: KeyboardEvent): void {
 								class="flex h-11 cursor-text items-center gap-2 border-border border-b px-3.5"
 							>
 								{#if busy}
-									<Loader
-										animate
-										class="size-4 shrink-0 text-(--text-subtle)"
+									<LoaderCircle
+										class="size-4 shrink-0 text-(--text-subtle) animate-spin motion-reduce:animate-none"
 									/>
 								{:else}
 									<Search
@@ -379,7 +378,7 @@ function handleInputKeydown(event: KeyboardEvent): void {
 								{/if}
 								{#if scoped}
 									<span
-										class="inline-flex h-6.5 shrink-0 items-center gap-2 rounded-lg bg-surface-3 pr-0.5 pl-2 text-(--text-primary) text-xs"
+										class="inline-flex h-6.5 shrink-0 items-center gap-2 rounded-lg bg-surface-active pr-0.5 pl-2 text-(--text-primary) text-xs"
 									>
 										{scoped.label}
 										<span aria-hidden="true" class="text-(--text-subtle)">

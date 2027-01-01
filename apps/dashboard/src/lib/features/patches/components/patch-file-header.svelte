@@ -19,13 +19,13 @@ interface PatchFileHeaderProps {
 </script>
 
 <script lang="ts">
-import FileX from '@lucide/svelte/icons/file-x';
 import { ServicePatchType } from '@snapflow/api-client';
-import Trash from '#lib/components/icons/trash.svelte';
 import Badge from '#lib/components/ui/badge.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import OverflowText from '#lib/components/ui/overflow/overflow-text.svelte';
 import { getPatchWorkspace } from '#lib/features/patches/state/patch-workspace.svelte.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import FileX from '~icons/keyline-icons/file-x-two-tone';
 import PatchTypeBadge from './patch-type-badge.svelte';
 
 let {
@@ -74,7 +74,7 @@ const markable = $derived(
 				<IconButton
 					size="md"
 					label="Delete patch"
-					icon={Trash}
+					icon={Bin2}
 					{disabled}
 					onclick={() => workspace.requestDelete(patch)}
 				/>

@@ -8,9 +8,9 @@
 -->
 
 <script lang="ts">
-import SquareArrowUpRight from '@lucide/svelte/icons/square-arrow-up-right';
 import ResourceOptionsBar from '#lib/components/resource/resource-options-bar.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import SquareArrowUpRight from '~icons/keyline-icons/square-arrow-up-right-two-tone';
 
 interface WorkloadTerminalPaneProps {
 	title: string;

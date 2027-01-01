@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Plus from '@lucide/svelte/icons/plus';
 import type { HostMachine, Machine } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import type { SettledEach } from '#lib/api/client/settle-each.ts';
@@ -23,7 +22,6 @@ import {
 	updateMachineDrainingMutationOptions,
 } from '#lib/api/machines/machines.ts';
 import { hostMachineEarningsQueryOptions } from '#lib/api/settlement/host-earnings.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceBulkAction } from '#lib/components/resource/resource-bulk-action-bar.svelte';
 import type {
 	ResourceFilterTag,
@@ -73,6 +71,8 @@ import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 export class MachinesList {
 	readonly #permission = getOrganizationPermission();
@@ -234,7 +234,7 @@ export class MachinesList {
 					{
 						id: 'delete',
 						label: 'Delete',
-						icon: Trash,
+						icon: Bin2,
 						destructive: true,
 						onSelect: this.requestBulkDelete,
 					},

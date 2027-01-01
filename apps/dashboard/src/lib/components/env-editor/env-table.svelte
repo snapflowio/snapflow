@@ -38,7 +38,6 @@ const UNSUPPORTED_VALUE_MESSAGE =
 </script>
 
 <script lang="ts">
-import Plus from '@lucide/svelte/icons/plus';
 import { ENV_NAME_PATTERN } from '@snapflow/schemas/service/fields/env-file.field';
 import {
 	appendEnvEntry,
@@ -52,11 +51,12 @@ import {
 	parseEnvFileEntries,
 } from '@snapflow/schemas/service/utils/env-file.util';
 import type { Attachment } from 'svelte/attachments';
-import { FIELD_ERROR_CLASS } from '#lib/components/form/field-layout.ts';
-import Trash from '#lib/components/icons/trash.svelte';
+import FieldMessage from '#lib/components/form/field-message.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
 import ChipTextarea from '#lib/components/ui/chip/chip-textarea.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 type EntryField = 'name' | 'value';
 type ValueElement = HTMLInputElement | HTMLTextAreaElement;
@@ -211,7 +211,7 @@ function rowMessage(
 <fieldset
 	aria-label={ariaLabel}
 	{@attach receiveReferences}
-	class="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface-3"
+	class="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden surface-well"
 >
 	<div class={[ROW_CLASS, HEADER_CLASS]}>
 		<span class="font-medium text-(--text-muted) text-xs">Name</span>
@@ -276,19 +276,18 @@ function rowMessage(
 						size="md"
 						class="mt-1"
 						label={`Remove ${entry.key}`}
-						icon={Trash}
+						icon={Bin2}
 						disabled={editor.pending}
 						onclick={() => remove(entry)}
 					/>
 				{/if}
 				{#if message}
-					<p
+					<FieldMessage
 						id={messageId}
-						role={failed ? 'alert' : undefined}
-						class={[FIELD_ERROR_CLASS, 'col-span-full']}
-					>
+						role={failed ? 'alert' : null}
+						class="col-span-full"
 						{message}
-					</p>
+					/>
 				{/if}
 			</div>
 		{:else}
@@ -337,9 +336,7 @@ function rowMessage(
 				/>
 			</div>
 			{#if draftError}
-				<p id={draftErrorId} role="alert" class={FIELD_ERROR_CLASS}>
-					{draftError.message}
-				</p>
+				<FieldMessage id={draftErrorId} message={draftError.message} />
 			{/if}
 		</div>
 	{/if}

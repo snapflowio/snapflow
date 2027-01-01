@@ -26,9 +26,6 @@ const SELECTED_SERVICES_LABEL = 'Selected services';
 import { createQuery } from '@tanstack/svelte-query';
 import { projectQueryOptions } from '#lib/api/projects.ts';
 import QueryView from '#lib/components/feedback/query-view.svelte';
-import ChevronDown from '#lib/components/icons/chevron-down.svelte';
-import ChevronRight from '#lib/components/icons/chevron-right.svelte';
-import Folder from '#lib/components/icons/folder.svelte';
 import IconTile from '#lib/components/ui/avatar/icon-tile.svelte';
 import Badge from '#lib/components/ui/badge.svelte';
 import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
@@ -40,6 +37,9 @@ import {
 	projectGrantState,
 } from '#lib/features/organizations/lib/member-project-access.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import ChevronDown from '~icons/keyline-icons/chevron-down-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import Folder from '~icons/keyline-icons/folder-two-tone';
 
 let { access, project, disabled }: MemberProjectAccessProjectProps = $props();
 

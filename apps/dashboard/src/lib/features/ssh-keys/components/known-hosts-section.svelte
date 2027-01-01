@@ -16,7 +16,6 @@ const COLUMN_WIDTH = { port: 80, algorithm: 160 } as const;
 </script>
 
 <script lang="ts">
-import GitBranch from '@lucide/svelte/icons/git-branch';
 import PageSection from '#lib/components/detail/page-section.svelte';
 import ResourceRecordTable from '#lib/components/resource/resource-record-table.svelte';
 import {
@@ -33,6 +32,7 @@ import {
 } from '#lib/components/resource/table/rich-cells.ts';
 import { KnownHosts } from '#lib/features/ssh-keys/state/known-hosts.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import GitBranch from '~icons/keyline-icons/git-branch-two-tone';
 
 const knownHosts = new KnownHosts();
 

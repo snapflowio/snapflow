@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts" module>
-import FolderPlus from '@lucide/svelte/icons/folder-plus';
-import Layers from '@lucide/svelte/icons/layers';
 import { projectNameField } from '@snapflow/schemas/project/schemas/project-fields.schema';
 import * as z from 'zod';
 import { addFieldIssue } from '#lib/components/form/field-issues.ts';
@@ -17,6 +15,8 @@ import {
 	type SelectableEnvironment,
 	ServiceSelection,
 } from '#lib/features/projects/state/service-selection.svelte.ts';
+import FolderPlus from '~icons/keyline-icons/folder-plus-two-tone';
+import Layers from '~icons/keyline-icons/layers-two-tone';
 
 const DuplicateTarget = {
 	NewProject: 'new-project',

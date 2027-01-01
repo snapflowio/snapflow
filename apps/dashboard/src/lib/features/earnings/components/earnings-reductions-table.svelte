@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import type { HostReduction } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
@@ -35,6 +34,7 @@ import {
 	statusLabelProps,
 } from '#lib/features/earnings/lib/earnings-status.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
 
 interface EarningsReductionsTableProps {
 	reductions: readonly HostReduction[];

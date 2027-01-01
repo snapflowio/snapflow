@@ -22,7 +22,6 @@ interface UsageRow {
 import type { BillingProjectUsage } from '@snapflow/api-client';
 import { ServiceKind } from '@snapflow/api-client';
 import PanelSection from '#lib/components/detail/panel-section.svelte';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import NameCell from '#lib/components/resource/table/name-cell.svelte';
@@ -37,6 +36,7 @@ import {
 	serviceTile,
 	serviceTypeLabel,
 } from '#lib/features/services/lib/service-kind.ts';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
 import UsageShare from './usage-share.svelte';
 
 let { usage }: { usage: BillingProjectUsage } = $props();
@@ -88,7 +88,7 @@ let { usage }: { usage: BillingProjectUsage } = $props();
 					position)}
 					{@render usageRow({
 						name: sandbox?.name ?? DELETED_SANDBOX_LABEL,
-						tile: { icon: TerminalWindow },
+						tile: { icon: AppWindowTerminal },
 						secondary: 'Sandbox',
 						microUsd: totalMicroUsd,
 					})}

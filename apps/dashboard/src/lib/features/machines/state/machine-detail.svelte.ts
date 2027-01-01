@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Pause from '@lucide/svelte/icons/pause';
 import {
 	type HostMachine,
 	type MachineFull,
@@ -26,7 +25,6 @@ import {
 	toggleMachineSchedulingMutationOptions,
 	updateMachineDrainingMutationOptions,
 } from '#lib/api/machines/machines.ts';
-import Play from '#lib/components/icons/play.svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
 import {
 	type SidebarHint,
@@ -55,6 +53,8 @@ import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
+import Pause from '~icons/keyline-icons/pause-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
 
 export class MachineDetail {
 	readonly query;

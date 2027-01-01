@@ -177,7 +177,7 @@ function toggled(
 								</Chip>
 							</div>
 							<div
-								class="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface-3"
+								class="flex flex-col divide-y divide-border overflow-hidden surface-card rounded-xl"
 							>
 								{#each WEBHOOK_EVENT_GROUPS as group (group.label)}
 									<fieldset class="m-0 min-w-0 border-0 p-4">
@@ -227,7 +227,6 @@ function toggled(
 						{/snippet}
 					</form.AppField>
 					<KeyValueRow
-						align="end"
 						label="Events"
 						value={eventsLabel}
 						action={changeEvents}

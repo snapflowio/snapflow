@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import KeyRound from '@lucide/svelte/icons/key-round';
 import type { Edge } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -16,7 +14,6 @@ import {
 	deleteEdgeMutationOptions,
 	setEdgeStatusMutationOptions,
 } from '#lib/api/admin/edges.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
 import { ModalSize } from '#lib/components/ui/modal/modal-entry.svelte.ts';
@@ -43,6 +40,9 @@ import {
 import { AdminListControls } from '#lib/features/admin/state/admin-list-controls.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
 
 export class EdgesList {
 	readonly #params = new SearchParams(edgesSearchSchema);
@@ -99,7 +99,7 @@ export class EdgesList {
 		},
 		{ icon: Copy, label: 'Copy ID', onSelect: () => copyId(edge.id) },
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			onSelect: () => this.#confirmDelete(edge),
 			separated: true,

@@ -32,7 +32,7 @@ const width = $derived(
 <span
 	aria-hidden="true"
 	class={cn(
-		'block h-1 w-full overflow-hidden rounded-full bg-surface-4',
+		'block h-1 w-full overflow-hidden rounded-full bg-surface-active',
 		className
 	)}
 >

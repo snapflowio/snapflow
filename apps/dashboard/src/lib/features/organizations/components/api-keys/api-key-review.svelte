@@ -16,8 +16,8 @@ let { review }: { review: ApiKeyReview } = $props();
 </script>
 
 <ModalReviewSection title="Key">
-	<KeyValueRow align="end" label="Name" value={review.name} />
-	<KeyValueRow align="end" label="Expires after" value={review.expires} />
-	<KeyValueRow align="end" label="Projects" value={review.projects} />
-	<KeyValueRow align="end" label="Permissions" value={review.permissions} />
+	<KeyValueRow label="Name" value={review.name} />
+	<KeyValueRow label="Expires after" value={review.expires} />
+	<KeyValueRow label="Projects" value={review.projects} />
+	<KeyValueRow label="Permissions" value={review.permissions} />
 </ModalReviewSection>

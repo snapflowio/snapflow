@@ -13,7 +13,6 @@ const NOTHING_RUNNING = 'Nothing running';
 </script>
 
 <script lang="ts">
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 import type { EscrowAccount } from '@snapflow/api-client';
 import { prefersReducedMotion, Tween } from 'svelte/motion';
 import { getPublicConfig } from '#lib/api/public-config.ts';
@@ -27,6 +26,7 @@ import { WELL_FOOTER_LINK_CLASS } from '#lib/features/billing/lib/overview/well-
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
 import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatHourlyPrice, formatUsd, hasMicroUsd } from '#lib/utils/usd.ts';
+import ArrowUpRight from '~icons/keyline-icons/arrow-up-right-two-tone';
 import AskBillingManager from '../ask-billing-manager.svelte';
 
 interface BalanceStatProps {
@@ -61,7 +61,7 @@ const runwayLine = $derived.by(() => {
 		return `Rentals start again at ${formatUsd(fundingReturn.requiredMicroUsd.toString())}`;
 	}
 	return burn > 0n && runway
-		? `≈ ${runway} left at ${formatHourlyPrice(account.burnMicroUsdPerHour)}`
+		? `${runway} left at ${formatHourlyPrice(account.burnMicroUsdPerHour)}`
 		: NOTHING_RUNNING;
 });
 const moving = $derived(account.autoSweep.movingMicroUsd);
@@ -91,7 +91,9 @@ const withdrawingLine = $derived.by(() => {
 >
 	{#snippet actions()}
 		{#if canManage}
-			<Chip variant="primary" onclick={onAddFunds}>Add funds</Chip>
+			<Chip variant="primary" size="compact" onclick={onAddFunds}
+				>Add funds</Chip
+			>
 		{:else}
 			<AskBillingManager />
 		{/if}

@@ -7,16 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-import Ban from '@lucide/svelte/icons/ban';
-import Copy from '@lucide/svelte/icons/copy';
-import Pause from '@lucide/svelte/icons/pause';
-import PowerOff from '@lucide/svelte/icons/power-off';
 import { type Machine, MachineState } from '@snapflow/api-client';
-import Play from '#lib/components/icons/play.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
+import ArrowUpRight from '~icons/keyline-icons/arrow-up-right-two-tone';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Pause from '~icons/keyline-icons/pause-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
+import PowerOff from '~icons/keyline-icons/power-off-two-tone';
 import {
 	MACHINE_DELETE_REQUIRES_PAUSE,
 	MACHINE_ID_LABEL,
@@ -88,7 +88,7 @@ export function machineRowActions(
 			onSelect: () => void copyWithToast(machine.id, MACHINE_ID_LABEL),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			onSelect: () => onDelete?.(machine),

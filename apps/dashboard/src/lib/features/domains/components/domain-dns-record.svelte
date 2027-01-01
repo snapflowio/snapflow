@@ -20,9 +20,7 @@ const parts = $derived([
 ]);
 </script>
 
-<div
-	class="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface-3 p-4"
->
+<div class="flex min-w-0 flex-col gap-3 surface-well p-4">
 	<Badge size="sm">{record.type}</Badge>
 	{#each parts as { label, value } (label)}
 		<div class="flex min-w-0 items-start gap-3 text-sm">

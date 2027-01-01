@@ -82,18 +82,15 @@ async function submit(event: SubmitEvent): Promise<void> {
 		{/if}
 		<KeyValueList framed={false} label="Usage">
 			<KeyValueRow
-				align="end"
 				label="Compute, last 30 days"
 				info="Counts what this key's sandboxes and services cost while they run. Stopped sandbox disks bill the organization, not this key."
 				value={spent}
 			/>
 			<KeyValueRow
-				align="end"
 				label="Compute burn"
 				value={formatHourlyPrice(budget.computeBurnMicroUsdPerHour)}
 			/>
 			<KeyValueRow
-				align="end"
 				label="Running sandboxes"
 				value={String(budget.runningSandboxes)}
 			/>

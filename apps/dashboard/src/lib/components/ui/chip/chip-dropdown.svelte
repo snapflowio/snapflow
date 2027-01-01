@@ -14,7 +14,8 @@ import type { ChipOption } from './chip-selection.ts';
 const DEFAULT_PLACEHOLDER = 'Select...';
 const DEFAULT_ALL_LABEL = 'All';
 const DEFAULT_SEARCH_PLACEHOLDER = 'Search options';
-const COMPACT_TRIGGER_CLASS = 'h-8';
+const COMPACT_TRIGGER_CLASS =
+	'h-8 rounded-full [--field-rest:transparent] [--field-fill:var(--control)] [--field-fill-hover:var(--control-hover)]';
 
 export type ChipDropdownSize = 'default' | 'compact';
 

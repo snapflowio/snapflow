@@ -18,8 +18,6 @@ const NO_VAT = 'No VAT is added';
 </script>
 
 <script lang="ts">
-import Pencil from '@lucide/svelte/icons/pencil';
-import Plus from '@lucide/svelte/icons/plus';
 import { createQuery } from '@tanstack/svelte-query';
 import { billingProfileQueryOptions } from '#lib/api/billing/receipts.ts';
 import SectionCard from '#lib/components/detail/section-card.svelte';
@@ -36,6 +34,8 @@ import {
 	taxIdLine,
 } from '#lib/features/billing/lib/overview/billing-profile.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 import BillingDetailsModal from './billing-details-modal.svelte';
 import DetailLines from './detail-lines.svelte';
 import TaxDetailsHistory from './tax-details-history.svelte';
@@ -67,7 +67,7 @@ const actions = $derived<HeaderAction[]>([
 		id: 'edit-billing-details',
 		kind: 'primary',
 		label: details ? 'Edit details' : 'Add details',
-		icon: details ? Pencil : Plus,
+		icon: details ? Pen : Plus,
 		visible: profile.data !== undefined,
 		disabled: !canManage,
 		disabledReason: canManage ? undefined : MANAGE_REQUIRED,

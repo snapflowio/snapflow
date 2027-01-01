@@ -25,6 +25,16 @@
 @theme inline {
 	--breakpoint-md: 50rem;
 
+	--color-page: var(--page);
+	--color-card: var(--card);
+	--color-floating: var(--floating);
+	--color-well: var(--well);
+
+	--shadow-floating: var(--shadow-floating);
+	--shadow-well: var(--shadow-well);
+	--shadow-button: var(--shadow-button);
+	--shadow-button-accent: var(--shadow-button-accent);
+
 	--text-xs: 0.75rem;
 	--text-xs--line-height: 1rem;
 	--text-base: 1rem;
@@ -38,12 +48,59 @@
 
 :root,
 .dark {
+	--page: #0e0e0d;
+	--card: var(--surface-3);
+	--tile: rgb(240 237 230 / 4%);
+	--floating: var(--surface-5);
+	--well: #111110;
+	--field: rgb(240 237 230 / 4%);
+	--field-hover: rgb(240 237 230 / 6%);
+	--field-line: rgb(240 237 230 / 15%);
+	--field-line-hover: rgb(240 237 230 / 26%);
+	--text-muted: #a5a39e;
+	--text-subtle: #9e9c97;
+	--border-control: #787672;
+	--accent-surface: #2b2336;
+	--control: var(--surface-6);
+	--control-hover: var(--surface-7);
+	--switch-thumb-off: linear-gradient(#b5b2ac, #8f8c87);
+	--switch-thumb-on: linear-gradient(#cdaaf8, #a673ea);
+	--shadow-switch-thumb:
+		inset 0 1px 0 rgb(255 255 255 / 30%), 0 1px 2px rgb(0 0 0 / 65%);
+
+	--surface-hover: rgb(240 237 230 / 4%);
+	--surface-active: rgb(240 237 230 / 8%);
+
+	--border: rgb(240 237 230 / 7%);
+	--border-subtle: rgb(240 237 230 / 5%);
+	--border-strong: rgb(240 237 230 / 12%);
+
+	--warning-surface: color-mix(in srgb, var(--warning) 8%, transparent);
+	--error-surface: color-mix(in srgb, var(--error) 8%, transparent);
+	--badge-gray-bg: var(--surface-active);
+
+	--shadow-card:
+		inset 0 1px 0 rgb(240 237 230 / 7%), 0 0 0 1px rgb(240 237 230 / 5%),
+		0 1px 2px rgb(0 0 0 / 45%), 0 10px 24px -12px rgb(0 0 0 / 70%);
+	--shadow-tile: inset 0 1px 0 rgb(240 237 230 / 5%);
+	--shadow-floating:
+		inset 0 1px 0 rgb(240 237 230 / 8%), 0 0 0 1px rgb(240 237 230 / 7%),
+		0 2px 6px rgb(0 0 0 / 40%), 0 20px 40px -12px rgb(0 0 0 / 80%);
+	--shadow-sheet:
+		0 0 0 1px rgb(240 237 230 / 8%), 0 24px 48px -12px rgb(0 0 0 / 90%);
+	--shadow-well:
+		inset 0 1px 2px rgb(0 0 0 / 40%), inset 0 0 0 1px rgb(240 237 230 / 5%);
+	--shadow-button: inset 0 0 0 1px rgb(240 237 230 / 6%);
+	--shadow-button-accent: inset 0 0 0 1px rgb(255 255 255 / 8%);
+
+	--card-padding: --spacing(5);
+
 	--refetch-sweep-duration: 1200ms;
 	--live-pulse-duration: 1600ms;
 	--sidebar-default-width: 228px;
 	--sidebar-row: --spacing(7);
 	--sidebar-icon: --spacing(4);
-	--sidebar-gap: --spacing(2.5);
+	--sidebar-gap: --spacing(2);
 	--sidebar-width: var(--sidebar-default-width);
 	--sidebar-inset: calc((var(--sidebar-row) - var(--sidebar-icon)) / 2);
 	--sidebar-label-start: calc(
@@ -183,7 +240,6 @@
 	textarea:-webkit-autofill:hover,
 	textarea:-webkit-autofill:focus {
 		-webkit-text-fill-color: var(--text-primary);
-		box-shadow: 0 0 0 1000px var(--surface-3) inset;
 		caret-color: var(--text-primary);
 		transition: background-color 9999s ease-out;
 	}
@@ -339,6 +395,260 @@
 	}
 }
 
+@utility surface-card {
+	border-radius: var(--radius-2xl);
+	background-color: var(--card);
+	box-shadow: var(--shadow-card);
+
+	:where(.surface-card, .surface-floating) & {
+		border-radius: var(--radius-xl);
+		background-color: var(--tile);
+		box-shadow: var(--shadow-tile);
+	}
+
+	@media (forced-colors: active) {
+		border: 1px solid CanvasText;
+	}
+}
+
+@utility surface-floating {
+	border-radius: var(--radius-xl);
+	background-color: var(--floating);
+	box-shadow: var(--shadow-floating);
+
+	@media (forced-colors: active) {
+		border: 1px solid CanvasText;
+	}
+}
+
+@utility surface-well {
+	border-radius: var(--radius-xl);
+	background-color: var(--well);
+	box-shadow: var(--shadow-well);
+
+	@media (forced-colors: active) {
+		border: 1px solid CanvasText;
+	}
+}
+
+@utility surface-selected {
+	background-color: var(--accent-surface);
+	box-shadow: inset 0 0 0 1.5px var(--accent);
+
+	@media (forced-colors: active) {
+		border: 2px solid Highlight;
+	}
+}
+
+@utility surface-interactive {
+	transition: background-color var(--motion-quick) var(--ease-out);
+
+	@media (hover: hover) and (pointer: fine) {
+		&:hover {
+			background-image: linear-gradient(
+				var(--surface-hover),
+				var(--surface-hover)
+			);
+		}
+	}
+}
+
+@utility tone-surface {
+	border-radius: var(--radius-xl);
+	background-color: color-mix(in srgb, var(--tone) 8%, var(--card));
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, var(--tone) 10%, transparent),
+		inset 0 0 0 1px color-mix(in srgb, var(--tone) 20%, transparent);
+
+	@media (forced-colors: active) {
+		border: 1px solid CanvasText;
+	}
+}
+
+@utility tone-strip {
+	border-bottom: 1px solid color-mix(in srgb, var(--tone) 20%, transparent);
+	background-color: color-mix(in srgb, var(--tone) 8%, transparent);
+}
+
+@utility tone-tile {
+	background-color: color-mix(in srgb, var(--tone) 16%, transparent);
+	color: var(--tone);
+}
+
+@utility switch-track {
+	background-color: var(--well);
+	box-shadow:
+		inset 0 1px 2px rgb(0 0 0 / 30%),
+		inset 0 0 0 1px var(--switch-edge, var(--border-control));
+	transition-property: background-color, box-shadow;
+	transition-duration: var(--motion-standard);
+
+	&[data-state="checked"] {
+		--switch-edge: var(--accent);
+
+		background-color: color-mix(
+			in srgb,
+			var(--accent-fill) 45%,
+			var(--accent-surface)
+		);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		&:where(:hover:enabled)[data-state="unchecked"] {
+			--switch-edge: var(--text-subtle);
+		}
+
+		&:where(:hover:enabled)[data-state="checked"] {
+			--switch-edge: var(--accent-soft);
+		}
+	}
+
+	@media (forced-colors: active) {
+		border: 1px solid ButtonText;
+
+		&[data-state="checked"] {
+			background-color: Highlight;
+		}
+	}
+}
+
+@utility field-surface {
+	--field-border: var(--field-rest, var(--field-line));
+	--field-ring: transparent;
+
+	border: 1px solid var(--field-border);
+	border-radius: var(--radius-lg);
+	background-color: var(--field-fill, var(--field));
+	box-shadow: 0 0 0 3px var(--field-ring);
+	transition-property: border-color, box-shadow, background-color;
+	transition-duration: var(--motion-quick);
+
+	@media (prefers-contrast: more) {
+		--field-border: var(--border-control);
+	}
+
+	&:where([data-state="open"]) {
+		--field-border: var(--field-rest, var(--field-line-hover));
+		background-color: var(--field-fill-hover, var(--field-hover));
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		&:where(:hover) {
+			--field-border: var(--field-rest, var(--field-line-hover));
+			background-color: var(--field-fill-hover, var(--field-hover));
+		}
+	}
+
+	&:where(:has(:is(input, textarea)[readonly])) {
+		--field-border: var(--border);
+		background-color: transparent;
+	}
+
+	&:where(:disabled, :has(:is(input, textarea):disabled)) {
+		--field-border: var(--border);
+		background-color: transparent;
+	}
+
+	&:where(:focus-visible, :has(:focus-visible)) {
+		--field-border: var(--accent);
+		--field-ring: color-mix(in srgb, var(--accent-fill) 24%, transparent);
+	}
+
+	&:where([aria-invalid="true"], :has([aria-invalid="true"])) {
+		--field-border: var(--error);
+	}
+
+	&:where([aria-invalid="true"], :has([aria-invalid="true"])):where(
+			:focus-visible,
+			:has(:focus-visible)
+		) {
+		--field-ring: color-mix(in srgb, var(--error) 24%, transparent);
+	}
+
+	@media (forced-colors: active) {
+		border-color: ButtonText;
+
+		&:focus-visible,
+		&:has(:focus-visible) {
+			outline: var(--focus-ring-width) solid Highlight;
+		}
+	}
+}
+
+@utility rows-inset {
+	&:not(:has(> [data-settings-row="setting"]))
+		> [data-settings-row="detail"]
+		[data-row-label] {
+		font-weight: var(--font-weight-normal);
+		color: var(--text-muted);
+	}
+
+	&
+		> :where(li, tr, [data-settings-row], [data-kv-row])
+		+ :where(li, tr, [data-settings-row], [data-kv-row]) {
+		border-top: var(--border-width) solid var(--border);
+		border-image: linear-gradient(
+				to right,
+				transparent var(--card-padding),
+				var(--border) var(--card-padding) calc(100% - var(--card-padding)),
+				transparent calc(100% - var(--card-padding))
+			)
+			1;
+	}
+}
+
+@utility detail-columns {
+	--detail-columns: 2;
+
+	@container card (width >= 44rem) {
+		&:has(
+				> :is([data-settings-row="detail"], [data-kv-row])
+					+ :is([data-settings-row="detail"], [data-kv-row]),
+				> :is([data-settings-row="detail"], [data-kv-row]):only-child
+			) {
+			display: grid;
+			grid-template-columns: repeat(var(--detail-columns), minmax(0, 1fr));
+			padding-block: --spacing(1.5);
+
+			> * {
+				grid-column: 1 / -1;
+			}
+
+			> :is([data-settings-row="detail"], [data-kv-row]):is(
+					:only-child,
+					:has(+ :is([data-settings-row="detail"], [data-kv-row])),
+					:is([data-settings-row="detail"], [data-kv-row]) + *
+				) {
+				grid-column: auto;
+				border-block: 0;
+				border-image: none;
+
+				&[data-kv-row],
+				&[data-settings-row] > div {
+					flex-direction: column;
+					align-items: flex-start;
+					justify-content: flex-start;
+					gap: --spacing(0.5);
+				}
+
+				[data-kv-label] {
+					max-width: 100%;
+				}
+
+				[data-kv-value] {
+					justify-content: flex-start;
+					max-width: 100%;
+					text-align: left;
+				}
+			}
+		}
+	}
+
+	@container card (width >= 60rem) {
+		--detail-columns: 3;
+	}
+}
+
 @utility focus-ring {
 	outline: var(--focus-ring-width) solid var(--focus-ring);
 	outline-offset: var(--focus-ring-offset);
@@ -351,8 +661,8 @@
 
 @utility table-head {
 	font-family: var(--font-sans);
-	font-size: 0.875rem;
-	line-height: 1.25rem;
+	font-size: 0.75rem;
+	line-height: 1.125rem;
 	font-weight: var(--font-weight-medium);
 	letter-spacing: normal;
 	text-transform: none;

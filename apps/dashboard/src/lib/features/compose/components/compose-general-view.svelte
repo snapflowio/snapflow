@@ -14,7 +14,6 @@ const SHEET_OPTIONS = { size: ModalSize.WideSheet } as const;
 </script>
 
 <script lang="ts">
-import FileCheck from '@lucide/svelte/icons/file-check';
 import { createQuery } from '@tanstack/svelte-query';
 import { convertedComposeQueryOptions } from '#lib/api/compose.ts';
 import HeaderActionCluster from '#lib/components/page/header-action-cluster.svelte';
@@ -28,6 +27,7 @@ import ServiceRecordContent from '#lib/features/services/components/service-reco
 import { ServicePage } from '#lib/features/services/lib/navigation/service-routes.ts';
 import { getServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
 import TemplateOrigin from '#lib/features/templates/components/template-origin.svelte';
+import FileCheck from '~icons/keyline-icons/file-check-two-tone';
 import ComposeDeleteSection from './compose-delete-section.svelte';
 import ComposeSourceSection from './compose-source-section.svelte';
 import ConvertedComposeSheet from './converted-compose-sheet.svelte';

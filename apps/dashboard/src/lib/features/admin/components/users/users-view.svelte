@@ -13,12 +13,10 @@ const SKELETON_ROWS = 6;
 </script>
 
 <script lang="ts">
-import VenetianMask from '@lucide/svelte/icons/venetian-mask';
 import type { AdminUser } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import { isNotFoundError } from '#lib/api/errors/snapflow-error.ts';
 import FeedbackState from '#lib/components/feedback/feedback-state.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
@@ -60,6 +58,8 @@ import {
 } from '#lib/features/admin/state/admin-user-actions.svelte.ts';
 import { UsersList } from '#lib/features/admin/state/users-list.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import HatGlasses from '~icons/keyline-icons/hat-glasses-two-tone';
 
 const list = new UsersList();
 const waitlistPending = $derived(list.waitlistQuery.data?.pending ?? 0);
@@ -202,14 +202,14 @@ const columns = [
 		<IconButton
 			variant="ghost"
 			label="Impersonate"
-			icon={VenetianMask}
+			icon={HatGlasses}
 			disabled={list.actions.impersonatingId !== null}
 			onclick={() => list.actions.startImpersonation(user)}
 		/>
 		<IconButton
 			variant="ghost"
 			label="Delete user"
-			icon={Trash}
+			icon={Bin2}
 			onclick={() => list.actions.open('remove', user)}
 		/>
 	{/if}

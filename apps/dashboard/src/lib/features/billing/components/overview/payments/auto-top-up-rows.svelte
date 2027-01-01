@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts">
-import ExternalLink from '@lucide/svelte/icons/external-link';
-import Pause from '@lucide/svelte/icons/pause';
-import Power from '@lucide/svelte/icons/power';
 import type { AutoTopUp } from '@snapflow/api-client';
 import { FundingDialog } from '@snapflow/schemas/billing/constants/funding-dialog.constants';
 import { createMutation } from '@tanstack/svelte-query';
@@ -20,7 +17,6 @@ import {
 	disableAutoTopUpMutationOptions,
 	updateAutoTopUpMutationOptions,
 } from '#lib/api/settlement/escrow-writes.ts';
-import Play from '#lib/components/icons/play.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
@@ -44,6 +40,10 @@ import {
 	openExplorer,
 } from '#lib/features/wallet/lib/explorer.ts';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
+import Pause from '~icons/keyline-icons/pause-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
+import Power from '~icons/keyline-icons/power-two-tone';
+import SquareArrowOutUpRight from '~icons/keyline-icons/square-arrow-out-up-right-two-tone';
 import PaymentRow from './payment-row.svelte';
 
 interface AutoTopUpRowsProps {
@@ -88,7 +88,7 @@ function autoTopUpActions(row: AutoTopUpRow): ResourceRowAction[] {
 	return [
 		{
 			label: `View on ${explorerName(chainId)}`,
-			icon: ExternalLink,
+			icon: SquareArrowOutUpRight,
 			visible: pendingHref !== null,
 			onSelect: () => {
 				if (pendingHref) openExplorer(pendingHref);

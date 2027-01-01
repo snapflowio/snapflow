@@ -8,19 +8,19 @@
 -->
 
 <script lang="ts">
-import File from '@lucide/svelte/icons/file';
 import { formatBytes } from '@snapflow/schemas/common/utils/format-bytes.util';
 import type { FilesystemNode } from '#lib/api/workloads/filesystem-path.ts';
-import ChevronDown from '#lib/components/icons/chevron-down.svelte';
-import ChevronRight from '#lib/components/icons/chevron-right.svelte';
-import Folder from '#lib/components/icons/folder.svelte';
-import Loader from '#lib/components/icons/loader.svelte';
 import type { FilesystemTreeEntry } from '#lib/features/workloads/lib/files/filesystem-tree-drop-target.ts';
 import type { FilesystemTree } from '#lib/features/workloads/state/files/filesystem-tree-state.svelte.ts';
 import {
 	FILE_TREE_EDGE_PADDING,
 	FILE_TREE_INDENT_PIXELS,
 } from '#lib/features/workloads/state/files/filesystem-tree-state.svelte.ts';
+import ChevronDown from '~icons/keyline-icons/chevron-down-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import File from '~icons/keyline-icons/file-two-tone';
+import Folder from '~icons/keyline-icons/folder-two-tone';
+import LoaderCircle from '~icons/keyline-icons/loader-circle-two-tone';
 
 interface FilesystemTreeRowProps {
 	entry: FilesystemTreeEntry;
@@ -94,7 +94,7 @@ const handleClick = (event: MouseEvent) => {
 			: undefined}
 	>
 		{#if loading}
-			<Loader class="size-3.5 animate-spin" />
+			<LoaderCircle class="size-3.5 animate-spin motion-reduce:animate-none" />
 		{:else if node.isDir && expanded}
 			<ChevronDown />
 		{:else if node.isDir}

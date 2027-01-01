@@ -7,16 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import KeyRound from '@lucide/svelte/icons/key-round';
-import Pencil from '@lucide/svelte/icons/pencil';
-import PlugZap from '@lucide/svelte/icons/plug-zap';
 import type { Destination } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	destinationsQueryOptions,
 	testStoredDestinationMutationOptions,
 } from '#lib/api/destinations.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ModalSize } from '#lib/components/ui/modal/modal-entry.svelte.ts';
@@ -25,6 +21,10 @@ import DeleteDestinationModal from '#lib/features/destinations/components/delete
 import DestinationModal from '#lib/features/destinations/components/destination-modal.svelte';
 import EncryptionKeyModal from '#lib/features/destinations/components/encryption-key-modal.svelte';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import PlugZap from '~icons/keyline-icons/plug-zap-two-tone';
 
 const CONFIRM_OPTIONS = { size: ModalSize.Sm } as const;
 
@@ -66,13 +66,13 @@ export class DestinationsSettings {
 			onSelect: () => void modals.open(EncryptionKeyModal, { destination }),
 		},
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Edit',
 			visible: this.canWrite,
 			onSelect: () => this.edit(destination),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			visible: this.canDelete,

@@ -23,9 +23,9 @@ export const MENU_ROW_SIZES = {
 export type MenuRowSize = keyof typeof MENU_ROW_SIZES;
 
 export const MENU_ROW_HIGHLIGHT_CLASS =
-	'data-highlighted:bg-surface-5 group-focus-within/dropdownitem:bg-surface-5 group-hover/dropdownitem:bg-surface-5';
+	'data-highlighted:bg-surface-active group-focus-within/dropdownitem:bg-surface-active group-hover/dropdownitem:bg-surface-active';
 export const MENU_ROW_SELECTED_CLASS =
-	'bg-surface-5 data-highlighted:bg-surface-5';
+	'bg-surface-active data-highlighted:bg-surface-active';
 export const MENU_ROW_CHECKED_CLASS =
 	'data-[state=checked]:text-(--text-primary)';
 const MENU_ROW_SINGLE_LINE_CLASS =

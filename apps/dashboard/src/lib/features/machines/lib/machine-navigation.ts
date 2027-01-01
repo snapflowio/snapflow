@@ -7,13 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import HeartPulse from '@lucide/svelte/icons/heart-pulse';
-import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
-import MessageSquareWarning from '@lucide/svelte/icons/message-square-warning';
-import Package from '@lucide/svelte/icons/package';
-import SettingsIcon from '@lucide/svelte/icons/settings';
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
-import Store from '@lucide/svelte/icons/store';
 import type {
 	SidebarHint,
 	SidebarPaneGroup,
@@ -23,6 +16,13 @@ import {
 	type ResourcePageMeta,
 	resourcePaneGroups,
 } from '#lib/components/resource/resource-navigation.ts';
+import HeartPulse from '~icons/keyline-icons/heart-pulse-two-tone';
+import LayoutDashboard from '~icons/keyline-icons/layout-dashboard-two-tone';
+import MessageSquareAlert from '~icons/keyline-icons/message-square-alert-two-tone';
+import Package from '~icons/keyline-icons/package-two-tone';
+import SettingsIcon from '~icons/keyline-icons/settings-two-tone';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
+import Store from '~icons/keyline-icons/store-two-tone';
 import {
 	MachinePage,
 	machinePageHref,
@@ -60,7 +60,7 @@ export const MACHINE_PAGE_META: Readonly<
 	[MachinePage.Complaints]: {
 		label: 'Complaints',
 		description: 'Abuse reports your ISP sent about this machine.',
-		icon: MessageSquareWarning,
+		icon: MessageSquareAlert,
 	},
 	[MachinePage.Settings]: {
 		label: 'Settings',

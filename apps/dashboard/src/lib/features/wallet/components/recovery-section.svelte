@@ -8,12 +8,12 @@
 -->
 
 <script lang="ts" module>
-import Check from '@lucide/svelte/icons/check';
-import LoaderCircle from '@lucide/svelte/icons/loader-circle';
-import ShieldAlert from '@lucide/svelte/icons/shield-alert';
 import { RecoveryStatus } from '@snapflow/api-client';
 import type { StatusBlockTone } from '#lib/components/detail/status-block.svelte';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import LoaderCircle from '~icons/keyline-icons/loader-circle-two-tone';
+import ShieldAlert from '~icons/keyline-icons/shield-alert-two-tone';
 
 interface RecoveryStatusCopy {
 	title: string;
@@ -58,7 +58,6 @@ const RECOVERY_INFO =
 </script>
 
 <script lang="ts">
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import type { TeamWallet } from '@snapflow/api-client';
 import PageSection from '#lib/components/detail/page-section.svelte';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
@@ -68,6 +67,7 @@ import Notice from '#lib/components/ui/notice.svelte';
 import { RECOVERY_KINDS } from '#lib/features/wallet/lib/wallet-status.ts';
 import type { TeamWalletState } from '#lib/features/wallet/state/team-wallet.svelte.ts';
 import { cn } from '#lib/utils/utils.ts';
+import ArrowRight from '~icons/keyline-icons/arrow-right-two-tone';
 
 interface RecoverySectionProps {
 	wallet: TeamWalletState;

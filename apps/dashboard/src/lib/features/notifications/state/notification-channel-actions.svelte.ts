@@ -7,10 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Pencil from '@lucide/svelte/icons/pencil';
-import Power from '@lucide/svelte/icons/power';
-import PowerOff from '@lucide/svelte/icons/power-off';
-import Send from '@lucide/svelte/icons/send';
 import type { NotificationChannel } from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
 import {
@@ -18,7 +14,6 @@ import {
 	testNotificationChannelMutationOptions,
 	updateNotificationChannelMutationOptions,
 } from '#lib/api/notification-channels.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
 import { ModalSize } from '#lib/components/ui/modal/modal-entry.svelte.ts';
@@ -26,6 +21,11 @@ import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
 import NotificationModal from '#lib/features/notifications/components/notification-modal.svelte';
 import { deleteNotificationCopy } from '#lib/features/notifications/lib/notification-channel-form.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import PowerOff from '~icons/keyline-icons/power-off-two-tone';
+import Power from '~icons/keyline-icons/power-two-tone';
+import Send from '~icons/keyline-icons/send-two-tone';
 
 const MODAL_OPTIONS = { size: ModalSize.Lg } as const;
 
@@ -95,13 +95,13 @@ export class NotificationChannelActions {
 			onSelect: () => this.setEnabled(channel, !channel.enabled),
 		},
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Edit',
 			visible: this.canWrite,
 			onSelect: () => this.edit(channel),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			visible: this.canDelete,

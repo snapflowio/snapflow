@@ -95,6 +95,7 @@ useUnsavedChanges(() => ({ dirty }));
 		language={editorLanguage(node.path)}
 		ariaLabel={`Contents of ${node.name}`}
 		readOnly={saving}
-		class="flex-1 rounded-none border-0 bg-transparent focus-within:ring-1 focus-within:ring-(--focus-ring) focus-within:ring-inset"
+		framed={false}
+		class="flex-1"
 	/>
 </div>

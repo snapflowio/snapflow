@@ -25,10 +25,6 @@ const ERROR_NOTICE_CLASS =
 </script>
 
 <script lang="ts">
-import Ban from '@lucide/svelte/icons/ban';
-import ExternalLink from '@lucide/svelte/icons/external-link';
-import History from '@lucide/svelte/icons/history';
-import Square from '@lucide/svelte/icons/square';
 import { DeploymentStatus } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { watch } from 'runed';
@@ -58,6 +54,10 @@ import {
 import { deploymentOwnerLink } from '#lib/features/deployments/state/deployments-list.svelte.ts';
 import { SERVICE_KIND_ICON } from '#lib/features/services/lib/service-kind.ts';
 import { secondClock } from '#lib/utils/clock.svelte.ts';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import History from '~icons/keyline-icons/history-two-tone';
+import SquareArrowOutUpRight from '~icons/keyline-icons/square-arrow-out-up-right-two-tone';
+import Square from '~icons/keyline-icons/square-two-tone';
 
 let { list, showService, rollbacks, siteUrl }: DeploymentLogsPanelProps =
 	$props();
@@ -132,7 +132,7 @@ const owner = $derived(
 			<Chip
 				variant="secondary"
 				size="compact"
-				rightIcon={ExternalLink}
+				rightIcon={SquareArrowOutUpRight}
 				href={owner.href}
 			>
 				{owner.label}
@@ -205,7 +205,7 @@ const owner = $derived(
 						<Chip
 							variant="secondary"
 							size="compact"
-							rightIcon={ExternalLink}
+							rightIcon={SquareArrowOutUpRight}
 							href={siteUrl}
 							target="_blank"
 							rel="noopener noreferrer"

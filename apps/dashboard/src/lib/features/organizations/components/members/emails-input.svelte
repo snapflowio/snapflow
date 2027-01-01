@@ -28,16 +28,12 @@ function normalizeEmail(value: string): string {
 </script>
 
 <script lang="ts">
-import Plus from '@lucide/svelte/icons/plus';
-import X from '@lucide/svelte/icons/x';
 import { watch } from 'runed';
 import { FIELD_ERROR_CLASS } from '#lib/components/form/field-layout.ts';
 import { announcer } from '#lib/components/ui/announcer/announcer.svelte.ts';
-import {
-	chipFieldSurfaceClass,
-	FIELD_FOCUS_WITHIN_CLASS,
-} from '#lib/components/ui/chip/chip-chrome.ts';
 import { cn } from '#lib/utils/utils.ts';
+import Plus from '~icons/keyline-icons/plus-two-tone';
+import X from '~icons/keyline-icons/x-two-tone';
 
 interface EmailsInputProps {
 	value: string[];
@@ -169,7 +165,7 @@ function handlePaste(event: ClipboardEvent): void {
 		class={cn(
 			'inline-flex h-6 min-w-0 max-w-full items-center gap-1.5 rounded-md border px-2 text-sm leading-5 transition-colors',
 			tag.valid
-				? 'border-border bg-surface-5 text-(--text-body)'
+				? 'border-transparent bg-surface-active text-(--text-body)'
 				: 'border-transparent bg-(--badge-error-bg) text-(--text-error)'
 		)}
 	>
@@ -195,11 +191,7 @@ function handlePaste(event: ClipboardEvent): void {
 
 <label
 	for={id}
-	class={cn(
-		chipFieldSurfaceClass,
-		'relative flex max-h-48 min-h-28 w-full cursor-text flex-wrap content-start items-start gap-2 overflow-y-auto px-3 py-2.5',
-		!disabled && FIELD_FOCUS_WITHIN_CLASS
-	)}
+	class="field-surface relative flex max-h-48 min-h-28 w-full cursor-text flex-wrap content-start items-start gap-2 overflow-y-auto px-3 py-2.5"
 >
 	{#each tags as tag, index (tag.value)}
 		{@render tagChip(tag, index)}
@@ -208,7 +200,7 @@ function handlePaste(event: ClipboardEvent): void {
 		class={cn(
 			'flex h-6 min-w-0 max-w-full items-center',
 			draft.trim() &&
-				'gap-1.5 rounded-md border border-border bg-surface-5 px-2 text-(--text-body)'
+				'gap-1.5 rounded-md border border-transparent bg-surface-active px-2 text-(--text-body)'
 		)}
 	>
 		<div

@@ -68,14 +68,12 @@ const safe = $derived(blockedSafeState(margin));
 		<h3 class="card-title">Payouts contract</h3>
 		<KeyValueList label="Margin of the payouts contract">
 			<KeyValueRow
-				align="end"
 				label="Free in the contract"
 				info={FREE_INFO}
 				value={formatMicroUsd(margin.freeMicroUsd)}
 			/>
 			{#if hostReductionsPending(margin)}
 				<KeyValueRow
-					align="end"
 					label="Coming back from hosts"
 					info={PENDING_REDUCTIONS_INFO}
 					value={`${PLUS} ${formatMicroUsd(margin.hostReductionsPendingMicroUsd)}`}
@@ -83,20 +81,19 @@ const safe = $derived(blockedSafeState(margin));
 			{/if}
 			{#each marginReserves(margin) as reserve (reserve.id)}
 				<KeyValueRow
-					align="end"
 					label={reserve.label}
 					info={reserve.info}
 					value={`${MINUS} ${formatMicroUsd(reserve.microUsd)}`}
 				/>
 			{/each}
 			{#if short}
-				<KeyValueRow align="end" label="Short by">
+				<KeyValueRow label="Short by">
 					<span class="font-medium text-(--error)">
 						{formatMicroUsd(margin.shortfallMicroUsd)}
 					</span>
 				</KeyValueRow>
 			{/if}
-			<KeyValueRow align="end" label="Spendable">
+			<KeyValueRow label="Spendable">
 				<span class="font-medium">
 					{formatMicroUsd(margin.spendableMicroUsd)}
 				</span>
@@ -110,12 +107,10 @@ const safe = $derived(blockedSafeState(margin));
 		</p>
 		<KeyValueList label="Blocked Property Safe">
 			<KeyValueRow
-				align="end"
 				label="Recorded as moved to the Safe"
 				value={formatMicroUsd(margin.blockedInSafeMicroUsd)}
 			/>
 			<KeyValueRow
-				align="end"
 				label="Safe balance on chain"
 				value={margin.blockedSafeBalanceMicroUsd === null
 					? null

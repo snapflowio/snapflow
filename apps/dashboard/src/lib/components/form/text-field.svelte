@@ -76,6 +76,7 @@ const controlClass = $derived([
 	{labelExtra}
 	{hint}
 	errors={field.state.meta.errors}
+	layout={width ? 'inline' : 'split'}
 	class={className}
 >
 	{#snippet control({ invalid, describedBy })}

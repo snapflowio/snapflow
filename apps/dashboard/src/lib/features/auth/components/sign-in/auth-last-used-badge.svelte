@@ -25,7 +25,7 @@ const lastUsed = $derived(isLastUsedLoginMethod(method));
 {#if lastUsed}
 	<span
 		class={cn(
-			'whitespace-nowrap rounded-full border border-surface-6 bg-surface-1 px-2 py-0.5 font-normal text-(--text-muted) text-xs',
+			'whitespace-nowrap rounded-full border border-border-strong bg-floating px-2 py-0.5 font-normal text-(--text-muted) text-xs',
 			floating && 'absolute -top-3 -right-2'
 		)}
 	>

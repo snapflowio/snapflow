@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
-import FilePen from '@lucide/svelte/icons/file-pen';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import FeedbackState from '#lib/components/feedback/feedback-state.svelte';
 import RefreshNotice from '#lib/components/feedback/refresh-notice.svelte';
@@ -34,6 +32,8 @@ import {
 } from '#lib/features/tax/lib/tax-profile.ts';
 import { TaxProfilePage } from '#lib/features/tax/state/tax-profile-page.svelte.ts';
 import { formatDate } from '#lib/utils/format.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
+import FilePen from '~icons/keyline-icons/file-pen-two-tone';
 
 const page = new TaxProfilePage();
 const profile = $derived(page.query.data);

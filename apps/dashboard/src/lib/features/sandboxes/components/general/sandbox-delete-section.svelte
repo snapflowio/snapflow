@@ -9,7 +9,6 @@
 
 <script lang="ts">
 import SectionCard from '#lib/components/detail/section-card.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
@@ -22,7 +21,7 @@ const actions = getSandboxDetailActions();
 {#snippet deleteButton(label: string, onclick: () => void)}
 	<Chip
 		variant="destructive-secondary"
-		leftIcon={Trash}
+		size="compact"
 		disabled={actions.deleteBlockedReason !== null}
 		disabledReason={actions.deleteBlockedReason ?? undefined}
 		{onclick}

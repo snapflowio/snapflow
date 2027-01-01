@@ -22,11 +22,6 @@ const MENU_COLLAPSED_ALIGN = 'end';
 </script>
 
 <script lang="ts">
-import Accessibility from '@lucide/svelte/icons/accessibility';
-import Cookie from '@lucide/svelte/icons/cookie';
-import FileX from '@lucide/svelte/icons/file-x';
-import Flag from '@lucide/svelte/icons/flag';
-import LogOut from '@lucide/svelte/icons/log-out';
 import { openConsentSettings } from '@snapflow/consent';
 import { createMutation } from '@tanstack/svelte-query';
 import { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
@@ -48,6 +43,11 @@ import {
 } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { getSidebar } from '#lib/features/dashboard/state/sidebar.svelte.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
+import Accessibility from '~icons/keyline-icons/accessibility-two-tone';
+import Cookie from '~icons/keyline-icons/cookie-two-tone';
+import FileX from '~icons/keyline-icons/file-x-two-tone';
+import Flag from '~icons/keyline-icons/flag-two-tone';
+import LogOut from '~icons/keyline-icons/log-out-two-tone';
 import SidebarAction from './sidebar-action.svelte';
 import SidebarAvatar from './sidebar-avatar.svelte';
 

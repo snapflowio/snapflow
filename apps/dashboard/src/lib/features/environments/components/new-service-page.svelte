@@ -29,12 +29,14 @@ const NEW_SERVICE_LABEL = 'New service';
 </script>
 
 <script lang="ts">
-import Folder from '@lucide/svelte/icons/folder';
 import { createQuery } from '@tanstack/svelte-query';
 import { environmentQueryOptions } from '#lib/api/environments.ts';
 import { projectQueryOptions } from '#lib/api/projects.ts';
 import { keyboardScroll } from '#lib/components/page/keyboard-scroll.ts';
-import { PAGE_BODY_SCROLL_CLASS } from '#lib/components/page/page-layout.ts';
+import {
+	PAGE_BODY_SCROLL_CLASS,
+	PAGE_FILL_COLUMN_CLASS,
+} from '#lib/components/page/page-layout.ts';
 import Resource from '#lib/components/resource/resource.svelte';
 import type { ResourceCrumb } from '#lib/components/resource/resource-breadcrumbs.svelte';
 import ResourceHeader from '#lib/components/resource/resource-header.svelte';
@@ -44,6 +46,7 @@ import {
 	projectHref,
 } from '#lib/features/environments/lib/environment-routes.ts';
 import { useEnvironmentPane } from '#lib/features/environments/state/project-pane.svelte.ts';
+import Folder from '~icons/keyline-icons/folder-two-tone';
 
 let {
 	projectId,
@@ -85,6 +88,8 @@ const breadcrumbs = $derived<readonly ResourceCrumb[]>([
 <Resource>
 	<ResourceHeader {breadcrumbs} info={description} {...toolbar} />
 	<div class={PAGE_BODY_SCROLL_CLASS} {@attach keyboardScroll}>
-		{@render children()}
+		<div class={PAGE_FILL_COLUMN_CLASS}>
+			{@render children()}
+		</div>
 	</div>
 </Resource>

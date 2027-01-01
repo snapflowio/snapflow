@@ -19,11 +19,11 @@ interface TemplateBookmarkButtonProps {
 </script>
 
 <script lang="ts">
-import Star from '@lucide/svelte/icons/star';
 import { createMutation } from '@tanstack/svelte-query';
 import { bookmarkTemplateMutationOptions } from '#lib/api/templates.ts';
 import IconButton from '#lib/components/ui/icon-button.svelte';
-import { cn } from '#lib/utils/utils.ts';
+import StarFill from '~icons/keyline-icons/star-fill';
+import Star from '~icons/keyline-icons/star-two-tone';
 
 let {
 	templateId,
@@ -44,7 +44,9 @@ const label = $derived(
 	class={className}
 	onclick={() => bookmark.mutate({ templateId, bookmarked: !bookmarked })}
 >
-	<Star
-		class={cn('size-4', bookmarked && 'fill-current text-(--badge-amber-text)')}
-	/>
+	{#if bookmarked}
+		<StarFill class="size-4 text-(--badge-amber-text)" />
+	{:else}
+		<Star class="size-4" />
+	{/if}
 </IconButton>

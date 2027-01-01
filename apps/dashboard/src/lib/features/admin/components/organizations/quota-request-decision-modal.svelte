@@ -48,8 +48,6 @@ interface QuotaRequestDecisionModalProps {
 </script>
 
 <script lang="ts">
-import CircleCheck from '@lucide/svelte/icons/circle-check';
-import CircleX from '@lucide/svelte/icons/circle-x';
 import { QUOTA_INCREASE_REQUEST_LIMITS } from '@snapflow/schemas/organization/constants/quota-increase-request.constants';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
@@ -64,6 +62,8 @@ import ModalHeader from '#lib/components/ui/modal/modal-header.svelte';
 import { ModalSteps } from '#lib/components/ui/modal/modal-steps.svelte.ts';
 import ModalViewport from '#lib/components/ui/modal/modal-viewport.svelte';
 import { requestedLimitsSummary } from '#lib/features/admin/lib/lists/quota-requests-list.ts';
+import CircleCheck from '~icons/keyline-icons/circle-check-two-tone';
+import CircleX from '~icons/keyline-icons/circle-x-two-tone';
 
 let { request, onDecide }: QuotaRequestDecisionModalProps = $props();
 
@@ -120,17 +120,11 @@ async function submit(): Promise<void> {
 				<KeyValueRow
 					label="Organization"
 					value={request.organizationName ?? request.organizationId}
-					align="end"
 				/>
-				<KeyValueRow
-					label="Tier"
-					value={`Tier ${request.organizationTier}`}
-					align="end"
-				/>
+				<KeyValueRow label="Tier" value={`Tier ${request.organizationTier}`} />
 				<KeyValueRow
 					label="Requested"
 					value={requestedLimitsSummary(request)}
-					align="end"
 				/>
 			</KeyValueList>
 			<p

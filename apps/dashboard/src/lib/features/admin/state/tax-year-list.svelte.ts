@@ -6,16 +6,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0
  */
-import Ban from '@lucide/svelte/icons/ban';
-import Copy from '@lucide/svelte/icons/copy';
-import FileCheck from '@lucide/svelte/icons/file-check';
-import FileClock from '@lucide/svelte/icons/file-clock';
-import FileDown from '@lucide/svelte/icons/file-down';
-import FilePenLine from '@lucide/svelte/icons/file-pen-line';
-import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
-import Files from '@lucide/svelte/icons/files';
-import Hash from '@lucide/svelte/icons/hash';
-import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+
 import {
 	InformationReturn,
 	TaxFilingStatus,
@@ -73,6 +64,16 @@ import { PendingDownloads } from '#lib/features/admin/state/pending-downloads.sv
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import FileArrowDown from '~icons/keyline-icons/file-arrow-down-two-tone';
+import FileCheck from '~icons/keyline-icons/file-check-two-tone';
+import FilePen from '~icons/keyline-icons/file-pen-two-tone';
+import FileSpreadsheet from '~icons/keyline-icons/file-spreadsheet-two-tone';
+import Files from '~icons/keyline-icons/files-two-tone';
+import Hash from '~icons/keyline-icons/hash-two-tone';
+import History from '~icons/keyline-icons/history-two-tone';
+import RefreshCw from '~icons/keyline-icons/refresh-cw-two-tone';
 
 const MARK_FILED_COPY = {
 	title: 'Mark return filed',
@@ -194,7 +195,7 @@ export class TaxYearList {
 		const ready = taxReturnReady(recipient);
 		return [
 			{
-				icon: FileDown,
+				icon: FileArrowDown,
 				label: 'Download recipient copy',
 				onSelect: () => this.downloadCopy(recipient),
 				visible: recipient.closed && reportable,
@@ -212,7 +213,7 @@ export class TaxYearList {
 				visible: recipient.closed && ready,
 			},
 			{
-				icon: FilePenLine,
+				icon: FilePen,
 				label: 'File correction',
 				onSelect: () => this.fileCorrection(recipient),
 				visible: filed,
@@ -224,7 +225,7 @@ export class TaxYearList {
 				visible: filed,
 			},
 			{
-				icon: FileClock,
+				icon: History,
 				label: 'Filing history',
 				onSelect: () => this.openHistory(recipient),
 				visible: recipient.filings.length > 0,

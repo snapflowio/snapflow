@@ -39,7 +39,7 @@ function clear(event: MouseEvent & { currentTarget: HTMLElement }): void {
 		{#if browser.filterCount > 0}
 			<button
 				type="button"
-				class="h-7 cursor-pointer rounded-md px-2 text-(--text-muted) text-xs outline-none transition-colors hover-hover:bg-surface-5 hover-hover:text-(--text-primary) focus-visible:focus-ring"
+				class="h-7 cursor-pointer rounded-md px-2 text-(--text-muted) text-xs outline-none transition-colors hover-hover:bg-surface-active hover-hover:text-(--text-primary) focus-visible:focus-ring"
 				onclick={clear}
 			>
 				Clear all

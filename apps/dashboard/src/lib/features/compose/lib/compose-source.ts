@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import FileCode from '@lucide/svelte/icons/file-code';
 import { type Compose, ComposeSourceType } from '@snapflow/api-client';
 import * as z from 'zod';
 import {
@@ -17,6 +16,7 @@ import {
 	SOURCE_PARAM,
 } from '#lib/features/git-sources/lib/git-source.ts';
 import type { SourceCardState } from '#lib/features/services/lib/service-source.ts';
+import FileCode from '~icons/keyline-icons/file-code-two-tone';
 
 export interface ComposeSourceCardProps extends SourceCardState {
 	compose: Compose;

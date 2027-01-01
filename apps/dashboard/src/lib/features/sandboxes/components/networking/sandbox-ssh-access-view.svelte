@@ -16,8 +16,6 @@ const SSH_DISABLED_REASONS = {
 </script>
 
 <script lang="ts">
-import KeyRound from '@lucide/svelte/icons/key-round';
-import Plus from '@lucide/svelte/icons/plus';
 import type { SshAccessGrant } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -39,6 +37,8 @@ import { SandboxPage } from '#lib/features/sandboxes/lib/sandbox-routes.ts';
 import { isSandboxInteractive } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 import CreateSshAccessModal from './create-ssh-access-modal.svelte';
 
 const detail = getSandboxDetail();

@@ -31,7 +31,6 @@ function mountSource(mount: ServiceMount): string {
 </script>
 
 <script lang="ts">
-import HardDrive from '@lucide/svelte/icons/hard-drive';
 import { ServiceMountType } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { renderSnippet } from '@tanstack/svelte-table';
@@ -51,6 +50,7 @@ import {
 	MOUNT_TYPE_LABEL,
 } from '#lib/features/services/lib/forms/advanced-forms.ts';
 import { ServicePage } from '#lib/features/services/lib/navigation/service-routes.ts';
+import HardDrive from '~icons/keyline-icons/hard-drive-two-tone';
 import ServiceMountModal from './service-mount-modal.svelte';
 
 let { detail, children }: ServiceMountsSectionProps = $props();

@@ -37,10 +37,6 @@ const MASKED_CLASS =
 </script>
 
 <script lang="ts">
-import CodeXml from '@lucide/svelte/icons/code-xml';
-import Eye from '@lucide/svelte/icons/eye';
-import EyeOff from '@lucide/svelte/icons/eye-off';
-import Table from '@lucide/svelte/icons/table';
 import type { Attachment } from 'svelte/attachments';
 import { on } from 'svelte/events';
 import CodeEditor from '#lib/components/code-editor/code-editor.svelte';
@@ -48,6 +44,10 @@ import { CodeEditorLanguage } from '#lib/components/code-editor/code-editor.svel
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import { isModKey } from '#lib/utils/keyboard.ts';
 import { cn } from '#lib/utils/utils.ts';
+import CodeXml from '~icons/keyline-icons/code-xml-two-tone';
+import EyeOff from '~icons/keyline-icons/eye-off-two-tone';
+import Eye from '~icons/keyline-icons/eye-two-tone';
+import Table from '~icons/keyline-icons/table-two-tone';
 import { envCompletionSource } from './env-completion.ts';
 import { EnvEditorMode } from './env-editor.svelte.ts';
 import EnvTable from './env-table.svelte';

@@ -29,10 +29,7 @@ import {
 	averageUtilizationBasisPoints,
 	FULL_UTILIZATION_BASIS_POINTS,
 } from '#lib/features/home/lib/fleet-utilization.ts';
-import {
-	WidgetAccess,
-	WidgetWindow,
-} from '#lib/features/home/lib/home-widgets.ts';
+import { WidgetAccess } from '#lib/features/home/lib/home-widgets.ts';
 import { machineFleet } from '#lib/features/home/lib/machine-fleet.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { formatBasisPointsPercent, formatCount } from '#lib/utils/format.ts';
@@ -60,7 +57,6 @@ const rented = $derived(averageUtilizationBasisPoints(hostMachines.data ?? []));
 <Stat
 	size="lg"
 	label={TITLE}
-	context={WidgetWindow.NOW}
 	href={allowed ? resolvePath(Path.MACHINES) : undefined}
 	hrefLabel="Open machines"
 	loading={fleet === null}

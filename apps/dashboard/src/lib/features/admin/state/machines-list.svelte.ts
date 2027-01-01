@@ -7,11 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import Pause from '@lucide/svelte/icons/pause';
-import Play from '@lucide/svelte/icons/play';
-import PowerOff from '@lucide/svelte/icons/power-off';
-import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 import {
 	type Machine,
 	type MachineFull,
@@ -28,7 +23,6 @@ import {
 	pauseMachineByStaffMutationOptions,
 	updateMachineDrainingMutationOptions,
 } from '#lib/api/machines/machines.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRefreshInterval } from '#lib/components/resource/resource-refresh.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
@@ -68,6 +62,12 @@ import {
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Pause from '~icons/keyline-icons/pause-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
+import PowerOff from '~icons/keyline-icons/power-off-two-tone';
+import RotateCcw from '~icons/keyline-icons/rotate-ccw-two-tone';
 
 export class AdminMachinesList {
 	readonly #params = new SearchParams(machinesSearchSchema);
@@ -189,7 +189,7 @@ export class AdminMachinesList {
 			},
 			{ icon: Copy, label: 'Copy ID', onSelect: () => copyId(machine.id) },
 			{
-				icon: Trash,
+				icon: Bin2,
 				label: 'Delete',
 				onSelect: () => this.#confirmDelete(machine),
 				separated: true,

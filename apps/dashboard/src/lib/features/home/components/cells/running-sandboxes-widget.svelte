@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts" module>
-const TITLE = 'Running sandboxes';
+const TITLE = 'Sandboxes';
 const RESOURCE = 'running sandboxes';
 const EMPTY_NOTE = 'No sandboxes running';
 const MORE_SUFFIX = '+';
@@ -26,7 +26,6 @@ import {
 	RUNNING_SANDBOX_LIMIT,
 	RUNNING_SANDBOX_ROWS,
 	WidgetAccess,
-	WidgetWindow,
 } from '#lib/features/home/lib/home-widgets.ts';
 import { sandboxHref } from '#lib/features/sandboxes/lib/sandbox-routes.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
@@ -60,7 +59,6 @@ const rows = $derived(page?.items.slice(0, RUNNING_SANDBOX_ROWS) ?? []);
 <Stat
 	size="lg"
 	label={TITLE}
-	context={WidgetWindow.NOW}
 	href={allowed ? resolvePath(Path.SANDBOXES) : undefined}
 	hrefLabel="Open sandboxes"
 	loading={countLabel === null}

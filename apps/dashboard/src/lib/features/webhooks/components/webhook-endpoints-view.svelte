@@ -27,8 +27,6 @@ function endpointHref(endpointId: string): string {
 </script>
 
 <script lang="ts">
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-import Webhook from '@lucide/svelte/icons/webhook';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import ResourceRecordTable from '#lib/components/resource/resource-record-table.svelte';
@@ -50,6 +48,8 @@ import { endpointEvents } from '#lib/features/webhooks/lib/webhook-display.ts';
 import { WebhookEndpointsPage } from '#lib/features/webhooks/state/webhook-endpoints-page.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
+import ArrowUpRight from '~icons/keyline-icons/arrow-up-right-two-tone';
+import Webhook from '~icons/keyline-icons/webhook-two-tone';
 
 const page = new WebhookEndpointsPage();
 
@@ -130,7 +130,6 @@ const columns: ResourceColumnDefs<WebhookEndpoint> = [
 			message: 'No webhook endpoints yet',
 			description: 'Add an endpoint to receive events from Snapflow.',
 		}}
-		create={page.create}
 		search={page.allEndpoints.length > 0 ? page.search.value : undefined}
 		onClearSearch={() => (page.search.value = '')}
 		onOpen={(endpointId) => void goto(endpointHref(endpointId))}

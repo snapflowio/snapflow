@@ -38,8 +38,6 @@ function scheduleStatus({
 </script>
 
 <script lang="ts">
-import CalendarClock from '@lucide/svelte/icons/calendar-clock';
-import Play from '@lucide/svelte/icons/play';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { renderSnippet } from '@tanstack/svelte-table';
 import {
@@ -61,6 +59,8 @@ import { ServicePage } from '#lib/features/services/lib/navigation/service-route
 import type { ServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
 import { cronLabel } from '#lib/utils/cron.ts';
 import { goto } from '$app/navigation';
+import CalendarClock from '~icons/keyline-icons/calendar-clock-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
 import ScheduleModal from './schedule-modal.svelte';
 import SchedulePanel from './schedule-panel.svelte';
 

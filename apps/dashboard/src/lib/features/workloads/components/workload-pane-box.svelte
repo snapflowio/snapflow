@@ -14,9 +14,7 @@ let { children }: { children: Snippet } = $props();
 </script>
 
 <div class="relative min-h-[520px] flex-1">
-	<div
-		class="absolute inset-0 flex flex-col overflow-hidden rounded-2xl border border-border"
-	>
+	<div class="absolute inset-0 flex flex-col overflow-hidden surface-card">
 		{@render children()}
 	</div>
 </div>

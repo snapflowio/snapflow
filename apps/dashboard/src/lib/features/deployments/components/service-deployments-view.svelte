@@ -12,9 +12,6 @@ import type { ResourceRowAction } from '#lib/components/resource/resource-row-ac
 </script>
 
 <script lang="ts">
-import Eraser from '@lucide/svelte/icons/eraser';
-import Square from '@lucide/svelte/icons/square';
-import SquareStack from '@lucide/svelte/icons/square-stack';
 import { DomainVerificationState } from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
 import { clearServiceDeploymentsMutationOptions } from '#lib/api/deployments.ts';
@@ -34,6 +31,10 @@ import { domainUrl } from '#lib/features/domains/lib/domain-form.ts';
 import ServicePageFrame from '#lib/features/services/components/service-page-frame.svelte';
 import { ServicePage } from '#lib/features/services/lib/navigation/service-routes.ts';
 import { getServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
+import Eraser from '~icons/keyline-icons/eraser-two-tone';
+import Layers2 from '~icons/keyline-icons/layers-2-two-tone';
+import Rocket from '~icons/keyline-icons/rocket-two-tone';
+import Square from '~icons/keyline-icons/square-two-tone';
 
 let { actions = [] }: { actions?: readonly ResourceRowAction[] } = $props();
 
@@ -62,7 +63,7 @@ function requestClear(): void {
 
 {#snippet emptyState()}
 	<EmptyState
-		icon={SquareStack}
+		icon={Rocket}
 		title="No deployments yet"
 		description="Deployments of this service will appear here."
 		bordered={false}
@@ -72,7 +73,7 @@ function requestClear(): void {
 {#snippet sectionActions()}
 	<ResourceRowActions
 		label="Deployment actions"
-		icon={SquareStack}
+		icon={Layers2}
 		actions={[
 			...actions,
 			{

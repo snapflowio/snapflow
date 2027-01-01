@@ -23,12 +23,12 @@ export interface CodeEditorProps {
 	placeholder?: string;
 	completionSource?: CompletionSource;
 	view?: EditorView | null;
+	framed?: boolean;
 	class?: ClassValue;
 }
 </script>
 
 <script lang="ts">
-import { chipFieldSurfaceClass } from '#lib/components/ui/chip/chip-chrome.ts';
 import { cn } from '#lib/utils/utils.ts';
 import { codeEditor } from './code-editor.svelte.ts';
 
@@ -42,15 +42,17 @@ let {
 	placeholder = '',
 	completionSource,
 	view = $bindable(null),
+	framed = true,
 	class: className,
 }: CodeEditorProps = $props();
 </script>
 
 <div
 	class={cn(
-		chipFieldSurfaceClass,
-		'ph-no-capture min-h-0 overflow-hidden rounded-xl py-2 focus-within:border-(--accent-fill) focus-within:ring-[3px] focus-within:ring-(--accent-fill)/40',
-		invalid && 'border-(--text-error)/60',
+		'ph-no-capture min-h-0 overflow-hidden py-2',
+		framed
+			? 'field-surface'
+			: 'focus-within:ring-(--focus-ring) focus-within:ring-1 focus-within:ring-inset',
 		className
 	)}
 	{@attach codeEditor(() => ({

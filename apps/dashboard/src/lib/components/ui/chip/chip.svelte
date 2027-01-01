@@ -31,7 +31,7 @@ import {
 import type { ChipIcon } from './chip-selection.ts';
 
 const PRIMARY_CLASS = chipPrimaryFillTokens;
-const SECONDARY_CLASS = `${chipFilledFillTokens} hover-hover:bg-surface-6 data-[state=open]:bg-surface-6`;
+const SECONDARY_CLASS = `${chipFilledFillTokens} hover-hover:bg-(--control-hover) data-[state=open]:bg-(--control-hover)`;
 const DESTRUCTIVE_SECONDARY_CLASS = `${SECONDARY_CLASS} text-(--text-error)`;
 const OUTLINE_CLASS = `border border-border bg-transparent text-(--text-primary) ${chipHoverSurfaceClass} ${chipOpenSurfaceClass}`;
 
@@ -45,7 +45,7 @@ export const chipVariants = cva(
 				secondary: SECONDARY_CLASS,
 				primary: PRIMARY_CLASS,
 				destructive:
-					'bg-destructive text-white hover-hover:bg-(--destructive-hover)',
+					'bg-destructive text-white shadow-button-accent hover-hover:bg-(--destructive-hover)',
 				outline: OUTLINE_CLASS,
 				'destructive-secondary': DESTRUCTIVE_SECONDARY_CLASS,
 			},
@@ -117,7 +117,7 @@ const INVERSE_VARIANTS: ReadonlySet<ChipVariant> = new Set([
 const SINGLE_CLICK = 1;
 const NO_PROPS: Record<string, unknown> = {};
 const NOTICE_ACTION_CLASS =
-	'h-7 px-3 text-xs border-0 bg-transparent text-(--text-primary) hover-hover:bg-surface-5';
+	'relative h-8 border-0 bg-surface-active px-3 text-xs text-(--text-primary) shadow-button before:absolute before:inset-x-0 before:-inset-y-1.5 hover-hover:bg-(--text-primary)/14 max-md:pointer-coarse:min-h-8';
 </script>
 
 <script lang="ts">

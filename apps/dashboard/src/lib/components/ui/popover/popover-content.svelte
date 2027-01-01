@@ -11,7 +11,7 @@
 const POPOVER_SIDE_OFFSET = 6;
 const POPOVER_COLLISION_PADDING = 8;
 const SHEET_CLASS =
-	'fixed inset-x-0 bottom-0 z-(--z-popover) flex max-h-[80dvh] flex-col overflow-y-auto rounded-t-2xl border-border border-t bg-surface-1 px-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-(--text-body) shadow-(--shadow-overlay) animate-in slide-in-from-bottom duration-(--motion-emphasis) ease-(--ease-enter) motion-reduce:animate-none';
+	'fixed inset-x-0 bottom-0 z-(--z-popover) flex max-h-[80dvh] flex-col overflow-y-auto rounded-t-2xl bg-floating px-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-(--text-body) shadow-floating animate-in slide-in-from-bottom duration-(--motion-emphasis) ease-(--ease-enter) motion-reduce:animate-none';
 </script>
 
 <script lang="ts">
@@ -65,7 +65,7 @@ const asSheet = $derived(mobileSheet && compact.current);
 					<div {...props} class={SHEET_CLASS}>
 						<span
 							aria-hidden="true"
-							class="mx-auto my-2 block h-1 w-8 shrink-0 rounded-full bg-surface-6"
+							class="mx-auto my-2 block h-1 w-8 shrink-0 rounded-full bg-surface-7"
 						></span>
 						{@render children?.()}
 					</div>

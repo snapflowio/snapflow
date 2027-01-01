@@ -25,7 +25,6 @@ const SHOWN_TAGS = 2;
 
 <script lang="ts">
 import { renderSnippet } from '@tanstack/svelte-table';
-import Folder from '#lib/components/icons/folder.svelte';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
 import EmptyCell from '#lib/components/resource/table/empty-cell.svelte';
 import {
@@ -43,6 +42,7 @@ import TagBadges from '#lib/features/tags/components/tag-badges.svelte';
 import { formatCount } from '#lib/utils/format.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
+import Folder from '~icons/keyline-icons/folder-two-tone';
 
 let { list }: ProjectsTableProps = $props();
 

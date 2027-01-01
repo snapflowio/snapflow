@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts">
-import GitPullRequest from '@lucide/svelte/icons/git-pull-request';
-import SettingsIcon from '@lucide/svelte/icons/settings';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import Notice from '#lib/components/ui/notice.svelte';
@@ -32,6 +30,8 @@ import {
 } from '#lib/features/services/lib/navigation/service-routes.ts';
 import { getServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
+import GitPullRequest from '~icons/keyline-icons/git-pull-request-two-tone';
+import SettingsIcon from '~icons/keyline-icons/settings-two-tone';
 import PreviewPanel from './preview-panel.svelte';
 import PreviewSettingsView from './preview-settings-view.svelte';
 import PreviewsTable from './previews-table.svelte';

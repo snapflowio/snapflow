@@ -35,7 +35,6 @@ interface TaxCorrectionModalProps {
 </script>
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
 import {
 	TAX_PROFILE_LIMITS,
 	TAX_YEAR_CHANGED_ERROR_CODE,
@@ -74,6 +73,7 @@ import {
 	toFileTaxCorrection,
 } from '#lib/features/admin/lib/lists/tax-year-list.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
 
 let { year, recipient, onFile }: TaxCorrectionModalProps = $props();
 

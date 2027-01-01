@@ -21,8 +21,6 @@ export interface ResourceQuickFilterField<TValue extends string = string> {
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import { Accordion } from 'bits-ui';
 import { toggleSelection } from '#lib/components/ui/chip/chip-selection.ts';
 import {
@@ -31,6 +29,8 @@ import {
 	MENU_ROW_SIZES,
 } from '#lib/components/ui/dropdown-menu/dropdown-menu-styles.ts';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
 
 interface ResourceFilterPanelProps {
 	children?: Snippet;
@@ -58,7 +58,7 @@ let openField = $state('');
 							class={cn(
 								MENU_ROW_BASE_CLASS,
 								MENU_ROW_SIZES.md,
-								'w-full hover-hover:bg-surface-5 focus-visible:bg-surface-5'
+								'w-full hover-hover:bg-surface-active focus-visible:bg-surface-active'
 							)}
 						>
 							<span>{field.label}</span>
@@ -88,7 +88,7 @@ let openField = $state('');
 									class={cn(
 										MENU_ROW_BASE_CLASS,
 										MENU_ROW_SIZES.sm,
-										'w-full hover-hover:bg-surface-5 focus-visible:bg-surface-5'
+										'w-full hover-hover:bg-surface-active focus-visible:bg-surface-active'
 									)}
 									onclick={() =>
 										field.onChange(toggleSelection(field.values, option.value))}

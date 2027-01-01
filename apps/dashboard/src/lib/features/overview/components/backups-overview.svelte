@@ -16,7 +16,6 @@ const SOURCE_SEPARATOR = ' · ';
 </script>
 
 <script lang="ts">
-import ArchiveRestore from '@lucide/svelte/icons/archive-restore';
 import { renderSnippet } from '@tanstack/svelte-table';
 import type { ListedBackup } from '#lib/api/backups.ts';
 import ResourceFilterPanel from '#lib/components/resource/filter/resource-filter-panel.svelte';
@@ -40,6 +39,7 @@ import { BackupsOverview } from '#lib/features/overview/state/backups-overview.s
 import ServiceSummaryCell from '#lib/features/services/components/service-summary-cell.svelte';
 import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
+import Archive from '~icons/keyline-icons/archive-two-tone';
 
 const list = new BackupsOverview();
 
@@ -91,7 +91,7 @@ function openBackup(backupId: string): void {
 
 {#snippet empty()}
 	<ResourceListEmpty
-		icon={ArchiveRestore}
+		icon={Archive}
 		message="No backups yet"
 		description="Scheduled database and volume backups of every service appear here."
 		search={list.search.value}

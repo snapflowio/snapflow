@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import FileText from '@lucide/svelte/icons/file-text';
 import type { OfacReport } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
@@ -43,6 +42,7 @@ import {
 } from '#lib/features/admin/lib/lists/ofac-reports-list.ts';
 import { OfacReportsList } from '#lib/features/admin/state/ofac-reports-list.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import FileText from '~icons/keyline-icons/file-text-two-tone';
 
 const OVERDUE_STATE = 'overdue';
 const OVERDUE_LABEL = 'Overdue';

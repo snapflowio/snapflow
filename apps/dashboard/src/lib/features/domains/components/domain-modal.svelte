@@ -51,7 +51,6 @@ const DOMAIN_FIELDS: readonly (keyof DomainFormValues)[] = [
 </script>
 
 <script lang="ts">
-import Dices from '@lucide/svelte/icons/dices';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation } from '@tanstack/svelte-query';
 import {
@@ -81,6 +80,7 @@ import {
 	domainFormValues,
 } from '#lib/features/domains/lib/domain-form.ts';
 import ComposeServiceField from '#lib/features/services/components/compose-service-field.svelte';
+import Dice5 from '~icons/keyline-icons/dice-5-two-tone';
 
 let { owner, composeId, domain, host }: DomainModalProps = $props();
 
@@ -164,7 +164,7 @@ function generateHost(): void {
 {#snippet generateButton()}
 	<IconButton
 		label="Generate a free domain"
-		icon={Dices}
+		icon={Dice5}
 		disabledReason={generate.isPending ? 'Generating a domain' : undefined}
 		onclick={generateHost}
 	/>

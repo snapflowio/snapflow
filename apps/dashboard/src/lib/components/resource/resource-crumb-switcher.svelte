@@ -24,7 +24,6 @@ const MENU_WIDTH_CLASS = 'max-h-80 w-60';
 </script>
 
 <script lang="ts">
-import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 import DropdownMenu from '#lib/components/ui/dropdown-menu/dropdown-menu.svelte';
 import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-content.svelte';
 import DropdownMenuItem from '#lib/components/ui/dropdown-menu/dropdown-menu-item.svelte';
@@ -32,6 +31,7 @@ import { MENU_LABEL_CLASS } from '#lib/components/ui/dropdown-menu/dropdown-menu
 import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import { goto } from '$app/navigation';
+import ChevronsUpDown from '~icons/keyline-icons/chevrons-up-down-two-tone';
 
 let { label, siblings }: ResourceCrumbSwitcherProps = $props();
 </script>

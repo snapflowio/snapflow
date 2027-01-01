@@ -24,6 +24,7 @@ import {
 } from '#lib/components/resource/table/resource-cells.ts';
 import {
 	BADGE_COLUMN,
+	LABEL_COLUMN,
 	TAG_COLUMN,
 } from '#lib/components/resource/table/resource-columns.ts';
 import ResourceDataTable from '#lib/components/resource/table/resource-data-table.svelte';
@@ -69,14 +70,14 @@ const columns: ResourceColumnDefs<Machine> = [
 	column.accessor((machine) => formatLocation(machine.location) ?? '', {
 		id: 'location',
 		header: 'Location',
-		meta: { ...TAG_COLUMN, visibleFrom: 'xl' },
+		meta: { ...TAG_COLUMN, visibleFrom: '3xl' },
 		cell: ({ getValue }) => resourceTextCell({ label: getValue() || null }),
 	}),
 	machineCapacityColumn('lg'),
 	column.display({
 		id: 'services',
 		header: 'Services',
-		meta: BADGE_COLUMN,
+		meta: LABEL_COLUMN,
 		cell: ({ row }) =>
 			renderComponent(ResourceStateBadge, {
 				state: machineServiceState(row.original),

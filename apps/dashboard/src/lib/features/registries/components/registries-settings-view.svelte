@@ -19,7 +19,6 @@ const COLUMN_GROW = {
 </script>
 
 <script lang="ts">
-import HexSimple from '#lib/components/icons/hex-simple.svelte';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import ResourceRecordTable from '#lib/components/resource/resource-record-table.svelte';
 import {
@@ -32,6 +31,7 @@ import {
 } from '#lib/components/resource/table/resource-table-model.ts';
 import { RegistriesSettings } from '#lib/features/registries/state/registries-settings.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Container from '~icons/keyline-icons/container-two-tone';
 
 const settings = new RegistriesSettings();
 
@@ -41,7 +41,7 @@ const columns: ResourceColumnDefs<ContainerRegistry> = [
 		header: 'Name',
 		meta: { grow: COLUMN_GROW.name },
 		cell: ({ getValue }) =>
-			resourceNameCell({ name: getValue(), tile: { icon: HexSimple } }),
+			resourceNameCell({ name: getValue(), tile: { icon: Container } }),
 	}),
 	column.accessor('registryUrl', {
 		header: 'Host',
@@ -75,10 +75,9 @@ const columns: ResourceColumnDefs<ContainerRegistry> = [
 		rowActions={settings.rowActions}
 		footer={pluralize(settings.registries.length, 'registry', 'registries')}
 		empty={{
-			icon: HexSimple,
+			icon: Container,
 			message: 'No registries yet',
 			description: 'Add a registry to pull private images.',
 		}}
-		create={settings.create}
 	/>
 </ResourceListPage>

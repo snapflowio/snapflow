@@ -108,7 +108,7 @@ function clear(event: MouseEvent & { currentTarget: HTMLElement }): void {
 	{#if active}
 		<button
 			type="button"
-			class="h-8 w-full cursor-pointer rounded-md text-(--text-secondary) text-xs outline-none transition-colors hover-hover:bg-surface-5 focus-visible:focus-ring"
+			class="h-8 w-full cursor-pointer rounded-md text-(--text-secondary) text-xs outline-none transition-colors hover-hover:bg-surface-active focus-visible:focus-ring"
 			onclick={clear}
 		>
 			Clear all filters

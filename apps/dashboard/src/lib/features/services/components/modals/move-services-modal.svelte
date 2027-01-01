@@ -18,7 +18,6 @@ interface MoveServicesModalProps extends ModalResult<readonly string[]> {
 </script>
 
 <script lang="ts">
-import FolderInput from '@lucide/svelte/icons/folder-input';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { tick } from 'svelte';
 import { toastSettled } from '#lib/api/errors/show-api-error.ts';
@@ -34,6 +33,7 @@ import EnvironmentTargetFields, {
 	type EnvironmentTarget,
 } from '#lib/features/environments/components/environment-target-fields.svelte';
 import { pluralize } from '#lib/utils/text.ts';
+import FolderArrowRight from '~icons/keyline-icons/folder-arrow-right-two-tone';
 
 let { services, currentEnvironmentId }: MoveServicesModalProps = $props();
 
@@ -71,7 +71,7 @@ async function submit(): Promise<void> {
 	</p>
 	{#if projectsQuery.data?.length === 0}
 		<EmptyState
-			icon={FolderInput}
+			icon={FolderArrowRight}
 			title="No other projects"
 			description="Create a project first."
 		/>

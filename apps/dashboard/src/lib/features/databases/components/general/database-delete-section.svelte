@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Hammer from '@lucide/svelte/icons/hammer';
 import type { Database } from '@snapflow/api-client';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -19,6 +18,7 @@ import { getDatabaseDetail } from '#lib/features/databases/state/database-detail
 import ServiceDeleteSection from '#lib/features/services/components/general/service-delete-section.svelte';
 import { getServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
 import { goto } from '$app/navigation';
+import Hammer from '~icons/keyline-icons/hammer-two-tone';
 
 const service = getServiceDetail();
 const detail = getDatabaseDetail();

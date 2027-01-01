@@ -20,33 +20,17 @@ interface NewServiceViewProps {
 }
 
 const ENGINE_DESCRIPTION: Readonly<Record<DatabaseEngine, string>> = {
-	[DatabaseEngine.Postgres]:
-		'Relational database with strong SQL support and many extensions.',
-	[DatabaseEngine.Mysql]:
-		'Relational database that many web frameworks and CMSs use.',
-	[DatabaseEngine.Mariadb]:
-		'Open source relational database that grew out of MySQL.',
-	[DatabaseEngine.Mongo]:
-		'Document database that stores flexible, JSON-like records.',
-	[DatabaseEngine.Redis]:
-		'In-memory store for caches, queues and sessions, saved to disk.',
-	[DatabaseEngine.Libsql]:
-		'SQLite as a server, with HTTP access and read replicas.',
+	[DatabaseEngine.Postgres]: 'SQL database with many extensions.',
+	[DatabaseEngine.Mysql]: 'SQL database that many web frameworks use.',
+	[DatabaseEngine.Mariadb]: 'Open source database that grew out of MySQL.',
+	[DatabaseEngine.Mongo]: 'Document database for JSON-like records.',
+	[DatabaseEngine.Redis]: 'In-memory store for caches, queues and sessions.',
+	[DatabaseEngine.Libsql]: 'SQLite as a server, with HTTP access.',
 };
 </script>
 
 <script lang="ts">
-import Box from '@lucide/svelte/icons/box';
-import CircuitBoard from '@lucide/svelte/icons/circuit-board';
-import Database from '@lucide/svelte/icons/database';
-import FileArchive from '@lucide/svelte/icons/file-archive';
-import FileCode from '@lucide/svelte/icons/file-code';
-import GitBranch from '@lucide/svelte/icons/git-branch';
-import Globe from '@lucide/svelte/icons/globe';
-import { DATABASE_ENGINE_PROFILES } from '@snapflow/schemas/database/constants/database-engine.constants';
-import SectionCard from '#lib/components/detail/section-card.svelte';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import {
 	NEW_APPLICATION_SOURCES,
 	type NewApplicationSource,
@@ -71,6 +55,13 @@ import {
 } from '#lib/features/services/lib/database-engine.ts';
 import FeaturedTemplatesSection from '#lib/features/templates/components/featured-templates-section.svelte';
 import { TEMPLATE_READ_PERMISSION } from '#lib/features/templates/lib/template-gallery.ts';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import Box from '~icons/keyline-icons/box-two-tone';
+import CircuitBoard from '~icons/keyline-icons/circuit-board-two-tone';
+import FileCode from '~icons/keyline-icons/file-code-two-tone';
+import FileZip from '~icons/keyline-icons/file-zip-two-tone';
+import GitBranch from '~icons/keyline-icons/git-branch-two-tone';
+import NewServiceGroup from './new-service-group.svelte';
 import NewServiceOption from './new-service-option.svelte';
 
 let { projectId, environmentId }: NewServiceViewProps = $props();
@@ -80,7 +71,8 @@ const permission = getOrganizationPermission();
 
 {#snippet newApplication(source: NewApplicationSource, icon: IconComponent)}
 	<NewServiceOption
-		{...NEW_APPLICATION_SOURCES[source]}
+		title={NEW_APPLICATION_SOURCES[source].title}
+		description={NEW_APPLICATION_SOURCES[source].description}
 		tile={{ icon }}
 		href={newApplicationHref(projectId, environmentId, source)}
 	/>
@@ -88,7 +80,8 @@ const permission = getOrganizationPermission();
 
 {#snippet newCompose(source: NewComposeSource, icon: IconComponent)}
 	<NewServiceOption
-		{...NEW_COMPOSE_SOURCES[source]}
+		title={NEW_COMPOSE_SOURCES[source].title}
+		description={NEW_COMPOSE_SOURCES[source].description}
 		tile={{ icon }}
 		href={newComposeHref(projectId, environmentId, source)}
 	/>
@@ -99,72 +92,43 @@ const permission = getOrganizationPermission();
 	{environmentId}
 	description="Choose what to run in this environment."
 >
-	<SectionCard
-		icon={Globe}
-		title="Applications"
-		description="Deploy an application to a marketplace machine."
-	>
-		<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			{@render newApplication(ApplicationSourceType.Github, GitBranch)}
+	<NewServiceGroup title="Apps and containers">
+		{@render newApplication(ApplicationSourceType.Github, GitBranch)}
+		<NewServiceOption
+			tile={{ icon: Box }}
+			title="Docker image"
+			description="Deploy an image from Docker Hub or another registry."
+			href={newDockerImageHref(projectId, environmentId)}
+		/>
+		{@render newApplication(ApplicationSourceType.Dockerfile, FileCode)}
+		{@render newApplication(ApplicationSourceType.Drop, FileZip)}
+		{@render newCompose(ComposeSourceType.Raw, CircuitBoard)}
+		{@render newCompose(ComposeSourceType.Github, GitBranch)}
+	</NewServiceGroup>
+	<NewServiceGroup title="Databases">
+		{#each DATABASE_ENGINES as engine (engine)}
 			<NewServiceOption
-				tile={{ icon: Box }}
-				title="Docker image"
-				source="Docker source"
-				description="Deploy an existing image from Docker Hub or another OCI registry."
-				href={newDockerImageHref(projectId, environmentId)}
+				tile={{ icon: DATABASE_ENGINE_ICON[engine], bare: true }}
+				title={DATABASE_ENGINE_LABEL[engine]}
+				description={ENGINE_DESCRIPTION[engine]}
+				href={newDatabaseHref(projectId, environmentId, engine)}
 			/>
-			{@render newApplication(ApplicationSourceType.Dockerfile, FileCode)}
-			{@render newApplication(ApplicationSourceType.Drop, FileArchive)}
-		</ul>
-	</SectionCard>
-	<SectionCard
-		icon={CircuitBoard}
-		title="Docker Compose"
-		description="Run several containers together from one Compose file."
-	>
-		<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			{@render newCompose(ComposeSourceType.Raw, FileCode)}
-			{@render newCompose(ComposeSourceType.Github, GitBranch)}
-		</ul>
-	</SectionCard>
+		{/each}
+	</NewServiceGroup>
 	{#if permission.can(TEMPLATE_READ_PERMISSION)}
 		<FeaturedTemplatesSection {projectId} {environmentId} />
 	{/if}
-	<SectionCard
-		icon={Database}
-		title="Databases"
-		description="Run a database next to your applications, with its own data volume."
-	>
-		<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			{#each DATABASE_ENGINES as engine (engine)}
-				<NewServiceOption
-					tile={{ icon: DATABASE_ENGINE_ICON[engine], bare: true }}
-					title={DATABASE_ENGINE_LABEL[engine]}
-					source={DATABASE_ENGINE_PROFILES[engine].image}
-					description={ENGINE_DESCRIPTION[engine]}
-					href={newDatabaseHref(projectId, environmentId, engine)}
-				/>
-			{/each}
-		</ul>
-	</SectionCard>
 	{#if permission.can({ sandboxes: ['write'] })}
-		<SectionCard
-			icon={TerminalWindow}
-			title="Sandboxes"
-			description="Start an isolated machine for agents, tests or a quick look around."
-		>
-			<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-				<NewServiceOption
-					tile={{ icon: TerminalWindow }}
-					title="Sandbox"
-					source="Snapshot or container image"
-					description="A machine you control through the API, a terminal or SSH. It can join the environment network."
-					href={newEnvironmentSandboxHref({
-						project: projectId,
-						environment: environmentId,
-					})}
-				/>
-			</ul>
-		</SectionCard>
+		<NewServiceGroup title="Sandboxes">
+			<NewServiceOption
+				tile={{ icon: AppWindowTerminal }}
+				title="Sandbox"
+				description="An isolated machine for agents, tests or a quick look around."
+				href={newEnvironmentSandboxHref({
+					project: projectId,
+					environment: environmentId,
+				})}
+			/>
+		</NewServiceGroup>
 	{/if}
 </NewServicePage>

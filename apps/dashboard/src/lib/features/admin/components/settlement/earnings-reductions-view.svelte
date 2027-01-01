@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import CircleMinus from '@lucide/svelte/icons/circle-minus';
 import type { AdminEarningsReduction } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
@@ -44,6 +43,7 @@ import {
 } from '#lib/features/admin/lib/lists/earnings-reductions-list.ts';
 import { EarningsReductionsList } from '#lib/features/admin/state/earnings-reductions-list.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import CircleMinus from '~icons/keyline-icons/circle-minus-two-tone';
 
 const list = new EarningsReductionsList();
 

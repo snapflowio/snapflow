@@ -62,13 +62,8 @@ const SNAPSHOT_COLUMN_GROW = 2;
 </script>
 
 <script lang="ts">
-import CreditCard from '@lucide/svelte/icons/credit-card';
-import Plus from '@lucide/svelte/icons/plus';
-import Square from '@lucide/svelte/icons/square';
 import { renderSnippet } from '@tanstack/svelte-table';
 import type { Snippet } from 'svelte';
-import Play from '#lib/components/icons/play.svelte';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
 import ResourceRowContextMenu from '#lib/components/resource/resource-row-context-menu.svelte';
@@ -104,6 +99,11 @@ import {
 } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import { goto, preloadData } from '$app/navigation';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import CreditCard from '~icons/keyline-icons/credit-card-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
+import Square from '~icons/keyline-icons/square-two-tone';
 
 let {
 	sandboxes,
@@ -174,7 +174,7 @@ const columns: ResourceColumnDefs<SandboxListItem> = $derived([
 			resourceNameCell({
 				name: row.original.name,
 				href: sandboxHref(row.original.id),
-				tile: { icon: TerminalWindow },
+				tile: { icon: AppWindowTerminal },
 				secondary: row.original.id.slice(0, SANDBOX_ID_PREVIEW_CHARACTERS),
 			}),
 	}),
@@ -229,7 +229,7 @@ function rowActions(sandbox: SandboxListItem): ResourceRowAction[] {
 	const hold = sandboxPaymentHold(sandbox);
 	const actions: ResourceRowAction[] = [
 		{
-			icon: TerminalWindow,
+			icon: AppWindowTerminal,
 			label: 'Open terminal',
 			visible: permissions.canWrite && sandbox.state === WorkloadState.Started,
 			onSelect: () => onOpenTerminal(sandbox),

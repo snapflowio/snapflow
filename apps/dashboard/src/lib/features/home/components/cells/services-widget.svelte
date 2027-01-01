@@ -10,6 +10,7 @@
 <script lang="ts" module>
 const TITLE = 'Services';
 const RESOURCE = 'services';
+const EMPTY_NOTE = 'No services yet';
 
 interface ServicesWidgetProps {
 	allowed: boolean;
@@ -17,23 +18,21 @@ interface ServicesWidgetProps {
 </script>
 
 <script lang="ts">
-import Layers from '@lucide/svelte/icons/layers';
+import { ServiceRuntimeState } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { projectStatisticsQueryOptions } from '#lib/api/projects.ts';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
+import ResourceStateBadge from '#lib/components/resource/resource-state-badge.svelte';
 import Stat from '#lib/components/stat/stat.svelte';
 import { WidgetAccess } from '#lib/features/home/lib/home-widgets.ts';
 import {
-	countsByKind,
+	countsByState,
 	serviceTotal,
 } from '#lib/features/home/lib/service-counts.ts';
-import {
-	SERVICE_KIND_ICON,
-	serviceKindLabel,
-} from '#lib/features/services/lib/service-kind.ts';
+import { serviceStateLabel } from '#lib/features/services/lib/service-details.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { formatCount } from '#lib/utils/format.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import WidgetEmptyNote from '../widgets/widget-empty-note.svelte';
 import WidgetListRow from '../widgets/widget-list-row.svelte';
 import WidgetState from '../widgets/widget-state.svelte';
 
@@ -44,19 +43,24 @@ const statistics = createQuery(() => ({
 	enabled: allowed,
 }));
 const data = $derived(statistics.data);
+const rows = $derived(data ? countsByState(data.services) : []);
+const running = $derived(
+	rows.find(({ state }) => state === ServiceRuntimeState.Running)?.count ?? 0
+);
 </script>
 
 <Stat
 	size="lg"
 	label={TITLE}
+	context={data && pluralize(data.projects, 'project')}
 	href={allowed ? resolvePath(Path.OVERVIEW) : undefined}
 	hrefLabel="Open services"
 	loading={data === undefined}
 	unavailable={!(allowed && !(statistics.isError && !data))}
-	unit={data && `in ${pluralize(data.projects, 'project')}`}
+	unit={data && `of ${formatCount(serviceTotal(data.services))} running`}
 >
 	{#snippet children()}
-		{data && formatCount(serviceTotal(data.services))}
+		{formatCount(running)}
 	{/snippet}
 	{#snippet body()}
 		<WidgetState
@@ -64,45 +68,24 @@ const data = $derived(statistics.data);
 			resource={RESOURCE}
 			locked={allowed ? null : WidgetAccess.SERVICES}
 		>
-			{#if data}
+			{#if rows.length === 0}
+				<WidgetEmptyNote text={EMPTY_NOTE} />
+			{:else}
 				<ul class="flex flex-col">
-					{#each countsByKind(data.services) as { kind, count } (kind)}
-						{const Icon = $derived(SERVICE_KIND_ICON[kind])}
+					{#each rows as { state, count } (state)}
 						<WidgetListRow
-							href={`${resolvePath(Path.OVERVIEW)}?${new URLSearchParams({ kind })}`}
+							href={`${resolvePath(Path.OVERVIEW)}?${new URLSearchParams({ state })}`}
 						>
-							<span
-								class="flex min-w-0 items-center gap-2 text-(--text-primary)"
-							>
-								<Icon aria-hidden="true" class="size-4 text-(--text-icon)" />
-								<span class="truncate">{serviceKindLabel(kind)}</span>
-							</span>
+							<ResourceStateBadge
+								{state}
+								label={serviceStateLabel(state)}
+								variant="inline"
+							/>
 							<span class="text-(--text-muted) tabular-nums">
 								{formatCount(count)}
 							</span>
 						</WidgetListRow>
 					{/each}
-					<WidgetListRow href={resolvePath(Path.SANDBOXES)}>
-						<span class="flex min-w-0 items-center gap-2 text-(--text-primary)">
-							<TerminalWindow
-								aria-hidden="true"
-								class="size-4 text-(--text-icon)"
-							/>
-							<span class="truncate">Sandboxes in projects</span>
-						</span>
-						<span class="text-(--text-muted) tabular-nums">
-							{formatCount(data.sandboxes)}
-						</span>
-					</WidgetListRow>
-					<WidgetListRow href={resolvePath(Path.PROJECTS)}>
-						<span class="flex min-w-0 items-center gap-2 text-(--text-primary)">
-							<Layers aria-hidden="true" class="size-4 text-(--text-icon)" />
-							<span class="truncate">Environments</span>
-						</span>
-						<span class="text-(--text-muted) tabular-nums">
-							{formatCount(data.environments)}
-						</span>
-					</WidgetListRow>
 				</ul>
 			{/if}
 		</WidgetState>

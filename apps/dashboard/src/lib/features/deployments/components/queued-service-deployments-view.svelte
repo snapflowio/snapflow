@@ -8,13 +8,13 @@
 -->
 
 <script lang="ts">
-import Ban from '@lucide/svelte/icons/ban';
 import type { CreateMutationResult } from '@tanstack/svelte-query';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { confirm } from '#lib/components/ui/modal/confirm.ts';
 import ServiceDeploymentsView from '#lib/features/deployments/components/service-deployments-view.svelte';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import { getServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
+import Ban from '~icons/keyline-icons/ban-two-tone';
 
 interface QueuedServiceDeploymentsViewProps {
 	cleanQueue: CreateMutationResult<unknown, Error, string>;

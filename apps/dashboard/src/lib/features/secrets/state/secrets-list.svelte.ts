@@ -7,17 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import Pencil from '@lucide/svelte/icons/pencil';
-import Plus from '@lucide/svelte/icons/plus';
-import RotateCw from '@lucide/svelte/icons/rotate-cw';
 import type { Secret } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
 	allSecretsQueryOptions,
 	deleteSecretMutationOptions,
 } from '#lib/api/secrets.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import { ClientPagination } from '#lib/components/resource/resource-client-pagination.svelte.ts';
 import {
 	activeSort,
@@ -44,6 +39,11 @@ import {
 } from '#lib/features/secrets/lib/secrets-list.ts';
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
+import RotateCw from '~icons/keyline-icons/rotate-cw-two-tone';
 
 const SHEET = { size: ModalSize.Sheet } as const;
 
@@ -108,7 +108,7 @@ export class SecretsList {
 
 	rowActions = (secret: Secret): ResourceRowAction[] => [
 		{
-			icon: Pencil,
+			icon: Pen,
 			label: 'Edit',
 			onSelect: () => {
 				void modals.open(EditSecretModal, { secret }, SHEET);
@@ -129,7 +129,7 @@ export class SecretsList {
 			onSelect: () => void copyWithToast(secret.id, 'secret ID'),
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			onSelect: () => this.confirmDelete(secret),

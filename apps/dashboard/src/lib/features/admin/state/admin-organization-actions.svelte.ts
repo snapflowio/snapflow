@@ -7,11 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Ban from '@lucide/svelte/icons/ban';
-import CircleMinus from '@lucide/svelte/icons/circle-minus';
-import Copy from '@lucide/svelte/icons/copy';
-import CreditCard from '@lucide/svelte/icons/credit-card';
-import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 import {
 	type AdminOrganization,
 	OrganizationSuspensionKind,
@@ -34,6 +29,11 @@ import SuspendPaymentsModal from '#lib/features/admin/components/organizations/s
 import { downloadJson } from '#lib/features/admin/lib/json-download.ts';
 import { copyId } from '#lib/features/admin/lib/lists/admin-list.ts';
 import { organizationReductionsHref } from '#lib/features/admin/lib/lists/earnings-reductions-list.ts';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import CircleMinus from '~icons/keyline-icons/circle-minus-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import CreditCard from '~icons/keyline-icons/credit-card-two-tone';
+import RotateCcw from '~icons/keyline-icons/rotate-ccw-two-tone';
 
 const SUSPEND_BATCH_FILE_PREFIX = 'suspend-payments';
 const LIFT_BATCH_FILE_PREFIX = 'lift-payment-suspension';

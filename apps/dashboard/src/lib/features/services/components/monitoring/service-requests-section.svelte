@@ -13,7 +13,6 @@ const SMALLEST_COUNT_SCALE = 4;
 </script>
 
 <script lang="ts">
-import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import { createQuery } from '@tanstack/svelte-query';
 import { serviceRequestMetricsQueryOptions } from '#lib/api/services/runtime.ts';
 import PageSection from '#lib/components/detail/page-section.svelte';
@@ -30,6 +29,7 @@ import {
 import WorkloadChartCard from '#lib/features/workloads/components/metrics/workload-chart-card.svelte';
 import { formatMetricPercent } from '#lib/features/workloads/lib/workload-metrics.ts';
 import { countLabel, formatCount } from '#lib/utils/format.ts';
+import ArrowLeftRight from '~icons/keyline-icons/arrow-left-right-two-tone';
 
 interface ServiceRequestsSectionProps {
 	serviceId: string;

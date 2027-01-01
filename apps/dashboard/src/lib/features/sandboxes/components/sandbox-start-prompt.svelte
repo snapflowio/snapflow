@@ -10,8 +10,6 @@
 <script lang="ts">
 import { watch } from 'runed';
 import FeedbackState from '#lib/components/feedback/feedback-state.svelte';
-import Loader from '#lib/components/icons/loader.svelte';
-import Play from '#lib/components/icons/play.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import {
 	canRunSandboxLifecycleAction,
@@ -21,6 +19,8 @@ import {
 import { getSandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
 import { getSandboxDetailActions } from '#lib/features/sandboxes/state/sandbox-detail-actions.svelte.ts';
 import { recoverFocus } from '#lib/features/services/lib/recover-focus.ts';
+import LoaderCircle from '~icons/keyline-icons/loader-circle-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
 
 const STARTING_LABEL = 'Starting';
 
@@ -50,7 +50,9 @@ watch(
 		message={`${progressLabel}... This view opens once the sandbox is running.`}
 	>
 		{#snippet action()}
-			<Loader animate class="size-5 text-(--text-icon)" />
+			<LoaderCircle
+				class="size-5 text-(--text-icon) animate-spin motion-reduce:animate-none"
+			/>
 		{/snippet}
 	</FeedbackState>
 {:else}

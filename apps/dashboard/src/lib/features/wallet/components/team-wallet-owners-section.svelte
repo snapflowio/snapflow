@@ -17,12 +17,8 @@ const PENDING_DESCRIPTION =
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import KeyRound from '@lucide/svelte/icons/key-round';
-import Plus from '@lucide/svelte/icons/plus';
 import { TeamWalletOwnerStatus } from '@snapflow/api-client';
 import SectionCard from '#lib/components/detail/section-card.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import SettingsResourceRow from '#lib/components/settings/settings-resource-row.svelte';
 import Badge from '#lib/components/ui/badge.svelte';
@@ -37,6 +33,10 @@ import {
 	type TeamWalletOwnerRow,
 	TeamWalletOwners,
 } from '#lib/features/wallet/state/team-wallet-owners.svelte.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Check from '~icons/keyline-icons/check-two-tone';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 interface TeamWalletOwnersSectionProps {
 	wallet: TeamWalletState;
@@ -65,7 +65,7 @@ function actionsFor(row: TeamWalletOwnerRow): ResourceRowAction[] {
 		},
 		{
 			label: 'Remove key',
-			icon: Trash,
+			icon: Bin2,
 			destructive: true,
 			visible:
 				canManageKeys &&

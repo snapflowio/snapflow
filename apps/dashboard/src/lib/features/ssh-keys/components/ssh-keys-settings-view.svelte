@@ -17,7 +17,6 @@ const NEVER_USED_LABEL = 'Never used';
 </script>
 
 <script lang="ts">
-import FileKey from '@lucide/svelte/icons/file-key';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import ResourceRecordTable from '#lib/components/resource/resource-record-table.svelte';
 import {
@@ -35,6 +34,7 @@ import {
 import { SSH_KEY_TYPE_LABEL } from '#lib/features/ssh-keys/lib/ssh-key-form.ts';
 import { SshKeysSettings } from '#lib/features/ssh-keys/state/ssh-keys-settings.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import KeySquare from '~icons/keyline-icons/key-square-two-tone';
 import KnownHostsSection from './known-hosts-section.svelte';
 
 const settings = new SshKeysSettings();
@@ -47,7 +47,7 @@ const columns: ResourceColumnDefs<SshKey> = [
 		cell: ({ row }) =>
 			resourceNameCell({
 				name: row.original.name,
-				tile: { icon: FileKey },
+				tile: { icon: KeySquare },
 				secondary: row.original.description,
 			}),
 	}),
@@ -86,12 +86,11 @@ const columns: ResourceColumnDefs<SshKey> = [
 			rowActions={settings.rowActions}
 			footer={pluralize(settings.sshKeys.length, 'key')}
 			empty={{
-				icon: FileKey,
+				icon: KeySquare,
 				message: 'No SSH keys yet',
 				description:
 					'Add a key to deploy a private repository by its SSH address.',
 			}}
-			create={settings.create}
 		/>
 		<KnownHostsSection />
 	</div>

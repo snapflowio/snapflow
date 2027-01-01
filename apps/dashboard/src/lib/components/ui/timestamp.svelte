@@ -32,7 +32,7 @@ const UTC_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 </script>
 
 <script lang="ts">
-import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
+import { formatTimestamp } from '#lib/components/resource/table/time-cell.ts';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import Popover from '#lib/components/ui/popover/popover.svelte';
 import PopoverContent from '#lib/components/ui/popover/popover-content.svelte';
@@ -47,7 +47,7 @@ const clipboard = new CopyToClipboard();
 let copiedRow = $state<string | null>(null);
 
 const date = $derived(value instanceof Date ? value : new Date(value));
-const label = $derived(formatRelativeTime(date, new Date(minuteClock.now)));
+const label = $derived(formatTimestamp(date, new Date(minuteClock.now)));
 const rows = $derived([
 	{ id: 'local', label: 'Local', text: formatDateTime(date) },
 	{ id: 'utc', label: 'UTC', text: UTC_FORMAT.format(date) },
@@ -70,7 +70,7 @@ async function copyRow(id: string, text: string): Promise<void> {
 				{...props}
 				type="button"
 				class={cn(
-					'min-h-6 min-w-0 max-w-full cursor-default truncate rounded-xs text-(--text-muted) text-sm tabular-nums outline-none focus-visible:focus-ring',
+					'-my-0.5 min-h-6 min-w-0 max-w-full cursor-default truncate rounded-xs text-(--text-muted) text-sm tabular-nums outline-none focus-visible:focus-ring',
 					className
 				)}
 			>
@@ -82,7 +82,7 @@ async function copyRow(id: string, text: string): Promise<void> {
 		{#each rows as row (row.id)}
 			<button
 				type="button"
-				class="flex h-7 cursor-pointer items-center justify-between gap-4 rounded-md px-2 text-left text-[13px] outline-none hover-hover:bg-surface-5 focus-visible:focus-ring-inset"
+				class="flex h-7 cursor-pointer items-center justify-between gap-4 rounded-md px-2 text-left text-[13px] outline-none hover-hover:bg-surface-active focus-visible:focus-ring-inset"
 				onclick={() => void copyRow(row.id, row.text)}
 			>
 				<span class="text-(--text-subtle)">{row.label}</span>

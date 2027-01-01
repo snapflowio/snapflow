@@ -8,14 +8,14 @@
 -->
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import type { ClassValue } from 'svelte/elements';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import MiddleTruncate from '#lib/components/ui/overflow/middle-truncate.svelte';
 import Tooltip from '#lib/components/ui/tooltip/tooltip.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 
 interface CopyIdChipProps {
 	value: string;

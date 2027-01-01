@@ -11,7 +11,7 @@
 import type { Snippet } from 'svelte';
 
 export const PANEL_CODE_CLASS =
-	'overflow-auto rounded-lg bg-surface-3 p-3 font-mono text-(--text-secondary) text-xs leading-5';
+	'overflow-auto surface-well p-3 font-mono text-(--text-secondary) text-xs leading-5';
 
 interface PanelSectionProps {
 	title?: string;
@@ -31,7 +31,7 @@ const titleId = $props.id();
 
 <section
 	aria-labelledby={title ? titleId : undefined}
-	class="-mx-4 flex min-w-0 flex-col gap-3 border-border border-t px-4 py-3"
+	class="flex min-w-0 flex-col gap-2 surface-card px-4 py-3.5 not-first:mt-3"
 >
 	{#if title || action}
 		<div class="flex min-h-6 min-w-0 items-center gap-2">

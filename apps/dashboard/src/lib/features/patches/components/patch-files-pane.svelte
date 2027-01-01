@@ -23,7 +23,7 @@ const workspace = getPatchWorkspace();
 >
 	<div
 		class={[
-			'absolute inset-0 grid grid-cols-1 overflow-hidden rounded-2xl border border-border',
+			'absolute inset-0 grid grid-cols-1 overflow-hidden surface-card',
 			workspace.browsing &&
 				'grid-rows-[minmax(220px,40%)_minmax(0,1fr)] lg:grid-cols-[minmax(220px,32%)_minmax(0,1fr)] lg:grid-rows-1',
 		]}

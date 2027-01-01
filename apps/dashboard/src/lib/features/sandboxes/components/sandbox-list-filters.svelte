@@ -73,12 +73,11 @@ function parseBooleanFilter(value: string): boolean | undefined {
 </script>
 
 <script lang="ts">
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import { createQuery } from '@tanstack/svelte-query';
 import { Collapsible } from 'bits-ui';
 import { machineLocationsQueryOptions } from '#lib/api/locations.ts';
 import { allSnapshotsQueryOptions } from '#lib/api/snapshots.ts';
-import { FIELD_ERROR_CLASS } from '#lib/components/form/field-layout.ts';
+import FieldMessage from '#lib/components/form/field-message.svelte';
 import ResourceFilterField from '#lib/components/resource/filter/resource-filter-field.svelte';
 import ResourceFilterPanel, {
 	type ResourceQuickFilterField,
@@ -110,6 +109,7 @@ import {
 	type SearchParamText,
 } from '#lib/routing/search-params.svelte.ts';
 import { cn } from '#lib/utils/utils.ts';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
 
 const labelErrorId = $props.id();
 const params = new SearchParams(sandboxListSchema);
@@ -302,9 +302,7 @@ function filter(patch: Partial<SandboxListValues>): void {
 					aria-describedby={labelError ? labelErrorId : undefined}
 				/>
 				{#if labelError}
-					<p id={labelErrorId} class={FIELD_ERROR_CLASS} role="alert">
-						{labelError}
-					</p>
+					<FieldMessage id={labelErrorId} message={labelError} />
 				{/if}
 			</ResourceFilterField>
 			<ResourceFilterToggle

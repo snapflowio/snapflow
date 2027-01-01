@@ -14,15 +14,15 @@ const SORT_ICON_CLASS = 'size-3 shrink-0 transition-opacity';
 </script>
 
 <script lang="ts" generics="TData extends RowData">
-import ArrowDown from '@lucide/svelte/icons/arrow-down';
-import ArrowUp from '@lucide/svelte/icons/arrow-up';
-import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
 import { FlexRender, type RowData } from '@tanstack/svelte-table';
 import {
 	nextSortDirection,
 	type ResourceSortConfig,
 } from '#lib/components/resource/resource-options.ts';
 import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
+import ArrowDown from '~icons/keyline-icons/arrow-down-two-tone';
+import ArrowUpDown from '~icons/keyline-icons/arrow-up-down-two-tone';
+import ArrowUp from '~icons/keyline-icons/arrow-up-two-tone';
 import {
 	RESOURCE_TABLE_CLASS,
 	resourceCellPaddingClass,

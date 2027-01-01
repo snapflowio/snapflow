@@ -7,13 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import FolderInput from '@lucide/svelte/icons/folder-input';
-import FolderOpen from '@lucide/svelte/icons/folder-open';
-import Layers from '@lucide/svelte/icons/layers';
-import Play from '@lucide/svelte/icons/play';
-import Rocket from '@lucide/svelte/icons/rocket';
-import Square from '@lucide/svelte/icons/square';
 import type { ServiceListItem } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { PersistedState } from 'runed';
@@ -23,7 +16,6 @@ import {
 	environmentServicesQueryOptions,
 	ServiceBulkAction,
 } from '#lib/api/services/services.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import { CollectionView } from '#lib/components/resource/collection-view.ts';
 import type { ResourceBulkAction } from '#lib/components/resource/resource-bulk-action-bar.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
@@ -42,6 +34,14 @@ import DeleteServicesModal from '#lib/features/services/components/modals/delete
 import MoveServicesModal from '#lib/features/services/components/modals/move-services-modal.svelte';
 import { isServiceStopped } from '#lib/features/services/lib/service-lifecycle.ts';
 import { goto } from '$app/navigation';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import FolderArrowRight from '~icons/keyline-icons/folder-arrow-right-two-tone';
+import FolderOpen from '~icons/keyline-icons/folder-open-two-tone';
+import Layers from '~icons/keyline-icons/layers-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
+import Rocket from '~icons/keyline-icons/rocket-two-tone';
+import Square from '~icons/keyline-icons/square-two-tone';
 import { ServiceCollection } from './service-collection.svelte.ts';
 
 const VIEW_STORAGE_KEY = 'snapflow-environment-view';
@@ -139,7 +139,7 @@ export class EnvironmentPage {
 			{
 				id: 'move',
 				label: 'Move',
-				icon: FolderInput,
+				icon: FolderArrowRight,
 				onSelect: () => this.move(this.selection.selected),
 				visible: this.canMove,
 			},
@@ -153,7 +153,7 @@ export class EnvironmentPage {
 			{
 				id: 'delete',
 				label: 'Delete',
-				icon: Trash,
+				icon: Bin2,
 				destructive: true,
 				onSelect: () => this.remove(this.selection.selected),
 				visible: this.canDelete,
@@ -253,13 +253,13 @@ export class EnvironmentPage {
 			visible: this.canDeploy && !isServiceStopped(service),
 		},
 		{
-			icon: FolderInput,
+			icon: FolderArrowRight,
 			label: 'Move',
 			onSelect: () => this.move([service]),
 			visible: this.canMove,
 		},
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			destructive: true,
 			onSelect: () => this.remove([service]),

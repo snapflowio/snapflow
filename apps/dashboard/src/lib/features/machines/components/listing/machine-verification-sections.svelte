@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Gauge from '@lucide/svelte/icons/gauge';
 import type { MachineVerification } from '@snapflow/api-client';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
@@ -29,6 +28,7 @@ import {
 } from '#lib/features/listings/lib/machine-benchmark.ts';
 import { VERIFICATION_CHECKS } from '#lib/features/machines/lib/detail/machine-verification.ts';
 import { formatBasisPointsPercent, formatCount } from '#lib/utils/format.ts';
+import Gauge from '~icons/keyline-icons/gauge-two-tone';
 
 interface MachineVerificationSectionsProps {
 	verification: MachineVerification;

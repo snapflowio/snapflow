@@ -16,8 +16,8 @@ const SPINNER_SIZES = {
 
 <script lang="ts">
 import type { ClassValue } from 'svelte/elements';
-import Loader from '#lib/components/icons/loader.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import LoaderCircle from '~icons/keyline-icons/loader-circle-two-tone';
 
 interface SpinnerProps {
 	size?: keyof typeof SPINNER_SIZES;
@@ -33,8 +33,11 @@ let {
 </script>
 
 <span role="status" aria-label={label} class="inline-flex">
-	<Loader
-		animate
-		class={cn(SPINNER_SIZES[size], 'text-(--text-icon)', className)}
+	<LoaderCircle
+		class={cn(
+			SPINNER_SIZES[size],
+			'animate-spin text-(--text-icon) motion-reduce:animate-none',
+			className
+		)}
 	/>
 </span>

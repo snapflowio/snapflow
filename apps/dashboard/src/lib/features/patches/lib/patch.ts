@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import FileCode from '@lucide/svelte/icons/file-code';
 import {
 	ApiErrorCode,
 	ApplicationSourceType,
@@ -26,6 +25,7 @@ import type { BadgeVariant } from '#lib/components/ui/badge.svelte';
 import type { ConfirmCopy } from '#lib/components/ui/modal/confirm.ts';
 import type { GitSourceService } from '#lib/features/git-sources/lib/git-source.ts';
 import { deleteRecordCopy } from '#lib/features/services/lib/forms/advanced-forms.ts';
+import FileCode from '~icons/keyline-icons/file-code-two-tone';
 
 export const PatchView = { Files: 'files' } as const;
 

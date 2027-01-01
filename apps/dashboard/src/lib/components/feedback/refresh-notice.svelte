@@ -22,9 +22,9 @@ const REFRESH_FAILED_MESSAGE =
 </script>
 
 <script lang="ts">
-import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import TriangleAlert from '~icons/keyline-icons/triangle-alert-two-tone';
 
 let {
 	message = REFRESH_FAILED_MESSAGE,

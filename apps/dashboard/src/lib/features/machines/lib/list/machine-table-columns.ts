@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import ServerIcon from '@lucide/svelte/icons/server';
 import type { HostMachine, Machine } from '@snapflow/api-client';
 import { renderComponent } from '@tanstack/svelte-table';
 import ResourceStateBadge from '#lib/components/resource/resource-state-badge.svelte';
@@ -18,6 +17,7 @@ import {
 import {
 	MONEY_COLUMN,
 	STATUS_COLUMN,
+	TAG_COLUMN,
 	TIME_COLUMN,
 } from '#lib/components/resource/table/resource-columns.ts';
 import type { ResourceTableBreakpoint } from '#lib/components/resource/table/resource-table.ts';
@@ -26,6 +26,7 @@ import { timestampCell } from '#lib/components/resource/table/rich-cells.ts';
 import { locationLabel } from '#lib/features/locations/lib/location-format.ts';
 import MachineListingCell from '#lib/features/machines/components/cells/machine-listing-cell.svelte';
 import MachineMoneyCell from '#lib/features/machines/components/cells/machine-money-cell.svelte';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
 import {
 	MachineListingStatus,
 	machineListingStatus,
@@ -42,7 +43,6 @@ const COLUMN_PX = {
 	listing: 168,
 } as const;
 const NAME_COLUMN_GROW = 3;
-const LOCATION_COLUMN_GROW = 2;
 
 const column = resourceColumnHelper<Machine>();
 
@@ -89,7 +89,7 @@ export const machineLocationColumn = (visibleFrom?: ResourceTableBreakpoint) =>
 	column.accessor((machine) => locationLabel(machine.location), {
 		id: 'location',
 		header: 'Location',
-		meta: { grow: LOCATION_COLUMN_GROW, visibleFrom },
+		meta: { ...TAG_COLUMN, visibleFrom },
 		cell: ({ getValue }) => resourceTextCell({ label: getValue() }),
 	});
 

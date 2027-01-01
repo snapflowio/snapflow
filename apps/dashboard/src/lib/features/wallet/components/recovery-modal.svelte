@@ -8,14 +8,14 @@
 -->
 
 <script lang="ts" module>
-import ScrollText from '@lucide/svelte/icons/scroll-text';
-import Wallet from '@lucide/svelte/icons/wallet';
 import { RecoveryOwnerKind } from '@snapflow/api-client';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import type { RecoveryStep } from '#lib/features/wallet/state/recovery-setup.svelte.ts';
+import Scroll from '~icons/keyline-icons/scroll-two-tone';
+import Wallet from '~icons/keyline-icons/wallet-two-tone';
 
 const KIND_ICONS = {
-	[RecoveryOwnerKind.Phrase]: ScrollText,
+	[RecoveryOwnerKind.Phrase]: Scroll,
 	[RecoveryOwnerKind.Wallet]: Wallet,
 } as const satisfies Record<RecoveryOwnerKind, IconComponent>;
 
@@ -121,7 +121,7 @@ function submit(): void {
 			<ol class="grid grid-cols-2 gap-2 sm:grid-cols-3">
 				{#each setup.words as word, index (index)}
 					<li
-						class="flex items-center gap-2 rounded-lg border border-border bg-surface-3 px-2 py-1.5 font-mono text-sm"
+						class="flex items-center gap-2 surface-well rounded-lg px-2 py-1.5 font-mono text-sm"
 					>
 						<span class="w-5 text-right text-(--text-muted) text-xs">
 							{index + 1}
@@ -168,7 +168,6 @@ function submit(): void {
 			{#if setup.prepared}
 				<WalletFeeReview feeMicroUsd={setup.prepared.transaction.feeMicroUsd}>
 					<KeyValueRow
-						align="end"
 						label="Recovery owner"
 						value={RECOVERY_KINDS[setup.prepared.owner.kind].label}
 					/>

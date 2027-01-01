@@ -66,7 +66,6 @@ async function select(source: ApplicationSourceType): Promise<void> {
 {#snippet picker()}
 	<ChipRadioCards
 		label="Source"
-		class="grid @sm/card:grid-cols-2 @lg/card:grid-cols-3"
 		options={SOURCE_OPTIONS}
 		value={selected}
 		onValueChange={(source) => void select(source)}

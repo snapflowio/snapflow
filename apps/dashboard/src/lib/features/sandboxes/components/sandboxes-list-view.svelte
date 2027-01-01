@@ -12,7 +12,6 @@ const CREATE_SANDBOX_DRAFT_SNAPSHOT_ID = 'create-sandbox';
 </script>
 
 <script lang="ts">
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import type { ResourceCreateAction } from '#lib/components/resource/resource-header.svelte';
 import ResourceListEmpty from '#lib/components/resource/resource-list-empty.svelte';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
@@ -24,6 +23,7 @@ import type { SandboxCreationDraft } from '#lib/features/sandboxes/state/sandbox
 import { SandboxesList } from '#lib/features/sandboxes/state/sandboxes-list.svelte.ts';
 import { recoverFocus } from '#lib/features/services/lib/recover-focus.ts';
 import { afterNavigate, snapshot } from '$app/navigation';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
 
 const list = new SandboxesList();
 
@@ -67,7 +67,7 @@ const create = $derived<ResourceCreateAction>({
 
 {#snippet emptyState()}
 	<ResourceListEmpty
-		icon={TerminalWindow}
+		icon={AppWindowTerminal}
 		message="No sandboxes yet"
 		description="Sandboxes are isolated machines you start from a snapshot."
 		search={list.appliedSearch}
@@ -75,7 +75,6 @@ const create = $derived<ResourceCreateAction>({
 		filters={list.narrowingTags}
 		resource="sandboxes"
 		onClear={list.clearSearchAndFilters}
-		create={list.canWrite ? create : undefined}
 	/>
 {/snippet}
 

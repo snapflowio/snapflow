@@ -22,7 +22,6 @@ function channelHref(channelId: string): string {
 </script>
 
 <script lang="ts">
-import Bell from '@lucide/svelte/icons/bell';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import ResourceRecordTable from '#lib/components/resource/resource-record-table.svelte';
@@ -47,6 +46,7 @@ import { NotificationsSettings } from '#lib/features/notifications/state/notific
 import { formatDateTime } from '#lib/utils/format.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
+import Bell from '~icons/keyline-icons/bell-two-tone';
 
 const settings = new NotificationsSettings();
 
@@ -132,7 +132,6 @@ const columns: ResourceColumnDefs<NotificationChannel> = [
 			message: 'No notifications yet',
 			description: 'Add a channel to receive notifications.',
 		}}
-		create={settings.create}
 		onOpen={(channelId) => void goto(channelHref(channelId))}
 	/>
 </ResourceListPage>

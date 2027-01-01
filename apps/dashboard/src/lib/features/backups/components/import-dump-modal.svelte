@@ -35,7 +35,6 @@ const importFormSchema = z.object({
 </script>
 
 <script lang="ts">
-import Upload from '@lucide/svelte/icons/upload';
 import type { Deployment } from '@snapflow/api-client';
 import { DATABASE_IMPORT_MAXIMUM_BYTES } from '@snapflow/schemas/backup/constants/backup.constants';
 import { backupDatabaseNameField } from '@snapflow/schemas/backup/schemas/backup-fields.schema';
@@ -62,6 +61,7 @@ import {
 	databaseConnectionField,
 } from '#lib/features/backups/lib/database-connection.ts';
 import { PERCENT_SCALE } from '#lib/utils/format.ts';
+import Upload from '~icons/keyline-icons/upload-two-tone';
 import DatabaseConnectionField from './database-connection-field.svelte';
 
 let { serviceId, isCompose, databaseName }: ImportDumpModalProps = $props();

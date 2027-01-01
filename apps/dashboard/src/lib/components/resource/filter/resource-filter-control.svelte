@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import ListFilter from '@lucide/svelte/icons/list-filter';
 import {
 	MENU_OFFSET_PX,
 	type ResourceFilterConfig,
@@ -18,6 +17,7 @@ import IconButton from '#lib/components/ui/icon-button.svelte';
 import Popover from '#lib/components/ui/popover/popover.svelte';
 import PopoverContent from '#lib/components/ui/popover/popover-content.svelte';
 import PopoverTrigger from '#lib/components/ui/popover/popover-trigger.svelte';
+import ListFilter from '~icons/keyline-icons/list-filter-two-tone';
 
 let {
 	filter,
@@ -40,7 +40,7 @@ function handleFocusOutside(): void {
 				icon={ListFilter}
 				class={[
 					'shrink-0',
-					filter.active && 'bg-surface-5 text-(--text-primary)',
+					filter.active && 'bg-surface-active text-(--text-primary)',
 				]}
 			/>
 		{/snippet}

@@ -9,15 +9,15 @@
 
 <script lang="ts" module>
 const ICON_BUTTON_CLASS =
-	'relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-(--text-subtle) outline-none transition-colors duration-(--motion-quick) hover-hover:bg-surface-5 hover-hover:text-(--text-muted) focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50';
+	'relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-(--text-subtle) outline-none transition-colors duration-(--motion-quick) hover-hover:bg-surface-active hover-hover:text-(--text-muted) focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50';
 </script>
 
 <script lang="ts">
-import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-import X from '@lucide/svelte/icons/x';
 import { Dialog as DialogPrimitive } from 'bits-ui';
 import type { Snippet } from 'svelte';
 import { cn } from '#lib/utils/utils.ts';
+import ChevronLeft from '~icons/keyline-icons/chevron-left-two-tone';
+import X from '~icons/keyline-icons/x-two-tone';
 import { requestDismiss } from './modal-dismiss.ts';
 import { ModalKind, useModal } from './modal-entry.svelte.ts';
 import { modals } from './modal-stack.svelte.ts';

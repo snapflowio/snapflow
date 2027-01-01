@@ -27,12 +27,12 @@ const titleId = $props.id();
 
 <section
 	aria-labelledby={titleId}
-	class="relative flex shrink-0 flex-col gap-4"
+	class="relative flex shrink-0 flex-col gap-3 not-first:mt-2"
 >
-	<div class="flex flex-row items-start justify-between gap-4">
-		<div class="flex w-full min-w-0 flex-col gap-y-2">
+	<div class="flex min-h-8 flex-row items-center justify-between gap-4">
+		<div class="flex w-full min-w-0 flex-col gap-y-0.5">
 			<div class="flex items-center gap-x-2">
-				<h2 id={titleId} class="heading-xxs">
+				<h2 id={titleId} class="card-title">
 					{title}
 				</h2>
 				{#if info}

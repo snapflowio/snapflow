@@ -8,15 +8,15 @@
 -->
 
 <script lang="ts" module>
-import File from '@lucide/svelte/icons/file';
-import FileSymlink from '@lucide/svelte/icons/file-symlink';
-import FolderGit from '@lucide/svelte/icons/folder-git-2';
 import {
 	type RepositoryDirectoryEntry,
 	RepositoryEntryType,
 } from '@snapflow/api-client';
-import Folder from '#lib/components/icons/folder.svelte';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
+import FileArrowRight from '~icons/keyline-icons/file-arrow-right-two-tone';
+import File from '~icons/keyline-icons/file-two-tone';
+import FolderCode from '~icons/keyline-icons/folder-code-two-tone';
+import Folder from '~icons/keyline-icons/folder-two-tone';
 
 interface RepositoryEntryRowProps {
 	entry: RepositoryDirectoryEntry;
@@ -27,16 +27,16 @@ interface RepositoryEntryRowProps {
 const ENTRY_ICON: Readonly<Record<RepositoryEntryType, IconComponent>> = {
 	[RepositoryEntryType.File]: File,
 	[RepositoryEntryType.Directory]: Folder,
-	[RepositoryEntryType.Symlink]: FileSymlink,
-	[RepositoryEntryType.Submodule]: FolderGit,
+	[RepositoryEntryType.Symlink]: FileArrowRight,
+	[RepositoryEntryType.Submodule]: FolderCode,
 };
 </script>
 
 <script lang="ts">
 import { ServicePatchType } from '@snapflow/api-client';
-import ChevronDown from '#lib/components/icons/chevron-down.svelte';
-import ChevronRight from '#lib/components/icons/chevron-right.svelte';
 import { getPatchWorkspace } from '#lib/features/patches/state/patch-workspace.svelte.ts';
+import ChevronDown from '~icons/keyline-icons/chevron-down-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
 import PatchTypeBadge from './patch-type-badge.svelte';
 
 let { entry, indent, expanded }: RepositoryEntryRowProps = $props();

@@ -27,7 +27,7 @@ let {
 	bind:this={ref}
 	tabindex="-1"
 	aria-label={label}
-	class="flex flex-col divide-y divide-border overflow-hidden outline-none rounded-xl border border-border"
+	class="rows-inset flex flex-col overflow-hidden surface-card rounded-xl outline-none"
 >
 	{@render children()}
 </ul>

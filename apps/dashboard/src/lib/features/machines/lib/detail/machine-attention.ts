@@ -68,7 +68,7 @@ function offlineInfo(machine: Machine): string {
 		return machine.readinessReason;
 	}
 	return machine.lastChecked
-		? `Last checked ${formatRelativeTime(machine.lastChecked).toLowerCase()}.`
+		? `Last checked ${formatRelativeTime(machine.lastChecked)}.`
 		: NEVER_CHECKED;
 }
 

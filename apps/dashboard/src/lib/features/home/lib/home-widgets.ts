@@ -8,11 +8,8 @@
  */
 
 export const WidgetWindow = {
-	NOW: 'Now',
 	THIS_MONTH: 'This month',
-	LAST_7_DAYS: 'Last 7 days',
 	LAST_30_DAYS: 'Last 30 days',
-	LAST_6_MONTHS: 'Last 6 months',
 } as const;
 
 export type WidgetWindow = (typeof WidgetWindow)[keyof typeof WidgetWindow];
@@ -35,17 +32,8 @@ export interface WidgetQuery {
 	refetch: () => unknown;
 }
 
-export const TOP_SANDBOX_LIMIT = 5;
-export const RECENT_DEPLOYMENT_ROWS = 5;
-export const RUNNING_SANDBOX_ROWS = 5;
+export const RECENT_DEPLOYMENT_ROWS = 4;
+export const RUNNING_SANDBOX_ROWS = 4;
 export const RUNNING_SANDBOX_LIMIT = 100;
-export const MONTHLY_SPEND_MONTHS = 6;
 export const EARNINGS_DAYS = 30;
 export const WIDGET_SKELETON_ROWS = 4;
-
-const ISO_MONTH_PREFIX_LENGTH = 'YYYY-MM'.length;
-const FIRST_DAY_SUFFIX = '-01T00:00:00.000Z';
-
-export function utcMonthStartIso(now: Date): string {
-	return `${now.toISOString().slice(0, ISO_MONTH_PREFIX_LENGTH)}${FIRST_DAY_SUFFIX}`;
-}

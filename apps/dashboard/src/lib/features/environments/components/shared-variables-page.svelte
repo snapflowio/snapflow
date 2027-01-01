@@ -41,7 +41,10 @@ import EnvReferences from '#lib/components/env-editor/env-references.svelte';
 import QueryFeedbackState from '#lib/components/feedback/query-feedback-state.svelte';
 import RefreshNotice from '#lib/components/feedback/refresh-notice.svelte';
 import { keyboardScroll } from '#lib/components/page/keyboard-scroll.ts';
-import { PAGE_BODY_SCROLL_CLASS } from '#lib/components/page/page-layout.ts';
+import {
+	PAGE_BODY_SCROLL_CLASS,
+	PAGE_FILL_COLUMN_CLASS,
+} from '#lib/components/page/page-layout.ts';
 import Resource from '#lib/components/resource/resource.svelte';
 import ResourceHeader from '#lib/components/resource/resource-header.svelte';
 import { useUnsavedChanges } from '#lib/components/settings/unsaved-changes.svelte.ts';
@@ -87,46 +90,48 @@ useUnsavedChanges(() => ({ dirty: editor.dirty, discard: editor.discard }));
 <Resource>
 	<ResourceHeader {breadcrumbs} />
 	<div class={PAGE_BODY_SCROLL_CLASS} {@attach keyboardScroll}>
-		{#if value === undefined}
-			<QueryFeedbackState
-				{query}
-				errorMessage="Couldn't load the variables"
-				loadingMessage="Loading the variables"
-			/>
-		{:else}
-			{#if query.isError}
-				<RefreshNotice retrying={query.isFetching} onRetry={query.refetch} />
-			{/if}
-			{#if value === null}
-				<Notice
-					tone="warning"
-					title={NO_READ_ACCESS_TITLE}
-					description={NO_READ_ACCESS_DESCRIPTION}
+		<div class={PAGE_FILL_COLUMN_CLASS}>
+			{#if value === undefined}
+				<QueryFeedbackState
+					{query}
+					errorMessage="Couldn't load the variables"
+					loadingMessage="Loading the variables"
 				/>
 			{:else}
-				<EnvCard
-					{title}
-					tabs={[
-						{
-							value: VARIABLES_TAB,
-							label: VARIABLES_LABEL,
-							description,
-							note: APPLIES_ON_DEPLOY_NOTE,
-							editor,
-						},
-					]}
-					{references}
-				>
-					{#snippet children(active)}
-						<EnvReferences
-							editor={active}
-							{reference}
-							referenceDescription={REFERENCE_DESCRIPTION}
-							sources={references}
-						/>
-					{/snippet}
-				</EnvCard>
+				{#if query.isError}
+					<RefreshNotice retrying={query.isFetching} onRetry={query.refetch} />
+				{/if}
+				{#if value === null}
+					<Notice
+						tone="warning"
+						title={NO_READ_ACCESS_TITLE}
+						description={NO_READ_ACCESS_DESCRIPTION}
+					/>
+				{:else}
+					<EnvCard
+						{title}
+						tabs={[
+							{
+								value: VARIABLES_TAB,
+								label: VARIABLES_LABEL,
+								description,
+								note: APPLIES_ON_DEPLOY_NOTE,
+								editor,
+							},
+						]}
+						{references}
+					>
+						{#snippet children(active)}
+							<EnvReferences
+								editor={active}
+								{reference}
+								referenceDescription={REFERENCE_DESCRIPTION}
+								sources={references}
+							/>
+						{/snippet}
+					</EnvCard>
+				{/if}
 			{/if}
-		{/if}
+		</div>
 	</div>
 </Resource>

@@ -14,7 +14,6 @@ import type { ServiceDetail } from '#lib/features/services/state/service-detail.
 </script>
 
 <script lang="ts">
-import CornerUpRight from '@lucide/svelte/icons/corner-up-right';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { renderSnippet } from '@tanstack/svelte-table';
 import {
@@ -28,6 +27,7 @@ import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
 import ServiceRecordsView from '#lib/features/services/components/service-records-view.svelte';
 import { deleteRecordCopy } from '#lib/features/services/lib/forms/advanced-forms.ts';
 import { ServicePage } from '#lib/features/services/lib/navigation/service-routes.ts';
+import RedirectIcon from '~icons/keyline-icons/redirect-two-tone';
 import ServiceRedirectModal from './service-redirect-modal.svelte';
 
 let { detail }: { detail: ServiceDetail } = $props();
@@ -94,7 +94,7 @@ const columns = [
 	onDelete={confirmDelete}
 	recordLabel={(redirect) => redirect.regex}
 	addLabel="Add redirect"
-	icon={CornerUpRight}
+	icon={RedirectIcon}
 	emptyTitle="No redirects configured"
 	emptyDescription="Redirect www to non-www, or send matching URLs somewhere else."
 	errorMessage="Couldn't load redirects"

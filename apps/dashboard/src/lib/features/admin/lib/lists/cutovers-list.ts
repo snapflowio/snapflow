@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Check from '@lucide/svelte/icons/check';
-import Play from '@lucide/svelte/icons/play';
-import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 import { ExposureBackendState } from '@snapflow/api-client';
 import * as z from 'zod';
 import type {
@@ -26,6 +23,9 @@ import {
 } from '#lib/features/admin/lib/lists/admin-list.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
 import { titleCase } from '#lib/utils/text.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
+import RotateCcw from '~icons/keyline-icons/rotate-ccw-two-tone';
 
 interface CutoverActionCopy {
 	label: string;

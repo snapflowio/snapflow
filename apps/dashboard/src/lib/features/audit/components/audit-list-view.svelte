@@ -15,7 +15,6 @@ const ACTION_COLUMN_GROW = 1.5;
 </script>
 
 <script lang="ts">
-import ScrollText from '@lucide/svelte/icons/scroll-text';
 import type { AuditLog } from '@snapflow/api-client';
 import { AuditOrigin } from '@snapflow/schemas/audit/enums/audit-origin.enum';
 import { renderSnippet } from '@tanstack/svelte-table';
@@ -49,6 +48,7 @@ import {
 } from '#lib/features/audit/lib/audit-event.ts';
 import { AuditList } from '#lib/features/audit/state/audit-list.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
+import Scroll from '~icons/keyline-icons/scroll-two-tone';
 
 const list = new AuditList();
 const panel = list.panel;
@@ -145,7 +145,7 @@ const columns: ResourceColumnDefs<AuditLog> = [
 {#snippet emptyState()}
 	{#if list.filtered}
 		<EmptyState
-			icon={ScrollText}
+			icon={Scroll}
 			bordered={false}
 			title="No events match these filters"
 		>
@@ -156,7 +156,7 @@ const columns: ResourceColumnDefs<AuditLog> = [
 			{/snippet}
 		</EmptyState>
 	{:else}
-		<EmptyState icon={ScrollText} bordered={false} title="No events yet" />
+		<EmptyState icon={Scroll} bordered={false} title="No events yet" />
 	{/if}
 {/snippet}
 

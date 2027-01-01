@@ -38,6 +38,11 @@ const MAX_PRICE_HINTS: Readonly<Record<PlacementKind, string>> = {
 		'Leave empty to accept the price of the machine you choose, up to the maximum this sandbox already has.',
 };
 
+const MAX_PRICE_PLACEHOLDERS: Readonly<Record<PlacementKind, string>> = {
+	[PlacementKind.Flexible]: 'Current price',
+	[PlacementKind.Pinned]: 'Machine price',
+};
+
 const moveFormSchema = z
 	.object({
 		target: z.enum(PlacementKind),
@@ -166,7 +171,10 @@ function useMachine({ machineId }: PlacementAlternative): void {
 			{/if}
 			<form.AppField name="maxHourlyPriceUsd">
 				{#snippet children()}
-					<MaxPriceField hint={MAX_PRICE_HINTS[target.current]} />
+					<MaxPriceField
+						hint={MAX_PRICE_HINTS[target.current]}
+						placeholder={MAX_PRICE_PLACEHOLDERS[target.current]}
+					/>
 				{/snippet}
 			</form.AppField>
 			{#if failure}

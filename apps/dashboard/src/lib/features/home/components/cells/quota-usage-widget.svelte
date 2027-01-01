@@ -18,7 +18,6 @@ import { createQuery } from '@tanstack/svelte-query';
 import { organizationUsageQueryOptions } from '#lib/api/organizations/limits.ts';
 import Stat from '#lib/components/stat/stat.svelte';
 import Meter from '#lib/components/ui/meter.svelte';
-import { WidgetWindow } from '#lib/features/home/lib/home-widgets.ts';
 import {
 	busiestMeter,
 	quotaMeters,
@@ -35,7 +34,6 @@ const busiest = $derived(busiestMeter(meters));
 <Stat
 	size="lg"
 	label={TITLE}
-	context={WidgetWindow.NOW}
 	href={resolvePath(Path.SETTINGS_LIMITS)}
 	hrefLabel="Open limits"
 	loading={usage.data === undefined}

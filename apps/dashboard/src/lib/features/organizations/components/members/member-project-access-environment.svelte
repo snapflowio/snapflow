@@ -22,7 +22,6 @@ const ALL_SERVICES_LABEL = 'All services';
 </script>
 
 <script lang="ts">
-import Layers from '@lucide/svelte/icons/layers';
 import IconTile from '#lib/components/ui/avatar/icon-tile.svelte';
 import Badge from '#lib/components/ui/badge.svelte';
 import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
@@ -36,6 +35,7 @@ import {
 	serviceTile,
 } from '#lib/features/services/lib/service-kind.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Layers from '~icons/keyline-icons/layers-two-tone';
 
 let { access, environment, disabled }: MemberProjectAccessEnvironmentProps =
 	$props();

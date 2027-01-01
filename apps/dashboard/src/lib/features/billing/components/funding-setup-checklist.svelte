@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Wallet from '@lucide/svelte/icons/wallet';
 import { FundingDialog } from '@snapflow/schemas/billing/constants/funding-dialog.constants';
 import SetupChecklistCard from '#lib/components/detail/setup-checklist-card.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -16,6 +15,7 @@ import {
 	currentSetupStep,
 	type FundingSetupStep,
 } from '#lib/features/billing/lib/funding/funding-setup.ts';
+import Wallet from '~icons/keyline-icons/wallet-two-tone';
 import AskBillingManager from './ask-billing-manager.svelte';
 
 interface FundingSetupChecklistProps {

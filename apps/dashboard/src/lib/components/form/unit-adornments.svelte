@@ -8,11 +8,13 @@
 -->
 
 <script lang="ts" module>
+import ChipInputSuffix from '#lib/components/ui/chip/chip-input-suffix.svelte';
+
 export { cores, gibibytes, mebibytes, seconds };
 </script>
 
 {#snippet unit(label: string)}
-	<span class="shrink-0 text-(--text-muted) text-xs">{label}</span>
+	<ChipInputSuffix>{label}</ChipInputSuffix>
 {/snippet}
 
 {#snippet cores()}

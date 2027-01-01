@@ -12,12 +12,12 @@ const COPY_LABEL = 'Copy error details';
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import type { ClassValue } from 'svelte/elements';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import ScrollArea from '#lib/components/ui/scroll-area.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 
 interface ErrorDetailsProps {
 	class?: ClassValue;
@@ -29,12 +29,7 @@ let { class: className, details }: ErrorDetailsProps = $props();
 const clipboard = new CopyToClipboard();
 </script>
 
-<div
-	class={cn(
-		'rounded-lg border border-border bg-surface-1 text-left',
-		className
-	)}
->
+<div class={cn('surface-card text-left', className)}>
 	<div
 		class="flex items-center justify-between border-border border-b px-3 py-1.5"
 	>
@@ -42,7 +37,7 @@ const clipboard = new CopyToClipboard();
 		<button
 			type="button"
 			onclick={() => void clipboard.copy(details)}
-			class="flex items-center gap-1.5 rounded px-1.5 py-1 text-(--text-muted) text-xs transition-colors hover-hover:bg-surface-5 hover-hover:text-(--text-primary)"
+			class="flex items-center gap-1.5 rounded px-1.5 py-1 text-(--text-muted) text-xs transition-colors hover-hover:bg-surface-active hover-hover:text-(--text-primary)"
 			aria-label={clipboard.label(COPY_LABEL)}
 		>
 			{#if clipboard.copied}

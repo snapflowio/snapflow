@@ -7,10 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import FileCheck from '@lucide/svelte/icons/file-check';
-import FileDown from '@lucide/svelte/icons/file-down';
-import FileX from '@lucide/svelte/icons/file-x';
 import type { OfacReport } from '@snapflow/api-client';
 import {
 	OFAC_ORS_REFERENCE_MAX_LENGTH,
@@ -49,6 +45,10 @@ import { AdminListControls } from '#lib/features/admin/state/admin-list-controls
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import FileArrowDown from '~icons/keyline-icons/file-arrow-down-two-tone';
+import FileCheck from '~icons/keyline-icons/file-check-two-tone';
+import FileX from '~icons/keyline-icons/file-x-two-tone';
 
 export class OfacReportsList {
 	readonly #params = new SearchParams(ofacReportsSearchSchema);
@@ -123,7 +123,7 @@ export class OfacReportsList {
 			visible: ofacReportOpen(report),
 		},
 		{
-			icon: FileDown,
+			icon: FileArrowDown,
 			label: 'Download payload',
 			onSelect: () => this.downloadPayload(report),
 		},

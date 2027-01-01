@@ -10,13 +10,18 @@
 <script lang="ts">
 import TextField from '#lib/components/form/text-field.svelte';
 
-let { hint }: { hint?: string } = $props();
+interface MaxPriceFieldProps {
+	hint?: string;
+	placeholder?: string;
+}
+
+let { hint, placeholder = 'No limit' }: MaxPriceFieldProps = $props();
 </script>
 
 <TextField
 	label="Max $/h"
 	width="short"
 	inputmode="decimal"
-	placeholder="No limit"
+	{placeholder}
 	{hint}
 />

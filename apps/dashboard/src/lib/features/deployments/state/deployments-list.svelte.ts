@@ -7,10 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Ban from '@lucide/svelte/icons/ban';
-import ExternalLink from '@lucide/svelte/icons/external-link';
-import ScrollText from '@lucide/svelte/icons/scroll-text';
-import Square from '@lucide/svelte/icons/square';
 import type { DeploymentListItem } from '@snapflow/api-client';
 import {
 	createInfiniteQuery,
@@ -29,7 +25,6 @@ import {
 	deploymentsInfiniteQueryOptions,
 	killDeploymentMutationOptions,
 } from '#lib/api/deployments.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceFilterTag } from '#lib/components/resource/resource-options.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
@@ -53,6 +48,11 @@ import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { sentenceCase } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Scroll from '~icons/keyline-icons/scroll-two-tone';
+import SquareArrowOutUpRight from '~icons/keyline-icons/square-arrow-out-up-right-two-tone';
+import Square from '~icons/keyline-icons/square-two-tone';
 
 export function deploymentOwnerLink({
 	service,
@@ -196,12 +196,12 @@ export class DeploymentsList {
 		const owner = deploymentOwnerLink(deployment);
 		return [
 			{
-				icon: ScrollText,
+				icon: Scroll,
 				label: 'View logs',
 				onSelect: () => this.panel.open(deployment.id),
 			},
 			{
-				icon: ExternalLink,
+				icon: SquareArrowOutUpRight,
 				label: owner?.label ?? 'Open service',
 				onSelect: () => {
 					if (owner) void goto(owner.href);
@@ -222,7 +222,7 @@ export class DeploymentsList {
 				visible: this.canCancel && canKillDeployment(deployment),
 			},
 			{
-				icon: Trash,
+				icon: Bin2,
 				label: 'Delete',
 				destructive: true,
 				onSelect: () => this.requestDelete(deployment),

@@ -22,11 +22,6 @@ const APPEAL_DESCRIPTION =
 </script>
 
 <script lang="ts">
-import CircleCheck from '@lucide/svelte/icons/circle-check';
-import CircleX from '@lucide/svelte/icons/circle-x';
-import Info from '@lucide/svelte/icons/info';
-import ShieldQuestion from '@lucide/svelte/icons/shield-question';
-import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import {
 	type AbuseAppeal,
 	AbuseAppealDecision,
@@ -52,6 +47,11 @@ import CounterNoticeFields from '#lib/features/abuse/components/counter-notice-f
 import { AbuseAppealForm } from '#lib/features/abuse/state/abuse-appeal-form.svelte.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
+import CircleCheck from '~icons/keyline-icons/circle-check-two-tone';
+import CircleX from '~icons/keyline-icons/circle-x-two-tone';
+import Info from '~icons/keyline-icons/info-two-tone';
+import ShieldQuestion from '~icons/keyline-icons/shield-question-two-tone';
+import TriangleAlert from '~icons/keyline-icons/triangle-alert-two-tone';
 
 interface AbuseAppealViewProps {
 	caseId: string;

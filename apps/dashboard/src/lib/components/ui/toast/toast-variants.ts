@@ -7,22 +7,24 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Bell from '@lucide/svelte/icons/bell';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
-import { NOTICE_TONE_STYLES } from '#lib/components/ui/notice-tone.ts';
+import type { NoticeTone } from '#lib/components/ui/notice-tone.ts';
+import Bell from '~icons/keyline-icons/bell-two-tone';
 import type { ToastVariant } from './toast-model.ts';
 
-export type ToastIndicator =
-	| { kind: 'icon'; icon: IconComponent; iconColor: string }
-	| { kind: 'spinner' };
+export interface ToastIndicator {
+	tone: NoticeTone;
+	icon?: IconComponent;
+	busy?: boolean;
+}
 
-export const VARIANT_INDICATOR = {
-	default: { kind: 'icon', icon: Bell, iconColor: 'text-(--text-muted)' },
-	loading: { kind: 'spinner' },
-	info: { kind: 'icon', ...NOTICE_TONE_STYLES.info },
-	success: { kind: 'icon', ...NOTICE_TONE_STYLES.success },
-	warning: { kind: 'icon', ...NOTICE_TONE_STYLES.warning },
-	error: { kind: 'icon', ...NOTICE_TONE_STYLES.error },
-} as const satisfies Record<ToastVariant, ToastIndicator>;
+export const VARIANT_INDICATOR: Record<ToastVariant, ToastIndicator> = {
+	default: { tone: 'info', icon: Bell },
+	loading: { tone: 'info', busy: true },
+	info: { tone: 'info' },
+	success: { tone: 'success' },
+	warning: { tone: 'warning' },
+	error: { tone: 'error' },
+};
 
 export const IMPORTANT_VARIANTS: ReadonlySet<ToastVariant> = new Set(['error']);

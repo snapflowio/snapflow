@@ -64,7 +64,7 @@ const lastIndex = $derived(crumbs.length - 1);
 			<li
 				class={cn(
 					'flex min-w-0 items-center',
-					!current && 'max-w-48 shrink-[20]',
+					!current && 'max-w-72 shrink-[20]',
 					index < lastIndex - 1 &&
 						'max-md:hidden @max-3xl/workspace-header:hidden'
 				)}

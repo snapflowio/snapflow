@@ -12,10 +12,6 @@ const ACCOUNT_CHANGES_LABEL = 'Account changes';
 </script>
 
 <script lang="ts">
-import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
-import Copy from '@lucide/svelte/icons/copy';
-import Download from '@lucide/svelte/icons/download';
-import ExternalLink from '@lucide/svelte/icons/external-link';
 import { type EscrowEvent, SettlementParty } from '@snapflow/api-client';
 import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
 import {
@@ -53,6 +49,10 @@ import {
 } from '#lib/features/wallet/lib/explorer.ts';
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
+import ArrowLeftRight from '~icons/keyline-icons/arrow-left-right-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Download from '~icons/keyline-icons/download-two-tone';
+import SquareArrowOutUpRight from '~icons/keyline-icons/square-arrow-out-up-right-two-tone';
 import EscrowEventsTable from '../payments/escrow-events-table.svelte';
 import EscrowEventDetails from './escrow-event-details.svelte';
 
@@ -89,7 +89,7 @@ function rowActions(event: EscrowEvent): ResourceRowAction[] {
 		},
 		{
 			label: `View on ${explorerName(chainId)}`,
-			icon: ExternalLink,
+			icon: SquareArrowOutUpRight,
 			visible: href !== null,
 			onSelect: () => {
 				if (href) openExplorer(href);

@@ -19,7 +19,7 @@ interface ModalReviewSectionProps {
 let { title, children }: ModalReviewSectionProps = $props();
 </script>
 
-<section class="flex flex-col gap-y-2">
+<section class="flex flex-col gap-y-2.5">
 	<h3 class="card-title">{title}</h3>
-	<KeyValueList framed={false} review> {@render children()} </KeyValueList>
+	<KeyValueList>{@render children()}</KeyValueList>
 </section>

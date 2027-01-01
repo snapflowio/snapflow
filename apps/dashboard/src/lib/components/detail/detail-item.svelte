@@ -25,7 +25,7 @@ let { label, info, value, mono = false, children }: DetailItemProps = $props();
 </script>
 
 <div
-	class="flex min-w-0 items-center justify-between gap-4 border-border border-t py-2 text-sm"
+	class="flex min-w-0 items-center justify-between gap-4 border-border py-2 text-sm not-first:border-t"
 >
 	<dt class="flex shrink-0 items-center gap-x-1.5 text-(--text-muted)">
 		<span class="whitespace-nowrap">{label}</span>

@@ -18,9 +18,6 @@ const TITLE_COLUMN_GROW = 2;
 </script>
 
 <script lang="ts">
-import Ban from '@lucide/svelte/icons/ban';
-import ExternalLink from '@lucide/svelte/icons/external-link';
-import ListTodo from '@lucide/svelte/icons/list-todo';
 import type { DeploymentListItem } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { renderSnippet } from '@tanstack/svelte-table';
@@ -52,6 +49,9 @@ import { getOrganizationPermission } from '#lib/features/organizations/state/org
 import ServiceSummaryCell from '#lib/features/services/components/service-summary-cell.svelte';
 import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
+import Ban from '~icons/keyline-icons/ban-two-tone';
+import ListTodo from '~icons/keyline-icons/list-todo-two-tone';
+import SquareArrowOutUpRight from '~icons/keyline-icons/square-arrow-out-up-right-two-tone';
 
 const permission = getOrganizationPermission();
 const queueQuery = createQuery(() => deploymentQueueQueryOptions());
@@ -63,7 +63,7 @@ function rowActions(deployment: DeploymentListItem): ResourceRowAction[] {
 	const owner = deploymentOwnerLink(deployment);
 	return [
 		{
-			icon: ExternalLink,
+			icon: SquareArrowOutUpRight,
 			label: owner?.label ?? 'Open service',
 			onSelect: () => {
 				if (owner) void goto(owner.href);

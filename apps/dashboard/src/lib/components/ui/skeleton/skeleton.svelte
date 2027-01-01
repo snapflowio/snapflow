@@ -51,7 +51,7 @@ const items = $derived(
 const itemClass = $derived(
 	cn(
 		ITEM_CLASS,
-		reveal.visible ? 'bg-surface-3' : 'bg-transparent',
+		reveal.visible ? 'bg-surface-active' : 'bg-transparent',
 		pulse.visible && 'animate-pulse motion-reduce:animate-none',
 		className
 	)

@@ -100,7 +100,7 @@ const snapshotHint = $derived.by(() => {
 			/>
 		{/snippet}
 	</form.AppField>
-	<div class="grid grid-cols-1 gap-x-3 gap-y-6 sm:grid-cols-3">
+	<div class="grid grid-cols-3 items-start gap-3">
 		<ResourceSizeFields>
 			{#snippet field(name, control)}
 				<form.AppField {name}>

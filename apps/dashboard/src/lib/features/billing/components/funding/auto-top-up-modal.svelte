@@ -342,7 +342,7 @@ function submit(): void {
 				/>
 			{/if}
 			<ModalReviewSection title="From">
-				<KeyValueRow align="end" label="Browser wallet" value={payerDetail} />
+				<KeyValueRow label="Browser wallet" value={payerDetail} />
 			</ModalReviewSection>
 			{#if !source.connected.ready}
 				<div class="flex justify-end">
@@ -406,12 +406,11 @@ function submit(): void {
 			{/if}
 			<ModalReviewSection title="Terms">
 				<KeyValueRow
-					align="end"
 					label="Relay fee"
 					info={RELAY_INFO}
 					value={`up to ${formatUsd(draft.maxRelayFee)} per top-up`}
 				/>
-				<KeyValueRow align="end" label="Gap between top-ups" value={gap} />
+				<KeyValueRow label="Gap between top-ups" value={gap} />
 			</ModalReviewSection>
 			{#if turningOn}
 				<ModalReviewSection title="What you agree to">

@@ -16,7 +16,6 @@ const LINK_SELECTOR = 'a[href]';
 </script>
 
 <script lang="ts">
-import PanelLeft from '@lucide/svelte/icons/panel-left';
 import { Dialog } from 'bits-ui';
 import BrandMark from '#lib/components/brand/brand-mark.svelte';
 import {
@@ -32,6 +31,7 @@ import { getSidebar } from '#lib/features/dashboard/state/sidebar.svelte.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { cn } from '#lib/utils/utils.ts';
 import { resolve } from '$app/paths';
+import PanelLeft from '~icons/keyline-icons/panel-left-two-tone';
 import Sidebar from './sidebar.svelte';
 import SidebarAction from './sidebar-action.svelte';
 import SidebarFind from './sidebar-find.svelte';
@@ -54,7 +54,7 @@ function closeOnLink(event: MouseEvent): void {
 </script>
 
 <header
-	class="sticky top-0 z-20 flex h-14 w-full shrink-0 flex-row items-center justify-between bg-surface-1 px-3"
+	class="sticky top-0 z-20 flex h-14 w-full shrink-0 flex-row items-center justify-between bg-page px-3"
 >
 	<a
 		href={resolve(Path.HOME)}

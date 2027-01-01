@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import Plus from '@lucide/svelte/icons/plus';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
 import FormCard from '#lib/components/form/form-card.svelte';
@@ -16,7 +15,6 @@ import {
 	formSubmitHandler,
 	submitMutation,
 } from '#lib/components/form/submit.ts';
-import Trash from '#lib/components/icons/trash.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import {
@@ -31,6 +29,8 @@ import {
 	APPLIES_ON_RELOAD_NOTE,
 	type ServiceSettingsSectionProps,
 } from '#lib/features/services/lib/service-settings.ts';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 let { settings, canWrite, onSave }: ServiceSettingsSectionProps = $props();
 
@@ -89,7 +89,7 @@ const form = createAppForm(() => ({
 							size="md"
 							class="@xl/card:mt-6.5"
 							label={`Remove limit ${index + 1}`}
-							icon={Trash}
+							icon={Bin2}
 							onclick={() => {
 								void list.removeValue(index);
 								void recoverFocus(() => addButton);

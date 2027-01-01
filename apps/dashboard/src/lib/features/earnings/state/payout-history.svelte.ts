@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-import Copy from '@lucide/svelte/icons/copy';
 import type { HostEarningsWithdrawal } from '@snapflow/api-client';
 import { createInfiniteQuery } from '@tanstack/svelte-query';
 import {
@@ -24,6 +22,8 @@ import {
 	explorerTransactionUrl,
 	openExplorer,
 } from '#lib/features/wallet/lib/explorer.ts';
+import ArrowUpRight from '~icons/keyline-icons/arrow-up-right-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 
 const TRANSACTION_HASH_LABEL = 'transaction hash';
 

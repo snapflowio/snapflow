@@ -9,9 +9,9 @@
 
 <script lang="ts">
 import { Calendar } from 'bits-ui';
-import ChevronLeft from '#lib/components/icons/chevron-left.svelte';
-import ChevronRight from '#lib/components/icons/chevron-right.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import ChevronLeft from '~icons/keyline-icons/chevron-left-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
 </script>
 
 <Calendar.Header>

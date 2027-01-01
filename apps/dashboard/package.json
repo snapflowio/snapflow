@@ -20,7 +20,6 @@
 		"@codemirror/view": "catalog:",
 		"@internationalized/date": "catalog:",
 		"@lezer/highlight": "catalog:",
-		"@lucide/svelte": "catalog:",
 		"@shikijs/themes": "catalog:",
 		"@snapflow/api-client": "workspace:*",
 		"@snapflow/consent": "workspace:*",
@@ -60,6 +59,7 @@
 		"zod": "catalog:"
 	},
 	"devDependencies": {
+		"@iconify-json/keyline-icons": "catalog:",
 		"@sveltejs/adapter-static": "catalog:",
 		"@sveltejs/kit": "catalog:",
 		"@sveltejs/vite-plugin-svelte": "catalog:",
@@ -70,6 +70,7 @@
 		"svelte": "catalog:",
 		"svelte-check": "catalog:",
 		"typescript": "catalog:",
+		"unplugin-icons": "catalog:",
 		"vite": "catalog:"
 	}
 }

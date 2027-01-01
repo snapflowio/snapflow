@@ -133,9 +133,8 @@ const tableState = new ResourceTableState<TData>(() => ({
 
 const showLoadingState = $derived(isLoading && data.length === 0);
 const showRefetch = $derived(isFetching && data.length > 0);
-const showEmptySnippet = $derived(
-	Boolean(empty) && !errorMessage && !isLoading && data.length === 0
-);
+const showEmpty = $derived(!isLoading && data.length === 0);
+const showEmptySnippet = $derived(Boolean(empty) && !errorMessage && showEmpty);
 const columnCount = $derived(
 	tableState.table.getHeaderGroups()[0]?.headers.length ?? 0
 );
@@ -183,39 +182,41 @@ function handleKeydown(event: KeyboardEvent): void {
 	<ScrollArea
 		aria-label={`${caption} table`}
 		gutter={false}
-		class="@container/resource-table flex flex-initial flex-col overflow-x-auto overscroll-none scroll-pt-12"
+		class="@container/resource-table flex flex-initial flex-col overflow-x-auto overscroll-none scroll-pt-10"
 	>
-		<table
-			aria-label={caption}
-			aria-busy={isLoading}
-			class="grid w-full min-w-fit shrink-0 text-sm"
-		>
-			<ResourceTableHeader
-				{tableState}
-				{sort}
-				{sortConfig}
-				refetching={showRefetch}
-			/>
+		{#if !showEmpty}
+			<table
+				aria-label={caption}
+				aria-busy={isLoading}
+				class="grid w-full min-w-fit shrink-0 text-sm"
+			>
+				<ResourceTableHeader
+					{tableState}
+					{sort}
+					{sortConfig}
+					refetching={showRefetch}
+				/>
 
-			<tbody class="grid">
-				{#each tableState.rows as tableRow (tableRow.id)}
-					<ResourceTableRow
-						{tableState}
-						{tableRow}
-						{selectedRowId}
-						{rowClass}
-						{rowDimmed}
-						{rowLabel}
-						onRowClick={rowClickable(tableRow.original)
-							? onRowClick
-							: undefined}
-						{rowContextMenu}
-						{onRowContextMenu}
-						{onRowHover}
-					/>
-				{/each}
-			</tbody>
-		</table>
+				<tbody class="grid">
+					{#each tableState.rows as tableRow (tableRow.id)}
+						<ResourceTableRow
+							{tableState}
+							{tableRow}
+							{selectedRowId}
+							{rowClass}
+							{rowDimmed}
+							{rowLabel}
+							onRowClick={rowClickable(tableRow.original)
+								? onRowClick
+								: undefined}
+							{rowContextMenu}
+							{onRowContextMenu}
+							{onRowHover}
+						/>
+					{/each}
+				</tbody>
+			</table>
+		{/if}
 		{#if showLoadingState}
 			<ResourceTableSkeleton
 				gridTemplateColumns={tableState.gridTemplateColumns}
@@ -234,7 +235,7 @@ function handleKeydown(event: KeyboardEvent): void {
 			/>
 		{/if}
 
-		{#if !isLoading && data.length === 0}
+		{#if showEmpty}
 			{#if showEmptySnippet && empty}
 				{@render empty()}
 			{:else}

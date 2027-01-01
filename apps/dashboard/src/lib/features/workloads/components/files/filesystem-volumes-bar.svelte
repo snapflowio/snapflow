@@ -8,8 +8,8 @@
 -->
 
 <script lang="ts">
-import HardDrive from '@lucide/svelte/icons/hard-drive';
 import Chip from '#lib/components/ui/chip/chip.svelte';
+import HardDrive from '~icons/keyline-icons/hard-drive-two-tone';
 
 interface FilesystemVolumesBarProps {
 	notice?: string;

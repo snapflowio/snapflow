@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Copy from '@lucide/svelte/icons/copy';
-import FileSearch from '@lucide/svelte/icons/file-search';
 import type { AbuseReport } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { adminAllAbuseReportsQueryOptions } from '#lib/api/admin/abuse-reports.ts';
@@ -32,6 +30,8 @@ import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import FileSearch from '~icons/keyline-icons/file-search-two-tone';
 
 export class AbuseReportsList {
 	readonly #params = new SearchParams(abuseReportsSearchSchema);

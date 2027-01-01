@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts">
-import ArchiveRestore from '@lucide/svelte/icons/archive-restore';
-import DatabaseBackup from '@lucide/svelte/icons/database-backup';
-import Upload from '@lucide/svelte/icons/upload';
 import type { ServiceBackup } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -43,6 +40,9 @@ import { BackupRecords } from '#lib/features/backups/state/backup-records.svelte
 import ServiceRecordsView from '#lib/features/services/components/service-records-view.svelte';
 import { ServicePage } from '#lib/features/services/lib/navigation/service-routes.ts';
 import type { ServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
+import DatabaseArrowUp from '~icons/keyline-icons/database-arrow-up-two-tone';
+import RotateCcw from '~icons/keyline-icons/rotate-ccw-two-tone';
+import Upload from '~icons/keyline-icons/upload-two-tone';
 import BackupModal from './backup-modal.svelte';
 import BackupPanel from './backup-panel.svelte';
 import ImportDumpModal from './import-dump-modal.svelte';
@@ -206,7 +206,7 @@ async function openImport(): Promise<void> {
 	recordLabel={(backup) => backup.customName || backup.databaseName}
 	addLabel="Add backup"
 	addDisabledReason={destinations.blockedReason}
-	icon={DatabaseBackup}
+	icon={DatabaseArrowUp}
 	emptyTitle="No backups configured"
 	emptyDescription="Back up a database to your own S3 bucket on a schedule."
 	errorMessage="Couldn't load backups"
@@ -223,7 +223,7 @@ async function openImport(): Promise<void> {
 		},
 		{
 			label: 'Restore from a destination',
-			icon: ArchiveRestore,
+			icon: RotateCcw,
 			visible:
 				records.access.canRestoreFromDestination && !destinations.missing,
 			onSelect: () => openRestore(null, null),

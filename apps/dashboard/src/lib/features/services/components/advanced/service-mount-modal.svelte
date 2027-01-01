@@ -8,14 +8,14 @@
 -->
 
 <script lang="ts" module>
-import FileText from '@lucide/svelte/icons/file-text';
-import HardDrive from '@lucide/svelte/icons/hard-drive';
 import {
 	type CreateServiceMount,
 	type ServiceMount,
 	ServiceMountType,
 } from '@snapflow/api-client';
 import type { ServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
+import FileText from '~icons/keyline-icons/file-text-two-tone';
+import HardDrive from '~icons/keyline-icons/hard-drive-two-tone';
 
 interface ServiceMountModalProps {
 	detail: ServiceDetail;

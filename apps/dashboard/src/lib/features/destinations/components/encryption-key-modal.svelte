@@ -19,8 +19,6 @@ const TITLE = 'Encryption key';
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import { createQuery } from '@tanstack/svelte-query';
 import { onMount } from 'svelte';
 import { destinationEncryptionKeyQueryOptions } from '#lib/api/destinations.ts';
@@ -32,6 +30,8 @@ import { useModal } from '#lib/components/ui/modal/modal-entry.svelte.ts';
 import ModalFooter from '#lib/components/ui/modal/modal-footer.svelte';
 import ModalHeader from '#lib/components/ui/modal/modal-header.svelte';
 import Notice from '#lib/components/ui/notice.svelte';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 
 let { destination, takesFocus = false }: EncryptionKeyModalProps = $props();
 
@@ -66,7 +66,7 @@ function copy(): void {
 	>
 		{#snippet children({ encryptionKey })}
 			<code
-				class="break-all rounded-lg bg-surface-3 p-3 font-mono text-(--text-primary) text-xs leading-5"
+				class="break-all surface-well p-3 font-mono text-(--text-primary) text-xs leading-5"
 			>
 				{encryptionKey}
 			</code>

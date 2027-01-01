@@ -21,21 +21,8 @@ function neighborPaths(filePaths: readonly string[], path: string) {
 </script>
 
 <script lang="ts">
-import ArrowDown from '@lucide/svelte/icons/arrow-down';
-import ArrowUp from '@lucide/svelte/icons/arrow-up';
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
-import Download from '@lucide/svelte/icons/download';
-import MoreHorizontal from '@lucide/svelte/icons/ellipsis';
-import FilePen from '@lucide/svelte/icons/file-pen';
-import FolderInput from '@lucide/svelte/icons/folder-input';
-import KeyRound from '@lucide/svelte/icons/key-round';
-import Pencil from '@lucide/svelte/icons/pencil';
-import Wrap from '@lucide/svelte/icons/text-wrap';
 import type { FilesystemNode } from '#lib/api/workloads/filesystem-path.ts';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
-import NoWrap from '#lib/components/icons/no-wrap.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import DropdownMenu from '#lib/components/ui/dropdown-menu/dropdown-menu.svelte';
 import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-content.svelte';
@@ -44,6 +31,19 @@ import DropdownMenuSeparator from '#lib/components/ui/dropdown-menu/dropdown-men
 import { MENU_LABEL_CLASS } from '#lib/components/ui/dropdown-menu/dropdown-menu-styles.ts';
 import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
+import ArrowDown from '~icons/keyline-icons/arrow-down-two-tone';
+import ArrowUp from '~icons/keyline-icons/arrow-up-two-tone';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import Download from '~icons/keyline-icons/download-two-tone';
+import FilePen from '~icons/keyline-icons/file-pen-two-tone';
+import FolderArrowRight from '~icons/keyline-icons/folder-arrow-right-two-tone';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
+import MoreHorizontal from '~icons/keyline-icons/more-horizontal-two-tone';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import TextAlignStart from '~icons/keyline-icons/text-align-start-two-tone';
+import Wrap from '~icons/keyline-icons/text-wrap-two-tone';
 import FileHeading from './file-heading.svelte';
 
 interface FilePreviewHeaderProps {
@@ -121,7 +121,7 @@ const clipboard = new CopyToClipboard();
 		{#if textContent !== null && canWrap && onToggleWrap}
 			{@render action(
 				wrapLines ? 'Disable wrap' : 'Wrap lines',
-				wrapLines ? NoWrap : Wrap,
+				wrapLines ? TextAlignStart : Wrap,
 				onToggleWrap
 			)}
 		{/if}
@@ -158,11 +158,11 @@ const clipboard = new CopyToClipboard();
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
 				<DropdownMenuItem onSelect={onRename}>
-					<Pencil />
+					<Pen />
 					<span class={MENU_LABEL_CLASS}>Rename</span>
 				</DropdownMenuItem>
 				<DropdownMenuItem onSelect={onMove}>
-					<FolderInput />
+					<FolderArrowRight />
 					<span class={MENU_LABEL_CLASS}>Move</span>
 				</DropdownMenuItem>
 				<DropdownMenuItem onSelect={onChangePermissions}>
@@ -171,7 +171,7 @@ const clipboard = new CopyToClipboard();
 				</DropdownMenuItem>
 				<DropdownMenuSeparator />
 				<DropdownMenuItem onSelect={onDelete}>
-					<Trash />
+					<Bin2 />
 					<span class={MENU_LABEL_CLASS}>Delete</span>
 				</DropdownMenuItem>
 			</DropdownMenuContent>

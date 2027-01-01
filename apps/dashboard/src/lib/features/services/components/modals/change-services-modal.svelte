@@ -43,8 +43,6 @@ const ACTION_COPY = {
 </script>
 
 <script lang="ts">
-import CircleCheck from '@lucide/svelte/icons/circle-check';
-import CircleX from '@lucide/svelte/icons/circle-x';
 import { createMutation } from '@tanstack/svelte-query';
 import { changeServicesMutationOptions } from '#lib/api/services/services.ts';
 import IconTile from '#lib/components/ui/avatar/icon-tile.svelte';
@@ -58,6 +56,8 @@ import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
 import ServiceStateBadge from '#lib/features/services/components/service-state-badge.svelte';
 import { serviceTile } from '#lib/features/services/lib/service-kind.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import CircleCheck from '~icons/keyline-icons/circle-check-two-tone';
+import CircleX from '~icons/keyline-icons/circle-x-two-tone';
 
 let { action, environmentId, services, onChanged }: ChangeServicesModalProps =
 	$props();
@@ -105,11 +105,11 @@ async function submit(): Promise<void> {
 		<p class="text-pretty text-(--text-muted) text-sm">{copy.description}</p>
 	{/if}
 	<ul
-		class="flex max-h-80 flex-col divide-y divide-border overflow-y-auto rounded-xl border border-border"
+		class="rows-inset flex max-h-80 flex-col overflow-y-auto surface-card rounded-xl [--card-padding:--spacing(4)]"
 	>
 		{#each services as service (service.id)}
 			{const failure = $derived(outcomes.get(service.id))}
-			<li class="flex min-w-0 items-start gap-3 px-3 py-2.5 text-sm">
+			<li class="flex min-w-0 items-start gap-3 px-4 py-2.5 text-sm">
 				<IconTile size="sm" {...serviceTile(service)} />
 				<div class="flex min-w-0 flex-1 flex-col gap-0.5 self-center">
 					<span class="truncate font-medium">{service.name}</span>
@@ -125,10 +125,17 @@ async function submit(): Promise<void> {
 					{:else if failure === null}
 						<CircleCheck
 							class="size-4 text-(--success)"
+							role="img"
+							aria-hidden={false}
 							aria-label="Succeeded"
 						/>
 					{:else}
-						<CircleX class="size-4 text-(--text-error)" aria-label="Failed" />
+						<CircleX
+							class="size-4 text-(--text-error)"
+							role="img"
+							aria-hidden={false}
+							aria-label="Failed"
+						/>
 					{/if}
 				</span>
 			</li>

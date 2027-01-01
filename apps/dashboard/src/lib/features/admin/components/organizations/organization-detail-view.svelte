@@ -13,7 +13,6 @@ const PENDING_LABEL = 'Organization';
 </script>
 
 <script lang="ts">
-import Building2 from '@lucide/svelte/icons/building-2';
 import { createQuery } from '@tanstack/svelte-query';
 import { adminOrganizationQueryOptions } from '#lib/api/admin/organizations.ts';
 import { isNotFoundError } from '#lib/api/errors/snapflow-error.ts';
@@ -40,6 +39,7 @@ import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { afterNavigate } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
+import Building from '~icons/keyline-icons/building-two-tone';
 
 interface OrganizationDetailViewProps {
 	organizationId: string;
@@ -85,7 +85,7 @@ useSidebarPane(() =>
 	<ResourceWorkspace
 		breadcrumbs={[
 			listCrumb,
-			{ label: organization.name, tile: { icon: Building2 } },
+			{ label: organization.name, tile: { icon: Building } },
 		]}
 		title={organization.name}
 		query={organizationQuery}

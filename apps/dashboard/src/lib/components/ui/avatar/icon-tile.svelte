@@ -36,7 +36,6 @@ const SIZE_CLASS: Record<
 </script>
 
 <script lang="ts">
-import { ICON_STROKE_WIDTH } from '#lib/components/icons/icon-component.ts';
 import { cn } from '#lib/utils/utils.ts';
 
 let {
@@ -52,7 +51,7 @@ const logo = $derived(bare && !image);
 const tileClass = $derived(
 	cn(
 		'flex shrink-0 items-center justify-center',
-		!logo && 'border border-border bg-surface-3 text-(--text-icon)',
+		!logo && 'bg-(--control) text-(--text-secondary) shadow-button',
 		SIZE_CLASS[size].tile,
 		image && 'overflow-hidden',
 		className
@@ -66,7 +65,7 @@ const tileClass = $derived(
 	{:else if logo}
 		<Icon class={SIZE_CLASS[size].logo} />
 	{:else}
-		<Icon class={SIZE_CLASS[size].icon} strokeWidth={ICON_STROKE_WIDTH} />
+		<Icon class={SIZE_CLASS[size].icon} />
 	{/if}
 {/snippet}
 

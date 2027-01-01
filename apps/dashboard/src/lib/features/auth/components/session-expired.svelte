@@ -14,7 +14,6 @@ const SIGNING_OUT_MESSAGE = 'Signing you out…';
 </script>
 
 <script lang="ts">
-import LogOut from '@lucide/svelte/icons/log-out';
 import { createMutation } from '@tanstack/svelte-query';
 import { onMount } from 'svelte';
 import { signOutMutationOptions } from '#lib/api/auth/session.ts';
@@ -24,6 +23,7 @@ import ErrorShell from '#lib/components/app/error-shell.svelte';
 import { announcer } from '#lib/components/ui/announcer/announcer.svelte.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import Spinner from '#lib/components/ui/spinner.svelte';
+import LogOut from '~icons/keyline-icons/log-out-two-tone';
 
 const signingOut = createMutation(() =>
 	inlineFailureMutation(signOutMutationOptions())

@@ -85,11 +85,7 @@ const name = form.useSelector((state) => state.values.name);
 	description="Deploy an existing image from Docker Hub or another OCI registry."
 >
 	<form.AppForm>
-		<form
-			novalidate
-			class="w-full max-w-[920px]"
-			onsubmit={formSubmitHandler(form)}
-		>
+		<form novalidate class="w-full" onsubmit={formSubmitHandler(form)}>
 			{#snippet footer()}
 				<form.SubmitButton>Create application</form.SubmitButton>
 			{/snippet}

@@ -191,7 +191,7 @@ function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
 							<form.AppField name={item.name}>
 								{#snippet children(field)}
 									<field.SwitchField
-										class="rounded-xl border border-border px-4 py-3"
+										class="surface-card rounded-xl px-4 py-3"
 										label={item.label}
 										description={item.description}
 									/>

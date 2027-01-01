@@ -11,8 +11,6 @@
 import type { Snippet } from 'svelte';
 import type { ClassValue } from 'svelte/elements';
 
-export type KeyValueAlign = 'start' | 'end';
-
 export interface KeyValueRowProps {
 	label: string | Snippet;
 	info?: string;
@@ -23,7 +21,6 @@ export interface KeyValueRowProps {
 	copyLabel?: string;
 	action?: Snippet;
 	href?: string;
-	align?: KeyValueAlign;
 	empty?: string;
 	class?: ClassValue;
 }
@@ -35,10 +32,10 @@ const HOVER_REVEAL_CLASS =
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
 import { cn } from '#lib/utils/utils.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 import InfoTooltip from './info-tooltip.svelte';
 import { keyValueListScope } from './key-value-list-context.ts';
 
@@ -52,7 +49,6 @@ let {
 	copyLabel,
 	action,
 	href,
-	align = 'start',
 	empty = EMPTY_VALUE,
 	class: className,
 }: KeyValueRowProps = $props();
@@ -69,8 +65,6 @@ const clipboard = new CopyToClipboard();
 const termTag = scope ? 'dt' : 'div';
 const valueTag = scope ? 'dd' : 'div';
 const framed = $derived(scope?.framed ?? false);
-const review = $derived(scope?.review ?? false);
-const end = $derived(align === 'end' && !review);
 const hasValue = $derived(
 	value !== undefined && value !== null && value !== ''
 );
@@ -91,11 +85,8 @@ const hasValue = $derived(
 <div
 	data-kv-row=""
 	class={cn(
-		'group/kv min-w-0 text-sm',
-		review
-			? 'grid grid-cols-1 gap-y-1 border-border border-t py-2 @sm:grid-cols-[minmax(10rem,2fr)_3fr] @sm:items-baseline @sm:gap-x-4'
-			: 'flex flex-col gap-1 md:flex-row md:items-baseline md:justify-between md:gap-4',
-		!review && (framed ? 'px-6 py-3' : 'py-0.5 md:min-h-9'),
+		'group/kv flex min-w-0 items-baseline justify-between gap-4 text-sm',
+		framed ? 'px-(--card-padding) py-2.5' : 'py-2',
 		className
 	)}
 >
@@ -103,10 +94,7 @@ const hasValue = $derived(
 		this={termTag}
 		data-kv-label=""
 		class={cn(
-			'flex min-w-0 items-center gap-1 text-(--text-subtle)',
-			review
-				? 'wrap-break-word'
-				: 'wrap-break-word md:shrink-0 md:grow-0 md:basis-[clamp(9rem,36%,14rem)]'
+			'wrap-break-word flex min-w-0 max-w-1/2 shrink-0 items-center gap-1 text-(--text-muted)'
 		)}
 	>
 		{#if typeof label === 'string'}
@@ -121,18 +109,11 @@ const hasValue = $derived(
 	<svelte:element
 		this={valueTag}
 		data-kv-value=""
-		class={cn(
-			'flex min-w-0 items-center gap-2',
-			!review &&
-				'flex-1 rounded-md transition-colors duration-75 md:px-2.5 md:py-1',
-			!framed && !review && 'md:hover-hover:bg-surface-3',
-			end && 'md:justify-end md:text-right'
-		)}
+		class={cn('flex min-w-0 flex-1 items-center justify-end gap-2 text-right')}
 	>
 		<div
 			class={cn(
-				'min-w-0 text-(--text-primary) text-sm',
-				end && 'tabular-nums',
+				'min-w-0 text-(--text-primary) text-sm tabular-nums',
 				mono ? 'truncate font-mono font-normal text-xs' : 'wrap-break-word'
 			)}
 			title={mono && typeof value === 'string' ? value : undefined}
@@ -166,7 +147,7 @@ const hasValue = $derived(
 			</button>
 		{/if}
 		{#if action}
-			<div class={cn('shrink-0', HOVER_REVEAL_CLASS)}>{@render action()}</div>
+			<div class="shrink-0">{@render action()}</div>
 		{/if}
 	</svelte:element>
 </div>

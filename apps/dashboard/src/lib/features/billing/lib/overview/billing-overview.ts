@@ -18,7 +18,10 @@ import {
 	VoucherLimit,
 } from '@snapflow/api-client';
 import { FundingDialog } from '@snapflow/schemas/billing/constants/funding-dialog.constants';
-import { SECONDS_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
+import {
+	SECONDS_PER_DAY,
+	SECONDS_PER_HOUR,
+} from '@snapflow/schemas/common/constants/time.constants';
 import { SUPPORT_HREF } from '#lib/config/support.ts';
 import { AttentionSeverity } from '#lib/features/home/lib/attention-item.ts';
 import {
@@ -165,9 +168,21 @@ export function runwaySecondsOf(
 	return Number.isFinite(seconds) ? seconds : null;
 }
 
+const LONG_RUNWAY_DAYS = 365;
+const LONG_RUNWAY_SECONDS = LONG_RUNWAY_DAYS * SECONDS_PER_DAY;
+const WHOLE_DAYS_RUNWAY_DAYS = 7;
+const WHOLE_DAYS_RUNWAY_SECONDS = WHOLE_DAYS_RUNWAY_DAYS * SECONDS_PER_DAY;
+const LONG_RUNWAY_LABEL = 'More than a year';
+
 export function formatRunway(runwaySeconds: string | null | undefined) {
 	const seconds = runwaySecondsOf(runwaySeconds);
-	return seconds === null ? null : formatDuration(seconds, DurationStyle.Long);
+	if (seconds === null) return null;
+	if (seconds > LONG_RUNWAY_SECONDS) return LONG_RUNWAY_LABEL;
+	const rounded =
+		seconds > WHOLE_DAYS_RUNWAY_SECONDS
+			? seconds - (seconds % SECONDS_PER_DAY)
+			: seconds;
+	return `≈ ${formatDuration(rounded, DurationStyle.Long)}`;
 }
 
 function lastHour({ runwaySeconds }: BillingOverview['funding']): boolean {

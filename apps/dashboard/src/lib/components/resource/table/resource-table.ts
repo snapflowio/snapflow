@@ -14,7 +14,13 @@ export const EMPTY_CELL_PLACEHOLDER = '—';
 export type ResourceColumnVariant = 'data' | 'actions' | 'selection';
 export type ResourceColumnAlign = 'start' | 'end';
 
-export type ResourceTableBreakpoint = 'md' | 'lg' | 'xl' | '2xl' | '3xl';
+export type ResourceTableBreakpoint =
+	| 'md'
+	| 'lg'
+	| 'xl'
+	| '2xl'
+	| '3xl'
+	| '4xl';
 
 const RESOURCE_TABLE_BREAKPOINT_PX: Record<ResourceTableBreakpoint, number> = {
 	md: 640,
@@ -22,6 +28,7 @@ const RESOURCE_TABLE_BREAKPOINT_PX: Record<ResourceTableBreakpoint, number> = {
 	xl: 920,
 	'2xl': 1024,
 	'3xl': 1200,
+	'4xl': 1360,
 };
 
 export interface ResourceColumnMeta {
@@ -47,25 +54,25 @@ const ACTION_COLUMN_WIDTH = '3.5rem';
 export const QUICK_ACTION_COLUMN_PX = 88;
 const SELECTION_COLUMN_WIDTH = '3.25rem';
 const LEADING_COLUMN_WEIGHT = 2.5;
-const LEADING_COLUMN_MIN_WIDTH = '10rem';
+const LEADING_COLUMN_MIN_WIDTH = '15rem';
 const COMPACT_DATA_COLUMN_COUNT = 2;
-const COMPACT_COLUMN_MAX_WIDTH_PX = 144;
+const COMPACT_COLUMN_MAX_WIDTH_PX = 152;
 export const RESOURCE_TABLE_SELECTION_CELL_SELECTOR = '[data-row-select]';
 export const RESOURCE_TABLE_SELECT_KEY = ' ';
 
 export const resourceTableRowClass =
-	"group/row group/row-actions relative grid w-full outline-none transition-colors focus-visible:focus-ring-inset duration-(--motion-quick) after:absolute after:right-0 after:bottom-0 after:left-0 after:h-px after:content-['']";
+	"group/row group/row-actions relative grid w-full outline-none transition-colors focus-visible:focus-ring-inset duration-(--motion-quick) after:absolute after:inset-x-4 after:bottom-0 after:h-px after:content-['']";
 export const resourceTableRowDimmedClass = 'opacity-40';
 
 export const RESOURCE_TABLE_CLASS = {
-	frame: 'rounded-2xl border border-border',
-	header: 'grid border-border border-b bg-surface-3',
-	headerCell: 'flex h-12 min-w-0 items-center text-left table-head',
+	frame: 'surface-card',
+	header: 'grid border-border border-b bg-card',
+	headerCell: 'flex h-10 min-w-0 items-center text-left table-head',
 	rowLine: 'after:bg-border last:after:hidden',
 	rowIdle:
-		'focus-visible:bg-surface-5/50 hover-hover:bg-surface-5/50 [&_td]:text-(--text-primary)',
-	rowSelected: 'bg-surface-5 [&_td]:text-(--text-primary)',
-	cell: 'flex min-h-[53px] min-w-0 items-center gap-2 py-4 text-sm',
+		'focus-visible:bg-surface-hover hover-hover:bg-surface-hover [&_td]:text-(--text-primary)',
+	rowSelected: 'bg-surface-active [&_td]:text-(--text-primary)',
+	cell: 'flex min-h-13 min-w-0 items-center gap-2 py-2.5 text-sm',
 } as const;
 
 const DATA_CELL_CONTAINMENT_CLASS = 'overflow-hidden *:min-w-0 *:max-w-full';

@@ -33,10 +33,9 @@ const SUPPORT_REQUEST_HREF = `${SUPPORT_HREF}?subject=${encodeURIComponent('Snap
 </script>
 
 <script lang="ts">
-import CircleAlert from '@lucide/svelte/icons/circle-alert';
-import { ICON_STROKE_WIDTH } from '#lib/components/icons/icon-component.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import CircleAlert from '~icons/keyline-icons/circle-alert-two-tone';
 
 let {
 	action,
@@ -72,7 +71,7 @@ const errorTitle = $derived(
 	>
 		<div
 			class={bordered
-				? 'grid w-full grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 rounded-2xl border border-border bg-surface-1 px-6 py-4'
+				? 'grid w-full grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 surface-card px-5 py-4'
 				: 'flex w-full flex-col items-center gap-3 p-12 text-center'}
 		>
 			<CircleAlert
@@ -80,7 +79,6 @@ const errorTitle = $derived(
 					'shrink-0 text-(--text-error)',
 					bordered ? 'size-4' : 'size-6'
 				)}
-				strokeWidth={bordered ? undefined : ICON_STROKE_WIDTH}
 			/>
 			<p
 				class={cn(

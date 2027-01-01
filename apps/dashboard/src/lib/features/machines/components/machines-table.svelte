@@ -39,7 +39,6 @@ interface MachinesTableProps
 </script>
 
 <script lang="ts">
-import Activity from '@lucide/svelte/icons/activity';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
 import ResourceDataTable from '#lib/components/resource/table/resource-data-table.svelte';
@@ -61,6 +60,7 @@ import {
 	machineStateColumn,
 } from '#lib/features/machines/lib/list/machine-table-columns.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Activity from '~icons/keyline-icons/activity-two-tone';
 
 let {
 	machines,
@@ -108,7 +108,7 @@ const columns: ResourceColumnDefs<Machine> = $derived([
 	machineNameColumn((machine) => machine.id.slice(0, SHORT_ID_LENGTH)),
 	machineStateColumn(),
 	...(showsListing ? [machineListingColumn(hostData, 'md')] : []),
-	machineLocationColumn('2xl'),
+	machineLocationColumn('4xl'),
 	machineCapacityColumn('md'),
 	...(showsListing ? [machinePriceColumn(hostData, 'xl')] : []),
 	...(showsEarnings ? [machineEarnedColumn(hostData, 'lg')] : []),

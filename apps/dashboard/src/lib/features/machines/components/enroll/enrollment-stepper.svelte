@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import PlugZap from '@lucide/svelte/icons/plug-zap';
 import { watch } from 'runed';
 import type { Snippet } from 'svelte';
 import StatusBlock from '#lib/components/detail/status-block.svelte';
@@ -19,6 +18,7 @@ import StepperLayout, {
 import { announcer } from '#lib/components/ui/announcer/announcer.svelte.ts';
 import { EnrollmentStepStatus } from '#lib/features/machines/lib/enroll/enrollment-progress.ts';
 import type { MachineEnrollment } from '#lib/features/machines/state/machine-enrollment.svelte.ts';
+import PlugZap from '~icons/keyline-icons/plug-zap-two-tone';
 import EnrollmentInstallCommand from './enrollment-install-command.svelte';
 import EnrollmentProgressSection from './enrollment-progress-section.svelte';
 

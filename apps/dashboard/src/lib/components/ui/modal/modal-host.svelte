@@ -40,7 +40,7 @@ const SIZE_CLASS = {
 } as const satisfies Record<ModalSize, string>;
 
 const FRAME_CLASS =
-	'pointer-events-auto flex min-h-0 flex-col rounded-(--modal-radius) border-(length:--frame-border) border-(--border-subtle) bg-bg p-(--frame-inset) text-(--text-primary) text-sm shadow-(--shadow-raised) outline-none [--modal-inner-radius:calc(var(--modal-radius)-var(--frame-inset)-var(--frame-border))] [--modal-radius:var(--frame-radius)] data-[state=closed]:pointer-events-none';
+	'pointer-events-auto flex min-h-0 flex-col rounded-(--modal-radius) border-(length:--frame-border) border-transparent bg-bg p-(--frame-inset) text-(--text-primary) text-sm shadow-(--shadow-sheet) outline-none [--modal-inner-radius:calc(var(--modal-radius)-var(--frame-inset)-var(--frame-border))] [--modal-radius:var(--frame-radius)] data-[state=closed]:pointer-events-none';
 const DRAWER_CLASS =
 	'max-md:w-full max-md:rounded-b-none max-md:border-b-0 max-md:pb-0 max-md:data-[state=open]:slide-in-from-bottom max-md:data-[state=closed]:slide-out-to-bottom';
 const SURFACE_CLASS =

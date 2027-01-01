@@ -48,7 +48,6 @@ interface SnapshotsTableProps {
 </script>
 
 <script lang="ts">
-import ImageIcon from '@lucide/svelte/icons/image';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceRowActions from '#lib/components/resource/resource-row-actions.svelte';
 import ResourceStateBadge from '#lib/components/resource/resource-state-badge.svelte';
@@ -63,6 +62,7 @@ import {
 import { timestampCell } from '#lib/components/resource/table/rich-cells.ts';
 import Badge from '#lib/components/ui/badge.svelte';
 import { formatSnapshotSize } from '#lib/features/snapshots/lib/snapshots-list.ts';
+import ImageIcon from '~icons/keyline-icons/image-two-tone';
 
 let {
 	snapshots,

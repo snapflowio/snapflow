@@ -24,11 +24,11 @@ export interface ResourceBulkAction {
 </script>
 
 <script lang="ts">
-import X from '@lucide/svelte/icons/x';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import Tooltip from '#lib/components/ui/tooltip/tooltip.svelte';
 import { isEditableTarget } from '#lib/utils/keyboard.ts';
+import X from '~icons/keyline-icons/x-two-tone';
 
 interface ResourceBulkActionBarProps {
 	selectedIds: readonly string[];
@@ -88,9 +88,7 @@ function handleKeydown(event: KeyboardEvent): void {
 		aria-label="Selection actions"
 		class="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-(--z-dropdown) max-w-[calc(100%-2rem)] -translate-x-1/2 animate-in fade-in-0 slide-in-from-bottom-2 duration-(--motion-emphasis) ease-(--ease-enter) motion-reduce:animate-none md:max-w-none"
 	>
-		<div
-			class="flex items-center gap-3 rounded-full border border-border bg-surface-1 p-1.5 shadow-(--shadow-overlay)"
-		>
+		<div class="flex items-center gap-3 surface-floating rounded-full p-1.5">
 			{#if onClear}
 				<IconButton
 					label="Clear selection"

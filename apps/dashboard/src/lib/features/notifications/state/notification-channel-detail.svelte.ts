@@ -6,8 +6,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0
  */
-import Pencil from '@lucide/svelte/icons/pencil';
-import Send from '@lucide/svelte/icons/send';
+
 import type { NotificationDelivery } from '@snapflow/api-client';
 import {
 	createInfiniteQuery,
@@ -29,6 +28,8 @@ import { DELIVERY_PARAM } from '#lib/features/deliveries/lib/delivery-display.ts
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { goto } from '$app/navigation';
+import Pen from '~icons/keyline-icons/pen-two-tone';
+import Send from '~icons/keyline-icons/send-two-tone';
 import { NotificationChannelActions } from './notification-channel-actions.svelte.ts';
 
 function createDeliveriesQuery(
@@ -76,7 +77,7 @@ export class NotificationChannelDetail {
 			{
 				id: 'edit',
 				label: 'Edit',
-				icon: Pencil,
+				icon: Pen,
 				mobileIconOnly: true,
 				visible: this.actions.canWrite,
 				onSelect: () => this.actions.edit(channel),

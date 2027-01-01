@@ -60,23 +60,27 @@ function select(next: string): void {
 	<RadioGroup.Item
 		value={option.value}
 		disabled={option.disabled || Boolean(option.disabledReason)}
-		class="group flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface-3 px-4 py-3 text-left outline-none transition-colors duration-(--motion-quick) hover-hover:bg-surface-5 focus-visible:focus-ring data-disabled:cursor-not-allowed data-[state=checked]:border-(--accent) data-[state=checked]:bg-surface-5"
+		class="group surface-card surface-interactive flex w-full cursor-pointer items-start gap-3 rounded-xl px-3.5 py-3 text-left outline-none focus-visible:focus-ring data-disabled:cursor-not-allowed data-[state=checked]:surface-selected"
 	>
 		{#snippet children({ checked })}
 			<span
 				aria-hidden="true"
 				class={cn(
-					'flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors group-data-disabled:opacity-50',
-					checked ? 'border-(--accent)' : 'border-(--text-subtle)'
+					'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors group-data-disabled:opacity-50',
+					checked
+						? 'border-(--accent-fill) bg-(--accent-fill) shadow-button-accent'
+						: 'border-border-control'
 				)}
 			>
 				{#if checked}
-					<span class="size-1.5 rounded-full bg-(--accent)"></span>
+					<span
+						class="size-1.5 rounded-full bg-(--text-on-accent) forced-colors:bg-[Highlight]"
+					></span>
 				{/if}
 			</span>
 			{#if option.icon}
 				<option.icon
-					class="size-4 shrink-0 text-(--text-icon) group-data-disabled:opacity-50"
+					class="mt-0.5 size-4 shrink-0 text-(--text-icon) group-data-disabled:opacity-50"
 				/>
 			{/if}
 			<span class="flex min-w-0 flex-1 flex-col">
@@ -102,7 +106,10 @@ function select(next: string): void {
 	{disabled}
 	value={value ?? ''}
 	onValueChange={select}
-	class={cn('flex flex-col gap-2', className)}
+	class={cn(
+		'grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-2.5',
+		className
+	)}
 >
 	{#each options as option (option.value)}
 		{@render card(option)}

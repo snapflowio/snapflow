@@ -8,8 +8,6 @@
 -->
 
 <script lang="ts">
-import ArchiveRestore from '@lucide/svelte/icons/archive-restore';
-import HardDriveUpload from '@lucide/svelte/icons/hard-drive-upload';
 import { ServiceKind, type VolumeArchive } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -39,6 +37,8 @@ import { BackupRecords } from '#lib/features/backups/state/backup-records.svelte
 import ServiceRecordsView from '#lib/features/services/components/service-records-view.svelte';
 import { ServicePage } from '#lib/features/services/lib/navigation/service-routes.ts';
 import type { ServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
+import CloudUpload from '~icons/keyline-icons/cloud-upload-two-tone';
+import RotateCcw from '~icons/keyline-icons/rotate-ccw-two-tone';
 import BackupModal from './backup-modal.svelte';
 import BackupPanel from './backup-panel.svelte';
 import NoDestinationNotice from './no-destination-notice.svelte';
@@ -174,7 +174,7 @@ async function restore(
 	recordLabel={({ name }) => name}
 	addLabel="Add backup"
 	addDisabledReason={destinations.blockedReason}
-	icon={HardDriveUpload}
+	icon={CloudUpload}
 	emptyTitle="No volume backups configured"
 	emptyDescription="Copy the files of a volume to your own S3 bucket on a schedule."
 	errorMessage="Couldn't load volume backups"
@@ -185,7 +185,7 @@ async function restore(
 	moreActions={[
 		{
 			label: 'Restore from a destination',
-			icon: ArchiveRestore,
+			icon: RotateCcw,
 			visible:
 				records.access.canRestoreFromDestination && !destinations.missing,
 			onSelect: () => openRestore(null, null),

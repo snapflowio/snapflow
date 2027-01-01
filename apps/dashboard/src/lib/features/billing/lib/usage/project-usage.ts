@@ -7,15 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Receipt from '@lucide/svelte/icons/receipt';
 import type {
 	BillingProjectUsage,
 	BillingProjectUsageReport,
 } from '@snapflow/api-client';
-import Folder from '#lib/components/icons/folder.svelte';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
-import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import { pluralize } from '#lib/utils/text.ts';
+import AppWindowTerminal from '~icons/keyline-icons/app-window-terminal-two-tone';
+import Folder from '~icons/keyline-icons/folder-two-tone';
+import Receipt from '~icons/keyline-icons/receipt-two-tone';
 
 export const SANDBOXES_ROW_ID = 'sandboxes';
 export const OTHER_ROW_ID = 'other';
@@ -72,7 +72,7 @@ export function projectUsageRows({
 			id: SANDBOXES_ROW_ID,
 			name: 'Sandboxes outside projects',
 			detail: 'Sandboxes without an environment',
-			icon: TerminalWindow,
+			icon: AppWindowTerminal,
 			totalMicroUsd: sandboxesMicroUsd,
 			usage: null,
 		},

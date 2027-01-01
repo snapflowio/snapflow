@@ -12,7 +12,6 @@ const READ_ONLY_REASON = 'Needs the Admin or Owner role';
 </script>
 
 <script lang="ts">
-import Gauge from '@lucide/svelte/icons/gauge';
 import { createQuery } from '@tanstack/svelte-query';
 import {
 	organizationEgressTierQueryOptions,
@@ -35,6 +34,7 @@ import OrganizationUsageRows from '#lib/features/organizations/components/settin
 import QuotaIncreaseRequestModal from '#lib/features/organizations/components/settings/quota-increase-request-modal.svelte';
 import QuotaIncreaseRequestsSection from '#lib/features/organizations/components/settings/quota-increase-requests-section.svelte';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
+import Gauge from '~icons/keyline-icons/gauge-two-tone';
 
 const permission = getOrganizationPermission();
 const limitsQuery = createQuery(() => organizationLimitsQueryOptions());

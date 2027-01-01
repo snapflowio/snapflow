@@ -20,12 +20,12 @@ const LIMIT_REASON = `A service can have at most ${SERVICE_PATCH_LIMITS.MAXIMUM_
 </script>
 
 <script lang="ts">
-import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-import FilePlus from '@lucide/svelte/icons/file-plus';
-import FolderTree from '@lucide/svelte/icons/folder-tree';
-import Plus from '@lucide/svelte/icons/plus';
 import HeaderActionCluster from '#lib/components/page/header-action-cluster.svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
+import ArrowLeft from '~icons/keyline-icons/arrow-left-two-tone';
+import FilePlus from '~icons/keyline-icons/file-plus-two-tone';
+import FolderTree from '~icons/keyline-icons/folder-tree-two-tone';
+import Plus from '~icons/keyline-icons/plus-two-tone';
 
 let { workspace, supported }: PatchPageActionsProps = $props();
 

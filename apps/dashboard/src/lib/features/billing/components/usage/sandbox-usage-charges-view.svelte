@@ -12,8 +12,6 @@ const CHARGE_SKELETON_ROWS = 6;
 </script>
 
 <script lang="ts">
-import ChevronRight from '@lucide/svelte/icons/chevron-right';
-import Receipt from '@lucide/svelte/icons/receipt';
 import PanelSection from '#lib/components/detail/panel-section.svelte';
 import EmptyState from '#lib/components/feedback/empty-state.svelte';
 import QueryView from '#lib/components/feedback/query-view.svelte';
@@ -37,6 +35,8 @@ import type { UsageWindow } from '#lib/features/billing/lib/usage/usage-period.t
 import { openRowSheet } from '#lib/features/billing/state/open-row-sheet.svelte.ts';
 import { SandboxUsageCharges } from '#lib/features/billing/state/sandbox-usage-charges.svelte.ts';
 import { titleCase } from '#lib/utils/text.ts';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import Receipt from '~icons/keyline-icons/receipt-two-tone';
 
 interface SandboxUsageChargesViewProps {
 	sandboxId: string;

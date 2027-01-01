@@ -21,7 +21,7 @@ export interface KbdProps {
 }
 
 const BOXED_KEY_CLASS =
-	'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] bg-surface-5 px-1 font-mono text-[11px] leading-none tabular-nums';
+	'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] bg-surface-active px-1 font-mono text-[11px] leading-none tabular-nums';
 const BOXED_TONE_CLASS: Record<KbdTone, string> = {
 	default: 'text-(--text-muted)',
 	inverse: 'bg-white/15 text-current',

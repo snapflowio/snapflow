@@ -31,7 +31,7 @@ import Resource from '#lib/components/resource/resource.svelte';
 import type { ResourceCrumb } from '#lib/components/resource/resource-breadcrumbs.svelte';
 import ResourceHeader from '#lib/components/resource/resource-header.svelte';
 import { cn } from '#lib/utils/utils.ts';
-import { PAGE_BODY_SCROLL_CLASS } from './page-layout.ts';
+import { PAGE_BODY_SCROLL_CLASS, PAGE_COLUMN_CLASS } from './page-layout.ts';
 
 let {
 	children,
@@ -63,7 +63,7 @@ const breadcrumbs = $derived<readonly ResourceCrumb[]>(
 		/>
 	{/if}
 	<div class={PAGE_BODY_SCROLL_CLASS} {@attach keyboardScroll}>
-		<div class={cn('flex w-full min-w-0 flex-col gap-4', className)}>
+		<div class={cn(PAGE_COLUMN_CLASS, className)}>
 			{@render children()}
 		</div>
 	</div>

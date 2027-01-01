@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import History from '@lucide/svelte/icons/history';
 import type { DeploymentListItem, Rollback } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import {
@@ -21,6 +20,7 @@ import {
 	rollbackDeploymentCopy,
 } from '#lib/features/deployments/lib/deployment-status.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
+import History from '~icons/keyline-icons/history-two-tone';
 
 export class ServiceRollbacks {
 	readonly #permission = getOrganizationPermission();

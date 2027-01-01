@@ -14,7 +14,6 @@ const COLUMN_GROW = { name: 3, usage: 2 } as const;
 </script>
 
 <script lang="ts">
-import TagIcon from '@lucide/svelte/icons/tag';
 import { renderSnippet } from '@tanstack/svelte-table';
 import ResourceListPage from '#lib/components/resource/resource-list-page.svelte';
 import ResourceRecordTable from '#lib/components/resource/resource-record-table.svelte';
@@ -26,6 +25,7 @@ import {
 import OverflowText from '#lib/components/ui/overflow/overflow-text.svelte';
 import { TagsSettings } from '#lib/features/tags/state/tags-settings.svelte.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import TagIcon from '~icons/keyline-icons/tag-two-tone';
 
 const settings = new TagsSettings();
 
@@ -54,8 +54,8 @@ const columns: ResourceColumnDefs<TagListItem> = [
 		<span
 			aria-hidden="true"
 			class={[
-				'size-8 shrink-0 rounded-lg border border-border',
-				!color && 'bg-surface-5',
+				'size-8 shrink-0 rounded-lg shadow-button',
+				!color && 'bg-(--control)',
 			]}
 			style:background-color={color}
 		></span>
@@ -89,7 +89,6 @@ const columns: ResourceColumnDefs<TagListItem> = [
 			description:
 				'Create your first tag to start organizing projects and services.',
 		}}
-		create={settings.canWrite ? settings.create : undefined}
 		search={settings.allTags.length > 0 ? settings.search.value : undefined}
 		onClearSearch={() => (settings.search.value = '')}
 	/>

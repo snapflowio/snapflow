@@ -7,10 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import FileArchive from '@lucide/svelte/icons/file-archive';
-import History from '@lucide/svelte/icons/history';
-import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
-import ShieldAlert from '@lucide/svelte/icons/shield-alert';
 import type { AbuseReportDetail } from '@snapflow/api-client';
 import * as z from 'zod';
 import {
@@ -24,6 +20,10 @@ import {
 	resourcePaneGroups,
 } from '#lib/components/resource/resource-navigation.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import FileZip from '~icons/keyline-icons/file-zip-two-tone';
+import History from '~icons/keyline-icons/history-two-tone';
+import LayoutDashboard from '~icons/keyline-icons/layout-dashboard-two-tone';
+import ShieldAlert from '~icons/keyline-icons/shield-alert-two-tone';
 
 export const AbuseReportPage = {
 	Overview: 'overview',
@@ -55,7 +55,7 @@ export const ABUSE_REPORT_PAGE_META: Readonly<
 	[AbuseReportPage.Evidence]: {
 		label: 'Evidence',
 		description: 'Preserved with the case and deleted when its retention ends.',
-		icon: FileArchive,
+		icon: FileZip,
 	},
 	[AbuseReportPage.History]: {
 		label: 'History',

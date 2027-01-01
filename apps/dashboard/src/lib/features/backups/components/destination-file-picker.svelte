@@ -85,11 +85,11 @@ const wrapperClass = fieldClass();
 				role="radiogroup"
 				aria-label={FILE_LABEL}
 				aria-describedby={errorId}
-				class="flex max-h-56 flex-col overflow-y-auto rounded-lg border border-border"
+				class="flex max-h-56 flex-col overflow-y-auto surface-card rounded-xl p-1.5"
 			>
 				{#each files as file (file.key)}
 					<label
-						class="flex min-w-0 cursor-pointer items-center gap-3 px-3 py-2 transition-colors duration-(--motion-quick) hover-hover:bg-surface-3 has-focus-visible:focus-ring-inset has-checked:bg-surface-3"
+						class="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition-colors duration-(--motion-quick) hover-hover:bg-surface-hover has-focus-visible:focus-ring-inset has-checked:surface-selected"
 					>
 						<input
 							type="radio"

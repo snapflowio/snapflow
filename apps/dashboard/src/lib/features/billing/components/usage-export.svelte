@@ -24,8 +24,6 @@ const BILLING_EXPORT_FILENAME_PREFIX = 'snapflow';
 </script>
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
-import Ellipsis from '@lucide/svelte/icons/ellipsis';
 import { createMutation } from '@tanstack/svelte-query';
 import { fetchBillingUsageExport } from '#lib/api/billing/usage.ts';
 import DropdownMenu from '#lib/components/ui/dropdown-menu/dropdown-menu.svelte';
@@ -42,6 +40,8 @@ import type {
 } from '#lib/features/billing/lib/usage/usage-period.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
+import MoreHorizontal from '~icons/keyline-icons/more-horizontal-two-tone';
 
 interface UsageExportProps {
 	disabled: boolean;
@@ -75,7 +75,7 @@ const exportUsage = createMutation(() => ({
 				variant="ghost"
 				size="md"
 				label="Usage actions"
-				icon={Ellipsis}
+				icon={MoreHorizontal}
 				aria-busy={exportUsage.isPending}
 			/>
 		{/snippet}

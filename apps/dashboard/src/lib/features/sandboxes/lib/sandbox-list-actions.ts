@@ -7,23 +7,23 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import Archive from '@lucide/svelte/icons/archive';
-import Copy from '@lucide/svelte/icons/copy';
-import FolderInput from '@lucide/svelte/icons/folder-input';
-import Pause from '@lucide/svelte/icons/pause';
-import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-import Square from '@lucide/svelte/icons/square';
 import { type SandboxListItem, WorkloadState } from '@snapflow/api-client';
 import type {
 	SandboxBulkAction,
 	SandboxLifecycleAction,
 } from '#lib/api/sandboxes/sandbox-lifecycle.ts';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
-import Play from '#lib/components/icons/play.svelte';
-import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import type { ResourceActionPermissions } from '#lib/features/organizations/lib/organization-permission.ts';
 import { pluralize } from '#lib/utils/text.ts';
+import Archive from '~icons/keyline-icons/archive-two-tone';
+import Bin2 from '~icons/keyline-icons/bin-2-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import FolderArrowRight from '~icons/keyline-icons/folder-arrow-right-two-tone';
+import Pause from '~icons/keyline-icons/pause-two-tone';
+import Play from '~icons/keyline-icons/play-two-tone';
+import RotateCcw from '~icons/keyline-icons/rotate-ccw-two-tone';
+import Square from '~icons/keyline-icons/square-two-tone';
 import {
 	canDeleteSandbox,
 	canRunSandboxLifecycleAction,
@@ -31,7 +31,7 @@ import {
 } from './sandbox-state.ts';
 
 export const CHANGE_ENVIRONMENT_ACTION = {
-	icon: FolderInput,
+	icon: FolderArrowRight,
 	label: 'Change environment',
 } as const;
 
@@ -87,7 +87,7 @@ export const SANDBOX_ACTION_COPY: Record<SandboxBulkAction, SandboxActionCopy> =
 		delete: {
 			label: 'Delete',
 			doneLabel: 'Deleted',
-			icon: Trash,
+			icon: Bin2,
 		},
 	};
 
@@ -167,7 +167,7 @@ export function sandboxRowActions(
 			: []),
 		{ icon: Copy, label: 'Copy ID', onSelect: onCopyId },
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: 'Delete',
 			onSelect: onDelete,
 			separated: true,
@@ -198,7 +198,7 @@ export function sandboxSelectionActions(
 	return [
 		...lifecycle,
 		{
-			icon: Trash,
+			icon: Bin2,
 			label: selectionActionLabel('delete', counts.delete),
 			onSelect: onDelete,
 			separated: true,

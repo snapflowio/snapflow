@@ -48,7 +48,7 @@ const initial = $derived(name.trim().charAt(0).toUpperCase());
 		SIZE_CLASS[size],
 		dashed
 			? 'border border-(--text-subtle) border-dashed text-(--text-subtle)'
-			: 'bg-surface-5 text-(--text-subtle) ring-1 ring-white/10 ring-inset',
+			: 'bg-surface-active text-(--text-subtle) ring-1 ring-white/10 ring-inset',
 		className
 	)}
 >

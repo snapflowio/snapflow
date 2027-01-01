@@ -17,7 +17,6 @@ const PROPAGATION_NOTE =
 </script>
 
 <script lang="ts">
-import Globe from '@lucide/svelte/icons/globe';
 import { DomainVerificationState } from '@snapflow/api-client';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
 import Stat from '#lib/components/stat/stat.svelte';
@@ -27,6 +26,7 @@ import Notice from '#lib/components/ui/notice.svelte';
 import DomainDnsRecord from '#lib/features/domains/components/domain-dns-record.svelte';
 import DomainStateBadge from '#lib/features/domains/components/domain-state-badge.svelte';
 import { domainUrl, needsDns } from '#lib/features/domains/lib/domain-form.ts';
+import Globe from '~icons/keyline-icons/globe-two-tone';
 
 let { state: list }: { state: OwnedDomains } = $props();
 

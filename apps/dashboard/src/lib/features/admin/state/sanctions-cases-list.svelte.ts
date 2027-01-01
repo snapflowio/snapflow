@@ -7,13 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import BadgeCheck from '@lucide/svelte/icons/badge-check';
-import CircleCheck from '@lucide/svelte/icons/circle-check';
-import Copy from '@lucide/svelte/icons/copy';
-import FileDown from '@lucide/svelte/icons/file-down';
-import MessageSquareX from '@lucide/svelte/icons/message-square-x';
-import ShieldX from '@lucide/svelte/icons/shield-x';
-import Undo2 from '@lucide/svelte/icons/undo-2';
 import type { SanctionsCase } from '@snapflow/api-client';
 import { SANCTIONS_DECISION_NOTE_MAX_LENGTH } from '@snapflow/schemas/billing/constants/compliance-text.constants';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
@@ -66,6 +59,13 @@ import { AdminListControls } from '#lib/features/admin/state/admin-list-controls
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { matchesSearch } from '#lib/utils/text.ts';
+import BadgeCheck from '~icons/keyline-icons/badge-check-two-tone';
+import CircleCheck from '~icons/keyline-icons/circle-check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import FileArrowDown from '~icons/keyline-icons/file-arrow-down-two-tone';
+import MessageSquareX from '~icons/keyline-icons/message-square-x-two-tone';
+import ShieldX from '~icons/keyline-icons/shield-x-two-tone';
+import Undo from '~icons/keyline-icons/undo-two-tone';
 
 const NOTE_LABEL = 'Note';
 const NOTE_PLACEHOLDER = 'What the review found, kept with the case';
@@ -186,7 +186,7 @@ export class SanctionsCasesList {
 			visible: decisionAllowed(SanctionsCaseDecision.Clear, found),
 		},
 		{
-			icon: Undo2,
+			icon: Undo,
 			label: 'Confirm delisting',
 			onSelect: () => this.decide(found, SanctionsCaseDecision.Delist),
 			visible: decisionAllowed(SanctionsCaseDecision.Delist, found),
@@ -204,19 +204,19 @@ export class SanctionsCasesList {
 			visible: appealRejectable(found),
 		},
 		{
-			icon: FileDown,
+			icon: FileArrowDown,
 			label: 'Download transfer batch',
 			onSelect: () => this.build(found, SanctionsSafeBatch.Transfer),
 			visible: transferBatchAvailable(found),
 		},
 		{
-			icon: FileDown,
+			icon: FileArrowDown,
 			label: 'Download release batch',
 			onSelect: () => this.build(found, SanctionsSafeBatch.Release),
 			visible: releaseBatchAvailable(found),
 		},
 		{
-			icon: FileDown,
+			icon: FileArrowDown,
 			label: 'Download deposit release batch',
 			onSelect: () => this.build(found, SanctionsSafeBatch.DepositRelease),
 			visible: depositReleaseAvailable(found),

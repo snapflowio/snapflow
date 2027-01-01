@@ -56,9 +56,13 @@ import Badge from '#lib/components/ui/badge.svelte';
 import StatusLabel from '#lib/components/ui/status/status-label.svelte';
 import Timestamp from '#lib/components/ui/timestamp.svelte';
 import {
+	diagnosticCheckLabel,
 	diagnosticLogLines,
+	diagnosticProblems,
 	sortedDiagnostics,
 } from '#lib/features/machines/lib/detail/machine-health.ts';
+import { formatCount } from '#lib/utils/format.ts';
+import { pluralize } from '#lib/utils/text.ts';
 
 const DIAGNOSTICS_FILENAME = 'snapflow-doctor.txt';
 
@@ -69,6 +73,8 @@ interface MachineDiagnosticsSectionProps {
 let { diagnostics }: MachineDiagnosticsSectionProps = $props();
 
 const checks = $derived(sortedDiagnostics(diagnostics?.checks ?? []));
+const problems = $derived(diagnosticProblems(checks));
+const passed = $derived(checks.length - problems.length);
 const lines = $derived(diagnosticLogLines(diagnostics?.checks ?? []));
 
 function checkStatus(check: MachineDiagnosticCheck) {
@@ -92,7 +98,7 @@ function checkStatus(check: MachineDiagnosticCheck) {
 	{#if diagnostics}
 		<Timestamp
 			value={diagnostics.checkedAt}
-			class="text-(--text-subtle) text-sm"
+			class="text-(--text-subtle) text-sm max-sm:hidden"
 		/>
 		<Badge size="sm" variant={diagnostics.ready ? 'success' : 'error'}>
 			{diagnostics.ready ? 'Checks passed' : 'Checks failing'}
@@ -107,20 +113,46 @@ function checkStatus(check: MachineDiagnosticCheck) {
 	body={checks.length > 0 ? 'flush' : 'padded'}
 >
 	{#if checks.length > 0}
-		<SettingsRows>
-			{#each checks as check (check.name)}
-				{const status = $derived(checkStatus(check))}
-				<SettingsRow label={check.name}>
-					<StatusLabel
-						label={status.label}
-						shape={status.shape}
-						tone={status.tone}
-						description={check.remediation ?? check.detail}
-					/>
-				</SettingsRow>
-			{/each}
-		</SettingsRows>
-		<div class="border-border border-t px-6 py-4">
+		{#if problems.length > 0}
+			<SettingsRows>
+				{#each problems as check (check.name)}
+					{const status = $derived(checkStatus(check))}
+					<SettingsRow
+						label={diagnosticCheckLabel(check.name)}
+						description={check.remediation ?? check.detail ?? undefined}
+					>
+						<StatusLabel
+							label={status.label}
+							shape={status.shape}
+							tone={status.tone}
+						/>
+					</SettingsRow>
+				{/each}
+			</SettingsRows>
+		{/if}
+		<div class="flex flex-col gap-1 px-5 pt-1 pb-4">
+			<p class="text-(--text-muted) text-sm">
+				{`${formatCount(passed)} of ${pluralize(checks.length, 'check')} passed.`}
+			</p>
+			<DetailDisclosure showLabel="Show all checks" hideLabel="Hide all checks">
+				<ul
+					class="grid gap-x-6 gap-y-2.5 pb-3 @xl/card:grid-cols-2 @4xl/card:grid-cols-3"
+				>
+					{#each checks as check (check.name)}
+						{const status = $derived(checkStatus(check))}
+						<li class="flex min-w-0">
+							<StatusLabel
+								label={diagnosticCheckLabel(check.name)}
+								shape={status.shape}
+								tone={status.tone}
+								description={[status.label, check.detail]
+									.filter(Boolean)
+									.join(': ')}
+							/>
+						</li>
+					{/each}
+				</ul>
+			</DetailDisclosure>
 			<DetailDisclosure showLabel="Show output" hideLabel="Hide output">
 				{@render log()}
 			</DetailDisclosure>

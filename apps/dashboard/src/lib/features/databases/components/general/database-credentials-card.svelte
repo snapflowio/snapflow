@@ -21,7 +21,6 @@ const AUDIT_NOTE =
 </script>
 
 <script lang="ts">
-import Download from '@lucide/svelte/icons/download';
 import { MYSQL_ROOT_USER } from '@snapflow/schemas/database/constants/database-engine.constants';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import { submitMutation } from '#lib/components/form/submit.ts';
@@ -37,6 +36,7 @@ import { CERTIFICATE_AUTHORITY_FILENAME } from '#lib/features/databases/lib/data
 import { CredentialsSource } from '#lib/features/databases/state/credentials-source.svelte.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import { downloadFile } from '#lib/utils/download-file.ts';
+import Download from '~icons/keyline-icons/download-two-tone';
 import CredentialField from '../credentials/credential-field.svelte';
 import CredentialsHiddenNotice from '../credentials/credentials-hidden-notice.svelte';
 import ChangePasswordModal from './change-password-modal.svelte';

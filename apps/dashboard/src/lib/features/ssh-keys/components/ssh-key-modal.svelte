@@ -8,10 +8,10 @@
 -->
 
 <script lang="ts" module>
-import FileKey from '@lucide/svelte/icons/file-key';
-import KeyRound from '@lucide/svelte/icons/key-round';
 import type { SshKey } from '@snapflow/api-client';
 import { SshKeyOrigin } from '#lib/features/ssh-keys/lib/ssh-key-form.ts';
+import KeyRound from '~icons/keyline-icons/key-round-two-tone';
+import KeySquare from '~icons/keyline-icons/key-square-two-tone';
 
 interface SshKeyModalProps {
 	sshKey: SshKey | null;
@@ -34,7 +34,7 @@ const ORIGIN_CHOICES = [
 	},
 	{
 		origin: SshKeyOrigin.Import,
-		icon: FileKey,
+		icon: KeySquare,
 		title: 'Import a key',
 		meta: 'Paste an existing private key',
 	},
@@ -58,8 +58,6 @@ const PUBLIC_KEY_DESCRIPTION =
 </script>
 
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation } from '@tanstack/svelte-query';
 import { untrack } from 'svelte';
@@ -89,6 +87,8 @@ import {
 	sshKeyFormSchema,
 	sshKeyFormValues,
 } from '#lib/features/ssh-keys/lib/ssh-key-form.ts';
+import Check from '~icons/keyline-icons/check-two-tone';
+import Copy from '~icons/keyline-icons/copy-two-tone';
 
 let { sshKey }: SshKeyModalProps = $props();
 
@@ -181,7 +181,7 @@ function chooseOrigin(next: SshKeyOrigin): void {
 						{PUBLIC_KEY_DESCRIPTION}
 					</p>
 					<code
-						class="break-all rounded-lg bg-surface-3 p-3 font-mono text-(--text-primary) text-xs leading-5"
+						class="break-all surface-well p-3 font-mono text-(--text-primary) text-xs leading-5"
 					>
 						{created.publicKey}
 					</code>

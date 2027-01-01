@@ -8,23 +8,19 @@
 -->
 
 <script lang="ts">
-import ArrowDownToLine from '@lucide/svelte/icons/arrow-down-to-line';
-import Wallet from '@lucide/svelte/icons/wallet';
 import {
 	type HostEarningsSummary,
 	HostWithdrawalState,
 	type PaymentWallet,
 } from '@snapflow/api-client';
+import type { Snippet } from 'svelte';
 import { getPublicConfig } from '#lib/api/public-config.ts';
 import InfoTooltip from '#lib/components/page/info-tooltip.svelte';
-import { EMPTY_CELL_PLACEHOLDER } from '#lib/components/resource/table/resource-table.ts';
 import Stat from '#lib/components/stat/stat.svelte';
-import StatGroup, { statColumns } from '#lib/components/stat/stat-group.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import Money from '#lib/components/ui/money.svelte';
 import StatusDot from '#lib/components/ui/status/status-dot.svelte';
 import StatusLabel from '#lib/components/ui/status/status-label.svelte';
-import { WELL_FOOTER_LINK_CLASS } from '#lib/features/billing/lib/overview/well-footer-link.ts';
 import {
 	automaticPayoutNote,
 	BLOCKED_BY_LAW_NOTE,
@@ -41,8 +37,17 @@ import {
 	walletReadiness,
 } from '#lib/features/earnings/lib/earnings-status.ts';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
+import ArrowDownToLine from '~icons/keyline-icons/arrow-down-to-line-two-tone';
+import ChevronRight from '~icons/keyline-icons/chevron-right-two-tone';
+import Wallet from '~icons/keyline-icons/wallet-two-tone';
 
-const BASE_STAT_COUNT = 6;
+interface EarningsStep {
+	label: string;
+	info?: string;
+	microUsd: string | undefined;
+	note?: Snippet;
+	current?: boolean;
+}
 
 interface EarningsStatsProps {
 	summary: HostEarningsSummary | undefined;
@@ -70,10 +75,33 @@ const withdrawing = $derived(
 const withdrawReason = $derived(
 	manageReason ?? (summary && withdrawalBlockedReason(summary.withdrawal))
 );
-const columns = $derived(statColumns(BASE_STAT_COUNT + (showBlocked ? 1 : 0)));
 </script>
 
-{#snippet unpaidFooter()}
+{#snippet step({ label, info, microUsd, note, current = false }: EarningsStep)}
+	<li
+		class={[
+			'relative flex min-w-0 flex-col gap-y-2 px-5 py-4 not-first:border-border not-first:border-t @3xl/earnings:not-first:border-t-0 @3xl/earnings:not-first:border-l',
+			current && 'bg-(--surface-active)',
+		]}
+	>
+		<Stat {label} {info} loading={!summary}>
+			{#if summary && microUsd !== undefined}
+				<Money {microUsd} />
+			{/if}
+			{#snippet footer()}
+				{@render note?.()}
+			{/snippet}
+		</Stat>
+		<span
+			aria-hidden="true"
+			class="absolute top-1/2 -right-3 z-1 hidden size-6 -translate-y-1/2 items-center justify-center rounded-full bg-(--control) text-(--text-icon) shadow-button @3xl/earnings:flex [li:last-child>&]:hidden"
+		>
+			<ChevronRight class="size-3.5" />
+		</span>
+	</li>
+{/snippet}
+
+{#snippet unpaidNote()}
 	{#if summary && summary.heldReasons.length > 0}
 		<ul class="flex flex-col gap-1">
 			{#each summary.heldReasons as held (held.reason)}
@@ -86,19 +114,22 @@ const columns = $derived(statColumns(BASE_STAT_COUNT + (showBlocked ? 1 : 0)));
 	{/if}
 {/snippet}
 
-{#snippet lockedFooter()}
+{#snippet lockedNote()}
 	{#if summary?.nextUnlockAt}
 		<p>Next unlock {shortDate(summary.nextUnlockAt)}</p>
 	{/if}
 {/snippet}
 
-{#snippet withdrawAction()}
+{#snippet withdrawNote()}
+	{#if summary?.withdrawal.lastAttemptFailed}
+		<p class="text-(--text-error)">{WITHDRAWAL_FAILED_NOTE}</p>
+	{/if}
 	<Chip
-		variant="secondary"
+		variant="primary"
 		size="compact"
 		leftIcon={ArrowDownToLine}
+		class="self-start"
 		disabledReason={withdrawReason}
-		disabled={!summary}
 		loading={withdrawing}
 		onclick={onWithdraw}
 	>
@@ -106,130 +137,86 @@ const columns = $derived(statColumns(BASE_STAT_COUNT + (showBlocked ? 1 : 0)));
 	</Chip>
 {/snippet}
 
-{#snippet withdrawFooter()}
-	{#if summary?.withdrawal.lastAttemptFailed}
-		<p class="text-(--text-error)">{WITHDRAWAL_FAILED_NOTE}</p>
-	{/if}
-{/snippet}
-
-{#snippet paidFooter()}
+{#snippet paidNote()}
 	{#if summary}
 		<p>Posted this year <Money microUsd={summary.postedThisYearMicroUsd} /></p>
 	{/if}
 {/snippet}
 
-{#snippet walletAction()}
-	{#if !wallet}
-		<Chip
-			variant="primary"
-			disabledReason={manageReason}
-			onclick={onChangeWallet}
-		>
-			Set payout wallet
-		</Chip>
-	{/if}
-{/snippet}
-
-{#snippet walletFooter()}
-	<p class="flex items-center gap-x-1.5">
-		<StatusDot label={readiness.label} tone={readiness.tone} />
-		{#if readiness.description}
-			<InfoTooltip content={readiness.description} />
+<section
+	aria-label="Earnings summary"
+	class="@container/earnings shrink-0 overflow-hidden surface-card"
+>
+	<ol class="grid grid-cols-1 @3xl/earnings:grid-cols-5">
+		{@render step({
+			label: 'Not signed yet',
+			info: unsignedNote(unsignedUsageWriteOffDays),
+			microUsd: summary?.unsignedMicroUsd,
+		})}
+		{@render step({
+			label: 'Unpaid',
+			info: FUNDED_UNPAID_NOTE,
+			microUsd: summary?.accruedUnpostedMicroUsd,
+			note: unpaidNote,
+		})}
+		{@render step({
+			label: 'Locked',
+			info: LOCK_NOTE,
+			microUsd: summary?.lockedMicroUsd,
+			note: lockedNote,
+		})}
+		{@render step({
+			label: 'Withdrawable',
+			info: summary ? automaticPayoutNote(summary) : undefined,
+			microUsd: summary?.availableMicroUsd,
+			note: withdrawNote,
+			current: true,
+		})}
+		{@render step({
+			label: 'Paid out this year',
+			microUsd: summary?.withdrawnThisYearMicroUsd,
+			note: paidNote,
+		})}
+	</ol>
+	<div
+		class="flex flex-wrap items-center gap-x-4 gap-y-2 border-border border-t px-5 py-3 text-sm"
+	>
+		<span class="text-(--text-muted)">Payout wallet</span>
+		{#if wallet}
+			<span class="mono-id whitespace-nowrap text-(--text-primary)">
+				{shortAddress(wallet.address)}
+			</span>
+			<span class="flex items-center gap-x-1.5 text-(--text-muted)">
+				<StatusDot label={readiness.label} tone={readiness.tone} />
+				{#if readiness.description}
+					<InfoTooltip content={readiness.description} />
+				{/if}
+			</span>
+		{:else}
+			<span class="text-(--text-subtle)">Not set</span>
 		{/if}
-	</p>
-	{#if wallet}
+		{#if showBlocked && summary}
+			<span class="flex items-center gap-x-1.5 text-(--text-muted)">
+				Blocked by law
+				<Money
+					class="text-(--text-primary)"
+					microUsd={summary.blockedMicroUsd}
+				/>
+				<InfoTooltip
+					content={BLOCKED_BY_LAW_NOTE}
+					label="About blocked earnings"
+				/>
+			</span>
+		{/if}
 		<Chip
-			variant="ghost"
+			variant={wallet ? 'secondary' : 'primary'}
 			size="compact"
 			leftIcon={Wallet}
-			class={WELL_FOOTER_LINK_CLASS}
+			class="ml-auto"
 			disabledReason={manageReason}
 			onclick={onChangeWallet}
 		>
-			Change wallet
+			{wallet ? 'Change wallet' : 'Set payout wallet'}
 		</Chip>
-	{/if}
-{/snippet}
-
-<StatGroup label="Earnings summary" {columns}>
-	<Stat
-		size="lg"
-		label="Unpaid"
-		info={FUNDED_UNPAID_NOTE}
-		loading={!summary}
-		footer={unpaidFooter}
-	>
-		{#if summary}
-			<Money microUsd={summary.accruedUnpostedMicroUsd} />
-		{/if}
-	</Stat>
-	<Stat
-		size="lg"
-		label="Not signed by customers yet"
-		info={unsignedNote(unsignedUsageWriteOffDays)}
-		loading={!summary}
-	>
-		{#if summary}
-			<Money microUsd={summary.unsignedMicroUsd} />
-		{/if}
-	</Stat>
-	<Stat
-		size="lg"
-		label="Locked"
-		info={LOCK_NOTE}
-		loading={!summary}
-		footer={lockedFooter}
-	>
-		{#if summary}
-			<Money microUsd={summary.lockedMicroUsd} />
-		{/if}
-	</Stat>
-	<Stat
-		size="lg"
-		label="Withdrawable"
-		info={summary ? automaticPayoutNote(summary) : undefined}
-		loading={!summary}
-		actions={withdrawAction}
-		footer={withdrawFooter}
-	>
-		{#if summary}
-			<Money microUsd={summary.availableMicroUsd} />
-		{/if}
-	</Stat>
-	{#if showBlocked}
-		<Stat
-			size="lg"
-			label="Blocked by law"
-			info={BLOCKED_BY_LAW_NOTE}
-			loading={!summary}
-		>
-			{#if summary}
-				<Money microUsd={summary.blockedMicroUsd} />
-			{/if}
-		</Stat>
-	{/if}
-	<Stat
-		size="lg"
-		label="Paid out this year"
-		loading={!summary}
-		footer={paidFooter}
-	>
-		{#if summary}
-			<Money microUsd={summary.withdrawnThisYearMicroUsd} />
-		{/if}
-	</Stat>
-	<Stat
-		size="lg"
-		label="Payout wallet"
-		actions={wallet ? undefined : walletAction}
-		footer={walletFooter}
-	>
-		{#if wallet}
-			<span class="mono-id whitespace-nowrap"
-				>{shortAddress(wallet.address)}</span
-			>
-		{:else}
-			<span class="text-(--text-subtle)">{EMPTY_CELL_PLACEHOLDER}</span>
-		{/if}
-	</Stat>
-</StatGroup>
+	</div>
+</section>

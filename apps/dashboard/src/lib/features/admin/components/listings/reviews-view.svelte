@@ -8,10 +8,6 @@
 -->
 
 <script lang="ts">
-import Copy from '@lucide/svelte/icons/copy';
-import ServerIcon from '@lucide/svelte/icons/server';
-import ShieldBan from '@lucide/svelte/icons/shield-ban';
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import {
 	BannedHardwareSource,
 	type ResolveVerificationReview,
@@ -86,6 +82,10 @@ import { AdminListControls } from '#lib/features/admin/state/admin-list-controls
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { countLabel, formatDateTime } from '#lib/utils/format.ts';
+import Copy from '~icons/keyline-icons/copy-two-tone';
+import ServerIcon from '~icons/keyline-icons/server-two-tone';
+import ShieldCheck from '~icons/keyline-icons/shield-check-two-tone';
+import ShieldX from '~icons/keyline-icons/shield-x-two-tone';
 import ReviewResolutionModal from './review-resolution-modal.svelte';
 
 const params = new SearchParams(reviewsSearchSchema);
@@ -215,7 +215,7 @@ function reviewActions(review: VerificationReview): ResourceRowAction[] {
 			visible: isOpenReview(review),
 		},
 		{
-			icon: ShieldBan,
+			icon: ShieldX,
 			label: 'Ban hardware',
 			onSelect: () => startBan(review),
 		},

@@ -20,7 +20,6 @@ const SHEET = { size: ModalSize.Sheet } as const;
 </script>
 
 <script lang="ts">
-import LayoutTemplate from '@lucide/svelte/icons/layout-template';
 import QueryView from '#lib/components/feedback/query-view.svelte';
 import ResourceFilterField from '#lib/components/resource/filter/resource-filter-field.svelte';
 import ResourceFilterPanel from '#lib/components/resource/filter/resource-filter-panel.svelte';
@@ -37,6 +36,7 @@ import {
 } from '#lib/features/templates/lib/template-gallery.ts';
 import { TemplateGallery } from '#lib/features/templates/state/template-gallery.svelte.ts';
 import { afterNavigate } from '$app/navigation';
+import LayoutBento from '~icons/keyline-icons/layout-bento-two-tone';
 import TemplateCard from './template-card.svelte';
 import TemplateSheet, { TemplateSheetResult } from './template-sheet.svelte';
 
@@ -124,7 +124,7 @@ const extraFilterCount = $derived(
 		{#snippet children(templates)}
 			{#if templates.length === 0}
 				<ResourceListEmpty
-					icon={LayoutTemplate}
+					icon={LayoutBento}
 					message="No templates found"
 					search={gallery.search.value}
 					filterCount={gallery.tags.length + extraFilterCount}
