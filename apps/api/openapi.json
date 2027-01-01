@@ -15060,6 +15060,16 @@
             }
           },
           {
+            "name": "containerIsolation",
+            "required": false,
+            "in": "query",
+            "description": "false lists only machines that run virtual machines, true only machines that run containers with gVisor",
+            "schema": {
+              "description": "false lists only machines that run virtual machines, true only machines that run containers with gVisor",
+              "type": "string"
+            }
+          },
+          {
             "name": "includeUnavailable",
             "required": false,
             "in": "query",
@@ -53223,6 +53233,10 @@
               }
             ]
           },
+          "containerIsolation": {
+            "type": "boolean",
+            "description": "The machine has no hardware virtualization, so it runs workloads as containers isolated by gVisor, which is weaker than a virtual machine"
+          },
           "available": {
             "type": "boolean"
           },
@@ -53369,6 +53383,7 @@
           "gpuOnly",
           "interruptibleOnly",
           "gpuConnection",
+          "containerIsolation",
           "available",
           "unavailableReason",
           "priceCardId",
@@ -54579,7 +54594,8 @@
         "type": "string",
         "enum": [
           "kvm",
-          "hyper-v"
+          "hyper-v",
+          "gvisor"
         ]
       },
       "MachineIdentityStatus": {
@@ -55098,6 +55114,10 @@
               }
             ]
           },
+          "containerIsolation": {
+            "type": "boolean",
+            "description": "The machine has no hardware virtualization, so it runs workloads as containers isolated by gVisor, which is weaker than a virtual machine"
+          },
           "available": {
             "type": "boolean"
           },
@@ -55141,6 +55161,7 @@
           "gpuOnly",
           "interruptibleOnly",
           "gpuConnection",
+          "containerIsolation",
           "available",
           "unavailableReason",
           "priceCardId"
@@ -56360,7 +56381,7 @@
         "type": "object",
         "properties": {
           "hypervisorKind": {
-            "description": "Hypervisor the machine runs its VMs on: kvm on Linux, hyper-v on Windows (beta)",
+            "description": "What isolates the workloads of the machine: virtual machines with kvm on Linux or hyper-v on Windows (beta), or containers with gvisor on a Linux server without hardware virtualization",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineHypervisorKind"
@@ -56369,17 +56390,17 @@
           },
           "hypervisorAvailable": {
             "type": "boolean",
-            "description": "Whether the hypervisor accepts VMs on this machine"
+            "description": "Whether the machine can start isolated workloads now"
           },
           "hypervisorVersion": {
-            "description": "Cloud Hypervisor version on Linux; the full OS build with its update revision on Windows",
+            "description": "Cloud Hypervisor or gVisor version on Linux; the full OS build with its update revision on Windows",
             "type": "string",
             "minLength": 1,
             "maxLength": 64
           },
           "hypervisorIdentity": {
             "type": "string",
-            "description": "Verified SHA-256 identity of the hypervisor binary"
+            "description": "Verified SHA-256 identity of the hypervisor or gVisor binary"
           },
           "cgroupV2Available": {
             "type": "boolean"
@@ -57572,6 +57593,8 @@
           "exposure_limited",
           "outside_placement_policy",
           "volume_elsewhere",
+          "volume_not_accepted",
+          "missing_feature",
           "gpu_only",
           "interruptible_only",
           "gpu_stopped"
@@ -60376,6 +60399,9 @@
           "interruptible": {
             "type": "boolean"
           },
+          "allowContainerIsolation": {
+            "type": "boolean"
+          },
           "minimumTier": {
             "allOf": [
               {
@@ -60401,7 +60427,8 @@
           "kind",
           "locations",
           "wholeMachine",
-          "interruptible"
+          "interruptible",
+          "allowContainerIsolation"
         ],
         "additionalProperties": false
       },
@@ -60464,6 +60491,10 @@
             "type": "boolean",
             "description": "Run on hosts' idle capacity at the interruptible price; services stop when an on-demand workload needs the capacity"
           },
+          "allowContainerIsolation": {
+            "type": "boolean",
+            "description": "Also place services on machines without hardware virtualization, which run them as containers isolated by gVisor instead of virtual machines"
+          },
           "maxHourlyPriceMicroUsd": {
             "description": "Highest all-in hourly price accepted, in micro-USD",
             "type": "string"
@@ -60478,7 +60509,8 @@
         },
         "required": [
           "locations",
-          "interruptible"
+          "interruptible",
+          "allowContainerIsolation"
         ],
         "additionalProperties": false
       },
@@ -60501,6 +60533,11 @@
           "interruptible": {
             "default": false,
             "description": "Run on hosts' idle capacity at the interruptible price; services stop when an on-demand workload needs the capacity",
+            "type": "boolean"
+          },
+          "allowContainerIsolation": {
+            "default": false,
+            "description": "Also place services on machines without hardware virtualization, which run them as containers isolated by gVisor instead of virtual machines",
             "type": "boolean"
           },
           "maxHourlyPriceMicroUsd": {
@@ -60577,6 +60614,11 @@
           "interruptible": {
             "default": false,
             "description": "Run on hosts' idle capacity at the interruptible price; the sandbox is stopped and archived when an on-demand sandbox needs the capacity or the host stops renting its GPU. A GPU that draws the screen of its host takes only interruptible work",
+            "type": "boolean"
+          },
+          "allowContainerIsolation": {
+            "default": false,
+            "description": "Also accept machines without hardware virtualization, which run workloads as containers isolated by gVisor instead of virtual machines. A pinned placement on such a machine always accepts it",
             "type": "boolean"
           },
           "maxHourlyPriceMicroUsd": {

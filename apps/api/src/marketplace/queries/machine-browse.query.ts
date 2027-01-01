@@ -26,6 +26,7 @@ import { CpuClass } from '../../machine/enums/cpu-class.enum';
 import type { GpuConnection } from '../../machine/enums/gpu-connection.enum';
 import { MachineRuntimeFeature } from '../../machine/enums/machine-runtime-feature.enum';
 import { MachineState } from '../../machine/enums/machine-state.enum';
+import { containerIsolationSql } from '../../machine/utils/machine-tenancy.util';
 import { cpuWorkGate } from '../../placement/queries/cpu-work-gate.query';
 import { conjunction } from '../../placement/queries/machine-candidate-gates.query';
 import { MINIMUM_VALUE_PRICE_MICRO_USD } from '../constants/marketplace.constants';
@@ -95,6 +96,7 @@ export interface MachineBrowseRow extends OfferCardRow {
 	interruptible_only: boolean;
 	gpu_connection: GpuConnection | null;
 	host_verified: boolean;
+	container_isolation: boolean;
 }
 
 export interface BrowseDemand {
@@ -112,6 +114,7 @@ export interface MachineBrowseFilter extends BrowseDemand {
 	tiers?: readonly MachineTier[];
 	minimumReliabilityBasisPoints?: number;
 	persistentVolumes?: boolean;
+	containerIsolation?: boolean;
 	minimumGpuMemoryGiB?: number;
 	search?: string;
 	machineId?: string;
@@ -144,6 +147,8 @@ const INTERRUPTIBLE_ONLY_SQL =
 	'(machine."gpuOffered" AND machine."usableGpuCount" > 0 AND machine."onDemandGpuCount" = 0)';
 
 const GPU_CONNECTION_SQL = `(CASE WHEN machine."gpuCount" > 0 THEN machine."gpuCards"->0->>'connection' END)`;
+
+const CONTAINER_ISOLATION_SQL = containerIsolationSql('machine');
 
 const UNORDERED: Condition = { sql: '', bindings: [] };
 
@@ -197,6 +202,26 @@ function searchCondition(search: string): Condition {
 	};
 }
 
+function runtimeConditions({
+	persistentVolumes,
+	containerIsolation,
+}: MachineBrowseFilter): Condition[] {
+	const conditions: Condition[] = [];
+	if (persistentVolumes === true) {
+		conditions.push({
+			sql: `jsonb_exists(machine."runtimeCapabilities"->'features', ?)`,
+			bindings: [MachineRuntimeFeature.VOLUME],
+		});
+	}
+	if (containerIsolation !== undefined) {
+		conditions.push({
+			sql: `${CONTAINER_ISOLATION_SQL} = ?`,
+			bindings: [containerIsolation],
+		});
+	}
+	return conditions;
+}
+
 function optionalConditions(filter: MachineBrowseFilter): Condition[] {
 	const conditions: Condition[] = [];
 	if (filter.search !== undefined) {
@@ -246,12 +271,7 @@ function optionalConditions(filter: MachineBrowseFilter): Condition[] {
 			bindings: [filter.minimumReliabilityBasisPoints],
 		});
 	}
-	if (filter.persistentVolumes === true) {
-		conditions.push({
-			sql: `jsonb_exists(machine."runtimeCapabilities"->'features', ?)`,
-			bindings: [MachineRuntimeFeature.VOLUME],
-		});
-	}
+	conditions.push(...runtimeConditions(filter));
 	if (filter.machineId !== undefined) {
 		conditions.push({
 			sql: 'machine.id = ?',
@@ -425,6 +445,7 @@ export function machineBrowseQuery(
 				machine."gpuOffered" AS gpu_only,
 				${INTERRUPTIBLE_ONLY_SQL} AS interruptible_only,
 				${GPU_CONNECTION_SQL} AS gpu_connection,
+				${CONTAINER_ISOLATION_SQL} AS container_isolation,
 				${verified.sql} AS host_verified
 			FROM machine
 			JOIN machine_listing listing ON listing."machineId" = machine.id

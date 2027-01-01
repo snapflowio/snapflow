@@ -19,6 +19,7 @@ import { GeoIpService } from '../../location/services/geo-ip.service';
 import { parseLocationConstraint } from '../../location/utils/location-constraint.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import type { WholeMachineShape } from '../../machine/types/machine-scheduling.types';
+import { isolatesWithContainers } from '../../machine/utils/machine-tenancy.util';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
 import { MachinePriceCard } from '../../marketplace/entities/machine-price-card.entity';
 import { MarketplaceErrorCode } from '../../marketplace/enums/marketplace-error-code.enum';
@@ -51,6 +52,7 @@ export class WorkloadPlacementResolverService {
 				maxHourlyPriceMicroUsd,
 				minimumGpuMemoryGiB: request.minimumGpuMemoryGiB,
 				interruptible: request.interruptible,
+				allowContainerIsolation: request.allowContainerIsolation,
 			});
 		}
 		if (request?.wholeMachine) {
@@ -75,6 +77,7 @@ export class WorkloadPlacementResolverService {
 				category: request?.category,
 				minimumTier: request?.minimumTier,
 				interruptible: request?.interruptible,
+				allowContainerIsolation: request?.allowContainerIsolation,
 				maxHourlyPriceMicroUsd,
 				minimumGpuMemoryGiB: request?.minimumGpuMemoryGiB,
 			},
@@ -113,6 +116,8 @@ export class WorkloadPlacementResolverService {
 					: undefined,
 				minimumGpuMemoryGiB: pin.minimumGpuMemoryGiB,
 				interruptible: pin.interruptible,
+				allowContainerIsolation:
+					pin.allowContainerIsolation || isolatesWithContainers(machine),
 			},
 			expectedPriceCardId: pin.expectedPriceCardId,
 		};
@@ -144,6 +149,7 @@ interface PinOptions {
 	maxHourlyPriceMicroUsd: MicroUsd | undefined;
 	minimumGpuMemoryGiB: number | undefined;
 	interruptible: boolean | undefined;
+	allowContainerIsolation: boolean | undefined;
 }
 
 function wholeMachineShape(

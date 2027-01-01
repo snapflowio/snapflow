@@ -44,8 +44,12 @@ type RentedGpu = Pick<
 
 const NO_GPU: RentedGpu = { gpu: 0, gpuType: null };
 
+function anyMachine(): PlacementRequest {
+	return { ...platformWorkloadPlacement(), allowContainerIsolation: true };
+}
+
 function roomFor(
-	{ organizationId, sizeGiB }: Volume,
+	{ id, organizationId, sizeGiB }: Volume,
 	placement: PlacementRequest,
 	rentedGpu: RentedGpu = NO_GPU
 ): GetMachineParams {
@@ -55,6 +59,7 @@ function roomFor(
 		cpuClass: CpuClass.DEDICATED,
 		...rentedGpu,
 		requiresVolumes: true,
+		movedVolumeIds: [id],
 		transientDiskGiB: sizeGiB,
 	};
 }
@@ -113,7 +118,7 @@ export class VolumeRestorePlacementService {
 		const addedGiB = Math.max(0, targetSizeGiB - grownSizeGiB(volume));
 		const neededGiB = addedGiB + (copiesWholeDisk ? sizeGiB : 0);
 		const fits = await this.scheduling.machineAccepts(machineId, {
-			...roomFor(volume, platformWorkloadPlacement()),
+			...roomFor(volume, anyMachine()),
 			transientDiskGiB: neededGiB,
 			releasedWorkloadIds: activeAttachmentId ? [activeAttachmentId] : [],
 		});
@@ -177,7 +182,7 @@ export class VolumeRestorePlacementService {
 		volume: Volume
 	): Promise<string> {
 		const { homeMachineId, sizeGiB } = volume;
-		const anywhere = platformWorkloadPlacement();
+		const anywhere = anyMachine();
 		const machine = await this.scheduling.findBestMachine(
 			{
 				...roomFor(volume, anywhere),

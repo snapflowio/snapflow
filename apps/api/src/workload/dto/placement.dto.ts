@@ -77,6 +77,11 @@ const placementRequestFields = z.strictObject({
 		description:
 			"Run on hosts' idle capacity at the interruptible price; the sandbox is stopped and archived when an on-demand sandbox needs the capacity or the host stops renting its GPU. A GPU that draws the screen of its host takes only interruptible work",
 	}),
+	allowContainerIsolation: z.boolean().optional().meta({
+		default: false,
+		description:
+			'Also accept machines without hardware virtualization, which run workloads as containers isolated by gVisor instead of virtual machines. A pinned placement on such a machine always accepts it',
+	}),
 	maxHourlyPriceMicroUsd: maxHourlyPriceMicroUsd.meta({
 		description:
 			'Highest all-in hourly price accepted, in micro-USD; flexible placement or a whole-machine rental',
@@ -159,6 +164,7 @@ export const placementSchema = contract(
 		locations: z.array(z.string()),
 		wholeMachine: z.boolean(),
 		interruptible: z.boolean(),
+		allowContainerIsolation: z.boolean(),
 		minimumTier: machineTierSchema.optional(),
 		minimumGpuMemoryGiB: z.int().optional(),
 		maxHourlyPriceMicroUsd: z.string().optional(),
@@ -176,6 +182,7 @@ export function toPlacementDto(sandbox: Workload): PlacementDto {
 		locations: sandbox.placementLocations,
 		wholeMachine: sandbox.placementWholeMachine,
 		interruptible: sandbox.placementInterruptible,
+		allowContainerIsolation: sandbox.placementContainerIsolation,
 		minimumTier: sandbox.placementMinimumTier ?? undefined,
 		minimumGpuMemoryGiB: sandbox.placementMinimumGpuMemoryGib ?? undefined,
 		maxHourlyPriceMicroUsd: sandbox.maxHourlyPriceMicroUsd ?? undefined,

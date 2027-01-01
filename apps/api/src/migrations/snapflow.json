@@ -17655,7 +17655,7 @@
           "length": null,
           "precision": null,
           "scale": null,
-          "default": "'{\"locations\":[],\"interruptible\":false}'",
+          "default": "'{\"locations\":[],\"interruptible\":false,\"allowContainerIsolation\":false}'",
           "comment": null,
           "collation": null,
           "enumItems": [],
@@ -63295,6 +63295,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "placementContainerIsolation": {
+          "name": "placementContainerIsolation",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
         },
         "placementInterruptible": {
           "name": "placementInterruptible",

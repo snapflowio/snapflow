@@ -20,6 +20,8 @@ export enum MachineUnavailableReason {
 	EXPOSURE_LIMITED = 'exposure_limited',
 	OUTSIDE_PLACEMENT_POLICY = 'outside_placement_policy',
 	VOLUME_ELSEWHERE = 'volume_elsewhere',
+	VOLUME_NOT_ACCEPTED = 'volume_not_accepted',
+	MISSING_FEATURE = 'missing_feature',
 	GPU_ONLY = 'gpu_only',
 	INTERRUPTIBLE_ONLY = 'interruptible_only',
 	GPU_STOPPED = 'gpu_stopped',

@@ -36,6 +36,7 @@ export function placementOn(
 				locations:
 					preferences.locations.length > 0 ? preferences.locations : undefined,
 				interruptible: preferences.interruptible,
+				allowContainerIsolation: preferences.allowContainerIsolation,
 				maxHourlyPriceMicroUsd: preferences.maxHourlyPriceMicroUsd,
 				minimumTier: preferences.minimumTier,
 			});

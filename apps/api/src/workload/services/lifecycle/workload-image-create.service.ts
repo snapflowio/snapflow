@@ -109,6 +109,7 @@ export interface WorkloadReplacement
 	image: WorkloadImageSource;
 	newVolumeGiB: number;
 	excludedMachineIds: string[];
+	movedVolumeIds: string[];
 }
 
 function reservedState({
@@ -274,6 +275,7 @@ export class WorkloadImageCreateService {
 		volumes,
 		newVolumeGiB,
 		excludedMachineIds,
+		movedVolumeIds,
 		manager,
 		replicas,
 		replacedWorkloadIds,
@@ -317,6 +319,7 @@ export class WorkloadImageCreateService {
 				...workloadSchedulingParameters(workload),
 				newVolumeGiB,
 				excludedMachineIds,
+				movedVolumeIds,
 				transientDiskGiB:
 					newVolumeGiB +
 					(await unplacedVolumeGiB(

@@ -19,6 +19,8 @@ const PLACEMENT_DESCRIPTIONS = {
 		'Continents (e.g. europe) or ISO 3166-1 alpha-2 countries (e.g. DE) automatic placement may use, most preferred first; empty places services on the best machine nearest to the caller',
 	interruptible:
 		"Run on hosts' idle capacity at the interruptible price; services stop when an on-demand workload needs the capacity",
+	allowContainerIsolation:
+		'Also place services on machines without hardware virtualization, which run them as containers isolated by gVisor instead of virtual machines',
 	maxHourlyPriceMicroUsd: 'Highest all-in hourly price accepted, in micro-USD',
 } as const;
 
@@ -37,6 +39,10 @@ export const placementPreferencesInputSchema = contract(
 			.boolean()
 			.default(false)
 			.meta({ description: PLACEMENT_DESCRIPTIONS.interruptible }),
+		allowContainerIsolation: z
+			.boolean()
+			.default(false)
+			.meta({ description: PLACEMENT_DESCRIPTIONS.allowContainerIsolation }),
 		maxHourlyPriceMicroUsd: decimalString
 			.optional()
 			.meta({ description: PLACEMENT_DESCRIPTIONS.maxHourlyPriceMicroUsd }),
@@ -57,6 +63,9 @@ export const placementPreferencesSchema = contract(
 		interruptible: z
 			.boolean()
 			.meta({ description: PLACEMENT_DESCRIPTIONS.interruptible }),
+		allowContainerIsolation: z
+			.boolean()
+			.meta({ description: PLACEMENT_DESCRIPTIONS.allowContainerIsolation }),
 		maxHourlyPriceMicroUsd: z
 			.string()
 			.optional()

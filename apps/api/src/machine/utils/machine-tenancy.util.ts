@@ -8,10 +8,21 @@
  */
 
 import type { Machine } from '../entities/machine.entity';
+import { MachineHypervisorKind } from '../enums/machine-hypervisor-kind.enum';
 
 type TenancyMachine = Pick<Machine, 'runtimeCapabilities'>;
 
 export const HYPERVISOR_AVAILABLE_SQL = `machine."runtimeCapabilities"->>'hypervisorAvailable' = 'true'`;
+
+export function containerIsolationSql(machineAlias: string): string {
+	return `(COALESCE(${machineAlias}."runtimeCapabilities"->>'hypervisorKind', '') = '${MachineHypervisorKind.GVISOR}')`;
+}
+
+export function isolatesWithContainers(machine: TenancyMachine): boolean {
+	return (
+		machine.runtimeCapabilities?.hypervisorKind === MachineHypervisorKind.GVISOR
+	);
+}
 
 export function hypervisorAvailable(machine: TenancyMachine): boolean {
 	return machine.runtimeCapabilities?.hypervisorAvailable === true;

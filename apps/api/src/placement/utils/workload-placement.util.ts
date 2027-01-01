@@ -37,6 +37,7 @@ type PlacementColumns = Pick<
 	| 'placementLocations'
 	| 'placementWholeMachine'
 	| 'placementInterruptible'
+	| 'placementContainerIsolation'
 	| 'originLatitude'
 	| 'originLongitude'
 	| 'placementMinimumTier'
@@ -55,6 +56,8 @@ export function applyPlacement(
 		request.maxHourlyPriceMicroUsd?.toString() ?? null;
 	workload.placementMinimumGpuMemoryGib = request.minimumGpuMemoryGiB ?? null;
 	workload.placementInterruptible = request.interruptible ?? false;
+	workload.placementContainerIsolation =
+		request.allowContainerIsolation ?? false;
 	if (request.kind === PlacementKind.PINNED) {
 		workload.pinnedMachineId = request.machineId;
 		workload.placementCategory = null;
@@ -83,6 +86,7 @@ export function placementRequest(workload: PlacementColumns): PlacementRequest {
 			MicroUsd.parseNullable(workload.maxHourlyPriceMicroUsd) ?? undefined,
 		minimumGpuMemoryGiB: workload.placementMinimumGpuMemoryGib ?? undefined,
 		interruptible: workload.placementInterruptible,
+		allowContainerIsolation: workload.placementContainerIsolation,
 	};
 	if (
 		workload.placementKind === PlacementKind.PINNED &&

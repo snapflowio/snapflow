@@ -65,7 +65,8 @@ type FlexibleOnlyField =
 	| 'category'
 	| 'locations'
 	| 'minimumTier'
-	| 'interruptible';
+	| 'interruptible'
+	| 'allowContainerIsolation';
 
 type WholeMachineOnlyField = 'maxHourlyPriceMicroUsd';
 

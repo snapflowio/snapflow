@@ -134,6 +134,7 @@ export class ServiceReplicaService {
 					excludedMachineIds: movedVolumeId
 						? await machinesKeepingCopies(manager, [movedVolumeId])
 						: [],
+					movedVolumeIds: movedVolumeId ? [movedVolumeId] : [],
 					placement: rentedPlacement(request, plan.resources),
 					manager,
 					replicas,

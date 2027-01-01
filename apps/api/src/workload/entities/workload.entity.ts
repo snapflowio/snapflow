@@ -394,6 +394,13 @@ export class Workload {
 	})
 	placementInterruptible = false;
 
+	@Property({
+		type: 'boolean',
+		fieldName: 'placementContainerIsolation',
+		default: false,
+	})
+	placementContainerIsolation = false;
+
 	@Property({ ...GEO_COORDINATE_COLUMN, fieldName: 'originLatitude' })
 	originLatitude: number | null = null;
 

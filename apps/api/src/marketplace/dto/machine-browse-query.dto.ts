@@ -92,6 +92,10 @@ export const listListingsQuerySchema = z.strictObject({
 		.max(BASIS_POINTS_SCALE)
 		.optional(),
 	persistentVolumes: queryBoolean(),
+	containerIsolation: z.stringbool().optional().meta({
+		description:
+			'false lists only machines that run virtual machines, true only machines that run containers with gVisor',
+	}),
 	includeUnavailable: queryBoolean(),
 	sort: machineBrowseSortSchema.default(MachineBrowseSort.VALUE).meta({
 		description:

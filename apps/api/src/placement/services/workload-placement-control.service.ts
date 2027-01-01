@@ -21,6 +21,7 @@ import type {
 	PinnedPlacement,
 } from '../../machine/types/machine-scheduling.types';
 import { RETIRED_MACHINE_STATES } from '../../machine/utils/machine-lock.util';
+import { isolatesWithContainers } from '../../machine/utils/machine-tenancy.util';
 import type { SandboxPriceDto } from '../../marketplace/dto/sandbox-price.dto';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
 import type { PlacementPrice } from '../../marketplace/entities/placement-price.entity';
@@ -55,7 +56,13 @@ const RELOCATABLE_STATES: readonly WorkloadState[] = [
 ];
 
 export type PlacementUpdate = Partial<
-	Pick<Workload, 'placementKind' | 'pinnedMachineId' | 'maxHourlyPriceMicroUsd'>
+	Pick<
+		Workload,
+		| 'placementKind'
+		| 'pinnedMachineId'
+		| 'placementContainerIsolation'
+		| 'maxHourlyPriceMicroUsd'
+	>
 >;
 
 type PinnedMachineParams = CustomerMachineParams & {
@@ -334,6 +341,7 @@ export class WorkloadPlacementControlService {
 				maxHourlyPriceMicroUsd: maximum,
 				minimumGpuMemoryGiB: workload.placementMinimumGpuMemoryGib ?? undefined,
 				interruptible: workload.placementInterruptible,
+				allowContainerIsolation: workload.placementContainerIsolation,
 			},
 			diskGiB: resident ? 0 : workload.disk,
 			resident,
@@ -380,6 +388,7 @@ export class WorkloadPlacementControlService {
 					locations: workload.placementLocations.map(parseLocationConstraint),
 					wholeMachine: workload.placementWholeMachine,
 					interruptible: workload.placementInterruptible,
+					allowContainerIsolation: workload.placementContainerIsolation,
 					minimumGpuMemoryGiB:
 						workload.placementMinimumGpuMemoryGib ?? undefined,
 					origin:
@@ -416,11 +425,11 @@ export class WorkloadPlacementControlService {
 			: undefined;
 	}
 
-	private relocation(
+	private async relocation(
 		workload: Workload,
 		machineId: string,
 		maximum: MicroUsd | undefined
-	): PlacementUpdate {
+	): Promise<PlacementUpdate> {
 		if (
 			workload.backupState !== BackupState.COMPLETED &&
 			workload.machineId !== machineId
@@ -435,6 +444,11 @@ export class WorkloadPlacementControlService {
 		return {
 			placementKind: PlacementKind.PINNED,
 			pinnedMachineId: machineId,
+			placementContainerIsolation:
+				workload.placementContainerIsolation ||
+				isolatesWithContainers(
+					await this.entityManager.findOneOrFail(Machine, { id: machineId })
+				),
 			...(maximum && { maxHourlyPriceMicroUsd: maximum.toString() }),
 		};
 	}

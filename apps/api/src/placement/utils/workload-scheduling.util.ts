@@ -37,6 +37,7 @@ export type SchedulableWorkload = Pick<
 	| 'placementLocations'
 	| 'placementWholeMachine'
 	| 'placementInterruptible'
+	| 'placementContainerIsolation'
 	| 'originLatitude'
 	| 'originLongitude'
 	| 'placementMinimumTier'

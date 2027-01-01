@@ -22,6 +22,7 @@ import type {
 } from '../../machine/types/machine-scheduling.types';
 import { RETIRED_MACHINE_STATES } from '../../machine/utils/machine-lock.util';
 import { largestGuestMemoryGiB } from '../../machine/utils/machine-memory.util';
+import { isolatesWithContainers } from '../../machine/utils/machine-tenancy.util';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
 import { MachinePriceCard } from '../../marketplace/entities/machine-price-card.entity';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
@@ -38,6 +39,7 @@ import { Volume } from '../../volume/entities/volume.entity';
 import { MACHINE_ALTERNATIVE_LIMIT } from '../../workload/constants/workload-placement.constants';
 import type { PlacementAlternativeDto } from '../../workload/dto/quote.dto';
 import type { Workload } from '../../workload/entities/workload.entity';
+import type { GuestCapability } from '../../workload/enums/guest-capability.enum';
 import { MachineUnavailableException } from '../exceptions/machine-unavailable.exception';
 import { takesCpuWork } from '../queries/cpu-work-gate.query';
 import {
@@ -86,6 +88,52 @@ async function gpuUnavailableReason(
 		machine.onDemandGpuCount > 0
 		? null
 		: MachineUnavailableReason.INTERRUPTIBLE_ONLY;
+}
+
+async function writtenByVirtualMachines(
+	manager: EntityManager,
+	volumeIds: readonly string[]
+): Promise<boolean> {
+	const volumes = await manager.find(Volume, { id: { $in: [...volumeIds] } });
+	const homeIds = volumes.flatMap(({ homeMachineId }) => homeMachineId ?? []);
+	const homes = await manager.find(Machine, { id: { $in: homeIds } });
+	return (
+		homeIds.length < volumes.length || !homes.every(isolatesWithContainers)
+	);
+}
+
+function suppliesCapabilities(
+	{ runtimeCapabilities }: Pick<Machine, 'runtimeCapabilities'>,
+	capabilities: readonly GuestCapability[]
+): boolean {
+	const supplied = new Set(
+		runtimeCapabilities?.platformArtifacts.flatMap(
+			(artifact) => artifact.capabilities
+		)
+	);
+	return capabilities.every((capability) => supplied.has(capability));
+}
+
+async function unmetRequirement(
+	manager: EntityManager,
+	machine: Machine,
+	{ volumeIds = [], movedVolumeIds = [], capabilities = [] }: GetMachineParams
+): Promise<MachineUnavailableReason | null> {
+	const volumesElsewhere = await manager.count(Volume, {
+		id: { $in: [...volumeIds] },
+		homeMachineId: { $nin: [machine.id, null] },
+	});
+	if (volumesElsewhere > 0) return MachineUnavailableReason.VOLUME_ELSEWHERE;
+	if (
+		movedVolumeIds.length > 0 &&
+		isolatesWithContainers(machine) &&
+		(await writtenByVirtualMachines(manager, movedVolumeIds))
+	) {
+		return MachineUnavailableReason.VOLUME_NOT_ACCEPTED;
+	}
+	return suppliesCapabilities(machine, capabilities)
+		? null
+		: MachineUnavailableReason.MISSING_FEATURE;
 }
 
 @Injectable()
@@ -168,11 +216,8 @@ export class MachineAvailabilityService {
 		}
 		const assessment = await findCurrentMachineAssessment(manager, machineId);
 		if (!assessment) return MachineUnavailableReason.NOT_QUALIFIED;
-		const volumesElsewhere = await manager.count(Volume, {
-			id: { $in: [...(params.volumeIds ?? [])] },
-			homeMachineId: { $nin: [machineId, null] },
-		});
-		if (volumesElsewhere > 0) return MachineUnavailableReason.VOLUME_ELSEWHERE;
+		const unmet = await unmetRequirement(manager, machine, params);
+		if (unmet) return unmet;
 		const { terms } = await this.pinnedTerms(manager, machineId, params);
 		if (terms === null || !fitsWhenEmpty(machine, params)) {
 			return MachineUnavailableReason.TOO_SMALL;
@@ -213,6 +258,7 @@ export class MachineAvailabilityService {
 					locations: [],
 					wholeMachine: params.placement.wholeMachine,
 					interruptible: params.placement.interruptible,
+					allowContainerIsolation: params.placement.allowContainerIsolation,
 					minimumGpuMemoryGiB: params.placement.minimumGpuMemoryGiB,
 					origin: geoPoint(pinned.machine),
 					category: pinned.machine.category ?? undefined,

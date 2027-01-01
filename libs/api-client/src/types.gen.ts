@@ -9288,6 +9288,10 @@ export type MachineDetail = {
      */
     interruptibleOnly: boolean;
     gpuConnection: GpuConnection | null;
+    /**
+     * The machine has no hardware virtualization, so it runs workloads as containers isolated by gVisor, which is weaker than a virtual machine
+     */
+    containerIsolation: boolean;
     available: boolean;
     unavailableReason: MachineUnavailableReason | null;
     priceCardId: string;
@@ -9955,7 +9959,11 @@ export type MachineHostSettingsDocument = {
     digest: string;
 };
 
-export const MachineHypervisorKind = { Kvm: 'kvm', HyperV: 'hyper-v' } as const;
+export const MachineHypervisorKind = {
+    Kvm: 'kvm',
+    HyperV: 'hyper-v',
+    Gvisor: 'gvisor'
+} as const;
 
 export type MachineHypervisorKind = typeof MachineHypervisorKind[keyof typeof MachineHypervisorKind];
 
@@ -10208,6 +10216,10 @@ export type MachineListing = {
      */
     interruptibleOnly: boolean;
     gpuConnection: GpuConnection | null;
+    /**
+     * The machine has no hardware virtualization, so it runs workloads as containers isolated by gVisor, which is weaker than a virtual machine
+     */
+    containerIsolation: boolean;
     available: boolean;
     unavailableReason: MachineUnavailableReason | null;
     priceCardId: string;
@@ -10640,19 +10652,19 @@ export type MachineRevocationStatus = {
 
 export type MachineRuntimeCapabilities = {
     /**
-     * Hypervisor the machine runs its VMs on: kvm on Linux, hyper-v on Windows (beta)
+     * What isolates the workloads of the machine: virtual machines with kvm on Linux or hyper-v on Windows (beta), or containers with gvisor on a Linux server without hardware virtualization
      */
     hypervisorKind: MachineHypervisorKind;
     /**
-     * Whether the hypervisor accepts VMs on this machine
+     * Whether the machine can start isolated workloads now
      */
     hypervisorAvailable: boolean;
     /**
-     * Cloud Hypervisor version on Linux; the full OS build with its update revision on Windows
+     * Cloud Hypervisor or gVisor version on Linux; the full OS build with its update revision on Windows
      */
     hypervisorVersion?: string;
     /**
-     * Verified SHA-256 identity of the hypervisor binary
+     * Verified SHA-256 identity of the hypervisor or gVisor binary
      */
     hypervisorIdentity: string;
     cgroupV2Available: boolean;
@@ -11091,6 +11103,8 @@ export const MachineUnavailableReason = {
     ExposureLimited: 'exposure_limited',
     OutsidePlacementPolicy: 'outside_placement_policy',
     VolumeElsewhere: 'volume_elsewhere',
+    VolumeNotAccepted: 'volume_not_accepted',
+    MissingFeature: 'missing_feature',
     GpuOnly: 'gpu_only',
     InterruptibleOnly: 'interruptible_only',
     GpuStopped: 'gpu_stopped'
@@ -12247,6 +12261,7 @@ export type Placement = {
     locations: Array<string>;
     wholeMachine: boolean;
     interruptible: boolean;
+    allowContainerIsolation: boolean;
     minimumTier?: MachineTier;
     minimumGpuMemoryGiB?: number;
     maxHourlyPriceMicroUsd?: string;
@@ -12275,6 +12290,10 @@ export type PlacementPreferences = {
      */
     interruptible: boolean;
     /**
+     * Also place services on machines without hardware virtualization, which run them as containers isolated by gVisor instead of virtual machines
+     */
+    allowContainerIsolation: boolean;
+    /**
      * Highest all-in hourly price accepted, in micro-USD
      */
     maxHourlyPriceMicroUsd?: string;
@@ -12290,6 +12309,10 @@ export type PlacementPreferencesInput = {
      * Run on hosts' idle capacity at the interruptible price; services stop when an on-demand workload needs the capacity
      */
     interruptible?: boolean;
+    /**
+     * Also place services on machines without hardware virtualization, which run them as containers isolated by gVisor instead of virtual machines
+     */
+    allowContainerIsolation?: boolean;
     /**
      * Highest all-in hourly price accepted, in micro-USD
      */
@@ -12325,6 +12348,10 @@ export type PlacementRequest = {
      * Run on hosts' idle capacity at the interruptible price; the sandbox is stopped and archived when an on-demand sandbox needs the capacity or the host stops renting its GPU. A GPU that draws the screen of its host takes only interruptible work
      */
     interruptible?: boolean;
+    /**
+     * Also accept machines without hardware virtualization, which run workloads as containers isolated by gVisor instead of virtual machines. A pinned placement on such a machine always accepts it
+     */
+    allowContainerIsolation?: boolean;
     /**
      * Highest all-in hourly price accepted, in micro-USD; flexible placement or a whole-machine rental
      */
@@ -25955,6 +25982,10 @@ export type ListListingsData = {
         maxHourlyPriceMicroUsd?: string;
         minimumReliabilityBasisPoints?: number;
         persistentVolumes?: string;
+        /**
+         * false lists only machines that run virtual machines, true only machines that run containers with gVisor
+         */
+        containerIsolation?: string;
         includeUnavailable?: string;
         /**
          * value ranks benchmarked performance per dollar, weighted by reliability

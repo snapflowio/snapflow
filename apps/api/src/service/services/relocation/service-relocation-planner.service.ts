@@ -215,6 +215,7 @@ export class ServiceRelocationPlanner {
 					},
 					replicas: replicas.length,
 					volumeIds: [],
+					movedVolumeIds: volume ? [volume.id] : [],
 					requiresVolumes: volume !== null,
 					transientDiskGiB: volume ? grownSizeGiB(volume) : 0,
 				})
