@@ -53,6 +53,7 @@
 	--tile: rgb(240 237 230 / 4%);
 	--floating: var(--surface-5);
 	--well: #111110;
+	--field: #181817;
 	--text-muted: #a5a39e;
 	--text-subtle: #9e9c97;
 	--border-control: #787672;
@@ -86,7 +87,7 @@
 		0 0 0 1px rgb(240 237 230 / 8%), 0 24px 48px -12px rgb(0 0 0 / 90%);
 	--shadow-well:
 		inset 0 1px 2px rgb(0 0 0 / 40%), inset 0 0 0 1px rgb(240 237 230 / 5%);
-	--shadow-field: inset 0 1px 2px rgb(0 0 0 / 40%);
+	--shadow-field: inset 0 1px 2px rgb(0 0 0 / 30%);
 	--shadow-button:
 		inset 0 1px 0 rgb(240 237 230 / 8%), 0 1px 2px rgb(0 0 0 / 40%);
 	--shadow-button-accent:
@@ -513,51 +514,59 @@
 }
 
 @utility field-surface {
-	--field-border: var(--field-rest, var(--border-control));
+	--field-border: var(--field-rest, var(--border));
+	--field-edge: var(--field-rest, var(--border-control));
 	--field-ring: transparent;
 
 	border: var(--border-width) solid var(--field-border);
 	border-radius: var(--radius-xl);
-	background-color: var(--field-fill, var(--well));
+	background-color: var(--field-fill, var(--field));
 	box-shadow:
+		inset 0 -1px 0 var(--field-edge),
 		var(--field-shadow, var(--shadow-field)),
 		0 0 0 3px var(--field-ring);
 	transition-property: border-color, box-shadow, background-color;
 	transition-duration: var(--motion-quick);
 
 	&:where([data-state="open"]) {
-		--field-border: var(--field-rest, var(--text-subtle));
+		--field-border: var(--field-rest, var(--border-strong));
+		--field-edge: var(--field-rest, var(--text-subtle));
 	}
 
 	@media (hover: hover) and (pointer: fine) {
 		&:where(:hover) {
-			--field-border: var(--field-rest, var(--text-subtle));
+			--field-border: var(--field-rest, var(--border-strong));
+			--field-edge: var(--field-rest, var(--text-subtle));
 		}
 	}
 
 	&:where(:has(:is(input, textarea)[readonly])) {
-		--field-border: var(--border-strong);
+		--field-border: var(--border);
+		--field-edge: transparent;
 		--field-fill: transparent;
 		--field-shadow: 0 0 #0000;
 	}
 
 	&:where(:disabled, :has(:is(input, textarea):disabled)) {
-		--field-border: var(--border-strong);
+		--field-border: var(--border);
+		--field-edge: transparent;
 		--field-fill: var(--surface-hover);
 		--field-shadow: 0 0 #0000;
 	}
 
 	&:where(:focus-visible, :has(:focus-visible)) {
 		--field-border: var(--accent);
+		--field-edge: transparent;
 		--field-ring: color-mix(in srgb, var(--accent-fill) 35%, transparent);
 	}
 
 	&:where([aria-invalid="true"], :has([aria-invalid="true"])) {
-		--field-border: var(--error);
+		--field-border: color-mix(in srgb, var(--error) 45%, transparent);
+		--field-edge: var(--error);
 		background-color: color-mix(
 			in srgb,
 			var(--error) 7%,
-			var(--field-fill, var(--well))
+			var(--field-fill, var(--field))
 		);
 	}
 
@@ -565,10 +574,14 @@
 			:focus-visible,
 			:has(:focus-visible)
 		) {
+		--field-border: var(--error);
+		--field-edge: transparent;
 		--field-ring: color-mix(in srgb, var(--error) 28%, transparent);
 	}
 
 	@media (forced-colors: active) {
+		border-color: ButtonText;
+
 		&:focus-visible,
 		&:has(:focus-visible) {
 			outline: var(--focus-ring-width) solid Highlight;
