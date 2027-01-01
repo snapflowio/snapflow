@@ -11,6 +11,9 @@
 import type { SandboxCreation } from '#lib/features/sandboxes/state/sandbox-creation.svelte.ts';
 
 const MINIMUM_RETENTION_MINUTES = 1;
+const DOCKER_NEEDS_NO_GPU = 'Docker is not available with a GPU.';
+const DOCKER_NEEDS_VIRTUAL_MACHINE =
+	'Docker does not work on a machine with container isolation.';
 </script>
 
 <script lang="ts">
@@ -26,12 +29,28 @@ let { creation }: { creation: SandboxCreation } = $props();
 
 const form = $derived(creation.form);
 const persistent = $derived(creation.values.mode === WorkloadMode.Standard);
+const dockerBlockedReason = $derived.by(() => {
+	if (creation.usesGpu) return DOCKER_NEEDS_NO_GPU;
+	return creation.isolatesWithContainers
+		? DOCKER_NEEDS_VIRTUAL_MACHINE
+		: undefined;
+});
+const dockerChosen = $derived(
+	creation.values.capabilities.includes(GuestCapability.Docker)
+);
 const capabilityOptions = $derived(
-	creation.usesGpu
-		? SANDBOX_CAPABILITY_OPTIONS.filter(
-				({ value }) => value !== GuestCapability.Docker
-			)
-		: SANDBOX_CAPABILITY_OPTIONS
+	SANDBOX_CAPABILITY_OPTIONS.map((option) =>
+		option.value === GuestCapability.Docker &&
+		dockerBlockedReason &&
+		!dockerChosen
+			? { ...option, disabled: true, disabledReason: dockerBlockedReason }
+			: option
+	)
+);
+const capabilityHint = $derived(
+	dockerBlockedReason && dockerChosen
+		? `${dockerBlockedReason} Remove it or choose another machine.`
+		: dockerBlockedReason
 );
 </script>
 
@@ -71,9 +90,7 @@ const capabilityOptions = $derived(
 		<field.MultiSelectField
 			label="Capabilities"
 			options={capabilityOptions}
-			hint={creation.usesGpu
-				? 'Docker is not available with a GPU.'
-				: undefined}
+			hint={capabilityHint}
 			placeholder="None"
 		/>
 	{/snippet}

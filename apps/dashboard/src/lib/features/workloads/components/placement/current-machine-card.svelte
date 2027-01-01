@@ -11,6 +11,7 @@
 import type {
 	Location,
 	MachineFull,
+	PlacedMachineRuntime,
 	PublicLocation,
 } from '@snapflow/api-client';
 import type { Snippet } from 'svelte';
@@ -20,20 +21,16 @@ interface CurrentMachineCardProps {
 	machineId: string | null;
 	machine: MachineFull | null;
 	location: Location | PublicLocation | null | undefined;
+	runtime: PlacedMachineRuntime | null;
 	children?: Snippet;
 }
 </script>
 
 <script lang="ts">
-import { createQuery } from '@tanstack/svelte-query';
-import { listingQueryOptions } from '#lib/api/listings.ts';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import SettingsRows from '#lib/components/settings/settings-rows.svelte';
-import {
-	CONTAINER_ISOLATION_INFO,
-	CONTAINER_ISOLATION_LABEL,
-} from '#lib/features/listings/lib/listing-format.ts';
+import { isolationCopy } from '#lib/features/listings/lib/listing-format.ts';
 import { formatLocation } from '#lib/features/locations/lib/location-format.ts';
 import { machineHref } from '#lib/features/machines/lib/machine-routes.ts';
 import { workloadMachineLabel } from '#lib/features/workloads/lib/workload-machine.ts';
@@ -43,16 +40,15 @@ let {
 	machineId,
 	machine,
 	location,
+	runtime,
 	children,
 }: CurrentMachineCardProps = $props();
 
-const listing = createQuery(() => ({
-	...listingQueryOptions(machineId ?? ''),
-	enabled: machineId !== null,
-	retry: false,
-}));
 const machineLabel = $derived(workloadMachineLabel(machineId, machine));
 const locationText = $derived(formatLocation(location));
+const isolation = $derived(
+	runtime ? isolationCopy(runtime.containerIsolation) : null
+);
 </script>
 
 <SectionCard title="Current machine" {description} body="flush">
@@ -72,9 +68,9 @@ const locationText = $derived(formatLocation(location));
 		{#if locationText}
 			<SettingsRow label="Location">{locationText}</SettingsRow>
 		{/if}
-		{#if listing.data?.containerIsolation}
-			<SettingsRow label="Isolation" info={CONTAINER_ISOLATION_INFO}>
-				{CONTAINER_ISOLATION_LABEL}
+		{#if isolation}
+			<SettingsRow label="Isolation" info={isolation.info}>
+				{isolation.label}
 			</SettingsRow>
 		{/if}
 		{@render children?.()}

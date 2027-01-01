@@ -9,6 +9,7 @@
 
 import {
 	BackupState,
+	MachineRuntimeFeature,
 	type Sandbox,
 	WorkloadDesiredState,
 	WorkloadMode,
@@ -120,14 +121,35 @@ export function snapshotBlockedReason(
 		: 'Stop the sandbox to take a snapshot';
 }
 
+function machineBlockedReason(
+	machineRuntime: Sandbox['machineRuntime'],
+	feature: MachineRuntimeFeature,
+	action: 'forked' | 'paused'
+): string | null {
+	if (!machineRuntime || machineRuntime.features.includes(feature)) return null;
+	return machineRuntime.containerIsolation
+		? `A sandbox on a machine with container isolation can't be ${action}`
+		: `A sandbox on this machine can't be ${action}`;
+}
+
 export function forkBlockedReason({
 	gpu,
+	machineRuntime,
 	state,
 	usesSecrets,
 	volumes = [],
-}: Pick<Sandbox, 'gpu' | 'state' | 'usesSecrets' | 'volumes'>): string | null {
+}: Pick<
+	Sandbox,
+	'gpu' | 'machineRuntime' | 'state' | 'usesSecrets' | 'volumes'
+>): string | null {
 	if (volumes.length > 0) return "A sandbox with volumes can't be forked";
 	if (gpu > 0) return "A sandbox with a GPU can't be forked";
+	const machineReason = machineBlockedReason(
+		machineRuntime,
+		MachineRuntimeFeature.Fork,
+		'forked'
+	);
+	if (machineReason) return machineReason;
 	if (usesSecrets) {
 		return state === WorkloadState.Stopped
 			? null
@@ -140,10 +162,16 @@ export function forkBlockedReason({
 
 export function pauseBlockedReason({
 	gpu,
+	machineRuntime,
 	usesSecrets,
-}: Pick<Sandbox, 'gpu' | 'usesSecrets'>): string | null {
+}: Pick<Sandbox, 'gpu' | 'machineRuntime' | 'usesSecrets'>): string | null {
 	if (usesSecrets) return "A sandbox that uses secrets can't be paused";
-	return gpu > 0 ? "A sandbox with a GPU can't be paused" : null;
+	if (gpu > 0) return "A sandbox with a GPU can't be paused";
+	return machineBlockedReason(
+		machineRuntime,
+		MachineRuntimeFeature.Checkpoint,
+		'paused'
+	);
 }
 
 export function backupBlockedReason(

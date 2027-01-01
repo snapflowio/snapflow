@@ -34,6 +34,7 @@ const sandbox = $derived(detail.sandbox);
 		machineId={detail.machineId}
 		machine={detail.machine}
 		location={sandbox.location}
+		runtime={sandbox.machineRuntime}
 	>
 		{#if sandbox.placement}
 			<SettingsRow label="Placement">

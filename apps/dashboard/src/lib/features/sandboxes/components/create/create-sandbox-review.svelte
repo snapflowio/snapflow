@@ -11,13 +11,17 @@
 import type { SandboxCreation } from '#lib/features/sandboxes/state/sandbox-creation.svelte.ts';
 
 const GENERATED_NAME_LABEL = 'Generated';
-const RESOURCE_SEPARATOR = ' · ';
+const DETAIL_SEPARATOR = ' · ';
 </script>
 
 <script lang="ts">
 import { gpuCardName } from '@snapflow/schemas/gpu/utils/gpu-catalog.util';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import ModalReviewSection from '#lib/components/ui/modal/modal-review-section.svelte';
+import {
+	CONTAINER_ISOLATION_INFO,
+	CONTAINER_ISOLATION_LABEL,
+} from '#lib/features/listings/lib/listing-format.ts';
 import SandboxAttentionNotice from '#lib/features/sandboxes/components/sandbox-attention-notice.svelte';
 import {
 	DEFAULT_SNAPSHOT_LABEL,
@@ -41,6 +45,11 @@ const source = $derived(
 		? values.image
 		: values.snapshot || DEFAULT_SNAPSHOT_LABEL
 );
+const runsOn = $derived(
+	creation.isolatesWithContainers
+		? [placementLabel(values), CONTAINER_ISOLATION_LABEL].join(DETAIL_SEPARATOR)
+		: placementLabel(values)
+);
 const resources = $derived.by(() => {
 	if (values.source === SOURCE.IMAGE) {
 		return [
@@ -50,14 +59,14 @@ const resources = $derived.by(() => {
 			...(values.gpu
 				? [values.gpuType ? gpuCardName(values.gpuType) : 'Any GPU']
 				: []),
-		].join(RESOURCE_SEPARATOR);
+		].join(DETAIL_SEPARATOR);
 	}
 	const snapshot = creation.selectedSnapshot;
 	return snapshot
 		? [
 				vcpuLabel(snapshot.cpu, creation.cpuClass),
 				`${snapshot.mem} GiB memory`,
-			].join(RESOURCE_SEPARATOR)
+			].join(DETAIL_SEPARATOR)
 		: null;
 });
 </script>
@@ -87,7 +96,14 @@ const resources = $derived.by(() => {
 			value={RENTAL_TYPE_LABELS[rentalType(values.interruptible)]}
 		/>
 	{/if}
-	<KeyValueRow align="end" label="Runs on" value={placementLabel(values)} />
+	<KeyValueRow
+		align="end"
+		label="Runs on"
+		info={creation.isolatesWithContainers
+			? CONTAINER_ISOLATION_INFO
+			: undefined}
+		value={runsOn}
+	/>
 </ModalReviewSection>
 {#if creation.placementFailure}
 	<SandboxAttentionNotice

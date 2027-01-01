@@ -17,8 +17,6 @@ interface PlacementPreferenceFieldsProps {
 }
 
 const NEAREST_LABEL = 'Nearest available machine';
-const CONTAINER_ISOLATION_DESCRIPTION =
-	'Also use machines without hardware virtualization. Your work then runs in gVisor containers next to the work of other customers, not in its own virtual machine, which is weaker isolation.';
 </script>
 
 <script lang="ts">
@@ -36,6 +34,7 @@ import {
 	ANY_TIER_LABEL,
 	TIER_OPTIONS,
 } from '#lib/features/workloads/lib/placement-form.ts';
+import ContainerIsolationField from './container-isolation-field.svelte';
 import MaxPriceField from './max-price-field.svelte';
 
 let { interruptibleDescription, field }: PlacementPreferenceFieldsProps =
@@ -86,10 +85,7 @@ const nearestLabel = $derived.by(() => {
 {/snippet}
 
 {#snippet containerIsolation()}
-	<SwitchField
-		label="Allow container isolation"
-		description={CONTAINER_ISOLATION_DESCRIPTION}
-	/>
+	<ContainerIsolationField />
 {/snippet}
 
 {@render field('locations', location)}

@@ -28,6 +28,7 @@ let { detail }: { detail: ServiceDetail } = $props();
 	machineId={detail.machineId}
 	machine={detail.machine}
 	location={detail.machine?.location}
+	runtime={detail.service.machineRuntime}
 >
 	<SettingsRow label="Deploy target">
 		{serviceDeployTargetLabel(

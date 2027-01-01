@@ -171,6 +171,7 @@ export function toSandboxQuoteRequest(
 		disk: sandbox.disk,
 		gpu: sandbox.gpu,
 		gpuType: sandbox.gpuType,
+		capabilities: sandbox.capabilities,
 		volumeIds: sandbox.volumes?.map(({ volumeId }) => volumeId),
 	};
 }

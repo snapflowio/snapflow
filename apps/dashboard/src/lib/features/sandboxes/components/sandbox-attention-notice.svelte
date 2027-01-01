@@ -15,6 +15,7 @@ import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import Money from '#lib/components/ui/money.svelte';
 import Notice from '#lib/components/ui/notice.svelte';
+import { CONTAINER_ISOLATION_LABEL } from '#lib/features/listings/lib/listing-format.ts';
 import { locationLabel } from '#lib/features/locations/lib/location-format.ts';
 import type { SandboxAttention } from '#lib/features/sandboxes/lib/sandbox-attention.ts';
 
@@ -31,6 +32,14 @@ let {
 }: SandboxAttentionNoticeProps = $props();
 
 const alternatives = $derived(attention.alternatives ?? []);
+
+function useLabel({
+	containerIsolation,
+	location,
+}: PlacementAlternative): string {
+	const label = `Use the machine in ${locationLabel(location)}`;
+	return containerIsolation ? `${label}, ${CONTAINER_ISOLATION_LABEL}` : label;
+}
 </script>
 
 {#snippet fix()}
@@ -56,12 +65,18 @@ const alternatives = $derived(attention.alternatives ?? []);
 					align="end"
 					action={onUseMachine ? useAction : undefined}
 				>
+					{#if alternative.containerIsolation}
+						<span class="text-(--text-muted)">
+							{CONTAINER_ISOLATION_LABEL}
+							·
+						</span>
+					{/if}
 					<Money microUsd={alternative.hourlyPriceMicroUsd} unit="/h" />
 				</KeyValueRow>
 				{#snippet useAction()}
 					<Chip
 						size="compact"
-						aria-label={`Use the machine in ${locationLabel(alternative.location)}`}
+						aria-label={useLabel(alternative)}
 						onclick={() => onUseMachine?.(alternative)}
 					>
 						Use
