@@ -196,7 +196,7 @@ Returns `Promise<Sandbox>`.
 
 ### `pause(options?)`
 
-Pauses the sandbox and waits until the pause finishes. `start()` resumes it. Takes `WaitOptions`. Returns `Promise<Sandbox>`.
+Pauses the sandbox and waits until the pause finishes. `start()` resumes it. Not possible on a machine with [container isolation](/docs/concepts/security-and-isolation/#differences-from-a-microvm). Takes `WaitOptions`. Returns `Promise<Sandbox>`.
 
 ### `recover(query?, options?)`
 
@@ -240,7 +240,7 @@ Returns `Promise<Sandbox>`.
 
 ### `fork(options?)`
 
-Creates a copy of the sandbox and waits until the copy is `started`. `options` takes `name` for the copy, `WaitOptions` and `idempotencyKey`. Returns `Promise<Sandbox>`, a handle to the copy. Declare it with `await using` to delete it at the end of the block.
+Creates a copy of the sandbox and waits until the copy is `started`. Not possible on a machine with [container isolation](/docs/concepts/security-and-isolation/#differences-from-a-microvm). `options` takes `name` for the copy, `WaitOptions` and `idempotencyKey`. Returns `Promise<Sandbox>`, a handle to the copy. Declare it with `await using` to delete it at the end of the block.
 
 ### `snapshot(body, options?)`
 

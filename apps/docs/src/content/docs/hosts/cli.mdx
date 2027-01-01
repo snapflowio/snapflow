@@ -72,7 +72,7 @@ The install command from the dashboard downloads `install.sh` and runs it with `
 | Option | Description |
 |---|---|
 | `--version X.Y.Z` | Install this release instead of the newest one. Also `SNAPFLOW_VERSION`. |
-| `--accept-container-isolation` | On a server without nested virtualization, accept [container isolation](/docs/hosts/requirements/#servers-without-nested-virtualization) without a question |
+| `--accept-container-isolation` | On an x86_64 server without nested virtualization, accept [container isolation](/docs/hosts/requirements/#servers-without-nested-virtualization) without a question |
 | `--channel NAME` | `stable` (the default) or `beta`. Also `SNAPFLOW_CHANNEL`. |
 | `--dry-run` | Download and check the release, then print every change instead of making it |
 | `--cli-only` | Install only the `snapflow` command and skip the machine checks, for example on an edge server |
@@ -100,7 +100,7 @@ Enroll never asks questions and is safe to run again: an enrolled machine keeps 
 |---|---|---|---|
 | `--token-file` | path | none | File that holds the enrollment key. Only its owner may read it. `-` reads the key from standard input. |
 | `--name` | text | the hostname | Machine name shown in the dashboard |
-| `--accept-container-isolation` | flag | off | On a Linux server without nested virtualization, run workloads in [gVisor containers](/docs/hosts/requirements/#servers-without-nested-virtualization) instead of virtual machines |
+| `--accept-container-isolation` | flag | off | On an x86_64 Linux server without nested virtualization, run workloads in [gVisor containers](/docs/hosts/requirements/#servers-without-nested-virtualization) instead of virtual machines |
 | `--channel` | `stable` or `beta` | `stable` | Release channel to install |
 | `--api-url` | URL | Snapflow's API | Snapflow API the machine talks to |
 | `--json` | flag | off | Print JSON |

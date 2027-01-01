@@ -64,7 +64,7 @@ The **Snapshots and forks** page also has **Create snapshot**. A snapshot is a r
 
 A fork is a new sandbox that starts as a copy of another one. It copies the disk, the environment variables, the size and the network rules. It runs on the same machine as the original.
 
-The original must be started. A sandbox that uses secrets must be stopped instead. A sandbox with volumes or a GPU cannot be forked.
+The original must be started. A sandbox that uses secrets must be stopped instead. A sandbox with volumes or a GPU cannot be forked, and neither can one on a machine with [container isolation](/docs/concepts/security-and-isolation/#differences-from-a-microvm).
 
 <Methods>
 <Method slot="dashboard">

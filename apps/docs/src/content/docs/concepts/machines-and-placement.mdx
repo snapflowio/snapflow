@@ -58,7 +58,7 @@ A random tie-break spreads work across machines that still come out equal.
 | Placement | You set | Snapflow does |
 |---|---|---|
 | Flexible (the default) | Filters, or nothing | Picks the best matching machine at create time and again whenever the work has to move |
-| Pinned | `machineId` | Uses that machine only, including when it has container isolation. Pass `expectedPriceCardId` from a [quote](/docs/get-started/glossary/#quote) to fail instead of accepting a changed price. |
+| Pinned | `machineId` | Uses that machine only. This also allows container isolation, on that machine only. Pass `expectedPriceCardId` from a [quote](/docs/get-started/glossary/#quote) to fail instead of accepting a changed price. |
 
 Flexible placement accepts these filters:
 
@@ -117,7 +117,7 @@ A machine can go offline, pause new work or leave the marketplace. What happens 
 | Sandbox without a finished backup | It waits for the machine. If the host withdraws the machine, the sandbox's disk is lost. Ephemeral sandboxes have no backup. |
 | Pinned sandbox you start again | `whenMachineUnavailable` on `start()` decides: `fail` (the default), `wait` for the machine, or `move` to a matching machine |
 
-A pinned request for a machine that cannot take it fails with `machine_unavailable`. The error names the reason (`full`, `too_small`, `offline`, `paused`, `not_qualified`, `not_offered`, `exposure_limited`, `outside_placement_policy` or `volume_elsewhere`) and lists other machines you can use. [Errors](/docs/troubleshooting/errors/) shows how to read them.
+A pinned request for a machine that cannot take it fails with `machine_unavailable`. The error names the reason (`full`, `too_small`, `offline`, `paused`, `not_qualified`, `not_offered`, `exposure_limited`, `outside_placement_policy`, `volume_elsewhere`, `volume_not_accepted`, `isolation_not_allowed`, `missing_feature`, `gpu_only`, `interruptible_only` or `gpu_stopped`) and lists other machines you can use. [Errors](/docs/troubleshooting/errors/) shows how to read them.
 
 ## Related
 

@@ -123,6 +123,7 @@ These rules apply to every sandbox, whatever its own rules say:
 | Blocked | Detail |
 |---|---|
 | Private and reserved IPv4 ranges | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `0.0.0.0/8`, multicast and other reserved ranges |
+| Azure platform address | `168.63.129.16`, which Azure uses to manage its servers |
 | The machine itself | The machine's own addresses and the local networks it is on |
 | Outbound TCP ports | 135, 137 to 139 and 445 |
 | Outbound UDP ports | 19, 53, 111, 123, 137 to 139, 161, 389, 1900, 3702 and 11211 |

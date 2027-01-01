@@ -43,12 +43,13 @@ Lists machines priced for a sandbox shape.
 | `query.locations` | `string[]` | No | Continents such as `'europe'` or country codes such as `'DE'`. |
 | `query.minimumTier` | `MachineTier` | No | Lowest [tier](/docs/get-started/glossary/#tier). |
 | `query.maxHourlyPriceMicroUsd` | `string` | No | Highest all-in hourly price. |
+| `query.containerIsolation` | `'true' \| 'false'` | No | `'false'` lists only machines that run virtual machines, `'true'` only machines with [container isolation](/docs/concepts/security-and-isolation/#container-isolation). Left out, both are listed. |
 | `query.minimumReliabilityBasisPoints` | `number` | No | Lowest reliability, in basis points (10000 is 100%). |
 | `query.search` | `string` | No | Text matched against machine name, host, CPU model, GPU type and location. |
 | `query.sort` | `MachineBrowseSort` | No | Sort order. `value` ranks benchmarked performance per dollar, weighted by reliability. |
 | `query.limit` | `number` | No | Items per page. |
 
-Returns a `PagePromise` of `MachineListing` with `machineId`, `hostName`, `tier`, `category`, `location`, `vcpu`, `memoryGiB`, `diskGiB`, `gpuType`, `hourlyPriceMicroUsd`, `available` and `priceCardId`. See [Pagination](/docs/sdk/pagination/).
+Returns a `PagePromise` of `MachineListing` with `machineId`, `hostName`, `tier`, `category`, `location`, `vcpu`, `memoryGiB`, `diskGiB`, `gpuType`, `containerIsolation`, `hourlyPriceMicroUsd`, `available` and `priceCardId`. See [Pagination](/docs/sdk/pagination/).
 
 ### `locations(options?)`
 

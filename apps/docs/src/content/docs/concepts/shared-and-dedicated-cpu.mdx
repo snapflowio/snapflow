@@ -61,7 +61,7 @@ The machine's operating system decides whether shared workloads of different org
 | Value | Meaning |
 |---|---|
 | **Within each team** | Each organization with shared CPU gets cores of its own |
-| **Across teams** | Shared workloads of different organizations can run on the same cores. On Linux, core scheduling never runs two organizations on one core at the same time. On Windows, they can run on the two threads of one core. |
+| **Across teams** | Shared workloads of different organizations can run on the same cores. On Linux machines that show their real CPU layout, core scheduling never runs two organizations on one core at the same time. A rented server can hide that layout, so this is not guaranteed there or with [container isolation](/docs/concepts/security-and-isolation/#container-isolation). On Windows, they can run on the two threads of one core. |
 
 ## Related
 

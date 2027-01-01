@@ -38,22 +38,41 @@ On a [Windows machine](/docs/hosts/windows/) (beta), Hyper-V runs the microVM in
 
 ## Container isolation
 
-Some rented Linux servers have no hardware virtualization, so they cannot run microVMs. Their hosts can offer them with container isolation. Snapflow then runs each service and sandbox in its own [gVisor](https://gvisor.dev/docs/) sandbox. gVisor is a program that answers the system calls of your containers itself, so they do not talk to the machine's Linux kernel directly.
+Some rented x86_64 Linux servers have no hardware virtualization, so they cannot run microVMs. Their hosts can offer them with container isolation. Snapflow then runs each service and sandbox in its own [gVisor](https://gvisor.dev/docs/) sandbox. gVisor is a program that answers the system calls of your containers itself, so they do not talk to the machine's Linux kernel directly.
 
 This isolation is weaker than a microVM. Workloads of different customers run on one Linux kernel. Someone who breaks out of gVisor is stopped only by the limits Linux puts on the gVisor process: its own user ID, namespaces and root file system, and no privileges on the machine.
+
+The marketplace labels these machines **Container isolation**. Snapflow never picks one on its own. It uses one when you turn on **Allow container isolation**, set `allowContainerIsolation` in the placement, or choose the machine yourself. Choosing a machine allows container isolation on that machine only. Network rules, limits and billing are the same as on other machines.
+
+If your work must stay apart from other customers' work, keep container isolation off, which is the default.
+
+### Differences from a microVM
 
 | | MicroVM | Container isolation |
 |---|---|---|
 | Kernel | Its own Linux kernel | gVisor, on the machine's Linux kernel |
 | Who may be placed there | Everyone | Only workloads that allow it, or that name the machine |
+| CPU architecture | x86_64 or arm64 | x86_64 only |
+| GPUs | Supported | Not supported |
 | Docker inside a sandbox | Supported | Not supported |
-| Pause, fork and memory snapshots | Supported on Linux | Not supported |
-| File capabilities set with `setcap` | Supported | Not supported: programs run without them, and `setcap` fails |
+| Pause, which stops a sandbox and keeps its memory | Supported on Linux | Not supported |
+| Fork | Supported on Linux | Not supported |
+| Sandbox snapshots and backups | Supported | Supported. They save files, not memory |
+| Volumes | Can move between machines | The machine takes only [volumes it wrote itself](#volumes-and-container-isolation) |
+| Running out of memory | Linux stops a process in the workload | The whole service or sandbox stops |
+| User and group IDs | No limit from Snapflow | 0 to 65535. An image that runs as a higher ID does not start, and files cannot belong to one |
+| Kernel settings (`sysctls` in a Compose file) | Supported | Most cannot be changed. A container that asks for a different value for one of those does not start |
+| Ulimits | Supported | `nice`, `sigpending`, `locks` and `rttime` cannot be set |
+| File capabilities set with `setcap` | Supported | Not supported: programs run without them, and `setcap` fails, also in image builds |
 | Kernel modules and features gVisor lacks | Depends on the microVM's kernel | Not supported |
+| Sharing a CPU core with other organizations | Never at the same time, if the machine shows its real CPU layout. Windows machines can share one | Can happen, because a rented server can hide which vCPUs share a core |
+| Speed | Normal | Slower for programs that make many system calls, such as databases and builds |
 
-The marketplace labels these machines **Container isolation**. Snapflow never picks one on its own. It uses one when you turn on **Allow container isolation**, set `allowContainerIsolation` in the placement, or choose the machine yourself. Network rules, limits and billing are the same as on other machines.
+### Volumes and container isolation
 
-Programs that make many system calls, such as databases and builds, run slower there. If your work must stay apart from other customers' work, keep container isolation off, which is the default.
+A machine with container isolation opens volumes with its own Linux kernel, so it takes only volumes it wrote itself. A volume from any other machine cannot move there, and a backup from another machine cannot be restored there.
+
+A volume written on a machine with container isolation can move to any machine that runs microVMs. After it was used there, it cannot move back. A new, empty volume works on both.
 
 ## Network isolation
 
@@ -71,7 +90,7 @@ Workloads of the same environment share a private network, so services can reach
 
 A machine can run work from several organizations at once, each in its own microVM, or in its own gVisor sandbox on a machine with container isolation.
 
-With [shared CPU](/docs/concepts/shared-and-dedicated-cpu/), Linux machines never run workloads of different organizations on one core at the same time. On Windows machines, Windows picks the cores, so workloads of different organizations can run on the two threads of one core. Each workload still has its own memory.
+With [shared CPU](/docs/concepts/shared-and-dedicated-cpu/), Linux machines that show their real CPU layout never run workloads of different organizations on one core at the same time. A rented server can hide which vCPUs share a core, so this is not guaranteed there or on any machine with container isolation. On Windows machines, Windows picks the cores, so workloads of different organizations can run on the two threads of one core. Each workload still has its own memory.
 
 ## What a host can reach
 

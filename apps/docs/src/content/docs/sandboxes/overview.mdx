@@ -55,7 +55,7 @@ A [sandbox](/docs/get-started/glossary/#sandbox) is an isolated computer that yo
 
 `stop()` gives the workload its grace period, then stops it. `start()` runs a stopped sandbox again on its machine. It restores an archived sandbox from Snapflow storage, and it resumes a paused one.
 
-`pause()` freezes the sandbox's processes and keeps its memory on the machine. You cannot pause a sandbox that has a GPU or uses [secrets](/docs/sandboxes/secrets/). `archive()` moves a stopped sandbox off its machine into Snapflow storage, which frees disk on the machine.
+`pause()` freezes the sandbox's processes and keeps its memory on the machine. You cannot pause a sandbox that has a GPU, uses [secrets](/docs/sandboxes/secrets/) or runs on a machine with [container isolation](/docs/concepts/security-and-isolation/#differences-from-a-microvm). `archive()` moves a stopped sandbox off its machine into Snapflow storage, which frees disk on the machine.
 
 `delete()` returns at once. Snapflow releases the machine, disk and network in the background. A delete during another state change fails with `SnapflowConflictError`.
 

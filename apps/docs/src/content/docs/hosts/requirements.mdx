@@ -38,7 +38,7 @@ status: written
 
 import { Aside, CodeSample } from '@/components/mdx';
 
-A Linux [machine](/docs/get-started/glossary/#machine) needs Linux 6.8 or newer on an x86_64 or arm64 CPU, with KVM (Kernel-based Virtual Machine) turned on. It also needs systemd, cgroup v2, a synchronized clock and 10 GiB of free disk. KVM is the part of the Linux kernel that runs virtual machines. A rented server without it can still be used with [container isolation](#servers-without-nested-virtualization). Snapflow sets no minimum number of vCPUs or amount of memory, but the machine must pass Snapflow's benchmark before customers can rent it.
+A Linux [machine](/docs/get-started/glossary/#machine) needs Linux 6.8 or newer on an x86_64 or arm64 CPU, with KVM (Kernel-based Virtual Machine) turned on. It also needs systemd, cgroup v2, a synchronized clock and 10 GiB of free disk. KVM is the part of the Linux kernel that runs virtual machines. A rented x86_64 server without it can still be used with [container isolation](#servers-without-nested-virtualization). Snapflow sets no minimum number of vCPUs or amount of memory, but the machine must pass Snapflow's benchmark before customers can rent it.
 
 A Windows 11 PC is also supported, in beta. Its requirements and install steps are on [Windows machines (beta)](/docs/hosts/windows/).
 
@@ -70,7 +70,7 @@ This snippet runs the read-only checks from the table in one go:
 
 A rented server (VPS) is often a virtual machine that cannot run virtual machines of its own, so `/dev/kvm` does not exist. Pick a plan with nested virtualization if the provider has one, or use a dedicated server or a physical computer.
 
-If that is not possible, Snapflow can run workloads in [gVisor](https://gvisor.dev/docs/) containers on the server instead. The installer explains this and asks you to accept it. For an install without questions, pass the flag:
+If that is not possible, Snapflow can run workloads in [gVisor](https://gvisor.dev/docs/) containers on the server instead. This works only on x86_64 servers, not on arm64. The installer explains this and asks you to accept it. For an install without questions, pass the flag:
 
 <CodeSample id="hosts/install-container-isolation" title="Accept container isolation" />
 
@@ -78,13 +78,14 @@ What changes on such a machine:
 
 - Isolation is weaker. Workloads of different customers share the server's Linux kernel. A flaw in gVisor could let one of them reach the others or the server itself. Use a server that holds nothing else you need to protect.
 - Fewer customers can use it. Snapflow sends work there only when the customer allows container isolation or picks the machine. The marketplace labels it **Container isolation**.
-- It cannot rent out GPUs, and workloads on it cannot run Docker, pause or fork.
+- It cannot rent out GPUs, and workloads on it cannot run Docker, pause or fork. [Differences from a microVM](/docs/concepts/security-and-isolation/#differences-from-a-microvm) lists everything.
+- It takes only volumes it wrote itself. Volumes from other machines cannot move to it.
 - Landlock is not needed. All other requirements on this page apply.
 - Snapflow downloads a fixed gVisor release from GitHub and checks it before use.
-- The kernel must allow user namespaces and have the `tun` module. Debian, Ubuntu and most others do by default. `snapflow doctor` names the missing setting if yours does not.
+- The kernel must allow user namespaces and have the `tun` module. Debian, Ubuntu and most others do by default. `snapflow doctor` names the missing setting if yours does not, and [Host troubleshooting](/docs/hosts/troubleshooting/#other-machine-checks) shows how to keep the fix after a restart.
 - The machine must pass the isolation probe before customers can rent it. Snapflow runs the probe by itself.
 
-Snapflow always uses microVMs when `/dev/kvm` works. Accepting container isolation has no effect on such a machine.
+A machine without workloads uses microVMs when `/dev/kvm` works, even if you accepted container isolation. A machine that holds workloads or volumes keeps the isolation it has until they are gone. If you turn on nested virtualization later, [decommission the machine](/docs/hosts/listing/#decommission-the-machine), wait until that finishes, then run the install command again with a new key.
 
 ## Network and filesystem settings
 

@@ -88,7 +88,7 @@ Three placement errors carry extra fields. [Machines and placement](/docs/concep
 | `SnapflowPriceChangedError` | `price_changed` | `quote` | Check the new price in `quote`, then retry with its `priceCardId` as `expectedPriceCardId` |
 | `SnapflowPriceAboveMaximumError` | `price_above_maximum` | `hourlyPriceMicroUsd`, `maxHourlyPriceMicroUsd` | Raise `maxHourlyPriceMicroUsd`, or choose a cheaper machine |
 
-`reason` is `full`, `too_small`, `offline`, `paused`, `not_qualified`, `not_offered`, `exposure_limited`, `outside_placement_policy` or `volume_elsewhere`. Each entry in `alternatives` has a `machineId`, a `location`, an `hourlyPriceMicroUsd` and a `reliabilityBasisPoints` score.
+`reason` is `full`, `too_small`, `offline`, `paused`, `not_qualified`, `not_offered`, `exposure_limited`, `outside_placement_policy`, `volume_elsewhere`, `volume_not_accepted`, `isolation_not_allowed`, `missing_feature`, `gpu_only`, `interruptible_only` or `gpu_stopped`. Each entry in `alternatives` has a `machineId`, a `location`, an `hourlyPriceMicroUsd` and a `reliabilityBasisPoints` score. [Sandbox errors](/docs/troubleshooting/sandboxes/#the-chosen-machine-has-no-room-for-this-now) explains the reasons about container isolation.
 
 This sample creates a sandbox on one machine and handles each case:
 

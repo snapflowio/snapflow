@@ -33,7 +33,7 @@ A container starts from its image on every deployment, so files it writes outsid
 
 ## How the data volume works
 
-Each [service](/docs/get-started/glossary/#service) has at most one data volume: one disk that holds every volume mount of the service. Snapflow creates it at the first deployment that needs it. Volume mounts with the same name share one directory on it, and so share their data. The data volume stays on the service's [machine](/docs/get-started/glossary/#machine) and moves with the service when it moves.
+Each [service](/docs/get-started/glossary/#service) has at most one data volume: one disk that holds every volume mount of the service. Snapflow creates it at the first deployment that needs it. Volume mounts with the same name share one directory on it, and so share their data. The data volume stays on the service's [machine](/docs/get-started/glossary/#machine) and moves with the service when it moves. It cannot move to a machine with [container isolation](/docs/concepts/security-and-isolation/#volumes-and-container-isolation).
 
 A service with volumes runs one replica.
 
