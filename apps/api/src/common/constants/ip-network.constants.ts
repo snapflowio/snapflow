@@ -42,6 +42,7 @@ export const NON_PUBLIC_NETWORKS: readonly NetworkConstant[] = [
 	{ address: '0.0.0.0', prefix: 8, family: IP_FAMILY.V4 },
 	{ address: '10.0.0.0', prefix: 8, family: IP_FAMILY.V4 },
 	{ address: '100.64.0.0', prefix: 10, family: IP_FAMILY.V4 },
+	{ address: '168.63.129.16', prefix: 32, family: IP_FAMILY.V4 },
 	{ address: '169.254.0.0', prefix: 16, family: IP_FAMILY.V4 },
 	{ address: '172.16.0.0', prefix: 12, family: IP_FAMILY.V4 },
 	{ address: '192.0.0.0', prefix: 24, family: IP_FAMILY.V4 },
