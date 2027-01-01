@@ -10,16 +10,11 @@ package daemon
 import (
 	"context"
 
-	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/foundation/hostservice"
 )
 
-func (daemon *Daemon) reserveGPUs(ctx context.Context) {
-	gpus, err := preflight.DetectGPUs(ctx, daemon.logger)
-	if err == nil {
-		err = hostservice.ReserveGPUs(ctx, daemon.currentHostSettings().RentGPU && len(gpus) > 0)
-	}
-	if err != nil {
+func (daemon *Daemon) reserveGPUs(ctx context.Context, hasGPU bool) {
+	if err := hostservice.ReserveGPUs(ctx, hasGPU && daemon.currentHostSettings().RentGPU); err != nil {
 		daemon.logger.ErrorContext(ctx, "Failed to change which drivers may use this computer's GPUs", "error", err)
 	}
 }

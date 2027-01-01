@@ -19,7 +19,7 @@ const (
 	requirementFormat         = "%s: %s"
 )
 
-func requireMicroVMSupport(report preflight.Report) error {
+func requireMachineSupport(report preflight.Report) error {
 	unmet := preflight.UnmetRequired(report.Requirements)
 	if len(unmet) == 0 {
 		return nil
@@ -28,5 +28,5 @@ func requireMicroVMSupport(report preflight.Report) error {
 	for _, requirement := range unmet {
 		descriptions = append(descriptions, fmt.Sprintf(requirementFormat, requirement.Check, requirement.Detail))
 	}
-	return fmt.Errorf("microVM machine preflight failed: %s", strings.Join(descriptions, preflightWarningSeparator))
+	return fmt.Errorf("this machine does not meet the requirements to run workloads: %s", strings.Join(descriptions, preflightWarningSeparator))
 }

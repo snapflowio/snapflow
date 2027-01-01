@@ -47,6 +47,7 @@ type Config struct {
 	ReleaseFilesInUse     ReleaseFilesInUse
 	Service               Service
 	SystemFiles           func(context.Context) error
+	PrepareEngine         func(context.Context, install.ReleaseRecord) error
 	Stderr                io.Writer
 	Progress              Progress
 	Version               string
@@ -74,6 +75,9 @@ func Apply(ctx context.Context, cfg Config) (result Result, resultErr error) {
 	staged, err := install.Stage(cfg.Profile, candidate)
 	if err != nil {
 		return Result{}, recordFailure(cfg.Profile, fmt.Errorf("verify signed Snapflow update: %w", err))
+	}
+	if err := cfg.PrepareEngine(ctx, staged); err != nil {
+		return Result{}, recordFailure(cfg.Profile, err)
 	}
 	controlPlane, err := connectControlPlane(ctx, cfg)
 	if err != nil {

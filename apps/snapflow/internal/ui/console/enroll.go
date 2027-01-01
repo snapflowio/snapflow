@@ -16,6 +16,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
+	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
@@ -127,6 +128,7 @@ func enrollFailure(err error) error {
 		hint  string
 	}{
 		{cause: local.ErrHostNotReady, code: cli.ExitConfigurationError, hint: text.FailedFixPrefix + " `" + text.CommandEnroll + "`"},
+		{cause: state.ErrHoldsVirtualMachines, code: cli.ExitConfigurationError, hint: text.HoldsVirtualMachinesHint},
 		{cause: control.ErrEnrollmentKeyRequired, code: cli.ExitConfigurationError, hint: text.AddMachineHint},
 		{cause: control.ErrEnrollmentKeyInvalid, code: cli.ExitConfigurationError, hint: text.KeyInvalidHint},
 		{cause: control.ErrEnrollmentKeyUsed, code: cli.ExitConfigurationError, hint: text.KeyUsedHint},

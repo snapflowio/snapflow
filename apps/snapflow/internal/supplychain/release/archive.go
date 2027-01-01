@@ -279,29 +279,29 @@ func archiveRelativePath(name string) (string, error) {
 func extractRegularFile(archive io.Reader, root *os.Root, relative string, size int64, mode os.FileMode) (resultErr error) {
 	target := filepath.FromSlash(relative)
 	if err := root.MkdirAll(filepath.Dir(target), releaseDirectoryMode); err != nil {
-		return fmt.Errorf("create Snapflow release archive directory: %w", err)
+		return fmt.Errorf("create release archive directory: %w", err)
 	}
 	file, err := root.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
 	if err != nil {
-		return fmt.Errorf("create Snapflow release archive file %q: %w", relative, err)
+		return fmt.Errorf("create release archive file %q: %w", relative, err)
 	}
 	defer func() {
 		if err := file.Close(); err != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close Snapflow release archive file %q: %w", relative, err))
+			resultErr = errors.Join(resultErr, fmt.Errorf("close release archive file %q: %w", relative, err))
 		}
 	}()
 	written, err := io.Copy(file, io.LimitReader(archive, size+1))
 	if err != nil {
-		return fmt.Errorf("extract Snapflow release archive file %q: %w", relative, err)
+		return fmt.Errorf("extract release archive file %q: %w", relative, err)
 	}
 	if written != size {
-		return fmt.Errorf("the Snapflow release archive file %q ended after %d of %d bytes", relative, written, size)
+		return fmt.Errorf("the release archive file %q ended after %d of %d bytes", relative, written, size)
 	}
 	if err := applyMode(file, mode); err != nil {
-		return fmt.Errorf("set the mode of Snapflow release archive file %q: %w", relative, err)
+		return fmt.Errorf("set the mode of release archive file %q: %w", relative, err)
 	}
 	if err := file.Sync(); err != nil {
-		return fmt.Errorf("sync Snapflow release archive file %q: %w", relative, err)
+		return fmt.Errorf("sync release archive file %q: %w", relative, err)
 	}
 	return nil
 }

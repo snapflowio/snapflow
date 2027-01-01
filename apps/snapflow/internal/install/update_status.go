@@ -161,6 +161,21 @@ func ReconcileAbandonedUpdate(profile config.Profile, serving bool) (bool, error
 	})
 }
 
+func WhenUpdateSettled(profile config.Profile, action func() error) (settled bool, err error) {
+	if profile.Name != deployment.Production {
+		return true, action()
+	}
+	_, err = withoutRunningUpdate(profile, func() error {
+		pending, err := updateInProgress(profile)
+		if err != nil || pending {
+			return err
+		}
+		settled = true
+		return action()
+	})
+	return settled, err
+}
+
 func UnlessUpdating(profile config.Profile, action func() error) error {
 	_, err := withoutRunningUpdate(profile, action)
 	return err

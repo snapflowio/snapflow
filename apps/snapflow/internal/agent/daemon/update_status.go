@@ -9,27 +9,35 @@ package daemon
 
 import (
 	"context"
+	"fmt"
 	"time"
 
+	"github.com/snapflowio/microvm-go/engine"
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/network/control"
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 )
 
 const updateFingerprintSeparator = "@"
 
 type updateStatusReporter struct {
-	daemon *Daemon
+	daemon     *Daemon
+	hypervisor string
 }
 
 func (reporter updateStatusReporter) Run(ctx context.Context) error {
 	ticker := time.NewTicker(control.ReportInterval)
 	defer ticker.Stop()
+	pruned := false
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-ticker.C:
 			reporter.daemon.reportUpdateStatus(ctx, true)
+			if !pruned {
+				pruned = reporter.daemon.pruneHypervisors(ctx, reporter.hypervisor)
+			}
 		}
 	}
 }
@@ -58,6 +66,20 @@ func (daemon *Daemon) reportUpdateStatus(ctx context.Context, serving bool) {
 		return
 	}
 	daemon.reportedUpdate = fingerprint
+}
+
+func (daemon *Daemon) pruneHypervisors(ctx context.Context, current string) bool {
+	settled, err := install.WhenUpdateSettled(daemon.cfg.Profile, func() error {
+		referenced, err := engine.ReferencedAssets(daemon.cfg.Runtime.DataDirectory)
+		if err != nil {
+			return fmt.Errorf("list the engine files workloads use: %w", err)
+		}
+		return release.PruneGVisor(daemon.cfg.Profile.ReleaseStateRoot, append(referenced, current))
+	})
+	if err != nil {
+		daemon.logger.WarnContext(ctx, "Kept the gVisor releases this machine may no longer use", "error", err)
+	}
+	return settled
 }
 
 func updateFingerprint(status install.UpdateStatus) string {

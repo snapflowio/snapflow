@@ -44,14 +44,15 @@ const (
 )
 
 const (
-	AddMachineHint         = "create an enrollment key on the dashboard's Host mode \"Add machine\" page and rerun the install command it shows"
-	KeyInvalidHint         = "the key may have expired or been revoked; " + AddMachineHint
-	KeyUsedHint            = "a single-use key enrolls one machine; " + AddMachineHint
-	HostKeyInUseHint       = "this machine's host key belongs to another enrolled machine; erase its state with `" + elevation.CommandPrefix + "snapflow uninstall --purge`, then enroll again"
-	HostKeySettlingHint    = "the machine can enroll again once its last rentals are settled, usually within the hour; the enrollment key was not used up, so run the same command again then"
-	EnrollmentConflictHint = "if another machine already uses this name, enroll with another --name, or decommission that machine in the dashboard and enroll again once it shows Decommissioned"
-	ProofRejectedHint      = "correct what the message names, check that the system clock is correct, then rerun enroll"
-	HardwareBannedHint     = "Snapflow staff banned hardware in this machine after an abuse or verification review; contact support if you think this is a mistake"
+	AddMachineHint           = "create an enrollment key on the dashboard's Host mode \"Add machine\" page and rerun the install command it shows"
+	KeyInvalidHint           = "the key may have expired or been revoked; " + AddMachineHint
+	KeyUsedHint              = "a single-use key enrolls one machine; " + AddMachineHint
+	HoldsVirtualMachinesHint = "to use container isolation instead, erase this machine with its workloads and keys: `" + elevation.CommandPrefix + "snapflow uninstall --purge`, then enroll it as a new machine"
+	HostKeyInUseHint         = "this machine's host key belongs to another enrolled machine; erase its state with `" + elevation.CommandPrefix + "snapflow uninstall --purge`, then enroll again"
+	HostKeySettlingHint      = "the machine can enroll again once its last rentals are settled, usually within the hour; the enrollment key was not used up, so run the same command again then"
+	EnrollmentConflictHint   = "if another machine already uses this name, enroll with another --name, or decommission that machine in the dashboard and enroll again once it shows Decommissioned"
+	ProofRejectedHint        = "correct what the message names, check that the system clock is correct, then rerun enroll"
+	HardwareBannedHint       = "Snapflow staff banned hardware in this machine after an abuse or verification review; contact support if you think this is a mistake"
 )
 
 func SetUpPayouts(url string) string {

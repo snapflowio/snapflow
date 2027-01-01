@@ -28,7 +28,7 @@ init_settings() {
 	DISPLAY_CLASS_PREFIX="0x03"
 	DATA_DIRECTORY="/var/lib/snapflow"
 	MINIMUM_KERNEL_MAJOR=6
-	MINIMUM_KERNEL_MINOR=2
+	MINIMUM_KERNEL_MINOR=8
 	MINIMUM_FREE_GIB=10
 	KIB_PER_GIB=1048576
 	ADD_MACHINE_URL="https://snapflow.io/dashboard/machines/add"
@@ -46,6 +46,10 @@ init_settings() {
 	EXIT_VERIFY=65
 	EXIT_DOWNLOAD=69
 	EXIT_PERMISSION=77
+	CONNECT_TIMEOUT_SECONDS=20
+	STALLED_BYTES_PER_SECOND=1024
+	STALLED_SECONDS=60
+	DOWNLOAD_RETRIES=5
 
 	version="${SNAPFLOW_VERSION:-}"
 	channel="${SNAPFLOW_CHANNEL:-stable}"
@@ -213,7 +217,7 @@ Usage: SNAPFLOW_ENROLLMENT_TOKEN=KEY install.sh [--version X.Y.Z] [--channel sta
   --channel NAME    release channel: stable or beta (SNAPFLOW_CHANNEL)
   --cli-only        install only the verified snapflow command, for example on an edge host
   --accept-container-isolation
-                    on a server without nested virtualization, run workloads in gVisor containers
+                    on an x86_64 server without nested virtualization, run workloads in gVisor containers
                     instead of virtual machines; containers of different customers share the
                     server and the isolation between them is weaker
   --dry-run         download and verify, then print every change instead of making it
@@ -334,7 +338,13 @@ cpu_flags() {
 check_kvm() {
 	if [ -e "$KVM_DEVICE" ]; then
 		step "KVM is available at $KVM_DEVICE"
+		[ "$accept_containers" -eq 0 ] || note "this machine can run virtual machines, so container isolation stays off"
 		return
+	fi
+	if [ "$architecture" = arm64 ]; then
+		fail "$EXIT_UNSUPPORTED" "KVM is not available: $KVM_DEVICE is missing" \
+			"use a physical arm64 computer, or ask the provider for a server with nested virtualization" \
+			"container isolation, which needs no KVM, works only on x86_64 servers"
 	fi
 	flags=$(cpu_flags)
 	if printf '%s\n' "$flags" | grep -qwE 'vmx|svm'; then
@@ -358,7 +368,7 @@ check_kvm() {
 offer_container_isolation() {
 	say ""
 	say "${style_bold}This is a virtual machine without nested virtualization.${style_reset}"
-	say "Snapflow cannot start virtual machines here. Only container support is available:"
+	say "Snapflow can only run containers here:"
 	say "  - Every app runs in containers that gVisor isolates. This is weaker than a virtual machine for each app."
 	say "  - Apps of different customers share this server. A flaw in gVisor could let one of them reach the others or this server."
 	say "  - Only customers who allow container isolation can use this server."
@@ -379,7 +389,7 @@ offer_container_isolation() {
 
 confirm_container_isolation() {
 	if ! (: <"$TERMINAL_DEVICE") 2>/dev/null; then
-		fail "$EXIT_UNSUPPORTED" "this server can only run containers, and that needs your consent" \
+		fail "$EXIT_UNSUPPORTED" "Snapflow can only run containers here, and that needs your consent" \
 			"rerun the installer with --accept-container-isolation to accept it"
 	fi
 	printf 'Use this server with container isolation only? Type yes to accept: ' >"$TERMINAL_DEVICE"
@@ -466,8 +476,14 @@ select_privilege() {
 	fi
 }
 
+request() {
+	curl --proto "$curl_protocols" --tlsv1.2 -fsSL --connect-timeout "$CONNECT_TIMEOUT_SECONDS" \
+		--speed-limit "$STALLED_BYTES_PER_SECOND" --speed-time "$STALLED_SECONDS" \
+		--retry "$DOWNLOAD_RETRIES" --retry-connrefused "$@"
+}
+
 fetch() {
-	curl --proto "$curl_protocols" --tlsv1.2 -fsSL --retry 3 -o "$2" "$1"
+	request -o "$2" "$1"
 }
 
 resolve_version() {
@@ -478,7 +494,7 @@ resolve_version() {
 		resolve_beta_version
 		return
 	fi
-	latest=$(curl --proto "$curl_protocols" --tlsv1.2 -fsSLI --retry 3 -o /dev/null -w '%{url_effective}' "$BASE_URL/latest") ||
+	latest=$(request -I -o /dev/null -w '%{url_effective}' "$BASE_URL/latest") ||
 		fail "$EXIT_DOWNLOAD" "cannot find the latest Snapflow release at $BASE_URL/latest" \
 			"check the network connection, or pass --version X.Y.Z"
 	version=${latest##*/}
@@ -508,7 +524,7 @@ download_release() {
 }
 
 resolve_beta_version() {
-	releases=$(curl --proto "$curl_protocols" --tlsv1.2 -fsSL --retry 3 \
+	releases=$(request \
 		-H "Accept: application/vnd.github+json" "$RELEASES_API_URL") ||
 		fail "$EXIT_DOWNLOAD" "cannot list the Snapflow releases at $RELEASES_API_URL" \
 			"check the network connection, or pass --version X.Y.Z"

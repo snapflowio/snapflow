@@ -8,6 +8,7 @@
 package hostservice
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -30,6 +31,8 @@ const (
 	privateStateRemediation = "remove the folder named in the failure so Snapflow can create it again, then enroll again " +
 		"if it held machine credentials"
 )
+
+func ApplyIsolation(context.Context, bool) (changed bool, err error) { return false, nil }
 
 func IsolationRequirements(scope AccountScope, directories ...string) []preflight.Requirement {
 	return []preflight.Requirement{

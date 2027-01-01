@@ -7,5 +7,5 @@
 package doctor
 
 const (
-	isolationInternetFix = "check the machine's internet access and that no machine firewall drops traffic forwarded from sfh* interfaces"
+	isolationInternetFix = "check the machine's internet access and that no machine firewall drops traffic forwarded from sfh* and sfprb* interfaces"
 )

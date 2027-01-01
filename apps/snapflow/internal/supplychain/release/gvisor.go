@@ -11,27 +11,43 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path"
 	"path/filepath"
-	"strings"
+	"time"
 
 	"github.com/klauspost/compress/zstd"
 	"github.com/opencontainers/go-digest"
+	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/common-go/pkg/trustedpath"
+	"github.com/snapflowio/tunnel-go/canonicaljson"
+	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const (
 	GVisorVersion = "release-20261231.0"
 
-	gvisorReleases       = "https://github.com/google/gvisor/releases/download"
+	gvisorArchitecture = "amd64"
+	gvisorArchiveURL   = "https://github.com/google/gvisor/releases/download/" + GVisorVersion + "/gvisor-x86_64.tar.zstd"
+	gvisorArchiveHash  = "f1346018cb01f52c412548a429525a3dbe4bf20a95dafbfc7ae428f0e973e585"
+
+	gvisorDirectoryName  = "gvisor"
 	gvisorRuntime        = "runsc"
 	gvisorSidecars       = "gvisor-bin"
 	gvisorStagingPattern = ".staging-*"
-	gvisorExecutables    = 8
+
+	gvisorDownloadAttempts = 4
+	gvisorMinimumRetry     = 2 * time.Second
+	gvisorMaximumRetry     = 30 * time.Second
+	gvisorRetryFactor      = 2
+	gvisorRetryJitter      = 0.2
+
+	RoleGVisor FileRole = "gvisor"
 )
 
 type GVisor struct {
@@ -40,133 +56,161 @@ type GVisor struct {
 	Identity string
 }
 
-func FetchGVisor(ctx context.Context, architecture, directory string, referenced []string) (GVisor, error) {
-	assets, exists := linuxPlatforms()[strings.TrimSpace(architecture)]
-	if !exists {
-		return GVisor{}, fmt.Errorf("gVisor does not support the architecture %q", architecture)
+func InstallGVisor(ctx context.Context, architecture, stateRoot string) (GVisor, error) {
+	if architecture != gvisorArchitecture {
+		return GVisor{}, fmt.Errorf("container isolation works only on x86_64 machines, and this one is %s", architecture)
 	}
-	installed := filepath.Join(directory, assets.GVisor.SHA256)
-	fetched := GVisor{
-		Runtime: filepath.Join(installed, gvisorRuntime), Version: GVisorVersion,
-		Identity: digest.NewDigestFromEncoded(digest.SHA256, assets.GVisor.SHA256).String(),
-	}
-	_, err := os.Lstat(installed)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return GVisor{}, fmt.Errorf("look for gVisor: %w", err)
-	}
-	if err != nil {
-		if err := installGVisor(ctx, assets.GVisor, directory, installed); err != nil {
+	installed := filepath.Join(stateRoot, gvisorDirectoryName, gvisorArchiveHash)
+	archive := upstreamAsset{URL: gvisorArchiveURL, SHA256: gvisorArchiveHash}
+	if verifyGVisor(installed) != nil {
+		if err := installGVisor(ctx, upstreamClient(), archive, installed); err != nil {
 			return GVisor{}, err
 		}
 	}
-	return fetched, pruneGVisor(directory, append(referenced, fetched.Runtime))
+	return GVisor{
+		Runtime: filepath.Join(installed, gvisorRuntime), Version: GVisorVersion,
+		Identity: digest.NewDigestFromEncoded(digest.SHA256, gvisorArchiveHash).String(),
+	}, nil
 }
 
-func installGVisor(ctx context.Context, asset upstreamAsset, directory, installed string) (resultErr error) {
+func PruneGVisor(stateRoot string, kept []string) error {
+	directory := filepath.Join(stateRoot, gvisorDirectoryName)
+	entries, err := os.ReadDir(directory)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("list the installed gVisor releases: %w", err)
+	}
+	inUse := make(map[string]bool, len(kept))
+	for _, file := range kept {
+		inUse[filepath.Dir(file)] = true
+	}
+	for _, entry := range entries {
+		installed := filepath.Join(directory, entry.Name())
+		if inUse[installed] {
+			continue
+		}
+		if err := Discard(installed); err != nil {
+			return fmt.Errorf("remove an unused gVisor release: %w", err)
+		}
+	}
+	return nil
+}
+
+func installGVisor(ctx context.Context, client *http.Client, asset upstreamAsset, installed string) (resultErr error) {
+	directory := filepath.Dir(installed)
 	if err := trustedpath.Create(directory, releaseDirectoryMode); err != nil {
 		return fmt.Errorf("create the gVisor directory: %w", err)
 	}
-	archive, err := downloadAsset(ctx, upstreamClient(), asset)
+	archive, err := downloadGVisor(ctx, client, asset)
 	if err != nil {
-		return fmt.Errorf("fetch gVisor %s: %w", GVisorVersion, err)
+		return fmt.Errorf("download gVisor %s: %w", GVisorVersion, err)
 	}
 	staging, err := os.MkdirTemp(directory, gvisorStagingPattern)
 	if err != nil {
 		return fmt.Errorf("stage gVisor: %w", err)
 	}
 	defer func() { resultErr = errors.Join(resultErr, os.RemoveAll(staging)) }()
-	if err := extractGVisor(archive, staging); err != nil {
-		return fmt.Errorf("extract gVisor: %w", err)
-	}
 	if err := os.Chmod(staging, releaseDirectoryMode); err != nil {
 		return fmt.Errorf("open the gVisor directory: %w", err)
+	}
+	files, err := extractGVisor(archive, staging)
+	if err != nil {
+		return fmt.Errorf("extract gVisor: %w", err)
+	}
+	if err := recordGVisor(staging, files); err != nil {
+		return fmt.Errorf("record the gVisor files: %w", err)
+	}
+	if err := Discard(installed); err != nil {
+		return fmt.Errorf("remove a damaged gVisor release: %w", err)
 	}
 	if err := os.Rename(staging, installed); err != nil {
 		return fmt.Errorf("install gVisor: %w", err)
 	}
-	return nil
+	return atomicfile.SyncDirectory(directory)
 }
 
-func extractGVisor(contents []byte, destination string) (resultErr error) {
+func downloadGVisor(ctx context.Context, client *http.Client, asset upstreamAsset) ([]byte, error) {
+	backoff := reconnect.Backoff{
+		Minimum: gvisorMinimumRetry, Maximum: gvisorMaximumRetry, Factor: gvisorRetryFactor, Jitter: gvisorRetryJitter,
+	}
+	for attempt := 1; ; attempt++ {
+		archive, err := downloadAsset(ctx, client, asset)
+		if err == nil {
+			return archive, nil
+		}
+		if attempt == gvisorDownloadAttempts || !reconnect.Wait(ctx, backoff.Next()) {
+			return nil, err
+		}
+	}
+}
+
+func extractGVisor(contents []byte, destination string) (files []File, resultErr error) {
 	decoder, err := zstd.NewReader(bytes.NewReader(contents), zstd.WithDecoderConcurrency(1))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer decoder.Close()
 	root, err := os.OpenRoot(destination)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { resultErr = errors.Join(resultErr, root.Close()) }()
 	if err := errors.Join(root.Mkdir(gvisorSidecars, releaseDirectoryMode), root.Chmod(gvisorSidecars, releaseDirectoryMode)); err != nil {
-		return err
+		return nil, err
 	}
-	executables, err := unpackGVisor(tar.NewReader(decoder), root)
-	if err != nil {
-		return err
-	}
-	if executables != gvisorExecutables {
-		return fmt.Errorf("the archive holds %d executables, want %d", executables, gvisorExecutables)
-	}
-	return nil
+	return unpackGVisor(tar.NewReader(decoder), root)
 }
 
-func unpackGVisor(archive *tar.Reader, root *os.Root) (int, error) {
-	executables := 0
+func unpackGVisor(archive *tar.Reader, root *os.Root) (files []File, err error) {
 	for {
 		header, err := archive.Next()
 		if errors.Is(err, io.EOF) {
-			return executables, nil
+			return files, nil
 		}
 		if err != nil {
-			return executables, err
+			return nil, err
 		}
 		name := path.Clean(header.Name)
 		if header.Typeflag != tar.TypeReg || name != gvisorRuntime && path.Dir(name) != gvisorSidecars {
 			continue
 		}
 		if header.Size > maximumArchiveFileBytes {
-			return executables, fmt.Errorf("%s is too large", name)
+			return nil, fmt.Errorf("%s is too large", name)
 		}
-		if err := writeExecutable(root, name, archive); err != nil {
-			return executables, fmt.Errorf("write %s: %w", name, err)
+		if err := extractRegularFile(archive, root, name, header.Size, executableFileMode); err != nil {
+			return nil, err
 		}
-		executables++
+		identity, err := fileDigest(filepath.Join(root.Name(), filepath.FromSlash(name)), header.Size)
+		if err != nil {
+			return nil, fmt.Errorf("hash %s: %w", name, err)
+		}
+		files = append(files, File{
+			Role: RoleGVisor, Path: name, Version: GVisorVersion, SHA256: identity, Size: header.Size, Mode: executableFileMode,
+		})
 	}
 }
 
-func writeExecutable(root *os.Root, name string, contents io.Reader) (resultErr error) {
-	file, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, executableFileMode)
+func recordGVisor(directory string, files []File) error {
+	encoded, err := json.Marshal(files)
 	if err != nil {
 		return err
 	}
-	defer func() { resultErr = errors.Join(resultErr, file.Close()) }()
-	if _, err := io.Copy(file, contents); err != nil {
+	if err := atomicfile.SyncDirectory(filepath.Join(directory, gvisorSidecars)); err != nil {
 		return err
 	}
-	if err := file.Chmod(executableFileMode); err != nil {
-		return err
-	}
-	return file.Sync()
+	return atomicfile.WriteFile(filepath.Join(directory, ManifestFileName), encoded, readOnlyFileMode)
 }
 
-func pruneGVisor(directory string, referenced []string) error {
-	entries, err := os.ReadDir(directory)
+func verifyGVisor(installed string) error {
+	encoded, err := readBounded(filepath.Join(installed, ManifestFileName), manifestReadLimit)
 	if err != nil {
-		return fmt.Errorf("list the installed gVisor releases: %w", err)
+		return err
 	}
-	kept := make(map[string]bool, len(referenced))
-	for _, asset := range referenced {
-		kept[filepath.Dir(asset)] = true
+	var files []File
+	if err := canonicaljson.DecodeStrict(encoded, &files); err != nil {
+		return err
 	}
-	for _, entry := range entries {
-		installed := filepath.Join(directory, entry.Name())
-		if kept[installed] {
-			continue
-		}
-		if err := os.RemoveAll(installed); err != nil {
-			return fmt.Errorf("remove an unused gVisor release: %w", err)
-		}
-	}
-	return nil
+	return verifyDirectory(installed, Manifest{Files: files}, true)
 }
