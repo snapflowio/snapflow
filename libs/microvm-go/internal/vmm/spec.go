@@ -73,6 +73,7 @@ type NetworkDevice struct {
 
 type Config struct {
 	ID               string
+	GenerationID     string
 	Binary           string
 	VCPUs            int
 	OfferedVCPUs     int

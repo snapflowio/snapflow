@@ -41,6 +41,10 @@ func WatchOOM(pid int) (OOMWatch, error) {
 	return OOMWatch{events: events, baseline: baseline}, nil
 }
 
+func WatchOwnScope() OOMWatch {
+	return OOMWatch{events: filepath.Join(cgroupMountRoot, memoryEventsFile)}
+}
+
 func (watch OOMWatch) Fired() (bool, error) {
 	if watch.events == "" {
 		return false, nil

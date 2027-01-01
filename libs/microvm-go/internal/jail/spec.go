@@ -17,6 +17,7 @@ package jail
 import (
 	"errors"
 	"fmt"
+	"math"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -94,6 +95,12 @@ func (spec Spec) Validate() error {
 	}
 	if len(spec.Filesystems) > 0 && spec.IDSpan == 0 {
 		return fmt.Errorf("%w: a mounted filesystem needs a range of identities", ErrInvalidSpec)
+	}
+	if spec.IDSpan > 0 && spec.Name == "" {
+		return fmt.Errorf("%w: a contained process needs a name", ErrInvalidSpec)
+	}
+	if max(spec.UID, spec.GID) > math.MaxUint32-spec.IDSpan {
+		return fmt.Errorf("%w: the range of identities does not fit in 32 bits", ErrInvalidSpec)
 	}
 	if spec.OpenFiles == 0 {
 		return fmt.Errorf("%w: an open file limit is required", ErrInvalidSpec)
