@@ -69,10 +69,10 @@ upstream `Cargo.lock` at the tag above.
 - License: Apache-2.0
 - Files: `runsc` and the programs in `gvisor-bin`
 
-The Snapflow package does not contain gVisor. On a Linux server without nested
-virtualization whose host accepted container isolation, the Snapflow service
-downloads this release from upstream and checks it against a pinned SHA-256
-digest before it runs it.
+The Snapflow package does not contain gVisor. On an x86_64 Linux server without
+nested virtualization whose host accepted container isolation, Snapflow
+downloads this release from upstream, checks it against a pinned SHA-256 digest
+and checks the installed files again each time the service starts.
 
 ## NVIDIA driver 620.85.02 (GPU driver disk)
 
