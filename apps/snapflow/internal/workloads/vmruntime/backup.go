@@ -156,6 +156,7 @@ func volumeBackupResult(backup microvm.VolumeBackupResult) (apiclient.VolumeBack
 		PackSizeBytes:         backup.PackSizeBytes,
 		ManifestSizeBytes:     backup.ManifestSizeBytes,
 		ChangedBytes:          backup.ChangedBytes,
+		HostMounted:           &backup.HostMounted,
 		ReferencedArtifactIds: referenced,
 	}, nil
 }
