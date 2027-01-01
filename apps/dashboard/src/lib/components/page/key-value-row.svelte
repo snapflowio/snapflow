@@ -166,7 +166,7 @@ const hasValue = $derived(
 			</button>
 		{/if}
 		{#if action}
-			<div class={cn('shrink-0', HOVER_REVEAL_CLASS)}>{@render action()}</div>
+			<div class="shrink-0">{@render action()}</div>
 		{/if}
 	</svelte:element>
 </div>
