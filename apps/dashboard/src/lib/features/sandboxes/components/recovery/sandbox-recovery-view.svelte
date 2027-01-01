@@ -134,7 +134,8 @@ const headerActions: readonly HeaderAction[] = $derived([
 		size="sm"
 		bordered={false}
 		title="No forks yet"
-		description="Fork the sandbox to get a copy of it."
+		description={recovery.forkBlockedReason ??
+			'Fork the sandbox to get a copy of it.'}
 	/>
 {/snippet}
 
