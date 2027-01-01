@@ -48,6 +48,21 @@ const EVIDENCE: readonly { key: EvidenceKey; label: string }[] = [
 	{ key: 'relapseCount', label: 'Relapses' },
 ];
 
+const GOOD_SCORE_BASIS_POINTS = 9_500;
+const FAIR_SCORE_BASIS_POINTS = 8_000;
+
+const SCORE_BADGE = {
+	fair: { variant: 'warning', label: 'Fair' },
+	low: { variant: 'error', label: 'Low' },
+} as const;
+
+function scoreBadge(basisPoints: number) {
+	if (basisPoints >= GOOD_SCORE_BASIS_POINTS) return null;
+	return basisPoints >= FAIR_SCORE_BASIS_POINTS
+		? SCORE_BADGE.fair
+		: SCORE_BADGE.low;
+}
+
 function restrictionTitle(trust: MachineTrust, now: number): string {
 	return trust.restrictedUntil &&
 		new Date(trust.restrictedUntil).getTime() > now
@@ -131,9 +146,16 @@ const isolation = $derived(trust ? machineIsolation(trust) : null);
 		{/if}
 		<StatGroup label="Scores" columns={statColumns(SCORES.length)}>
 			{#each SCORES as score (score.key)}
+				{const badge = $derived(scoreBadge(trust[score.key]))}
+				{#snippet trailing()}
+					{#if badge}
+						<Badge size="sm" variant={badge.variant}>{badge.label}</Badge>
+					{/if}
+				{/snippet}
 				<Stat
 					label={score.label}
 					value={formatBasisPointsPercent(trust[score.key])}
+					{trailing}
 				/>
 			{/each}
 		</StatGroup>
@@ -158,7 +180,11 @@ const isolation = $derived(trust ? machineIsolation(trust) : null);
 			<SettingsRows>
 				{#each EVIDENCE as item (item.key)}
 					<SettingsRow label={item.label}>
-						{formatCount(trust[item.key])}
+						<span
+							class={trust[item.key] === 0 ? 'text-(--text-subtle)' : undefined}
+						>
+							{formatCount(trust[item.key])}
+						</span>
 					</SettingsRow>
 				{/each}
 			</SettingsRows>

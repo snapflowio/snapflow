@@ -25,7 +25,7 @@ provideFieldRows();
 
 <section
 	aria-labelledby={title ? titleId : undefined}
-	class="flex min-w-0 flex-col rows-inset *:px-(--card-padding) *:data-settings-row:py-2.75"
+	class="flex min-w-0 flex-col rows-inset detail-columns *:px-(--card-padding) *:data-settings-row:py-2.75"
 >
 	{#if title}
 		<h3 id={titleId} class="pt-4 pb-1 font-medium text-(--text-subtle) text-xs">

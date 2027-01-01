@@ -30,6 +30,7 @@ import CreditCard from '~icons/keyline-icons/credit-card-two-tone';
 import Database from '~icons/keyline-icons/database-two-tone';
 import FileSpreadsheet from '~icons/keyline-icons/file-spreadsheet-two-tone';
 import FileText from '~icons/keyline-icons/file-text-two-tone';
+import SanctionsList from '~icons/keyline-icons/file-text-two-tone';
 import Flag from '~icons/keyline-icons/flag-two-tone';
 import Folder from '~icons/keyline-icons/folder-two-tone';
 import Gauge from '~icons/keyline-icons/gauge-two-tone';
@@ -48,7 +49,6 @@ import Layers from '~icons/keyline-icons/layers-two-tone';
 import LayoutDashboard from '~icons/keyline-icons/layout-dashboard-two-tone';
 import Lifebuoy from '~icons/keyline-icons/lifebuoy-two-tone';
 import ListChecks from '~icons/keyline-icons/list-checks-two-tone';
-import ListFilter from '~icons/keyline-icons/list-filter-two-tone';
 import ListOrdered from '~icons/keyline-icons/list-ordered-two-tone';
 import Lock from '~icons/keyline-icons/lock-two-tone';
 import Mail from '~icons/keyline-icons/mail-two-tone';
@@ -197,7 +197,7 @@ export const DASHBOARD_ITEM_ICONS = {
 	adminEarningsPostings: HandCoins,
 	adminEarningsReductions: CircleMinus,
 	adminSanctionsCases: Scale,
-	adminSanctionsLists: ListFilter,
+	adminSanctionsLists: SanctionsList,
 	adminOfacReports: FileText,
 	adminTaxYears: FileSpreadsheet,
 	adminVatPayments: Percent,

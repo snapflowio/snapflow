@@ -26,10 +26,7 @@ import Money from '#lib/components/ui/money.svelte';
 import { shortDate } from '#lib/features/earnings/lib/earnings-copy.ts';
 import { earningsViewHref } from '#lib/features/earnings/lib/earnings-links.ts';
 import { EarningsView } from '#lib/features/earnings/lib/earnings-params.ts';
-import {
-	WidgetAccess,
-	WidgetWindow,
-} from '#lib/features/home/lib/home-widgets.ts';
+import { WidgetAccess } from '#lib/features/home/lib/home-widgets.ts';
 import WidgetState from '../widgets/widget-state.svelte';
 
 interface PayoutWidgetProps {
@@ -48,7 +45,6 @@ const data = $derived(summary.data);
 <Stat
 	size="lg"
 	label={TITLE}
-	context={WidgetWindow.NOW}
 	href={allowed ? earningsViewHref(EarningsView.Withdrawals) : undefined}
 	hrefLabel="Open payouts"
 	loading={data === undefined}

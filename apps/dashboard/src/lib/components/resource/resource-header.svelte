@@ -131,11 +131,23 @@ const secondaryActions = $derived(
 const showsSort = $derived(
 	Boolean(sort) && (!isDesktop.current || layout?.view === CollectionView.Grid)
 );
+const viewCounts = $derived(
+	views?.options.flatMap(({ count }) => count ?? []) ?? []
+);
+const visibleViews = $derived(
+	viewCounts.length > 0 && viewCounts.every((count) => count === 0)
+		? undefined
+		: views
+);
 const hasFilters = $derived(
-	Boolean(search || views || filter || layout || showsSort) ||
+	Boolean(search || visibleViews || filter || layout || showsSort) ||
 		filterTags.length > 0
 );
-const hasTools = $derived(Boolean(trailing) || secondaryActions.length > 0);
+const actionsFitTitle = $derived(Boolean(title) && !(hasFilters || trailing));
+const titleActions = $derived(actionsFitTitle ? allActions : primaryActions);
+const hasTools = $derived(
+	!actionsFitTitle && (Boolean(trailing) || secondaryActions.length > 0)
+);
 
 function menuOpenChange(menu: ToolbarMenu) {
 	return (open: boolean) => {
@@ -155,12 +167,12 @@ function menuOpenChange(menu: ToolbarMenu) {
 			class="@4xl/toolbar:max-w-76 @4xl/toolbar:flex-[1_1_10rem]"
 		/>
 	{/if}
-	{#if views}
+	{#if visibleViews}
 		<ResourceViewSwitch
-			options={views.options}
-			value={views.value}
-			onChange={views.onChange}
-			aria-label={views.label}
+			options={visibleViews.options}
+			value={visibleViews.value}
+			onChange={visibleViews.onChange}
+			aria-label={visibleViews.label}
 		/>
 	{/if}
 	{#if filter}
@@ -210,9 +222,9 @@ function menuOpenChange(menu: ToolbarMenu) {
 					{summary}
 				</p>
 			{/if}
-			{#if primaryActions.length > 0}
+			{#if titleActions.length > 0}
 				<HeaderActionCluster
-					actions={primaryActions}
+					actions={titleActions}
 					size="compact"
 					class="ml-auto shrink-0 @4xl/toolbar:hidden"
 				/>

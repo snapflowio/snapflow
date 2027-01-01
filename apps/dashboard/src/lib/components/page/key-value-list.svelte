@@ -37,7 +37,7 @@ provideKeyValueList({
 <dl
 	aria-label={label}
 	class={cn(
-		'flex flex-col',
+		'detail-columns flex flex-col',
 		framed
 			? 'rows-inset overflow-hidden surface-card py-1'
 			: 'divide-y divide-border',

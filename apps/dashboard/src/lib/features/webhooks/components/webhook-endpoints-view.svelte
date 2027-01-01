@@ -130,7 +130,6 @@ const columns: ResourceColumnDefs<WebhookEndpoint> = [
 			message: 'No webhook endpoints yet',
 			description: 'Add an endpoint to receive events from Snapflow.',
 		}}
-		create={page.create}
 		search={page.allEndpoints.length > 0 ? page.search.value : undefined}
 		onClearSearch={() => (page.search.value = '')}
 		onOpen={(endpointId) => void goto(endpointHref(endpointId))}

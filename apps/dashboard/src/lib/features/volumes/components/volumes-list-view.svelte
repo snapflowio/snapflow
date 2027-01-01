@@ -51,7 +51,6 @@ const create = $derived<ResourceCreateAction>({
 		icon={Database}
 		message="No volumes yet"
 		description="Volumes keep data that outlives a sandbox."
-		{create}
 		search={list.search.value}
 		filterCount={list.narrowingTags.length}
 		filters={list.narrowingTags}

@@ -12,7 +12,7 @@ import {
 	MILLISECONDS_PER_HOUR,
 	MILLISECONDS_PER_MINUTE,
 } from '@snapflow/schemas/common/constants/time.constants';
-import { DISPLAY_LOCALE, formatDate } from '#lib/utils/format.ts';
+import { DISPLAY_LOCALE, formatDate, formatMoment } from '#lib/utils/format.ts';
 
 export const RELATIVE_TIME_WINDOW_DAYS = 7;
 const RELATIVE_TIME_FORMAT = new Intl.RelativeTimeFormat(DISPLAY_LOCALE, {
@@ -29,8 +29,7 @@ function relativeLabel(
 	return RELATIVE_TIME_FORMAT.format(isPast ? -amount : amount, unit);
 }
 
-export function formatRelativeTime(value: TimeInput, now = new Date()): string {
-	const date = value instanceof Date ? value : new Date(value);
+function relativeWithin(date: Date, now: Date): string | null {
 	const diff = now.getTime() - date.getTime();
 	const absDiff = Math.abs(diff);
 	const isPast = diff > 0;
@@ -58,5 +57,13 @@ export function formatRelativeTime(value: TimeInput, now = new Date()): string {
 			isPast
 		);
 	}
-	return formatDate(date);
+	return null;
+}
+
+export function formatRelativeTime(value: TimeInput, now = new Date()): string {
+	return relativeWithin(new Date(value), now) ?? formatDate(value);
+}
+
+export function formatTimestamp(value: TimeInput, now = new Date()): string {
+	return relativeWithin(new Date(value), now) ?? formatMoment(value, now);
 }

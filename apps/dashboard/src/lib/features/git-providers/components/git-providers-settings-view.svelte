@@ -112,6 +112,5 @@ const columns: ResourceColumnDefs<GitProvider> = [
 			description:
 				'Connect GitHub, GitLab, Gitea or Bitbucket to deploy private repositories.',
 		}}
-		create={settings.create}
 	/>
 </ResourceListPage>

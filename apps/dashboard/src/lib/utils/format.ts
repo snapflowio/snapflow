@@ -9,6 +9,7 @@
 
 import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import {
+	MILLISECONDS_PER_DAY,
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
 	SECONDS_PER_MINUTE,
@@ -89,6 +90,13 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 const DATE_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 	dateStyle: 'medium',
 });
+const MOMENT_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+	month: 'short',
+	day: 'numeric',
+	hour: 'numeric',
+	minute: '2-digit',
+});
+const YEARLESS_WINDOW_DAYS = 180;
 const COUNT_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE);
 const PERCENT_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
 	maximumFractionDigits: MAXIMUM_PERCENT_FRACTION_DIGITS,
@@ -102,6 +110,14 @@ export function formatDateTime(value: DateInput): string {
 
 export function formatDate(value: DateInput): string {
 	return DATE_FORMAT.format(new Date(value));
+}
+
+export function formatMoment(value: DateInput, now = new Date()): string {
+	const date = new Date(value);
+	const age = Math.abs(now.getTime() - date.getTime());
+	return age < YEARLESS_WINDOW_DAYS * MILLISECONDS_PER_DAY
+		? MOMENT_FORMAT.format(date)
+		: formatDate(date);
 }
 
 export function formatOptionalDateTime(

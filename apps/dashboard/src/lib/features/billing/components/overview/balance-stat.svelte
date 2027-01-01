@@ -61,7 +61,7 @@ const runwayLine = $derived.by(() => {
 		return `Rentals start again at ${formatUsd(fundingReturn.requiredMicroUsd.toString())}`;
 	}
 	return burn > 0n && runway
-		? `≈ ${runway} left at ${formatHourlyPrice(account.burnMicroUsdPerHour)}`
+		? `${runway} left at ${formatHourlyPrice(account.burnMicroUsdPerHour)}`
 		: NOTHING_RUNNING;
 });
 const moving = $derived(account.autoSweep.movingMicroUsd);

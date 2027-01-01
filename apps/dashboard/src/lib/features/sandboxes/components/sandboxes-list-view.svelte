@@ -75,7 +75,6 @@ const create = $derived<ResourceCreateAction>({
 		filters={list.narrowingTags}
 		resource="sandboxes"
 		onClear={list.clearSearchAndFilters}
-		create={list.canWrite ? create : undefined}
 	/>
 {/snippet}
 

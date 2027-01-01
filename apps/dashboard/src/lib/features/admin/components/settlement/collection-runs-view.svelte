@@ -103,16 +103,12 @@ const columns = [
 	/>
 {/snippet}
 
-{#snippet margin()}
-	<SettlementMargin />
-{/snippet}
-
 <AdminListPage
 	title="Collections"
-	trailing={margin}
 	controls={list.controls}
 	searchPlaceholder="Search by run or transaction"
 >
+	<SettlementMargin />
 	<ResourceDataTable
 		caption="Collection runs"
 		{columns}

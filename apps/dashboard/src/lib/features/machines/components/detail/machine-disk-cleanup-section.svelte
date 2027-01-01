@@ -110,7 +110,6 @@ function requestCleanup(): void {
 			/>
 		{:else}
 			<StatusBlock
-				bordered
 				icon={HardDrive}
 				title="No disk cleanup yet"
 				description={NEVER_RUN}

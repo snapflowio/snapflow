@@ -33,7 +33,7 @@ import { heldUpdateLabel } from '#lib/features/admin/lib/lists/sanctions-lists-l
 import { SANCTIONS_LIST_LABEL } from '#lib/features/admin/lib/sanctions-labels.ts';
 import { SanctionsLists } from '#lib/features/admin/state/sanctions-lists.svelte.ts';
 import { countLabel, formatCount } from '#lib/utils/format.ts';
-import ListFilter from '~icons/keyline-icons/list-filter-two-tone';
+import SanctionsList from '~icons/keyline-icons/file-text-two-tone';
 
 const lists = new SanctionsLists();
 
@@ -46,7 +46,7 @@ const columns = [
 		cell: ({ row }) =>
 			resourceNameCell({
 				name: SANCTIONS_LIST_LABEL[row.original.source],
-				tile: { icon: ListFilter },
+				tile: { icon: SanctionsList },
 				secondary: row.original.version ?? undefined,
 			}),
 	}),

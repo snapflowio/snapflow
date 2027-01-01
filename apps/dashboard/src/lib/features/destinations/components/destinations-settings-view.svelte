@@ -79,6 +79,5 @@ const columns: ResourceColumnDefs<Destination> = [
 			message: 'No destinations yet',
 			description: 'Add a bucket to back up databases and volumes.',
 		}}
-		create={settings.create}
 	/>
 </ResourceListPage>

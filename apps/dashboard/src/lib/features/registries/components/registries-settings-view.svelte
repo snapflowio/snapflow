@@ -79,6 +79,5 @@ const columns: ResourceColumnDefs<ContainerRegistry> = [
 			message: 'No registries yet',
 			description: 'Add a registry to pull private images.',
 		}}
-		create={settings.create}
 	/>
 </ResourceListPage>

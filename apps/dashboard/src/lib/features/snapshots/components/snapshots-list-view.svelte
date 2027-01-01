@@ -51,7 +51,6 @@ const create = $derived<ResourceCreateAction>({
 		icon={ImageUp}
 		message="No snapshots yet"
 		description="Snapshots are the images your sandboxes start from."
-		{create}
 		search={list.search.value}
 		filterCount={list.narrowingTags.length}
 		filters={list.narrowingTags}

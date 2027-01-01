@@ -69,7 +69,6 @@ const create = $derived<ResourceCreateAction>({
 		icon={ServerIcon}
 		message="No machines yet"
 		description={demandLine ?? FIRST_RUN_LINE}
-		{create}
 		search={list.search.value}
 		filterCount={list.narrowingCount}
 		filters={list.filterTags}

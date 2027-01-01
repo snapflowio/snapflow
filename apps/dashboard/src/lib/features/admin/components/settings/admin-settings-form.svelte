@@ -54,8 +54,15 @@ function fieldCaption(field: SettingField): string | undefined {
 	return field.kind === 'choice' ? undefined : field.hint;
 }
 
+const FIELD_LAYOUT: Readonly<Record<SettingField['kind'], SettingsRowLayout>> =
+	{
+		text: 'stacked',
+		choice: 'split',
+		quantity: 'inline',
+	};
+
 function rowLayout(field: SettingField): SettingsRowLayout {
-	return field.kind === 'text' ? 'stacked' : 'split';
+	return FIELD_LAYOUT[field.kind];
 }
 </script>
 
@@ -67,6 +74,7 @@ import { updateSettingsMutationOptions } from '#lib/api/admin/platform-settings.
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
 import { firstFieldError } from '#lib/components/form/field-errors.ts';
+import { FIELD_WIDTH_CLASS } from '#lib/components/form/field-layout.ts';
 import {
 	formSubmitHandler,
 	submitMutation,
@@ -194,7 +202,12 @@ const actions = $derived(
 						{#snippet unitSuffix()}
 							<ChipInputSuffix>{setting.unit.label}</ChipInputSuffix>
 						{/snippet}
-						<div class="flex w-full flex-col gap-1.5">
+						<div
+							class={[
+								'flex flex-col gap-1.5 text-left',
+								FIELD_WIDTH_CLASS.medium,
+							]}
+						>
 							<ChipInput
 								{id}
 								name={field.name}

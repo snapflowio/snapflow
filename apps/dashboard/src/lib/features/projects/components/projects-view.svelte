@@ -83,7 +83,6 @@ const create = $derived<ResourceCreateAction>({
 				description={list.seesAllProjects
 					? EMPTY_DESCRIPTION
 					: NO_ACCESS_DESCRIPTION}
-				{create}
 				search={list.search.value}
 				filterCount={list.filterTags.length}
 				filters={list.filterTags}

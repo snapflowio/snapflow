@@ -91,7 +91,6 @@ const columns: ResourceColumnDefs<SshKey> = [
 				description:
 					'Add a key to deploy a private repository by its SSH address.',
 			}}
-			create={settings.create}
 		/>
 		<KnownHostsSection />
 	</div>

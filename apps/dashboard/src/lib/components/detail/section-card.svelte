@@ -34,7 +34,7 @@ export interface SectionCardProps {
 }
 
 const ROWS_CLASS =
-	'rows-inset has-[>[data-settings-row]:last-child]:pb-1.5 has-[>fieldset>[data-settings-row]:last-child]:pb-1.5';
+	'rows-inset detail-columns has-[>[data-settings-row]:last-child]:pb-1.5 has-[>fieldset>[data-settings-row]:last-child]:pb-1.5';
 
 const BODY_CLASS: Record<SectionCardBody, string> = {
 	padded: `${ROWS_CLASS} has-[>[data-settings-row]]:*:px-(--card-padding) has-[>[data-settings-row]]:*:py-2.75 not-has-[>[data-settings-row]]:gap-4 not-has-[>[data-settings-row]]:px-(--card-padding) not-has-[>[data-settings-row]]:pt-1 not-has-[>[data-settings-row]]:pb-5`,

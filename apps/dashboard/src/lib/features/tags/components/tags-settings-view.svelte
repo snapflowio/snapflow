@@ -89,7 +89,6 @@ const columns: ResourceColumnDefs<TagListItem> = [
 			description:
 				'Create your first tag to start organizing projects and services.',
 		}}
-		create={settings.canWrite ? settings.create : undefined}
 		search={settings.allTags.length > 0 ? settings.search.value : undefined}
 		onClearSearch={() => (settings.search.value = '')}
 	/>

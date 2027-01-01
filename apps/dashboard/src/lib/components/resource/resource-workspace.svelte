@@ -78,10 +78,10 @@ const crumbs = $derived<readonly ResourceCrumb[]>(
 			{/if}
 		</div>
 		<div
-			class="flex max-w-full shrink-0 flex-wrap items-center gap-x-4 gap-y-2"
+			class="ml-auto flex max-w-full shrink-0 flex-wrap items-center gap-x-4 gap-y-2"
 		>
 			{#if page?.actions}
-				<div class="flex flex-wrap items-center gap-2">
+				<div class="flex flex-wrap items-center gap-2 empty:hidden">
 					{@render page.actions()}
 				</div>
 			{/if}

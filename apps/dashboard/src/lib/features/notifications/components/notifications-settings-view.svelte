@@ -132,7 +132,6 @@ const columns: ResourceColumnDefs<NotificationChannel> = [
 			message: 'No notifications yet',
 			description: 'Add a channel to receive notifications.',
 		}}
-		create={settings.create}
 		onOpen={(channelId) => void goto(channelHref(channelId))}
 	/>
 </ResourceListPage>

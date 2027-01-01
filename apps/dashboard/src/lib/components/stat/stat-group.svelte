@@ -23,7 +23,6 @@ const PLAIN_COLUMNS_CLASS: Record<StatGroupColumns, string> = {
 	3: 'grid-cols-2 @lg/stats:grid-cols-3',
 	4: 'grid-cols-2 @2xl/stats:grid-cols-4',
 };
-const TALL_CELL_CLASS = '@3xl/stats:[&>*]:min-h-80';
 const SINGLE_COLUMN = 1;
 const PAIRED_COLUMNS = 2;
 const TRIPLE_COLUMNS = 3;
@@ -46,7 +45,6 @@ interface StatGroupProps {
 	label?: string;
 	columns?: StatGroupColumns;
 	variant?: StatGroupVariant;
-	tall?: boolean;
 	class?: ClassValue;
 	children: Snippet;
 }
@@ -55,7 +53,6 @@ let {
 	label,
 	columns = TRIPLE_COLUMNS,
 	variant = 'framed',
-	tall = false,
 	class: className,
 	children,
 }: StatGroupProps = $props();
@@ -70,8 +67,7 @@ let {
 		<div
 			class={cn(
 				'grid grid-cols-1 gap-3 [&>*]:overflow-hidden [&>*]:surface-card [&>*]:px-5 [&>*]:py-4',
-				FRAMED_COLUMNS_CLASS[columns],
-				tall && TALL_CELL_CLASS
+				FRAMED_COLUMNS_CLASS[columns]
 			)}
 		>
 			{@render children()}

@@ -23,10 +23,7 @@ import DetailItem from '#lib/components/detail/detail-item.svelte';
 import Stat from '#lib/components/stat/stat.svelte';
 import Money from '#lib/components/ui/money.svelte';
 import { formatRunway } from '#lib/features/billing/lib/overview/billing-overview.ts';
-import {
-	WidgetAccess,
-	WidgetWindow,
-} from '#lib/features/home/lib/home-widgets.ts';
+import { WidgetAccess } from '#lib/features/home/lib/home-widgets.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import WidgetState from '../widgets/widget-state.svelte';
 
@@ -50,7 +47,6 @@ const runway = $derived(
 <Stat
 	size="lg"
 	label={TITLE}
-	context={WidgetWindow.NOW}
 	href={allowed ? resolvePath(Path.BILLING) : undefined}
 	hrefLabel="Open billing"
 	loading={data === undefined}
@@ -70,10 +66,7 @@ const runway = $derived(
 		>
 			{#if data}
 				<dl class="mt-auto flex flex-col">
-					<DetailItem
-						label={RUNWAY_LABEL}
-						value={runway ? `≈ ${runway}` : NOTHING_RUNNING}
-					/>
+					<DetailItem label={RUNWAY_LABEL} value={runway ?? NOTHING_RUNNING} />
 					<DetailItem label={BURN_LABEL}>
 						<Money microUsd={data.burnMicroUsdPerHour} unit="/h" />
 					</DetailItem>

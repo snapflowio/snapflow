@@ -120,7 +120,6 @@ const columns: ResourceColumnDefs<ApiKeyListItem> = [
 			message: 'No API keys yet',
 			description: 'Create a key to call the Snapflow API, SDK or CLI.',
 		}}
-		create={page.create}
 		search={page.allKeys.length > 0 ? page.search.value : undefined}
 		onClearSearch={() => (page.search.value = '')}
 	/>

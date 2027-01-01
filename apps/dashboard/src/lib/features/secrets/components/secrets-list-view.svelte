@@ -33,7 +33,6 @@ const create = $derived<ResourceCreateAction>({
 		icon={Key}
 		message="No secrets yet"
 		description="Secrets give your services and sandboxes encrypted values."
-		{create}
 		search={list.search.value}
 		resource="secrets"
 		onClear={list.clearSearch}
