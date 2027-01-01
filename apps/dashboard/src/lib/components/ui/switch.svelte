@@ -26,12 +26,12 @@ let {
 	bind:ref
 	bind:checked
 	class={cn(
-		'group/switch peer switch-track relative isolate inline-flex h-5.5 w-10.5 shrink-0 cursor-pointer items-center rounded-full p-0.75 before:absolute before:-inset-3 before:content-[""] focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-45 forced-colors:p-0.5',
+		'group/switch peer switch-track relative inline-flex h-5.5 w-9.5 shrink-0 cursor-pointer items-center rounded-full p-0.75 before:absolute before:-inset-3 before:content-[""] focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-45 forced-colors:p-0.5',
 		className
 	)}
 	{...props}
 >
 	<SwitchPrimitives.Thumb
-		class="pointer-events-none z-1 block size-4 rounded-full shadow-(--shadow-switch-thumb) transition-[translate,width] duration-(--motion-standard) ease-standard group-enabled/switch:group-active/switch:w-4.5 data-[state=checked]:translate-x-5 data-[state=checked]:bg-(image:--switch-thumb-on) data-[state=unchecked]:bg-(image:--switch-thumb-off) group-enabled/switch:group-active/switch:data-[state=checked]:translate-x-4.5 forced-colors:bg-none forced-colors:data-[state=checked]:bg-[HighlightText] forced-colors:data-[state=unchecked]:bg-[ButtonText]"
+		class="pointer-events-none block size-4 rounded-full shadow-(--shadow-switch-thumb) transition-[translate,width] duration-(--motion-standard) ease-standard group-enabled/switch:group-active/switch:w-4.5 data-[state=checked]:translate-x-4 data-[state=checked]:bg-(image:--switch-thumb-on) data-[state=unchecked]:bg-(image:--switch-thumb-off) group-enabled/switch:group-active/switch:data-[state=checked]:translate-x-3.5 forced-colors:bg-none forced-colors:data-[state=checked]:bg-[HighlightText] forced-colors:data-[state=unchecked]:bg-[ButtonText]"
 	/>
 </SwitchPrimitives.Root>
