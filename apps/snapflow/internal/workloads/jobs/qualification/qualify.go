@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
 	"github.com/snapflowio/snapflow/internal/workloads/reconcile"
@@ -31,6 +32,7 @@ type Runtime interface {
 	Health(context.Context) []vmruntime.ServiceHealth
 	Capabilities(context.Context) (vmruntime.Capabilities, error)
 	VerifyConfinement(context.Context, string) error
+	Inventory(context.Context) ([]microvm.Observation, error)
 	canary.Runtime
 }
 

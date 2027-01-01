@@ -77,6 +77,7 @@ const (
 
 var (
 	ErrNotFound            = &Error{Code: CodeNotFound}
+	ErrInvalidState        = &Error{Code: CodeInvalidState}
 	ErrStaleAssignment     = &Error{Code: CodeStaleAssignment}
 	ErrInvalidBuildContext = &Error{Code: CodeInvalidBuildContext}
 	ErrRegistryRefused     = &Error{Code: CodeRegistryRefused}

@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
@@ -45,9 +46,35 @@ func RunCanaryMicroVM(ctx context.Context, cfg Config, request *apiclient.Machin
 }
 
 func proveConfinement(ctx context.Context, cfg Config, request *apiclient.MachineQualificationRequest) error {
+	verified, err := verifyRunningWorkloads(ctx, cfg.Runtime)
+	if err != nil || verified {
+		return err
+	}
 	return runCanary(ctx, cfg, request, func(ctx context.Context, session *canary.Session, _ canaryNames) error {
 		return cfg.Runtime.VerifyConfinement(ctx, session.WorkloadID())
 	})
+}
+
+func verifyRunningWorkloads(ctx context.Context, runtime Runtime) (bool, error) {
+	observations, err := runtime.Inventory(ctx)
+	if err != nil {
+		return false, fmt.Errorf("list the running workloads: %w", err)
+	}
+	verified := false
+	for _, observation := range observations {
+		if observation.Info.State != microvm.StateStarted {
+			continue
+		}
+		err := runtime.VerifyConfinement(ctx, observation.ID)
+		if errors.Is(err, microvm.ErrInvalidState) || errors.Is(err, microvm.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return false, fmt.Errorf("workload %s: %w", observation.ID, err)
+		}
+		verified = true
+	}
+	return verified, nil
 }
 
 func runCanary(
