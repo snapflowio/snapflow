@@ -36,13 +36,14 @@ const (
 	imageExportOverlayFlags     = syscall.MS_RDONLY | syscall.MS_NOSUID | syscall.MS_NODEV | syscall.MS_NOEXEC
 	machineTeardownPollInterval = time.Hour
 	exportedImageIndex          = 0
+	overlayUserXattrOption      = ",userxattr"
 )
 
-func runImageExport(bootStarted time.Time, cfg *guestconfig.Boot) error {
-	if err := runBootPhase(bootStarted, bootPhaseRootFilesystem, func() error { return mountImageExportRoot(cfg.ExportContainer) }); err != nil {
+func runImageExport(bootStarted time.Time, platform guestconfig.Platform, cfg *guestconfig.Boot) error {
+	if err := runBootPhase(bootStarted, bootPhaseRootFilesystem, func() error { return mountImageExportRoot(platform, cfg.ExportContainer) }); err != nil {
 		return err
 	}
-	listener, err := guestcontrol.Listen(rootfsexport.Port)
+	listener, err := guestcontrol.Listen(platform, rootfsexport.Port)
 	if err != nil {
 		return err
 	}
@@ -61,18 +62,18 @@ func awaitMachineTeardown() {
 	}
 }
 
-func mountImageExportRoot(container string) error {
+func mountImageExportRoot(platform guestconfig.Platform, container string) error {
 	if err := guest.ValidateContainerName(container); err != nil {
 		return fmt.Errorf("resolve the exported container: %w", err)
 	}
-	if err := mountPodOverlay(imageExportOverlayFlags); err != nil {
+	if err := mountPodOverlay(platform, imageExportOverlayFlags); err != nil {
 		return err
 	}
 	paths := containerPaths{name: container}
 	if err := os.MkdirAll(paths.lower(), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create %s: %w", paths.lower(), err)
 	}
-	if err := mountDisk(context.Background(), diskMount{
+	if err := mountDisk(context.Background(), platform, diskMount{
 		serial: guestconfig.ImageDiskSerial(exportedImageIndex), target: paths.lower(), filesystem: string(guest.FilesystemEROFS),
 		flags: mountReadOnly, timeout: rootDeviceWaitTimeout,
 	}); err != nil {
@@ -82,6 +83,9 @@ func mountImageExportRoot(container string) error {
 		return fmt.Errorf("create %s: %w", imageExportRoot, err)
 	}
 	options := fmt.Sprintf("lowerdir=%s:%s", paths.upper(), paths.lower())
+	if platform.HostProvided {
+		options += overlayUserXattrOption
+	}
 	if err := mount("overlay", imageExportRoot, "overlay", imageExportOverlayFlags, options); err != nil {
 		return fmt.Errorf("mount read-only merged overlay: %w", err)
 	}

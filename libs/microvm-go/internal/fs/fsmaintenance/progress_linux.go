@@ -40,12 +40,13 @@ const (
 	writesCompletedField   = 4
 	counterBase            = 10
 	counterBits            = 64
-	processCountersPattern = "/proc/[0-9]*/io"
+	processCountersPath    = "/proc/%s/io"
+	anyProcess             = "[0-9]*"
 	processCountersFormat  = "rchar: %d\nwchar: %d\n"
 )
 
-func reportProgress(ctx context.Context, writer io.Writer, flush func() error) error {
-	last, err := deviceActivity()
+func reportProgress(ctx context.Context, platform guestconfig.Platform, writer io.Writer, flush func() error) error {
+	last, err := deviceActivity(platform)
 	if err != nil {
 		return err
 	}
@@ -57,7 +58,7 @@ func reportProgress(ctx context.Context, writer io.Writer, flush func() error) e
 			return nil
 		case <-ticker.C:
 		}
-		current, err := deviceActivity()
+		current, err := deviceActivity(platform)
 		if err != nil {
 			return err
 		}
@@ -74,12 +75,8 @@ func reportProgress(ctx context.Context, writer io.Writer, flush func() error) e
 	}
 }
 
-func deviceActivity() (uint64, error) {
-	provided, err := guestconfig.HostProvided()
-	if err != nil {
-		return 0, err
-	}
-	if provided {
+func deviceActivity(platform guestconfig.Platform) (uint64, error) {
+	if platform.HostProvided {
 		return processActivity()
 	}
 	var completed uint64
@@ -101,12 +98,16 @@ func deviceActivity() (uint64, error) {
 }
 
 func processActivity() (uint64, error) {
-	counters, err := filepath.Glob(processCountersPattern)
+	counters, err := filepath.Glob(fmt.Sprintf(processCountersPath, anyProcess))
 	if err != nil {
 		return 0, fmt.Errorf("list the process I/O counters: %w", err)
 	}
+	own := fmt.Sprintf(processCountersPath, strconv.Itoa(os.Getpid()))
 	var transferred uint64
 	for _, counter := range counters {
+		if counter == own {
+			continue
+		}
 		content, err := os.ReadFile(counter)
 		if errors.Is(err, os.ErrNotExist) || errors.Is(err, unix.ESRCH) {
 			continue

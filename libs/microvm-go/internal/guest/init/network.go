@@ -35,7 +35,7 @@ const (
 	resolverSearch     = "search "
 )
 
-func configureNetwork(cfg *guestconfig.Boot) error {
+func configureNetwork(platform guestconfig.Platform, cfg *guestconfig.Boot) error {
 	loopback, err := netlink.LinkByName("lo")
 	if err != nil {
 		return fmt.Errorf("find guest loopback: %w", err)
@@ -50,7 +50,7 @@ func configureNetwork(cfg *guestconfig.Boot) error {
 	switch cfg.NetworkMode {
 	case guestconfig.NetworkModeStatic:
 	case guestconfig.NetworkModeRelayed:
-		if err := startNetworkRelay(); err != nil {
+		if err := startNetworkRelay(platform); err != nil {
 			return err
 		}
 	default:

@@ -51,12 +51,12 @@ type guestGPU struct {
 	failures  chan error
 }
 
-func prepareGPU(ctx context.Context, connection microvm.GPUConnection) (*guestGPU, error) {
+func prepareGPU(ctx context.Context, platform guestconfig.Platform, connection microvm.GPUConnection) (*guestGPU, error) {
 	switch connection {
 	case "":
 		return nil, nil
 	case microvm.GPUShared:
-		return prepareSharedGPU(ctx)
+		return prepareSharedGPU(ctx, platform)
 	case microvm.GPUDedicated:
 		return prepareDedicatedGPU(ctx)
 	default:
@@ -64,11 +64,11 @@ func prepareGPU(ctx context.Context, connection microvm.GPUConnection) (*guestGP
 	}
 }
 
-func prepareSharedGPU(ctx context.Context) (*guestGPU, error) {
+func prepareSharedGPU(ctx context.Context, platform guestconfig.Platform) (*guestGPU, error) {
 	if err := os.MkdirAll(gpuDriverSource, mountpointMode); err != nil {
 		return nil, fmt.Errorf("create the GPU driver mountpoint: %w", err)
 	}
-	if err := mountDisk(ctx, diskMount{
+	if err := mountDisk(ctx, platform, diskMount{
 		serial: guestconfig.GPUDriverDiskSerial, target: gpuDriverSource, filesystem: string(guest.FilesystemEROFS),
 		flags: syscall.MS_RDONLY | syscall.MS_NODEV | syscall.MS_NOSUID, timeout: blockDeviceWaitTimeout,
 	}); err != nil {

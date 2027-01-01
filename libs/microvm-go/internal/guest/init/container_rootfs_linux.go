@@ -51,7 +51,7 @@ func (rt *containerRuntime) prepareRootfs() error {
 			return fmt.Errorf("create %s: %w", directory, err)
 		}
 	}
-	if err := mountDisk(context.Background(), diskMount{
+	if err := mountDisk(context.Background(), rt.platform, diskMount{
 		serial: rt.config.ImageSerial, target: rt.paths.lower(), filesystem: string(guest.FilesystemEROFS),
 		flags: mountReadOnly, timeout: blockDeviceWaitTimeout,
 	}); err != nil {

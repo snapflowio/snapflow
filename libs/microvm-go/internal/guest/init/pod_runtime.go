@@ -65,7 +65,7 @@ func workloadAcknowledgement(cfg *guestconfig.Boot, prepared preparedWorkload) (
 }
 
 func preparePod(services *guestServices, cfg *guestconfig.Boot, secretEnv map[string]string, pod *podSupervisor) ([]*containerRuntime, error) {
-	network, err := startPodNetwork(services.ctx, cfg)
+	network, err := startPodNetwork(services.ctx, pod.platform, cfg)
 	if err != nil {
 		return nil, guest.NewFailure(guest.FailureNetworkConfiguration, "the pod network could not be configured", err)
 	}
@@ -76,7 +76,7 @@ func preparePod(services *guestServices, cfg *guestconfig.Boot, secretEnv map[st
 	if err != nil {
 		return nil, err
 	}
-	engine, err := startDockerEngine(cfg, machineResolver, pod.children)
+	engine, err := startDockerEngine(pod.platform, cfg, machineResolver, pod.children)
 	if err != nil {
 		return nil, dockerEngineFailure(err)
 	}
@@ -93,12 +93,12 @@ func preparePod(services *guestServices, cfg *guestconfig.Boot, secretEnv map[st
 }
 
 func prepareContainers(cfg *guestconfig.Boot, network *podNetwork, machineResolver []byte, secretEnv map[string]string, pod *podSupervisor) ([]*containerRuntime, error) {
-	if err := mountFilesImage(cfg.Pod.FilesImageSerial); err != nil {
+	if err := mountFilesImage(pod.platform, cfg.Pod.FilesImageSerial); err != nil {
 		return nil, err
 	}
 	runtimes := make([]*containerRuntime, 0, len(cfg.Pod.Containers))
 	for _, container := range cfg.Pod.Containers {
-		rt, err := newContainerRuntime(container, network.container(container.Name), secretEnv, cfg.GuestInit.GenerationID)
+		rt, err := newContainerRuntime(pod.platform, container, network.container(container.Name), secretEnv, cfg.GuestInit.GenerationID)
 		if err != nil {
 			return nil, err
 		}

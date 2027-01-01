@@ -28,7 +28,12 @@ const (
 	ProvidedDisksDirectory = ProvidedDirectory + "/disks"
 	ProvidedPortsDirectory = ProvidedDirectory + "/ports"
 	ProvidedTaskLimit      = 8192
+	ProvidedIdentityLimit  = 1 << 16
 )
+
+type Platform struct {
+	HostProvided bool `json:"hostProvided,omitempty"`
+}
 
 func ProvidedDiskPath(serial string) string {
 	return path.Join(ProvidedDisksDirectory, serial)
@@ -42,13 +47,13 @@ func ProvidedPortPath(port uint32) string {
 	return path.Join(ProvidedPortsDirectory, ProvidedPortName(port))
 }
 
-func HostProvided() (bool, error) {
+func DetectPlatform() (Platform, error) {
 	_, err := os.Stat(ProvidedDirectory)
 	if errors.Is(err, fs.ErrNotExist) {
-		return false, nil
+		return Platform{}, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("look for what the host provides: %w", err)
+		return Platform{}, fmt.Errorf("look for what the host provides: %w", err)
 	}
-	return true, nil
+	return Platform{HostProvided: true}, nil
 }

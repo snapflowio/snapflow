@@ -22,7 +22,6 @@ import (
 	"os"
 
 	"github.com/snapflowio/microvm-go/internal/fs/fsfreeze"
-	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"golang.org/x/sys/unix"
 )
 
@@ -34,19 +33,11 @@ type pathFilesystemQuiescer struct {
 
 var _ filesystemQuiescer = (*pathFilesystemQuiescer)(nil)
 
-func (system platformSystem) podOverlayQuiescer() (filesystemQuiescer, error) {
-	return system.volumeQuiescer(PodOverlayMountPath)
-}
-
-func (platformSystem) volumeQuiescer(path string) (filesystemQuiescer, error) {
-	provided, err := guestconfig.HostProvided()
-	if err != nil {
-		return nil, err
+func (system platformSystem) quiescer(path string) filesystemQuiescer {
+	if system.platform.HostProvided {
+		return hostFrozenFilesystem{path: path}
 	}
-	if provided {
-		return hostFrozenFilesystem{path: path}, nil
-	}
-	return &pathFilesystemQuiescer{path: path, separateFromRoot: true}, nil
+	return &pathFilesystemQuiescer{path: path, separateFromRoot: true}
 }
 
 type hostFrozenFilesystem struct {

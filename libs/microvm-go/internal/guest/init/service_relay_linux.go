@@ -62,14 +62,14 @@ type platformServiceRelay struct {
 	connections   map[net.Conn]struct{}
 }
 
-func startPlatformServiceRelays(cfg *guestconfig.Boot) (*platformServiceRelays, error) {
+func startPlatformServiceRelays(platform guestconfig.Platform, cfg *guestconfig.Boot) (*platformServiceRelays, error) {
 	services := automaticPlatformServices(cfg)
 	relays := &platformServiceRelays{
 		relays: make([]*platformServiceRelay, 0, len(services)),
 		errors: make(chan error, len(services)),
 	}
 	for _, service := range services {
-		listener, err := guestcontrol.ListenPort(service.Port)
+		listener, err := guestcontrol.ListenPort(platform, service.Port)
 		if err != nil {
 			return nil, errors.Join(
 				fmt.Errorf("listen for platform service %q on port %d: %w", service.Name, service.Port, err),
