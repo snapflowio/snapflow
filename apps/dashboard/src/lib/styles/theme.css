@@ -59,10 +59,10 @@
 	--accent-surface: #2b2336;
 	--control: var(--surface-6);
 	--control-hover: var(--surface-7);
-	--switch-track: #4a4845;
-	--switch-track-hover: #55534f;
-	--switch-thumb: #ffffff;
-	--shadow-switch-thumb: 0 1px 2px rgb(0 0 0 / 35%);
+	--switch-thumb-off: linear-gradient(#b5b2ac, #8f8c87);
+	--switch-thumb-on: linear-gradient(#ffffff, #e9ddfb);
+	--shadow-switch-thumb:
+		inset 0 1px 0 rgb(255 255 255 / 25%), 0 1px 2px rgb(0 0 0 / 65%);
 
 	--surface-hover: rgb(240 237 230 / 4%);
 	--surface-active: rgb(240 237 230 / 8%);
@@ -473,6 +473,57 @@
 @utility tone-tile {
 	background-color: color-mix(in srgb, var(--tone) 16%, transparent);
 	color: var(--tone);
+}
+
+@utility switch-track {
+	background-color: var(--well);
+	box-shadow:
+		var(--shadow-field),
+		inset 0 0 0 1px var(--switch-edge, var(--border-control));
+	transition-property: background-color, box-shadow;
+	transition-duration: var(--motion-quick);
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 1px;
+		background-color: var(--accent-fill);
+		clip-path: inset(0 100% 0 0 round 999px);
+		mask: url("./switch-dither.svg") 0 0 / 100% 100% no-repeat;
+		transition: clip-path var(--motion-standard) var(--ease-standard);
+	}
+
+	&[data-state="checked"] {
+		--switch-edge: var(--accent);
+
+		background-color: var(--accent-surface);
+
+		&::after {
+			clip-path: inset(0 0 0 0 round 999px);
+		}
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		&:where(:hover:enabled)[data-state="unchecked"] {
+			--switch-edge: var(--text-subtle);
+		}
+
+		&:where(:hover:enabled)[data-state="checked"] {
+			--switch-edge: var(--accent-soft);
+		}
+	}
+
+	@media (forced-colors: active) {
+		border: 1px solid ButtonText;
+
+		&::after {
+			display: none;
+		}
+
+		&[data-state="checked"] {
+			background-color: Highlight;
+		}
+	}
 }
 
 @utility field-surface {
