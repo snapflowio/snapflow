@@ -152,7 +152,7 @@ function focusHeading(heading: HTMLElement): void {
 	>
 		<section
 			aria-labelledby="terms-update-title"
-			class="flex w-full max-w-md flex-col justify-between gap-8 rounded-3xl bg-surface-1 p-8 sm:p-12"
+			class="flex w-full max-w-md flex-col justify-between gap-8 surface-card rounded-3xl p-8 sm:p-12"
 		>
 			<div class="flex flex-col gap-y-4">
 				<BrandMark size={BRAND_MARK_SIZE} />

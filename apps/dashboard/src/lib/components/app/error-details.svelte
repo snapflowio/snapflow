@@ -29,12 +29,7 @@ let { class: className, details }: ErrorDetailsProps = $props();
 const clipboard = new CopyToClipboard();
 </script>
 
-<div
-	class={cn(
-		'rounded-lg border border-border bg-surface-1 text-left',
-		className
-	)}
->
+<div class={cn('surface-card text-left', className)}>
 	<div
 		class="flex items-center justify-between border-border border-b px-3 py-1.5"
 	>
@@ -42,7 +37,7 @@ const clipboard = new CopyToClipboard();
 		<button
 			type="button"
 			onclick={() => void clipboard.copy(details)}
-			class="flex items-center gap-1.5 rounded px-1.5 py-1 text-(--text-muted) text-xs transition-colors hover-hover:bg-surface-5 hover-hover:text-(--text-primary)"
+			class="flex items-center gap-1.5 rounded px-1.5 py-1 text-(--text-muted) text-xs transition-colors hover-hover:bg-surface-active hover-hover:text-(--text-primary)"
 			aria-label={clipboard.label(COPY_LABEL)}
 		>
 			{#if clipboard.copied}

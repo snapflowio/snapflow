@@ -70,6 +70,7 @@ provideModalContext();
 	<EmptyState
 		level={1}
 		size="lg"
+		bordered={false}
 		icon={ServerIcon}
 		title="This machine is not available"
 		description="It is no longer listed, or it is too small for the size you picked."

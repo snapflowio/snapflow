@@ -76,11 +76,7 @@ const name = form.useSelector((state) => state.values.name.trim());
 {/snippet}
 
 <form.AppForm>
-	<form
-		novalidate
-		class="w-full max-w-[920px]"
-		onsubmit={formSubmitHandler(form)}
-	>
+	<form novalidate class="w-full" onsubmit={formSubmitHandler(form)}>
 		<SectionCard {title} {description} {footer}>
 			<FieldGrid>
 				<form.AppField name="name">

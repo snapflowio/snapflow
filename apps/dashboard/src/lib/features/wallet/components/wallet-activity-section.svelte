@@ -69,17 +69,15 @@ const shown = $derived(expanded ? all : all.slice(0, RECENT_LIMIT));
 			<Skeleton class="h-9" repeat={RECENT_LIMIT} fade />
 		{/snippet}
 		{#if shown.length > 0}
-			<div
-				class="flex flex-col overflow-hidden rounded-2xl border border-border"
-			>
+			<div class="flex flex-col overflow-hidden surface-card py-1">
 				<ul
 					id={listId}
-					class="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
+					class="rows-inset grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
 				>
 					{#each shown as transaction (transaction.id)}
 						{const status = $derived(TRANSACTION_STATUS[transaction.status])}
 						<li
-							class="col-span-full grid grid-cols-subgrid items-center gap-x-4 gap-y-1 border-border border-t px-6 py-4 text-sm first:border-t-0"
+							class="col-span-full grid grid-cols-subgrid items-center gap-x-4 gap-y-1 px-5 py-3 text-sm"
 						>
 							<StatusLabel
 								class="min-w-0"

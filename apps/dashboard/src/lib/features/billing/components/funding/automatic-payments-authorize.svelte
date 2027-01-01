@@ -167,12 +167,7 @@ function allow(scope: SignerScope): void {
 			<ModalIntro description={INTRO} />
 			{#if scope}
 				<div class="flex flex-col items-start gap-4">
-					<KeyValueList
-						framed={false}
-						review
-						label="Spending limits"
-						class="w-full"
-					>
+					<KeyValueList label="Spending limits" class="w-full">
 						<KeyValueRow
 							label="Hourly limit"
 							info={`Unused hourly limit carries over for up to ${SIGNER_BURST_HOURS} hours. Lowering it takes ${thaw}.`}

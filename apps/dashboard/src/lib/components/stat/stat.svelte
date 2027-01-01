@@ -31,7 +31,7 @@ const GAP_CLASS: Record<StatSize, string> = {
 	lg: 'gap-y-3',
 };
 const LINK_CLASS =
-	'outline-none transition-colors duration-(--motion-quick) hover-hover:border-border-strong hover-hover:bg-surface-3 focus-visible:focus-ring-inset';
+	'surface-interactive outline-none focus-visible:focus-ring-inset';
 </script>
 
 <script lang="ts">
@@ -126,7 +126,7 @@ const rootClass = $derived(
 			<a
 				{href}
 				aria-label={hrefLabel ?? label}
-				class="-m-1 flex size-6 shrink-0 items-center justify-center rounded-full text-(--text-subtle) outline-none transition-colors duration-(--motion-quick) focus-visible:focus-ring hover-hover:bg-surface-5 hover-hover:text-(--text-primary)"
+				class="-m-1 flex size-6 shrink-0 items-center justify-center rounded-full text-(--text-subtle) outline-none transition-colors duration-(--motion-quick) focus-visible:focus-ring hover-hover:bg-surface-active hover-hover:text-(--text-primary)"
 			>
 				<ArrowUpRight class="size-4" />
 			</a>

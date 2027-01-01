@@ -40,7 +40,7 @@ function clear(): void {
 
 <div
 	class={[
-		'relative flex h-8 min-w-[min(100%,10rem)] flex-1 items-center rounded-full border border-border-control bg-surface-3 transition-[border-color,box-shadow] duration-(--motion-quick) sm:w-76 sm:min-w-40 sm:flex-[0_1_auto]',
+		'relative flex h-8 min-w-[min(100%,10rem)] flex-1 items-center rounded-full border border-border-control bg-well transition-[border-color,box-shadow] duration-(--motion-quick) sm:w-76 sm:min-w-40 sm:flex-[0_1_auto]',
 		FIELD_FOCUS_WITHIN_CLASS,
 		className,
 	]}

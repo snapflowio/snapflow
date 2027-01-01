@@ -17,7 +17,7 @@ onMount(() => announcer.announce(TRACKING_CLOSE_HINT));
 </script>
 
 <div
-	class="flex items-center gap-x-3 rounded-lg bg-surface-3 px-3 py-2.5 text-(--text-muted) text-sm"
+	class="flex items-center gap-x-3 surface-card rounded-xl px-4 py-2.5 text-(--text-muted) text-sm"
 >
 	<Spinner label="Sending" />
 	<span>{TRACKING_CLOSE_HINT}</span>

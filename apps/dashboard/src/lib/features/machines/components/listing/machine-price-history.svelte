@@ -35,7 +35,7 @@ const cards = $derived(cardsQuery.data?.items ?? []);
 	>
 		<KeyValueList>
 			{#each cards as card (card.id)}
-				<KeyValueRow label={`Version ${card.version}`} align="end">
+				<KeyValueRow label={`Version ${card.version}`}>
 					<span class="inline-flex items-baseline gap-3">
 						<Timestamp value={card.createdAt} class="text-(--text-muted)" />
 						<Money microUsd={card.machineHourMicroUsd} unit={HOURLY_UNIT} />

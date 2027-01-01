@@ -82,7 +82,8 @@ let { node }: HastNodeProps = $props();
 		{#if block}
 			<CodePreview code={block.code} language={block.language} />
 		{:else}
-			<code class="rounded bg-surface-3 px-1 py-0.5 font-mono text-[0.875em]"
+			<code
+				class="rounded bg-surface-active px-1 py-0.5 font-mono text-[0.875em]"
 				>{@render children(node.children)}</code
 			>
 		{/if}

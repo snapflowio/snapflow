@@ -120,17 +120,11 @@ async function submit(): Promise<void> {
 				<KeyValueRow
 					label="Organization"
 					value={request.organizationName ?? request.organizationId}
-					align="end"
 				/>
-				<KeyValueRow
-					label="Tier"
-					value={`Tier ${request.organizationTier}`}
-					align="end"
-				/>
+				<KeyValueRow label="Tier" value={`Tier ${request.organizationTier}`} />
 				<KeyValueRow
 					label="Requested"
 					value={requestedLimitsSummary(request)}
-					align="end"
 				/>
 			</KeyValueList>
 			<p

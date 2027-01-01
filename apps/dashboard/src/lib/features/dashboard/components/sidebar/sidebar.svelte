@@ -55,7 +55,7 @@ function slide(node: Element) {
 	class="flex h-full w-full min-w-0 flex-col overflow-hidden bg-bg"
 >
 	<div
-		class="flex min-h-14 shrink-0 items-center gap-0.5 px-3 md:mt-2.25 in-data-[collapsible=icon]:mb-1 in-data-[collapsible=icon]:flex-col in-data-[collapsible=icon]:pt-3.5"
+		class="flex min-h-14 shrink-0 items-center gap-0.5 px-3 md:mt-2 in-data-[collapsible=icon]:mb-1 in-data-[collapsible=icon]:flex-col in-data-[collapsible=icon]:pt-3.5"
 	>
 		<SidebarOrgSwitcher />
 		<div class="ml-auto flex shrink-0 items-center gap-0.5">

@@ -25,9 +25,7 @@ const redirectId = $props.id();
 const query = createQuery(() => gitOauthApplicationQueryOptions());
 </script>
 
-<div
-	class="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-surface-3 p-4"
->
+<div class="flex min-w-0 flex-col gap-4 surface-card rounded-xl p-4">
 	<p class="text-pretty text-(--text-muted) text-sm">
 		{OAUTH_PROVIDER_SPECS[type].setup}
 	</p>

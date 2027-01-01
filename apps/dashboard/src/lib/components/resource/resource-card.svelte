@@ -59,8 +59,8 @@ let {
 <article
 	data-row-id={id}
 	class={cn(
-		'group/card group/row-actions relative flex min-h-28 min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface-1 p-4 transition-colors duration-(--motion-quick) focus-within:bg-surface-3 hover-hover:bg-surface-3',
-		selection?.selected && 'bg-surface-3'
+		'group/card group/row-actions relative flex min-h-28 min-w-0 flex-col gap-3 surface-card surface-interactive p-4',
+		selection?.selected && 'surface-selected'
 	)}
 >
 	<div class="flex min-w-0 items-start gap-3">
@@ -70,7 +70,7 @@ let {
 		<div class="flex min-w-0 flex-1 flex-col gap-0.5 self-center">
 			<a
 				{href}
-				class="truncate font-medium text-(--text-primary) text-sm leading-4 outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:focus-ring"
+				class="truncate font-medium text-(--text-primary) text-sm leading-4 outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:focus-ring"
 			>
 				{title}
 			</a>

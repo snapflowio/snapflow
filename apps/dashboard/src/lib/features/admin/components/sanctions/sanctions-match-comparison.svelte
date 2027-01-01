@@ -87,7 +87,7 @@ const entry = $derived(
 	{/if}
 {/snippet}
 
-<div class="flex flex-col gap-2 rounded-lg border border-border p-3">
+<div class="flex flex-col gap-2 surface-card rounded-xl p-3">
 	<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 		<span class="font-medium">{entry}</span>
 		<Badge variant="outline" size="sm">Score {match.score}</Badge>

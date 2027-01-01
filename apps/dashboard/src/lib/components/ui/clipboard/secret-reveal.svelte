@@ -36,7 +36,7 @@ const hidden = $derived(!value);
 		<p class="text-(--text-muted) text-sm">{ONE_TIME_NOTE}</p>
 	{/if}
 	<div
-		class="flex h-10 w-full items-center gap-2 overflow-hidden rounded-xl border border-border bg-surface-3 pr-1 pl-3 shadow-(--shadow-subtle)"
+		class="flex h-10 w-full items-center gap-2 overflow-hidden surface-well pr-1 pl-3"
 	>
 		<code
 			class={cn(

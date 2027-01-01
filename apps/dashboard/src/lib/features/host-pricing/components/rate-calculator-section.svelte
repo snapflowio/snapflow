@@ -16,6 +16,7 @@ const WHOLE_MACHINE_INFO =
 
 <script lang="ts">
 import SectionCard from '#lib/components/detail/section-card.svelte';
+import { FIELD_WIDTH_CLASS } from '#lib/components/form/field-layout.ts';
 import EmptyCell from '#lib/components/resource/table/empty-cell.svelte';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import Stat from '#lib/components/stat/stat.svelte';
@@ -74,11 +75,11 @@ const interruptibleError = $derived(
 		{#each CUSTOM_SPEC_FIELDS as specField (specField.key)}
 			<SettingsRow
 				label={specField.label}
-				layout="split"
 				error={customSpecError(calculator.customSpec, specField.key)}
 			>
 				{#snippet control(id, describedBy)}
 					<RateInput
+						class={FIELD_WIDTH_CLASS.short}
 						{id}
 						aria-describedby={describedBy}
 						prefix=""
@@ -101,11 +102,11 @@ const interruptibleError = $derived(
 			description={market
 				? marketRateHint(market, rateField.key, rateField.unit)
 				: undefined}
-			layout="split"
 			error={rateInputError(calculator.rates[rateField.key])}
 		>
 			{#snippet control(id, describedBy)}
 				<RateInput
+					class={FIELD_WIDTH_CLASS.medium}
 					{id}
 					aria-describedby={describedBy}
 					suffix={`/${rateField.unit}`}
@@ -119,11 +120,11 @@ const interruptibleError = $derived(
 		label="Interruptible share"
 		description="Share of your compute rates interruptible sandboxes pay."
 		info="On-demand sandboxes stop interruptible ones when they need the machine."
-		layout="split"
 		error={interruptibleError}
 	>
 		{#snippet control(id, describedBy)}
 			<RateInput
+				class={FIELD_WIDTH_CLASS.medium}
 				{id}
 				aria-describedby={describedBy}
 				prefix=""

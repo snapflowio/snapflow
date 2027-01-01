@@ -40,7 +40,7 @@ function handleFocusOutside(): void {
 				icon={ListFilter}
 				class={[
 					'shrink-0',
-					filter.active && 'bg-surface-5 text-(--text-primary)',
+					filter.active && 'bg-surface-active text-(--text-primary)',
 				]}
 			/>
 		{/snippet}

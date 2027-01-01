@@ -58,7 +58,7 @@ let openField = $state('');
 							class={cn(
 								MENU_ROW_BASE_CLASS,
 								MENU_ROW_SIZES.md,
-								'w-full hover-hover:bg-surface-5 focus-visible:bg-surface-5'
+								'w-full hover-hover:bg-surface-active focus-visible:bg-surface-active'
 							)}
 						>
 							<span>{field.label}</span>
@@ -88,7 +88,7 @@ let openField = $state('');
 									class={cn(
 										MENU_ROW_BASE_CLASS,
 										MENU_ROW_SIZES.sm,
-										'w-full hover-hover:bg-surface-5 focus-visible:bg-surface-5'
+										'w-full hover-hover:bg-surface-active focus-visible:bg-surface-active'
 									)}
 									onclick={() =>
 										field.onChange(toggleSelection(field.values, option.value))}

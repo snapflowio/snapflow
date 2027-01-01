@@ -54,7 +54,7 @@ let { availableMicroUsd, canAddFunds }: SidebarBalanceProps = $props();
 	{#if canAddFunds}
 		<a
 			href={fundingDialogHref(FundingDialog.Deposit)}
-			class="absolute inset-y-1 right-1 flex items-center rounded-md bg-surface-5 px-2 font-medium text-(--text-primary) text-xs outline-none transition-colors duration-(--motion-quick) focus-visible:focus-ring-inset in-data-[collapsible=icon]:hidden hover-hover:bg-surface-6"
+			class="absolute inset-y-1 right-1 flex items-center rounded-md bg-(--control) px-2 shadow-button font-medium text-(--text-primary) text-xs outline-none transition-colors duration-(--motion-quick) focus-visible:focus-ring-inset in-data-[collapsible=icon]:hidden hover-hover:bg-(--control-hover)"
 		>
 			Add funds
 		</a>

@@ -94,7 +94,7 @@ const stretchedClass =
 		'flex items-center justify-between gap-x-6 gap-y-3',
 		wrapsTrailing && 'max-sm:flex-wrap',
 		activatable &&
-			'group relative transition-colors duration-(--motion-quick) hover-hover:bg-surface-3'
+			'group relative transition-colors duration-(--motion-quick) hover-hover:bg-surface-hover'
 	)}
 >
 	<div class="flex min-w-0 items-center gap-4">
@@ -108,7 +108,7 @@ const stretchedClass =
 				)}
 			/>
 		{/if}
-		<div class="flex min-w-0 flex-col gap-1">
+		<div class="flex min-w-0 flex-col gap-0.5">
 			{#if href !== undefined}
 				<a
 					{href}

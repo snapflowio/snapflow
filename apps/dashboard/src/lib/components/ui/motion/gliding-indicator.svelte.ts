@@ -15,7 +15,7 @@ import { prefersReducedMotion } from 'svelte/motion';
 const DEFAULT_ACTIVE_SELECTOR = '[data-glide-active]';
 
 export const GLIDING_INDICATOR_CLASS =
-	'pointer-events-none absolute top-0 left-0 rounded-full bg-surface-5 shadow-(--shadow-raised)';
+	'pointer-events-none absolute top-0 left-0 rounded-full bg-(--control-hover) shadow-button';
 export const GLIDING_INDICATOR_MOTION_CLASS =
 	'transition-[translate,width,height] duration-(--motion-emphasis) ease-(--ease-enter)';
 

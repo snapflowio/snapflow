@@ -58,8 +58,8 @@ function choose(file: File | null | undefined): void {
 			class={[
 				'flex min-w-0 flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-8 text-center transition-colors duration-(--motion-quick)',
 				dragging
-					? 'border-(--accent-fill) bg-surface-5'
-					: 'border-border bg-surface-3',
+					? 'border-(--accent) bg-(--accent-surface)'
+					: 'border-border-control bg-well',
 			]}
 			ondragover={(event) => {
 				event.preventDefault();

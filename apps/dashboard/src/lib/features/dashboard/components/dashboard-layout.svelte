@@ -14,7 +14,7 @@ const PIXEL_SUFFIX = 'px';
 const SESSION_REPLACEMENT_DELAY_MS = 1000;
 
 const ASIDE_CLASS =
-	'flex flex-col overflow-hidden bg-surface-1 outline-none max-lg:fixed max-lg:inset-0 max-lg:z-(--z-modal) lg:relative lg:w-[var(--aside-width,400px)] lg:shrink-0 lg:rounded-2xl lg:border lg:border-(--border-subtle) lg:shadow-xs';
+	'flex flex-col overflow-hidden bg-page outline-none max-lg:fixed max-lg:inset-0 max-lg:z-(--z-modal) lg:relative lg:w-[var(--aside-width,400px)] lg:shrink-0 lg:rounded-2xl lg:border lg:border-(--border-subtle) lg:shadow-xs';
 </script>
 
 <script lang="ts">
@@ -204,7 +204,7 @@ provideModalContext();
 				id={MAIN_CONTENT_ID}
 				tabindex="-1"
 				inert={pageCovered}
-				class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface-1 outline-none md:rounded-2xl md:border md:border-(--border-subtle) md:shadow-xs"
+				class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-page outline-none md:rounded-2xl md:border md:border-(--border-subtle) md:shadow-xs"
 			>
 				<PageBanner />
 				<PageBannerSources />

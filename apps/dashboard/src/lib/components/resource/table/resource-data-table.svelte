@@ -183,7 +183,7 @@ function handleKeydown(event: KeyboardEvent): void {
 	<ScrollArea
 		aria-label={`${caption} table`}
 		gutter={false}
-		class="@container/resource-table flex flex-initial flex-col overflow-x-auto overscroll-none scroll-pt-12"
+		class="@container/resource-table flex flex-initial flex-col overflow-x-auto overscroll-none scroll-pt-10"
 	>
 		<table
 			aria-label={caption}

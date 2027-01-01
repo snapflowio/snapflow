@@ -65,7 +65,7 @@ async function submit(event: SubmitEvent): Promise<void> {
 			{#if count > 0}
 				<div
 					{...scrollRegion('Sandboxes to delete')}
-					class="max-h-48 overflow-y-auto rounded-xl border border-border"
+					class="max-h-48 overflow-y-auto surface-card rounded-xl"
 				>
 					<ul class="flex flex-col">
 						{#each deletion.sandboxes as target (target.id)}

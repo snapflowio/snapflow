@@ -409,7 +409,6 @@ function startDeposit(): void {
 				/>
 			</div>
 			<KeyValueRow
-				align="end"
 				label="Current balance"
 				value={formatUsd(balance.toString())}
 			/>
@@ -427,11 +426,7 @@ function startDeposit(): void {
 			{/if}
 		{:else}
 			<ModalReviewSection title="From">
-				<KeyValueRow
-					align="end"
-					label={PAYER_SOURCES[deposit.payer]}
-					value={payerDetail}
-				/>
+				<KeyValueRow label={PAYER_SOURCES[deposit.payer]} value={payerDetail} />
 			</ModalReviewSection>
 			{#if deposit.payer === FundingPayer.Connected && !funding.connected.ready}
 				<div class="flex justify-end">
@@ -457,12 +452,10 @@ function startDeposit(): void {
 			</ModalField>
 			<ModalReviewSection title="After this">
 				<KeyValueRow
-					align="end"
 					label="Balance"
 					value={formatUsd(deposit.availableAfter.toString())}
 				/>
 				<KeyValueRow
-					align="end"
 					label="Lasts"
 					value={deposit.runwayAfterSeconds === null
 						? 'Nothing running'
@@ -472,7 +465,6 @@ function startDeposit(): void {
 							)}
 				/>
 				<KeyValueRow
-					align="end"
 					label="Network fee"
 					value={NETWORK_FEE_LABELS[deposit.payer]}
 				/>
@@ -485,7 +477,6 @@ function startDeposit(): void {
 			{#if consumerProtected}
 				<ModalReviewSection title="Order">
 					<KeyValueRow
-						align="end"
 						label="Total"
 						value={deposit.amount === null
 							? 'Enter an amount'

@@ -16,7 +16,7 @@ export const FIELD_ERROR_CLASS = 'font-medium text-(--text-error) text-sm';
 export type FieldWidth = 'short' | 'medium';
 
 export const FIELD_WIDTH_CLASS: Record<FieldWidth, string> = {
-	short: 'w-28',
+	short: 'w-32 max-w-full',
 	medium: 'w-56',
 };
 

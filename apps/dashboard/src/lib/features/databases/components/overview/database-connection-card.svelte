@@ -118,9 +118,7 @@ const source = new CredentialsSource(() => database.id);
 		<CredentialsHiddenNotice />
 	{/if}
 	{#if database.externalPort === null}
-		<p
-			class="rounded-xl border border-border border-dashed px-4 py-3 text-(--text-muted) text-sm"
-		>
+		<p class="surface-card px-4 py-3 text-(--text-muted) text-sm">
 			This database can't be reached from the internet.
 		</p>
 	{/if}

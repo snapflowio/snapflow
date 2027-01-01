@@ -35,7 +35,7 @@ const highlighted = $derived(highlightCode(code, language));
 {#snippet lines(result: HighlightedCode)}
 	<pre
 		{...scrollRegion(label)}
-		class="h-full overflow-x-hidden overflow-y-auto whitespace-pre-wrap wrap-break-word bg-surface-1 p-4 outline-none focus-visible:focus-ring-inset font-mono text-xs leading-6"
+		class="h-full overflow-x-hidden overflow-y-auto whitespace-pre-wrap wrap-break-word p-4 outline-none focus-visible:focus-ring-inset font-mono text-xs leading-6"
 		style:color={result.foreground}
 	>{#each result.lines as line, lineIndex (lineIndex)}<div
 				class="wrap-break-word whitespace-pre-wrap token-line">{#each line as node, nodeIndex (nodeIndex)}<HastNode

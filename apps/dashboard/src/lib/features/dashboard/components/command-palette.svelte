@@ -33,7 +33,7 @@ const SEARCH_FAILED_MESSAGE = 'The search failed. Try again.';
 const SCOPE_SEPARATOR = '›';
 const TRAIL_SEPARATOR = ` ${SCOPE_SEPARATOR} `;
 const ITEM_CLASS =
-	'group flex h-9 w-full cursor-pointer scroll-my-1.5 items-center gap-2 rounded-lg px-2 text-left text-sm outline-none transition-none data-disabled:pointer-events-none data-selected:bg-surface-3 data-disabled:opacity-50';
+	'group flex h-9 w-full cursor-pointer scroll-my-1.5 items-center gap-2 rounded-lg px-2 text-left text-sm outline-none transition-none data-disabled:pointer-events-none data-selected:bg-surface-active data-disabled:opacity-50';
 const GROUP_HEADING_CLASS =
 	'flex scroll-mt-1.5 items-center px-2 py-1.5 font-medium text-(--text-subtle) text-xs';
 const LEGEND_CLASS = 'flex items-center gap-1.5';
@@ -379,7 +379,7 @@ function handleInputKeydown(event: KeyboardEvent): void {
 								{/if}
 								{#if scoped}
 									<span
-										class="inline-flex h-6.5 shrink-0 items-center gap-2 rounded-lg bg-surface-3 pr-0.5 pl-2 text-(--text-primary) text-xs"
+										class="inline-flex h-6.5 shrink-0 items-center gap-2 rounded-lg bg-surface-active pr-0.5 pl-2 text-(--text-primary) text-xs"
 									>
 										{scoped.label}
 										<span aria-hidden="true" class="text-(--text-subtle)">

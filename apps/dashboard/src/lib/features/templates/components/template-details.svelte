@@ -100,7 +100,7 @@ const links = $derived(templateLinks(template));
 {#if template.instructions}
 	<section class={SECTION_CLASS}>
 		<h3 class="card-title">Instructions</h3>
-		<div class="max-h-96 overflow-hidden rounded-xl border border-border">
+		<div class="max-h-96 overflow-hidden surface-well">
 			<MarkdownPreview content={template.instructions} />
 		</div>
 	</section>

@@ -81,7 +81,7 @@ watch(
 		role="region"
 		aria-label={SNIPPET_LABEL}
 		tabindex={0}
-		class="overflow-x-auto rounded-xl border border-border bg-bg p-4 pr-12 font-mono text-(--text-secondary) text-xs leading-relaxed outline-none focus-visible:focus-ring"
+		class="overflow-x-auto surface-well p-4 pr-12 font-mono text-(--text-secondary) text-xs leading-relaxed outline-none focus-visible:focus-ring"
 	><code
 			>{snippet}</code
 		></pre>

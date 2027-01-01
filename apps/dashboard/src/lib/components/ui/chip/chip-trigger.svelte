@@ -21,9 +21,9 @@ interface ChipTriggerProps extends Omit<HTMLButtonAttributes, 'children'> {
 
 const BASE_CLASS =
 	'group flex cursor-pointer items-center justify-between gap-x-2 text-left text-sm outline-none transition-colors duration-(--motion-quick) focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-(--text-error)/60';
-const FILLED_CLASS = `h-10 px-3 ${chipFieldSurfaceClass} text-(--text-primary) hover-hover:bg-surface-5 data-[state=open]:bg-surface-5`;
+const FILLED_CLASS = `h-10 px-3 ${chipFieldSurfaceClass} text-(--text-primary) hover-hover:border-(--text-subtle) data-[state=open]:border-(--text-subtle)`;
 const GHOST_CLASS =
-	'h-8 rounded-full px-3 text-(--text-primary) hover-hover:bg-surface-5 data-[state=open]:bg-surface-5';
+	'h-8 rounded-full px-3 text-(--text-primary) hover-hover:bg-surface-active data-[state=open]:bg-surface-active';
 </script>
 
 <script lang="ts">

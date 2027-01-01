@@ -24,7 +24,7 @@ let { title, description, icon, children }: ErrorShellProps = $props();
 
 <div class="flex h-full flex-1 items-center justify-center px-4 py-12">
 	<div
-		class="flex w-full max-w-md flex-col items-center gap-8 rounded-3xl bg-surface-1 p-8 text-center sm:p-12"
+		class="flex w-full max-w-md flex-col items-center gap-8 surface-card rounded-3xl p-8 text-center sm:p-12"
 	>
 		<div class="flex items-center justify-center text-(--text-muted)">
 			{#if icon}

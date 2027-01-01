@@ -66,7 +66,7 @@ function copy(): void {
 	>
 		{#snippet children({ encryptionKey })}
 			<code
-				class="break-all rounded-lg bg-surface-3 p-3 font-mono text-(--text-primary) text-xs leading-5"
+				class="break-all surface-well p-3 font-mono text-(--text-primary) text-xs leading-5"
 			>
 				{encryptionKey}
 			</code>

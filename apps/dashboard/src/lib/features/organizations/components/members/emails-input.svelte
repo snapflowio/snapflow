@@ -169,7 +169,7 @@ function handlePaste(event: ClipboardEvent): void {
 		class={cn(
 			'inline-flex h-6 min-w-0 max-w-full items-center gap-1.5 rounded-md border px-2 text-sm leading-5 transition-colors',
 			tag.valid
-				? 'border-border bg-surface-5 text-(--text-body)'
+				? 'border-transparent bg-surface-active text-(--text-body)'
 				: 'border-transparent bg-(--badge-error-bg) text-(--text-error)'
 		)}
 	>
@@ -208,7 +208,7 @@ function handlePaste(event: ClipboardEvent): void {
 		class={cn(
 			'flex h-6 min-w-0 max-w-full items-center',
 			draft.trim() &&
-				'gap-1.5 rounded-md border border-border bg-surface-5 px-2 text-(--text-body)'
+				'gap-1.5 rounded-md border border-transparent bg-surface-active px-2 text-(--text-body)'
 		)}
 	>
 		<div

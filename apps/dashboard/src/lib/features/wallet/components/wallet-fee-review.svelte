@@ -26,7 +26,6 @@ const sponsored = $derived(feeMicroUsd === 0n);
 <ModalReviewSection title="Transaction">
 	{@render children?.()}
 	<KeyValueRow
-		align="end"
 		label="Network fee"
 		value={sponsored ? 'Paid by Snapflow' : formatUsd(feeMicroUsd.toString())}
 	/>

@@ -54,7 +54,7 @@ function closeOnLink(event: MouseEvent): void {
 </script>
 
 <header
-	class="sticky top-0 z-20 flex h-14 w-full shrink-0 flex-row items-center justify-between bg-surface-1 px-3"
+	class="sticky top-0 z-20 flex h-14 w-full shrink-0 flex-row items-center justify-between bg-page px-3"
 >
 	<a
 		href={resolve(Path.HOME)}

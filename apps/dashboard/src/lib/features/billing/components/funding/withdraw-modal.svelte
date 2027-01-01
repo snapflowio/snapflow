@@ -149,17 +149,14 @@ function submit(): void {
 		</ModalField>
 		<ModalReviewSection title="After this">
 			<KeyValueRow
-				align="end"
 				label="Unlocks"
 				value={formatDateTime(withdrawal.unlocksAt(new Date()))}
 			/>
 			<KeyValueRow
-				align="end"
 				label="Balance"
 				value={formatUsd(withdrawal.availableAfter.toString())}
 			/>
 			<KeyValueRow
-				align="end"
 				label="Lasts"
 				value={withdrawal.runwayAfterSeconds === null
 					? 'Nothing running'

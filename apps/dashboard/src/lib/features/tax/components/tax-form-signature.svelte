@@ -42,7 +42,7 @@ const entity = $derived(signsForEntity(draft.values.formKind));
 <section
 	tabindex={0}
 	aria-label={`${definition.title} certification`}
-	class="flex max-h-64 flex-col gap-2 overflow-y-auto rounded-md border border-border p-3 text-(--text-secondary) text-sm outline-none focus-visible:focus-ring"
+	class="flex max-h-64 flex-col gap-2 overflow-y-auto surface-well p-4 text-(--text-secondary) text-sm outline-none focus-visible:focus-ring"
 >
 	<p class="font-medium text-(--text-primary)">
 		{definition.title}

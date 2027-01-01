@@ -55,17 +55,15 @@ const domains = $derived(detail.domains);
 >
 	{#if detail.hasDomains}
 		{#if domains.length === 0}
-			<p
-				class="rounded-xl border border-border border-dashed px-4 py-3 text-(--text-muted) text-sm"
-			>
+			<p class="surface-card px-4 py-3 text-(--text-muted) text-sm">
 				No public domain. Add one to reach this service from the internet.
 			</p>
 		{:else}
 			<ul
-				class="divide-y divide-border overflow-hidden rounded-xl border border-border"
+				class="rows-inset overflow-hidden surface-card [--card-padding:--spacing(4)]"
 			>
 				{#each domains as domain (domain.id)}
-					<li class="flex min-w-0 items-center gap-3 px-4 py-3">
+					<li class="flex min-w-0 items-center gap-3 px-4 py-2.5">
 						<IconTile icon={Globe} size="sm" />
 						<a
 							href={domainUrl(domain)}

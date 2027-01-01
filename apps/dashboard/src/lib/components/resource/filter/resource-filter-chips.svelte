@@ -22,7 +22,7 @@ let { filterTags, onClearFilters }: ResourceFilterChipsProps = $props();
 
 {#each filterTags as tag, index (index)}
 	<span
-		class="flex h-8 min-w-0 max-w-full shrink-0 items-center overflow-hidden rounded-full bg-surface-3"
+		class="flex h-8 min-w-0 max-w-full shrink-0 items-center overflow-hidden rounded-full bg-surface-active"
 	>
 		<button
 			type="button"

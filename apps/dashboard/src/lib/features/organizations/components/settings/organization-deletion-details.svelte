@@ -22,9 +22,7 @@ interface OrganizationDeletionDetailsProps {
 let { organization, check }: OrganizationDeletionDetailsProps = $props();
 </script>
 
-<div
-	class="flex items-center gap-3 rounded-xl border border-border bg-surface-3 px-4 py-3"
->
+<div class="flex items-center gap-3 surface-card rounded-xl px-4 py-3">
 	<IdentityTile name={organization.name} size="md" />
 	<div class="flex min-w-0 flex-col">
 		<span class="truncate text-(--text-primary) text-sm">

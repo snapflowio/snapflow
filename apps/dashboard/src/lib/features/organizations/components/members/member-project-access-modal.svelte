@@ -110,7 +110,7 @@ function submit(event: SubmitEvent): void {
 			{:else}
 				<ul
 					aria-label="Projects"
-					class="divide-y divide-border overflow-hidden rounded-xl border border-border"
+					class="rows-inset overflow-hidden surface-card rounded-xl"
 				>
 					{#each access.visibleProjects as project (project.id)}
 						<MemberProjectAccessProject {access} {project} disabled={pending} />

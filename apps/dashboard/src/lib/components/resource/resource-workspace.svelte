@@ -31,6 +31,7 @@ import InfoTooltip from '#lib/components/page/info-tooltip.svelte';
 import { keyboardScroll } from '#lib/components/page/keyboard-scroll.ts';
 import {
 	PAGE_BODY_SCROLL_CLASS,
+	PAGE_FILL_COLUMN_CLASS,
 	PAGE_TOOLBAR_CLASS,
 } from '#lib/components/page/page-layout.ts';
 import Resource from './resource.svelte';
@@ -88,9 +89,11 @@ const crumbs = $derived<readonly ResourceCrumb[]>(
 		</div>
 	</header>
 	<div class={PAGE_BODY_SCROLL_CLASS} {@attach keyboardScroll}>
-		{#if query?.isError && query.data !== undefined}
-			<RefreshNotice retrying={query.isFetching} onRetry={query.refetch} />
-		{/if}
-		{@render children()}
+		<div class={PAGE_FILL_COLUMN_CLASS}>
+			{#if query?.isError && query.data !== undefined}
+				<RefreshNotice retrying={query.isFetching} onRetry={query.refetch} />
+			{/if}
+			{@render children()}
+		</div>
 	</div>
 </Resource>

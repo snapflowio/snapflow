@@ -54,8 +54,8 @@ const columns: ResourceColumnDefs<TagListItem> = [
 		<span
 			aria-hidden="true"
 			class={[
-				'size-8 shrink-0 rounded-lg border border-border',
-				!color && 'bg-surface-5',
+				'size-8 shrink-0 rounded-lg shadow-button',
+				!color && 'bg-(--control)',
 			]}
 			style:background-color={color}
 		></span>

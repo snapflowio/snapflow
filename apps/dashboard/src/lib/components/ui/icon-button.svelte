@@ -26,10 +26,10 @@ export const iconButtonVariants = cva(
 		variants: {
 			variant: {
 				quiet:
-					'text-(--text-muted) hover-hover:bg-surface-5 hover-hover:text-(--text-primary) focus-visible:bg-surface-5 data-[state=open]:bg-surface-5 data-[state=open]:text-(--text-primary)',
+					'text-(--text-muted) hover-hover:bg-surface-active hover-hover:text-(--text-primary) focus-visible:bg-surface-active data-[state=open]:bg-surface-active data-[state=open]:text-(--text-primary)',
 				ghost:
 					'text-(--text-subtle) hover-hover:text-(--text-primary) focus-visible:text-(--text-primary) data-[state=open]:text-(--text-primary)',
-				filled: `${FILLED_BASE_CLASS} hover-hover:bg-surface-6 focus-visible:bg-surface-6 data-[state=open]:bg-surface-6`,
+				filled: `${FILLED_BASE_CLASS} hover-hover:bg-(--control-hover) focus-visible:bg-(--control-hover) data-[state=open]:bg-(--control-hover)`,
 				'filled-destructive': `${FILLED_BASE_CLASS} hover-hover:bg-destructive hover-hover:text-white focus-visible:bg-destructive focus-visible:text-white`,
 			},
 			size: {

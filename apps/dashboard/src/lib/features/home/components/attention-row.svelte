@@ -29,13 +29,13 @@ let { item }: AttentionRowProps = $props();
 const toneStyle = $derived(NOTICE_TONE_STYLES[item.tone]);
 </script>
 
-<li class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-6 py-4">
+<li class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
 	<toneStyle.icon
 		aria-hidden="true"
 		class={cn('size-4 shrink-0', toneStyle.iconColor)}
 	/>
 	<div class="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
-		<p class="card-title">{item.title}</p>
+		<p class="font-medium text-(--text-primary) text-sm">{item.title}</p>
 		{#if item.countdown || item.description}
 			<p class="text-pretty text-(--text-muted) text-sm">
 				{#if item.countdown}

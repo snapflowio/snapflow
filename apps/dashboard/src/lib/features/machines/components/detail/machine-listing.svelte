@@ -25,6 +25,7 @@ import StatusBlock from '#lib/components/detail/status-block.svelte';
 import FeedbackState from '#lib/components/feedback/feedback-state.svelte';
 import ResourceDetailsPanel from '#lib/components/resource/resource-details-panel.svelte';
 import EmptyCell from '#lib/components/resource/table/empty-cell.svelte';
+import { EMPTY_CELL_PLACEHOLDER } from '#lib/components/resource/table/resource-table.ts';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import SettingsRows from '#lib/components/settings/settings-rows.svelte';
 import Badge from '#lib/components/ui/badge.svelte';
@@ -304,7 +305,8 @@ const ratesReason = $derived(
 			<SettingsRows>
 				{#each UTILIZATION_WINDOWS as window (window.key)}
 					<SettingsRow label={window.label}>
-						{rentedCapacityLabel(host.utilization, window.key)}
+						{rentedCapacityLabel(host.utilization, window.key) ??
+							EMPTY_CELL_PLACEHOLDER}
 					</SettingsRow>
 				{/each}
 				<SettingsRow label="Egress this month">

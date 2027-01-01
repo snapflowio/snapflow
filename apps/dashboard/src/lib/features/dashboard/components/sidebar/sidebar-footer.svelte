@@ -31,7 +31,7 @@ const { docsHref } = getWebsiteLinks();
 </script>
 
 <div
-	class="flex shrink-0 items-center gap-0.5 p-3 in-data-[collapsible=icon]:flex-col"
+	class="flex shrink-0 items-center gap-0.5 px-3 pt-1.5 pb-3 in-data-[collapsible=icon]:flex-col"
 >
 	<SidebarAccountMenu />
 	<SidebarAction

@@ -105,11 +105,11 @@ async function submit(): Promise<void> {
 		<p class="text-pretty text-(--text-muted) text-sm">{copy.description}</p>
 	{/if}
 	<ul
-		class="flex max-h-80 flex-col divide-y divide-border overflow-y-auto rounded-xl border border-border"
+		class="rows-inset flex max-h-80 flex-col overflow-y-auto surface-card rounded-xl [--card-padding:--spacing(4)]"
 	>
 		{#each services as service (service.id)}
 			{const failure = $derived(outcomes.get(service.id))}
-			<li class="flex min-w-0 items-start gap-3 px-3 py-2.5 text-sm">
+			<li class="flex min-w-0 items-start gap-3 px-4 py-2.5 text-sm">
 				<IconTile size="sm" {...serviceTile(service)} />
 				<div class="flex min-w-0 flex-1 flex-col gap-0.5 self-center">
 					<span class="truncate font-medium">{service.name}</span>

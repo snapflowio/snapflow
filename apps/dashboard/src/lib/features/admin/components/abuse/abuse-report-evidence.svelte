@@ -46,9 +46,9 @@ const hasRestricted = $derived(evidence.some((item) => item.restricted));
 		/>
 	{/if}
 	<SectionCard title="Preserved items" body="flush">
-		<ul class="flex flex-col divide-y divide-border">
+		<ul class="rows-inset flex flex-col">
 			{#each evidence as item (item.id)}
-				<li class="flex flex-col gap-3 px-6 py-4">
+				<li class="flex flex-col gap-3 px-5 py-4">
 					<div class="flex flex-wrap items-center gap-2">
 						<span class="font-medium text-(--text-primary) text-sm">
 							{ABUSE_EVIDENCE_KIND_LABEL[item.kind]}
@@ -77,7 +77,7 @@ const hasRestricted = $derived(evidence.some((item) => item.restricted));
 							{...scrollRegion(
 								`${ABUSE_EVIDENCE_KIND_LABEL[item.kind]} content`
 							)}
-							class="max-h-75 overflow-auto outline-none focus-visible:focus-ring-inset whitespace-pre-wrap break-all rounded-xl bg-surface-3 p-4 font-mono text-(--text-secondary) text-xs"
+							class="max-h-75 overflow-auto outline-none focus-visible:focus-ring-inset whitespace-pre-wrap break-all surface-well p-4 font-mono text-(--text-secondary) text-xs"
 						>{JSON.stringify(item.payload, null, PAYLOAD_INDENT)}</pre>
 					{/if}
 				</li>

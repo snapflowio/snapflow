@@ -36,8 +36,10 @@ const titleId = $props.id();
 </script>
 
 <section aria-labelledby={titleId} class="flex min-w-0 flex-col gap-3">
-	<h2 id={titleId} class="heading-xxs">{OVERVIEW_TITLE}</h2>
-	<div class="flex min-w-0 flex-col gap-y-3 md:gap-y-4">
+	<h2 id={titleId} class="card-title flex min-h-8 items-center">
+		{OVERVIEW_TITLE}
+	</h2>
+	<div class="flex min-w-0 flex-col gap-y-3">
 		<StatGroup tall label={SERVICES_SUMMARY_LABEL}>
 			<ServicesWidget allowed={overview.canReadServices} />
 			<ServiceStatusWidget allowed={overview.canReadServices} />

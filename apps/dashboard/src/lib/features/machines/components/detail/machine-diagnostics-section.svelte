@@ -120,7 +120,7 @@ function checkStatus(check: MachineDiagnosticCheck) {
 				</SettingsRow>
 			{/each}
 		</SettingsRows>
-		<div class="border-border border-t px-6 py-4">
+		<div class="border-border border-t px-5 py-4">
 			<DetailDisclosure showLabel="Show output" hideLabel="Hide output">
 				{@render log()}
 			</DetailDisclosure>

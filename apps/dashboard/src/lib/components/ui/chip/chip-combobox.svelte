@@ -184,7 +184,7 @@ function handleOpenChange(next: boolean): void {
 						class={cn(
 							MENU_ROW_BASE_CLASS,
 							MENU_ROW_SIZES.md,
-							'data-highlighted:bg-surface-5 data-selected:text-(--text-primary)'
+							'data-highlighted:bg-surface-active data-selected:text-(--text-primary)'
 						)}
 					>
 						{#snippet children({ selected })}

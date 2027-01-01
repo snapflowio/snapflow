@@ -52,7 +52,7 @@ setNoticeTone(() => tone);
 <div
 	role={announce ? noticeRole(tone) : undefined}
 	class={cn(
-		'flex min-h-11 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border py-1.5 pr-2 pl-3.5 text-sm leading-5',
+		'flex min-h-11 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 py-1.5 pr-2 pl-3.5 text-sm leading-5',
 		NOTICE_SURFACE_CLASS,
 		className
 	)}

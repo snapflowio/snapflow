@@ -20,6 +20,7 @@ const LOWEST_RATES_INFO =
 
 <script lang="ts">
 import SectionCard from '#lib/components/detail/section-card.svelte';
+import { FIELD_WIDTH_CLASS } from '#lib/components/form/field-layout.ts';
 import EmptyCell from '#lib/components/resource/table/empty-cell.svelte';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import Stat from '#lib/components/stat/stat.svelte';
@@ -51,11 +52,11 @@ const profit = $derived(calculator.powerProfit);
 	<SettingsRow
 		label="Power draw"
 		description="Average for the whole machine, measured at the wall."
-		layout="split"
 		error={powerDrawError}
 	>
 		{#snippet control(id, describedBy)}
 			<RateInput
+				class={FIELD_WIDTH_CLASS.medium}
 				{id}
 				aria-describedby={describedBy}
 				prefix=""
@@ -69,11 +70,11 @@ const profit = $derived(calculator.powerProfit);
 	<SettingsRow
 		label="Electricity price"
 		description="From your power bill or your data center."
-		layout="split"
 		error={powerPriceError}
 	>
 		{#snippet control(id, describedBy)}
 			<RateInput
+				class={FIELD_WIDTH_CLASS.medium}
 				{id}
 				aria-describedby={describedBy}
 				suffix="/kWh"

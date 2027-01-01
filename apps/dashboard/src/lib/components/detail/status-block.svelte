@@ -53,7 +53,7 @@ let {
 	role="status"
 	class={cn(
 		'flex flex-col items-center gap-y-3 px-4 py-6 text-center',
-		bordered && 'rounded-2xl border border-border py-10',
+		bordered && 'surface-card py-10',
 		className
 	)}
 >

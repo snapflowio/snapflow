@@ -108,7 +108,7 @@ const columns: ResourceColumnDefs<Machine> = $derived([
 	machineNameColumn((machine) => machine.id.slice(0, SHORT_ID_LENGTH)),
 	machineStateColumn(),
 	...(showsListing ? [machineListingColumn(hostData, 'md')] : []),
-	machineLocationColumn('2xl'),
+	machineLocationColumn('3xl'),
 	machineCapacityColumn('md'),
 	...(showsListing ? [machinePriceColumn(hostData, 'xl')] : []),
 	...(showsEarnings ? [machineEarnedColumn(hostData, 'lg')] : []),

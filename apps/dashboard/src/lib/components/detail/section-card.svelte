@@ -33,23 +33,18 @@ export interface SectionCardProps {
 	children: Snippet;
 }
 
-const ROWS_DIVIDED_CLASS =
-	'[&>[data-settings-row]+[data-settings-row]]:border-border [&>[data-settings-row]+[data-settings-row]]:border-t';
+const ROWS_CLASS =
+	'rows-inset has-[>[data-settings-row]:last-child]:pb-1.5 has-[>fieldset>[data-settings-row]:last-child]:pb-1.5';
 
 const BODY_CLASS: Record<SectionCardBody, string> = {
-	padded: `${ROWS_DIVIDED_CLASS} has-[>[data-settings-row]]:*:px-6 has-[>[data-settings-row]]:*:py-4 not-has-[>[data-settings-row]]:gap-4 not-has-[>[data-settings-row]]:px-6 not-has-[>[data-settings-row]]:pb-6`,
-	flush: `${ROWS_DIVIDED_CLASS} [&>[data-settings-row]]:px-6 [&>[data-settings-row]]:py-4`,
-};
-
-const BODY_BELOW_HEADER_CLASS: Record<SectionCardBody, string> = {
-	padded:
-		'has-[>[data-settings-row]]:border-border has-[>[data-settings-row]]:border-t',
-	flush: 'border-border border-t',
+	padded: `${ROWS_CLASS} has-[>[data-settings-row]]:*:px-(--card-padding) has-[>[data-settings-row]]:*:py-2.75 not-has-[>[data-settings-row]]:gap-4 not-has-[>[data-settings-row]]:px-(--card-padding) not-has-[>[data-settings-row]]:pt-1 not-has-[>[data-settings-row]]:pb-5`,
+	flush: `${ROWS_CLASS} [&>[data-settings-row]]:px-(--card-padding) [&>[data-settings-row]]:py-2.75`,
 };
 
 const BODY_WITHOUT_HEADER_CLASS: Record<SectionCardBody, string> = {
-	padded: 'not-has-[>[data-settings-row]]:pt-6',
-	flush: '',
+	padded:
+		'has-[>[data-settings-row]]:pt-1.5 not-has-[>[data-settings-row]]:pt-5',
+	flush: 'has-[>[data-settings-row]:first-child]:pt-1.5',
 };
 </script>
 
@@ -96,20 +91,20 @@ const hasHeader = $derived(Boolean(hasHeading || description || tabs));
 	data-section-card=""
 	aria-labelledby={title ? titleId : undefined}
 	class={cn(
-		'@container/card flex min-w-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface-1',
+		'@container/card flex min-w-0 shrink-0 flex-col overflow-hidden surface-card',
 		className
 	)}
 >
 	{#if hasHeader}
-		<div class="flex min-w-0 flex-col gap-3 px-6 pt-6 pb-4">
+		<div class="flex min-w-0 flex-col gap-1 px-(--card-padding) pt-4 pb-2">
 			{#if hasHeading}
-				<div class="flex min-w-0 items-start justify-between gap-4">
+				<div class="flex min-w-0 items-center justify-between gap-4">
 					<div class="flex min-w-0 items-center gap-3">
 						{#if icon}
 							<IconTile {icon} size="sm" />
 						{/if}
 						{#if title}
-							<h2 id={titleId} class="truncate heading-xxs">{title}</h2>
+							<h2 id={titleId} class="truncate card-title">{title}</h2>
 						{/if}
 						{#if info}
 							<InfoTooltip content={info} label={title && `About ${title}`} />
@@ -128,20 +123,20 @@ const hasHeader = $derived(Boolean(hasHeading || description || tabs));
 					{@render text(description)}
 				</div>
 			{/if}
-			{@render tabs?.()}
+			{#if tabs}
+				<div class="pt-2">{@render tabs()}</div>
+			{/if}
 		</div>
 	{/if}
 	<div
 		class={cn(
 			'flex min-w-0 flex-col',
 			BODY_CLASS[body],
-			hasHeader
-				? BODY_BELOW_HEADER_CLASS[body]
-				: BODY_WITHOUT_HEADER_CLASS[body]
+			!hasHeader && BODY_WITHOUT_HEADER_CLASS[body]
 		)}
 	>
 		{#if loading}
-			<div class={cn(body === 'flush' && 'px-6 py-4')}>
+			<div class={cn(body === 'flush' && 'px-(--card-padding) pb-5')}>
 				<Skeleton class="h-24 rounded-xl" />
 			</div>
 		{:else}
@@ -150,7 +145,7 @@ const hasHeader = $derived(Boolean(hasHeading || description || tabs));
 	</div>
 	{#if footer || footerNote}
 		<div
-			class="flex min-h-14 flex-wrap items-center justify-between gap-3 border-border border-t bg-surface-3 px-6 py-3"
+			class="flex min-h-14 flex-wrap items-center justify-between gap-3 px-(--card-padding) pt-2 pb-4"
 		>
 			{#if footerNote}
 				<div class="min-w-0 text-pretty text-(--text-muted) text-sm">

@@ -70,7 +70,7 @@ let {
 			)}
 			<div
 				data-settings-row=""
-				class="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 transition-colors duration-(--motion-quick) hover-hover:bg-surface-3 @xl/card:grid-cols-[7rem_minmax(0,1fr)_5rem_7rem]"
+				class="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 transition-colors duration-(--motion-quick) hover-hover:bg-surface-hover @xl/card:grid-cols-[7rem_minmax(0,1fr)_5rem_7rem]"
 			>
 				<span class="flex">
 					<DeploymentStatusBadge status={deployment.status} />

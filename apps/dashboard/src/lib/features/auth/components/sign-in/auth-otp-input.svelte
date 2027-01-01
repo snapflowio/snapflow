@@ -58,7 +58,7 @@ let {
 					<PinInput.Cell
 						{cell}
 						class={cn(
-							'relative flex size-12 items-center justify-center rounded-xl border border-border-control bg-surface-3 text-(--text-primary) text-lg shadow-xs transition-colors',
+							'relative flex size-12 items-center justify-center rounded-xl border border-border-control bg-well text-(--text-primary) text-lg shadow-(--shadow-field) transition-colors',
 							cell.isActive &&
 								'z-10 border-(--text-muted) ring-(--text-muted) ring-1',
 							invalid && 'border-(--text-error)'

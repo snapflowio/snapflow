@@ -69,7 +69,7 @@ let {
 	>
 		<div
 			class={cn(
-				'grid grid-cols-1 gap-3 md:gap-4 [&>*]:overflow-hidden [&>*]:rounded-2xl [&>*]:border [&>*]:border-border [&>*]:bg-surface-1 [&>*]:p-5 md:[&>*]:p-6',
+				'grid grid-cols-1 gap-3 [&>*]:overflow-hidden [&>*]:surface-card [&>*]:px-5 [&>*]:py-4',
 				FRAMED_COLUMNS_CLASS[columns],
 				tall && TALL_CELL_CLASS
 			)}
@@ -85,7 +85,7 @@ let {
 	>
 		<div
 			class={cn(
-				'grid gap-x-6 gap-y-4 [&>*]:border-border-strong [&>*]:border-t [&>*]:pt-3',
+				'grid gap-x-6 gap-y-4 [&>*]:border-border [&>*]:border-t [&>*]:pt-3',
 				PLAIN_COLUMNS_CLASS[columns]
 			)}
 		>

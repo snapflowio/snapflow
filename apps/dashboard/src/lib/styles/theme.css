@@ -25,6 +25,16 @@
 @theme inline {
 	--breakpoint-md: 50rem;
 
+	--color-page: var(--page);
+	--color-card: var(--card);
+	--color-floating: var(--floating);
+	--color-well: var(--well);
+
+	--shadow-floating: var(--shadow-floating);
+	--shadow-well: var(--shadow-well);
+	--shadow-button: var(--shadow-button);
+	--shadow-button-accent: var(--shadow-button-accent);
+
 	--text-xs: 0.75rem;
 	--text-xs--line-height: 1rem;
 	--text-base: 1rem;
@@ -38,12 +48,54 @@
 
 :root,
 .dark {
+	--page: #0e0e0d;
+	--card: var(--surface-3);
+	--tile: rgb(240 237 230 / 4%);
+	--floating: var(--surface-5);
+	--well: #111110;
+	--text-muted: #a5a39e;
+	--text-subtle: #9e9c97;
+	--border-control: #787672;
+	--accent-surface: #2b2336;
+	--control: var(--surface-6);
+	--control-hover: var(--surface-7);
+
+	--surface-hover: rgb(240 237 230 / 4%);
+	--surface-active: rgb(240 237 230 / 8%);
+
+	--border: rgb(240 237 230 / 7%);
+	--border-subtle: rgb(240 237 230 / 5%);
+	--border-strong: rgb(240 237 230 / 12%);
+
+	--warning-surface: color-mix(in srgb, var(--warning) 8%, transparent);
+	--error-surface: color-mix(in srgb, var(--error) 8%, transparent);
+	--badge-gray-bg: var(--surface-active);
+
+	--shadow-card:
+		inset 0 1px 0 rgb(240 237 230 / 7%), 0 0 0 1px rgb(240 237 230 / 5%),
+		0 1px 2px rgb(0 0 0 / 45%), 0 10px 24px -12px rgb(0 0 0 / 70%);
+	--shadow-tile: inset 0 1px 0 rgb(240 237 230 / 5%);
+	--shadow-floating:
+		inset 0 1px 0 rgb(240 237 230 / 8%), 0 0 0 1px rgb(240 237 230 / 7%),
+		0 2px 6px rgb(0 0 0 / 40%), 0 20px 40px -12px rgb(0 0 0 / 80%);
+	--shadow-sheet:
+		0 0 0 1px rgb(240 237 230 / 8%), 0 24px 48px -12px rgb(0 0 0 / 90%);
+	--shadow-well:
+		inset 0 1px 2px rgb(0 0 0 / 40%), inset 0 0 0 1px rgb(240 237 230 / 5%);
+	--shadow-field: inset 0 1px 2px rgb(0 0 0 / 40%);
+	--shadow-button:
+		inset 0 1px 0 rgb(240 237 230 / 8%), 0 1px 2px rgb(0 0 0 / 40%);
+	--shadow-button-accent:
+		inset 0 1px 0 rgb(255 255 255 / 18%), 0 1px 2px rgb(0 0 0 / 50%);
+
+	--card-padding: --spacing(5);
+
 	--refetch-sweep-duration: 1200ms;
 	--live-pulse-duration: 1600ms;
 	--sidebar-default-width: 228px;
 	--sidebar-row: --spacing(7);
 	--sidebar-icon: --spacing(4);
-	--sidebar-gap: --spacing(2.5);
+	--sidebar-gap: --spacing(2);
 	--sidebar-width: var(--sidebar-default-width);
 	--sidebar-inset: calc((var(--sidebar-row) - var(--sidebar-icon)) / 2);
 	--sidebar-label-start: calc(
@@ -183,7 +235,7 @@
 	textarea:-webkit-autofill:hover,
 	textarea:-webkit-autofill:focus {
 		-webkit-text-fill-color: var(--text-primary);
-		box-shadow: 0 0 0 1000px var(--surface-3) inset;
+		box-shadow: 0 0 0 1000px var(--well) inset;
 		caret-color: var(--text-primary);
 		transition: background-color 9999s ease-out;
 	}
@@ -339,6 +391,86 @@
 	}
 }
 
+@utility surface-card {
+	border-radius: var(--radius-2xl);
+	background-color: var(--card);
+	box-shadow: var(--shadow-card);
+
+	:where(.surface-card, .surface-floating) & {
+		border-radius: var(--radius-xl);
+		background-color: var(--tile);
+		box-shadow: var(--shadow-tile);
+	}
+
+	@media (forced-colors: active) {
+		border: 1px solid CanvasText;
+	}
+}
+
+@utility surface-floating {
+	border-radius: var(--radius-xl);
+	background-color: var(--floating);
+	box-shadow: var(--shadow-floating);
+
+	@media (forced-colors: active) {
+		border: 1px solid CanvasText;
+	}
+}
+
+@utility surface-well {
+	border-radius: var(--radius-xl);
+	background-color: var(--well);
+	box-shadow: var(--shadow-well);
+
+	@media (forced-colors: active) {
+		border: 1px solid CanvasText;
+	}
+}
+
+@utility surface-selected {
+	background-color: var(--accent-surface);
+	box-shadow: inset 0 0 0 1.5px var(--accent);
+
+	@media (forced-colors: active) {
+		border: 2px solid Highlight;
+	}
+}
+
+@utility surface-interactive {
+	transition: background-color var(--motion-quick) var(--ease-out);
+
+	@media (hover: hover) and (pointer: fine) {
+		&:hover {
+			background-image: linear-gradient(
+				var(--surface-hover),
+				var(--surface-hover)
+			);
+		}
+	}
+}
+
+@utility rows-inset {
+	&:not(:has(> [data-settings-row="setting"]))
+		> [data-settings-row="detail"]
+		[data-row-label] {
+		font-weight: var(--font-weight-normal);
+		color: var(--text-muted);
+	}
+
+	&
+		> :where(li, tr, [data-settings-row], [data-kv-row])
+		+ :where(li, tr, [data-settings-row], [data-kv-row]) {
+		border-top: var(--border-width) solid var(--border);
+		border-image: linear-gradient(
+				to right,
+				transparent var(--card-padding),
+				var(--border) var(--card-padding) calc(100% - var(--card-padding)),
+				transparent calc(100% - var(--card-padding))
+			)
+			1;
+	}
+}
+
 @utility focus-ring {
 	outline: var(--focus-ring-width) solid var(--focus-ring);
 	outline-offset: var(--focus-ring-offset);
@@ -351,8 +483,8 @@
 
 @utility table-head {
 	font-family: var(--font-sans);
-	font-size: 0.875rem;
-	line-height: 1.25rem;
+	font-size: 0.75rem;
+	line-height: 1.125rem;
 	font-weight: var(--font-weight-medium);
 	letter-spacing: normal;
 	text-transform: none;

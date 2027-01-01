@@ -13,7 +13,10 @@ import type { ClassValue } from 'svelte/elements';
 import type { SettingsRowLayout } from '#lib/components/settings/settings-row.svelte';
 import type { FieldContent } from './field-content.svelte';
 
-export type FieldLayout = Extract<SettingsRowLayout, 'split' | 'stacked'>;
+export type FieldLayout = Extract<
+	SettingsRowLayout,
+	'inline' | 'split' | 'stacked'
+>;
 
 interface FieldControlState {
 	invalid: boolean;

@@ -82,7 +82,7 @@ async function copyRow(id: string, text: string): Promise<void> {
 		{#each rows as row (row.id)}
 			<button
 				type="button"
-				class="flex h-7 cursor-pointer items-center justify-between gap-4 rounded-md px-2 text-left text-[13px] outline-none hover-hover:bg-surface-5 focus-visible:focus-ring-inset"
+				class="flex h-7 cursor-pointer items-center justify-between gap-4 rounded-md px-2 text-left text-[13px] outline-none hover-hover:bg-surface-active focus-visible:focus-ring-inset"
 				onclick={() => void copyRow(row.id, row.text)}
 			>
 				<span class="text-(--text-subtle)">{row.label}</span>

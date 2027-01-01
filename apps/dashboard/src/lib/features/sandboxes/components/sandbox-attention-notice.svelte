@@ -53,7 +53,6 @@ const alternatives = $derived(attention.alternatives ?? []);
 			{#each alternatives as alternative (alternative.machineId)}
 				<KeyValueRow
 					label={locationLabel(alternative.location)}
-					align="end"
 					action={onUseMachine ? useAction : undefined}
 				>
 					<Money microUsd={alternative.hourlyPriceMicroUsd} unit="/h" />

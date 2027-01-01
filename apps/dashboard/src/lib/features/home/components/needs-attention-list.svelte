@@ -39,28 +39,23 @@ const groups = $derived(
 
 {#if groups.length > 0}
 	<section aria-labelledby={titleId} class="flex flex-col gap-3">
-		<h2 id={titleId} class="heading-xxs flex items-baseline gap-2">
+		<h2 id={titleId} class="card-title flex min-h-8 items-center gap-2">
 			Needs attention
 			<span class="font-normal text-(--text-muted) text-sm tabular-nums">
 				{listed.length}
 			</span>
 		</h2>
-		<div
-			class="flex min-w-0 flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border"
-		>
+		<div class="flex min-w-0 flex-col overflow-hidden surface-card py-1">
 			{#each groups as group (group.severity)}
 				{const labelId = $derived(`${titleId}-${group.severity}`)}
 				<div class="flex flex-col">
 					<p
 						id={labelId}
-						class="bg-surface-3 px-6 py-2 text-(--text-muted) text-xs"
+						class="px-5 pt-3 pb-1 font-medium text-(--text-subtle) text-xs"
 					>
 						{ATTENTION_SEVERITY_LABELS[group.severity]}
 					</p>
-					<ul
-						aria-labelledby={labelId}
-						class="flex flex-col divide-y divide-border"
-					>
+					<ul aria-labelledby={labelId} class="rows-inset flex flex-col">
 						{#each group.items as item (item.id)}
 							<AttentionRow {item} />
 						{/each}

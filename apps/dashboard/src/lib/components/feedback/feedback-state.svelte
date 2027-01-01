@@ -72,7 +72,7 @@ const errorTitle = $derived(
 	>
 		<div
 			class={bordered
-				? 'grid w-full grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 rounded-2xl border border-border bg-surface-1 px-6 py-4'
+				? 'grid w-full grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 surface-card px-5 py-4'
 				: 'flex w-full flex-col items-center gap-3 p-12 text-center'}
 		>
 			<CircleAlert

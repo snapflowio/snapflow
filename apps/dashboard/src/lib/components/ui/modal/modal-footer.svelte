@@ -62,7 +62,7 @@ const buttons = $derived(
 >
 	<div
 		class={cn(
-			'flex items-center gap-2 px-6 pt-2 pb-6 max-md:flex-col max-md:items-stretch',
+			'flex items-center gap-2 px-5 pt-2 pb-5 max-md:flex-col max-md:items-stretch',
 			leading ? 'justify-between' : 'justify-end'
 		)}
 	>

@@ -181,7 +181,7 @@ function chooseOrigin(next: SshKeyOrigin): void {
 						{PUBLIC_KEY_DESCRIPTION}
 					</p>
 					<code
-						class="break-all rounded-lg bg-surface-3 p-3 font-mono text-(--text-primary) text-xs leading-5"
+						class="break-all surface-well p-3 font-mono text-(--text-primary) text-xs leading-5"
 					>
 						{created.publicKey}
 					</code>

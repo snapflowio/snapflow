@@ -66,7 +66,7 @@ const grows = $derived(fill ?? (!bordered || size === 'lg'));
 	class={cn(
 		'flex w-full flex-col items-center justify-center rounded-2xl text-center',
 		SIZE_CLASS[size].root,
-		bordered && 'border border-border',
+		bordered && 'surface-card',
 		grows && 'min-h-0 flex-1',
 		className
 	)}

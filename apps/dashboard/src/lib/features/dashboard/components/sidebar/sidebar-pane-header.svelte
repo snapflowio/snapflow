@@ -23,7 +23,7 @@ import SidebarTooltip from './sidebar-tooltip.svelte';
 let { pane }: { pane: SidebarPane } = $props();
 </script>
 
-<div class="shrink-0 px-3 pt-1 pb-3">
+<div class="shrink-0 px-3 pb-2">
 	<SidebarTooltip label={`Back to ${pane.back.label}`}>
 		{#snippet child({ props })}
 			<a

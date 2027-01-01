@@ -44,7 +44,7 @@ const positive = $derived(
 		'inline-flex shrink-0 items-center gap-0.5 self-center rounded-full py-0.5 ps-1 pe-1.5 font-medium text-xs tabular-nums',
 		positive
 			? 'bg-(--success)/12 text-(--text-success)'
-			: 'bg-surface-5 text-(--text-muted)'
+			: 'bg-surface-active text-(--text-muted)'
 	)}
 >
 	<Icon aria-hidden="true" class="size-3.5" />

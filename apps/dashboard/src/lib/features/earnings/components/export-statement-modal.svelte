@@ -92,7 +92,7 @@ async function download(): Promise<void> {
 				onclick={() => step(PREVIOUS_MONTH)}
 			/>
 			<span
-				class="flex h-8 min-w-24 items-center justify-center border-border border-y bg-surface-1 px-3 font-mono text-(--text-primary) text-sm tabular-nums"
+				class="flex h-8 min-w-24 items-center justify-center border-border-control border-y bg-well px-3 font-mono text-(--text-primary) text-sm tabular-nums"
 				aria-live="polite"
 			>
 				{statementMonthLabel(month)}

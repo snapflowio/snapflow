@@ -211,7 +211,7 @@ function rowMessage(
 <fieldset
 	aria-label={ariaLabel}
 	{@attach receiveReferences}
-	class="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface-3"
+	class="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden surface-well"
 >
 	<div class={[ROW_CLASS, HEADER_CLASS]}>
 		<span class="font-medium text-(--text-muted) text-xs">Name</span>

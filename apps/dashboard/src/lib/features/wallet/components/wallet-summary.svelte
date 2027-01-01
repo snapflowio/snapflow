@@ -11,7 +11,7 @@
 import ArrowDownLeft from '@lucide/svelte/icons/arrow-down-left';
 import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 import { type TeamWallet, TeamWalletOwnerStatus } from '@snapflow/api-client';
-import PageSection from '#lib/components/detail/page-section.svelte';
+import SectionCard from '#lib/components/detail/section-card.svelte';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import Stat from '#lib/components/stat/stat.svelte';
@@ -52,7 +52,7 @@ const activeKeys = $derived(
 );
 </script>
 
-<div class="flex flex-col gap-y-12">
+<div class="flex flex-col gap-y-4">
 	<StatGroup columns={1} label="Wallet balance">
 		<Stat
 			size="lg"
@@ -88,8 +88,8 @@ const activeKeys = $derived(
 			{/snippet}
 		</Stat>
 	</StatGroup>
-	<PageSection title="Details">
-		<KeyValueList label="Wallet details">
+	<SectionCard title="Details">
+		<KeyValueList framed={false} label="Wallet details">
 			<KeyValueRow label="Your key" value={KEY_LABELS[wallet.keyState]} />
 			<KeyValueRow label="Member keys" value={String(activeKeys)} />
 			<KeyValueRow
@@ -105,5 +105,5 @@ const activeKeys = $derived(
 					: 'Snapflow pays for the first transaction'}
 			/>
 		</KeyValueList>
-	</PageSection>
+	</SectionCard>
 </div>

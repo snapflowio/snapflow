@@ -29,7 +29,7 @@ export const NOTICE_TONE_STYLES = {
 } as const satisfies Record<NoticeTone, NoticeToneStyle>;
 
 export const NOTICE_SURFACE_CLASS =
-	'border-border bg-surface-1 text-(--text-primary)';
+	'surface-card rounded-xl text-(--text-primary)';
 
 const NOTICE_TONE_KEY = Symbol('notice-tone');
 
