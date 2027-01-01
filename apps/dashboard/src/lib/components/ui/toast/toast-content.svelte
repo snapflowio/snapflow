@@ -18,7 +18,7 @@ import { on } from 'svelte/events';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import Spinner from '#lib/components/ui/spinner.svelte';
-import ToneTile from '#lib/components/ui/tone-tile.svelte';
+import ToneIcon from '#lib/components/ui/tone-icon.svelte';
 import { goto } from '$app/navigation';
 import type { ToastAction, ToastInput } from './toast-model.ts';
 import { VARIANT_INDICATOR } from './toast-variants.ts';
@@ -44,13 +44,13 @@ function runAction(selected: ToastAction): void {
 }
 </script>
 
-<div class="flex items-start gap-3 p-3">
+<div class="flex items-start gap-2.5 py-2 pr-2 pl-3.5">
 	{#if indicator.busy}
-		<ToneTile tone={indicator.tone}><Spinner /></ToneTile>
+		<ToneIcon tone={indicator.tone}><Spinner /></ToneIcon>
 	{:else}
-		<ToneTile tone={indicator.tone} icon={indicator.icon} />
+		<ToneIcon tone={indicator.tone} icon={indicator.icon} />
 	{/if}
-	<div class="flex min-w-0 min-h-7 flex-1 flex-col justify-center gap-0.5">
+	<div class="flex min-w-0 flex-1 flex-col gap-0.5 py-1">
 		<p
 			class="wrap-anywhere text-pretty font-medium text-(--text-primary) text-sm leading-5"
 		>

@@ -33,7 +33,7 @@ import {
 	noticeRole,
 	setNoticeTone,
 } from './notice-tone.ts';
-import ToneTile from './tone-tile.svelte';
+import ToneIcon from './tone-icon.svelte';
 
 let {
 	action,
@@ -51,16 +51,14 @@ setNoticeTone(() => tone);
 <div
 	role={announce ? noticeRole(tone) : undefined}
 	class={cn(
-		'tone-surface flex shrink-0 items-start gap-3 py-2.5 pr-2.5 pl-3 text-sm leading-5',
+		'tone-surface flex shrink-0 items-start gap-2.5 py-2 pr-2 pl-3.5 text-sm leading-5',
 		NOTICE_TONE_STYLES[tone].toneClass,
 		className
 	)}
 >
-	<ToneTile {tone} />
-	<div
-		class="flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2"
-	>
-		<div class="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
+	<ToneIcon {tone} />
+	<div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5">
+		<div class="flex min-w-0 flex-1 basis-48 flex-col gap-0.5 py-1">
 			<div class="flex min-w-0 items-center gap-1.5">
 				<p class="min-w-0 text-pretty font-medium text-(--text-primary)">
 					{#if typeof title === 'string'}
@@ -74,15 +72,15 @@ setNoticeTone(() => tone);
 				{/if}
 			</div>
 			{#if typeof description === 'string'}
-				<p class="text-pretty text-(--text-secondary)">{description}</p>
+				<p class="text-pretty text-(--text-muted)">{description}</p>
 			{:else if description}
-				<div class="text-pretty text-(--text-secondary)">
+				<div class="text-pretty text-(--text-muted)">
 					{@render description()}
 				</div>
 			{/if}
 		</div>
 		{#if action}
-			<div class="flex shrink-0 flex-wrap items-center gap-1.5">
+			<div class="flex shrink-0 flex-wrap items-center gap-1 max-sm:pb-1">
 				{@render action()}
 			</div>
 		{/if}

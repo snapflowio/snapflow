@@ -13,13 +13,13 @@ import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 import { cn } from '#lib/utils/utils.ts';
 import { NOTICE_TONE_STYLES, type NoticeTone } from './notice-tone.ts';
 
-interface ToneTileProps {
+interface ToneIconProps {
 	tone: NoticeTone;
 	icon?: IconComponent;
 	children?: Snippet;
 }
 
-let { tone, icon, children }: ToneTileProps = $props();
+let { tone, icon, children }: ToneIconProps = $props();
 
 const style = $derived(NOTICE_TONE_STYLES[tone]);
 const Icon = $derived(icon ?? style.icon);
@@ -28,7 +28,7 @@ const Icon = $derived(icon ?? style.icon);
 <span
 	aria-hidden="true"
 	class={cn(
-		'tone-tile flex size-7 shrink-0 items-center justify-center rounded-lg',
+		'flex h-7 w-4 shrink-0 items-center justify-center text-(--tone)',
 		style.toneClass
 	)}
 >
