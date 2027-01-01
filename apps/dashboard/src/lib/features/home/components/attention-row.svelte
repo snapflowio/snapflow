@@ -20,39 +20,37 @@ interface AttentionRowProps {
 <script lang="ts">
 import PageBannerCountdown from '#lib/components/page-banner/page-banner-countdown.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
-import ToneIcon from '#lib/components/ui/tone-icon.svelte';
+import ToneTile from '#lib/components/ui/tone-tile.svelte';
 import { AttentionSeverity } from '#lib/features/home/lib/attention-item.ts';
 
 let { item }: AttentionRowProps = $props();
 </script>
 
-<li class="flex min-w-0 items-start gap-2.5 px-5 py-2.5">
-	<ToneIcon tone={item.tone} />
-	<div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5">
-		<div class="flex min-w-0 flex-1 basis-56 flex-col gap-0.5 py-1 leading-5">
-			<p class="font-medium text-(--text-primary) text-sm">{item.title}</p>
-			{#if item.countdown || item.description}
-				<p class="text-pretty text-(--text-muted) text-sm">
-					{#if item.countdown}
-						<PageBannerCountdown countdown={item.countdown} />
-						{#if item.description}
-							<span aria-hidden="true">{MESSAGE_SEPARATOR}</span>
-						{/if}
+<li class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+	<ToneTile tone={item.tone} />
+	<div class="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+		<p class="font-medium text-(--text-primary) text-sm">{item.title}</p>
+		{#if item.countdown || item.description}
+			<p class="text-pretty text-(--text-muted) text-sm">
+				{#if item.countdown}
+					<PageBannerCountdown countdown={item.countdown} />
+					{#if item.description}
+						<span aria-hidden="true">{MESSAGE_SEPARATOR}</span>
 					{/if}
-					{item.description ?? ''}
-				</p>
-			{/if}
-		</div>
-		{#if item.action}
-			<Chip
-				variant={item.severity === AttentionSeverity.Blocking
-					? 'primary'
-					: 'secondary'}
-				size="compact"
-				href={item.action.href}
-			>
-				{item.action.label}
-			</Chip>
+				{/if}
+				{item.description ?? ''}
+			</p>
 		{/if}
 	</div>
+	{#if item.action}
+		<Chip
+			variant={item.severity === AttentionSeverity.Blocking
+				? 'primary'
+				: 'secondary'}
+			size="compact"
+			href={item.action.href}
+		>
+			{item.action.label}
+		</Chip>
+	{/if}
 </li>

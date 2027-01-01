@@ -24,7 +24,7 @@ const MORE_LINK_CLASS =
 <script lang="ts">
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { NOTICE_TONE_STYLES } from '#lib/components/ui/notice-tone.ts';
-import ToneIcon from '#lib/components/ui/tone-icon.svelte';
+import ToneTile from '#lib/components/ui/tone-tile.svelte';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
 import { cn } from '#lib/utils/utils.ts';
 import PageBannerCountdown from './page-banner-countdown.svelte';
@@ -37,11 +37,11 @@ const role = $derived<NoticeRole>(banner?.urgent ? 'alert' : 'status');
 {#snippet strip(item: PageBannerItem)}
 	<div
 		class={cn(
-			'tone-strip flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1 px-4 py-2 text-sm leading-5',
+			'tone-strip flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm leading-5',
 			NOTICE_TONE_STYLES[item.tone].toneClass
 		)}
 	>
-		<ToneIcon tone={item.tone} />
+		<ToneTile tone={item.tone} />
 		<p class="min-w-0 flex-1 basis-48 text-pretty">
 			<span class="font-medium text-(--text-primary)">{item.message}</span>
 			{#if item.countdown || item.description}

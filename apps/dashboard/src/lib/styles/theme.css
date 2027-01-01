@@ -454,18 +454,25 @@
 }
 
 @utility tone-surface {
-	border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
 	border-radius: var(--radius-xl);
-	background-color: color-mix(in srgb, var(--tone) 5%, transparent);
+	background-color: color-mix(in srgb, var(--tone) 8%, var(--card));
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, var(--tone) 10%, transparent),
+		inset 0 0 0 1px color-mix(in srgb, var(--tone) 20%, transparent);
 
 	@media (forced-colors: active) {
-		border-color: CanvasText;
+		border: 1px solid CanvasText;
 	}
 }
 
 @utility tone-strip {
-	border-bottom: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
-	background-color: color-mix(in srgb, var(--tone) 5%, transparent);
+	border-bottom: 1px solid color-mix(in srgb, var(--tone) 20%, transparent);
+	background-color: color-mix(in srgb, var(--tone) 8%, transparent);
+}
+
+@utility tone-tile {
+	background-color: color-mix(in srgb, var(--tone) 16%, transparent);
+	color: var(--tone);
 }
 
 @utility field-surface {
