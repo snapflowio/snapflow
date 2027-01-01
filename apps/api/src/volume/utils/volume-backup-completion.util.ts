@@ -150,6 +150,7 @@ export function applyCompletedBackup(
 	backup.manifestSizeBytes = String(stored?.manifestBytes ?? 0);
 	backup.sealedAt = null;
 	backup.changedBytes = result.changedBytes.toString();
+	backup.hostMounted = result.hostMounted;
 	backup.referencedArtifactIds = result.referencedArtifactIds;
 	backup.completedAt = completedAt;
 	backup.errorReason = null;

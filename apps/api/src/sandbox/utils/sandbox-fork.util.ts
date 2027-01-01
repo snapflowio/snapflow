@@ -32,7 +32,7 @@ export function buildForkedWorkload(
 	name: ForkSandboxDto['name']
 ): Workload {
 	const forked = new Workload({ ownerKind: WorkloadOwnerKind.SANDBOX, name });
-	forked.locateOn(source);
+	forked.locateOn(source, source.machineRuntime);
 	forked.organizationId = organizationId;
 	forked.mode = source.mode;
 	forked.capabilities = [...source.capabilities];

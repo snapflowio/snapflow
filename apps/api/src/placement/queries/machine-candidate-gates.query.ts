@@ -41,6 +41,7 @@ import { SystemRole } from '../../user/enums/system-role.enum';
 import type { GuestCapability } from '../../workload/enums/guest-capability.enum';
 import type { GpuPart, LocalityPart } from '../types/machine-candidate.types';
 import { type CpuWorkParams, cpuWorkGate } from './cpu-work-gate.query';
+import { movedVolumeGates } from './moved-volume-gate.query';
 
 const MINIMUM_TIER_SQL =
 	'array_position(ARRAY[?]::varchar[], machine.tier) >= array_position(ARRAY[?]::varchar[], ?::varchar)';
@@ -138,16 +139,7 @@ export function runtimeGate(params: WorkloadRequirements): SqlFragment {
 			bindings: [[...volumeIds]],
 		});
 	}
-	const movedVolumeIds = params.movedVolumeIds ?? [];
-	if (movedVolumeIds.length > 0) {
-		parts.push({
-			sql: `NOT ${CONTAINER_ISOLATION_SQL} OR NOT EXISTS (
-				SELECT 1 FROM volume
-				LEFT JOIN machine source ON source.id = volume."homeMachineId"
-				WHERE volume.id = ANY(ARRAY[?]::uuid[]) AND NOT ${containerIsolationSql('source')})`,
-			bindings: [[...movedVolumeIds]],
-		});
-	}
+	parts.push(...movedVolumeGates(params));
 	for (const capability of params.capabilities ?? []) {
 		parts.push({
 			sql: `EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(machine."runtimeCapabilities"->'platformArtifacts', '[]'::jsonb)) AS artifact WHERE jsonb_exists(artifact->'capabilities', ?))`,
@@ -202,12 +194,12 @@ export function marketplaceGate(
 			bindings: [...RENTER_LISTING_SQL.bindings, customerOrganizationId],
 		},
 	];
+	if (!placement.allowContainerIsolation) {
+		parts.push({ sql: `NOT ${CONTAINER_ISOLATION_SQL}`, bindings: [] });
+	}
 	if (placement.kind === PlacementKind.PINNED) {
 		parts.push({ sql: 'machine.id = ?', bindings: [placement.machineId] });
 		return conjunction(parts);
-	}
-	if (!placement.allowContainerIsolation) {
-		parts.push({ sql: `NOT ${CONTAINER_ISOLATION_SQL}`, bindings: [] });
 	}
 	if (placement.locations.length > 0) {
 		parts.push(locationGate(placement.locations));

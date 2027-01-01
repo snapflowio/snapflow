@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { PlacedMachineRuntimeDto } from '../dto/placed-machine-runtime.dto';
 import type { Machine } from '../entities/machine.entity';
 import { MachineHypervisorKind } from '../enums/machine-hypervisor-kind.enum';
 
@@ -14,13 +15,28 @@ type TenancyMachine = Pick<Machine, 'runtimeCapabilities'>;
 
 export const HYPERVISOR_AVAILABLE_SQL = `machine."runtimeCapabilities"->>'hypervisorAvailable' = 'true'`;
 
+export function reportedContainerIsolationSql(machineAlias: string): string {
+	return `(${machineAlias}."runtimeCapabilities"->>'hypervisorKind' = '${MachineHypervisorKind.GVISOR}')`;
+}
+
 export function containerIsolationSql(machineAlias: string): string {
-	return `(COALESCE(${machineAlias}."runtimeCapabilities"->>'hypervisorKind', '') = '${MachineHypervisorKind.GVISOR}')`;
+	return `COALESCE(${reportedContainerIsolationSql(machineAlias)}, FALSE)`;
 }
 
 export function isolatesWithContainers(machine: TenancyMachine): boolean {
 	return (
 		machine.runtimeCapabilities?.hypervisorKind === MachineHypervisorKind.GVISOR
+	);
+}
+
+export function placedMachineRuntime({
+	runtimeCapabilities,
+}: TenancyMachine): PlacedMachineRuntimeDto | null {
+	return (
+		runtimeCapabilities && {
+			containerIsolation: isolatesWithContainers({ runtimeCapabilities }),
+			features: runtimeCapabilities.features,
+		}
 	);
 }
 

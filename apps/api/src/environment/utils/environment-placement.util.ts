@@ -13,31 +13,51 @@ import {
 	placementRequestSchema,
 } from '../../workload/dto/placement.dto';
 import type { PlacementPreferences } from '../dto/fields/placement-preferences.field';
+import type { Environment } from '../entities/environment.entity';
+
+type PinTerms = Pick<
+	PlacementRequestDto,
+	'interruptible' | 'allowContainerIsolation'
+>;
+
+type ChosenMachine = Pick<
+	Environment,
+	'machineId' | 'acceptsContainerIsolation'
+>;
 
 export function pinned(
 	machineId: string,
-	interruptible: boolean | undefined
+	{ interruptible, allowContainerIsolation = false }: PinTerms
 ): PlacementRequestDto {
 	return placementRequestSchema.parse({
 		kind: PlacementKind.PINNED,
 		machineId,
 		interruptible,
+		allowContainerIsolation,
+	});
+}
+
+export function preferredPlacement({
+	locations,
+	...preferences
+}: PlacementPreferences): PlacementRequestDto {
+	return placementRequestSchema.parse({
+		...preferences,
+		kind: PlacementKind.FLEXIBLE,
+		locations: locations.length > 0 ? locations : undefined,
 	});
 }
 
 export function placementOn(
 	machineId: string | null,
+	chosen: ChosenMachine,
 	preferences: PlacementPreferences
 ): PlacementRequestDto {
-	return machineId
-		? pinned(machineId, preferences.interruptible)
-		: placementRequestSchema.parse({
-				kind: PlacementKind.FLEXIBLE,
-				locations:
-					preferences.locations.length > 0 ? preferences.locations : undefined,
-				interruptible: preferences.interruptible,
-				allowContainerIsolation: preferences.allowContainerIsolation,
-				maxHourlyPriceMicroUsd: preferences.maxHourlyPriceMicroUsd,
-				minimumTier: preferences.minimumTier,
-			});
+	if (!machineId) return preferredPlacement(preferences);
+	return pinned(machineId, {
+		interruptible: preferences.interruptible,
+		allowContainerIsolation:
+			preferences.allowContainerIsolation ||
+			(chosen.machineId === machineId && chosen.acceptsContainerIsolation),
+	});
 }

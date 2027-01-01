@@ -26,6 +26,7 @@ import {
 	publicLocationSchema,
 	toPublicLocationDto,
 } from '../../location/dto/location.dto';
+import { placedMachineRuntimeSchema } from '../../machine/dto/placed-machine-runtime.dto';
 import { cpuClassSchema } from '../../machine/enums/cpu-class.enum';
 import { voucherLimitSchema } from '../../settlement/enums/vouchers/voucher-limit.enum';
 import {
@@ -154,6 +155,10 @@ export const sandboxFields = z.object({
 	location: publicLocationSchema.nullable().meta({
 		description:
 			'Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown',
+	}),
+	machineRuntime: placedMachineRuntimeSchema.nullable().meta({
+		description:
+			'How the machine the sandbox is on isolates it and what it supports; null while the sandbox is on no machine or the machine has not reported it',
 	}),
 	cpu: z
 		.int()
@@ -309,6 +314,7 @@ export function toSandboxDto(sandbox: Sandbox): SandboxDto {
 		mode: workload.mode,
 		capabilities: workload.capabilities,
 		location: toPublicLocationDto(workload),
+		machineRuntime: workload.machineRuntime,
 		snapshot: workload.snapshot ?? undefined,
 		user: workload.osUser ?? undefined,
 		env: workload.env,

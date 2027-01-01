@@ -64,6 +64,7 @@ export class Environment {
 		| 'isDefault'
 		| 'deployTarget'
 		| 'machineId'
+		| 'acceptsContainerIsolation'
 		| 'placement'
 		| 'createdBy';
 
@@ -118,6 +119,9 @@ export class Environment {
 		foreignKeyName: 'FK_environment_machine',
 	})
 	machineId: string | null = null;
+
+	@Property({ ...booleanColumn('acceptsContainerIsolation'), default: false })
+	acceptsContainerIsolation = false;
 
 	@Property({
 		...jsonColumn('placement'),

@@ -17,12 +17,14 @@ import { apiError } from '../../common/utils/error/api-error.util';
 import { Environment } from '../../environment/entities/environment.entity';
 import { serviceMachine } from '../../environment/queries/environment-machine.query';
 import { placementOn } from '../../environment/utils/environment-placement.util';
+import { isLastingRefusal } from '../../environment/utils/placement-failure.util';
 import { CpuClass } from '../../machine/enums/cpu-class.enum';
 import type {
 	GetMachineParams,
 	PlacementRequest,
 } from '../../machine/types/machine-scheduling.types';
 import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
+import { MachineAvailabilityService } from '../../placement/services/machine-availability.service';
 import { MachineSchedulingService } from '../../placement/services/machine-scheduling.service';
 import { WorkloadPlacementResolverService } from '../../placement/services/workload-placement-resolver.service';
 import { platformWorkloadPlacement } from '../../placement/utils/workload-placement.util';
@@ -49,7 +51,7 @@ function anyMachine(): PlacementRequest {
 }
 
 function roomFor(
-	{ id, organizationId, sizeGiB }: Volume,
+	{ organizationId, sizeGiB }: Volume,
 	placement: PlacementRequest,
 	rentedGpu: RentedGpu = NO_GPU
 ): GetMachineParams {
@@ -59,8 +61,34 @@ function roomFor(
 		cpuClass: CpuClass.DEDICATED,
 		...rentedGpu,
 		requiresVolumes: true,
-		movedVolumeIds: [id],
 		transientDiskGiB: sizeGiB,
+	};
+}
+
+function roomToRestore(
+	volume: Volume,
+	placement: PlacementRequest,
+	rentedGpu: RentedGpu = NO_GPU
+): GetMachineParams {
+	const { backupArtifactId } = volume;
+	return {
+		...roomFor(volume, placement, rentedGpu),
+		restoredBackupIds: backupArtifactId ? [backupArtifactId] : [],
+	};
+}
+
+function roomToRestoreOn(
+	machineId: string,
+	volume: Volume,
+	placement: PlacementRequest,
+	rentedGpu: RentedGpu = NO_GPU
+): GetMachineParams {
+	const { homeMachineId, state, sizeGiB } = volume;
+	const holdsDisk =
+		homeMachineId === machineId && state !== VolumeState.RESTORE_FAILED;
+	return {
+		...roomToRestore(volume, placement, rentedGpu),
+		transientDiskGiB: holdsDisk ? 0 : sizeGiB,
 	};
 }
 
@@ -95,7 +123,8 @@ function noMachine(message: string): BadRequestException {
 export class VolumeRestorePlacementService {
 	constructor(
 		private readonly scheduling: MachineSchedulingService,
-		private readonly resolver: WorkloadPlacementResolverService
+		private readonly resolver: WorkloadPlacementResolverService,
+		private readonly availability: MachineAvailabilityService
 	) {}
 
 	async chooseMachine(manager: EntityManager, volume: Volume): Promise<string> {
@@ -151,6 +180,7 @@ export class VolumeRestorePlacementService {
 			rentedPlacement(
 				placementOn(
 					await serviceMachine(manager, id),
+					deployTargetOverride ? service : environment,
 					(deployTargetOverride && placementOverride) ?? environment.placement
 				),
 				service
@@ -160,15 +190,23 @@ export class VolumeRestorePlacementService {
 		const rentedGpu = await gpuOf(manager, service);
 		const gpuNeed = rentedGpu.gpu > 0 ? ' and a free GPU for the service' : '';
 		if (request.kind === PlacementKind.PINNED) {
-			if (await this.accepts(volume, request.machineId, request, rentedGpu)) {
-				return request.machineId;
+			const { machineId } = request;
+			const room = roomToRestoreOn(machineId, volume, request, rentedGpu);
+			if (await this.scheduling.machineAccepts(machineId, room)) {
+				return machineId;
 			}
+			const refusal = await this.availability.unavailable(
+				manager,
+				{ ...room, customerOrganizationId: organizationId },
+				machineId
+			);
+			if (isLastingRefusal(refusal)) throw refusal;
 			throw noMachine(
 				`The machine of this service cannot take its volume right now. Wait until the machine is online and has ${volume.sizeGiB} GiB of free disk${gpuNeed}, or select another machine, then restore the volume.`
 			);
 		}
 		const machine = await this.scheduling.findBestMachine(
-			roomFor(volume, request, rentedGpu),
+			roomToRestore(volume, request, rentedGpu),
 			manager
 		);
 		if (machine) return machine.id;
@@ -182,10 +220,9 @@ export class VolumeRestorePlacementService {
 		volume: Volume
 	): Promise<string> {
 		const { homeMachineId, sizeGiB } = volume;
-		const anywhere = anyMachine();
 		const machine = await this.scheduling.findBestMachine(
 			{
-				...roomFor(volume, anywhere),
+				...roomToRestore(volume, platformWorkloadPlacement()),
 				excludedMachineIds: homeMachineId ? [homeMachineId] : [],
 			},
 			manager
@@ -193,27 +230,15 @@ export class VolumeRestorePlacementService {
 		if (machine) return machine.id;
 		if (
 			homeMachineId &&
-			(await this.accepts(volume, homeMachineId, anywhere))
+			(await this.scheduling.machineAccepts(
+				homeMachineId,
+				roomToRestoreOn(homeMachineId, volume, anyMachine())
+			))
 		) {
 			return homeMachineId;
 		}
 		throw noMachine(
 			`No machine has ${sizeGiB} GiB of free disk for this volume right now. Try again later.`
 		);
-	}
-
-	private accepts(
-		volume: Volume,
-		machineId: string,
-		placement: PlacementRequest,
-		rentedGpu: RentedGpu = NO_GPU
-	): Promise<boolean> {
-		const holdsDisk =
-			volume.homeMachineId === machineId &&
-			volume.state !== VolumeState.RESTORE_FAILED;
-		return this.scheduling.machineAccepts(machineId, {
-			...roomFor(volume, placement, rentedGpu),
-			transientDiskGiB: holdsDisk ? 0 : volume.sizeGiB,
-		});
 	}
 }

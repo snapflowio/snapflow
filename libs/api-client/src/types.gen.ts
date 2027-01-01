@@ -1802,6 +1802,10 @@ export type Application = {
      * Machine the service runs on now; null when it has no replica on a machine
      */
     runningMachineId: string | null;
+    /**
+     * How the machine the service runs on isolates it and what it supports; null while the service is on no machine or the machine has not reported it
+     */
+    machineRuntime: PlacedMachineRuntime | null;
     placementOverride: PlacementPreferences | null;
     resources: ServiceResources;
     replicas: number;
@@ -3566,6 +3570,10 @@ export type Compose = {
      * Machine the service runs on now; null when it has no replica on a machine
      */
     runningMachineId: string | null;
+    /**
+     * How the machine the service runs on isolates it and what it supports; null while the service is on no machine or the machine has not reported it
+     */
+    machineRuntime: PlacedMachineRuntime | null;
     placementOverride: PlacementPreferences | null;
     resources: ServiceResources;
     replicas: number;
@@ -5515,6 +5523,10 @@ export type Database = {
      * Machine the service runs on now; null when it has no replica on a machine
      */
     runningMachineId: string | null;
+    /**
+     * How the machine the service runs on isolates it and what it supports; null while the service is on no machine or the machine has not reported it
+     */
+    machineRuntime: PlacedMachineRuntime | null;
     placementOverride: PlacementPreferences | null;
     resources: ServiceResources;
     replicas: number;
@@ -9289,9 +9301,9 @@ export type MachineDetail = {
     interruptibleOnly: boolean;
     gpuConnection: GpuConnection | null;
     /**
-     * The machine has no hardware virtualization, so it runs workloads as containers isolated by gVisor, which is weaker than a virtual machine
+     * Whether the machine runs workloads as containers isolated by gVisor, which is weaker than a virtual machine; null while the machine has not reported how it isolates them
      */
-    containerIsolation: boolean;
+    containerIsolation: boolean | null;
     available: boolean;
     unavailableReason: MachineUnavailableReason | null;
     priceCardId: string;
@@ -10217,9 +10229,9 @@ export type MachineListing = {
     interruptibleOnly: boolean;
     gpuConnection: GpuConnection | null;
     /**
-     * The machine has no hardware virtualization, so it runs workloads as containers isolated by gVisor, which is weaker than a virtual machine
+     * Whether the machine runs workloads as containers isolated by gVisor, which is weaker than a virtual machine; null while the machine has not reported how it isolates them
      */
-    containerIsolation: boolean;
+    containerIsolation: boolean | null;
     available: boolean;
     unavailableReason: MachineUnavailableReason | null;
     priceCardId: string;
@@ -11102,6 +11114,7 @@ export const MachineUnavailableReason = {
     NotQualified: 'not_qualified',
     ExposureLimited: 'exposure_limited',
     OutsidePlacementPolicy: 'outside_placement_policy',
+    IsolationNotAllowed: 'isolation_not_allowed',
     VolumeElsewhere: 'volume_elsewhere',
     VolumeNotAccepted: 'volume_not_accepted',
     MissingFeature: 'missing_feature',
@@ -11421,6 +11434,10 @@ export type MoveSandbox = {
      * Highest all-in hourly price accepted, in micro-USD
      */
     maxHourlyPriceMicroUsd?: string;
+    /**
+     * Also accept machines that run workloads as containers isolated by gVisor. When omitted, a named machine is accepted as it is, and the best matching machine may run containers only when the sandbox has flexible placement that allows it
+     */
+    allowContainerIsolation?: boolean;
 };
 
 export type MoveService = {
@@ -12254,6 +12271,17 @@ export const PendingWithdrawalChangeKind = {
 
 export type PendingWithdrawalChangeKind = typeof PendingWithdrawalChangeKind[keyof typeof PendingWithdrawalChangeKind];
 
+export type PlacedMachineRuntime = {
+    /**
+     * Whether the machine runs workloads as containers isolated by gVisor instead of virtual machines
+     */
+    containerIsolation: boolean;
+    /**
+     * What the machine supports: pausing needs checkpoint and forking needs fork
+     */
+    features: Array<MachineRuntimeFeature>;
+};
+
 export type Placement = {
     kind: PlacementKind;
     machineId?: string;
@@ -12274,6 +12302,10 @@ export type PlacementAlternative = {
     priceCardId?: string;
     hourlyPriceMicroUsd: string;
     reliabilityBasisPoints: number;
+    /**
+     * Whether the machine runs workloads as containers isolated by gVisor instead of virtual machines
+     */
+    containerIsolation: boolean;
 };
 
 export const PlacementKind = { Pinned: 'pinned', Flexible: 'flexible' } as const;
@@ -12349,7 +12381,7 @@ export type PlacementRequest = {
      */
     interruptible?: boolean;
     /**
-     * Also accept machines without hardware virtualization, which run workloads as containers isolated by gVisor instead of virtual machines. A pinned placement on such a machine always accepts it
+     * Also accept machines without hardware virtualization, which run workloads as containers isolated by gVisor instead of virtual machines. When omitted, flexible placement does not accept them, and a pinned placement accepts the machine it names but no other
      */
     allowContainerIsolation?: boolean;
     /**
@@ -13226,6 +13258,10 @@ export type QuoteRequest = {
     disk?: number;
     gpu?: number;
     gpuType?: Array<GpuType>;
+    /**
+     * Guest platform capabilities it needs; only machines that supply them are quoted
+     */
+    capabilities?: Array<GuestCapability>;
     /**
      * IDs or names of the volumes it mounts; their storage counts toward the minimum funding
      */
@@ -14285,6 +14321,10 @@ export type Sandbox = {
      */
     location: PublicLocation | null;
     /**
+     * How the machine the sandbox is on isolates it and what it supports; null while the sandbox is on no machine or the machine has not reported it
+     */
+    machineRuntime: PlacedMachineRuntime | null;
+    /**
      * The CPU quota for the sandbox
      */
     cpu: number;
@@ -14468,6 +14508,10 @@ export type SandboxListItem = {
      * The machine ID of the sandbox
      */
     machineId?: string;
+    /**
+     * How the machine the sandbox is on isolates it and what it supports; null while the sandbox is on no machine or the machine has not reported it
+     */
+    machineRuntime: PlacedMachineRuntime | null;
     /**
      * The state of the sandbox
      */
@@ -15057,6 +15101,10 @@ export type Service = {
      * Machine the service runs on now; null when it has no replica on a machine
      */
     runningMachineId: string | null;
+    /**
+     * How the machine the service runs on isolates it and what it supports; null while the service is on no machine or the machine has not reported it
+     */
+    machineRuntime: PlacedMachineRuntime | null;
     placementOverride: PlacementPreferences | null;
     resources: ServiceResources;
     replicas: number;
@@ -15433,6 +15481,10 @@ export type ServiceListItem = {
      * Machine the service runs on now; null when it has no replica on a machine
      */
     runningMachineId: string | null;
+    /**
+     * How the machine the service runs on isolates it and what it supports; null while the service is on no machine or the machine has not reported it
+     */
+    machineRuntime: PlacedMachineRuntime | null;
     placementOverride: PlacementPreferences | null;
     resources: ServiceResources;
     replicas: number;
@@ -16234,6 +16286,10 @@ export type StartSandbox = {
      * Highest all-in hourly price accepted, in micro-USD: replaces the maximum of a sandbox that has one, and caps the price when a pinned sandbox moves
      */
     maxHourlyPriceMicroUsd?: string;
+    /**
+     * Whether a pinned sandbox that moves also accepts machines that run workloads as containers isolated by gVisor; it does not when omitted
+     */
+    allowContainerIsolation?: boolean;
 };
 
 export type SubmitRecoveryOwner = {
@@ -18353,6 +18409,10 @@ export type VolumeBackupResult = {
     manifestSizeBytes: number;
     changedBytes: number;
     referencedArtifactIds: Array<string>;
+    /**
+     * Whether the kernel of the machine mounted the disk while the workload wrote it, as with container isolation
+     */
+    hostMounted?: boolean;
 };
 
 export const VolumeBackupState = {

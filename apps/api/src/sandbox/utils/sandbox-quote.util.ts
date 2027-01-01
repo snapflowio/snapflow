@@ -17,6 +17,7 @@ export function sandboxCreateQuote(dto: CreateSandboxDto): WorkloadQuoteInput {
 		cpuClass: dto.cpuClass,
 		gpu: dto.gpu,
 		gpuType: dto.gpuType,
+		capabilities: dto.capabilities,
 	};
 	if (!dto.buildInfo) {
 		return {

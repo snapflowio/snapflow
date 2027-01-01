@@ -60,8 +60,8 @@ export class ServicePlacementService {
 		machineId: string | null
 	): Promise<ServicePlacement> {
 		const manager = this.entityManager.fork();
-		const { environmentId, deployTargetOverride, placementOverride } =
-			await manager.findOneOrFail(Service, { id });
+		const service = await manager.findOneOrFail(Service, { id });
+		const { environmentId, deployTargetOverride, placementOverride } = service;
 		const environment = await manager.findOneOrFail(Environment, {
 			id: environmentId,
 		});
@@ -69,7 +69,11 @@ export class ServicePlacementService {
 			(deployTargetOverride && placementOverride) ?? environment.placement;
 		return {
 			target: deployTargetOverride ?? environment.deployTarget,
-			request: placementOn(machineId, preferences),
+			request: placementOn(
+				machineId,
+				deployTargetOverride ? service : environment,
+				preferences
+			),
 			machineId,
 		};
 	}
@@ -124,7 +128,7 @@ export class ServicePlacementService {
 			});
 		return {
 			...placement,
-			request: pinned(machineId, placement.request.interruptible),
+			request: pinned(machineId, placement.request),
 			machineId,
 		};
 	}

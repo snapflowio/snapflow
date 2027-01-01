@@ -130,6 +130,7 @@ export class WorkloadQuoteService {
 		);
 		const newVolumeGiB = request.newVolumeGiB ?? 0;
 		const base = {
+			capabilities: request.capabilities,
 			volumeIds,
 			newVolumeGiB,
 			transientDiskGiB:

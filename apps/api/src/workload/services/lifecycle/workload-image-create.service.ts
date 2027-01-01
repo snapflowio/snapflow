@@ -17,7 +17,10 @@ import { registerBuildInfo } from '../../../build/utils/build-info.util';
 import { withBuilderRoom } from '../../../build/utils/builder-room.util';
 import { EgressPolicyService } from '../../../egress/services/egress-policy.service';
 import { observeOperation } from '../../../infra/logging/utils/operation-observability.util';
-import type { CustomerMachineParams } from '../../../machine/types/machine-scheduling.types';
+import type {
+	CustomerMachineParams,
+	WorkloadRequirements,
+} from '../../../machine/types/machine-scheduling.types';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
 import { OrganizationQuotaService } from '../../../organization/services/organization-quota.service';
@@ -105,11 +108,11 @@ export interface WorkloadReplacement
 			| 'volumes'
 			| 'manager'
 		>,
+		Pick<WorkloadRequirements, 'movedVolumeIds' | 'restoredBackupIds'>,
 		VersionReplacement {
 	image: WorkloadImageSource;
 	newVolumeGiB: number;
 	excludedMachineIds: string[];
-	movedVolumeIds: string[];
 }
 
 function reservedState({
@@ -276,6 +279,7 @@ export class WorkloadImageCreateService {
 		newVolumeGiB,
 		excludedMachineIds,
 		movedVolumeIds,
+		restoredBackupIds,
 		manager,
 		replicas,
 		replacedWorkloadIds,
@@ -320,6 +324,7 @@ export class WorkloadImageCreateService {
 				newVolumeGiB,
 				excludedMachineIds,
 				movedVolumeIds,
+				restoredBackupIds,
 				transientDiskGiB:
 					newVolumeGiB +
 					(await unplacedVolumeGiB(

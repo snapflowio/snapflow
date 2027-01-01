@@ -117,7 +117,7 @@ export class WorkloadPlacementResolverService {
 				minimumGpuMemoryGiB: pin.minimumGpuMemoryGiB,
 				interruptible: pin.interruptible,
 				allowContainerIsolation:
-					pin.allowContainerIsolation || isolatesWithContainers(machine),
+					pin.allowContainerIsolation ?? isolatesWithContainers(machine),
 			},
 			expectedPriceCardId: pin.expectedPriceCardId,
 		};

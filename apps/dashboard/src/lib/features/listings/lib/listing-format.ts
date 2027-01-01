@@ -87,6 +87,8 @@ export const MACHINE_UNAVAILABLE_REASON_LABELS: Record<
 	[MachineUnavailableReason.ExposureLimited]: 'At its exposure limit',
 	[MachineUnavailableReason.OutsidePlacementPolicy]:
 		"Outside the project's placement rules",
+	[MachineUnavailableReason.IsolationNotAllowed]:
+		'Container isolation is not allowed',
 	[MachineUnavailableReason.VolumeElsewhere]: 'Its volume is elsewhere',
 	[MachineUnavailableReason.VolumeNotAccepted]:
 		'Cannot take a volume from a virtual machine',

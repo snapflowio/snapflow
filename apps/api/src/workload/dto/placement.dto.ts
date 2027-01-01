@@ -28,6 +28,8 @@ import {
 
 const maxHourlyPriceMicroUsd = decimalString.optional();
 
+const allowContainerIsolation = z.boolean().optional();
+
 const PLACEMENT_REQUEST_MESSAGES = {
 	MACHINE_REQUIRED: 'Required for pinned placement',
 	PINNED_ONLY: 'Only accepted for pinned placement',
@@ -77,10 +79,9 @@ const placementRequestFields = z.strictObject({
 		description:
 			"Run on hosts' idle capacity at the interruptible price; the sandbox is stopped and archived when an on-demand sandbox needs the capacity or the host stops renting its GPU. A GPU that draws the screen of its host takes only interruptible work",
 	}),
-	allowContainerIsolation: z.boolean().optional().meta({
-		default: false,
+	allowContainerIsolation: allowContainerIsolation.meta({
 		description:
-			'Also accept machines without hardware virtualization, which run workloads as containers isolated by gVisor instead of virtual machines. A pinned placement on such a machine always accepts it',
+			'Also accept machines without hardware virtualization, which run workloads as containers isolated by gVisor instead of virtual machines. When omitted, flexible placement does not accept them, and a pinned placement accepts the machine it names but no other',
 	}),
 	maxHourlyPriceMicroUsd: maxHourlyPriceMicroUsd.meta({
 		description:
@@ -182,7 +183,7 @@ export function toPlacementDto(sandbox: Workload): PlacementDto {
 		locations: sandbox.placementLocations,
 		wholeMachine: sandbox.placementWholeMachine,
 		interruptible: sandbox.placementInterruptible,
-		allowContainerIsolation: sandbox.placementContainerIsolation,
+		allowContainerIsolation: sandbox.placementAllowsContainerIsolation,
 		minimumTier: sandbox.placementMinimumTier ?? undefined,
 		minimumGpuMemoryGiB: sandbox.placementMinimumGpuMemoryGib ?? undefined,
 		maxHourlyPriceMicroUsd: sandbox.maxHourlyPriceMicroUsd ?? undefined,
@@ -203,6 +204,10 @@ export const startSandboxSchema = contract(
 			description:
 				'Highest all-in hourly price accepted, in micro-USD: replaces the maximum of a sandbox that has one, and caps the price when a pinned sandbox moves',
 		}),
+		allowContainerIsolation: allowContainerIsolation.meta({
+			description:
+				'Whether a pinned sandbox that moves also accepts machines that run workloads as containers isolated by gVisor; it does not when omitted',
+		}),
 	})
 );
 
@@ -217,6 +222,10 @@ export const moveSandboxSchema = contract(
 		}),
 		maxHourlyPriceMicroUsd: maxHourlyPriceMicroUsd.meta({
 			description: 'Highest all-in hourly price accepted, in micro-USD',
+		}),
+		allowContainerIsolation: allowContainerIsolation.meta({
+			description:
+				'Also accept machines that run workloads as containers isolated by gVisor. When omitted, a named machine is accepted as it is, and the best matching machine may run containers only when the sandbox has flexible placement that allows it',
 		}),
 	})
 );

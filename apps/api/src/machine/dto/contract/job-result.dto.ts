@@ -55,6 +55,10 @@ export const volumeBackupResultSchema = contract(
 		manifestSizeBytes: uint64.positive(),
 		changedBytes: uint64,
 		referencedArtifactIds: z.array(z.uuid()),
+		hostMounted: z.boolean().default(false).meta({
+			description:
+				'Whether the kernel of the machine mounted the disk while the workload wrote it, as with container isolation',
+		}),
 	})
 );
 

@@ -15,6 +15,15 @@ import { WorkloadPlacementErrorCode } from '../../workload/enums/workload-placem
 const NEXT_STEP =
 	'Pick another machine, or let Snapflow choose any machine that matches.';
 
+const REASON_NEXT_STEP: Readonly<
+	Partial<Record<MachineUnavailableReason, string>>
+> = {
+	[MachineUnavailableReason.ISOLATION_NOT_ALLOWED]:
+		'Allow container isolation, choose the machine again to accept it, or pick a machine that runs virtual machines.',
+	[MachineUnavailableReason.VOLUME_NOT_ACCEPTED]:
+		'Pick a machine that runs virtual machines.',
+};
+
 const REASON_MESSAGE: Readonly<Record<MachineUnavailableReason, string>> = {
 	[MachineUnavailableReason.FULL]:
 		'The chosen machine has no room for this now.',
@@ -31,10 +40,12 @@ const REASON_MESSAGE: Readonly<Record<MachineUnavailableReason, string>> = {
 		'The host of the chosen machine has reached its limit for rentals now.',
 	[MachineUnavailableReason.OUTSIDE_PLACEMENT_POLICY]:
 		"The chosen machine is outside the project's placement policy: it is not in an allowed country, or it is not Verified.",
+	[MachineUnavailableReason.ISOLATION_NOT_ALLOWED]:
+		'The chosen machine runs containers with gVisor instead of virtual machines, and container isolation is not allowed for this.',
 	[MachineUnavailableReason.VOLUME_ELSEWHERE]:
 		'A volume of this sandbox is stored on another machine, so it can only run there.',
 	[MachineUnavailableReason.VOLUME_NOT_ACCEPTED]:
-		'The chosen machine runs containers with gVisor, so it cannot take a volume from a machine that runs virtual machines.',
+		'The chosen machine runs containers with gVisor and only takes volumes it wrote itself.',
 	[MachineUnavailableReason.MISSING_FEATURE]:
 		'This needs a feature that the chosen machine does not have, such as Docker inside the sandbox.',
 	[MachineUnavailableReason.GPU_ONLY]:
@@ -53,7 +64,7 @@ export class MachineUnavailableException extends ConflictException {
 	) {
 		super({
 			code: WorkloadPlacementErrorCode.MACHINE_UNAVAILABLE,
-			message: `${REASON_MESSAGE[reason]} ${NEXT_STEP}`,
+			message: `${REASON_MESSAGE[reason]} ${REASON_NEXT_STEP[reason] ?? NEXT_STEP}`,
 			machineId,
 			reason,
 			alternatives,

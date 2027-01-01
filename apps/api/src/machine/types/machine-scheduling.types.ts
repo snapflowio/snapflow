@@ -63,6 +63,7 @@ export interface WorkloadRequirements {
 	requiresVolumes?: boolean;
 	volumeIds?: readonly string[];
 	movedVolumeIds?: readonly string[];
+	restoredBackupIds?: readonly string[];
 	newVolumeGiB?: number;
 	ownerKind?: WorkloadOwnerKind;
 	ownerId?: string;

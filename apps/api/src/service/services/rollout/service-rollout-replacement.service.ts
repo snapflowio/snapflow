@@ -11,7 +11,6 @@ import { Injectable } from '@nestjs/common';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { isDeploymentResumable } from '../../../deployment/utils/deployment-resumption.util';
 import { VolumeState } from '../../../volume/enums/volume-state.enum';
-import { grownSizeGiB } from '../../../volume/utils/volume-size.util';
 import {
 	DEPLOYMENT_READINESS_TIMEOUT_SECONDS,
 	SERVICE_ROLLOUT_LOG,
@@ -91,10 +90,7 @@ export class ServiceRolloutReplacementService {
 					replicas,
 					{ ...plan, dataVolume: null },
 					previous,
-					{
-						newVolumeGiB: grownSizeGiB(dataMove.volume),
-						movedVolumeId: dataMove.volume.id,
-					}
+					{ dataMove }
 				)
 			: this.replicas.assertReplaceable(service, replicas, plan, previous);
 	}

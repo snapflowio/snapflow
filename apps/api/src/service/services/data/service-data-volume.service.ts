@@ -17,6 +17,8 @@ import { Deployment } from '../../../deployment/entities/deployment.entity';
 import { Environment } from '../../../environment/entities/environment.entity';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
+import type { WorkloadRequirements } from '../../../machine/types/machine-scheduling.types';
+import { isolatesWithContainers } from '../../../machine/utils/machine-tenancy.util';
 import { MachineListing } from '../../../marketplace/entities/machine-listing.entity';
 import { machineOpenTo } from '../../../marketplace/utils/listings/listing-offer.util';
 import { REMOVED_VOLUME_STATES } from '../../../volume/constants/volume.constants';
@@ -51,6 +53,18 @@ export interface EnsuredDataVolume {
 export interface DataMove {
 	volume: Volume;
 	source: DataMoveSource;
+}
+
+export function movedVolume({
+	volume: { id, backupArtifactId },
+	source,
+}: DataMove): Pick<
+	WorkloadRequirements,
+	'movedVolumeIds' | 'restoredBackupIds'
+> {
+	return source === DataMoveSource.LIVE
+		? { movedVolumeIds: [id] }
+		: { restoredBackupIds: backupArtifactId ? [backupArtifactId] : [] };
 }
 
 function dataVolumeName({ appName }: Service): string {
@@ -137,7 +151,7 @@ export class ServiceDataVolumeService {
 
 	async planMove(
 		volume: Volume | null,
-		{ machineId }: Pick<ServicePlacement, 'machineId'>,
+		{ machineId, request }: Pick<ServicePlacement, 'machineId' | 'request'>,
 		displaced: boolean
 	): Promise<DataMove | null> {
 		if (!volume) return null;
@@ -161,7 +175,9 @@ export class ServiceDataVolumeService {
 		const leavesHome =
 			home?.draining ||
 			displaced ||
-			(home && !machineOpenTo(home, listing, volume.organizationId));
+			(home &&
+				(!machineOpenTo(home, listing, volume.organizationId) ||
+					(isolatesWithContainers(home) && !request.allowContainerIsolation)));
 		return machineId || leavesHome
 			? { volume, source: DataMoveSource.LIVE }
 			: null;

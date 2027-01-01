@@ -26,7 +26,7 @@ import { CpuClass } from '../../machine/enums/cpu-class.enum';
 import type { GpuConnection } from '../../machine/enums/gpu-connection.enum';
 import { MachineRuntimeFeature } from '../../machine/enums/machine-runtime-feature.enum';
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import { containerIsolationSql } from '../../machine/utils/machine-tenancy.util';
+import { reportedContainerIsolationSql } from '../../machine/utils/machine-tenancy.util';
 import { cpuWorkGate } from '../../placement/queries/cpu-work-gate.query';
 import { conjunction } from '../../placement/queries/machine-candidate-gates.query';
 import { MINIMUM_VALUE_PRICE_MICRO_USD } from '../constants/marketplace.constants';
@@ -96,7 +96,7 @@ export interface MachineBrowseRow extends OfferCardRow {
 	interruptible_only: boolean;
 	gpu_connection: GpuConnection | null;
 	host_verified: boolean;
-	container_isolation: boolean;
+	container_isolation: boolean | null;
 }
 
 export interface BrowseDemand {
@@ -148,7 +148,7 @@ const INTERRUPTIBLE_ONLY_SQL =
 
 const GPU_CONNECTION_SQL = `(CASE WHEN machine."gpuCount" > 0 THEN machine."gpuCards"->0->>'connection' END)`;
 
-const CONTAINER_ISOLATION_SQL = containerIsolationSql('machine');
+const CONTAINER_ISOLATION_SQL = reportedContainerIsolationSql('machine');
 
 const UNORDERED: Condition = { sql: '', bindings: [] };
 

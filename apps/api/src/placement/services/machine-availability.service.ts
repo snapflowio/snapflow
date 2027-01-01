@@ -46,6 +46,7 @@ import {
 	admittedShape,
 	requestedShape,
 } from '../queries/machine-candidates.query';
+import { takesMovedVolumes } from '../queries/moved-volume-gate.query';
 import { isInterruptiblePlacement } from '../utils/workload-placement.util';
 import { workloadSchedulingParameters } from '../utils/workload-scheduling.util';
 import { MachineSchedulingService } from './machine-scheduling.service';
@@ -90,18 +91,6 @@ async function gpuUnavailableReason(
 		: MachineUnavailableReason.INTERRUPTIBLE_ONLY;
 }
 
-async function writtenByVirtualMachines(
-	manager: EntityManager,
-	volumeIds: readonly string[]
-): Promise<boolean> {
-	const volumes = await manager.find(Volume, { id: { $in: [...volumeIds] } });
-	const homeIds = volumes.flatMap(({ homeMachineId }) => homeMachineId ?? []);
-	const homes = await manager.find(Machine, { id: { $in: homeIds } });
-	return (
-		homeIds.length < volumes.length || !homes.every(isolatesWithContainers)
-	);
-}
-
 function suppliesCapabilities(
 	{ runtimeCapabilities }: Pick<Machine, 'runtimeCapabilities'>,
 	capabilities: readonly GuestCapability[]
@@ -117,18 +106,18 @@ function suppliesCapabilities(
 async function unmetRequirement(
 	manager: EntityManager,
 	machine: Machine,
-	{ volumeIds = [], movedVolumeIds = [], capabilities = [] }: GetMachineParams
+	params: GetMachineParams
 ): Promise<MachineUnavailableReason | null> {
+	const { volumeIds = [], capabilities = [], placement } = params;
+	if (isolatesWithContainers(machine) && !placement.allowContainerIsolation) {
+		return MachineUnavailableReason.ISOLATION_NOT_ALLOWED;
+	}
 	const volumesElsewhere = await manager.count(Volume, {
 		id: { $in: [...volumeIds] },
 		homeMachineId: { $nin: [machine.id, null] },
 	});
 	if (volumesElsewhere > 0) return MachineUnavailableReason.VOLUME_ELSEWHERE;
-	if (
-		movedVolumeIds.length > 0 &&
-		isolatesWithContainers(machine) &&
-		(await writtenByVirtualMachines(manager, movedVolumeIds))
-	) {
+	if (!(await takesMovedVolumes(manager, params, machine.id))) {
 		return MachineUnavailableReason.VOLUME_NOT_ACCEPTED;
 	}
 	return suppliesCapabilities(machine, capabilities)
@@ -276,12 +265,20 @@ export class MachineAvailabilityService {
 			manager
 		);
 		const admissible = await this.capacity.withinExposure(manager, ranked);
-		return admissible.slice(0, MACHINE_ALTERNATIVE_LIMIT).map((candidate) => ({
+		const offered = admissible.slice(0, MACHINE_ALTERNATIVE_LIMIT);
+		const machines = await manager.find(Machine, {
+			id: { $in: offered.map((candidate) => candidate.machineId) },
+		});
+		const containerMachineIds = new Set(
+			machines.filter(isolatesWithContainers).map(({ id }) => id)
+		);
+		return offered.map((candidate) => ({
 			machineId: candidate.machineId,
 			location: candidate.location,
 			priceCardId: candidate.priceCardId,
 			hourlyPriceMicroUsd: candidate.hourlyGrossMicroUsd.toString(),
 			reliabilityBasisPoints: candidate.reliabilityBasisPoints,
+			containerIsolation: containerMachineIds.has(candidate.machineId),
 		}));
 	}
 

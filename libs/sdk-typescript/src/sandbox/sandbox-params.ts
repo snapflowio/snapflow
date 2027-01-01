@@ -95,6 +95,7 @@ export type QuoteSandboxParams = {
 	placement?: Placement;
 	snapshot?: string;
 	resources?: Resources;
+	capabilities?: CreateSandbox['capabilities'];
 };
 
 export type CreateSandboxBaseParams = Partial<Pick<CreateSandbox, 'mode'>> &

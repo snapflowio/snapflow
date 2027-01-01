@@ -203,6 +203,7 @@ export class ServiceWorkloadService {
 			},
 			registries: workload.runtimeRegistries ?? {},
 			machineId: first.machineId,
+			allowsContainerIsolation: workload.placementAllowsContainerIsolation,
 			dataVolumeId: volume?.volumeId ?? null,
 			deploymentId: workload.deploymentId ?? null,
 		};

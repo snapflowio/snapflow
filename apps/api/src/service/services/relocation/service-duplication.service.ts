@@ -127,6 +127,7 @@ function copyServiceConfiguration(
 	copy.icon = source.icon;
 	copy.deployTargetOverride = source.deployTargetOverride;
 	copy.machineId = source.machineId;
+	copy.acceptsContainerIsolation = source.acceptsContainerIsolation;
 	copy.placementOverride = source.placementOverride;
 	copy.cpu = source.cpu;
 	copy.cpuClass = source.cpuClass;

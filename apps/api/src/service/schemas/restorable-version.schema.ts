@@ -20,6 +20,7 @@ export const restorableVersionSchema = serviceReleaseSchema
 	})
 	.extend({
 		machineId: z.uuid(),
+		allowsContainerIsolation: z.boolean().default(false),
 		dataVolumeId: z.uuid().nullable(),
 		deploymentId: z.uuid().nullable(),
 	});

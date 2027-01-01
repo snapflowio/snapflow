@@ -25,6 +25,7 @@ export const sandboxListItemSchema = contract(
 		mode: true,
 		location: true,
 		machineId: true,
+		machineRuntime: true,
 		state: true,
 		desiredState: true,
 		pausedForPayment: true,
