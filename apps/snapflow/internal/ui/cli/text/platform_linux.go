@@ -22,7 +22,7 @@ const (
 	isolationFlagNote = ""
 	enrollmentPrefix  = "sudo --preserve-env=SNAPFLOW_ENROLLMENT_TOKEN "
 
-	hostRole     = "it hosts isolated microVM\nworkloads and earns USDC for them."
+	hostRole     = "it runs isolated workloads\nfor other teams and earns USDC for them."
 	hostGoal     = "earnings"
 	doctorScope  = "KVM, GPU, disk and network"
 	enrollChecks = `KVM, nftables, IPv4 forwarding, filesystem tools,

@@ -37,8 +37,6 @@ const (
 	dbusMachineIDPath = "var/lib/dbus/machine-id"
 )
 
-type platformSystem struct{}
-
 var _ guestSystem = platformSystem{}
 
 func setHostname(hostname string) error {

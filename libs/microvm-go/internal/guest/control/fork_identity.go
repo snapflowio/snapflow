@@ -79,7 +79,7 @@ func (s *Server) thawFilesystemForIdentity() error {
 }
 
 func (s *Server) applyRestoredIdentity(ctx context.Context, request RestoredIdentity) error {
-	if err := hostSystem().reseedRandom(request.RandomSeed); err != nil {
+	if err := s.system.reseedRandom(request.RandomSeed); err != nil {
 		return err
 	}
 	if err := s.thawFilesystemForIdentity(); err != nil {
@@ -104,7 +104,7 @@ func (s *Server) applyRestoredIdentity(ctx context.Context, request RestoredIden
 			return fmt.Errorf("apply the restored identity to the pod: %w", err)
 		}
 	}
-	if err := hostSystem().syncClock(time.Unix(0, request.MachineUnixNano)); err != nil {
+	if err := s.system.syncClock(time.Unix(0, request.MachineUnixNano)); err != nil {
 		return err
 	}
 	nextIdentity := guest.Identity{InstanceID: request.InstanceID}

@@ -27,9 +27,9 @@ func (daemon *Daemon) prepareMachineReports(ready *foundation, prepared *service
 	prepared.abuseMonitor = monitor
 	prepared.hostSettings = &hostSettingsWatcher{
 		daemon: daemon, settings: prepared.desiredState.HostSettings, policy: ready.session.RuntimePolicy(),
-		presence: prepared.presence,
+		presence: prepared.presence, hasGPU: prepared.hasGPU,
 	}
-	prepared.updateStatus = updateStatusReporter{daemon: daemon}
+	prepared.updateStatus = updateStatusReporter{daemon: daemon, hypervisor: prepared.hypervisor}
 	prepared.revocation = &revocationWatcher{
 		daemon: daemon, revocation: prepared.desiredState.Revocation,
 		controlPlane: controlPlaneRevocation{client: daemon.client},

@@ -48,6 +48,7 @@ type Capabilities struct {
 	Features               []apiclient.MachineRuntimeFeature
 	WorkloadFeatures       []string
 	BuilderImage           string
+	ConfinementProof       bool
 }
 
 func (runtime *Runtime) UsageSample(ctx context.Context, id string) (microvm.UsageSample, error) {
@@ -77,7 +78,7 @@ func (runtime *Runtime) Health(ctx context.Context) []ServiceHealth {
 	}
 	if _, err := runtime.engine.Allocated(ctx); err != nil {
 		health.Healthy = false
-		health.Error = fmt.Errorf("read microVM resource allocation: %w", err)
+		health.Error = fmt.Errorf("read workload resource allocation: %w", err)
 	}
 	return []ServiceHealth{health}
 }
@@ -156,6 +157,7 @@ func (runtime *Runtime) Capabilities(ctx context.Context) (Capabilities, error) 
 		Features:               runtimeFeatures(runtime.engine.Features()),
 		WorkloadFeatures:       []string{guest.WorkloadLifecycleFeatureV1},
 		BuilderImage:           runtime.builderImage,
+		ConfinementProof:       runtime.engine.Features().ConfinementProof,
 	}, nil
 }
 

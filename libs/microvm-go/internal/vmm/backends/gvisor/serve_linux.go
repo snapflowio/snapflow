@@ -26,6 +26,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vmm"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
 const (
@@ -38,7 +39,7 @@ const (
 
 type server struct {
 	http    *http.Server
-	guest   *guestProxy
+	guest   net.Listener
 	sandbox *runningSandbox
 	logger  *slog.Logger
 }
@@ -53,7 +54,7 @@ func serve(ctx context.Context, guestSocket string, sandbox *runningSandbox, log
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("listen on the guest socket: %w", err), monitor.Close())
 	}
-	serving := &server{guest: &guestProxy{listener: guest, sandbox: sandbox, logger: logger}, sandbox: sandbox, logger: logger}
+	serving := &server{guest: guest, sandbox: sandbox, logger: logger}
 	routes := http.NewServeMux()
 	routes.HandleFunc(http.MethodGet+" "+infoRoute, serving.info)
 	routes.HandleFunc(http.MethodPost+" "+shutdownRoute, serving.shutdown)
@@ -64,8 +65,15 @@ func serve(ctx context.Context, guestSocket string, sandbox *runningSandbox, log
 			sandbox.requestStop()
 		}
 	}()
-	go serving.guest.run(ctx)
+	go serving.proxyGuest(ctx)
 	return serving, nil
+}
+
+func (s *server) proxyGuest(ctx context.Context) {
+	if err := vmsocket.ServeProxy(ctx, s.guest, dialGuest, s.logger); err != nil {
+		s.logger.Error("the guest socket stopped", "error", err)
+		s.sandbox.requestStop()
+	}
 }
 
 func (s *server) info(writer http.ResponseWriter, _ *http.Request) {
@@ -82,5 +90,5 @@ func (s *server) shutdown(writer http.ResponseWriter, _ *http.Request) {
 func (s *server) close(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), closeTimeout)
 	defer cancel()
-	return errors.Join(s.http.Shutdown(ctx), s.guest.listener.Close())
+	return errors.Join(s.http.Shutdown(ctx), s.guest.Close())
 }

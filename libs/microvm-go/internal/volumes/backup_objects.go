@@ -35,6 +35,7 @@ type Published struct {
 	PackSizeBytes         int64
 	ManifestSizeBytes     int64
 	ChangedBytes          int64
+	HostMounted           bool
 	ReferencedArtifactIDs []string
 }
 
@@ -88,6 +89,7 @@ func (r backupRemote) publishBackup(ctx context.Context, item *backupWork) (Publ
 		PackSizeBytes:         result.PackSizeBytes,
 		ManifestSizeBytes:     int64(len(sealed)),
 		ChangedBytes:          result.ChangedBytes,
+		HostMounted:           result.Manifest.HostMounted,
 		ReferencedArtifactIDs: result.Manifest.ReferencedArtifactIDs(),
 	}, nil
 }

@@ -70,7 +70,7 @@ func (m *Manager) prepareFilesystemMaintainer(ctx context.Context, id string, ma
 	}
 	metadata.FilesystemMaintenance = string(maintenance.Operation)
 	metadata.AdditionalDiskQuota = maintenance.DiskGiB
-	metadata.AdditionalDisks = []instancestore.Disk{{Path: maintenance.Target, Serial: fsmaintenance.TargetSerial, Private: true}}
+	metadata.AdditionalDisks = []instancestore.Disk{{Path: maintenance.Target, Serial: fsmaintenance.TargetSerial, Format: vmm.DiskFormatRaw, Private: true}}
 	if maintenance.Operation.UsesScratch() {
 		metadata.AdditionalDisks = append(metadata.AdditionalDisks, instancestore.Disk{Path: maintenance.Scratch, Serial: fsmaintenance.ScratchSerial, Format: vmm.DiskFormatEXT4, Private: true})
 	}

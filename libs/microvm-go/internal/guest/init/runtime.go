@@ -33,24 +33,24 @@ import (
 
 const workdirMode = 0o755
 
-func Run() error {
+func Run(platform guestconfig.Platform) error {
 	bootStarted := time.Now()
 	logging.Log("boot starting")
-	cfg, injectedFile, err := readBootConfiguration(bootStarted)
+	cfg, injectedFile, err := readBootConfiguration(bootStarted, platform)
 	if err != nil {
 		return err
 	}
-	if err := becomeReachable(bootStarted, cfg); err != nil {
+	if err := becomeReachable(bootStarted, platform, cfg); err != nil {
 		return err
 	}
 	switch cfg.InitMode {
 	case guestconfig.InitModeImageExport:
-		return runImageExport(bootStarted, cfg)
+		return runImageExport(bootStarted, platform, cfg)
 	case guestconfig.InitModeFilesystemMaintenance:
-		return runFilesystemMaintenance(bootStarted, cfg)
+		return runFilesystemMaintenance(bootStarted, platform, cfg)
 	}
 	cfg.InjectedFile = injectedFile
-	gpu, err := prepareBase(bootStarted, cfg)
+	gpu, err := prepareBase(bootStarted, platform, cfg)
 	if err != nil {
 		return err
 	}
@@ -60,12 +60,12 @@ func Run() error {
 	children := startChildReaper()
 	logs := logging.NewRing(cfg.InternalBuilder())
 	machineLogs := logging.NewMachineReader(logs)
-	pod := newPodSupervisor(children, logs, podIdentity{hostname: cfg.Hostname, machineID: cfg.MachineID}, gpu)
+	pod := newPodSupervisor(platform, children, logs, podIdentity{hostname: cfg.Hostname, machineID: cfg.MachineID}, gpu)
 	configurationStore, err := guestconfig.OpenStore(guestconfig.DefaultPath)
 	if err != nil {
 		return fmt.Errorf("open guest init configuration: %w", err)
 	}
-	services, err := startGuestServices(bootStarted, cfg, configurationStore, children, pod, logs, machineLogs)
+	services, err := startGuestServices(bootStarted, platform, cfg, configurationStore, children, pod, logs, machineLogs)
 	if err != nil {
 		return err
 	}
@@ -86,16 +86,16 @@ func Run() error {
 	if err := services.close(runErr); err != nil {
 		return err
 	}
-	Poweroff(outcome.exitCode())
+	Poweroff(platform)
 	return nil
 }
 
-func readBootConfiguration(bootStarted time.Time) (*guestconfig.Boot, []byte, error) {
+func readBootConfiguration(bootStarted time.Time, platform guestconfig.Platform) (*guestconfig.Boot, []byte, error) {
 	if err := runBootPhase(bootStarted, bootPhaseEssentialMounts, mountEssentials); err != nil {
 		return nil, nil, err
 	}
 	phaseStarted := time.Now()
-	cfg, injectedFile, err := readConfig()
+	cfg, injectedFile, err := readConfig(platform)
 	logBootMilestone(bootStarted, phaseStarted, bootPhaseConfiguration, err)
 	if err != nil {
 		return nil, nil, err
@@ -103,33 +103,33 @@ func readBootConfiguration(bootStarted time.Time) (*guestconfig.Boot, []byte, er
 	return cfg, injectedFile, nil
 }
 
-func becomeReachable(bootStarted time.Time, cfg *guestconfig.Boot) error {
-	if err := runBootPhase(bootStarted, bootPhaseNetwork, func() error { return configureNetwork(cfg) }); err != nil {
+func becomeReachable(bootStarted time.Time, platform guestconfig.Platform, cfg *guestconfig.Boot) error {
+	if err := runBootPhase(bootStarted, bootPhaseNetwork, func() error { return configureNetwork(platform, cfg) }); err != nil {
 		return guest.NewFailure(guest.FailureNetworkConfiguration, "guest network could not be configured", err)
 	}
 	return announceReadiness()
 }
 
-func prepareBase(bootStarted time.Time, cfg *guestconfig.Boot) (*guestGPU, error) {
-	if err := runBootPhase(bootStarted, bootPhaseBundles, func() error { return mountPlatformBundles(context.Background(), cfg) }); err != nil {
+func prepareBase(bootStarted time.Time, platform guestconfig.Platform, cfg *guestconfig.Boot) (*guestGPU, error) {
+	if err := runBootPhase(bootStarted, bootPhaseBundles, func() error { return mountPlatformBundles(context.Background(), platform, cfg) }); err != nil {
 		return nil, err
 	}
 	var gpu *guestGPU
 	if cfg.GPUConnection != "" {
 		if err := runBootPhase(bootStarted, bootPhaseGPU, func() (err error) {
-			gpu, err = prepareGPU(context.Background(), cfg.GPUConnection)
+			gpu, err = prepareGPU(context.Background(), platform, cfg.GPUConnection)
 			return err
 		}); err != nil {
 			return nil, guest.NewFailure(guest.FailureGPU, fmt.Sprintf("the GPU could not be prepared: %v", err), err)
 		}
 	}
-	if err := runBootPhase(bootStarted, bootPhaseCgroups, setupCgroups); err != nil {
+	if err := runBootPhase(bootStarted, bootPhaseCgroups, func() error { return setupCgroups(platform) }); err != nil {
 		return nil, fmt.Errorf("configure cgroups: %w", err)
 	}
-	if err := runBootPhase(bootStarted, bootPhaseRootFilesystem, func() error { return mountPodOverlay(0) }); err != nil {
+	if err := runBootPhase(bootStarted, bootPhaseRootFilesystem, func() error { return mountPodOverlay(platform, 0) }); err != nil {
 		return nil, err
 	}
-	if err := runBootPhase(bootStarted, bootPhaseVolumes, func() error { return mountConfiguredVolumes(cfg) }); err != nil {
+	if err := runBootPhase(bootStarted, bootPhaseVolumes, func() error { return mountConfiguredVolumes(platform, cfg) }); err != nil {
 		return nil, err
 	}
 	if err := guestcontrol.ApplyIdentity(cfg.Hostname, cfg.MachineID); err != nil {
@@ -148,9 +148,9 @@ type guestServices struct {
 	relays     *platformServiceRelays
 }
 
-func startGuestServices(bootStarted time.Time, cfg *guestconfig.Boot, store *guestconfig.Store, children *childReaper, pod guestcontrol.PodController, logs, machineLogs guestcontrol.LogReader) (*guestServices, error) {
+func startGuestServices(bootStarted time.Time, platform guestconfig.Platform, cfg *guestconfig.Boot, store *guestconfig.Store, children *childReaper, pod guestcontrol.PodController, logs, machineLogs guestcontrol.LogReader) (*guestServices, error) {
 	phaseStarted := time.Now()
-	controlService, err := guestcontrol.StartService(store, guestcontrol.ListenServicePort, newControlLogger(), pod, machineLogs)
+	controlService, err := guestcontrol.StartService(platform, store, newControlLogger(), pod, machineLogs)
 	logBootMilestone(bootStarted, phaseStarted, bootPhaseControl, err)
 	if err != nil {
 		return nil, err
@@ -172,7 +172,7 @@ func startGuestServices(bootStarted time.Time, cfg *guestconfig.Boot, store *gue
 		return nil, errors.Join(err, logService.Close(), controlService.Close())
 	}
 	phaseStarted = time.Now()
-	services.relays, err = startPlatformServiceRelays(cfg)
+	services.relays, err = startPlatformServiceRelays(platform, cfg)
 	logBootMilestone(bootStarted, phaseStarted, bootPhaseRelays, err)
 	if err != nil {
 		cancel(err)
@@ -270,15 +270,13 @@ func waitForShutdown(ctx context.Context) error {
 	}
 }
 
-func Poweroff(code int) {
+func Poweroff(platform guestconfig.Platform) {
 	syscall.Sync()
-	if provided, err := guestconfig.HostProvided(); err != nil {
-		logging.Log("%v", err)
-	} else if provided {
-		os.Exit(code)
+	if platform.HostProvided {
+		os.Exit(0)
 	}
 	if err := syscall.Reboot(syscall.LINUX_REBOOT_CMD_POWER_OFF); err != nil {
 		logging.Log("poweroff failed: %v", err)
 	}
-	os.Exit(code)
+	os.Exit(1)
 }

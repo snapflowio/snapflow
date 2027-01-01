@@ -32,7 +32,7 @@ func SelectIsolation(dataDir string, acceptsContainers bool) (microvm.Isolation,
 	if err != nil {
 		return "", err
 	}
-	held, err := holdsWorkloads(paths)
+	held, err := paths.HoldsWorkloads()
 	if err != nil {
 		return "", err
 	}
@@ -79,11 +79,15 @@ func recordedIsolation(paths datadir.Layout) (microvm.Isolation, error) {
 	if err != nil {
 		return "", fmt.Errorf("read the isolation of this machine: %w", err)
 	}
-	return microvm.Isolation(strings.TrimSpace(string(content))), nil
+	recorded := microvm.Isolation(strings.TrimSpace(string(content)))
+	if err := recorded.Validate(); err != nil {
+		return "", fmt.Errorf("read the isolation of this machine from %s: %w", paths.SystemIsolation(), err)
+	}
+	return recorded, nil
 }
 
 func discardPreparedState(paths datadir.Layout, recorded, wanted microvm.Isolation) error {
-	held, err := holdsWorkloads(paths)
+	held, err := paths.HoldsWorkloads()
 	if err != nil {
 		return err
 	}
@@ -92,26 +96,11 @@ func discardPreparedState(paths datadir.Layout, recorded, wanted microvm.Isolati
 	}
 	for _, prepared := range []string{
 		paths.ImagesDir(), paths.SystemBuildersDir(), paths.SystemTemplatesDir(), paths.SystemGPUDriverDir(), paths.SystemJailIdentitiesDir(),
+		paths.SystemSandboxRoots(),
 	} {
 		if err := os.RemoveAll(prepared); err != nil {
 			return fmt.Errorf("discard what %s prepared: %w", recorded, err)
 		}
 	}
 	return nil
-}
-
-func holdsWorkloads(paths datadir.Layout) (bool, error) {
-	for _, held := range []string{paths.InstancesDir(), paths.VolumesDir()} {
-		entries, err := os.ReadDir(held)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-		if err != nil {
-			return false, fmt.Errorf("look for workloads: %w", err)
-		}
-		if len(entries) > 0 {
-			return true, nil
-		}
-	}
-	return false, nil
 }

@@ -16,21 +16,30 @@ package instances
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
-const operationVerifyConfinement = "verify instance confinement"
+const (
+	operationVerifyConfinement = "verify instance confinement"
+	confinementLockWait        = 10 * time.Second
+)
 
 func (m *Manager) VerifyConfinement(ctx context.Context, instanceID string) error {
-	guard, err := m.lifecycle.ReadLock(ctx, instanceID)
+	lockCtx, cancel := context.WithTimeout(ctx, confinementLockWait)
+	defer cancel()
+	guard, err := m.lifecycle.ReadLock(lockCtx, instanceID)
+	if err != nil && ctx.Err() == nil && lockCtx.Err() != nil {
+		return microvm.Errorf(microvm.CodeInvalidState, operationVerifyConfinement, "instance %s is busy: %w", instanceID, err)
+	}
 	if err != nil {
 		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
 	}
 	defer guard.Release()
-	metadata, err := instancestore.Read(m.paths, instanceID)
+	metadata, err := m.readInstance(instanceID)
 	if err != nil {
 		return err
 	}
@@ -38,5 +47,9 @@ func (m *Manager) VerifyConfinement(ctx context.Context, instanceID string) erro
 	if metadata.State != microvm.StateStarted || !instance.Running(ctx) {
 		return microvm.Errorf(microvm.CodeInvalidState, operationVerifyConfinement, "instance %s is not running", instanceID)
 	}
-	return instance.VerifyConfinement(ctx)
+	err = instance.VerifyConfinement(ctx)
+	if err == nil || errors.Is(err, microvm.ErrConfinementViolated) || instance.Running(ctx) {
+		return err
+	}
+	return microvm.Errorf(microvm.CodeInvalidState, operationVerifyConfinement, "instance %s exited during the check: %w", instanceID, err)
 }

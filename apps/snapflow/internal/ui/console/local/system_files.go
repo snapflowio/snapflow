@@ -11,7 +11,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os/exec"
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go"
@@ -46,7 +45,7 @@ func activeCommand(profile config.Profile) string {
 }
 
 func SyncActiveSystemFiles(ctx context.Context, profile config.Profile, log io.Writer) error {
-	installer := exec.CommandContext(ctx, activeCommand(profile), "release", SystemFilesCommand, "--profile", string(profile.Name))
+	installer := releaseCommand(ctx, profile, activeCommand(profile), SystemFilesCommand)
 	installer.Stdout, installer.Stderr = log, log
 	if err := installer.Run(); err != nil {
 		return fmt.Errorf("install the active release's system files: %w", err)

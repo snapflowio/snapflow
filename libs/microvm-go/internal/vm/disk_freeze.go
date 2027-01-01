@@ -14,20 +14,83 @@
 
 package vm
 
-import "github.com/snapflowio/microvm-go/internal/vmm"
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
 
-func (v *VM) FreezeDisks(process vmm.Process, serials []string) error {
-	freezer, ok := v.launcher.backend.(vmm.DiskFreezer)
-	if !ok || len(serials) == 0 {
-		return nil
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/vmm"
+)
+
+const (
+	operationFreezeDisks = "freeze instance disks"
+	featureFreezeDisks   = "freezing the disks of a running workload"
+)
+
+var errExitedWhileFrozen = errors.New("the sandbox exited while its disks were frozen")
+
+func (v *VM) FreezeDisks(process vmm.Process, serials []string) (vmm.DiskFreeze, error) {
+	freezer, err := v.diskFreezer()
+	if err != nil {
+		return nil, err
 	}
-	return freezer.FreezeDisks(process, serials)
+	return freezer.FreezeDisks(process, serials, guestcontrol.VolumeFreezeLease)
 }
 
 func (v *VM) ThawDisks(process vmm.Process, serials []string) error {
-	freezer, ok := v.launcher.backend.(vmm.DiskFreezer)
-	if !ok || len(serials) == 0 {
-		return nil
+	freezer, err := v.diskFreezer()
+	if err != nil {
+		return err
 	}
 	return freezer.ThawDisks(process, serials)
+}
+
+func (v *VM) diskFreezer() (vmm.DiskFreezer, error) {
+	freezer, ok := v.launcher.backend.(vmm.DiskFreezer)
+	return freezer, microvm.RequireFeature(ok, operationFreezeDisks, featureFreezeDisks)
+}
+
+func (v *VM) WithDisksFrozen(ctx context.Context, serials []string, run func(context.Context) error) (returnErr error) {
+	process := v.Process(ctx)
+	freeze, err := v.FreezeDisks(process, serials)
+	if err != nil {
+		return err
+	}
+	runCtx, cancelRun := context.WithCancelCause(ctx)
+	renewCtx, stopRenewing := context.WithCancel(ctx)
+	renewed := make(chan struct{})
+	go func() {
+		defer close(renewed)
+		renewDiskFreeze(renewCtx, process, freeze, cancelRun)
+	}()
+	defer func() {
+		stopRenewing()
+		<-renewed
+		returnErr = errors.Join(returnErr, context.Cause(runCtx), freeze.Thaw())
+		cancelRun(nil)
+	}()
+	return run(runCtx)
+}
+
+func renewDiskFreeze(ctx context.Context, process vmm.Process, freeze vmm.DiskFreeze, interrupt context.CancelCauseFunc) {
+	ticker := time.NewTicker(guestcontrol.VolumeFreezeLease / vmm.FreezeRenewalsPerLease)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		if !process.Running() {
+			interrupt(errExitedWhileFrozen)
+			return
+		}
+		if err := freeze.Renew(); err != nil {
+			interrupt(fmt.Errorf("renew the disk freeze: %w", err))
+			return
+		}
+	}
 }

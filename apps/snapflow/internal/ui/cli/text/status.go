@@ -98,6 +98,7 @@ const (
 	ReleaseBundleProductionOnly = "--bundle is accepted only by the development profile; production installs the newest signed release"
 	SystemFilesProductionOnly   = "system files are installed only for the production profile"
 	SystemFilesShort            = "Install the active release's systemd units and system configuration"
+	PrepareEngineShort          = "Install the isolation engine this release runs workloads with and print the isolation of this machine"
 	ReleaseVerifiedTitle        = "The active release is verified"
 	ReleaseInstalledTitle       = "Release installed and verified"
 	ReleaseResetDone            = "Development release state removed"

@@ -27,16 +27,17 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/fs/fileio"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 )
 
-func mountFilesImage(serial string) error {
+func mountFilesImage(platform guestconfig.Platform, serial string) error {
 	if serial == "" {
 		return nil
 	}
 	if err := os.MkdirAll(filesImageMountPath, fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create the mount point of the files image: %w", err)
 	}
-	if err := mountDisk(context.Background(), diskMount{
+	if err := mountDisk(context.Background(), platform, diskMount{
 		serial: serial, target: filesImageMountPath, filesystem: string(guest.FilesystemEROFS),
 		flags: mountReadOnly, timeout: blockDeviceWaitTimeout,
 	}); err != nil {

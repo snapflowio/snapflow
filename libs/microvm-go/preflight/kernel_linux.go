@@ -79,7 +79,7 @@ func CheckKernel() error {
 		return err
 	}
 	if !version.AtLeast(MinimumKernelMajor, MinimumKernelMinor) {
-		return fmt.Errorf("kernel %s is older than %d.%d, the minimum that Cloud Hypervisor supports", release, MinimumKernelMajor, MinimumKernelMinor)
+		return fmt.Errorf("kernel %s is older than %d.%d, the minimum that the workload engine supports", release, MinimumKernelMajor, MinimumKernelMinor)
 	}
 	return nil
 }

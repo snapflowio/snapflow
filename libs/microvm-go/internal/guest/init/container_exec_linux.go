@@ -125,7 +125,7 @@ func runContainerExec() {
 	if err := errors.Join(joinNamespace(request.TargetPID, namespaceCgroup), joinContainerMounts(request.TargetPID)); err != nil {
 		failLaunch(err)
 	}
-	if err := applyUlimits(request.Ulimits); err != nil {
+	if err := applyUlimits(request.Launch.Platform, request.Ulimits); err != nil {
 		failLaunch(err)
 	}
 	launch, err := prepareLaunch(request.Launch)

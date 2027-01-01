@@ -33,12 +33,8 @@ const (
 	drainOutput         = 1
 )
 
-func publishRecord(line string) (returnErr error) {
-	provided, err := guestconfig.HostProvided()
-	if err != nil {
-		return err
-	}
-	if provided {
+func publishRecord(platform guestconfig.Platform, line string) (returnErr error) {
+	if platform.HostProvided {
 		if _, err := fmt.Fprintln(os.Stdout, line); err != nil {
 			return fmt.Errorf("write record to the host: %w", err)
 		}
@@ -60,9 +56,9 @@ func publishRecord(line string) (returnErr error) {
 	return nil
 }
 
-func ReportFailure(cause error) {
+func ReportFailure(platform guestconfig.Platform, cause error) {
 	logging.Log("fatal: %v", cause)
-	if err := publishRecord(guestlog.FormatBootFailure(cause)); err != nil {
+	if err := publishRecord(platform, guestlog.FormatBootFailure(cause)); err != nil {
 		logging.Log("the machine was not told about the failure: %v", err)
 	}
 }

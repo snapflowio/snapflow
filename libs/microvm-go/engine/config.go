@@ -100,10 +100,14 @@ type TransferConfig struct {
 	TrustedOrigins []string
 }
 
-func newLauncher(cfg Config, paths datadir.Layout, identities *jail.IdentityRegistry, logger *slog.Logger) (*vm.Launcher, error) {
-	backend, err := newBackend(cfg.Assets, paths)
+func newLauncher(cfg Config, paths datadir.Layout, logger *slog.Logger) (*vm.Launcher, error) {
+	backend, err := newBackend(cfg.Assets, paths, logger)
 	if err != nil {
 		return nil, fmt.Errorf("configure immutable machine assets: %w", err)
+	}
+	identities, err := jail.OpenIdentityRegistry(paths.SystemJailIdentitiesDir(), backend.Features().IdentitySpan)
+	if err != nil {
+		return nil, err
 	}
 	return vm.NewLauncher(vm.Config{
 		OfferedVCPUs:         int(cfg.Offer.CPUVCPUs),

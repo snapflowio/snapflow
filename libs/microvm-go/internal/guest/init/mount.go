@@ -32,16 +32,16 @@ import (
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 )
 
-func mountPlatformBundles(ctx context.Context, cfg *guestconfig.Boot) error {
+func mountPlatformBundles(ctx context.Context, platform guestconfig.Platform, cfg *guestconfig.Boot) error {
 	for index := range cfg.PlatformBundles {
-		if err := mountPlatformBundle(ctx, &cfg.PlatformBundles[index]); err != nil {
+		if err := mountPlatformBundle(ctx, platform, &cfg.PlatformBundles[index]); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func mountPlatformBundle(ctx context.Context, bundle *guestconfig.PlatformBundle) error {
+func mountPlatformBundle(ctx context.Context, platform guestconfig.Platform, bundle *guestconfig.PlatformBundle) error {
 	if !platformMountPathValid(bundle.MountPath) {
 		return platformMountFailure(
 			fmt.Errorf("mount path %q must be beneath %s", bundle.MountPath, guest.PlatformMountPath),
@@ -53,7 +53,7 @@ func mountPlatformBundle(ctx context.Context, bundle *guestconfig.PlatformBundle
 	if err := os.MkdirAll(bundle.MountPath, mountpointMode); err != nil {
 		return platformMountFailure(fmt.Errorf("create mountpoint: %w", err))
 	}
-	if err := mountDisk(ctx, diskMount{
+	if err := mountDisk(ctx, platform, diskMount{
 		serial: bundle.Serial, target: bundle.MountPath, filesystem: string(bundle.Filesystem),
 		flags: syscall.MS_RDONLY | syscall.MS_NODEV | syscall.MS_NOSUID, timeout: blockDeviceWaitTimeout,
 	}); err != nil {
@@ -163,11 +163,11 @@ func mountEssentials() error {
 	return nil
 }
 
-func mountPodOverlay(flags uintptr) error {
+func mountPodOverlay(platform guestconfig.Platform, flags uintptr) error {
 	if err := os.MkdirAll(guestcontrol.PodOverlayMountPath, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create the pod overlay mountpoint: %w", err)
 	}
-	if err := mountDisk(context.Background(), diskMount{
+	if err := mountDisk(context.Background(), platform, diskMount{
 		serial: guestconfig.OverlayDiskSerial, target: guestcontrol.PodOverlayMountPath, filesystem: ext4Filesystem,
 		flags: flags, timeout: rootDeviceWaitTimeout,
 	}); err != nil {

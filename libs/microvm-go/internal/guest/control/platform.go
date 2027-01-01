@@ -17,6 +17,8 @@ package guestcontrol
 import (
 	"os"
 	"time"
+
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 )
 
 type filesystemQuiescer interface {
@@ -25,22 +27,21 @@ type filesystemQuiescer interface {
 }
 
 type guestSystem interface {
-	podOverlayQuiescer() (filesystemQuiescer, error)
-	volumeQuiescer(path string) (filesystemQuiescer, error)
+	quiescer(path string) filesystemQuiescer
 	reseedRandom(seed []byte) error
 	syncClock(machineTime time.Time) error
 	applyIdentity(hostname, machineID string) error
 	writeIdentityFiles(root *os.Root, hostname, hostnameAddress, machineID string) error
 }
 
-func hostSystem() guestSystem {
-	return platformSystem{}
+type platformSystem struct {
+	platform guestconfig.Platform
 }
 
 func ApplyIdentity(hostname, machineID string) error {
-	return hostSystem().applyIdentity(hostname, machineID)
+	return platformSystem{}.applyIdentity(hostname, machineID)
 }
 
 func WriteIdentityFiles(root *os.Root, hostname, hostnameAddress, machineID string) error {
-	return hostSystem().writeIdentityFiles(root, hostname, hostnameAddress, machineID)
+	return platformSystem{}.writeIdentityFiles(root, hostname, hostnameAddress, machineID)
 }

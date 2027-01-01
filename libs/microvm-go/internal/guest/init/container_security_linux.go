@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 	"unsafe"
 
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
 	"golang.org/x/sys/unix"
 )
@@ -37,13 +38,14 @@ type processSecurity struct {
 }
 
 type processLaunch struct {
-	Args       []string        `json:"args"`
-	Env        []string        `json:"env"`
-	Workdir    string          `json:"workdir"`
-	User       string          `json:"user"`
-	Security   processSecurity `json:"security"`
-	Terminal   bool            `json:"terminal,omitempty"`
-	NewVolumes []string        `json:"newVolumes,omitempty"`
+	Args       []string             `json:"args"`
+	Env        []string             `json:"env"`
+	Workdir    string               `json:"workdir"`
+	User       string               `json:"user"`
+	Security   processSecurity      `json:"security"`
+	Terminal   bool                 `json:"terminal,omitempty"`
+	NewVolumes []string             `json:"newVolumes,omitempty"`
+	Platform   guestconfig.Platform `json:"platform"`
 }
 
 type preparedLaunch struct {
@@ -56,7 +58,7 @@ func prepareLaunch(launch processLaunch) (preparedLaunch, error) {
 	if err := ensureWorkloadUser(launch.User, systemAccountFiles()); err != nil {
 		return preparedLaunch{}, fmt.Errorf("provision workload user: %w", err)
 	}
-	identity, err := resolveWorkloadIdentity(launch.User)
+	identity, err := resolveWorkloadIdentity(launch.Platform, launch.User)
 	if err != nil {
 		return preparedLaunch{}, err
 	}

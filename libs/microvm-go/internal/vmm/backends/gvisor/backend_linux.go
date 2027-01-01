@@ -18,11 +18,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 	"github.com/snapflowio/microvm-go/internal/vmm/jailed"
 )
@@ -40,6 +42,7 @@ type Config struct {
 	Runtime       string
 	Version       string
 	RootDirectory string
+	Logger        *slog.Logger
 }
 
 type Backend struct {
@@ -58,6 +61,9 @@ func NewBackend(config Config) (Backend, error) {
 	}
 	if config.Version == "" {
 		return Backend{}, errors.New("the gVisor version is required")
+	}
+	if config.Logger == nil {
+		return Backend{}, errors.New("a gVisor logger is required")
 	}
 	return Backend{config: config, roots: &guestRoots{directory: config.RootDirectory}}, nil
 }
@@ -93,11 +99,19 @@ func (b Backend) Monitor(socketPath string) vmm.Monitor {
 }
 
 func (b Backend) Features() microvm.Features {
-	return microvm.Features{CPUAccounting: true, ScopeCheck: true, WritebackObservation: true}
+	return microvm.Features{
+		CPUAccounting:        true,
+		ScopeCheck:           true,
+		WritebackObservation: true,
+		HostMountedDisks:     true,
+		DiskFreeze:           true,
+		ConfinementProof:     true,
+		IdentitySpan:         jail.IdentityRange,
+	}
 }
 
 func (b Backend) Scope() vmm.ResourceScope {
-	return jailed.Scope{}
+	return jailed.Scope{WritesOutsideProcess: true}
 }
 
 func validate(config vmm.Config) error {

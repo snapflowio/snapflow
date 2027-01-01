@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"time"
@@ -69,9 +70,10 @@ func join(ctx context.Context, guest, network net.Conn) error {
 	received := make(chan error, 1)
 	go func() {
 		defer cancel()
-		received <- forward(guest, network)
+		_, err := io.Copy(guest, network)
+		received <- err
 	}()
-	sent := forward(network, guest)
+	_, sent := io.Copy(network, guest)
 	cancel()
 	return errors.Join(sent, <-received, <-closed)
 }

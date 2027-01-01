@@ -73,12 +73,12 @@ func (output startupOutput) Write(content []byte) (int, error) {
 	return output.console.Write(content)
 }
 
-func startDockerEngine(cfg *guestconfig.Boot, resolver []byte, children *childReaper) (*dockerEngine, error) {
+func startDockerEngine(platform guestconfig.Platform, cfg *guestconfig.Boot, resolver []byte, children *childReaper) (*dockerEngine, error) {
 	bundle, component, found := dockerComponent(cfg)
 	if !found {
 		return nil, nil
 	}
-	if err := prepareDockerRoot(bundle.MountPath, resolver); err != nil {
+	if err := prepareDockerRoot(platform, bundle.MountPath, resolver); err != nil {
 		return nil, err
 	}
 	engine := &dockerEngine{errors: make(chan error, 1), starting: make(chan struct{}, 1), cgroup: dockerCgroupPath}
@@ -91,7 +91,7 @@ func startDockerEngine(cfg *guestconfig.Boot, resolver []byte, children *childRe
 	}
 	engine.relay = newPlatformServiceRelay(guest.Service{Name: component.Name}, listener, dialDockerEngine, engine.errors)
 	go engine.relay.serve()
-	launch := dockerEngineLaunch(cfg.Hostname, bundle.MountPath, component)
+	launch := dockerEngineLaunch(platform, cfg.Hostname, bundle.MountPath, component)
 	launch.stdout = startupOutput{console: os.Stdout, progress: engine.starting}
 	launch.stderr = startupOutput{console: os.Stderr, progress: engine.starting}
 	engine.process, err = startProcessSupervisor(processSpec{
@@ -119,13 +119,13 @@ func dockerComponent(cfg *guestconfig.Boot) (guestconfig.PlatformBundle, guest.M
 	return guestconfig.PlatformBundle{}, guest.Manifest{}, false
 }
 
-func prepareDockerRoot(image string, resolver []byte) error {
+func prepareDockerRoot(platform guestconfig.Platform, image string, resolver []byte) error {
 	for _, directory := range []string{dockerDiskPath, dockerScratchPath} {
 		if err := os.MkdirAll(directory, fileio.PrivateDirectory); err != nil {
 			return fmt.Errorf("create %s: %w", directory, err)
 		}
 	}
-	if err := mountDisk(context.Background(), diskMount{
+	if err := mountDisk(context.Background(), platform, diskMount{
 		serial: guestconfig.DockerDiskSerial, target: dockerDiskPath, filesystem: ext4Filesystem, timeout: blockDeviceWaitTimeout,
 	}); err != nil {
 		return fmt.Errorf("mount the Docker disk: %w", err)
@@ -155,7 +155,7 @@ func prepareDockerRoot(image string, resolver []byte) error {
 	return nil
 }
 
-func dockerEngineLaunch(hostname, mountPath string, component guest.Manifest) containerLaunch {
+func dockerEngineLaunch(platform guestconfig.Platform, hostname, mountPath string, component guest.Manifest) containerLaunch {
 	executable := component.GuestPath[len(mountPath):]
 	return containerLaunch{
 		spec: containerProcessSpec{
@@ -173,6 +173,7 @@ func dockerEngineLaunch(hostname, mountPath string, component guest.Manifest) co
 				Env:      buildGuestEnv(component.Env),
 				Workdir:  pathSeparator,
 				User:     guestconfig.DefaultOSUser,
+				Platform: platform,
 				Security: processSecurity{Capabilities: everyCapability(), Privileged: true},
 			},
 		},

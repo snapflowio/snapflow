@@ -83,6 +83,8 @@ var (
 	ErrRegistryRefused     = &Error{Code: CodeRegistryRefused}
 )
 
+var ErrConfinementViolated = errors.New("breaks the confinement of its workload")
+
 type Error struct {
 	Code Code
 	Op   string

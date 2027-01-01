@@ -48,7 +48,7 @@ type GuestMemoryConfig struct {
 type DiskFormat string
 
 const (
-	DiskFormatRaw   DiskFormat = ""
+	DiskFormatRaw   DiskFormat = "raw"
 	DiskFormatEROFS DiskFormat = "erofs"
 	DiskFormatEXT4  DiskFormat = "ext4"
 )
@@ -73,6 +73,7 @@ type NetworkDevice struct {
 
 type Config struct {
 	ID               string
+	GenerationID     string
 	Binary           string
 	VCPUs            int
 	OfferedVCPUs     int

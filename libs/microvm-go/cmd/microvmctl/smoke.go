@@ -17,6 +17,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/snapflowio/microvm-go"
 )
@@ -42,21 +43,31 @@ func smoke(ctx context.Context, arguments []string) (returnErr error) {
 	}
 	instances := current.engine.Instances()
 	start := func() error { return instances.Start(ctx, id, microvm.StartRequest{}) }
+	features := current.engine.Features()
 	phases := []struct {
-		name string
-		run  func() error
+		name      string
+		supported bool
+		run       func() error
 	}{
-		{"start", start},
-		{"pause", func() error { return instances.Pause(ctx, id) }},
-		{"resume", func() error { return instances.Resume(ctx, id) }},
-		{"standby", func() error { return instances.Standby(ctx, id) }},
-		{"restore", start},
-		{"fork", func() error {
+		{"start", true, start},
+		{"stop", true, func() error { return instances.Stop(ctx, id, microvm.StopRequest{}) }},
+		{"restart", true, start},
+		{"pause", features.Pause, func() error { return instances.Pause(ctx, id) }},
+		{"resume", features.Pause, func() error { return instances.Resume(ctx, id) }},
+		{"standby", features.Snapshot, func() error { return instances.Standby(ctx, id) }},
+		{"restore", features.Restore, start},
+		{"fork", features.Fork, func() error {
 			_, err := current.fork(ctx, id)
 			return err
 		}},
 	}
 	for _, phase := range phases {
+		if !phase.supported {
+			if _, err := fmt.Printf("%-*s %s\n", phaseColumnWidth, phase.name, outcomeUnsupported); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := timedStep(phase.name, phase.run); err != nil {
 			return err
 		}

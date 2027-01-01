@@ -22,8 +22,6 @@ import (
 	"time"
 )
 
-type platformSystem struct{}
-
 type unsupportedQuiescer struct{}
 
 var (
@@ -35,13 +33,7 @@ func (unsupportedQuiescer) Freeze() error { return errors.ErrUnsupported }
 
 func (unsupportedQuiescer) Thaw() error { return errors.ErrUnsupported }
 
-func (platformSystem) podOverlayQuiescer() (filesystemQuiescer, error) {
-	return unsupportedQuiescer{}, nil
-}
-
-func (platformSystem) volumeQuiescer(string) (filesystemQuiescer, error) {
-	return unsupportedQuiescer{}, nil
-}
+func (platformSystem) quiescer(string) filesystemQuiescer { return unsupportedQuiescer{} }
 
 func (platformSystem) reseedRandom([]byte) error { return errors.ErrUnsupported }
 

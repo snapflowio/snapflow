@@ -32,6 +32,8 @@ const (
 	handshakeTimeout        = 5 * time.Second
 	maximumPort             = 65535
 	handshakeResponseFields = 2
+	handshakeRequestFormat  = "CONNECT %d\n"
+	handshakeAcceptedFormat = "OK %d\n"
 )
 
 var (
@@ -73,7 +75,7 @@ func handshake(ctx context.Context, conn net.Conn, port int) (*bufio.Reader, err
 	if err := conn.SetDeadline(deadline); err != nil {
 		return nil, fmt.Errorf("set vsock handshake deadline: %w", err)
 	}
-	if _, err := fmt.Fprintf(conn, "CONNECT %d\n", port); err != nil {
+	if _, err := fmt.Fprintf(conn, handshakeRequestFormat, port); err != nil {
 		return nil, handshakeError("send vsock handshake", err)
 	}
 	reader := bufio.NewReader(conn)

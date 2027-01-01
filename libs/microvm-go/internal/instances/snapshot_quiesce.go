@@ -78,24 +78,18 @@ func (m *Manager) quiesceGuestForSnapshot(ctx context.Context, metadata *instanc
 	return nil
 }
 
-func (m *Manager) holdSnapshotSource(ctx context.Context, metadata *instancestore.Record) error {
+func (m *Manager) whileSourceHeld(ctx context.Context, metadata *instancestore.Record, capture func(context.Context) error) error {
 	source := m.launcher.VM(vmSpec(*metadata))
-	if !m.features.Pause {
-		return source.FreezeDisks(source.Process(ctx), []string{guestconfig.OverlayDiskSerial})
+	if m.features.DiskFreeze {
+		return source.WithDisksFrozen(ctx, []string{guestconfig.OverlayDiskSerial}, capture)
 	}
 	if err := source.Pause(ctx); err != nil {
 		return err
 	}
-	return m.persistSnapshotPause(metadata)
-}
-
-func (m *Manager) releaseSnapshotSource(ctx context.Context, metadata instancestore.Record) error {
-	source := m.launcher.VM(vmSpec(metadata))
-	if !m.features.Pause {
-		return source.ThawDisks(source.Process(ctx), []string{guestconfig.OverlayDiskSerial})
+	if err := m.persistSnapshotPause(metadata); err != nil {
+		return err
 	}
-	_, err := source.ResumeIfPaused(ctx)
-	return err
+	return capture(ctx)
 }
 
 func (m *Manager) persistSnapshotPause(metadata *instancestore.Record) error {
@@ -117,7 +111,7 @@ func (m *Manager) resumeSnapshotSource(ctx context.Context, metadata *instancest
 	if metadata == nil {
 		return fmt.Errorf("instance metadata is required")
 	}
-	if err := m.releaseSnapshotSource(ctx, *metadata); err != nil {
+	if _, err := m.launcher.VM(vmSpec(*metadata)).ResumeIfPaused(ctx); err != nil {
 		return fmt.Errorf("resume snapshot source VM: %w", err)
 	}
 	guestErr := m.resumeGuestAfterSnapshot(ctx, *metadata)

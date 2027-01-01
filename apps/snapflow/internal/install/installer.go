@@ -19,6 +19,7 @@ import (
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
@@ -80,6 +81,14 @@ func Stage(profile config.Profile, candidate Candidate) (ReleaseRecord, error) {
 		return ReleaseRecord{}, fmt.Errorf("initialize Snapflow release manager: %w", err)
 	}
 	return manager.StageBundle(candidate.InstallationRequest)
+}
+
+func StagedCommand(profile config.Profile, record ReleaseRecord) (string, error) {
+	directory, err := NewReleaseTree(profile.InstallationRoot).Directory(record.Digest)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(directory, filepath.FromSlash(release.CommandPath())), nil
 }
 
 func Activate(ctx context.Context, profile config.Profile, record ReleaseRecord) error {

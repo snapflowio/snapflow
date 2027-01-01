@@ -60,6 +60,10 @@ type Config struct {
 }
 
 func Open(ctx context.Context, cfg Config) (*Runtime, error) {
+	features, err := engine.IsolationFeatures(cfg.Hypervisor.Isolation)
+	if err != nil {
+		return nil, err
+	}
 	platform := GuestPlatform(runtime.GOARCH)
 	manifest := cfg.Release.Manifest
 	guestReleases := guestrelease.Resolver{
@@ -69,7 +73,7 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 	if err != nil {
 		return nil, err
 	}
-	supported := supportedCapabilities(cfg.Hypervisor.Isolation, cfg.GPUs)
+	supported := supportedCapabilities(features, cfg.GPUs)
 	for _, artifact := range requiredArtifacts(supported) {
 		if !releaseSupportsArtifact(guestRelease, artifact) {
 			return nil, fmt.Errorf("the signed guest release has no %s artifact", artifact)
@@ -77,7 +81,7 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 	}
 	opened, err := engine.Open(ctx, engineConfig(cfg, guestRelease, supported), engine.WithLogger(cfg.Logger))
 	if err != nil {
-		return nil, fmt.Errorf("open microVM engine: %w", err)
+		return nil, fmt.Errorf("open workload engine: %w", err)
 	}
 	prepared := opened.Prepared()
 	kernelIdentity, err := fileIdentity(prepared.KernelPath)
@@ -105,7 +109,7 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 		GuestReleases:          guestReleases,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("initialize microVM workload runtime: %w", err)
+		return nil, fmt.Errorf("initialize workload runtime: %w", err)
 	}
 	return vmRuntime, nil
 }
@@ -194,9 +198,9 @@ func engineConfig(
 	}
 }
 
-func supportedCapabilities(isolation microvm.Isolation, gpus []microvm.GPU) []guest.Feature {
+func supportedCapabilities(features microvm.Features, gpus []microvm.GPU) []guest.Feature {
 	supported := []guest.Feature{guest.FeatureDesktop}
-	if isolation != microvm.IsolationGVisor {
+	if features.Docker {
 		supported = append(supported, guest.FeatureDocker)
 	}
 	if len(gpus) > 0 {

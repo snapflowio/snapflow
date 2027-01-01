@@ -56,7 +56,7 @@ func containerCgroup(name string) cgroup {
 	return cgroup(filepath.Join(podCgroupPath, name))
 }
 
-func setupCgroups() error {
+func setupCgroups(platform guestconfig.Platform) error {
 	if err := os.MkdirAll(cgroupRoot, fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create cgroup root: %w", err)
 	}
@@ -72,14 +72,13 @@ func setupCgroups() error {
 		return err
 	}
 	enableControllers(podCgroupPath)
+	if !platform.HostProvided {
+		return nil
+	}
 	return limitProvidedTasks()
 }
 
 func limitProvidedTasks() error {
-	provided, err := guestconfig.HostProvided()
-	if err != nil || !provided {
-		return err
-	}
 	limit := strconv.Itoa(guestconfig.ProvidedTaskLimit)
 	if err := os.WriteFile(filepath.Join(podCgroupPath, cgroupPidsMaximumFile), []byte(limit), cgroupWriteMode); err != nil {
 		return fmt.Errorf("limit the tasks of the pod: %w", err)

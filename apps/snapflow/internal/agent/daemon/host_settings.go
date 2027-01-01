@@ -98,10 +98,11 @@ type hostSettingsWatcher struct {
 	settings *control.Section[apiclient.MachineHostSettingsDocument]
 	policy   apiclient.MachineRuntimePolicy
 	presence *presence.Watcher
+	hasGPU   bool
 }
 
 func (watcher *hostSettingsWatcher) Run(ctx context.Context) error {
-	watcher.daemon.reserveGPUs(ctx)
+	watcher.daemon.reserveGPUs(ctx, watcher.hasGPU)
 	for {
 		select {
 		case <-ctx.Done():
@@ -151,7 +152,7 @@ func (watcher *hostSettingsWatcher) apply(
 	}
 	daemon.setHostSettings(settings)
 	watcher.presence.Refresh()
-	daemon.reserveGPUs(ctx)
+	daemon.reserveGPUs(ctx, watcher.hasGPU)
 	if err := daemon.applyMachineNetwork(ctx); err != nil {
 		return nil, err
 	}

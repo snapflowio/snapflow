@@ -21,9 +21,11 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"golang.org/x/sys/unix"
 )
 
@@ -126,7 +128,7 @@ func setupContainer(spec containerProcessSpec) error {
 	if err := unix.Sethostname([]byte(spec.Hostname)); err != nil {
 		return fmt.Errorf("set container hostname: %w", err)
 	}
-	if err := applyContainerSysctls(spec.Sysctls); err != nil {
+	if err := applyContainerSysctls(spec.Launch.Platform, spec.Sysctls); err != nil {
 		return err
 	}
 	if !spec.Launch.Security.Privileged {
@@ -134,17 +136,28 @@ func setupContainer(spec containerProcessSpec) error {
 			return err
 		}
 	}
-	return applyUlimits(spec.Ulimits)
+	return applyUlimits(spec.Launch.Platform, spec.Ulimits)
 }
 
-func applyContainerSysctls(sysctls map[string]string) error {
+func applyContainerSysctls(platform guestconfig.Platform, sysctls map[string]string) error {
 	for key, value := range sysctls {
 		path := procSysDirectory + "/" + strings.ReplaceAll(key, sysctlKeySeparator, "/")
+		current, err := os.ReadFile(path)
+		if err == nil && slices.Equal(strings.Fields(string(current)), strings.Fields(value)) {
+			continue
+		}
 		if err := os.WriteFile(path, []byte(value), 0); err != nil {
-			return fmt.Errorf("set sysctl %s: %w", key, err)
+			return settingFailure(platform, "sysctl "+key, err)
 		}
 	}
 	return nil
+}
+
+func settingFailure(platform guestconfig.Platform, setting string, err error) error {
+	if platform.HostProvided {
+		return fmt.Errorf("set %s, which gVisor does not support with this value: %w", setting, err)
+	}
+	return fmt.Errorf("set %s: %w", setting, err)
 }
 
 func ulimitResources() map[string]int {
@@ -157,7 +170,7 @@ func ulimitResources() map[string]int {
 	}
 }
 
-func applyUlimits(ulimits []microvm.Ulimit) error {
+func applyUlimits(platform guestconfig.Platform, ulimits []microvm.Ulimit) error {
 	resources := ulimitResources()
 	for _, ulimit := range ulimits {
 		resource, found := resources[strings.ToLower(ulimit.Name)]
@@ -165,8 +178,12 @@ func applyUlimits(ulimits []microvm.Ulimit) error {
 			return fmt.Errorf("unknown ulimit %q", ulimit.Name)
 		}
 		limit := unix.Rlimit{Cur: rlimitValue(ulimit.Soft), Max: rlimitValue(ulimit.Hard)}
+		var current unix.Rlimit
+		if err := unix.Getrlimit(resource, &current); err == nil && current == limit {
+			continue
+		}
 		if err := unix.Setrlimit(resource, &limit); err != nil {
-			return fmt.Errorf("set ulimit %s: %w", ulimit.Name, err)
+			return settingFailure(platform, "ulimit "+ulimit.Name, err)
 		}
 	}
 	return nil

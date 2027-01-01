@@ -21,6 +21,7 @@ type Hypervisor struct {
 }
 
 type HypervisorAsset struct {
+	Kind      apiclient.MachineHypervisorKind
 	Isolation microvm.Isolation
 	Path      string
 	Version   string
@@ -29,20 +30,21 @@ type HypervisorAsset struct {
 
 func ReleaseHypervisor(verified release.VerifiedRelease) HypervisorAsset {
 	return HypervisorAsset{
-		Isolation: microvm.IsolationMicroVM, Path: verified.Assets.Hypervisor,
+		Kind: releaseHypervisorKind, Isolation: microvm.IsolationMicroVM, Path: verified.Assets.Hypervisor,
 		Version: verified.Manifest.HypervisorVersion(), Identity: verified.Manifest.HypervisorIdentity(),
 	}
 }
 
 func GVisorHypervisor(fetched release.GVisor) HypervisorAsset {
 	return HypervisorAsset{
-		Isolation: microvm.IsolationGVisor, Path: fetched.Runtime, Version: fetched.Version, Identity: fetched.Identity,
+		Kind: apiclient.MachineHypervisorKindGvisor, Isolation: microvm.IsolationGVisor, Path: fetched.Runtime,
+		Version: fetched.Version, Identity: fetched.Identity,
 	}
 }
 
 func HostHypervisor(asset HypervisorAsset, available bool) Hypervisor {
 	return Hypervisor{
-		Kind: hypervisorKind(asset.Isolation), Available: available, Version: asset.Version, Identity: asset.Identity,
+		Kind: asset.Kind, Available: available, Version: asset.Version, Identity: asset.Identity,
 	}
 }
 

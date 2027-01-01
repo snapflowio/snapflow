@@ -34,7 +34,7 @@ const (
 	initialGeneration  = 1
 	cleanupTimeout     = 2 * time.Minute
 	phaseColumnWidth   = 10
-	outcomeColumnWidth = 6
+	outcomeColumnWidth = len(outcomeUnsupported)
 )
 
 type session struct {
@@ -51,6 +51,10 @@ func openSession(ctx context.Context, flags sessionFlags) (*session, error) {
 		return nil, err
 	}
 	if err := refuseActiveSnapflowd(ctx); err != nil {
+		return nil, err
+	}
+	flags.assets.Isolation, err = flags.selectIsolation(dataDir)
+	if err != nil {
 		return nil, err
 	}
 	cfg, err := engineConfig(dataDir, flags)

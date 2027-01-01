@@ -29,6 +29,8 @@ const (
 	cgroupProcessesFile = "cgroup.procs"
 	cgroupMountRoot     = "/sys/fs/cgroup"
 	cgroupRootPath      = "/"
+	ioStatFile          = "io.stat"
+	ioStatWrittenField  = "wbytes="
 	counterBase         = 10
 	counterBits         = 64
 )
@@ -64,6 +66,34 @@ func readCounter(file, key string) (uint64, error) {
 		return count, nil
 	}
 	return 0, fmt.Errorf("%s has no %s", file, key)
+}
+
+func ScopeWrittenBytes(pid int) (int64, error) {
+	scope, err := scopeCgroup(pid)
+	if err != nil {
+		return 0, err
+	}
+	data, err := os.ReadFile(filepath.Join(scope, ioStatFile))
+	if err != nil {
+		return 0, fmt.Errorf("read the disk counters of the scope: %w", err)
+	}
+	return mostWrittenBytes(string(data))
+}
+
+func mostWrittenBytes(devices string) (int64, error) {
+	var most int64
+	for field := range strings.FieldsSeq(devices) {
+		value, found := strings.CutPrefix(field, ioStatWrittenField)
+		if !found {
+			continue
+		}
+		written, err := strconv.ParseInt(value, counterBase, counterBits)
+		if err != nil {
+			return 0, fmt.Errorf("parse the disk counter %q: %w", field, err)
+		}
+		most = max(most, written)
+	}
+	return most, nil
 }
 
 func ScopeProcesses(pid int) ([]int, error) {

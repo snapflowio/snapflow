@@ -34,16 +34,16 @@ import (
 
 const ext4DiscardOption = "discard"
 
-func mountConfiguredVolumes(cfg *guestconfig.Boot) error {
+func mountConfiguredVolumes(platform guestconfig.Platform, cfg *guestconfig.Boot) error {
 	for _, configured := range cfg.VolumeMounts {
-		if err := mountConfiguredVolume(configured); err != nil {
+		if err := mountConfiguredVolume(platform, configured); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func mountConfiguredVolume(configured guestconfig.VolumeMount) error {
+func mountConfiguredVolume(platform guestconfig.Platform, configured guestconfig.VolumeMount) error {
 	if err := validateVolumePath(configured.Path); err != nil {
 		return err
 	}
@@ -55,7 +55,7 @@ func mountConfiguredVolume(configured guestconfig.VolumeMount) error {
 	if err := os.MkdirAll(target, privateMountpointMode); err != nil {
 		return fmt.Errorf("create volume mountpoint %s: %w", target, err)
 	}
-	if err := mountDisk(context.Background(), diskMount{
+	if err := mountDisk(context.Background(), platform, diskMount{
 		serial: configured.Serial, target: target, filesystem: ext4Filesystem,
 		flags: flags, options: volumeMountOptions(configured.Serial), timeout: blockDeviceWaitTimeout,
 	}); err != nil {

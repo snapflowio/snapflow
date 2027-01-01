@@ -62,7 +62,7 @@ func (manager *Manager) stageBundle(request InstallationRequest) (ReleaseRecord,
 	if err != nil {
 		return ReleaseRecord{}, fmt.Errorf("bundle digest must be a valid SHA-256 identity: %w", err)
 	}
-	if recorded(current.Active, bundleDigest.String()) {
+	if recorded(current.Active, bundleDigest.String()) && manager.intact(bundleDigest.String()) {
 		return *current.Active, nil
 	}
 	manifest, err := manager.place(current, request, bundleDigest)
@@ -109,9 +109,21 @@ func (manager *Manager) place(
 	}
 	verified, err := release.LoadVerified(directory, manager.cfg.RequireRoot)
 	if err != nil {
-		return release.Manifest{}, fmt.Errorf("verify retained Snapflow release: %w", err)
+		if err := release.Discard(directory); err != nil {
+			return release.Manifest{}, fmt.Errorf("remove a damaged Snapflow release: %w", err)
+		}
+		return manager.stage(current, request, bundleDigest.String())
 	}
 	return verified.Manifest, current.admit(verified.Manifest.Version, request, bundleDigest.String())
+}
+
+func (manager *Manager) intact(bundleDigest string) bool {
+	directory, err := manager.tree().Directory(bundleDigest)
+	if err != nil {
+		return false
+	}
+	_, err = release.LoadVerified(directory, manager.cfg.RequireRoot)
+	return err == nil
 }
 
 func (manager *Manager) Verify() (release.VerifiedRelease, error) {

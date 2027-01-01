@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -34,18 +35,18 @@ const (
 )
 
 func waitComponentSocket(ctx context.Context, socketPath string) error {
-	if err := fileio.WaitExists(ctx, socketPath); err != nil {
-		return err
-	}
 	dial := vmsocket.DialUnixTimeout(socketPath, componentSocketDialTimeout)
 	retry := time.NewTicker(componentSocketPollInterval)
 	defer retry.Stop()
 	for {
+		if err := fileio.WaitExists(ctx, socketPath); err != nil {
+			return err
+		}
 		connection, err := dial(ctx, "unix", socketPath)
 		if err == nil {
 			return connection.Close()
 		}
-		if !errors.Is(err, unix.ECONNREFUSED) {
+		if !errors.Is(err, unix.ECONNREFUSED) && !errors.Is(err, unix.EAGAIN) && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 		select {
