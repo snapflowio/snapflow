@@ -52,6 +52,9 @@ func (daemon *Daemon) startupFailed(ctx context.Context, err error) error {
 	case errors.Is(err, errMachineRevoked):
 		daemon.retireRevoked(ctx)
 		return err
+	case errors.Is(err, control.ErrRestartRequired):
+		daemon.logger.Info("Restarting the Snapflow service", "reason", err)
+		return err
 	}
 	if failed, ok := errors.AsType[*PhaseError](err); ok {
 		daemon.publishFinalReadiness(ctx, apiclient.MachineReadinessStateFailed, startupFailureReason+string(failed.Phase))
