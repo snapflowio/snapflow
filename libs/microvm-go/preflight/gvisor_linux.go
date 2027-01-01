@@ -29,7 +29,7 @@ const (
 	userNamespaceSwitchPath   = "/proc/sys/kernel/unprivileged_userns_clone"
 	userNamespacesSwitchedOff = "0"
 	virtualMachineFlag        = "hypervisor"
-	gvisorDetail              = "this virtual machine has no nested virtualization; gVisor isolates its containers instead of microVMs"
+	gvisorDetail              = "gVisor can isolate the containers of this machine"
 	gvisorRemediation         = "load the tun module with `sudo modprobe tun` and allow user namespaces with `sudo sysctl user.max_user_namespaces=65536`; " +
 		"on Debian also run `sudo sysctl kernel.unprivileged_userns_clone=1`"
 	minimumUserNamespaces   = 1024
