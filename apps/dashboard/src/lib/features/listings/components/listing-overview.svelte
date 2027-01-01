@@ -25,11 +25,13 @@ import Timestamp from '#lib/components/ui/timestamp.svelte';
 import ListingHostCard from '#lib/features/listings/components/listing-host-card.svelte';
 import ListingPageFrame from '#lib/features/listings/components/listing-page-frame.svelte';
 import {
+	CONTAINER_ISOLATION_INFO,
 	formatCpu,
 	formatGpu,
 	GPU_CONNECTION_INFO,
 	GPU_CONNECTION_LABELS,
 	MACHINE_CATEGORY_LABELS,
+	VIRTUAL_MACHINE_ISOLATION_INFO,
 } from '#lib/features/listings/lib/listing-format.ts';
 import { ListingPage } from '#lib/features/listings/lib/listing-navigation.ts';
 import { getListingDetail } from '#lib/features/listings/state/listing-detail.svelte.ts';
@@ -69,6 +71,14 @@ const specs = $derived([
 			{#each specs as spec (spec.label)}
 				<SettingsRow label={spec.label}>{spec.value}</SettingsRow>
 			{/each}
+			<SettingsRow
+				label="Isolation"
+				info={listing.containerIsolation
+					? CONTAINER_ISOLATION_INFO
+					: VIRTUAL_MACHINE_ISOLATION_INFO}
+			>
+				{listing.containerIsolation ? 'gVisor containers' : 'Virtual machines'}
+			</SettingsRow>
 			{#if listing.gpuConnection}
 				<SettingsRow
 					label="GPU connection"

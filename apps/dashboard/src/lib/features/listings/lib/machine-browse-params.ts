@@ -58,6 +58,8 @@ export const listingShapeSchema = z.object({
 		.catch(DEFAULT_MACHINE_SHAPE.rentalType),
 });
 
+export const VIRTUAL_MACHINES_ONLY_LABEL = 'Virtual machines only';
+
 export const machineBrowseSchema = listingShapeSchema.extend({
 	search: z.string().catch(''),
 	category: z.enum(MachineCategory).nullable().catch(null),
@@ -68,6 +70,7 @@ export const machineBrowseSchema = listingShapeSchema.extend({
 	maxHourlyPriceUsd: z.string().catch(''),
 	minimumReliabilityPercent: z.string().catch(''),
 	persistentVolumes: z.stringbool().catch(false),
+	virtualMachinesOnly: z.stringbool().catch(false),
 	includeUnavailable: z.stringbool().catch(false),
 	sort: z.enum(MachineBrowseSort).catch(DEFAULT_MACHINE_SORT),
 });
@@ -95,6 +98,7 @@ export const MACHINE_FILTER_KEYS = [
 	'minimumReliabilityPercent',
 	'includeUnavailable',
 	'persistentVolumes',
+	'virtualMachinesOnly',
 ] as const satisfies readonly MachineBrowseKey[];
 
 export type MachineBrowsePatch = SearchParamsPatch<typeof machineBrowseSchema>;
@@ -136,6 +140,7 @@ export function browseFilters(params: MachineBrowseParams): MachineFilters {
 		minimumReliabilityPercent: params.minimumReliabilityPercent,
 		minimumTier: params.minimumTier,
 		persistentVolumes: params.persistentVolumes,
+		virtualMachinesOnly: params.virtualMachinesOnly,
 		locations: params.locations,
 	};
 }
@@ -244,11 +249,16 @@ function availabilityTag(params: MachineBrowseParams): TagCandidate {
 	const labels = [
 		params.includeUnavailable ? 'Include unavailable' : null,
 		params.persistentVolumes ? 'Supports volumes' : null,
+		params.virtualMachinesOnly ? VIRTUAL_MACHINES_ONLY_LABEL : null,
 	].filter((label) => label !== null);
 	return labels.length > 0
 		? {
 				label: listLabel('Availability', labels),
-				keys: ['includeUnavailable', 'persistentVolumes'],
+				keys: [
+					'includeUnavailable',
+					'persistentVolumes',
+					'virtualMachinesOnly',
+				],
 			}
 		: null;
 }

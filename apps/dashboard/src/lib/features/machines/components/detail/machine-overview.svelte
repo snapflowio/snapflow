@@ -68,6 +68,7 @@ import {
 	MachineAttentionKind,
 	machineAttention,
 } from '#lib/features/machines/lib/detail/machine-attention.ts';
+import { machineIsolationKind } from '#lib/features/machines/lib/detail/machine-isolation.ts';
 import { isListed } from '#lib/features/machines/lib/listing/machine-listing-status.ts';
 import { machineCpuAllocation } from '#lib/features/machines/lib/machine-format.ts';
 import {
@@ -88,6 +89,7 @@ const postings = createInfiniteQuery(() => ({
 }));
 const cpu = $derived(machineCpuAllocation(machine));
 const rows = $derived(capacityRows(machine));
+const isolation = $derived(machineIsolationKind(machine));
 const attention = $derived(machineAttention(machine, detail.trust.data));
 const lastPosting = $derived(
 	cursorPageItems(postings.data).find((posting) => posting.postedAt)
@@ -239,6 +241,11 @@ const pageActions: readonly HeaderAction[] = $derived(
 			>
 				{machine.sharesCoresAcrossTeams ? 'Across teams' : 'Within each team'}
 			</SettingsRow>
+			{#if isolation}
+				<SettingsRow label="Isolation" info={isolation.info}>
+					{isolation.label}
+				</SettingsRow>
+			{/if}
 			<SettingsRow label="Version">
 				{#if machine.appVersion}
 					<span class="font-mono text-xs">{machine.appVersion}</span>

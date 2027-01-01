@@ -25,9 +25,15 @@ interface CurrentMachineCardProps {
 </script>
 
 <script lang="ts">
+import { createQuery } from '@tanstack/svelte-query';
+import { listingQueryOptions } from '#lib/api/listings.ts';
 import SectionCard from '#lib/components/detail/section-card.svelte';
 import SettingsRow from '#lib/components/settings/settings-row.svelte';
 import SettingsRows from '#lib/components/settings/settings-rows.svelte';
+import {
+	CONTAINER_ISOLATION_INFO,
+	CONTAINER_ISOLATION_LABEL,
+} from '#lib/features/listings/lib/listing-format.ts';
 import { formatLocation } from '#lib/features/locations/lib/location-format.ts';
 import { machineHref } from '#lib/features/machines/lib/machine-routes.ts';
 import { workloadMachineLabel } from '#lib/features/workloads/lib/workload-machine.ts';
@@ -40,6 +46,11 @@ let {
 	children,
 }: CurrentMachineCardProps = $props();
 
+const listing = createQuery(() => ({
+	...listingQueryOptions(machineId ?? ''),
+	enabled: machineId !== null,
+	retry: false,
+}));
 const machineLabel = $derived(workloadMachineLabel(machineId, machine));
 const locationText = $derived(formatLocation(location));
 </script>
@@ -60,6 +71,11 @@ const locationText = $derived(formatLocation(location));
 		</SettingsRow>
 		{#if locationText}
 			<SettingsRow label="Location">{locationText}</SettingsRow>
+		{/if}
+		{#if listing.data?.containerIsolation}
+			<SettingsRow label="Isolation" info={CONTAINER_ISOLATION_INFO}>
+				{CONTAINER_ISOLATION_LABEL}
+			</SettingsRow>
 		{/if}
 		{@render children?.()}
 	</SettingsRows>

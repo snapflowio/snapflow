@@ -17,6 +17,8 @@ interface PlacementPreferenceFieldsProps {
 }
 
 const NEAREST_LABEL = 'Nearest available machine';
+const CONTAINER_ISOLATION_DESCRIPTION =
+	'Also use machines without hardware virtualization. Your work then runs in gVisor containers next to the work of other customers, not in its own virtual machine, which is weaker isolation.';
 </script>
 
 <script lang="ts">
@@ -83,9 +85,17 @@ const nearestLabel = $derived.by(() => {
 	<SwitchField label="Interruptible" description={interruptibleDescription} />
 {/snippet}
 
+{#snippet containerIsolation()}
+	<SwitchField
+		label="Allow container isolation"
+		description={CONTAINER_ISOLATION_DESCRIPTION}
+	/>
+{/snippet}
+
 {@render field('locations', location)}
 {@render field('minimumTier', tier)}
 {@render field('maxHourlyPriceUsd', maxPrice)}
 {#if interruptibleDescription}
 	{@render field('interruptible', interruptible)}
 {/if}
+{@render field('allowContainerIsolation', containerIsolation)}

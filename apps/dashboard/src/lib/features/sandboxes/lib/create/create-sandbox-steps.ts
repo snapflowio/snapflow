@@ -67,6 +67,7 @@ const FIELD_STEPS = {
 	machineId: CreateSandboxStep.PlacementMachine,
 	locations: CreateSandboxStep.PlacementAny,
 	minimumTier: CreateSandboxStep.PlacementAny,
+	allowContainerIsolation: CreateSandboxStep.PlacementAny,
 	placementCategory: CreateSandboxStep.PlacementAny,
 	autoStopInterval: CreateSandboxStep.Lifecycle,
 	autoArchiveInterval: CreateSandboxStep.Lifecycle,

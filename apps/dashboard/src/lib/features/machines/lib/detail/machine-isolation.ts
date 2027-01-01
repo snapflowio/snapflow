@@ -7,7 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { MachineTrust } from '@snapflow/api-client';
+import {
+	type MachineFull,
+	MachineHypervisorKind,
+	type MachineTrust,
+} from '@snapflow/api-client';
 import type { NoticeTone } from '#lib/components/ui/notice.svelte';
 import { sentenceCase } from '#lib/utils/text.ts';
 
@@ -32,6 +36,8 @@ const BLOCKER_LABELS: Readonly<Record<string, string>> = {
 		'A workload could still reach an environment it had left',
 	'spoofed-ip': 'A workload could use a false IP address',
 	'spoofed-mac': 'A workload could use a false MAC address',
+	'workload-confinement':
+		'A process of a workload had more rights on this machine than it should',
 	'cpu-mitigations': 'CPU mitigations',
 	'workloads-running': 'Workloads were running during the check',
 	failed: UNKNOWN_BLOCKER,
@@ -43,6 +49,36 @@ function blockerLabel(blockedBy: string | null): string {
 		BLOCKER_LABELS[blockedBy] ??
 		sentenceCase(blockedBy.replaceAll(REASON_WORD_SEPARATOR, ' '))
 	);
+}
+
+export interface MachineIsolationKind {
+	label: string;
+	info: string;
+}
+
+const MACHINE_ISOLATION_KINDS: Readonly<
+	Record<MachineHypervisorKind, MachineIsolationKind>
+> = {
+	[MachineHypervisorKind.Kvm]: {
+		label: 'Virtual machines',
+		info: 'Every workload runs in its own virtual machine with KVM.',
+	},
+	[MachineHypervisorKind.HyperV]: {
+		label: 'Virtual machines',
+		info: 'Every workload runs in its own virtual machine with Hyper-V.',
+	},
+	[MachineHypervisorKind.Gvisor]: {
+		label: 'gVisor containers',
+		info: 'This server has no hardware virtualization, so workloads of different customers run in gVisor containers. Customers see this label, and automatic placement uses this machine only for customers who allow it.',
+	},
+};
+
+export function machineIsolationKind({
+	runtimeCapabilities,
+}: Pick<MachineFull, 'runtimeCapabilities'>): MachineIsolationKind | null {
+	return runtimeCapabilities
+		? MACHINE_ISOLATION_KINDS[runtimeCapabilities.hypervisorKind]
+		: null;
 }
 
 export interface MachineIsolationNotice {

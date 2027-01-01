@@ -88,11 +88,20 @@ export const MACHINE_UNAVAILABLE_REASON_LABELS: Record<
 	[MachineUnavailableReason.OutsidePlacementPolicy]:
 		"Outside the project's placement rules",
 	[MachineUnavailableReason.VolumeElsewhere]: 'Its volume is elsewhere',
+	[MachineUnavailableReason.VolumeNotAccepted]:
+		'Cannot take a volume from a virtual machine',
+	[MachineUnavailableReason.MissingFeature]: 'Lacks a feature this needs',
 	[MachineUnavailableReason.GpuOnly]: 'Takes only GPU work',
 	[MachineUnavailableReason.InterruptibleOnly]:
 		'Its GPU takes only interruptible work',
 	[MachineUnavailableReason.GpuStopped]: 'The host stopped renting its GPU',
 };
+
+export const VIRTUAL_MACHINE_ISOLATION_INFO =
+	'Every workload runs in its own virtual machine with its own kernel.';
+export const CONTAINER_ISOLATION_LABEL = 'Container isolation';
+export const CONTAINER_ISOLATION_INFO =
+	'This machine has no hardware virtualization. Your work runs in gVisor containers next to the work of other customers, not in its own virtual machine. That is weaker isolation. Docker inside a sandbox, pausing and forking do not work here.';
 
 export const GPU_CONNECTION_LABELS: Readonly<Record<GpuConnection, string>> = {
 	[GpuConnection.Shared]: 'Shared card',

@@ -126,6 +126,7 @@ export interface MachineFilters {
 	minimumGpuMemoryGiB: string;
 	minimumTier: MachineTier | null;
 	persistentVolumes: boolean;
+	virtualMachinesOnly: boolean;
 	locations: string[];
 }
 
@@ -199,6 +200,7 @@ export function machineListQuery({
 			filters.minimumReliabilityPercent
 		),
 		persistentVolumes: String(filters.persistentVolumes),
+		containerIsolation: filters.virtualMachinesOnly ? String(false) : undefined,
 		includeUnavailable: String(filters.includeUnavailable),
 		sort,
 		limit,
