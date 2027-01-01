@@ -8,6 +8,7 @@
 package state
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 
@@ -21,11 +22,22 @@ const (
 	maximumIsolationSize = 1024
 )
 
-type IsolationConsent struct {
+var ErrHoldsVirtualMachines = errors.New("this machine still holds workloads or volumes made for virtual machines, " +
+	"which container isolation cannot run; turn nested virtualization back on to keep them")
+
+type isolationConsent struct {
 	AcceptsContainers bool `json:"acceptsContainers"`
 }
 
-func SaveIsolationConsent(stateDirectory string, consent IsolationConsent) error {
+func AcceptContainers(stateDirectory, dataDirectory string) error {
+	isolation, err := engine.SelectIsolation(dataDirectory, true)
+	if err != nil {
+		return fmt.Errorf("select the isolation of this machine: %w", err)
+	}
+	if isolation != microvm.IsolationGVisor {
+		return ErrHoldsVirtualMachines
+	}
+	consent := isolationConsent{AcceptsContainers: true}
 	if err := WriteJSONFile(filepath.Join(stateDirectory, isolationFilename), consent, directoryMode, isolationFileMode); err != nil {
 		return fmt.Errorf("save the accepted isolation: %w", err)
 	}
@@ -33,7 +45,7 @@ func SaveIsolationConsent(stateDirectory string, consent IsolationConsent) error
 }
 
 func SelectIsolation(stateDirectory, dataDirectory string) (microvm.Isolation, error) {
-	var consent IsolationConsent
+	var consent isolationConsent
 	if _, err := ReadJSONFile(filepath.Join(stateDirectory, isolationFilename), maximumIsolationSize, &consent); err != nil {
 		return "", fmt.Errorf("load the accepted isolation: %w", err)
 	}

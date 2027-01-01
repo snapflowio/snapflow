@@ -10,7 +10,6 @@ package daemon
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/engine"
@@ -28,7 +27,6 @@ const (
 	templateCacheEntries = 64
 	templateCacheBytes   = 128 << 30
 	templateBuildLimit   = 4
-	gvisorDirectoryName  = "gvisor"
 )
 
 func (daemon *Daemon) openRuntime(ctx context.Context, ready *foundation, prepared *services) error {
@@ -65,11 +63,12 @@ func (daemon *Daemon) openRuntime(ctx context.Context, ready *foundation, prepar
 		Logger:               daemon.logger,
 	})
 	if err != nil {
-		return fmt.Errorf("initialize microVM workload runtime: %w", err)
+		return fmt.Errorf("open the workload runtime: %w", err)
 	}
+	prepared.hypervisor, prepared.hasGPU = hypervisor.Path, len(gpus) > 0
 	prepared.machineInventory = machineInventory(vmRuntime.GPUCards)
 	if prepared.presence, err = presence.Open(ctx, presence.Dependencies{
-		HasGPU: len(gpus) > 0, NoticesGPUUse: daemon.rentsOnlyWhenIdle,
+		HasGPU: prepared.hasGPU, NoticesGPUUse: daemon.rentsOnlyWhenIdle,
 		GPUCards: vmRuntime.GPUCards, GPUUsage: preflight.GPUUsage,
 	}); err != nil {
 		return err
@@ -86,16 +85,11 @@ func (daemon *Daemon) selectHypervisor(ctx context.Context, ready *foundation) (
 	if ready.isolation != microvm.IsolationGVisor {
 		return vmruntime.ReleaseHypervisor(ready.release), nil
 	}
-	referenced, err := engine.ReferencedAssets(daemon.cfg.Runtime.DataDirectory)
-	if err != nil {
-		return vmruntime.HypervisorAsset{}, fmt.Errorf("list the engine files running workloads use: %w", err)
-	}
-	directory := filepath.Join(daemon.cfg.Machine.StateDirectory, gvisorDirectoryName)
-	fetched, err := release.FetchGVisor(ctx, ready.release.Manifest.Architecture, directory, referenced)
+	installed, err := release.InstallGVisor(ctx, ready.release.Manifest.Architecture, daemon.cfg.Profile.ReleaseStateRoot)
 	if err != nil {
 		return vmruntime.HypervisorAsset{}, err
 	}
-	return vmruntime.GVisorHypervisor(fetched), nil
+	return vmruntime.GVisorHypervisor(installed), nil
 }
 
 func (daemon *Daemon) offeredGPUs(ctx context.Context, isolation microvm.Isolation) ([]microvm.GPU, error) {

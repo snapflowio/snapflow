@@ -31,7 +31,7 @@ import (
 
 const (
 	enrollmentUnconfirmed    = "could not confirm this machine's enrollment with the control plane:"
-	containerIsolationUnused = "this machine is not a virtual machine without nested virtualization, so container isolation stays off"
+	containerIsolationUnused = "container isolation stays off: it is only for x86_64 virtual servers without nested virtualization"
 )
 
 type EnrollPhase string
@@ -177,7 +177,7 @@ func (enrollment *Enrollment) acceptIsolation() error {
 		fmt.Fprintln(enrollment.cfg.Log, containerIsolationUnused)
 		return nil
 	}
-	return state.SaveIsolationConsent(enrollment.machine.Machine.StateDirectory, state.IsolationConsent{AcceptsContainers: true})
+	return state.AcceptContainers(enrollment.machine.Machine.StateDirectory, enrollment.machine.Runtime.DataDirectory)
 }
 
 func (run *enrollRun) inspect(ctx context.Context) (EnrollNote, error) {
@@ -229,7 +229,7 @@ func (run *enrollRun) preflight(ctx context.Context) (EnrollNote, error) {
 
 func (run *enrollRun) installRelease(ctx context.Context) (EnrollNote, error) {
 	if _, err := release.LoadActive(run.profile.InstallationRoot, true); err == nil {
-		return EnrollNoteReleaseVerified, nil
+		return EnrollNoteReleaseVerified, prepareReleaseEngine(ctx, run.profile, activeCommand(run.profile))
 	}
 	channel, err := install.SelectChannel(run.profile, run.cfg.Channel)
 	if err != nil {
@@ -238,7 +238,7 @@ func (run *enrollRun) installRelease(ctx context.Context) (EnrollNote, error) {
 	if _, err := install.Install(ctx, run.profile, channel); err != nil {
 		return "", fmt.Errorf("install verified Snapflow release: %w", err)
 	}
-	return "", nil
+	return "", prepareReleaseEngine(ctx, run.profile, activeCommand(run.profile))
 }
 
 func (run *enrollRun) enrollMachine(ctx context.Context) (EnrollNote, error) {

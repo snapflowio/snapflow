@@ -48,6 +48,7 @@ func newReleaseCommand(application *App) *cobra.Command {
 		}),
 		newReleaseInstallCommand(application),
 		newSystemFilesCommand(application),
+		newPrepareEngineCommand(application),
 	)
 	return command
 }
@@ -149,6 +150,25 @@ func newSystemFilesCommand(application *App) *cobra.Command {
 			return cli.Fail(cli.ExitConfigurationError, errors.New(text.SystemFilesProductionOnly), "")
 		}
 		return local.InstallSystemFiles(command.Context(), profile, application.cfg.Version, console.Err, console.Err)
+	})
+	selection.Register(command)
+	return command
+}
+
+func newPrepareEngineCommand(application *App) *cobra.Command {
+	selection := cli.ProfileFlags{}
+	command := &cobra.Command{Use: local.PrepareEngineCommand, Short: text.PrepareEngineShort, Args: cobra.NoArgs}
+	command.RunE = application.action(command, func(console *cli.Console) error {
+		profile, err := selection.Name()
+		if err != nil {
+			return err
+		}
+		isolation, err := local.PrepareEngine(command.Context(), profile)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintln(console.Out, isolation)
+		return nil
 	})
 	selection.Register(command)
 	return command

@@ -9,4 +9,4 @@ package daemon
 
 import "context"
 
-func (*Daemon) reserveGPUs(context.Context) {}
+func (*Daemon) reserveGPUs(context.Context, bool) {}
