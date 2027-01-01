@@ -22,7 +22,7 @@ interface ChipTriggerProps extends Omit<HTMLButtonAttributes, 'children'> {
 const BASE_CLASS =
 	'group flex cursor-pointer items-center justify-between gap-x-2 text-left text-sm outline-none disabled:cursor-not-allowed';
 const FILLED_CLASS =
-	'field-surface field-raised h-10 px-3 text-(--text-primary) disabled:text-(--text-subtle)';
+	'field-surface h-10 px-3 text-(--text-primary) disabled:text-(--text-subtle)';
 const GHOST_CLASS =
 	'h-8 rounded-full px-3 transition-colors duration-(--motion-quick) text-(--text-primary) hover-hover:bg-surface-active focus-visible:focus-ring disabled:opacity-50 data-[state=open]:bg-surface-active';
 </script>

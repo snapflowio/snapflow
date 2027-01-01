@@ -17,7 +17,7 @@ export type CheckboxState = boolean | typeof INDETERMINATE;
 const checkboxVariants = cva(
 	[
 		'peer relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[5px] border outline-none transition-[background-color,border-color] duration-(--motion-quick)',
-		'border-border-control bg-well text-(--text-on-accent) shadow-(--shadow-field) aria-invalid:border-(--error) hover-hover:border-(--text-subtle)',
+		'border-border-control text-(--text-on-accent) aria-invalid:border-(--error) hover-hover:border-(--text-subtle)',
 		'before:absolute before:-inset-1.5 before:content-[""] pointer-coarse:before:-inset-3',
 		'focus-visible:focus-ring',
 		'data-disabled:cursor-not-allowed data-disabled:opacity-50',

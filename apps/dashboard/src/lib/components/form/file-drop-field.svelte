@@ -60,7 +60,7 @@ function choose(file: File | null | undefined): void {
 				'flex min-w-0 flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-8 text-center transition-colors duration-(--motion-quick)',
 				dragging
 					? 'border-(--accent) bg-(--accent-surface)'
-					: 'border-border-control bg-well hover-hover:border-(--text-subtle)',
+					: 'border-(--field-line-hover) bg-(--field) hover-hover:border-(--text-subtle)',
 			]}
 			ondragover={(event) => {
 				event.preventDefault();

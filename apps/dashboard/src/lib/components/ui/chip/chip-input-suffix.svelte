@@ -17,7 +17,4 @@ interface ChipInputSuffixProps {
 let { children }: ChipInputSuffixProps = $props();
 </script>
 
-<span
-	class="-mr-3 flex shrink-0 items-center self-stretch rounded-r-[inherit] border-border border-l bg-surface-hover px-2.5 text-(--text-muted) text-xs not-last:mr-0 not-last:rounded-none not-last:border-0 not-last:bg-transparent not-last:px-0"
-	>{@render children()}</span
->
+<span class="shrink-0 text-(--text-muted) text-sm">{@render children()}</span>

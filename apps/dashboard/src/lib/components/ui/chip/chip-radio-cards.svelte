@@ -69,7 +69,7 @@ function select(next: string): void {
 					'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors group-data-disabled:opacity-50',
 					checked
 						? 'border-(--accent-fill) bg-(--accent-fill) shadow-button-accent'
-						: 'border-border-control bg-well shadow-(--shadow-field)'
+						: 'border-border-control '
 				)}
 			>
 				{#if checked}
