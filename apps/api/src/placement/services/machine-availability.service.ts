@@ -12,6 +12,7 @@ import { Injectable } from '@nestjs/common';
 import { PlacementBillingCapacityService } from '../../billing/services/placement/placement-billing-capacity.service';
 import { MINIMUM_FUNDING_CHANGE } from '../../billing/utils/funding/funding-change.util';
 import { placementPriceTerms } from '../../billing/utils/placement-pricing.util';
+import { withBuilderRoom } from '../../build/utils/builder-room.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { geoPoint } from '../../location/utils/geo-distance.util';
 import { Machine } from '../../machine/entities/machine.entity';
@@ -40,6 +41,7 @@ import { MACHINE_ALTERNATIVE_LIMIT } from '../../workload/constants/workload-pla
 import type { PlacementAlternativeDto } from '../../workload/dto/quote.dto';
 import type { Workload } from '../../workload/entities/workload.entity';
 import type { GuestCapability } from '../../workload/enums/guest-capability.enum';
+import { PlacementLocality } from '../../workload/enums/placement-locality.enum';
 import { MachineUnavailableException } from '../exceptions/machine-unavailable.exception';
 import { takesCpuWork } from '../queries/cpu-work-gate.query';
 import {
@@ -49,7 +51,10 @@ import {
 import { takesMovedVolumes } from '../queries/moved-volume-gate.query';
 import { isInterruptiblePlacement } from '../utils/workload-placement.util';
 import { workloadSchedulingParameters } from '../utils/workload-scheduling.util';
-import { MachineSchedulingService } from './machine-scheduling.service';
+import {
+	MachineSchedulingService,
+	type PlacementCandidate,
+} from './machine-scheduling.service';
 
 interface PinnedMachineTerms {
 	machine: Machine;
@@ -213,9 +218,11 @@ export class MachineAvailabilityService {
 		}
 		const gpuReason = await gpuUnavailableReason(manager, machine, params);
 		if (gpuReason) return gpuReason;
-		const eligible = await this.scheduling.eligibleMachines(params, manager, [
-			machineId,
-		]);
+		const eligible = await this.scheduling.eligibleMachines(
+			{ ...params, snapshotRequired: false },
+			manager,
+			[machineId]
+		);
 		return eligible.length > 0
 			? MachineUnavailableReason.EXPOSURE_LIMITED
 			: MachineUnavailableReason.FULL;
@@ -238,32 +245,29 @@ export class MachineAvailabilityService {
 		machineId: string
 	): Promise<PlacementAlternativeDto[]> {
 		const pinned = await this.pinnedTerms(manager, machineId, params);
-		const ranked = await this.scheduling.rank(
-			{
-				...params,
-				excludedMachineIds: [...(params.excludedMachineIds ?? []), machineId],
-				placement: {
-					kind: PlacementKind.FLEXIBLE,
-					locations: [],
-					wholeMachine: params.placement.wholeMachine,
-					interruptible: params.placement.interruptible,
-					allowContainerIsolation: params.placement.allowContainerIsolation,
-					minimumGpuMemoryGiB: params.placement.minimumGpuMemoryGiB,
-					origin: geoPoint(pinned.machine),
-					category: pinned.machine.category ?? undefined,
-					minimumTier:
-						pinned.machine.tier === MachineTier.PRIVATE
-							? undefined
-							: pinned.machine.tier,
-					maxHourlyPriceMicroUsd:
-						pinned.terms === null
-							? undefined
-							: runningHourlyPrice(pinned.terms, requestedShape(params))
-									.priceMicroUsd,
-				},
+		const ranked = await this.rankForImage(manager, {
+			...params,
+			excludedMachineIds: [...(params.excludedMachineIds ?? []), machineId],
+			placement: {
+				kind: PlacementKind.FLEXIBLE,
+				locations: [],
+				wholeMachine: params.placement.wholeMachine,
+				interruptible: params.placement.interruptible,
+				allowContainerIsolation: params.placement.allowContainerIsolation,
+				minimumGpuMemoryGiB: params.placement.minimumGpuMemoryGiB,
+				origin: geoPoint(pinned.machine),
+				category: pinned.machine.category ?? undefined,
+				minimumTier:
+					pinned.machine.tier === MachineTier.PRIVATE
+						? undefined
+						: pinned.machine.tier,
+				maxHourlyPriceMicroUsd:
+					pinned.terms === null
+						? undefined
+						: runningHourlyPrice(pinned.terms, requestedShape(params))
+								.priceMicroUsd,
 			},
-			manager
-		);
+		});
 		const admissible = await this.capacity.withinExposure(manager, ranked);
 		const offered = admissible.slice(0, MACHINE_ALTERNATIVE_LIMIT);
 		const machines = await manager.find(Machine, {
@@ -280,6 +284,28 @@ export class MachineAvailabilityService {
 			reliabilityBasisPoints: candidate.reliabilityBasisPoints,
 			containerIsolation: containerMachineIds.has(candidate.machineId),
 		}));
+	}
+
+	private async rankForImage(
+		manager: EntityManager,
+		params: CustomerMachineParams
+	): Promise<PlacementCandidate[]> {
+		const { snapshotRequired, ...unbuilt } = params;
+		const ranked = await this.scheduling.rank(unbuilt, manager);
+		const withoutImage = ranked
+			.filter(({ locality }) => locality === PlacementLocality.REMOTE)
+			.map((candidate) => candidate.machineId);
+		if (!snapshotRequired || withoutImage.length === 0) return ranked;
+		const builders = await this.scheduling.eligibleMachines(
+			withBuilderRoom(unbuilt),
+			manager,
+			withoutImage
+		);
+		const builderIds = new Set(builders.map(({ machineId }) => machineId));
+		return ranked.filter(
+			({ locality, machineId }) =>
+				locality !== PlacementLocality.REMOTE || builderIds.has(machineId)
+		);
 	}
 
 	async priceUnavailable(
