@@ -44,6 +44,7 @@ type Config struct {
 
 type Backend struct {
 	config Config
+	roots  *guestRoots
 }
 
 var _ vmm.Backend = Backend{}
@@ -58,7 +59,7 @@ func NewBackend(config Config) (Backend, error) {
 	if config.Version == "" {
 		return Backend{}, errors.New("the gVisor version is required")
 	}
-	return Backend{config: config}, nil
+	return Backend{config: config, roots: &guestRoots{directory: config.RootDirectory}}, nil
 }
 
 func (b Backend) Version() string {
@@ -76,7 +77,7 @@ func (b Backend) Start(ctx context.Context, config vmm.Config) (vmm.Process, err
 	if err := validate(config); err != nil {
 		return vmm.Process{}, err
 	}
-	root, err := unpackRoot(config.InitrdPath, b.config.RootDirectory)
+	root, err := b.roots.provide(config.InitrdPath)
 	if err != nil {
 		return vmm.Process{}, fmt.Errorf("prepare the guest root: %w", err)
 	}

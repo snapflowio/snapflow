@@ -29,6 +29,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/vmm"
+	"golang.org/x/sys/unix"
 )
 
 const (
@@ -68,10 +69,10 @@ func (b Backend) InspectConfinement(process vmm.Process, identity jail.Identity)
 	if err != nil {
 		return err
 	}
-	filtered := make(map[string]bool)
+	filtered := map[string]bool{kernelProcessName: false, fileProcessName: false}
 	for _, pid := range processes {
 		confinement, err := readConfinement(pid)
-		if errors.Is(err, fs.ErrNotExist) {
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, unix.ESRCH) {
 			continue
 		}
 		if err != nil {
@@ -80,11 +81,17 @@ func (b Backend) InspectConfinement(process vmm.Process, identity jail.Identity)
 		if err := confinement.check(identity); err != nil {
 			return fmt.Errorf("sandbox process %d (%s): %w", pid, confinement.name, err)
 		}
-		filtered[confinement.name] = confinement.status[statusFilterField] == filterActive
+		if _, required := filtered[confinement.name]; !required {
+			continue
+		}
+		if confinement.status[statusFilterField] != filterActive {
+			return fmt.Errorf("sandbox process %d (%s) runs without a system call filter", pid, confinement.name)
+		}
+		filtered[confinement.name] = true
 	}
-	for _, name := range []string{kernelProcessName, fileProcessName} {
-		if !filtered[name] {
-			return fmt.Errorf("the sandbox runs without a system call filter on %s", name)
+	for name, found := range filtered {
+		if !found {
+			return fmt.Errorf("the sandbox has no %s process", name)
 		}
 	}
 	return nil

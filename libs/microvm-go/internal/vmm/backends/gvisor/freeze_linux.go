@@ -20,16 +20,15 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/snapflowio/microvm-go/internal/fs/fsfreeze"
 	"github.com/snapflowio/microvm-go/internal/vmm"
-	"golang.org/x/sys/unix"
 )
 
 const (
-	processDirectory   = "/proc"
-	processRoot        = "root"
-	diskDirectoryFlags = unix.O_RDONLY | unix.O_DIRECTORY | unix.O_NOFOLLOW | unix.O_CLOEXEC
+	processDirectory = "/proc"
+	processRoot      = "root"
 )
 
 var _ vmm.DiskFreezer = Backend{}
@@ -54,8 +53,12 @@ func (b Backend) ThawDisks(process vmm.Process, serials []string) error {
 }
 
 func withDisk(process vmm.Process, serial string, use func(*os.File) error) (returnErr error) {
-	path := filepath.Join(processDirectory, strconv.Itoa(process.PID), processRoot, disksDirectory, serial)
-	disk, err := os.OpenFile(path, diskDirectoryFlags, 0)
+	root, err := os.OpenRoot(filepath.Join(processDirectory, strconv.Itoa(process.PID), processRoot))
+	if err != nil {
+		return fmt.Errorf("open the sandbox root: %w", err)
+	}
+	defer func() { returnErr = errors.Join(returnErr, root.Close()) }()
+	disk, err := root.Open(filepath.Join(strings.TrimPrefix(disksDirectory, "/"), serial))
 	if err != nil {
 		return fmt.Errorf("open the mounted disk: %w", err)
 	}

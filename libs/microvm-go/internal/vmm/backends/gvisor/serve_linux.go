@@ -53,7 +53,7 @@ func serve(ctx context.Context, guestSocket string, sandbox *runningSandbox, log
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("listen on the guest socket: %w", err), monitor.Close())
 	}
-	serving := &server{guest: &guestProxy{listener: guest, logger: logger}, sandbox: sandbox, logger: logger}
+	serving := &server{guest: &guestProxy{listener: guest, sandbox: sandbox, logger: logger}, sandbox: sandbox, logger: logger}
 	routes := http.NewServeMux()
 	routes.HandleFunc(http.MethodGet+" "+infoRoute, serving.info)
 	routes.HandleFunc(http.MethodPost+" "+shutdownRoute, serving.shutdown)

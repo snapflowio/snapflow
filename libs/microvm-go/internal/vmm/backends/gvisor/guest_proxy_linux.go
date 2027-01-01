@@ -39,6 +39,7 @@ const (
 
 type guestProxy struct {
 	listener net.Listener
+	sandbox  *runningSandbox
 	logger   *slog.Logger
 }
 
@@ -48,6 +49,7 @@ func (p *guestProxy) run(ctx context.Context) {
 		if err != nil {
 			if !errors.Is(err, net.ErrClosed) {
 				p.logger.Error("the guest socket stopped", "error", err)
+				p.sandbox.requestStop()
 			}
 			return
 		}

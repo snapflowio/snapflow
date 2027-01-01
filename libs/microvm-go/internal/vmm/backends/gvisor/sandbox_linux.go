@@ -66,6 +66,9 @@ func supervise(ctx context.Context, logger *slog.Logger) (returnErr error) {
 		return fmt.Errorf("read the sandbox request: %w", err)
 	}
 	unix.Umask(sandboxCreationMask)
+	if _, err := lockRoot(request.Root, unix.LOCK_SH); err != nil {
+		return err
+	}
 	if err := mountPrivateDirectories(); err != nil {
 		return err
 	}
