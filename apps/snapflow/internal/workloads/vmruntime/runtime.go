@@ -86,7 +86,7 @@ type Runtime struct {
 
 func newRuntime(cfg runtimeConfig) (*Runtime, error) {
 	if cfg.Engine == nil {
-		return nil, errors.New("microVM engine is required")
+		return nil, errors.New("workload engine is required")
 	}
 	releaseDigest := strings.TrimSpace(cfg.GuestReleaseDigest)
 	if _, err := digest.Parse(releaseDigest); err != nil {

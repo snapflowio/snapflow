@@ -15,7 +15,10 @@
 package datadir
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -204,6 +207,19 @@ const imageDigestAliasPrefix = "@"
 
 func (p Layout) ImageDigestAliasLink(repository, digestHex string) string {
 	return filepath.Join(p.ImageRepositoryDir(repository), imageDigestAliasPrefix+digestHex)
+}
+
+func (p Layout) HoldsWorkloads() (bool, error) {
+	for _, directory := range []string{p.InstancesDir(), p.VolumesDir()} {
+		entries, err := os.ReadDir(directory)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return false, fmt.Errorf("look for workloads: %w", err)
+		}
+		if len(entries) > 0 {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (p Layout) InstancesDir() string {

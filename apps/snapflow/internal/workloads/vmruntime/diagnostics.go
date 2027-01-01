@@ -78,7 +78,7 @@ func (runtime *Runtime) Health(ctx context.Context) []ServiceHealth {
 	}
 	if _, err := runtime.engine.Allocated(ctx); err != nil {
 		health.Healthy = false
-		health.Error = fmt.Errorf("read microVM resource allocation: %w", err)
+		health.Error = fmt.Errorf("read workload resource allocation: %w", err)
 	}
 	return []ServiceHealth{health}
 }

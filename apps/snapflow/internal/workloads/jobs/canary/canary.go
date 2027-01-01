@@ -65,7 +65,7 @@ func Run(ctx context.Context, cfg Config, spec *apiclient.WorkloadSpec, body Bod
 		return err
 	}
 	if strings.TrimSpace(canary.record.DaemonVersion) == "" {
-		return errors.New("canary microVM toolbox did not become ready")
+		return errors.New("canary workload toolbox did not become ready")
 	}
 	if err := body(ctx, &Session{runtime: cfg.Runtime, workloadID: canary.desired.WorkloadId.String()}); err != nil {
 		return err
@@ -79,7 +79,7 @@ func Run(ctx context.Context, cfg Config, spec *apiclient.WorkloadSpec, body Bod
 func newInstance(cfg Config, spec *apiclient.WorkloadSpec) (*instance, error) {
 	specDigest, err := workload.CanonicalDigest(spec)
 	if err != nil {
-		return nil, fmt.Errorf("digest canary microVM spec: %w", err)
+		return nil, fmt.Errorf("digest canary workload spec: %w", err)
 	}
 	return &instance{converger: cfg.Converger, local: &reconcile.LocalWorkload{Env: cfg.Environment}, desired: &apiclient.DesiredWorkload{
 		WorkloadId: uuid.New(), Kind: apiclient.WorkloadOwnerKindSandbox, AssignmentGeneration: initialGeneration, Spec: *spec, SpecDigest: specDigest,
@@ -92,11 +92,11 @@ func (canary *instance) converge(ctx context.Context, lifecycle apiclient.Worklo
 	canary.desired.Lifecycle = lifecycle
 	record, err := canary.converger.Converge(ctx, reconcile.Target{Desired: canary.desired, Record: canary.record, Local: canary.local})
 	if err != nil {
-		return fmt.Errorf("converge canary microVM to %s: %w", lifecycle, err)
+		return fmt.Errorf("converge canary workload to %s: %w", lifecycle, err)
 	}
 	canary.record = &record
 	if record.FailureReason != "" {
-		return fmt.Errorf("converge canary microVM to %s: %w", lifecycle,
+		return fmt.Errorf("converge canary workload to %s: %w", lifecycle,
 			workload.ConvergenceFailure{Result: record.Result, Reason: record.FailureReason})
 	}
 	return nil
@@ -110,7 +110,7 @@ func (canary *instance) cleanup(ctx context.Context, vmRuntime Runtime) error {
 		return nil
 	}
 	if err := vmRuntime.Destroy(context.WithoutCancel(ctx), canary.desired.WorkloadId.String()); err != nil {
-		return fmt.Errorf("destroy canary microVM: %w", err)
+		return fmt.Errorf("destroy canary workload: %w", err)
 	}
 	return nil
 }

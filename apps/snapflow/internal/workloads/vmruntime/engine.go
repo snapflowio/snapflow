@@ -81,7 +81,7 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 	}
 	opened, err := engine.Open(ctx, engineConfig(cfg, guestRelease, supported), engine.WithLogger(cfg.Logger))
 	if err != nil {
-		return nil, fmt.Errorf("open microVM engine: %w", err)
+		return nil, fmt.Errorf("open workload engine: %w", err)
 	}
 	prepared := opened.Prepared()
 	kernelIdentity, err := fileIdentity(prepared.KernelPath)
@@ -109,7 +109,7 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 		GuestReleases:          guestReleases,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("initialize microVM workload runtime: %w", err)
+		return nil, fmt.Errorf("initialize workload runtime: %w", err)
 	}
 	return vmRuntime, nil
 }

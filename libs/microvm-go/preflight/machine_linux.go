@@ -92,24 +92,10 @@ func virtualizationRemediation(dataDir string) string {
 	if lacking, err := LacksNestedVirtualization(); err != nil || !lacking {
 		return kvmRemediation
 	}
-	if held, err := HoldsWorkloads(dataDir); err == nil && held {
+	if held, err := datadir.New(dataDir).HoldsWorkloads(); err == nil && held {
 		return heldRemediation
 	}
 	return nestedRemediation
-}
-
-func HoldsWorkloads(dataDir string) (bool, error) {
-	paths := datadir.New(dataDir)
-	for _, directory := range []string{paths.InstancesDir(), paths.VolumesDir()} {
-		entries, err := os.ReadDir(directory)
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			return false, fmt.Errorf("look for workloads: %w", err)
-		}
-		if len(entries) > 0 {
-			return true, nil
-		}
-	}
-	return false, nil
 }
 
 func machineRequirements(ctx context.Context, config Config) []Requirement {

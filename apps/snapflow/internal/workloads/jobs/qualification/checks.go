@@ -137,12 +137,12 @@ func guidance(checkID apiclient.MachineQualificationCheck) checkGuidance {
 			fix:         "remove the machine in the dashboard, then enroll it again with a new key",
 		},
 		apiclient.MachineQualificationCheckCanaryMicrovm: {
-			requirement: "a canary microVM boots and returns its secret",
-			fix:         "run `" + elevation.CommandPrefix + "snapflow doctor` and read `" + text.ServiceLogsCommand + "` around this message for the microVM error",
+			requirement: "a canary workload starts and returns its secret",
+			fix:         "run `" + elevation.CommandPrefix + "snapflow doctor` and read `" + text.ServiceLogsCommand + "` around this message for the workload error",
 		},
 		apiclient.MachineQualificationCheckIsolationProbe: {
 			requirement: "this machine keeps the workloads of different teams apart, so it can run rented workloads",
-			fix:         "run `" + text.CommandDoctorIsolation + "` and fix each failed check; until then this machine cannot be rented",
+			fix:         "run `" + text.CommandDoctorIsolation + "` and fix each failed check. If all pass, read `" + text.ServiceLogsCommand + "` around this message. Until then this machine cannot be rented",
 		},
 	}
 	return known[checkID]
