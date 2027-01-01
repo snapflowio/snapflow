@@ -17,13 +17,16 @@ package vm
 import (
 	"context"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/vmm"
 )
+
+const operationVerifyConfinement = "verify instance confinement"
 
 func (v *VM) VerifyConfinement(ctx context.Context) error {
 	inspector, ok := v.launcher.backend.(vmm.ConfinementInspector)
 	if !ok {
-		return nil
+		return microvm.RequireFeature(false, operationVerifyConfinement, "proving the confinement of a running workload")
 	}
 	identity, err := v.launcher.identities.Assign(v.spec.ID)
 	if err != nil {
