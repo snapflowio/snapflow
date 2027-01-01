@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -29,6 +30,7 @@ const (
 	userNamespaceSwitchPath   = "/proc/sys/kernel/unprivileged_userns_clone"
 	userNamespacesSwitchedOff = "0"
 	virtualMachineFlag        = "hypervisor"
+	containerArchitecture     = "amd64"
 	gvisorDetail              = "gVisor can isolate the containers of this machine"
 	gvisorRemediation         = "load the tun module with `sudo modprobe tun` and allow user namespaces with `sudo sysctl user.max_user_namespaces=65536`; " +
 		"on Debian also run `sudo sysctl kernel.unprivileged_userns_clone=1`"
@@ -50,6 +52,9 @@ func LacksNestedVirtualization() (bool, error) {
 }
 
 func checkGVisor() error {
+	if runtime.GOARCH != containerArchitecture {
+		return errors.New("gVisor containers run on x86-64 machines only")
+	}
 	if _, err := os.Stat(tunnelDevicePath); err != nil {
 		return fmt.Errorf("sandbox networks need %s: %w", tunnelDevicePath, err)
 	}

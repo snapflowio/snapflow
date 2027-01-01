@@ -34,8 +34,9 @@ const (
 )
 
 const (
-	outcomeOK     = "ok"
-	outcomeFailed = "failed"
+	outcomeOK          = "ok"
+	outcomeFailed      = "failed"
+	outcomeUnsupported = "unsupported"
 )
 
 var errUsage = errors.New("usage: microvmctl <doctor|run|ls|stop|destroy|smoke|bundles> [flags] [instance ID | bundle files]")
