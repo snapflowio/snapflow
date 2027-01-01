@@ -32,6 +32,7 @@ import ServicePageFrame from '#lib/features/services/components/service-page-fra
 import { ServicePage } from '#lib/features/services/lib/navigation/service-routes.ts';
 import { getServiceDetail } from '#lib/features/services/state/service-detail.svelte.ts';
 import Eraser from '~icons/keyline-icons/eraser-two-tone';
+import Layers2 from '~icons/keyline-icons/layers-2-two-tone';
 import Rocket from '~icons/keyline-icons/rocket-two-tone';
 import Square from '~icons/keyline-icons/square-two-tone';
 
@@ -72,7 +73,7 @@ function requestClear(): void {
 {#snippet sectionActions()}
 	<ResourceRowActions
 		label="Deployment actions"
-		icon={Rocket}
+		icon={Layers2}
 		actions={[
 			...actions,
 			{
