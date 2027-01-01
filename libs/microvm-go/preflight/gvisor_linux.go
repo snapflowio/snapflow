@@ -24,11 +24,14 @@ import (
 )
 
 const (
-	tunnelDevicePath        = "/dev/net/tun"
-	userNamespaceLimitPath  = "/proc/sys/user/max_user_namespaces"
-	virtualMachineFlag      = "hypervisor"
-	gvisorDetail            = "this virtual machine has no nested virtualization; gVisor isolates its containers instead of microVMs"
-	gvisorRemediation       = "load the tun module with `sudo modprobe tun` and allow user namespaces with `sudo sysctl user.max_user_namespaces=65536`"
+	tunnelDevicePath          = "/dev/net/tun"
+	userNamespaceLimitPath    = "/proc/sys/user/max_user_namespaces"
+	userNamespaceSwitchPath   = "/proc/sys/kernel/unprivileged_userns_clone"
+	userNamespacesSwitchedOff = "0"
+	virtualMachineFlag        = "hypervisor"
+	gvisorDetail              = "this virtual machine has no nested virtualization; gVisor isolates its containers instead of microVMs"
+	gvisorRemediation         = "load the tun module with `sudo modprobe tun` and allow user namespaces with `sudo sysctl user.max_user_namespaces=65536`; " +
+		"on Debian also run `sudo sysctl kernel.unprivileged_userns_clone=1`"
 	minimumUserNamespaces   = 1024
 	userNamespaceNumberBase = 10
 	userNamespaceNumberBits = 64
@@ -49,6 +52,17 @@ func LacksNestedVirtualization() (bool, error) {
 func checkGVisor() error {
 	if _, err := os.Stat(tunnelDevicePath); err != nil {
 		return fmt.Errorf("sandbox networks need %s: %w", tunnelDevicePath, err)
+	}
+	return checkUserNamespaces()
+}
+
+func checkUserNamespaces() error {
+	allowed, err := os.ReadFile(userNamespaceSwitchPath)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("read the user namespace switch: %w", err)
+	}
+	if strings.TrimSpace(string(allowed)) == userNamespacesSwitchedOff {
+		return errors.New("the kernel refuses user namespaces to unprivileged processes; gVisor sandboxes need them")
 	}
 	content, err := os.ReadFile(userNamespaceLimitPath)
 	if err != nil {

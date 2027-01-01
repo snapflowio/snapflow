@@ -85,7 +85,7 @@ const (
 	productionNetworkFix    = "check this machine's internet access, DNS and any proxy or firewall rule for "
 	healthEndpoint          = "health"
 
-	microVMIsolationDetail        = "every workload runs in its own virtual machine"
+	microVMIsolationDetail        = "virtual machines: every workload gets its own, with its own kernel"
 	containerIsolationDetail      = "containers only: gVisor separates the workloads of different customers, which is weaker than a virtual machine for each"
 	isolationSelectionRemediation = "check that the machine state and workload directories are readable, then rerun doctor as root"
 )
