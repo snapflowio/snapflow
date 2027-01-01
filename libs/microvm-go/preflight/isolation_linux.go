@@ -20,28 +20,42 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
+	"time"
 
+	"github.com/gofrs/flock"
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/fs/datadir"
 	"github.com/snapflowio/microvm-go/internal/network"
-	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 )
 
-const probeGuestNamespacePrefix = "sfprobe-"
+const (
+	probeLockDirectoryMode = 0o700
+	probeLockRetry         = time.Second
+)
 
 func ProbeIsolation(ctx context.Context, config IsolationConfig) (outcomes []IsolationOutcome, err error) {
-	if err := refuseWhileInstancesExist(); err != nil {
+	dataDir := strings.TrimSpace(config.DataDir)
+	if dataDir == "" {
+		return nil, microvm.Errorf(microvm.CodeInvalidRequest, operationProbeIsolation, "the data directory is required")
+	}
+	unlock, err := lockProbe(ctx, dataDir)
+	if err != nil {
 		return nil, err
 	}
-	if err := removeProbeLeftovers(); err != nil {
-		return nil, err
-	}
+	defer func() { err = errors.Join(err, unlock()) }()
 	manager := network.NewManager(network.Config{
-		NamespacePrefix:     probeNamespacePrefix,
+		Probe:               true,
 		MachineServicePorts: config.MachineServicePorts,
 		Logger:              loggerOrDiscard(config.Logger),
 	})
-	cleanup := cleanupStack{nftrules.RemoveMachine, releasedProbeNetworks(manager)}
+	removeMachine := func() error { return manager.RemoveMachine(context.WithoutCancel(ctx)) }
+	if err := errors.Join(removeProbeLeftovers(), removeMachine()); err != nil {
+		return nil, err
+	}
+	cleanup := cleanupStack{removeMachine, releasedProbeNetworks(manager)}
 	defer func() { err = errors.Join(err, cleanup.run()) }()
 
 	setup, err := buildProbe(ctx, manager, &cleanup)
@@ -114,25 +128,20 @@ func buildProbe(ctx context.Context, manager *network.Manager, cleanup *cleanupS
 	return setup, err
 }
 
-func refuseWhileInstancesExist() error {
-	running, err := network.ListNamespaces(network.NamespacePrefix)
-	if err != nil {
-		return err
+func lockProbe(ctx context.Context, dataDir string) (func() error, error) {
+	path := datadir.New(dataDir).SystemNetworkProbeLock()
+	if err := os.MkdirAll(filepath.Dir(path), probeLockDirectoryMode); err != nil {
+		return nil, fmt.Errorf("create the isolation probe lock directory: %w", err)
 	}
-	if len(running) > 0 {
-		return microvm.Errorf(
-			microvm.CodeInstancesRunning,
-			operationProbeIsolation,
-			"instance network namespaces exist (%s); stop Snapflow before probing isolation, "+
-				"because the probe rewrites the shared machine network table",
-			strings.Join(running, ", "),
-		)
+	lock := flock.New(path)
+	if _, err := lock.TryLockContext(ctx, probeLockRetry); err != nil {
+		return nil, fmt.Errorf("wait for another isolation probe to finish: %w", err)
 	}
-	return nil
+	return lock.Unlock, nil
 }
 
 func removeProbeLeftovers() error {
-	leftovers, err := network.ListNamespaces(probeGuestNamespacePrefix)
+	leftovers, err := network.ListNamespaces(network.ProbeNamespacePrefix)
 	if err != nil {
 		return err
 	}
@@ -151,5 +160,5 @@ func releasedProbeNetworks(manager *network.Manager) func() error {
 }
 
 func probeGuestNamespace(instanceID string) string {
-	return probeGuestNamespacePrefix + strings.TrimPrefix(instanceID, probeInstancePrefix)
+	return network.ProbeNamespacePrefix + strings.TrimPrefix(instanceID, probeInstancePrefix)
 }

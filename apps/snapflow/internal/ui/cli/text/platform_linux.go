@@ -19,7 +19,7 @@ const (
 	rootDescription   = "needs root"
 	elevationHint     = "rerun it with sudo: sudo "
 	elevationHelp     = "Commands that need root ask for sudo when run in a terminal."
-	isolationFlagNote = "; Snapflow must be stopped"
+	isolationFlagNote = ""
 	enrollmentPrefix  = "sudo --preserve-env=SNAPFLOW_ENROLLMENT_TOKEN "
 
 	hostRole     = "it hosts isolated microVM\nworkloads and earns USDC for them."
@@ -29,9 +29,8 @@ const (
      cgroup v2, systemd, disk space, Landlock, KSM and, with an NVIDIA GPU,
      the IOMMU and the vfio-pci driver`
 	doctorIsolationHelp = `With --isolation it also builds two throwaway workload networks with stand-in
-guests and proves every network boundary holds. Stop Snapflow first: the probe
-refuses to run while workloads exist, and Snapflow restores its host rules on
-start.`
+guests and proves every network boundary holds. It is safe beside running
+workloads: the probe has its own networks and rules and removes them afterward.`
 
 	GPURentConfirm = `Snapflow hands each rented GPU to a customer's virtual machine, so programs on
 this computer cannot use it. This starts when you restart the computer. A screen

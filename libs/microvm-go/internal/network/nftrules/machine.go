@@ -28,14 +28,12 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-const (
-	machineTableName     = "snapflow_machine"
-	machineIPv6TableName = "snapflow_machine6"
-)
+const ipv6TableSuffix = "6"
 
 var ErrInvalidMachine = errors.New("invalid machine network rules")
 
 type Machine struct {
+	Table        string
 	VethPrefix   string
 	Transit      netip.Prefix
 	Environments [][]netip.Addr
@@ -54,29 +52,29 @@ type machineChains struct {
 }
 
 func ApplyMachine(machine Machine) error {
-	if machine.VethPrefix == "" || !machine.Transit.Addr().Is4() {
-		return fmt.Errorf("%w: a veth prefix and an IPv4 transit range are required", ErrInvalidMachine)
+	if machine.Table == "" || machine.VethPrefix == "" || !machine.Transit.Addr().Is4() {
+		return fmt.Errorf("%w: a table, a veth prefix and an IPv4 transit range are required", ErrInvalidMachine)
 	}
 	batch, err := newRulesetBatch(machineNamespace)
 	if err != nil {
 		return err
 	}
-	chains := addMachineChains(batch)
+	chains := addMachineChains(batch, machine.Table)
 	addMachineInputRules(batch, chains, machine)
 	addMachineForwardRules(batch, chains, machine)
 	batch.addRule(rule(chains.table, chains.postrouting,
 		addressMatch(ipv4SourceOffset, machine.Transit, expr.CmpOpEq),
 		interfacePrefixCompare(expr.MetaKeyOIFNAME, machine.VethPrefix, expr.CmpOpNeq),
 		[]expr.Any{&expr.Masq{}}))
-	addMachineIPv6Rules(batch, machine.VethPrefix)
+	addMachineIPv6Rules(batch, machine)
 	if err := batch.flush(); err != nil {
 		return fmt.Errorf("commit machine network rules: %w", err)
 	}
 	return nil
 }
 
-func addMachineChains(batch *rulesetBatch) machineChains {
-	table := batch.addTable(&nftables.Table{Name: machineTableName, Family: nftables.TableFamilyIPv4})
+func addMachineChains(batch *rulesetBatch, tableName string) machineChains {
+	table := batch.addTable(&nftables.Table{Name: tableName, Family: nftables.TableFamilyIPv4})
 	acceptPolicy := nftables.ChainPolicyAccept
 	chain := func(name string, chainType nftables.ChainType, hook *nftables.ChainHook, priority *nftables.ChainPriority) *nftables.Chain {
 		created := batch.addChain(&nftables.Chain{
@@ -139,8 +137,8 @@ func addMachineForwardRules(batch *rulesetBatch, chains machineChains, machine M
 	batch.addRule(rule(table, forward, fromInstance, verdict(drop())))
 }
 
-func addMachineIPv6Rules(batch *rulesetBatch, vethPrefix string) {
-	table := batch.addTable(&nftables.Table{Name: machineIPv6TableName, Family: nftables.TableFamilyIPv6})
+func addMachineIPv6Rules(batch *rulesetBatch, machine Machine) {
+	table := batch.addTable(&nftables.Table{Name: machine.Table + ipv6TableSuffix, Family: nftables.TableFamilyIPv6})
 	acceptPolicy := nftables.ChainPolicyAccept
 	for _, hook := range []struct {
 		name string
@@ -154,12 +152,12 @@ func addMachineIPv6Rules(batch *rulesetBatch, vethPrefix string) {
 			Hooknum: hook.hook, Priority: nftables.ChainPriorityFilter, Policy: &acceptPolicy,
 		})
 		batch.flushChain(chain)
-		batch.addRule(rule(table, chain, interfacePrefixMatch(expr.MetaKeyIIFNAME, vethPrefix), verdict(drop())))
-		batch.addRule(rule(table, chain, interfacePrefixMatch(expr.MetaKeyOIFNAME, vethPrefix), verdict(drop())))
+		batch.addRule(rule(table, chain, interfacePrefixMatch(expr.MetaKeyIIFNAME, machine.VethPrefix), verdict(drop())))
+		batch.addRule(rule(table, chain, interfacePrefixMatch(expr.MetaKeyOIFNAME, machine.VethPrefix), verdict(drop())))
 	}
 }
 
-func RemoveMachine() error {
+func RemoveMachine(tableName string) error {
 	batch, err := newRulesetBatch(machineNamespace)
 	if err != nil {
 		return err
@@ -169,8 +167,8 @@ func RemoveMachine() error {
 		family nftables.TableFamily
 		name   string
 	}{
-		{family: nftables.TableFamilyIPv4, name: machineTableName},
-		{family: nftables.TableFamilyIPv6, name: machineIPv6TableName},
+		{family: nftables.TableFamilyIPv4, name: tableName},
+		{family: nftables.TableFamilyIPv6, name: tableName + ipv6TableSuffix},
 	} {
 		tables, err := batch.connection.ListTablesOfFamily(family.family)
 		if err != nil {

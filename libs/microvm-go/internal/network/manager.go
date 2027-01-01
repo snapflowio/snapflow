@@ -15,7 +15,6 @@
 package network
 
 import (
-	"cmp"
 	"net/netip"
 	"sync"
 	"time"
@@ -27,8 +26,7 @@ type Manager struct {
 	platform
 
 	config     Config
-	namespaces string
-	transit    netip.Prefix
+	scope      Scope
 	slots      *slotRegistry
 	peerChange chan struct{}
 
@@ -56,13 +54,15 @@ type Manager struct {
 }
 
 func NewManager(config Config) *Manager {
-	transit := netip.MustParsePrefix(defaultTransit).Masked()
+	scope := liveScope()
+	if config.Probe {
+		scope = probeScope()
+	}
 	return &Manager{
-		platform:             newPlatform(transit),
+		platform:             newPlatform(scope),
 		config:               config,
-		namespaces:           cmp.Or(config.NamespacePrefix, NamespacePrefix),
-		transit:              transit,
-		slots:                newSlotRegistry(slotCapacity(transit)),
+		scope:                scope,
+		slots:                newSlotRegistry(slotCapacity(scope.Transit)),
 		peerChange:           make(chan struct{}, 1),
 		bindings:             make(map[string]PolicyBinding),
 		unenforced:           make(map[string]struct{}),
@@ -75,15 +75,15 @@ func NewManager(config Config) *Manager {
 }
 
 func (m *Manager) Transit() netip.Prefix {
-	return m.transit
+	return m.scope.Transit
 }
 
 func (m *Manager) Capacity() int64 {
-	return int64(max(slotCapacity(m.transit)-m.config.PoolSize, 0))
+	return int64(max(slotCapacity(m.scope.Transit)-m.config.PoolSize, 0))
 }
 
 func (m *Manager) allocation(slot int) (Allocation, error) {
-	return allocationFor(m.namespaces, slot, m.transit, defaultResolver)
+	return allocationFor(m.scope, slot, defaultResolver)
 }
 
 func (m *Manager) binding(id string) (PolicyBinding, bool) {

@@ -7,6 +7,5 @@
 package doctor
 
 const (
-	isolationNotRunFix   = ""
 	isolationInternetFix = "check the machine's internet access and that no firewall blocks outbound connections from snapflow.exe"
 )

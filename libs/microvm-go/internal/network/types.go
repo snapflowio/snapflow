@@ -17,7 +17,7 @@ package network
 import "log/slog"
 
 type Config struct {
-	NamespacePrefix     string
+	Probe               bool
 	MachineServicePorts []uint16
 	PoolSize            int
 	StateDirectory      string                                               `json:"-"`

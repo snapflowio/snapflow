@@ -31,6 +31,7 @@ import (
 )
 
 const (
+	sandboxCreationMask    = 0o022
 	sandboxFailureExitCode = 1
 	runtimeFailureExitCode = 128
 	sandboxArgumentCount   = 2
@@ -64,6 +65,7 @@ func supervise(ctx context.Context, logger *slog.Logger) (returnErr error) {
 	if err := json.Unmarshal([]byte(os.Args[1]), &request); err != nil {
 		return fmt.Errorf("read the sandbox request: %w", err)
 	}
+	unix.Umask(sandboxCreationMask)
 	if err := mountPrivateDirectories(); err != nil {
 		return err
 	}

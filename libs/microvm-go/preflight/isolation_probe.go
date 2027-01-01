@@ -31,7 +31,6 @@ const (
 	secondProbeInstance     = probeInstancePrefix + "00000000000b"
 	firstProbeEnvironment   = probeInstancePrefix + "0000000000ea"
 	secondProbeEnvironment  = probeInstancePrefix + "0000000000eb"
-	probeNamespacePrefix    = "sfprobe-sandbox-"
 	probeInternetTarget     = "1.1.1.1:80"
 	probeListenAddress      = "0.0.0.0:0"
 	probeSpoofedIP          = "10.0.0.5"

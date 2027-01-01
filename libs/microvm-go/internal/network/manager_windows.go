@@ -35,7 +35,7 @@ type platform struct {
 	lost      chan struct{}
 }
 
-func newPlatform(netip.Prefix) platform {
+func newPlatform(Scope) platform {
 	return platform{lost: make(chan struct{}, 1)}
 }
 

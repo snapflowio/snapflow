@@ -66,7 +66,6 @@ const (
 	CodeRegistryRefused              Code = "MICROVM_REGISTRY_ADDRESS_REFUSED"
 	CodeImageNotFound                Code = "MICROVM_IMAGE_NOT_FOUND"
 	CodeRegistryUnauthorized         Code = "MICROVM_REGISTRY_UNAUTHORIZED"
-	CodeInstancesRunning             Code = "MICROVM_INSTANCES_RUNNING"
 	CodeCommandFailed                Code = "MICROVM_COMMAND_FAILED"
 	CodeCommandTimedOut              Code = "MICROVM_COMMAND_TIMED_OUT"
 	CodeObjectTooLarge               Code = "MICROVM_OBJECT_TOO_LARGE"
@@ -81,7 +80,6 @@ var (
 	ErrStaleAssignment     = &Error{Code: CodeStaleAssignment}
 	ErrInvalidBuildContext = &Error{Code: CodeInvalidBuildContext}
 	ErrRegistryRefused     = &Error{Code: CodeRegistryRefused}
-	ErrInstancesRunning    = &Error{Code: CodeInstancesRunning}
 )
 
 type Error struct {

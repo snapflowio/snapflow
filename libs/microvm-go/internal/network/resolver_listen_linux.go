@@ -28,7 +28,10 @@ import (
 )
 
 func (m *Manager) resolverServers(ctx context.Context) ([]*dns.Server, error) {
-	address := net.JoinHostPort("", strconv.Itoa(int(ResolverGuardPort)))
+	if m.scope.ResolverPort == 0 {
+		return []*dns.Server{}, nil
+	}
+	address := net.JoinHostPort("", strconv.Itoa(int(m.scope.ResolverPort)))
 	var listenConfig net.ListenConfig
 	packetConn, err := listenConfig.ListenPacket(ctx, udpNetwork, address)
 	if err != nil {

@@ -12,7 +12,6 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/hostservice"
@@ -21,21 +20,19 @@ import (
 )
 
 const (
-	isolationCheckPrefix        = "isolation-"
-	isolationBlockedByWorkloads = "workloads-running"
+	isolationCheckPrefix = "isolation-"
 
-	isolationProbeDetail      = "stand-in guests in two throwaway workload networks met every network boundary"
-	reachableDetail           = "guest reaches "
-	blockedDetail             = "guest cannot reach "
-	isolationBoundaryFix      = "do not run workloads on this machine; a workload network boundary is open. "
-	isolationUpdateFix        = "update Snapflow and rerun the probe, and report the output of `snapflow doctor --isolation --json` if it persists"
-	isolationWorkloadsRunning = "stop Snapflow so no workload is running, then "
+	isolationProbeDetail = "stand-in guests in two throwaway workload networks met every network boundary"
+	reachableDetail      = "guest reaches "
+	blockedDetail        = "guest cannot reach "
+	isolationBoundaryFix = "do not run workloads on this machine; a workload network boundary is open. "
+	isolationUpdateFix   = "update Snapflow and rerun the probe, and report the output of `snapflow doctor --isolation --json` if it persists"
 )
 
 func (report *Diagnosis) checkIsolationProbe(ctx context.Context, cfg *config.Config, run bool) {
 	rerun := text.Run(text.ProfileCommand(text.CommandDoctorIsolation, string(cfg.Profile.Name)))
 	if !run {
-		report.add(CheckIsolationProbe, false, errIsolationProbeNotRun, "", isolationNotRunFix+rerun)
+		report.add(CheckIsolationProbe, false, errIsolationProbeNotRun, "", rerun)
 		return
 	}
 	outcomes, err := probeBoundaries(ctx, cfg)
@@ -45,11 +42,7 @@ func (report *Diagnosis) checkIsolationProbe(ctx context.Context, cfg *config.Co
 	if err == nil {
 		return
 	}
-	remediation := isolationUpdateFix
-	if errors.Is(err, microvm.ErrInstancesRunning) {
-		remediation = isolationWorkloadsRunning + rerun
-	}
-	report.add(CheckIsolationProbe, true, err, isolationProbeDetail, remediation)
+	report.add(CheckIsolationProbe, true, err, isolationProbeDetail, isolationUpdateFix)
 }
 
 func probeBoundaries(ctx context.Context, cfg *config.Config) ([]preflight.IsolationOutcome, error) {
@@ -84,9 +77,6 @@ func ProveIsolation(ctx context.Context, cfg *config.Config) (blockedBy string, 
 		if outcome.Err != nil {
 			return outcome.Boundary, errors.Join(outcome.Err, err)
 		}
-	}
-	if errors.Is(err, microvm.ErrInstancesRunning) {
-		return isolationBlockedByWorkloads, err
 	}
 	return "", err
 }

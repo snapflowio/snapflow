@@ -39,7 +39,6 @@ const BLOCKER_LABELS: Readonly<Record<string, string>> = {
 	'workload-confinement':
 		'A process of a workload had more rights on this machine than it should',
 	'cpu-mitigations': 'CPU mitigations',
-	'workloads-running': 'Workloads were running during the check',
 	failed: UNKNOWN_BLOCKER,
 };
 

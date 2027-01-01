@@ -130,6 +130,10 @@ func (p Layout) SystemImageEntitlementKey() string {
 	return filepath.Join(p.SystemDir(), "image-entitlement.key")
 }
 
+func (p Layout) SystemNetworkProbeLock() string {
+	return filepath.Join(p.SystemDir(), "network-probe.lock")
+}
+
 func (p Layout) SystemSharedAccessLock() string {
 	return filepath.Join(p.SystemDir(), "shared-access.lock")
 }

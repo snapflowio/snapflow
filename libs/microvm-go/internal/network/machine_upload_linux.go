@@ -46,7 +46,7 @@ func (m *Manager) capVethUpload(veth string) error {
 	return redirectIngress(handle, link, ifb)
 }
 
-func applyMachineUploadCap(policy microvm.TrafficPolicy) error {
+func applyMachineUploadCap(vethPrefix string, policy microvm.TrafficPolicy) error {
 	handle := &netlink.Handle{}
 	links, err := handle.LinkList()
 	if err != nil {
@@ -54,7 +54,7 @@ func applyMachineUploadCap(policy microvm.TrafficPolicy) error {
 	}
 	var veths []netlink.Link
 	for _, link := range links {
-		if strings.HasPrefix(link.Attrs().Name, VethPrefix) {
+		if strings.HasPrefix(link.Attrs().Name, vethPrefix) {
 			veths = append(veths, link)
 		}
 	}

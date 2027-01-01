@@ -98,7 +98,7 @@ func extractGVisor(contents []byte, destination string) (resultErr error) {
 		return err
 	}
 	defer func() { resultErr = errors.Join(resultErr, root.Close()) }()
-	if err := root.Mkdir(gvisorSidecars, releaseDirectoryMode); err != nil {
+	if err := errors.Join(root.Mkdir(gvisorSidecars, releaseDirectoryMode), root.Chmod(gvisorSidecars, releaseDirectoryMode)); err != nil {
 		return err
 	}
 	executables, err := unpackGVisor(tar.NewReader(decoder), root)

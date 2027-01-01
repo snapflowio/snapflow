@@ -42,7 +42,7 @@ func ProbeIsolation(ctx context.Context, config IsolationConfig) (outcomes []Iso
 		return nil, fmt.Errorf("remove the previous probe network state: %w", err)
 	}
 	manager := network.NewManager(network.Config{
-		NamespacePrefix:     probeNamespacePrefix,
+		Probe:               true,
 		MachineServicePorts: config.MachineServicePorts,
 		StateDirectory:      directory,
 		Logger:              loggerOrDiscard(config.Logger),

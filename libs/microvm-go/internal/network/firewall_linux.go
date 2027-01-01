@@ -35,6 +35,7 @@ const (
 	establishedStates      = "RELATED,ESTABLISHED"
 	commandSuccessCheck    = "-C"
 	commandInsert          = "-I"
+	commandDelete          = "-D"
 	commandListRules       = "-S"
 	forwardChain           = "FORWARD"
 	dockerUserChain        = "DOCKER-USER"
@@ -55,9 +56,7 @@ func (integration firewallIntegration) ensureIptables(ctx context.Context) error
 	if _, err := exec.LookPath(iptablesCommand); err != nil {
 		return nil
 	}
-	chains := forwardingChains(func(chain string) bool {
-		return iptables(ctx, commandListRules, chain) == nil
-	})
+	chains := sandboxForwardingChains(ctx)
 	var failures []error
 	for _, rule := range integration.iptablesRules(chains) {
 		if iptables(ctx, append([]string{commandSuccessCheck}, rule...)...) == nil {
@@ -69,6 +68,32 @@ func (integration firewallIntegration) ensureIptables(ctx context.Context) error
 		}
 	}
 	return errors.Join(failures...)
+}
+
+func (integration firewallIntegration) remove(ctx context.Context) error {
+	return errors.Join(integration.removeIptables(ctx), integration.removeFirewalld(ctx))
+}
+
+func (integration firewallIntegration) removeIptables(ctx context.Context) error {
+	if _, err := exec.LookPath(iptablesCommand); err != nil {
+		return nil
+	}
+	var failures []error
+	for _, rule := range integration.iptablesRules(sandboxForwardingChains(ctx)) {
+		if iptables(ctx, append([]string{commandSuccessCheck}, rule...)...) != nil {
+			continue
+		}
+		if err := iptables(ctx, append([]string{commandDelete}, rule...)...); err != nil {
+			failures = append(failures, fmt.Errorf("remove the sandbox rule from iptables %s: %w", rule[0], err))
+		}
+	}
+	return errors.Join(failures...)
+}
+
+func sandboxForwardingChains(ctx context.Context) []string {
+	return forwardingChains(func(chain string) bool {
+		return iptables(ctx, commandListRules, chain) == nil
+	})
 }
 
 func forwardingChains(exists func(chain string) bool) []string {
@@ -111,6 +136,26 @@ func (integration firewallIntegration) ensureFirewalld(ctx context.Context) erro
 		return fmt.Errorf("persist sandbox transit range in firewalld: %w", err)
 	}
 	return nil
+}
+
+func (integration firewallIntegration) removeFirewalld(ctx context.Context) error {
+	if _, err := exec.LookPath(firewalldCommand); err != nil {
+		return nil
+	}
+	if run(ctx, firewalldCommand, "--state") != nil {
+		return nil
+	}
+	zone := "--zone=" + firewalldTrusted
+	var failures []error
+	for _, scope := range [][]string{{zone}, {"--permanent", zone}} {
+		if run(ctx, firewalldCommand, append(scope, "--query-source="+integration.transit)...) != nil {
+			continue
+		}
+		if err := run(ctx, firewalldCommand, append(scope, "--remove-source="+integration.transit)...); err != nil {
+			failures = append(failures, fmt.Errorf("stop trusting the sandbox transit range in firewalld: %w", err))
+		}
+	}
+	return errors.Join(failures...)
 }
 
 func iptables(ctx context.Context, arguments ...string) error {

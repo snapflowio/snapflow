@@ -82,7 +82,8 @@ func unpackRoot(initrd, directory string) (_ string, returnErr error) {
 	if err := unpackInto(staging, archive); err != nil {
 		return "", errors.Join(err, os.RemoveAll(staging))
 	}
-	if err := os.Mkdir(filepath.Join(staging, guestconfig.ProvidedDirectory), publishedRootMode); err != nil {
+	provided := filepath.Join(staging, guestconfig.ProvidedDirectory)
+	if err := errors.Join(os.Mkdir(provided, publishedRootMode), os.Chmod(provided, publishedRootMode)); err != nil {
 		return "", errors.Join(fmt.Errorf("prepare the guest root: %w", err), os.RemoveAll(staging))
 	}
 	if err := publishRoot(staging, root); err != nil {
@@ -174,7 +175,7 @@ func (entry archiveEntry) unpack(root *os.Root, reader *bufio.Reader) error {
 		if entry.name == "." {
 			return nil
 		}
-		return root.MkdirAll(entry.name, permissions)
+		return errors.Join(root.MkdirAll(entry.name, permissions), root.Chmod(entry.name, permissions))
 	case archiveRegular:
 	default:
 		return fmt.Errorf("the archive entry type %o is not supported", entry.mode&archiveTypeMask)
@@ -184,7 +185,7 @@ func (entry archiveEntry) unpack(root *os.Root, reader *bufio.Reader) error {
 		return err
 	}
 	_, copyErr := io.CopyN(file, reader, entry.size)
-	if err := errors.Join(copyErr, file.Close()); err != nil {
+	if err := errors.Join(copyErr, file.Chmod(permissions), file.Close()); err != nil {
 		return err
 	}
 	return skipPadding(reader, int(entry.size))

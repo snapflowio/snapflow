@@ -21,7 +21,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/netip"
 	"os"
 	"strconv"
 	"strings"
@@ -51,9 +50,9 @@ type platform struct {
 	failedTeardowns map[int]Allocation
 }
 
-func newPlatform(transit netip.Prefix) platform {
+func newPlatform(scope Scope) platform {
 	return platform{
-		firewall:        firewallIntegration{vethPrefix: VethPrefix, transit: transit.String()},
+		firewall:        firewallIntegration{vethPrefix: scope.VethPrefix, transit: scope.Transit.String()},
 		refill:          make(chan struct{}, 1),
 		failedTeardowns: make(map[int]Allocation),
 		inspectors:      make(map[string]*stratumInspector),
@@ -168,7 +167,7 @@ func (m *Manager) Reconcile(ctx context.Context, allocations map[string]Allocati
 			failures = append(failures, fmt.Errorf("restore network of instance %s: %w", id, err))
 		}
 	}
-	failures = append(failures, removeOrphans(m.namespaces, expectedNamespaces, expectedVeths)...)
+	failures = append(failures, removeOrphans(m.scope, expectedNamespaces, expectedVeths)...)
 	return errors.Join(failures...)
 }
 
@@ -180,9 +179,9 @@ func (m *Manager) restoreNamespace(ctx context.Context, id string, allocation Al
 	return m.buildNamespace(ctx, id, allocation, owner, tap)
 }
 
-func removeOrphans(prefix string, namespaces, veths map[string]struct{}) []error {
+func removeOrphans(scope Scope, namespaces, veths map[string]struct{}) []error {
 	var failures []error
-	names, err := ListNamespaces(prefix)
+	names, err := ListNamespaces(scope.NamespacePrefix)
 	if err != nil {
 		failures = append(failures, err)
 	}
@@ -200,7 +199,7 @@ func removeOrphans(prefix string, namespaces, veths map[string]struct{}) []error
 	}
 	for _, link := range links {
 		name := link.Attrs().Name
-		if _, expected := veths[name]; expected || !strings.HasPrefix(name, VethPrefix) {
+		if _, expected := veths[name]; expected || !strings.HasPrefix(name, scope.VethPrefix) {
 			continue
 		}
 		if err := deleteLink(name); err != nil {

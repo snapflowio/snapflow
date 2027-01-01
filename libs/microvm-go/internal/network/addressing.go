@@ -30,13 +30,10 @@ const (
 	TAPName         = "tap0"
 	GuestPrefixBits = 30
 
-	VethPrefix       = "sfh"
-	NamespacePrefix  = "sf-"
 	namespaceUplink  = "uplink"
 	defaultResolver  = "1.1.1.1"
 	googleResolver   = "8.8.8.8"
 	quad9Resolver    = "9.9.9.9"
-	defaultTransit   = "100.79.0.0/16"
 	transitPairBits  = 31
 	slotBase         = 16
 	ipv4Bits         = 32
@@ -48,22 +45,22 @@ func upstreamResolverAddresses() []string {
 }
 
 func SlotCapacity() int {
-	return slotCapacity(netip.MustParsePrefix(defaultTransit).Masked())
+	return slotCapacity(liveScope().Transit)
 }
 
 func slotName(prefix string, slot int) string {
 	return prefix + strconv.FormatInt(int64(slot), slotBase)
 }
 
-func allocationFor(namespaces string, slot int, transit netip.Prefix, dns string) (Allocation, error) {
-	machine, instance, err := transitPair(transit, slot)
+func allocationFor(scope Scope, slot int, dns string) (Allocation, error) {
+	machine, instance, err := transitPair(scope.Transit, slot)
 	if err != nil {
 		return Allocation{}, err
 	}
 	return Allocation{
 		Slot:            slot,
-		Namespace:       slotName(namespaces, slot),
-		MachineVeth:     slotName(VethPrefix, slot),
+		Namespace:       slotName(scope.NamespacePrefix, slot),
+		MachineVeth:     slotName(scope.VethPrefix, slot),
 		TransitMachine:  machine.String(),
 		TransitInstance: instance.String(),
 		TAPDevice:       TAPName,
