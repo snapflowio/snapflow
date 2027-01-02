@@ -19,6 +19,6 @@ export function deleteRegistryCopy(registry: ContainerRegistry): ConfirmCopy {
 			'? ',
 			{ text: 'Images from it can no longer be pulled.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete registry',
 	};
 }

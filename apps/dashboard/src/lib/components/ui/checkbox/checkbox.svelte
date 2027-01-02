@@ -21,9 +21,9 @@ const checkboxVariants = cva(
 		'before:absolute before:-inset-1.5 before:content-[""] pointer-coarse:before:-inset-3',
 		'focus-visible:focus-ring',
 		'data-disabled:cursor-not-allowed data-disabled:opacity-50',
-		'data-[state=checked]:border-(--accent-fill) data-[state=checked]:bg-(--accent-fill) data-[state=checked]:shadow-button-accent',
+		'data-[state=checked]:border-(--accent-fill) data-[state=checked]:bg-(--accent-fill) data-[state=checked]:raised-accent',
 		'hover-hover:data-[state=checked]:border-(--accent-fill-hover) hover-hover:data-[state=checked]:bg-(--accent-fill-hover)',
-		'data-[state=indeterminate]:border-(--accent-fill) data-[state=indeterminate]:bg-(--accent-fill) data-[state=indeterminate]:shadow-button-accent',
+		'data-[state=indeterminate]:border-(--accent-fill) data-[state=indeterminate]:bg-(--accent-fill) data-[state=indeterminate]:raised-accent',
 	].join(' '),
 	{
 		variants: {

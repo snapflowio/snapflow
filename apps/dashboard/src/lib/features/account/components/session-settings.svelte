@@ -52,7 +52,7 @@ function requestRevoke(token: string, device: string): void {
 	void confirm({
 		title: 'Sign out device',
 		text: [{ text: device, bold: true }, ' is signed out immediately.'],
-		confirmLabel: 'Sign out',
+		confirmLabel: 'Sign out device',
 		tone: ConfirmTone.Danger,
 		action: () => revoke.mutateAsync(token),
 	});

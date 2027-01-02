@@ -91,6 +91,6 @@ export function deleteSshKeyCopy(sshKey: SshKey): ConfirmCopy {
 			{ text: sshKey.name, bold: true },
 			'? Snapflow deletes the private key and cannot restore it. Remove the public key from your git server yourself.',
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete SSH key',
 	};
 }

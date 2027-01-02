@@ -30,7 +30,6 @@ import RefreshNotice from '#lib/components/feedback/refresh-notice.svelte';
 import SettingsResourceRow from '#lib/components/settings/settings-resource-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
-import { ModalSize } from '#lib/components/ui/modal/modal-entry.svelte.ts';
 import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
 import SandboxPageFrame from '#lib/features/sandboxes/components/sandbox-page-frame.svelte';
 import { SandboxPage } from '#lib/features/sandboxes/lib/sandbox-routes.ts';
@@ -70,18 +69,14 @@ function grantOrigin({ createdAt, createdBy }: SshAccessGrant): string {
 }
 
 function openCreate(): void {
-	void modals.open(
-		CreateSshAccessModal,
-		{ sandboxId: detail.sandbox.id },
-		{ size: ModalSize.Sheet }
-	);
+	void modals.open(CreateSshAccessModal, { sandboxId: detail.sandbox.id });
 }
 
 function revokeAll(): Promise<boolean> {
 	return confirm({
 		title: 'Revoke all SSH access',
 		text: 'Every active SSH command for this sandbox stops working immediately.',
-		confirmLabel: 'Revoke',
+		confirmLabel: 'Revoke all SSH access',
 		tone: ConfirmTone.Danger,
 		action: () =>
 			revokeAllMutation.mutateAsync({
@@ -98,7 +93,7 @@ function revokeGrant(grant: SshAccessGrant): Promise<boolean> {
 			{ text: formatDateTime(grant.expiresAt), bold: true },
 			' stops working immediately.',
 		],
-		confirmLabel: 'Revoke',
+		confirmLabel: 'Revoke SSH access',
 		tone: ConfirmTone.Danger,
 		action: () =>
 			revokeGrantMutation.mutateAsync({

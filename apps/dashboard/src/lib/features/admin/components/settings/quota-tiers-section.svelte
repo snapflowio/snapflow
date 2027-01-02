@@ -63,7 +63,7 @@ function openEdit(tier: QuotaTier): void {
 			tier,
 			onSave: (edited: QuotaTier) => save(replacedQuotaTier(tiers, edited)),
 		},
-		{ size: ModalSize.Sheet }
+		{ size: ModalSize.Lg }
 	);
 }
 
@@ -98,7 +98,7 @@ function confirmRemove(removed: QuotaTier): void {
 				error: true,
 			},
 		],
-		confirmLabel: 'Remove',
+		confirmLabel: 'Remove quota tier',
 		tone: ConfirmTone.Danger,
 		action: () => save(tiers.filter((tier) => tier.tier !== removed.tier)),
 	});

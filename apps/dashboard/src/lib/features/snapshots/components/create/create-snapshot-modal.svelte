@@ -9,7 +9,7 @@
 
 <script lang="ts" module>
 const NEXT_LABEL = 'Next';
-const COMPLETE_LABEL = 'Create';
+const COMPLETE_LABEL = 'Create snapshot';
 const FIRST_STEP = 0;
 </script>
 
@@ -91,7 +91,7 @@ function advance(): void {
 	</ModalViewport>
 </ModalBody>
 {#snippet backAction()}
-	<Chip disabled={pending} onclick={back}>Back</Chip>
+	<Chip variant="secondary" disabled={pending} onclick={back}>Back</Chip>
 {/snippet}
 
 <ModalFooter secondary={wizard.step > FIRST_STEP ? backAction : undefined}>

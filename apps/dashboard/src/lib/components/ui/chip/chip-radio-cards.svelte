@@ -68,7 +68,7 @@ function select(next: string): void {
 				class={cn(
 					'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors group-data-disabled:opacity-50',
 					checked
-						? 'border-(--accent-fill) bg-(--accent-fill) shadow-button-accent'
+						? 'border-(--accent-fill) bg-(--accent-fill) raised-accent'
 						: 'border-border-control'
 				)}
 			>

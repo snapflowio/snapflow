@@ -83,7 +83,7 @@ export class AdminOrganizationActions {
 				{ text: organization.name, bold: true },
 				' lets its members change resources again.',
 			],
-			confirmLabel: 'Unsuspend',
+			confirmLabel: 'Unsuspend organization',
 			action: () => this.#unsuspend.mutateAsync(organization),
 		});
 	}

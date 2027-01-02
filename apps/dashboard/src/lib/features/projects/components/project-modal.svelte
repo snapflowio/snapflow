@@ -56,7 +56,7 @@ const tagsQuery = createQuery(() => tagsQueryOptions());
 const tagOptions = $derived(
 	(tagsQuery.data ?? []).map((tag) => ({ label: tag.name, value: tag.id }))
 );
-const title = $derived(project ? 'Update project' : 'Add a project');
+const title = $derived(project ? 'Update project' : 'New project');
 
 const form = createAppForm(() => ({
 	defaultValues: {
@@ -129,7 +129,9 @@ modal.guard({
 		</ModalBody>
 		<ModalFooter>
 			{#snippet primary()}
-				<form.SubmitButton>{project ? 'Update' : 'Create'}</form.SubmitButton>
+				<form.SubmitButton
+					>{project ? 'Update project' : 'Create project'}</form.SubmitButton
+				>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

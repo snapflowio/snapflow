@@ -54,6 +54,7 @@ function takeFocus(element: HTMLElement): void {
 <ModalFooter>
 	{#snippet secondary()}
 		<Chip
+			variant="secondary"
 			leftIcon={clipboard.copied ? Check : Copy}
 			onclick={() => void clipboard.copy(codes.join(CODE_SEPARATOR))}
 		>

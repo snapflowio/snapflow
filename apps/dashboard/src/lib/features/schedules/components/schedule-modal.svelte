@@ -113,7 +113,9 @@ modal.guard({
 </script>
 
 {#snippet backChip()}
-	<Chip disabled={submitting.current} onclick={steps.back}>Back</Chip>
+	<Chip variant="secondary" disabled={submitting.current} onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader
@@ -211,7 +213,9 @@ modal.guard({
 			{#snippet primary()}
 				{#if steps.current === ScheduleStep.When}
 					<form.SubmitButton
-						>{schedule ? 'Update' : 'Create'}</form.SubmitButton
+						>{schedule
+							? 'Update schedule'
+							: 'Create schedule'}</form.SubmitButton
 					>
 				{:else}
 					<Chip type="submit" variant="primary">Next</Chip>

@@ -116,6 +116,6 @@ export function deleteAdminMachineCopy(machine: Machine): ConfirmCopy {
 			'? ',
 			{ text: 'The machine is permanently removed.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete machine',
 	};
 }

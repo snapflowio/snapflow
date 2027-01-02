@@ -45,7 +45,7 @@ export const chipVariants = cva(
 				secondary: SECONDARY_CLASS,
 				primary: PRIMARY_CLASS,
 				destructive:
-					'bg-destructive text-white shadow-button-accent hover-hover:bg-(--destructive-hover)',
+					'bg-destructive text-white raised-accent hover-hover:bg-(--destructive-hover)',
 				outline: OUTLINE_CLASS,
 				'destructive-secondary': DESTRUCTIVE_SECONDARY_CLASS,
 			},
@@ -117,7 +117,7 @@ const INVERSE_VARIANTS: ReadonlySet<ChipVariant> = new Set([
 const SINGLE_CLICK = 1;
 const NO_PROPS: Record<string, unknown> = {};
 const NOTICE_ACTION_CLASS =
-	'relative h-8 border-0 bg-surface-active px-3 text-xs text-(--text-primary) shadow-button before:absolute before:inset-x-0 before:-inset-y-1.5 hover-hover:bg-(--text-primary)/14 max-md:pointer-coarse:min-h-8';
+	'relative h-8 border-0 bg-surface-active px-3 text-xs text-(--text-primary) raised-control before:absolute before:inset-x-0 before:-inset-y-1.5 hover-hover:bg-(--text-primary)/14 max-md:pointer-coarse:min-h-8';
 </script>
 
 <script lang="ts">

@@ -64,7 +64,7 @@ function deleteEnvironmentCopy(environment: EnvironmentSummary): ConfirmCopy {
 					'? ',
 					{ text: 'This action cannot be undone.', error: true },
 				],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete environment',
 	};
 }
 

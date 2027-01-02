@@ -76,6 +76,7 @@ function copy(): void {
 <ModalFooter>
 	{#snippet secondary()}
 		<Chip
+			variant="secondary"
 			leftIcon={clipboard.copied ? Check : Copy}
 			disabled={!query.data}
 			onclick={copy}

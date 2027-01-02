@@ -178,10 +178,12 @@ function back(): void {
 					{/if}
 				{/snippet}
 				{#snippet secondary()}
-					<Chip disabled={submitting.current} onclick={back}>Back</Chip>
+					<Chip variant="secondary" disabled={submitting.current} onclick={back}
+						>Back</Chip
+					>
 				{/snippet}
 				{#snippet primary()}
-					<form.SubmitButton>Create</form.SubmitButton>
+					<form.SubmitButton>Add registry</form.SubmitButton>
 				{/snippet}
 			</ModalFooter>
 		{/if}

@@ -121,7 +121,9 @@ async function submit(): Promise<void> {
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={modal.pending} onclick={steps.back}>Back</Chip>
+	<Chip variant="secondary" disabled={modal.pending} onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader back={steps.canGoBack ? steps.back : undefined}

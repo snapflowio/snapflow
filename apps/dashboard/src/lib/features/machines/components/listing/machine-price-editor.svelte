@@ -161,7 +161,9 @@ async function confirmPublish(): Promise<void> {
 	</ModalBody>
 	<ModalFooter>
 		{#snippet secondary()}
-			<Chip disabled={modal.pending} onclick={back}>Back</Chip>
+			<Chip variant="secondary" disabled={modal.pending} onclick={back}
+				>Back</Chip
+			>
 		{/snippet}
 		{#snippet primary()}
 			<Chip

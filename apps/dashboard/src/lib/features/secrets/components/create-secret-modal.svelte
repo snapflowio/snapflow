@@ -118,7 +118,7 @@ function create(event: SubmitEvent): void {
 	<ModalFooter>
 		{#snippet primary()}
 			<Chip type="submit" variant="primary" loading={createSecret.isPending}>
-				Create
+				Create secret
 			</Chip>
 		{/snippet}
 	</ModalFooter>

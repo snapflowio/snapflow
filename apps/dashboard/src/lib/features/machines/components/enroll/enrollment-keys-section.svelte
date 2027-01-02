@@ -61,7 +61,7 @@ const keys = $derived(enrollment.keys.data?.items ?? []);
 		{#snippet pending()}
 			<Skeleton class="h-9" repeat={SKELETON_SECTION_ROWS} fade />
 		{/snippet}
-		<div class="flex flex-col gap-y-0.5">
+		<div class="flex flex-col gap-y-4">
 			{#each keys as key (key.id)}
 				{const badge = $derived(enrollmentKeyBadge(key, enrollment.now))}
 				{#snippet status()}

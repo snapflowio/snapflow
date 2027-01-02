@@ -32,10 +32,10 @@ export function liveForks(forks: readonly Sandbox[]): Sandbox[] {
 }
 
 export const NAMED_ACTION_COPY = {
-	fork: { title: 'Fork sandbox', label: 'Fork' },
+	fork: { title: 'Fork sandbox', label: 'Fork sandbox' },
 	snapshot: {
 		title: 'Create snapshot',
-		label: 'Create',
+		label: 'Create snapshot',
 	},
 } as const satisfies Record<
 	NamedRecoveryAction,

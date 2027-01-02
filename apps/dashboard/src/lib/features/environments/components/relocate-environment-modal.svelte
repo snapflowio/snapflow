@@ -151,7 +151,12 @@ function choose(value: DeployTarget): void {
 		{#if steps.current === RelocateStep.Details}
 			<ModalFooter>
 				{#snippet secondary()}
-					<Chip disabled={modal.pending} onclick={steps.back}>Back</Chip>
+					<Chip
+						variant="secondary"
+						disabled={modal.pending}
+						onclick={steps.back}
+						>Back</Chip
+					>
 				{/snippet}
 				{#snippet primary()}
 					<form.SubmitButton>Move environment</form.SubmitButton>

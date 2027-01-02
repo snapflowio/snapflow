@@ -91,7 +91,7 @@ function submit(): void {
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={pending} onclick={setup.back}>Back</Chip>
+	<Chip variant="secondary" disabled={pending} onclick={setup.back}>Back</Chip>
 {/snippet}
 
 <ModalHeader>{title}</ModalHeader>

@@ -192,7 +192,7 @@ function startDecision(
 		description: verifying
 			? `${host.hostName} gets the Verified badge for a year. Record what the review checked, never identity documents. The host sees this text.`
 			: `${host.hostName} loses the Verified badge and drops out of verified-only placement. The host sees the reason.`,
-		confirmLabel: verifying ? 'Verify' : 'Revoke',
+		confirmLabel: verifying ? 'Verify host' : 'Revoke verification',
 		destructive: !verifying,
 		maxLength: HOST_PROFILE_LIMITS.VERIFICATION_NOTE_MAX_LENGTH,
 		onSubmit: (note: string) =>

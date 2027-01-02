@@ -51,7 +51,7 @@ A destination is the bucket your backups go to. It belongs to the [organization]
 3. Enter a **Name**, the **Endpoint** without the bucket name, the **Bucket** and the **Region**. The region defaults to `us-east-1`. Select **Next**.
 4. Enter the **Access key** and **Secret access key** of a key that can write to the bucket.
 5. Optional: turn on **Encrypt new backups**.
-6. Select **Create**.
+6. Select **Add destination**.
 
 </Steps>
 
@@ -84,7 +84,7 @@ With **Encrypt new backups** on, files are encrypted on the machine with an [age
 4. Choose the **Destination** and a **Folder** in the bucket. `/` is the top level. Select **Next**.
 5. Set the **Schedule** as a cron expression and its **Time zone**.
 6. Optional: select **Retention and alerts** and set the fields described below.
-7. Select **Create**.
+7. Select **Create backup**.
 
 </Steps>
 
@@ -112,7 +112,7 @@ For a database inside a [Compose](/docs/get-started/glossary/#compose) service, 
 3. Set the **Schedule** and its **Time zone**.
 4. Turn on **Stop the service during the backup** for consistent files. The service is offline while the files are copied. Database volumes require it.
 5. Optional: select **Retention and alerts** and set the fields described below.
-6. Select **Create**.
+6. Select **Create backup**.
 
 </Steps>
 
@@ -176,7 +176,7 @@ Call `run()` on the backup handle. It returns the deployment of the run. `runs()
 2. Select the backup to open its panel.
 3. Under **Files**, open the menu of a file and select **Restore**. To restore a file this service did not write, select **Restore from a destination** at the top of the page instead and pick the **Destination** and the file.
 4. For a database, choose **Restore into database** and whether to **Replace existing data**. For a volume, choose **Restore into volume**.
-5. Select **Restore**.
+5. Select **Restore backup**.
 
 </Steps>
 

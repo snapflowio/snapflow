@@ -61,7 +61,7 @@ function shapeOf(step: SetupChecklistStep): StatusRingShape {
 		<div class="flex items-center gap-x-3">
 			<span
 				aria-hidden="true"
-				class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-(--control) text-(--text-primary) shadow-button"
+				class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-(--control) text-(--text-primary) raised-control"
 			>
 				<Icon class="size-4" />
 			</span>

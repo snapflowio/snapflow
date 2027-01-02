@@ -60,7 +60,7 @@ function confirmDelete(registry: ContainerRegistry): void {
 				error: true,
 			},
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete registry',
 		tone: ConfirmTone.Danger,
 		action: () => remove.mutateAsync(registry),
 	});

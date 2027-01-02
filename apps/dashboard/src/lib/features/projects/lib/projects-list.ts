@@ -76,6 +76,6 @@ export function deleteProjectCopy(project: ProjectSummary): ConfirmCopy {
 					{ text: project.name, bold: true },
 					'? This action cannot be undone.',
 				],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete project',
 	};
 }

@@ -83,7 +83,7 @@ import Scroll from '~icons/keyline-icons/scroll-two-tone';
 import Square from '~icons/keyline-icons/square-two-tone';
 
 const SNAPSHOT_SANDBOX_PARAMS = { create: 'true' } as const;
-const SHEET = { size: ModalSize.Sheet } as const;
+const CREATE_OPTIONS = { size: ModalSize.Lg } as const;
 
 export class SnapshotsList {
 	readonly #permission = getOrganizationPermission();
@@ -249,7 +249,7 @@ export class SnapshotsList {
 		void modals.open(
 			CreateSnapshotModal,
 			{ limits, usage: this.usageQuery.data, onCreate: this.#create },
-			SHEET
+			CREATE_OPTIONS
 		);
 	};
 

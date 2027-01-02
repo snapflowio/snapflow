@@ -16,7 +16,6 @@ import {
 } from '#lib/api/admin/edges.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
-import { ModalSize } from '#lib/components/ui/modal/modal-entry.svelte.ts';
 import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
 import CreateEdgeModal from '#lib/features/admin/components/edges/create-edge-modal.svelte';
 import ReissueEdgeSecretModal from '#lib/features/admin/components/edges/reissue-edge-secret-modal.svelte';
@@ -112,7 +111,7 @@ export class EdgesList {
 	};
 
 	create = (): void => {
-		void modals.open(CreateEdgeModal, {}, { size: ModalSize.Sheet });
+		void modals.open(CreateEdgeModal, {});
 	};
 
 	#confirmStatus(edge: Edge, action: EdgeConfirmAction): void {

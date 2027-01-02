@@ -71,7 +71,7 @@ function requestRemove(id: string, name: string): void {
 			{ text: name, bold: true },
 			' can no longer sign in to your account.',
 		],
-		confirmLabel: 'Remove',
+		confirmLabel: 'Remove passkey',
 		tone: ConfirmTone.Danger,
 		action: () => removePasskey.mutateAsync(id),
 	});

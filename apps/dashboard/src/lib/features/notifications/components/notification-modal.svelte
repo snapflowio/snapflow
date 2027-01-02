@@ -164,7 +164,9 @@ function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={submitting.current} onclick={steps.back}>Back</Chip>
+	<Chip variant="secondary" disabled={submitting.current} onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader back={steps.canGoBack ? steps.back : undefined}>
@@ -270,7 +272,9 @@ function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
 				{#snippet primary()}
 					{#if current === NotificationStep.Events}
 						<form.SubmitButton
-							>{channel ? 'Update' : 'Create'}</form.SubmitButton
+							>{channel
+								? 'Update notification'
+								: 'Create notification'}</form.SubmitButton
 						>
 					{:else}
 						<Chip type="submit" variant="primary">Next</Chip>

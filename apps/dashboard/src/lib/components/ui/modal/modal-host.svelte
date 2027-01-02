@@ -26,9 +26,9 @@ const LAYER_CLASS = {
 
 const PLACEMENT_FRAME_CLASS = {
 	[Placement.Center]:
-		'max-h-[92dvh] md:max-h-[84vh] md:data-[state=open]:zoom-in-99 md:data-[state=closed]:zoom-out-99',
+		'surface-panel max-h-[92dvh] md:max-h-[84vh] md:data-[state=open]:zoom-in-99 md:data-[state=closed]:zoom-out-99',
 	[Placement.Sheet]:
-		'h-dvh md:h-full md:[--modal-radius:var(--shell-radius)] md:data-[state=open]:slide-in-from-right md:data-[state=closed]:slide-out-to-right',
+		'surface-sheet h-dvh md:h-full md:data-[state=open]:slide-in-from-right md:data-[state=closed]:slide-out-to-right',
 } as const satisfies Record<Placement, string>;
 
 const SIZE_CLASS = {
@@ -40,11 +40,11 @@ const SIZE_CLASS = {
 } as const satisfies Record<ModalSize, string>;
 
 const FRAME_CLASS =
-	'pointer-events-auto flex min-h-0 flex-col rounded-(--modal-radius) border-(length:--frame-border) border-transparent bg-bg p-(--frame-inset) text-(--text-primary) text-sm shadow-(--shadow-sheet) outline-none [--modal-inner-radius:calc(var(--modal-radius)-var(--frame-inset)-var(--frame-border))] [--modal-radius:var(--frame-radius)] data-[state=closed]:pointer-events-none';
+	'pointer-events-auto flex min-h-0 flex-col overflow-hidden text-(--text-primary) text-sm outline-none data-[state=closed]:pointer-events-none';
 const DRAWER_CLASS =
-	'max-md:w-full max-md:rounded-b-none max-md:border-b-0 max-md:pb-0 max-md:data-[state=open]:slide-in-from-bottom max-md:data-[state=closed]:slide-out-to-bottom';
+	'max-md:w-full max-md:rounded-b-none max-md:data-[state=open]:slide-in-from-bottom max-md:data-[state=closed]:slide-out-to-bottom';
 const SURFACE_CLASS =
-	"relative isolate flex min-h-0 flex-1 flex-col gap-y-(--frame-inset) outline-none before:absolute before:inset-x-0 before:top-0 before:bottom-0 before:-z-10 before:rounded-(--modal-inner-radius) before:bg-surface-1 before:content-[''] has-[>[data-modal-header]]:before:top-[calc(var(--modal-header-height)+var(--frame-inset))] max-md:pb-[env(safe-area-inset-bottom)] max-md:before:rounded-b-none";
+	'relative isolate flex min-h-0 flex-1 flex-col outline-none max-md:not-has-data-modal-footer:pb-[env(safe-area-inset-bottom)]';
 const ENTER_EXCLUDED_SELECTOR =
 	'[role="combobox"], [role="menu"], [role="listbox"], [data-enter-ignore]';
 const OPEN_FLOATING_LAYER_SELECTOR =
@@ -187,7 +187,7 @@ function handleKeydown(event: KeyboardEvent): void {
 					>
 						<div
 							aria-hidden="true"
-							class="mx-auto my-1.5 h-1 w-9 shrink-0 rounded-full bg-surface-7 md:hidden"
+							class="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-surface-7 md:hidden"
 						></div>
 						{#each modals.view.entries as entry (entry.id)}
 							{@const active = entry === modals.view.top}

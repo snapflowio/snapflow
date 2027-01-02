@@ -100,7 +100,7 @@ modal.guard({
 		<ModalFooter>
 			{#snippet primary()}
 				<form.SubmitButton
-					>{credential ? 'Update' : 'Create'}</form.SubmitButton
+					>{credential ? 'Update user' : 'Add user'}</form.SubmitButton
 				>
 			{/snippet}
 		</ModalFooter>

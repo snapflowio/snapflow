@@ -117,7 +117,7 @@ const form = createAppForm(() => ({
 const selectedType = form.useSelector((state) => state.values.type);
 const type = $derived(selectedType.current);
 const text = $derived.by(() => {
-	if (provider) return { submit: 'Update' };
+	if (provider) return { submit: 'Update provider' };
 	return isOauthProvider(type)
 		? { submit: 'Add and connect' }
 		: { submit: 'Continue on GitHub', description: GITHUB_DESCRIPTION };
@@ -153,7 +153,9 @@ function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={submitting.current} onclick={steps.back}>Back</Chip>
+	<Chip variant="secondary" disabled={submitting.current} onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader back={steps.canGoBack ? steps.back : undefined}>

@@ -36,14 +36,17 @@ let { standing }: OrganizationTierLadderProps = $props();
 
 <ModalHeader>Compare tiers</ModalHeader>
 <ModalBody>
-	<ol class="flex flex-col divide-y divide-border">
+	<ol class="flex flex-col gap-3">
 		{#each standing.tiers as tier (tier.tier)}
 			{const current = $derived(tier.tier === standing.tier)}
 			{const requirements = $derived(
 				tierRequirements(tier, standing.trailingWindowDays)
 			)}
 			<li
-				class="flex flex-col gap-4 py-5 first:pt-0 last:pb-0"
+				class={cn(
+					'flex flex-col gap-4 surface-card p-5',
+					current && 'surface-selected'
+				)}
 				aria-current={current ? 'step' : undefined}
 			>
 				<div class="flex flex-col gap-1">
@@ -85,7 +88,7 @@ let { standing }: OrganizationTierLadderProps = $props();
 				</dl>
 			</li>
 		{/each}
-		<li class="flex flex-col gap-1 py-5 first:pt-0 last:pb-0">
+		<li class="flex flex-col gap-1 surface-card p-5">
 			<span class="font-medium text-(--text-body) text-sm"
 				>{CUSTOM_TIER_LABEL}</span
 			>

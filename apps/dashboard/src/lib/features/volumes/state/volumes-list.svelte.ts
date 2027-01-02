@@ -81,7 +81,7 @@ const GROW_COPY = {
 	title: 'Grow volume',
 	description:
 		'Grow a volume while nothing uses it. Service data volumes grow on the Storage page of the service.',
-	submitLabel: 'Grow',
+	submitLabel: 'Grow volume',
 } as const;
 
 export class VolumesList {

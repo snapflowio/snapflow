@@ -161,7 +161,12 @@ function isGrantable(resource: string, action: string): boolean {
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={status.current.submitting} onclick={steps.back}>Back</Chip>
+	<Chip
+		variant="secondary"
+		disabled={status.current.submitting}
+		onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 {#snippet createAction()}

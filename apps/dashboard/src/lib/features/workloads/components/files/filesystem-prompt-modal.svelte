@@ -29,12 +29,12 @@ const PROMPT_COPY = {
 	[FilesystemPromptMode.CreateFolder]: {
 		title: 'New folder',
 		label: NAME_LABEL,
-		submitLabel: 'Create',
+		submitLabel: 'Create folder',
 	},
 	[FilesystemPromptMode.CreateFile]: {
 		title: 'New file',
 		label: NAME_LABEL,
-		submitLabel: 'Create',
+		submitLabel: 'Create file',
 	},
 	[FilesystemPromptMode.Rename]: {
 		title: 'Rename',
