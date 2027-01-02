@@ -46,7 +46,7 @@ function confirmReplace(): void {
 			{ text: service.name, bold: true },
 			' stops working right away. Add the new URL everywhere you use it.',
 		],
-		confirmLabel: 'Replace',
+		confirmLabel: 'Replace webhook URL',
 		tone: ConfirmTone.Danger,
 		action: () => refresh.mutateAsync(serviceId),
 	});

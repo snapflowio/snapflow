@@ -176,7 +176,7 @@ function startAcknowledge(alert: SettlementAlert): void {
 		description: `${ALERT_KIND_LABEL[alert.kind]} stops paging. If the problem is still there, the next check opens a new alert.`,
 		label: 'What was done',
 		placeholder: 'Kept with the alert',
-		confirmLabel: 'Acknowledge',
+		confirmLabel: 'Acknowledge alert',
 		maxLength: ADMIN_NOTE_MAX_LENGTH,
 		onSubmit: (note: string) =>
 			acknowledge.mutateAsync({ alertId: alert.id, body: { note } }),

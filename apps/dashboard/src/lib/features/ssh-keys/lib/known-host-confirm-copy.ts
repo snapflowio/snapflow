@@ -19,6 +19,6 @@ export function deleteKnownHostCopy(knownHost: SshKnownHost): ConfirmCopy {
 			'? Snapflow trusts the key the server presents on the next connection. ',
 			{ text: 'Only do this if your server got a new key.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete known host',
 	};
 }

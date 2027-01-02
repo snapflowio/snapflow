@@ -23,18 +23,18 @@ const MODAL_COPY = {
 	[EnvironmentModalMode.Create]: {
 		title: 'Create environment',
 		description: null,
-		submit: 'Create',
+		submit: 'Create environment',
 	},
 	[EnvironmentModalMode.Edit]: {
-		title: 'Edit environment',
+		title: 'Update environment',
 		description: null,
-		submit: 'Update',
+		submit: 'Update environment',
 	},
 	[EnvironmentModalMode.Duplicate]: {
 		title: 'Duplicate environment',
 		description:
 			'Copies the variables and the deploy target. Services and sandboxes are not copied.',
-		submit: 'Duplicate',
+		submit: 'Duplicate environment',
 	},
 } as const;
 

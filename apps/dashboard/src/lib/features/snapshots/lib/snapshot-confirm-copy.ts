@@ -20,7 +20,7 @@ export function deleteSnapshotCopy(snapshot: Snapshot): ConfirmCopy {
 			'? ',
 			{ text: 'This action cannot be undone.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete snapshot',
 	};
 }
 
@@ -35,6 +35,6 @@ export function deleteSnapshotsCopy(
 			'? ',
 			{ text: 'This action cannot be undone.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete snapshots',
 	};
 }

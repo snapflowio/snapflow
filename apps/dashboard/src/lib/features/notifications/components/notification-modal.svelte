@@ -270,7 +270,9 @@ function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
 				{#snippet primary()}
 					{#if current === NotificationStep.Events}
 						<form.SubmitButton
-							>{channel ? 'Update' : 'Create'}</form.SubmitButton
+							>{channel
+								? 'Update notification'
+								: 'Create notification'}</form.SubmitButton
 						>
 					{:else}
 						<Chip type="submit" variant="primary">Next</Chip>

@@ -98,7 +98,7 @@ function confirmRemove(removed: QuotaTier): void {
 				error: true,
 			},
 		],
-		confirmLabel: 'Remove',
+		confirmLabel: 'Remove quota tier',
 		tone: ConfirmTone.Danger,
 		action: () => save(tiers.filter((tier) => tier.tier !== removed.tier)),
 	});

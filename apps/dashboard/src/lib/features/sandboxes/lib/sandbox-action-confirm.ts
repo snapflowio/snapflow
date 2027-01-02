@@ -66,7 +66,7 @@ function sandboxActionCopy({
 				},
 				RETAINED_NOTE,
 			],
-			confirmLabel: copy.label,
+			confirmLabel: title,
 		};
 	}
 	return {
@@ -78,7 +78,7 @@ function sandboxActionCopy({
 			copy.consequence && ` ${copy.consequence}`,
 			!single && MIXED_STATES_NOTE,
 		],
-		confirmLabel: copy.label,
+		confirmLabel: title,
 	};
 }
 

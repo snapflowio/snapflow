@@ -212,11 +212,19 @@ function setCode(nextCode: string): void {
 <ModalFooter>
 	{#snippet secondary()}
 		{#if finishesSignIn}
-			<Chip loading={signingOut.isPending} onclick={() => void signOut()}>
+			<Chip
+				variant="secondary"
+				loading={signingOut.isPending}
+				onclick={() => void signOut()}
+			>
 				{purposeCopy.cancelLabel}
 			</Chip>
 		{:else}
-			<Chip disabled={modal.pending} onclick={() => modal.settle(false)}>
+			<Chip
+				variant="secondary"
+				disabled={modal.pending}
+				onclick={() => modal.settle(false)}
+			>
 				{purposeCopy.cancelLabel}
 			</Chip>
 		{/if}

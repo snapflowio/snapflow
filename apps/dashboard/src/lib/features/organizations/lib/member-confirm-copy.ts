@@ -19,7 +19,7 @@ export function removeMemberCopy(member: OrganizationMember): ConfirmCopy {
 			{ text: member.user.email, bold: true },
 			' loses access to this organization immediately.',
 		],
-		confirmLabel: 'Remove',
+		confirmLabel: 'Remove member',
 	};
 }
 
@@ -32,7 +32,7 @@ export function revokeInvitationCopy(
 			{ text: invitation.email, bold: true },
 			' can no longer join with this invitation.',
 		],
-		confirmLabel: 'Revoke',
+		confirmLabel: 'Revoke invitation',
 	};
 }
 
@@ -44,6 +44,6 @@ export function deleteRoleCopy(role: OrganizationCustomRole): ConfirmCopy {
 			{ text: role.role, bold: true },
 			" fails while members still hold it. Reassign them first. This can't be undone.",
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete role',
 	};
 }

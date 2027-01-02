@@ -81,7 +81,7 @@ function revokeAll(): Promise<boolean> {
 	return confirm({
 		title: 'Revoke all SSH access',
 		text: 'Every active SSH command for this sandbox stops working immediately.',
-		confirmLabel: 'Revoke',
+		confirmLabel: 'Revoke all SSH access',
 		tone: ConfirmTone.Danger,
 		action: () =>
 			revokeAllMutation.mutateAsync({
@@ -98,7 +98,7 @@ function revokeGrant(grant: SshAccessGrant): Promise<boolean> {
 			{ text: formatDateTime(grant.expiresAt), bold: true },
 			' stops working immediately.',
 		],
-		confirmLabel: 'Revoke',
+		confirmLabel: 'Revoke SSH access',
 		tone: ConfirmTone.Danger,
 		action: () =>
 			revokeGrantMutation.mutateAsync({

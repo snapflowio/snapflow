@@ -274,14 +274,19 @@ function choose(value: DuplicateTarget): void {
 		{#if chosen}
 			<ModalFooter>
 				{#snippet secondary()}
-					<Chip disabled={modal.pending} onclick={steps.back}>Back</Chip>
+					<Chip
+						variant="secondary"
+						disabled={modal.pending}
+						onclick={steps.back}
+						>Back</Chip
+					>
 				{/snippet}
 				{#snippet primary()}
 					<form.SubmitButton
 						disabled={!selection.ready}
 						disabledReason={nothingToCopy ? NO_SERVICES_REASON : undefined}
 					>
-						Duplicate
+						{copy.title}
 					</form.SubmitButton>
 				{/snippet}
 			</ModalFooter>

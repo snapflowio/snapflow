@@ -286,7 +286,9 @@ function generateHost(): void {
 			secondary={steps.current === DomainStep.Routing ? backChip : undefined}
 		>
 			{#snippet primary()}
-				<form.SubmitButton>{domain ? 'Update' : 'Create'}</form.SubmitButton>
+				<form.SubmitButton
+					>{domain ? 'Update domain' : 'Add domain'}</form.SubmitButton
+				>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

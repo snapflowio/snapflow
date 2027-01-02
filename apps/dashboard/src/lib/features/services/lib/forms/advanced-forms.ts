@@ -137,6 +137,6 @@ export function deleteRecordCopy(
 			'? ',
 			{ text: consequence, error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: `Delete ${noun}`,
 	};
 }

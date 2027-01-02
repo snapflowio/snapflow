@@ -142,7 +142,7 @@ function turnOff(autoTopUp: AutoTopUp): void {
 				error: true,
 			},
 		],
-		confirmLabel: 'Turn off',
+		confirmLabel: 'Turn off auto top-up',
 		tone: ConfirmTone.Danger,
 		action: () =>
 			disable.mutateAsync({

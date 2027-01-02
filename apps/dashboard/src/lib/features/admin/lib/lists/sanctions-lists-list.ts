@@ -56,6 +56,6 @@ export function approveListCopy(status: SanctionsListStatus): ConfirmCopy {
 				error: true,
 			},
 		],
-		confirmLabel: 'Approve',
+		confirmLabel: 'Approve list update',
 	};
 }

@@ -42,10 +42,6 @@ const LEGEND_CLASS = 'flex items-center gap-1.5';
 <script lang="ts">
 import { Command, Dialog } from 'bits-ui';
 import { sidebarPane } from '#lib/components/page/sidebar-pane.svelte.ts';
-import {
-	DOUBLE_FRAME_INNER_CLASS,
-	DOUBLE_FRAME_OUTER_CLASS,
-} from '#lib/components/ui/chip/chip-chrome.ts';
 import Kbd from '#lib/components/ui/kbd.svelte';
 import {
 	ANIMATION_CLASSES,
@@ -353,141 +349,138 @@ function handleInputKeydown(event: KeyboardEvent): void {
 				<div
 					{...props}
 					class={cn(
-						'fixed top-4 z-(--z-modal) w-[min(560px,calc(100%-32px))] -translate-x-1/2 outline-none md:top-[15%]',
-						DOUBLE_FRAME_OUTER_CLASS,
+						'fixed top-4 z-(--z-modal) w-[min(560px,calc(100%-32px))] -translate-x-1/2 surface-panel overflow-hidden outline-none md:top-[15%]',
 						ANIMATION_CLASSES,
 						OVERLAY_ANIMATION_DURATION_CLASS
 					)}
 					style:left={`clamp(calc(16px + ${PALETTE_HALF_WIDTH}), calc(var(--content-offset) / 2 + 50%), calc(100% - 16px - ${PALETTE_HALF_WIDTH}))`}
 				>
 					<Dialog.Title class="sr-only">Search</Dialog.Title>
-					<div class={DOUBLE_FRAME_INNER_CLASS}>
-						<Command.Root label="Search" shouldFilter={false} loop>
-							<div
-								class="flex h-11 cursor-text items-center gap-2 border-border border-b px-3.5"
-							>
-								{#if busy}
-									<LoaderCircle
-										class="size-4 shrink-0 text-(--text-subtle) animate-spin motion-reduce:animate-none"
-									/>
-								{:else}
-									<Search
-										aria-hidden="true"
-										class="size-4 shrink-0 text-(--text-subtle)"
-									/>
-								{/if}
-								{#if scoped}
-									<span
-										class="inline-flex h-6.5 shrink-0 items-center gap-2 rounded-lg bg-surface-active pr-0.5 pl-2 text-(--text-primary) text-xs"
-									>
-										{scoped.label}
-										<span aria-hidden="true" class="text-(--text-subtle)">
-											{SCOPE_SEPARATOR}
-										</span>
-										<button
-											type="button"
-											aria-label={`Leave ${scoped.label} search`}
-											class="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-(--text-icon) outline-none hover-hover:text-(--text-primary) focus-visible:focus-ring-inset"
-											onclick={leaveScope}
-										>
-											<X aria-hidden="true" class="size-3" />
-										</button>
-									</span>
-								{/if}
-								<Command.Input
-									bind:ref={input}
-									bind:value={palette.search}
-									{placeholder}
-									aria-label={placeholder}
-									onkeydown={handleInputKeydown}
-									class="h-11 min-w-0 flex-1 cursor-text bg-transparent text-(--text-primary) text-base caret-(--accent) outline-none placeholder:text-(--text-subtle) md:text-sm"
-								/>
-								<button
-									type="button"
-									aria-label={escapeHint}
-									class="-mr-1.5 hidden size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--text-subtle) outline-none focus-visible:focus-ring-inset pointer-coarse:flex"
-									onclick={dismiss}
-								>
-									<X aria-hidden="true" class="size-4" />
-								</button>
-							</div>
-							<Command.List
-								{@attach scrollEdges}
-								class="scroll-fade scrollbar-none max-h-[min(420px,calc(80dvh-96px))] overflow-y-auto overflow-x-hidden overscroll-contain p-1.5"
-							>
-								<Command.Viewport>
-									<Command.Empty
-										class="flex items-center justify-center px-4 py-6 text-(--text-subtle) text-sm"
-									>
-										{emptyMessage}
-									</Command.Empty>
-									{#each groups as group, index (group.id)}
-										<Command.Group class={index > 0 ? 'mt-2' : undefined}>
-											{#if group.id !== RESULTS_GROUP}
-												<Command.GroupHeading class={GROUP_HEADING_CLASS}>
-													{group.heading}
-												</Command.GroupHeading>
-											{/if}
-											<Command.GroupItems class="flex flex-col gap-px">
-												{#each group.items as command (command.id)}
-													<Command.Item
-														value={command.id}
-														onSelect={() => runCommand(command)}
-														class={ITEM_CLASS}
-													>
-														<command.icon
-															class="size-4 shrink-0 text-(--text-subtle) group-data-selected:text-(--accent)"
-														/>
-														<span
-															class="min-w-0 flex-1 truncate text-(--text-body) group-data-selected:text-(--text-primary)"
-														>
-															{command.label}
-														</span>
-														{#if command.shortcut}
-															<Kbd keys={command.shortcut} class="shrink-0" />
-														{:else if command.opensScope}
-															<ChevronRight
-																class="size-3.5 shrink-0 text-(--text-subtle)"
-															/>
-														{:else if command.detail}
-															<span
-																class="max-w-[45%] shrink-0 truncate text-(--text-subtle) text-xs"
-															>
-																{command.detail}
-															</span>
-														{/if}
-													</Command.Item>
-												{/each}
-											</Command.GroupItems>
-										</Command.Group>
-									{/each}
-								</Command.Viewport>
-							</Command.List>
-							{#if palette.failed && groups.length > 0}
-								<p class="px-3.5 py-1.5 text-(--text-subtle) text-xs">
-									{SEARCH_FAILED_MESSAGE}
-								</p>
-							{/if}
-							<p role="status" class="sr-only">{statusMessage}</p>
-						</Command.Root>
+					<Command.Root label="Search" shouldFilter={false} loop>
 						<div
-							class="flex h-9 items-center justify-between border-border border-t px-3.5 text-(--text-subtle) text-xs pointer-coarse:hidden"
+							class="flex h-11 cursor-text items-center gap-2 border-border border-b px-3.5"
 						>
-							<span class={LEGEND_CLASS}>
-								<Kbd keys={['up', 'down']} />
-								Navigate
-							</span>
-							<span class="flex items-center gap-3">
-								<span class={LEGEND_CLASS}>
-									<Kbd keys={['enter']} />
-									Open
+							{#if busy}
+								<LoaderCircle
+									class="size-4 shrink-0 text-(--text-subtle) animate-spin motion-reduce:animate-none"
+								/>
+							{:else}
+								<Search
+									aria-hidden="true"
+									class="size-4 shrink-0 text-(--text-subtle)"
+								/>
+							{/if}
+							{#if scoped}
+								<span
+									class="inline-flex h-6.5 shrink-0 items-center gap-2 rounded-lg bg-surface-active pr-0.5 pl-2 text-(--text-primary) text-xs"
+								>
+									{scoped.label}
+									<span aria-hidden="true" class="text-(--text-subtle)">
+										{SCOPE_SEPARATOR}
+									</span>
+									<button
+										type="button"
+										aria-label={`Leave ${scoped.label} search`}
+										class="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-(--text-icon) outline-none hover-hover:text-(--text-primary) focus-visible:focus-ring-inset"
+										onclick={leaveScope}
+									>
+										<X aria-hidden="true" class="size-3" />
+									</button>
 								</span>
-								<span class={LEGEND_CLASS}>
-									<Kbd keys={['esc']} />
-									{escapeHint}
-								</span>
-							</span>
+							{/if}
+							<Command.Input
+								bind:ref={input}
+								bind:value={palette.search}
+								{placeholder}
+								aria-label={placeholder}
+								onkeydown={handleInputKeydown}
+								class="h-11 min-w-0 flex-1 cursor-text bg-transparent text-(--text-primary) text-base caret-(--accent) outline-none placeholder:text-(--text-subtle) md:text-sm"
+							/>
+							<button
+								type="button"
+								aria-label={escapeHint}
+								class="-mr-1.5 hidden size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--text-subtle) outline-none focus-visible:focus-ring-inset pointer-coarse:flex"
+								onclick={dismiss}
+							>
+								<X aria-hidden="true" class="size-4" />
+							</button>
 						</div>
+						<Command.List
+							{@attach scrollEdges}
+							class="scroll-fade scrollbar-none max-h-[min(420px,calc(80dvh-96px))] overflow-y-auto overflow-x-hidden overscroll-contain p-1.5"
+						>
+							<Command.Viewport>
+								<Command.Empty
+									class="flex items-center justify-center px-4 py-6 text-(--text-subtle) text-sm"
+								>
+									{emptyMessage}
+								</Command.Empty>
+								{#each groups as group, index (group.id)}
+									<Command.Group class={index > 0 ? 'mt-2' : undefined}>
+										{#if group.id !== RESULTS_GROUP}
+											<Command.GroupHeading class={GROUP_HEADING_CLASS}>
+												{group.heading}
+											</Command.GroupHeading>
+										{/if}
+										<Command.GroupItems class="flex flex-col gap-px">
+											{#each group.items as command (command.id)}
+												<Command.Item
+													value={command.id}
+													onSelect={() => runCommand(command)}
+													class={ITEM_CLASS}
+												>
+													<command.icon
+														class="size-4 shrink-0 text-(--text-subtle) group-data-selected:text-(--accent)"
+													/>
+													<span
+														class="min-w-0 flex-1 truncate text-(--text-body) group-data-selected:text-(--text-primary)"
+													>
+														{command.label}
+													</span>
+													{#if command.shortcut}
+														<Kbd keys={command.shortcut} class="shrink-0" />
+													{:else if command.opensScope}
+														<ChevronRight
+															class="size-3.5 shrink-0 text-(--text-subtle)"
+														/>
+													{:else if command.detail}
+														<span
+															class="max-w-[45%] shrink-0 truncate text-(--text-subtle) text-xs"
+														>
+															{command.detail}
+														</span>
+													{/if}
+												</Command.Item>
+											{/each}
+										</Command.GroupItems>
+									</Command.Group>
+								{/each}
+							</Command.Viewport>
+						</Command.List>
+						{#if palette.failed && groups.length > 0}
+							<p class="px-3.5 py-1.5 text-(--text-subtle) text-xs">
+								{SEARCH_FAILED_MESSAGE}
+							</p>
+						{/if}
+						<p role="status" class="sr-only">{statusMessage}</p>
+					</Command.Root>
+					<div
+						class="flex h-9 items-center justify-between border-border border-t bg-(--panel-footer) px-3.5 text-(--text-subtle) text-xs pointer-coarse:hidden"
+					>
+						<span class={LEGEND_CLASS}>
+							<Kbd keys={['up', 'down']} />
+							Navigate
+						</span>
+						<span class="flex items-center gap-3">
+							<span class={LEGEND_CLASS}>
+								<Kbd keys={['enter']} />
+								Open
+							</span>
+							<span class={LEGEND_CLASS}>
+								<Kbd keys={['esc']} />
+								{escapeHint}
+							</span>
+						</span>
 					</div>
 				</div>
 			{/snippet}

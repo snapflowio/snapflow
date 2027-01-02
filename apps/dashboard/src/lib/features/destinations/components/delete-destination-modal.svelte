@@ -97,7 +97,7 @@ async function remove(): Promise<void> {
 			disabled={!acknowledged}
 			onclick={() => void remove()}
 		>
-			Delete
+			Delete destination
 		</Chip>
 	{/snippet}
 </ModalFooter>

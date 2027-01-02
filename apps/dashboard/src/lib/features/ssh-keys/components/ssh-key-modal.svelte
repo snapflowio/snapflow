@@ -249,7 +249,7 @@ function chooseOrigin(next: SshKeyOrigin): void {
 		{:else if sshKey}
 			<ModalFooter>
 				{#snippet primary()}
-					<SubmitButton>Update</SubmitButton>
+					<SubmitButton>Update key</SubmitButton>
 				{/snippet}
 			</ModalFooter>
 		{:else}

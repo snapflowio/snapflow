@@ -152,7 +152,7 @@ async function submit(): Promise<void> {
 				else void submit();
 			}}
 		>
-			{failedIds.length > 0 ? CLOSE_LABEL : copy.verb}
+			{failedIds.length > 0 ? CLOSE_LABEL : title}
 		</Chip>
 	{/snippet}
 </ModalFooter>

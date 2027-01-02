@@ -370,7 +370,7 @@ export function sanctionsDecisionCopy(
 			return {
 				title: 'Confirm match',
 				description: `${CONFIRM_MEASURES} ${confirmErases(machines)}`,
-				confirmLabel: 'Confirm',
+				confirmLabel: 'Confirm match',
 				destructive: true,
 			};
 		case SanctionsCaseDecision.Clear:
@@ -380,7 +380,7 @@ export function sanctionsDecisionCopy(
 					status === SanctionsCaseStatus.Confirmed
 						? `${CLEAR_MEASURES} ${CLEAR_ORDERS_WITHDRAWN} ${clearKeepsErased(machines)}`
 						: CLEAR_MEASURES,
-				confirmLabel: 'Clear',
+				confirmLabel: 'Clear case',
 				destructive: false,
 			};
 		case SanctionsCaseDecision.Delist:

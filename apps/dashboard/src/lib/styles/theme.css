@@ -50,6 +50,7 @@
 .dark {
 	--page: #0e0e0d;
 	--card: var(--surface-3);
+	--panel-footer: rgb(0 0 0 / 16%);
 	--tile: rgb(240 237 230 / 4%);
 	--floating: var(--surface-5);
 	--well: #111110;
@@ -63,6 +64,8 @@
 	--accent-surface: #2b2336;
 	--control: var(--surface-6);
 	--control-hover: var(--surface-7);
+	--segment: #4a4946;
+	--segment-track: rgb(240 237 230 / 6%);
 	--switch-thumb-off: linear-gradient(#b5b2ac, #8f8c87);
 	--switch-thumb-on: linear-gradient(#cdaaf8, #a673ea);
 	--shadow-switch-thumb:
@@ -87,7 +90,8 @@
 		inset 0 1px 0 rgb(240 237 230 / 8%), 0 0 0 1px rgb(240 237 230 / 7%),
 		0 2px 4px rgb(0 0 0 / 25%), 0 12px 28px -8px rgb(0 0 0 / 50%);
 	--shadow-sheet:
-		0 0 0 1px rgb(240 237 230 / 8%), 0 16px 40px -12px rgb(0 0 0 / 60%);
+		inset 0 1px 0 rgb(240 237 230 / 7%), 0 0 0 1px rgb(240 237 230 / 8%),
+		0 16px 40px -12px rgb(0 0 0 / 60%);
 	--shadow-well:
 		inset 0 1px 2px rgb(0 0 0 / 25%), inset 0 0 0 1px rgb(240 237 230 / 5%);
 	--shadow-button:
@@ -116,10 +120,7 @@
 	--border-width: 1px;
 	--shell-gap: --spacing(2);
 	--shell-radius: var(--radius-2xl);
-	--frame-inset: --spacing(1);
-	--frame-border: 1px;
-	--frame-radius: calc(var(--shell-radius) + var(--shell-gap));
-	--modal-header-height: --spacing(9);
+	--panel-radius: calc(var(--shell-radius) + --spacing(1));
 	--chart-primary: var(--accent);
 	--chart-highlight: var(--accent-soft);
 	--chart-axis: var(--surface-6);
@@ -404,7 +405,7 @@
 	background-color: var(--card);
 	box-shadow: var(--shadow-card);
 
-	:where(.surface-card, .surface-floating) & {
+	:where(.surface-card, .surface-floating, .surface-panel) & {
 		border-radius: var(--radius-xl);
 		background-color: var(--tile);
 		box-shadow: var(--shadow-tile);
@@ -419,6 +420,16 @@
 	border-radius: var(--radius-xl);
 	background-color: var(--floating);
 	box-shadow: var(--shadow-floating);
+
+	@media (forced-colors: active) {
+		border: 1px solid CanvasText;
+	}
+}
+
+@utility surface-panel {
+	border-radius: var(--panel-radius);
+	background-color: var(--card);
+	box-shadow: var(--shadow-sheet);
 
 	@media (forced-colors: active) {
 		border: 1px solid CanvasText;
@@ -477,6 +488,31 @@
 @utility tone-tile {
 	background-color: color-mix(in srgb, var(--tone) 16%, transparent);
 	color: var(--tone);
+}
+
+@utility segmented-track {
+	background-color: var(--segment-track);
+	box-shadow:
+		inset 0 0 0 1px var(--segment-edge, var(--border)),
+		0 0 0 3px var(--segment-ring, transparent);
+	transition: box-shadow var(--motion-quick) var(--ease-out);
+
+	&:has(:focus-visible) {
+		--segment-edge: var(--accent);
+		--segment-ring: color-mix(in srgb, var(--accent-fill) 24%, transparent);
+	}
+
+	@media (prefers-contrast: more) {
+		--segment-edge: var(--border-control);
+	}
+
+	@media (forced-colors: active) {
+		border: 1px solid ButtonText;
+
+		&:has(:focus-visible) {
+			outline: var(--focus-ring-width) solid Highlight;
+		}
+	}
 }
 
 @utility switch-track {

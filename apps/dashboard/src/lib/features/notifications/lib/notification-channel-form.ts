@@ -244,6 +244,6 @@ export function deleteNotificationCopy(
 			' and its delivery log? ',
 			{ text: 'This action cannot be undone.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete notification',
 	};
 }

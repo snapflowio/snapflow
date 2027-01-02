@@ -88,7 +88,9 @@ modal.guard({ pending: () => submitting.current });
 		</ModalBody>
 		<ModalFooter>
 			{#snippet primary()}
-				<form.SubmitButton disabled={waiting === 0}>Approve</form.SubmitButton>
+				<form.SubmitButton disabled={waiting === 0}
+					>Approve users</form.SubmitButton
+				>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

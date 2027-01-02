@@ -243,16 +243,21 @@ function choose(value: ServiceMountType): void {
 		{:else if mount}
 			<ModalFooter>
 				{#snippet primary()}
-					<form.SubmitButton>Update</form.SubmitButton>
+					<form.SubmitButton>Update mount</form.SubmitButton>
 				{/snippet}
 			</ModalFooter>
 		{:else}
 			<ModalFooter>
 				{#snippet secondary()}
-					<Chip disabled={submitting.current} onclick={steps.back}>Back</Chip>
+					<Chip
+						variant="secondary"
+						disabled={submitting.current}
+						onclick={steps.back}
+						>Back</Chip
+					>
 				{/snippet}
 				{#snippet primary()}
-					<form.SubmitButton>Create</form.SubmitButton>
+					<form.SubmitButton>Add mount</form.SubmitButton>
 				{/snippet}
 			</ModalFooter>
 		{/if}

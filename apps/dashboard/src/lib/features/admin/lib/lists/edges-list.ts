@@ -111,6 +111,6 @@ export function deleteEdgeCopy(edge: Edge): ConfirmCopy {
 			'? ',
 			{ text: 'The edge is permanently removed.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete edge',
 	};
 }

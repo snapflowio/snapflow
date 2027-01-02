@@ -60,13 +60,13 @@ const PROPOSAL_REVIEW_COPY = {
 		lead: 'Suspend the organization of ',
 		effect:
 			'Every workload of the organization stops and its members lose access.',
-		confirmLabel: 'Suspend',
+		confirmLabel: 'Suspend organization',
 	},
 	[AbuseProposalDecision.Rejected]: {
 		title: 'Reject suspension',
 		lead: 'Keep the organization of ',
 		effect: 'The workload stays stopped until its organization releases it.',
-		confirmLabel: 'Reject',
+		confirmLabel: 'Reject suspension',
 	},
 } as const satisfies Record<
 	AbuseProposalDecision,

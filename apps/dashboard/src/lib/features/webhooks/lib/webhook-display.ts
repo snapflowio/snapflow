@@ -145,6 +145,6 @@ export function deleteEndpointCopy(endpoint: WebhookEndpoint): ConfirmCopy {
 			' stop and its delivery log is removed. ',
 			{ text: "This can't be undone.", error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete webhook endpoint',
 	};
 }

@@ -38,7 +38,7 @@ function deleteTagConfirmCopy(tag: Tag): ConfirmCopy {
 			'? This will remove the tag from all projects and services. ',
 			{ text: 'This action cannot be undone.', error: true },
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete tag',
 	};
 }
 

@@ -115,6 +115,6 @@ export function deletePreviewCopy(preview: PreviewDeployment): ConfirmCopy {
 			{ text: previewName(preview), bold: true },
 			' with its address and deployments? The next push to the pull request creates a new one.',
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete preview',
 	};
 }

@@ -58,7 +58,7 @@ export function stopServiceCopy(name: string): ConfirmCopy {
 			{ text: name, bold: true },
 			'? It stops answering requests until you start it again. Its data volume is kept.',
 		],
-		confirmLabel: 'Stop',
+		confirmLabel: 'Stop service',
 	};
 }
 

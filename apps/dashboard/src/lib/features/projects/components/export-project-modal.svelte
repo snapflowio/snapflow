@@ -164,10 +164,15 @@ function generate(): void {
 		{#if protecting}
 			<ModalFooter>
 				{#snippet secondary()}
-					<Chip disabled={modal.pending} onclick={steps.back}>Back</Chip>
+					<Chip
+						variant="secondary"
+						disabled={modal.pending}
+						onclick={steps.back}
+						>Back</Chip
+					>
 				{/snippet}
 				{#snippet primary()}
-					<form.SubmitButton>Export</form.SubmitButton>
+					<form.SubmitButton>Export project</form.SubmitButton>
 				{/snippet}
 			</ModalFooter>
 		{:else}

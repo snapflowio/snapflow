@@ -211,7 +211,7 @@ async function submit(
 					: backAction}
 			>
 				{#snippet primary()}
-					<form.SubmitButton>Create</form.SubmitButton>
+					<form.SubmitButton>Create edge</form.SubmitButton>
 				{/snippet}
 			</ModalFooter>
 		{/if}

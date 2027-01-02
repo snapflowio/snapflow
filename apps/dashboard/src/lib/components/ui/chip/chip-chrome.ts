@@ -40,20 +40,17 @@ export const MENU_SURFACE_CLASS =
 export const POPOVER_SURFACE_CLASS = 'surface-floating text-(--text-body)';
 export const TOOLTIP_SURFACE_CLASS =
 	'w-fit max-w-[min(20rem,calc(100vw-2rem))] surface-floating rounded-lg px-3 py-1.5 text-(--text-body) text-sm';
-export const DOUBLE_FRAME_OUTER_CLASS =
-	'rounded-3xl bg-bg p-1 shadow-(--shadow-sheet)';
-export const DOUBLE_FRAME_INNER_CLASS =
-	'overflow-hidden rounded-[20px] bg-surface-1';
 
 export const POPOVER_ANIMATION_CLASS =
 	'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=open]:animate-in duration-(--motion-quick) ease-out motion-reduce:animate-none';
 
 export const SEGMENTED_TRACK_CLASS =
-	'inline-flex w-fit max-w-full shrink-0 items-center gap-x-1 overflow-x-auto rounded-full bg-well p-1 shadow-well scrollbar-none';
-export const SEGMENTED_ITEM_CLASS = `inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-xs outline-none transition-colors duration-(--motion-quick) ${FOCUS_RING_INSET_CLASS} disabled:cursor-not-allowed disabled:opacity-50`;
+	'inline-flex w-fit max-w-full shrink-0 items-center gap-x-1 overflow-x-auto rounded-full segmented-track p-1 scrollbar-none';
+export const SEGMENTED_ITEM_CLASS =
+	'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-xs outline-none transition-colors duration-(--motion-quick) disabled:cursor-not-allowed disabled:opacity-50';
 export const SEGMENTED_ITEM_ACTIVE_CLASS = 'text-(--text-primary)';
 export const SEGMENTED_ITEM_INACTIVE_CLASS =
-	'text-(--text-subtle) hover-hover:text-(--text-primary)';
+	'text-(--text-muted) hover-hover:text-(--text-primary)';
 
 export const HEADER_ACTION_CLUSTER_CLASS =
 	'flex flex-wrap items-center justify-start gap-2 md:flex-nowrap md:justify-end';

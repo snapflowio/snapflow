@@ -147,7 +147,9 @@ modal.guard({
 		</ModalBody>
 		<ModalFooter>
 			{#snippet primary()}
-				<form.SubmitButton variant="destructive">Suspend</form.SubmitButton>
+				<form.SubmitButton variant="destructive"
+					>Suspend organization</form.SubmitButton
+				>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

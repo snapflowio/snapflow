@@ -56,6 +56,7 @@ async function choose(choice: WhenMachineUnavailable): Promise<void> {
 <ModalFooter>
 	{#snippet secondary()}
 		<Chip
+			variant="secondary"
 			loading={modal.pending && chosen === Choice.Wait}
 			disabled={modal.pending}
 			onclick={() => void choose(Choice.Wait)}

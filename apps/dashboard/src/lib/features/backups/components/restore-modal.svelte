@@ -171,7 +171,7 @@ modal.guard({
 		</ModalBody>
 		<ModalFooter>
 			{#snippet primary()}
-				<form.SubmitButton>Restore</form.SubmitButton>
+				<form.SubmitButton>Restore backup</form.SubmitButton>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

@@ -211,7 +211,9 @@ modal.guard({
 			{#snippet primary()}
 				{#if steps.current === ScheduleStep.When}
 					<form.SubmitButton
-						>{schedule ? 'Update' : 'Create'}</form.SubmitButton
+						>{schedule
+							? 'Update schedule'
+							: 'Create schedule'}</form.SubmitButton
 					>
 				{:else}
 					<Chip type="submit" variant="primary">Next</Chip>

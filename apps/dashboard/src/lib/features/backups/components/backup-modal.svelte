@@ -109,7 +109,7 @@ const form = createAppForm(() => ({
 const timeZone = form.useSelector((state) => state.values.timezone);
 const pristine = form.useSelector((state) => state.isDefaultValue);
 const submitting = form.useSelector((state) => state.isSubmitting);
-const saveLabel = $derived(editing ? 'Update' : 'Create');
+const saveLabel = $derived(editing ? 'Update backup' : 'Create backup');
 const title = $derived.by(() => {
 	if (steps.current === BackupStep.Retention) return RETENTION_TITLE;
 	if (steps.current === BackupStep.Schedule) return SCHEDULE_TITLE;
@@ -324,7 +324,12 @@ async function submit(
 					</Chip>
 				{/snippet}
 				{#snippet secondary()}
-					<Chip disabled={submitting.current} onclick={steps.back}>Back</Chip>
+					<Chip
+						variant="secondary"
+						disabled={submitting.current}
+						onclick={steps.back}
+						>Back</Chip
+					>
 				{/snippet}
 				{#snippet primary()}
 					<form.SubmitButton>{saveLabel}</form.SubmitButton>
@@ -333,7 +338,12 @@ async function submit(
 		{:else}
 			<ModalFooter>
 				{#snippet secondary()}
-					<Chip disabled={submitting.current} onclick={steps.back}>Back</Chip>
+					<Chip
+						variant="secondary"
+						disabled={submitting.current}
+						onclick={steps.back}
+						>Back</Chip
+					>
 				{/snippet}
 				{#snippet primary()}
 					<form.SubmitButton>{saveLabel}</form.SubmitButton>

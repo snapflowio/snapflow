@@ -87,7 +87,7 @@ function confirmRemove(): void {
 				error: true,
 			},
 		],
-		confirmLabel: 'Remove',
+		confirmLabel: 'Remove quota',
 		tone: ConfirmTone.Danger,
 		action: () => remove.mutateAsync(),
 	});

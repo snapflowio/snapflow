@@ -9,7 +9,7 @@
 
 <script lang="ts" module>
 const NEXT_LABEL = 'Next';
-const COMPLETE_LABEL = 'Create';
+const COMPLETE_LABEL = 'Create snapshot';
 const FIRST_STEP = 0;
 </script>
 

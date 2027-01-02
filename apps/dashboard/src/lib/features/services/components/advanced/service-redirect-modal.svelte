@@ -143,7 +143,9 @@ function applyPreset(preset: (typeof PRESETS)[number]): void {
 		</ModalBody>
 		<ModalFooter>
 			{#snippet primary()}
-				<form.SubmitButton>{redirect ? 'Update' : 'Create'}</form.SubmitButton>
+				<form.SubmitButton
+					>{redirect ? 'Update redirect' : 'Add redirect'}</form.SubmitButton
+				>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

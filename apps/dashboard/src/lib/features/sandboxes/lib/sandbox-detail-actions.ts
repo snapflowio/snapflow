@@ -40,6 +40,6 @@ export function deleteSandboxCopy(sandbox: Sandbox): ConfirmCopy {
 			{ text: 'It will be destroyed.', error: true },
 			' Accounting and audit evidence is retained.',
 		],
-		confirmLabel: 'Delete',
+		confirmLabel: 'Delete sandbox',
 	};
 }

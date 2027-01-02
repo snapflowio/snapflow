@@ -206,7 +206,7 @@ modal.guard({
 		</ModalBody>
 		<ModalFooter leading={progress === null ? undefined : uploadStatus}>
 			{#snippet primary()}
-				<form.SubmitButton>Import</form.SubmitButton>
+				<form.SubmitButton>Import dump</form.SubmitButton>
 			{/snippet}
 		</ModalFooter>
 	</form.AppForm>

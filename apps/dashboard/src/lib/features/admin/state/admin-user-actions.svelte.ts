@@ -169,7 +169,7 @@ export class AdminUserActions {
 					? { text: 'revokes their platform admin access.', error: true }
 					: 'grants full platform admin access, including impersonating any user.',
 			],
-			confirmLabel: demoting ? 'Demote' : 'Promote',
+			confirmLabel: demoting ? 'Demote user' : 'Promote user',
 			tone: demoting ? ConfirmTone.Danger : ConfirmTone.Default,
 			action: () =>
 				this.setRole.mutateAsync({
@@ -188,7 +188,7 @@ export class AdminUserActions {
 				' ',
 				{ text: 'ends every active session immediately.', error: true },
 			],
-			confirmLabel: 'Sign out',
+			confirmLabel: 'Sign out everywhere',
 			tone: ConfirmTone.Danger,
 			action: () => this.revokeSessions.mutateAsync(user),
 		});
@@ -219,7 +219,7 @@ export class AdminUserActions {
 					error: true,
 				},
 			],
-			confirmLabel: 'Delete',
+			confirmLabel: 'Delete user',
 			tone: ConfirmTone.Danger,
 			friction: { typeName: user.email },
 			action: async () => {
