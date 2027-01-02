@@ -33,7 +33,10 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fs/fsmaintenance"
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guest/init/gpu"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
+	"github.com/snapflowio/microvm-go/internal/guest/init/mounts"
+	"github.com/snapflowio/microvm-go/internal/guest/init/report"
 )
 
 const (
@@ -58,10 +61,10 @@ func runFilesystemMaintenance(bootStarted time.Time, platform guestconfig.Platfo
 	if err != nil {
 		return err
 	}
-	if err := runBootPhase(bootStarted, bootPhaseMaintenance, func() error {
+	if err := report.RunBootPhase(bootStarted, report.BootPhaseMaintenance, func() error {
 		return fsmaintenance.Serve(listener, platform, func(operation fsmaintenance.Operation, request *http.Request) fsmaintenance.Result {
 			if operation == fsmaintenance.OperationCleanGPU {
-				return cleanGPU(request.Context(), platform, cfg)
+				return gpu.Clean(request.Context(), platform, cfg)
 			}
 			return maintainFilesystem(platform, operation, request)
 		})
@@ -74,7 +77,7 @@ func runFilesystemMaintenance(bootStarted time.Time, platform guestconfig.Platfo
 
 func maintainFilesystem(platform guestconfig.Platform, operation fsmaintenance.Operation, request *http.Request) fsmaintenance.Result {
 	ctx := request.Context()
-	target, err := resolveDisk(ctx, platform, fsmaintenance.TargetSerial, blockDeviceWaitTimeout)
+	target, err := mounts.ResolveDisk(ctx, platform, fsmaintenance.TargetSerial, mounts.BlockDeviceWaitTimeout)
 	if err != nil {
 		return fsmaintenance.Result{Error: err.Error()}
 	}
@@ -150,9 +153,9 @@ func mountMaintenanceScratch(ctx context.Context, platform guestconfig.Platform)
 	if err := os.MkdirAll(maintenanceScratchMount, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create %s: %w", maintenanceScratchMount, err)
 	}
-	return mountDisk(ctx, platform, diskMount{
-		serial: fsmaintenance.ScratchSerial, target: maintenanceScratchMount, filesystem: ext4Filesystem,
-		flags: maintenanceScratchFlags, timeout: blockDeviceWaitTimeout,
+	return mounts.MountDisk(ctx, platform, mounts.DiskMount{
+		Serial: fsmaintenance.ScratchSerial, Target: maintenanceScratchMount, Filesystem: mounts.Ext4Filesystem,
+		Flags: maintenanceScratchFlags, Timeout: mounts.BlockDeviceWaitTimeout,
 	})
 }
 

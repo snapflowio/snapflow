@@ -29,6 +29,9 @@ import (
 	"github.com/snapflowio/microvm-go/internal/guest/config"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guest/init/logging"
+	"github.com/snapflowio/microvm-go/internal/guest/init/mounts"
+	"github.com/snapflowio/microvm-go/internal/guest/init/pod"
+	"github.com/snapflowio/microvm-go/internal/guest/init/report"
 )
 
 const (
@@ -40,14 +43,14 @@ const (
 )
 
 func runImageExport(bootStarted time.Time, platform guestconfig.Platform, cfg *guestconfig.Boot) error {
-	if err := runBootPhase(bootStarted, bootPhaseRootFilesystem, func() error { return mountImageExportRoot(platform, cfg.ExportContainer) }); err != nil {
+	if err := report.RunBootPhase(bootStarted, report.BootPhaseRootFilesystem, func() error { return mountImageExportRoot(platform, cfg.ExportContainer) }); err != nil {
 		return err
 	}
 	listener, err := guestcontrol.Listen(platform, rootfsexport.Port)
 	if err != nil {
 		return err
 	}
-	if err := runBootPhase(bootStarted, bootPhaseImageExport, func() error {
+	if err := report.RunBootPhase(bootStarted, report.BootPhaseImageExport, func() error {
 		return rootfsexport.Serve(listener, imageExportRoot)
 	}); err != nil {
 		logging.Log("export root filesystem: %v", err)
@@ -66,27 +69,27 @@ func mountImageExportRoot(platform guestconfig.Platform, container string) error
 	if err := guest.ValidateContainerName(container); err != nil {
 		return fmt.Errorf("resolve the exported container: %w", err)
 	}
-	if err := mountPodOverlay(platform, imageExportOverlayFlags); err != nil {
+	if err := mounts.MountPodOverlay(platform, imageExportOverlayFlags); err != nil {
 		return err
 	}
-	paths := containerPaths{name: container}
-	if err := os.MkdirAll(paths.lower(), fileio.SharedDirectory); err != nil {
-		return fmt.Errorf("create %s: %w", paths.lower(), err)
+	paths := pod.ContainerPaths{Name: container}
+	if err := os.MkdirAll(paths.Lower(), fileio.SharedDirectory); err != nil {
+		return fmt.Errorf("create %s: %w", paths.Lower(), err)
 	}
-	if err := mountDisk(context.Background(), platform, diskMount{
-		serial: guestconfig.ImageDiskSerial(exportedImageIndex), target: paths.lower(), filesystem: string(guest.FilesystemEROFS),
-		flags: mountReadOnly, timeout: rootDeviceWaitTimeout,
+	if err := mounts.MountDisk(context.Background(), platform, mounts.DiskMount{
+		Serial: guestconfig.ImageDiskSerial(exportedImageIndex), Target: paths.Lower(), Filesystem: string(guest.FilesystemEROFS),
+		Flags: mounts.MountReadOnly, Timeout: mounts.RootDeviceWaitTimeout,
 	}); err != nil {
 		return fmt.Errorf("mount the exported image: %w", err)
 	}
 	if err := os.MkdirAll(imageExportRoot, fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create %s: %w", imageExportRoot, err)
 	}
-	options := fmt.Sprintf("lowerdir=%s:%s", paths.upper(), paths.lower())
+	options := fmt.Sprintf("lowerdir=%s:%s", paths.Upper(), paths.Lower())
 	if platform.HostProvided {
 		options += overlayUserXattrOption
 	}
-	if err := mount("overlay", imageExportRoot, "overlay", imageExportOverlayFlags, options); err != nil {
+	if err := mounts.Mount("overlay", imageExportRoot, "overlay", imageExportOverlayFlags, options); err != nil {
 		return fmt.Errorf("mount read-only merged overlay: %w", err)
 	}
 	return nil

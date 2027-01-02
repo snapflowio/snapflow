@@ -24,12 +24,13 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guest/init/mounts"
 )
 
 const configDeviceWaitTimeout = 2 * time.Second
 
 func readConfig(platform guestconfig.Platform) (*guestconfig.Boot, []byte, error) {
-	configDevice, err := resolveDisk(context.Background(), platform, guestconfig.ConfigDiskSerial, configDeviceWaitTimeout)
+	configDevice, err := mounts.ResolveDisk(context.Background(), platform, guestconfig.ConfigDiskSerial, configDeviceWaitTimeout)
 	if err != nil {
 		return nil, nil, fmt.Errorf("wait for config disk: %w", err)
 	}
