@@ -24,6 +24,7 @@ func tierReason(code string) string {
 		"hardware_unidentified":     "the hardware has no readable identity",
 		"network_below_minimum":     "the internet connection is below the minimum",
 		"disk_below_minimum":        "the disk is below the minimum",
+		"network_below_verified":    "the internet connection is below the Verified speed",
 		"restricted":                "Snapflow restricted this machine",
 		"isolation_probe_failed":    "the isolation check failed",
 		"listed_days_below_minimum": "not listed for enough days",

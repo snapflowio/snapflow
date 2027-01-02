@@ -167,7 +167,7 @@ useUnsavedChanges(() => ({ dirty, discard }));
 
 		<SectionCard
 			title="Offered capacity"
-			description="The most this machine offers to sandboxes and services. Empty offers everything it has."
+			description="The most this machine offers to sandboxes and services. Empty offers everything it has, except on Windows, where it offers half the memory."
 		>
 			{#each OFFER_FIELDS as offer (offer.key)}
 				{#snippet unitSuffix()}
@@ -180,7 +180,7 @@ useUnsavedChanges(() => ({ dirty, discard }));
 							{id}
 							aria-describedby={describedBy}
 							inputmode="numeric"
-							placeholder={`All ${formatCount(machineCapacity[offer.key])}`}
+							placeholder={`Up to ${formatCount(machineCapacity[offer.key])}`}
 							bind:value={
 								() => editor.draft[offer.key],
 								(value) => editor.edit(offer.key, value)

@@ -72,6 +72,7 @@ import {
 	diskMinimumMet,
 	evaluateMachineTier,
 	networkMinimumMet,
+	networkVerifiedMet,
 	type TierEvaluation,
 	type TierEvaluationInput,
 	tierCheckFailures,
@@ -365,6 +366,7 @@ export class MachineTierService {
 				fingerprintConflict: machine.fingerprintConflict,
 				hardwareIdentified: fingerprints > 0,
 				networkMinimumMet: networkMinimumMet(machine, settings),
+				networkVerifiedMet: networkVerifiedMet(machine),
 				diskMinimumMet: diskMinimumMet(machine, settings),
 				restricted: machine.restrictedAt !== null,
 				isolationFailed:

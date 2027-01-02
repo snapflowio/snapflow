@@ -24,7 +24,7 @@ const (
 	FlagBenchmark      = "also measure release verification, storage and API latency"
 	FlagBundle         = "local release bundle to install; development profile only"
 	FlagOfferedVCPUs   = "most vCPUs this machine offers until the host sets an offer in the dashboard; 0 offers all admittable vCPUs"
-	FlagOfferedMemory  = "most memory GiB this machine offers until the host sets an offer in the dashboard; 0 offers all admittable memory"
+	FlagOfferedMemory  = "most memory GiB this machine offers until the host sets an offer in the dashboard; 0 offers all admittable memory, or half the memory on Windows"
 	FlagOfferedDisk    = "most disk GiB this machine offers until the host sets an offer in the dashboard; 0 offers all admittable disk"
 	FlagTemplateUnused = "longest a runtime template may stay unused before Snapflow deletes it, unless the control plane still wants it"
 	FlagBuilderDisk    = "size in GiB of each image builder's workspace disk, which also holds the organization's build cache; " +

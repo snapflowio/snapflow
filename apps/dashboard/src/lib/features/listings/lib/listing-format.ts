@@ -196,6 +196,7 @@ const TIER_REASON_LABELS: Readonly<Record<string, string>> = {
 	hardware_unidentified: 'No hardware identity',
 	network_below_minimum: 'Network below minimum',
 	disk_below_minimum: 'Disk below minimum',
+	network_below_verified: 'Network below Verified speed',
 	restricted: 'Restricted',
 	isolation_probe_failed: 'Isolation check failed',
 	listed_days_below_minimum: 'Listed too few days',

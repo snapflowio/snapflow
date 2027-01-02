@@ -235,7 +235,7 @@ The three offer flags and `--max-unposted-float` apply only until you set the sa
 | Flag | Type | Default | Description |
 |---|---|---|---|
 | `--offered-vcpus` | number | `0` | Most vCPUs the machine offers; `0` offers all it can |
-| `--offered-memory-gib` | number | `0` | Most memory in GiB the machine offers; `0` offers all it can |
+| `--offered-memory-gib` | number | `0` | Most memory in GiB the machine offers; `0` offers all it can, or half the memory on Windows |
 | `--offered-disk-gib` | number | `0` | Most disk in GiB the machine offers; `0` offers all it can |
 | `--max-unposted-float` | number | `25000000` | Most earned but not yet posted value Snapflow may owe this machine before it pauses work, in USDC base units (1 USDC is 1000000) |
 | `--builder-workspace-gib` | number | `20` | Disk size in GiB of each image build's workspace, which also holds the build cache |
