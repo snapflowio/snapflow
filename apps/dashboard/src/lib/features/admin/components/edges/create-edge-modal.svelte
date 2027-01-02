@@ -118,7 +118,12 @@ async function submit(
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={status.current.submitting} onclick={steps.back}>Back</Chip>
+	<Chip
+		variant="secondary"
+		disabled={status.current.submitting}
+		onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 {#snippet networkAction()}
@@ -206,8 +211,11 @@ async function submit(
 			</ModalFooter>
 		{:else}
 			<ModalFooter
-				secondary={steps.current === CreateEdgeStep.Details
+				leading={steps.current === CreateEdgeStep.Details
 					? networkAction
+					: undefined}
+				secondary={steps.current === CreateEdgeStep.Details
+					? undefined
 					: backAction}
 			>
 				{#snippet primary()}

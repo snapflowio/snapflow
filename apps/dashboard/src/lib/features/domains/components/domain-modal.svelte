@@ -182,7 +182,9 @@ function generateHost(): void {
 {/snippet}
 
 {#snippet backChip()}
-	<Chip disabled={submitting.current} onclick={steps.back}>Back</Chip>
+	<Chip variant="secondary" disabled={submitting.current} onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader back={steps.canGoBack ? steps.back : undefined}>

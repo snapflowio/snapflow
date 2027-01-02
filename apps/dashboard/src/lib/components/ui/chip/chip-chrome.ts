@@ -8,9 +8,9 @@
  */
 
 export const chipFilledFillTokens =
-	'bg-(--control) text-(--text-primary) shadow-button';
+	'bg-(--control) text-(--text-primary) raised-control';
 export const chipPrimaryFillTokens =
-	'bg-(--accent-fill) text-(--text-on-accent) shadow-button-accent hover-hover:bg-(--accent-fill-hover)';
+	'bg-(--accent-fill) text-(--text-on-accent) raised-accent hover-hover:bg-(--accent-fill-hover)';
 export const chipRadiusClass = 'rounded-full';
 export const DISABLED_STATE_CLASS =
 	'disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50';

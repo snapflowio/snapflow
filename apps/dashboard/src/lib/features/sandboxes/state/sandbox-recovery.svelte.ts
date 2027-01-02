@@ -31,7 +31,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 
 const FORK_TREE_OPTIONS = {
-	size: ModalSize.Sheet,
+	size: ModalSize.Lg,
 	closeOnOutside: true,
 } as const;
 

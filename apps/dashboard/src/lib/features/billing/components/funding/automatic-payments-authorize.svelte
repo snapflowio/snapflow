@@ -130,7 +130,11 @@ function allow(scope: SignerScope): void {
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={pending || declaration.requesting} onclick={steps.back}>
+	<Chip
+		variant="secondary"
+		disabled={pending || declaration.requesting}
+		onclick={steps.back}
+	>
 		Back
 	</Chip>
 {/snippet}

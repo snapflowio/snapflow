@@ -23,7 +23,6 @@ import type { ResourceSortConfig } from '#lib/components/resource/resource-optio
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
 import { ConfirmTone, confirm } from '#lib/components/ui/modal/confirm.ts';
-import { ModalSize } from '#lib/components/ui/modal/modal-entry.svelte.ts';
 import { modals } from '#lib/components/ui/modal/modal-stack.svelte.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import CreateSecretModal from '#lib/features/secrets/components/create-secret-modal.svelte';
@@ -44,8 +43,6 @@ import Copy from '~icons/keyline-icons/copy-two-tone';
 import Pen from '~icons/keyline-icons/pen-two-tone';
 import Plus from '~icons/keyline-icons/plus-two-tone';
 import RotateCw from '~icons/keyline-icons/rotate-cw-two-tone';
-
-const SHEET = { size: ModalSize.Sheet } as const;
 
 export class SecretsList {
 	readonly #permission = getOrganizationPermission();
@@ -86,7 +83,7 @@ export class SecretsList {
 	);
 
 	openCreate = (): void => {
-		void modals.open(CreateSecretModal, {}, SHEET);
+		void modals.open(CreateSecretModal, {});
 	};
 
 	clearSearch = (): void => {
@@ -111,7 +108,7 @@ export class SecretsList {
 			icon: Pen,
 			label: 'Edit',
 			onSelect: () => {
-				void modals.open(EditSecretModal, { secret }, SHEET);
+				void modals.open(EditSecretModal, { secret });
 			},
 			visible: this.canWrite,
 		},

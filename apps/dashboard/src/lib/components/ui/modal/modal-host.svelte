@@ -26,9 +26,9 @@ const LAYER_CLASS = {
 
 const PLACEMENT_FRAME_CLASS = {
 	[Placement.Center]:
-		'max-h-[92dvh] md:max-h-[84vh] md:data-[state=open]:zoom-in-99 md:data-[state=closed]:zoom-out-99',
+		'surface-panel max-h-[92dvh] md:max-h-[84vh] md:data-[state=open]:zoom-in-99 md:data-[state=closed]:zoom-out-99',
 	[Placement.Sheet]:
-		'h-dvh md:h-full md:[--panel-radius:var(--shell-radius)] md:data-[state=open]:slide-in-from-right md:data-[state=closed]:slide-out-to-right',
+		'surface-sheet h-dvh md:h-full md:data-[state=open]:slide-in-from-right md:data-[state=closed]:slide-out-to-right',
 } as const satisfies Record<Placement, string>;
 
 const SIZE_CLASS = {
@@ -40,7 +40,7 @@ const SIZE_CLASS = {
 } as const satisfies Record<ModalSize, string>;
 
 const FRAME_CLASS =
-	'pointer-events-auto surface-panel flex min-h-0 flex-col overflow-hidden text-(--text-primary) text-sm outline-none data-[state=closed]:pointer-events-none';
+	'pointer-events-auto flex min-h-0 flex-col overflow-hidden text-(--text-primary) text-sm outline-none data-[state=closed]:pointer-events-none';
 const DRAWER_CLASS =
 	'max-md:w-full max-md:rounded-b-none max-md:data-[state=open]:slide-in-from-bottom max-md:data-[state=closed]:slide-out-to-bottom';
 const SURFACE_CLASS =

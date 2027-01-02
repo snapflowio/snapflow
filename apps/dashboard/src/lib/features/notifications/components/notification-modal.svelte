@@ -164,7 +164,9 @@ function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={submitting.current} onclick={steps.back}>Back</Chip>
+	<Chip variant="secondary" disabled={submitting.current} onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader back={steps.canGoBack ? steps.back : undefined}>

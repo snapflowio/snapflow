@@ -63,7 +63,7 @@ function openEdit(tier: QuotaTier): void {
 			tier,
 			onSave: (edited: QuotaTier) => save(replacedQuotaTier(tiers, edited)),
 		},
-		{ size: ModalSize.Sheet }
+		{ size: ModalSize.Lg }
 	);
 }
 

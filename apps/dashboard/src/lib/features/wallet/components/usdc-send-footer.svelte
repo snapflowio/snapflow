@@ -23,7 +23,7 @@ const sending = $derived(send.mutation.isPending);
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={sending} onclick={send.cancel}>Back</Chip>
+	<Chip variant="secondary" disabled={sending} onclick={send.cancel}>Back</Chip>
 {/snippet}
 
 {#if send.prepared}

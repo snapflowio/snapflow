@@ -44,7 +44,8 @@ const backAction = $derived(
 
 <div
 	class={cn(
-		'flex min-w-0 shrink-0 items-center gap-1 pt-3.5 pr-3',
+		'flex min-w-0 shrink-0 items-center gap-1 pr-3',
+		modals.sheet ? 'min-h-14 border-border border-b py-2' : 'pt-3.5',
 		backAction ? 'pl-3' : 'pl-5'
 	)}
 >

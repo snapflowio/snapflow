@@ -229,7 +229,7 @@ function allText(): string {
 					size="compact"
 					variant="secondary"
 					leftIcon={ArrowDown}
-					class="pointer-events-auto shadow-(--shadow-medium)"
+					class="pointer-events-auto"
 					onclick={jumpToLatest}
 				>
 					{JUMP_TO_LATEST_LABEL}

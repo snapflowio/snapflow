@@ -113,7 +113,9 @@ modal.guard({
 </script>
 
 {#snippet backChip()}
-	<Chip disabled={submitting.current} onclick={steps.back}>Back</Chip>
+	<Chip variant="secondary" disabled={submitting.current} onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader

@@ -182,7 +182,12 @@ function submit(
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={isSubmitting.current} onclick={creation.back}>Back</Chip>
+	<Chip
+		variant="secondary"
+		disabled={isSubmitting.current}
+		onclick={creation.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader

@@ -94,7 +94,7 @@ const withdrawReason = $derived(
 		</Stat>
 		<span
 			aria-hidden="true"
-			class="absolute top-1/2 -right-3 z-1 hidden size-6 -translate-y-1/2 items-center justify-center rounded-full bg-(--control) text-(--text-icon) shadow-button @3xl/earnings:flex [li:last-child>&]:hidden"
+			class="absolute top-1/2 -right-3 z-1 hidden size-6 -translate-y-1/2 items-center justify-center rounded-full bg-(--control) text-(--text-icon) raised-control @3xl/earnings:flex [li:last-child>&]:hidden"
 		>
 			<ChevronRight class="size-3.5" />
 		</span>

@@ -51,7 +51,7 @@ const logo = $derived(bare && !image);
 const tileClass = $derived(
 	cn(
 		'flex shrink-0 items-center justify-center',
-		!logo && 'bg-(--control) text-(--text-secondary) shadow-button',
+		!logo && 'bg-(--control) text-(--text-secondary) raised-control',
 		SIZE_CLASS[size].tile,
 		image && 'overflow-hidden',
 		className

@@ -149,7 +149,12 @@ function chooseOrganization(organizationId: string): void {
 </script>
 
 {#snippet backAction()}
-	<Chip disabled={status.current.submitting} onclick={steps.back}>Back</Chip>
+	<Chip
+		variant="secondary"
+		disabled={status.current.submitting}
+		onclick={steps.back}
+		>Back</Chip
+	>
 {/snippet}
 
 <ModalHeader back={reviewing ? steps.back : undefined}>

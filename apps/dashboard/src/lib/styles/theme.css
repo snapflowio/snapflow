@@ -32,8 +32,6 @@
 
 	--shadow-floating: var(--shadow-floating);
 	--shadow-well: var(--shadow-well);
-	--shadow-button: var(--shadow-button);
-	--shadow-button-accent: var(--shadow-button-accent);
 
 	--text-xs: 0.75rem;
 	--text-xs--line-height: 1rem;
@@ -82,24 +80,30 @@
 	--error-surface: color-mix(in srgb, var(--error) 8%, transparent);
 	--badge-gray-bg: var(--surface-active);
 
+	--edge-line: 0 0 0 1px rgb(240 237 230 / 6%);
 	--shadow-card:
-		inset 0 1px 0 rgb(240 237 230 / 6%), 0 0 0 1px rgb(240 237 230 / 5%),
-		0 1px 2px rgb(0 0 0 / 30%), 0 4px 10px -4px rgb(0 0 0 / 40%);
-	--shadow-tile: inset 0 1px 0 rgb(240 237 230 / 5%);
+		inset 0 1px 0 rgb(240 237 230 / 11%), var(--edge-line),
+		0 1px 2px rgb(0 0 0 / 35%), 0 6px 14px -6px rgb(0 0 0 / 50%);
+	--shadow-tile:
+		inset 0 1px 0 rgb(240 237 230 / 8%), inset 0 0 0 1px rgb(240 237 230 / 3%),
+		0 1px 2px rgb(0 0 0 / 16%);
 	--shadow-floating:
-		inset 0 1px 0 rgb(240 237 230 / 8%), 0 0 0 1px rgb(240 237 230 / 7%),
+		inset 0 1px 0 rgb(240 237 230 / 13%), 0 0 0 1px rgb(240 237 230 / 8%),
 		0 2px 4px rgb(0 0 0 / 25%), 0 12px 28px -8px rgb(0 0 0 / 50%);
 	--shadow-sheet:
-		inset 0 1px 0 rgb(240 237 230 / 7%), 0 0 0 1px rgb(240 237 230 / 8%),
+		inset 0 1px 0 rgb(240 237 230 / 13%), 0 0 0 1px rgb(240 237 230 / 8%),
 		0 16px 40px -12px rgb(0 0 0 / 60%);
 	--shadow-well:
 		inset 0 1px 2px rgb(0 0 0 / 25%), inset 0 0 0 1px rgb(240 237 230 / 5%);
-	--shadow-button:
-		inset 0 1px 0 rgb(240 237 230 / 5%), inset 0 0 0 1px rgb(240 237 230 / 4%),
-		0 1px 2px rgb(0 0 0 / 22%);
-	--shadow-button-accent:
-		inset 0 1px 0 rgb(255 255 255 / 8%), inset 0 0 0 1px rgb(255 255 255 / 6%),
-		0 1px 2px rgb(0 0 0 / 28%);
+	--shadow-control:
+		inset 0 1px 0 rgb(240 237 230 / 10%), inset 0 0 0 1px rgb(240 237 230 / 5%),
+		0 1px 2px rgb(0 0 0 / 35%);
+	--shadow-accent:
+		inset 0 1px 0 rgb(255 255 255 / 18%), inset 0 0 0 1px rgb(255 255 255 / 7%),
+		0 1px 2px rgb(0 0 0 / 40%);
+	--sheen-surface: linear-gradient(rgb(240 237 230 / 3.5%), transparent 4.5rem);
+	--sheen-control: linear-gradient(rgb(240 237 230 / 5%), transparent);
+	--sheen-accent: linear-gradient(rgb(255 255 255 / 8%), transparent);
 
 	--card-padding: --spacing(5);
 
@@ -400,13 +404,33 @@
 	}
 }
 
+@property --sheen {
+	syntax: "*";
+	inherits: false;
+	initial-value: linear-gradient(transparent, transparent);
+}
+
+@utility raised-control {
+	background-image: var(--sheen-control);
+	box-shadow: var(--shadow-control);
+}
+
+@utility raised-accent {
+	background-image: var(--sheen-accent);
+	box-shadow: var(--shadow-accent);
+}
+
 @utility surface-card {
+	--sheen: var(--sheen-surface);
+	background-image: var(--sheen);
+
 	border-radius: var(--radius-2xl);
 	background-color: var(--card);
 	box-shadow: var(--shadow-card);
 
 	:where(.surface-card, .surface-floating, .surface-panel) & {
 		border-radius: var(--radius-xl);
+		--sheen: linear-gradient(transparent, transparent);
 		background-color: var(--tile);
 		box-shadow: var(--shadow-tile);
 	}
@@ -417,6 +441,7 @@
 }
 
 @utility surface-floating {
+	background-image: var(--sheen-surface);
 	border-radius: var(--radius-xl);
 	background-color: var(--floating);
 	box-shadow: var(--shadow-floating);
@@ -427,8 +452,19 @@
 }
 
 @utility surface-panel {
+	background-image: var(--sheen-surface);
 	border-radius: var(--panel-radius);
 	background-color: var(--card);
+	box-shadow: var(--shadow-sheet);
+
+	@media (forced-colors: active) {
+		border: 1px solid CanvasText;
+	}
+}
+
+@utility surface-sheet {
+	border-radius: var(--shell-radius);
+	background-color: var(--surface-1);
 	box-shadow: var(--shadow-sheet);
 
 	@media (forced-colors: active) {
@@ -460,10 +496,9 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		&:hover {
-			background-image: linear-gradient(
-				var(--surface-hover),
-				var(--surface-hover)
-			);
+			background-image:
+				linear-gradient(var(--surface-hover), var(--surface-hover)),
+				var(--sheen);
 		}
 	}
 }

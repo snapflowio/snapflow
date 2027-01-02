@@ -157,7 +157,7 @@ const editorTheme = EditorView.theme({
 		color: 'var(--text-body)',
 		border: '1px solid var(--border)',
 		borderRadius: 'var(--radius-xl)',
-		boxShadow: 'var(--shadow-overlay)',
+		boxShadow: 'var(--shadow-floating)',
 		padding: '0.375rem',
 	},
 	'.cm-tooltip.cm-tooltip-autocomplete > ul': {
