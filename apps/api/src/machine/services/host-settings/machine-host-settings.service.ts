@@ -26,6 +26,7 @@ import { isEdgeAddress } from '../../../networking/queries/edge-address.query';
 import { SettingsEvents } from '../../../settings/constants/settings.constants';
 import type { SettingsChangedEvent } from '../../../settings/events/settings-changed.event';
 import { SettingsService } from '../../../settings/services/settings.service';
+import { benchmarkRunning } from '../../../verification/queries/benchmark-running.query';
 import {
 	MACHINE_HOST_SETTINGS_WAKE_TOPIC,
 	MachineHostSettingsErrorCode,
@@ -50,6 +51,7 @@ import {
 import {
 	MACHINE_TRAFFIC_SETTING_KEYS,
 	machineTrafficPolicy,
+	UNMEASURED_LINKS,
 } from '../../utils/host-settings/machine-traffic-policy.util';
 import { gpuAvailability } from '../../utils/machine-gpu.util';
 import { MachineLocationService } from '../connection/machine-location.service';
@@ -109,23 +111,25 @@ export class MachineHostSettingsService {
 	): Promise<MachineHostSettingsDocumentDto> {
 		const { machineId } = session;
 		const manager = this.entityManager.fork();
-		const [machine, monthlyTrafficCapGb, settings] = await Promise.all([
-			manager.findOneOrFail(
-				Machine,
-				{ id: machineId },
-				{
-					fields: [
-						'organizationId',
-						'hostSettings',
-						'stoppedGpuCards',
-						'networkUplinkMbps',
-						'networkDownlinkMbps',
-					],
-				}
-			),
-			listingTrafficCapGb(manager, machineId),
-			this.settings.get(),
-		]);
+		const [machine, monthlyTrafficCapGb, settings, benchmarking] =
+			await Promise.all([
+				manager.findOneOrFail(
+					Machine,
+					{ id: machineId },
+					{
+						fields: [
+							'organizationId',
+							'hostSettings',
+							'stoppedGpuCards',
+							'networkUplinkMbps',
+							'networkDownlinkMbps',
+						],
+					}
+				),
+				listingTrafficCapGb(manager, machineId),
+				this.settings.get(),
+				benchmarkRunning(manager, machineId),
+			]);
 		if (clientIp) {
 			await this.machineLocation.withdrawIfSanctioned(machineId, clientIp);
 		}
@@ -135,7 +139,11 @@ export class MachineHostSettingsService {
 		}
 		return machineHostSettingsDocument(
 			machine,
-			machineTrafficPolicy(machine, settings, monthlyTrafficCapGb),
+			machineTrafficPolicy(
+				benchmarking ? UNMEASURED_LINKS : machine,
+				settings,
+				monthlyTrafficCapGb
+			),
 			publicAddress ? [publicAddress] : [],
 			publicAddress && (await isEdgeAddress(manager, publicAddress))
 				? [publicAddress]

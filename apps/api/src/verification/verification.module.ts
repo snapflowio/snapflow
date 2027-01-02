@@ -10,6 +10,7 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { BillingModule } from '../billing/billing.module';
+import { ControlWakeModule } from '../infra/control-wake/control-wake.module';
 import { EncryptionModule } from '../infra/encryption/encryption.module';
 import { RedisConnectionModule } from '../infra/redis/redis.module';
 import { MachineJobModule } from '../machine-job/machine-job.module';
@@ -55,6 +56,7 @@ import { VerificationReviewService } from './services/verification-review.servic
 			VerificationReview,
 		]),
 		BillingModule,
+		ControlWakeModule,
 		EncryptionModule,
 		MachineJobModule,
 		MarketplaceModule,

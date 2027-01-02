@@ -13,7 +13,9 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { addMinutes } from '../../../common/utils/time.util';
 import type { ResourceShape } from '../../../common/values/resource-shape.value';
+import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import { MACHINE_HOST_SETTINGS_WAKE_TOPIC } from '../../../machine/constants/machine-host-settings.constants';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { UNFINISHED_JOB_STATUSES } from '../../../machine-job/constants/job-execution.constants';
@@ -34,6 +36,7 @@ import { BenchmarkDeferralReason } from '../../enums/benchmark-deferral-reason.e
 import { BenchmarkState } from '../../enums/benchmark-state.enum';
 import { BenchmarkTrigger } from '../../enums/benchmark-trigger.enum';
 import { renewableBenchmark } from '../../queries/benchmark-renewal.query';
+import { benchmarkRunning } from '../../queries/benchmark-running.query';
 import {
 	findMachinesDueForBenchmark,
 	machineComputeIdle,
@@ -67,6 +70,7 @@ export class MachineBenchmarkService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly jobs: JobService,
+		private readonly wakes: ControlWakeService,
 		private readonly speedtests: SpeedtestReceiptService,
 		private readonly speedtestTokens: SpeedtestTokenService
 	) {}
@@ -163,6 +167,9 @@ export class MachineBenchmarkService {
 		);
 		benchmark.jobId = job.id;
 		await manager.flush();
+		this.wakes.notifyAfterCommit(manager, MACHINE_HOST_SETTINGS_WAKE_TOPIC, [
+			machineId,
+		]);
 		return benchmark;
 	}
 
@@ -268,11 +275,8 @@ export class MachineBenchmarkService {
 			return benchmarkBlock(BenchmarkBlocker.MACHINE_KEY_MISSING);
 		}
 		const now = await databaseNow(manager);
-		const [pending, recent, idle, qualifications] = await Promise.all([
-			manager.count(MachineBenchmark, {
-				machineId: machine.id,
-				state: BenchmarkState.PENDING,
-			}),
+		const [running, recent, idle, qualifications] = await Promise.all([
+			benchmarkRunning(manager, machine.id),
 			trigger === BenchmarkTrigger.HOST_REQUEST
 				? manager.findOne(
 						MachineBenchmark,
@@ -291,7 +295,7 @@ export class MachineBenchmarkService {
 				status: { $in: UNFINISHED_JOB_STATUSES },
 			}),
 		]);
-		if (pending > 0) {
+		if (running) {
 			return benchmarkBlock(BenchmarkBlocker.BENCHMARK_PENDING);
 		}
 		if (recent?.completedAt) {
