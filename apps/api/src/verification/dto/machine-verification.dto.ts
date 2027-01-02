@@ -14,15 +14,9 @@ import { integer } from '../../common/dto/fields/number.field';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { machineTierSchema } from '../../marketplace/enums/machine-tier.enum';
-import {
-	BENCHMARK_BLOCKER_MESSAGE,
-	BENCHMARK_DEFERRAL_GUIDANCE,
-} from '../constants/benchmark-guidance.constants';
+import { BENCHMARK_DEFERRAL_GUIDANCE } from '../constants/benchmark-guidance.constants';
 import type { MachineBenchmark } from '../entities/machine-benchmark.entity';
-import {
-	type BenchmarkBlocker,
-	benchmarkBlockerSchema,
-} from '../enums/benchmark-blocker.enum';
+import { benchmarkBlockerSchema } from '../enums/benchmark-blocker.enum';
 import {
 	type BenchmarkDeferralReason,
 	benchmarkDeferralReasonSchema,
@@ -33,6 +27,7 @@ import {
 	benchmarkStateSchema,
 } from '../enums/benchmark-state.enum';
 import { benchmarkTriggerSchema } from '../enums/benchmark-trigger.enum';
+import type { BenchmarkBlock } from '../utils/benchmark/benchmark-block.util';
 import {
 	benchmarkFailureCode,
 	benchmarkFailureGuidance,
@@ -138,12 +133,12 @@ type BenchmarkRequestAvailabilityDto = z.input<
 >;
 
 export function toBenchmarkRequestAvailabilityDto(
-	blocker: BenchmarkBlocker | null
+	block: BenchmarkBlock | null
 ): BenchmarkRequestAvailabilityDto {
 	return {
-		available: blocker === null,
-		blocker,
-		message: blocker ? BENCHMARK_BLOCKER_MESSAGE[blocker] : null,
+		available: block === null,
+		blocker: block?.blocker ?? null,
+		message: block?.message ?? null,
 	};
 }
 

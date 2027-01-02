@@ -21,7 +21,6 @@ import { Job } from '../../../machine-job/entities/job.entity';
 import { JobType } from '../../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../../machine-job/enums/resource-type.enum';
 import { JobService } from '../../../machine-job/services/job.service';
-import { BENCHMARK_BLOCKER_MESSAGE } from '../../constants/benchmark-guidance.constants';
 import {
 	AUTOMATIC_BENCHMARK_TRIGGERS,
 	BENCHMARK_BLOCKER_DEFERRAL,
@@ -39,6 +38,12 @@ import {
 	findMachinesDueForBenchmark,
 	machineComputeIdle,
 } from '../../queries/verification.query';
+import {
+	type BenchmarkBlock,
+	benchmarkBlock,
+	benchmarkCooldownBlock,
+	benchmarkCooldownStart,
+} from '../../utils/benchmark/benchmark-block.util';
 import { registrationChallenge } from '../../utils/benchmark/benchmark-challenge.util';
 import {
 	benchmarkCurrent,
@@ -52,7 +57,7 @@ import { SpeedtestReceiptService } from '../speedtest/speedtest-receipt.service'
 import { SpeedtestTokenService } from '../speedtest/speedtest-token.service';
 
 type BenchmarkReadiness =
-	| { blocker: BenchmarkBlocker }
+	| BenchmarkBlock
 	| { blocker: null; shape: ResourceShape; speedtestUrl: string };
 
 @Injectable()
@@ -97,13 +102,16 @@ export class MachineBenchmarkService {
 		);
 	}
 
-	async blocker(
+	async block(
 		manager: EntityManager,
 		machine: Machine
-	): Promise<BenchmarkBlocker | null> {
-		return (
-			await this.readiness(manager, machine, BenchmarkTrigger.HOST_REQUEST)
-		).blocker;
+	): Promise<BenchmarkBlock | null> {
+		const readiness = await this.readiness(
+			manager,
+			machine,
+			BenchmarkTrigger.HOST_REQUEST
+		);
+		return readiness.blocker ? readiness : null;
 	}
 
 	private async create(
@@ -124,7 +132,7 @@ export class MachineBenchmarkService {
 			if (!deferral) {
 				throw new ConflictException({
 					code: readiness.blocker,
-					message: BENCHMARK_BLOCKER_MESSAGE[readiness.blocker],
+					message: readiness.message,
 				});
 			}
 			return this.defer(manager, machine, trigger, deferral);
@@ -254,24 +262,28 @@ export class MachineBenchmarkService {
 		trigger: BenchmarkTrigger
 	): Promise<BenchmarkReadiness> {
 		if (machine.state !== MachineState.READY) {
-			return { blocker: BenchmarkBlocker.MACHINE_NOT_READY };
+			return benchmarkBlock(BenchmarkBlocker.MACHINE_NOT_READY);
 		}
 		if (!machine.identityKeyId) {
-			return { blocker: BenchmarkBlocker.MACHINE_KEY_MISSING };
+			return benchmarkBlock(BenchmarkBlocker.MACHINE_KEY_MISSING);
 		}
 		const now = await databaseNow(manager);
-		const [pending, liveChallenges, idle, qualifications] = await Promise.all([
+		const [pending, recent, idle, qualifications] = await Promise.all([
 			manager.count(MachineBenchmark, {
 				machineId: machine.id,
 				state: BenchmarkState.PENDING,
 			}),
 			trigger === BenchmarkTrigger.HOST_REQUEST
-				? manager.count(MachineBenchmark, {
-						machineId: machine.id,
-						jobId: { $ne: null },
-						challengeExpiresAt: { $gt: now },
-					})
-				: 0,
+				? manager.findOne(
+						MachineBenchmark,
+						{
+							machineId: machine.id,
+							state: { $in: [BenchmarkState.PASSED, BenchmarkState.FAILED] },
+							completedAt: { $gt: benchmarkCooldownStart(now) },
+						},
+						{ orderBy: { completedAt: QueryOrder.DESC } }
+					)
+				: null,
 			machineComputeIdle(manager, machine.id),
 			manager.count(Job, {
 				machineId: machine.id,
@@ -279,28 +291,31 @@ export class MachineBenchmarkService {
 				status: { $in: UNFINISHED_JOB_STATUSES },
 			}),
 		]);
-		if (pending > 0 || liveChallenges > 0) {
-			return { blocker: BenchmarkBlocker.BENCHMARK_PENDING };
+		if (pending > 0) {
+			return benchmarkBlock(BenchmarkBlocker.BENCHMARK_PENDING);
+		}
+		if (recent?.completedAt) {
+			return benchmarkCooldownBlock(recent.completedAt, now);
 		}
 		if (!idle || qualifications > 0) {
-			return { blocker: BenchmarkBlocker.MACHINE_BUSY };
+			return benchmarkBlock(BenchmarkBlocker.MACHINE_BUSY);
 		}
 		const shape = benchmarkShape(machine);
 		if (machine.gpuOffered && shape.gpu === 0) {
-			return { blocker: BenchmarkBlocker.GPU_UNAVAILABLE };
+			return benchmarkBlock(BenchmarkBlocker.GPU_UNAVAILABLE);
 		}
 		if (
 			shape.gpu > machine.usableGpuCount &&
 			!HOST_PRESENT_BENCHMARK_TRIGGERS.has(trigger)
 		) {
-			return { blocker: BenchmarkBlocker.MACHINE_BUSY };
+			return benchmarkBlock(BenchmarkBlocker.MACHINE_BUSY);
 		}
 		if (shape.diskGiB === 0) {
-			return { blocker: BenchmarkBlocker.DISK_UNAVAILABLE };
+			return benchmarkBlock(BenchmarkBlocker.DISK_UNAVAILABLE);
 		}
 		const speedtestUrl = await this.speedtests.endpoint(manager, machine.id);
 		if (!speedtestUrl) {
-			return { blocker: BenchmarkBlocker.SPEEDTEST_UNAVAILABLE };
+			return benchmarkBlock(BenchmarkBlocker.SPEEDTEST_UNAVAILABLE);
 		}
 		return { blocker: null, shape, speedtestUrl };
 	}

@@ -14,7 +14,6 @@ import {
 	type BenchmarkFailure,
 } from '../enums/benchmark-failure-code.enum';
 import type { BenchmarkGuidance } from '../types/benchmark.types';
-import { BENCHMARK_POLICY } from './benchmark-policy.constants';
 
 const REINSTALL_FIX =
 	'Reinstall Snapflow with `sudo snapflow enroll` so the verified release runs the benchmark, then run it again. Contact support if it keeps failing.';
@@ -156,8 +155,8 @@ export const BENCHMARK_DEFERRAL_GUIDANCE: Readonly<
 		fix: 'Nothing to do. Snapflow retries once nothing runs on the machine.',
 	},
 	[BenchmarkDeferralReason.INSUFFICIENT_CAPACITY]: {
-		summary: 'the machine had too little free capacity',
-		fix: 'Free disk and memory used outside Snapflow. Snapflow retries automatically.',
+		summary: 'the machine had too little free memory or disk',
+		fix: 'Close programs that use a lot of memory and free disk space, or lower the offered capacity in the machine settings. Snapflow retries automatically.',
 	},
 	[BenchmarkDeferralReason.GPU_UNAVAILABLE]: {
 		summary: 'no GPU of the machine was free to test',
@@ -187,7 +186,8 @@ export const BENCHMARK_BLOCKER_MESSAGE: Readonly<
 	[BenchmarkBlocker.MACHINE_NOT_READY]: 'The machine must be online and ready',
 	[BenchmarkBlocker.MACHINE_KEY_MISSING]:
 		'The machine has no enrolled identity key',
-	[BenchmarkBlocker.BENCHMARK_PENDING]: `A benchmark is already running on this machine, or one started within the last ${BENCHMARK_POLICY.CHALLENGE_TTL_MINUTES} minutes`,
+	[BenchmarkBlocker.BENCHMARK_PENDING]:
+		'A benchmark is already running on this machine',
 	[BenchmarkBlocker.MACHINE_BUSY]:
 		'A benchmark needs the whole machine. Stop what runs on it, or wait until it is idle',
 	[BenchmarkBlocker.DISK_UNAVAILABLE]:

@@ -49,7 +49,7 @@ After the benchmark passes, Snapflow approves the machine. You do not need to do
 
 Snapflow also runs a short qualification check on the machine. It starts a small test workload, checks disk input and output, CPU work, the machine's identity and the health of the Snapflow service. On a Windows machine it also runs an [isolation check](/docs/hosts/windows/#rent-it-to-customers), and on a Linux machine with [container isolation](/docs/hosts/requirements/#servers-without-nested-virtualization) it runs the isolation probe and checks that the test workload has no extra rights. The machine must pass before customers can rent it. A passed qualification lasts 24 hours, and Snapflow renews it about 2 hours before it expires.
 
-To run a benchmark yourself, open the machine and go to **Listing**. Select **Details** in the **Verification** section, then select **Run benchmark**. The button is turned off in some cases, such as while a benchmark runs or the machine is busy, and it tells you why. With the SDK, `verification()` returns the same facts and `requestBenchmark()` starts a benchmark:
+To run a benchmark yourself, open the machine and go to **Listing**. Select **Details** in the **Verification** section, then select **Run benchmark**. The button is turned off in some cases, such as while a benchmark runs, for 10 minutes after one passes or fails, or while the machine is busy, and it tells you why. With the SDK, `verification()` returns the same facts and `requestBenchmark()` starts a benchmark:
 
 <CodeSample id="hosts/run-benchmark" title="Run a benchmark" />
 
